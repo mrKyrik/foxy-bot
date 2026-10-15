@@ -48,9 +48,43 @@ const LogSystemLayout = () => {
 
   useEffect(() => {
     fetchData();
-    const pollInterval = setInterval(fetchData, 5000);
-    return () => clearInterval(pollInterval);
-  }, [fetchRange]);
+
+    // Sadece canlı izleme modunda ve sekme görünürken periyodik güncelle
+    if (!fetchRange.isLive) return;
+
+    const intervalTime = 10000; // 10 saniye
+    let pollInterval = null;
+
+    const startPolling = () => {
+      if (!pollInterval && document.visibilityState === 'visible') {
+        pollInterval = setInterval(fetchData, intervalTime);
+      }
+    };
+
+    const stopPolling = () => {
+      if (pollInterval) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchData();
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    };
+
+    startPolling();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      stopPolling();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [fetchRange, activeGuildId]);
 
   const fetchData = async () => {
     try {

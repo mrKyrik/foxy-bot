@@ -1,0 +1,143 @@
+import asyncio
+import os
+import sys
+import unittest
+from datetime import datetime, timezone
+
+# Add project root to path
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+from core.database import Database, DBRow
+from web.api.main import get_db_connection, shared_db
+
+class TestBackendOracle(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        # Create a single event loop for all async tests to maintain Oracle Pool binding
+        cls.loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(cls.loop)
+        cls.loop.run_until_complete(cls._init_db())
+
+    @classmethod
+    async def _init_db(cls):
+        if not shared_db.pool:
+            await shared_db.init()
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            cls.loop.run_until_complete(shared_db.close())
+        finally:
+            cls.loop.close()
+
+    def test_01_dbrow_case_insensitivity(self):
+        """Test that DBRow allows accessing columns case-insensitively and via index."""
+        row = DBRow(["col_a", "COL_B", "Col_C"], [10, "hello", True])
+        self.assertEqual(row["col_a"], 10)
+        self.assertEqual(row["COL_A"], 10)
+        self.assertEqual(row["col_b"], "hello")
+        self.assertEqual(row["COL_B"], "hello")
+        self.assertEqual(row[0], 10)
+        self.assertEqual(row[1], "hello")
+        self.assertEqual(row.get("COL_C"), True)
+        self.assertEqual(row.get("col_c"), True)
+        self.assertEqual(row.get("Col_C"), True)
+        self.assertEqual(row.get("non_existing", "default"), "default")
+        self.assertTrue("col_a" in row)
+        self.assertTrue("COL_A" in row)
+        self.assertTrue("Col_C" in row)
+
+    def test_02_query_translation(self):
+        """Test SQL query translation from SQLite syntax to Oracle SQL syntax."""
+        db = shared_db
+        # LIMIT conversion
+        q1 = db._translate_query("SELECT * FROM test LIMIT 10")
+        self.assertIn("FETCH FIRST 10 ROWS ONLY", q1)
+
+        # LEVEL quoting
+        q2 = db._translate_query("SELECT level FROM test")
+        self.assertIn('"LEVEL"', q2)
+
+        # Parameter substitution (? to :1, :2)
+        q3 = db._translate_query("SELECT * FROM test WHERE a = ? AND b = ?")
+        self.assertIn(":1", q3)
+        self.assertIn(":2", q3)
+
+    def test_03_connection_lifecycle_and_context_manager(self):
+        """Test that async with get_db_connection acquires and properly releases connection."""
+        async def _run():
+            async with await get_db_connection() as conn:
+                self.assertIsNotNone(conn)
+                self.assertIsNotNone(conn.conn)
+                
+                # Simple ping
+                res = await conn.fetchone("SELECT 1 as num FROM DUAL")
+                self.assertIsNotNone(res)
+                self.assertEqual(res["num"], 1)
+
+            # After exiting context manager, connection MUST be released
+            self.assertIsNone(conn.conn)
+
+        self.loop.run_until_complete(_run())
+
+    def test_04_connection_release_on_exception(self):
+        """Test that an exception inside async with block does NOT leak connection."""
+        async def _run():
+            try:
+                async with await get_db_connection() as conn:
+                    self.assertIsNotNone(conn.conn)
+                    raise ValueError("Simulated unexpected endpoint crash")
+            except ValueError:
+                pass
+
+            self.assertIsNone(conn.conn)
+
+        self.loop.run_until_complete(_run())
+
+    def test_05_cursor_cleanup_on_connection_close(self):
+        """Test that all open cursors are automatically closed when connection closes."""
+        async def _run():
+            async with await get_db_connection() as conn:
+                cur1 = conn.cursor()
+                cur2 = conn.cursor()
+                self.assertEqual(len(conn._open_cursors), 2)
+                await cur1.execute("SELECT 1 FROM DUAL")
+                await cur2.execute("SELECT 2 FROM DUAL")
+
+            # Cursors must be cleaned up
+            self.assertEqual(len(conn._open_cursors), 0)
+
+        self.loop.run_until_complete(_run())
+
+    def test_06_logs_query_performance_and_indexes(self):
+        """Test that logs queries use indexes and return quickly without hanging."""
+        async def _run():
+            async with await get_db_connection() as conn:
+                cursor = conn.cursor()
+                test_guild = "123456789012345678"
+                
+                t0 = asyncio.get_event_loop().time()
+                await cursor.execute(
+                    """
+                    SELECT log_id, event_type, timestamp
+                    FROM db_event_logs
+                    WHERE guild_id = :1
+                    ORDER BY timestamp DESC NULLS LAST
+                    FETCH FIRST 100 ROWS ONLY
+                    """,
+                    (test_guild,)
+                )
+                rows = await cursor.fetchall()
+                t1 = asyncio.get_event_loop().time()
+                
+                duration = t1 - t0
+                self.assertLess(duration, 1.0)
+                self.assertIsInstance(rows, list)
+
+        self.loop.run_until_complete(_run())
+
+if __name__ == "__main__":
+    unittest.main()

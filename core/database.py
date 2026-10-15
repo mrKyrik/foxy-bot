@@ -6,35 +6,33 @@ import oracledb
 
 class DBRow(dict):
     def __init__(self, cols, vals):
-        super().__init__(zip(cols, vals))
         self.vals = vals
+        lower_cols = [c.lower() if isinstance(c, str) else c for c in cols]
+        super().__init__(zip(lower_cols, vals))
         
     def __getitem__(self, key):
         if isinstance(key, int):
             return self.vals[key]
         if isinstance(key, str):
-            if super().__contains__(key):
-                return super().__getitem__(key)
-            if super().__contains__(key.lower()):
-                return super().__getitem__(key.lower())
-            if super().__contains__(key.upper()):
-                return super().__getitem__(key.upper())
+            key_lower = key.lower()
+            if super().__contains__(key_lower):
+                return super().__getitem__(key_lower)
         return super().__getitem__(key)
 
     def get(self, key, default=None):
+        if isinstance(key, int):
+            if 0 <= key < len(self.vals):
+                return self.vals[key]
+            return default
         if isinstance(key, str):
-            if super().__contains__(key):
-                return super().get(key, default)
-            if super().__contains__(key.lower()):
-                return super().get(key.lower(), default)
-            if super().__contains__(key.upper()):
-                return super().get(key.upper(), default)
+            key_lower = key.lower()
+            if super().__contains__(key_lower):
+                return super().get(key_lower, default)
         return super().get(key, default)
 
     def __contains__(self, key):
         if isinstance(key, str):
-            if super().__contains__(key) or super().__contains__(key.lower()) or super().__contains__(key.upper()):
-                return True
+            return super().__contains__(key.lower())
         return super().__contains__(key)
 
     def __iter__(self):
