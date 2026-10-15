@@ -3,93 +3,169 @@ title: Oyunlar & Eğlence Komutları
 sidebar_position: 2
 ---
 
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
 import BotSimulator from '@site/src/components/BotSimulator';
 
-# 🎮 Oyunlar ve Eğlence
+# 🎮 Mini Oyunlar ve Eğlence Komutları
 
-Kumiho Bot, sunucuda arkadaşlarınızla vakit geçirebileceğiniz çeşitli mini oyunlar ve eğlenceli metin komutları sunar. 
-
-### 🕹️ İnteraktif Deneyim (Dene ve Gör)
-Aşağıdaki terminale `f.8ball Yarın hava güzel olacak mı?` veya `f.joke` yazarak Kumiho'nun komutlara nasıl tepki verdiğini simüle edebilirsiniz!
-
-<BotSimulator 
-  scenarios={[
-    {
-      command: 'f.8ball Yarın hava güzel olacak mı?',
-      response: {
-        embed: {
-          color: '#5865F2',
-          title: 'Magic 8-Ball 🎱',
-          description: '**Question**\nYarın hava güzel olacak mı?\n\n**Answer**\nKesinlikle evet!'
-        }
-      }
-    },
-    {
-      command: 'f.joke',
-      response: {
-        text: 'Neden bilgisayar üşümüş? \n\n*...Çünkü Windows açık kalmış!*'
-      }
-    }
-  ]}
-/>
+Kumiho Bot, sunucu sohbetini canlandırmak ve üyelerin keyifli vakit geçirmesini sağlamak amacıyla tasarlanmış mini oyunlar, trivia testleri ve eğlence algoritmaları barındırır.
 
 ---
 
-## 🎱 Sihirli 8-Top (`8ball`)
+## 🎱 Sihirli 8-Top (`f.8ball`)
 
-Bota evet/hayır tarzı sorular sorarak efsanevi sihirli kürenin cevabını öğrenebilirsiniz.
+Bota sorduğunuz sorulara gizemli kürenin yanıt havuzundan rastgele bir cevap verir.
 
 ### 📌 Kullanım
 `f.8ball <soru>`
 
----
+Kaynak Kodu İncele: [Commands/fun.py#L80-L105](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L80-L105)
 
-## 🤡 Şaka Komutu (`joke`)
-
-Bot, JokeAPI entegrasyonu sayesinde size rastgele İngilizce (veya ayarlanan dilde) şakalar yapar.
-
-### 📌 Kullanım
-`f.joke`
-
----
-
-## 🤪 Taklit (Mock) Komutu (`mock`)
-
-Bir arkadaşınızın yazdığı mesaja yanıt (reply) vererek onu alaycı bir şekilde (`SüNgEr BoB YaZıSı` gibi) tekrarlatabilirsiniz.
-
-### 📌 Kullanım
-`f.mock` (Bir mesaja yanıt vererek)
-veya `f.mock <metin>`
+### 👁️ Discord Embed Önizlemesi (8Ball):
+<DiscordEmbed 
+  color="#9B59B6" 
+  title="🎱 Sihirli 8Ball Küresi" 
+  description="**Soru:** Bugün şansım yaver gidecek mi?
+**Cevap:** Yıldızlar evet diyor ✨"
+/>
 
 ---
 
-## ❤️ Aşk Ölçer (`love`)
+## ✂️ Taş, Kağıt, Makas (`f.rps`)
 
-İki kullanıcı (veya sizinle etiketlediğiniz biri) arasındaki aşk oranını hesaplar ve durumu eğlenceli bir şekilde yorumlar.
-
-### 📌 Kullanım
-`f.love <@kullanıcı>`
-
----
-
-## 💻 Kaynak Kod (Meraklısına)
-
-8ball komutunun Python tarafındaki işleyişi (`Commands/fun.py`):
+Bot ile kullanıcı arasında oynanan klasik oyunun mantıksal sonuç matrisidir:
 
 ```python
+# Taş Kağıt Makas karar matrisi
+WIN_MATRIX = {
+    "rock": "scissors",      # Taş Makası yener
+    "paper": "rock",          # Kağıt Taşı yener
+    "scissors": "paper",      # Makas Kağıdı yener
+}
+
+bot_choice = random.choice(["rock", "paper", "scissors"])
+if user_choice == bot_choice:
+    result = "Berabere! 🤝"
+elif WIN_MATRIX[user_choice] == bot_choice:
+    result = "Tebrikler, Kazandınız! 🎉"
+else:
+    result = "Kumiho Kazandı! 😈"
+```
+
+### 👁️ Discord Embed Önizlemesi (Taş-Kağıt-Makas):
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="✂️ Taş, Kağıt, Makas" 
+  description="**Sizin Seçiminiz:** Taş 🪨
+**Kumiho'nun Seçimi:** Makas ✂️
+
+🎉 **Tebrikler, Kazandınız!**"
+/>
+
+---
+
+## 🎮 İnteraktif Bot Simülatörü
+
+Aşağıdaki komut kutusuna `f.8ball Gelecek parlak mı?` veya `f.rps tas` yazarak canlı simülasyonu test edebilirsiniz:
+
+<BotSimulator scenarios={[
+  {
+    command: 'f.8ball Gelecek parlak mı?',
+    response: {
+      embed: {
+        color: '#9B59B6',
+        title: '🎱 Sihirli 8Ball Küresi',
+        description: 'Soru: *Gelecek parlak mı?*\nCevap: **Yıldızlar evet diyor ✨**'
+      }
+    }
+  },
+  {
+    command: 'f.rps tas',
+    response: {
+      embed: {
+        color: '#2ECC71',
+        title: '✂️ Taş, Kağıt, Makas',
+        description: 'Sizin Seçiminiz: **Taş 🪨**\nKumiho’nun Seçimi: **Makas ✂️**\n\n🎉 **Tebrikler, Kazandınız!**'
+      }
+    }
+  }
+]} />
+
+---
+
+## 🧠 Trivia ve Bilgi Yarışması (`f.trivia`)
+
+Farklı kategorilerde çoktan seçmeli sorular sorar. Kullanıcı doğru cevabı verdiğinde tebrik edilir ve istatistiklerine puan eklenir.
+
+Kaynak Kodu İncele: [Commands/fun.py#L670-L720](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L670-L720)
+
+---
+
+## 🐱 Rastgele Hayvan ve Meme Görselleri (`f.meme`, `f.cat`, `f.dog`)
+
+Reddit ve açık kaynaklı API'lerden filtreli komik görseller ve sevimli evcil hayvan fotoğrafları çeker.
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Eğlence Komutları Ekleyin
+
+Yeni başlayanlar için taş-kağıt-makas ve 8ball içeren çalışan bağımsız Fun Cog'u:
+
+```python
+"""
+fun_minigames_cog.py
+8Ball, Taş-Kağıt-Makas ve Yazı-Tura içeren bağımsız eğlence Cog'u.
+"""
+
+import random
+import discord
+from discord.ext import commands
+
+class FunCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+        self.answers = [
+            "Kesinlikle evet!",
+            "Büyük ihtimalle.",
+            "Şu an kestiremiyorum, tekrar sor.",
+            "Buna güvenme.",
+            "Asla!",
+            "Yıldızlar evet diyor ✨"
+        ]
+
     @commands.command(name="8ball")
-    @kumiho_check("public")
-    async def _8ball(self, ctx: commands.Context, *, question: str = None) -> None:
-        """Ask the magic 8ball a question."""
-        if question is None:
-            return await ctx.send(f"Usage: `{ctx.prefix}8ball <question>`")
-            
+    async def magic_8ball(self, ctx: commands.Context, *, question: str = None):
+        """Sihirli 8-Top'a bir soru sorar."""
+        if not question:
+            return await ctx.send(f"❌ Lütfen bir soru sorun! Örn: `{ctx.prefix}8ball Bugün şanslı mıyım?`")
+
         answer = random.choice(self.answers)
-        
-        embed = discord.Embed(title="Magic 8-Ball 🎱", color=discord.Color.blurple())
-        embed.add_field(name="Question", value=question, inline=False)
-        embed.add_field(name="Answer", value=answer, inline=False)
-        embed.set_footer(text=f"Asked by {ctx.author.display_name}")
-        
+        embed = discord.Embed(title="🎱 Sihirli 8-Top", color=discord.Color.dark_purple())
+        embed.add_field(name="Soru", value=question, inline=False)
+        embed.add_field(name="Cevap", value=f"🔮 **{answer}**", inline=False)
         await ctx.send(embed=embed)
+
+    @commands.command(name="tkm", aliases=["rps"])
+    async def rps_cmd(self, ctx: commands.Context, choice: str = None):
+        """Taş (t), Kağıt (k) veya Makas (m) oynar."""
+        mapping = {"t": "taş", "k": "kağıt", "m": "makas", "tas": "taş", "kagit": "kağıt"}
+        user_c = mapping.get(choice.lower() if choice else "", choice)
+
+        if user_c not in ["taş", "kağıt", "makas"]:
+            return await ctx.send("Lütfen birini seçin: `taş`, `kağıt` veya `makas`.")
+
+        bot_c = random.choice(["taş", "kağıt", "makas"])
+        beats = {"taş": "makas", "kağıt": "taş", "makas": "kağıt"}
+
+        if user_c == bot_c:
+            outcome = "Berabere! 🤝"
+        elif beats[user_c] == bot_c:
+            outcome = "Tebrikler, Kazandınız! 🎉"
+        else:
+            outcome = "Ben kazandım! 🤖"
+
+        await ctx.send(f"Sizin seçiminiz: **{user_c}** | Benim seçimim: **{bot_c}**\n**Sonuç:** {outcome}")
+
+async def setup(bot):
+    await bot.add_cog(FunCog(bot))
 ```

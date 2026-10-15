@@ -69,14 +69,17 @@ class FunMemberSelectView(discord.ui.View):
 
 class Fun(commands.Cog):
     category = "Eğlence ve Araçlar"
-    category_emoji = "🛠️"
+    category_emoji = "🎮"
     """
     Fun commands for the bot.
     """
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Eğlence ve Araçlar"
+        self.category_emoji = "🎮"
         self.bot = bot
         try:
+
             with open(ANSWERS_FILE, "r", encoding="utf-8") as f:
                 self.answers: list[str] = load(f)
         except FileNotFoundError:

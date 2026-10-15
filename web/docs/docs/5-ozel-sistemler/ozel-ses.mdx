@@ -1,67 +1,171 @@
 ---
-title: Özel Ses Odaları
+title: Özel Geçici Ses Odaları (Private Voice)
 sidebar_position: 1
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🎙️ Özel Ses Odaları (`oda-kurulum`)
+# 🎙️ Özel Geçici Ses Odaları Mimarisi (`oda-kurulum`)
 
-Kullanıcıların kendi ses odalarını (geçici olarak) oluşturup yönetebilmesi için **Kumiho Bot**'un özel ses odaları sistemini kullanabilirsiniz. Bu sistem sayesinde kalabalık sunucularda ses kanalı kirliliği önlenir; sadece ihtiyaç duyulduğunda kanal açılır ve son kişi çıktığında silinir.
+Kumiho Bot, sunucularda kanal kirliliğini önlemek amacıyla dinamik olarak açılan ve son kişi ayrıldığında otomatik olarak imha edilen **Özel Ses Odaları (Private Voice)** motoruna sahiptir.
 
-## 📌 Kullanım (Usage)
+---
 
-Kullanımı son derece basittir:
-`f.oda-kurulum` veya `f.oda`
+## ⚙️ Olay Durum Makinesi ve Oda Yaşam Döngüsü (Lifecycle)
 
-## 🛡️ Yetkiler ve Sınırlar (Permissions & Limits)
+Özel ses odası süreci `on_voice_state_update` dinleyicisi üzerinden yönetilen 7 aşamalı bir durum makinesidir (State Machine):
 
-- **Kimler Kullanabilir:** Sunucu Sahibi (`Owner` yetkisi).
-- **Bot Yetkisi:** Kanalları Yönet, Rolleri Yönet.
-- **Alternatif Komutlar (Aliases):** `f.oda`
-- **Bekleme Süresi (Cooldown):** Yok.
-
-## 🖼️ Görsel Çıktı (Discord Simülasyonu)
-
-Komut çalıştırıldığında bot, hızlı kurulum için butonlar barındıran bir mesaj gönderir:
-
-<DiscordEmbed 
-  color="#5865F2" 
-  title="🎙️ Özel Ses Odası Kurulumu" 
-  description="**Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz.
-Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.">
-  *Butonlar: [Hızlı Kurulum] [Mevcut Kanalı Ayarla]*
-</DiscordEmbed>
-
-## ⚙️ Nasıl Çalışır?
-
-1. Admin `f.oda-kurulum` yazar ve sistemi kurar.
-2. Bot, `➕ Oda Oluştur` adında bir ses kanalı oluşturur.
-3. Bir kullanıcı `➕ Oda Oluştur` kanalına girdiğinde, bot **otomatik olarak** o kullanıcının adına özel bir ses kanalı (örn: *Kyrik'in Odası*) oluşturur ve kullanıcıyı oraya taşır.
-4. Kullanıcının özel odasına bir **Oda Kontrol Paneli** gönderilir. Kullanıcı bu panelden odasını kilitleyebilir, isim değiştirebilir veya kişileri atabilir.
-5. Odadaki herkes çıktığında oda **otomatik olarak silinir**.
-
-## 💻 Kaynak Kod (Meraklısına)
-
-Sistemin temel kurulum komutu aşağıdaki gibidir:
-
-```python
-    @commands.command(name="oda-kurulum", aliases=["oda"])
-    @kumiho_check(default_access="owner")
-    async def oda_kurulum(self, ctx):
-        """Setup the private voice channels system.\n\n**Usage:** `{prefix}oda`"""
-        from Commands.administration.setup import VoiceSetupView
-        embed = discord.Embed(
-            title="🎙️ Özel Ses Odası Kurulumu",
-            description="**Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz.\nVar olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.",
-            color=discord.Color.blurple()
-        )
-        await ctx.send(embed=embed, view=VoiceSetupView(self.bot))
+```
+[ Kullanıcı ➕ "Oda Oluştur" Hub Kanalına Tıklar ]
+                         │
+                         ▼
+┌────────────────────────────────────────────────────────┐
+│ 1. Spam Kilit Kontrolü (creation_locks.add)            │──── Zaten Oluşturuluyorsa ──► [ İşlemi Durdur ]
+└────────────────────────┬───────────────────────────────┘
+                         │ Kilit Alındı
+                         ▼
+┌────────────────────────────────────────────────────────┐
+│ 2. Discord Kategori Sınırı (Max 50 Kanal) Kontrolü     │──── Kategori Doluysa ───────► [ ❌ Hata Mesajı ]
+└────────────────────────┬───────────────────────────────┘
+                         │ Kapasite Uygun
+                         ▼
+┌────────────────────────────────────────────────────────┐
+│ 3. Kullanıcıya Özel Ses Kanalı Oluşturma               │
+│    (İzinler: Kullanıcıya Kanalı Yönet ve Taşı İzni Ver)│
+└────────────────────────┬───────────────────────────────┘
+                         │
+                         ▼
+┌────────────────────────────────────────────────────────┐
+│ 4. Kullanıcıyı Otomatik Olarak Yeni Odaya Taşı         │
+│    (await member.move_to(new_channel))                 │
+└────────────────────────┬───────────────────────────────┘
+                         │
+                         ▼
+┌────────────────────────────────────────────────────────┐
+│ 5. Odaya Kontrol Paneli Gönder                         │
+│    (Kilitle, İsim Değiştir, Kişi Sınırı, Üye At)       │
+└────────────────────────┬───────────────────────────────┘
+                         │
+                         ▼
+┌────────────────────────────────────────────────────────┐
+│ 6. Dinleme: Kullanıcılar Girip Çıkar, Yayın Açar       │
+└────────────────────────┬───────────────────────────────┘
+                         │
+                         ▼
+┌────────────────────────────────────────────────────────┐
+│ 7. Son Kişi Odadan Çıkınca (len(members) == 0):        │
+│    Odayı Discord'dan Sil ve Veritabanından Kaydı Temizle│
+└────────────────────────────────────────────────────────┘
 ```
 
-## ⚠️ Olası Hatalar ve Çözümleri
+### 👁️ Discord Embed Önizlemesi (Ses Odası Kontrol Paneli):
+<DiscordEmbed 
+  color="#5865F2" 
+  title="🔊 Özel Ses Odası Kontrol Paneli" 
+  description="Odanızı aşağıdaki butonları kullanarak özelleştirebilirsiniz:
+• 🔒 / 🔓 **Kilitle / Aç:** Odaya giriş iznini kapatır veya açar.
+• 👁️ / 🙈 **Gizle / Göster:** Odayı diğer üyelere görünmez yapar.
+• ✏️ **İsim Değiştir:** Odanın adını günceller (10 dk limitli).
+• 👥 **Limit Belirle:** Odaya katılabilecek maksimum kişi sayısını ayarlar.
+• 👑 **Sahiplik Devret:** Odanın yönetimini başka bir üyeye aktarır.">
+  *Butonlar: [🔒 Kilitle] [👁️ Gizle] [✏️ İsim] [👥 Limit] [👢 Üye At]*
+</DiscordEmbed>
 
-- **Hata:** "Kategori oda limiti doldu."
-  **Çözüm:** Discord'da bir kategorinin altında en fazla 50 kanal olabilir. Çok aktif sunucularda kategori dolduğunda yeni oda açılamaz. Eski/hayalet kanalları temizleyin.
-- **Hata:** "Oda ismi değiştirilemiyor."
-  **Çözüm:** Discord'un API sınırlarına göre bir kanalın ismi 10 dakikada en fazla 2 kez değiştirilebilir. 10 dakika beklemelisiniz.
+Kaynak Kodu İncele: [Commands/private_voice.py#L527-L600](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/private_voice.py#L527-L600)
+
+```python
+# Commands/private_voice.py dosyasından oda boşalma ve silinme algoritması
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/private_voice.py#L544-L577
+
+if before.channel:
+    row = await self.bot.db.fetchone(
+        "SELECT owner_id FROM private_voice_rooms WHERE channel_id = :1", str(before.channel.id)
+    )
+    if row:
+        members_in_channel = [m for m in before.channel.members if m.id != member.id]
+        
+        # Eğer kanalda kimse kalmadıysa odayı sil
+        if len(members_in_channel) == 0:
+            try:
+                await before.channel.delete(reason="Özel ses odası boşaldığı için otomatik silindi.")
+                await self.bot.db.execute(
+                    "DELETE FROM private_voice_rooms WHERE channel_id = :1", str(before.channel.id)
+                )
+            except discord.NotFound:
+                pass
+```
+
+---
+
+## ⏱️ İsim Değiştirme Rate Limit Koruması (`_rename_history`)
+
+Discord API kurallarına göre, bir ses kanalının ismi **10 dakika içinde en fazla 2 kez** değiştirilebilir. Üçüncü istek Discord tarafından 429 Too Many Requests ile reddedilir.
+
+Kumiho Bot, `_rename_history: dict[int, list[float]]` önbelleği ile kullanıcının kanal adını 10 dakikada 2 kereden fazla değiştirmesini bot seviyesinde engelleyerek API sınırlarını korur.
+
+Kaynak Kodu İncele: [Commands/private_voice.py#L12-L14](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/private_voice.py#L12-L14)
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Dinamik Geçici Ses Kanalı Ekleyin
+
+Yeni başlayanlar için `on_voice_state_update` dinleyicisi ile çalışan eksiksiz geçici ses odası Cog'u:
+
+```python
+"""
+temporary_voice_cog.py
+Kullanıcı odaya girdiğinde özel ses açan ve boşalınca silen bağımsız Cog.
+"""
+
+import discord
+from discord.ext import commands
+
+class PrivateVoiceCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+        self.hub_channel_id = 123456789012345678 # '➕ Oda Oluştur' ses kanalının ID'si
+        self.temporary_channels: set[int] = set()
+
+    @commands.Cog.listener()
+    async def on_voice_state_update(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState):
+        guild = member.guild
+
+        # 1. Odadan Çıkış Kontrolü (Oda Boşaldıysa Sil)
+        if before.channel and before.channel.id in self.temporary_channels:
+            if len(before.channel.members) == 0:
+                self.temporary_channels.remove(before.channel.id)
+                try:
+                    await before.channel.delete(reason="Geçici oda boşaldı.")
+                except discord.HTTPException:
+                    pass
+
+        # 2. Hub Kanalına Giriş Kontrolü (Yeni Oda Aç ve Taşı)
+        if after.channel and after.channel.id == self.hub_channel_id:
+            category = after.channel.category
+            
+            # Kategori 50 kanal limiti kontrolü
+            if category and len(category.channels) >= 50:
+                await member.send("❌ Kategori kanal sınırı (50) dolduğu için yeni oda açılamadı.")
+                return
+
+            # Kullanıcıya özel izinler
+            overwrites = {
+                guild.default_role: discord.PermissionOverwrite(connect=True),
+                member: discord.PermissionOverwrite(manage_channels=True, move_members=True, connect=True)
+            }
+
+            room_name = f"🔊 {member.display_name}'in Odası"
+            new_channel = await guild.create_voice_channel(
+                name=room_name,
+                category=category,
+                overwrites=overwrites,
+                reason="Dinamik özel ses kanalı"
+            )
+            self.temporary_channels.add(new_channel.id)
+
+            # Kullanıcıyı hemen açılan odaya transfer et
+            await member.move_to(new_channel)
+
+async def setup(bot):
+    await bot.add_cog(PrivateVoiceCog(bot))
+```

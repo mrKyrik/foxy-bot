@@ -1,126 +1,183 @@
 ---
-title: Para Kazanma & Toplama
+title: Para Kazanma & Toplayıcılık (Gathering & Farm)
 sidebar_position: 2
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 💼 Para Kazanma & Toplama Komutları
+# 💼 Para Kazanma, Toplayıcılık ve Çiftçilik Sistemi
 
-Kumiho Bot ekonomi sisteminde para kazanmak için kullanabileceğiniz standart komutlar ve çeşitli toplayıcılık (Gathering) aktiviteleri bulunur.
-
-## 🎁 Günlük Ödül (`daily`)
-
-Her 24 saatte bir çalıştırabileceğiniz bedava para kazanma komutudur.
-
-### 📌 Kullanım
-`f.daily`
-
-### 🖼️ Görsel Çıktı
-
-<DiscordEmbed 
-  color="#2ECC71" 
-  title="🎁 Daily Reward" 
-  description="You claimed **750 coins**!">
-</DiscordEmbed>
+Kumiho Bot, kullanıcıların sadece komut yazarak değil, meslekler, toplayıcılık (Gathering), eşya çarpanları ve çiftçilik (Farming) yoluyla para kazanabileceği çok katmanlı bir kazanç motoruna sahiptir.
 
 ---
 
-## 💼 Çalışmak (`work`)
+## 🎁 Günlük Ödül (`f.daily`)
 
-Yarım saatte bir çalışarak rastgele bir meslekten (Örn. Uzay Kaşifi, Pizza Dağıtıcısı vb.) para kazanırsınız. Eğer envanterinizde `lucky_gem` veya `bank_card` varsa ek gelir elde edersiniz!
+Her 24 saatte bir çalıştırılabilen sabit nakit ödülüdür. 
+- **Ödül:** Sabit `750 coin`.
+- **Bekleme Süresi:** 86,400 saniye (24 saat). Cooldown kontrolü Oracle DB üzerindeki `daily_cooldown` UNIX zaman damgasıyla doğrulanır.
 
-### 📌 Kullanım
-`f.work`
-
-### 🖼️ Görsel Çıktı
-
-<DiscordEmbed 
-  color="#3498DB" 
-  title="💼 Shift Completed" 
-  description="You worked as a **Space Explorer** and earned **600 coins**! *(Gem +25%)*">
-</DiscordEmbed>
+Kaynak Kodu İncele: [Commands/economy.py#L390-L412](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L390-L412)
 
 ---
 
-## 🎣 Toplayıcılık Komutları (Gathering)
+## 💼 Meslekler ve Çalışma Algoritması (`f.work`)
 
-Aşağıdaki komutları kullanabilmek için `f.shop` komutu ile marketten ilgili aletleri satın almış olmanız gerekmektedir. Topladığınız eşyalar envanterinize gelir ve bunları satarak (`f.sell`) ciddi miktarda para elde edebilirsiniz!
+Kullanıcı 30 dakikada bir çalışarak rastgele bir mesleğin vardiyasını tamamlar.
 
-### 1. Balık Tutmak (`fish`)
-- **Gereksinim:** Fishing Rod 🎣
-- **Bekleme Süresi:** 2 dakika
-- **Olası Çıktılar:** Junk Boot, Common Fish, Salmon, Golden Bass
-- **Kullanım:** `f.fish`
+### 🚀 Eşya Çarpanları ve Payout Boost Algoritması
+Kullanıcının envanterinde (`inventory` tablosu) bulunan özel eşyalar kazancı katlar:
+- **Lucky Gem 💎:** Maaşa **+%25** ekler (`payout = int(payout * 1.25)`).
+- **Gold Bank Card 💳:** Maaşa **+%15** ekler (`payout = int(payout * 1.15)`).
+- İkisi birden varsa kümülatif olarak uygulanır!
 
-### 2. Avlanmak (`hunt`)
-- **Gereksinim:** Hunting Rifle 🎯
-- **Bekleme Süresi:** 3 dakika
-- **Olası Çıktılar:** Rabbit, Deer, Wild Boar, Golden Dragon
-- **Kullanım:** `f.hunt`
-
-### 3. Madencilik (`mine`)
-- **Gereksinim:** Steel Pickaxe ⛏️
-- **Bekleme Süresi:** 3 dakika
-- **Olası Çıktılar:** Coal, Iron, Gold, Diamond, Emerald
-- **Kullanım:** `f.mine`
-
-### 🖼️ Toplayıcılık Görsel Çıktı Örneği
-
-<DiscordEmbed 
-  color="#1ABC9C" 
-  title="🎣 Fishing Success" 
-  description="You caught a **Golden Bass 🐡**!
-Sell via `f.sell golden_bass`.">
-</DiscordEmbed>
-
----
-
-## 💻 Kaynak Kod (Meraklısına)
-
-`Commands/economy.py` dosyasından `work` komutunun nasıl çalıştığı:
+Kaynak Kodu İncele: [Commands/economy.py#L413-L455](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L413-L455)
 
 ```python
-    @commands.command(name="work")
-    @kumiho_check("public")
-    async def work(self, ctx: commands.Context) -> None:
-        """work işlemini güvenli bir şekilde gerçekleştirir."""
-        eco = await self.get_economy(ctx.guild.id, ctx.author.id)
+# Commands/economy.py dosyasından work kazanç ve boost hesaplama algoritması
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L432-L445
+
+inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
+boost = ""
+if inv.get("lucky_gem", 0) > 0:
+    payout = int(payout * 1.25)
+    boost += " *(Gem +25%)*"
+if inv.get("bank_card", 0) > 0:
+    payout = int(payout * 1.15)
+    boost += " *(Card +15%)*"
+
+await self.db.execute(
+    "UPDATE economy SET wallet = wallet + :1, work_cooldown = :2 WHERE user_id = :3 AND guild_id = :4",
+    payout, int(now + 1800), str(ctx.author.id), str(ctx.guild.id)
+)
+```
+
+### 👁️ Discord Embed Önizlemesi (Maaş ve Boost):
+<DiscordEmbed 
+  color="#3498DB" 
+  title="💼 İş Vardiyası Tamamlandı" 
+  description="Bir **Yazılım Mühendisi** olarak çalıştınız ve **1,437 coins** kazandınız! *(Gem +25%)* *(Card +15%)*">
+  <div><strong>Sonraki Vardiya:</strong> 30 dakika sonra</div>
+</DiscordEmbed>
+
+---
+
+## 🎣 Toplayıcılık Sistemleri (Gathering Drop Tables)
+
+Toplayıcılık yapabilmek için ilgili aletin envanterde bulunması zorunludur. Her aktivitenin ağırlıklı rastgelelik (weighted RNG) tablosu vardır:
+
+| Aktivite | Gerekli Alet | Cooldown | Olasılık ve Ganimet Tablosu |
+|:---|:---|:---:|:---|
+| **Balıkçılık (`f.fish`)** | Fishing Rod 🎣 | 2 dk | • Junk Boot (%40)<br/>• Common Fish (%35)<br/>• Salmon (%20)<br/>• **Golden Bass (%5)** |
+| **Avcılık (`f.hunt`)** | Hunting Rifle 🎯 | 3 dk | • Rabbit (%40)<br/>• Deer (%30)<br/>• Wild Boar (%20)<br/>• **Golden Dragon (%10)** |
+| **Madencilik (`f.mine`)** | Steel Pickaxe ⛏️ | 3 dk | • Coal (%40)<br/>• Iron (%30)<br/>• Gold (%18)<br/>• Diamond (%9)<br/>• **Emerald (%3)** |
+
+Kaynak Kodu İncele: [Commands/economy.py#L482-L586](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L482-L586)
+
+```python
+# Madencilik ağırlıklı olasılık havuzu
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L560-L575
+
+loot_table = [
+    ("coal", 40),
+    ("iron", 30),
+    ("gold", 18),
+    ("diamond", 9),
+    ("emerald", 3),
+]
+items, weights = zip(*loot_table)
+chosen_ore = random.choices(items, weights=weights, k=1)[0]
+await self.add_inventory_item(ctx.guild.id, ctx.author.id, chosen_ore, 1)
+```
+
+### 👁️ Discord Embed Önizlemesi (Maden Kazısı):
+<DiscordEmbed 
+  color="#95A5A6" 
+  title="⛏️ Maden Seferi Başarılı" 
+  description="Kazmanızı sert kayalara vurdunuz ve nadir bir cevher çıkardınız!
+**Kazanılan:** 1x 💎 Diamond">
+  <div><strong>Envanter Durumu:</strong> Güncellendi • <em>Cooldown: 3 dk</em></div>
+</DiscordEmbed>
+
+---
+
+## 🌾 Çiftçilik Sistemi (`f.farm`)
+
+`economy_extras` tablosunda saklanan toprak parselinizde tohum ekip sulayarak yüksek kârla hasat yapabilirsiniz:
+
+1. **Ekim (`f.farm plant <wheat|carrot|melon>`):** Envanterinizdeki tohumu tarlaya eker ve büyüme zamanlayıcısını başlatır.
+2. **Sulama (`f.farm water`):** Toprağı sulayarak olgunlaşma süresini 1 saat öne çeker (hızlandırır).
+3. **Durum (`f.farm status`):** Ekinin büyüme yüzdesini ve kalan süresini gösterir.
+4. **Hasat (`f.farm harvest`):** Olgunlaşan ürünü toplayıp yüksek fiyattan envantere ekler.
+
+Kaynak Kodu İncele: [Commands/economy.py#L1354-L1486](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1354-L1486)
+
+### 👁️ Discord Embed Önizlemesi (Tarla Durumu):
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="🌾 Tarla Durumu (#Parsel 1)" 
+  description="**Ekin Türü:** Karpuz 🍉
+**Olgunlaşma:** [████████░░] 80% (Kalan: 24 dk)
+**Sulandı mı:** ✅ Evet (Toprak nemli)">
+  <div><em>Hasat zamanı geldiğinde f.farm harvest yazarak toplayabilirsiniz.</em></div>
+</DiscordEmbed>
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Ağırlıklı Ganimet (Loot Table) Motoru Ekleyin
+
+Toplayıcılık veya RPG tarzı bot geliştirenler için ağırlıklı olasılık ve cooldown yöneticisi:
+
+```python
+"""
+gathering_rng_cog.py
+Ağırlıklı olasılık (Weighted Random) ve cooldown destekli balıkçılık/madencilik modülü.
+"""
+
+import time
+import random
+import discord
+from discord.ext import commands
+
+class GatheringCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+        # {user_id: last_timestamp}
+        self.cooldowns: dict[int, float] = {}
+
+    @commands.command(name="balik")
+    async def fish_cmd(self, ctx: commands.Context):
         now = time.time()
-        cd = eco["work_cooldown"] or 0.0
+        last = self.cooldowns.get(ctx.author.id, 0.0)
+        cd_seconds = 60 # 1 dakika bekleme süresi
 
-        if now < cd:
-            return await ctx.send(f"⏱️ Rest! Wait **{_fmt_cd(cd - now)}**.")
+        if now - last < cd_seconds:
+            kalan = int(cd_seconds - (now - last))
+            return await ctx.send(f"⏱️ Balıklar ürktü! Lütfen **{kalan} saniye** bekleyin.")
 
-        jobs = [
-            ("Madagascar Penguin Researcher", 150, 300),
-            ("Discord Bot Developer",         200, 450),
-            ("Pizza Delivery Driver",         100, 200),
-            ("Submarine Pilot",               250, 500),
-            ("Sticker Designer",               80, 180),
-            ("Space Explorer",                300, 600),
-            ("Cyber Security Consultant",     220, 480),
+        # Ağırlıklı Ganimet Tablosu: (Eşya, Değer, Olasılık Ağırlığı)
+        LOOT = [
+            ("Eski Çizme 👞", 10, 45),
+            ("Gümüş Sazan 🐟", 100, 35),
+            ("Kızıl Somon 🍣", 300, 15),
+            ("Altın Köpekbalığı 🦈", 1500, 5),
         ]
-        job_name, mn, mx = random.choice(jobs)
-        payout = random.randint(mn, mx)
+        
+        items, values, weights = zip(*[(x[0], x[1], x[2]) for x in LOOT])
+        selected_index = random.choices(range(len(items)), weights=weights, k=1)[0]
+        
+        fish_name = items[selected_index]
+        coin_earned = values[selected_index]
 
-        inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
-        boost = ""
-        if inv.get("lucky_gem", 0) > 0:
-            payout = int(payout * 1.25)
-            boost += " *(Gem +25%)*"
-        if inv.get("bank_card", 0) > 0:
-            payout = int(payout * 1.15)
-            boost += " *(Card +15%)*"
+        self.cooldowns[ctx.author.id] = now
 
-        await self.db.execute(
-            "UPDATE economy SET wallet=wallet+?, work_cooldown=? WHERE user_id=? AND guild_id=?",
-            payout, now + 1800, str(ctx.author.id), str(ctx.guild.id),
-        )
         embed = discord.Embed(
-            title="💼 Shift Completed",
-            description=f"You worked as a **{job_name}** and earned **{payout:,} coins**!{boost}",
-            color=discord.Color.blue(),
+            title="🎣 Balık Tutuldu!",
+            description=f"Oltanıza bir **{fish_name}** takıldı!\nDeğeri: **+{coin_earned} coin**",
+            color=discord.Color.teal()
         )
         await ctx.send(embed=embed)
+
+async def setup(bot):
+    await bot.add_cog(GatheringCog(bot))
 ```

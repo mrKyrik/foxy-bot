@@ -5,79 +5,111 @@ sidebar_position: 1
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 👋 Etkileşim Komutları (Animeler & GIF'ler)
+# 👋 Etkileşim ve Sosyal Anime GIF Komutları
 
-Kumiho Bot, arkadaşlarınızla etkileşime girmeniz için harika anime GIF'leri eşliğinde çalışan sosyal komutlara sahiptir. Giphy ve Nekos.best API'leri entegre edilmiştir.
+Kumiho Bot, sunucu üyelerinin birbirleriyle eğlenceli ve samimi bir iletişim kurabilmesi için Nekos.best ve Otakugifs REST API'lerini entegre eden zengin bir etkileşim motoruna sahiptir.
 
-## 🫂 Sosyal Etkileşimler
+---
 
-Birisini etiketleyerek ona karşı sanal eylemlerde bulunabilirsiniz. 
+## 🫂 Sosyal Eylemler ve Akıllı Açılır Menü (`MemberSelectView`)
 
-**Desteklenen Komutlar:**
-- `f.hug <@kullanıcı>` (Sarılma)
-- `f.kiss <@kullanıcı>` (Öpme)
-- `f.punch <@kullanıcı>` (Yumruklama)
-- `f.slap <@kullanıcı>` (Tokatlama)
-- `f.pat <@kullanıcı>` (Başını Okşama)
-- `f.cuddle <@kullanıcı>` (Kucaklama)
-- `f.bite <@kullanıcı>` (Isırma)
+Kullanıcı birini etiketleyerek komut çalıştırabileceği gibi (`f.hug @üye`), **hiç kimseyi etiketlemeden** de komutu yazabilir. Bu durumda bot kullanıcıyı azarlamak yerine Discord'un interaktif `discord.ui.UserSelect` menüsünü sunar!
 
-### 📌 Kullanım
-- `f.<eylem> <@kullanıcı>` (Doğrudan kişiyi etiketleyerek)
-- `f.<eylem>` (Kimseyi etiketlemezseniz, bot size **interaktif bir açılır menü (dropdown)** sunar ve hedef kişiyi listeden kolayca seçebilirsiniz!)
+### Desteklenen Eylemler:
+`hug` (sarıl), `kiss` (öp), `slap` (tokatla), `pat` (okşa), `cuddle` (kucakla), `bite` (ısır), `punch` (yumrukla), `poke` (dürt), `lick` (yala), `boop` (buruna dokun), `tickle` (gıdıkla), `wave` (el salla), `highfive` (beşlik çak), `yeet` (fırlat).
 
-### 🖼️ Görsel Çıktı
+Kaynak Kodu İncele: [Commands/fun.py#L280-L330](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L280-L330)
 
+```python
+# Commands/fun.py dosyasından anime GIF çekme ve fallback algoritması
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L305-L330
+
+async def get_reaction_gif(self, action: str) -> str:
+    """Nekos.best veya Otakugifs API'sinden asenkron GIF çeker. Hata durumunda statik Giphy'e düşer."""
+    if action in ("lick", "boop"):
+        url = f"https://api.otakugifs.xyz/gif?reaction={action}"
+    else:
+        url = f"https://nekos.best/api/v2/{action}"
+
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url, timeout=aiohttp.ClientTimeout(total=5)) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    results = data.get("results", [])
+                    if results:
+                        return results[0].get("url")
+    except Exception:
+        pass
+        
+    return fallbacks.get(action, "https://media.giphy.com/media/V8E0wV5D1fSSY/giphy.gif")
+```
+
+### 👁️ Discord Embed Önizlemesi (Sosyal Etkileşim):
 <DiscordEmbed 
-  color="#EB459E" 
-  title="" 
-  description="<@987654321> kullanıcısı <@123456789> kullanıcısına sarıldı!">
-  *(Burada API'den çekilmiş anime hug GIF'i görünür)*
+  color="#E91E63" 
+  title="🤗 Sımsıkı Sarılma!" 
+  description="@Ahmet, @Ayşe üyesine sımsıkı sarıldı! Çok tatlılar!">
+  <div><em>Anime GIF görseli kartın altında tam genişlikte yüklenir.</em></div>
 </DiscordEmbed>
 
 ---
 
-## 🎭 Bireysel Tepkiler
+## 🎭 Bireysel Duygu İfadeleri
 
-Sadece kendi duygunuzu ifade etmek için kullanabileceğiniz komutlar da mevcuttur (kimseyi etiketlemeniz gerekmez):
-
+Kimseyi etiketlemeden sadece kendi anlık duygunuzu kanala yansıtmak için:
 - `f.cry` (Ağlama)
 - `f.laugh` (Gülme)
 - `f.dance` (Dans Etme)
-- `f.blush` (Kızarma)
-
-### 📌 Kullanım
-`f.<eylem>`
+- `f.blush` (Kızarma/Utanma)
 
 ---
 
-## 💻 Kaynak Kod (Meraklısına)
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Anime GIF Reaksiyon Komutu Ekleyin
 
-Tepki komutlarının çalışması için anime GIF API'lerine (Nekos.best vb.) istek atan yardımcı fonksiyon (`Commands/fun.py`):
+Yeni başlayan yazılımcılar için asenkron `aiohttp` ile Nekos.best API'sinden GIF çeken çalışan bağımsız Cog:
 
 ```python
-    async def get_reaction_gif(self, action: str) -> str:
-        """Fetches an anime SFW action GIF. Falls back to a static Giphy URL."""
-        
-        # ... Fallback GIF linkleri sözlüğü ...
+"""
+anime_reactions_cog.py
+Nekos.best API'si üzerinden çalışan Discord anime reaksiyon Cog'u.
+Gereksinim: pip install aiohttp
+"""
 
-        if action in ("lick", "boop"):
-            url = f"https://api.otakugifs.xyz/gif?reaction={action}"
-        elif action == "hug":
-            url = "https://nekos.best/api/v2/hug"
-        else:
-            url = f"https://nekos.best/api/v2/{action}"
+import aiohttp
+import discord
+from discord.ext import commands
 
+class ReactionsCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+
+    async def fetch_gif(self, endpoint: str) -> str:
+        url = f"https://nekos.best/api/v2/{endpoint}"
         try:
-            async with aiohttp.ClientSession(headers=headers) as session:
-                async with session.get(url, timeout=aiohttp.ClientTimeout(total=5)) as resp:
+            async with aiohttp.ClientSession() as session:
+                async with session.get(url, timeout=aiohttp.ClientTimeout(total=4)) as resp:
                     if resp.status == 200:
                         data = await resp.json()
-                        results = data.get("results", [])
-                        if results:
-                            return results[0].get("url") or fallbacks.get(action, "")
+                        return data["results"][0]["url"]
         except Exception:
-            pass
+            return "https://media.giphy.com/media/od5H3PmEG5EVq/giphy.gif"
+
+    @commands.command(name="saril", aliases=["hug"])
+    async def hug_cmd(self, ctx: commands.Context, member: discord.Member = None):
+        """Bir üyeye sımsıkı sarılır."""
+        if not member:
+            return await ctx.send(f"Kime sarılmak istiyorsunuz? Kullanım: `{ctx.prefix}saril @kullanıcı`")
             
-        return fallbacks.get(action, "https://media.giphy.com/media/V8E0wV5D1fSSY/giphy.gif")
+        gif_url = await self.fetch_gif("hug")
+        
+        embed = discord.Embed(
+            description=f"💖 {ctx.author.mention}, {member.mention} kullanıcısına sımsıkı sarıldı!",
+            color=discord.Color.magenta()
+        )
+        embed.set_image(url=gif_url)
+        await ctx.send(embed=embed)
+
+async def setup(bot):
+    await bot.add_cog(ReactionsCog(bot))
 ```

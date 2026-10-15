@@ -101,14 +101,18 @@ def _fmt_cd(seconds: float) -> str:
 
 class Economy(commands.Cog):
     category = "Gelişim ve Ekonomi"
+    category_emoji = "💰"
     """
     Comprehensive persistent Discord Economy Game with premium perks.
-    All data is stored in SQLite via bot.db.
+    All data is stored in Oracle Autonomous Cloud DB via bot.db.
     """
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Gelişim ve Ekonomi"
+        self.category_emoji = "💰"
         self.bot = bot
         self._locks: dict[int, asyncio.Lock] = {}
+
 
     def _get_lock(self, user_id: int) -> asyncio.Lock:
         if user_id not in self._locks:

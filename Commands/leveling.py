@@ -22,10 +22,10 @@ import random
 import time
 import asyncio
 import uuid
-import sqlite3
 
 import discord
 from discord.ext import commands, tasks
+
 
 log = logging.getLogger(__name__)
 
@@ -194,14 +194,17 @@ def _generate_leaderboard_image_sync(lb_data: list, guild_name: str, lb_type: st
 
 class Leveling(commands.Cog):
     category = "Gelişim ve Ekonomi"
-    category_emoji = "🪙"
+    category_emoji = "⭐"
     """
     State-of-the-art server-scoped leveling cog with Pillow rank card rendering.
     Optimized with RAM caching and O(log N) rank counting.
     """
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Gelişim ve Ekonomi"
+        self.category_emoji = "⭐"
         self.bot = bot
+
         # In-memory cooldown: user_id_str -> last_xp_time
         self._xp_cd: dict[str, float] = {}
         

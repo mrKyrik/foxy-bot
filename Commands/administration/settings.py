@@ -9,10 +9,14 @@ log = logging.getLogger(__name__)
 
 class Settings(commands.Cog):
     category = "Yönetim ve Ayarlar"
+    category_emoji = "⚙️"
     """Sunucu ayarları ve sistem yapılandırmaları."""
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Yönetim ve Ayarlar"
+        self.category_emoji = "⚙️"
         self.bot = bot
+
 
     async def get_log_settings(self, guild_id: int):
         # Varsayılan değerlerle oluştur (Eğer yoksa)

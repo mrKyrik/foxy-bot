@@ -557,11 +557,14 @@ class FormTriggerViewButton(discord.ui.View):
 # ---------------------------------------------------------
 
 class FormsCog(commands.Cog):
-    category = "Topluluk ve Etkileşim"
-    category_emoji = "👥"
+    category = "Başvuru ve Formlar"
+    category_emoji = "📝"
     def __init__(self, bot):
+        self.category = "Başvuru ve Formlar"
+        self.category_emoji = "📝"
         self.bot = bot
         self.web_actions_loop.start()
+
 
     @commands.group(name="form", aliases=["basvuru", "app"], invoke_without_command=True)
     @kumiho_check(default_access="owner")

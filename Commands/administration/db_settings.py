@@ -8,10 +8,14 @@ log = logging.getLogger(__name__)
 
 class DBSettings(commands.Cog):
     category = "Yönetim ve Ayarlar"
+    category_emoji = "⚙️"
     """Veritabanı (DB) Log kayıt sistemi ayarları."""
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Yönetim ve Ayarlar"
+        self.category_emoji = "⚙️"
         self.bot = bot
+
 
     @commands.group(invoke_without_command=True)
     async def db(self, ctx: commands.Context) -> None:

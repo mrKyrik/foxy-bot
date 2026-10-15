@@ -18,14 +18,17 @@ log = logging.getLogger(__name__)
 
 
 class Suggestions(commands.Cog):
-    category = "Topluluk ve Etkileşim"
-    category_emoji = "👥"
+    category = "Genel Araçlar"
+    category_emoji = "💡"
     """
     State-of-the-art server-scoped suggestion cards voting and reviewing system.
     """
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Genel Araçlar"
+        self.category_emoji = "💡"
         self.bot = bot
+
 
     @commands.group(name="suggest", invoke_without_command=True)
     @commands.cooldown(1, 5.0, commands.BucketType.user)

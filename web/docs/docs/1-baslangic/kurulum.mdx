@@ -1,45 +1,160 @@
 ---
-title: Kumiho'yu Kurmak
+title: Kumiho'yu Kurmak ve Çalıştırmak
 sidebar_position: 1
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🚀 Kumiho Bot Kurulum Rehberi
+# 🚀 Kumiho Bot Kurulum ve Geliştirici Ortamı Rehberi
 
-Kumiho Bot'u sunucunuza eklemek ve temel ayarlarını yapmak oldukça basittir. Gelişmiş sistemleri ister Discord üzerinden komutlarla, ister **Web Dashboard** üzerinden arayüzle yapılandırabilirsiniz.
+Kumiho Bot'u kendi yerel geliştirici ortamınızda çalıştırmak veya mevcut sunucunuzda kullanıma almak için gerekli tüm adımlar aşağıda ayrıntılı olarak açıklanmıştır.
 
-## 1. Botu Davet Etme
+---
 
-Botu sunucunuza davet etmek için [buraya tıklayarak](#) davet bağlantısına gidebilirsiniz.
-- **Gerekli Yetkiler:** Yönetici (Administrator) yetkisi vermeniz şiddetle tavsiye edilir. Çünkü botun kanal açma, log gönderme, kullanıcıları banlama/atma, rol verme gibi işlemleri sorunsuz yapabilmesi için bu yetkilere ihtiyacı vardır.
+## 1. Discord Developer Portal Yapılandırması
 
-## 2. Hızlı Kurulum (`f.setup`)
+Botun Discord API'ye bağlanıp mesajları, ses durumlarını ve üyeleri dinleyebilmesi için **Privileged Gateway Intents** gereklidir:
 
-Sunucunuza girenleri, çıkanları, silinen mesajları ve yönetim işlemlerini takip edebilmek için log sistemini kurmalısınız. Artık bu işlem çok daha kolay!
+1. [Discord Developer Portal](https://discord.com/developers/applications) adresine gidin.
+2. Yeni bir uygulama (New Application) oluşturun ve **Bot** sekmesine geçin.
+3. **Privileged Gateway Intents** başlığı altındaki şu 3 şalteri açın:
+   - **Presence Intent**
+   - **Server Members Intent**
+   - **Message Content Intent** (Komutların okunabilmesi için zorunludur)
+4. Bot Token'ınızı kopyalayın.
 
-**Komut:** `f.setup`
-Bu komutu yazdığınızda bot size gelişmiş bir arayüz sunar:
-- **Hızlı Kurulum:** Sizin için `Kumiho Loglar` adında bir kategori açar ve içine gerekli tüm emojili metin kanallarını otomatik kurar.
-- **Detaylı Ayarlar:** Kendi açtığınız kanalları seçerek logları yönlendirebilirsiniz.
+---
 
-*(Bu işlemi ayrıca Web Dashboard üzerinden de yapabilirsiniz!)*
+## 2. Ortam Değişkenleri (`.env`)
 
-## 3. Web Dashboard'a Giriş
+Proje kök dizininde bir `.env` dosyası oluşturun ve aşağıdaki anahtarları tanımlayın:
 
-Discord arayüzü yerine web tabanlı bir panel kullanmak isterseniz:
-1. `https://kyrik.duckdns.org` adresine gidin. (Projenin yayında olduğu adres)
-2. **Discord ile Giriş Yap** butonuna tıklayın.
-3. Sunucunuzu seçin ve anında ayarları değiştirmeye başlayın!
+```env
+# Discord Yapılandırması
+DISCORD_TOKEN=MTAyND...Buraya_Bot_Tokeninizi_Yazin
+OWNER_ID=123456789012345678
 
-## 4. Yardım Menüsü (`f.help`)
+# Oracle Autonomous Database Bilgileri
+DB_USER=ADMIN
+DB_PASSWORD=SuperGucluSifreniz123!
+DB_DSN=kumihodb_high
 
-Botun tüm komutlarını kategoriler halinde görebilmek için:
-- **Komut:** `f.help` veya `f.yardım`
+# Web & OAuth2
+CLIENT_ID=102456789012345678
+CLIENT_SECRET=Buraya_Client_Secret_Yazin
+REDIRECT_URI=https://kyrik.duckdns.org/auth/callback
+JWT_SECRET=super_secret_jwt_key
+```
+
+Kaynak Kodu İncele: [core/database.py#L43-L52](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L43-L52)
+
+---
+
+## 3. Bağımlılıkların Kurulumu ve Çalıştırma
+
+### Yerel Ortam (WSL / Linux Önerilir)
+Proje Linux çekirdeği ve WSL üzerinde optimize edilmiştir:
+
+```bash
+# 1. Sanal ortamı oluşturun ve aktifleştirin
+python3 -m venv venv
+source venv/bin/activate
+
+# 2. Gereksinimleri yükleyin
+pip install -r requirements.txt
+
+# 3. Botu doğrudan başlatın
+python3 main.py
+```
+
+### PM2 Process Manager ile Arka Planda Çalıştırma
+Canlı ortamda botun çökme durumlarında otomatik yeniden başlaması için PM2 kullanılmalıdır:
+
+```bash
+# PM2 ile botu daemon olarak başlatma
+pm2 start ecosystem.config.js
+pm2 save
+pm2 logs kumiho-bot
+```
+
+---
+
+## 4. İnteraktif Sunucu Kurulumu (`f.setup`)
+
+Botu sunucunuza ekledikten sonra tek tek kanalları ve rolleri ayarlamak yerine `f.setup` komutuyla açılan arayüzü kullanabilirsiniz.
+
+Kaynak Kodu İncele: [Commands/administration/setup.py#L1489-L1518](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L1489-L1518)
 
 <DiscordEmbed 
-  color="#F1C40F" 
-  title="🦊 Kumiho Bot Yardım" 
-  description="Lütfen kategorileri görmek için aşağıdaki menüyü kullanın.
-Sistemler: `Ekonomi`, `Moderasyon`, `Seviye`, `Eğlence` ...">
+  color="#5865F2" 
+  title="🦊 Kumiho Bot Genel Kurulum Paneli" 
+  description="Lütfen yapılandırmak istediğiniz modülü aşağıdaki menüden seçin.
+• **Log Sistemi:** Olay kayıt kanalları ve şalterler
+• **Özel Ses:** Dinamik geçici ses odaları
+• **Destek (Ticket):** Yetkili yardım biletleri
+• **Seviye:** XP oranları, rol ödülleri ve çarpanlar">
+  *Seçim Menüsü: [Modül Seçiniz...]*
 </DiscordEmbed>
+
+### `setup` Komutunun Çalışma Mantığı:
+1. `f.setup` komutu çalıştırıldığında [`SetupMainView`](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L1489) yüklenir.
+2. Açılır menüden bir kategori (Örn: "Log Sistemi") seçildiğinde ilgili alt görünüm (`LogSetupView`) dinamik olarak `interaction.response.edit_message` ile güncellenir.
+3. Kullanıcı "Hızlı Kurulum" butonuna tıklarsa, bot sunucuda otomatik kategori ve kanalları açar, izinleri yapılandırır ve veritabanına kaydeder.
+
+---
+
+## 5. Kopyala-Yapıştır: Kendi Botunuza `setup` Buton Paneli Ekleyin
+
+Yeni başlayan yazılımcılar için `discord.ui.View` ve buton tabanlı basit bir kurulum paneli şablonu:
+
+```python
+"""
+setup_panel_template.py
+discord.py 2.x buton ve view mimarisi kullanan interaktif kontrol paneli.
+"""
+
+import discord
+from discord.ext import commands
+
+class QuickSetupView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=180) # 3 dakika sonra butonlar devre dışı kalır
+
+    @discord.ui.button(label="🚀 Hızlı Log Kurulumu", style=discord.ButtonStyle.primary, emoji="📁")
+    async def quick_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+        # 3 saniye kuralı: Zaman alan işlemlerden önce defer çağrılır
+        await interaction.response.defer(ephemeral=True)
+        
+        guild = interaction.guild
+        # Örnek: Kategori ve kanal açma
+        category = await guild.create_category("Kumiho Loglar")
+        log_channel = await guild.create_text_channel("💬-mesaj-log", category=category)
+        
+        button.disabled = True
+        button.label = "✅ Kurulum Tamamlandı"
+        await interaction.edit_original_response(
+            content=f"Başarılı! Log kanalı oluşturuldu: {log_channel.mention}",
+            view=self
+        )
+
+    @discord.ui.button(label="❌ Kapat", style=discord.ButtonStyle.secondary)
+    async def close_panel(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.message.delete()
+
+class SetupCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+
+    @commands.command(name="setup")
+    @commands.has_permissions(administrator=True)
+    async def setup_cmd(self, ctx: commands.Context):
+        embed = discord.Embed(
+            title="⚙️ Sunucu Hızlı Yapılandırma Paneli",
+            description="Aşağıdaki butonları kullanarak otomatik kurulumu başlatabilirsiniz.",
+            color=discord.Color.blurple()
+        )
+        await ctx.send(embed=embed, view=QuickSetupView())
+
+async def setup(bot):
+    await bot.add_cog(SetupCog(bot))
+```

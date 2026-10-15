@@ -1,0 +1,194 @@
+---
+title: 🛡️ Yönetim ve Moderasyon Genel Bakış
+sidebar_position: 1
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 🛡️ Yönetim ve Moderasyon Sistem Mimarisi
+
+Kumiho Bot, sunucu güvenliğini ve düzenini en üst düzeyde tutmak amacıyla tasarlanmış, rol hiyerarşisi kontrollü ve çift katmanlı (Discord Kanalı + Web Dashboard) denetim kaydı (audit log) altyapısına sahiptir.
+
+---
+
+## ⚖️ Rol Hiyerarşisi ve Güvenlik Doğrulama Algoritması (`can_moderate`)
+
+Moderasyon işlemlerinde (ban, kick, mute vb.) yapılabilecek en büyük hata, yetkisiz bir kullanıcının kendisinden üst mevkideki bir yetkiliye veya botun kendi rolünden üstteki bir yöneticiye işlem yapmaya çalışmasıdır.
+
+Kumiho Bot, her moderasyon komutundan önce aşağıdaki **6 aşamalı doğrulama algoritmasını** çalıştırır:
+
+```
+                  [ Moderasyon İsteği (Örn: f.ban @üye) ]
+                                     │
+                                     ▼
+                ┌────────────────────────────────────────┐
+                │ 1. Hedef Kullanıcı Botun Kendisi mi?   │──── Evet ──► [ ❌ Reddet: Botu banlayamazsın ]
+                └────────────────────┬───────────────────┘
+                                     │ Hayır
+                                     ▼
+                ┌────────────────────────────────────────┐
+                │ 2. Hedef Kullanıcı Komutu Yazan mı?    │──── Evet ──► [ ❌ Reddet: Kendini banlayamazsın ]
+                └────────────────────┬───────────────────┘
+                                     │ Hayır
+                                     ▼
+                ┌────────────────────────────────────────┐
+                │ 3. Hedef Kullanıcı Sunucu Sahibi mi?   │──── Evet ──► [ ❌ Reddet: Sahibe işlem yapılamaz ]
+                └────────────────────┬───────────────────┘
+                                     │ Hayır
+                                     ▼
+                ┌────────────────────────────────────────┐
+                │ 4. Komutu Yazan Bot Sahibi mi (Bypass)?│──── Evet ──► [ ✅ İzin Ver ]
+                └────────────────────┬───────────────────┘
+                                     │ Hayır
+                                     ▼
+                ┌────────────────────────────────────────┐
+                │ 5. Botun Rolü >= Hedefin Rolü mü?      │──── Hayır ─► [ ❌ Reddet: Botun rolü yetersiz ]
+                └────────────────────┬───────────────────┘
+                                     │ Evet
+                                     ▼
+                ┌────────────────────────────────────────┐
+                │ 6. Yetkilinin Rolü > Hedefin Rolü mü?  │──── Hayır ─► [ ❌ Reddet: Yetkin hedeften düşük ]
+                └────────────────────┬───────────────────┘
+                                     │ Evet
+                                     ▼
+                            [ ✅ İşleme İzin Ver ]
+```
+
+Kaynak Kodu İncele: [Commands/administration/moderation.py#L66-L103](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L66-L103)
+
+```python
+# Commands/administration/moderation.py dosyasından can_moderate algoritması
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L66-L103
+
+async def can_moderate(self, ctx: commands.Context, user: discord.Member) -> bool:
+    if user == self.bot.user:
+        await ctx.send("❌ Bot üzerinde moderasyon işlemi yapamazsınız.")
+        return False
+    if user == ctx.author:
+        await ctx.send("❌ Kendiniz üzerinde işlem yapamazsınız.")
+        return False
+    if user == ctx.guild.owner:
+        await ctx.send("❌ Sunucu sahibine işlem yapamazsınız.")
+        return False
+        
+    # Bot Sahibi Bypass Kontrolü
+    if str(ctx.author.id) == str(self.bot.owner_id):
+        return True
+
+    # Botun Rol Hiyerarşisi Kontrolü
+    if ctx.guild.me.top_role <= user.top_role:
+        await ctx.send("❌ Benim rolüm bu kullanıcıdan daha düşük veya eşit olduğu için işlem yapamam.")
+        return False
+
+    # Komutu Çalıştıran Yetkilinin Rol Hiyerarşisi Kontrolü
+    if ctx.author != ctx.guild.owner and ctx.author.top_role <= user.top_role:
+        await ctx.send("❌ Bu kullanıcının rolü sizin rolünüzden yüksek veya eşit.")
+        return False
+
+    return True
+```
+
+---
+
+## 📡 Çift Katmanlı Olay Loglama (Dual-Sync Audit Logging)
+
+Herhangi bir yönetimsel eylem gerçekleştiğinde (uyarı, ban, kanal silme vb.), sistem iki bağımsız hedefe veri yazar:
+
+1. **Discord Metin Kanalı Logu:** Sunucu yöneticisinin `f.setup` üzerinden belirlediği kanala zengin Discord Embed mesajı gönderilir.
+2. **Web Dashboard Veritabanı Logu:** Web panelinde anlık zaman çizelgesinde (timeline) görünmesi için `admin_events` veya `db_log_settings` tablosuna JSON detayları ile kaydedilir.
+
+Kaynak Kodu İncele: [Commands/administration/moderation.py#L47-L65](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L47-L65)
+
+```python
+# Commands/administration/moderation.py içerisindeki çift katmanlı log fonksiyonu
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L47-L65
+
+async def _log(self, ctx: commands.Context, action: str, target_id: int, reason: str) -> None:
+    # 1. Oracle DB Kaydı (Web Dashboard Timeline için)
+    await self.bot.db.execute(
+        """INSERT INTO admin_logs (guild_id, moderator_id, action, target_id, reason, created_at)
+           VALUES (:1, :2, :3, :4, :5, :6)""",
+        str(ctx.guild.id), str(ctx.author.id), action, str(target_id), reason, int(time.time())
+    )
+    
+    # 2. Discord Kanal Embed Gönderimi
+    row = await self.bot.db.fetchone("SELECT mod_log_channel FROM log_settings WHERE guild_id = :1", str(ctx.guild.id))
+    if row and row["mod_log_channel"]:
+        chan = ctx.guild.get_channel(int(row["mod_log_channel"]))
+        if chan:
+            embed = discord.Embed(
+                title=f"🛡️ Moderasyon İşlemi: {action}",
+                description=f"**Hedef:** <@{target_id}>\n**Yetkili:** {ctx.author.mention}\n**Sebep:** {reason}",
+                color=discord.Color.orange()
+            )
+            await chan.send(embed=embed)
+```
+
+### 👁️ Discord Embed Önizlemesi (Mod Log Kanalı Çıktısı):
+<DiscordEmbed 
+  color="#E67E22" 
+  title="🛡️ Moderasyon İşlemi: BAN" 
+  description="**Hedef:** @KuralİhlalEden (ID: 5544332211)
+**Yetkili:** @ModeratörAhmet
+**Sebep:** Sunucu huzurunu bozma ve spam">
+  <div><em>Kayıt Zamanı: Bugün saat 15:45 • Oracle DB Timeline Senkronize Edildi</em></div>
+</DiscordEmbed>
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Güvenli Moderasyon Altyapısı Ekleyin
+
+Yeni başlayan geliştiricilerin kendi bot projelerinde rol hiyerarşisi hatasına düşmemesi için kullanabilecekleri hazır Cog şablonu:
+
+```python
+"""
+safe_moderation_cog.py
+Rol hiyerarşisi kontrollü, hatasız moderasyon altyapısı örneği.
+"""
+
+import discord
+from discord.ext import commands
+
+class SafeModeration(commands.Cog):
+    def __init__(self, bot: commands.Bot):
+        self.bot = bot
+
+    def check_hierarchy(self, author: discord.Member, target: discord.Member) -> tuple[bool, str]:
+        guild = author.guild
+        if target == self.bot.user:
+            return False, "Bot üzerinde moderasyon uygulayamazsınız."
+        if target == author:
+            return False, "Kendiniz üzerinde işlem yapamazsınız."
+        if target == guild.owner:
+            return False, "Sunucu sahibine işlem uygulanamaz."
+            
+        # Bot rolü hedeften üstün olmalı
+        if guild.me.top_role <= target.top_role:
+            return False, "Botun rolü hedefin rolünden daha düşük."
+            
+        # Komutu yazan kişi hedeften üstün olmalı
+        if author != guild.owner and author.top_role <= target.top_role:
+            return False, "Yetkiniz bu kullanıcıya işlem yapmak için yetersiz."
+            
+        return True, ""
+
+    @commands.command(name="kick")
+    @commands.has_permissions(kick_members=True)
+    @commands.bot_has_permissions(kick_members=True)
+    async def kick_user(self, ctx: commands.Context, member: discord.Member, *, reason: str = "Belirtilmedi"):
+        """Hiyerarşi kontrollü güvenli kick komutu."""
+        allowed, err_msg = self.check_hierarchy(ctx.author, member)
+        if not allowed:
+            return await ctx.send(f"❌ {err_msg}")
+
+        await member.kick(reason=f"{ctx.author}: {reason}")
+        embed = discord.Embed(
+            title="👢 Kullanıcı Atıldı",
+            description=f"{member.mention} sunucudan atıldı.\n**Sebep:** {reason}",
+            color=discord.Color.orange()
+        )
+        await ctx.send(embed=embed)
+
+async def setup(bot: commands.Bot):
+    await bot.add_cog(SafeModeration(bot))
+```

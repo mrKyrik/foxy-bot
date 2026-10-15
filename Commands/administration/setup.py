@@ -1495,9 +1495,13 @@ class SetupMainView(discord.ui.View):
 
 class SetupSystem(commands.Cog):
     category = "Yönetim ve Ayarlar"
+    category_emoji = "⚙️"
     
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Yönetim ve Ayarlar"
+        self.category_emoji = "⚙️"
         self.bot = bot
+
 
     @commands.command(name="setup")
     @kumiho_check("owner")

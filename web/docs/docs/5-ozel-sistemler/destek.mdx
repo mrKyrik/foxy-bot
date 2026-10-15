@@ -1,77 +1,175 @@
 ---
 title: Destek Talebi (Ticket) Sistemi
-sidebar_position: 3
+sidebar_position: 2
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🎫 Destek Talebi (Ticket) Sistemi
+# 🎫 Destek Talebi (Ticket) ve HTML Transkript Mimarisi
 
-Kumiho Bot, sunucu üyelerinin yetkililerle özel olarak iletişime geçmesini sağlayan **Ticket (Destek)** sistemine sahiptir. Sistem tamamen Discord Modalleri (Açılır pencereler) ve Veritabanı entegrasyonu ile çalışır.
+Kumiho Bot, sunucu üyelerinin yetkili ekiple gizli ve düzenli bir şekilde iletişim kurmasını sağlayan, Discord Modalleri (Açılır Pencereler), Base64 gömülü HTML transkript ve Hayalet Bilet Temizleme motoruna sahip bir destek bilet sistemine sahiptir.
 
-## 📌 Destek Talebi Açmak
+---
 
-Yöneticilerin belirlediği bir kanalda **"Destek Talebi Oluştur"** butonu bulunur. Kullanıcı butona tıkladığında bir Modal açılır ve sorununu kısaca özetlemesi istenir. 
+## ⚙️ Destek Talebi Yaşam Döngüsü (Ticket Lifecycle)
 
-Form gönderildiğinde, bot sadece kullanıcının ve destek yetkililerinin görebileceği özel bir metin kanalı (Örn: `#001-kyrik`) oluşturur.
+1. **Açılış:** Kullanıcı bilet oluşturma butonuna tıklar. Karşısına bir `discord.ui.Modal` açılır ve talebin konusu istenir.
+2. **Limit Denetimi:** Bir kullanıcının aynı anda en fazla **3 aktif bileti** olabilir (`len(active) >= 3` kontrolü).
+3. **Kanal İsimlendirme:** `f"{ticket_num:03d}-{user.name}"` biçiminde sıralı ve benzersiz kanal açılır (Örn: `#004-kyrik`).
+4. **İzin Matrisi:** `@everyone` rolüne kanal tamamen gizlenir; yalnızca bilet sahibi ve ayarlanmış Destek Yetkilisi Rolü kanalı görebilir ve mesaj yazabilir.
+5. **Yönetim Paneli:** Bilet kanalına 4 butonlu bir arayüz gönderilir:
+   - `🔒 Kapat`: Bileti kilitler ve arşive çeker.
+   - `👤 Kullanıcı Ekle/Çıkar`: Bilete harici bir üyeyi davet eder.
+   - `💾 Transkript Al`: Konuşmaları HTML dosyası olarak indirir.
+   - `🗑️ Kanalı Sil`: Bilet kanalını siler ve veritabanını günceller.
 
-### 🖼️ Görsel Çıktı (Ticket Kanalı İçi)
+Kaynak Kodu İncele: [Commands/tickets.py#L80-L150](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py#L80-L150)
 
+### 👁️ Discord Embed Önizlemesi (Sunucu Bilet Paneli):
 <DiscordEmbed 
   color="#5865F2" 
-  title="🎫 Destek Talebi" 
-  description="Hoş geldin <@123456789>, yetkililerimiz en kısa sürede seninle ilgilenecektir.
+  title="🎫 Destek Talebi Oluşturun" 
+  description="Sunucumuzla ilgili yardım almak, öneride bulunmak veya yetkili ekibe soru sormak için aşağıdaki butona tıklayın.
+• Bilet açıldığında size özel gizli bir kanal tahsis edilir.
+• Konuşmalar yetkililerimiz ve sizin aranızda kalır.">
+  *Buton: [📩 Destek Talebi Aç]*
+</DiscordEmbed>
 
-**Sebep:** Sunucuya arkadaşımı davet edemiyorum, sanırım bir hatayla karşılaşıyorum.">
-  *Butonlar: [🔒 Kapat] [👤 Kullanıcı Ekle/Çıkar] [🗑️ Kanalı Sil] [💾 Transcript Al]*
+### 👁️ Discord Embed Önizlemesi (Kanal İçi Yönetim Paneli):
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="🎫 Destek Talebi #004" 
+  description="Merhaba @Kullanıcı! Destek talebiniz oluşturuldu. Yetkili ekibimiz en kısa sürede size yanıt verecektir.
+**Konu:** Sunucu içi rol yetkisi hakkında bilgi">
+  *Butonlar: [🔒 Bileti Kapat] [👤 Kullanıcı Ekle/Çıkar] [💾 Transkript Al]*
 </DiscordEmbed>
 
 ---
 
-## ⚙️ Bilet Yönetimi (Ticket Management)
+## 💾 Kalıcı HTML Transkript Motoru (`generate_html_transcript`)
 
-Özel ticket kanalının içerisine gönderilen menü ile hem bilet sahibi hem de yetkililer işlemi kolayca yönetebilir:
+Discord'un dosya URL'leri bir süre sonra sona erebildiğinden (CDN URL expiration), Kumiho Bot bilet transkriptlerinde devrimsel bir yöntem kullanır: **Görselleri Base64 formatına çevirip HTML içine gömer!**
 
-1. **🔒 Kapat (Close):** Bileti geçici olarak kilitler. Sadece yetkililer okuyabilir/yazabilir hale gelir.
-2. **👤 Kullanıcı Ekle/Çıkar:** Bilet içerisine dışarıdan birini (Örneğin bir moderatörü veya sorunu çözecek başka bir üyeyi) davet edebilirsiniz veya silebilirsiniz.
-3. **🗑️ Kanalı Sil (Delete):** Bileti tamamen veritabanından ve sunucudan siler.
-4. **💾 Transcript Al:** Kanal silinmeden önce geçmiş konuşmaları ve atılan resimleri **HTML formatında** indirip özel mesaj veya log kanalına gönderir.
+Böylece oluşturulan HTML dosyası 10 yıl sonra bile internet bağlantısına ihtiyaç duymadan tüm ekran görüntüleri ve konuşmalarla birlikte açılabilir.
 
----
-
-## 🛡️ Sınırlar ve Kurallar
-
-- **Aktif Bilet Limiti:** Bir kullanıcı aynı anda en fazla **3 aktif bilet** açabilir. Limit dolduğunda hata mesajı alır.
-- **Hayalet Bilet Koruması (Ghost Ticket Cleaner):** Eğer bir yetkili, bot menüsündeki "Kanalı Sil" butonu yerine direkt Discord üzerinden sağ tıklayıp kanalı silerse, bot bunu arka planda her 30 dakikada bir otomatik tespit edip kullanıcının limit hakkını iade eder.
-- **Güvenlik:** Ticket kapatıldıktan sonra veya silinirken HTML transcriptleri, eğer yönetici ayarladıysa doğrudan *Log Kanalına* düşer.
-
----
-
-## 💻 Kaynak Kod (Meraklısına)
-
-Ticket oluşturulurken kullanıcıya açılan Modal arayüzünün parçası (`Commands/tickets.py`):
+Kaynak Kodu İncele: [Commands/tickets.py#L21-L64](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py#L21-L64)
 
 ```python
-class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
-    reason = discord.ui.TextInput(
-        label='Lütfen iletişime geçme sebebinizi belirtin',
+# Commands/tickets.py dosyasından Base64 gömülü HTML transkript motoru
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py#L47-L64
+
+async for m in channel.history(limit=1000, oldest_first=True):
+    msg_time = m.created_at.strftime("%Y-%m-%d %H:%M:%S")
+    content = m.clean_content.replace('\n', '<br>')
+    avatar_url = m.author.display_avatar.url if m.author.display_avatar else ""
+    
+    attachments_html = ""
+    for a in m.attachments:
+        if a.content_type and a.content_type.startswith("image/"):
+            try:
+                # Resmi bayt olarak indirip doğrudan Base64 data URI yapma
+                img_bytes = await a.read()
+                b64 = base64.b64encode(img_bytes).decode('utf-8')
+                attachments_html += f'<br><img src="data:{a.content_type};base64,{b64}" class="attachment">'
+            except Exception:
+                attachments_html += f'<br><a href="{a.url}">[Resim İndirilemedi]</a>'
+```
+
+---
+
+## 👻 Hayalet Bilet Temizleme Algoritması (Ghost Ticket Cleaner)
+
+Eğer bir yetkili bilet kanalını botun "Kanalı Sil" butonu yerine Discord masaüstü uygulamasından doğrudan sağ tıklayıp silerse, veritabanında bilet açık kalabilir ve kullanıcının 3 biletlik hakkı bloke olabilir.
+
+Kumiho Bot, her 30 dakikada bir çalışan arka plan görevi ile sunucudaki aktif bilet kanallarını Discord API ile çapraz sorgular (`guild.get_channel(channel_id)`). Kanal Discord'da silinmişse veritabanındaki durumu otomatik olarak `'closed'` yapar ve üyenin hakkını serbest bırakır.
+
+Kaynak Kodu İncele: [Commands/tickets.py#L600-L640](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py#L600-L640)
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Modal Tabanlı Ticket Sistemi Ekleyin
+
+Yeni başlayan yazılımcılar için `Modal` açılır penceresi ile talep oluşturan çalışan Ticket Cog'u:
+
+```python
+"""
+modal_ticket_cog.py
+discord.py 2.x Modal ve Button entegreli bilet sistemi.
+"""
+
+import discord
+from discord.ext import commands
+
+class TicketModal(discord.ui.Modal, title="Destek Talebi Oluştur"):
+    topic = discord.ui.TextInput(
+        label="Talep Konusu",
+        placeholder="Örn: Sunucu içi bir konuda yardıma ihtiyacım var...",
+        style=discord.TextStyle.short,
+        required=True
+    )
+    details = discord.ui.TextInput(
+        label="Ayrıntılı Açıklama",
+        placeholder="Lütfen sorununuzu detaylıca yazınız...",
         style=discord.TextStyle.paragraph,
-        placeholder='Örn: Üyeliğim hakkında bir sorun yaşıyorum...',
-        required=True,
-        max_length=1000
+        required=True
     )
 
     async def on_submit(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
+        guild = interaction.guild
         user = interaction.user
-        g_id = str(self.guild.id)
+
+        # Kullanıcıya ve yetkililere özel kanal izinleri
+        overwrites = {
+            guild.default_role: discord.PermissionOverwrite(read_messages=False),
+            user: discord.PermissionOverwrite(read_messages=True, send_messages=True, attach_files=True),
+            guild.me: discord.PermissionOverwrite(read_messages=True, send_messages=True, manage_channels=True)
+        }
+
+        channel = await guild.create_text_channel(
+            name=f"ticket-{user.name}",
+            overwrites=overwrites,
+            reason="Yeni destek bileti açıldı."
+        )
+
+        embed = discord.Embed(
+            title=f"🎫 Destek Talebi: {self.topic.value}",
+            description=f"Hoş geldiniz {user.mention}!\n\n**Açıklama:**\n{self.details.value}",
+            color=discord.Color.green()
+        )
+        close_view = discord.ui.View()
+        close_btn = discord.ui.Button(label="Bileti Kapat 🔒", style=discord.ButtonStyle.danger)
         
-        # Check active tickets
-        active = await self.cog.bot.db.fetchall("SELECT ticket_id FROM active_tickets WHERE guild_id=? AND owner_id=? AND status='open'", g_id, str(user.id))
-        if len(active) >= 3:
-            return await interaction.response.send_message("❌ Aynı anda en fazla 3 aktif bilet açabilirsiniz.", ephemeral=True)
-            
-        ticket_num = self.ticket_counter + 1
-        ticket_id = f"{ticket_num:03d}-{user.name}"
-        
-        # ... kanal oluşturma işlemleri ...
+        async def close_callback(i: discord.Interaction):
+            await i.channel.delete(reason="Bilet kapatıldı.")
+        close_btn.callback = close_callback
+        close_view.add_item(close_btn)
+
+        await channel.send(embed=embed, view=close_view)
+        await interaction.followup.send(f"✅ Biletiniz oluşturuldu: {channel.mention}", ephemeral=True)
+
+class TicketPanelButton(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)
+
+    @discord.ui.button(label="Destek Talebi Aç", style=discord.ButtonStyle.primary, emoji="🎫")
+    async def open_ticket(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_modal(TicketModal())
+
+class TicketCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+
+    @commands.command(name="ticketkur")
+    @commands.has_permissions(administrator=True)
+    async def setup_tickets(self, ctx: commands.Context):
+        embed = discord.Embed(
+            title="📞 Yetkili Destek Hattı",
+            description="Bir yetkili ile özel görüşmek için aşağıdaki butona tıklayın.",
+            color=discord.Color.blurple()
+        )
+        await ctx.send(embed=embed, view=TicketPanelButton())
+
+async def setup(bot):
+    await bot.add_cog(TicketCog(bot))
 ```

@@ -32,15 +32,18 @@ def _load() -> dict:
 
 
 class Giveaways(commands.Cog):
-    category = "Topluluk ve Etkileşim"
-    category_emoji = "👥"
+    category = "Genel Araçlar"
+    category_emoji = "🎉"
     """
     State-of-the-art server-scoped background task-loop automated giveaways system.
     """
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Genel Araçlar"
+        self.category_emoji = "🎉"
         self.bot = bot
         self.check_active_giveaways.start()
+
 
     def cog_unload(self) -> None:
         self.check_active_giveaways.cancel()

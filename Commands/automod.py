@@ -42,8 +42,11 @@ class AutoMod(commands.Cog):
     """
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Moderasyon"
+        self.category_emoji = "🛡️"
         self.bot = bot
         self.spam_history: dict[str, dict[str, list[float]]] = {}
+
         self.invite_regex = re.compile(
             r"(discord\.gg|discord\.com/invite|discordapp\.com/invite)/[a-zA-Z0-9\-]+",
             re.IGNORECASE,
