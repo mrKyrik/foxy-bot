@@ -3,16 +3,17 @@ from core.checks import kumiho_check, kumiho_app_check
 import discord
 from discord.ext import commands
 from discord import app_commands
-import aiosqlite
 import json
 
 class Permissions(commands.Cog):
-    category = "Yönetim ve Ayarlar"
-    category_emoji = "⚙️"
+    category = "Yetkilendirme"
+    category_emoji = "🛡️"
     """Komut yetkilerini Discord üzerinden yönetmenizi sağlayan sistem."""
     def __init__(self, bot):
-        self.category = "Yönetim ve Ayarlar"
+        self.category = "Yetkilendirme"
+        self.category_emoji = "🛡️"
         self.bot = bot
+
 
     yetki_group = app_commands.Group(name="yetki", description="Komut yetkilerini yönetin")
 

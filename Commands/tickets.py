@@ -478,14 +478,17 @@ class TicketOpenView(discord.ui.View):
 
 
 class Tickets(commands.Cog):
-    category = "Topluluk ve Etkileşim"
-    category_emoji = "👥"
+    category = "Destek ve İletişim"
+    category_emoji = "🎫"
     """
     State-of-the-art server-scoped button ticket support system.
     """
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Destek ve İletişim"
+        self.category_emoji = "🎫"
         self.bot = bot
+
 
     async def cog_load(self) -> None:
         self.cleanup_task.start()

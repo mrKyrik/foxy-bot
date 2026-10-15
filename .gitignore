@@ -67,6 +67,7 @@ node_modules/
 db_viewer/
 run_db_viewer.py
 tools/
+Commands/moderation.py
 
 # Arşiv ve Güvenli Yedekler — GITHUB'A ASLA PUSHLANMAZ!
 archive/

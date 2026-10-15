@@ -22,44 +22,55 @@ Kumiho projesi 4 ana katmandan oluşur:
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Discord Bot (`Commands/`, `core/`, `main.py`)**: Discord kullanıcı etkileşimlerini yönetir, olayları işler ve veritabanına loglar.
+- **Discord Bot (`Commands/`, `core/`, `main.py`)**: Discord kullanıcı etkileşimlerini `f.` prefix'i ve zengin Embed/UI bileşenleri ile yönetir, olayları işler ve Oracle DB'ye loglar.
 - **Web API (`web/api/main.py`)**: Dashboard ile veritabanı arasındaki REST API köprüsüdür; yetki kontrollerini ve veri alışverişini sağlar.
 - **Web Dashboard (`web/dashboard/`)**: Sunucu yöneticilerinin komut yetkilerini, logları ve formları yönettiği web arayüzüdür.
-- **Oracle DB (`core/database.py`)**: Canlı verilerin (46+ tablo) saklandığı Oracle Autonomous Cloud Veritabanıdır.
+- **Oracle DB (`core/database.py`)**: Canlı verilerin (46+ tablo) saklandığı Oracle Autonomous Cloud Veritabanıdır (Thin Mode). Sık sorgulanan kanal, rol ve kullanıcı bilgileri önbellek tablolarında senkronize edilir.
 
 ---
 
-## 🗺️ 2. Adım Adım Yeni Komut Ekleme Yol Haritası
+## 🗺️ 2. Standart Geliştirme Yaşam Döngüsü (8 Aşama)
 
-Bir komut geliştirilirken aşağıdaki **8 aşamalı yaşam döngüsü** eksiksiz tamamlanmalıdır:
+Bir komut veya özellik geliştirilirken aşağıdaki **8 aşamalı yaşam döngüsü** eksiksiz tamamlanmalıdır:
 
 ```
-[1. Tasarım & Cog] ➔ [2. Yetkilendirme] ➔ [3. Help & Docstring] ➔ [4. Veritabanı & Log]
+[1. Tasarım & Cog] ➔ [2. Yetkilendirme] ➔ [3. Docstring & Embed] ➔ [4. Oracle DB & DDL]
        │
        ▼
-[5. Web Panel]     ➔ [6. Testler]      ➔ [7. Commit & Rapor]    ➔ [8. Git Push]
+[5. Web Panel]     ➔ [6. Interaction & UI] ➔ [7. Test & Doğrulama] ➔ [8. Rapor & Git]
 ```
 
 ---
 
-### 📌 Aşama 1: Komut Tasarımı ve Doğru Cog Seçimi
+### 📌 Aşama 1: Komut Tasarımı ve Kategori Standardı
 
-Yeni eklenecek komutun amacına uygun dosya ve kategori belirlenir:
+Slash (`/`) komutları **kullanılmaz**. Tüm komutlar klasik prefix (`f.`) ve interaktif Discord UI bileşenleri (Button, Select Menu, Modal) ile tasarlanmalıdır.
 
-| Dizin / Dosya | Kategori (`category`) | Kategori Emojisi (`category_emoji`) | Komut Türleri |
+Yeni eklenecek komutun amacına uygun dosya ve kategori birebir eşleşmelidir:
+
+| Dizin / Dosya | Kategori (`category`) | Kategori Emojisi (`category_emoji`) | Komut ve Özellik Türleri |
 |---|---|---|---|
-| `Commands/administration/moderation.py` | `Moderasyon` | 🔨 | Ban, Kick, Mute, Warn, Purge |
-| `Commands/administration/setup.py` | `Yönetim ve Ayarlar` | ⚙️ | Log kurulum, rol tanımları, kanal ayarları |
-| `Commands/administration/permissions.py` | `Yetkilendirme` | 🛡️ | Komut izinleri, panel erişimleri |
-| `Commands/economy.py` | `Gelişim ve Ekonomi` | 💰 | Para, bakiye, market, günlük ödül |
-| `Commands/leveling.py` | `Gelişim ve Ekonomi` | ⭐ | XP, rank, seviye rolleri |
-| `Commands/tickets.py` | `Destek ve İletişim` | 🎫 | Destek talebi açma/kapama |
+| `Commands/administration/moderation.py` | `Moderasyon` | 🔨 | Ban, Kick, Mute, Warn, Purge, ModPanel |
+| `Commands/automod.py` | `Moderasyon` | 🛡️ | Reklam engelleme, caps filtresi, spam koruma |
+| `Commands/administration/setup.py` | `Yönetim ve Ayarlar` | ⚙️ | Otomatik hızlı kurulum sihirbazı |
+| `Commands/administration/settings.py` | `Yönetim ve Ayarlar` | ⚙️ | Sunucu log kanal ayarları |
+| `Commands/administration/db_settings.py`| `Yönetim ve Ayarlar` | ⚙️ | DB log şalter ayarları |
+| `Commands/owner.py` | `Yönetim ve Ayarlar` | ⚙️ | Bot sahibi bakım ve yönetim komutları |
+| `Commands/role_sync.py` | `Yönetim ve Ayarlar` | ⚙️ | Rol senkronizasyon araçları |
+| `Commands/forums.py` | `Yönetim ve Ayarlar` | ⚙️ | Forum oluşturma ve yetki ayarları |
+| `Commands/administration/permissions.py`| `Yetkilendirme` | 🛡️ | Komut izinleri ve rol atamaları |
+| `Commands/economy.py` | `Gelişim ve Ekonomi` | 💰 | Bakiye, transfer, günlük ödül, oyunlar |
+| `Commands/leveling.py` | `Gelişim ve Ekonomi` | ⭐ | XP, rank kartı, seviye rolleri |
+| `Commands/tickets.py` | `Destek ve İletişim` | 🎫 | Destek talebi (ticket) açma/yönetme |
 | `Commands/forms.py` | `Başvuru ve Formlar` | 📝 | Özel form oluşturma ve yanıtlama |
-| `Commands/private_voice.py` | `Özel Ses Odaları` | 🎙️ | Oda açma, kilitleme, kişi sınırı |
-| `Commands/fun.py` | `Eğlence ve Araçlar` | 🎮 | Mini oyunlar, şakalar, hesaplamalar |
+| `Commands/private_voice.py` | `Özel Ses Odaları` | 🎙️ | Geçici özel ses kanalları yönetimi |
+| `Commands/fun.py` | `Eğlence ve Araçlar` | 🎮 | Mini oyunlar, eğlence komutları |
+| `Commands/nsfw.py` | `Eğlence ve Araçlar` | 🔞 | Yaş kısıtlamalı içerikler |
 | `Commands/utils.py` | `Genel Araçlar` | 🔧 | Sunucu bilgisi, kullanıcı profili, avatar |
+| `Commands/suggestions.py` | `Genel Araçlar` | 💡 | Sunucu öneri sistemi |
+| `Commands/giveaways.py` | `Genel Araçlar` | 🎉 | Çekiliş oluşturma ve yönetimi |
 
-#### Cog Başlığı Standardı
+#### Cog Tanımlama Standardı
 ```python
 class Moderation(commands.Cog):
     category = "Moderasyon"
@@ -85,257 +96,172 @@ async def warn_command(self, ctx, member: discord.Member, *, reason: str = "Sebe
 ```
 
 - **`default_access="public"`**: Tüm kullanıcıların çalıştırabileceği genel komutlar (Örn: `f.rank`, `f.help`, `f.daily`).
-- **`default_access="owner"`**: Varsayılan olarak yalnızca Yöneticilerin ve Sunucu Sahibinin çalıştırabileceği yönetim komutları (Örn: `f.ban`, `f.setup`, `f.automod`).
-- **Web Panel Uyumluluğu**: Sunucu sahibi veya admin panelden (`CommandManagementPage`) bir role özel izin verirse veya komutu tamamen kapatırsa (`is_enabled = 0`), `@kumiho_check` otomatik olarak veritabanını okur ve bu kuralı anında uygular.
+- **`default_access="owner"`**: Varsayılan olarak yalnızca Yöneticilerin ve Sunucu Sahibinin çalıştırabileceği yönetim komutları (Örn: `f.ban`, `f.setup`, `f.modpanel`).
+- **Web Panel Uyumluluğu**: Sunucu sahibi veya admin panelden (`CommandManagementPage`) bir role özel izin verirse veya komutu tamamen kapatırsa (`is_enabled = 0`), `@kumiho_check` otomatik olarak veritabanını okur ve bu kuralı uygular.
 
 ---
 
-### 📌 Aşama 3: Help Sistemi ve Docstring Standartları
+### 📌 Aşama 3: Docstring ve Özel Embed Tasarım Standardı (`EmbedBuilder`)
 
-Kumiho Bot'un interaktif `f.help` menüsü ve Web API komut registry'si docstring üzerinden beslenir.
+1. **Docstring Standardı**: İnteraktif `f.help` menüsü ve Web API komut registry'si için zorunludur.
+2. **Özel Embed Standardı**: Her fonksiyon ve komut, düz metin yerine `core.embed.EmbedBuilder` kullanılarak şık ve tutarlı bir Discord Embed'i ile yanıt vermelidir.
 
-#### Zorunlu Docstring Formatı
+#### Örnek Docstring ve Embed Kullanımı:
 ```python
-@commands.command(name="para-ver", aliases=["givemoney", "pay"])
+from core.embed import EmbedBuilder
+
+@commands.command(name="bakiye", aliases=["bal", "wallet"])
 @kumiho_check(default_access="public")
-async def give_money(self, ctx, member: discord.Member, miktar: int):
+async def balance_command(self, ctx, member: discord.Member = None):
     """
-    Belirtilen kullanıcıya cüzdanınızdan para transfer eder.
+    Kullanıcının cüzdan ve banka bakiyesini gösterir.
 
     Kullanım:
-      f.para-ver @Kullanıcı <miktar>
-      f.pay @Kullanıcı <miktar>
-
-    Parametreler:
-      @Kullanıcı: Paranın gönderileceği sunucu üyesi.
-      miktar: Gönderilmek istenen pozitif tam sayı tutar.
+      f.bakiye [@Kullanıcı]
+      f.bal
 
     Örnekler:
-      f.para-ver @Ahmet 150
-      f.pay @Mehmet 500
-
-    Kurallar:
-      - Gönderen kişinin bakiyesi transfer tutarından fazla olmalıdır.
-      - Kendinize para gönderemezsiniz.
+      f.bakiye
+      f.bal @Ahmet
     """
+    target = member or ctx.author
+    # ... bakiye sorgusu ...
+    
+    embed = EmbedBuilder(
+        title=f"💰 {target.display_name} — Bakiye Bilgisi",
+        description="Aşağıda güncel hesap bakiyeniz yer almaktadır.",
+        color=discord.Color.gold(),
+        timestamp=ctx.message.created_at
+    )
+    embed.add_field(name="💵 Cüzdan", value="`1,500 🪙`", inline=True)
+    embed.add_field(name="🏦 Banka", value="`10,000 🪙`", inline=True)
+    embed.set_footer(text=f"Sorgulayan: {ctx.author}", icon_url=ctx.author.display_avatar.url)
+    
+    await ctx.send(embed=embed.build())
 ```
 
-- **İlk Satır**: `cmd.short_doc` olarak kullanılır; hem interaktif yardım menüsünde hem de Web Panelde kısa açıklama olarak gösterilir.
-- **Detaylı Bölüm**: `f.help <komut_adi>` yazıldığında kullanıcıya ayrıntılı kullanım rehberi olarak sunulur.
+---
+
+### 📌 Aşama 4: Oracle DB, DDL ve Loglama Standardı
+
+1. **Oracle Thin Mode**: Tüm sorgular `core.database.Database` (`self.bot.db`) üzerinden yürütülür.
+2. **Sorgu Kuralları**:
+   - Parametreler `?` bağlayıcısı ile verilir.
+   - Sayfalama için `FETCH FIRST N ROWS ONLY` kullanılır.
+   - `level` sütunu `"LEVEL"` olarak tırnaklanır.
+3. **Yeni Tablo ve Şema Değişiklikleri (DDL)**:
+   - Yeni bir tablo gerekiyorsa `core/database.py` veya `on_ready` içinde Oracle uyumlu DDL formatında (`NUMBER GENERATED BY DEFAULT AS IDENTITY`, `VARCHAR2`, `TIMESTAMP`) tanımlanmalıdır.
+4. **Loglama (`log_admin_event` & `log_db_event`)**:
+   - Yönetim eylemleri: `await self.bot.db.log_admin_event(guild_id, admin_id, action_type, target_id, reason)`
+   - Genel olaylar: `await self.bot.db.log_db_event(guild_id, event_type, setting_key, user_id, details, channel_id)`
 
 ---
 
-### 📌 Aşama 4: Veritabanı ve Loglama Entegrasyonu
+### 📌 Aşama 5: Web Panel & Registry Senkronizasyonu
 
-1. **Sorgu Standartları**:
-   - Parametreli sorgu formatı `?` kullanılır (`core.database` otomatik olarak Oracle `:1, :2` formatına çevirir).
-   - `LIMIT N` yerine Oracle uyumlu `FETCH FIRST N ROWS ONLY` sözdizimi kullanılır.
-   - `level` sütunu Oracle'da ayrılmış sözcük olduğundan `"LEVEL"` olarak tırnaklanır.
-2. **Loglama (`DB_EVENT_LOGS` & `ADMIN_EVENTS`)**:
-   - İşlem bir moderasyon/yönetim eylemi ise:
-     ```python
-     await self.bot.db.log_admin_event(
-         guild_id=str(ctx.guild.id),
-         admin_id=str(ctx.author.id),
-         action_type="WARN",
-         target_id=str(member.id),
-         reason=reason
-     )
-     ```
-   - İşlem genel bir olay ise (ses, mesaj vb.):
-     ```python
-     await self.bot.db.log_event(
-         guild_id=str(guild.id),
-         event_type="role_add",
-         user_id=str(member.id),
-         details=json.dumps({"role_id": str(role.id), "role_name": role.name}, ensure_ascii=False),
-         channel_id=str(channel.id) if channel else None
-     )
-     ```
-
----
-
-### 📌 Aşama 5: Web Panel & API Senkronizasyonu
-
-Bot başlatıldığında (`main.py on_ready`), tüm komutları otomatik olarak `BOT_COMMANDS_REGISTRY` tablosuna kaydeder:
-- **`command_name`**: Komut adı (Örn: `para-ver`)
+Bot başladığında (`main.py on_ready`), tüm komutları otomatik olarak `BOT_COMMANDS_REGISTRY` tablosuna kaydeder:
+- **`command_name`**: Komut adı (Örn: `bakiye`)
 - **`category`**: Cog kategorisi (Örn: `Gelişim ve Ekonomi`)
-- **`description`**: Kısa açıklama
+- **`description`**: İlk satır docstring açıklaması
 - **`default_access`**: `public` veya `owner`
 
-#### Web Dashboard Yansıması
-- Komut eklendiğinde **ekstra frontend kod yazmaya gerek kalmadan** `https://kyrik.duckdns.org` üzerindeki **"Komut Yönetimi"** sayfasına otomatik olarak düşer.
-- Sunucu yöneticileri komutu tek tıkla açıp kapatabilir veya belirli Discord rollerine bağlayabilir.
+Bu sayede Web Dashboard üzerindeki **"Komut Yönetimi"** sayfası otomatik olarak güncellenir.
 
 ---
 
-### 📌 Aşama 6: Test ve Doğrulama Protokolü
+### 📌 Aşama 6: Discord UI Etkileşimleri (Interaction Timeout & Rate Limit)
+
+> [!IMPORTANT]
+> **3 Saniye Kuralı (Defer First)**: Discord API, buton, menü veya modal yanıtlarında 3 saniye içinde yanıt alınamazsa `Interaction Failed` hatası verir.
+> Veritabanı sorgusu veya API çağrısı içeren tüm etkileşim callback'lerinin **ilk satırında** `await interaction.response.defer(ephemeral=True/False)` çalıştırılmalıdır!
+
+```python
+class MyCustomButton(discord.ui.Button):
+    async def callback(self, interaction: discord.Interaction):
+        # 1. HEMEN ZAMAN AŞIMINI ENGELLE
+        await interaction.response.defer(ephemeral=True)
+
+        # 2. Asenkron DB veya API işlemini yap
+        data = await self.view.bot.db.fetchone("SELECT * FROM ...", str(interaction.guild_id))
+
+        # 3. Sonucu gönder veya mesajı güncelle
+        await interaction.edit_original_response(content="✅ İşlem başarıyla tamamlandı.")
+```
+
+- **Throttling (Rate Limit Önleme)**: Toplu kanal/rol oluşturma işlemlerinde (`f.setup` gibi) her Discord API isteği arasına `await asyncio.sleep(0.5)` eklenmelidir.
+
+---
+
+### 📌 Aşama 7: Test ve Doğrulama Protokolü
 
 Kod tamamlandıktan sonra testler çalıştırılmadan commit atılamaz.
 
-1. **Birim & Mantık Testleri**:
-   - `scratch/test_<komut_adi>.py` altında bağımsız bir test dosyası oluşturulur.
-   - Başarı ve hata senaryoları (yetersiz bakiye, yetkisiz kullanıcı, geçersiz parametre vb.) test edilir.
+1. **Yerel WSL Ortamında Test**:
+   - Python sözdizimi, importlar ve mantık testleri doğrulanır.
+   - `python -c "import oracledb; from core.database import Database; print('OK')"`
 2. **Veritabanı Entegrasyon Testi**:
-   - Oracle Cloud veritabanı ile sorgunun doğru çalıştığı, constraint hatası vermediği teyit edilir.
-3. **API & Web Testi**:
-   - `fastapi.testclient.TestClient` ile API endpoint'lerinin doğru yanıt (`HTTP 200`) döndüğü doğrulanır.
-4. **Yerel DB Explorer ile Doğrulama**:
-   - `python run_db_viewer.py` çalıştırılarak veritabanına yazılan kayıtlar görsel olarak teyit edilir.
+   - Oracle Cloud veritabanı ile sorgunun doğru çalıştığı teyit edilir.
+3. **Web API Testi**:
+   - `uvicorn web.api.main:app` ile API endpoint'lerinin doğru yanıt döndüğü kontrol edilir.
 
 ---
 
-### 📌 Aşama 7: Raporlama Standardı (`docs/` Klasörü)
+### 📌 Aşama 8: Raporlama ve Git Standartları
 
 > [!IMPORTANT]
-> **Zorunlu Kural**: Yapılan her önemli geliştirme, hata düzeltmesi veya yeni özellik için `docs/` klasörü altına bir rapor dosyası yazılmalıdır.
-> Rapor dosyasının adı ve ana başlığı **kesinlikle o anki Commit ID (veya commit hash) ile başlamalıdır.**
+> **Raporlama Standardı**:
+> 1. Rapor dosya adı en son commit hash'i ile oluşturulur: `docs/<commit_hash>-<özellik_adı>_report.md`
+> 2. Rapor metninin başında **kesinlikle Tarih ve Saat** bilgisi yer almalıdır.
 
-#### Dosya İsimlendirme Formatı:
-`docs/<commit_hash>-<özellik_veya_konu>_report.md`  
-*(Örnek: `docs/8f44e5d-overview-stats-fix-report.md`)*
-
-#### Rapor Şablonu:
+#### Zorunlu Rapor Şablonu:
 ```markdown
 # 📋 Geliştirme ve Test Raporu — Commit `<commit_hash>`
 
-**Tarih:** YYYY-MM-DD  
-**Modül / Kapsam:** (Örn: `Commands/economy.py`, `web/api/main.py`)  
-**Geliştirici / Rol:** (Örn: Antigravity Assistant)  
+**Tarih ve Saat:** 2026-09-07 14:15:00 UTC+3  
+**Modül / Kapsam:** `Commands/economy.py`, `core/database.py`  
+**Geliştirici / Rol:** Antigravity Assistant  
 **Durum:** Başarılı / Test Edildi ✅
 
 ---
 
 ## 🎯 1. Amaç ve Kapsam
-Bu geliştirmede ne yapıldığı, hangi sorunun çözüldüğü veya hangi yeni fonksiyonun eklendiği kısaca açıklanır.
+Yapılan geliştirmenin veya düzeltilen hatanın özeti.
 
 ---
 
 ## 🛠️ 2. Yapılan Değişiklikler
-- **Değiştirilen/Eklenen Dosyalar:**
-  - `Commands/yeni_modul.py` (Yeni komut mantığı)
-  - `web/api/main.py` (API entegrasyonu)
-- **Teknik Detaylar:**
-  - Yetki kontrolü (`kumiho_check`) tanımlandı.
-  - Oracle DB sorguları optimize edildi.
+- `Commands/...`: Değişiklik detayı.
+- `docs/...`: Rapor eklendi.
 
 ---
 
 ## 🧪 3. Yapılan Testler ve Çıktılar
-
-### Test 1: Komut Parametre ve Mantık Testi
-- **Komut:** `python scratch/test_yeni_komut.py`
-- **Sonuç:** Başarılı (`PASSED`)
-- **Çıktı Özeti:**
-  ```text
-  Testing valid parameters -> OK
-  Testing invalid authorization -> Caught CommandNotAllowed as expected.
-  ```
-
-### Test 2: Veritabanı ve API Entegrasyonu
-- **Sonuç:** `HTTP 200 OK`
-- **Eklenen Kayıt Sayısı:** 1 satır (`DB_EVENT_LOGS`)
+- **Test 1:** Yerel DB ve syntax kontrolü -> PASSED
+- **Test 2:** Embed ve yetkilendirme doğrulaması -> PASSED
 
 ---
 
 ## ✅ 4. Doğrulama Kontrol Listesi
 - [x] Docstring ve Help açıklamaları yazıldı.
-- [x] `@kumiho_check` ile yetki sınırları belirlendi.
-- [x] Veritabanı loglama çağrıları eklendi.
-- [x] Web API komut senkronizasyonu doğrulandı.
-- [x] Tüm testler sıfır hata ile geçti.
+- [x] `@kumiho_check` ile yetkilendirildi.
+- [x] `EmbedBuilder` ile özel embed tasarlandı.
+- [x] Oracle DB sorguları optimize edildi.
+- [x] Etkileşimlerde `defer()` kuralı uygulandı.
+- [x] Rapor kesin tarih-saat ile dokümante edildi.
 ```
 
 ---
 
-### 📌 Aşama 8: Git & Dağıtım Standartları
+## 📋 3. Geliştirici Kontrol Listesi (Checklist)
 
-1. **`.gitignore` Kontrolü**:
-   - `git status` çalıştırılarak yerel araçların (`db_viewer/`, `run_db_viewer.py`), geçici dosyaların (`scratch/`, `*.db`) depoya dahil edilmediği teyit edilir.
-2. **Commit Mesaj Formatı (Conventional Commits)**:
-   - `feat(kategori): yeni komut ve help açıklaması eklendi`
-   - `fix(modül): x hatası düzeltildi ve test edildi`
-   - `docs(rapor): <commit_hash> geliştirme raporu eklendi`
-3. **Uzak Sunucu Güvenlik Kuralları**:
-   - Kullanıcıdan açık onay alınmadan **kesinlikle VPS'e SSH (`ssh ubuntu@...`, `scp`) bağlantısı yapılmaz**.
-   - Sunucuda manuel build komutları (`npm run build`) **asla çalıştırılmaz** (dosya izin ve `dist` çökme sorunlarını önlemek için).
+Her geliştirmede bu listeyi onaylayın:
 
----
-
-## 💡 3. A'dan Z'ye Referans Komut Geliştirme Örneği
-
-Aşağıda tüm kurallara uygun eksiksiz bir örnek komut yer almaktadır:
-
-```python
-import discord
-from discord.ext import commands
-from core.checks import kumiho_check
-import json
-
-class ServerUtilities(commands.Cog):
-    category = "Genel Araçlar"
-    category_emoji = "🔧"
-
-    def __init__(self, bot):
-        self.bot = bot
-
-    @commands.command(name="sunucu-ozet", aliases=["serverstats", "sozet"])
-    @kumiho_check(default_access="public")
-    async def server_summary(self, ctx):
-        """
-        Sunucunun anlık üye, kanal ve rol istatistiklerini özet embed olarak gösterir.
-
-        Kullanım:
-          f.sunucu-ozet
-          f.serverstats
-
-        Yetki:
-          Herkese açık (Public). Web panelden sınırlandırılabilir.
-        """
-        guild = ctx.guild
-        total_members = guild.member_count
-        text_channels = len(guild.text_channels)
-        voice_channels = len(guild.voice_channels)
-        roles_count = len(guild.roles)
-
-        embed = discord.Embed(
-            title=f"📊 {guild.name} — İstatistik Özeti",
-            color=discord.Color.purple(),
-            timestamp=ctx.message.created_at
-        )
-        embed.set_thumbnail(url=guild.icon.url if guild.icon else None)
-        embed.add_field(name="👥 Toplam Üye", value=str(total_members), inline=True)
-        embed.add_field(name="💬 Metin Kanalları", value=str(text_channels), inline=True)
-        embed.add_field(name="🔊 Ses Kanalları", value=str(voice_channels), inline=True)
-        embed.add_field(name="🛡️ Rol Sayısı", value=str(roles_count), inline=True)
-        embed.set_footer(text=f"Talep eden: {ctx.author}", icon_url=ctx.author.display_avatar.url)
-
-        await ctx.send(embed=embed)
-
-        # Olayı veritabanına logla
-        await self.bot.db.log_event(
-            guild_id=str(guild.id),
-            event_type="cmd_server_summary",
-            user_id=str(ctx.author.id),
-            details=json.dumps({"channel_id": str(ctx.channel.id)}, ensure_ascii=False),
-            channel_id=str(ctx.channel.id)
-        )
-
-async def setup(bot):
-    await bot.add_cog(ServerUtilities(bot))
-```
-
----
-
-## 📋 4. Geliştirici Kontrol Listesi (Checklist)
-
-Her geliştirmede bu listeyi zihninizde veya raporda onaylayın:
-
-- [ ] **1. Kategori & Cog**: Komut doğru dosyaya ve doğru `category` altına eklendi mi?
-- [ ] **2. Docstring**: Kısa özet, Kullanım (`Usage:`), Parametreler ve Örnekler yazıldı mı?
+- [ ] **1. Kategori & Cog**: Komut doğru dosyaya ve standart `category` altına eklendi mi?
+- [ ] **2. Docstring**: Kısa özet, Kullanım ve Parametreler yazıldı mı?
 - [ ] **3. Yetki**: `@kumiho_check(default_access="...")` eklendi mi?
-- [ ] **4. Oracle Uyumu**: Sorgularda `FETCH FIRST`, `"LEVEL"`, ve `?` bağlayıcıları doğru mu?
-- [ ] **5. Loglama**: Önemli olaylar `log_admin_event` veya `log_event` ile kaydedildi mi?
-- [ ] **6. Test**: `scratch/` testleri başarıyla çalıştırıldı mı?
-- [ ] **7. Rapor**: `docs/<commit_hash>-..._report.md` dosyası oluşturuldu mu?
-- [ ] **8. Git**: Sadece gerekli dosyalar stage edildi, `git status` temiz mi?
+- [ ] **4. Embed**: `EmbedBuilder` ile zenginleştirilmiş embed tasarlandı mı?
+- [ ] **5. Oracle DB**: Sorgularda `FETCH FIRST`, `"LEVEL"`, ve `?` bağlayıcıları doğru mu?
+- [ ] **6. UI & Defer**: Buton/SelectMenu işlemlerinde `await interaction.response.defer()` kullanıldı mı?
+- [ ] **7. Test**: WSL ortamında testler başarıyla çalıştı mı?
+- [ ] **8. Rapor**: `docs/<commit_hash>-..._report.md` dosyası tarih-saat ile oluşturuldu mu?
+- [ ] **9. Git Güvenliği**: VPS'e izinsiz bağlanılmadı, sunucuda `npm run build` çalıştırılmadı.

@@ -1,0 +1,155 @@
+---
+title: Çekiliş ve Öneri Sistemleri
+sidebar_position: 4
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 🎉 Otomatik Çekiliş ve Öneri Sistemleri
+
+Kumiho Bot, sunucu içi etkileşimi artırmak amacıyla arka planda asenkron görev döngüleri (Task Loops) ile çalışan **Çekiliş (Giveaway)** ve veritabanı entegreli **Öneri (Suggestion)** sistemlerine sahiptir.
+
+---
+
+## 🎁 Otomatik Çekiliş Motoru (`Commands/giveaways.py`)
+
+Çekiliş sistemi, bot yeniden başlatılsa bile süresi biten çekilişleri kaçırmayan 10 saniyelik bir arka plan kontrol döngüsüyle (`@tasks.loop(seconds=10.0)`) çalışır.
+
+### Algoritma İşleyişi:
+1. Yönetici `f.giveaway start <süre> <kazanan_sayısı> <ödül>` komutunu verir (Örn: `f.giveaway start 2h 1 Discord Nitro`).
+2. `parse_duration` fonksiyonu insan tarafından okunabilir süreyi saniyeye çevirir ve bitiş zamanı `end_time = now + seconds` olarak hesaplanır.
+3. Çekiliş embed'i gönderilir ve 🎉 emojisiyle reaksiyon eklenir.
+4. Arka plan döngüsü her 10 saniyede bir `end_time <= now` olan çekilişleri tespit eder.
+5. Mesajdaki reaksiyonları çeker, botları filtreler ve `random.sample` ile kazananları adil bir şekilde belirler.
+
+Kaynak Kodu İncele: [Commands/giveaways.py#L40-L100](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/giveaways.py#L40-L100)
+
+```python
+# Commands/giveaways.py dosyasından çekiliş kontrol döngüsü
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/giveaways.py#L51-L85
+
+@tasks.loop(seconds=10.0)
+async def check_active_giveaways(self) -> None:
+    data = _load()
+    active_list = data.get("active", [])
+    now = time.time()
+    
+    for g in active_list:
+        if now >= g["end_time"]:
+            # Çekilişi sonlandır ve kazananı belirle
+            channel = self.bot.get_channel(g["channel_id"])
+            if channel:
+                try:
+                    msg = await channel.fetch_message(g["message_id"])
+                    users = [u async for u in msg.reactions[0].users() if not u.bot]
+                    winners = random.sample(users, min(len(users), g["winners_count"]))
+                    # Kazananları duyur
+                except Exception as e:
+                    log.error(f"Çekiliş sonlandırılamadı: {e}")
+```
+
+### 👁️ Discord Embed Önizlemesi (Aktif Çekiliş):
+<DiscordEmbed 
+  color="#5865F2" 
+  title="🎉 BÜYÜK ÇEKİLİŞ BAŞLADI 🎉" 
+  description="**Ödül:** Discord Nitro (1 Aylık) 🎁
+**Kazanan Sayısı:** `1`
+**Kalan Süre:** 24 saat
+**Katılım:** Aşağıdaki 🎉 reaksiyonuna tıklayın!">
+  <div><em>Düzenleyen: @SunucuSahibi • 145 Katılımcı</em></div>
+</DiscordEmbed>
+
+---
+
+## 💡 Öneri Sistemi (`f.suggest`)
+
+Kullanıcıların sunucuyu geliştirmek için fikirlerini sunduğu, topluluğun oylayabildiği ve yöneticilerin karara bağlayabildiği sistemdir.
+
+- `f.suggest <fikir>` -> Belirlenmiş öneri kanalına oylama kartı gönderir ve otomatik 👍 / 👎 reaksiyonları ekler.
+- `f.suggest approve <öneri_id> [yorum]` -> Öneriyi onaylar ve kartın rengini yeşil yapar.
+- `f.suggest deny <öneri_id> [yorum]` -> Öneriyi reddeder ve kartın rengini kırmızı yapar.
+- `f.suggest consider <öneri_id> [yorum]` -> Öneriyi değerlendirmeye alır (sarı renk).
+
+Kaynak Kodu İncele: [Commands/suggestions.py#L33-L90](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/suggestions.py#L33-L90)
+
+### 👁️ Discord Embed Önizlemesi (Öneri Kartı):
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="💡 Öneri #42 [ONAYLANDI]" 
+  description="**Öneren:** @ÜyeKullanıcı
+**Öneri:** Ses kanallarına özel müzik botu kategorisi eklensin.">
+  <div><strong>Yönetici Yanıtı:</strong> Harika fikir, bu hafta sonu ekliyoruz! (Karar veren: @Yönetici)</div>
+  <div><strong>Oylama Sonucu:</strong> 👍 45 | 👎 3</div>
+</DiscordEmbed>
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Görev Döngülü Çekiliş Sistemi Ekleyin
+
+Yeni başlayanlar için `tasks.loop` ile çalışan bağımsız çekiliş Cog'u:
+
+```python
+"""
+simple_giveaway_cog.py
+discord.py tasks.loop destekli çalışan çekiliş sistemi örneği.
+"""
+
+import time
+import random
+import discord
+from discord.ext import commands, tasks
+
+class SimpleGiveaway(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+        # [{"channel_id": 1, "message_id": 2, "prize": "VIP", "end_time": 123456}]
+        self.active_giveaways: list[dict] = []
+        self.giveaway_checker.start()
+
+    def cog_unload(self):
+        self.giveaway_checker.cancel()
+
+    @tasks.loop(seconds=5.0)
+    async def giveaway_checker(self):
+        now = time.time()
+        for gw in list(self.active_giveaways):
+            if now >= gw["end_time"]:
+                self.active_giveaways.remove(gw)
+                channel = self.bot.get_channel(gw["channel_id"])
+                if not channel:
+                    continue
+                try:
+                    msg = await channel.fetch_message(gw["message_id"])
+                    reaction = discord.utils.get(msg.reactions, emoji="🎉")
+                    users = [u async for u in reaction.users() if not u.bot]
+                    
+                    if not users:
+                        await channel.send(f"😢 Çekilişe kimse katılmadığı için **{gw['prize']}** ödülü verilemedi.")
+                    else:
+                        winner = random.choice(users)
+                        await channel.send(f"🎉 Tebrikler {winner.mention}! **{gw['prize']}** ödülünü kazandınız!")
+                except discord.HTTPException:
+                    pass
+
+    @commands.command(name="cekilis")
+    @commands.has_permissions(administrator=True)
+    async def start_giveaway(self, ctx: commands.Context, duration_seconds: int, *, prize: str):
+        end_time = time.time() + duration_seconds
+        embed = discord.Embed(
+            title="🎉 ÇEKİLİŞ BAŞLADI!",
+            description=f"Ödül: **{prize}**\nKatılmak için aşağıdaki 🎉 emojisine tıklayın!\nSüre: **{duration_seconds} saniye**",
+            color=discord.Color.gold()
+        )
+        msg = await ctx.send(embed=embed)
+        await msg.add_reaction("🎉")
+
+        self.active_giveaways.append({
+            "channel_id": ctx.channel.id,
+            "message_id": msg.id,
+            "prize": prize,
+            "end_time": end_time
+        })
+
+async def setup(bot):
+    await bot.add_cog(SimpleGiveaway(bot))
+```

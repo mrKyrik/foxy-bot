@@ -14,8 +14,10 @@ class Forums(commands.Cog):
     """
 
     def __init__(self, bot):
-        self.category = "Diğer"
+        self.category = "Yönetim ve Ayarlar"
+        self.category_emoji = "⚙️"
         self.bot = bot
+
 
     @commands.group(name="forum", invoke_without_command=True)
     @kumiho_check("owner")

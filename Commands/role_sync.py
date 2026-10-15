@@ -12,7 +12,10 @@ class RoleSync(commands.Cog):
     """Rol Senkronizasyonu"""
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Yönetim ve Ayarlar"
+        self.category_emoji = "⚙️"
         self.bot = bot
+
 
     @commands.command(name="sync_roles", aliases=["rol_senkronize", "rolesync"])
     @kumiho_check("owner")

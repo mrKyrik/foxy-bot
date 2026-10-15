@@ -1,35 +1,178 @@
 ---
-title: Kumiho Bot Hakkında
+title: Kumiho Bot Hakkında ve Mimari Tasarım
 sidebar_position: 2
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🦊 Kumiho Bot Nedir?
+# 🦊 Kumiho Bot Hakkında ve Mimari Tasarım
 
-**Kumiho Bot**, moderasyondan ekonomiye, özel ses sistemlerinden eğlenceli oyunlara kadar bir Discord sunucusunun ihtiyaç duyabileceği her şeyi tek bir pakette sunan **modern ve modüler** bir çok amaçlı Discord botudur.
+**Kumiho Bot**, moderasyondan ekonomiye, özel ses sistemlerinden eğlenceli oyunlara kadar bir Discord sunucusunun ihtiyaç duyabileceği her şeyi tek bir pakette sunan **modern, modüler ve yüksek performanslı** bir çok amaçlı Discord botudur.
 
-Tüm özellikleri **Oracle Autonomous Database** üzerinde kalıcı olarak saklanır ve bot yeniden başlatılsa bile verileriniz (para, seviye, ayarlar) asla kaybolmaz. 
+Açık kaynaklı kod tabanı [mrKyrik/foxy-bot](https://github.com/mrKyrik/foxy-bot) GitHub deposunda yer almaktadır.
 
-Aynı zamanda **Python (discord.py)** ile geliştirilmiştir ve **açık kaynaklı** kod yapısına sadık kalarak, geliştiriciler için şeffaf bir deneyim sunar.
+---
 
-## 🌟 Öne Çıkan Özellikler
+## 🏛️ Neden Oracle Autonomous Database (Thin Mode)?
 
-1. **Gelişmiş Web Paneli (Dashboard):** Botun tüm ayarlarını tarayıcınızdan yönetebilirsiniz. Log kanallarını açıp kapama, formları görüntüleme gibi özellikler Discord sınırlarının ötesine geçer.
-2. **Kapsamlı Ekonomi Sistemi:** Şans oyunları, meslekler, toplayıcılık (balıkçılık, madencilik) ve özel profillerle Discord üzerinde adeta bir RPG deneyimi yaşatır.
-3. **Özel Ses Odaları (Private Voice):** Kirliliği önleyen, sadece birisi giriş yaptığında oda açılan harika bir geçici ses kanalı altyapısına sahiptir.
-4. **Ticket & Form Sistemleri:** Yöneticiler için hayat kurtaran UI modal tabanlı form ve itiraf/destek sistemleri barındırır.
+Geleneksel Discord botları çoğunlukla yerel SQLite (`sqlite3` veya `aiosqlite`) kullanır. Ancak büyük ölçekli ve birden fazla süreç (Bot, Web API, Admin Dashboard) ile çalışan botlarda SQLite şu kritik sorunlara yol açar:
 
-## 🛠️ Teknoloji Yığını
+1. **Veritabanı Kilitlenmesi (Database Locked):** Aynı anda hem bot mesaj işlerken hem de web dashboard bir ayarı değiştirmek istediğinde SQLite kilitlenir.
+2. **Kayıp ve Bozulma Riski:** Sunucu aniden kapandığında SQLite dosyalarında bozulma (corruption) meydana gelebilir.
+3. **Senkronizasyon Zorluğu:** Web sitesi ve bot farklı makinelerde veya kapsayıcılarda (Docker) çalıştığında SQLite dosyasını paylaşmak imkansızlaşır.
 
-- **Bot Altyapısı:** Python 3, `discord.py`
-- **Veritabanı:** `oracledb`
-- **Görsel İşleme (Seviye vb.):** `Pillow (PIL)`
-- **Web Dashboard:** React, Vite (veya Next.js tabanlı modern mimari)
-- **Dokümantasyon:** Docusaurus (Şu an okuduğunuz site)
+Kumiho Bot, bu sorunları çözmek için **Oracle Autonomous Cloud Database** mimarisine geçmiştir. Üstelik Oracle Client C kütüphanesi gerektirmeyen **Thin Mode** ile çalışır.
 
-## 🤝 Geliştirici ve Destek
+Kaynak Kodu İncele: [core/database.py#L77-L127](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L77-L127)
 
-Eğer bir bug bulduysanız veya yeni bir özellik önermek isterseniz, GitHub depomuz üzerinden Issue açabilir veya doğrudan geliştirici ekibimizle iletişime geçebilirsiniz.
+```python
+# core/database.py dosyasından bağlantı havuzu başlatma algoritması
+# https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L106-L120
 
-Kumiho'yu tercih ettiğiniz için teşekkürler! 🎉
+self.pool = oracledb.create_pool_async(
+    user=user,
+    password=password,
+    dsn=dsn,
+    min=2,
+    max=20,
+    increment=2,
+    config_dir=WALLET_DIR,
+    wallet_location=WALLET_DIR,
+    wallet_password=password
+)
+```
+
+### 👁️ Mimari Durum Önizlemesi:
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="🏛️ Oracle Autonomous DB — Thin Mode Status" 
+  description="Kumiho Bot asenkron veritabanı havuzu devrede:
+• **Sürücü Modu:** Thin Mode (Saf Python, Instant Client gerektirmez)
+• **Bağlantı Havuzu:** Min 2 / Max 20 eşzamanlı oturum
+• **Sorgu Çevirici:** _translate_query (MERGE INTO & PL/SQL aktif)">
+  <div><em>Tüm kalıcı bot ve web verileri tek bir bulut havuzunda yönetilir.</em></div>
+</DiscordEmbed>
+
+---
+
+## 🔄 Otomatik SQL Sorgu Dönüştürme Algoritması (`_translate_query`)
+
+Geliştiricilerin SQLite benzeri basit sözdizimi ile kod yazabilmesini sağlamak için Kumiho Bot, gelen sorguları çalışma anında Oracle uyumlu SQL'e çeviren dinamik bir `_translate_query` motoruna sahiptir.
+
+Kaynak Kodu İncele: [core/database.py#L128-L200](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L128-L200)
+
+### Dönüştürme Kuralları:
+1. **Soru İşareti Yerine İsimli/Sayısal Parametreler:** `?` yerine `:1, :2` parametreleri bağlanır.
+2. **Limit İfadeleri:** `LIMIT 1` -> `FETCH FIRST 1 ROWS ONLY` biçimine çevrilir.
+3. **Upsert (Ekle ya da Güncelle):** `INSERT OR REPLACE INTO` veya `ON CONFLICT` ifadeleri, Oracle'ın yüksek performanslı `MERGE INTO ... USING (SELECT ... FROM DUAL) ON (...) WHEN MATCHED THEN UPDATE WHEN NOT MATCHED THEN INSERT` sözdizimine dönüştürülür.
+4. **Çakışmaları Yoksayma:** `INSERT OR IGNORE` ifadeleri PL/SQL `BEGIN ... EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL; END;` bloğuna sarılır.
+5. **Ayrılmış Kelimeler:** Oracle'da `level` ayrılmış bir anahtar kelime olduğundan otomatik olarak `"LEVEL"` olarak tırnaklanır.
+
+```python
+# core/database.py içerisindeki MERGE dönüşüm mantığı
+# https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L144-L167
+
+if "INSERT OR REPLACE INTO" in query.upper():
+    match = re.search(r'(?is)INSERT\s+OR\s+REPLACE\s+INTO\s+(\w+)\s*\((.*?)\)\s*VALUES\s*\((.*?)\)', query)
+    if match:
+        table = match.group(1).strip()
+        cols = [c.strip() for c in match.group(2).split(',')]
+        vals = [v.strip() for v in match.group(3).split(',')]
+        
+        pk_cols = TABLE_PRIMARY_KEYS.get(table.lower(), [cols[0]])
+        upd_cols = [c for c in cols if c.lower() not in [pk.lower() for pk in pk_cols]]
+        using_cols = [f"{v} as {c}" for c, v in zip(cols, vals)]
+        
+        query = f"""
+        MERGE INTO {table} t
+        USING (SELECT {', '.join(using_cols)} FROM DUAL) s
+        ON ({' AND '.join(f't.{pk} = s.{pk}' for pk in pk_cols)})
+        WHEN MATCHED THEN UPDATE SET {', '.join(f't.{c} = s.{c}' for c in upd_cols)}
+        WHEN NOT MATCHED THEN INSERT ({', '.join(cols)}) VALUES ({', '.join('s.'+c for c in cols)})
+        """
+```
+
+---
+
+## 🛠️ Teknoloji Yığını (Tech Stack)
+
+- **Discord Bot Kütüphanesi:** Python 3.11+, `discord.py 2.3+`
+- **Veritabanı Sürücüsü:** `python-oracledb` (Thin Mode, Wallet destekli)
+- **Görsel İşleme Motoru:** `Pillow (PIL)` (Özel Seviye Kartı ve Liderlik Tablosu üretimi)
+- **Web Dashboard:** React 19, TailwindCSS, Vite
+- **Web API Sunucusu:** Python `aiohttp` / REST API
+- **Dokümantasyon Portalı:** Docusaurus v3 (Modern MDX ve Arayüz Bileşenleri)
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Projenizde Oracle DB Asenkron Havuzunu Kullanın
+
+Kendi Discord botunuzda veya Python projenizde Oracle Cloud Autonomous Database ile asenkron bağlantı havuzu oluşturmak için bu kodu kullanabilirsiniz:
+
+```python
+"""
+oracle_pool_example.py
+Oracle Autonomous Cloud Database asenkron havuz bağlantı örneği.
+Gereksinim: pip install oracledb
+"""
+
+import asyncio
+import os
+import oracledb
+
+class AsyncOraclePool:
+    def __init__(self, user: str, password: str, dsn: str, wallet_dir: str):
+        self.user = user
+        self.password = password
+        self.dsn = dsn
+        self.wallet_dir = wallet_dir
+        self.pool = None
+
+    async def start(self):
+        # Thin Mode (C kütüphanesi olmadan cüzdan ile bağlanma)
+        self.pool = oracledb.create_pool_async(
+            user=self.user,
+            password=self.password,
+            dsn=self.dsn,
+            min=2,
+            max=10,
+            config_dir=self.wallet_dir,
+            wallet_location=self.wallet_dir,
+            wallet_password=self.password
+        )
+        print("✅ Oracle DB Bağlantı Havuzu Başlatıldı!")
+
+    async def execute_query(self, query: str, *params):
+        async with self.pool.acquire() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute(query, params)
+                await conn.commit()
+
+    async def fetch_one(self, query: str, *params):
+        async with self.pool.acquire() as conn:
+            async with conn.cursor() as cursor:
+                await cursor.execute(query, params)
+                row = await cursor.fetchone()
+                return row
+
+    async def close(self):
+        if self.pool:
+            await self.pool.close()
+            print("🛑 Bağlantı havuzu kapatıldı.")
+
+# Test fonksiyonu
+async def main():
+    db = AsyncOraclePool(
+        user=os.getenv("DB_USER", "ADMIN"),
+        password=os.getenv("DB_PASSWORD", "Sifre123!"),
+        dsn=os.getenv("DB_DSN", "kumihodb_high"),
+        wallet_dir="./wallet"
+    )
+    # await db.start()
+    # row = await db.fetch_one("SELECT sysdate FROM dual")
+    # print("Sunucu Tarihi:", row)
+    # await db.close()
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```

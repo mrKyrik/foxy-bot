@@ -24,13 +24,16 @@ HORNY_DONKEY_QUOTES = [
 
 class Nsfw(commands.Cog):
     category = "Eğlence ve Araçlar"
-    category_emoji = "🛠️"
+    category_emoji = "🔞"
     """
     Access premium uncensored 18+ adult content and mature feeds.
     """
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Eğlence ve Araçlar"
+        self.category_emoji = "🔞"
         self.bot = bot
+
 
     async def cog_command_error(self, ctx: commands.Context, error: Exception) -> None:
         if isinstance(error, commands.CommandOnCooldown):

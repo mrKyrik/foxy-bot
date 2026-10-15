@@ -1,87 +1,158 @@
 ---
-title: Gelişmiş Form Sistemi
-sidebar_position: 2
+title: Gelişmiş Form ve Başvuru Sistemi
+sidebar_position: 3
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 📝 Gelişmiş Form Sistemi (`form`)
+# 📝 Gelişmiş Form ve Başvuru Sistemi (`form`)
 
-Kumiho Bot, sunucu içerisinde kullanıcıların başvuru, geri bildirim, itiraf vb. formları doldurabilmesini sağlayan gelişmiş bir form/başvuru altyapısına sahiptir. Tüm formlar botun **Web Dashboard**'u üzerinden detaylıca oluşturulur ve yönetilir.
+Kumiho Bot, sunucuda yetkili alımı, whitelist, şikayet, geri bildirim ve itiraf gibi dinamik anket ve başvuru süreçlerini Discord Modalleri ve Web Dashboard üzerinden yöneten çok yönlü bir form motoruna sahiptir.
 
-## 📌 Form Doldurma (Kullanıcı)
+---
 
-Formlar sunucuda yöneticiler tarafından belirlenmiş bir kanala butonlu bir mesaj olarak gönderilir. Kullanıcılar bu butona tıklayarak formu doldurabilir. Ayrıca doğrudan form ID'si ile komut üzerinden de form çağrılabilir.
+## 📋 Form Türleri ve Otomasyon Algoritmaları
 
-### Kullanım
-`f.form <form_id>` veya `f.basvuru <form_id>`
+Bir form onaylandığında botun nasıl tepki vereceğini belirleyen 4 farklı form tipi mevcuttur:
 
-Kullanıcı komutu yazdığında veya butona tıkladığında bir Discord Modal (Açılır Pencere) penceresi açılır. Kullanıcı sorulara yanıtlarını yazar ve gönderir.
+| Tip ID | Form Türü | Onaylandığında Tetiklenen Otomatik Eylem |
+|:---:|:---|:---|
+| **1** | **Standart Form** | Yalnızca kararı ve moderatörün girdiği gerekçeyi başvuru sahibine DM ile iletir. |
+| **2** | **Oto-Rol Formu** | Onaylandığı an form ayarlarında tanımlanmış rolü doğrudan başvuran üyeye verir (`await user.add_roles(role)`). |
+| **3** | **Kayıt Formu** | Kullanıcının sunucu içi takma adını (nickname) formdaki isimle günceller ve kayıtsız rolünü alıp üye rolünü verir. |
+| **4** | **Yayınlama Formu (İtiraf)** | Başvuruyu onaylandığı an anonimleştirerek genel bir kanala (örn. `#itiraflar`) otomatik mesaj olarak postalar. |
 
-### 🖼️ Görsel Çıktı (Yönetici Paneline Gelen Form)
+Kaynak Kodu İncele: [Commands/forms.py#L46-L80](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py#L46-L80)
 
+```python
+# Commands/forms.py dosyasından onaylama sonrası rol verme ve itiraf yayınlama
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py#L51-L75
+
+if form_type == 2 and user and self.selected_role_id:
+    role = guild.get_role(int(self.selected_role_id))
+    if role:
+        try:
+            await user.add_roles(role, reason=f"Form Onaylandı: {self.form_data['title']}")
+            embed.add_field(name="Sistem", value=f"{role.mention} rolü başarıyla verildi.", inline=False)
+        except Exception as e:
+            embed.add_field(name="Sistem", value=f"Rol verilemedi: {e}", inline=False)
+
+if form_type == 4:
+    publish_channel_id = self.form_data.get("action_target")
+    if publish_channel_id:
+        pub_channel = interaction.client.get_channel(int(publish_channel_id))
+        if pub_channel:
+            # Cevapları birleştirip itiraf mesajı oluştur
+            pub_embed = discord.Embed(
+                description=f"📢 **Anonim İtiraf!**\n\n{content}",
+                color=discord.Color.purple()
+            )
+            await pub_channel.send(embed=pub_embed)
+```
+
+---
+
+## ⚖️ Yetkili Değerlendirme ve Gerekçeli Karar (`ReasonModal`)
+
+Yetkili kanalına düşen form embed'inin altında **[Onayla]** ve **[Reddet]** butonları bulunur:
+
+1. Yetkili butona tıkladığında karşısına bir `ReasonModal` açılır.
+2. Yetkili opsiyonel olarak bir ret veya onay gerekçesi yazar.
+3. Form mesajının butonları devre dışı bırakılır, karar ve gerekçe embed'e eklenir (`✅ Onaylandı • @moderatör`).
+4. Kullanıcıya özel mesaj ile sonuç anında bildirilir.
+
+Kaynak Kodu İncele: [Commands/forms.py#L17-L45](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py#L17-L45)
+
+### 👁️ Discord Embed Önizlemesi (Yetkili İnceleme Kartı):
 <DiscordEmbed 
-  color="#F1C40F" 
-  title="📄 Yeni Form Yanıtı: Yetkili Alımı" 
-  description="**Gönderen:** <@123456789>
-  
-**1. Adınız Yaşınız?**
-Kyrik, 25
+  color="#2ECC71" 
+  title="📋 Yeni Başvuru Formu #88" 
+  description="**Başvuran Üye:** @AdayKullanıcı (ID: 987654321)
+**Form Türü:** Yetkili Alım Başvurusu
 
-**2. Neden yetkili olmak istiyorsunuz?**
-Sunucunun düzenini korumak için.">
-  *Butonlar: [Onayla] [Reddet]*
+**Cevaplar:**
+• **Yaş:** `21`
+• **Haftalık Aktiflik:** `25 saat`
+• **Deneyim:** `Daha önce 2 büyük sunucuda moderatörlük yaptım.`">
+  <div><strong>Karar:</strong> ✅ Onaylandı • <em>İşlemi Yapan: @Yönetici (Sebep: Yeterli deneyim)</em></div>
 </DiscordEmbed>
 
 ---
 
-## ⚙️ Form Onaylama / Reddetme (Yetkili)
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Başvuru ve Oto-Rol Modülü Ekleyin
 
-Kullanıcı formu gönderdiğinde, yetkililerin bulunduğu onay kanalına (Dashboard'dan seçilen kanal) düşer. Yetkililer formun altındaki **Onayla** veya **Reddet** butonlarına tıklayabilirler.
-
-Herhangi birine tıklandığında yetkilinin karşısına **Sebep (Opsiyonel)** penceresi açılır. Girilen sebep ile birlikte formun kararı kesinleşir ve kullanıcıya Özel Mesaj (DM) ile sonuç bildirilir.
-
-### Otomatik İşlemler (Form Tipleri)
-Form türüne göre bot onaylandığında ekstra işlemler yapabilir:
-1. **Standart Form:** Sadece onaylar ve DM atar.
-2. **Oto-Rol Formu:** Onaylandığında, form ayarlarında seçilmiş olan rolü doğrudan başvuran kişiye verir.
-3. **Yayınlama Formu (İtiraf):** Onaylandığında, form içeriğini anonim bir şekilde genel bir kanala (örn. İtiraf Kanalı) mesaj olarak atar.
-
----
-
-## 💻 Kaynak Kod (Meraklısına)
-
-Yetkilinin kararını işleyen butonun kod parçası (`Commands/forms.py`):
+Yeni başlayan geliştiricilerin kopyalayıp kullanabileceği çalışan form ve rol verme Cog örneği:
 
 ```python
+"""
+apply_form_cog.py
+discord.py 2.x Modal tabanlı başvuru formu ve onay butonları.
+"""
+
+import discord
+from discord.ext import commands
+
+class ApplicationModal(discord.ui.Modal, title="Yetkili Başvuru Formu"):
+    age = discord.ui.TextInput(label="Yaşınız", placeholder="Örn: 18", max_length=2, required=True)
+    experience = discord.ui.TextInput(
+        label="Daha önceki yetkililik tecrübeleriniz",
+        style=discord.TextStyle.paragraph,
+        placeholder="Hangi sunucularda görev aldınız?",
+        required=True
+    )
+
     async def on_submit(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
+        guild = interaction.guild
+        staff_log_channel = discord.utils.get(guild.text_channels, name="basvuru-onay")
+
+        if not staff_log_channel:
+            return await interaction.followup.send("❌ Onay kanalı bulunamadı, lütfen yetkililere bildirin.", ephemeral=True)
+
+        embed = discord.Embed(title=f"📄 Yeni Başvuru: {interaction.user}", color=discord.Color.blue())
+        embed.add_field(name="Başvuran", value=interaction.user.mention, inline=False)
+        embed.add_field(name="Yaş", value=self.age.value, inline=True)
+        embed.add_field(name="Tecrübe", value=self.experience.value, inline=False)
+
+        view = ApplicationReviewView(interaction.user.id)
+        await staff_log_channel.send(embed=embed, view=view)
+        await interaction.followup.send("✅ Başvurunuz başarıyla yetkili ekibe iletildi!", ephemeral=True)
+
+class ApplicationReviewView(discord.ui.View):
+    def __init__(self, applicant_id: int):
+        super().__init__(timeout=None)
+        self.applicant_id = applicant_id
+
+    @discord.ui.button(label="Onayla & Yetki Ver", style=discord.ButtonStyle.success)
+    async def approve_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer()
-        
-        reason = self.reason_input.value or "Belirtilmedi"
-        embed = self.original_message.embeds[0]
-        
-        if self.action == "approve":
-            karar = f"✅ Onaylandı • {interaction.user.mention}"
-            renk = discord.Color.green()
-            dm_baslik = f"🎉 Form Başvurunuz Onaylandı: {self.form_data['title']}"
-            
-            # ... Rol verme / Kanalda yayınlama vb. ek işlemler ...
+        guild = interaction.guild
+        member = guild.get_member(self.applicant_id)
+        role = discord.utils.get(guild.roles, name="Moderatör")
 
-        else:
-            karar = f"❌ Reddedildi • {interaction.user.mention}"
-            renk = discord.Color.red()
-            dm_baslik = f"😔 Form Başvurunuz Reddedildi: {self.form_data['title']}"
+        if member and role:
+            await member.add_roles(role, reason="Başvuru onaylandı.")
 
-        embed.color = renk
-        embed.add_field(name="Karar", value=karar, inline=False)
-        embed.add_field(name="Sebep", value=reason, inline=False)
+        button.disabled = True
+        button.label = "✅ Onaylandı"
+        await interaction.edit_original_response(view=self)
+        if member:
+            await member.send("🎉 Tebrikler, yetkili başvurunuz onaylandı ve rolünüz verildi!")
 
-        await self.original_message.edit(embed=embed, view=None)
+class FormCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
 
-        # Kullanıcıya DM ile bildirim
-        dm_user = interaction.client.get_user(self.submitter_id)
-        if dm_user:
-            dm_embed = discord.Embed(title=dm_baslik, color=renk)
-            dm_embed.add_field(name="Sebep", value=reason, inline=False)
-            await dm_user.send(embed=dm_embed)
+    @commands.command(name="basvur")
+    async def apply_cmd(self, ctx: commands.Context):
+        view = discord.ui.View()
+        btn = discord.ui.Button(label="Formu Doldur", style=discord.ButtonStyle.primary, emoji="📝")
+        async def btn_callback(interaction: discord.Interaction):
+            await interaction.response.send_modal(ApplicationModal())
+        btn.callback = btn_callback
+        view.add_item(btn)
+        await ctx.send("Yetkili ekibimize katılmak için aşağıdaki butona tıklayın:", view=view)
+
+async def setup(bot):
+    await bot.add_cog(FormCog(bot))
 ```

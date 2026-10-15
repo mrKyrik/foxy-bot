@@ -131,9 +131,9 @@ class LimitModal(discord.ui.Modal, title='Oda Kişi Limiti'):
 
 class MemberKickSelect(discord.ui.Select):
     def __init__(self, members):
-        self.category = "Eğlence ve Araçlar"
         options = [discord.SelectOption(label=m.display_name, value=str(m.id)) for m in members][:25]
         super().__init__(placeholder="Atılacak üyeyi seçin...", options=options, custom_id="pv_kick_select")
+
 
     async def callback(self, interaction: discord.Interaction):
         member_id = int(self.values[0])
@@ -328,13 +328,16 @@ class PrivateVoiceView(discord.ui.View):
 
 
 class PrivateVoice(commands.Cog):
-    category = "Eğlence ve Araçlar"
-    category_emoji = "🛠️"
+    category = "Özel Ses Odaları"
+    category_emoji = "🎙️"
     
     def __init__(self, bot):
+        self.category = "Özel Ses Odaları"
+        self.category_emoji = "🎙️"
         self.bot = bot
         self.cleanup_empty_rooms.start()
         self.creation_locks = set()
+
 
     async def cog_load(self):
         pass

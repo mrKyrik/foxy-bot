@@ -20,9 +20,9 @@ import os
 import sys
 import threading
 
-import aiosqlite
 import discord
 from discord.ext import commands
+
 from dotenv import load_dotenv
 
 # ---------------------------------------------------------------------------
@@ -795,57 +795,9 @@ threading.excepthook = handle_thread_crash
 # ---------------------------------------------------------------------------
 # Giriş noktası
 # ---------------------------------------------------------------------------
-def apply_sync_migrations():
-    import sqlite3
-    db_path = "kumiho.db"
-    if not os.path.exists(db_path) and os.path.exists("Data/USER-DB.db"):
-        db_path = "Data/USER-DB.db" # Fallback if someone uses old name
-    
-    if os.path.exists(db_path):
-        try:
-            with sqlite3.connect(db_path) as conn:
-                # guild_id migration
-                try:
-                    conn.execute("ALTER TABLE channel_cache ADD COLUMN guild_id TEXT")
-                    conn.commit()
-                    log.info("SYNC MIGRATION: Added guild_id to channel_cache")
-                except sqlite3.OperationalError:
-                    pass # Column likely already exists
-                
-                # index migration
-                try:
-                    conn.execute("CREATE INDEX IF NOT EXISTS idx_channel_cache_guild ON channel_cache(guild_id)")
-                    conn.commit()
-                except sqlite3.OperationalError:
-                    pass
-                
-                # oda_ log_settings migrations
-                columns_to_add = [
-                    ("log_settings", "oda_channel", "TEXT"),
-                    ("log_settings", "oda_create_on", "INTEGER DEFAULT 1"),
-                    ("log_settings", "oda_delete_on", "INTEGER DEFAULT 1"),
-                    ("log_settings", "oda_update_on", "INTEGER DEFAULT 1"),
-                    ("db_log_settings", "oda_create_on", "INTEGER DEFAULT 1"),
-                    ("db_log_settings", "oda_delete_on", "INTEGER DEFAULT 1"),
-                    ("db_log_settings", "oda_update_on", "INTEGER DEFAULT 1"),
-                ]
-                for table, col, dtype in columns_to_add:
-                    try:
-                        conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {dtype}")
-                        conn.commit()
-                        log.info(f"SYNC MIGRATION: Added {col} to {table}")
-                    except sqlite3.OperationalError:
-                        pass
-        except Exception as e:
-            log.error(f"SYNC MIGRATION ERROR: {e}")
-
 async def main():
-    
     loop = asyncio.get_running_loop()
     loop.set_exception_handler(handle_crash)
-
-    # Sync migration'ları çalıştır
-    apply_sync_migrations()
 
     # Veritabanını başlat ve bot'a bağla
     bot.db = Database()
@@ -862,4 +814,5 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
 

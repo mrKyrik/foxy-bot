@@ -30,12 +30,16 @@ log = logging.getLogger(__name__)
 
 class Moderation(commands.Cog):
     category = "Moderasyon"
+    category_emoji = "🔨"
     """
     Sunucu moderasyon komutları. Tüm eylemler veritabanına loglanır.
     """
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Moderasyon"
+        self.category_emoji = "🔨"
         self.bot = bot
+
 
     # ------------------------------------------------------------------
     # İç yardımcı

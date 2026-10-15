@@ -23,16 +23,18 @@ _KUMIHO_BANNER = (
 
 
 class Utils(commands.Cog):
-    category = "Eğlence ve Araçlar"
-    category_emoji = "🛠️"
+    category = "Genel Araçlar"
+    category_emoji = "🔧"
     """
     Utility commands for the bot.
     """
 
     def __init__(self, bot):
-        self.category = "Eğlence ve Araçlar"
+        self.category = "Genel Araçlar"
+        self.category_emoji = "🔧"
         self.bot = bot
         self.bot_start_time = time.time()
+
 
     @commands.command()
     @commands.cooldown(1, 5.0, commands.BucketType.user)

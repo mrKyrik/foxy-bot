@@ -1,0 +1,113 @@
+---
+title: 🔞 NSFW Modülü ve Yaş Doğrulama Mimarisi
+sidebar_position: 1
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 🔞 NSFW Modülü ve Yaş Doğrulama Mimarisi
+
+Kumiho Bot, topluluk kurallarını ve güvenliğini korumak amacıyla tasarlanmış esprili bir anti-NSFW koruma modülüne sahiptir.
+
+---
+
+## 🐴 Troll Tasarım Felsefesi ve `HORNY_DONKEY_QUOTES`
+
+Geleneksel botların aksine Kumiho Bot sunucularda müstehcen içerik yaymak yerine, NSFW komutlarını kullanan üyelere esprili ve ders verici "Troll" yanıtlar verir.
+
+Kaynak Kodu İncele: [Commands/nsfw.py#L13-L58](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/nsfw.py#L13-L58)
+
+```python
+# Commands/nsfw.py dosyasından troll yanıt havuzu ve komut yapısı
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/nsfw.py#L13-L22
+
+HORNY_DONKEY_QUOTES = [
+    "Go to horny jail immediately, you absolute donkey! 🐴",
+    "What the hell are you looking for, you horny ass donkey? 🐴",
+    "Seriously? Go touch some grass, you horny donkey! 🐴",
+    "Get out of here before I kick your horny donkey ass! 🐴",
+    "Stop looking for BDSM and get a job, you horny little donkey! 🐴",
+    "My database is pure, unlike your horny donkey mind! 🐴",
+    "No way, you horny donkey! I am not showing you that. 🐴",
+    "Seek help, you absolute horny donkey! 🐴",
+]
+
+@commands.group(name="nsfw", invoke_without_command=True)
+@commands.cooldown(1, 5.0, commands.BucketType.user)
+async def nsfw_group(self, ctx: commands.Context) -> None:
+    await ctx.send(random.choice(HORNY_DONKEY_QUOTES))
+```
+
+### 👁️ Discord Embed Önizlemesi (Troll Uyarı):
+<DiscordEmbed 
+  color="#F1C40F" 
+  title="🐴 Horny Donkey Alert!" 
+  description="Go to horny jail immediately, you absolute donkey! 🐴
+*Seriously? Go touch some grass, you horny donkey!*"
+/>
+
+---
+
+## 🛡️ Geliştiriciler İçin: Discord NSFW Kanal Denetimi (`is_nsfw()`)
+
+Eğer kendi botunuzda 18+ içerik veya yaş sınırına tabi özellikler barındırmak istiyorsanız, Discord API'sinin güvenlik şartı olan **NSFW Kanal Kontrolünü** zorunlu kılmalısınız.
+
+### Algoritma Kuralı:
+Normal bir metin kanalında 18+ içerik paylaşmak Discord Hizmet Şartları'na (ToS) aykırıdır ve botunuzun Discord tarafından kalıcı olarak kapatılmasına yol açabilir!
+
+```python
+# Discord.py dahili kanal denetimi
+if not ctx.channel.is_nsfw():
+    embed = discord.Embed(
+        title="🔞 Güvenlik Uyarısı",
+        description="Bu komut yalnızca **Yaş Sınırlı (NSFW)** olarak işaretlenmiş kanallarda kullanılabilir!",
+        color=discord.Color.red()
+    )
+    return await ctx.send(embed=embed)
+```
+
+### 👁️ Discord Embed Önizlemesi (Kanal Güvenlik Kapısı):
+<DiscordEmbed 
+  color="#ED4245" 
+  title="⛔ Erişim Reddedildi (18+)" 
+  description="Bu komut genel kanallarda çalıştırılamaz. Lütfen kanal ayarlarından 'Yaş Sınırlı Kanal' seçeneğini aktif ediniz."
+/>
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Güvenli Yaş Sınırlı (NSFW) Kontrolü Ekleyin
+
+Yeni başlayan geliştiricilerin Discord kurallarına uygun şekilde yaş sınırlı kanal kontrolü yapabileceği çalışan Cog örneği:
+
+```python
+"""
+safe_nsfw_gate_cog.py
+Discord ToS uyumlu, is_nsfw() doğrulayıcılı bağımsız Cog şablonu.
+"""
+
+import discord
+from discord.ext import commands
+
+class AgeGatedCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+
+    @commands.command(name="yetiskin")
+    @commands.is_nsfw() # discord.py dahili dekoratörü
+    async def nsfw_command(self, ctx: commands.Context):
+        """Yalnızca NSFW kanallarda çalışmasına izin verilen komut."""
+        await ctx.send("🔞 Bu kanal güvenli bir NSFW kanalı olarak doğrulandı.")
+
+    @nsfw_command.error
+    async def nsfw_error_handler(self, ctx: commands.Context, error: Exception):
+        if isinstance(error, commands.NSFWChannelRequired):
+            embed = discord.Embed(
+                title="⛔ Erişim Reddedildi (18+)",
+                description="Bu komut genel kanallarda çalıştırılamaz. Lütfen kanal ayarlarından 'Yaş Sınırlı Kanal' seçeneğini aktif ediniz.",
+                color=discord.Color.red()
+            )
+            await ctx.send(embed=embed)
+
+async def setup(bot):
+    await bot.add_cog(AgeGatedCog(bot))
+```

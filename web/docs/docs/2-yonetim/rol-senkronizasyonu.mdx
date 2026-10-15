@@ -1,0 +1,127 @@
+---
+title: Rol Senkronizasyonu & Önbellek
+sidebar_position: 5
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 🔄 Rol Senkronizasyonu & Veritabanı Önbelleği (`role_sync.py`)
+
+Kumiho Bot, sunucudaki binlerce üyenin sahip olduğu rolleri ve profil bilgilerini Oracle DB üzerinde önbelleğe alarak web dashboard'unda ve moderasyon loglarında hızlıca sorgulanabilir hale getiren **Rol Senkronizasyon Motoruna** sahiptir.
+
+---
+
+## 🛡️ Şalter Denetimi ve Toplu Tarama (`f.sync_roles`)
+
+Sunucudaki tüm üyelerin rollerini tarar, `users_cache` ve `roles_cache` tablolarını günceller.
+
+### 📌 Kullanım
+`f.sync_roles` (Alternatifler: `f.rol_senkronize`, `f.rolesync`)
+
+### 🛡️ Şalter Güvenlik Kontrolü (`mod_role_on`):
+Büyük sunucularda gereksiz veritabanı yükünü önlemek için bot, işlem öncesinde `db_log_settings` tablosundaki `mod_role_on` şalterini sorgular. Eğer rol takibi kapatılmışsa işlem başlatılmaz:
+
+Kaynak Kodu İncele: [Commands/role_sync.py#L20-L40](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/role_sync.py#L20-L40)
+
+```python
+# Commands/role_sync.py şalter denetimi
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/role_sync.py#L33-L40
+
+if hasattr(self.bot, "db"):
+    db_row = await self.bot.db.fetchone("SELECT * FROM db_log_settings WHERE guild_id=?", str(guild.id))
+    if db_row and dict(db_row).get("mod_role_on") == 0:
+        await msg.edit(content="❌ Rol logları (mod_role_on) veritabanında kapalı! Lütfen önce ayarları açın.")
+        return
+```
+
+---
+
+## ⚙️ Çift Yönlü Önbellek Güncelleme Algoritması
+
+1. `guild.members` listesi taranır, botlar (`member.bot`) ve varsayılan `@everyone` rolü filtrelenir.
+2. `db.update_user_cache`: Üyenin son kullanıcı adı ve avatar URL'i güncellenir.
+3. `db.update_role_cache`: Üyenin sahip olduğu tüm roller Oracle DB tablosuna işlenir.
+4. Toplu işlemler `events` dizisinde biriktirilir ve tekil commit ile atomik olarak kaydedilir.
+
+Kaynak Kodu İncele: [Commands/role_sync.py#L41-L65](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/role_sync.py#L41-L65)
+
+```python
+# Commands/role_sync.py üye ve rol önbellek güncelleme döngüsü
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/role_sync.py#L41-L55
+
+for member in guild.members:
+    if member.bot: continue
+    
+    roles = [r for r in member.roles if r.id != guild.id]
+    if not roles: continue
+
+    member_count += 1
+    if hasattr(self.bot, "db"):
+        await self.bot.db.update_user_cache(str(member.id), member.name, member.display_avatar.url)
+
+    for role in roles:
+        if hasattr(self.bot, "db"):
+            await self.bot.db.update_role_cache(str(guild.id), str(role.id), role.name)
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="✅ Rol Senkronizasyonu Tamamlandı" 
+  description="Sunucu üyeleri ve rolleri veritabanı ile başarıyla senkronize edildi:">
+  <div><strong>Taranan Üye Sayısı:</strong> <code>1,245 üye</code></div>
+  <div><strong>İşlenen Rol Eşleşmesi:</strong> <code>3,890 kayıt</code></div>
+  <div><strong>Veritabanı Durumu:</strong> <code>Oracle DB Thin Mode (Commit OK)</code></div>
+</DiscordEmbed>
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Rol Önbellek Sistemi Ekleyin
+
+Sunucunuzdaki rol dağılımını veritabanında saklayan bağımsız Cog şablonu:
+
+```python
+"""
+role_sync_cog.py
+Toplu üye rolü önbelleğe alma ve senkronizasyon Cog'u.
+"""
+
+import discord
+from discord.ext import commands
+
+class RoleSyncCog(commands.Cog):
+    def __init__(self, bot: commands.Bot):
+        self.bot = bot
+        # {guild_id: {user_id: [role_id, ...]}}
+        self.role_cache = {}
+
+    @commands.command(name="syncroles")
+    @commands.has_permissions(administrator=True)
+    async def sync_roles(self, ctx: commands.Context):
+        """Sunucu üyelerinin rollerini belleğe kaydeder."""
+        status_msg = await ctx.send("🔄 Roller taranıyor...")
+        
+        g_id = ctx.guild.id
+        self.role_cache[g_id] = {}
+        total_synced = 0
+
+        for member in ctx.guild.members:
+            if member.bot:
+                continue
+            
+            # @everyone hariç roller
+            user_roles = [r.id for r in member.roles if r.id != g_id]
+            if user_roles:
+                self.role_cache[g_id][member.id] = user_roles
+                total_synced += 1
+
+        embed = discord.Embed(
+            title="✅ Senkronizasyon Başarılı",
+            description=f"Toplam **{total_synced}** üyenin rolleri önbelleğe alındı.",
+            color=discord.Color.green()
+        )
+        await status_msg.edit(content=None, embed=embed)
+
+async def setup(bot: commands.Bot):
+    await bot.add_cog(RoleSyncCog(bot))
+```

@@ -31,7 +31,10 @@ class Owner(commands.Cog):
     """
 
     def __init__(self, bot: commands.Bot) -> None:
+        self.category = "Yönetim ve Ayarlar"
+        self.category_emoji = "⚙️"
         self.bot = bot
+
 
     @property
     def db(self):

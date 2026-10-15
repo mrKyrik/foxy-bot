@@ -1,0 +1,149 @@
+---
+title: Forum Kanalları & Konu Yönetimi
+sidebar_position: 5
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 💬 Forum Kanalları ve Otomatik Konu Sistemi (`forums.py`)
+
+Kumiho Bot, topluluk sunucularında organize tartışma alanları yaratmak, yardım panoları kurmak ve otomatik konu açılışlarını yönetmek için Discord'un modern **Forum Kanalları (Forum Channels)** API'si ile tam entegre çalışır.
+
+---
+
+## 🛠️ Forum Kurulum Paneli (`f.forum`)
+
+İnteraktif arayüz üzerinden sunucunuzda forum kanalları oluşturmanızı veya mevcut forumların ayarlarını yapılandırmanızı sağlar.
+
+### 📌 Kullanım
+`f.forum`
+
+Kaynak Kodu İncele: [Commands/forums.py#L22-L33](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forums.py#L22-L33)
+
+```python
+# Commands/forums.py dosyasından forum kurulum menüsü
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forums.py#L22-L33
+
+@commands.group(name="forum", invoke_without_command=True)
+@kumiho_check("owner")
+async def forum_group(self, ctx: commands.Context):
+    """Forum sistemi kurulum menüsünü açar."""
+    from Commands.administration.setup import ForumSetupView
+    embed = discord.Embed(
+        title="💬 Forum Sistemi Kurulumu",
+        description="Sunucunuz için Forum Kanalları oluşturabilir, otomatik onay veya oto-mesaj sistemlerini aktif edebilirsiniz.",
+        color=discord.Color.blurple()
+    )
+    await ctx.send(embed=embed, view=ForumSetupView(self.bot))
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#5865F2" 
+  title="💬 Forum Sistemi Kurulumu" 
+  description="Sunucunuz için Forum Kanalları oluşturabilir, otomatik onay veya oto-mesaj sistemlerini aktif edebilirsiniz.
+• **Yeni Forum Aç:** Kategori ve etiketleriyle forum kanalı oluşturun.
+• **Oto-Mesaj:** Açılan her konuya botun otomatik ilk yanıt bırakması.
+• **Kılavuz:** Forum kullanım kurallarını sabitleyin.">
+  *Butonlar: [📁 Yeni Forum Oluştur] [⚙️ Ayarları Yapılandır]*
+</DiscordEmbed>
+
+---
+
+## 📁 Hızlı Forum Oluşturma (`f.forum_olustur`)
+
+Tek bir komutla sunucuda yeni bir Forum Kanalı (`discord.ForumChannel`) tanımlar.
+
+### 📌 Kullanım
+`f.forum_olustur <isim>` (Alternatifler: `f.forumkur`, `f.createforum`)
+
+Kaynak Kodu İncele: [Commands/forums.py#L34-L55](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forums.py#L34-L55)
+
+```python
+# Commands/forums.py forum kanalı oluşturma
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forums.py#L42-L50
+
+forum_channel = await ctx.guild.create_forum_channel(name=isim)
+embed = discord.Embed(
+    title="✅ Forum Oluşturuldu",
+    description=f"Başarıyla {forum_channel.mention} adlı forum kanalı oluşturuldu.",
+    color=discord.Color.green()
+)
+await ctx.send(embed=embed)
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="✅ Forum Oluşturuldu" 
+  description="Başarıyla #yardım-ve-destek adlı forum kanalı oluşturuldu."
+/>
+
+---
+
+## 📝 Forum Konusu Başlatma (`f.forum_mesaj`)
+
+Belirtilen forum kanalında doğrudan bir alt başlık (Thread / Post) ve başlangıç mesajı oluşturur.
+
+### 📌 Kullanım
+`f.forum_mesaj <#forum-kanalı> <başlık> <içerik>` (Alternatifler: `f.forum_post`, `f.forumpost`)
+
+Kaynak Kodu İncele: [Commands/forums.py#L56-L80](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forums.py#L56-L80)
+
+```python
+# Commands/forums.py forum başlığı açma
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forums.py#L65-L75
+
+thread, message = await forum.create_thread(
+    name=baslik,
+    content=icerik
+)
+embed = discord.Embed(
+    title="✅ Konu Başlatıldı",
+    description=f"{forum.mention} altında **{thread.name}** konusu açıldı.",
+    color=discord.Color.green()
+)
+```
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Forum Yönetimi Ekleyin
+
+```python
+"""
+forums_cog.py
+Discord.py 2.0+ ForumChannel ve Thread yönetim Cog'u.
+"""
+
+import discord
+from discord.ext import commands
+
+class ForumManagement(commands.Cog):
+    def __init__(self, bot: commands.Bot):
+        self.bot = bot
+
+    @commands.command(name="create_forum")
+    @commands.has_permissions(manage_channels=True)
+    async def create_forum(self, ctx: commands.Context, *, name: str):
+        """Sunucuda yeni bir Forum Kanalı açar."""
+        try:
+            forum = await ctx.guild.create_forum_channel(name=name)
+            embed = discord.Embed(
+                title="✅ Forum Kanalı Hazır",
+                description=f"{forum.mention} başarıyla oluşturuldu!",
+                color=discord.Color.green()
+            )
+            await ctx.send(embed=embed)
+        except discord.Forbidden:
+            await ctx.send("❌ Kanal oluşturma yetkim bulunmuyor.")
+
+    @commands.command(name="create_post")
+    @commands.has_permissions(send_messages=True)
+    async def create_post(self, ctx: commands.Context, forum: discord.ForumChannel, title: str, *, content: str):
+        """Forum kanalında yeni bir tartışma konusu açar."""
+        thread, msg = await forum.create_thread(name=title, content=content)
+        await ctx.send(f"✅ Konu açıldı: {thread.jump_url}")
+
+async def setup(bot: commands.Bot):
+    await bot.add_cog(ForumManagement(bot))
+```

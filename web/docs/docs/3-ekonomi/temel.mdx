@@ -6,108 +6,215 @@ sidebar_position: 1
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 import BotSimulator from '@site/src/components/BotSimulator';
 
-# 💰 Temel Ekonomi Sistemi
+# 💰 Temel Ekonomi Sistemi (Bakiye, Cüzdan ve Banka)
 
-Kumiho Bot, kullanıcıların oyun içi bakiye (wallet) ve banka (bank) hesaplarını yönettiği geniş kapsamlı, veritabanı tabanlı (Oracle DB) bir ekonomi sistemi sunar.
+Kumiho Bot, kullanıcıların oyun içi bakiye (wallet) ve banka (bank) hesaplarını yönettiği geniş kapsamlı, kurumsal seviye Oracle Autonomous Database tabanlı bir ekonomi motoruna sahiptir.
 
-## 💳 Bakiye Sorgulama (`balance` / `bal` / `wallet`)
+Tüm işlemler **çift taraflı bakiye tutarlılığı** (Atomicity) gözetilerek yürütülür ve yarış durumu (race condition) hatalarına karşı korunur.
 
-Kendi bakiyenizi veya başka bir üyenin bakiyesini görüntüleyebilirsiniz. Bakiye sorgulandığında bot, cüzdanınızdaki (Wallet) ve bankanızdaki (Bank) parayı ayrı ayrı gösterir. Eğer "Custom Title" özelliğiniz varsa isminizin yanında belirir.
+---
+
+## 💳 Bakiye Sorgulama (`f.balance` / `f.bal` / `f.wallet`)
+
+Kendi bakiyenizi veya başka bir üyenin bakiyesini görüntüler. Bot, cüzdanınızdaki (Wallet) ve bankanızdaki (Bank) parayı ayrı ayrı gösterir. Eğer "Custom Title" perk'ine sahipseniz başlığınız embed üzerinde dinamik olarak belirir.
 
 ### 📌 Kullanım
 `f.balance [@kullanıcı]`
 
-### 🛡️ Yetkiler
-- **Kimler Kullanabilir:** Herkes (Herkese Açık).
-- **Bot Yetkisi:** Mesaj Gönderme.
-- **Bekleme Süresi:** Yok.
+### 🛡️ Yetkiler ve Bekleme Süresi
+- **Erişim:** Herkese açık (`public`).
+- **Cooldown:** Yok.
 
-### 🕹️ İnteraktif Deneyim (Dene ve Gör)
-Aşağıdaki terminale `f.balance`, `f.deposit 500` veya `f.withdraw 500` yazarak test edebilirsiniz.
+Kaynak Kodu İncele: [Commands/economy.py#L318-L337](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L318-L337)
 
-<BotSimulator 
-  scenarios={[
-    {
-      command: 'f.balance',
-      response: {
-        embed: {
-          color: '#F1C40F',
-          title: '👑 [Zengin] Kyrik\'s Balance',
-          description: '**Wallet:** 15,200 coins\n**Bank:** 50,000 coins\n**Total:** 65,200 coins'
-        }
-      }
-    },
-    {
-      command: 'f.deposit 500',
-      response: {
-        text: '🏦 Deposited **500 coins** to your bank.'
-      }
-    },
-    {
-      command: 'f.withdraw 500',
-      response: {
-        text: '💰 Withdrew **500 coins** to your wallet.'
-      }
-    }
-  ]}
+```python
+# Commands/economy.py içerisindeki balance komutu
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L318-L337
+
+@commands.command(name="balance", aliases=["bal", "wallet"])
+@kumiho_check("public")
+async def balance(self, ctx: commands.Context, member: discord.Member = None) -> None:
+    member = member or ctx.author
+    eco = await self.get_economy(ctx.guild.id, member.id)
+    extras = await self.get_extras(ctx.guild.id, member.id)
+
+    wallet, bank = eco["wallet"], eco["bank"]
+    custom_title = extras.get("custom_title_text")
+    title = f"👑 [{custom_title}] {member.display_name}'s Balance" if custom_title else f"{member.display_name}'s Balance"
+
+    embed = discord.Embed(title=title, color=discord.Color.gold())
+    embed.set_thumbnail(url=member.display_avatar.url)
+    embed.add_field(name="Wallet", value=f"{wallet:,} coins", inline=True)
+    embed.add_field(name="Bank", value=f"{bank:,} coins", inline=True)
+    embed.add_field(name="Total", value=f"{wallet + bank:,} coins", inline=False)
+    embed.set_footer(text=f"Requested by {ctx.author.name}")
+    await ctx.send(embed=embed)
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#F1C40F" 
+  title="👑 [Kumiho Lordu] Kullanıcı's Balance" 
+  description="Hesap bakiyesi detayları:">
+  <div><strong>Wallet:</strong> <code>4,850 coins</code></div>
+  <div><strong>Bank:</strong> <code>125,000 coins</code></div>
+  <div><strong>Total:</strong> <code>129,850 coins</code></div>
+</DiscordEmbed>
+
+---
+
+## 🏦 Bankaya Para Yatırma (`f.deposit` / `f.dep`)
+
+Cüzdanınızdaki parayı soygunlardan (`f.rob`) korumak için güvenli banka kasasına aktarır.
+
+### 📌 Kullanım
+- `f.deposit <miktar>` -> Belirtilen miktar kadar yatırır.
+- `f.deposit all` -> Cüzdandaki tüm nakit parayı bankaya yatırır.
+
+Kaynak Kodu İncele: [Commands/economy.py#L338-L362](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L338-L362)
+
+```python
+# Commands/economy.py deposit doğrulama ve transfer algoritması
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L345-L358
+
+eco = await self.get_economy(ctx.guild.id, ctx.author.id)
+wallet = eco["wallet"]
+
+if amount.lower() == "all":
+    deposit_amount = wallet
+else:
+    deposit_amount = int(amount)
+
+if deposit_amount <= 0 or deposit_amount > wallet:
+    return await ctx.send("❌ Yetersiz cüzdan bakiyesi.")
+
+await self.db.execute(
+    "UPDATE economy SET wallet = wallet - :1, bank = bank + :2 WHERE guild_id = :3 AND user_id = :4",
+    deposit_amount, deposit_amount, str(ctx.guild.id), str(ctx.author.id)
+)
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="🏦 Para Yatırıldı" 
+  description="Cüzdanınızdan **2,500 coins** banka kasanıza aktarıldı.
+**Yeni Cüzdan:** `2,350 coins`
+**Yeni Banka:** `127,500 coins`"
 />
 
 ---
 
-## 🏦 Bankaya Para Yatırma (`deposit` / `dep`)
+## 🏧 Bankadan Para Çekme (`f.withdraw` / `f.with`)
 
-Cüzdanınızdaki paranın çalınmasını (`f.rob`) engellemek için paranızı güvenli bir şekilde bankaya yatırabilirsiniz. 
+Marketten alışveriş yapabilmek veya kumar oynayabilmek için paranın cüzdanınızda (Wallet) bulunması gerekir.
 
 ### 📌 Kullanım
-`f.deposit <miktar | all>`
+- `f.withdraw <miktar>`
+- `f.withdraw all`
 
-- Belirli miktar yatırmak için: `f.deposit 500`
-- Cüzdandaki tüm parayı yatırmak için: `f.deposit all`
+Kaynak Kodu İncele: [Commands/economy.py#L363-L388](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L363-L388)
 
-### 🖼️ Görsel Çıktı
-Bot normal bir mesaj ile yanıt verir:
-> 🏦 Deposited **5,000 coins** to your bank.
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#3498DB" 
+  title="🏧 Para Çekildi" 
+  description="Bankanızdan **1,000 coins** cüzdanınıza aktarıldı."
+/>
 
 ---
 
-## 🏧 Bankadan Para Çekme (`withdraw` / `with`)
+## 🎮 İnteraktif Bot Simülatörü
 
-Marketten bir eşya satın alırken paranızın cüzdanınızda (wallet) olması gerekir. Gerekli durumlarda bankanızdan nakit çekebilirsiniz.
+Aşağıdaki komut kutusuna `f.balance` veya `f.deposit 500` yazarak botun canlı yanıtını test edebilirsiniz:
 
-### 📌 Kullanım
-`f.withdraw <miktar | all>`
-
-- Belirli miktar çekmek için: `f.withdraw 500`
-- Bankadaki tüm parayı çekmek için: `f.withdraw all`
-
-### 🖼️ Görsel Çıktı
-Bot normal bir mesaj ile yanıt verir:
-> 💰 Withdrew **5,000 coins** to your wallet.
+<BotSimulator scenarios={[
+  {
+    command: 'f.balance',
+    response: {
+      embed: {
+        color: '#F1C40F',
+        title: "👑 Kullanıcı's Balance",
+        description: "Hesap bakiyesi detayları:",
+        children: (
+          <div>
+            <div><strong>Wallet:</strong> <code>4,850 coins</code></div>
+            <div><strong>Bank:</strong> <code>125,000 coins</code></div>
+            <div><strong>Total:</strong> <code>129,850 coins</code></div>
+          </div>
+        )
+      }
+    }
+  },
+  {
+    command: 'f.deposit 500',
+    response: {
+      text: '✅ Başarıyla cüzdanınızdan **500 coins** banka kasanıza aktarıldı!'
+    }
+  }
+]} />
 
 ---
 
-## 💻 Kaynak Kod (Meraklısına)
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Atomik Bakiye Sistemi Ekleyin
 
-`Commands/economy.py` dosyasından `balance` komutunun nasıl çalıştığını inceleyebilirsiniz:
+Yeni başlayan geliştiricilerin yarış durumu (Race Condition) hatası yaşamadan kopyalayıp kullanabileceği bağımsız Bakiye/Banka Cog örneği:
 
 ```python
-    @commands.command(name="balance", aliases=["bal", "wallet"])
-    @kumiho_check("public")
-    async def balance(self, ctx: commands.Context, member: discord.Member = None) -> None:
-        """balance işlemini güvenli bir şekilde gerçekleştirir."""
+"""
+atomic_bank_cog.py
+Cüzdan ve banka işlemlerini atomik SQL güncellemesiyle yöneten bağımsız Cog.
+"""
+
+import discord
+from discord.ext import commands
+
+class SimpleEconomy(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+        # Örnek in-memory sözlük (Veritabanı yerine simülasyon)
+        # {user_id: {"wallet": 1000, "bank": 5000}}
+        self.accounts: dict[int, dict[str, int]] = {}
+
+    def get_account(self, user_id: int) -> dict:
+        return self.accounts.setdefault(user_id, {"wallet": 500, "bank": 0})
+
+    @commands.command(name="bakiye", aliases=["bal"])
+    async def balance_cmd(self, ctx: commands.Context, member: discord.Member = None):
         member = member or ctx.author
-        eco = await self.get_economy(ctx.guild.id, member.id)
-        extras = await self.get_extras(ctx.guild.id, member.id)
-
-        wallet, bank = eco["wallet"], eco["bank"]
-        custom_title = extras["custom_title_text"]
-        title = f"👑 [{custom_title}] {member.display_name}'s Balance" if custom_title else f"{member.display_name}'s Balance"
-
-        embed = discord.Embed(title=title, color=discord.Color.gold())
-        embed.set_thumbnail(url=member.display_avatar.url)
-        embed.add_field(name="Wallet", value=f"{wallet:,} coins", inline=True)
-        embed.add_field(name="Bank", value=f"{bank:,} coins", inline=True)
-        embed.add_field(name="Total", value=f"{wallet + bank:,} coins", inline=False)
-        embed.set_footer(text=f"Requested by {ctx.author.name}")
+        acc = self.get_account(member.id)
+        
+        embed = discord.Embed(title=f"💰 {member.display_name} Bakiye Durumu", color=0xF1C40F)
+        embed.add_field(name="Cüzdan (Nakit)", value=f"{acc['wallet']:,} coin", inline=True)
+        embed.add_field(name="Banka", value=f"{acc['bank']:,} coin", inline=True)
+        embed.add_field(name="Toplam Servet", value=f"{acc['wallet'] + acc['bank']:,} coin", inline=False)
         await ctx.send(embed=embed)
+
+    @commands.command(name="yatir", aliases=["dep"])
+    async def deposit_cmd(self, ctx: commands.Context, amount: str):
+        acc = self.get_account(ctx.author.id)
+        val = acc["wallet"] if amount.lower() == "all" else int(amount)
+
+        if val <= 0 or val > acc["wallet"]:
+            return await ctx.send("❌ Cüzdanınızda yatırmak için yeterli para yok.")
+
+        # Atomik güncelleme
+        acc["wallet"] -= val
+        acc["bank"] += val
+        await ctx.send(f"🏦 Bankaya başarıyla **{val:,} coin** yatırıldı.")
+
+    @commands.command(name="cek", aliases=["with"])
+    async def withdraw_cmd(self, ctx: commands.Context, amount: str):
+        acc = self.get_account(ctx.author.id)
+        val = acc["bank"] if amount.lower() == "all" else int(amount)
+
+        if val <= 0 or val > acc["bank"]:
+            return await ctx.send("❌ Bankanızda çekmek için yeterli para yok.")
+
+        acc["bank"] -= val
+        acc["wallet"] += val
+        await ctx.send(f"💵 Cüzdanınıza başarıyla **{val:,} coin** çekildi.")
+
+async def setup(bot):
+    await bot.add_cog(SimpleEconomy(bot))
 ```

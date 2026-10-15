@@ -1,0 +1,180 @@
+---
+title: 📈 Seviye Sistemi ve Algoritmaları Genel Bakış
+sidebar_position: 1
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 📈 Seviye ve Deneyim (XP) Sistem Mimarisi
+
+Kumiho Bot, sunucu üyelerinin yazılı sohbet ve sesli kanal aktifliklerini analiz ederek onlara **XP (Deneyim Puanı)** kazandıran, seviye atlama tebrikleri gönderen ve rol ödülleri dağıtan gelişmiş bir seviye motoruna sahiptir.
+
+---
+
+## 🧮 Matematiksel Seviye Eğrisi ve XP Formülü (`_get_xp_needed`)
+
+Bir seviyeden bir sonraki seviyeye geçmek için gereken XP miktarı kuadratik (ikinci dereceden) bir eğri izler:
+
+$$\text{Gereken XP} = 100 \times \text{Seviye}^2 + 100$$
+
+Kaynak Kodu İncele: [Commands/leveling.py#L39-L41](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L39-L41)
+
+```python
+# Commands/leveling.py dosyasından XP formülü
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L39-L41
+
+def _get_xp_needed(level: int) -> int:
+    return 100 * (level ** 2) + 100
+```
+
+### Seviye Hedefleri (Level Goals):
+- **Seviye 0 -> 1:** $100 \times (0^2) + 100 = \mathbf{100\text{ XP}}$
+- **Seviye 1 -> 2:** $100 \times (1^2) + 100 = \mathbf{200\text{ XP}}$
+- **Seviye 5 -> 6:** $100 \times (5^2) + 100 = \mathbf{2,600\text{ XP}}$
+- **Seviye 10 -> 11:** $100 \times (10^2) + 100 = \mathbf{10,100\text{ XP}}$
+- **Seviye 25 -> 26:** $100 \times (25^2) + 100 = \mathbf{62,600\text{ XP}}$
+- **Seviye 50 -> 51:** $100 \times (50^2) + 100 = \mathbf{250,100\text{ XP}}$
+
+---
+
+## 🚀 Rol Çarpanları ve XP Boost Algoritması
+
+Sunucu yöneticileri VIP, Booster veya özel rollere sahip üyelere XP çarpanı tanımlayabilir. Kumiho Bot, kullanıcının sahip olduğu tüm çarpanları **kümülatif (stacking) olarak çarparak** tek bir nihai çarpan elde eder:
+
+$$\text{Toplam Çarpan} = \prod_{r \in \text{Üye Rolleri}} \text{Çarpan}(r)$$
+
+Kaynak Kodu İncele: [Commands/leveling.py#L291-L299](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L291-L299)
+
+```python
+# Commands/leveling.py içerisindeki rol çarpanı (XP Boost) algoritması
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L291-L299
+
+total_multiplier = 1.0
+if guild_id_str in self.level_multipliers and hasattr(member, "roles"):
+    for role in member.roles:
+        if role.id in self.level_multipliers[guild_id_str]:
+            total_multiplier *= self.level_multipliers[guild_id_str][role.id]
+
+xp_gain = int(xp_gain * total_multiplier)
+```
+
+*Örnek:* Bir kullanıcının sunucu Booster rolü (1.5x) ve VIP rolü (2.0x) varsa, toplam XP çarpanı $1.5 \times 2.0 = \mathbf{3.0x}$ olur!
+
+---
+
+## ⏱️ Yazılı Sohbet XP ve Anti-Spam Cooldown Mekanizması
+
+Kullanıcıların kanala art arda spam yaparak seviye kasmalarını engellemek için **60 saniyelik kullanıcı bazlı bekleme süresi** uygulanır:
+
+1. Mesaj geldiğinde bot `self._cd[user_id]` değerini kontrol eder.
+2. Son mesajdan bu yana 60 saniye geçmemişse mesaj yoksayılır ve XP verilmez.
+3. 60 saniye geçmişse, sunucu için ayarlanmış `min_xp` ve `max_xp` (varsayılan: 15-25 XP) aralığında rastgele bir değer seçilir.
+4. Rol çarpanları uygulanarak veritabanına eklenir.
+
+Kaynak Kodu İncele: [Commands/leveling.py#L388-L411](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L388-L411)
+
+```python
+# Commands/leveling.py on_message XP dinleyicisi
+# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L398-L408
+
+now = time.time()
+if now - self._cd.get(user_id, 0.0) < 60:
+    return
+
+self._cd[user_id] = now
+min_xp = self._get_setting(g_id, "min_xp", 15)
+max_xp = self._get_setting(g_id, "max_xp", 25)
+gain = random.randint(min_xp, max_xp)
+await self.add_xp(message.author, gain, fallback_channel=message.channel)
+```
+
+### 👁️ Discord Embed Önizlemesi (Seviye Atlama Tebriği):
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="🎉 Tebrikler! Seviye Atladın!" 
+  description="Harika sohbet ediyorsun @Kullanıcı!
+Toplam XP eşiğini aşarak **Seviye 5** rütbesine ulaştın!">
+  <div><strong>Yeni Rol Kazanıldı:</strong> 🏅 @Aktif Üye</div>
+</DiscordEmbed>
+
+---
+
+## 🎙️ Sesli Sohbet XP (Voice Activity Tracking) Algoritması
+
+Kullanıcılar sadece yazarak değil, ses kanallarında arkadaşlarıyla vakit geçirerek de XP kazanırlar. Ancak suistimalleri önlemek için katı kurallar geçerlidir:
+
+### Uygunluk Denetimi (`is_eligible`):
+- Kullanıcı AFK kanalında olmamalıdır.
+- Kullanıcı kendi kendini sağırlaştırmış (`self_deaf`) olmamalıdır.
+- Kullanıcı kendi kendini susturmuş (`self_mute`) olmamalıdır.
+- Kanalda en az 2 gerçek üye bulunmalıdır (Kullanıcı odada tek başınaysa veya sadece botlarla duruyorsa XP kazanamaz).
+
+### Arka Plan Senkronizasyon Görevi (`sync_voice_times`):
+Bot, her 60 saniyede bir çalışan arka plan döngüsüyle tüm ses kanallarını tarar ve uygun olan üyelere dakika bazında ses XP'si işler (`Commands/leveling.py#L443-L463`).
+
+Kaynak Kodu İncele: [Commands/leveling.py#L418-L463](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L418-L463)
+
+---
+
+## 💻 Kopyala-Yapıştır: Kendi Botunuza Sesli ve Yazılı XP Altyapısı Ekleyin
+
+Yeni başlayan yazılımcılar için tam fonksiyonel seviye ve cooldown takip Cog örneği:
+
+```python
+"""
+leveling_system_cog.py
+Kuadratik XP formülü ve 60 saniye cooldown destekli bağımsız Seviye Cog'u.
+"""
+
+import time
+import random
+import discord
+from discord.ext import commands
+
+def get_xp_needed(level: int) -> int:
+    return 100 * (level ** 2) + 100
+
+class LevelingCog(commands.Cog):
+    def __init__(self, bot):
+        self.bot = bot
+        # {user_id: {"xp": 50, "level": 1}}
+        self.profiles: dict[int, dict] = {}
+        # {user_id: timestamp}
+        self.cooldowns: dict[int, float] = {}
+
+    def get_profile(self, user_id: int):
+        return self.profiles.setdefault(user_id, {"xp": 0, "level": 0})
+
+    @commands.Cog.listener()
+    async def on_message(self, message: discord.Message):
+        if message.author.bot or not message.guild:
+            return
+
+        now = time.time()
+        u_id = message.author.id
+        
+        # 60 saniyelik anti-spam filtresi
+        if now - self.cooldowns.get(u_id, 0.0) < 60:
+            return
+            
+        self.cooldowns[u_id] = now
+        gain = random.randint(15, 25)
+        
+        prof = self.get_profile(u_id)
+        prof["xp"] += gain
+        
+        needed = get_xp_needed(prof["level"])
+        if prof["xp"] >= needed:
+            prof["level"] += 1
+            prof["xp"] -= needed # Artan XP devredilir
+            
+            embed = discord.Embed(
+                title="🎉 Seviye Atlandı!",
+                description=f"Tebrikler {message.author.mention}, **Seviye {prof['level']}** ulaştın!",
+                color=discord.Color.green()
+            )
+            await message.channel.send(content=message.author.mention, embed=embed)
+
+async def setup(bot):
+    await bot.add_cog(LevelingCog(bot))
+```
