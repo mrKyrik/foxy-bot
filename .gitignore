@@ -19,9 +19,13 @@ Data/*.db
 Data/*.json
 Data/*.db-shm
 Data/*.db-wal
+*.db
+*.db-*
 
 # Log dosyaları
 *.log
+*.log.*
+Data/*.log*
 Logs/
 
 # IDE / Editör
@@ -34,6 +38,7 @@ Logs/
 tmp_*.py
 scratch/
 test_*.py
+!tests/**
 temp_backup/
 
 # VPN & Sertifikalar — GIT'E EKLEME!

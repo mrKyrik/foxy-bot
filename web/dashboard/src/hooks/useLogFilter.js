@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { parseTimestamp } from '../utils/time';
 
 export const useLogFilter = (logs, { 
@@ -8,11 +8,25 @@ export const useLogFilter = (logs, {
     selectedTags, 
     reducer 
 }) => {
+    // Keep function references stable so zoom/pan re-renders don't re-trigger heavy filtering
+    const typeFilterRef = useRef(typeFilter);
+    typeFilterRef.current = typeFilter;
+
+    const eventMatcherRef = useRef(eventMatcher);
+    eventMatcherRef.current = eventMatcher;
+
+    const reducerRef = useRef(reducer);
+    reducerRef.current = reducer;
+
+    const eventsKey = Array.isArray(selectedEvents) ? selectedEvents.join(',') : '';
+    const tagsKey = Array.isArray(selectedTags) ? selectedTags.map(t => `${t.type}:${t.id}`).join(',') : '';
+
     return useMemo(() => {
         let earliest = Number.MAX_SAFE_INTEGER;
         let latest = 0;
 
-        const sortedLogs = [...logs].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+        const currentLogs = Array.isArray(logs) ? logs : [];
+        const sortedLogs = [...currentLogs].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
 
         const filteredLogs = [];
 
@@ -20,11 +34,11 @@ export const useLogFilter = (logs, {
             const type = log.event_type;
 
             // 1. Type filter
-            if (typeFilter && !typeFilter(log, type)) return;
+            if (typeFilterRef.current && !typeFilterRef.current(log, type)) return;
 
             // 2. Event Matcher
-            if (selectedEvents && selectedEvents.length > 0 && eventMatcher) {
-                if (!eventMatcher(log, type, selectedEvents)) return;
+            if (selectedEvents && selectedEvents.length > 0 && eventMatcherRef.current) {
+                if (!eventMatcherRef.current(log, type, selectedEvents)) return;
             }
 
             // 3. Tags check
@@ -48,8 +62,8 @@ export const useLogFilter = (logs, {
         });
 
         // 4. Reduce to categories or nested objects
-        const parsed = reducer ? reducer(filteredLogs) : filteredLogs;
+        const parsed = reducerRef.current ? reducerRef.current(filteredLogs) : filteredLogs;
 
         return { parsed, earliest, latest, filteredLogs };
-    }, [logs, selectedEvents, selectedTags, typeFilter, eventMatcher, reducer]);
+    }, [logs, eventsKey, tagsKey]);
 };

@@ -16,7 +16,6 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import aiohttp
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-import sqlite3
 import time
 import io
 try:
@@ -36,14 +35,13 @@ class PrivateVoiceSettingsUpdate(BaseModel):
 app = FastAPI(title="Kumiho Log Dashboard API")
 
 # İzin verilen originler
-origins = ["https://kyrik.duckdns.org"]
-if os.getenv("ENVIRONMENT") == "development":
-    origins.extend([
-        "http://localhost:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:5173",
-        "http://127.0.0.1:3000"
-    ])
+origins = [
+    "https://kyrik.duckdns.org",
+    "http://localhost:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:3000"
+]
 
 app.add_middleware(
     CORSMiddleware,
@@ -120,42 +118,43 @@ async def verify_guild_access(guild_id: str, payload: dict = Depends(verify_toke
         payload["guild_permission"] = "owner"
     else:
         # Check panel_access_controls using user_id and user_current_roles
-        conn = await get_db_connection(MAIN_DB_PATH)
-        if conn:
-            c = conn.cursor()
-            
-            # 1. Check user_id explicitly
-            await c.execute("SELECT permission_level FROM panel_access_controls WHERE guild_id = ? AND target_id = ? AND target_type = 'user'", (guild_id, user_id))
-            user_perm = await c.fetchone()
-            
-            # 2. Check roles
-            await c.execute("SELECT role_id FROM user_current_roles WHERE guild_id = ? AND user_id = ?", (guild_id, user_id))
-            user_roles = [r["role_id"] for r in await c.fetchall()]
-            
-            role_perm_level = None
-            if user_roles:
-                placeholders = ",".join("?" * len(user_roles))
-                query = f"SELECT permission_level FROM panel_access_controls WHERE guild_id = ? AND target_type = 'role' AND target_id IN ({placeholders})"
-                await c.execute(query, [guild_id] + user_roles)
-                role_perms = [row["permission_level"] for row in await c.fetchall()]
-                if "write" in role_perms:
-                    role_perm_level = "write"
-                elif "read" in role_perms:
-                    role_perm_level = "read"
-            
-            await conn.close()
-            
-            # Resolve highest permission: write > read
-            final_perm = "read" # Default to read if they have basic access from allowed_guilds but no specific panel_access_controls (legacy support)
-            
-            if user_perm:
-                final_perm = user_perm["permission_level"]
-            elif role_perm_level:
-                final_perm = role_perm_level
-                
-            payload["guild_permission"] = final_perm
-        else:
-            payload["guild_permission"] = "read" # Fallback
+        async with await get_db_connection() as conn:
+            if conn and conn.conn:
+                try:
+                    c = conn.cursor()
+                    
+                    # 1. Check user_id explicitly
+                    await c.execute("SELECT permission_level FROM panel_access_controls WHERE guild_id = ? AND target_id = ? AND target_type = 'user'", (guild_id, user_id))
+                    user_perm = await c.fetchone()
+                    
+                    # 2. Check roles
+                    await c.execute("SELECT role_id FROM user_current_roles WHERE guild_id = ? AND user_id = ?", (guild_id, user_id))
+                    user_roles = [r["role_id"] for r in await c.fetchall()]
+                    
+                    role_perm_level = None
+                    if user_roles:
+                        placeholders = ",".join("?" * len(user_roles))
+                        query = f"SELECT permission_level FROM panel_access_controls WHERE guild_id = ? AND target_type = 'role' AND target_id IN ({placeholders})"
+                        await c.execute(query, [guild_id] + user_roles)
+                        role_perms = [row["permission_level"] for row in await c.fetchall()]
+                        if "write" in role_perms:
+                            role_perm_level = "write"
+                        elif "read" in role_perms:
+                            role_perm_level = "read"
+                    
+                    # Resolve highest permission: write > read
+                    final_perm = "read" # Default to read
+                    if user_perm:
+                        final_perm = user_perm["permission_level"]
+                    elif role_perm_level:
+                        final_perm = role_perm_level
+                        
+                    payload["guild_permission"] = final_perm
+                except Exception as e:
+                    print(f"Error checking panel_access_controls: {e}")
+                    payload["guild_permission"] = "read"
+            else:
+                payload["guild_permission"] = "read" # Fallback
             
     return payload
 
@@ -222,13 +221,15 @@ class AsyncOracleCursor:
         
     @property
     def description(self):
-        return self.cursor.description
+        return self.cursor.description if self.cursor else None
 
     @property
     def rowcount(self):
-        return self.cursor.rowcount
+        return self.cursor.rowcount if self.cursor else 0
 
     async def execute(self, query, params=()):
+        if not self.cursor:
+            raise RuntimeError("Oracle cursor is not available.")
         if isinstance(params, list):
             params = tuple(params)
         
@@ -241,6 +242,8 @@ class AsyncOracleCursor:
         return self
 
     async def fetchone(self):
+        if not self.cursor:
+            return None
         try:
             row = await self.cursor.fetchone()
             if not row: return None
@@ -251,6 +254,8 @@ class AsyncOracleCursor:
             return None
 
     async def fetchall(self):
+        if not self.cursor:
+            return []
         try:
             rows = await self.cursor.fetchall()
             if not rows: return []
@@ -260,27 +265,89 @@ class AsyncOracleCursor:
             print(f"Fetchall error: {e}")
             return []
 
+    async def close(self):
+        if self.cursor:
+            try:
+                await self.cursor.close()
+            except Exception:
+                pass
+            self.cursor = None
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        await self.close()
+
 class AsyncOracleConnection:
     def __init__(self, conn, pool):
         self.conn = conn
         self.pool = pool
+        self._open_cursors = []
             
     def cursor(self):
         if not self.conn:
             return None
-        return AsyncOracleCursor(self.conn.cursor())
+        cur = AsyncOracleCursor(self.conn.cursor())
+        self._open_cursors.append(cur)
+        return cur
         
     async def commit(self):
         if self.conn:
             await self.conn.commit()
+
+    async def execute(self, query, params=()):
+        c = self.cursor()
+        if not c:
+            raise RuntimeError("Database connection not available")
+        try:
+            await c.execute(query, params)
+            return c
+        finally:
+            pass
+
+    async def fetchone(self, query, params=()):
+        c = self.cursor()
+        if not c:
+            return None
+        try:
+            await c.execute(query, params)
+            return await c.fetchone()
+        finally:
+            await c.close()
+
+    async def fetchall(self, query, params=()):
+        c = self.cursor()
+        if not c:
+            return []
+        try:
+            await c.execute(query, params)
+            return await c.fetchall()
+        finally:
+            await c.close()
             
     async def close(self):
+        # Önce bu bağlantıya ait açık cursor'ları temizle
+        for c in list(self._open_cursors):
+            try:
+                await c.close()
+            except Exception:
+                pass
+        self._open_cursors.clear()
+
+        # Bağlantıyı havuza iade et
         if self.conn and self.pool:
             try:
                 await self.pool.release(self.conn)
             except Exception:
                 pass
             self.conn = None
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb):
+        await self.close()
 
 async def get_db_connection(db_path=None):
     try:
@@ -647,32 +714,28 @@ async def refresh_token_endpoint(req: RefreshRequest):
 
 @app.get("/api/global_stats")
 async def get_global_stats():
-    conn = await get_db_connection()
-    if not conn:
-        return {"total_guilds": 0, "total_users": 0}
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            return {"total_guilds": 0, "total_users": 0}
+            
+        cursor = conn.cursor()
+        try:
+            await cursor.execute("SELECT COUNT(DISTINCT guild_id) as c FROM channel_cache")
+            row = await cursor.fetchone()
+            guilds_in_db = row["c"] if row else 0
+        except Exception as e:
+            print(f"Error fetching guilds_in_db: {e}")
+            guilds_in_db = 0
         
-    cursor = conn.cursor()
-    try:
-        # We count distinct guilds from channel_cache because guild_settings might be empty if users haven't configured anything
-        await cursor.execute("SELECT COUNT(DISTINCT guild_id) as c FROM channel_cache")
-        row = await cursor.fetchone()
-        guilds_in_db = row["c"] if row else 0
-    except Exception as e:
-        print(f"Error fetching guilds_in_db: {e}")
-        guilds_in_db = 0
-    
-    try:
-        await cursor.execute("SELECT COUNT(*) as c FROM user_cache")
-        row = await cursor.fetchone()
-        total_users = row["c"] if row else 0
-    except Exception as e:
-        print(f"Error fetching total_users: {e}")
-        total_users = 0
-        
-    if hasattr(conn, 'close'):
-        await conn.close()
-        
-    return {"total_guilds": guilds_in_db, "total_users": total_users}
+        try:
+            await cursor.execute("SELECT COUNT(*) as c FROM user_cache")
+            row = await cursor.fetchone()
+            total_users = row["c"] if row else 0
+        except Exception as e:
+            print(f"Error fetching total_users: {e}")
+            total_users = 0
+            
+        return {"total_guilds": guilds_in_db, "total_users": total_users}
 
 @app.get("/api/guilds")
 async def get_guilds(payload: dict = Depends(verify_token)):
@@ -808,24 +871,22 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
 
 @app.get("/api/users/{guild_id}/{user_id}/roles")
 async def get_user_current_roles(guild_id: str, user_id: str, _: dict = Depends(verify_guild_access)):
-    try:
-        conn = await get_db_connection(MAIN_DB_PATH)
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            return {"roles": []}
         cur = conn.cursor()
         await cur.execute(
             "SELECT role_id, role_name FROM user_current_roles WHERE guild_id=? AND user_id=?", 
             (guild_id, user_id)
         )
         roles = [dict(row) for row in await cur.fetchall()]
-        await conn.close()
         return {"roles": roles}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/logs/{guild_id}")
 async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = None, end_time: int = None, _: dict = Depends(verify_guild_access)):
     """
-    Belirli bir sunucunun tüm loglarını db_event_logs ve admin_events
-    tablolarından çeker ve zaman damgasına göre sıralı olarak birleştirir.
+    Belirli bir sunucunun loglarını db_event_logs ve admin_events
+    tablolarından tek bir optimize Oracle bağlantısı üzerinden çeker.
     """
     logs = []
 
@@ -848,14 +909,20 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
 
         params_user.extend([start_str, end_str])
         params_admin.extend([start_str, end_str])
-        limit = 50000
+        # Güvenli ve akıcı performans limiti
+        limit = min(limit if limit > 0 else 5000, 10000)
+    else:
+        limit = min(limit if limit > 0 else 2000, 5000)
 
-    # 1. USER-DB.db → db_event_logs
-    user_conn = await get_db_connection(MAIN_DB_PATH)
-    if user_conn:
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            return {"guild_id": guild_id, "logs": []}
+
+        cursor = conn.cursor()
+
+        # 1. db_event_logs
         try:
-            cursor = user_conn.cursor()
-            query = f"""
+            query_user = f"""
             SELECT
                 e.log_id as id,
                 'general' as source,
@@ -874,8 +941,8 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
             LEFT JOIN roles r ON e.channel_id = r.role_id AND e.guild_id = r.guild_id
             WHERE e.guild_id = :1 {date_filter_user}
             ORDER BY e.timestamp DESC NULLS LAST FETCH FIRST {limit} ROWS ONLY
-        """
-            await cursor.execute(query, tuple(params_user))
+            """
+            await cursor.execute(query_user, tuple(params_user))
             rows = await cursor.fetchall()
             import json
             for r in rows:
@@ -893,40 +960,34 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                     r_dict["details_obj"] = None
                 logs.append(r_dict)
         except Exception as e:
-            print("USER-DB okuma hatası:", e)
-        finally:
-            await user_conn.close()
+            print(f"db_event_logs okuma hatası: {e}")
 
-    # 2. ADMIN-EVENTS.db → admin_events
-    admin_conn = await get_db_connection(MAIN_DB_PATH)
-    if admin_conn:
+        # 2. admin_events
         try:
-            cursor = admin_conn.cursor()
-            query = f"""
-                SELECT
-                    e.event_id as id,
-                    'admin' as source,
-                    e.action_type as event_type,
-                    e.admin_id as user_id,
-                    e.admin_id as admin_id,
-                    e.reason as details,
-                    NVL(TO_CHAR(e.timestamp, 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) as timestamp,
-                    e.target_id as channel_id,
-                    u.username,
-                    u.avatar_url,
-                    COALESCE(t_u.username, t_c.channel_name, t_r.role_name, e.target_id) as target_name,
-                    NULL as channel_name,
-                    NULL as role_name
-                FROM admin_events e
-                LEFT JOIN user_cache u ON e.admin_id = u.user_id
-                LEFT JOIN user_cache t_u ON e.target_id = t_u.user_id
-                LEFT JOIN channel_cache t_c ON e.target_id = t_c.channel_id
-                LEFT JOIN roles t_r ON e.target_id = t_r.role_id
-                WHERE e.guild_id = :1 {date_filter_admin}
-                ORDER BY e.timestamp DESC NULLS LAST FETCH FIRST {limit} ROWS ONLY
+            query_admin = f"""
+            SELECT
+                e.event_id as id,
+                'admin' as source,
+                e.action_type as event_type,
+                e.admin_id as user_id,
+                e.admin_id as admin_id,
+                e.reason as details,
+                NVL(TO_CHAR(e.timestamp, 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) as timestamp,
+                e.target_id as channel_id,
+                u.username,
+                u.avatar_url,
+                COALESCE(t_u.username, t_c.channel_name, t_r.role_name, e.target_id) as target_name,
+                NULL as channel_name,
+                NULL as role_name
+            FROM admin_events e
+            LEFT JOIN user_cache u ON e.admin_id = u.user_id
+            LEFT JOIN user_cache t_u ON e.target_id = t_u.user_id
+            LEFT JOIN channel_cache t_c ON e.target_id = t_c.channel_id
+            LEFT JOIN roles t_r ON e.target_id = t_r.role_id AND t_r.guild_id = e.guild_id
+            WHERE e.guild_id = :1 {date_filter_admin}
+            ORDER BY e.timestamp DESC NULLS LAST FETCH FIRST {limit} ROWS ONLY
             """
-            await cursor.execute(query, tuple(params_admin))
-
+            await cursor.execute(query_admin, tuple(params_admin))
             admin_logs = await cursor.fetchall()
             for al in admin_logs:
                 al_dict = dict(al)
@@ -936,9 +997,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 al_dict["details_obj"] = None
                 logs.append(al_dict)
         except Exception as e:
-            print("ADMIN-EVENTS okuma hatası:", e)
-        finally:
-            await admin_conn.close()
+            print(f"admin_events okuma hatası: {e}")
 
     logs.sort(key=lambda x: x["timestamp"], reverse=True)
     return {"guild_id": guild_id, "logs": logs[:limit]}
@@ -1459,36 +1518,33 @@ class NoteCreate(BaseModel):
 
 @app.get("/api/notes/{guild_id}/{user_id}")
 async def get_user_notes(guild_id: str, user_id: str, payload: dict = Depends(verify_guild_access)):
-    user_conn = await get_db_connection(MAIN_DB_PATH)
-    if user_conn:
-        c = user_conn.cursor()
-        await c.execute("SELECT * FROM admin_notes WHERE user_id = ? AND guild_id IN (?, 'GLOBAL') ORDER BY created_at DESC", (user_id, guild_id))
-        notes = await c.fetchall()
-        await user_conn.close()
-        is_owner = guild_id in payload.get("owned_guilds", [])
-        return {"notes": notes, "current_admin_id": payload.get("user_id"), "is_owner": is_owner}
+    async with await get_db_connection() as user_conn:
+        if user_conn and user_conn.conn:
+            c = user_conn.cursor()
+            await c.execute("SELECT * FROM admin_notes WHERE user_id = ? AND guild_id IN (?, 'GLOBAL') ORDER BY created_at DESC", (user_id, guild_id))
+            notes = await c.fetchall()
+            is_owner = guild_id in payload.get("owned_guilds", [])
+            return {"notes": notes, "current_admin_id": payload.get("user_id"), "is_owner": is_owner}
     return {"error": "DB_CONNECTION_FAILED"}
 
 @app.post("/api/notes/{guild_id}")
 async def add_admin_note(guild_id: str, note_data: dict, payload: dict = Depends(verify_write_access)):
-    user_conn = await get_db_connection(MAIN_DB_PATH)
-    if user_conn:
-        c = user_conn.cursor()
-        admin_id = payload.get("user_id", "unknown")
-        admin_name = payload.get("username", "Admin")
-        
-        await c.execute("INSERT INTO admin_notes (guild_id, user_id, note, added_by, admin_id) VALUES (?, ?, ?, ?, ?)", 
-                  (guild_id, note_data['user_id'], note_data['note'], admin_name, admin_id))
-        await user_conn.commit()
-        await user_conn.close()
-        return {"success": True}
+    async with await get_db_connection() as user_conn:
+        if user_conn and user_conn.conn:
+            c = user_conn.cursor()
+            admin_id = payload.get("user_id", "unknown")
+            admin_name = payload.get("username", "Admin")
+            
+            await c.execute("INSERT INTO admin_notes (guild_id, user_id, note, added_by, admin_id) VALUES (?, ?, ?, ?, ?)", 
+                      (guild_id, note_data['user_id'], note_data['note'], admin_name, admin_id))
+            await user_conn.commit()
+            return {"success": True}
     return {"error": "DB_CONNECTION_FAILED"}
 
 @app.delete("/api/notes/{guild_id}/{note_id}")
 async def delete_admin_note(guild_id: str, note_id: int, payload: dict = Depends(verify_write_access)):
-    user_conn = await get_db_connection(MAIN_DB_PATH)
-    if user_conn:
-        try:
+    async with await get_db_connection() as user_conn:
+        if user_conn and user_conn.conn:
             c = user_conn.cursor()
             admin_id = payload.get("user_id")
             
@@ -1504,8 +1560,6 @@ async def delete_admin_note(guild_id: str, note_id: int, payload: dict = Depends
             await c.execute("DELETE FROM admin_notes WHERE id = ? AND guild_id = ?", (note_id, guild_id))
             await user_conn.commit()
             return {"success": True}
-        finally:
-            await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
 
 # ---------------------------------------------------------------------------
@@ -1518,44 +1572,46 @@ class CommandPermUpdate(BaseModel):
 
 @app.get("/api/commands/{guild_id}")
 async def get_commands(guild_id: str, _: dict = Depends(verify_guild_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    await c.execute("SELECT * FROM command_permissions WHERE guild_id = ?", (guild_id,))
-    perms = await c.fetchall()
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            return {"permissions": [], "categories": {}}
+        c = conn.cursor()
+        await c.execute("SELECT * FROM command_permissions WHERE guild_id = ?", (guild_id,))
+        perms = await c.fetchall()
 
-    # Veritabanından (bot_commands_registry) komut listesini oku
-    categories = {}
-    try:
-        await c.execute("SELECT command_name, category, description, default_access FROM bot_commands_registry")
-        registry_rows = await c.fetchall()
-        for row in registry_rows:
-            cat = row['category']
-            if cat not in categories:
-                categories[cat] = []
-            categories[cat].append({
-                "name": row['command_name'],
-                "desc": row['description'],
-                "default_access": row.get('default_access', 'public')
-            })
-    except Exception as e:
-        # Tablo henüz oluşmamışsa veya hata varsa boş döner
+        # Veritabanından (bot_commands_registry) komut listesini oku
         categories = {}
-    finally:
-        await conn.close()
-        
-    return {"permissions": perms, "categories": categories}
+        try:
+            await c.execute("SELECT command_name, category, description, default_access FROM bot_commands_registry")
+            registry_rows = await c.fetchall()
+            for row in registry_rows:
+                cat = row['category']
+                if cat not in categories:
+                    categories[cat] = []
+                categories[cat].append({
+                    "name": row['command_name'],
+                    "desc": row['description'],
+                    "default_access": row.get('default_access', 'public')
+                })
+        except Exception:
+            categories = {}
+            
+        return {"permissions": perms, "categories": categories}
 
 @app.post("/api/commands/{guild_id}")
 async def update_command(guild_id: str, req: CommandPermUpdate, _: dict = Depends(verify_write_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    await c.execute('''INSERT INTO command_permissions (guild_id, command_name, is_enabled, allowed_roles)
-                 VALUES (?, ?, ?, ?)
-                 ON CONFLICT(guild_id, command_name) 
-                 DO UPDATE SET is_enabled=excluded.is_enabled, allowed_roles=excluded.allowed_roles''',
-              (guild_id, req.command_name, req.is_enabled, req.allowed_roles))
-    await conn.commit()
-    await conn.close()
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        c = conn.cursor()
+        await c.execute('''INSERT INTO command_permissions (guild_id, command_name, is_enabled, allowed_roles)
+                     VALUES (?, ?, ?, ?)
+                     ON CONFLICT(guild_id, command_name) 
+                     DO UPDATE SET is_enabled=excluded.is_enabled, allowed_roles=excluded.allowed_roles''',
+                  (guild_id, req.command_name, req.is_enabled, req.allowed_roles))
+        await conn.commit()
+        return {"status": "success"}
+
 # ---------------------------------------------------------------------------
 # Form Yönetimi (Başvuru Şalterleri / Form UI)
 # ---------------------------------------------------------------------------
@@ -1579,117 +1635,119 @@ class SummonFormReq(BaseModel):
 
 @app.get("/api/forms/{guild_id}")
 async def get_forms(guild_id: str, _: dict = Depends(verify_guild_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    if not conn:
-        return []
-    c = conn.cursor()
-    await c.execute("SELECT * FROM custom_forms WHERE guild_id = ?", (guild_id,))
-    forms = await c.fetchall()
-    
-    for form in forms:
-        await c.execute("SELECT question_text FROM form_questions WHERE guild_id = ? AND form_id = ?", (guild_id, form['form_id']))
-        form['questions'] = [row['question_text'] for row in await c.fetchall()]
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            return []
+        c = conn.cursor()
+        await c.execute("SELECT * FROM custom_forms WHERE guild_id = ?", (guild_id,))
+        forms = await c.fetchall()
         
-        if form['form_type'] == 2:
-            await c.execute("SELECT role_id FROM form_roles WHERE guild_id = ? AND form_id = ?", (guild_id, form['form_id']))
-            form['roles'] = [row['role_id'] for row in await c.fetchall()]
+        for form in forms:
+            await c.execute("SELECT question_text FROM form_questions WHERE guild_id = ? AND form_id = ?", (guild_id, form['form_id']))
+            form['questions'] = [row['question_text'] for row in await c.fetchall()]
             
-    await conn.close()
-    return forms
+            if form['form_type'] == 2:
+                await c.execute("SELECT role_id FROM form_roles WHERE guild_id = ? AND form_id = ?", (guild_id, form['form_id']))
+                form['roles'] = [row['role_id'] for row in await c.fetchall()]
+                
+        return forms
 
 @app.post("/api/forms/{guild_id}")
 async def create_form(guild_id: str, form_data: CustomFormCreate, _: dict = Depends(verify_write_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    
-    await c.execute("SELECT form_id FROM custom_forms WHERE guild_id = ? AND form_id = ?", (guild_id, form_data.form_id))
-    if await c.fetchone():
-        await conn.close()
-        raise HTTPException(status_code=400, detail="Bu Form ID zaten kullanımda.")
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        c = conn.cursor()
         
-    await c.execute('''INSERT INTO custom_forms (form_id, guild_id, title, channel_id, form_type, action_target, auto_approve)
-                 VALUES (?, ?, ?, ?, ?, ?, ?)''', 
-              (form_data.form_id, guild_id, form_data.title, form_data.channel_id, form_data.form_type, form_data.action_target, form_data.auto_approve))
-              
-    for q in form_data.questions:
-        await c.execute("INSERT INTO form_questions (form_id, guild_id, question_text) VALUES (?, ?, ?)", (form_data.form_id, guild_id, q))
-        
-    if form_data.form_type == 2 and form_data.roles:
-        for r in form_data.roles:
-            await c.execute("INSERT INTO form_roles (form_id, guild_id, role_id) VALUES (?, ?, ?)", (form_data.form_id, guild_id, r))
+        await c.execute("SELECT form_id FROM custom_forms WHERE guild_id = ? AND form_id = ?", (guild_id, form_data.form_id))
+        if await c.fetchone():
+            raise HTTPException(status_code=400, detail="Bu Form ID zaten kullanımda.")
             
-    await conn.commit()
-    await conn.close()
-    return {"status": "success", "form_id": form_data.form_id}
+        await c.execute('''INSERT INTO custom_forms (form_id, guild_id, title, channel_id, form_type, action_target, auto_approve)
+                     VALUES (?, ?, ?, ?, ?, ?, ?)''', 
+                  (form_data.form_id, guild_id, form_data.title, form_data.channel_id, form_data.form_type, form_data.action_target, form_data.auto_approve))
+                  
+        for q in form_data.questions:
+            await c.execute("INSERT INTO form_questions (form_id, guild_id, question_text) VALUES (?, ?, ?)", (form_data.form_id, guild_id, q))
+            
+        if form_data.form_type == 2 and form_data.roles:
+            for r in form_data.roles:
+                await c.execute("INSERT INTO form_roles (form_id, guild_id, role_id) VALUES (?, ?, ?)", (form_data.form_id, guild_id, r))
+                
+        await conn.commit()
+        return {"status": "success", "form_id": form_data.form_id}
 
 @app.put("/api/forms/{guild_id}/{form_id}")
 async def update_form(guild_id: str, form_id: str, form_data: CustomFormCreate, _: dict = Depends(verify_write_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    
-    await c.execute("SELECT form_id FROM custom_forms WHERE guild_id = ? AND form_id = ?", (guild_id, form_id))
-    if not await c.fetchone():
-        await conn.close()
-        raise HTTPException(status_code=404, detail="Form bulunamadı.")
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        c = conn.cursor()
         
-    await c.execute('''UPDATE custom_forms SET title = ?, channel_id = ?, form_type = ?, action_target = ?, auto_approve = ?
-                 WHERE guild_id = ? AND form_id = ?''', 
-              (form_data.title, form_data.channel_id, form_data.form_type, form_data.action_target, form_data.auto_approve, guild_id, form_id))
-              
-    await c.execute("DELETE FROM form_questions WHERE guild_id = ? AND form_id = ?", (guild_id, form_id))
-    await c.execute("DELETE FROM form_roles WHERE guild_id = ? AND form_id = ?", (guild_id, form_id))
-    
-    for q in form_data.questions:
-        await c.execute("INSERT INTO form_questions (form_id, guild_id, question_text) VALUES (?, ?, ?)", (form_id, guild_id, q))
-        
-    if form_data.form_type == 2 and form_data.roles:
-        for r in form_data.roles:
-            await c.execute("INSERT INTO form_roles (form_id, guild_id, role_id) VALUES (?, ?, ?)", (form_id, guild_id, r))
+        await c.execute("SELECT form_id FROM custom_forms WHERE guild_id = ? AND form_id = ?", (guild_id, form_id))
+        if not await c.fetchone():
+            raise HTTPException(status_code=404, detail="Form bulunamadı.")
             
-    await conn.commit()
-    await conn.close()
-    return {"status": "success", "form_id": form_id}
+        await c.execute('''UPDATE custom_forms SET title = ?, channel_id = ?, form_type = ?, action_target = ?, auto_approve = ?
+                     WHERE guild_id = ? AND form_id = ?''', 
+                  (form_data.title, form_data.channel_id, form_data.form_type, form_data.action_target, form_data.auto_approve, guild_id, form_id))
+                  
+        await c.execute("DELETE FROM form_questions WHERE guild_id = ? AND form_id = ?", (guild_id, form_id))
+        await c.execute("DELETE FROM form_roles WHERE guild_id = ? AND form_id = ?", (guild_id, form_id))
+        
+        for q in form_data.questions:
+            await c.execute("INSERT INTO form_questions (form_id, guild_id, question_text) VALUES (?, ?, ?)", (form_id, guild_id, q))
+            
+        if form_data.form_type == 2 and form_data.roles:
+            for r in form_data.roles:
+                await c.execute("INSERT INTO form_roles (form_id, guild_id, role_id) VALUES (?, ?, ?)", (form_id, guild_id, r))
+                
+        await conn.commit()
+        return {"status": "success", "form_id": form_id}
 
 @app.delete("/api/forms/{guild_id}/{form_id}")
 async def delete_form(guild_id: str, form_id: str, _: dict = Depends(verify_write_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    await c.execute("DELETE FROM custom_forms WHERE guild_id = ? AND form_id = ?", (guild_id, form_id))
-    await conn.commit()
-    await conn.close()
-    return {"status": "success"}
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        c = conn.cursor()
+        await c.execute("DELETE FROM custom_forms WHERE guild_id = ? AND form_id = ?", (guild_id, form_id))
+        await conn.commit()
+        return {"status": "success"}
 
 @app.post("/api/forms/{guild_id}/{form_id}/summon")
 async def summon_form(guild_id: str, form_id: str, req: SummonFormReq, _: dict = Depends(verify_write_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    
-    import json
-    payload = json.dumps({"form_id": form_id, "target_channel_id": req.target_channel_id})
-    await c.execute("INSERT INTO web_actions (guild_id, action_type, payload) VALUES (?, ?, ?)", 
-              (guild_id, "summon_form", payload))
-              
-    await conn.commit()
-    await conn.close()
-    return {"status": "success", "message": "Form tetiklendi"}
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        c = conn.cursor()
+        
+        import json
+        payload = json.dumps({"form_id": form_id, "target_channel_id": req.target_channel_id})
+        await c.execute("INSERT INTO web_actions (guild_id, action_type, payload) VALUES (?, ?, ?)", 
+                  (guild_id, "summon_form", payload))
+                  
+        await conn.commit()
+        return {"status": "success", "message": "Form tetiklendi"}
 
 @app.get("/api/roles/{guild_id}")
 async def search_roles(guild_id: str, q: Optional[str] = "", _: dict = Depends(verify_guild_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    query = "SELECT role_id, role_name FROM roles WHERE guild_id = ?"
-    params = [guild_id]
-    if q:
-        query += " AND role_name LIKE ?"
-        params.append(f"%{q}%")
-    query += " LIMIT 20"
-    try:
-        await c.execute(query, params)
-        roles = await c.fetchall()
-    except:
-        roles = []
-    await conn.close()
-    return {"roles": roles}
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            return {"roles": []}
+        c = conn.cursor()
+        query = "SELECT role_id, role_name FROM roles WHERE guild_id = ?"
+        params = [guild_id]
+        if q:
+            query += " AND role_name LIKE ?"
+            params.append(f"%{q}%")
+        query += " LIMIT 20"
+        try:
+            await c.execute(query, params)
+            roles = await c.fetchall()
+        except Exception:
+            roles = []
+        return {"roles": roles}
 
 class CategoryPermUpdate(BaseModel):
     commands: List[str]
@@ -1697,17 +1755,18 @@ class CategoryPermUpdate(BaseModel):
 
 @app.post("/api/commands/category/{guild_id}")
 async def update_category_commands(guild_id: str, req: CategoryPermUpdate, _: dict = Depends(verify_write_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    for cmd_name in req.commands:
-        await c.execute('''INSERT INTO command_permissions (guild_id, command_name, is_enabled, allowed_roles)
-                     VALUES (?, ?, ?, '[]')
-                     ON CONFLICT(guild_id, command_name) 
-                     DO UPDATE SET is_enabled=excluded.is_enabled''',
-                  (guild_id, cmd_name, req.is_enabled))
-    await conn.commit()
-    await conn.close()
-    return {"status": "success"}
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        c = conn.cursor()
+        for cmd_name in req.commands:
+            await c.execute('''INSERT INTO command_permissions (guild_id, command_name, is_enabled, allowed_roles)
+                         VALUES (?, ?, ?, '[]')
+                         ON CONFLICT(guild_id, command_name) 
+                         DO UPDATE SET is_enabled=excluded.is_enabled''',
+                      (guild_id, cmd_name, req.is_enabled))
+        await conn.commit()
+        return {"status": "success"}
 
 class CategoryRoleUpdate(BaseModel):
     commands: List[str]
@@ -1716,61 +1775,61 @@ class CategoryRoleUpdate(BaseModel):
 @app.post("/api/commands/category/{guild_id}/roles")
 async def add_role_to_category(guild_id: str, req: CategoryRoleUpdate, _: dict = Depends(verify_write_access)):
     import json
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    for cmd_name in req.commands:
-        await c.execute("SELECT is_enabled, allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", (guild_id, cmd_name))
-        row = await c.fetchone()
-        is_enabled = 1
-        allowed_roles = []
-        if row:
-            is_enabled = row["is_enabled"]
-            if row["allowed_roles"] and row["allowed_roles"] != "[]":
-                try:
-                    allowed_roles = json.loads(row["allowed_roles"])
-                except:
-                    pass
-        if req.role_id not in allowed_roles:
-            allowed_roles.append(req.role_id)
-            
-        await c.execute('''INSERT INTO command_permissions (guild_id, command_name, is_enabled, allowed_roles)
-                     VALUES (?, ?, ?, ?)
-                     ON CONFLICT(guild_id, command_name) 
-                     DO UPDATE SET allowed_roles=excluded.allowed_roles''',
-                  (guild_id, cmd_name, is_enabled, json.dumps(allowed_roles)))
-    await conn.commit()
-    await conn.close()
-    return {"status": "success"}
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        c = conn.cursor()
+        for cmd_name in req.commands:
+            await c.execute("SELECT is_enabled, allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", (guild_id, cmd_name))
+            row = await c.fetchone()
+            is_enabled = 1
+            allowed_roles = []
+            if row:
+                is_enabled = row["is_enabled"]
+                if row["allowed_roles"] and row["allowed_roles"] != "[]":
+                    try:
+                        allowed_roles = json.loads(row["allowed_roles"])
+                    except Exception:
+                        pass
+            if req.role_id not in allowed_roles:
+                allowed_roles.append(req.role_id)
+                
+            await c.execute('''INSERT INTO command_permissions (guild_id, command_name, is_enabled, allowed_roles)
+                         VALUES (?, ?, ?, ?)
+                         ON CONFLICT(guild_id, command_name) 
+                         DO UPDATE SET allowed_roles=excluded.allowed_roles''',
+                      (guild_id, cmd_name, is_enabled, json.dumps(allowed_roles)))
+        await conn.commit()
+        return {"status": "success"}
 
 @app.post("/api/commands/category/{guild_id}/roles/remove")
 async def remove_role_from_category(guild_id: str, req: CategoryRoleUpdate, _: dict = Depends(verify_write_access)):
     import json
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    for cmd_name in req.commands:
-        await c.execute("SELECT is_enabled, allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", (guild_id, cmd_name))
-        row = await c.fetchone()
-        
-        if not row:
-            continue
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        c = conn.cursor()
+        for cmd_name in req.commands:
+            await c.execute("SELECT is_enabled, allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", (guild_id, cmd_name))
+            row = await c.fetchone()
             
-        allowed_roles = []
-        if row["allowed_roles"] and row["allowed_roles"] != "[]":
-            try:
-                allowed_roles = json.loads(row["allowed_roles"])
-            except:
-                pass
+            if not row:
+                continue
                 
-        if req.role_id in allowed_roles:
-            allowed_roles.remove(req.role_id)
-            await c.execute("UPDATE command_permissions SET allowed_roles = ? WHERE guild_id = ? AND command_name = ?", 
-                      (json.dumps(allowed_roles), guild_id, cmd_name))
-                      
-    await conn.commit()
-    await conn.close()
-    return {"status": "success"}
-
-
+            allowed_roles = []
+            if row["allowed_roles"] and row["allowed_roles"] != "[]":
+                try:
+                    allowed_roles = json.loads(row["allowed_roles"])
+                except Exception:
+                    pass
+                    
+            if req.role_id in allowed_roles:
+                allowed_roles.remove(req.role_id)
+                await c.execute("UPDATE command_permissions SET allowed_roles = ? WHERE guild_id = ? AND command_name = ?", 
+                          (json.dumps(allowed_roles), guild_id, cmd_name))
+                          
+        await conn.commit()
+        return {"status": "success"}
 
 # ---------------------------------------------------------------------------
 # Pending Actions (V2) - Moderasyon
@@ -1782,14 +1841,15 @@ class ActionCreate(BaseModel):
 
 @app.post("/api/actions/{guild_id}")
 async def create_action(guild_id: str, req: ActionCreate, _: dict = Depends(verify_write_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    await c.execute('''INSERT INTO pending_actions (guild_id, target_user_id, action_type, reason)
-                 VALUES (?, ?, ?, ?)''', 
-              (guild_id, req.target_user_id, req.action_type, req.reason))
-    await conn.commit()
-    await conn.close()
-    return {"status": "success"}
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        c = conn.cursor()
+        await c.execute('''INSERT INTO pending_actions (guild_id, target_user_id, action_type, reason)
+                     VALUES (?, ?, ?, ?)''', 
+                  (guild_id, req.target_user_id, req.action_type, req.reason))
+        await conn.commit()
+        return {"status": "success"}
 
 # --- PANEL AUTHENTICATION / RBAC ---
 
@@ -1800,14 +1860,13 @@ class PanelAuthUpdate(BaseModel):
 
 @app.get("/api/panel_auth/{guild_id}")
 async def get_panel_auth(guild_id: str, _: dict = Depends(verify_owner_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    if not conn:
-        return {"error": "DB error"}
-    c = conn.cursor()
-    await c.execute("SELECT target_id, target_type, permission_level FROM panel_access_controls WHERE guild_id = ?", (guild_id,))
-    rows = await c.fetchall()
-    await conn.close()
-    return {"permissions": rows}
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            return {"permissions": []}
+        c = conn.cursor()
+        await c.execute("SELECT target_id, target_type, permission_level FROM panel_access_controls WHERE guild_id = ?", (guild_id,))
+        rows = await c.fetchall()
+        return {"permissions": rows}
 
 @app.post("/api/panel_auth/{guild_id}")
 async def update_panel_auth(guild_id: str, req: PanelAuthUpdate, _: dict = Depends(verify_owner_access)):
@@ -1816,25 +1875,27 @@ async def update_panel_auth(guild_id: str, req: PanelAuthUpdate, _: dict = Depen
     if req.target_type not in ["user", "role"]:
         raise HTTPException(status_code=400, detail="Invalid target type")
         
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    await c.execute('''INSERT INTO panel_access_controls (guild_id, target_id, target_type, permission_level)
-                 VALUES (?, ?, ?, ?)
-                 ON CONFLICT(guild_id, target_id)
-                 DO UPDATE SET permission_level = excluded.permission_level, target_type = excluded.target_type''',
-              (guild_id, req.target_id, req.target_type, req.permission_level))
-    await conn.commit()
-    await conn.close()
-    return {"status": "success"}
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        c = conn.cursor()
+        await c.execute('''INSERT INTO panel_access_controls (guild_id, target_id, target_type, permission_level)
+                     VALUES (?, ?, ?, ?)
+                     ON CONFLICT(guild_id, target_id)
+                     DO UPDATE SET permission_level = excluded.permission_level, target_type = excluded.target_type''',
+                  (guild_id, req.target_id, req.target_type, req.permission_level))
+        await conn.commit()
+        return {"status": "success"}
 
 @app.delete("/api/panel_auth/{guild_id}/{target_id}")
 async def delete_panel_auth(guild_id: str, target_id: str, _: dict = Depends(verify_owner_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
-    c = conn.cursor()
-    await c.execute("DELETE FROM panel_access_controls WHERE guild_id = ? AND target_id = ?", (guild_id, target_id))
-    await conn.commit()
-    await conn.close()
-    return {"status": "success"}
+    async with await get_db_connection() as conn:
+        if not conn or not conn.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        c = conn.cursor()
+        await c.execute("DELETE FROM panel_access_controls WHERE guild_id = ? AND target_id = ?", (guild_id, target_id))
+        await conn.commit()
+        return {"status": "success"}
 
 @app.post("/api/upload-banner")
 async def upload_banner(
@@ -1862,114 +1923,102 @@ async def upload_banner(
         if not _hex_re.match(col):
             raise HTTPException(status_code=422, detail=f"Geçersiz renk kodu: {col}")
 
-    db = await get_db_connection()
-    cursor = db.cursor()
-    if not cursor:
-        raise HTTPException(status_code=500, detail="Database connection failed")
+    async with await get_db_connection() as db:
+        if not db or not db.conn:
+            raise HTTPException(status_code=500, detail="Database connection failed")
+        cursor = db.cursor()
 
-    # Oracle doesn't support schema alteration dynamically like sqlite during normal queries,
-    # so we assume blur_amount and upload_tokens exist in Oracle DB.
-    # We added them manually via update_oracle.py
+        # Clean up expired tokens in background
+        try:
+            await cursor.execute("DELETE FROM upload_tokens WHERE expires_at < :1", (int(time.time()),))
+            await db.commit()
+        except Exception:
+            pass
 
-    # Clean up expired tokens in background
-    try:
-        await cursor.execute("DELETE FROM upload_tokens WHERE expires_at < :1", (int(time.time()),))
-        await db.commit()
-    except Exception:
-        pass
+        await cursor.execute("SELECT user_id, expires_at FROM upload_tokens WHERE token = :1", (token,))
+        row = await cursor.fetchone()
 
-    await cursor.execute("SELECT user_id, expires_at FROM upload_tokens WHERE token = :1", (token,))
-    row = await cursor.fetchone()
+        if not row:
+            raise HTTPException(status_code=401, detail="Geçersiz veya kullanılmış token.")
 
-    if not row:
-        await db.close()
-        raise HTTPException(status_code=401, detail="Geçersiz veya kullanılmış token.")
+        user_id = row['user_id']
+        expires_at = row['expires_at']
 
-    user_id = row['user_id']
-    expires_at = row['expires_at']
+        if time.time() > expires_at:
+            await cursor.execute("DELETE FROM upload_tokens WHERE token = :1", (token,))
+            await db.commit()
+            raise HTTPException(status_code=401, detail="Token süresi dolmuş.")
 
-    if time.time() > expires_at:
+        # Atomic delete
         await cursor.execute("DELETE FROM upload_tokens WHERE token = :1", (token,))
+        if cursor.rowcount == 0:
+            raise HTTPException(status_code=401, detail="Geçersiz veya kullanılmış token.")
         await db.commit()
-        await db.close()
-        raise HTTPException(status_code=401, detail="Token süresi dolmuş.")
 
-    # Atomic delete
-    await cursor.execute("DELETE FROM upload_tokens WHERE token = :1", (token,))
-    if cursor.rowcount == 0:
-        await db.close()
-        raise HTTPException(status_code=401, detail="Geçersiz veya kullanılmış token.")
-    await db.commit()
+        # Process image
+        content = await file.read()
+        if len(content) > 5 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="Dosya çok büyük (Maks 5MB)")
 
-    # Process image
-    content = await file.read()
-    if len(content) > 5 * 1024 * 1024:
-        await db.close()
-        raise HTTPException(status_code=413, detail="Dosya çok büyük (Maks 5MB)")
+        # Magic byte validation (PNG, JPEG, WEBP, GIF)
+        is_valid_image = False
+        if content.startswith(b'\x89PNG\r\n\x1a\n'):
+            is_valid_image = True
+        elif content.startswith(b'\xff\xd8\xff'):
+            is_valid_image = True
+        elif content.startswith(b'RIFF') and b'WEBP' in content[:16]:
+            is_valid_image = True
+        elif content.startswith(b'GIF87a') or content.startswith(b'GIF89a'):
+            is_valid_image = True
 
-    # Magic byte validation (PNG, JPEG, WEBP, GIF)
-    is_valid_image = False
-    if content.startswith(b'\x89PNG\r\n\x1a\n'):
-        is_valid_image = True
-    elif content.startswith(b'\xff\xd8\xff'):
-        is_valid_image = True
-    elif content.startswith(b'RIFF') and b'WEBP' in content[:16]:
-        is_valid_image = True
-    elif content.startswith(b'GIF87a') or content.startswith(b'GIF89a'):
-        is_valid_image = True
+        if not is_valid_image:
+            raise HTTPException(status_code=400, detail="Geçersiz dosya formatı. Sadece PNG, JPG, WEBP ve GIF kabul edilir.")
 
-    if not is_valid_image:
-        await db.close()
-        raise HTTPException(status_code=400, detail="Geçersiz dosya formatı. Sadece PNG, JPG, WEBP ve GIF kabul edilir.")
-
-    try:
-        # Prevent Decompression Bombs (Limit to 10 Megapixels)
-        Image.MAX_IMAGE_PIXELS = 10_000_000
-        
-        img = Image.open(io.BytesIO(content))
-        if img.width > 4000 or img.height > 4000:
-            await db.close()
-            raise HTTPException(status_code=400, detail="Resim çözünürlüğü çok yüksek. Maksimum 4000x4000 piksel yükleyebilirsiniz.")
+        try:
+            # Prevent Decompression Bombs (Limit to 10 Megapixels)
+            Image.MAX_IMAGE_PIXELS = 10_000_000
             
-        img = img.convert("RGBA")
-        img = ImageOps.fit(img, (900, 250), method=Image.Resampling.LANCZOS)
-        
-        # Apply blur before saving (bot reads raw file, blur baked in)
-        if blur_amount > 0:
-            from PIL import ImageFilter as _IF
-            img = img.filter(_IF.GaussianBlur(radius=blur_amount))
+            img = Image.open(io.BytesIO(content))
+            if img.width > 4000 or img.height > 4000:
+                raise HTTPException(status_code=400, detail="Resim çözünürlüğü çok yüksek. Maksimum 4000x4000 piksel yükleyebilirsiniz.")
+                
+            img = img.convert("RGBA")
+            img = ImageOps.fit(img, (900, 250), method=Image.Resampling.LANCZOS)
+            
+            # Apply blur before saving (bot reads raw file, blur baked in)
+            if blur_amount > 0:
+                from PIL import ImageFilter as _IF
+                img = img.filter(_IF.GaussianBlur(radius=blur_amount))
 
-        banner_dir = os.path.join(os.path.dirname(BASE_DIR), "foxy-bg")
-        os.makedirs(banner_dir, exist_ok=True)
-        bg_path = os.path.join(banner_dir, f"{user_id}.png")
-        img.save(bg_path, "PNG", optimize=True)
-    except HTTPException:
-        raise
-    except Exception as e:
-        await db.close()
-        raise HTTPException(status_code=400, detail=f"Resim işlenemedi: {str(e)}")
+            banner_dir = os.path.join(os.path.dirname(BASE_DIR), "foxy-bg")
+            os.makedirs(banner_dir, exist_ok=True)
+            bg_path = os.path.join(banner_dir, f"{user_id}.png")
+            img.save(bg_path, "PNG", optimize=True)
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Resim işlenemedi: {str(e)}")
 
-    # Save customization to global_profiles in Oracle
-    await cursor.execute(
-        """
-        MERGE INTO global_profiles trg
-        USING (SELECT :1 AS user_id, :2 AS bar_color, :3 AS border_color, :4 AS border_width, :5 AS overlay_opacity, :6 AS name_color, :7 AS blur_amount FROM dual) src
-        ON (trg.user_id = src.user_id)
-        WHEN MATCHED THEN UPDATE SET 
-            trg.bar_color = src.bar_color, 
-            trg.border_color = src.border_color, 
-            trg.border_width = src.border_width, 
-            trg.overlay_opacity = src.overlay_opacity, 
-            trg.name_color = src.name_color,
-            trg.blur_amount = src.blur_amount
-        WHEN NOT MATCHED THEN INSERT (user_id, bar_color, border_color, border_width, overlay_opacity, name_color, blur_amount)
-        VALUES (src.user_id, src.bar_color, src.border_color, src.border_width, src.overlay_opacity, src.name_color, src.blur_amount)
-        """,
-        (user_id, bar_color, border_color, border_width, overlay_opacity, name_color, blur_amount)
-    )
-    await db.commit()
-    await db.close()
-    return {"status": "success", "message": "Rank kartı başarıyla güncellendi."}
+        # Save customization to global_profiles in Oracle
+        await cursor.execute(
+            """
+            MERGE INTO global_profiles trg
+            USING (SELECT :1 AS user_id, :2 AS bar_color, :3 AS border_color, :4 AS border_width, :5 AS overlay_opacity, :6 AS name_color, :7 AS blur_amount FROM dual) src
+            ON (trg.user_id = src.user_id)
+            WHEN MATCHED THEN UPDATE SET 
+                trg.bar_color = src.bar_color, 
+                trg.border_color = src.border_color, 
+                trg.border_width = src.border_width, 
+                trg.overlay_opacity = src.overlay_opacity, 
+                trg.name_color = src.name_color,
+                trg.blur_amount = src.blur_amount
+            WHEN NOT MATCHED THEN INSERT (user_id, bar_color, border_color, border_width, overlay_opacity, name_color, blur_amount)
+            VALUES (src.user_id, src.bar_color, src.border_color, src.border_width, src.overlay_opacity, src.name_color, src.blur_amount)
+            """,
+            (user_id, bar_color, border_color, border_width, overlay_opacity, name_color, blur_amount)
+        )
+        await db.commit()
+        return {"status": "success", "message": "Rank kartı başarıyla güncellendi."}
 
 
 if __name__ == "__main__":
