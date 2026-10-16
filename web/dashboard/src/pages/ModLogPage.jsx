@@ -8,12 +8,14 @@ import { getPercent, formatTime } from '../utils/time';
 const EVENT_OPTIONS = [
   { value: 'mod_ban', label: 'Ban İşlemleri', color: '#ef4444' },
   { value: 'mod_kick', label: 'Kick İşlemleri', color: '#f97316' },
+  { value: 'mod_softban', label: 'Softban İşlemleri', color: '#f59e0b' },
   { value: 'mod_timeout', label: 'Zamanaşımı', color: '#eab308' },
   { value: 'mod_role', label: 'Rol İşlemi', color: '#10b981' },
+  { value: 'mod_slowmode', label: 'Yavaş Mod', color: '#3b82f6' },
 ];
 
 const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
-  const [selectedEvents, setSelectedEvents] = useState(['mod_ban', 'mod_kick', 'mod_timeout', 'mod_role']);
+  const [selectedEvents, setSelectedEvents] = useState(['mod_ban', 'mod_kick', 'mod_softban', 'mod_timeout', 'mod_role', 'mod_slowmode']);
 
   const { parsed } = useLogFilter(logs, {
     // Hem 'mod_' prefix'li (db_event_logs) hem admin kaynaklı (admin_events) logları al

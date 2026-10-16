@@ -262,6 +262,40 @@ Her geliştirmede bu listeyi onaylayın:
 - [ ] **4. Embed**: `EmbedBuilder` ile zenginleştirilmiş embed tasarlandı mı?
 - [ ] **5. Oracle DB**: Sorgularda `FETCH FIRST`, `"LEVEL"`, ve `?` bağlayıcıları doğru mu?
 - [ ] **6. UI & Defer**: Buton/SelectMenu işlemlerinde `await interaction.response.defer()` kullanıldı mı?
-- [ ] **7. Test**: WSL ortamında testler başarıyla çalıştı mı?
-- [ ] **8. Rapor**: `docs/<commit_hash>-..._report.md` dosyası tarih-saat ile oluşturuldu mu?
-- [ ] **9. Git Güvenliği**: VPS'e izinsiz bağlanılmadı, sunucuda `npm run build` çalıştırılmadı.
+- [ ] **7. ModPanel**: Admin komutuysa `f.modpanel` içine buton ve modal eklendi mi?
+- [ ] **8. Web Panel**: Web dashboard logları ve `CommandManagementPage` matrisi kontrol edildi mi?
+- [ ] **9. Dokümantasyon**: `web/docs/docs/` altında gerçek kod, algoritma ve `<DiscordEmbed>` ile sayfa eklendi mi?
+- [ ] **10. Test**: WSL ortamında testler başarıyla çalıştı mı?
+- [ ] **11. Rapor**: `docs/<commit_hash>-..._report.md` dosyası tarih-saat ile oluşturuldu mu?
+- [ ] **12. Git Güvenliği**: VPS'e izinsiz bağlanılmadı, sunucuda `npm run build` çalıştırılmadı.
+
+---
+
+## 🛠️ 4. Uçtan Uca 5 Aşamalı Standart Komut Ekleme Protokolü
+
+Kumiho Bot'a eklenecek her yeni komut (özellikle yönetim/moderasyon komutları) için aşağıdaki 5 aşama zorunlu olarak uygulanır:
+
+### 1. Algoritma ve Çekirdek Kodlama
+- `f.` prefix'i ile tanımlanır (Slash komutları yasaktır).
+- `core.checks` ile yetkilendirilir (`@kumiho_check("admin")` vb.).
+- `can_moderate` hiyerarşi kalkanı çalıştırılır.
+- Toplu işlemlerde `asyncio.sleep(0.5 - 1.0)` rate limit koruması konur.
+- Oracle DB `bot.db.log_admin_event` ile işlem atomik loglanır.
+
+### 2. Zengin Embed Tasarımı (`EmbedBuilder`)
+- Ham metin yerine `core.embed.EmbedBuilder` kullanılır.
+- Başarı: `#2ECC71` (Yeşil), Panel: `#5865F2` (Blurple), Hata: `#E74C3C` (Kırmızı), Uyarı: `#E67E22` (Turuncu).
+- Kullanıcı, yetkili, sebep ve timestamp alanları doldurulur.
+
+### 3. İnteraktif Modpanel Entegrasyonu (`f.modpanel`)
+- Admin komutları `ModPanelView` içerisine `discord.ui.Button` ve gerektiğinde `Modal` olarak eklenir.
+- **3-Saniye Kuralı:** Veritabanı veya API işlemi öncesinde ilk satırda `await interaction.response.defer(ephemeral=True)` çağrılır.
+
+### 4. Web Dashboard & REST API Entegrasyonu
+- `web/api/main.py` ve `CommandManagementPage.jsx` ile komutun web'den açılıp kapatılması sağlanır.
+- `ModLogPage.jsx` içerisine yeni eylem türü (badge/filter) tanımlanır.
+
+### 5. Docusaurus Dokümantasyon Portalı (`web/docs/docs/`)
+- `web/docs/docs/<kategori>/<sayfa>.mdx` altında sayfa açılır veya güncellenir.
+- Gerçek kod kesiti, arka plan algoritması, `<DiscordEmbed>` bileşeni ve GitHub derin bağlantısı (`https://github.com/mrKyrik/foxy-bot/blob/main/...#L...`) eklenir.
+- Yeni başlayanlar için kopyala-yapıştır çalıştırılabilir Cog şablonu verilir.
