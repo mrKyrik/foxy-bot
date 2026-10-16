@@ -1,0 +1,170 @@
+---
+title: Web Dashboard Genel Bakış
+sidebar_position: 1
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 🌐 Web Dashboard Genel Bakış & OAuth2 Mimarisi
+
+Kumiho Bot, modern web teknolojileri üzerine inşa edilmiş tam teşekküllü bir **Web Yönetim Paneli (Dashboard)** sunar. Sunucu sahipleri ve yöneticiler, bot komutlarını ezberlemek zorunda kalmadan tek bir merkezden sunucu ayarlarını, log şalterlerini, komut izinlerini ve formları yönetebilir.
+
+---
+
+## 🏛️ Mimari ve Çalışma Prensibi
+
+Dashboard, React 19 ve Vite tabanlı bir Tek Sayfalı Uygulama (SPA) olarak çalışır ve Python FastAPI arka uç sunucusuyla güvenli REST API protokolü üzerinden haberleşir.
+
+```
+┌───────────────────────────┐         ┌───────────────────────────┐
+│     Discord Kullanıcısı   │         │       Discord OAuth2      │
+│    (Tarayıcı / Dashboard) │         │     (discord.com/oauth2)  │
+└─────────────┬─────────────┘         └─────────────┬─────────────┘
+              │                                     │
+              │ 1. Giriş Yap (OAuth2 Yetkilendirme) │
+              ├────────────────────────────────────►│
+              │                                     │
+              │ 2. Kod ile Geri Dönüş (Callback)    │
+              │◄────────────────────────────────────┤
+              ▼                                     ▼
+┌───────────────────────────┐         ┌───────────────────────────┐
+│   LoginPage & Callback    │────────►│      FastAPI Backend      │
+│    (Token Alma & Session) │         │    (Token Takas & Doğr.)  │
+└─────────────┬─────────────┘         └─────────────┬─────────────┘
+              │                                     │
+              │ 3. Guild Listesi & Yetki Sorgusu    │
+              ▼                                     ▼
+┌───────────────────────────┐         ┌───────────────────────────┐
+│   OverviewPage Dashboard  │◄───────►│  Oracle Autonomous DB     │
+│   • Canlı İstatistikler   │         │  • log_settings           │
+│   • Olay Zaman Çizelgesi  │         │  • admin_events & stats   │
+└───────────────────────────┘         └───────────────────────────┘
+```
+
+---
+
+## 🔐 Discord OAuth2 Kimlik Doğrulama Akışı
+
+Kullanıcılar Discord hesaplarıyla güvenli bir şekilde giriş yaparlar. Bot yalnızca `identify` ve `guilds` izin kapsamlarını talep eder; kullanıcının şifresine asla erişmez.
+
+Kaynak Kodu İncele: [web/dashboard/src/pages/LoginPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/LoginPage.jsx) ve [web/dashboard/src/pages/CallbackPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/CallbackPage.jsx)
+
+```javascript
+// web/dashboard/src/pages/LoginPage.jsx
+// Discord OAuth2 Yetkilendirme URL'i Oluşturma
+
+const handleDiscordLogin = () => {
+  const clientId = import.meta.env.VITE_DISCORD_CLIENT_ID;
+  const redirectUri = encodeURIComponent(import.meta.env.VITE_DISCORD_REDIRECT_URI);
+  const scope = encodeURIComponent('identify guilds');
+  
+  window.location.href = `https://discord.com/api/oauth2/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&response_type=code&scope=${scope}`;
+};
+```
+
+Kullanıcı giriş yaptıktan sonra `GuildContext.jsx` bileşeni kullanıcının `Administrator` (0x8) veya `Manage Guild` (0x20) yetkisine sahip olduğu sunucuları filtreler ve aktif sunucuyu belirler.
+
+---
+
+## 📊 Genel Bakış Sayfası (`OverviewPage.jsx`)
+
+Panelin ana sayfası olan **Overview**, sunucunun anlık canlı verilerini ve son gerçekleşen eylemleri görsel bir zaman çizelgesi (timeline) üzerinde sunar:
+
+- **Aktif İstatistik Sayaçları:** Toplam mesaj olayları, ses katılımları, moderasyon işlemleri ve aktif destek talepleri.
+- **Olay Zaman Çizelgesi (Event Timeline):** Sunucudaki son hareketlilikler (kanal açma, ban, rol verme, ses odası geçişleri) renkli rozetler ve ikonlarla listelenir.
+
+Kaynak Kodu İncele: [web/dashboard/src/pages/OverviewPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/OverviewPage.jsx)
+
+```javascript
+// web/dashboard/src/pages/OverviewPage.jsx içerisinden olay eşleştirme motoru
+const EVENT_TYPE_MAP = {
+  ses_join:       { label: 'Kanala Katıldı',       color: '#10b981', icon: Volume2 },
+  ses_leave:      { label: 'Kanaldan Ayrıldı',     color: '#ef4444', icon: Volume2 },
+  msg_delete:     { label: 'Mesaj Silindi',        color: '#ef4444', icon: MessageSquare },
+  msg_edit:       { label: 'Mesaj Düzenlendi',     color: '#f59e0b', icon: MessageSquare },
+  mod_ban:        { label: 'Yetkili Ban Attı',     color: '#ef4444', icon: Shield },
+  ticket_create:  { label: 'Talep Açıldı',         color: '#06b6d4', icon: Activity },
+  oda_create:     { label: 'Özel Oda Oluşturuldu', color: '#10b981', icon: Volume2 },
+};
+
+const fetchStats = async () => {
+  if (!activeGuildId) return;
+  try {
+    const res = await axios.get(`${API_BASE_URL}/stats/${activeGuildId}`);
+    setStats(res.data);
+  } catch (e) {
+    console.error("İstatistikler alınırken hata oluştu:", e);
+  }
+};
+```
+
+---
+
+## 👁️ Discord Embed Önizlemesi: Dashboard Bağlantısı
+
+Bot üzerinden yöneticiler paneli çağırdıklarında dönen zengin embed:
+
+<DiscordEmbed 
+  color="#5865F2" 
+  title="🌐 Kumiho Bot Yönetim Paneli" 
+  description="Sunucunuzun tüm ayarlarını tarayıcı üzerinden kolayca yönetebilirsiniz.
+
+🔗 **Panel Adresi:** [admin-foxy.duckdns.org](https://admin-foxy.duckdns.org)
+🛡️ **Giriş Yöntemi:** Discord OAuth2 (Yetkili hesabı ile)
+⚡ **Durum:** Canlı Senkronizasyon Aktif">
+  <div><em>Sunucu ID: 123456789012345678 • Oturum Süresi: 7 Gün</em></div>
+</DiscordEmbed>
+
+---
+
+## 💻 Geliştirici Kılavuzu: Kendi Dashboard Sayfanızı Oluşturun
+
+Aşağıdaki örnek, FastAPI backend ile konuşan minimal bir React Overview bileşenidir:
+
+```jsx
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+
+export default function SimpleOverview({ guildId, token }) {
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadData() {
+      try {
+        const response = await axios.get(`http://localhost:8000/api/guilds/${guildId}/overview`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setData(response.data);
+      } catch (err) {
+        console.error("Veri yüklenemedi:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadData();
+  }, [guildId, token]);
+
+  if (loading) return <div>Yükleniyor...</div>;
+
+  return (
+    <div style={{ padding: '20px', background: '#1e1f29', color: '#fff', borderRadius: '12px' }}>
+      <h2>📊 {data?.guildName || 'Sunucu'} İstatistikleri</h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '15px' }}>
+        <div style={{ background: '#2b2d42', padding: '15px', borderRadius: '8px' }}>
+          <h4>👥 Toplam Üye</h4>
+          <p style={{ fontSize: '24px', fontWeight: 'bold' }}>{data?.memberCount}</p>
+        </div>
+        <div style={{ background: '#2b2d42', padding: '15px', borderRadius: '8px' }}>
+          <h4>🛡️ Mod Eylemleri</h4>
+          <p style={{ fontSize: '24px', fontWeight: 'bold' }}>{data?.modActions}</p>
+        </div>
+        <div style={{ background: '#2b2d42', padding: '15px', borderRadius: '8px' }}>
+          <h4>🎫 Açık Ticketlar</h4>
+          <p style={{ fontSize: '24px', fontWeight: 'bold' }}>{data?.openTickets}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+```

@@ -1,0 +1,107 @@
+---
+title: Form Yönetimi & Başvuru Motoru
+sidebar_position: 4
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 📝 Form Yönetimi & Başvuru Motoru
+
+Kumiho Bot, web dashboard üzerinden kod yazmadan veya karmaşık komutlar girmeden dinamik Discord modal formları tasarlamanızı sağlar. Yetkili alım başvuruları, şikayet/öneri formları veya anonim itiraf sistemleri bu modül üzerinden yönetilir.
+
+---
+
+## 🏛️ Form Tipleri ve Çalışma Modeli
+
+Web Dashboard üç farklı form tipini destekler:
+
+1. **Normal / Sadece Log Formu (Tip 1):** Kullanıcı soruları yanıtlar, yanıtlar Discord Log kanalına yetkililerin incelemesi için embed olarak düşer. Yetkililer butonlarla Onay/Red kararı verebilir.
+2. **Rol Seçimli Başvuru Formu (Tip 2):** Başvuru onaylandığında kullanıcıya otomatik olarak atanacak rolü belirler (örn: "Moderatör", "DJ", "Turnuva Katılımcısı").
+3. **Otomatik Yayın / İtiraf Formu (Tip 4):** Kullanıcı formu doldurduktan ve yetkili onayladıktan sonra (veya doğrudan) içerik belirlenen halka açık kanalda otomatik olarak yayınlanır.
+
+Kaynak Kodu İncele: [web/dashboard/src/pages/FormManagementPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/FormManagementPage.jsx) ve [Commands/forms.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py)
+
+---
+
+## ⚡ Web-to-Discord Tetikleyici Mekanizması (`web_actions`)
+
+Web panelinden **"Form Gönder (Summon Form)"** butonuna tıklandığında, web arayüzü doğrudan Discord API'sine bağlanmak yerine Oracle DB'deki `web_actions` tablosuna bir istek kuyruğa ekler. Botun arka planındaki `web_actions_loop` görevi bu isteği 5 saniye içinde algılar ve formu hedef kanala gönderir:
+
+```python
+# Commands/forms.py içerisinden web_actions_loop döngüsü
+@tasks.loop(seconds=5, reconnect=True)
+async def web_actions_loop(self):
+    actions = await self.bot.db.fetchall(
+        "SELECT * FROM web_actions WHERE status='pending' AND action_type='summon_form'"
+    )
+    for action in actions:
+        payload = json.loads(action['payload'])
+        guild = self.bot.get_guild(int(action['guild_id']))
+        channel = guild.get_channel(int(payload['target_channel_id']))
+        
+        # Form embed'ini ve Modal butonunu kanala gönder
+        await channel.send(embed=embed, view=FormTriggerViewButton(form_data, qs, self.bot))
+        
+        # Eylemi tamamlandı olarak işaretle
+        await self.bot.db.execute(
+            "UPDATE web_actions SET status='completed' WHERE action_id=?", 
+            action['action_id']
+        )
+```
+
+---
+
+## 👁️ Discord Embed Önizlemesi: Başvuru Değerlendirme
+
+Bir kullanıcı formu doldurduğunda yetkili log kanalına gelen başvuru kartı:
+
+<DiscordEmbed 
+  color="#3498DB" 
+  title="📋 Yeni Form Başvurusu: Yetkili Alım" 
+  description="**Başvuran:** @Aday (123456789)
+**Form ID:** `yetkili_alim_2026`
+
+**1. Yaşınız ve Günlük Aktiflik Süreniz:**
+19 yaşındayım, günde ortalama 5-6 saat aktifim.
+
+**2. Daha önce moderatörlük yaptınız mı?**
+Evet, 2 farklı büyük oyun topluluğunda moderatörlük yaptım.
+
+**3. Kumiho Bot ceza komutlarına hakim misiniz?**
+Evet, dokümantasyonu inceledim ve kurallara hakimim.">
+  <div><strong>Durum:</strong> ⏳ Yetkili Onayı Bekleniyor</div>
+</DiscordEmbed>
+
+---
+
+## 💻 Geliştirici Kılavuzu: Form Oluşturma API Çağrısı
+
+Web arayüzünüzden yeni bir form kaydetmek için örnek payload ve Axios isteği:
+
+```javascript
+import axios from 'axios';
+
+async function createNewForm(guildId, token) {
+  const newFormPayload = {
+    form_id: 'turnuva_basvuru',
+    title: '🏆 2026 Turnuva Başvuru Formu',
+    channel_id: '123456789012345678', // Başvuruların gideceği log kanalı
+    form_type: 2,                     // 2 = Rol Seçimli Form
+    action_target: '',
+    questions: [
+      'Takım Adınız Nedir?',
+      'Kaptan Discord ID:',
+      'Yedek Oyuncu Bilgisi:'
+    ],
+    roles: ['987654321098765432']      // Onaylanınca verilecek rol ID
+  };
+
+  const response = await axios.post(
+    `http://localhost:8000/api/forms/${guildId}`,
+    newFormPayload,
+    { headers: { Authorization: `Bearer ${token}` } }
+  );
+
+  return response.data;
+}
+```

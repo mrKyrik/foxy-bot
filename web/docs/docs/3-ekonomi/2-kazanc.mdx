@@ -7,7 +7,7 @@ import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
 # 💼 Para Kazanma, Toplayıcılık ve Çiftçilik Sistemi
 
-Kumiho Bot, kullanıcıların sadece komut yazarak değil, meslekler, toplayıcılık (Gathering), eşya çarpanları ve çiftçilik (Farming) yoluyla para kazanabileceği çok katmanlı bir kazanç motoruna sahiptir.
+Kumiho Bot, kullanıcıların sadece komut yazarak değil, meslekler, toplayıcılık (Gathering), suç/dilenme risk mekanikleri, eşya çarpanları ve çiftçilik (Farming) yoluyla para kazanabileceği çok katmanlı bir kazanç motoruna sahiptir.
 
 ---
 
@@ -35,8 +35,6 @@ Kaynak Kodu İncele: [Commands/economy.py#L413-L455](https://github.com/mrKyrik/
 
 ```python
 # Commands/economy.py dosyasından work kazanç ve boost hesaplama algoritması
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L432-L445
-
 inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
 boost = ""
 if inv.get("lucky_gem", 0) > 0:
@@ -62,33 +60,67 @@ await self.db.execute(
 
 ---
 
+## 🪙 Dilenme (`f.beg`)
+
+Parası biten veya hızlı nakit arayan kullanıcılar için düşük riskli mini kazanç komutudur.
+
+### 📌 Özellikler
+- **Kullanım:** `f.beg`
+- **Bekleme Süresi:** 30 saniye.
+- **Başarı Olasılığı:** %60 ihtimalle 15 ile 80 coin arası bağış toplanır. %40 ihtimalle terslenirsiniz!
+
+Kaynak Kodu İncele: [Commands/economy.py#L453-L477](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L453-L477)
+
+---
+
+## 🕵️ Suç İşleme (`f.crime`)
+
+Yüksek risk ve yüksek kazanç içeren yeraltı dünyası mekaniğidir.
+
+### 📌 Özellikler
+- **Kullanım:** `f.crime`
+- **Bekleme Süresi:** 45 dakika (2,700 saniye).
+- **Başarı Olasılığı:** %60 başarı şansı vardır.
+  - **Başarılı olursa:** Fırın soygunu, sunucu hackleme gibi eylemlerle 400 - 1,200 coin kazanılır. Lucky Gem (+%25) ve Bank Card (+%15) çarpanları suç gelirine de uygulanır!
+  - **Yakalanırsanız:** Polis tarafından yakalanırsınız ve cüzdanınızdan 200 - 600 coin arası resmi ceza kesilir!
+
+Kaynak Kodu İncele: [Commands/economy.py#L1046-L1085](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1046-L1085)
+
+```python
+# Commands/economy.py suç algoritması
+if random.random() < 0.60:
+    payout = random.randint(mn, mx)
+    if inv.get("lucky_gem", 0):
+        payout = int(payout * 1.25)
+    await self.add_wallet(ctx.guild.id, ctx.author.id, payout)
+    # Başarı mesajı
+else:
+    fine = min(eco["wallet"], random.randint(200, 600))
+    await self.db.execute("UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=?", fine, str(ctx.author.id), str(ctx.guild.id))
+    # Ceza mesajı
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="🕵️ Suç Başarılı" 
+  description="Yerel fırını soydunuz ve cebinize **780 coins** attınız!">
+  <div><em>Sonraki Suç: 45 dakika sonra</em></div>
+</DiscordEmbed>
+
+---
+
 ## 🎣 Toplayıcılık Sistemleri (Gathering Drop Tables)
 
 Toplayıcılık yapabilmek için ilgili aletin envanterde bulunması zorunludur. Her aktivitenin ağırlıklı rastgelelik (weighted RNG) tablosu vardır:
 
 | Aktivite | Gerekli Alet | Cooldown | Olasılık ve Ganimet Tablosu |
 |:---|:---|:---:|:---|
-| **Balıkçılık (`f.fish`)** | Fishing Rod 🎣 | 2 dk | • Junk Boot (%40)<br/>• Common Fish (%35)<br/>• Salmon (%20)<br/>• **Golden Bass (%5)** |
-| **Avcılık (`f.hunt`)** | Hunting Rifle 🎯 | 3 dk | • Rabbit (%40)<br/>• Deer (%30)<br/>• Wild Boar (%20)<br/>• **Golden Dragon (%10)** |
+| **Balıkçılık (`f.fish`)** | Fishing Rod 🎣 | 2 dk | • Junk Boot (%15)<br/>• Common Fish (%55)<br/>• Salmon (%22)<br/>• **Golden Bass (%8)** |
+| **Avcılık (`f.hunt`)** | Hunting Rifle 🎯 | 3 dk | • Rabbit (%50)<br/>• Deer (%30)<br/>• Wild Boar (%17)<br/>• **Golden Dragon (%3)** |
 | **Madencilik (`f.mine`)** | Steel Pickaxe ⛏️ | 3 dk | • Coal (%40)<br/>• Iron (%30)<br/>• Gold (%18)<br/>• Diamond (%9)<br/>• **Emerald (%3)** |
 
 Kaynak Kodu İncele: [Commands/economy.py#L482-L586](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L482-L586)
-
-```python
-# Madencilik ağırlıklı olasılık havuzu
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L560-L575
-
-loot_table = [
-    ("coal", 40),
-    ("iron", 30),
-    ("gold", 18),
-    ("diamond", 9),
-    ("emerald", 3),
-]
-items, weights = zip(*loot_table)
-chosen_ore = random.choices(items, weights=weights, k=1)[0]
-await self.add_inventory_item(ctx.guild.id, ctx.author.id, chosen_ore, 1)
-```
 
 ### 👁️ Discord Embed Önizlemesi (Maden Kazısı):
 <DiscordEmbed 
@@ -101,32 +133,46 @@ await self.add_inventory_item(ctx.guild.id, ctx.author.id, chosen_ore, 1)
 
 ---
 
-## 🌾 Çiftçilik Sistemi (`f.farm`)
+## 🌾 Gelişmiş Çiftçilik Sistemi (`f.farm`)
 
 `economy_extras` tablosunda saklanan toprak parselinizde tohum ekip sulayarak yüksek kârla hasat yapabilirsiniz:
 
-1. **Ekim (`f.farm plant <wheat|carrot|melon>`):** Envanterinizdeki tohumu tarlaya eker ve büyüme zamanlayıcısını başlatır.
-2. **Sulama (`f.farm water`):** Toprağı sulayarak olgunlaşma süresini 1 saat öne çeker (hızlandırır).
-3. **Durum (`f.farm status`):** Ekinin büyüme yüzdesini ve kalan süresini gösterir.
-4. **Hasat (`f.farm harvest`):** Olgunlaşan ürünü toplayıp yüksek fiyattan envantere ekler.
+### 📌 Komutlar ve Kullanım
+- `f.farm plant <wheat|carrot|melon>`: Envanterinizdeki tohumu tarlaya eker ve büyüme sayacını başlatır. (Tohumlar marketten `f.buy` ile alınır).
+- `f.farm water`: Ekinleri sular. Sulanan tarlaların kalan büyüme süresi anında **%50 kısalır**!
+- `f.farm status`: Ekinin büyüme durumunu, sulanıp sulanmadığını ve kalan süreyi gösterir.
+- `f.farm harvest`: Olgunlaşan mahsulü toplayıp envanterinize ekler. Toplanan ürünler `f.sell` ile markete yüksek fiyata satılabilir.
 
-Kaynak Kodu İncele: [Commands/economy.py#L1354-L1486](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1354-L1486)
+### ⏱️ Büyüme Süreleri
+- **Buğday (`wheat`):** 10 dakika
+- **Havuç (`carrot`):** 20 dakika
+- **Karpuz (`melon`):** 40 dakika
+
+Kaynak Kodu İncele: [Commands/economy.py#L1353-L1452](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1353-L1452)
+
+```python
+# Commands/economy.py sulama ile süreyi %50 kısaltma algoritması
+grow_needed = CROP_GROW_TIMES[extras["farm_crop"]]
+new_farm_time = extras["farm_time"] - (grow_needed // 2)
+await self.db.execute(
+    "UPDATE economy_extras SET farm_time=?, farm_watered=1 WHERE user_id=? AND guild_id=?",
+    new_farm_time, str(ctx.author.id), str(ctx.guild.id),
+)
+```
 
 ### 👁️ Discord Embed Önizlemesi (Tarla Durumu):
 <DiscordEmbed 
   color="#2ECC71" 
-  title="🌾 Tarla Durumu (#Parsel 1)" 
-  description="**Ekin Türü:** Karpuz 🍉
-**Olgunlaşma:** [████████░░] 80% (Kalan: 24 dk)
-**Sulandı mı:** ✅ Evet (Toprak nemli)">
+  title="🌾 Tarla Durumu" 
+  description="**Ekin:** Karpuz 🍉
+**Durum:** Büyüyor (Sulandı 💧)
+**Kalan Süre:** `12m 45s`">
   <div><em>Hasat zamanı geldiğinde f.farm harvest yazarak toplayabilirsiniz.</em></div>
 </DiscordEmbed>
 
 ---
 
 ## 💻 Kopyala-Yapıştır: Kendi Botunuza Ağırlıklı Ganimet (Loot Table) Motoru Ekleyin
-
-Toplayıcılık veya RPG tarzı bot geliştirenler için ağırlıklı olasılık ve cooldown yöneticisi:
 
 ```python
 """
@@ -142,20 +188,18 @@ from discord.ext import commands
 class GatheringCog(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        # {user_id: last_timestamp}
         self.cooldowns: dict[int, float] = {}
 
     @commands.command(name="balik")
     async def fish_cmd(self, ctx: commands.Context):
         now = time.time()
         last = self.cooldowns.get(ctx.author.id, 0.0)
-        cd_seconds = 60 # 1 dakika bekleme süresi
+        cd_seconds = 60
 
         if now - last < cd_seconds:
             kalan = int(cd_seconds - (now - last))
             return await ctx.send(f"⏱️ Balıklar ürktü! Lütfen **{kalan} saniye** bekleyin.")
 
-        # Ağırlıklı Ganimet Tablosu: (Eşya, Değer, Olasılık Ağırlığı)
         LOOT = [
             ("Eski Çizme 👞", 10, 45),
             ("Gümüş Sazan 🐟", 100, 35),
@@ -168,7 +212,6 @@ class GatheringCog(commands.Cog):
         
         fish_name = items[selected_index]
         coin_earned = values[selected_index]
-
         self.cooldowns[ctx.author.id] = now
 
         embed = discord.Embed(

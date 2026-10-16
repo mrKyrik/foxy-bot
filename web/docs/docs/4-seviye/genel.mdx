@@ -15,7 +15,9 @@ Kumiho Bot, sunucu üyelerinin yazılı sohbet ve sesli kanal aktifliklerini ana
 
 Bir seviyeden bir sonraki seviyeye geçmek için gereken XP miktarı kuadratik (ikinci dereceden) bir eğri izler:
 
-$$\text{Gereken XP} = 100 \times \text{Seviye}^2 + 100$$
+```
+Gereken XP = 100 × (Seviye)² + 100
+```
 
 Kaynak Kodu İncele: [Commands/leveling.py#L39-L41](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L39-L41)
 
@@ -28,12 +30,12 @@ def _get_xp_needed(level: int) -> int:
 ```
 
 ### Seviye Hedefleri (Level Goals):
-- **Seviye 0 -> 1:** $100 \times (0^2) + 100 = \mathbf{100\text{ XP}}$
-- **Seviye 1 -> 2:** $100 \times (1^2) + 100 = \mathbf{200\text{ XP}}$
-- **Seviye 5 -> 6:** $100 \times (5^2) + 100 = \mathbf{2,600\text{ XP}}$
-- **Seviye 10 -> 11:** $100 \times (10^2) + 100 = \mathbf{10,100\text{ XP}}$
-- **Seviye 25 -> 26:** $100 \times (25^2) + 100 = \mathbf{62,600\text{ XP}}$
-- **Seviye 50 -> 51:** $100 \times (50^2) + 100 = \mathbf{250,100\text{ XP}}$
+- **Seviye 0 -> 1:** `100 × (0²) + 100 = 100 XP`
+- **Seviye 1 -> 2:** `100 × (1²) + 100 = 200 XP`
+- **Seviye 5 -> 6:** `100 × (5²) + 100 = 2,600 XP`
+- **Seviye 10 -> 11:** `100 × (10²) + 100 = 10,100 XP`
+- **Seviye 25 -> 26:** `100 × (25²) + 100 = 62,600 XP`
+- **Seviye 50 -> 51:** `100 × (50²) + 100 = 250,100 XP`
 
 ---
 
@@ -41,7 +43,9 @@ def _get_xp_needed(level: int) -> int:
 
 Sunucu yöneticileri VIP, Booster veya özel rollere sahip üyelere XP çarpanı tanımlayabilir. Kumiho Bot, kullanıcının sahip olduğu tüm çarpanları **kümülatif (stacking) olarak çarparak** tek bir nihai çarpan elde eder:
 
-$$\text{Toplam Çarpan} = \prod_{r \in \text{Üye Rolleri}} \text{Çarpan}(r)$$
+```
+Toplam Çarpan = Çarpan(Rol 1) × Çarpan(Rol 2) × ...
+```
 
 Kaynak Kodu İncele: [Commands/leveling.py#L291-L299](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L291-L299)
 
@@ -58,7 +62,7 @@ if guild_id_str in self.level_multipliers and hasattr(member, "roles"):
 xp_gain = int(xp_gain * total_multiplier)
 ```
 
-*Örnek:* Bir kullanıcının sunucu Booster rolü (1.5x) ve VIP rolü (2.0x) varsa, toplam XP çarpanı $1.5 \times 2.0 = \mathbf{3.0x}$ olur!
+*Örnek:* Bir kullanıcının sunucu Booster rolü (1.5x) ve VIP rolü (2.0x) varsa, toplam XP çarpanı `1.5 × 2.0 = 3.0x` olur!
 
 ---
 

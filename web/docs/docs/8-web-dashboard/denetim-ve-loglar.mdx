@@ -1,0 +1,110 @@
+---
+title: Denetim ve 10 Bağımsız Log Sayfası
+sidebar_position: 5
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 🔍 Denetim ve 10 Bağımsız Log Sayfası
+
+Kumiho Bot Web Dashboard, Discord sunucunuzda gerçekleşen tüm olayları saniyesi saniyesine kaydeden ve 10 farklı amaca özel bağımsız arayüzde sunan gelişmiş bir denetim günlüğü (audit log) motoruna sahiptir.
+
+---
+
+## 🏛️ 10 Bağımsız Log Modülü
+
+Tüm log sayfaları `LogPageLayout` ve `useLogFilter` reaktif kancası (hook) ile desteklenir; anlık arama, zaman çizelgesi (timeline slider) ve etiket filtrelemeyi destekler.
+
+| Log Sayfası | İlgili Dosya | Kaydedilen Olaylar |
+|:---|:---|:---|
+| 📝 **Mesaj Logları** | `MessageLogPage.jsx` | Silinen mesajlar (`msg_delete`), düzenlenen mesajlar (`msg_edit`), eski/yeni metin karşılaştırması. |
+| 🎙️ **Ses Logları** | `VoiceLogPage.jsx` | Sese katılma (`ses_join`), ayrılma (`ses_leave`), kanal değiştirme (`ses_switch`), ekran yayını (`ses_stream`) ve kamera (`ses_camera`). |
+| 🛡️ **Moderatör Logları** | `ModLogPage.jsx` | Ban, kick, timeout, unban, yetkili mesaj silme (`mod_msg_delete`), kanal sıfırlama (`NUKE`) ve temizleme (`PURGE`). |
+| 👥 **Rol Logları** | `RoleLogPage.jsx` | Üyelere eklenen roller (`role_add`), alınan roller (`role_remove`), toplu rol eşitlemeleri (`role_sync_add`). |
+| ⚙️ **Sunucu Logları** | `ServerLogPage.jsx` | Sunucu ayar değişiklikleri (`srv_update`), özel emoji ekleme/silme (`srv_emoji`), kanal izin güncellemeleri (`srv_perm`). |
+| ✉️ **Davet Logları** | `InviteLogPage.jsx` | Yeni davet linki oluşturma (`invite_create`), daveti kullanan yeni üye ve davet sahibi eşleştirmesi (`invite_use`). |
+| 🎫 **Destek (Ticket) Logları** | `TicketLogPage.jsx` | Destek talebi açılışı (`ticket_create`), talep kapatılması (`ticket_close`) ve HTML transkript arşivleri. |
+| ⚠️ **Uyarı Logları** | `WarnLogPage.jsx` | Resmi ihtar verme (`warn_add`), ihtar silme (`warn_remove`), moderatör ve ceza sebebi dökümü. |
+| 🎧 **Özel Oda Logları** | `OdaLogPage.jsx` | Otomatik geçici ses odası oluşturulması (`oda_create`), oda ayar güncellemeleri ve odanın silinmesi (`oda_delete`). |
+| 📋 **Başvuru Logları** | `AppLogPage.jsx` | Özel form başvurusu gönderimi (`app_create`), yetkili onay (`app_accept`) ve ret (`app_reject`) kayıtları. |
+
+Kaynak Kodu İncele: [web/dashboard/src/pages/](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages)
+
+---
+
+## ⏱️ Zaman Çizelgesi ve Filtreleme Motoru (`useLogFilter`)
+
+Log sayfalarında yöneticiler belirli bir tarih ve saat aralığını interaktif zaman çizelgesi kaydırıcısı (timeline slider) ile seçebilir. Ayrıca belirli bir kullanıcıya tıklandığında yalnızca o kullanıcının geçmişi listelenir:
+
+```javascript
+// web/dashboard/src/pages/MessageLogPage.jsx
+const { parsed } = useLogFilter(logs, {
+  typeFilter: (log, type) => type.startsWith('msg_'),
+  eventMatcher: (log, type, selected) => selected.includes(type),
+  selectedEvents,
+  selectedTags,
+  reducer: (filteredLogs) => {
+    const categories = {};
+    filteredLogs.forEach(log => {
+      const catName = log.category_name || "Genel Kanallar";
+      const cId = log.channel_id || "Bilinmeyen Kanal";
+      if (!categories[catName]) categories[catName] = {};
+      if (!categories[catName][cId]) categories[catName][cId] = { id: cId, name: log.channel_name, events: [] };
+      categories[catName][cId].events.push(log);
+    });
+    return categories;
+  }
+});
+```
+
+---
+
+## 👁️ Discord Embed Önizlemesi: Denetim Olayı
+
+Web Dashboard loglarının arka planda yakaladığı ve opsiyonel olarak Discord log kanalına da yönlendirdiği örnek denetim çıktısı:
+
+<DiscordEmbed 
+  color="#F04747" 
+  title="🗑️ Mesaj Silindi" 
+  description="**Kanal:** #sohbet
+**Yazar:** @Kullanıcı (ID: 123456789)
+**Silen:** @Moderatör (ID: 987654321)
+
+**Silinen İçerik:**
+> Bu mesaj kurallara aykırı reklam içeriyordu.">
+  <div><em>Kategori: Mod Log • Arşiv ID: #10492</em></div>
+</DiscordEmbed>
+
+---
+
+## 💻 Geliştirici Kılavuzu: Log API Sorgu Parametreleri
+
+Arka uç FastAPI servisi sayfalama, olay tipi ve kullanıcı ID'sine göre filtrelenmiş kayıt döndürür:
+
+```bash
+# Belirli bir sunucunun silinen mesaj loglarını çekme
+GET /api/logs/123456789012345678/messages?event=msg_delete&limit=50&offset=0
+```
+
+Python Backend Sorgu Örneği:
+
+```python
+# API log çekme fonksiyonu
+@app.get("/api/logs/{guild_id}/messages")
+async def get_message_logs(guild_id: str, event: str = None, user_id: str = None, limit: int = 50):
+    query = "SELECT * FROM message_logs WHERE guild_id = ?"
+    params = [guild_id]
+    
+    if event:
+        query += " AND event_type = ?"
+        params.append(event)
+    if user_id:
+        query += " AND user_id = ?"
+        params.append(user_id)
+        
+    query += " ORDER BY created_at DESC FETCH FIRST ? ROWS ONLY"
+    params.append(limit)
+    
+    rows = await bot.db.fetchall(query, *params)
+    return {"logs": [dict(r) for r in rows]}
+```

@@ -1,84 +1,128 @@
 ---
-title: Market, Envanter & Eşya Kullanımı
+title: Market, Envanter & Sosyal Ekonomi
 sidebar_position: 3
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🛒 Market, Envanter ve Eşya Sistemi
+# 🛒 Market, Envanter ve Sosyal Ekonomi
 
-Kumiho Bot ekonomi sisteminde kazandığınız paraları markette ekipmanlara, koruma kalkanlarına, şans çarpanlarına ve özel sunucu unvanlarına dönüştürebilirsiniz.
+Kumiho Bot ekonomi sisteminde kazandığınız paraları markette ekipmanlara, koruma kalkanlarına ve özel eşyalara dönüştürebilir; toplayıcılık veya tarım ürünlerinizi satabilir, diğer oyunculara para transferi yapabilir ve evlilik sistemiyle sosyal profilinizi zenginleştirebilirsiniz.
 
 ---
 
 ## 🏪 Market Kataloğu (`f.shop`)
 
-Market verileri [`SHOP_ITEMS`](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L28-L45) veri yapısından çekilir. Bazı eşyalar tekil kullanım içindir (örneğin aletler ve kalıcı perkler birden fazla alınamaz, `NON_STACKABLE`), bazıları ise (tohumlar, kazı kazan) sınırsız biriktirilebilir.
-
-Kaynak Kodu İncele: [Commands/economy.py#L28-L45](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L28-L45)
+Market verileri [`SHOP_ITEMS`](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L28-L45) sözlüğünden çekilir. Aletler tekil (`NON_STACKABLE`) olup birden fazla alınamazken, tohumlar ve tüketilebilir eşyalar sınırsız biriktirilebilir.
 
 | Eşya Adı | ID | Fiyat | İşlev & Özellik |
 |:---|:---|:---:|:---|
 | **Fishing Rod 🎣** | `fishing_rod` | 500 | Balık tutma komutunu (`f.fish`) aktif eder. |
 | **Hunting Rifle 🎯** | `hunting_rifle` | 1,000 | Avlanma komutunu (`f.hunt`) aktif eder. |
 | **Steel Pickaxe ⛏️** | `pickaxe` | 2,000 | Madencilik komutunu (`f.mine`) aktif eder. |
-| **Lucky Gem 💎** | `lucky_gem` | 2,500 | Çalışma (`f.work`) ve kumar kazançlarını **+%25** artırır. |
+| **Lucky Gem 💎** | `lucky_gem` | 2,500 | Çalışma (`f.work`) ve suç kazançlarını **+%25** artırır. |
 | **Gold Bank Card 💳** | `bank_card` | 3,000 | Çalışma kazançlarını ekstra **+%15** artırır. |
-| **Four-Leaf Clover 🍀** | `clover` | 800 | Slot makinesi (`f.slots`) kazançlarını **+%10** artırır. |
+| **Four-Leaf Clover 🍀** | `clover` | 800 | Kumar kazançlarını **+%10** artırır. |
 | **Shield Padlock 🔒** | `padlock` | 1,500 | Cüzdanınızı bir sonraki soygun (`f.rob`) girişimine karşı korur. |
 | **Engagement Ring 💍** | `ring` | 50,000 | Başka bir üyeyle evlenmenizi sağlar (`f.marry`). |
-| **Custom Title Perk 🏷️** | `custom_title` | 100,000 | Bakiye komutundaki unvanınızı özelleştirir (`f.perk title`). |
+| **Buğday / Havuç / Karpuz Tohumu 🌱** | `wheat_seeds` vb. | 50 - 200 | Tarlaya ekim yapmanızı sağlar (`f.farm plant`). |
 
-### 👁️ Discord Embed Önizlemesi (Market Kataloğu):
+Kaynak Kodu İncele: [Commands/economy.py#L28-L45](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L28-L45)
+
+---
+
+## 🎒 Envanter ve Eşya Satışı (`f.inventory`, `f.sell`)
+
+Toplayıcılık veya çiftçilikten elde ettiğiniz madenleri, balıkları, av hayvanlarını ve ekinleri doğrudan markete satarak nakite dönüştürebilirsiniz.
+
+### 📌 Komutlar ve Kullanım
+- `f.inventory` (veya `f.inv`): Sahip olduğunuz eşyaları ve miktarlarını listeler.
+- `f.sell <eşya_kodu> [miktar | all]`: Envanterinizdeki ürünleri satar.
+  - Örnek: `f.sell diamond 2` veya `f.sell all`
+
+Kaynak Kodu İncele: [Commands/economy.py#L631-L681](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L631-L681)
+
+```python
+# Commands/economy.py eşya satış algoritması
+item = SELLABLE_ITEMS[item_id]
+earnings = item["value"] * qty
+
+res = await self.db.execute(
+    "UPDATE inventory SET quantity=quantity-? WHERE user_id=? AND guild_id=? AND item_id=? AND quantity >= ?",
+    qty, str(ctx.author.id), str(ctx.guild.id), item_id, qty
+)
+if res.rowcount > 0:
+    await self.add_wallet(ctx.guild.id, ctx.author.id, earnings)
+    await ctx.send(f"💰 Satış başarılı! **{qty}x {item['name']}** satıldı, **{earnings:,} coin** kazandınız.")
+```
+
+### 👁️ Discord Embed Önizlemesi (Envanter):
 <DiscordEmbed 
-  color="#F1C40F" 
-  title="🏪 Kumiho Sunucu Marketi" 
-  description="Satın almak için: `f.buy <eşya_kodu>`
-• **Lucky Gem 💎** — `2,500 coins` *(Work & Gamble +%25)*
-• **Steel Pickaxe ⛏️** — `2,000 coins` *(Madencilik Aleti)*
-• **Shield Padlock 🔒** — `1,500 coins` *(Anti-Soygun Kalkanı)*
-• **Engagement Ring 💍** — `50,000 coins` *(Evlilik Yüzüğü)*">
-  <div><em>Cüzdanınızdaki nakit parayla alışveriş yapabilirsiniz.</em></div>
+  color="#E67E22" 
+  title="Kullanıcı'nın Envanteri" 
+  description="• **Diamond 💎** — Miktar: `3`
+• **Salmon 🐠** — Miktar: `5`
+• **Melon 🍉** — Miktar: `1`
+• **Lucky Gem 💎** — Miktar: `1`">
+  <div><em>Sırt çantası kapasitesi: Sınırsız</em></div>
 </DiscordEmbed>
 
 ---
 
-## 💳 Satın Alma Algoritması (`f.buy`)
+## 💍 Evlilik & Sosyal Ekonomi (`f.marry`, `f.divorce`)
 
-Satın alma işlemi 4 katmanlı bir doğrulama sürecinden geçer:
+Sunucudaki diğer üyelerle evlenebilir, özel unvanlar kazanabilir ve evlilik durumunuzu profilinizde sergileyebilirsiniz.
 
-1. **Eşya Geçerliliği:** Eşyanın `SHOP_ITEMS` sözlüğünde tanımlı olup olmadığı kontrol edilir.
-2. **Tekillik Kontrolü (`NON_STACKABLE`):** Eğer eşya bir alet veya perk ise ve kullanıcıda zaten varsa (`qty >= 1`) mükerrer alım engellenir.
-3. **Bakiye Kontrolü:** `wallet >= item_price` şartı aranır (Banka parası markette doğrudan harcanamaz, önce çekilmelidir).
-4. **Atomik Transfer:** Cüzdandan para düşülür ve `inventory` tablosuna UPSERT sorgusu gönderilir.
+### 📌 Komutlar ve Kullanım
+- `f.marry @üye`: Belirtilen üyeye evlenme teklif eder.
+  - **Gereksinim:** Teklifi eden kişinin envanterinde marketten alınmış bir **Engagement Ring 💍** (50,000 coin) bulunmalıdır.
+  - Karşı tarafa `yes`/`no` (evet/hayır) yanıtı vermesi için 30 saniye süre tanınır.
+- `f.divorce`: Mevcut evliliğinizi sonlandırır ve sizi tekrar bekar durumuna getirir.
 
-Kaynak Kodu İncele: [Commands/economy.py#L605-L633](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L605-L633)
+Kaynak Kodu İncele: [Commands/economy.py#L1197-L1265](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1197-L1265)
 
 ```python
-# Commands/economy.py dosyasından satın alma algoritması
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L615-L632
-
-if item_id in NON_STACKABLE and inv.get(item_id, 0) >= 1:
-    return await ctx.send("❌ Bu eşyadan zaten bir adete sahipsiniz, tekrar alamazsınız.")
-
-if wallet < price:
-    return await ctx.send(f"❌ Yetersiz nakit! Bu eşya için **{price:,} coin** gerekiyor.")
-
-await self.db.execute(
-    "UPDATE economy SET wallet = wallet - :1 WHERE user_id = :2 AND guild_id = :3",
-    price, str(ctx.author.id), str(ctx.guild.id)
-)
-await self.add_inventory_item(ctx.guild.id, ctx.author.id, item_id, 1)
+# Commands/economy.py evlilik teklifi onay döngüsü
+reply = await self.bot.wait_for("message", check=check, timeout=30.0)
+if reply.content.lower() in ("yes", "evet"):
+    await self.db.execute(
+        "UPDATE economy_extras SET married_to=? WHERE user_id=? AND guild_id=?",
+        str(member.id), str(ctx.author.id), str(ctx.guild.id),
+    )
+    await self.db.execute(
+        "UPDATE economy_extras SET married_to=? WHERE user_id=? AND guild_id=?",
+        str(ctx.author.id), str(member.id), str(ctx.guild.id),
+    )
+    await self.set_inventory_item(ctx.guild.id, ctx.author.id, "ring", inv["ring"] - 1)
+    await ctx.send(f"🎉 **TEBRİKLER!** {ctx.author.mention} ve {member.mention} artık evli! 💍❤️")
 ```
 
-### 👁️ Discord Embed Önizlemesi (Satın Alma Onayı):
+---
+
+## 👑 Oyuncu Profili & Para Transferi (`f.profile`, `f.pay`)
+
+### 📌 Para Transferi (`f.pay @üye <miktar>`)
+Cüzdanınızdaki nakit paradan başka bir üyeye doğrudan komisyonsuz aktarım yapmanızı sağlar.
+
+### 📌 Oyuncu Profili (`f.profile [@üye]`)
+Kullanıcının cüzdan, banka, net servet (net worth), evlilik durumu, aktif koruma kalkanı ve çantasındaki değerli eşyaları gösteren zengin kimlik kartıdır.
+
+Kaynak Kodu İncele: [Commands/economy.py#L1173-L1300](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1173-L1300)
+
+### 👁️ Discord Embed Önizlemesi (Profil Kartı):
 <DiscordEmbed 
-  color="#2ECC71" 
-  title="✅ Satın Alma Başarılı" 
-  description="Başarıyla **1x Lucky Gem 💎** satın aldınız!
-**Ödenen Tutar:** `2,500 coins`
-**Kalan Cüzdan:** `4,750 coins`"
-/>
+  color="#F1C40F" 
+  title="🎖️ Oyuncu Profili" 
+  description="**@Kullanıcı** İstatistikleri:
+
+• **Cüzdan:** 🪙 12,450 coins
+• **Banka:** 🏦 85,000 coins
+• **Toplam Net Servet:** 💰 97,450 coins
+• **Eş:** 💍 @HayatArkadaşı
+• **Kalkan:** 🔒 Aktif (Padlock)
+• **Sırt Çantası:** 1x Lucky Gem, 3x Diamond">
+  <div><em>Kumiho Economy • Sosyal Ağ</em></div>
+</DiscordEmbed>
 
 ---
 
@@ -87,77 +131,6 @@ await self.add_inventory_item(ctx.guild.id, ctx.author.id, item_id, 1)
 Soygunlara karşı sigorta sağlar. Kullanıcı `f.use padlock` yazdığında:
 - Envanterden 1 adet `padlock` tüketilir.
 - `economy` tablosundaki `padlock_active` bayrağı `1` yapılır.
-- Başka bir oyuncu bu kullanıcıyı soymaya (`f.rob`) çalıştığında soygun başarısız olur ve kalkan kırılarak sıfırlanır.
+- Başka bir oyuncu bu kullanıcıyı soymaya (`f.rob`) çalıştığında soygun otomatik olarak engellenir ve soyguncu para cezasına çarptırılır.
 
 Kaynak Kodu İncele: [Commands/economy.py#L685-L717](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L685-L717)
-
----
-
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Market ve Envanter Modülü Ekleyin
-
-Yeni başlayanlar için tam çalışan market satın alma ve envanter Cog örneği:
-
-```python
-"""
-shop_inventory_cog.py
-Satın alma, bakiye düşümü ve envanter listeleme altyapısı.
-"""
-
-import discord
-from discord.ext import commands
-
-ITEMS = {
-    "olte": {"name": "Gelişmiş Olta 🎣", "price": 500},
-    "kazma": {"name": "Çelik Kazma ⛏️", "price": 1000},
-    "kalkan": {"name": "Koruma Kalkanı 🛡️", "price": 750},
-}
-
-class ShopCog(commands.Cog):
-    def __init__(self, bot):
-        self.bot = bot
-        # {user_id: {"wallet": 2000, "inv": {"olte": 1}}}
-        self.users: dict[int, dict] = {}
-
-    def get_user_data(self, user_id: int):
-        return self.users.setdefault(user_id, {"wallet": 2000, "inv": {}})
-
-    @commands.command(name="market")
-    async def shop_cmd(self, ctx: commands.Context):
-        embed = discord.Embed(title="🏪 Sunucu Marketi", color=discord.Color.blurple())
-        for k, v in ITEMS.items():
-            embed.add_field(name=f"{v['name']} — {v['price']:,} coin", value=f"Satın almak için: `f.al {k}`", inline=False)
-        await ctx.send(embed=embed)
-
-    @commands.command(name="al")
-    async def buy_cmd(self, ctx: commands.Context, item_key: str):
-        item_key = item_key.lower()
-        if item_key not in ITEMS:
-            return await ctx.send("❌ Geçersiz eşya ID'si. Marketi görmek için: `f.market`")
-
-        item = ITEMS[item_key]
-        user_data = self.get_user_data(ctx.author.id)
-
-        if user_data["wallet"] < item["price"]:
-            return await ctx.send(f"❌ Yetersiz bakiye! Bu eşya için **{item['price']} coin** gerekiyor.")
-
-        # Satın alma işlemi
-        user_data["wallet"] -= item["price"]
-        user_data["inv"][item_key] = user_data["inv"].get(item_key, 0) + 1
-
-        await ctx.send(f"🎉 Başarıyla **{item['name']}** satın aldınız! Kalan nakit: **{user_data['wallet']:,} coin**")
-
-    @commands.command(name="envanter", aliases=["inv"])
-    async def inv_cmd(self, ctx: commands.Context):
-        user_data = self.get_user_data(ctx.author.id)
-        inv = user_data["inv"]
-        
-        if not inv:
-            return await ctx.send("🎒 Envanteriniz tamamen boş.")
-
-        lines = [f"• **{ITEMS.get(k, {}).get('name', k)}** x{qty}" for k, qty in inv.items() if qty > 0]
-        embed = discord.Embed(title=f"🎒 {ctx.author.display_name} Envanteri", description="\n".join(lines), color=discord.Color.green())
-        await ctx.send(embed=embed)
-
-async def setup(bot):
-    await bot.add_cog(ShopCog(bot))
-```

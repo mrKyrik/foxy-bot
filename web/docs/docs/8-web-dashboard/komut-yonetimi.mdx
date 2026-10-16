@@ -1,0 +1,114 @@
+---
+title: Komut Yönetimi & İzin Matrisi
+sidebar_position: 3
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 🛡️ Komut Yönetimi & İzin Matrisi
+
+Kumiho Bot'un web paneli, sunucu yöneticilerine tüm bot komutlarını tek tek inceleme, sunucu genelinde tamamen açıp kapatma ve hangi rollerin veya kanalların bu komutları kullanabileceğini belirleme imkânı tanır.
+
+---
+
+## 🏛️ Mimari ve Veritabanı Tablosu
+
+Komut izinleri, Oracle Cloud DB üzerinde `command_permissions` tablosunda saklanır.
+
+Kaynak Kodu İncele: [web/dashboard/src/pages/CommandManagementPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/CommandManagementPage.jsx) ve [Commands/administration/permissions.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py)
+
+```sql
+-- Oracle Autonomous DB: command_permissions tablosu
+CREATE TABLE command_permissions (
+    guild_id VARCHAR2(32) NOT NULL,
+    command_name VARCHAR2(64) NOT NULL,
+    is_enabled NUMBER(1) DEFAULT 1,
+    allowed_roles CLOB,
+    allowed_channels CLOB,
+    PRIMARY KEY (guild_id, command_name)
+);
+```
+
+---
+
+## 🎛️ Sayfa Özellikleri (`CommandManagementPage.jsx`)
+
+1. **Canlı Arama ve Kategori Filtresi:** Botun onlarca komutu arasından isim veya kategoriye göre anında arama yapabilirsiniz (örn: Ekonomi, Moderasyon, Seviye).
+2. **Genel Aç/Kapa Şalteri (`is_enabled`):** Bir komutu sunucu genelinde tamamen devre dışı bırakır. Kapalı bir komut çağrıldığında bot işlem yapmaz ve bilgilendirme mesajı döner.
+3. **Rol Bazlı İzinler (`allowed_roles`):** Komutu sadece belirli rollere (örneğin "Moderatör" veya "VIP") tahsis edebilirsiniz. Eğer liste boşsa, komutun varsayılan Discord izinleri geçerli olur.
+4. **Kanal Kısıtlamaları (`allowed_channels`):** Komutun yalnızca belirli kanallarda (örneğin `#bot-komut`) kullanılmasına izin verilir.
+
+```javascript
+// web/dashboard/src/pages/CommandManagementPage.jsx içerisinden komut durumu güncelleme
+const toggleCommand = async (commandName, currentState) => {
+  try {
+    const newState = !currentState;
+    await axios.post(`${API_BASE_URL}/commands/${activeGuildId}/toggle`, {
+      command_name: commandName,
+      is_enabled: newState ? 1 : 0
+    });
+    setCommands(prev => prev.map(cmd => 
+      cmd.name === commandName ? { ...cmd, is_enabled: newState } : cmd
+    ));
+  } catch (err) {
+    console.error("Komut durumu güncellenemedi:", err);
+  }
+};
+```
+
+---
+
+## 👁️ Discord Embed Önizlemesi: Kapatılmış Komut
+
+Bir kullanıcı panelden kapatılmış bir komutu çalıştırmayı denediğinde Discord'da beliren yanıt:
+
+<DiscordEmbed 
+  color="#ED4245" 
+  title="🚫 Komut Kullanıma Kapalı" 
+  description="Bu komut (`f.blackjack`) sunucu yöneticileri tarafından web paneli üzerinden devre dışı bırakılmıştır.
+
+💡 Yetkiliyseniz: Web paneline giderek Komut Yönetimi sekmesinden aktif edebilirsiniz.">
+  <div><em>Kumiho Permission Engine • Sunucu Güvenliği</em></div>
+</DiscordEmbed>
+
+---
+
+## 💻 Geliştirici Kılavuzu: Komut İzin Denetimi Middleware Örneği
+
+Kendi bot projelerinizde veritabanı kontrollü komut engelleme mekanizmasını uygulamak için örnek bir `check`:
+
+```python
+# permission_check_example.py
+import discord
+from discord.ext import commands
+import json
+
+async def check_command_access(ctx: commands.Context) -> bool:
+    if not ctx.guild:
+        return True
+    if ctx.author.guild_permissions.administrator:
+        return True
+
+    cmd_name = ctx.command.qualified_name
+    # Oracle DB'den komut durumunu ve izinli rolleri sorgula
+    row = await ctx.bot.db.fetchone(
+        "SELECT is_enabled, allowed_roles FROM command_permissions WHERE guild_id=? AND command_name=?",
+        str(ctx.guild.id), cmd_name
+    )
+    if not row:
+        return True # Özel kural yoksa varsayılan olarak izin ver
+
+    is_enabled, roles_json = row
+    if is_enabled == 0:
+        await ctx.send("❌ Bu komut sunucu genelinde devre dışı bırakılmıştır.")
+        return False
+
+    allowed_roles = json.loads(roles_json) if roles_json else []
+    if allowed_roles:
+        author_role_ids = [str(r.id) for r in ctx.author.roles]
+        if not any(r_id in author_role_ids for r_id in allowed_roles):
+            await ctx.send("❌ Bu komutu kullanmak için yetkili bir role sahip değilsiniz.")
+            return False
+
+    return True
+```

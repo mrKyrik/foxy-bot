@@ -11,186 +11,139 @@ Kumiho Bot, kullanıcıların kazandıkları coin'leri riske ederek katlayabilec
 
 ---
 
-## 1. Slot Makinesi Algoritması (`f.slots`)
+## 1. Fransız Ruleti (`f.roulette`)
+
+Avrupa/Fransız ruleti kurallarına dayalı 0-36 arası tekerlek çevirme motorudur.
+
+### 📌 Kullanım & Bahis Türleri
+`f.roulette <red|black|green|0-36> <bahis | all>`
+
+### 💰 Çarpanlar ve Olasılıklar:
+- **Kırmızı (`red`) / Siyah (`black`):** %48.6 kazanma şansı, **2x** kazanç öder.
+- **Yeşil (`green` / `0`):** Tekerlekteki tek yeşil sıfır hanesi, **3x** kazanç öder.
+- **Tek Sayı Bahsi (0 ile 36 arası bir sayı):** Doğrudan sayıyı bilene devasa **35x** ödeme yapılır!
+
+Kaynak Kodu İncele: [Commands/economy.py#L824-L875](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L824-L875)
+
+```python
+# Commands/economy.py rulet motoru
+roll = random.randint(0, 36)
+roll_color = "green" if roll == 0 else ("black" if roll % 2 == 0 else "red")
+win, mult = False, 0
+if bet_on == roll_color:
+    win, mult = True, 3 if roll_color == "green" else 2
+elif bet_on.isdigit() and int(bet_on) == roll:
+    win, mult = True, 35
+
+if win:
+    winnings = bet_amount * mult
+    await self.db.execute("UPDATE economy SET wallet=wallet+? WHERE user_id=? AND guild_id=?", winnings, str(ctx.author.id), str(ctx.guild.id))
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="🎰 Fransız Ruleti" 
+  description="Top **RED 17** hanesinde durdu!
+🎉 **KAZANDINIZ!**
+Bahis: `1,000 coins` • Kazanılan: **2,000 coins**">
+  <div><em>Tekerlek çevrimi tamamlandı.</em></div>
+</DiscordEmbed>
+
+---
+
+## 2. Yüksek-Alçak Tahmin Oyunu (`f.highlow`)
+
+Matematiksel sezgi ve tahmin oyunudur.
+
+### 📌 Kullanım
+`f.highlow <bahis | all>` (Kısayol: `f.hl`)
+
+### 🎲 Oyun Akışı:
+1. Bot 10 ile 90 arasında rastgele bir başlangıç sayısı belirler (örn: `64`).
+2. Kullanıcıya sorar: Bir sonraki sayı bundan **büyük (higher / h)** mü, yoksa **küçük (lower / l)** mü olacak?
+3. Kullanıcı 20 saniye içinde mesajla yanıt verir.
+4. Tahmin doğruysa bahsin **2 katı (2x)** ödenir!
+
+Kaynak Kodu İncele: [Commands/economy.py#L994-L1045](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L994-L1045)
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#3498DB" 
+  title="🎲 High-Low Tahmin" 
+  description="Mevcut Sayı: **58**
+
+Sonraki sayı daha **büyük** mü yoksa **küçük** mü olacak?
+Yazın: `higher` / `h` veya `lower` / `l`">
+  <div><em>Süre: 20 saniye</em></div>
+</DiscordEmbed>
+
+---
+
+## 3. Kazı-Kazan Kartı (`f.scratch`)
+
+Hızlı ve anlık şans kartıdır.
+
+### 📌 Kullanım
+`f.scratch`
+
+### 🎟️ Kurallar:
+- Envanterinizde marketten alınmış bir **Scratch Card** varsa onu kullanır.
+- Yoksa doğrudan cüzdanınızdan **200 coin** keserek yeni bir kart açar.
+- **İkramiye Dağılımı:**
+  - %30 ihtimalle boş çıkar.
+  - %70 ihtimalle 100 ile 500 coin arasında anlık ödül kazandırır.
+
+Kaynak Kodu İncele: [Commands/economy.py#L1086-L1104](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1086-L1104)
+
+---
+
+## 4. Yazı-Tura Kumarı (`f.gamble`)
+
+Klasik çift ya da hiç (double or nothing) yazı-tura bahis oyunudur.
+
+### 📌 Kullanım
+`f.gamble <heads|tails> <bahis | all>` (Kısayol: `f.cfg`)
+
+### 🪙 Kurallar:
+- Cüzdandaki nakit para riske edilir.
+- %50 şansla madeni para seçilen yüze düşerse bahis **2'ye katlanır (2x)**.
+- Yanlış taraf gelirse yatırılan coin kaybedilir.
+
+Kaynak Kodu İncele: [Commands/economy.py#L778-L823](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L778-L823)
+
+---
+
+## 5. Slot Makinesi Algoritması (`f.slots`)
 
 Kullanıcının bahsini 1.5x ile 5x arasında katlayabilen 3 makaralı dinamik slot oyunudur.
 
 ### 💎 Lucky Gem ve Clover Çarpan Algoritması:
 - **Temel Sembol Havuzu:** `["🍋", "🍒", "🍊", "🍇", "💎", "👑"]`
-- **Lucky Gem Etkisi:** Kullanıcıda `lucky_gem` varsa, havuza fazladan yüksek değerli semboller eklenir: `["🍋", "🍒", "🍊", "🍇", "💎", "💎", "👑", "👑"]`. Bu durum jackpot çıkma olasılığını matematiksel olarak ikiye katlar!
+- **Lucky Gem Etkisi:** Kullanıcıda `lucky_gem` varsa, havuza fazladan yüksek değerli semboller eklenir: `["🍋", "🍒", "🍊", "🍇", "💎", "💎", "👑", "👑"]`. Bu durum jackpot çıkma olasılığını ikiye katlar!
 - **Kazanç Çarpanları:**
   - 3 adet 👑: **5x**
   - 3 adet 💎: **4x**
   - 3 adet diğer meyveler: **3x**
   - Herhangi 2 sembol eşleşmesi: **1.5x**
-- **Four-Leaf Clover Etkisi:** Envanterde `clover` varsa, elde edilen tüm kazanç ekstra **+%10** artırılır (`winnings = int(winnings * 1.10)`).
+- **Four-Leaf Clover Etkisi:** Envanterde `clover` varsa, elde edilen tüm kazanç ekstra **+%10** artırılır.
 
 Kaynak Kodu İncele: [Commands/economy.py#L735-L765](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L735-L765)
 
-```python
-# Commands/economy.py dosyasından slots RNG ve çarpan algoritması
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L735-L765
+---
 
-inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
-choices = ["🍋", "🍒", "🍊", "🍇", "💎", "💎", "👑", "👑"] if inv.get("lucky_gem", 0) > 0 \
-          else ["🍋", "🍒", "🍊", "🍇", "💎", "👑"]
+## 6. 21 / Blackjack Algoritması (`f.blackjack`)
 
-s1, s2, s3 = random.choice(choices), random.choice(choices), random.choice(choices)
+Klasik casino kurallarıyla oynanan, interaktif butonlu (Hit / Stand) kart oyunudur. El puanı 21'i aştığında As (Ace) kartları otomatik olarak 1'e indirgenir. Krupiye el puanı 17 olana kadar desteden kart çeker.
 
-winnings = 0
-if s1 == s2 == s3:
-    mult = 5 if s1 == "👑" else 4 if s1 == "💎" else 3
-    winnings = bet_amount * mult
-elif s1 == s2 or s2 == s3 or s1 == s3:
-    winnings = int(bet_amount * 1.5)
-
-# Clover eşya boostu
-if winnings > 0 and inv.get("clover", 0) > 0:
-    winnings = int(winnings * 1.10)
-```
-
-### 👁️ Discord Embed Önizlemesi (Slots Jackpot):
-<DiscordEmbed 
-  color="#F1C40F" 
-  title="🎰 Slot Makinesi" 
-  description="[ 👑 | 👑 | 👑 ]
-
-**TEBRİKLER! BÜYÜK İKRAMİYE!**
-Bahis: `500 coins`
-Kazanılan: **2,750 coins** *(5x Çarpan + Clover %10 Boost)*">
-  <div><strong>Yeni Bakiye:</strong> <code>12,450 coins</code></div>
-</DiscordEmbed>
+Kaynak Kodu İncele: [Commands/economy.py#L876-L993](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L876-L993)
 
 ---
 
-## 2. 21 / Blackjack Algoritması (`f.blackjack`)
+## 7. Soygun ve Kalkan Mekaniği (`f.rob`)
 
-Klasik casino kurallarıyla oynanan, interaktif butonlu (Hit / Stand) kart oyunudur.
+Başka bir üyenin cüzdanındaki nakit parayı çalma girişimidir:
+- Kurbanda **Shield Padlock 🔒** kalkanı varsa soygun başarısız olur ve kalkan kırılarak soyguncudan tazminat alınır.
+- Kalkan yoksa %50 şansla kurbanın parasının %10-%40'ı çalınır.
 
-### 🃏 As (Ace) Esnek Değer Hesaplama Algoritması:
-As kartı duruma göre 11 veya 1 değerini alabilir. Kumiho Bot eldeki toplam puan 21'i aştığında As'ları otomatik olarak 1 sayan dinamik bir indirgeme algoritması çalıştırır:
-
-Kaynak Kodu İncele: [Commands/economy.py#L880-L950](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L880-L950)
-
-```python
-# As kartlarını dinamik hesaplama
-def calculate_hand(cards):
-    total = 0
-    aces = 0
-    for card in cards:
-        val = card["value"]
-        if val == "A":
-            aces += 1
-            total += 11
-        elif val in ["K", "Q", "J"]:
-            total += 10
-        else:
-            total += int(val)
-            
-    # Eğer 21'i geçtiyse As'ları 1'e indir
-    while total > 21 and aces > 0:
-        total -= 10
-        aces -= 1
-    return total
-```
-
-### Krupiye (Dealer) Yapay Zekası:
-Oyuncu "Stand" (Dur) dediğinde, bot krupiye elini açar ve puanı **17 veya daha büyük** olana kadar desteden kart çekmeye devam eder (`while dealer_score < 17: draw()`). 21'e en yakın olan kazanır.
-
-### 👁️ Discord Embed Önizlemesi (Blackjack Zaferi):
-<DiscordEmbed 
-  color="#2ECC71" 
-  title="🃏 21 / Blackjack: Kazandınız!" 
-  description="**Oyuncu Eli:** `[K♠] [A♥]` (Puan: **21**)
-**Krupiye Eli:** `[10♦] [8♣]` (Puan: **18**)
-
-Krupiyeyi geçtiniz ve bahsi 2'ye katladınız!
-**Bahis:** `1,000 coins` | **Kazanılan:** `2,000 coins`">
-  <div><em>Butonlar devre dışı bırakıldı • Tur Sonlandı</em></div>
-</DiscordEmbed>
-
----
-
-## 3. Soygun ve Kalkan Mekaniği (`f.rob`)
-
-Başka bir üyenin cüzdanındaki nakit parayı çalma girişimidir. Yüksek risk barındırır:
-
-1. **Kalkan Kontrolü (`padlock`):** Kurbanın aktif bir asma kilidi varsa soygun derhal başarısız olur, kalkan kırılır ve soyguncuya mesaj iletilir.
-2. **Başarı Olasılığı:** %50 şansla soygun başarılı olur ve kurbanın cüzdanının %20 ila %50'si çalınır.
-3. **Yakalanma Cezası:** Soygun başarısız olursa soyguncu polise yakalanır ve kurbana tazminat olarak yüklü bir para cezası öder.
-
-Kaynak Kodu İncele: [Commands/economy.py#L1110-L1176](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1110-L1176)
-
-### 👁️ Discord Embed Önizlemesi (Kalkana Çarpma):
-<DiscordEmbed 
-  color="#ED4245" 
-  title="🚨 Soygun Başarısız Oldu!" 
-  description="@Kullanıcı adlı üyenin **Shield Padlock 🔒** kalkanı vardı! Kalkan kırıldı ve polisler tarafından yakalandınız.
-**Ödenen Ceza:** `750 coins`"
-/>
-
----
-
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Slot Makinesi Komutu Ekleyin
-
-Yeni başlayan yazılımcıların doğrudan kopyalayıp Discord botunda çalıştırabileceği çalışan Slot Komutu:
-
-```python
-"""
-slots_game_cog.py
-3 makaralı, çarpanlı çalışan Discord Slot Makinesi Cog örneği.
-"""
-
-import random
-import discord
-from discord.ext import commands
-
-class GamblingCog(commands.Cog):
-    def __init__(self, bot):
-        self.bot = bot
-        self.wallets: dict[int, int] = {}
-
-    def get_wallet(self, user_id: int) -> int:
-        return self.wallets.setdefault(user_id, 1000)
-
-    @commands.command(name="slot")
-    async def slot_cmd(self, ctx: commands.Context, bet: int):
-        wallet = self.get_wallet(ctx.author.id)
-
-        if bet <= 0:
-            return await ctx.send("❌ Bahis miktarı 0'dan büyük olmalıdır.")
-        if bet > wallet:
-            return await ctx.send(f"❌ Yetersiz bakiye! Mevcut cüzdanınız: **{wallet:,} coin**")
-
-        # Bahsi düş
-        self.wallets[ctx.author.id] -= bet
-
-        # Makara çevirimi
-        SYMBOLS = ["🍋", "🍒", "🍇", "💎", "👑"]
-        r1, r2, r3 = random.choice(SYMBOLS), random.choice(SYMBOLS), random.choice(SYMBOLS)
-
-        winnings = 0
-        if r1 == r2 == r3:
-            multiplier = 5 if r1 == "👑" else 4 if r1 == "💎" else 3
-            winnings = bet * multiplier
-        elif r1 == r2 or r2 == r3 or r1 == r3:
-            winnings = int(bet * 1.5)
-
-        self.wallets[ctx.author.id] += winnings
-        net = winnings - bet
-
-        color = discord.Color.green() if winnings > 0 else discord.Color.red()
-        embed = discord.Embed(title="🎰 Slot Makinesi Sonucu", color=color)
-        embed.description = f"```\n[ {r1} | {r2} | {r3} ]\n```\n"
-
-        if winnings > 0:
-            embed.description += f"🎉 **TEBRİKLER!** **+{winnings:,} coin** kazandınız!\n(Net kâr: **{net:+,} coin**)"
-        else:
-            embed.description += f"😢 Maalesef kaybettiniz! **-{bet:,} coin** gitti."
-
-        embed.set_footer(text=f"Yeni Bakiye: {self.wallets[ctx.author.id]:,} coin")
-        await ctx.send(embed=embed)
-
-async def setup(bot):
-    await bot.add_cog(GamblingCog(bot))
-```
+Kaynak Kodu İncele: [Commands/economy.py#L1106-L1172](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1106-L1172)

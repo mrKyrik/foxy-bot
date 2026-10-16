@@ -11,6 +11,21 @@ Kumiho Bot, topluluk kurallarını ve güvenliğini korumak amacıyla tasarlanm�
 
 ---
 
+## 📋 NSFW Komutları Referans Tablosu
+
+Kumiho Bot'un yetişkin içerik arayan kullanıcılara karşı sunduğu 4 alt komut:
+
+| Komut | Kullanım | Bekleme (Cooldown) | Botun Yanıt Davranışı |
+|:---|:---|:---:|:---|
+| `f.nsfw bdsm` | `f.nsfw bdsm` | 5.0 saniye | Rastgele eşek uyarısı ve "iş bul/dışarı çık" azarlaması 🐴 |
+| `f.nsfw hentai` | `f.nsfw hentai` | 5.0 saniye | Veritabanının saf olduğunu hatırlatan parodi yanıt 🐴 |
+| `f.nsfw feet` | `f.nsfw feet` | 5.0 saniye | Çimlere basmayı tavsiye eden horny jail uyarısı 🐴 |
+| `f.nsfw rule34` | `f.nsfw rule34` | 5.0 saniye | "Horny donkey" uyarısı ve yardım arama tavsiyesi 🐴 |
+
+Kaynak Kodu İncele: [Commands/nsfw.py#L44-L77](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/nsfw.py#L44-L77)
+
+---
+
 ## 🐴 Troll Tasarım Felsefesi ve `HORNY_DONKEY_QUOTES`
 
 Geleneksel botların aksine Kumiho Bot sunucularda müstehcen içerik yaymak yerine, NSFW komutlarını kullanan üyelere esprili ve ders verici "Troll" yanıtlar verir.
@@ -19,8 +34,6 @@ Kaynak Kodu İncele: [Commands/nsfw.py#L13-L58](https://github.com/mrKyrik/foxy-
 
 ```python
 # Commands/nsfw.py dosyasından troll yanıt havuzu ve komut yapısı
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/nsfw.py#L13-L22
-
 HORNY_DONKEY_QUOTES = [
     "Go to horny jail immediately, you absolute donkey! 🐴",
     "What the hell are you looking for, you horny ass donkey? 🐴",
@@ -36,6 +49,11 @@ HORNY_DONKEY_QUOTES = [
 @commands.cooldown(1, 5.0, commands.BucketType.user)
 async def nsfw_group(self, ctx: commands.Context) -> None:
     await ctx.send(random.choice(HORNY_DONKEY_QUOTES))
+
+@nsfw_group.command(name="bdsm")
+@commands.cooldown(1, 5.0, commands.BucketType.user)
+async def nsfw_bdsm(self, ctx: commands.Context) -> None:
+    await ctx.send(random.choice(HORNY_DONKEY_QUOTES))
 ```
 
 ### 👁️ Discord Embed Önizlemesi (Troll Uyarı):
@@ -43,8 +61,9 @@ async def nsfw_group(self, ctx: commands.Context) -> None:
   color="#F1C40F" 
   title="🐴 Horny Donkey Alert!" 
   description="Go to horny jail immediately, you absolute donkey! 🐴
-*Seriously? Go touch some grass, you horny donkey!*"
-/>
+*Seriously? Go touch some grass, you horny donkey!*">
+  <div><em>Kumiho Pure Anti-NSFW Shield</em></div>
+</DiscordEmbed>
 
 ---
 
@@ -76,8 +95,6 @@ if not ctx.channel.is_nsfw():
 ---
 
 ## 💻 Kopyala-Yapıştır: Kendi Botunuza Güvenli Yaş Sınırlı (NSFW) Kontrolü Ekleyin
-
-Yeni başlayan geliştiricilerin Discord kurallarına uygun şekilde yaş sınırlı kanal kontrolü yapabileceği çalışan Cog örneği:
 
 ```python
 """

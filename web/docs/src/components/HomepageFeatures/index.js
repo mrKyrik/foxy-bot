@@ -4,42 +4,52 @@ import styles from './styles.module.css';
 
 const FeatureList = [
   {
-    title: 'Easy to Use',
-    Svg: require('@site/static/img/undraw_docusaurus_mountain.svg').default,
+    title: 'Oracle Autonomous Cloud DB',
+    icon: '🗄️',
     description: (
       <>
-        Docusaurus was designed from the ground up to be easily installed and
-        used to get your website up and running quickly.
+        C-kütüphanesine bağımlı olmayan Python <code>oracledb Thin Mode</code> ve
+        asenkron bağlantı havuzu (connection pool) ile mikro-saniyelik yanıt performansı.
       </>
     ),
   },
   {
-    title: 'Focus on What Matters',
-    Svg: require('@site/static/img/undraw_docusaurus_tree.svg').default,
+    title: 'Gelişmiş Web Dashboard',
+    icon: '🌐',
     description: (
       <>
-        Docusaurus lets you focus on your docs, and we&apos;ll do the chores. Go
-        ahead and move your docs into the <code>docs</code> directory.
+        Discord OAuth2 entegrasyonu, 10 farklı denetim ve log sayfası,
+        canlı istatistik grafikleri ve tarayıcı üzerinden rol/kanal izin matrisi.
       </>
     ),
   },
   {
-    title: 'Powered by React',
-    Svg: require('@site/static/img/undraw_docusaurus_react.svg').default,
+    title: 'Zengin Ekonomi & Seviye Sistemi',
+    icon: '🪙',
     description: (
       <>
-        Extend or customize your website layout by reusing React. Docusaurus can
-        be extended while reusing the same header and footer.
+        Çiftçilik (tarım), balıkçılık, madencilik, kumarhane mini oyunları,
+        evlilik sistemi, sesli ve yazılı XP sıralamaları ve dinamik rank kartları.
+      </>
+    ),
+  },
+  {
+    title: 'Oto-Moderasyon & Gelişmiş Yönetim',
+    icon: '🛡️',
+    description: (
+      <>
+        Kayar zaman pencereli antispam, antilink, antizalgo, küfür filtresi,
+        özel geçici ses odaları, modal destek biletleri ve dinamik form motoru.
       </>
     ),
   },
 ];
 
-function Feature({Svg, title, description}) {
+function Feature({icon, title, description}) {
   return (
-    <div className={clsx('col col--4')}>
-      <div className="text--center">
-        <Svg className={styles.featureSvg} role="img" />
+    <div className={clsx('col col--3')}>
+      <div className="text--center" style={{ fontSize: '3.5rem', marginBottom: '1rem' }}>
+        <span>{icon}</span>
       </div>
       <div className="text--center padding-horiz--md">
         <Heading as="h3">{title}</Heading>

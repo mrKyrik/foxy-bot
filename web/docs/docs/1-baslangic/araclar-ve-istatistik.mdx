@@ -7,7 +7,7 @@ import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
 # 🔧 Genel Araçlar ve Sistem İstatistikleri (`utils.py`)
 
-Kumiho Bot, sunucu yöneticilerinin ve üyelerin botun anlık donanım kaynak kullanımını (PM2 CPU/RAM), Discord API gecikmesini ve kullanıcı profillerini inceleyebileceği kapsamlı bir araç setine sahiptir.
+Kumiho Bot, sunucu yöneticilerinin ve üyelerin botun anlık donanım kaynak kullanımını (PM2 CPU/RAM), Discord API gecikmesini, bot sahiplerini ve kullanıcı profil görsellerini (avatar, banner) inceleyebileceği kapsamlı bir araç setine sahiptir.
 
 ---
 
@@ -22,8 +22,6 @@ Kaynak Kodu İncele: [Commands/utils.py#L39-L52](https://github.com/mrKyrik/foxy
 
 ```python
 # Commands/utils.py dosyasından ping komutu
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L39-L52
-
 @commands.command()
 @commands.cooldown(1, 5.0, commands.BucketType.user)
 async def ping(self, ctx):
@@ -32,7 +30,6 @@ async def ping(self, ctx):
         description=f"Latency: **{round(self.bot.latency * 1000)}ms**",
         color=discord.Color.from_rgb(0, 200, 255),
     )
-    embed.set_image(url=_KUMIHO_BANNER)
     await ctx.send(embed=embed)
 ```
 
@@ -42,6 +39,69 @@ async def ping(self, ctx):
   title="🏓 Pong!" 
   description="Latency: **42ms**"
 />
+
+---
+
+## 👑 Bot Sahipleri (`f.owners`)
+
+Botun yetkili kurucu ve geliştirici listesini görüntüler.
+
+### 📌 Kullanım
+`f.owners`
+
+Kaynak Kodu İncele: [Commands/utils.py#L55-L66](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L55-L66)
+
+```python
+# Commands/utils.py bot sahipleri listesi
+@commands.command()
+async def owners(self, ctx):
+    names = []
+    if self.bot.owner_ids:
+        for oid in self.bot.owner_ids:
+            u = self.bot.get_user(oid)
+            names.append(str(u) if u else str(oid))
+    elif self.bot.owner_id:
+        u = self.bot.get_user(self.bot.owner_id)
+        names.append(str(u) if u else str(self.bot.owner_id))
+    await ctx.send(f"The owners of this bot are: {', '.join(names)}")
+```
+
+---
+
+## 🖼️ Profil Görselleri: Avatar ve Banner (`f.avatar`, `f.banner`)
+
+Kullanıcıların veya sunucu üyelerinin yüksek çözünürlüklü Discord profil fotoğraflarını ve banner görsellerini çeker.
+
+### 📌 Komutlar ve Kullanım
+- `f.avatar [@üye]`: Üyenin genel veya sunucuya özel profil resmini (avatar) tam çözünürlüklü linkiyle birlikte gösterir.
+- `f.banner [@üye]`: Üyenin Discord profil afişini (hareketli GIF veya statik PNG banner) tam boyutta görüntüler.
+
+Kaynak Kodu İncele: [Commands/utils.py#L69-L110](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L69-L110)
+
+```python
+# Commands/utils.py banner ve avatar komutları
+@commands.command()
+async def banner(self, ctx, member: discord.Member = None):
+    member = member or ctx.author
+    user = await self.bot.fetch_user(member.id) # Banner için fetch_user gereklidir
+    banner = user.banner
+    if banner:
+        banner_url = banner.with_format("gif" if banner.is_animated() else "png").url
+        embed = discord.Embed(title=f"{user.name}'s Banner", color=discord.Color.blurple())
+        embed.description = f"[Banner Link]({banner_url})"
+        embed.set_image(url=banner_url)
+        await ctx.send(embed=embed)
+    else:
+        await ctx.send("❌ Kullanıcının özel bir afişi (banner) bulunmuyor.")
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#5865F2" 
+  title="🖼️ Kullanıcı's Avatar" 
+  description="[Tam Boyut Görseli Aç](https://cdn.discordapp.com/avatars/...)">
+  <div><em>Format: WEBP/PNG (1024x1024)</em></div>
+</DiscordEmbed>
 
 ---
 
@@ -55,35 +115,6 @@ Botun uptime süresi, işletim sistemi, Python ve discord.py sürümlerinin yan�
 3. Discord event loop'unu bloklamamak için `interval=None` kullanılır ve `await asyncio.sleep(0.5)` sonrasında ikinci bir okuma yapılarak doğru CPU yüzdesi hesaplanır.
 
 Kaynak Kodu İncele: [Commands/utils.py#L113-L225](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L113-L225)
-
-```python
-# Commands/utils.py içerisinden psutil ve PM2 izleme algoritması
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L125-L187
-
-stats = {
-    "Kumiho-Bot": {"cpu": 0.0, "ram": 0.0},
-    "Kumiho-API": {"cpu": 0.0, "ram": 0.0},
-    "Kumiho-Dashboard": {"cpu": 0.0, "ram": 0.0}
-}
-
-for p in psutil.process_iter(['cmdline']):
-    cmdline = p.info.get('cmdline')
-    if not cmdline: continue
-    cmd_str = ' '.join(cmdline).lower()
-    
-    if "main.py" in cmd_str and "python" in cmd_str:
-        stats["Kumiho-Bot"]["cpu"] += p.cpu_percent(interval=None)
-        stats["Kumiho-Bot"]["ram"] += p.memory_info().rss / (1024 * 1024)
-    elif "uvicorn" in cmd_str:
-        stats["Kumiho-API"]["cpu"] += p.cpu_percent(interval=None)
-        stats["Kumiho-API"]["ram"] += p.memory_info().rss / (1024 * 1024)
-    elif "vite" in cmd_str or "processcontainerfork" in cmd_str:
-        stats["Kumiho-Dashboard"]["cpu"] += p.cpu_percent(interval=None)
-        stats["Kumiho-Dashboard"]["ram"] += p.memory_info().rss / (1024 * 1024)
-
-# Event loop bloklamadan hassas CPU hesaplama beklemesi
-await asyncio.sleep(0.5)
-```
 
 ### 👁️ Discord Embed Önizlemesi:
 <DiscordEmbed 
@@ -108,77 +139,3 @@ await asyncio.sleep(0.5)
 Kullanıcının Discord'a kayıt tarihi, sunucuya katılım tarihi, rolleri ve kritik yetkilerini (`administrator`, `manage_guild`, `kick_members` vb.) biçimlendirilmiş bir kartta sunar.
 
 Kaynak Kodu İncele: [Commands/utils.py#L228-L300](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/utils.py#L228-L300)
-
-### 👁️ Discord Embed Önizlemesi:
-<DiscordEmbed 
-  color="#5865F2" 
-  title="👤 Kullanıcı Bilgisi: Ahmet#1234" 
-  description="Kullanıcı kimlik ve sunucu yetki analizi:">
-  <div><strong>Durum:</strong> 🟢 Online</div>
-  <div><strong>Hesap Oluşturma:</strong> 12 Mart 2021 (3 yıl önce)</div>
-  <div><strong>Sunucuya Katılım:</strong> 5 Ocak 2023 (1 yıl önce)</div>
-  <div><strong>Önemli Yetkiler:</strong> 👑 Administrator, 🛡️ Manage Roles</div>
-</DiscordEmbed>
-
----
-
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Sistem ve Süreç Takibi Ekleyin
-
-Aşağıdaki Cog'u doğrudan projenize ekleyerek botunuzda donanım ve gecikme komutlarını çalıştırabilirsiniz:
-
-```python
-"""
-utils_cog.py
-psutil destekli asenkron donanım ve bot istatistik Cog'u.
-Gereksinim: pip install psutil discord.py
-"""
-
-import time
-import asyncio
-import platform
-import discord
-import psutil
-from discord.ext import commands
-
-class SystemUtils(commands.Cog):
-    def __init__(self, bot: commands.Bot):
-        self.bot = bot
-        self.start_time = time.time()
-
-    @commands.command(name="ping")
-    async def ping(self, ctx: commands.Context):
-        """Gateway WebSocket gecikmesini ölçer."""
-        ms = round(self.bot.latency * 1000)
-        embed = discord.Embed(
-            title="🏓 Pong!",
-            description=f"Gecikme: **{ms} ms**",
-            color=discord.Color.green() if ms < 100 else discord.Color.orange()
-        )
-        await ctx.send(embed=embed)
-
-    @commands.command(name="botstats", aliases=["about"])
-    async def botstats(self, ctx: commands.Context):
-        """Host makine CPU/RAM ve süreç istatistiklerini raporlar."""
-        uptime = round(time.time() - self.start_time)
-        m, s = divmod(uptime, 60)
-        h, m = divmod(m, 60)
-        d, h = divmod(h, 24)
-
-        cpu_usage = psutil.cpu_percent(interval=None)
-        ram_usage = psutil.virtual_memory().percent
-
-        embed = discord.Embed(
-            title="📊 Bot & Donanım İstatistikleri",
-            color=discord.Color.blurple()
-        )
-        embed.add_field(name="Python", value=f"`v{platform.python_version()}`", inline=True)
-        embed.add_field(name="discord.py", value=f"`v{discord.__version__}`", inline=True)
-        embed.add_field(name="Uptime", value=f"`{d}g {h}s {m}d {s}sn`", inline=True)
-        embed.add_field(name="CPU Kullanımı", value=f"`%{cpu_usage}`", inline=True)
-        embed.add_field(name="RAM Kullanımı", value=f"`%{ram_usage}`", inline=True)
-        embed.add_field(name="Sunucu Sayısı", value=f"`{len(self.bot.guilds)}`", inline=True)
-        await ctx.send(embed=embed)
-
-async def setup(bot: commands.Bot):
-    await bot.add_cog(SystemUtils(bot))
-```

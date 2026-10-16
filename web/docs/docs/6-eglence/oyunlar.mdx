@@ -8,7 +8,60 @@ import BotSimulator from '@site/src/components/BotSimulator';
 
 # 🎮 Mini Oyunlar ve Eğlence Komutları
 
-Kumiho Bot, sunucu sohbetini canlandırmak ve üyelerin keyifli vakit geçirmesini sağlamak amacıyla tasarlanmış mini oyunlar, trivia testleri ve eğlence algoritmaları barındırır.
+Kumiho Bot, sunucu sohbetini canlandırmak ve üyelerin keyifli vakit geçirmesini sağlamak amacıyla tasarlanmış mini oyunlar, trivia testleri, eğlence araçları ve sosyal simülasyon algoritmaları barındırır.
+
+---
+
+## 📋 15 Eğlence & Araç Komutları Referansı
+
+| Komut | Kullanım | Açıklama |
+|:---|:---|:---|
+| `f.say` | `f.say [mesaj]` veya `f.say @üye [mesaj]` | Bota mesaj yazdırır. Yetkililer webhook ile üye adına mesaj gönderebilir. |
+| `f.joke` | `f.joke` | JokeAPI üzerinden güvenli ve komik rastgele fıkra/şaka getirir. |
+| `f.mock` | `f.mock <metin>` veya mesaja yanıt | Metni bir büyük bir küçük alaycı harflere dönüştürür (`mOcKiNg CaSe`). |
+| `f.love` | `f.love @üye` veya `f.love @üye1 @üye2` | İki kullanıcı arasındaki aşk uyumunu yüzde ve kalp barıyla hesaplar. |
+| `f.rage` | `f.rage @üye [puan]` / `f.rage list` | Üyelere öfke (rage) puanı ekler ve sunucu öfke sıralamasını gösterir. |
+| `f.howgay` | `f.howgay [@üye]` | Kullanıcının geylik oranını gökkuşağı çubuğuyla ölçer. |
+| `f.howaustic` | `f.howaustic [@üye]` | Kullanıcının otizm oranını ölçer (parodi). |
+| `f.iq` | `f.iq [@üye]` | Kullanıcının rastgele simüle edilmiş IQ puanını hesaplar. |
+| `f.meme` | `f.meme` | Popüler Reddit topluluklarından filtrelenmiş komik meme görselleri çeker. |
+| `f.cat` | `f.cat` (Kısayol: `f.meow`) | Rastgele sevimli kedi fotoğrafı getirir. |
+| `f.dog` | `f.dog` (Kısayol: `f.woof`) | Rastgele sevimli köpek fotoğrafı getirir. |
+| `f.coinflip` | `f.coinflip` (Kısayol: `f.cf`) | Madeni para atarak Yazı veya Tura sonucunu belirler. |
+| `f.roll` | `f.roll [maksimum_değer]` | Zar atar (varsayılan 1-6 arası veya belirtilen sayıya kadar). |
+| `f.choose` | `f.choose <seçim1>, <seçim2>, ...` | Kararsız kaldığınız seçenekler arasından rastgele birini seçer. |
+| `f.fact` | `f.fact` | Rastgele şaşırtıcı ve ilginç bir genel kültür bilgisi sunar. |
+
+Kaynak Kodu İncele: [Commands/fun.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py)
+
+---
+
+## 💖 Aşk Ölçer Algoritması (`f.love`)
+
+İki kullanıcının ID'lerini deterministik veya rastgele ağırlıklarla harmanlayarak aşk yüzdesi üretir:
+
+Kaynak Kodu İncele: [Commands/fun.py#L251-L325](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L251-L325)
+
+### 👁️ Discord Embed Önizlemesi (Aşk Ölçer):
+<DiscordEmbed 
+  color="#E91E63" 
+  title="💖 Aşk Ölçer Sonucu" 
+  description="@Kullanıcı1 ❤️ @Kullanıcı2
+**Uyum Oranı:** %88 [████████░░]
+*Mükemmel bir çift! Düğün ne zaman? 💍*">
+  <div><em>Kumiho Love Engine</em></div>
+</DiscordEmbed>
+
+---
+
+## 🤬 Öfke Puanı Sistemi (`f.rage`)
+
+Oyunlarda veya sohbette çıldıran arkadaşlarınıza öfke puanı ekleyin ve liderlik tablosunda kimin daha çok sinirlendiğini görün:
+- `f.rage @üye 5` -> Üyeye 5 öfke puanı ekler.
+- `f.rage list` -> Sunucudaki en öfkeli üyeleri sıralar.
+- `f.rage remove @üye 3` -> Puan eksiltir.
+
+Kaynak Kodu İncele: [Commands/fun.py#L327-L415](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L327-L415)
 
 ---
 
@@ -18,8 +71,6 @@ Bota sorduğunuz sorulara gizemli kürenin yanıt havuzundan rastgele bir cevap 
 
 ### 📌 Kullanım
 `f.8ball <soru>`
-
-Kaynak Kodu İncele: [Commands/fun.py#L80-L105](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L80-L105)
 
 ### 👁️ Discord Embed Önizlemesi (8Ball):
 <DiscordEmbed 
@@ -33,34 +84,7 @@ Kaynak Kodu İncele: [Commands/fun.py#L80-L105](https://github.com/mrKyrik/foxy-
 
 ## ✂️ Taş, Kağıt, Makas (`f.rps`)
 
-Bot ile kullanıcı arasında oynanan klasik oyunun mantıksal sonuç matrisidir:
-
-```python
-# Taş Kağıt Makas karar matrisi
-WIN_MATRIX = {
-    "rock": "scissors",      # Taş Makası yener
-    "paper": "rock",          # Kağıt Taşı yener
-    "scissors": "paper",      # Makas Kağıdı yener
-}
-
-bot_choice = random.choice(["rock", "paper", "scissors"])
-if user_choice == bot_choice:
-    result = "Berabere! 🤝"
-elif WIN_MATRIX[user_choice] == bot_choice:
-    result = "Tebrikler, Kazandınız! 🎉"
-else:
-    result = "Kumiho Kazandı! 😈"
-```
-
-### 👁️ Discord Embed Önizlemesi (Taş-Kağıt-Makas):
-<DiscordEmbed 
-  color="#2ECC71" 
-  title="✂️ Taş, Kağıt, Makas" 
-  description="**Sizin Seçiminiz:** Taş 🪨
-**Kumiho'nun Seçimi:** Makas ✂️
-
-🎉 **Tebrikler, Kazandınız!**"
-/>
+Bot ile kullanıcı arasında oynanan klasik oyunun mantıksal sonuç matrisidir.
 
 ---
 
@@ -98,74 +122,3 @@ Aşağıdaki komut kutusuna `f.8ball Gelecek parlak mı?` veya `f.rps tas` yazar
 Farklı kategorilerde çoktan seçmeli sorular sorar. Kullanıcı doğru cevabı verdiğinde tebrik edilir ve istatistiklerine puan eklenir.
 
 Kaynak Kodu İncele: [Commands/fun.py#L670-L720](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L670-L720)
-
----
-
-## 🐱 Rastgele Hayvan ve Meme Görselleri (`f.meme`, `f.cat`, `f.dog`)
-
-Reddit ve açık kaynaklı API'lerden filtreli komik görseller ve sevimli evcil hayvan fotoğrafları çeker.
-
----
-
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Eğlence Komutları Ekleyin
-
-Yeni başlayanlar için taş-kağıt-makas ve 8ball içeren çalışan bağımsız Fun Cog'u:
-
-```python
-"""
-fun_minigames_cog.py
-8Ball, Taş-Kağıt-Makas ve Yazı-Tura içeren bağımsız eğlence Cog'u.
-"""
-
-import random
-import discord
-from discord.ext import commands
-
-class FunCog(commands.Cog):
-    def __init__(self, bot):
-        self.bot = bot
-        self.answers = [
-            "Kesinlikle evet!",
-            "Büyük ihtimalle.",
-            "Şu an kestiremiyorum, tekrar sor.",
-            "Buna güvenme.",
-            "Asla!",
-            "Yıldızlar evet diyor ✨"
-        ]
-
-    @commands.command(name="8ball")
-    async def magic_8ball(self, ctx: commands.Context, *, question: str = None):
-        """Sihirli 8-Top'a bir soru sorar."""
-        if not question:
-            return await ctx.send(f"❌ Lütfen bir soru sorun! Örn: `{ctx.prefix}8ball Bugün şanslı mıyım?`")
-
-        answer = random.choice(self.answers)
-        embed = discord.Embed(title="🎱 Sihirli 8-Top", color=discord.Color.dark_purple())
-        embed.add_field(name="Soru", value=question, inline=False)
-        embed.add_field(name="Cevap", value=f"🔮 **{answer}**", inline=False)
-        await ctx.send(embed=embed)
-
-    @commands.command(name="tkm", aliases=["rps"])
-    async def rps_cmd(self, ctx: commands.Context, choice: str = None):
-        """Taş (t), Kağıt (k) veya Makas (m) oynar."""
-        mapping = {"t": "taş", "k": "kağıt", "m": "makas", "tas": "taş", "kagit": "kağıt"}
-        user_c = mapping.get(choice.lower() if choice else "", choice)
-
-        if user_c not in ["taş", "kağıt", "makas"]:
-            return await ctx.send("Lütfen birini seçin: `taş`, `kağıt` veya `makas`.")
-
-        bot_c = random.choice(["taş", "kağıt", "makas"])
-        beats = {"taş": "makas", "kağıt": "taş", "makas": "kağıt"}
-
-        if user_c == bot_c:
-            outcome = "Berabere! 🤝"
-        elif beats[user_c] == bot_c:
-            outcome = "Tebrikler, Kazandınız! 🎉"
-        else:
-            outcome = "Ben kazandım! 🤖"
-
-        await ctx.send(f"Sizin seçiminiz: **{user_c}** | Benim seçimim: **{bot_c}**\n**Sonuç:** {outcome}")
-
-async def setup(bot):
-    await bot.add_cog(FunCog(bot))
-```

@@ -1,0 +1,121 @@
+---
+title: Sunucu Ayarları & Log Şalterleri
+sidebar_position: 2
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# ⚙️ Sunucu Ayarları & Log Şalterleri
+
+Web Dashboard'un **Ayarlar (`SettingsPage.jsx`)** modülü, sunucu yöneticilerinin bot önekini (prefix), log kanallarını ve 30'dan fazla bağımsız olay şalterini tek tıkla yapılandırmasını sağlar.
+
+---
+
+## 🎛️ Modül Mimarisi ve Kategoriler
+
+Panelde her log kategorisi için hedef bir metin kanalı atanabilir ve o kategoriye ait alt olaylar birbirinden bağımsız olarak açılıp kapatılabilir.
+
+Kaynak Kodu İncele: [web/dashboard/src/pages/SettingsPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/SettingsPage.jsx)
+
+```javascript
+// web/dashboard/src/pages/SettingsPage.jsx içerisinden kategori ve kanal eşleştirme haritası
+const CATEGORIES = [
+  { id: 'mesaj',   label: 'Mesaj Şalterleri',    icon: <MessageSquare size={18} />, channelKey: 'msg_channel'     },
+  { id: 'ses',     label: 'Ses Şalterleri',       icon: <Mic size={18} />,          channelKey: 'ses_channel'     },
+  { id: 'mod',     label: 'Moderatör Şalterleri', icon: <Shield size={18} />,       channelKey: 'mod_channel'     },
+  { id: 'sunucu',  label: 'Sunucu Şalterleri',    icon: <Server size={18} />,       channelKey: 'sunucu_channel'  },
+  { id: 'uyari',   label: 'Uyarı Şalterleri',     icon: <AlertTriangle size={18} />,channelKey: 'uyari_channel'  },
+  { id: 'ticket',  label: 'Ticket Şalterleri',    icon: <Ticket size={18} />,       channelKey: 'ticket_channel'  },
+  { id: 'basvuru', label: 'Başvuru Şalterleri',   icon: <UserCheck size={18} />,    channelKey: 'basvuru_channel' },
+  { id: 'davet',   label: 'Davet Şalterleri',     icon: <UserPlus size={18} />,     channelKey: 'davet_channel'   },
+  { id: 'rol',     label: 'Rol Geçmişi',          icon: <Users size={18} />,        channelKey: 'rol_channel'     },
+  { id: 'oda',     label: 'Özel Oda Sistemi',     icon: <Headphones size={18} />,   channelKey: 'oda_channel'     },
+];
+```
+
+---
+
+## 📋 Granüler Olay Şalterleri Matrisi
+
+Her kategori altında Oracle Cloud DB ve Discord kanal loglarını tetikleyen bağımsız anahtarlar bulunur:
+
+| Kategori | Şalter ID | Açıklama |
+|:---|:---|:---|
+| **Mesaj** | `msg_delete_on` | Silinen mesajların eski içeriği ve yazarını kaydeder. |
+| | `msg_edit_on` | Düzenlenen mesajların önceki ve sonraki halini kaydeder. |
+| **Ses** | `ses_join_on` | Kullanıcıların ses kanallarına giriş ve çıkışlarını kaydeder. |
+| | `ses_switch_on` | Ses kanalları arasındaki geçişleri ve süreleri kaydeder. |
+| | `ses_stream_on` | Canlı ekran paylaşımı ve yayın açma/kapama olayları. |
+| | `ses_camera_on` | Kamera açma ve kapama durumları. |
+| **Moderatör** | `mod_role_on` | Yetkililerin üyelere rol vermesi veya alması. |
+| | `mod_channel_on` | Kanal oluşturma, silme veya izin düzenlemeleri. |
+| | `mod_msg_on` | Yetkililerin diğer üyelerin mesajlarını temizlemesi. |
+| **Sunucu** | `srv_update_on` | Sunucu adı, ikonu ve bölge değişiklikleri. |
+| | `srv_emoji_on` | Özel emoji veya sticker ekleme/silme olayları. |
+| | `srv_role_on` | Sunucu genelinde rol oluşturma ve silme eylemleri. |
+| | `srv_perm_on` | Kanal yetki izinlerinin değiştirilmesi. |
+| **Uyarı & Ticket** | `warn_add_on` / `warn_remove_on` | Resmi uyarıların verilmesi ve silinmesi. |
+| | `ticket_create_on` / `ticket_close_on` | Destek bileti açılış ve transkript kapanışları. |
+| **Başvuru & Davet** | `app_create_on`, `app_accept_on`, `app_reject_on` | Form başvuru gönderimi, onay ve ret kararları. |
+| | `invite_create_on` / `invite_use_on` | Davet bağlantısı oluşturma ve hangi üyenin kimin davetiyle geldiği. |
+| **Özel Oda** | `oda_create_on`, `oda_delete_on`, `oda_update_on` | Dinamik geçici ses kanallarının açılış ve siliniş logları. |
+
+---
+
+## 🔄 Çift Yönlü Veritabanı Senkronizasyonu
+
+Panel üzerinden bir şalter açıldığında veya kapatıldığında, arka uç API hem Discord içi embed bildirimlerini (`log_settings`) hem de Web Dashboard arşivini (`db_log_settings`) eşzamanlı olarak günceller:
+
+```python
+# API arka planında çalışan şalter güncelleme mantığı
+await bot.db.execute(
+    f"UPDATE log_settings SET {column_name}=? WHERE guild_id=?", 
+    val, str(guild_id)
+)
+await bot.db.execute(
+    f"UPDATE db_log_settings SET {column_name}=? WHERE guild_id=?", 
+    val, str(guild_id)
+)
+```
+
+---
+
+## 👁️ Discord Embed Önizlemesi: Ayar Senkronizasyonu
+
+Bir yönetici panel üzerinden ayarları kaydettiğinde Discord log kanalına otomatik bilgi düşer:
+
+<DiscordEmbed 
+  color="#2ECC71" 
+  title="⚙️ Sunucu Ayarları Güncellendi" 
+  description="Web Dashboard üzerinden sunucu log yapılandırması başarıyla kaydedildi.
+
+• **Ses Log Kanalı:** #ses-kayitlari
+• **Mod Log Kanalı:** #mod-denetim
+• **Aktif Şalterler:** `ses_join`, `ses_switch`, `msg_delete`, `mod_role`
+• **Güncelleyen:** Admin (Web Dashboard)">
+  <div><em>IP: 144.24.xxx.xxx • Zaman: Şimdi</em></div>
+</DiscordEmbed>
+
+---
+
+## 💻 Geliştirici Kılavuzu: Şalter Değiştirme İstek Gönderimi
+
+React panelinizde bir log şalterini API'ye kaydetmek için örnek asenkron fonksiyon:
+
+```javascript
+import axios from 'axios';
+
+async function updateLogSwitch(guildId, switchId, newValue, token) {
+  try {
+    const response = await axios.post(
+      `http://localhost:8000/api/settings/${guildId}/toggle`,
+      { switch_key: switchId, enabled: newValue ? 1 : 0 },
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    return response.data;
+  } catch (error) {
+    console.error("Şalter güncellenemedi:", error);
+    throw error;
+  }
+}
+```
