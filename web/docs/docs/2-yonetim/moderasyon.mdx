@@ -85,6 +85,48 @@ async def ban(self, ctx: commands.Context, user: typing.Optional[discord.Member]
 
 ---
 
+## 🧹 Mesaj Temizleyerek Atma (`f.softban`)
+
+Kullanıcıyı sunucudan yasaklar, son X günlük (varsayılan 7) tüm mesajlarını Discord Gateway üzerinden tek seferde siler ve anında yasağını (unban) kaldırır. Sunucuda kirlilik yaratan trolleri veya reklamcıları temizleyip sunucudan atmak için en etkili moderasyon yöntemidir.
+
+### 📌 Kullanım
+- `f.softban <@kullanıcı> [gün: 1-7] [sebep]`
+- `f.modpanel` -> Butonlar arasından **🧹 Softban** seçeneği ve kullanıcı arama menüsü.
+
+### ⚙️ Arka Plan Algoritması:
+1. `can_moderate` hiyerarşi ve rol üstünlüğü denetimi yapılır.
+2. `ctx.guild.ban(user, delete_message_days=delete_days)` ile kullanıcı yasaklanır ve mesajları purge edilir.
+3. `ctx.guild.unban(discord.Object(id=user_id))` ile kullanıcının kalıcı yasağı derhal kaldırılır.
+4. `self._log(ctx, "SOFTBAN", user_id, reason)` ile işlem atomik olarak Oracle DB `admin_events` tablosuna ve Web Dashboard'a iletilir.
+
+Kaynak Kodu İncele: [Commands/administration/moderation.py#L193-L248](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L193-L248)
+
+```python
+# Commands/administration/moderation.py içerisinden softban algoritması
+@commands.command(name="softban")
+@kumiho_check("owner")
+@commands.bot_has_permissions(ban_members=True)
+async def softban(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, days: typing.Optional[int] = 7, *, reason: str = "Softban uygulandı") -> None:
+    if not await self.can_moderate(ctx, user):
+        return
+    delete_days = max(1, min(days or 7, 7))
+    await ctx.guild.ban(user, reason=f"Softban: {reason}", delete_message_days=delete_days)
+    await ctx.guild.unban(discord.Object(id=user.id), reason="Softban: Otomatik ban kaldırma")
+    await self._log(ctx, "SOFTBAN", user.id, f"{delete_days} günlük mesaj temizliği | {reason}")
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#E67E22" 
+  title="🧹 Softban Uygulandı" 
+  description="@Kullanıcı sunucudan atıldı ve son 7 günlük mesajları silindi.
+**Sebep:** Reklam ve spam temizliği">
+  <div><strong>Mesaj Temizliği:</strong> Son 7 gün</div>
+  <div><em>İşlemi yapan: Yetkili#0001 • Bugün saat 15:45</em></div>
+</DiscordEmbed>
+
+---
+
 ## 👢 Sunucudan Atma (`f.kick`)
 
 Bir kullanıcıyı sunucudan çıkartır (kullanıcı tekrar davet linkiyle katılabilir).
@@ -270,6 +312,45 @@ Kanal kirliliğini önlemek için filtreli toplu mesaj silme motorudur.
 - `f.purge contains <kelime> 50` -> Belirtilen kelimeyi içeren mesajları siler.
 
 Kaynak Kodu İncele: [Commands/administration/moderation.py#L271-L301](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L271-L301)
+
+---
+
+## ⏳ Kanal Yavaş Modu (`f.slowmode`)
+
+Metin kanallarında üyelerin arka arkaya hızlı mesaj atmasını sınırlandırarak sohbet akışını kontrol altına alır.
+
+### 📌 Kullanım
+- `f.slowmode 5` -> Bulunulan kanalda 5 saniye yavaş mod ayarlar.
+- `f.slowmode 30 #sohbet` -> Belirtilen kanalda 30 saniye yavaş mod ayarlar.
+- `f.slowmode off` veya `f.slowmode 0` -> Yavaş modu kapatır.
+- `f.modpanel` -> Butonlar arasından **⏳ Slowmode** seçeneği ve açılan modal pencere.
+
+### ⚙️ Arka Plan Algoritması:
+1. Gecikme süresi 0 ile 21600 saniye (6 saat) arasında sınırlandırılır.
+2. `channel.edit(slowmode_delay=delay)` çağrısıyla Discord Gateway üzerinde kanal parametresi güncellenir.
+3. `self._log(ctx, "SLOWMODE", channel.id, ...)` ile işlem Oracle DB `admin_events` tablosuna işlenir.
+
+Kaynak Kodu İncele: [Commands/administration/moderation.py#L354-L403](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L354-L403)
+
+```python
+# Commands/administration/moderation.py içerisinden yavaş mod algoritması
+@commands.command(name="slowmode", aliases=["yavasmod", "slow"])
+@kumiho_check("owner")
+@commands.bot_has_permissions(manage_channels=True)
+async def slowmode(self, ctx: commands.Context, seconds: str = "0", channel: typing.Optional[discord.TextChannel] = None) -> None:
+    target_channel = channel or ctx.channel
+    delay = 0 if seconds.lower() in ("off", "kapat", "0") else int(seconds)
+    await target_channel.edit(slowmode_delay=delay, reason=f"Yavaş Mod: {ctx.author}")
+    await self._log(ctx, "SLOWMODE", target_channel.id, f"{delay} saniye gecikme ayarlandı")
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#5865F2" 
+  title="⏳ Yavaş Mod Ayarlandı" 
+  description="#genel-sohbet kanalında üyeler her **10** saniyede bir mesaj atabilir.">
+  <div><em>İşlemi yapan: Yetkili#0001 • Bugün saat 16:00</em></div>
+</DiscordEmbed>
 
 ---
 

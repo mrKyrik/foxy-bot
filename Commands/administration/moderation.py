@@ -190,6 +190,64 @@ class Moderation(commands.Cog):
                 color=discord.Color.red(),
             ).build())
 
+    @commands.command(name="softban")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(ban_members=True)
+    async def softban(
+        self,
+        ctx: commands.Context,
+        user: typing.Optional[discord.Member] = None,
+        days: typing.Optional[int] = 7,
+        *,
+        reason: str = "Softban uygulandı (Mesajlar temizlendi)"
+    ) -> None:
+        """
+        Kullanıcıyı banlar, son X günlük mesajlarını siler ve anında banını kaldırır.
+        Kullanım: `f.softban @kullanıcı [gün] [sebep]`
+        """
+        if user is None:
+            return await ctx.send("Kimi softban ile atacaksınız?", view=MemberSelectView("softban", self), ephemeral=True)
+
+        if user == ctx.author or user == self.bot.user:
+            return await ctx.send(embed=EmbedBuilder(
+                title="❌ İşlem Başarısız",
+                description="Kendinize veya bota softban uygulayamazsınız.",
+                color=discord.Color.red(),
+            ).build())
+
+        if not await self.can_moderate(ctx, user):
+            return
+
+        delete_days = max(1, min(days or 7, 7))
+        user_id = user.id
+        user_mention = user.mention
+
+        try:
+            await ctx.guild.ban(user, reason=f"Softban: {reason}", delete_message_days=delete_days)
+            await ctx.guild.unban(discord.Object(id=user_id), reason="Softban: Otomatik ban kaldırma")
+            await self._log(ctx, "SOFTBAN", user_id, f"{delete_days} günlük mesaj temizliği | {reason}")
+
+            embed = (
+                EmbedBuilder(
+                    title="🧹 Softban Uygulandı",
+                    description=f"{user_mention} kullanıcısına softban uygulandı (Sunucudan atıldı ve son {delete_days} günlük mesajları silindi).",
+                    color=discord.Color.orange(),
+                )
+                .add_field(name="Hedef Kullanıcı", value=f"{user} (`{user_id}`)", inline=True)
+                .add_field(name="Mesaj Temizliği", value=f"Son **{delete_days}** gün", inline=True)
+                .add_field(name="Gerekçe", value=f"```{reason}```", inline=False)
+                .set_footer(f"İşlemi yapan: {ctx.author}")
+                .set_timestamp()
+                .build()
+            )
+            await ctx.send(embed=embed)
+        except discord.HTTPException as e:
+            await ctx.send(embed=EmbedBuilder(
+                title="❌ Softban Başarısız",
+                description=f"Discord API hatası oluştu: `{e}`",
+                color=discord.Color.red()
+            ).build())
+
     @commands.command()
     @kumiho_check("owner")
     @commands.bot_has_permissions(moderate_members=True)
@@ -291,6 +349,56 @@ class Moderation(commands.Cog):
                 title="❌ İşlem Başarısız",
                 description=f"Discord API Hatası (Muhtemelen 14 günden eski mesajları silmeye çalıştınız):\n`{e}`",
                 color=discord.Color.red(),
+            ).build())
+
+    @commands.command(name="slowmode", aliases=["yavasmod", "slow"])
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(manage_channels=True)
+    async def slowmode(
+        self,
+        ctx: commands.Context,
+        seconds: str = "0",
+        channel: typing.Optional[discord.TextChannel] = None
+    ) -> None:
+        """
+        Kanal yavaş mod bekleme süresini ayarlar.
+        Kullanım: `f.slowmode <saniye/off> [#kanal]`
+        """
+        target_channel = channel or ctx.channel
+        sec_str = seconds.lower().replace("s", "").replace("sn", "")
+        if sec_str in ("off", "kapat", "0", "none"):
+            delay = 0
+        elif sec_str.isdigit():
+            delay = int(sec_str)
+        else:
+            return await ctx.send("❌ Geçersiz süre! Örnek: `f.slowmode 5` veya `f.slowmode off`")
+
+        if delay < 0 or delay > 21600:
+            return await ctx.send("❌ Yavaş mod süresi 0 ile 21600 saniye (6 saat) arasında olmalıdır.")
+
+        try:
+            await target_channel.edit(slowmode_delay=delay, reason=f"Yavaş Mod: {ctx.author}")
+            await self._log(ctx, "SLOWMODE", target_channel.id, f"{delay} saniye gecikme ayarlandı")
+
+            if delay == 0:
+                embed = EmbedBuilder(
+                    title="⚡ Yavaş Mod Kapatıldı",
+                    description=f"{target_channel.mention} kanalında yavaş mod devre dışı bırakıldı.",
+                    color=discord.Color.green()
+                ).set_footer(f"İşlemi yapan: {ctx.author}").set_timestamp().build()
+            else:
+                embed = EmbedBuilder(
+                    title="⏳ Yavaş Mod Ayarlandı",
+                    description=f"{target_channel.mention} kanalında üyeler her **{delay}** saniyede bir mesaj atabilir.",
+                    color=discord.Color.blue()
+                ).set_footer(f"İşlemi yapan: {ctx.author}").set_timestamp().build()
+
+            await ctx.send(embed=embed)
+        except discord.HTTPException as e:
+            await ctx.send(embed=EmbedBuilder(
+                title="❌ Hata",
+                description=f"Kanal yavaş modu güncellenemedi: `{e}`",
+                color=discord.Color.red()
             ).build())
 
     # ==================================================================
@@ -727,6 +835,8 @@ class ReasonModal(discord.ui.Modal, title='İşlem Sebebi'):
             await self.moderation_cog.kick(ctx, self.member, reason=reason_val)
         elif self.action == "ban":
             await self.moderation_cog.ban(ctx, self.member, reason=reason_val)
+        elif self.action == "softban":
+            await self.moderation_cog.softban(ctx, self.member, days=7, reason=reason_val)
             
         await interaction.followup.send(f"✅ {self.member.mention} için `{self.action}` işlemi uygulandı.", ephemeral=True)
 
@@ -791,6 +901,26 @@ class PurgeModal(discord.ui.Modal, title='Mesajları Temizle'):
         await self.moderation_cog.purge(ctx, amt)
         await interaction.followup.send(f"✅ Temizleme işlemi başlatıldı.", ephemeral=True)
 
+class SlowmodeModal(discord.ui.Modal, title='Kanal Yavaş Modu'):
+    seconds = discord.ui.TextInput(
+        label='Bekleme Süresi (Saniye veya "off")',
+        style=discord.TextStyle.short,
+        placeholder='Örn: 5, 10, 60 veya off',
+        required=True,
+        max_length=10
+    )
+
+    def __init__(self, moderation_cog):
+        super().__init__()
+        self.moderation_cog = moderation_cog
+
+    async def on_submit(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
+        ctx = await self.moderation_cog.bot.get_context(interaction.message)
+        ctx.author = interaction.user
+        await self.moderation_cog.slowmode(ctx, seconds=self.seconds.value.strip(), channel=interaction.channel)
+        await interaction.followup.send("✅ Yavaş mod güncellendi.", ephemeral=True)
+
 class MemberSelect(discord.ui.UserSelect):
     def __init__(self, action: str, moderation_cog):
         super().__init__(placeholder=f"İşlem yapılacak üyeyi seçin...", min_values=1, max_values=1)
@@ -802,7 +932,7 @@ class MemberSelect(discord.ui.UserSelect):
         if not isinstance(member, discord.Member):
             return await interaction.response.send_message("❌ Sadece sunucudaki üyeleri seçebilirsiniz.", ephemeral=True)
             
-        if self.action_type in ["kick", "ban"]:
+        if self.action_type in ["kick", "ban", "softban"]:
             modal = ReasonModal(self.action_type, member, self.moderation_cog)
             await interaction.response.send_modal(modal)
         elif self.action_type == "timeout":
@@ -843,6 +973,14 @@ class ModPanelView(discord.ui.View):
             ephemeral=True
         )
 
+    @discord.ui.button(label="Softban", style=discord.ButtonStyle.danger, emoji="🧹", row=0)
+    async def btn_softban(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_message(
+            "Kime softban uygulayacaksınız (Mesajları silinip atılacak)?",
+            view=MemberSelectView("softban", self.moderation_cog),
+            ephemeral=True
+        )
+
     @discord.ui.button(label="Mute/Unmute", style=discord.ButtonStyle.secondary, emoji="⏱️", row=0)
     async def btn_mute(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.send_message(
@@ -879,6 +1017,10 @@ class ModPanelView(discord.ui.View):
             perms.send_messages = False
             await channel.set_permissions(ctx.guild.default_role, overwrite=perms, reason="ModPanel: Lock")
             await interaction.followup.send("✅ Kanal kilitlendi.", ephemeral=True)
+
+    @discord.ui.button(label="Slowmode", style=discord.ButtonStyle.secondary, emoji="⏳", row=1)
+    async def btn_slowmode(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_modal(SlowmodeModal(self.moderation_cog))
 
 
 async def setup(bot: commands.Bot) -> None:
