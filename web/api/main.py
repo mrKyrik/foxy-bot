@@ -23,7 +23,7 @@ try:
 except ImportError:
     Image = None
     ImageOps = None
-from typing import Optional
+from typing import Optional, List, Union, Dict, Any
 
 class PrivateVoiceSettingsUpdate(BaseModel):
     room_name: Optional[str] = None
@@ -1568,7 +1568,7 @@ async def delete_admin_note(guild_id: str, note_id: int, payload: dict = Depends
 class CommandPermUpdate(BaseModel):
     command_name: str
     is_enabled: int
-    allowed_roles: str # JSON array formatında virgülle ayrılmış liste veya json string
+    allowed_roles: Union[str, List[str]] # JSON array string veya string listesi
 
 @app.get("/api/commands/{guild_id}")
 async def get_commands(guild_id: str, _: dict = Depends(verify_guild_access)):
@@ -1600,6 +1600,7 @@ async def get_commands(guild_id: str, _: dict = Depends(verify_guild_access)):
 
 @app.post("/api/commands/{guild_id}")
 async def update_command(guild_id: str, req: CommandPermUpdate, _: dict = Depends(verify_write_access)):
+    roles_str = req.allowed_roles if isinstance(req.allowed_roles, str) else json.dumps(req.allowed_roles)
     async with await get_db_connection() as conn:
         if not conn or not conn.conn:
             raise HTTPException(status_code=500, detail="Database connection failed")
@@ -1608,7 +1609,7 @@ async def update_command(guild_id: str, req: CommandPermUpdate, _: dict = Depend
                      VALUES (?, ?, ?, ?)
                      ON CONFLICT(guild_id, command_name) 
                      DO UPDATE SET is_enabled=excluded.is_enabled, allowed_roles=excluded.allowed_roles''',
-                  (guild_id, req.command_name, req.is_enabled, req.allowed_roles))
+                  (guild_id, req.command_name, req.is_enabled, roles_str))
         await conn.commit()
         return {"status": "success"}
 
@@ -1732,6 +1733,32 @@ async def summon_form(guild_id: str, form_id: str, req: SummonFormReq, _: dict =
 
 @app.get("/api/roles/{guild_id}")
 async def search_roles(guild_id: str, q: Optional[str] = "", _: dict = Depends(verify_guild_access)):
+    # 1. Öncelikli olarak doğrudan Discord REST API üzerinden anlık rolleri getir
+    if DISCORD_TOKEN:
+        headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
+        try:
+            res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/roles", headers=headers, timeout=5)
+            if res.status_code == 200:
+                raw_roles = res.json()
+                filtered = []
+                for r in raw_roles:
+                    if r.get("name") == "@everyone":
+                        continue
+                    if q and q.lower() not in r.get("name", "").lower():
+                        continue
+                    filtered.append({
+                        "role_id": str(r["id"]),
+                        "role_name": r["name"],
+                        "role_color": r.get("color", 0),
+                        "id": str(r["id"]),
+                        "name": r["name"],
+                        "color": r.get("color", 0)
+                    })
+                return {"roles": filtered[:50]}
+        except Exception as e:
+            print(f"Discord API roller alınamadı: {e}")
+
+    # 2. Discord API yanıt vermezse DB tablosuna fallback yap
     async with await get_db_connection() as conn:
         if not conn or not conn.conn:
             return {"roles": []}
@@ -1739,13 +1766,22 @@ async def search_roles(guild_id: str, q: Optional[str] = "", _: dict = Depends(v
         query = "SELECT role_id, role_name FROM roles WHERE guild_id = ?"
         params = [guild_id]
         if q:
-            query += " AND role_name LIKE ?"
-            params.append(f"%{q}%")
-        query += " LIMIT 20"
+            query += " AND LOWER(role_name) LIKE ?"
+            params.append(f"%{q.lower()}%")
+        query += " LIMIT 50"
         try:
             await c.execute(query, params)
-            roles = await c.fetchall()
-        except Exception:
+            rows = await c.fetchall()
+            roles = [{
+                "role_id": str(row["role_id"]),
+                "role_name": row["role_name"],
+                "role_color": 0,
+                "id": str(row["role_id"]),
+                "name": row["role_name"],
+                "color": 0
+            } for row in rows]
+        except Exception as e:
+            print(f"DB roles fetch error: {e}")
             roles = []
         return {"roles": roles}
 

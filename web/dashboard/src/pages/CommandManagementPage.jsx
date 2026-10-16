@@ -1,18 +1,15 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Command, Shield, Plus, X, Loader, Search, Users, Hash, Check } from 'lucide-react';
+import { Command, Shield, Plus, X, Loader, Search, Users, Hash, Check, ChevronDown } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import './CommandManagement.css';
 
-// ── Role Search Component ──
-const RoleSearch = ({ onSelect, placeholder, disabled, currentRoles = [] }) => {
-  const { activeGuildId } = useContext(GuildContext);
+// ── Role Search & Dropdown Component ──
+const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles = [] }) => {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
-  const [loading, setLoading] = useState(false);
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -25,27 +22,14 @@ const RoleSearch = ({ onSelect, placeholder, disabled, currentRoles = [] }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    if (query.trim().length === 0) {
-      if (results.length !== 0) setResults([]);
-      return;
-    }
-    const fetchRoles = async () => {
-      setLoading(true);
-      try {
-        if (!activeGuildId) return;
-        const res = await axios.get(`${API_BASE_URL}/roles/${activeGuildId}?q=${query}`);
-        const filtered = (res.data.roles || []).filter(r => !currentRoles.includes(r.role_id));
-        setResults(filtered);
-      } catch (err) {
-        console.error('Roller aranırken hata:', err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    const timer = setTimeout(fetchRoles, 300);
-    return () => clearTimeout(timer);
-  }, [query, activeGuildId, currentRoles]);
+  // Filter available roles excluding already selected roles and matching query
+  const availableRoles = (roles || []).filter(r => {
+    const roleId = String(r.id || r.role_id);
+    if (currentRoles.map(String).includes(roleId)) return false;
+    const name = r.name || r.role_name || '';
+    if (!query.trim()) return true;
+    return name.toLowerCase().includes(query.toLowerCase());
+  });
 
   return (
     <div ref={dropdownRef} style={{ position: 'relative', width: '100%' }}>
@@ -57,48 +41,76 @@ const RoleSearch = ({ onSelect, placeholder, disabled, currentRoles = [] }) => {
           setQuery(e.target.value);
           setShowDropdown(true);
         }}
-        onFocus={() => { if (query) setShowDropdown(true); }}
-        placeholder={placeholder || "Rol Ara..."}
+        onFocus={() => setShowDropdown(true)}
+        onClick={() => setShowDropdown(true)}
+        placeholder={placeholder || "Rol Ara / Ekle..."}
         style={{
-          width: '100%', padding: '8px 12px 8px 32px',
+          width: '100%', padding: '8px 30px 8px 32px',
           background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)',
-          color: '#fff', borderRadius: '8px', outline: 'none', fontSize: '0.85rem'
+          color: '#fff', borderRadius: '8px', outline: 'none', fontSize: '0.85rem',
+          cursor: disabled ? 'not-allowed' : 'text'
         }}
       />
-      {loading && <Loader size={12} style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', animation: 'spin 1s linear infinite', color: 'var(--text-secondary)' }} />}
+      <ChevronDown 
+        size={14} 
+        style={{ 
+          position: 'absolute', right: '10px', top: '50%', transform: `translateY(-50%) ${showDropdown ? 'rotate(180deg)' : ''}`, 
+          color: 'var(--text-secondary)', cursor: 'pointer', transition: 'transform 0.2s' 
+        }}
+        onClick={() => !disabled && setShowDropdown(!showDropdown)}
+      />
 
       <AnimatePresence>
-        {showDropdown && results.length > 0 && (
+        {showDropdown && !disabled && (
           <motion.div
             initial={{ opacity: 0, y: -5 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -5 }}
+            transition={{ duration: 0.15 }}
             style={{
-              position: 'absolute', zIndex: 10, width: '100%', marginTop: '4px',
+              position: 'absolute', zIndex: 100, width: '100%', marginTop: '4px',
               background: 'var(--panel-bg)', border: '1px solid var(--panel-border)',
-              borderRadius: '8px', overflow: 'hidden', boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
+              borderRadius: '8px', overflow: 'hidden', boxShadow: '0 8px 24px rgba(0,0,0,0.6)'
             }}
           >
-            <div style={{ maxHeight: '150px', overflowY: 'auto' }}>
-              {results.map(role => (
-                <div
-                  key={role.role_id}
-                  onClick={() => {
-                    onSelect(role.role_id, role.role_name);
-                    setQuery('');
-                    setShowDropdown(false);
-                  }}
-                  style={{
-                    padding: '8px 12px', display: 'flex', alignItems: 'center', gap: '8px',
-                    cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.02)', color: '#fff', fontSize: '0.85rem'
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
-                  onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-                >
-                  <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: role.role_color ? `#${role.role_color.toString(16)}` : '#99aab5' }} />
-                  {role.role_name}
+            <div style={{ maxHeight: '180px', overflowY: 'auto' }}>
+              {availableRoles.length === 0 ? (
+                <div style={{ padding: '10px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                  {roles.length === 0 ? "Roller yükleniyor veya bulunamadı." : "Eşleşen rol bulunamadı."}
                 </div>
-              ))}
+              ) : (
+                availableRoles.map(role => {
+                  const roleId = String(role.id || role.role_id);
+                  const roleName = role.name || role.role_name;
+                  const roleColor = role.color || role.role_color;
+                  return (
+                    <div
+                      key={roleId}
+                      onClick={() => {
+                        onSelect(roleId, roleName);
+                        setQuery('');
+                        setShowDropdown(false);
+                      }}
+                      style={{
+                        padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                        cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.03)', color: '#fff', fontSize: '0.85rem'
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
+                      onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{ 
+                          width: '10px', height: '10px', borderRadius: '50%', 
+                          background: roleColor ? `#${roleColor.toString(16).padStart(6, '0')}` : '#00d2ff',
+                          flexShrink: 0
+                        }} />
+                        <span>{roleName}</span>
+                      </div>
+                      <Plus size={14} style={{ color: 'var(--color-cyan)', opacity: 0.7 }} />
+                    </div>
+                  );
+                })
+              )}
             </div>
           </motion.div>
         )}
@@ -114,15 +126,44 @@ const CommandManagementPage = () => {
   const [globalSearch, setGlobalSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState(null);
+  const [guildRoles, setGuildRoles] = useState([]);
   const [roleCache, setRoleCache] = useState({});
+  const [roleColorCache, setRoleColorCache] = useState({});
 
   const fetchCommandPerms = async () => {
     setLoading(true);
     try {
       if (!activeGuildId) return;
-      const res = await axios.get(`${API_BASE_URL}/commands/${activeGuildId}`);
-      const perms = res.data.permissions || [];
-      const catsData = res.data.categories || {};
+
+      // Hem komut izinlerini hem de Discord rollerini eşzamanlı çek
+      const [cmdRes, rolesRes] = await Promise.all([
+        axios.get(`${API_BASE_URL}/commands/${activeGuildId}`),
+        axios.get(`${API_BASE_URL}/discord-roles/${activeGuildId}`).catch(async () => {
+          return axios.get(`${API_BASE_URL}/roles/${activeGuildId}`).catch(() => ({ data: { roles: [] } }));
+        })
+      ]);
+
+      const rawRoles = Array.isArray(rolesRes.data)
+        ? rolesRes.data
+        : (rolesRes.data?.roles || []);
+      const formattedRoles = rawRoles.map(r => ({
+        id: String(r.id || r.role_id),
+        name: r.name || r.role_name || String(r.id || r.role_id),
+        color: r.color || r.role_color || 0
+      }));
+      setGuildRoles(formattedRoles);
+
+      const nameCache = {};
+      const colorCache = {};
+      formattedRoles.forEach(r => {
+        nameCache[r.id] = r.name;
+        colorCache[r.id] = r.color;
+      });
+      setRoleCache(nameCache);
+      setRoleColorCache(colorCache);
+
+      const perms = cmdRes.data.permissions || [];
+      const catsData = cmdRes.data.categories || {};
       
       const mergedCats = {};
       for (const [catName, cmdList] of Object.entries(catsData)) {
@@ -131,7 +172,10 @@ const CommandManagementPage = () => {
           let parsedRoles = [];
           if (dbPerm && dbPerm.allowed_roles && dbPerm.allowed_roles !== '[]') {
             try {
-              parsedRoles = JSON.parse(dbPerm.allowed_roles);
+              parsedRoles = typeof dbPerm.allowed_roles === 'string'
+                ? JSON.parse(dbPerm.allowed_roles)
+                : dbPerm.allowed_roles;
+              if (!Array.isArray(parsedRoles)) parsedRoles = [];
             } catch (parseErr) {
               console.error(`Error parsing roles for ${cmd.name}:`, parseErr);
             }
@@ -139,7 +183,7 @@ const CommandManagementPage = () => {
           return {
             ...cmd,
             is_enabled: dbPerm ? (dbPerm.is_enabled === 1) : true,
-            allowed_roles: parsedRoles
+            allowed_roles: parsedRoles.map(String)
           };
         });
       }
@@ -147,7 +191,7 @@ const CommandManagementPage = () => {
       setCategories(mergedCats);
       const catNames = Object.keys(mergedCats);
       if (catNames.length > 0) {
-        setActiveCategory(catNames[0]);
+        setActiveCategory(prev => prev && catNames.includes(prev) ? prev : catNames[0]);
       }
     } catch (err) {
       console.error('Komut izinleri çekilemedi:', err);
@@ -220,13 +264,14 @@ const CommandManagementPage = () => {
   const addRoleToCommand = (catName, cmdName, roleId, roleName) => {
     if (guildPermission === 'read') return;
     if (!roleId) return;
-    if (roleName) setRoleCache(prev => ({ ...prev, [roleId]: roleName }));
+    const strRoleId = String(roleId);
+    if (roleName) setRoleCache(prev => ({ ...prev, [strRoleId]: roleName }));
 
     const updatedCats = { ...categories };
     updatedCats[catName] = updatedCats[catName].map(c => {
       if (c.name === cmdName) {
-        if (!c.allowed_roles.includes(roleId)) {
-          const newCmd = { ...c, allowed_roles: [...c.allowed_roles, roleId] };
+        if (!c.allowed_roles.includes(strRoleId)) {
+          const newCmd = { ...c, allowed_roles: [...c.allowed_roles, strRoleId] };
           updateCommandAPI(newCmd);
           return newCmd;
         }
@@ -238,10 +283,11 @@ const CommandManagementPage = () => {
 
   const removeRoleFromCommand = (catName, cmdName, roleId) => {
     if (guildPermission === 'read') return;
+    const strRoleId = String(roleId);
     const updatedCats = { ...categories };
     updatedCats[catName] = updatedCats[catName].map(c => {
       if (c.name === cmdName) {
-        const newCmd = { ...c, allowed_roles: c.allowed_roles.filter(id => id !== roleId) };
+        const newCmd = { ...c, allowed_roles: c.allowed_roles.filter(id => id !== strRoleId) };
         updateCommandAPI(newCmd);
         return newCmd;
       }
@@ -252,7 +298,8 @@ const CommandManagementPage = () => {
 
   const addRoleToCategory = async (catName, roleId, roleName) => {
     if (!roleId) return;
-    if (roleName) setRoleCache(prev => ({ ...prev, [roleId]: roleName }));
+    const strRoleId = String(roleId);
+    if (roleName) setRoleCache(prev => ({ ...prev, [strRoleId]: roleName }));
     
     setSavingId(`catRole-${catName}`);
     const cmds = categories[catName];
@@ -260,8 +307,8 @@ const CommandManagementPage = () => {
     
     const updatedCats = { ...categories };
     updatedCats[catName] = cmds.map(c => {
-      if (!c.allowed_roles.includes(roleId)) {
-        return { ...c, allowed_roles: [...c.allowed_roles, roleId] };
+      if (!c.allowed_roles.includes(strRoleId)) {
+        return { ...c, allowed_roles: [...c.allowed_roles, strRoleId] };
       }
       return c;
     });
@@ -270,7 +317,7 @@ const CommandManagementPage = () => {
     try {
       await axios.post(`${API_BASE_URL}/commands/category/${activeGuildId}/roles`, {
         commands: cmdNames,
-        role_id: roleId
+        role_id: strRoleId
       });
     } catch (err) {
       console.error(err);
@@ -281,15 +328,15 @@ const CommandManagementPage = () => {
 
   const removeRoleFromCategory = async (catName, roleId) => {
     if (!roleId) return;
-    
-    setSavingId(`catRoleRem-${catName}-${roleId}`);
+    const strRoleId = String(roleId);
+    setSavingId(`catRoleRem-${catName}-${strRoleId}`);
     const cmds = categories[catName];
     const cmdNames = cmds.map(c => c.name);
     
     const updatedCats = { ...categories };
     updatedCats[catName] = cmds.map(c => {
-      if (c.allowed_roles.includes(roleId)) {
-        return { ...c, allowed_roles: c.allowed_roles.filter(r => r !== roleId) };
+      if (c.allowed_roles.includes(strRoleId)) {
+        return { ...c, allowed_roles: c.allowed_roles.filter(r => r !== strRoleId) };
       }
       return c;
     });
@@ -298,7 +345,7 @@ const CommandManagementPage = () => {
     try {
       await axios.post(`${API_BASE_URL}/commands/category/${activeGuildId}/roles/remove`, {
         commands: cmdNames,
-        role_id: roleId
+        role_id: strRoleId
       });
     } catch (err) {
       console.error(err);
@@ -314,7 +361,7 @@ const CommandManagementPage = () => {
     let cmds = categories[activeCategory];
     if (globalSearch.trim() !== '') {
       const q = globalSearch.toLowerCase();
-      cmds = cmds.filter(c => c.name.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q));
+      cmds = cmds.filter(c => c.name.toLowerCase().includes(q) || (c.desc && c.desc.toLowerCase().includes(q)));
     }
     return cmds;
   };
@@ -323,7 +370,7 @@ const CommandManagementPage = () => {
     if (!activeCategory || !categories[activeCategory]) return [];
     const rolesSet = new Set();
     categories[activeCategory].forEach(cmd => {
-      cmd.allowed_roles.forEach(r => rolesSet.add(r));
+      (cmd.allowed_roles || []).forEach(r => rolesSet.add(r));
     });
     return Array.from(rolesSet);
   }, [activeCategory, categories]);
@@ -333,13 +380,16 @@ const CommandManagementPage = () => {
 
   if (loading) {
     return (
-      <div style={{ padding: '32px', color: 'var(--text-secondary)' }}>Yükleniyor...</div>
+      <div style={{ padding: '32px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <Loader size={20} style={{ animation: 'spin 1s linear infinite', color: 'var(--color-cyan)' }} />
+        <span>Komutlar ve roller yükleniyor...</span>
+      </div>
     );
   }
 
   return (
     <div style={{ padding: '32px', height: '100%', overflowY: 'auto' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '32px' }}>
+      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '32px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1 style={{ fontSize: '2rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '12px' }}>
             <Command size={32} color="var(--color-cyan)" /> Komut Yönetimi
@@ -348,7 +398,7 @@ const CommandManagementPage = () => {
             Sunucunuzdaki bot komutlarını kategoriler halinde yönetin ve rol bazlı erişim atayın.
           </p>
         </div>
-        <div style={{ position: 'relative', width: '250px' }}>
+        <div style={{ position: 'relative', width: '260px' }}>
           <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
           <input 
             type="text" 
@@ -400,17 +450,20 @@ const CommandManagementPage = () => {
 
       {activeCategory && (
         <>
-          <div className="glass-panel" style={{ padding: '24px', borderRadius: '16px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div className="glass-panel" style={{ padding: '24px', borderRadius: '16px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
             <div>
               <h2 style={{ fontSize: '1.2rem', color: '#fff', marginBottom: '8px' }}>{activeCategory} Kategorisi Seçenekleri</h2>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                <div style={{ width: '220px' }}>
+              <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ width: '260px' }}>
                   <RoleSearch 
                     placeholder="Tüm kategoriye rol ekle..." 
+                    roles={guildRoles}
+                    currentRoles={categoryRoles}
                     onSelect={(rId, rName) => addRoleToCategory(activeCategory, rId, rName)}
+                    disabled={guildPermission === 'read'}
                   />
                 </div>
-                {savingId === `catRole-${activeCategory}` && <Loader size={16} style={{ animation: 'spin 1s linear infinite' }} />}
+                {savingId === `catRole-${activeCategory}` && <Loader size={16} style={{ animation: 'spin 1s linear infinite', color: 'var(--color-cyan)' }} />}
               </div>
             </div>
 
@@ -450,8 +503,8 @@ const CommandManagementPage = () => {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
-                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>/{cmd.name}</div>
-                      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{cmd.desc}</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>f.{cmd.name}</div>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{cmd.desc || "Açıklama belirtilmedi."}</div>
                     </div>
                     <div 
                       className={`toggle-switch ${cmd.is_enabled ? 'on' : ''} ${guildPermission === 'read' ? 'disabled' : ''}`}
@@ -473,17 +526,27 @@ const CommandManagementPage = () => {
                     </div>
                     
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
-                      {cmd.allowed_roles.map(roleId => (
-                        <div key={roleId} style={{ 
-                          background: 'rgba(0,0,0,0.3)', border: '1px solid var(--panel-border)', padding: '4px 8px',
-                          borderRadius: '6px', fontSize: '0.75rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '6px'
-                        }}>
-                          {roleCache[roleId] ? roleCache[roleId] : roleId}
-                          {guildPermission !== 'read' && (
-                            <X size={12} style={{ cursor: 'pointer', color: 'var(--text-muted)' }} onClick={() => removeRoleFromCommand(activeCategory, cmd.name, roleId)} />
-                          )}
-                        </div>
-                      ))}
+                      {cmd.allowed_roles.map(roleId => {
+                        const roleName = roleCache[roleId] || roleId;
+                        const roleColor = roleColorCache[roleId] ? `#${roleColorCache[roleId].toString(16).padStart(6, '0')}` : '#00d2ff';
+                        return (
+                          <div key={roleId} style={{ 
+                            background: 'rgba(0,0,0,0.3)', border: '1px solid var(--panel-border)', padding: '4px 10px',
+                            borderRadius: '6px', fontSize: '0.78rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px'
+                          }}>
+                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: roleColor }} />
+                            <span>{roleName}</span>
+                            {guildPermission !== 'read' && (
+                              <X 
+                                size={13} 
+                                style={{ cursor: 'pointer', color: 'var(--text-muted)', marginLeft: '2px' }} 
+                                onClick={() => removeRoleFromCommand(activeCategory, cmd.name, roleId)} 
+                                title="Yetkiyi Kaldır"
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
                       {cmd.allowed_roles.length === 0 && (
                         <span style={{
                           padding: '4px 10px', 
@@ -496,14 +559,15 @@ const CommandManagementPage = () => {
                       )}
                     </div>
 
-                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                       <RoleSearch 
+                        roles={guildRoles}
+                        currentRoles={cmd.allowed_roles}
                         onSelect={(roleId, roleName) => addRoleToCommand(activeCategory, cmd.name, roleId, roleName)} 
                         placeholder="Erişim izni için rol ekle..."
-                        currentRoles={cmd.allowed_roles}
                         disabled={guildPermission === 'read' || !cmd.is_enabled}
                       />
-                      {savingId === cmd.name && <Loader size={14} style={{ animation: 'spin 1s linear infinite' }} />}
+                      {savingId === cmd.name && <Loader size={14} style={{ animation: 'spin 1s linear infinite', color: 'var(--color-cyan)', flexShrink: 0 }} />}
                     </div>
                   </div>
                 </motion.div>
