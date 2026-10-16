@@ -1,0 +1,165 @@
+---
+title: Veritabanı ve Log Ayarları
+sidebar_position: 7
+---
+
+import DiscordEmbed from '@site/src/components/DiscordEmbed';
+
+# 🗄️ Veritabanı & Log Ayarları (`f.db`, `f.log`, `f.dblog`)
+
+Kumiho Bot, sunucu olaylarını iki bağımsız katmanda saklar:
+1. **Discord Kanal Logları (`f.log`):** Olayları Discord metin kanallarına renkli embed bildirimleri olarak anlık gönderir.
+2. **Oracle Cloud DB Arşivi (`f.db` & `f.dblog`):** Olayları Oracle Autonomous Database üzerinde kalıcı olarak depolar ve Web Dashboard arayüzünde sorgulanabilir hale getirir.
+
+---
+
+## 🎛️ Veritabanı Log Şalterleri (`f.db`)
+
+Sunucu genelinde hangi olayların veritabanına ve web paneline kaydedileceğini 34 bağımsız şalter üzerinden yönetebilirsiniz.
+
+### 📌 Komut Listesi ve Kullanım
+- `f.db`: Genel veritabanı şalter kontrol panelini açar.
+- `f.db text delete <on|off>`: Silinen mesajların DB kaydını açar/kapatır.
+- `f.db text edit <on|off>`: Düzenlenen mesajların DB kaydını açar/kapatır.
+- `f.db voice join <on|off>`: Sese giriş/çıkış olaylarının kaydını açar/kapatır.
+- `f.db voice switch <on|off>`: Ses kanalı değiştirme olaylarının kaydını açar/kapatır.
+- `f.db voice stream <on|off>`: Kamera ve ekran paylaşımı kaydını açar/kapatır.
+- `f.db mod role <on|off>`: Yetkili rol verme/alma işlemlerinin DB kaydı.
+- `f.db mod channel <on|off>`: Kanal oluşturma/silme/düzenleme DB kaydı.
+- `f.db mod msg <on|off>`: Yetkili mesaj silme DB kaydı.
+- `f.db server update <on|off>`: Sunucu ayar değişiklikleri DB kaydı.
+- `f.db server emoji <on|off>`: Emoji ekleme/silme DB kaydı.
+- `f.db server role <on|off>`: Toplu rol ve izin olayları DB kaydı.
+- `f.db server perm <on|off>`: Kanal izinleri DB kaydı.
+- `f.db warn add <on|off>` / `f.db warn remove <on|off>`: Uyarı olayları DB kaydı.
+- `f.db ticket create <on|off>` / `f.db ticket close <on|off>`: Destek talepleri DB kaydı.
+- `f.db app create <on|off>` / `f.db app accept <on|off>` / `f.db app reject <on|off>`: Form ve başvuru olayları DB kaydı.
+- `f.db invite create <on|off>` / `f.db invite use <on|off>`: Davet işlemleri DB kaydı.
+- `f.db role add <on|off>` / `f.db role remove <on|off>`: Üye rol hareketleri DB kaydı.
+
+Kaynak Kodu İncele: [Commands/administration/db_settings.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/db_settings.py)
+
+```python
+# Commands/administration/db_settings.py içerisinden şalter açma/kapama algoritması
+async def _toggle_db_log(self, ctx, column_name: str, state: str, log_name: str):
+    state = state.lower()
+    if state not in ["on", "off"]:
+        return await ctx.send("❌ Geçersiz durum! Lütfen `on` veya `off` kullanın.")
+    val = 1 if state == "on" else 0
+    
+    await self.bot.db.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(ctx.guild.id))
+    await self.bot.db.execute(f"UPDATE db_log_settings SET {column_name}=? WHERE guild_id=?", val, str(ctx.guild.id))
+
+    # Discord Embed kanal ayarlarıyla otomatik senkronize et
+    try:
+        await self.bot.db.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", str(ctx.guild.id))
+        await self.bot.db.execute(f"UPDATE log_settings SET {column_name}=? WHERE guild_id=?", val, str(ctx.guild.id))
+    except Exception:
+        pass
+    
+    durum = "açıldı" if val == 1 else "kapatıldı"
+    await ctx.send(f"✅ {log_name} DB logları ve kanal logları senkronize olarak **{durum}**.")
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#5865F2" 
+  title="🗄️ Veritabanı & Dashboard Log Şalterleri" 
+  description="Bu panelden açılan şalterler Web Dashboard'da ve Discord Log kanalında ortak olarak tutulur.
+
+📝 **Mesaj:** Silinen: 🟢 Açık • Düzenlenen: 🟢 Açık
+🎙️ **Ses:** Katıl/Çık: 🟢 Açık • Kanal Değiş: 🟢 Açık • Yayın: 🔴 Kapalı
+🛡️ **Moderatör:** Rol: 🟢 Açık • Kanal: 🟢 Açık • Msj Silme: 🟢 Açık
+⚙️ **Sunucu:** Ayar: 🟢 Açık • Emoji: 🟢 Açık • Toplu Rol: 🟢 Açık
+⚠️ **Uyarı & Ticket:** Uyarı: 🟢 Açık • Ticket: 🟢 Açık">
+  <div><em>Sistem: Oracle Autonomous DB Arşiv Log</em></div>
+</DiscordEmbed>
+
+---
+
+## 📜 Discord İçi DB Log Sorgulama (`f.dblog`)
+
+Web paneline girmeden son veritabanı kayıtlarını doğrudan Discord kanalında görüntüleyebilirsiniz.
+
+### 📌 Kullanım
+- `f.dblog <tür> [@kullanıcı] [limit]`
+- Desteklenen türler: `text`, `voice`, `mod`, `server`, `warn`, `ticket`, `app`, `invite`, `role`, `oda`
+
+Örnek: `f.dblog voice @üye 15` -> Kullanıcının son 15 ses hareketini listeler.
+
+---
+
+## 📢 Discord Kanal Log Ayarları (`f.log`)
+
+Olayların hangi Discord metin kanalına yazılacağını belirler.
+
+### 📌 Komutlar ve Kullanım
+- `f.log`: İnteraktif log kurulum menüsünü açar (`LogSetupView`).
+- `f.log set <tür> <#kanal>`: Belirtilen tür için hedef kanalı ayarlar.
+  - Türler: `mesaj`, `ses`, `uyari`, `ticket`, `mod`, `basvuru`, `davet`, `sunucu`, `rol`
+- `f.log text delete <on|off>`: Kanal bildirimini açar/kapatır.
+- `f.log voice join <on|off>`: Sese giriş bildirimini açar/kapatır.
+
+Kaynak Kodu İncele: [Commands/administration/settings.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/settings.py)
+
+```python
+# Commands/administration/settings.py log kanalı atama
+@log.command(name="set")
+async def log_set(self, ctx: commands.Context, log_type: str, channel: discord.TextChannel) -> None:
+    types = {
+        "mesaj": "msg_channel", "ses": "ses_channel", "uyari": "uyari_channel",
+        "ticket": "ticket_channel", "mod": "mod_channel", "basvuru": "basvuru_channel",
+        "davet": "davet_channel", "sunucu": "sunucu_channel", "rol": "rol_channel"
+    }
+    col = types[log_type.lower()]
+    await self.bot.db.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", str(ctx.guild.id))
+    await self.bot.db.execute(f"UPDATE log_settings SET {col}=? WHERE guild_id=?", str(channel.id), str(ctx.guild.id))
+    await ctx.send(f"✅ **{log_type.capitalize()} Log** kanalı başarıyla {channel.mention} olarak ayarlandı.")
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#57F287" 
+  title="📝 Log Sistemi Kurulumu" 
+  description="**Ses Log** kanalı başarıyla #ses-log olarak ayarlandı.
+Tüm ses kanalı giriş, çıkış ve yayın hareketleri artık bu kanala bildirilecektir.">
+  <div><em>Yapılandıran: Yetkili</em></div>
+</DiscordEmbed>
+
+---
+
+## 💻 Geliştirici Kılavuzu: Log Olay Yakalayıcı (Event Listener)
+
+Discord.py botunuza Oracle DB ve Discord kanalı destekli bir mesaj silinme dinleyicisi eklemek için:
+
+```python
+@commands.Cog.listener()
+async def on_message_delete(self, message: discord.Message):
+    if message.author.bot or not message.guild:
+        return
+
+    guild_id = str(message.guild.id)
+    # Şalter kontrolü
+    settings = await self.bot.db.fetchone("SELECT msg_delete_on, msg_channel FROM log_settings WHERE guild_id=?", guild_id)
+    if not settings or not settings["msg_delete_on"]:
+        return
+
+    # Oracle DB'ye arşivle
+    await self.bot.db.execute(
+        """INSERT INTO message_logs (guild_id, user_id, channel_id, event_type, content, created_at)
+           VALUES (?, ?, ?, 'msg_delete', ?, ?)""",
+        guild_id, str(message.author.id), str(message.channel.id), message.content, int(time.time())
+    )
+
+    # Discord Log Kanalına Embed At
+    channel_id = settings["msg_channel"]
+    if channel_id:
+        log_chan = message.guild.get_channel(int(channel_id))
+        if log_chan:
+            embed = discord.Embed(
+                title="🗑️ Mesaj Silindi",
+                description=f"**Kanal:** {message.channel.mention}\n**Yazar:** {message.author.mention}\n**İçerik:** {message.content}",
+                color=discord.Color.red()
+            )
+            await log_chan.send(embed=embed)
+```

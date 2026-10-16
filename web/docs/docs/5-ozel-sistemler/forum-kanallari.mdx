@@ -22,8 +22,6 @@ Kaynak Kodu İncele: [Commands/forums.py#L22-L33](https://github.com/mrKyrik/fox
 
 ```python
 # Commands/forums.py dosyasından forum kurulum menüsü
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forums.py#L22-L33
-
 @commands.group(name="forum", invoke_without_command=True)
 @kumiho_check("owner")
 async def forum_group(self, ctx: commands.Context):
@@ -45,7 +43,7 @@ async def forum_group(self, ctx: commands.Context):
 • **Yeni Forum Aç:** Kategori ve etiketleriyle forum kanalı oluşturun.
 • **Oto-Mesaj:** Açılan her konuya botun otomatik ilk yanıt bırakması.
 • **Kılavuz:** Forum kullanım kurallarını sabitleyin.">
-  *Butonlar: [📁 Yeni Forum Oluştur] [⚙️ Ayarları Yapılandır]*
+  <div><em>Butonlar: [📁 Yeni Forum Oluştur] [⚙️ Ayarları Yapılandır]</em></div>
 </DiscordEmbed>
 
 ---
@@ -61,8 +59,6 @@ Kaynak Kodu İncele: [Commands/forums.py#L34-L55](https://github.com/mrKyrik/fox
 
 ```python
 # Commands/forums.py forum kanalı oluşturma
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forums.py#L42-L50
-
 forum_channel = await ctx.guild.create_forum_channel(name=isim)
 embed = discord.Embed(
     title="✅ Forum Oluşturuldu",
@@ -72,12 +68,43 @@ embed = discord.Embed(
 await ctx.send(embed=embed)
 ```
 
+---
+
+## 🗑️ Forum Kanalı Silme (`f.forum_sil`)
+
+Artık ihtiyaç duyulmayan bir forum kanalını ve içindeki tüm alt konuları güvenli bir şekilde siler.
+
+### 📌 Kullanım
+`f.forum_sil <#forum-kanalı>` (Alternatifler: `f.forumkapat`, `f.deleteforum`)
+
+Kaynak Kodu İncele: [Commands/forums.py#L79-L100](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forums.py#L79-L100)
+
+```python
+# Commands/forums.py forum silme algoritması
+@commands.command(name="forum_sil", aliases=["forumkapat", "deleteforum"])
+@kumiho_check("owner")
+async def forum_sil(self, ctx, forum: discord.ForumChannel):
+    try:
+        await forum.delete()
+        embed = discord.Embed(
+            title="✅ Forum Silindi",
+            description=f"Başarıyla `{forum.name}` adlı forum kanalı silindi.",
+            color=discord.Color.green()
+        )
+        await ctx.send(embed=embed)
+    except discord.Forbidden:
+        await ctx.send("❌ Bu forumu silmek için yetkim yok.")
+    except Exception as e:
+        await ctx.send(f"❌ Bir hata oluştu: {e}")
+```
+
 ### 👁️ Discord Embed Önizlemesi:
 <DiscordEmbed 
-  color="#2ECC71" 
-  title="✅ Forum Oluşturuldu" 
-  description="Başarıyla #yardım-ve-destek adlı forum kanalı oluşturuldu."
-/>
+  color="#ED4245" 
+  title="🗑️ Forum Kanalı Silindi" 
+  description="Başarıyla `#eski-tartismalar` adlı forum kanalı sunucudan kaldırıldı.">
+  <div><em>İşlemi Yapan: Yönetici</em></div>
+</DiscordEmbed>
 
 ---
 
@@ -92,17 +119,13 @@ Kaynak Kodu İncele: [Commands/forums.py#L56-L80](https://github.com/mrKyrik/fox
 
 ```python
 # Commands/forums.py forum başlığı açma
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forums.py#L65-L75
-
-thread, message = await forum.create_thread(
-    name=baslik,
-    content=icerik
-)
+thread_with_message = await forum.create_thread(name=baslik, content=icerik)
 embed = discord.Embed(
-    title="✅ Konu Başlatıldı",
-    description=f"{forum.mention} altında **{thread.name}** konusu açıldı.",
+    title="✅ Mesaj Gönderildi",
+    description=f"Başarıyla {thread_with_message.thread.mention} adlı post oluşturuldu.",
     color=discord.Color.green()
 )
+await ctx.send(embed=embed)
 ```
 
 ---
@@ -126,23 +149,15 @@ class ForumManagement(commands.Cog):
     @commands.has_permissions(manage_channels=True)
     async def create_forum(self, ctx: commands.Context, *, name: str):
         """Sunucuda yeni bir Forum Kanalı açar."""
-        try:
-            forum = await ctx.guild.create_forum_channel(name=name)
-            embed = discord.Embed(
-                title="✅ Forum Kanalı Hazır",
-                description=f"{forum.mention} başarıyla oluşturuldu!",
-                color=discord.Color.green()
-            )
-            await ctx.send(embed=embed)
-        except discord.Forbidden:
-            await ctx.send("❌ Kanal oluşturma yetkim bulunmuyor.")
+        forum = await ctx.guild.create_forum_channel(name=name)
+        await ctx.send(f"✅ Forum Kanalı Hazır: {forum.mention}")
 
-    @commands.command(name="create_post")
-    @commands.has_permissions(send_messages=True)
-    async def create_post(self, ctx: commands.Context, forum: discord.ForumChannel, title: str, *, content: str):
-        """Forum kanalında yeni bir tartışma konusu açar."""
-        thread, msg = await forum.create_thread(name=title, content=content)
-        await ctx.send(f"✅ Konu açıldı: {thread.jump_url}")
+    @commands.command(name="delete_forum")
+    @commands.has_permissions(manage_channels=True)
+    async def delete_forum(self, ctx: commands.Context, forum: discord.ForumChannel):
+        """Mevcut bir forum kanalını siler."""
+        await forum.delete()
+        await ctx.send(f"🗑️ `{forum.name}` forum kanalı silindi.")
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(ForumManagement(bot))

@@ -5,9 +5,9 @@ sidebar_position: 2
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🌟 Seviye Komutları, Rank Kartı ve "Beni Bul" Liderlik Tablosu
+# 🌟 Seviye Komutları, Rank Kartı ve Liderlik Tablosu
 
-Kumiho Bot, kullanıcıların seviyelerini görsel kartlarla sergilemelerini, sunucudaki en aktif üyeler arasında yarışmalarını ve yöneticilerin XP çarpanlarını (Boost) yapılandırmalarını sağlayan zengin bir komut setine sahiptir.
+Kumiho Bot, kullanıcıların seviyelerini görsel kartlarla sergilemelerini, sunucudaki en aktif üyeler arasında yarışmalarını ve yöneticilerin XP çarpanlarını, rol ödüllerini ve kanal istisnalarını yapılandırmalarını sağlayan zengin bir komut setine sahiptir.
 
 ---
 
@@ -25,8 +25,6 @@ Kaynak Kodu İncele: [Commands/leveling.py#L465-L515](https://github.com/mrKyrik
 
 ```python
 # Commands/leveling.py dosyasından rank sorgusu ve O(log N) sıralama hesabı
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L475-L495
-
 profile = await self.db.fetchone(
     "SELECT xp, level FROM levels WHERE user_id = :1 AND guild_id = :2",
     str(member.id), str(ctx.guild.id)
@@ -55,91 +53,80 @@ rank_pos = (rank_row["rank"] if rank_row else 0) + 1
 
 ---
 
-## 🖼️ Özel Rank Arka Planı Yükleme (`f.level rank_bg`)
+## 🎙️ Ses Liderlik Tablosu (`f.lb_vc`)
 
-Kullanıcılar kendi rank kartlarının arka planını web üzerinden özelleştirebilirler. Bu işlem tek kullanımlık güvenli token altyapısıyla çalışır:
-
-1. Kullanıcı `f.level rank_bg` yazar.
-2. Bot 15 dakika geçerli benzersiz bir UUID token (`upload_tokens` tablosu) üretir.
-3. Süresi geçmiş eski biletleri Garbage Collector (GC) sorgusuyla temizler:
-   `DELETE FROM upload_tokens WHERE expires_at < :1 OR user_id = :2`
-4. Kullanıcıya özel web yükleme linki buton olarak DM ile gönderilir.
-
-Kaynak Kodu İncele: [Commands/leveling.py#L799-L833](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L799-L833)
-
-### 👁️ Discord Embed Önizlemesi (Web Yükleme Bağlantısı):
-<DiscordEmbed 
-  color="#5865F2" 
-  title="🖼️ Özel Rank Kartı Arka Planı" 
-  description="Rank kartınızı kişiselleştirmek için tek kullanımlık yükleme bağlantınız oluşturuldu. Aşağıdaki butona tıklayarak görselinizi web paneli üzerinden yükleyebilirsiniz.">
-  <div><em>Token süresi: 15 dakika • Tek kullanımlıktır</em></div>
-</DiscordEmbed>
-
----
-
-## 🏆 Liderlik Tablosu ve "Beni Bul" Algoritması (`f.leaderboard` / `f.lb`)
-
-Sunucudaki en aktif üyeleri sayfalar halinde listeleyen interaktif bir liderlik tablosudur.
+Kullanıcıların ses kanallarında geçirdikleri toplam süreyi (dakika) baz alan bağımsız sıralama tablosudur.
 
 ### 📌 Kullanım
-- `f.leaderboard` veya `f.lb` -> Yazılı sohbet (XP) sıralaması.
-- `f.lb voice` -> Sesli sohbette en çok vakit geçirenler (dakika) sıralaması.
+- `f.lb_vc` (veya `f.leaderboard_voice`, `f.sestop`, `f.ses_rank`)
 
-### 🔍 "Beni Bul" (Find Me) Buton Algoritması
-Yüzlerce veya binlerce kullanıcının bulunduğu sunucularda kendi sıranızı bulmak için onlarca sayfa ileri gitmenize gerek yoktur. Tablonun altındaki **"🔍 Beni Bul"** butonuna tıklandığında şu algoritma çalışır:
+Kaynak Kodu İncele: [Commands/leveling.py#L869-L886](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L869-L886)
 
 ```python
-# Commands/leveling.py find_me_btn algoritması
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L1032-L1051
-
-@discord.ui.button(emoji="🔍", label="Beni Bul", style=discord.ButtonStyle.secondary, custom_id="find_me")
-async def find_me_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
-    if interaction.user.id != self.ctx.author.id:
-        return await interaction.response.send_message("❌ Bu menüyü sen açmadın.", ephemeral=True)
-    
-    # 1. Kullanıcının tam sırasını (index) bul
-    user_index = -1
-    for idx, row in enumerate(self.rows):
-        if int(row["user_id"]) == self.ctx.author.id:
-            user_index = idx
-            break
-    
-    if user_index == -1:
-        return await interaction.response.send_message("❌ Henüz sıralamada değilsiniz.", ephemeral=True)
-        
-    await interaction.response.defer()
-    # 2. Tam sayfa indeksini hesapla (O(1) Sayfalama Matematiği)
-    self.current_page = user_index // self.per_page
-    self.update_buttons()
-    file = await self.get_page_content()
-    await interaction.edit_original_response(
-        content=f"Sayfa {self.current_page + 1}/{self.total_pages}",
-        attachments=[file],
-        view=self
+# Commands/leveling.py ses liderlik tablosu sorgusu
+@commands.command(name="leaderboard_voice", aliases=["lb_vc", "lbvc", "sestop", "ses_top", "ses_rank"])
+@commands.cooldown(1, 5.0, commands.BucketType.user)
+@kumiho_check("public")
+async def lb_vc(self, ctx: commands.Context) -> None:
+    rows = await self.db.fetchall(
+        """SELECT l.user_id, l.voice_time, p.name_color, COALESCE(p.bar_color, p.color_hex) AS bar_color
+           FROM levels l
+           LEFT JOIN global_profiles p ON l.user_id = p.user_id
+           WHERE l.guild_id=? AND l.voice_time > 0 
+           ORDER BY l.voice_time DESC""",
+        str(ctx.guild.id),
     )
+    if not rows:
+        return await ctx.send("❌ Bu sunucuda henüz kaydedilmiş ses süresi yok.")
+    view = LeaderboardView(ctx, rows, lb_type="voice")
+    await view.start()
 ```
 
 ---
 
-## ⚡ XP Boost ve Rol Çarpanları Yönetimi (`f.level multiplier`)
+## 🏆 Yazılı Liderlik Tablosu ve "Beni Bul" (`f.leaderboard` / `f.lb`)
 
-Sunucudaki belirli rollere ekstra XP çarpanı tanımlamak veya kaldırmak için kullanılan admin komutlarıdır:
+Sunucudaki en aktif üyeleri sayfalar halinde listeleyen interaktif bir liderlik tablosudur. Tablonun altındaki **"🔍 Beni Bul"** butonuna tıklandığında kullanıcının bulunduğu sayfa O(1) matematiksel indeksleme ile anında ekrana gelir.
 
-- `f.level multiplier_add @rol <çarpan>` -> Role çarpan ekler (Örn: `f.level multiplier_add @VIP 1.5`).
-- `f.level multiplier_list` -> Sunucudaki tüm aktif XP boost rollerini listeler.
-- `f.level multiplier_remove @rol` -> Rolün çarpanını kaldırır.
+Kaynak Kodu İncele: [Commands/leveling.py#L847-L868](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L847-L868)
 
-Kaynak Kodu İncele: [Commands/leveling.py#L676-L715](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L676-L715)
+---
 
-### 👁️ Discord Embed Önizlemesi (XP Boost Listesi):
+## ⚡ XP Yönetimi: Ekleme & Silme (`f.level add`, `f.level remove`)
+
+Yöneticilerin belirli bir üyeye manuel olarak XP vermesini veya ceza/düzeltme amacıyla XP eksiltmesini sağlar.
+
+### 📌 Kullanım
+- `f.level add @kullanıcı <miktar>`: Üyeye belirtilen miktarda XP ekler. Gerektiğinde otomatik seviye atlatır.
+- `f.level remove @kullanıcı <miktar>`: Üyeden XP siler. Gerektiğinde seviyesini düşürür.
+
+Kaynak Kodu İncele: [Commands/leveling.py#L888-L941](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L888-L941)
+
+```python
+# Commands/leveling.py manuel XP ekleme algoritması
+@level_group.command(name="add")
+@commands.has_permissions(administrator=True)
+async def addxp_cmd(self, ctx: commands.Context, member: discord.Member, amount: int):
+    profile = await self.db.fetchone("SELECT xp, level FROM levels WHERE user_id = ? AND guild_id = ?", user_id, guild_id)
+    current_xp = profile["xp"]
+    current_level = profile["level"]
+    new_xp = current_xp + amount
+    
+    while new_xp >= _get_xp_needed(current_level):
+        new_xp -= _get_xp_needed(current_level)
+        current_level += 1
+        
+    await self.db.execute("UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?", new_xp, current_level, user_id, guild_id)
+    await ctx.send(f"✅ {member.mention} kullanıcısına başarıyla **{amount} XP** eklendi! (Yeni Seviye: {current_level})")
+```
+
+### 👁️ Discord Embed Önizlemesi:
 <DiscordEmbed 
-  color="#F1C40F" 
-  title="🚀 Aktif XP Çarpanları (XP Boost)" 
-  description="Sunucuda tanımlı aktif rol çarpanları:
-• **@Server Booster:** `1.5x` XP
-• **@VIP:** `2.0x` XP
-• **@Kıdemli Üye:** `1.2x` XP">
-  <div><em>Tüm çarpanlar kümülatif (stacking) olarak çarpılır.</em></div>
+  color="#57F287" 
+  title="✅ XP Eklendi" 
+  description="@Kullanıcı üyesine **500 XP** eklendi.
+**Yeni Seviye:** `Level 4` (XP: 120/1900)">
+  <div><em>İşlemi Yapan: Yönetici</em></div>
 </DiscordEmbed>
 
 ---
@@ -147,114 +134,45 @@ Kaynak Kodu İncele: [Commands/leveling.py#L676-L715](https://github.com/mrKyrik
 ## 🎖️ Seviye Rol Ödülleri (`f.level reward`)
 
 Belirli bir seviyeye ulaşan üyelere otomatik Discord rolü vermek için kullanılır:
-- `f.level reward_add <seviye> <@rol>` -> Örn: `f.level reward_add 10 @Kıdemli`
-- `f.level reward_list` -> Ayarlanmış seviye ödüllerini gösterir.
-- `f.level reward_remove <seviye>` -> Belirtilen seviyedeki rol ödülünü iptal eder.
+- `f.level reward_add <seviye> <@rol>` (veya `f.level reward <seviye> <@rol>`): Örn: `f.level reward_add 10 @Kıdemli`
+- `f.level reward_list` (veya `f.level rewards`): Ayarlanmış seviye ödüllerini gösterir.
+- `f.level reward_remove <seviye>`: Belirtilen seviyedeki rol ödülünü iptal eder.
 
-Kaynak Kodu İncele: [Commands/leveling.py#L628-L675](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L628-L675)
+Kaynak Kodu İncele: [Commands/leveling.py#L626-L660](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L626-L660)
 
 ---
 
-## 💻 Kopyala-Yapıştır: "Beni Bul" Butonlu Sayfalanmış Liderlik Tablosu
+## 🚫 XP Kazanımını Yoksayma (`f.level ignore`)
 
-Yeni başlayan geliştiricilerin doğrudan kullanabileceği, `discord.ui.View` tabanlı ve "Beni Bul" destekli tam çalışan liderlik tablosu:
+Bot komut kanallarında veya spam odalarında XP kazanılmasını engellemek için kanal veya rolleri yoksayabilirsiniz.
+
+### 📌 Komutlar ve Kullanım
+- `f.level ignore_add <#kanal | @rol>` (veya `f.level ignore <#kanal | @rol>`): Belirtilen kanalı veya rolü XP kazanımından muaf tutar.
+- `f.level ignore_remove <#kanal | @rol>` (veya `f.level unignore <#kanal | @rol>`): Muafiyeti kaldırır.
+
+Kaynak Kodu İncele: [Commands/leveling.py#L720-L745](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L720-L745)
 
 ```python
-"""
-paginated_leaderboard_cog.py
-İleri/Geri ve 'Beni Bul' (Find Me) butonlu sayfalanmış sıralama tablosu.
-"""
-
-import discord
-from discord.ext import commands
-
-class LeaderboardPaginationView(discord.ui.View):
-    def __init__(self, ctx: commands.Context, rows: list[dict], per_page: int = 5):
-        super().__init__(timeout=90)
-        self.ctx = ctx
-        self.rows = rows
-        self.per_page = per_page
-        self.current_page = 0
-        self.total_pages = max(1, (len(rows) + per_page - 1) // per_page)
-        self.update_buttons()
-
-    def update_buttons(self):
-        self.prev_btn.disabled = (self.current_page == 0)
-        self.next_btn.disabled = (self.current_page >= self.total_pages - 1)
-
-    def get_page_embed(self) -> discord.Embed:
-        start = self.current_page * self.per_page
-        end = start + self.per_page
-        slice_rows = self.rows[start:end]
-
-        embed = discord.Embed(
-            title=f"🏆 Liderlik Tablosu (Sayfa {self.current_page + 1}/{self.total_pages})",
-            color=discord.Color.gold()
-        )
-        for i, row in enumerate(slice_rows, start=start + 1):
-            embed.add_field(
-                name=f"#{i} {row['name']}",
-                value=f"Seviye: `{row['level']}` • XP: `{row['xp']:,}`",
-                inline=False
-            )
-        return embed
-
-    @discord.ui.button(emoji="⬅️", style=discord.ButtonStyle.primary)
-    async def prev_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            return await interaction.response.send_message("Bu menüyü siz açmadınız.", ephemeral=True)
-        await interaction.response.defer()
-        self.current_page -= 1
-        self.update_buttons()
-        await interaction.edit_original_response(embed=self.get_page_embed(), view=self)
-
-    @discord.ui.button(label="🔍 Beni Bul", style=discord.ButtonStyle.secondary)
-    async def find_me_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            return await interaction.response.send_message("Bu menüyü siz açmadınız.", ephemeral=True)
-            
-        user_idx = -1
-        for idx, row in enumerate(self.rows):
-            if row["user_id"] == self.ctx.author.id:
-                user_idx = idx
-                break
-
-        if user_idx == -1:
-            return await interaction.response.send_message("Sıralamada yer almıyorsunuz.", ephemeral=True)
-
-        await interaction.response.defer()
-        # Sayfa matematiği: index // eleman_sayısı
-        self.current_page = user_idx // self.per_page
-        self.update_buttons()
-        await interaction.edit_original_response(embed=self.get_page_embed(), view=self)
-
-    @discord.ui.button(emoji="➡️", style=discord.ButtonStyle.primary)
-    async def next_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
-            return await interaction.response.send_message("Bu menüyü siz açmadınız.", ephemeral=True)
-        await interaction.response.defer()
-        self.current_page += 1
-        self.update_buttons()
-        await interaction.edit_original_response(embed=self.get_page_embed(), view=self)
-
-class LeaderboardCog(commands.Cog):
-    def __init__(self, bot):
-        self.bot = bot
-
-    @commands.command(name="top")
-    async def top_cmd(self, ctx: commands.Context):
-        # Örnek sıralama verisi
-        dummy_rows = [
-            {"user_id": 101, "name": "Ahmet", "level": 25, "xp": 65000},
-            {"user_id": ctx.author.id, "name": ctx.author.name, "level": 18, "xp": 32000},
-            {"user_id": 102, "name": "Mehmet", "level": 14, "xp": 20000},
-            {"user_id": 103, "name": "Ayşe", "level": 10, "xp": 10100},
-            {"user_id": 104, "name": "Fatma", "level": 8, "xp": 6500},
-            {"user_id": 105, "name": "Can", "level": 5, "xp": 2600},
-        ]
-        view = LeaderboardPaginationView(ctx, dummy_rows, per_page=2)
-        await ctx.send(embed=view.get_page_embed(), view=view)
-
-async def setup(bot):
-    await bot.add_cog(LeaderboardCog(bot))
+# Commands/leveling.py ignore denetimi
+@level_group.command(name="ignore_add", aliases=["ignore"])
+@commands.has_permissions(administrator=True)
+async def ignore_add_cmd(self, ctx: commands.Context, target: discord.TextChannel | discord.Role):
+    target_id = str(target.id)
+    target_type = "channel" if isinstance(target, discord.TextChannel) else "role"
+    await self.db.execute(
+        "INSERT OR IGNORE INTO level_ignored (guild_id, target_id, target_type) VALUES (?, ?, ?)",
+        str(ctx.guild.id), target_id, target_type
+    )
+    await ctx.send(f"✅ {target.mention} artık XP kazanımından muaf tutuluyor.")
 ```
+
+---
+
+## ⚡ XP Boost ve Rol Çarpanları Yönetimi (`f.level multiplier`)
+
+Sunucudaki belirli rollere ekstra XP çarpanı tanımlamak için kullanılır:
+- `f.level multiplier_add @rol <çarpan>` -> Role çarpan ekler (Örn: `f.level multiplier_add @VIP 1.5`).
+- `f.level multiplier_list` -> Sunucudaki tüm aktif XP boost rollerini listeler.
+- `f.level multiplier_remove @rol` -> Rolün çarpanını kaldırır.
+
+Kaynak Kodu İncele: [Commands/leveling.py#L674-L715](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L674-L715)

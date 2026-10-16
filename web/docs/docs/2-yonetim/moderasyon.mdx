@@ -5,9 +5,43 @@ sidebar_position: 3
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🛡️ Moderasyon Komutları (`ban`, `kick`, `timeout`, `warn`, `purge`)
+# 🛡️ Moderasyon Komutları (`ban`, `kick`, `timeout`, `warn`, `purge`, `modpanel`, Ses ve Kanal)
 
-Kumiho Bot, sunucu düzenini sağlamak için gelişmiş ceza ve temizlik komutları barındırır. Tüm eylemler `can_moderate` algoritması ile denetlenir ve veritabanına loglanır.
+Kumiho Bot, sunucu düzenini sağlamak için gelişmiş ceza, ses moderasyonu, interaktif paneller ve temizlik komutları barındırır. Tüm eylemler `can_moderate` hiyerarşi algoritması ile denetlenir ve Oracle Autonomous Database ile Discord log kanallarına eşzamanlı kaydedilir.
+
+---
+
+## 🎛️ İnteraktif Moderatör Paneli (`f.modpanel`)
+
+Yöneticilerin komut yazmadan kullanıcı seçimi, butonlar ve açılır pencereler (modal) aracılığıyla ceza vermesini sağlar.
+
+### 📌 Kullanım
+`f.modpanel` (veya `f.mod_panel`)
+
+Kaynak Kodu İncele: [Commands/administration/moderation.py#L674-L730](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L674-L730)
+
+```python
+# Commands/administration/moderation.py içerisinden modpanel ve ReasonModal
+@commands.command(aliases=["mod_panel"])
+@kumiho_check("owner")
+async def modpanel(self, ctx: commands.Context) -> None:
+    embed = discord.Embed(
+        title="🛡️ Moderatör Kontrol Paneli",
+        description="Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin.",
+        color=discord.Color.blurple()
+    )
+    await ctx.send(embed=embed, view=ModPanelView(self))
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#5865F2" 
+  title="🛡️ Moderatör Kontrol Paneli" 
+  description="Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin:
+
+[🔨 Banla] [👢 At (Kick)] [⏱️ Sustur] [⚠️ Uyar] [🔇 Ses İşlemleri]">
+  <div><em>İşlem penceresi: Discord Modal Popup</em></div>
+</DiscordEmbed>
 
 ---
 
@@ -22,24 +56,16 @@ Bir kullanıcıyı sunucudan kalıcı olarak uzaklaştırır veya yasaklamayı k
 Kaynak Kodu İncele: [Commands/administration/moderation.py#L136-L167](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L136-L167)
 
 ```python
-# Commands/administration/moderation.py dosyasından ban algoritması
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L136-L167
-
 @commands.command()
 @kumiho_check("owner")
 @commands.bot_has_permissions(ban_members=True)
 async def ban(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, *, reason: str = "Belirtilmedi") -> None:
     if user is None:
         return await ctx.send("Kimi yasaklayacaksınız?", view=MemberSelectView("ban", self), ephemeral=True)
-
     if not await self.can_moderate(ctx, user):
         return
-
-    # Discord API üzerinden uzaklaştır
     await user.ban(reason=f"{ctx.author}: {reason}")
-    # Oracle DB ve Discord Log Kanalına yaz
     await self._log(ctx, "BAN", user.id, reason)
-
     embed = EmbedBuilder(
         title="🔨 Kullanıcı Banlandı",
         description=f"{user.mention} ({user.id}) sunucudan uzaklaştırıldı.\n**Sebep:** {reason}",
@@ -59,33 +85,54 @@ async def ban(self, ctx: commands.Context, user: typing.Optional[discord.Member]
 
 ---
 
-## ⏱️ Zamanaşımı / Susturma (`f.timeout`, `f.untimeout`)
+## 👢 Sunucudan Atma (`f.kick`)
 
-Discord'un dahili Timeout (iletişim engeli) API'sini kullanarak üyenin mesaj atmasını ve ses kanallarına katılmasını geçici süreyle engeller.
+Bir kullanıcıyı sunucudan çıkartır (kullanıcı tekrar davet linkiyle katılabilir).
 
 ### 📌 Kullanım
-`f.timeout <@kullanıcı> <süre (10m, 1h, 1d)> [sebep]`
+`f.kick <@kullanıcı> [sebep]`
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L196-L238](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L196-L238)
+Kaynak Kodu İncele: [Commands/administration/moderation.py#L104-L132](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L104-L132)
 
 ```python
-# Süre dönüştürme ve timeout uygulama
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L210-L225
-
-delta = parse_duration(duration_str) # Örn: '15m' -> timedelta(minutes=15)
-until = discord.utils.utcnow() + delta
-await user.timeout(until, reason=f"{ctx.author}: {reason}")
-await self._log(ctx, "TIMEOUT", user.id, f"{duration_str} - {reason}")
+@commands.command()
+@kumiho_check("owner")
+@commands.bot_has_permissions(kick_members=True)
+async def kick(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, *, reason: str = "Belirtilmedi") -> None:
+    if user is None:
+        return await ctx.send("Kimi sunucudan atacaksınız?", view=MemberSelectView("kick", self), ephemeral=True)
+    if not await self.can_moderate(ctx, user):
+        return
+    await user.kick(reason=reason)
+    await self._log(ctx, "KICK", user.id, reason)
+    embed = EmbedBuilder(
+        title="👢 Kullanıcı Atıldı",
+        description=f"{user.mention} sunucudan atıldı.\n**Sebep:** {reason}",
+        color=discord.Color.green(),
+    ).set_footer(f"İşlemi yapan: {ctx.author}").set_timestamp().build()
+    await ctx.send(embed=embed)
 ```
 
 ### 👁️ Discord Embed Önizlemesi:
 <DiscordEmbed 
-  color="#FEE75C" 
-  title="⏱️ Kullanıcı Susturuldu" 
-  description="@Kullanıcı (123456789) üyesine 15 dakika iletişim engeli verildi.
-**Sebep:** Sohbet kirliliği ve spam">
+  color="#57F287" 
+  title="👢 Kullanıcı Atıldı" 
+  description="@Kullanıcı sunucudan atıldı.
+**Sebep:** Sohbet düzenini bozma">
   <div><em>İşlemi yapan: Yetkili#0001</em></div>
 </DiscordEmbed>
+
+---
+
+## ⏱️ Zamanaşımı / Susturma (`f.timeout`, `f.untimeout`)
+
+Discord'un dahili Timeout API'sini kullanarak üyenin mesaj atmasını ve ses kanallarına katılmasını geçici süreyle engeller.
+
+### 📌 Kullanım
+- `f.timeout <@kullanıcı> <süre (10m, 1h, 1d)> [sebep]`
+- `f.untimeout <@kullanıcı>`
+
+Kaynak Kodu İncele: [Commands/administration/moderation.py#L196-L238](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L196-L238)
 
 ---
 
@@ -100,25 +147,114 @@ await self._log(ctx, "TIMEOUT", user.id, f"{duration_str} - {reason}")
 
 Kaynak Kodu İncele: [Commands/administration/moderation.py#L302-L340](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L302-L340)
 
-```python
-# Commands/administration/moderation.py warn kayıt algoritması
-# https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L320-L335
+---
 
-await self.bot.db.execute(
-    """INSERT INTO warns (guild_id, user_id, moderator_id, reason, created_at)
-       VALUES (:1, :2, :3, :4, :5)""",
-    str(ctx.guild.id), str(user.id), str(ctx.author.id), reason, int(time.time())
-)
+## 🎙️ Ses Moderasyonu Komutları
+
+Ses kanallarındaki kullanıcıları yönetmek için 6 gelişmiş komut sunulur:
+
+| Komut | Kullanım | Açıklama |
+|:---|:---|:---|
+| `f.vmute` | `f.vmute @üye [sebep]` | Üyeyi ses kanalında sunucu genelinde susturur (Server Mute). |
+| `f.vunmute` | `f.vunmute @üye [sebep]` | Üyenin ses susturmasını kaldırır. |
+| `f.vdeafen` | `f.vdeafen @üye [sebep]` | Üyenin ses duymasını engeller (Server Deafen). |
+| `f.vundeafen` | `f.vundeafen @üye [sebep]` | Sağırlaştırma cezasını kaldırır. |
+| `f.vdisconnect` | `f.vdisconnect @üye [sebep]` | Üyeyi bulunduğu ses kanalından anında atar. |
+| `f.vmove` | `f.vmove @üye #hedef-kanal [sebep]` | Üyeyi belirtilen başka bir ses kanalına taşır. |
+
+Kaynak Kodu İncele: [Commands/administration/moderation.py#L409-L563](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L409-L563)
+
+```python
+# Commands/administration/moderation.py içerisinden ses susturma örneği
+@commands.command()
+@kumiho_check("owner")
+@commands.bot_has_permissions(mute_members=True)
+async def vmute(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+    if not user.voice:
+        return await ctx.send("❌ Kullanıcı bir ses kanalında değil.")
+    await user.edit(mute=True, reason=reason)
+    await self._log(ctx, "VOICE_MUTE", user.id, reason)
+    await ctx.send(embed=EmbedBuilder(
+        title="🔇 Ses Susturuldu",
+        description=f"{user.mention} ses kanalında susturuldu.\n**Sebep:** {reason}",
+        color=discord.Color.orange(),
+    ).set_timestamp().build())
 ```
 
 ### 👁️ Discord Embed Önizlemesi:
 <DiscordEmbed 
-  color="#F39C12" 
-  title="⚠️ Kullanıcı Uyarıldı" 
-  description="@Kullanıcı sunucuda resmi ihtar aldı.
-**Ceza ID:** #142
-**Sebep:** Kurallara aykırı dil kullanımı">
-  <div><strong>Toplam Uyarı Sayısı:</strong> <code>2</code></div>
+  color="#E67E22" 
+  title="🔇 Ses Susturuldu" 
+  description="@Kullanıcı ses kanalında susturuldu.
+**Sebep:** Uygunsuz mikrofon kullanımı / bass">
+  <div><em>İşlemi yapan: Yetkili#0001</em></div>
+</DiscordEmbed>
+
+---
+
+## 📜 Moderasyon Geçmişi (`f.modlogs`)
+
+Sunucuda gerçekleştirilen ceza ve moderasyon eylemlerini veritabanından sorgulayarak listeler.
+
+### 📌 Kullanım
+- `f.modlogs [limit]` -> Sunucudaki son moderasyon eylemlerini listeler.
+- `f.modlogs @üye [limit]` -> Sadece belirtilen üyenin aldığı cezaları listeler.
+
+Kaynak Kodu İncele: [Commands/administration/moderation.py#L628-L667](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L628-L667)
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#5865F2" 
+  title="📜 Mod Log — Kullanıcı" 
+  description="**BAN** • 2026-10-15 14:30
+› Yetkili: @Admin • Hedef: @Kullanıcı
+› Sebep: Reklam
+
+**TIMEOUT** • 2026-10-14 18:20
+› Yetkili: @Mod • Hedef: @Kullanıcı
+› Sebep: 15m - Spam">
+  <div><em>2 kayıt gösteriliyor</em></div>
+</DiscordEmbed>
+
+---
+
+## ☢️ Kanal Sıfırlama (`f.nuke`)
+
+Tüm mesaj geçmişini ve spam kirliliğini anında temizlemek için kanalı klonlar, eski kanalı siler ve aynı izinlerle yeni kanalı aynı sıraya yerleştirir.
+
+### 📌 Kullanım
+`f.nuke [#kanal]`
+
+Kaynak Kodu İncele: [Commands/administration/moderation.py#L603-L621](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L603-L621)
+
+```python
+# Commands/administration/moderation.py nuke algoritması
+@commands.command()
+@kumiho_check("owner")
+@commands.bot_has_permissions(manage_channels=True)
+async def nuke(self, ctx: commands.Context, channel: discord.TextChannel = None):
+    target_channel = channel or ctx.channel
+    pos = target_channel.position
+
+    new_channel = await target_channel.clone(reason=f"Nuke by {ctx.author}")
+    await target_channel.delete(reason=f"Nuke by {ctx.author}")
+    await new_channel.edit(position=pos)
+
+    embed = EmbedBuilder(
+        title="☢️ Kanal Sıfırlandı",
+        description=f"Kanal **{ctx.author}** tarafından nukelendi.",
+        color=discord.Color.red(),
+    ).set_timestamp().build()
+    await new_channel.send(embed=embed)
+    await self._log(ctx, "NUKE", new_channel.id, f"Kanal sıfırlandı: {new_channel.name}")
+```
+
+### 👁️ Discord Embed Önizlemesi:
+<DiscordEmbed 
+  color="#ED4245" 
+  title="☢️ Kanal Sıfırlandı" 
+  description="Kanal **Yetkili#0001** tarafından nukelendi. Mesaj geçmişi temizlendi.">
+  <div><em>Klonlanan Kanal Pozisyonu Korundu</em></div>
 </DiscordEmbed>
 
 ---
@@ -135,18 +271,9 @@ Kanal kirliliğini önlemek için filtreli toplu mesaj silme motorudur.
 
 Kaynak Kodu İncele: [Commands/administration/moderation.py#L271-L301](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L271-L301)
 
-### 👁️ Discord Embed Önizlemesi:
-<DiscordEmbed 
-  color="#57F287" 
-  title="🧹 Mesajlar Temizlendi" 
-  description="Kanalda belirtilen filtreye uyan **30** adet mesaj başarıyla silindi."
-/>
-
 ---
 
 ## 💻 Kopyala-Yapıştır: Kendi Botunuza Filtreli Purge Komutu Ekleyin
-
-Yeni başlayanlar için filtre destekli çalışan bağımsız `purge` komutu:
 
 ```python
 """
@@ -156,7 +283,6 @@ discord.py 2.x için filtreli ve rate limit korumalı toplu mesaj silme.
 
 import discord
 from discord.ext import commands
-import typing
 
 class CleanerCog(commands.Cog):
     def __init__(self, bot):
@@ -169,28 +295,15 @@ class CleanerCog(commands.Cog):
         """Son belirtilen sayıdaki mesajı temizler."""
         if limit < 1 or limit > 100:
             return await ctx.send("❌ Lütfen 1 ile 100 arasında bir miktar belirtin.")
-            
-        # Komut mesajının kendisini de silmek için +1 eklenir
         deleted = await ctx.channel.purge(limit=limit + 1)
-        confirm = await ctx.send(f"✅ **{len(deleted) - 1}** adet mesaj başarıyla silindi.", delete_after=5)
+        await ctx.send(f"✅ **{len(deleted) - 1}** adet mesaj başarıyla silindi.", delete_after=5)
 
     @purge_cmd.command(name="bot")
     @commands.has_permissions(manage_messages=True)
     async def purge_bot(self, ctx: commands.Context, limit: int = 20):
         """Sadece bot mesajlarını temizler."""
-        def is_bot(m):
-            return m.author.bot
-        deleted = await ctx.channel.purge(limit=limit, check=is_bot)
+        deleted = await ctx.channel.purge(limit=limit, check=lambda m: m.author.bot)
         await ctx.send(f"🤖 **{len(deleted)}** adet bot mesajı temizlendi.", delete_after=5)
-
-    @purge_cmd.command(name="user")
-    @commands.has_permissions(manage_messages=True)
-    async def purge_user(self, ctx: commands.Context, member: discord.Member, limit: int = 20):
-        """Sadece belirli bir kullanıcının mesajlarını temizler."""
-        def is_user(m):
-            return m.author.id == member.id
-        deleted = await ctx.channel.purge(limit=limit, check=is_user)
-        await ctx.send(f"👤 {member.mention} kullanıcısına ait **{len(deleted)}** mesaj silindi.", delete_after=5)
 
 async def setup(bot):
     await bot.add_cog(CleanerCog(bot))
