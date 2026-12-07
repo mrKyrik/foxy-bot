@@ -79,7 +79,7 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
             </span>
           </div>
           
-          <div style={{ flex: 1, position: 'relative', height: '40px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px' }}>
+          <div style={{ flex: 1, position: 'relative', height: '40px', background: '#e9f2d2', borderRadius: '12px' }}>
               <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }} />
               
               {mod.events.map((ev, i) => {
@@ -95,7 +95,7 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                 
                 return (
                   <div key={i} className="msg-dot" style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', cursor: 'pointer', zIndex: 10 }}>
-                      <div style={{ background: 'rgba(0,0,0,0.8)', padding: '6px', borderRadius: '50%', border: '1px solid rgba(17,21,8,0.2)' }}>
+                      <div style={{ background: '#ffffff', padding: '6px', borderRadius: '50%', border: '1px solid rgba(17,21,8,0.2)' }}>
                         {icon}
                       </div>
                       
@@ -105,12 +105,12 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                           <strong style={{ fontSize: '1rem' }}>{actionStr}</strong>
                         </div>
                         <div style={{ marginBottom: '8px' }}>
-                          <span style={{ color: '#aaa', fontSize: '0.85rem' }}>Hedef: </span>
-                          <strong style={{ color: '#fff', fontSize: '0.95rem' }}>{ev.target_name || ev.target_id || ev.user_id || "Bilinmiyor"}</strong>
+                          <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Hedef: </span>
+                          <strong style={{ color: 'var(--text-primary)', fontSize: '0.95rem' }}>{ev.target_name || ev.target_id || ev.user_id || "Bilinmiyor"}</strong>
                         </div>
                         <div style={{ color: '#ccc', fontSize: '0.85rem', marginBottom: '4px' }}>Saat: {formatTime(ev.ts)}</div>
                         <div style={{ color: '#eee', fontSize: '0.9rem', padding: '6px', background: 'rgba(0,0,0,0.2)', borderRadius: '4px', fontStyle: 'italic' }}>
-                          <span style={{ color: '#aaa' }}>Sebep: </span> {ev.reason || ev.details || "Belirtilmemiş"}
+                          <span style={{ color: 'var(--text-muted)' }}>Sebep: </span> {ev.reason || ev.details || "Belirtilmemiş"}
                         </div>
                       </div>
                   </div>

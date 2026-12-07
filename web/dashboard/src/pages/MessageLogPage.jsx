@@ -81,7 +81,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
             >
               {isExpanded ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
               <h3 style={{ fontSize: '1.1rem', margin: 0 }}>{catName}</h3>
-              <span style={{ marginLeft: 'auto', background: 'rgba(0,0,0,0.5)', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8rem' }}>
+              <span style={{ marginLeft: 'auto', background: '#eef3dd', padding: '2px 8px', borderRadius: '12px', fontSize: '0.8rem' }}>
                 {Object.keys(channels).length} Kanal
               </span>
             </div>
@@ -92,7 +92,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
                   # {channel.name !== channel.id ? channel.name : channel.id}
                 </h4>
                 
-                <div className="timeline-row" style={{ height: '40px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', position: 'relative', overflow: 'visible' }}>
+                <div className="timeline-row" style={{ height: '40px', background: '#e9f2d2', borderRadius: '8px', position: 'relative', overflow: 'visible' }}>
                   <div style={{ position: 'absolute', top: '50%', left: 0, width: '100%', height: '2px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }}></div>
                   
                   {channel.events.map((ev, i) => {
@@ -119,18 +119,18 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
                                 }}
                               >
                                 <UserAvatar src={ev.avatar_url} userId={ev.user_id} size={24} alt="avatar" />
-                                <strong style={{ fontSize: '0.9rem', transition: 'color 0.2s' }} onMouseOver={(e) => e.currentTarget.style.color = 'var(--accent-blue)'} onMouseOut={(e) => e.currentTarget.style.color = '#fff'}>{ev.username || ev.user_id || "Bilinmeyen Kullanıcı"}</strong>
+                                <strong style={{ fontSize: '0.9rem', transition: 'color 0.2s' }} onMouseOver={(e) => e.currentTarget.style.color = 'var(--accent-blue)'} onMouseOut={(e) => e.currentTarget.style.color = 'var(--text-primary)'}>{ev.username || ev.user_id || "Bilinmeyen Kullanıcı"}</strong>
                               </div>
                               <div style={{ fontSize: '0.85rem', color: '#ccc', marginBottom: '8px' }}>
                                 <span style={{ color: dotColor, fontWeight: 'bold' }}>{isDelete ? 'Sildi' : 'Düzenledi'}</span> - {formatTime(ev.ts)}
                               </div>
-                              <div style={{ fontSize: '0.85rem', color: '#fff', wordBreak: 'break-word', background: 'rgba(0,0,0,0.3)', padding: '8px', borderRadius: '6px' }}>
+                              <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', wordBreak: 'break-word', background: '#e9f2d2', padding: '8px', borderRadius: '6px' }}>
                                 {ev.details_obj ? (
                                   ev.event_type === 'msg_delete' || ev.event_type === 'mod_msg_delete' ? (
                                     <>
                                     <div style={{color: 'var(--accent-red)', marginBottom: '4px', opacity: 0.8}}>Silinen İçerik:</div>
                                     <div>{ev.details_obj.content}</div>
-                                    {ev.details_obj.mod_username && <div style={{marginTop: '8px', fontSize: '0.8rem', color: '#aaa'}}>Silen Yetkili: {ev.details_obj.mod_username}</div>}
+                                    {ev.details_obj.mod_username && <div style={{marginTop: '8px', fontSize: '0.8rem', color: 'var(--text-muted)'}}>Silen Yetkili: {ev.details_obj.mod_username}</div>}
                                     </>
                                   ) : (
                                     <>

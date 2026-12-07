@@ -116,11 +116,11 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
           width: 48px;
           height: 24px;
           border-radius: 12px;
-          background-color: #374151;
+          background-color: rgba(17,21,8,0.12);
           cursor: pointer;
           transition: background-color 0.3s;
         }
-        .toggle-switch.on { background-color: var(--accent-green); }
+        .toggle-switch.on { background-color: var(--accent-fill); }
         
         .toggle-knob {
           position: absolute;
@@ -128,7 +128,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
           left: 2px;
           width: 20px;
           height: 20px;
-          background-color: white;
+          background-color: #fff; border: 1px solid rgba(17,21,8,0.25);
           border-radius: 50%;
           transition: transform 0.3s;
         }
@@ -154,11 +154,11 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <div style={{ background: 'rgba(17,21,8,0.1)', padding: '10px', borderRadius: '12px' }}>
-              <Settings size={28} color="#fff" />
+              <Settings size={28} color="#111508" />
             </div>
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.5rem', color: '#fff' }}>Sistem Ayarları</h2>
-              <span style={{ color: '#aaa', fontSize: '0.9rem' }}>Veritabanı loglama seçeneklerini yapılandırın</span>
+              <h2 style={{ margin: 0, fontSize: '1.5rem', color: 'var(--text-primary)' }}>Sistem Ayarları</h2>
+              <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Veritabanı loglama seçeneklerini yapılandırın</span>
             </div>
           </div>
           <button onClick={onClose} style={{
@@ -174,12 +174,12 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
         {/* Content */}
         <div style={{ padding: '32px', overflowY: 'auto', flex: 1 }}>
           {loading ? (
-            <div style={{ textAlign: 'center', color: '#aaa', padding: '40px' }}>Ayarlar Yükleniyor...</div>
+            <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px' }}>Ayarlar Yükleniyor...</div>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '32px' }}>
               {SETTINGS_MAP.map((group, idx) => (
                 <div key={idx} style={{ background: 'rgba(0,0,0,0.2)', borderRadius: '12px', padding: '24px', border: '1px solid rgba(17,21,8,0.05)' }}>
-                  <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '20px', color: '#fff', fontSize: '1.1rem' }}>
+                  <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '20px', color: 'var(--text-primary)', fontSize: '1.1rem' }}>
                     {group.icon} {group.category}
                   </h3>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -189,7 +189,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
                         <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <div style={{ flex: 1, paddingRight: '16px' }}>
                             <div style={{ color: '#eee', fontWeight: '500', marginBottom: '4px' }}>{item.label}</div>
-                            <div style={{ color: '#888', fontSize: '0.85rem' }}>{item.desc}</div>
+                            <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{item.desc}</div>
                           </div>
                           <div 
                             className={`toggle-switch ${isOn ? 'on' : ''}`} 

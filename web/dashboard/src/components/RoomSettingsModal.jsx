@@ -115,7 +115,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
                   value={settings.room_name}
                   onChange={e => setSettings({...settings, room_name: e.target.value})}
                   placeholder="Kullanıcının Oda Adı"
-                  style={{ width: '100%', padding: '10px 14px', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(17,21,8,0.1)', borderRadius: '8px', color: '#fff', outline: 'none' }}
+                  style={{ width: '100%', padding: '10px 14px', background: '#ffffff', border: '1px solid rgba(17,21,8,0.1)', borderRadius: '8px', color: 'var(--text-primary)', outline: 'none' }}
                 />
               </div>
 

@@ -32,7 +32,7 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder }) => {
     <div style={{ position: 'relative' }} ref={dropdownRef}>
       <div 
         onClick={() => setOpen(!open)}
-        style={{ width: '100%', minHeight: '52px', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: '#fff', fontSize: '1rem', padding: '10px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}
+        style={{ width: '100%', minHeight: '52px', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '10px 16px', borderRadius: '12px', cursor: 'pointer', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}
       >
         {selected.length === 0 && <span style={{color: 'var(--text-muted)'}}>{placeholder}</span>}
         {selected.map(val => {
@@ -57,7 +57,7 @@ const MultiSelectDropdown = ({ options, selected, onChange, placeholder }) => {
               <div 
                 key={opt.value}
                 onClick={() => toggle(opt.value)}
-                style={{ padding: '12px 16px', cursor: 'pointer', background: selected.includes(opt.value) ? 'rgba(17,21,8,0.08)' : 'transparent', color: opt.color || '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                style={{ padding: '12px 16px', cursor: 'pointer', background: selected.includes(opt.value) ? 'rgba(17,21,8,0.08)' : 'transparent', color: opt.color || 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                 onMouseOver={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.05)'}
                 onMouseOut={(e) => e.currentTarget.style.background = selected.includes(opt.value) ? 'rgba(17,21,8,0.08)' : 'transparent'}
               >
@@ -142,17 +142,17 @@ const MotionToggle = ({ isOn, toggle }) => (
     onClick={toggle}
     style={{
       width: '48px', height: '26px', borderRadius: '13px',
-      backgroundColor: isOn ? 'var(--color-cyan)' : 'rgba(17, 21, 8, 0.1)',
+      backgroundColor: isOn ? 'var(--accent-fill)' : 'rgba(17, 21, 8, 0.1)',
       display: 'flex', alignItems: 'center', padding: '0 3px', cursor: 'pointer',
-      border: '1px solid', borderColor: isOn ? 'var(--color-cyan-glow)' : 'rgba(17, 21, 8, 0.2)',
-      transition: 'background-color 0.3s ease', boxShadow: isOn ? '0 0 12px var(--color-cyan-glow)' : 'none',
+      border: '1px solid', borderColor: isOn ? 'rgba(17,21,8,0.35)' : 'rgba(17, 21, 8, 0.2)',
+      transition: 'background-color 0.3s ease', boxShadow: 'none',
       flexShrink: 0
     }}
   >
     <motion.div
       layout
       transition={{ type: "spring", stiffness: 500, damping: 30 }}
-      style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: '#fff', boxShadow: '0 2px 4px rgba(0,0,0,0.2)' }}
+      style={{ width: '20px', height: '20px', borderRadius: '50%', backgroundColor: '#fff', border: '1px solid rgba(17,21,8,0.25)', boxShadow: '0 2px 4px rgba(0,0,0,0.2)' }}
       animate={{ x: isOn ? 20 : 0 }}
     />
   </motion.div>
@@ -337,7 +337,7 @@ const SettingsPage = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
       <header style={{ marginBottom: '24px' }}>
-        <h1 style={{ fontSize: '2rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
           <Settings size={32} color="var(--accent-blue)" /> Sistem Ayarları
         </h1>
         <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>Botun genel ayarlarını ve loglama kurallarını yönetin.</p>
@@ -379,7 +379,7 @@ const SettingsPage = () => {
             </div>
           ) : activeCategory === 'oda' ? (
             <motion.div key="oda" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
-              <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#fff', marginBottom: '32px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '32px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <Headphones size={28} color="var(--color-cyan)" />
                 Özel Oda Sistemi
               </h2>
@@ -395,7 +395,7 @@ const SettingsPage = () => {
                       onClick={handleSetupPrivateVoice}
                       disabled={pvLoading}
                       style={{
-                        padding: '12px 24px', background: 'var(--color-cyan)', color: '#fff', fontWeight: 600,
+                        padding: '12px 24px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
                         border: 'none', borderRadius: '8px', cursor: pvLoading ? 'not-allowed' : 'pointer',
                         display: 'flex', alignItems: 'center', gap: '8px', opacity: pvLoading ? 0.7 : 1
                       }}
@@ -415,11 +415,11 @@ const SettingsPage = () => {
                     <div style={{ background: 'rgba(17,21,8,0.03)', padding: '16px', borderRadius: '12px', marginBottom: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         <div style={{ color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span>Kategori ID:</span> 
-                        <code style={{ background: 'rgba(0,0,0,0.3)', padding: '4px 8px', borderRadius: '6px', color: '#fff' }}>{privateVoice.category_id}</code>
+                        <code style={{ background: '#e9f2d2', padding: '4px 8px', borderRadius: '6px', color: 'var(--text-primary)' }}>{privateVoice.category_id}</code>
                         </div>
                         <div style={{ color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span>Hub (Oluşturma) Kanalı ID:</span> 
-                        <code style={{ background: 'rgba(0,0,0,0.3)', padding: '4px 8px', borderRadius: '6px', color: '#fff' }}>{privateVoice.hub_id}</code>
+                        <code style={{ background: '#e9f2d2', padding: '4px 8px', borderRadius: '6px', color: 'var(--text-primary)' }}>{privateVoice.hub_id}</code>
                         </div>
                     </div>
                     
@@ -442,7 +442,7 @@ const SettingsPage = () => {
                 )}
                 
                 <div style={{ marginTop: '32px', paddingTop: '32px', borderTop: '1px solid var(--panel-border)' }}>
-                    <h3 style={{ fontSize: '1.2rem', color: '#fff', marginBottom: '16px' }}>Manuel Kurulum / Değiştirme</h3>
+                    <h3 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '16px' }}>Manuel Kurulum / Değiştirme</h3>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                        <div>
                          <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Özel Odalar Kategorisi</label>
@@ -451,7 +451,7 @@ const SettingsPage = () => {
                            onChange={e => setSelectedCat(e.target.value)} 
                            style={{
                              width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)',
-                             color: '#fff', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none'
+                             color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none'
                            }}
                          >
                             <option value="" style={{ background: 'var(--bg-color)' }}>— Kategori Seçin —</option>
@@ -465,7 +465,7 @@ const SettingsPage = () => {
                            onChange={e => setSelectedVoice(e.target.value)} 
                            style={{
                              width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)',
-                             color: '#fff', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none'
+                             color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none'
                            }}
                          >
                             <option value="" style={{ background: 'var(--bg-color)' }}>— Ses Kanalı Seçin —</option>
@@ -476,7 +476,7 @@ const SettingsPage = () => {
                          onClick={handleManualSetupPrivateVoice} 
                          disabled={pvLoading} 
                          style={{
-                           padding: '12px 24px', background: 'var(--accent-blue)', color: '#fff', fontWeight: 600,
+                           padding: '12px 24px', background: 'var(--accent-blue)', color: 'var(--text-primary)', fontWeight: 600,
                            border: 'none', borderRadius: '8px', cursor: pvLoading ? 'not-allowed' : 'pointer',
                            alignSelf: 'flex-start', marginTop: '8px'
                          }}
@@ -504,7 +504,7 @@ const SettingsPage = () => {
                       onChange={e => handleChannelChange('oda_channel', e.target.value)}
                       style={{
                         width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)',
-                        color: '#fff', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none', cursor: 'pointer', transition: 'border-color 0.2s', fontFamily: 'inherit'
+                        color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none', cursor: 'pointer', transition: 'border-color 0.2s', fontFamily: 'inherit'
                       }}
                       onFocus={(e) => e.target.style.borderColor = 'var(--accent-blue)'}
                       onBlur={(e) => e.target.style.borderColor = 'var(--panel-border)'}
@@ -545,7 +545,7 @@ const SettingsPage = () => {
                       background: 'rgba(17,21,8,0.02)', border: '1px solid var(--panel-border)', padding: '16px 20px', borderRadius: '12px'
                     }}>
                       <div>
-                        <div style={{ color: '#fff', fontWeight: 600, fontSize: '1.05rem', marginBottom: '4px' }}>{setting.label}</div>
+                        <div style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '1.05rem', marginBottom: '4px' }}>{setting.label}</div>
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{setting.desc}</div>
                       </div>
                       <MotionToggle isOn={isOn} toggle={() => handleToggle(setting.id, isOn)} />
@@ -557,7 +557,7 @@ const SettingsPage = () => {
             </motion.div>
           ) : (
             <motion.div key={activeCategory} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.3 }}>
-              <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: '#fff', marginBottom: '32px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <h2 style={{ fontSize: '1.75rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '32px', display: 'flex', alignItems: 'center', gap: '12px' }}>
                 {React.cloneElement(activeCat.icon, { size: 28, color: 'var(--color-cyan)' })}
                 {activeCat?.label}
               </h2>
@@ -579,7 +579,7 @@ const SettingsPage = () => {
                       onChange={e => handleChannelChange(activeCat.channelKey, e.target.value)}
                       style={{
                         width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)',
-                        color: '#fff', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none', cursor: 'pointer', transition: 'border-color 0.2s', fontFamily: 'inherit'
+                        color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', appearance: 'none', outline: 'none', cursor: 'pointer', transition: 'border-color 0.2s', fontFamily: 'inherit'
                       }}
                       onFocus={(e) => e.target.style.borderColor = 'var(--accent-blue)'}
                       onBlur={(e) => e.target.style.borderColor = 'var(--panel-border)'}
@@ -631,7 +631,7 @@ const SettingsPage = () => {
                         onMouseOut={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.02)'}
                       >
                         <div style={{ paddingRight: '24px' }}>
-                          <div style={{ fontSize: '1.05rem', color: '#fff', marginBottom: '6px', fontWeight: 600 }}>{item.label}</div>
+                          <div style={{ fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: '6px', fontWeight: 600 }}>{item.label}</div>
                           <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{item.desc}</div>
                         </div>
                         <MotionToggle isOn={isOn} toggle={() => toggleSetting(item.id)} />
@@ -643,7 +643,7 @@ const SettingsPage = () => {
 
               {activeCategory === 'ticket' && (
                 <div style={{ marginTop: '40px', background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '16px', border: '1px solid var(--panel-border)' }}>
-                  <h3 style={{ fontSize: '1.4rem', color: '#fff', marginBottom: '24px' }}>Destek Talebi (Ticket) Sistemi Kurulumu</h3>
+                  <h3 style={{ fontSize: '1.4rem', color: 'var(--text-primary)', marginBottom: '24px' }}>Destek Talebi (Ticket) Sistemi Kurulumu</h3>
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                      <div>
@@ -651,7 +651,7 @@ const SettingsPage = () => {
                        <select 
                          value={ticketSettings.category_id || ''} 
                          onChange={e => handleTicketSettingChange('category_id', e.target.value)} 
-                         style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: '#fff', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
+                         style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
                        >
                           <option value="" style={{ background: 'var(--bg-color)' }}>— Kategori Seçin —</option>
                           {discordCats.map(c => <option key={c.id} value={c.id} style={{ background: 'var(--bg-color)' }}>{c.name}</option>)}
@@ -661,7 +661,7 @@ const SettingsPage = () => {
                      <div>
                        <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Destek Rolleri (Birden fazla seçebilirsiniz)</label>
                        <MultiSelectDropdown 
-                         options={discordRoles.map(r => ({ value: r.id, label: r.name, color: r.color ? `#${r.color.toString(16).padStart(6, '0')}` : '#fff' }))}
+                         options={discordRoles.map(r => ({ value: r.id, label: r.name, color: r.color ? `#${r.color.toString(16).padStart(6, '0')}` : '#111508' }))}
                          selected={getParsedArray(ticketSettings.support_role_id)}
                          onChange={(selected) => setTicketSettings(prev => ({ ...prev, support_role_id: JSON.stringify(selected) }))}
                          placeholder="— Rol Seçin —"
@@ -681,7 +681,7 @@ const SettingsPage = () => {
                      <div>
                        <label style={{ display: 'block', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: 600 }}>Gözetmen/Yönetici Rolleri (Bilet sahiplenilse bile odada kalır)</label>
                        <MultiSelectDropdown 
-                         options={discordRoles.map(r => ({ value: r.id, label: r.name, color: r.color ? `#${r.color.toString(16).padStart(6, '0')}` : '#fff' }))}
+                         options={discordRoles.map(r => ({ value: r.id, label: r.name, color: r.color ? `#${r.color.toString(16).padStart(6, '0')}` : '#111508' }))}
                          selected={getParsedArray(ticketSettings.admin_role_id)}
                          onChange={(selected) => setTicketSettings(prev => ({ ...prev, admin_role_id: JSON.stringify(selected) }))}
                          placeholder="— Yönetici/Gözetmen Rolü Seçin —"
@@ -693,7 +693,7 @@ const SettingsPage = () => {
                        <select 
                          value={ticketSettings.log_channel_id || ''} 
                          onChange={e => handleTicketSettingChange('log_channel_id', e.target.value)} 
-                         style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: '#fff', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
+                         style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
                        >
                           <option value="" style={{ background: 'var(--bg-color)' }}>— Metin Kanalı Seçin —</option>
                           {availableChannels.map(c => <option key={c.channel_id} value={c.channel_id} style={{ background: 'var(--bg-color)' }}># {c.channel_name}</option>)}
@@ -707,7 +707,7 @@ const SettingsPage = () => {
                          value={ticketSettings.panel_title || ''} 
                          onChange={e => handleTicketSettingChange('panel_title', e.target.value)} 
                          placeholder="🎟️ Destek Merkezi"
-                         style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: '#fff', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
+                         style={{ width: '100%', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px' }}
                        />
                      </div>
 
@@ -717,7 +717,7 @@ const SettingsPage = () => {
                          value={ticketSettings.panel_desc || ''} 
                          onChange={e => handleTicketSettingChange('panel_desc', e.target.value)} 
                          placeholder="Sorunuz mu var? Destek ekibimizle iletişime geçmek için butona tıklayın."
-                         style={{ width: '100%', height: '80px', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: '#fff', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', resize: 'vertical' }}
+                         style={{ width: '100%', height: '80px', background: 'rgba(17,21,8,0.03)', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', fontSize: '1rem', padding: '12px 16px', borderRadius: '12px', resize: 'vertical' }}
                        />
                      </div>
                      
@@ -729,7 +729,7 @@ const SettingsPage = () => {
                        onClick={handleTicketSave} 
                        disabled={ticketSaving} 
                        style={{
-                         padding: '12px 24px', background: 'var(--color-cyan)', color: '#fff', fontWeight: 600,
+                         padding: '12px 24px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
                          border: 'none', borderRadius: '8px', cursor: ticketSaving ? 'not-allowed' : 'pointer',
                          alignSelf: 'flex-start', marginTop: '8px'
                        }}
@@ -742,7 +742,7 @@ const SettingsPage = () => {
 
               {activeCategory === 'basvuru' && (
                 <div style={{ marginTop: '40px', background: 'rgba(0,0,0,0.2)', padding: '24px', borderRadius: '16px', border: '1px solid var(--panel-border)' }}>
-                  <h3 style={{ fontSize: '1.4rem', color: '#fff', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <h3 style={{ fontSize: '1.4rem', color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <FileText size={24} color="var(--accent-blue)" /> Başvuru (Form) Sistemi Kurulumu
                   </h3>
                   <p style={{ color: 'var(--text-secondary)', marginBottom: '24px', lineHeight: '1.6' }}>
@@ -751,7 +751,7 @@ const SettingsPage = () => {
                   <button 
                     onClick={() => navigate('/dashboard/forms')} 
                     style={{
-                      padding: '12px 24px', background: 'var(--accent-blue)', color: '#fff', fontWeight: 600,
+                      padding: '12px 24px', background: 'var(--accent-blue)', color: 'var(--text-primary)', fontWeight: 600,
                       border: 'none', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px'
                     }}
                   >

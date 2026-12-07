@@ -35,7 +35,7 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
         onClick={() => setIsOpen(!isOpen)}
         style={{
           width: '100%',
-          background: 'rgba(0,0,0,0.2)',
+          background: '#ffffff',
           border: '1px solid var(--panel-border)',
           borderRadius: '8px',
           padding: '10px 12px',
@@ -45,7 +45,7 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
           cursor: 'pointer'
         }}
       >
-        <span style={{ color: selectedItem ? '#fff' : 'var(--text-muted)' }}>
+        <span style={{ color: selectedItem ? 'var(--text-primary)' : 'var(--text-muted)' }}>
           {selectedItem
             ? type === "role"
               ? selectedItem.name
@@ -81,7 +81,7 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
                 placeholder="Ara..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                style={{ width: '100%', background: 'transparent', border: 'none', outline: 'none', color: '#fff', fontSize: '0.9rem' }}
+                style={{ width: '100%', background: 'transparent', border: 'none', outline: 'none', color: 'var(--text-primary)', fontSize: '0.9rem' }}
               />
             </div>
             <div style={{ maxHeight: '200px', overflowY: 'auto' }}>
@@ -120,7 +120,7 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
                           }}
                         />
                       )}
-                      <span style={{ color: '#fff', fontSize: '0.9rem' }}>
+                      <span style={{ color: 'var(--text-primary)', fontSize: '0.9rem' }}>
                         {type === "role" ? item.name : item.username}
                       </span>
                     </div>
@@ -248,7 +248,7 @@ const PanelAuthPage = () => {
           style={{ padding: '48px', textAlign: 'center', borderRadius: '16px', maxWidth: '400px' }}
         >
           <AlertTriangle size={64} style={{ color: 'var(--accent-red)', marginBottom: '24px', opacity: 0.8 }} />
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#fff', marginBottom: '12px' }}>Erişim Engellendi</h2>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>Erişim Engellendi</h2>
           <p style={{ color: 'var(--text-secondary)' }}>{error}</p>
         </motion.div>
       </div>
@@ -259,7 +259,7 @@ const PanelAuthPage = () => {
     <div style={{ padding: '32px', height: '100%', overflowY: 'auto' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
         <div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
             <Shield size={32} color="var(--accent-orange)" /> Panel Yetkilendirme
           </h1>
           <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>
@@ -276,7 +276,7 @@ const PanelAuthPage = () => {
         className="glass-panel"
         style={{ padding: '24px', borderRadius: '16px', marginBottom: '32px', borderTop: '2px solid var(--accent-orange)' }}
       >
-        <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px' }}>
           <Plus size={20} color="var(--accent-orange)" /> Yeni Yetki Kuralı Oluştur
         </h2>
 
@@ -289,7 +289,7 @@ const PanelAuthPage = () => {
                 setNewTargetType(e.target.value);
                 setNewTargetId("");
               }}
-              style={{ width: '100%', padding: '10px 12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)', color: '#fff', borderRadius: '8px', outline: 'none' }}
+              style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}
             >
               <option value="role">Discord Rolü</option>
               <option value="user">Discord Kullanıcısı</option>
@@ -314,7 +314,7 @@ const PanelAuthPage = () => {
             <select
               value={newPermission}
               onChange={(e) => setNewPermission(e.target.value)}
-              style={{ width: '100%', padding: '10px 12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)', color: '#fff', borderRadius: '8px', outline: 'none' }}
+              style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}
             >
               <option value="read">👁️ Sadece Oku</option>
               <option value="write">✍️ Düzenleme Yetkisi</option>
@@ -327,7 +327,7 @@ const PanelAuthPage = () => {
               disabled={!newTargetId}
               style={{ 
                 background: 'var(--accent-orange)', 
-                color: '#fff', 
+                color: 'var(--text-primary)', 
                 border: 'none', 
                 padding: '10px 24px', 
                 borderRadius: '8px', 
@@ -355,7 +355,7 @@ const PanelAuthPage = () => {
         style={{ borderRadius: '16px', overflow: 'hidden' }}
       >
         <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--panel-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.1)' }}>
-          <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#fff', margin: 0 }}>Mevcut İzinler</h3>
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>Mevcut İzinler</h3>
           <span style={{ background: 'rgba(17,21,8,0.05)', color: 'var(--text-secondary)', fontSize: '0.8rem', padding: '4px 10px', borderRadius: '99px', border: '1px solid rgba(17,21,8,0.1)' }}>
             {permissions.length} Kural
           </span>
@@ -392,11 +392,11 @@ const PanelAuthPage = () => {
                     >
                       <td style={{ padding: '16px 24px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                          <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#ffffff', border: '1px solid var(--panel-border)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             {p.target_type === "role" ? <Users size={18} color="var(--accent-blue)" /> : <User size={18} color="var(--accent-green)" />}
                           </div>
                           <div>
-                            <div style={{ color: '#fff', fontWeight: 500 }}>{getEntityName(p.target_id, p.target_type)}</div>
+                            <div style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{getEntityName(p.target_id, p.target_type)}</div>
                             <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontFamily: 'monospace' }}>{p.target_id}</div>
                           </div>
                         </div>
@@ -427,8 +427,8 @@ const PanelAuthPage = () => {
                             cursor: 'pointer'
                           }}
                         >
-                          <option value="read" style={{ background: 'var(--bg-color)', color: '#fff' }}>👁️ Sadece Oku</option>
-                          <option value="write" style={{ background: 'var(--bg-color)', color: '#fff' }}>✍️ Düzenleme Yetkisi</option>
+                          <option value="read" style={{ background: 'var(--bg-color)', color: 'var(--text-primary)' }}>👁️ Sadece Oku</option>
+                          <option value="write" style={{ background: 'var(--bg-color)', color: 'var(--text-primary)' }}>✍️ Düzenleme Yetkisi</option>
                         </select>
                       </td>
                       <td style={{ padding: '16px 24px', textAlign: 'right' }}>

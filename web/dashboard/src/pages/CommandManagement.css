@@ -13,9 +13,9 @@
   flex-shrink: 0;
 }
 .toggle-switch.on {
-  background-color: var(--color-cyan);
-  border-color: var(--color-cyan);
-  box-shadow: 0 0 12px rgba(0, 210, 255, 0.3);
+  background-color: var(--accent-fill);
+  border-color: rgba(17, 21, 8, 0.35);
+  box-shadow: none;
 }
 .toggle-switch.disabled {
   opacity: 0.5;
@@ -26,5 +26,6 @@
   height: 18px;
   border-radius: 50%;
   background-color: #fff;
+  border: 1px solid rgba(17,21,8,0.25);
   box-shadow: 0 2px 4px rgba(0,0,0,0.2);
 }

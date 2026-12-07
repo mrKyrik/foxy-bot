@@ -65,7 +65,7 @@ const GlobalTimePicker = ({ fetchRange, setFetchRange }) => {
         style={{ 
           display: 'flex', alignItems: 'center', gap: '8px', 
           padding: '8px 16px', borderRadius: '6px', 
-          background: 'var(--bg-card)', border: '1px solid var(--border-color)', 
+          background: '#ffffff', border: '1px solid var(--border-color)', 
           color: 'var(--text-primary)', fontSize: '0.95rem',
           cursor: 'pointer'
         }}
@@ -79,7 +79,7 @@ const GlobalTimePicker = ({ fetchRange, setFetchRange }) => {
           position: 'absolute', top: '100%', right: 0, marginTop: '8px',
           background: '#1a1b1e', border: '1px solid var(--border-color)',
           borderRadius: '8px', width: '320px', padding: '16px',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.8)',
+          boxShadow: '0 10px 30px rgba(17,21,8,0.25)',
           display: 'flex', flexDirection: 'column', gap: '16px',
           backdropFilter: 'blur(10px)'
         }}>
@@ -92,7 +92,7 @@ const GlobalTimePicker = ({ fetchRange, setFetchRange }) => {
                   key={p.hours}
                   onClick={() => applyPreset(p.hours)}
                   style={{
-                    padding: '6px 12px', background: 'var(--bg-card)', 
+                    padding: '6px 12px', background: '#ffffff', 
                     border: '1px solid var(--border-color)', borderRadius: '4px',
                     color: 'var(--text-primary)', cursor: 'pointer', fontSize: '0.9rem',
                     flex: '1 1 calc(50% - 8px)'
@@ -113,7 +113,7 @@ const GlobalTimePicker = ({ fetchRange, setFetchRange }) => {
                   type="datetime-local" 
                   value={customStart}
                   onChange={(e) => setCustomStart(e.target.value)}
-                  style={{ width: '100%', padding: '8px', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '4px', color: '#fff', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '8px', background: '#ffffff', border: '1px solid var(--border-color)', borderRadius: '4px', color: 'var(--text-primary)', boxSizing: 'border-box' }}
                 />
               </div>
               <div>
@@ -122,14 +122,14 @@ const GlobalTimePicker = ({ fetchRange, setFetchRange }) => {
                   type="datetime-local" 
                   value={customEnd}
                   onChange={(e) => setCustomEnd(e.target.value)}
-                  style={{ width: '100%', padding: '8px', background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: '4px', color: '#fff', boxSizing: 'border-box' }}
+                  style={{ width: '100%', padding: '8px', background: '#ffffff', border: '1px solid var(--border-color)', borderRadius: '4px', color: 'var(--text-primary)', boxSizing: 'border-box' }}
                 />
               </div>
               <button 
                 onClick={applyCustom}
                 style={{
                   width: '100%', padding: '8px', background: 'var(--accent-blue)', 
-                  border: 'none', borderRadius: '4px', color: '#fff', 
+                  border: 'none', borderRadius: '4px', color: 'var(--text-primary)', 
                   fontWeight: 'bold', cursor: 'pointer', marginTop: '8px'
                 }}
               >

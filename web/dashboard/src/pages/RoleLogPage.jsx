@@ -65,20 +65,20 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
   const nowTS = Date.now();
 
   const tabs = (
-    <div style={{ display: 'flex', background: 'rgba(0,0,0,0.5)', borderRadius: '8px', padding: '4px' }}>
+    <div style={{ display: 'flex', background: '#eef3dd', borderRadius: '8px', padding: '4px' }}>
       <button 
         onClick={() => setActiveTab('user')}
-        style={{ padding: '6px 16px', background: activeTab === 'user' ? 'var(--accent)' : 'transparent', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
+        style={{ padding: '6px 16px', background: activeTab === 'user' ? 'var(--accent)' : 'transparent', color: 'var(--text-primary)', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
         Kullanıcı Bazlı
       </button>
       <button 
         onClick={() => setActiveTab('role')}
-        style={{ padding: '6px 16px', background: activeTab === 'role' ? 'var(--accent)' : 'transparent', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
+        style={{ padding: '6px 16px', background: activeTab === 'role' ? 'var(--accent)' : 'transparent', color: 'var(--text-primary)', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
         Rol Bazlı
       </button>
       <button 
         onClick={() => setActiveTab('global')}
-        style={{ padding: '6px 16px', background: activeTab === 'global' ? 'var(--accent)' : 'transparent', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
+        style={{ padding: '6px 16px', background: activeTab === 'global' ? 'var(--accent)' : 'transparent', color: 'var(--text-primary)', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
         Global Çizgi
       </button>
     </div>
@@ -108,7 +108,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                onMouseOut={(e) => e.currentTarget.style.opacity = '1'}
              >
                 <UserAvatar src={user.avatar_url} userId={user.id} size={32} alt="User" />
-               <h3 style={{ fontSize: '1.1rem', color: '#fff', margin: 0 }}>{user.name}</h3>
+               <h3 style={{ fontSize: '1.1rem', color: 'var(--text-primary)', margin: 0 }}>{user.name}</h3>
              </div>
              
              {Object.values(user.roles).map(role => (
@@ -116,7 +116,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                  <div style={{ width: '150px', fontSize: '0.85rem', color: '#ccc', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} title={role.id}>
                     <DiscordMention text={role.id.startsWith('<@&') ? `Rol ${role.id}` : role.id} />
                  </div>
-                 <div style={{ flex: 1, position: 'relative', height: '24px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px' }}>
+                 <div style={{ flex: 1, position: 'relative', height: '24px', background: '#e9f2d2', borderRadius: '6px' }}>
                     {role.sessions.map((sess, idx) => {
                        const startPct = getPercent(sess.start, timeMin, timeMax);
                        const endPct = sess.end ? getPercent(sess.end, timeMin, timeMax) : getPercent(nowTS, timeMin, timeMax);
@@ -162,7 +162,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                     <UserAvatar src={user.avatar_url} userId={user.id} size={20} alt="User" />
                     <span style={{ fontSize: '0.85rem', color: '#ccc', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{user.name}</span>
                  </div>
-                 <div style={{ flex: 1, position: 'relative', height: '24px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px' }}>
+                 <div style={{ flex: 1, position: 'relative', height: '24px', background: '#e9f2d2', borderRadius: '6px' }}>
                     {user.sessions.map((sess, idx) => {
                        const startPct = getPercent(sess.start, timeMin, timeMax);
                        const endPct = sess.end ? getPercent(sess.end, timeMin, timeMax) : getPercent(nowTS, timeMin, timeMax);
@@ -194,7 +194,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
         ))}
 
         {activeTab === 'global' && (
-          <div style={{ position: 'relative', height: '80px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px', marginTop: '40px' }}>
+          <div style={{ position: 'relative', height: '80px', background: '#e9f2d2', borderRadius: '12px', marginTop: '40px' }}>
             <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.1)', transform: 'translateY(-50%)' }} />
             {parsed.globalParsed.map((ev, i) => {
                const pct = getPercent(ev.ts, timeMin, timeMax);
@@ -204,7 +204,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                const icon = isAdd ? '+' : '-';
                return (
                  <div key={i} className="msg-dot" style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', zIndex: 10, cursor: 'pointer' }}>
-                    <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'rgba(0,0,0,0.8)', border: `2px solid ${color}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color, fontWeight: 'bold', fontSize: '18px', boxShadow: `0 0 10px ${color}` }}>
+                    <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: '#ffffff', border: `2px solid ${color}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color, fontWeight: 'bold', fontSize: '18px', boxShadow: `0 0 10px ${color}` }}>
                       {icon}
                     </div>
                     <div className="msg-tooltip" style={{ width: '300px' }}>
@@ -218,7 +218,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                            <div style={{ fontSize: '0.85rem', color: '#ccc' }}>Rol: {ev.roleId}</div>
                          </div>
                        </div>
-                       <div style={{ color: '#aaa', fontSize: '0.85rem' }}>İşlem Saati: {formatTime(ev.ts)}</div>
+                       <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>İşlem Saati: {formatTime(ev.ts)}</div>
                     </div>
                  </div>
                )

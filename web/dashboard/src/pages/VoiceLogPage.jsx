@@ -136,7 +136,7 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
                   />
                 </div>
 
-                <div style={{ flex: 1, height: '100%', position: 'relative', background: 'rgba(0,0,0,0.4)', borderRadius: '8px', overflow: 'hidden' }}>
+                <div style={{ flex: 1, height: '100%', position: 'relative', background: '#e9f2d2', borderRadius: '8px', overflow: 'hidden' }}>
                    {user.sessions.map((session, idx) => {
                       const startPct = getPercent(session.join, timeMin, timeMax);
                       const endPct = session.leave ? getPercent(session.leave, timeMin, timeMax) : 100;

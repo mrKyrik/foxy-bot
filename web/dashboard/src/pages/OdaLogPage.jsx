@@ -154,7 +154,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
             display: 'inline-block', width: '10px', height: '10px', borderRadius: '50%',
             background: color, boxShadow: `0 0 8px ${color}`
           }}></span>
-          <span style={{ fontWeight: 600, color: '#fff' }}>{text}</span>
+          <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{text}</span>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             {new Date(ev.ts).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) }
           </span>
@@ -193,7 +193,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
 
   const renderTimeline = (events) => {
     return (
-      <div className="timeline-row" style={{ height: '40px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', position: 'relative', overflow: 'visible', marginBottom: '8px' }}>
+      <div className="timeline-row" style={{ height: '40px', background: '#e9f2d2', borderRadius: '8px', position: 'relative', overflow: 'visible', marginBottom: '8px' }}>
         <div style={{ position: 'absolute', top: '50%', left: 0, width: '100%', height: '2px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }}></div>
         
         {events.map((ev, i) => {
@@ -265,7 +265,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
           />
         </div>
 
-        <div style={{ flex: 1, height: '100%', position: 'relative', background: 'rgba(0,0,0,0.4)', borderRadius: '8px', overflow: 'hidden' }}>
+        <div style={{ flex: 1, height: '100%', position: 'relative', background: '#e9f2d2', borderRadius: '8px', overflow: 'hidden' }}>
             {user.sessions.map((session, idx) => {
               const startPct = getPercent(session.join, timeMin, timeMax);
               const endPct = session.leave ? getPercent(session.leave, timeMin, timeMax) : 100;
