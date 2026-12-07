@@ -19,7 +19,7 @@ const EventCheckboxFilter = ({ options, selectedEvents, setSelectedEvents }) => 
         background: 'rgba(0,0,0,0.2)', 
         padding: '12px', 
         borderRadius: '12px',
-        border: '1px solid rgba(255,255,255,0.05)'
+        border: '1px solid rgba(17,21,8,0.05)'
     }}>
       {options.map(opt => {
         const isSelected = selectedEvents.includes(opt.value);
@@ -37,11 +37,11 @@ const EventCheckboxFilter = ({ options, selectedEvents, setSelectedEvents }) => 
               fontSize: '0.9rem', 
               fontWeight: 500,
               color: isSelected ? '#fff' : '#94a3b8',
-              background: isSelected ? (opt.color ? `${opt.color}33` : 'rgba(255,255,255,0.1)') : 'rgba(255,255,255,0.02)',
-              border: `1px solid ${isSelected ? (opt.color || 'var(--accent-blue)') : 'rgba(255,255,255,0.05)'}`,
+              background: isSelected ? (opt.color ? `${opt.color}33` : 'rgba(17,21,8,0.1)') : 'rgba(17,21,8,0.02)',
+              border: `1px solid ${isSelected ? (opt.color || 'var(--accent-blue)') : 'rgba(17,21,8,0.05)'}`,
               padding: '6px 14px',
               borderRadius: '20px',
-              boxShadow: isSelected ? `0 0 10px ${opt.color ? opt.color + '40' : 'rgba(255,255,255,0.1)'}` : 'none',
+              boxShadow: isSelected ? `0 0 10px ${opt.color ? opt.color + '40' : 'rgba(17,21,8,0.1)'}` : 'none',
               transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
             }}
           >
@@ -50,7 +50,7 @@ const EventCheckboxFilter = ({ options, selectedEvents, setSelectedEvents }) => 
                      width:'10px', 
                      height:'10px', 
                      borderRadius:'50%', 
-                     background: isSelected ? opt.color : 'rgba(255,255,255,0.2)', 
+                     background: isSelected ? opt.color : 'rgba(17,21,8,0.2)', 
                      transition: 'background 0.2s ease',
                      boxShadow: isSelected ? `0 0 8px ${opt.color}` : 'none'
                  }}></div>

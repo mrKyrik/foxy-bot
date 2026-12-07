@@ -36,11 +36,11 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
   }, []);
 
   const getTagColor = (type) => {
-    if (type === 'user') return { bg: 'rgba(16, 185, 129, 0.2)', border: 'rgba(16, 185, 129, 0.5)', text: '#10b981' };
-    if (type === 'role') return { bg: 'rgba(244, 63, 94, 0.2)', border: 'rgba(244, 63, 94, 0.5)', text: '#f43f5e' };
+    if (type === 'user') return { bg: 'rgba(16, 185, 129, 0.2)', border: 'rgba(16, 185, 129, 0.5)', text: 'var(--accent-green)' };
+    if (type === 'role') return { bg: 'rgba(244, 63, 94, 0.2)', border: 'rgba(244, 63, 94, 0.5)', text: 'var(--accent-red)' };
     if (type === 'category') return { bg: 'rgba(168, 85, 247, 0.2)', border: 'rgba(168, 85, 247, 0.5)', text: '#a855f7' };
-    if (type === 'channel') return { bg: 'rgba(59, 130, 246, 0.2)', border: 'rgba(59, 130, 246, 0.5)', text: '#3b82f6' };
-    return { bg: 'rgba(255, 255, 255, 0.2)', border: 'rgba(255, 255, 255, 0.5)', text: '#fff' };
+    if (type === 'channel') return { bg: 'rgba(59, 130, 246, 0.2)', border: 'rgba(59, 130, 246, 0.5)', text: 'var(--accent-steel)' };
+    return { bg: 'rgba(17, 21, 8, 0.2)', border: 'rgba(17, 21, 8, 0.5)', text: '#fff' };
   };
 
   const getIcon = (type, url, id) => {
@@ -83,7 +83,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
             onFocus={() => setIsOpen(true)}
             style={{ 
               width: '100%', padding: '10px 10px 10px 32px', borderRadius: '8px', 
-              background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', 
+              background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(17,21,8,0.1)', 
               color: 'white', outline: 'none', transition: 'border 0.2s'
             }} 
           />
@@ -92,7 +92,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
         {isOpen && searchTerm && filteredTags.length > 0 && (
           <div style={{ 
             position: 'absolute', bottom: '100%', left: 0, width: '100%', marginBottom: '4px',
-            background: '#1f2937', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', 
+            background: '#1f2937', border: '1px solid rgba(17,21,8,0.1)', borderRadius: '8px', 
             maxHeight: '200px', overflowY: 'auto', zIndex: 100, boxShadow: '0 -4px 10px rgba(0,0,0,0.5)'
           }}>
             {filteredTags.map((t, idx) => {
@@ -103,9 +103,9 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
                   onClick={() => handleSelect(t)}
                   style={{ 
                     display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', 
-                    cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.05)'
+                    cursor: 'pointer', borderBottom: '1px solid rgba(17,21,8,0.05)'
                   }}
-                  onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+                  onMouseOver={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.1)'}
                   onMouseOut={(e) => e.currentTarget.style.background = 'transparent'}
                 >
                   <div style={{ color: colors.text, display: 'flex', alignItems: 'center' }}>

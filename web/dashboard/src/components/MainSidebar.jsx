@@ -3,17 +3,18 @@ import { NavLink } from 'react-router-dom';
 import { LayoutDashboard, Terminal, LogOut, Activity, Server, Shield, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { GuildContext } from '../GuildContext';
+import TailMark from './TailMark';
 
 const MainSidebar = ({ setAuthToken }) => {
   const { guilds, activeGuildId, changeGuild, guildPermission } = useContext(GuildContext);
   const getNavClass = ({ isActive }) => isActive ? "nav-item active" : "nav-item";
 
-    const navItems = [
-      { to: "/", icon: <LayoutDashboard size={18} />, label: "Genel Bakış" },
-      { to: "/commands", icon: <Terminal size={18} />, label: "Komut Yönetimi" },
-      { to: "/forms", icon: <FileText size={18} />, label: "Form Yönetimi" },
-      { to: "/logs/ses", icon: <Activity size={18} />, label: "Log Sistemi" },
-    ];
+  const navItems = [
+    { to: "/", icon: <LayoutDashboard size={18} />, label: "Genel Bakış" },
+    { to: "/commands", icon: <Terminal size={18} />, label: "Komut Yönetimi" },
+    { to: "/forms", icon: <FileText size={18} />, label: "Form Yönetimi" },
+    { to: "/logs/ses", icon: <Activity size={18} />, label: "Log Sistemi" },
+  ];
 
   if (guildPermission === 'owner') {
     navItems.splice(2, 0, { to: "/auth", icon: <Shield size={18} />, label: "Yetkilendirme" });
@@ -26,38 +27,27 @@ const MainSidebar = ({ setAuthToken }) => {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-title">
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-        >
-          <img src="/foxy-bot-pp.webp" alt="Foxy Bot Logo" style={{ width: '28px', height: '28px', borderRadius: '50%' }} />
-        </motion.div>
-        Kumiho Panel
+      <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <TailMark size={44} />
+        <div>
+          <div className="sidebar-title">Kumiho</div>
+          <div className="brand-sub" style={{ marginTop: '3px' }}>Yönetim Paneli</div>
+        </div>
       </div>
-      
-      {/* Guild Selector */}
+
       {guilds && guilds.length > 0 && (
-        <div style={{ marginBottom: '16px', padding: '0 8px' }}>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', marginBottom: '4px', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <div>
+          <div className="kicker" style={{ marginBottom: '8px' }}>
             <Server size={12} /> Seçili Sunucu
           </div>
-          <select 
-            value={activeGuildId || ''} 
+          <select
+            className="guild-select"
+            value={activeGuildId || ''}
             onChange={(e) => changeGuild(e.target.value)}
-            style={{ 
-              width: '100%', 
-              padding: '8px', 
-              background: 'rgba(255,255,255,0.05)', 
-              color: 'var(--text-primary)',
-              border: '1px solid rgba(255,255,255,0.1)', 
-              borderRadius: '8px',
-              outline: 'none',
-              cursor: 'pointer'
-            }}
+            aria-label="Seçili sunucu"
           >
             {guilds.map(g => (
-              <option key={g.id} value={g.id} style={{ background: '#09090b', color: '#fff' }}>
+              <option key={g.id} value={g.id}>
                 {g.name}
               </option>
             ))}
@@ -65,47 +55,47 @@ const MainSidebar = ({ setAuthToken }) => {
         </div>
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', flex: 1, overflowY: 'auto', paddingRight: '4px' }}>
+      <nav aria-label="Ana menü" style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, overflowY: 'auto' }}>
         {navItems.map((item, i) => (
-          <motion.div 
+          <motion.div
             key={item.to}
-            initial={{ opacity: 0, x: -20 }}
+            initial={{ opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: i * 0.05 }}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            transition={{ delay: i * 0.05, duration: 0.25 }}
           >
-            <NavLink 
-              to={item.to} 
-              className={getNavClass} 
+            <NavLink
+              to={item.to}
+              className={getNavClass}
               end={item.to === "/"}
             >
-              {item.icon} {item.label}
+              {item.icon}
+              <span>{item.label}</span>
+              <span className="nav-index">{String(i + 1).padStart(2, '0')}</span>
             </NavLink>
           </motion.div>
         ))}
-        
-        <div style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-          <motion.button 
+
+        <div style={{ marginTop: 'auto', paddingTop: '18px', borderTop: '1px solid var(--panel-border)' }}>
+          <button
             onClick={handleLogout}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            className="nav-item" 
-            style={{ 
-              width: '100%', 
-              background: 'transparent', 
-              border: 'none', 
-              cursor: 'pointer', 
-              textAlign: 'left', 
-              color: 'var(--accent-red)', 
-              padding: '12px 16px', 
-              borderRadius: '12px'
+            className="nav-item"
+            style={{
+              width: '100%',
+              background: 'transparent',
+              border: '1px solid transparent',
+              cursor: 'pointer',
+              textAlign: 'left',
+              color: 'var(--text-secondary)',
+              fontFamily: 'inherit'
             }}
           >
             <LogOut size={18} /> Çıkış Yap
-          </motion.button>
+          </button>
+          <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', padding: '10px 14px 0', lineHeight: 1.5 }}>
+            Kumiho · gece defteri<br />sunucu sakin, tilki uyanık.
+          </p>
         </div>
-      </div>
+      </nav>
     </aside>
   );
 };

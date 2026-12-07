@@ -1,135 +1,158 @@
+/* Kumiho giriş ekranı — "gece defteri" kapağı */
 .login-page-container {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 100vh;
-  background: var(--bg-color);
+  min-height: 100vh;
   color: var(--text-primary);
-  padding: 24px;
+  padding: 32px 24px 56px;
+  overflow: hidden;
+  align-items: flex-start;
+}
+
+/* Kuyruklar metnin arkasında değil, köşede — filigran gibi, okumayı kirletmez. */
+.login-tails {
+  position: absolute;
+  top: 28px;
+  right: -56px;
+  opacity: 0.95;
+  pointer-events: none;
+  color: var(--accent);
 }
 
 .back-to-home-btn {
   position: absolute;
-  top: 24px;
-  left: 24px;
+  top: 22px;
+  left: 22px;
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--text-secondary);
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
-  background: var(--panel-bg);
-  padding: 8px 16px;
-  border-radius: 9999px;
-  transition: all 0.2s;
-  border: 1px solid var(--panel-border);
+  padding: 8px 6px;
+  transition: color 0.18s ease;
+  z-index: 2;
 }
 
-.back-to-home-btn:hover {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.1);
-}
+.back-to-home-btn:hover { color: var(--text-primary); }
 
 .login-content {
-  text-align: center;
-  max-width: 400px;
-}
-
-.login-header-section {
-  margin-bottom: 32px;
-}
-
-.login-logo {
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  margin-bottom: 24px;
-  box-shadow: 0 8px 32px var(--color-cyan-glow);
+  position: relative;
+  z-index: 1;
+  text-align: left;
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .login-title {
-  font-size: 3rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  margin-bottom: 16px;
+  font-size: clamp(3.4rem, 9vw, 4.6rem);
+  font-weight: 560;
+  line-height: 1.02;
   letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
+
+.login-title-dot { color: var(--accent); }
 
 .login-subtitle {
   color: var(--text-secondary);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  line-height: 1.65;
+  margin: 18px 0 0;
+  max-width: 38ch;
+  text-wrap: pretty;
 }
 
-.stats-container {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-bottom: 32px;
+/* Sayılar kart değil, defter satırı — eylemden sonra, ikincil bilgi */
+.login-ledger {
+  margin: 26px 0 0;
+  max-width: 340px;
+  border-top: 1px dashed rgba(17, 21, 8, 0.3);
+  border-bottom: 1px dashed rgba(17, 21, 8, 0.3);
 }
 
-.stats-panel {
-  padding: 24px;
-  border-radius: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.stat-row {
+.login-ledger-row {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
+  padding: 13px 2px;
 }
 
-.stat-label {
-  color: var(--text-secondary);
-  font-weight: 500;
+.login-ledger-row + .login-ledger-row { border-top: 1px dashed rgba(17, 21, 8, 0.3); }
+
+.login-ledger-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
-.stat-value {
-  font-weight: 700;
-  font-size: 1.5rem;
-  color: var(--color-cyan);
+.login-ledger-value {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 560;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
 }
 
 .discord-login-btn {
-  margin: 0 auto;
-  padding: 16px 32px;
-  background: var(--color-cyan);
-  color: #0b1528;
+  margin: 30px 0 0;
+  padding: 15px 30px;
+  background: var(--accent-fill);
+  color: #111508;
   border: none;
-  border-radius: 16px;
-  font-size: 1.1rem;
-  font-weight: 700;
+  border-radius: 2px;
+  font-size: 1.02rem;
+  font-weight: 800;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  box-shadow: 0 8px 24px var(--color-cyan-glow);
-  transition: transform 0.2s, box-shadow 0.2s;
-  min-width: 280px;
+  gap: 11px;
+  min-width: 270px;
+  transition: background 0.18s ease, transform 0.15s ease;
 }
 
-.discord-login-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 30px var(--color-cyan-glow);
-}
+.discord-login-btn:hover { background: var(--accent-fill-hover); transform: translateY(-1px); }
+.discord-login-btn:active { transform: translateY(1px); }
 
 .terms-text {
-  margin-top: 24px;
+  margin-top: 22px;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: 0.83rem;
+  line-height: 1.6;
 }
 
 .terms-link {
-  color: var(--text-primary);
+  color: var(--text-secondary);
   text-decoration: none;
+  border-bottom: 1px solid rgba(17, 21, 8, 0.25);
 }
 
-.terms-link:hover {
-  text-decoration: underline;
+.terms-link:hover { color: var(--text-primary); }
+
+.login-foot-note {
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .back-to-home-btn { top: 14px; left: 14px; }
+  .discord-login-btn { min-width: 100%; }
+  .login-tails { opacity: 0.1; }
 }

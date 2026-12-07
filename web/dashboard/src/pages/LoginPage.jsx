@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { motion } from 'framer-motion';
-import { Loader } from 'lucide-react';
+import DitherFox from '../components/DitherFox';
 import './Login.css';
 
 const LoginPage = ({ setAuthToken }) => {
@@ -67,8 +67,6 @@ const LoginPage = ({ setAuthToken }) => {
 
   return (
     <div className="login-page-container">
-      
-      {/* Back to Landing Page Button */}
       <a href="https://foxy-bot.duckdns.org" className="back-to-home-btn">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M19 12H5M12 19l-7-7 7-7"/>
@@ -76,38 +74,48 @@ const LoginPage = ({ setAuthToken }) => {
         Ana Sayfaya Dön
       </a>
 
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="login-content">
-        <div className="login-header-section">
-          <img src="/foxy-bot-pp.webp" alt="Foxy Bot Logo" className="login-logo" />
-          <h1 className="login-title">Kumiho Dashboard</h1>
-          <p className="login-subtitle">Sunucu yönetim paneline hoş geldiniz</p>
-        </div>
+      <div className="login-tails" aria-hidden="true">
+        <DitherFox width={420} />
+      </div>
 
-        <div className="stats-container">
-          <div className="glass-panel stats-panel">
-            <div className="stat-row">
-              <span className="stat-label">Toplam Sunucu</span>
-              <span className="stat-value">{stats.total_guilds || 0}</span>
-            </div>
-            <div className="stat-row">
-              <span className="stat-label">Toplam Kullanıcı</span>
-              <span className="stat-value">{stats.total_users || 0}</span>
-            </div>
-          </div>
-        </div>
+      <motion.main
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
+        className="login-content"
+      >
+        <div className="kicker" style={{ marginBottom: '14px' }}>Discord Yönetim Paneli</div>
+        <h1 className="login-title">Kumiho<span className="login-title-dot">.</span></h1>
+        <p className="login-subtitle">
+          Sunucunuzun gece defteri. Loglar, komutlar ve formlar —
+          hepsi tek, sakin bir panelde.
+        </p>
 
         <button onClick={handleLogin} className="discord-login-btn">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.33-.35-.76-.53-1.09a.09.09 0 0 0-.07-.03c-1.5.26-2.93.71-4.27 1.33a.08.08 0 0 0-.05.05C1.86 10.74.83 16.08 1.13 21.36a.07.07 0 0 0 .03.05c1.8 1.32 3.53 2.12 5.24 2.65a.09.09 0 0 0 .1-.03c.41-.56.8-1.13 1.14-1.74a.09.09 0 0 0-.04-.12c-.58-.22-1.14-.49-1.66-.8a.09.09 0 0 1-.01-.15c.11-.08.23-.17.34-.26a.09.09 0 0 1 .09-.01c3.55 1.61 7.41 1.61 10.92 0a.09.09 0 0 1 .09.01c.11.09.23.18.34.26a.09.09 0 0 1-.01.15c-.52.31-1.08.58-1.66.8a.09.09 0 0 0-.04.12c.35.61.73 1.18 1.14 1.74a.09.09 0 0 0 .1.03c1.71-.53 3.44-1.33 5.24-2.65a.07.07 0 0 0 .03-.05c.36-6.01-.98-11.23-3.6-15.98a.08.08 0 0 0-.05-.05ZM8.5 16.5c-1.12 0-2.03-.99-2.03-2.2s.9-2.2 2.03-2.2c1.13 0 2.04.99 2.03 2.2 0 1.21-.9 2.2-2.03 2.2Zm7 0c-1.12 0-2.03-.99-2.03-2.2s.9-2.2 2.03-2.2c1.13 0 2.04.99 2.03 2.2 0 1.21-.9 2.2-2.03 2.2Z"/>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.33-.35-.76-.53-1.09a.09.09 0 0 0-.07-.03c-1.5.26-2.93.71-4.27 1.33a.08.08 0 0 0-.05.05C1.86 10.74.83 16.08 1.13 21.36a.07.07 0 0 0 .03.05c1.8 1.32 3.53 2.12 5.24 2.65a.09.09 0 0 1 .09.01c.11.09.23.18.34.26a.09.09 0 0 1-.01.15c-.52.31-1.08.58-1.66.8a.09.09 0 0 0-.04.12c.35.61.73 1.18 1.14 1.74a.09.09 0 0 0 .1.03c1.71-.53 3.44-1.33 5.24-2.65a.07.07 0 0 0 .03-.05c.36-6.01-.98-11.23-3.6-15.98a.08.08 0 0 0-.05-.05ZM8.5 16.5c-1.12 0-2.03-.99-2.03-2.2s.9-2.2 2.03-2.2c1.13 0 2.04.99 2.03 2.2 0 1.21-.9 2.2-2.03 2.2Zm7 0c-1.12 0-2.03-.99-2.03-2.2s.9-2.2 2.03-2.2c1.13 0 2.04.99 2.03 2.2 0 1.21-.9 2.2-2.03 2.2Z"/>
           </svg>
           Discord ile Giriş Yap
         </button>
 
+        <div className="login-ledger" aria-label="Toplam değerler">
+          <div className="login-ledger-row">
+            <span className="login-ledger-label">Toplam Sunucu</span>
+            <span className="login-ledger-value">{stats.total_guilds || 0}</span>
+          </div>
+          <div className="login-ledger-row">
+            <span className="login-ledger-label">Toplam Kullanıcı</span>
+            <span className="login-ledger-value">{stats.total_users || 0}</span>
+          </div>
+        </div>
+
         <p className="terms-text">
-          Giriş yaparak <a href="https://discord.com/terms" target="_blank" rel="noopener noreferrer" className="terms-link">Discord Hizmet Şartları</a> ve 
-          <a href="https://discord.com/privacy" target="_blank" rel="noopener noreferrer" className="terms-link"> Gizlilik Politikası</a>'nı kabul etmiş olursunuz.
+          Giriş yaparak <a href="https://discord.com/terms" target="_blank" rel="noopener noreferrer" className="terms-link">Discord Hizmet Şartları</a> ve{' '}
+          <a href="https://discord.com/privacy" target="_blank" rel="noopener noreferrer" className="terms-link">Gizlilik Politikası</a>'nı kabul etmiş olursunuz.
         </p>
-      </motion.div>
+      </motion.main>
+
+      <div className="login-foot-note" aria-hidden="true">dokuz kuyruk · tek defter</div>
     </div>
   );
 };

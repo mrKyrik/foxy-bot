@@ -6,9 +6,9 @@ import { getPercent, formatTime } from '../utils/time';
 import DiscordMention from '../components/DiscordMention';
 
 const EVENT_OPTIONS = [
-  { value: 'create', label: 'Oluşturma', color: '#10b981' },
-  { value: 'delete', label: 'Silme', color: '#ef4444' },
-  { value: 'update', label: 'Güncelleme', color: '#3b82f6' }
+  { value: 'create', label: 'Oluşturma', color: 'var(--accent-green)' },
+  { value: 'delete', label: 'Silme', color: 'var(--accent-red)' },
+  { value: 'update', label: 'Güncelleme', color: 'var(--accent-steel)' }
 ];
 
 const ServerLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
@@ -77,26 +77,26 @@ const ServerLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
             <div key={catName} style={{ marginBottom: '30px' }}>
               <h3 style={{ fontSize: '1.1rem', color: '#a855f7', marginBottom: '16px' }}>{catName}</h3>
               <div style={{ position: 'relative', height: '40px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px' }}>
-                <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(255,255,255,0.05)', transform: 'translateY(-50%)' }} />
+                <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }} />
                 
                 {events.map((ev, i) => {
                     const pct = getPercent(ev.ts, timeMin, timeMax);
                     if (pct < 0 || pct > 100) return null;
 
-                    let icon = <Edit size={16} color="#3b82f6" />;
+                    let icon = <Edit size={16} color="var(--accent-steel)" />;
                     let actionStr = "Değiştirildi";
                     const detailStr = String(ev.details || "").toLowerCase();
-                    if (ev.event_type.includes('create') || ev.event_type.includes('add') || detailStr.includes('oluşturuldu') || detailStr.includes('eklendi')) { icon = <PlusCircle size={16} color="#10b981" />; actionStr = "Oluşturuldu"; }
-                    if (ev.event_type.includes('delete') || ev.event_type.includes('remove') || detailStr.includes('silindi')) { icon = <Trash2 size={16} color="#ef4444" />; actionStr = "Silindi"; }
+                    if (ev.event_type.includes('create') || ev.event_type.includes('add') || detailStr.includes('oluşturuldu') || detailStr.includes('eklendi')) { icon = <PlusCircle size={16} color="var(--accent-green)" />; actionStr = "Oluşturuldu"; }
+                    if (ev.event_type.includes('delete') || ev.event_type.includes('remove') || detailStr.includes('silindi')) { icon = <Trash2 size={16} color="var(--accent-red)" />; actionStr = "Silindi"; }
                     
                     return (
                       <div key={i} className="msg-dot" style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', cursor: 'pointer', zIndex: 10 }}>
-                        <div style={{ background: 'rgba(0,0,0,0.8)', padding: '6px', borderRadius: '50%', border: '1px solid rgba(255,255,255,0.2)' }}>
+                        <div style={{ background: 'rgba(0,0,0,0.8)', padding: '6px', borderRadius: '50%', border: '1px solid rgba(17,21,8,0.2)' }}>
                             {icon}
                         </div>
                         
                         <div className="msg-tooltip" style={{ width: '250px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
                               {icon}
                               <strong style={{ fontSize: '1rem' }}>{actionStr}</strong>
                             </div>

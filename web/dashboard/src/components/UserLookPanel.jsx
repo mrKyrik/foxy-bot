@@ -136,8 +136,8 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
     if (type.includes('msg')) return { icon: <MessageSquare size={14} />, color: 'var(--accent-yellow)', bg: 'rgba(234, 179, 8, 0.2)' };
     if (type.includes('mod') || type.includes('warn')) return { icon: <ShieldAlert size={14} />, color: 'var(--accent-red)', bg: 'var(--accent-red-glow)' };
     if (type.includes('role')) return { icon: <Tag size={14} />, color: 'var(--accent-purple)', bg: 'var(--accent-purple-glow)' };
-    if (type.includes('channel')) return { icon: <Hash size={14} />, color: '#10b981', bg: 'var(--color-cyan-glow)' };
-    return { icon: <Calendar size={14} />, color: '#fff', bg: 'rgba(255,255,255,0.1)' };
+    if (type.includes('channel')) return { icon: <Hash size={14} />, color: 'var(--accent-green)', bg: 'var(--color-cyan-glow)' };
+    return { icon: <Calendar size={14} />, color: '#fff', bg: 'rgba(17,21,8,0.1)' };
   };
 
   const parseDetails = (log) => {
@@ -160,11 +160,11 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
     }}>
       {/* Kapanış Butonu */}
       <button onClick={onClose} style={{
-        position: 'absolute', top: '16px', right: '16px', background: 'rgba(255,255,255,0.1)',
+        position: 'absolute', top: '16px', right: '16px', background: 'rgba(17,21,8,0.1)',
         border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex',
         alignItems: 'center', justifyContent: 'center', color: '#fff', cursor: 'pointer', transition: 'all 0.2s'
-      }} onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
-         onMouseOut={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}>
+      }} onMouseOver={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.2)'}
+         onMouseOut={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.1)'}>
         <X size={18} />
       </button>
 
@@ -207,7 +207,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       </div>
 
       {/* Aksiyon Butonları (Moderasyon) */}
-      <div style={{ padding: '16px 24px', display: 'flex', gap: '8px', borderBottom: '1px solid var(--panel-border)', background: 'rgba(255,255,255,0.02)' }}>
+      <div style={{ padding: '16px 24px', display: 'flex', gap: '8px', borderBottom: '1px solid var(--panel-border)', background: 'rgba(17,21,8,0.02)' }}>
         <button disabled={actionLoading} onClick={() => handleAction('mute')} style={{ flex: 1, background: 'rgba(234, 179, 8, 0.1)', border: '1px solid var(--accent-yellow)', color: 'var(--accent-yellow)', padding: '8px', borderRadius: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 600 }}>
           <ShieldAlert size={14} /> Sustur
         </button>
@@ -221,15 +221,15 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
 
       {/* Mini İstatistikler */}
       <div style={{ padding: '20px 24px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px', borderBottom: '1px solid var(--panel-border)' }}>
-        <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '12px', padding: '12px', textAlign: 'center', border: '1px solid var(--panel-border)' }}>
+        <div style={{ background: 'rgba(17,21,8,0.03)', borderRadius: '12px', padding: '12px', textAlign: 'center', border: '1px solid var(--panel-border)' }}>
           <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '4px', textTransform: 'uppercase' }}>Ses İşlemi</div>
           <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--accent-blue)' }}>{stats.voiceCount}</div>
         </div>
-        <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '12px', padding: '12px', textAlign: 'center', border: '1px solid var(--panel-border)' }}>
+        <div style={{ background: 'rgba(17,21,8,0.03)', borderRadius: '12px', padding: '12px', textAlign: 'center', border: '1px solid var(--panel-border)' }}>
           <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '4px', textTransform: 'uppercase' }}>Mesaj S/D</div>
           <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--accent-yellow)' }}>{stats.msgCount}</div>
         </div>
-        <div style={{ background: 'rgba(255,255,255,0.03)', borderRadius: '12px', padding: '12px', textAlign: 'center', border: '1px solid var(--panel-border)' }}>
+        <div style={{ background: 'rgba(17,21,8,0.03)', borderRadius: '12px', padding: '12px', textAlign: 'center', border: '1px solid var(--panel-border)' }}>
           <div style={{ color: 'var(--text-muted)', fontSize: '0.75rem', marginBottom: '4px', textTransform: 'uppercase' }}>Kural İhlali</div>
           <div style={{ fontSize: '1.2rem', fontWeight: 'bold', color: 'var(--accent-red)' }}>{stats.modCount}</div>
         </div>
@@ -304,7 +304,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
                     </div>
                     
                     {/* İçerik */}
-                    <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '12px', marginLeft: '12px' }}>
+                    <div style={{ background: 'rgba(17,21,8,0.02)', border: '1px solid var(--panel-border)', borderRadius: '12px', padding: '12px', marginLeft: '12px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                         <span style={{ fontSize: '0.8rem', color: meta.color, display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '600', textTransform: 'uppercase' }}>
                           {meta.icon} {log.event_type?.replace(/_/g, ' ') || 'bilinmeyen'}

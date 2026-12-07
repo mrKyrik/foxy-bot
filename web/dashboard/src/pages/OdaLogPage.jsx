@@ -141,7 +141,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
   };
 
   const renderLogDetail = (ev) => {
-    let color = 'rgba(255,255,255,0.2)';
+    let color = 'rgba(17,21,8,0.2)';
     let text = ev.event_type;
     if (ev.event_type === 'oda_create') { color = 'var(--color-cyan)'; text = 'Oda Oluşturuldu'; }
     if (ev.event_type === 'oda_delete') { color = 'var(--accent-red)'; text = 'Oda Silindi'; }
@@ -171,7 +171,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                 <div
                   style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '4px', borderRadius: '6px' }}
                   onClick={(e) => { e.stopPropagation(); onUserClick && onUserClick(ev.user_id); }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
+                  onMouseEnter={e => e.currentTarget.style.background = 'rgba(17,21,8,0.05)'}
                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                 >
                   <UserAvatar src={uAv} userId={ev.user_id} size={20} alt="" />
@@ -194,13 +194,13 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
   const renderTimeline = (events) => {
     return (
       <div className="timeline-row" style={{ height: '40px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', position: 'relative', overflow: 'visible', marginBottom: '8px' }}>
-        <div style={{ position: 'absolute', top: '50%', left: 0, width: '100%', height: '2px', background: 'rgba(255,255,255,0.05)', transform: 'translateY(-50%)' }}></div>
+        <div style={{ position: 'absolute', top: '50%', left: 0, width: '100%', height: '2px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }}></div>
         
         {events.map((ev, i) => {
             const pct = getPercent(ev.ts, timeMin, timeMax);
             if (pct < 0 || pct > 100) return null;
 
-            let dotColor = 'rgba(255,255,255,0.5)';
+            let dotColor = 'rgba(17,21,8,0.5)';
             if (ev.event_type === 'oda_create') dotColor = 'var(--color-cyan)';
             if (ev.event_type === 'oda_delete') dotColor = 'var(--accent-red)';
             if (ev.event_type === 'oda_update') dotColor = 'var(--accent-blue)';
@@ -229,7 +229,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                   left: '50%',
                   transform: 'translateX(-50%)',
                   background: 'rgba(15,23,42,0.95)',
-                  border: '1px solid rgba(255,255,255,0.1)',
+                  border: '1px solid rgba(17,21,8,0.1)',
                   padding: '12px',
                   borderRadius: '8px',
                   minWidth: '220px',
@@ -257,11 +257,11 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
             userId={user.id}
             alt={user.username} 
             size={40}
-            style={{ border: '2px solid rgba(255,255,255,0.2)', cursor: 'pointer', transition: 'border 0.2s' }} 
+            style={{ border: '2px solid rgba(17,21,8,0.2)', cursor: 'pointer', transition: 'border 0.2s' }} 
             title={`${user.username} (Detaylar için tıkla)`} 
             onClick={() => onUserClick && onUserClick({ id: user.id, name: user.username, avatar_url: user.avatar_url })}
             onMouseOver={(e) => e.currentTarget.style.borderColor = 'var(--panel-border-glow)'}
-            onMouseOut={(e) => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'}
+            onMouseOut={(e) => e.currentTarget.style.borderColor = 'rgba(17,21,8,0.2)'}
           />
         </div>
 
@@ -339,10 +339,10 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
           const hasParticipants = Object.keys(group.participants).length > 0;
 
           return (
-            <div key={group.id} style={{ marginBottom: '24px', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)', borderRadius: '12px', overflow: 'hidden' }}>
+            <div key={group.id} style={{ marginBottom: '24px', background: 'rgba(17,21,8,0.02)', border: '1px solid rgba(17,21,8,0.05)', borderRadius: '12px', overflow: 'hidden' }}>
               <div 
                 onClick={() => toggleRoom(group.id)}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', cursor: 'pointer', background: isExpanded ? 'rgba(255,255,255,0.05)' : 'transparent', transition: 'background 0.2s' }}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', cursor: 'pointer', background: isExpanded ? 'rgba(17,21,8,0.05)' : 'transparent', transition: 'background 0.2s' }}
               >
                 <h4 style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '12px' }}>
                   {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
@@ -351,7 +351,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                     userId={group.userId} 
                     size={24} 
                     alt={group.name} 
-                    style={{ border: '1px solid rgba(255,255,255,0.1)' }} 
+                    style={{ border: '1px solid rgba(17,21,8,0.1)' }} 
                   />
                   <span style={{ fontWeight: 600, color: 'var(--accent-blue)' }}>{group.name}</span> 
                   <span style={{ color: 'var(--text-muted)' }}>adlı kullanıcının Odaları</span>
@@ -373,7 +373,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
               </div>
 
               {isExpanded && (
-                <div style={{ padding: '16px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                <div style={{ padding: '16px', borderTop: '1px solid rgba(17,21,8,0.05)' }}>
                   <div style={{ marginBottom: '24px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                       <Settings size={14} /> Tüm Oda Kurulum ve Ayar Geçmişi

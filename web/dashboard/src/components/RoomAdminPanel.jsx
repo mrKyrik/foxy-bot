@@ -89,15 +89,15 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
   if (!liveData) return null;
 
   return (
-    <div style={{ background: 'rgba(0,0,0,0.3)', borderRadius: '8px', padding: '16px', border: '1px solid rgba(255,255,255,0.05)', marginTop: '16px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+    <div style={{ background: 'rgba(0,0,0,0.3)', borderRadius: '8px', padding: '16px', border: '1px solid rgba(17,21,8,0.05)', marginTop: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', paddingBottom: '12px', borderBottom: '1px solid rgba(17,21,8,0.1)' }}>
         <h4 style={{ margin: 0, color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Activity size={18} color="var(--color-cyan)" /> Canlı Oda Durumu
         </h4>
         <div style={{ display: 'flex', gap: '12px' }}>
             <button 
                 onClick={fetchLiveData}
-                style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: 'var(--text-secondary)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem' }}>
+                style={{ background: 'transparent', border: '1px solid rgba(17,21,8,0.2)', color: 'var(--text-secondary)', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem' }}>
                 🔄 Yenile
             </button>
             <button 
@@ -109,13 +109,13 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', marginBottom: '16px' }}>
-        <div style={{ background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '8px' }}>
+        <div style={{ background: 'rgba(17,21,8,0.03)', padding: '12px', borderRadius: '8px' }}>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px' }}>Kapasite</span>
           <div style={{ fontSize: '1.2rem', fontWeight: 600, color: '#fff', marginTop: '4px' }}>
             {liveData.user_limit === 0 ? 'Sınırsız' : `${liveData.members.length} / ${liveData.user_limit}`}
           </div>
         </div>
-        <div style={{ background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '8px' }}>
+        <div style={{ background: 'rgba(17,21,8,0.03)', padding: '12px', borderRadius: '8px' }}>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1px' }}>Ses Kalitesi</span>
           <div style={{ fontSize: '1.2rem', fontWeight: 600, color: '#fff', marginTop: '4px' }}>
             {Math.round(liveData.bitrate / 1000)} kbps
@@ -133,7 +133,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {liveData.members.map(m => (
-              <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(255,255,255,0.05)', padding: '8px 12px', borderRadius: '6px' }}>
+              <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(17,21,8,0.05)', padding: '8px 12px', borderRadius: '6px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <UserAvatar src={m.avatar} userId={m.id} size={28} alt={m.name} />
                   <span style={{ color: '#fff', fontWeight: 500 }}>{m.name}</span>

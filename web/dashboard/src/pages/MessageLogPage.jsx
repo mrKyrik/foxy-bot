@@ -6,7 +6,7 @@ import { useLogFilter } from '../hooks/useLogFilter';
 import { getPercent, formatTime } from '../utils/time';
 
 const EVENT_OPTIONS = [
-  { value: 'msg_delete', label: 'Silinen Mesajlar', color: '#ef4444' },
+  { value: 'msg_delete', label: 'Silinen Mesajlar', color: 'var(--accent-red)' },
   { value: 'msg_edit', label: 'Düzenlenen Mesajlar', color: '#f97316' }
 ];
 
@@ -77,7 +77,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
           <div key={catName} style={{ marginBottom: '24px' }}>
             <div
               onClick={() => toggleCategory(catName)}
-              style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', background: 'rgba(255,255,255,0.05)', padding: '12px', borderRadius: '8px', marginBottom: '12px' }}
+              style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', background: 'rgba(17,21,8,0.05)', padding: '12px', borderRadius: '8px', marginBottom: '12px' }}
             >
               {isExpanded ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
               <h3 style={{ fontSize: '1.1rem', margin: 0 }}>{catName}</h3>
@@ -93,7 +93,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
                 </h4>
                 
                 <div className="timeline-row" style={{ height: '40px', background: 'rgba(0,0,0,0.3)', borderRadius: '8px', position: 'relative', overflow: 'visible' }}>
-                  <div style={{ position: 'absolute', top: '50%', left: 0, width: '100%', height: '2px', background: 'rgba(255,255,255,0.05)', transform: 'translateY(-50%)' }}></div>
+                  <div style={{ position: 'absolute', top: '50%', left: 0, width: '100%', height: '2px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }}></div>
                   
                   {channel.events.map((ev, i) => {
                       const pct = getPercent(ev.ts, timeMin, timeMax);
@@ -112,7 +112,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
                             
                             <div className="msg-tooltip" style={{ width: '280px' }}>
                               <div 
-                                style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px', cursor: 'pointer' }}
+                                style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', cursor: 'pointer' }}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (onUserClick) onUserClick({ id: ev.user_id || ev.username, name: ev.username || ev.user_id || "Bilinmeyen Kullanıcı", avatar_url: ev.avatar_url });
