@@ -108,7 +108,7 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Hedef: </span>
                           <strong style={{ color: 'var(--text-primary)', fontSize: '0.95rem' }}>{ev.target_name || ev.target_id || ev.user_id || "Bilinmiyor"}</strong>
                         </div>
-                        <div style={{ color: '#ccc', fontSize: '0.85rem', marginBottom: '4px' }}>Saat: {formatTime(ev.ts)}</div>
+                        <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '4px' }}>Saat: {formatTime(ev.ts)}</div>
                         <div style={{ color: '#eee', fontSize: '0.9rem', padding: '6px', background: 'rgba(0,0,0,0.2)', borderRadius: '4px', fontStyle: 'italic' }}>
                           <span style={{ color: 'var(--text-muted)' }}>Sebep: </span> {ev.reason || ev.details || "Belirtilmemiş"}
                         </div>

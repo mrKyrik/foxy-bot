@@ -66,7 +66,7 @@ const TicketLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
                           <UserAvatar src={ev.avatar_url} userId={ev.user_id} size={30} alt="User" />
                           <div>
                             <div><strong>{ev.username || ev.user_id || "Bilinmeyen Kullanıcı"}</strong></div>
-                            <div style={{ fontSize: '0.85rem', color: '#ccc' }}>{ev.channel_name ? `#${ev.channel_name}` : "Bilinmeyen Kanal"}</div>
+                            <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{ev.channel_name ? `#${ev.channel_name}` : "Bilinmeyen Kanal"}</div>
                           </div>
                         </div>
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '4px' }}>Saat: {formatTime(ev.ts)}</div>

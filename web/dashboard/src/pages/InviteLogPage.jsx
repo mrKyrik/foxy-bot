@@ -60,7 +60,7 @@ const InviteLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
                        <UserPlus size={18} color={iconColor} />
                        <strong style={{ fontSize: '1rem', color: iconColor }}>{actionStr}</strong>
                      </div>
-                     <div style={{ color: '#ccc', fontSize: '0.85rem', marginBottom: '4px' }}>Saat: {formatTime(ev.ts)}</div>
+                     <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '4px' }}>Saat: {formatTime(ev.ts)}</div>
                      <div style={{ color: '#eee', fontSize: '0.9rem' }}>
                        {ev.details || "Davet olayı."}
                      </div>

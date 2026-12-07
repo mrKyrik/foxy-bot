@@ -89,7 +89,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
             {isExpanded && Object.values(channels).map(channel => (
               <div key={channel.id} style={{ marginLeft: '24px', marginBottom: '20px' }}>
                 <h4 style={{ color: 'var(--text-secondary)', marginBottom: '8px', fontSize: '0.9rem' }}>
-                  # {channel.name !== channel.id ? channel.name : channel.id}
+                  {channel.name !== channel.id ? `# ${channel.name}` : (channel.id === 'Bilinmeyen Kanal' ? channel.id : (<span className="mono" style={{ color: 'var(--text-muted)', fontSize: '0.85em' }} title={channel.id}>Silinmiş kanal · {channel.id}</span>))}
                 </h4>
                 
                 <div className="timeline-row" style={{ height: '40px', background: '#e9f2d2', borderRadius: '8px', position: 'relative', overflow: 'visible' }}>
@@ -106,11 +106,19 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
                         <div
                             key={i}
                             className="msg-dot"
+                            onMouseEnter={(e) => {
+                              const tip = e.currentTarget.querySelector('.msg-tooltip');
+                              if (!tip) return;
+                              const r = e.currentTarget.getBoundingClientRect();
+                              const half = 144;
+                              const cx = Math.min(Math.max(r.left + r.width / 2, half + 8), window.innerWidth - half - 8);
+                              tip.style.left = `${cx - r.left}px`;
+                            }}
                             style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', cursor: 'pointer', zIndex: 7 }}
                         >
                             <div style={{width:'14px', height:'14px', background: dotColor, borderRadius:'50%', boxShadow: `0 0 10px ${dotColor}`}}></div>
                             
-                            <div className="msg-tooltip" style={{ width: '280px' }}>
+                            <div className="msg-tooltip" style={{ width: 'min(280px, 92vw)' }}>
                               <div 
                                 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', cursor: 'pointer' }}
                                 onClick={(e) => {
@@ -121,7 +129,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
                                 <UserAvatar src={ev.avatar_url} userId={ev.user_id} size={24} alt="avatar" />
                                 <strong style={{ fontSize: '0.9rem', transition: 'color 0.2s' }} onMouseOver={(e) => e.currentTarget.style.color = 'var(--accent-blue)'} onMouseOut={(e) => e.currentTarget.style.color = 'var(--text-primary)'}>{ev.username || ev.user_id || "Bilinmeyen Kullanıcı"}</strong>
                               </div>
-                              <div style={{ fontSize: '0.85rem', color: '#ccc', marginBottom: '8px' }}>
+                              <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '8px' }}>
                                 <span style={{ color: dotColor, fontWeight: 'bold' }}>{isDelete ? 'Sildi' : 'Düzenledi'}</span> - {formatTime(ev.ts)}
                               </div>
                               <div style={{ fontSize: '0.85rem', color: 'var(--text-primary)', wordBreak: 'break-word', background: '#e9f2d2', padding: '8px', borderRadius: '6px' }}>

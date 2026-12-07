@@ -117,7 +117,7 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
           <div key={channel.id} style={{ marginBottom: '24px' }}>
             <h4 style={{ color: 'var(--text-secondary)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem' }}>
               <span style={{ display: 'inline-block', width: '10px', height: '10px', background: 'var(--color-cyan)', borderRadius: '50%', boxShadow: '0 0 8px var(--color-cyan)' }}></span>
-              {channel.name !== channel.id ? channel.name : (channel.id === 'Bilinmeyen Kanal' ? channel.id : `<#${channel.id}>`)}
+              {channel.name !== channel.id ? channel.name : (channel.id === 'Bilinmeyen Kanal' ? channel.id : (<span className="mono" style={{ color: 'var(--text-muted)', fontSize: '0.85em' }} title={channel.id}>Silinmiş kanal · {channel.id}</span>))}
             </h4>
             
             {Object.values(channel.users).map(user => (
@@ -136,7 +136,7 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
                   />
                 </div>
 
-                <div style={{ flex: 1, height: '100%', position: 'relative', background: '#e9f2d2', borderRadius: '8px', overflow: 'hidden' }}>
+                <div style={{ flex: 1, height: '100%', position: 'relative', background: '#e9f2d2', borderRadius: '8px', overflow: 'visible' }}>
                    {user.sessions.map((session, idx) => {
                       const startPct = getPercent(session.join, timeMin, timeMax);
                       const endPct = session.leave ? getPercent(session.leave, timeMin, timeMax) : 100;
