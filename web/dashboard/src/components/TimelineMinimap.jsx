@@ -96,7 +96,7 @@ const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
   };
 
   return (
-    <div style={{ padding: '16px 20px', background: 'rgba(0,0,0,0.3)', borderTop: '1px solid rgba(17,21,8,0.1)' }}>
+    <div style={{ padding: '16px 20px', background: '#e9f2d2', borderTop: '1px solid rgba(17,21,8,0.1)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
         <span>{formatTime(gMin)}</span>
         <span>Maksimum Aralık</span>
@@ -110,12 +110,12 @@ const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
           height: '40px',
           background: '#e6eeda',
           borderRadius: '8px',
-          boxShadow: 'inset 0 0 10px rgba(0,0,0,0.5)',
+          boxShadow: 'inset 0 0 10px rgba(17,21,8,0.12)',
           overflow: 'hidden'
         }}
       >
         {/* Timeline Arka Plan Çizgileri (Süsleme) */}
-        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.1, backgroundImage: 'repeating-linear-gradient(90deg, transparent, transparent 10px, #fff 10px, #fff 11px)' }}></div>
+        <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.1, backgroundImage: 'repeating-linear-gradient(90deg, transparent, transparent 10px, rgba(17,21,8,0.18) 10px, rgba(17,21,8,0.18) 11px)' }}></div>
 
         {/* Aktif Pencere (Viewport Kutusunun Kendisi) */}
         <div 
@@ -132,7 +132,7 @@ const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
             borderTop: '2px solid var(--accent-blue)',
             borderBottom: '2px solid var(--accent-blue)',
             cursor: isDraggingPan ? 'grabbing' : 'grab',
-            boxShadow: '0 0 15px rgba(6, 182, 212, 0.1)',
+            boxShadow: '0 0 15px rgba(77,124,15,0.12)',
             transition: (isDraggingPan || isDraggingLeft || isDraggingRight) ? 'none' : 'all 0.1s ease-out'
           }}
         >
@@ -157,7 +157,7 @@ const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
           </div>
 
           {/* Orta Etiket */}
-          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', color: '#fff', fontSize: '0.75rem', fontWeight: 'bold', pointerEvents: 'none', textShadow: '0 1px 3px rgba(0,0,0,0.8)', whiteSpace: 'nowrap' }}>
+          <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', color: 'var(--text-primary)', fontSize: '0.75rem', fontWeight: 'bold', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
             {formatTime(vMin)} - {formatTime(vMax)}
           </div>
 

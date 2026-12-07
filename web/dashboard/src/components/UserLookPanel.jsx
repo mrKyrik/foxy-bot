@@ -135,9 +135,9 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
     if (type.includes('voice')) return { icon: <Mic size={14} />, color: 'var(--accent-blue)', bg: 'var(--accent-blue-glow)' };
     if (type.includes('msg')) return { icon: <MessageSquare size={14} />, color: 'var(--accent-yellow)', bg: 'rgba(234, 179, 8, 0.2)' };
     if (type.includes('mod') || type.includes('warn')) return { icon: <ShieldAlert size={14} />, color: 'var(--accent-red)', bg: 'var(--accent-red-glow)' };
-    if (type.includes('role')) return { icon: <Tag size={14} />, color: 'var(--accent-purple)', bg: 'var(--accent-purple-glow)' };
+    if (type.includes('role')) return { icon: <Tag size={14} />, color: 'var(--accent-purple)', bg: 'rgba(120,113,108,0.14)' };
     if (type.includes('channel')) return { icon: <Hash size={14} />, color: 'var(--accent-green)', bg: 'var(--color-cyan-glow)' };
-    return { icon: <Calendar size={14} />, color: '#fff', bg: 'rgba(17,21,8,0.1)' };
+    return { icon: <Calendar size={14} />, color: 'var(--text-primary)', bg: 'rgba(17,21,8,0.1)' };
   };
 
   const parseDetails = (log) => {
@@ -162,7 +162,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       <button onClick={onClose} style={{
         position: 'absolute', top: '16px', right: '16px', background: 'rgba(17,21,8,0.1)',
         border: 'none', borderRadius: '50%', width: '32px', height: '32px', display: 'flex',
-        alignItems: 'center', justifyContent: 'center', color: '#fff', cursor: 'pointer', transition: 'all 0.2s'
+        alignItems: 'center', justifyContent: 'center', color: 'var(--text-primary)', cursor: 'pointer', transition: 'all 0.2s'
       }} onMouseOver={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.2)'}
          onMouseOut={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.1)'}>
         <X size={18} />
@@ -189,9 +189,9 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
           ) : (
             currentRoles.map((role) => (
               <div key={role.role_id} style={{
-                background: 'var(--accent-purple-glow)',
+                background: 'rgba(120,113,108,0.14)',
                 border: '1px solid var(--accent-purple)',
-                color: '#fff',
+                color: 'var(--text-primary)',
                 padding: '4px 10px',
                 borderRadius: '12px',
                 fontSize: '0.75rem',
@@ -251,7 +251,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
             ) : (
               notes.map((n, i) => (
                 <div key={i} style={{ background: 'rgba(59, 130, 246, 0.1)', borderLeft: '3px solid var(--accent-blue)', padding: '8px 12px', borderRadius: '4px', position: 'relative' }}>
-                  <div style={{ fontSize: '0.9rem', color: '#fff', marginBottom: '4px', paddingRight: '24px' }}>{n.note}</div>
+                  <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '4px', paddingRight: '24px' }}>{n.note}</div>
                   <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{n.added_by} • {n.created_at}</div>
                   {(n.admin_id === currentAdminId || isOwner) && currentAdminId && (
                     <button 
@@ -273,7 +273,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
               value={newNote} 
               onChange={(e) => setNewNote(e.target.value)} 
               placeholder="Yeni not ekle..." 
-              style={{ flex: 1, background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)', color: '#fff', padding: '10px 12px', borderRadius: '8px', fontSize: '0.9rem', outline: 'none' }} 
+              style={{ flex: 1, background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', padding: '10px 12px', borderRadius: '8px', fontSize: '0.9rem', outline: 'none' }} 
             />
             <button type="submit" style={{ background: 'var(--accent-blue)', border: 'none', color: '#fff', padding: '0 16px', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Send size={16} />

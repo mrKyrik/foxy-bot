@@ -46,8 +46,8 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
         placeholder={placeholder || "Rol Ara / Ekle..."}
         style={{
           width: '100%', padding: '8px 30px 8px 32px',
-          background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)',
-          color: '#fff', borderRadius: '8px', outline: 'none', fontSize: '0.85rem',
+          background: '#ffffff', border: '1px solid var(--panel-border)',
+          color: 'var(--text-primary)', borderRadius: '8px', outline: 'none', fontSize: '0.85rem',
           cursor: disabled ? 'not-allowed' : 'text'
         }}
       />
@@ -93,7 +93,7 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
                       }}
                       style={{
                         padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        cursor: 'pointer', borderBottom: '1px solid rgba(17,21,8,0.03)', color: '#fff', fontSize: '0.85rem'
+                        cursor: 'pointer', borderBottom: '1px solid rgba(17,21,8,0.03)', color: 'var(--text-primary)', fontSize: '0.85rem'
                       }}
                       onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.08)'}
                       onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
@@ -391,7 +391,7 @@ const CommandManagementPage = () => {
     <div style={{ padding: '32px', height: '100%', overflowY: 'auto' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '32px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
             <Command size={32} color="var(--color-cyan)" /> Komut Yönetimi
           </h1>
           <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>
@@ -407,8 +407,8 @@ const CommandManagementPage = () => {
             onChange={(e) => setGlobalSearch(e.target.value)}
             style={{
               width: '100%', padding: '10px 12px 10px 36px',
-              background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)',
-              color: '#fff', borderRadius: '8px', outline: 'none'
+              background: '#ffffff', border: '1px solid var(--panel-border)',
+              color: 'var(--text-primary)', borderRadius: '8px', outline: 'none'
             }}
           />
         </div>
@@ -452,7 +452,7 @@ const CommandManagementPage = () => {
         <>
           <div className="glass-panel" style={{ padding: '24px', borderRadius: '16px', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
             <div>
-              <h2 style={{ fontSize: '1.2rem', color: '#fff', marginBottom: '8px' }}>{activeCategory} Kategorisi Seçenekleri</h2>
+              <h2 style={{ fontSize: '1.2rem', color: 'var(--text-primary)', marginBottom: '8px' }}>{activeCategory} Kategorisi Seçenekleri</h2>
               <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ width: '260px' }}>
                   <RoleSearch 
@@ -503,7 +503,7 @@ const CommandManagementPage = () => {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
-                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#fff', marginBottom: '4px' }}>f.{cmd.name}</div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>f.{cmd.name}</div>
                       <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{cmd.desc || "Açıklama belirtilmedi."}</div>
                     </div>
                     <div 
@@ -531,7 +531,7 @@ const CommandManagementPage = () => {
                         const roleColor = roleColorCache[roleId] ? `#${roleColorCache[roleId].toString(16).padStart(6, '0')}` : '#4D7C0F';
                         return (
                           <div key={roleId} style={{ 
-                            background: 'rgba(0,0,0,0.3)', border: '1px solid var(--panel-border)', padding: '4px 10px',
+                            background: '#ffffff', border: '1px solid var(--panel-border)', padding: '4px 10px',
                             borderRadius: '6px', fontSize: '0.78rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px'
                           }}>
                             <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: roleColor }} />

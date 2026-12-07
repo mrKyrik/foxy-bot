@@ -40,7 +40,7 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
   const hasAnyData = parsed.parsedGlobal.length > 0;
 
   const tabs = (
-    <div style={{ display: 'flex', background: 'rgba(0,0,0,0.5)', borderRadius: '8px', padding: '4px' }}>
+    <div style={{ display: 'flex', background: '#eef3dd', borderRadius: '8px', padding: '4px' }}>
       <button 
         onClick={() => setActiveTab('global')}
         style={{ padding: '6px 16px', background: activeTab === 'global' ? 'var(--accent-yellow)' : 'transparent', color: activeTab === 'global' ? '#000' : 'white', fontWeight: activeTab === 'global' ? 'bold' : 'normal', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
@@ -71,9 +71,9 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
     >
         {activeTab === 'global' && (
           parsed.parsedGlobal.length === 0 ? (
-            <div style={{ color: '#666', textAlign: 'center', padding: '40px' }}>Seçilen filtrelerde uyarı yok.</div>
+            <div style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '40px' }}>Seçilen filtrelerde uyarı yok.</div>
           ) : (
-            <div style={{ position: 'relative', height: '60px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px' }}>
+            <div style={{ position: 'relative', height: '60px', background: '#e9f2d2', borderRadius: '12px' }}>
               <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.1)', transform: 'translateY(-50%)' }} />
               
               {parsed.parsedGlobal.map((ev, i) => {
@@ -95,9 +95,9 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                           <div style={{ color: '#eee', fontSize: '0.9rem', marginBottom: '8px' }}>
                             Yetkili <strong>{ev.admin_name || ev.admin_id || 'Sistem'}</strong>, Kullanıcı <strong>{ev.username || ev.user_id}</strong>'yi uyardı.
                           </div>
-                          <div style={{ color: '#aaa', fontSize: '0.85rem', marginBottom: '8px' }}>Saat: {formatTime(ev.ts)}</div>
-                          <div style={{ color: '#fff', fontSize: '0.9rem', padding: '8px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px', fontStyle: 'italic', wordBreak: 'break-word' }}>
-                            <span style={{ color: '#aaa', fontWeight: 'bold' }}>Sebep: </span>
+                          <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '8px' }}>Saat: {formatTime(ev.ts)}</div>
+                          <div style={{ color: 'var(--text-primary)', fontSize: '0.9rem', padding: '8px', background: '#e9f2d2', borderRadius: '6px', fontStyle: 'italic', wordBreak: 'break-word' }}>
+                            <span style={{ color: 'var(--text-muted)', fontWeight: 'bold' }}>Sebep: </span>
                             {ev.reason || ev.details || "Belirtilmemiş"}
                           </div>
                        </div>
@@ -110,7 +110,7 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
 
         {activeTab === 'admin' && (
           Object.keys(parsed.parsedAdmin).length === 0 ? (
-            <div style={{ color: '#666', textAlign: 'center', padding: '40px' }}>Seçilen filtrelerde yetkili işlemi yok.</div>
+            <div style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '40px' }}>Seçilen filtrelerde yetkili işlemi yok.</div>
           ) : (
             Object.values(parsed.parsedAdmin).map(admin => (
               <div key={admin.id} style={{ display: 'flex', alignItems: 'center', marginBottom: '30px', position: 'relative' }}>
@@ -126,7 +126,7 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                   </span>
                 </div>
                 
-                <div style={{ flex: 1, position: 'relative', height: '40px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px' }}>
+                <div style={{ flex: 1, position: 'relative', height: '40px', background: '#e9f2d2', borderRadius: '12px' }}>
                    <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }} />
                    
                    {admin.events.map((ev, i) => {
@@ -147,13 +147,13 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                                 <strong style={{ fontSize: '1rem', color }}>{isRemove ? 'Uyarı İptal Etti' : 'Uyarı Verdi'}</strong>
                               </div>
                               <div style={{ marginBottom: '8px' }}>
-                                <span style={{ color: '#aaa', fontSize: '0.85rem', marginRight: '4px' }}>Kullanıcı: </span>
+                                <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginRight: '4px' }}>Kullanıcı: </span>
                                 <UserAvatar src={ev.avatar_url} userId={ev.user_id} size={20} alt="User" style={{ verticalAlign: 'middle', marginRight: '6px' }} />
-                                <strong style={{ fontSize: '0.9rem', color: '#fff' }}>{ev.username || ev.user_id}</strong>
+                                <strong style={{ fontSize: '0.9rem', color: 'var(--text-primary)' }}>{ev.username || ev.user_id}</strong>
                               </div>
-                              <div style={{ color: '#aaa', fontSize: '0.85rem', marginBottom: '8px' }}>Saat: {formatTime(ev.ts)}</div>
-                              <div style={{ color: '#fff', fontSize: '0.9rem', padding: '8px', background: 'rgba(0,0,0,0.3)', borderRadius: '6px', fontStyle: 'italic', wordBreak: 'break-word' }}>
-                                <span style={{ color: '#aaa', fontWeight: 'bold' }}>Sebep: </span>
+                              <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '8px' }}>Saat: {formatTime(ev.ts)}</div>
+                              <div style={{ color: 'var(--text-primary)', fontSize: '0.9rem', padding: '8px', background: '#e9f2d2', borderRadius: '6px', fontStyle: 'italic', wordBreak: 'break-word' }}>
+                                <span style={{ color: 'var(--text-muted)', fontWeight: 'bold' }}>Sebep: </span>
                                 {ev.reason || ev.details || "Belirtilmemiş"}
                               </div>
                            </div>

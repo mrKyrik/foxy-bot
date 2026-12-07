@@ -154,7 +154,7 @@ const FormManagementPage = () => {
     <div style={{ padding: '32px', height: '100%', overflowY: 'auto' }}>
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
         <div>
-          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: '#fff', display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>
             <FileText size={32} color="var(--accent-blue)" /> Form Yönetimi
           </h1>
           <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>Sunucunuz için başvuru, kayıt veya itiraf formları oluşturun ve yönetin.</p>
@@ -179,7 +179,7 @@ const FormManagementPage = () => {
       ) : forms.length === 0 ? (
         <div className="glass-panel" style={{ padding: '48px', textAlign: 'center', borderRadius: '16px' }}>
           <FileText size={48} color="var(--text-muted)" style={{ marginBottom: '16px', opacity: 0.5 }} />
-          <h3 style={{ color: '#fff', fontSize: '1.25rem', marginBottom: '8px' }}>Henüz Form Yok</h3>
+          <h3 style={{ color: 'var(--text-primary)', fontSize: '1.25rem', marginBottom: '8px' }}>Henüz Form Yok</h3>
           <p style={{ color: 'var(--text-secondary)' }}>Yukarıdaki butonu kullanarak yeni bir form oluşturabilirsiniz.</p>
         </div>
       ) : (
@@ -187,7 +187,7 @@ const FormManagementPage = () => {
           {forms.map(form => (
             <motion.div key={form.form_id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass-panel" style={{ padding: '24px', borderRadius: '16px', display: 'flex', flexDirection: 'column' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
-                <h3 style={{ color: '#fff', fontSize: '1.25rem', margin: 0, fontWeight: 700 }}>{form.title}</h3>
+                <h3 style={{ color: 'var(--text-primary)', fontSize: '1.25rem', margin: 0, fontWeight: 700 }}>{form.title}</h3>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                   {(guildPermission === 'owner' || guildPermission === 'write') && (
                     <button
@@ -241,7 +241,7 @@ const FormManagementPage = () => {
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} style={{ background: 'var(--panel-bg)', width: '600px', maxWidth: '90%', borderRadius: '16px', border: '1px solid var(--panel-border)', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
             <div style={{ padding: '24px', borderBottom: '1px solid var(--panel-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ fontSize: '1.4rem', color: '#fff' }}>{isEditing ? 'Formu Düzenle' : 'Yeni Form Oluştur'}</h2>
+              <h2 style={{ fontSize: '1.4rem', color: 'var(--text-primary)' }}>{isEditing ? 'Formu Düzenle' : 'Yeni Form Oluştur'}</h2>
               <button onClick={() => setIsModalOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer' }}>
                 <X size={24} />
               </button>
@@ -256,17 +256,17 @@ const FormManagementPage = () => {
               <div style={{ display: 'flex', gap: '16px' }}>
                 <div style={{ flex: 1 }}>
                   <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Form ID (Benzersiz)</label>
-                  <input type="text" required disabled={isEditing} value={formData.form_id} onChange={e => setFormData({...formData, form_id: e.target.value.replace(/[^a-zA-Z0-9_-]/g, '')})} placeholder="orn-basvuru-1" style={{ width: '100%', padding: '10px 12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)', color: isEditing ? 'var(--text-muted)' : '#fff', borderRadius: '8px', outline: 'none' }} />
+                  <input type="text" required disabled={isEditing} value={formData.form_id} onChange={e => setFormData({...formData, form_id: e.target.value.replace(/[^a-zA-Z0-9_-]/g, '')})} placeholder="orn-basvuru-1" style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: isEditing ? 'var(--text-muted)' : 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} />
                 </div>
                 <div style={{ flex: 2 }}>
                   <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Başlık</label>
-                  <input type="text" required value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} placeholder="Moderatör Başvurusu" style={{ width: '100%', padding: '10px 12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)', color: '#fff', borderRadius: '8px', outline: 'none' }} />
+                  <input type="text" required value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} placeholder="Moderatör Başvurusu" style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} />
                 </div>
               </div>
 
               <div>
                 <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Form Tipi</label>
-                <select value={formData.form_type} onChange={e => setFormData({...formData, form_type: parseInt(e.target.value), roles: []})} style={{ width: '100%', padding: '10px 12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)', color: '#fff', borderRadius: '8px', outline: 'none' }}>
+                <select value={formData.form_type} onChange={e => setFormData({...formData, form_type: parseInt(e.target.value), roles: []})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
                   <option value={1}>Normal Başvuru / Sadece Log (Onay/Ret sistemi)</option>
                   <option value={2}>Rol Seçimli Form (Onayda rol verir)</option>
                   <option value={4}>Otomatik Yayın Formu (İtiraf sistemi vb.)</option>
@@ -277,7 +277,7 @@ const FormManagementPage = () => {
                 <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>
                   Sonuç / Log Kanalı <span style={{color: 'var(--text-muted)'}}>(Doldurulan form nereye düşecek?)</span>
                 </label>
-                <select required value={formData.channel_id} onChange={e => setFormData({...formData, channel_id: e.target.value})} style={{ width: '100%', padding: '10px 12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)', color: '#fff', borderRadius: '8px', outline: 'none' }}>
+                <select required value={formData.channel_id} onChange={e => setFormData({...formData, channel_id: e.target.value})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
                   <option value="">-- Kanal Seç --</option>
                   <option value="0">Log İstemiyorum (Sadece DB/Web Panel)</option>
                   {channels.map(c => <option key={c.channel_id} value={c.channel_id}># {c.channel_name}</option>)}
@@ -287,7 +287,7 @@ const FormManagementPage = () => {
               {formData.form_type === 4 && (
                 <div>
                   <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Yayın Kanalı (Kullanıcı gönderdiğinde nerede paylaşılsın?)</label>
-                  <select required value={formData.action_target} onChange={e => setFormData({...formData, action_target: e.target.value})} style={{ width: '100%', padding: '10px 12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)', color: '#fff', borderRadius: '8px', outline: 'none', marginBottom: '12px' }}>
+                  <select required value={formData.action_target} onChange={e => setFormData({...formData, action_target: e.target.value})} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none', marginBottom: '12px' }}>
                     <option value="">-- Kanal Seç --</option>
                     {channels.map(c => <option key={c.channel_id} value={c.channel_id}># {c.channel_name}</option>)}
                   </select>
@@ -307,7 +307,7 @@ const FormManagementPage = () => {
               {formData.form_type === 2 && (
                 <div>
                   <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Seçilebilecek Roller (Max 25)</label>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxHeight: '120px', overflowY: 'auto', padding: '8px', background: 'rgba(0,0,0,0.2)', borderRadius: '8px', border: '1px solid var(--panel-border)' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxHeight: '120px', overflowY: 'auto', padding: '8px', background: '#ffffff', borderRadius: '8px', border: '1px solid var(--panel-border)' }}>
                     {roles.map(r => (
                       <div key={r.id} onClick={() => handleRoleToggle(r.id)} style={{ padding: '6px 12px', background: formData.roles.includes(r.id) ? 'var(--accent-blue)' : 'rgba(17,21,8,0.05)', color: formData.roles.includes(r.id) ? '#fff' : 'var(--text-secondary)', borderRadius: '16px', fontSize: '0.8rem', cursor: 'pointer', border: `1px solid ${formData.roles.includes(r.id) ? 'transparent' : 'rgba(17,21,8,0.1)'}` }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -347,7 +347,7 @@ const FormManagementPage = () => {
                         value={q} 
                         onChange={e => handleQuestionChange(index, e.target.value)} 
                         placeholder={`${index + 1}. Soruyu girin...`} 
-                        style={{ flex: 1, padding: '10px 12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)', color: '#fff', borderRadius: '8px', outline: 'none' }} 
+                        style={{ flex: 1, padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }} 
                       />
                       {formData.questions.length > 1 && (
                         <button type="button" onClick={() => removeQuestion(index)} style={{ padding: '10px', background: 'rgba(239, 68, 68, 0.1)', color: 'var(--accent-red)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '8px', cursor: 'pointer' }}>
@@ -376,7 +376,7 @@ const FormManagementPage = () => {
       {isSummonModalOpen && activeForm && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
           <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="glass-panel" style={{ width: '400px', maxWidth: '90%', padding: '24px', borderRadius: '16px' }}>
-            <h2 style={{ margin: '0 0 16px 0', fontSize: '1.25rem', color: '#fff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h2 style={{ margin: '0 0 16px 0', fontSize: '1.25rem', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Send size={20} color="var(--color-cyan)" /> Formu Discord'a Gönder
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '24px' }}>
@@ -385,7 +385,7 @@ const FormManagementPage = () => {
             
             <div style={{ marginBottom: '24px' }}>
               <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Hangi Kanala Gönderilsin?</label>
-              <select value={summonChannel} onChange={e => setSummonChannel(e.target.value)} style={{ width: '100%', padding: '10px 12px', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--panel-border)', color: '#fff', borderRadius: '8px', outline: 'none' }}>
+              <select value={summonChannel} onChange={e => setSummonChannel(e.target.value)} style={{ width: '100%', padding: '10px 12px', background: '#ffffff', border: '1px solid var(--panel-border)', color: 'var(--text-primary)', borderRadius: '8px', outline: 'none' }}>
                 <option value="">-- Kanal Seç --</option>
                 {channels.map(c => <option key={c.channel_id} value={c.channel_id}># {c.channel_name}</option>)}
               </select>

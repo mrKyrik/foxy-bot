@@ -40,7 +40,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
     if (type === 'role') return { bg: 'rgba(244, 63, 94, 0.2)', border: 'rgba(244, 63, 94, 0.5)', text: 'var(--accent-red)' };
     if (type === 'category') return { bg: 'rgba(168, 85, 247, 0.2)', border: 'rgba(168, 85, 247, 0.5)', text: '#a855f7' };
     if (type === 'channel') return { bg: 'rgba(59, 130, 246, 0.2)', border: 'rgba(59, 130, 246, 0.5)', text: 'var(--accent-steel)' };
-    return { bg: 'rgba(17, 21, 8, 0.2)', border: 'rgba(17, 21, 8, 0.5)', text: '#fff' };
+    return { bg: 'rgba(17, 21, 8, 0.2)', border: 'rgba(17, 21, 8, 0.5)', text: 'var(--text-primary)' };
   };
 
   const getIcon = (type, url, id) => {
@@ -62,7 +62,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
             <div key={idx} style={{ 
               display: 'flex', alignItems: 'center', gap: '6px', 
               background: colors.bg, border: `1px solid ${colors.border}`, 
-              padding: '4px 8px', borderRadius: '16px', fontSize: '0.85rem', color: '#fff' 
+              padding: '4px 8px', borderRadius: '16px', fontSize: '0.85rem', color: 'var(--text-primary)' 
             }}>
               {getIcon(t.type, t.avatar_url, t.id)}
               <span>{t.name || t.id}</span>
@@ -74,7 +74,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
 
       <div style={{ position: 'relative' }}>
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-          <Search size={16} color="#888" style={{ position: 'absolute', left: '10px' }} />
+          <Search size={16} color="#7d8a68" style={{ position: 'absolute', left: '10px' }} />
           <input 
             type="text" 
             placeholder="Kullanıcı, Kanal veya Rol Ara..." 
@@ -83,8 +83,8 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
             onFocus={() => setIsOpen(true)}
             style={{ 
               width: '100%', padding: '10px 10px 10px 32px', borderRadius: '8px', 
-              background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(17,21,8,0.1)', 
-              color: 'white', outline: 'none', transition: 'border 0.2s'
+              background: '#ffffff', border: '1px solid rgba(17,21,8,0.1)', 
+              color: 'var(--text-primary)', outline: 'none', transition: 'border 0.2s'
             }} 
           />
         </div>
@@ -93,7 +93,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
           <div style={{ 
             position: 'absolute', bottom: '100%', left: 0, width: '100%', marginBottom: '4px',
             background: '#1f2937', border: '1px solid rgba(17,21,8,0.1)', borderRadius: '8px', 
-            maxHeight: '200px', overflowY: 'auto', zIndex: 100, boxShadow: '0 -4px 10px rgba(0,0,0,0.5)'
+            maxHeight: '200px', overflowY: 'auto', zIndex: 100, boxShadow: '0 -4px 10px rgba(17,21,8,0.18)'
           }}>
             {filteredTags.map((t, idx) => {
               const colors = getTagColor(t.type);
@@ -114,7 +114,7 @@ const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => 
                   <span style={{ fontSize: '0.9rem', color: '#e5e7eb' }}>
                     {t.name || t.id}
                   </span>
-                  <span style={{ fontSize: '0.7rem', color: '#888', marginLeft: 'auto', textTransform: 'uppercase' }}>
+                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginLeft: 'auto', textTransform: 'uppercase' }}>
                     {t.type}
                   </span>
                 </div>

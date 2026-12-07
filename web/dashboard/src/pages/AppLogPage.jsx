@@ -50,7 +50,7 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
         {Object.entries(parsed).map(([appId, events]) => (
           <div key={appId} style={{ marginBottom: '30px' }}>
             <h3 style={{ fontSize: '1.1rem', color: '#6366f1', marginBottom: '16px' }}>{appId}</h3>
-            <div style={{ position: 'relative', height: '40px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px' }}>
+            <div style={{ position: 'relative', height: '40px', background: '#e9f2d2', borderRadius: '12px' }}>
               <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }} />
               
               {events.map((ev, i) => {

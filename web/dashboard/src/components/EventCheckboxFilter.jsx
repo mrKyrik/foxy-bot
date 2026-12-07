@@ -16,10 +16,10 @@ const EventCheckboxFilter = ({ options, selectedEvents, setSelectedEvents }) => 
         flexWrap: 'wrap', 
         gap: '12px', 
         marginBottom: '16px', 
-        background: 'rgba(0,0,0,0.2)', 
+        background: '#f2f6e4', 
         padding: '12px', 
         borderRadius: '12px',
-        border: '1px solid rgba(17,21,8,0.05)'
+        border: '1px dashed rgba(17,21,8,0.18)'
     }}>
       {options.map(opt => {
         const isSelected = selectedEvents.includes(opt.value);
@@ -36,7 +36,7 @@ const EventCheckboxFilter = ({ options, selectedEvents, setSelectedEvents }) => 
               cursor: 'pointer', 
               fontSize: '0.9rem', 
               fontWeight: 500,
-              color: isSelected ? '#fff' : '#94a3b8',
+              color: isSelected ? 'var(--text-primary)' : 'var(--text-muted)',
               background: isSelected ? (opt.color ? `${opt.color}33` : 'rgba(17,21,8,0.1)') : 'rgba(17,21,8,0.02)',
               border: `1px solid ${isSelected ? (opt.color || 'var(--accent-blue)') : 'rgba(17,21,8,0.05)'}`,
               padding: '6px 14px',

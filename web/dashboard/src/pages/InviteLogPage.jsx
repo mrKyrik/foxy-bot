@@ -37,7 +37,7 @@ const InviteLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
       hasAnyData={hasAnyData}
       emptyMessage="Seçilen günde davet etkinliği yok."
     >
-        <div style={{ position: 'relative', height: '60px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px' }}>
+        <div style={{ position: 'relative', height: '60px', background: '#e9f2d2', borderRadius: '12px' }}>
           <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.1)', transform: 'translateY(-50%)' }} />
           
           {parsed.map((ev, i) => {
