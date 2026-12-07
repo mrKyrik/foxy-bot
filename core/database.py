@@ -113,9 +113,22 @@ class Database:
                 wallet_password=password
             )
             log.info("Oracle Autonomous DB bağlantı havuzu başarıyla oluşturuldu!")
+            await self._ensure_channel_cache_columns()
         except Exception as e:
             log.error(f"Oracle DB Bağlantı Hatası: {e}")
             raise
+
+    async def _ensure_channel_cache_columns(self) -> None:
+        """channel_cache.deleted_at yoksa ekle (soft-delete için). İdempotent."""
+        try:
+            await self.execute("ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)")
+            log.info("channel_cache.deleted_at kolonu eklendi.")
+        except Exception as e:
+            msg = str(e)
+            if "00955" in msg or "already exists" in msg.lower():
+                pass
+            else:
+                log.error(f"channel_cache.deleted_at eklenemedi: {e}")
 
     async def close(self) -> None:
         """Bot kapanırken havuzu temizle."""
@@ -292,6 +305,14 @@ class Database:
                 log.error("log_db_event ayar kontrol hatası: %s", e)
 
         import json
+        # İsim snapshot'ı: kanal sonradan silinse bile logdaki isim çözülebilsin.
+        if channel_id and isinstance(details, dict) and not details.get("channel_name"):
+            try:
+                _row = await self.fetchone("SELECT channel_name FROM channel_cache WHERE channel_id = ?", str(channel_id))
+                if _row and _row[0]:
+                    details = {**details, "channel_name": _row[0]}
+            except Exception:
+                pass
         details_str = json.dumps(details, ensure_ascii=False) if isinstance(details, dict) else str(details)
 
         try:
@@ -360,7 +381,7 @@ class Database:
             USING (SELECT :1 as channel_id, :2 as guild_id, :3 as channel_name FROM DUAL) s
             ON (t.channel_id = s.channel_id)
             WHEN MATCHED THEN 
-                UPDATE SET t.guild_id = s.guild_id, t.channel_name = s.channel_name, t.updated_at = SYSTIMESTAMP
+                UPDATE SET t.guild_id = s.guild_id, t.channel_name = s.channel_name, t.updated_at = SYSTIMESTAMP, t.deleted_at = NULL
             WHEN NOT MATCHED THEN 
                 INSERT (channel_id, guild_id, channel_name) VALUES (s.channel_id, s.guild_id, s.channel_name)
             """
@@ -372,15 +393,34 @@ class Database:
             log.error(f"update_channel_cache hatası: {e}")
 
     async def bulk_sync_channel_cache(self, guild_id: str, channels: list[tuple[str, str]]) -> None:
+        # Soft-delete: artık listede olmayan kanalların satırı silinmez, deleted_at işaretlenir.
+        # Böylece geçmiş loglardaki isimler JOIN ile çözülmeye devam eder.
+        for channel_id, channel_name in channels:
+            await self.update_channel_cache(str(guild_id), str(channel_id), channel_name)
         try:
-            await self.execute("DELETE FROM channel_cache WHERE guild_id=?", str(guild_id))
-            data = [(c[0], guild_id, c[1]) for c in channels]
-            await self.executemany(
-                "INSERT INTO channel_cache (channel_id, guild_id, channel_name) VALUES (?, ?, ?)",
-                data
+            if channels:
+                placeholders = ", ".join("?" for _ in channels)
+                params = [str(guild_id)] + [str(c[0]) for c in channels]
+                await self.execute(
+                    f"UPDATE channel_cache SET deleted_at = SYSTIMESTAMP WHERE guild_id = ? AND deleted_at IS NULL AND channel_id NOT IN ({placeholders})",
+                    *params,
+                )
+            else:
+                await self.execute(
+                    "UPDATE channel_cache SET deleted_at = SYSTIMESTAMP WHERE guild_id = ? AND deleted_at IS NULL",
+                    str(guild_id),
+                )
+        except Exception as e:
+            log.error(f"bulk_sync_channel_cache soft-delete hatası: {e}")
+
+    async def mark_channel_deleted(self, channel_id: str) -> None:
+        try:
+            await self.execute(
+                "UPDATE channel_cache SET deleted_at = SYSTIMESTAMP WHERE channel_id = ? AND deleted_at IS NULL",
+                str(channel_id),
             )
         except Exception as e:
-            log.error(f"bulk_sync_channel_cache hatası: {e}")
+            log.error(f"mark_channel_deleted hatası: {e}")
 
     async def update_role_cache(self, guild_id: str, role_id: str, role_name: str) -> None:
         try:

@@ -204,6 +204,19 @@ async def startup_db():
     try:
         await shared_db.init()
         print("Oracle DB connection pool successfully initialized for Web API.")
+        # Soft-delete kolonu yoksa ekle (idempotent; bot da yapıyor, yarış zararsız)
+        try:
+            _conn = await get_db_connection(MAIN_DB_PATH)
+            if _conn:
+                try:
+                    _c = _conn.cursor()
+                    await _c.execute("ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)")
+                except Exception:
+                    pass
+                finally:
+                    await _conn.close()
+        except Exception:
+            pass
     except Exception as e:
         print(f"Oracle DB connection pool initialization error: {e}")
 
@@ -1021,7 +1034,7 @@ async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
         try:
             c = user_conn.cursor()
             await c.execute(
-                "SELECT channel_id, channel_name FROM channel_cache WHERE guild_id = ? ORDER BY channel_name ASC",
+                "SELECT channel_id, channel_name FROM channel_cache WHERE guild_id = ? AND deleted_at IS NULL ORDER BY channel_name ASC",
                 (guild_id,)
             )
             channels = await c.fetchall()
