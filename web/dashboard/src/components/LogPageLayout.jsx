@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import TimelineZoomArea from './TimelineZoomArea';
 import EventCheckboxFilter from './EventCheckboxFilter';
+import DitherFox from './DitherFox';
 
 const LogPageLayout = ({ 
     title, 
@@ -47,9 +48,10 @@ const LogPageLayout = ({
             <motion.div 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }}
-              style={{ color: '#666', textAlign: 'center', padding: '80px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}
+              style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '56px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '18px' }}
             >
-              <p>{emptyMessage || "Seçilen zaman diliminde gösterilecek etkinlik yok."}</p>
+              <DitherFox width={190} />
+              <p style={{ fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>{emptyMessage || "Seçilen zaman diliminde gösterilecek etkinlik yok."}</p>
             </motion.div>
           )}
           {hasAnyData && (

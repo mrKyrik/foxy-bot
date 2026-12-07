@@ -6,8 +6,8 @@ import { getPercent, formatTime } from '../utils/time';
 
 const EVENT_OPTIONS = [
   { value: 'basvuru_create', label: 'Başvuru Yapıldı', color: '#6366f1' },
-  { value: 'basvuru_accept', label: 'Onaylandı', color: '#10b981' },
-  { value: 'basvuru_reject', label: 'Reddedildi', color: '#ef4444' }
+  { value: 'basvuru_accept', label: 'Onaylandı', color: 'var(--accent-green)' },
+  { value: 'basvuru_reject', label: 'Reddedildi', color: 'var(--accent-red)' }
 ];
 
 const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
@@ -51,7 +51,7 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
           <div key={appId} style={{ marginBottom: '30px' }}>
             <h3 style={{ fontSize: '1.1rem', color: '#6366f1', marginBottom: '16px' }}>{appId}</h3>
             <div style={{ position: 'relative', height: '40px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px' }}>
-              <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(255,255,255,0.05)', transform: 'translateY(-50%)' }} />
+              <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }} />
               
               {events.map((ev, i) => {
                  const pct = getPercent(ev.ts, timeMin, timeMax);
@@ -66,7 +66,7 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                       <div style={{ fontSize: '20px' }}>{icon}</div>
                       
                       <div className="msg-tooltip" style={{ width: '300px' }}>
-                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
+                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
                            <FileText size={18} />
                            <strong style={{ fontSize: '1rem' }}>Başvuru İşlemi</strong>
                          </div>

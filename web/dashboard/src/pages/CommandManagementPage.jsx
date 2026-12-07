@@ -93,15 +93,15 @@ const RoleSearch = ({ roles = [], onSelect, placeholder, disabled, currentRoles 
                       }}
                       style={{
                         padding: '8px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.03)', color: '#fff', fontSize: '0.85rem'
+                        cursor: 'pointer', borderBottom: '1px solid rgba(17,21,8,0.03)', color: '#fff', fontSize: '0.85rem'
                       }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
+                      onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.08)'}
                       onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <div style={{ 
                           width: '10px', height: '10px', borderRadius: '50%', 
-                          background: roleColor ? `#${roleColor.toString(16).padStart(6, '0')}` : '#00d2ff',
+                          background: roleColor ? `#${roleColor.toString(16).padStart(6, '0')}` : '#4D7C0F',
                           flexShrink: 0
                         }} />
                         <span>{roleName}</span>
@@ -438,7 +438,7 @@ const CommandManagementPage = () => {
             <Hash size={16} />
             {cat}
             <span style={{ 
-              background: activeCategory === cat ? 'var(--color-cyan)' : 'rgba(255,255,255,0.1)', 
+              background: activeCategory === cat ? 'var(--color-cyan)' : 'rgba(17,21,8,0.1)', 
               color: activeCategory === cat ? '#000' : 'var(--text-secondary)', 
               padding: '2px 8px', borderRadius: '12px', fontSize: '0.75rem' 
             }}>
@@ -520,7 +520,7 @@ const CommandManagementPage = () => {
                     </div>
                   </div>
 
-                  <div style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '16px' }}>
+                  <div style={{ borderTop: '1px solid rgba(17,21,8,0.05)', paddingTop: '16px' }}>
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <Shield size={14} /> Erişim Rolleri
                     </div>
@@ -528,7 +528,7 @@ const CommandManagementPage = () => {
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
                       {cmd.allowed_roles.map(roleId => {
                         const roleName = roleCache[roleId] || roleId;
-                        const roleColor = roleColorCache[roleId] ? `#${roleColorCache[roleId].toString(16).padStart(6, '0')}` : '#00d2ff';
+                        const roleColor = roleColorCache[roleId] ? `#${roleColorCache[roleId].toString(16).padStart(6, '0')}` : '#4D7C0F';
                         return (
                           <div key={roleId} style={{ 
                             background: 'rgba(0,0,0,0.3)', border: '1px solid var(--panel-border)', padding: '4px 10px',

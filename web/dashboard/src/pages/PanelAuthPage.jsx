@@ -96,8 +96,8 @@ const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
                       setIsOpen(false);
                       setQuery("");
                     }}
-                    style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.02)' }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
+                    style={{ padding: '10px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', borderBottom: '1px solid rgba(17,21,8,0.02)' }}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(17,21,8,0.05)'}
                     onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -356,7 +356,7 @@ const PanelAuthPage = () => {
       >
         <div style={{ padding: '20px 24px', borderBottom: '1px solid var(--panel-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.1)' }}>
           <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: '#fff', margin: 0 }}>Mevcut İzinler</h3>
-          <span style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--text-secondary)', fontSize: '0.8rem', padding: '4px 10px', borderRadius: '99px', border: '1px solid rgba(255,255,255,0.1)' }}>
+          <span style={{ background: 'rgba(17,21,8,0.05)', color: 'var(--text-secondary)', fontSize: '0.8rem', padding: '4px 10px', borderRadius: '99px', border: '1px solid rgba(17,21,8,0.1)' }}>
             {permissions.length} Kural
           </span>
         </div>
@@ -388,7 +388,7 @@ const PanelAuthPage = () => {
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, scale: 0.95 }}
-                      style={{ borderBottom: '1px solid rgba(255,255,255,0.02)' }}
+                      style={{ borderBottom: '1px solid rgba(17,21,8,0.02)' }}
                     >
                       <td style={{ padding: '16px 24px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>

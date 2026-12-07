@@ -200,7 +200,7 @@ const FormManagementPage = () => {
                       <Settings size={18} />
                     </button>
                   )}
-                  <span style={{ fontSize: '0.75rem', background: 'rgba(255,255,255,0.1)', padding: '4px 8px', borderRadius: '6px', color: 'var(--text-secondary)' }}>ID: {form.form_id}</span>
+                  <span style={{ fontSize: '0.75rem', background: 'rgba(17,21,8,0.1)', padding: '4px 8px', borderRadius: '6px', color: 'var(--text-secondary)' }}>ID: {form.form_id}</span>
                 </div>
               </div>
               
@@ -249,7 +249,7 @@ const FormManagementPage = () => {
             
             <form onSubmit={handleCreateForm} style={{ padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
               {formError && (
-                <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: '#ef4444', borderRadius: '8px', fontSize: '0.9rem' }}>
+                <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem' }}>
                   {formError}
                 </div>
               )}
@@ -309,7 +309,7 @@ const FormManagementPage = () => {
                   <label style={{ display: 'block', color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>Seçilebilecek Roller (Max 25)</label>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxHeight: '120px', overflowY: 'auto', padding: '8px', background: 'rgba(0,0,0,0.2)', borderRadius: '8px', border: '1px solid var(--panel-border)' }}>
                     {roles.map(r => (
-                      <div key={r.id} onClick={() => handleRoleToggle(r.id)} style={{ padding: '6px 12px', background: formData.roles.includes(r.id) ? 'var(--accent-blue)' : 'rgba(255,255,255,0.05)', color: formData.roles.includes(r.id) ? '#fff' : 'var(--text-secondary)', borderRadius: '16px', fontSize: '0.8rem', cursor: 'pointer', border: `1px solid ${formData.roles.includes(r.id) ? 'transparent' : 'rgba(255,255,255,0.1)'}` }}>
+                      <div key={r.id} onClick={() => handleRoleToggle(r.id)} style={{ padding: '6px 12px', background: formData.roles.includes(r.id) ? 'var(--accent-blue)' : 'rgba(17,21,8,0.05)', color: formData.roles.includes(r.id) ? '#fff' : 'var(--text-secondary)', borderRadius: '16px', fontSize: '0.8rem', cursor: 'pointer', border: `1px solid ${formData.roles.includes(r.id) ? 'transparent' : 'rgba(17,21,8,0.1)'}` }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                            <div style={{ width: '10px', height: '10px', borderRadius: '50%', backgroundColor: r.color || '#99aab5' }} />
                            {r.name}

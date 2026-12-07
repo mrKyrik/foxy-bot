@@ -86,7 +86,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
           exit={{ scale: 0.9, y: 20 }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           style={{
-            background: 'rgba(15, 23, 42, 0.9)', border: '1px solid rgba(255,255,255,0.1)',
+            background: 'rgba(15, 23, 42, 0.9)', border: '1px solid rgba(17,21,8,0.1)',
             borderRadius: '16px', padding: '24px', width: '400px', maxWidth: '90%',
             boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)'
           }}
@@ -115,7 +115,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
                   value={settings.room_name}
                   onChange={e => setSettings({...settings, room_name: e.target.value})}
                   placeholder="Kullanıcının Oda Adı"
-                  style={{ width: '100%', padding: '10px 14px', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#fff', outline: 'none' }}
+                  style={{ width: '100%', padding: '10px 14px', background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(17,21,8,0.1)', borderRadius: '8px', color: '#fff', outline: 'none' }}
                 />
               </div>
 
@@ -156,7 +156,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
                   style={{
                     flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
                     padding: '12px', borderRadius: '8px', border: 'none', cursor: 'pointer',
-                    background: settings.is_locked ? 'rgba(244, 63, 94, 0.2)' : 'rgba(255,255,255,0.05)',
+                    background: settings.is_locked ? 'rgba(244, 63, 94, 0.2)' : 'rgba(17,21,8,0.05)',
                     color: settings.is_locked ? 'var(--accent-red)' : 'var(--text-secondary)',
                     transition: 'all 0.2s'
                   }}
@@ -170,7 +170,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
                   style={{
                     flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
                     padding: '12px', borderRadius: '8px', border: 'none', cursor: 'pointer',
-                    background: settings.is_hidden ? 'rgba(59, 130, 246, 0.2)' : 'rgba(255,255,255,0.05)',
+                    background: settings.is_hidden ? 'rgba(59, 130, 246, 0.2)' : 'rgba(17,21,8,0.05)',
                     color: settings.is_hidden ? 'var(--accent-blue)' : 'var(--text-secondary)',
                     transition: 'all 0.2s'
                   }}

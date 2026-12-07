@@ -128,11 +128,11 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
                     userId={user.id}
                     alt={user.username} 
                     size={40}
-                    style={{ border: '2px solid rgba(255,255,255,0.2)', cursor: 'pointer', transition: 'border 0.2s' }} 
+                    style={{ border: '2px solid rgba(17,21,8,0.2)', cursor: 'pointer', transition: 'border 0.2s' }} 
                     title={`${user.username} (Detaylar için tıkla)`} 
                     onClick={() => onUserClick && onUserClick({ id: user.id, name: user.username, avatar_url: user.avatar_url })}
                     onMouseOver={(e) => e.currentTarget.style.borderColor = 'var(--panel-border-glow)'}
-                    onMouseOut={(e) => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.2)'}
+                    onMouseOut={(e) => e.currentTarget.style.borderColor = 'rgba(17,21,8,0.2)'}
                   />
                 </div>
 

@@ -96,7 +96,7 @@ const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
   };
 
   return (
-    <div style={{ padding: '16px 20px', background: 'rgba(0,0,0,0.3)', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+    <div style={{ padding: '16px 20px', background: 'rgba(0,0,0,0.3)', borderTop: '1px solid rgba(17,21,8,0.1)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
         <span>{formatTime(gMin)}</span>
         <span>Maksimum Aralık</span>
@@ -108,7 +108,7 @@ const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
         style={{
           position: 'relative',
           height: '40px',
-          background: '#1a1a1a',
+          background: '#e6eeda',
           borderRadius: '8px',
           boxShadow: 'inset 0 0 10px rgba(0,0,0,0.5)',
           overflow: 'hidden'
@@ -128,7 +128,7 @@ const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
             left: `${leftPercent}%`,
             width: `${widthPercent}%`,
             height: '100%',
-            background: 'rgba(6, 182, 212, 0.25)',
+            background: 'rgba(77, 124, 15, 0.22)',
             borderTop: '2px solid var(--accent-blue)',
             borderBottom: '2px solid var(--accent-blue)',
             cursor: isDraggingPan ? 'grabbing' : 'grab',
@@ -153,7 +153,7 @@ const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
               borderRadius: '2px'
             }}
           >
-            <div style={{ width: '2px', height: '12px', background: 'rgba(255,255,255,0.5)' }}></div>
+            <div style={{ width: '2px', height: '12px', background: 'rgba(17,21,8,0.5)' }}></div>
           </div>
 
           {/* Orta Etiket */}
@@ -178,7 +178,7 @@ const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
               borderRadius: '2px'
             }}
           >
-            <div style={{ width: '2px', height: '12px', background: 'rgba(255,255,255,0.5)' }}></div>
+            <div style={{ width: '2px', height: '12px', background: 'rgba(17,21,8,0.5)' }}></div>
           </div>
         </div>
       </div>

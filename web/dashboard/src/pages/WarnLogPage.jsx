@@ -6,8 +6,8 @@ import { useLogFilter } from '../hooks/useLogFilter';
 import { getPercent, formatTime } from '../utils/time';
 
 const EVENT_OPTIONS = [
-  { value: 'warn_add', label: 'Uyarı Eklendi', color: '#eab308' },
-  { value: 'warn_remove', label: 'Uyarı Silindi', color: '#ef4444' }
+  { value: 'warn_add', label: 'Uyarı Eklendi', color: 'var(--accent-yellow)' },
+  { value: 'warn_remove', label: 'Uyarı Silindi', color: 'var(--accent-red)' }
 ];
 
 const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
@@ -43,12 +43,12 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
     <div style={{ display: 'flex', background: 'rgba(0,0,0,0.5)', borderRadius: '8px', padding: '4px' }}>
       <button 
         onClick={() => setActiveTab('global')}
-        style={{ padding: '6px 16px', background: activeTab === 'global' ? '#eab308' : 'transparent', color: activeTab === 'global' ? '#000' : 'white', fontWeight: activeTab === 'global' ? 'bold' : 'normal', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
+        style={{ padding: '6px 16px', background: activeTab === 'global' ? 'var(--accent-yellow)' : 'transparent', color: activeTab === 'global' ? '#000' : 'white', fontWeight: activeTab === 'global' ? 'bold' : 'normal', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
         Global Zaman Çizgisi
       </button>
       <button 
         onClick={() => setActiveTab('admin')}
-        style={{ padding: '6px 16px', background: activeTab === 'admin' ? '#eab308' : 'transparent', color: activeTab === 'admin' ? '#000' : 'white', fontWeight: activeTab === 'admin' ? 'bold' : 'normal', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
+        style={{ padding: '6px 16px', background: activeTab === 'admin' ? 'var(--accent-yellow)' : 'transparent', color: activeTab === 'admin' ? '#000' : 'white', fontWeight: activeTab === 'admin' ? 'bold' : 'normal', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>
         Yetkiliye (Admin) Göre
       </button>
     </div>
@@ -58,7 +58,7 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
     <LogPageLayout
       title="Uyarı Logları"
       icon={<AlertTriangle />}
-      iconColor="#eab308"
+      iconColor="var(--accent-yellow)"
       eventOptions={EVENT_OPTIONS}
       selectedEvents={selectedEvents}
       setSelectedEvents={setSelectedEvents}
@@ -74,13 +74,13 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
             <div style={{ color: '#666', textAlign: 'center', padding: '40px' }}>Seçilen filtrelerde uyarı yok.</div>
           ) : (
             <div style={{ position: 'relative', height: '60px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px' }}>
-              <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(255,255,255,0.1)', transform: 'translateY(-50%)' }} />
+              <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.1)', transform: 'translateY(-50%)' }} />
               
               {parsed.parsedGlobal.map((ev, i) => {
                  const pct = getPercent(ev.ts, timeMin, timeMax);
                  if (pct < 0 || pct > 100) return null;
                  const isRemove = ev.event_type.includes('remove');
-                 const color = isRemove ? '#ef4444' : '#eab308';
+                 const color = isRemove ? 'var(--accent-red)' : 'var(--accent-yellow)';
                  const icon = isRemove ? '🗑️' : '⚠️';
                  
                  return (
@@ -88,7 +88,7 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                       <div style={{ fontSize: '24px', filter: `drop-shadow(0 0 8px ${color})` }}>{icon}</div>
                       
                        <div className="msg-tooltip" style={{ width: '320px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
                             <AlertTriangle size={18} color={color} />
                             <strong style={{ fontSize: '1rem', color }}>{isRemove ? 'Uyarı Silindi' : 'Uyarı Verildi'}</strong>
                           </div>
@@ -127,14 +127,14 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                 </div>
                 
                 <div style={{ flex: 1, position: 'relative', height: '40px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px' }}>
-                   <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(255,255,255,0.05)', transform: 'translateY(-50%)' }} />
+                   <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }} />
                    
                    {admin.events.map((ev, i) => {
                       const pct = getPercent(ev.ts, timeMin, timeMax);
                       if (pct < 0 || pct > 100) return null;
 
                       const isRemove = ev.event_type.includes('remove');
-                      const color = isRemove ? '#ef4444' : '#eab308';
+                      const color = isRemove ? 'var(--accent-red)' : 'var(--accent-yellow)';
                       const icon = isRemove ? '🗑️' : '⚠️';
                       
                       return (
@@ -142,7 +142,7 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                            <div style={{ fontSize: '20px', filter: `drop-shadow(0 0 8px ${color})` }}>{icon}</div>
                            
                            <div className="msg-tooltip" style={{ width: '300px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
                                 <Shield size={18} color={color} />
                                 <strong style={{ fontSize: '1rem', color }}>{isRemove ? 'Uyarı İptal Etti' : 'Uyarı Verdi'}</strong>
                               </div>

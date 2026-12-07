@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { Users, Shield, MessageSquare, AlertTriangle, Ticket, FileText, UserPlus, Tag, Settings, ArrowLeft, Filter, Headphones } from 'lucide-react';
 import { motion } from 'framer-motion';
 import GlobalTagSelector from './GlobalTagSelector';
+import TailMark from './TailMark';
 
 const LogSidebar = ({ availableTags, selectedTags, setSelectedTags }) => {
   const getNavClass = ({ isActive }) => isActive ? "nav-item active" : "nav-item";
@@ -23,14 +24,12 @@ const LogSidebar = ({ availableTags, selectedTags, setSelectedTags }) => {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-title" style={{ fontSize: '1.25rem', marginBottom: '16px' }}>
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-        >
-          <Filter size={24} color="var(--color-cyan)" />
-        </motion.div>
-        Log Sistemi
+      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
+        <TailMark size={36} />
+        <div>
+          <div className="sidebar-title" style={{ fontSize: '1.3rem' }}>Log Sistemi</div>
+          <div className="brand-sub" style={{ marginTop: '2px' }}>Zaman Çizelgesi</div>
+        </div>
       </div>
       
       <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1, overflowY: 'auto', paddingRight: '4px' }}>
@@ -47,12 +46,12 @@ const LogSidebar = ({ availableTags, selectedTags, setSelectedTags }) => {
           </motion.div>
         ))}
         
-        <div style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
+        <div style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid var(--panel-border)' }}>
           <motion.div
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >
-            <a href="/" className="nav-item" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--text-secondary)', textDecoration: 'none' }}>
+            <a href="/" className="nav-item" style={{ background: 'rgba(17,21,8,0.05)', color: 'var(--text-secondary)', textDecoration: 'none' }}>
               <ArrowLeft size={18} /> Ana Panele Dön
             </a>
           </motion.div>

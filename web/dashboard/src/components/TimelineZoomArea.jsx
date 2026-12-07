@@ -83,8 +83,8 @@ const TimelineZoomArea = ({ children, viewWindow, setViewWindow, globalRange }) 
           left: Math.min(dragStart, dragCurrent),
           width: Math.abs(dragStart - dragCurrent),
           backgroundColor: 'rgba(6, 182, 212, 0.2)',
-          borderLeft: '1px solid #06b6d4',
-          borderRight: '1px solid #06b6d4',
+          borderLeft: '1px solid var(--accent)',
+          borderRight: '1px solid var(--accent)',
           pointerEvents: 'none',
           zIndex: 9999
         }} />

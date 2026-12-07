@@ -98,7 +98,7 @@ function renderCard(canvas, bgImage, opts) {
   ctx.stroke();
 
   // Name
-  ctx.fillStyle = `rgb(${hexToRgbStr(nameColor, '255,255,255')})`;
+  ctx.fillStyle = `rgb(${hexToRgbStr(nameColor, '17,21,8')})`;
   ctx.font = 'bold 57px "Segoe UI", Arial, sans-serif';
   ctx.textBaseline = 'top';
   ctx.textAlign = 'left';
@@ -136,14 +136,14 @@ function renderCard(canvas, bgImage, opts) {
 
 // ── Shared UI Primitives ───────────────────────────────────────────────────────
 const glass = {
-  background: 'rgba(255,255,255,0.03)',
+  background: 'rgba(17,21,8,0.03)',
   backdropFilter: 'blur(20px)',
   WebkitBackdropFilter: 'blur(20px)',
   border: '1px solid rgba(139,92,246,0.18)',
   borderRadius: '16px',
 };
 
-const accentGrad = 'linear-gradient(135deg, #6366f1, #8b5cf6)';
+const accentGrad = 'linear-gradient(135deg, #6366f1, var(--accent-purple))';
 
 function ColorPicker({ label, value, onChange, icon }) {
   return (
@@ -158,7 +158,7 @@ function ColorPicker({ label, value, onChange, icon }) {
         </div>
         <input type="text" value={value}
           onChange={e => /^#[0-9a-fA-F]{0,6}$/.test(e.target.value) && onChange(e.target.value)}
-          style={{ flex: 1, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(139,92,246,0.2)', borderRadius: '10px', padding: '9px 12px', fontSize: '13px', fontFamily: 'monospace', color: '#e2d9f3', outline: 'none', transition: 'border-color 0.2s' }}
+          style={{ flex: 1, background: 'rgba(17,21,8,0.04)', border: '1px solid rgba(139,92,246,0.2)', borderRadius: '10px', padding: '9px 12px', fontSize: '13px', fontFamily: 'monospace', color: '#e2d9f3', outline: 'none', transition: 'border-color 0.2s' }}
           maxLength={7}
           onFocus={e => e.target.style.borderColor = 'rgba(139,92,246,0.6)'}
           onBlur={e => e.target.style.borderColor = 'rgba(139,92,246,0.2)'}
@@ -168,7 +168,7 @@ function ColorPicker({ label, value, onChange, icon }) {
   );
 }
 
-function SliderPicker({ label, value, onChange, min, max, unit, icon, accentColor = '#8b5cf6' }) {
+function SliderPicker({ label, value, onChange, min, max, unit, icon, accentColor = 'var(--accent-purple)' }) {
   const pct = ((value - min) / (max - min)) * 100;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -179,7 +179,7 @@ function SliderPicker({ label, value, onChange, min, max, unit, icon, accentColo
         <span style={{ fontSize: '12px', fontWeight: 800, color: accentColor }}>{value}{unit}</span>
       </div>
       <div style={{ position: 'relative', height: '8px' }}>
-        <div style={{ position: 'absolute', inset: 0, borderRadius: '99px', background: `linear-gradient(to right, ${accentColor} ${pct}%, rgba(255,255,255,0.08) ${pct}%)` }} />
+        <div style={{ position: 'absolute', inset: 0, borderRadius: '99px', background: `linear-gradient(to right, ${accentColor} ${pct}%, rgba(17,21,8,0.08) ${pct}%)` }} />
         <input type="range" min={min} max={max} value={value}
           onChange={e => onChange(Number(e.target.value))}
           style={{ position: 'absolute', inset: 0, width: '100%', opacity: 0, cursor: 'pointer', margin: 0 }} />
@@ -200,7 +200,7 @@ const BannerUpload = () => {
   const [status, setStatus]   = useState({ type: '', message: '' });
 
   // Customization state
-  const [barColor,       setBarColor]       = useState('#8b5cf6');
+  const [barColor,       setBarColor]       = useState('var(--accent-purple)');
   const [borderColor,    setBorderColor]    = useState('#6366f1');
   const [borderWidth,    setBorderWidth]    = useState(6);
   const [overlayOpacity, setOverlayOpacity] = useState(55);
@@ -296,7 +296,7 @@ const BannerUpload = () => {
           </div>
           <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#fff', marginBottom: '8px' }}>Harika!</h2>
           <p style={{ color: 'rgba(167,139,250,0.8)', fontSize: '15px', marginBottom: '16px' }}>{status.message}</p>
-          <p style={{ color: 'rgba(255,255,255,0.3)', fontSize: '13px' }}>
+          <p style={{ color: 'rgba(17,21,8,0.3)', fontSize: '13px' }}>
             Discord'da <code style={{ color: '#818cf8', background: 'rgba(99,102,241,0.15)', padding: '2px 8px', borderRadius: '6px' }}>f.rank</code> yaz.
           </p>
         </div>
@@ -317,7 +317,7 @@ const BannerUpload = () => {
               <Sparkles size={18} style={{ color: '#a78bfa' }} />
               <h1 style={{ fontSize: '18px', fontWeight: 800, letterSpacing: '-0.3px', lineHeight: 1 }}>
                 <span style={{ background: accentGrad, WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Foxy Rank</span>
-                {' '}<span style={{ color: 'rgba(255,255,255,0.85)' }}>Stüdyosu</span>
+                {' '}<span style={{ color: 'rgba(17,21,8,0.85)' }}>Stüdyosu</span>
               </h1>
             </div>
             <p style={{ fontSize: '11px', color: 'rgba(167,139,250,0.6)', marginTop: '2px', letterSpacing: '0.02em' }}>Arka planını yükle · kırp · özelleştir · kaydet</p>
@@ -434,16 +434,16 @@ const BannerUpload = () => {
 
               {/* Actions */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <button onClick={() => { setBarColor('#8b5cf6'); setBorderColor('#6366f1'); setBorderWidth(6); setOverlayOpacity(55); setNameColor('#FFFFFF'); setBlurAmount(0); }}
-                  style={{ width: '100%', padding: '10px', borderRadius: '11px', border: '1px solid rgba(139,92,246,0.2)', background: 'rgba(255,255,255,0.03)', color: 'rgba(167,139,250,0.8)', fontWeight: 600, fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
+                <button onClick={() => { setBarColor('var(--accent-purple)'); setBorderColor('#6366f1'); setBorderWidth(6); setOverlayOpacity(55); setNameColor('#FFFFFF'); setBlurAmount(0); }}
+                  style={{ width: '100%', padding: '10px', borderRadius: '11px', border: '1px solid rgba(139,92,246,0.2)', background: 'rgba(17,21,8,0.03)', color: 'rgba(167,139,250,0.8)', fontWeight: 600, fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
                   onMouseEnter={e => { e.currentTarget.style.background = 'rgba(139,92,246,0.08)'; e.currentTarget.style.color = '#c4b5fd'; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.color = 'rgba(167,139,250,0.8)'; }}>
+                  onMouseLeave={e => { e.currentTarget.style.background = 'rgba(17,21,8,0.03)'; e.currentTarget.style.color = 'rgba(167,139,250,0.8)'; }}>
                   Varsayılana Sıfırla
                 </button>
                 <button onClick={() => { setImage(null); bgImgRef.current = null; }}
-                  style={{ width: '100%', padding: '10px', borderRadius: '11px', border: '1px solid rgba(139,92,246,0.2)', background: 'rgba(255,255,255,0.03)', color: 'rgba(167,139,250,0.8)', fontWeight: 600, fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
+                  style={{ width: '100%', padding: '10px', borderRadius: '11px', border: '1px solid rgba(139,92,246,0.2)', background: 'rgba(17,21,8,0.03)', color: 'rgba(167,139,250,0.8)', fontWeight: 600, fontSize: '13px', cursor: 'pointer', fontFamily: 'inherit', transition: 'all 0.2s' }}
                   onMouseEnter={e => { e.currentTarget.style.background = 'rgba(139,92,246,0.08)'; e.currentTarget.style.color = '#c4b5fd'; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.color = 'rgba(167,139,250,0.8)'; }}>
+                  onMouseLeave={e => { e.currentTarget.style.background = 'rgba(17,21,8,0.03)'; e.currentTarget.style.color = 'rgba(167,139,250,0.8)'; }}>
                   Farklı Resim Seç
                 </button>
               </div>

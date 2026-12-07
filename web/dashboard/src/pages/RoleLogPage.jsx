@@ -68,17 +68,17 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
     <div style={{ display: 'flex', background: 'rgba(0,0,0,0.5)', borderRadius: '8px', padding: '4px' }}>
       <button 
         onClick={() => setActiveTab('user')}
-        style={{ padding: '6px 16px', background: activeTab === 'user' ? '#06b6d4' : 'transparent', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
+        style={{ padding: '6px 16px', background: activeTab === 'user' ? 'var(--accent)' : 'transparent', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
         Kullanıcı Bazlı
       </button>
       <button 
         onClick={() => setActiveTab('role')}
-        style={{ padding: '6px 16px', background: activeTab === 'role' ? '#06b6d4' : 'transparent', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
+        style={{ padding: '6px 16px', background: activeTab === 'role' ? 'var(--accent)' : 'transparent', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
         Rol Bazlı
       </button>
       <button 
         onClick={() => setActiveTab('global')}
-        style={{ padding: '6px 16px', background: activeTab === 'global' ? '#06b6d4' : 'transparent', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
+        style={{ padding: '6px 16px', background: activeTab === 'global' ? 'var(--accent)' : 'transparent', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
         Global Çizgi
       </button>
     </div>
@@ -88,7 +88,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
     <LogPageLayout
       title="Rol Hareketleri"
       icon={<Tag />}
-      iconColor="#06b6d4"
+      iconColor="var(--accent)"
       eventOptions={null}
       selectedEvents={null}
       setSelectedEvents={null}
@@ -100,7 +100,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
       headerRight={tabs}
     >
         {activeTab === 'user' && Object.values(parsed.userParsed).map(user => (
-          <div key={user.id} style={{ marginBottom: '30px', background: 'rgba(255,255,255,0.02)', padding: '16px', borderRadius: '12px' }}>
+          <div key={user.id} style={{ marginBottom: '30px', background: 'rgba(17,21,8,0.02)', padding: '16px', borderRadius: '12px' }}>
              <div 
                style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px', cursor: 'pointer', transition: 'opacity 0.2s' }}
                onClick={() => onUserClick && onUserClick({ id: user.id, name: user.name, avatar_url: user.avatar_url })}
@@ -131,12 +131,12 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                             height: '100%', 
                             background: 'rgba(6, 182, 212, 0.2)', 
                             borderRadius: isOngoing ? '6px 0 0 6px' : '6px', 
-                            border: '1px solid #06b6d4',
-                            borderRight: isOngoing ? 'none' : '1px solid #06b6d4',
+                            border: '1px solid var(--accent)',
+                            borderRight: isOngoing ? 'none' : '1px solid var(--accent)',
                             boxShadow: 'inset 0 0 8px rgba(6,182,212,0.1)'
                           }}>
                            {isOngoing && endPct >= 100 && (
-                             <div style={{ position: 'absolute', right: '-6px', top: '50%', transform: 'translateY(-50%)', width: '0', height: '0', borderTop: '6px solid transparent', borderBottom: '6px solid transparent', borderLeft: '6px solid #06b6d4' }} />
+                             <div style={{ position: 'absolute', right: '-6px', top: '50%', transform: 'translateY(-50%)', width: '0', height: '0', borderTop: '6px solid transparent', borderBottom: '6px solid transparent', borderLeft: '6px solid var(--accent)' }} />
                            )}
                           </div>
                        )
@@ -148,10 +148,10 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
         ))}
 
         {activeTab === 'role' && Object.values(parsed.roleParsed).map(role => (
-          <div key={role.id} style={{ marginBottom: '30px', background: 'rgba(255,255,255,0.02)', padding: '16px', borderRadius: '12px' }}>
+          <div key={role.id} style={{ marginBottom: '30px', background: 'rgba(17,21,8,0.02)', padding: '16px', borderRadius: '12px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-              <Tag size={20} color="#06b6d4" />
-              <h4 style={{ color: '#06b6d4', fontSize: '1.1rem', margin: 0 }}>
+              <Tag size={20} color="var(--accent)" />
+              <h4 style={{ color: 'var(--accent)', fontSize: '1.1rem', margin: 0 }}>
                 <DiscordMention text={role.id.startsWith('<@&') ? `Rol ${role.id}` : role.id} />
               </h4>
             </div>
@@ -177,12 +177,12 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                             height: '100%', 
                             background: 'rgba(16, 185, 129, 0.2)', 
                             borderRadius: isOngoing ? '6px 0 0 6px' : '6px', 
-                            border: '1px solid #10b981',
-                            borderRight: isOngoing ? 'none' : '1px solid #10b981',
+                            border: '1px solid var(--accent-green)',
+                            borderRight: isOngoing ? 'none' : '1px solid var(--accent-green)',
                             boxShadow: 'inset 0 0 8px rgba(16,185,129,0.1)'
                           }}>
                            {isOngoing && endPct >= 100 && (
-                             <div style={{ position: 'absolute', right: '-6px', top: '50%', transform: 'translateY(-50%)', width: '0', height: '0', borderTop: '6px solid transparent', borderBottom: '6px solid transparent', borderLeft: '6px solid #10b981' }} />
+                             <div style={{ position: 'absolute', right: '-6px', top: '50%', transform: 'translateY(-50%)', width: '0', height: '0', borderTop: '6px solid transparent', borderBottom: '6px solid transparent', borderLeft: '6px solid var(--accent-green)' }} />
                            )}
                           </div>
                        )
@@ -195,12 +195,12 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
 
         {activeTab === 'global' && (
           <div style={{ position: 'relative', height: '80px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px', marginTop: '40px' }}>
-            <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(255,255,255,0.1)', transform: 'translateY(-50%)' }} />
+            <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.1)', transform: 'translateY(-50%)' }} />
             {parsed.globalParsed.map((ev, i) => {
                const pct = getPercent(ev.ts, timeMin, timeMax);
                if (pct < 0 || pct > 100) return null;
                const isAdd = ev.event_type.includes('add') || ev.event_type.includes('give');
-               const color = isAdd ? '#10b981' : '#ef4444';
+               const color = isAdd ? 'var(--accent-green)' : 'var(--accent-red)';
                const icon = isAdd ? '+' : '-';
                return (
                  <div key={i} className="msg-dot" style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', zIndex: 10, cursor: 'pointer' }}>
@@ -208,7 +208,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                       {icon}
                     </div>
                     <div className="msg-tooltip" style={{ width: '300px' }}>
-                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
+                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
                          <strong style={{ fontSize: '1.1rem', color }}>{isAdd ? 'Rol Verildi' : 'Rol Alındı'}</strong>
                        </div>
                        <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>

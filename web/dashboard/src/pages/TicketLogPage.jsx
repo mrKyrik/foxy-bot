@@ -6,9 +6,9 @@ import { useLogFilter } from '../hooks/useLogFilter';
 import { getPercent, formatTime } from '../utils/time';
 
 const EVENT_OPTIONS = [
-  { value: 'ticket_create', label: 'Ticket Oluşturuldu', color: '#10b981' },
-  { value: 'ticket_claim', label: 'Sahiplenildi', color: '#f59e0b' },
-  { value: 'ticket_close', label: 'Ticket Kapatıldı', color: '#ef4444' }
+  { value: 'ticket_create', label: 'Ticket Oluşturuldu', color: 'var(--accent-green)' },
+  { value: 'ticket_claim', label: 'Sahiplenildi', color: 'var(--accent-orange)' },
+  { value: 'ticket_close', label: 'Ticket Kapatıldı', color: 'var(--accent-red)' }
 ];
 
 const TicketLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
@@ -29,7 +29,7 @@ const TicketLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
     <LogPageLayout
       title="Ticket Logları"
       icon={<Ticket />}
-      iconColor="#06b6d4"
+      iconColor="var(--accent)"
       eventOptions={EVENT_OPTIONS}
       selectedEvents={selectedEvents}
       setSelectedEvents={setSelectedEvents}
@@ -40,7 +40,7 @@ const TicketLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
       emptyMessage="Seçilen günde ticket etkinliği yok."
     >
         <div style={{ position: 'relative', height: '60px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px' }}>
-          <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(255,255,255,0.1)', transform: 'translateY(-50%)' }} />
+          <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.1)', transform: 'translateY(-50%)' }} />
           
           {parsed.map((ev, i) => {
              const pct = getPercent(ev.ts, timeMin, timeMax);
@@ -55,10 +55,10 @@ const TicketLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
              
              return (
                <div key={i} className="msg-dot" style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', cursor: 'pointer', zIndex: 10 }}>
-                  <div style={{ fontSize: '20px', filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.5))' }}>{icon}</div>
+                  <div style={{ fontSize: '20px', filter: 'drop-shadow(0 0 8px rgba(17,21,8,0.5))' }}>{icon}</div>
                   
                      <div className="msg-tooltip" style={{ width: '250px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
                           <Ticket size={18} />
                           <strong style={{ fontSize: '1rem' }}>Ticket {actionStr}</strong>
                         </div>

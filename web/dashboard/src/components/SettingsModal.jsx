@@ -6,7 +6,7 @@ import { API_BASE_URL } from '../config';
 const SETTINGS_MAP = [
   {
     category: "Mesaj Logları",
-    icon: <Settings size={18} color="#3b82f6" />,
+    icon: <Settings size={18} color="var(--accent-steel)" />,
     items: [
       { id: "msg_delete_on", label: "Mesaj Silinme", desc: "Üyelerin kendi mesajlarını silmesi." },
       { id: "msg_edit_on", label: "Mesaj Düzenlenme", desc: "Üyelerin mesajlarını düzenlemesi." }
@@ -14,7 +14,7 @@ const SETTINGS_MAP = [
   },
   {
     category: "Ses Logları",
-    icon: <Video size={18} color="#10b981" />,
+    icon: <Video size={18} color="var(--accent-green)" />,
     items: [
       { id: "ses_join_on", label: "Kanala Giriş", desc: "Kullanıcıların ses kanalına katılması." },
       { id: "ses_leave_on", label: "Kanaldan Çıkış", desc: "Kullanıcıların ses kanalından ayrılması." },
@@ -24,7 +24,7 @@ const SETTINGS_MAP = [
   },
   {
     category: "Moderatör Logları",
-    icon: <Shield size={18} color="#f43f5e" />,
+    icon: <Shield size={18} color="var(--accent-red)" />,
     items: [
       { id: "mod_role_on", label: "Yetkili Rol Verme/Alma", desc: "Yetkililerin diğer üyelere rol vermesi/alması." },
       { id: "mod_channel_on", label: "Yetkili Kanal İşlemleri", desc: "Kanal oluşturma, silme veya düzenleme olayları." },
@@ -33,7 +33,7 @@ const SETTINGS_MAP = [
   },
   {
     category: "Sunucu Logları",
-    icon: <Server size={18} color="#06b6d4" />,
+    icon: <Server size={18} color="var(--accent)" />,
     items: [
       { id: "srv_update_on", label: "Sunucu Güncelleme", desc: "İsim veya ikon değişiklikleri." },
       { id: "srv_emoji_on", label: "Emoji İşlemleri", desc: "Sunucuya yeni emoji eklenmesi veya silinmesi." },
@@ -43,7 +43,7 @@ const SETTINGS_MAP = [
   },
   {
     category: "Davet ve Başvuru",
-    icon: <Ticket size={18} color="#eab308" />,
+    icon: <Ticket size={18} color="var(--accent-yellow)" />,
     items: [
       { id: "invite_use_on", label: "Davet Kullanımı", desc: "Kullanıcıların sunucuya kimin davetiyle girdiği." },
       { id: "app_accept_on", label: "Başvuru Kabul", desc: "Forumda onaylanan yetkili başvuruları." },
@@ -52,7 +52,7 @@ const SETTINGS_MAP = [
   },
   {
     category: "Diğer Ayarlar",
-    icon: <Settings size={18} color="#8b5cf6" />,
+    icon: <Settings size={18} color="var(--accent-purple)" />,
     items: [
       { id: "ticket_on", label: "Ticket Logları", desc: "Ticket oluşturma ve kapatma olayları." },
       { id: "role_add_on", label: "Genel Rol Ekleme", desc: "Kullanıcılara otomatik eklenen genel roller." },
@@ -120,7 +120,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
           cursor: pointer;
           transition: background-color 0.3s;
         }
-        .toggle-switch.on { background-color: #10b981; }
+        .toggle-switch.on { background-color: var(--accent-green); }
         
         .toggle-knob {
           position: absolute;
@@ -142,18 +142,18 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
         display: 'flex', flexDirection: 'column',
         animation: 'slideUp 0.4s ease',
         boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
+        border: '1px solid rgba(17, 21, 8, 0.1)',
         borderRadius: '16px',
         overflow: 'hidden'
       }}>
         {/* Header */}
         <div style={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-          padding: '24px 32px', borderBottom: '1px solid rgba(255,255,255,0.1)',
+          padding: '24px 32px', borderBottom: '1px solid rgba(17,21,8,0.1)',
           background: 'rgba(0,0,0,0.2)'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ background: 'rgba(255,255,255,0.1)', padding: '10px', borderRadius: '12px' }}>
+            <div style={{ background: 'rgba(17,21,8,0.1)', padding: '10px', borderRadius: '12px' }}>
               <Settings size={28} color="#fff" />
             </div>
             <div>
@@ -165,7 +165,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
             background: 'transparent', border: 'none', color: '#ccc',
             cursor: 'pointer', padding: '8px', borderRadius: '50%',
             transition: 'background 0.2s'
-          }} onMouseOver={e => e.currentTarget.style.background='rgba(255,255,255,0.1)'} 
+          }} onMouseOver={e => e.currentTarget.style.background='rgba(17,21,8,0.1)'} 
              onMouseOut={e => e.currentTarget.style.background='transparent'}>
             <X size={24} />
           </button>
@@ -178,7 +178,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '32px' }}>
               {SETTINGS_MAP.map((group, idx) => (
-                <div key={idx} style={{ background: 'rgba(0,0,0,0.2)', borderRadius: '12px', padding: '24px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                <div key={idx} style={{ background: 'rgba(0,0,0,0.2)', borderRadius: '12px', padding: '24px', border: '1px solid rgba(17,21,8,0.05)' }}>
                   <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '20px', color: '#fff', fontSize: '1.1rem' }}>
                     {group.icon} {group.category}
                   </h3>

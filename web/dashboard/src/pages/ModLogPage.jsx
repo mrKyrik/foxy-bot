@@ -6,12 +6,12 @@ import { useLogFilter } from '../hooks/useLogFilter';
 import { getPercent, formatTime } from '../utils/time';
 
 const EVENT_OPTIONS = [
-  { value: 'mod_ban', label: 'Ban İşlemleri', color: '#ef4444' },
+  { value: 'mod_ban', label: 'Ban İşlemleri', color: 'var(--accent-red)' },
   { value: 'mod_kick', label: 'Kick İşlemleri', color: '#f97316' },
-  { value: 'mod_softban', label: 'Softban İşlemleri', color: '#f59e0b' },
-  { value: 'mod_timeout', label: 'Zamanaşımı', color: '#eab308' },
-  { value: 'mod_role', label: 'Rol İşlemi', color: '#10b981' },
-  { value: 'mod_slowmode', label: 'Yavaş Mod', color: '#3b82f6' },
+  { value: 'mod_softban', label: 'Softban İşlemleri', color: 'var(--accent-orange)' },
+  { value: 'mod_timeout', label: 'Zamanaşımı', color: 'var(--accent-yellow)' },
+  { value: 'mod_role', label: 'Rol İşlemi', color: 'var(--accent-green)' },
+  { value: 'mod_slowmode', label: 'Yavaş Mod', color: 'var(--accent-steel)' },
 ];
 
 const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
@@ -55,7 +55,7 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
     <LogPageLayout
       title="Moderatör İşlemleri"
       icon={<Shield />}
-      iconColor="#f43f5e"
+      iconColor="var(--accent-red)"
       eventOptions={EVENT_OPTIONS}
       selectedEvents={selectedEvents}
       setSelectedEvents={setSelectedEvents}
@@ -80,27 +80,27 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
           </div>
           
           <div style={{ flex: 1, position: 'relative', height: '40px', background: 'rgba(0,0,0,0.3)', borderRadius: '12px' }}>
-              <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(255,255,255,0.05)', transform: 'translateY(-50%)' }} />
+              <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }} />
               
               {mod.events.map((ev, i) => {
                 const pct = getPercent(ev.ts, timeMin, timeMax);
                 if (pct < 0 || pct > 100) return null;
 
-                let icon = <FileEdit size={16} color="#3b82f6" />;
+                let icon = <FileEdit size={16} color="var(--accent-steel)" />;
                 let actionStr = "Düzenleme";
                 const ltype = ev.event_type.toLowerCase();
-                if (ltype.includes('ban') || ltype.includes('timeout')) { icon = <Hammer size={16} color="#ef4444" />; actionStr = "Yaptırım"; }
+                if (ltype.includes('ban') || ltype.includes('timeout')) { icon = <Hammer size={16} color="var(--accent-red)" />; actionStr = "Yaptırım"; }
                 if (ltype.includes('kick')) { icon = <UserMinus size={16} color="#f97316" />; actionStr = "Uzaklaştırma"; }
-                if (ltype.includes('role') || ltype.includes('rol')) { icon = <Shield size={16} color="#10b981" />; actionStr = "Rol İşlemi"; }
+                if (ltype.includes('role') || ltype.includes('rol')) { icon = <Shield size={16} color="var(--accent-green)" />; actionStr = "Rol İşlemi"; }
                 
                 return (
                   <div key={i} className="msg-dot" style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', cursor: 'pointer', zIndex: 10 }}>
-                      <div style={{ background: 'rgba(0,0,0,0.8)', padding: '6px', borderRadius: '50%', border: '1px solid rgba(255,255,255,0.2)' }}>
+                      <div style={{ background: 'rgba(0,0,0,0.8)', padding: '6px', borderRadius: '50%', border: '1px solid rgba(17,21,8,0.2)' }}>
                         {icon}
                       </div>
                       
                       <div className="msg-tooltip" style={{ width: '280px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
                           {icon}
                           <strong style={{ fontSize: '1rem' }}>{actionStr}</strong>
                         </div>
