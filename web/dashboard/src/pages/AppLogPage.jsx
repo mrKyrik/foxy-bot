@@ -70,7 +70,7 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                            <FileText size={18} />
                            <strong style={{ fontSize: '1rem' }}>Başvuru İşlemi</strong>
                          </div>
-                         <div style={{ color: '#ccc', fontSize: '0.85rem', marginBottom: '8px' }}>
+                         <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>
                            Saat: {formatTime(ev.ts)}<br/>
                            Kullanıcı: {ev.username || "Bilinmiyor"}<br/>
                            ID: {ev.user_id || (ev.details_obj && ev.details_obj.username) || "Bilinmiyor"}

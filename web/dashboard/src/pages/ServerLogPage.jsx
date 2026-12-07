@@ -100,7 +100,7 @@ const ServerLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
                               {icon}
                               <strong style={{ fontSize: '1rem' }}>{actionStr}</strong>
                             </div>
-                            <div style={{ color: '#ccc', fontSize: '0.85rem', marginBottom: '4px' }}>Saat: {formatTime(ev.ts)}</div>
+                            <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '4px' }}>Saat: {formatTime(ev.ts)}</div>
                             <div style={{ color: '#eee', fontSize: '0.9rem' }}>
                               <DiscordMention text={ev.details || "Ayar değişti."} />
                             </div>

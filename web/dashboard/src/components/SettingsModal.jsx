@@ -162,7 +162,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
             </div>
           </div>
           <button onClick={onClose} style={{
-            background: 'transparent', border: 'none', color: '#ccc',
+            background: 'transparent', border: 'none', color: 'var(--text-secondary)',
             cursor: 'pointer', padding: '8px', borderRadius: '50%',
             transition: 'background 0.2s'
           }} onMouseOver={e => e.currentTarget.style.background='rgba(17,21,8,0.1)'} 

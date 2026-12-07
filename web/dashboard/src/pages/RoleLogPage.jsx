@@ -113,7 +113,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
              
              {Object.values(user.roles).map(role => (
                <div key={role.id} style={{ display: 'flex', alignItems: 'center', marginBottom: '12px', height: '30px' }}>
-                 <div style={{ width: '150px', fontSize: '0.85rem', color: '#ccc', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} title={role.id}>
+                 <div style={{ width: '150px', fontSize: '0.85rem', color: 'var(--text-secondary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} title={role.id}>
                     <DiscordMention text={role.id.startsWith('<@&') ? `Rol ${role.id}` : role.id} />
                  </div>
                  <div style={{ flex: 1, position: 'relative', height: '24px', background: '#e9f2d2', borderRadius: '6px' }}>
@@ -160,7 +160,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                <div key={user.id} style={{ display: 'flex', alignItems: 'center', marginBottom: '12px', height: '30px' }}>
                  <div style={{ width: '150px', display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }} title={user.name}>
                     <UserAvatar src={user.avatar_url} userId={user.id} size={20} alt="User" />
-                    <span style={{ fontSize: '0.85rem', color: '#ccc', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{user.name}</span>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{user.name}</span>
                  </div>
                  <div style={{ flex: 1, position: 'relative', height: '24px', background: '#e9f2d2', borderRadius: '6px' }}>
                     {user.sessions.map((sess, idx) => {
@@ -215,7 +215,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                          <UserAvatar src={ev.avatar_url} userId={ev.user_id} size={30} alt="User" />
                          <div>
                            <div><strong>{ev.username || ev.user_id || "Bilinmeyen Kullanıcı"}</strong></div>
-                           <div style={{ fontSize: '0.85rem', color: '#ccc' }}>Rol: {ev.roleId}</div>
+                           <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Rol: {ev.roleId}</div>
                          </div>
                        </div>
                        <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>İşlem Saati: {formatTime(ev.ts)}</div>

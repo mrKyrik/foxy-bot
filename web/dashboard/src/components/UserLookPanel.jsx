@@ -152,10 +152,10 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
 
   return (
     <div style={{
-      position: 'fixed', top: 0, right: 0, bottom: 0, width: '450px',
-      background: 'rgba(10, 10, 12, 0.85)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)',
-      borderLeft: '1px solid var(--panel-border)', zIndex: 1000,
-      display: 'flex', flexDirection: 'column', boxShadow: '-10px 0 30px rgba(0,0,0,0.5)',
+      position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(450px, 100vw)',
+      background: '#ffffff',
+      borderLeft: '1px dashed rgba(17,21,8,0.3)', zIndex: 1000,
+      display: 'flex', flexDirection: 'column', overflowX: 'hidden', boxShadow: '-10px 0 30px rgba(17,21,8,0.18)',
       animation: 'slideInRight 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
     }}>
       {/* Kapanış Butonu */}
@@ -177,7 +177,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
             style={{ border: '2px solid var(--panel-border-glow)', boxShadow: '0 0 20px rgba(0,0,0,0.3)', marginBottom: '16px' }} 
             alt="avatar" 
         />
-        <h2 style={{ margin: '0 0 4px 0', fontSize: '1.4rem', fontFamily: 'Outfit, sans-serif' }}>{user.name}</h2>
+        <h2 style={{ margin: '0 0 4px 0', fontSize: '1.4rem', overflowWrap: 'anywhere' }}>{user.name}</h2>
         <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontFamily: 'monospace', marginBottom: '16px' }}>{user.id}</span>
         
         {/* Current Roles */}
@@ -251,7 +251,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
             ) : (
               notes.map((n, i) => (
                 <div key={i} style={{ background: 'rgba(59, 130, 246, 0.1)', borderLeft: '3px solid var(--accent-blue)', padding: '8px 12px', borderRadius: '4px', position: 'relative' }}>
-                  <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '4px', paddingRight: '24px' }}>{n.note}</div>
+                  <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '4px', paddingRight: '24px', overflowWrap: 'anywhere' }}>{n.note}</div>
                   <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{n.added_by} • {n.created_at}</div>
                   {(n.admin_id === currentAdminId || isOwner) && currentAdminId && (
                     <button 
