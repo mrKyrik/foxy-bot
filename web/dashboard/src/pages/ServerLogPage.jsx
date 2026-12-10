@@ -1,15 +1,25 @@
 import React, { useState } from 'react';
-import { Settings, PlusCircle, Trash2, Edit } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
-import { useLogFilter } from '../hooks/useLogFilter';
-import { getPercent, formatTime } from '../utils/time';
+import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
+import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import DiscordMention from '../components/DiscordMention';
+import { useLogFilter } from '../hooks/useLogFilter';
+import { formatTime } from '../utils/time';
 
 const EVENT_OPTIONS = [
   { value: 'create', label: 'Oluşturma', color: 'var(--accent-green)' },
   { value: 'delete', label: 'Silme', color: 'var(--accent-red)' },
   { value: 'update', label: 'Güncelleme', color: 'var(--accent-steel)' }
 ];
+
+const kindOf = (ev) => {
+  const detailStr = String(ev.details || '').toLowerCase();
+  if (ev.event_type.includes('create') || ev.event_type.includes('add') || detailStr.includes('oluşturuldu') || detailStr.includes('eklendi')) return 'create';
+  if (ev.event_type.includes('delete') || ev.event_type.includes('remove') || detailStr.includes('silindi')) return 'delete';
+  return 'update';
+};
+const actionOf = (ev) => ({ create: 'Oluşturuldu', delete: 'Silindi', update: 'Değiştirildi' }[kindOf(ev)]);
 
 const ServerLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
   const [selectedEvents, setSelectedEvents] = useState(['create', 'delete', 'update']);
@@ -21,7 +31,7 @@ const ServerLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
         const isCreate = type.includes('create') || type.includes('add') || detailStr.includes('oluşturuldu') || detailStr.includes('eklendi');
         const isDelete = type.includes('delete') || type.includes('remove') || detailStr.includes('silindi');
         const isUpdate = type.includes('update') || type.includes('edit') || detailStr.includes('güncellendi') || type === 'srv_perm';
-        
+
         return selected.some(se => {
             if (se === 'create') return isCreate;
             if (se === 'delete') return isDelete;
@@ -52,9 +62,17 @@ const ServerLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
     }
   });
 
-  const timeMin = viewWindow ? viewWindow[0] : 0;
-  const timeMax = viewWindow ? viewWindow[1] : 0;
   const hasAnyData = Object.values(parsed).some(arr => arr.length > 0);
+  const span = viewWindow ? viewWindow[1] - viewWindow[0] : 0;
+
+  const rows = Object.entries(parsed)
+    .filter(([, events]) => events.length > 0)
+    .map(([catName, events]) => ({
+      id: catName,
+      name: catName,
+      description: 'Sunucu',
+      segments: events.map((ev) => pointSegment(ev.ts, kindOf(ev), ev, span)),
+    }));
 
   return (
     <LogPageLayout
@@ -70,48 +88,29 @@ const ServerLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
       hasAnyData={hasAnyData}
       emptyMessage="Seçilen günde sunucu yapılandırma olayı yok."
     >
-      {Object.entries(parsed).map(([catName, events]) => {
-          if (events.length === 0) return null;
-          
+      <LogGanttChart
+        title="Kategori"
+        rows={rows}
+        config={configFromOptions(EVENT_OPTIONS)}
+        viewWindow={viewWindow}
+        renderTooltip={({ event: ev }) => {
+          if (!ev) return null;
           return (
-            <div key={catName} style={{ marginBottom: '30px' }}>
-              <h3 style={{ fontSize: '1.1rem', color: '#a855f7', marginBottom: '16px' }}>{catName}</h3>
-              <div style={{ position: 'relative', height: '40px', background: '#e9f2d2', borderRadius: '12px' }}>
-                <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }} />
-                
-                {events.map((ev, i) => {
-                    const pct = getPercent(ev.ts, timeMin, timeMax);
-                    if (pct < 0 || pct > 100) return null;
-
-                    let icon = <Edit size={16} color="var(--accent-steel)" />;
-                    let actionStr = "Değiştirildi";
-                    const detailStr = String(ev.details || "").toLowerCase();
-                    if (ev.event_type.includes('create') || ev.event_type.includes('add') || detailStr.includes('oluşturuldu') || detailStr.includes('eklendi')) { icon = <PlusCircle size={16} color="var(--accent-green)" />; actionStr = "Oluşturuldu"; }
-                    if (ev.event_type.includes('delete') || ev.event_type.includes('remove') || detailStr.includes('silindi')) { icon = <Trash2 size={16} color="var(--accent-red)" />; actionStr = "Silindi"; }
-                    
-                    return (
-                      <div key={i} className="msg-dot" style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', cursor: 'pointer', zIndex: 10 }}>
-                        <div style={{ background: '#ffffff', padding: '6px', borderRadius: '50%', border: '1px solid rgba(17,21,8,0.2)' }}>
-                            {icon}
-                        </div>
-                        
-                        <div className="msg-tooltip" style={{ width: '250px' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
-                              {icon}
-                              <strong style={{ fontSize: '1rem' }}>{actionStr}</strong>
-                            </div>
-                            <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '4px' }}>Saat: {formatTime(ev.ts)}</div>
-                            <div style={{ color: '#eee', fontSize: '0.9rem' }}>
-                              <DiscordMention text={ev.details || "Ayar değişti."} />
-                            </div>
-                        </div>
-                      </div>
-                    )
-                })}
+            <div className="min-w-[220px]">
+              <TooltipHeader>{actionOf(ev)}</TooltipHeader>
+              <div className="space-y-2 px-3.5 py-3 text-sm">
+                <div className="flex items-center justify-between gap-6">
+                  <span className="text-chart-tooltip-muted">Saat</span>
+                  <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.ts)}</span>
+                </div>
+                <div className="text-chart-tooltip-foreground" style={{ wordBreak: 'break-word' }}>
+                  <DiscordMention text={ev.details || 'Ayar değişti.'} />
+                </div>
               </div>
             </div>
-          )
-      })}
+          );
+        }}
+      />
     </LogPageLayout>
   );
 };

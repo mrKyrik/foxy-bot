@@ -1,0 +1,21 @@
+/* Bklit UI chart utilities — Tailwind v4, utilities only (no preflight,
+   so the panel's own index.css is untouched). Scoped to the vendored
+   @bklit sources under src/components/charts. */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css";
+
+@source "./components/charts";
+
+@theme inline {
+  --color-foreground: var(--text-primary);
+  --color-muted-foreground: var(--text-muted);
+  --color-background: var(--bg-color);
+  --color-card: var(--panel-bg);
+  --color-card-foreground: var(--text-primary);
+  --color-popover: var(--chart-tooltip-background, #ffffff);
+  --color-popover-foreground: var(--text-primary);
+  --color-border: var(--panel-border);
+  --color-chart-tooltip-foreground: var(--text-primary);
+  --color-chart-tooltip-muted: var(--text-muted);
+  --font-sans: var(--font-body);
+}

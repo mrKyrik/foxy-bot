@@ -1,14 +1,23 @@
 import React, { useState } from 'react';
 import { FileText } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
+import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
+import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import { useLogFilter } from '../hooks/useLogFilter';
-import { getPercent, formatTime } from '../utils/time';
+import { formatTime } from '../utils/time';
 
 const EVENT_OPTIONS = [
   { value: 'basvuru_create', label: 'Başvuru Yapıldı', color: '#6366f1' },
   { value: 'basvuru_accept', label: 'Onaylandı', color: 'var(--accent-green)' },
   { value: 'basvuru_reject', label: 'Reddedildi', color: 'var(--accent-red)' }
 ];
+
+const kindOf = (ev) => {
+  const t = ev.event_type.toLowerCase();
+  if (t.includes('accept') || t.includes('approve')) return 'basvuru_accept';
+  if (t.includes('reject') || t.includes('deny')) return 'basvuru_reject';
+  return 'basvuru_create';
+};
 
 const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
   const [selectedEvents, setSelectedEvents] = useState(['basvuru_create', 'basvuru_accept', 'basvuru_reject']);
@@ -29,9 +38,15 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
     }
   });
 
-  const timeMin = viewWindow ? viewWindow[0] : 0;
-  const timeMax = viewWindow ? viewWindow[1] : 0;
   const hasAnyData = Object.keys(parsed).length > 0;
+  const span = viewWindow ? viewWindow[1] - viewWindow[0] : 0;
+
+  const rows = Object.entries(parsed).map(([appId, events]) => ({
+    id: appId,
+    name: appId,
+    description: 'Başvuru',
+    segments: events.map((ev) => pointSegment(ev.ts, kindOf(ev), ev, span)),
+  }));
 
   return (
     <LogPageLayout
@@ -47,44 +62,33 @@ const AppLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
       hasAnyData={hasAnyData}
       emptyMessage="Seçilen günde başvuru etkinliği yok."
     >
-        {Object.entries(parsed).map(([appId, events]) => (
-          <div key={appId} style={{ marginBottom: '30px' }}>
-            <h3 style={{ fontSize: '1.1rem', color: '#6366f1', marginBottom: '16px' }}>{appId}</h3>
-            <div style={{ position: 'relative', height: '40px', background: '#e9f2d2', borderRadius: '12px' }}>
-              <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }} />
-              
-              {events.map((ev, i) => {
-                 const pct = getPercent(ev.ts, timeMin, timeMax);
-                 if (pct < 0 || pct > 100) return null;
-
-                 let icon = "📄";
-                 if (ev.event_type.includes('accept') || ev.event_type.includes('approve')) icon = "✅";
-                 if (ev.event_type.includes('reject') || ev.event_type.includes('deny')) icon = "❌";
-                 
-                 return (
-                   <div key={i} className="msg-dot" style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', cursor: 'pointer', zIndex: 10 }}>
-                      <div style={{ fontSize: '20px' }}>{icon}</div>
-                      
-                      <div className="msg-tooltip" style={{ width: '300px' }}>
-                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
-                           <FileText size={18} />
-                           <strong style={{ fontSize: '1rem' }}>Başvuru İşlemi</strong>
-                         </div>
-                         <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '8px' }}>
-                           Saat: {formatTime(ev.ts)}<br/>
-                           Kullanıcı: {ev.username || "Bilinmiyor"}<br/>
-                           ID: {ev.user_id || (ev.details_obj && ev.details_obj.username) || "Bilinmiyor"}
-                         </div>
-                         <div style={{ color: '#eee', fontSize: '0.9rem', whiteSpace: 'pre-wrap', maxHeight: '300px', overflowY: 'auto' }}>
-                           {(ev.details_obj && ev.details_obj.text) ? ev.details_obj.text : (ev.details || "Başvuru olayı.")}
-                         </div>
-                      </div>
-                   </div>
-                 )
-              })}
+      <LogGanttChart
+        title="Başvuru"
+        rows={rows}
+        config={configFromOptions(EVENT_OPTIONS)}
+        viewWindow={viewWindow}
+        renderTooltip={({ event: ev }) => {
+          if (!ev) return null;
+          return (
+            <div className="min-w-[220px]">
+              <TooltipHeader>Başvuru İşlemi</TooltipHeader>
+              <div className="space-y-2 px-3.5 py-3 text-sm">
+                <div className="flex items-center justify-between gap-6">
+                  <span className="text-chart-tooltip-muted">Saat</span>
+                  <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.ts)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-6">
+                  <span className="text-chart-tooltip-muted">Kullanıcı</span>
+                  <span className="font-medium text-chart-tooltip-foreground">{ev.username || 'Bilinmiyor'}</span>
+                </div>
+                <div className="text-chart-tooltip-foreground" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                  {(ev.details_obj && ev.details_obj.text) ? ev.details_obj.text : (ev.details || 'Başvuru olayı.')}
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        }}
+      />
     </LogPageLayout>
   );
 };
