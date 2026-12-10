@@ -78,3 +78,8 @@ _archive/
 .aider*
 core/wallet/
 
+# `!tests/**` istisnası, tests/ altındaki önbellek dosyalarını da takibe açıyordu.
+# Aşağıdaki ikili bu deliği kapatır (sıra önemli: istisnadan sonra gelmeli).
+__pycache__/
+*.py[cod]
+

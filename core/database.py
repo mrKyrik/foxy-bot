@@ -46,7 +46,7 @@ load_dotenv()
 
 log = logging.getLogger(__name__)
 
-WALLET_DIR = os.path.join(os.path.dirname(__file__), "wallet")
+WALLET_DIR = os.getenv("KUMIHO_WALLET_DIR") or os.path.join(os.path.dirname(__file__), "wallet")
 
 TABLE_PRIMARY_KEYS = {
     "private_voice_hubs": ["guild_id"],
@@ -79,6 +79,9 @@ class Database:
 
     def __init__(self) -> None:
         self.pool: oracledb.AsyncConnectionPool | None = None
+        # oracledb havuzunda "açık mı" sorusunun doğrudan karşılığı yok
+        # (``pool.opened`` açık *bağlantı sayısıdır), bu yüzden durumu kendimiz tutuyoruz.
+        self._pool_open: bool = False
 
     @property
     def user_db(self):
@@ -88,9 +91,20 @@ class Database:
     def admin_db(self):
         return self
 
-    async def init(self) -> None:
-        """Oracle DB Connection Pool oluştur."""
+    async def init(self, ensure_schema: bool = True) -> None:
+        """Oracle DB Connection Pool oluştur.
+
+        Idempotenttir: havuz zaten açıksa yeniden oluşturmaz, kapalıysa yeniden kurar.
+        ``ensure_schema=False`` şema üzerinde DDL (ALTER TABLE) çalıştırmaz; testler
+        canlı veritabanına karşı salt-okunur kalabilsin diye kullanılır.
+        """
+        if self._pool_open and self.pool is not None:
+            return
+
         log.info("Oracle DB bağlantı havuzu başlatılıyor...")
+        # Kapalı bir havuz nesnesi kalıntısı varsa temizle (DPY-1002'yi önler)
+        self.pool = None
+        self._pool_open = False
         
         load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
         load_dotenv()
@@ -113,10 +127,18 @@ class Database:
                 wallet_password=password
             )
             log.info("Oracle Autonomous DB bağlantı havuzu başarıyla oluşturuldu!")
-            await self._ensure_channel_cache_columns()
+            self._pool_open = True
+            if ensure_schema:
+                await self._ensure_channel_cache_columns()
         except Exception as e:
+            self.pool = None
+            self._pool_open = False
             log.error(f"Oracle DB Bağlantı Hatası: {e}")
             raise
+
+    def is_pool_open(self) -> bool:
+        """Havuz gerçekten kullanılabilir mi? (None ya da kapatılmış havuz için False)"""
+        return self.pool is not None and self._pool_open
 
     async def _ensure_channel_cache_columns(self) -> None:
         """channel_cache.deleted_at yoksa ekle (soft-delete için). İdempotent."""
@@ -131,9 +153,20 @@ class Database:
                 log.error(f"channel_cache.deleted_at eklenemedi: {e}")
 
     async def close(self) -> None:
-        """Bot kapanırken havuzu temizle."""
-        if self.pool:
-            await self.pool.close()
+        """Bot kapanırken havuzu temizle.
+
+        Havuz kapatıldıktan sonra ``self.pool`` None'a çekilir; aksi halde kapalı
+        havuz nesnesi "açık" sanılıp sonraki acquire çağrıları
+        ``DPY-1002: connection pool is not open`` ile patlar.
+        """
+        pool = self.pool
+        self.pool = None
+        self._pool_open = False
+        if pool is not None:
+            try:
+                await pool.close()
+            except Exception as e:
+                log.warning(f"Oracle bağlantı havuzu kapatılırken hata: {e}")
         log.info("Oracle DB bağlantıları kapatıldı.")
 
     def _translate_query(self, query: str) -> str:
