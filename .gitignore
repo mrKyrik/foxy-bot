@@ -78,3 +78,9 @@ _archive/
 .aider*
 core/wallet/
 
+# Kök temizliği (2026-12-11): izlenen arşiv artefaktları — GEÇMİŞ YENİDEN YAZILMADI,
+# untrack edildiler; rotate/purge insan onayı gerektirir.
+Wallet_kumihodb.zip
+kumiho.db
+pyarmor.bug.log
+
