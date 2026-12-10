@@ -160,6 +160,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                title="Rol"
                rows={Object.values(user.roles).map(role => ({
                  id: role.id,
+                 avatarUrl: user.avatar_url,
                  name: role.id.startsWith('<@&') ? `Rol ${role.id}` : role.id,
                  segments: sessionSegments(role.sessions, { userName: user.name, roleId: role.id }),
                }))}
@@ -183,6 +184,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
               rows={Object.values(role.users).map(user => ({
                 id: user.id,
                 name: user.name,
+                avatarUrl: user.avatar_url,
                 segments: sessionSegments(user.sessions, { userName: user.name, roleId: role.id }),
               }))}
               config={configFromOptions(EVENT_OPTIONS)}

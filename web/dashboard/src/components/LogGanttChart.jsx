@@ -1,22 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  GanttChart,
-  GanttLabels,
-  GanttLabel,
-  GanttLabelDescription,
-  GanttAxis,
-  GanttToday,
-  GanttWeekends,
-  GanttGrid,
-  GanttDeadline,
-  GanttDependencies,
-  GanttBars,
-  GanttTooltip,
-} from '@/components/charts/gantt';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
+import UserAvatar from './UserAvatar';
 import { parseTimestamp } from '../utils/time';
 
-/** EVENT_OPTIONS ({value,label,color}) → Bklit GanttConfig. */
+/** EVENT_OPTIONS ({value,label,color}) → kind config (Bklit-shaped). */
 export const configFromOptions = (options = []) =>
   Object.fromEntries(
     options.map((o, i) => [
@@ -28,19 +15,80 @@ export const configFromOptions = (options = []) =>
 /** Point-event segment: a short pill bar anchored at the event time. */
 export const pointSegment = (ts, kind, event, spanMs) => {
   const start = new Date(typeof ts === 'string' ? parseTimestamp(ts) : ts);
-  const dur = Math.max((spanMs || 0) / 120, 60 * 60 * 1000);
+  const dur = Math.max((spanMs || 0) / 120, 60 * 1000);
   return { start, end: new Date(start.getTime() + dur), kind, progress: 1, event };
 };
 
+const ROW_H = 42;
+const BAR_H = 22;
+const HEADER_H = 34;
+const FOOTER_H = 26;
+const GROUP_H = 30;
+
+const DAY = 86400000;
 const fmtDay = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
+const fmtTime = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const fmtHour = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const fmtMonth = new Intl.DateTimeFormat('tr-TR', { month: 'short' });
+const fmtTickDay = new Intl.DateTimeFormat('tr-TR', { weekday: 'short', day: 'numeric' });
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/** Tick interval whose count lands roughly in [5, 14] for the span. */
+function pickTickInterval(span) {
+  const candidates = [60e3, 5 * 60e3, 15 * 60e3, 30 * 60e3, 36e5, 3 * 36e5, 6 * 36e5, 12 * 36e5, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 30 * DAY];
+  for (const iv of candidates) {
+    if (span / iv <= 14) return iv;
+  }
+  return 30 * DAY;
+}
+
+function ticksFor(domain, interval) {
+  const [d0, d1] = domain;
+  const out = [];
+  let t;
+  if (interval < DAY) {
+    const dayStart = new Date(d0); dayStart.setHours(0, 0, 0, 0);
+    t = dayStart.getTime();
+    while (t < d0) t += interval;
+  } else {
+    const dayStart = new Date(d0); dayStart.setHours(0, 0, 0, 0);
+    t = dayStart.getTime();
+    while (t < d0) t += interval;
+  }
+  for (; t <= d1; t += interval) out.push(t);
+  return out;
+}
+
+const fmtTop = (t, span) => {
+  if (span <= DAY) return fmtHour.format(t);
+  if (span <= 2 * DAY) return fmtTickDay.format(t);
+  return fmtMonth.format(t);
+};
+const fmtBottom = (t, span) => {
+  if (span <= DAY) return fmtTime.format(t);
+  if (span <= 2 * DAY) return fmtHour.format(t);
+  if (span <= 14 * DAY) return fmtTickDay.format(t);
+  return fmtDay.format(t);
+};
+
+const hatch = {
+  backgroundImage:
+    'repeating-linear-gradient(45deg, rgba(17,21,8,0.07) 0 4px, transparent 4px 9px)',
+};
 
 /**
- * Shared log timeline built on the Bklit Gantt Chart (studio config:
- * rowHeight 42, barHeight 22, reveal past on, layers in prompt order,
- * Legend hidden). Segments are clipped to the global viewWindow so the
- * minimap zoom still drives every page.
+ * Log timeline in the Bklit Gantt visual language, but on a millisecond
+ * domain (the panel's viewWindow / globalRange) instead of Bklit's
+ * day-quantized, today-anchored viewport — voice logs need hour/minute
+ * resolution and a single shared axis across channels.
  *
- * rows: [{ id, name, description, dependencies?, segments: [{start,end,kind,progress,event}] }]
+ * Props mirror the old adapter:
+ *  rows: [{ id, name, description?, avatarUrl?, group?, onLabelClick?,
+ *           dependencies?, segments: [{start,end|null,kind,progress,event}] }]
+ *  links: [{ sourceRowId, sourceStart, targetRowId, targetStart }] — segment-level
+ *         arrows (e.g. voice channel switches), same elbow style as Bklit.
+ *  config, title, labelWidth, viewWindow, deadline, renderTooltip, bodyHeight
  */
 const LogGanttChart = ({
   rows = [],
@@ -49,167 +97,343 @@ const LogGanttChart = ({
   labelWidth = 200,
   viewWindow,
   deadline,
+  links = [],
   renderTooltip,
   bodyHeight = 440,
 }) => {
-  const [addedDeps, setAddedDeps] = useState([]);
-  const [removedDeps, setRemovedDeps] = useState([]);
+  const wrapRef = useRef(null);
+  const [plotW, setPlotW] = useState(0);
+  const [hover, setHover] = useState(null); // {rowIdx, seg, x, y}
 
-  const baseSignature = useMemo(
-    () =>
-      rows
-        .map((r) => `${r.id}:${(r.dependencies || []).map((d) => (typeof d === 'string' ? d : d.id)).join(',')}`)
-        .join('|'),
-    [rows]
-  );
   useEffect(() => {
-    setAddedDeps([]);
-    setRemovedDeps([]);
-  }, [baseSignature]);
+    const el = wrapRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setPlotW(Math.max(0, el.clientWidth - labelWidth)));
+    ro.observe(el);
+    setPlotW(Math.max(0, el.clientWidth - labelWidth));
+    return () => ro.disconnect();
+  }, [labelWidth]);
 
-  const data = useMemo(() => {
+  const prepared = useMemo(() => {
     const [winMin, winMax] = viewWindow || [null, null];
-    const removed = new Set(removedDeps.map((d) => `${d.target}->${d.source}`));
-    return rows
+    let domMin = winMin, domMax = winMax;
+    const out = rows
       .map((row) => {
         const segments = (row.segments || [])
           .map((s) => {
-            const start = s.start instanceof Date ? s.start : new Date(s.start);
-            const end = s.end ? (s.end instanceof Date ? s.end : new Date(s.end)) : null;
-            if (winMin != null && end && end.getTime() < winMin) return null;
-            if (winMax != null && start.getTime() > winMax) return null;
+            const start = s.start instanceof Date ? s.start.getTime() : new Date(s.start).getTime();
+            const rawEnd = s.end ? (s.end instanceof Date ? s.end.getTime() : new Date(s.end).getTime()) : null;
+            if (winMin != null && rawEnd != null && rawEnd < winMin) return null;
+            if (winMax != null && start > winMax) return null;
             return {
               ...s,
-              start: winMin != null && start.getTime() < winMin ? new Date(winMin) : start,
-              end: end && winMax != null && end.getTime() > winMax ? new Date(winMax) : end,
+              __origStart: start,
+              start: winMin != null && start < winMin ? winMin : start,
+              end: rawEnd == null ? null : winMax != null && rawEnd > winMax ? winMax : rawEnd,
             };
           })
           .filter(Boolean)
           .sort((a, b) => a.start - b.start);
-
-        const deps = (row.dependencies || []).filter((d) => {
-          const id = typeof d === 'string' ? d : d.id;
-          return !removed.has(`${row.id}->${id}`);
-        });
-        addedDeps
-          .filter((d) => d.target === row.id)
-          .forEach((d) => deps.push({ id: d.source, type: d.type || 'FS' }));
-
-        return { ...row, segments, dependencies: deps, __segments: segments };
+        return { ...row, segments };
       })
       .filter((r) => r.segments.length > 0);
-  }, [rows, viewWindow, addedDeps, removedDeps]);
 
-  const freeze = useMemo(() => {
-    if (deadline) return deadline instanceof Date ? deadline : new Date(deadline);
-    let max = null;
-    data.forEach((r) =>
-      r.segments.forEach((s) => {
-        if (s.end && (!max || s.end > max)) max = s.end;
+    if (domMin == null || domMax == null) {
+      let mn = Infinity, mx = -Infinity;
+      out.forEach((r) => r.segments.forEach((s) => {
+        mn = Math.min(mn, s.start);
+        mx = Math.max(mx, s.end ?? Date.now());
+      }));
+      if (!Number.isFinite(mn)) return { rows: out, domain: null };
+      const pad = Math.max((mx - mn) * 0.04, 5 * 60e3);
+      if (domMin == null) domMin = mn - pad;
+      if (domMax == null) domMax = mx + pad;
+    }
+    // Cap open-ended segments at the domain end (now / window end).
+    out.forEach((r) => r.segments.forEach((s) => { if (s.end == null) s.end = domMax; }));
+    return { rows: out, domain: [domMin, domMax] };
+  }, [rows, viewWindow]);
+
+  const { rows: data, domain } = prepared;
+
+  // Flat render list with group headers.
+  const flat = useMemo(() => {
+    const list = [];
+    let lastGroup = null;
+    data.forEach((row) => {
+      if (row.group && row.group !== lastGroup) {
+        list.push({ type: 'group', name: row.group, key: `g:${row.group}` });
+        lastGroup = row.group;
+      } else if (!row.group) {
+        lastGroup = null;
+      }
+      list.push({ type: 'row', row, key: row.id });
+    });
+    return list;
+  }, [data]);
+
+  const totalBodyH = flat.reduce((h, it) => h + (it.type === 'group' ? GROUP_H : ROW_H), 0);
+
+  const ticks = useMemo(() => {
+    if (!domain) return { top: [], fine: [], span: 0 };
+    const span = domain[1] - domain[0];
+    const fineIv = pickTickInterval(span);
+    const topIv = fineIv * (span > 14 * DAY ? 2 : 4);
+    return { fine: ticksFor(domain, fineIv), top: ticksFor(domain, topIv), fineIv, topIv, span };
+  }, [domain]);
+
+  const weekends = useMemo(() => {
+    if (!domain) return [];
+    const out = [];
+    const d = new Date(domain[0]); d.setHours(0, 0, 0, 0);
+    for (let t = d.getTime(); t <= domain[1]; t += DAY) {
+      const day = new Date(t).getDay();
+      if (day === 0 || day === 6) out.push(t);
+    }
+    return out;
+  }, [domain]);
+
+  const resolvedLinks = useMemo(() => {
+    if (!domain || plotW === 0) return [];
+    const [d0, d1] = domain;
+    const rowY = new Map();
+    let y = 0;
+    flat.forEach((it) => {
+      rowY.set(it.key, y);
+      y += it.type === 'group' ? GROUP_H : ROW_H;
+    });
+    const pct = (t) => ((t - d0) / (d1 - d0)) * plotW;
+    const findSeg = (rowId, startMs) => {
+      const row = data.find((r) => r.id === rowId);
+      if (!row) return null;
+      return row.segments.find((s) => s.__origStart === startMs || s.start === startMs) || null;
+    };
+    return links
+      .map((l) => {
+        const sRow = data.find((r) => r.id === l.sourceRowId);
+        const tRow = data.find((r) => r.id === l.targetRowId);
+        const sSeg = findSeg(l.sourceRowId, l.sourceStart);
+        const tSeg = findSeg(l.targetRowId, l.targetStart);
+        if (!sRow || !tRow || !sSeg || !tSeg) return null;
+        const x1 = labelWidth + pct(sSeg.end);
+        const x2 = labelWidth + pct(tSeg.start);
+        const y1 = (rowY.get(sRow.id) ?? 0) + ROW_H / 2;
+        const y2 = (rowY.get(tRow.id) ?? 0) + ROW_H / 2;
+        const stub = 10;
+        const sx = Math.min(x1 + stub, x1 + Math.abs(x2 - x1) / 2) ;
+        const path = y1 === y2
+          ? `M ${x1} ${y1} L ${x2 - 6} ${y2}`
+          : `M ${x1} ${y1} L ${sx} ${y1} L ${sx} ${y2} L ${x2 - 6} ${y2}`;
+        return { path, key: `${l.sourceRowId}:${l.sourceStart}->${l.targetRowId}:${l.targetStart}`, x2, y2 };
       })
-    );
-    return max;
-  }, [data, deadline]);
+      .filter(Boolean);
+  }, [links, data, flat, domain, plotW, labelWidth]);
 
-  const addDependency = (conn) =>
-    setAddedDeps((prev) =>
-      prev.some((d) => d.source === conn.source && d.target === conn.target)
-        ? prev
-        : [...prev, conn]
-    );
-  const removeDependency = (conn) =>
-    setRemovedDeps((prev) => [...prev, conn]);
+  if (!domain || data.length === 0) return null;
+  const [d0, d1] = domain;
+  const span = d1 - d0;
+  const pctOf = (t) => `${(((t - d0) / span) * 100).toFixed(4)}%`;
+  const now = Date.now();
+  const showToday = now >= d0 && now <= d1;
+  const freezeMs = deadline ? (deadline instanceof Date ? deadline.getTime() : new Date(deadline).getTime()) : null;
 
-  if (data.length === 0) return null;
+  const segStyle = (s) => {
+    const look = config?.[s.kind];
+    const color = look?.color || look?.gradient?.from || 'var(--chart-1)';
+    const grad = look?.gradient
+      ? `linear-gradient(90deg, ${look.gradient.from}, ${look.gradient.to})`
+      : color;
+    const left = pctOf(s.start);
+    const width = `calc(${pctOf(s.end)} - ${left})`;
+    return { left, width, background: grad };
+  };
+
+  const onPointerMove = (e) => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const wr = wrap.getBoundingClientRect();
+    const x = e.clientX - wr.left;
+    const y = e.clientY - wr.top - HEADER_H;
+    const plotX = x - labelWidth;
+    if (plotX < 0 || plotX > plotW) { setHover(null); return; }
+    const t = d0 + (plotX / Math.max(plotW, 1)) * span;
+    // Find row by stored y within the scroll body.
+    const bodyEl = wrap.querySelector('[data-gantt-body]');
+    const scrollTop = bodyEl ? bodyEl.scrollTop : 0;
+    const yy = y + scrollTop;
+    let acc = 0, found = null, foundIdx = -1;
+    flat.forEach((it, i) => {
+      const h = it.type === 'group' ? GROUP_H : ROW_H;
+      if (it.type === 'row' && yy >= acc && yy < acc + h) { found = it.row; foundIdx = i; }
+      acc += h;
+    });
+    if (!found) { setHover(null); return; }
+    const seg =
+      found.segments.find((s) => t >= s.start && t <= s.end) ||
+      found.segments.reduce((best, s) =>
+        Math.abs(s.start - t) < Math.abs((best?.start ?? Infinity) - t) ? s : best, null);
+    setHover({ row: found, seg, x, y: e.clientY - wr.top, t });
+  };
+
+  const tooltipStyle = () => {
+    if (!hover) return null;
+    const w = 280;
+    const left = clamp(hover.x + 14, 8, Math.max(8, (wrapRef.current?.clientWidth || 0) - w - 8));
+    const top = clamp(hover.y - 20, HEADER_H + 4, Math.max(HEADER_H + 4, (wrapRef.current?.clientHeight || 0) - 190));
+    return { left, top };
+  };
+
+  const renderTickRow = (list, fmt) => (
+    <div style={{ position: 'relative', flex: 1, height: '100%' }}>
+      {list.map((t) => (
+        <span
+          key={t}
+          style={{
+            position: 'absolute', left: pctOf(t), top: '50%', transform: 'translate(-50%, -50%)',
+            fontSize: 11, color: 'var(--chart-label)', whiteSpace: 'nowrap',
+          }}
+        >
+          {fmt(t)}
+        </span>
+      ))}
+    </div>
+  );
+
+  const plotLayers = (row) => (
+    <>
+      {weekends.map((t) => (
+        <div key={`w${t}`} style={{ ...hatch, position: 'absolute', top: 0, bottom: 0, left: pctOf(t), width: pctOf(t + DAY) === '0%' ? 0 : `calc(${pctOf(t + DAY)} - ${pctOf(t)})` }} />
+      ))}
+      {ticks.fine.map((t) => (
+        <div key={`g${t}`} style={{ position: 'absolute', top: 0, bottom: 0, left: pctOf(t), width: 1, background: 'var(--chart-grid)', borderLeft: '1px dashed rgba(17,21,8,0.10)' }} />
+      ))}
+      {showToday && (
+        <div style={{ position: 'absolute', top: 0, bottom: 0, left: pctOf(now), width: 1, background: 'var(--chart-foreground)', opacity: 0.65 }} />
+      )}
+      {freezeMs != null && freezeMs >= d0 && freezeMs <= d1 && (
+        <div style={{ position: 'absolute', top: 0, bottom: 0, left: pctOf(freezeMs), right: 0, ...hatch, backgroundImage: 'repeating-linear-gradient(45deg, rgba(220,38,38,0.28) 0 5px, transparent 5px 10px)', borderLeft: '1px solid var(--accent-red)' }} />
+      )}
+    </>
+  );
 
   return (
-    <GanttChart
-      data={data}
-      config={config}
-      defaultRevealed
-      rowHeight={42}
-      barHeight={22}
-      bodyHeight={bodyHeight}
+    <div
+      ref={wrapRef}
+      onPointerMove={onPointerMove}
+      onPointerLeave={() => setHover(null)}
+      style={{ position: 'relative', border: '1px solid var(--panel-border)', borderRadius: 2, background: 'var(--panel-bg)', fontFamily: 'var(--font-body)' }}
     >
-      <GanttLabels title={title} width={labelWidth}>
-        {(row) => (
-          <span
-            onClick={row.datum.onLabelClick}
-            style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', cursor: row.datum.onLabelClick ? 'pointer' : undefined }}
-            title={row.datum.onLabelClick ? `${row.name} (Detaylar için tıkla)` : undefined}
-          >
-            <GanttLabel>{row.name}</GanttLabel>
-            {row.datum.description ? (
-              <GanttLabelDescription>{row.datum.description}</GanttLabelDescription>
-            ) : null}
+      {/* Top axis */}
+      <div style={{ display: 'flex', height: HEADER_H, borderBottom: '1px solid var(--panel-border)' }}>
+        <div style={{ width: labelWidth, minWidth: labelWidth, padding: '0 20px', display: 'flex', alignItems: 'center', fontSize: 12, color: 'var(--chart-label)', borderRight: '1px solid var(--panel-border)' }}>
+          {title}
+        </div>
+        {renderTickRow(ticks.top, (t) => fmtTop(t, span))}
+        {showToday && (
+          <span style={{ position: 'absolute', left: labelWidth + (plotW * (now - d0)) / span, top: 6, transform: 'translateX(-50%)', background: 'var(--chart-foreground)', color: '#fff', fontSize: 11, fontWeight: 600, padding: '2px 10px', borderRadius: 999, whiteSpace: 'nowrap', zIndex: 30 }}>
+            › Today · {fmtDay.format(now)}
           </span>
         )}
-      </GanttLabels>
-      <GanttAxis position="top" />
-      <GanttToday />
-      <GanttWeekends />
-      <GanttGrid fadeVertical strokeDasharray="3 3" />
-      {freeze ? <GanttDeadline date={freeze} label="Due" /> : null}
-      <GanttDependencies
-        strokeDasharray="4 4"
-        onConnect={addDependency}
-        onDisconnect={removeDependency}
-      />
-      <GanttBars radius={11} startLabel={false} />
-      <GanttAxis position="bottom" />
-      <GanttTooltip
-        content={(ctx) => {
-          const seg =
-            (ctx.row.datum.__segments || []).find(
-              (s) => ctx.segment && s.start.getTime() === ctx.segment.start.getTime() && s.kind === ctx.segment.kind
-            ) || ctx.segment;
-          const event = seg?.event;
-          if (renderTooltip) return renderTooltip({ event, row: ctx.row, segment: seg, date: ctx.date });
-          const look = ctx.segment?.kind && config?.[ctx.segment.kind];
-          const first = ctx.row.segments[0];
-          const last = ctx.row.segments.at(-1);
-          const color = look?.color || look?.gradient?.from || 'var(--chart-1)';
-          return (
-            <div className="min-w-[200px]">
-              <TooltipHeader>{event?.username || ctx.row.name}</TooltipHeader>
-              <div className="space-y-2 px-3.5 py-3 text-sm">
-                <div className="flex items-center justify-between gap-6">
-                  <div className="flex items-center gap-2">
-                    <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-                    <span className="font-medium text-chart-tooltip-foreground">
-                      {look?.label || ctx.segment?.kind || '—'}
-                    </span>
-                  </div>
-                  <span className="text-chart-tooltip-muted tabular-nums">{fmtDay.format(ctx.date)}</span>
+      </div>
+
+      {/* Body */}
+      <div data-gantt-body style={{ maxHeight: bodyHeight, overflowY: 'auto', overflowX: 'hidden', position: 'relative' }}>
+        <div style={{ position: 'relative', height: totalBodyH }}>
+          {flat.map((it, idx) => {
+            if (it.type === 'group') {
+              return (
+                <div key={it.key} style={{ height: GROUP_H, display: 'flex', alignItems: 'center', padding: '0 12px', gap: 8, background: 'var(--panel-bg-hover)', borderBottom: '1px solid var(--panel-border)', fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)', position: 'relative', zIndex: 6 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--color-cyan)', boxShadow: '0 0 6px var(--color-cyan)' }} />
+                  {it.name}
                 </div>
-                {first ? (
-                  <div className="flex items-center justify-between gap-6">
-                    <span className="pl-4 text-chart-tooltip-muted">Start</span>
-                    <span className="font-medium text-chart-tooltip-foreground tabular-nums">
-                      {fmtDay.format(first.start)}
-                    </span>
-                  </div>
-                ) : null}
-                <div className="flex items-center justify-between gap-6">
-                  <span className="pl-4 text-chart-tooltip-muted">Progress</span>
-                  <span className="font-medium text-chart-tooltip-foreground tabular-nums">
-                    {Math.round((seg?.progress ?? ctx.row.progress ?? 1) * 100)}%
+              );
+            }
+            const row = it.row;
+            const first = row.segments[0];
+            const last = row.segments[row.segments.length - 1];
+            const isHoverRow = hover?.row?.id === row.id;
+            return (
+              <div key={row.id} style={{ display: 'flex', height: ROW_H, borderBottom: '1px solid rgba(17,21,8,0.05)', background: isHoverRow ? 'rgba(77,124,15,0.05)' : 'transparent' }}>
+                <div
+                  onClick={row.onLabelClick}
+                  title={row.onLabelClick ? `${row.name} (Detaylar için tıkla)` : undefined}
+                  style={{
+                    width: labelWidth, minWidth: labelWidth, padding: '0 12px 0 8px', display: 'flex', alignItems: 'center', gap: 8,
+                    borderRight: '1px solid var(--panel-border)', cursor: row.onLabelClick ? 'pointer' : 'default',
+                    position: 'relative', zIndex: 7, background: 'var(--panel-bg)',
+                  }}
+                >
+                  {row.avatarUrl && <UserAvatar src={row.avatarUrl} userId={row.id} size={28} alt="" style={{ flexShrink: 0 }} />}
+                  <span style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minWidth: 0 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.name}</span>
+                    {row.description && <span style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{row.description}</span>}
                   </span>
                 </div>
-                {last?.end ? (
-                  <div className="flex items-center justify-between gap-6">
-                    <span className="pl-4 text-chart-tooltip-muted">End</span>
-                    <span className="font-medium text-chart-tooltip-foreground tabular-nums">
-                      {fmtDay.format(last.end)}
-                    </span>
-                  </div>
-                ) : null}
+                <div style={{ position: 'relative', flex: 1 }}>
+                  {plotLayers(row)}
+                  {/* track */}
+                  {first && last && (
+                    <div style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', height: BAR_H + 8, left: pctOf(first.start), width: `calc(${pctOf(last.end)} - ${pctOf(first.start)})`, background: 'rgba(17,21,8,0.035)', borderRadius: (BAR_H + 8) / 2 }} />
+                  )}
+                  {row.segments.map((s, i) => {
+                    const st = segStyle(s);
+                    const prog = s.progress;
+                    const thin = /camera|stream|cam$/.test(s.kind || '');
+                    const h = thin ? 8 : BAR_H;
+                    return (
+                      <div key={i} style={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', height: h, borderRadius: h / 2, overflow: 'hidden', ...st, boxShadow: 'inset 0 0 0 1px rgba(17,21,8,0.08)' }}>
+                        {prog != null && prog < 1 && (
+                          <div style={{ position: 'absolute', inset: 0, right: `${(1 - prog) * 100}%`, background: 'rgba(255,255,255,0.45)' }} />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
+            );
+          })}
+
+          {/* Dependency arrows (segment-level) */}
+          {resolvedLinks.length > 0 && (
+            <svg width="100%" height={totalBodyH} style={{ position: 'absolute', top: 0, left: 0, pointerEvents: 'none', zIndex: 8, overflow: 'visible' }}>
+              <defs>
+                <marker id="gantt-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L6,3 L0,6 Z" fill="var(--chart-link-active)" />
+                </marker>
+              </defs>
+              {resolvedLinks.map((l) => (
+                <path key={l.key} d={l.path} fill="none" stroke="var(--chart-link)" strokeWidth="1.5" strokeDasharray="4 4" strokeLinejoin="round" markerEnd="url(#gantt-arrow)" opacity="0.85" />
+              ))}
+            </svg>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom axis */}
+      <div style={{ display: 'flex', height: FOOTER_H, borderTop: '1px solid var(--panel-border)' }}>
+        <div style={{ width: labelWidth, minWidth: labelWidth, borderRight: '1px solid var(--panel-border)' }} />
+        {renderTickRow(ticks.fine, (t) => fmtBottom(t, span))}
+      </div>
+
+      {/* Tooltip */}
+      {hover && hover.seg && renderTooltip && (
+        <div style={{ position: 'absolute', zIndex: 50, pointerEvents: 'none', ...tooltipStyle() }}>
+          <div style={{ background: 'var(--chart-tooltip-background)', border: '1px solid var(--panel-border)', borderRadius: 12, boxShadow: '0 12px 32px rgba(17,21,8,0.18)', overflow: 'hidden' }}>
+            {renderTooltip({ event: hover.seg.event, row: hover.row, segment: { ...hover.seg, start: new Date(hover.seg.start), end: hover.seg.end != null ? new Date(hover.seg.end) : null }, date: new Date(hover.t) })}
+          </div>
+        </div>
+      )}
+      {hover && hover.seg && !renderTooltip && (
+        <div style={{ position: 'absolute', zIndex: 50, pointerEvents: 'none', ...tooltipStyle() }}>
+          <div style={{ background: 'var(--chart-tooltip-background)', border: '1px solid var(--panel-border)', borderRadius: 12, boxShadow: '0 12px 32px rgba(17,21,8,0.18)', overflow: 'hidden', minWidth: 200 }}>
+            <TooltipHeader>{hover.seg.event?.username || hover.row.name}</TooltipHeader>
+            <div style={{ padding: '10px 14px', fontSize: 13, color: 'var(--text-secondary)' }}>
+              {fmtDay.format(hover.seg.start)} — {hover.seg.end != null ? fmtDay.format(hover.seg.end) : 'Sürüyor'}
             </div>
-          );
-        }}
-      />
-    </GanttChart>
+          </div>
+        </div>
+      )}
+    </div>
   );
 };
 
