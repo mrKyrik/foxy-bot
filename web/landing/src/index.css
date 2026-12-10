@@ -1,140 +1,72 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500&family=EB+Garamond:ital,wght@1,400;1,500&family=Mona+Sans:opsz,wght@6..72,400;6..72,500;6..72,600&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
+/* Kumiho tokenlari — Hermes dili uyarlamasi. Kaynak: NousResearch/hermes-agent
+   (apps/desktop redesign tokenlari) + hermesagent.com pazarlama CSS'i.
+   Keskin koseler: chip 2px / kontrol 3px / kart 4px / panel 0px.
+   Tek aksan: electric lime #edff45. Detay: web/landing/DESIGN.md */
 :root {
-  /* Lumi Style Colors */
-  --color-light-bg: #f4f8f7; /* Soft mint/off-white */
-  --color-dark-bg: #0b1528; /* Deep navy */
-  --color-dark-surface: #111d35; /* Slightly lighter navy for cards */
-  
-  --color-cyan: #00d2ff; /* Lumi cyan */
-  --color-cyan-hover: #00b8e6;
-  
-  --color-text-dark: #1e293b; /* Dark text for light bg */
-  --color-text-light: #f8fafc; /* Light text for dark bg */
-  --color-text-muted: #94a3b8; /* Gray text */
-  
-  /* Typography */
-  --font-primary: 'Inter', system-ui, -apple-system, sans-serif;
+  --paper: #f2f2f2;
+  --paper-soft: #fdfdfd;
+  --navy: #07071a;
+  --navy-panel: #0d0d1e;
+  --navy-raised: #141428;
+  --lime: #edff45;
+  --lime-on: #0b0b24;
+  --lime-ink: #556200;
+  --lime-tint: color-mix(in srgb, var(--lime) 14%, transparent);
+  --ink: #0b0b24;
+  --ink-60: color-mix(in srgb, var(--ink) 60%, transparent);
+  --ink-72: color-mix(in srgb, var(--ink) 72%, transparent);
+  --on-dark: #f2f2f2;
+  --on-dark-72: color-mix(in srgb, var(--on-dark) 72%, transparent);
+  --line-light: color-mix(in srgb, var(--ink) 14%, transparent);
+  --line-light-strong: color-mix(in srgb, var(--ink) 28%, transparent);
+  --line-dark: color-mix(in srgb, var(--on-dark) 14%, transparent);
+  --line-dark-strong: color-mix(in srgb, var(--on-dark) 28%, transparent);
+  --color-light-bg: var(--paper);
+  --color-dark-bg: var(--navy);
+  --color-dark-surface: var(--navy-panel);
+  --color-cyan: var(--lime);
+  --color-cyan-hover: #d9ec2e;
+  --color-primary: var(--lime);
+  --color-text-dark: var(--ink);
+  --color-text-light: var(--on-dark);
+  --color-text-muted: var(--ink-60);
+  --font-display: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-serif: 'EB Garamond', Georgia, serif;
+  --font-body: 'Mona Sans', -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-primary: var(--font-body);
+  --r-chip: 2px;
+  --r-control: 3px;
+  --r-card: 4px;
+  --r-tile: 6px;
+  --motion-fast: 120ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-html, body {
-  font-family: var(--font-primary);
-  line-height: 1.6;
-  height: 100vh;
-  overflow: hidden; /* We handle scrolling in the app container */
-}
-
-/* Scroll Snapping Container */
-.app-container {
-  height: 100vh;
-  overflow-y: scroll;
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
-  /* Hide scrollbar for clean look */
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.app-container::-webkit-scrollbar {
-  display: none;
-}
-
-/* Panel Sections */
-.panel {
-  min-height: 100vh;
-  width: 100%;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-}
-
-.panel-light {
-  background-color: var(--color-light-bg);
-  color: var(--color-text-dark);
-}
-
-.panel-dark {
-  background-color: var(--color-dark-bg);
-  color: var(--color-text-light);
-  /* Lumi style large rounded top edges for the dark sections */
-  border-top-left-radius: 48px;
-  border-top-right-radius: 48px;
-  margin-top: -48px; /* Overlap the previous section */
-  padding-top: 48px;
-  z-index: 10;
-}
-
-.panel-dark + .panel-light {
-  border-top-left-radius: 48px;
-  border-top-right-radius: 48px;
-  margin-top: -48px;
-  padding-top: 48px;
-  z-index: 20;
-}
-
-/* Shared Utilities */
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 2rem;
-  width: 100%;
-  height: 100%;
-}
-
-.section-title {
-  font-size: 3rem;
-  font-weight: 800;
-  margin-bottom: 1rem;
-  letter-spacing: -0.02em;
-}
-
-/* Buttons */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  padding: 0.75rem 1.5rem;
-  border-radius: 9999px; /* Pill shape */
-  font-weight: 600;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-  text-decoration: none;
-}
-
-.btn-primary {
-  background-color: var(--color-cyan);
-  color: #000;
-}
-
-.btn-primary:hover {
-  background-color: var(--color-cyan-hover);
-  transform: translateY(-2px);
-}
-
-.btn-outline {
-  background-color: transparent;
-  border: 2px solid var(--color-text-dark);
-  color: var(--color-text-dark);
-}
-
-.panel-dark .btn-outline {
-  border-color: var(--color-text-light);
-  color: var(--color-text-light);
-}
-
-.btn-outline:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-.panel-dark .btn-outline:hover {
-  background-color: rgba(255, 255, 255, 0.05);
-}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+html, body { font-family: var(--font-body); line-height: 1.6; background: var(--paper); color: var(--ink); }
+::selection { background: var(--lime); color: var(--lime-on); }
+.app-container { min-height: 100vh; }
+.panel { width: 100%; display: flex; flex-direction: column; position: relative; }
+.panel-light { background-color: var(--paper-soft); color: var(--ink); border-top: 1px solid var(--line-light); }
+.panel-dark { background-color: var(--navy); color: var(--on-dark); border-top: 1px solid var(--line-dark); }
+.panel-dark .section-title { color: var(--on-dark); }
+.container { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem; width: 100%; }
+.section-title { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.2rem, 4.5vw, 3.4rem); line-height: 1.05; letter-spacing: -0.01em; text-transform: uppercase; margin-bottom: 1rem; }
+.hero-subtitle { display: inline-flex; align-items: center; gap: 0.55rem; font-family: var(--font-mono); font-weight: 700; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lime-ink); margin-bottom: 1.1rem; }
+.hero-subtitle::before { content: ''; width: 8px; height: 8px; background: var(--lime); border: 1px solid var(--line-light-strong); flex-shrink: 0; }
+.panel-dark .hero-subtitle { color: var(--lime); }
+.panel-dark .hero-subtitle::before { border-color: var(--line-dark-strong); }
+.hero-desc { font-size: 1.05rem; line-height: 1.65; color: var(--ink-72); max-width: 480px; }
+.panel-dark .hero-desc { color: var(--on-dark-72); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 44px; padding: 0.7rem 1.4rem; border-radius: var(--r-control); font-family: var(--font-mono); font-weight: 700; font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: background-color var(--motion-fast) var(--ease), transform var(--motion-fast) var(--ease); border: 1px solid transparent; text-decoration: none; }
+.btn-primary { background-color: var(--lime); color: var(--lime-on); }
+.btn-primary:hover { background-color: var(--color-cyan-hover); }
+.btn-primary:active { transform: scale(0.98); }
+.btn:focus-visible, a:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.btn-outline { background-color: transparent; border: 1px solid var(--line-light-strong); color: var(--ink); }
+.panel-dark .btn-outline { border-color: var(--line-dark-strong); color: var(--on-dark); }
+.btn-outline:hover { background-color: var(--lime-tint); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; } }

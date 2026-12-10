@@ -1,45 +1,72 @@
-import React from 'react'
-import { motion } from 'framer-motion'
+import React, { useRef } from 'react'
+import { motion, useScroll, useTransform } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
 
 const Hero = () => {
+  const ease = [0.2, 0.8, 0.2, 1]
+  const sectionRef = useRef(null)
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] })
+  const logoY = useTransform(scrollYProgress, [0, 1], [0, 48])
+  const textY = useTransform(scrollYProgress, [0, 1], [0, -24])
   return (
-    <section id="hero" className="panel panel-light">
+    <section id="hero" className="panel panel-light" ref={sectionRef}>
       <div className="container hero-content">
-        
-        {/* Left: Logo sliding in from left */}
-        <motion.div 
-          className="hero-left"
-          initial={{ opacity: 0, x: -100 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8, type: "spring", bounce: 0.4 }}
-          viewport={{ once: false, amount: 0.5 }}
-        >
-          <img src="/foxy-bot-pp.webp" alt="Kumiho Logo" className="hero-image" />
-        </motion.div>
 
-        {/* Right: Text fading in and sliding up */}
-        <motion.div 
+        {/* Left: editorial text */}
+        <motion.div
           className="hero-right"
-          initial={{ opacity: 0, y: 50 }}
+          style={{ y: textY }}
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
-          viewport={{ once: false, amount: 0.5 }}
+          transition={{ duration: 0.5, ease }}
+          viewport={{ once: true, amount: 0.5 }}
         >
-          <div className="hero-subtitle">Yapay Zeka Destekli</div>
-          <h1 className="hero-title">Meet <span>Kumiho</span></h1>
+          <div className="hero-subtitle">Discord Sunucu Botu</div>
+          <h1 className="hero-title">
+            {['Sunucunuz', null, 'sizinle büyüyen bot'].map((line, i) => (
+              <span className="hero-line" key={i}>
+                <motion.span
+                  className={line === null ? 'serif-accent' : undefined}
+                  initial={{ y: '110%' }}
+                  whileInView={{ y: '0%' }}
+                  transition={{ duration: 0.65, delay: 0.15 + i * 0.12, ease }}
+                  viewport={{ once: true, amount: 0.6 }}
+                >
+                  {line === null ? 'büyürken' : line}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
           <p className="hero-desc">
-            Sunucu yönetimini akıllı moderasyon, dinamik etkileşimler ve eşsiz yapay zeka gücüyle kusursuzlaştırın.
+            Moderasyon, seviye, ekonomi ve ticket — sunucu yönetiminin her katmanı tek botta, tarayıcıdan yönetilen web paneliyle.
           </p>
           <div className="hero-actions">
             <a href="https://discord.com/oauth2/authorize?client_id=1514724443824328744&scope=bot" className="btn btn-primary" target="_blank" rel="noreferrer">
-              Sunucuya Ekle <ArrowUpRight size={18} />
+              Sunucuna Ekle <ArrowUpRight size={16} />
             </a>
             <a href="#features" className="link-action">
               Özellikleri Keşfet
             </a>
           </div>
         </motion.div>
+
+        {/* Right: square-framed logo */}
+        <motion.div
+          className="hero-left"
+          style={{ y: logoY }}
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          transition={{ duration: 0.5, delay: 0.12, ease }}
+          viewport={{ once: true, amount: 0.5 }}
+        >
+          <div className="hero-frame"><img src="/foxy-bot-pp.webp" alt="Kumiho Logo" className="hero-image" /></div>
+        </motion.div>
+
+        {/* Keşif işareti: sayfanın geri kalanını vaat eder */}
+        <a href="#features" className="scroll-cue" aria-label="Özelliklere kaydır">
+          <span>Keşfetmek için kaydır</span>
+          <span className="scroll-cue-line" />
+        </a>
       </div>
     </section>
   )
