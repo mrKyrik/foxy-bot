@@ -101,9 +101,11 @@ async def verify_token(creds: HTTPAuthorizationCredentials = Depends(security)):
     token = creds.credentials
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
-        return payload
     except Exception:
         raise HTTPException(status_code=401, detail="Giriş oturumu geçersiz veya süresi dolmuş.")
+    if payload.get("type") != "access":
+        raise HTTPException(status_code=401, detail="Geçersiz token tipi.")
+    return payload
 
 async def verify_guild_access(guild_id: str, payload: dict = Depends(verify_token)):
     allowed_guilds = payload.get("allowed_guilds", [])
