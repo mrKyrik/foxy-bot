@@ -5,7 +5,8 @@ import { ArrowUpRight } from 'lucide-react'
 const Navbar = ({ activeSection }) => {
   return (
     <nav className="navbar">
-      <div className="nav-pill">
+      <a href="#hero" className="nav-brand">Kumiho<small>Discord Bot</small></a>
+      <div className="nav-links">
         <a href="#hero" className={`nav-item ${activeSection === 'hero' ? 'active-text' : ''}`}>
           Ana Sayfa
           {activeSection === 'hero' && <motion.div layoutId="underline" className="nav-underline" />}

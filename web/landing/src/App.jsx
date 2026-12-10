@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import Navbar from './components/Navbar'
+import ScrollProgress from './components/ScrollProgress'
+import CommandTicker from './components/CommandTicker'
 import Hero from './components/Hero'
 import Features from './components/Features'
 import CommandsPreview from './components/CommandsPreview'
@@ -30,10 +32,14 @@ function App() {
 
   return (
     <div className="app-container">
+      <ScrollProgress />
       <Navbar activeSection={activeSection} />
       
       {/* PANEL 1: Hero */}
       <Hero />
+
+      {/* Komut şeridi — kaydıran keşif işareti */}
+      <CommandTicker />
 
       {/* PANEL 2: Features */}
       <Features />

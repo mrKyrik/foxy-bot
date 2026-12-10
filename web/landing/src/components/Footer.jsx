@@ -9,11 +9,11 @@ const Footer = () => {
         {/* CTA Area */}
         <div className="cta-area">
           <h2 className="section-title">Hemen Başlayın</h2>
-          <p className="hero-desc" style={{ margin: '0 auto 2rem auto' }}>
+          <p className="hero-desc" style={{ marginBottom: '2rem' }}>
             Sunucunuzu bir üst seviyeye taşımak için ihtiyacınız olan her şey Kumiho'da.
           </p>
           <a href="https://discord.com/oauth2/authorize?client_id=1514724443824328744&scope=bot" className="btn btn-primary cta-btn" target="_blank" rel="noreferrer">
-            Kumiho'yu Sunucuna Ekle <ArrowUpRight size={18} />
+            Kumiho'yu Sunucuna Ekle <ArrowUpRight size={16} />
           </a>
         </div>
 
@@ -21,8 +21,8 @@ const Footer = () => {
         <footer className="footer-bottom">
           <div className="footer-grid">
             <div className="footer-brand">
-              <h3 style={{ fontSize: '1.5rem', fontWeight: '800', marginBottom: '1rem' }}>Kumiho</h3>
-              <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>
+              <h3 className="footer-brand-name">Kumiho</h3>
+              <p style={{ color: 'var(--ink-60)', fontSize: '0.92rem' }}>
                 Discord sunucuları için gelişmiş yapay zeka destekli yönetim ve eğlence botu.
               </p>
             </div>
