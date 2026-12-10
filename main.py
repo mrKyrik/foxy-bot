@@ -434,6 +434,11 @@ class MyHelp(commands.DefaultHelpCommand):
 # Bot instance
 # ---------------------------------------------------------------------------
 class KumihoBot(commands.Bot):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # on_ready guard'i (P1-1): bkz. asagidaki on_ready.
+        self._ready_done: bool = False
+
     async def setup_hook(self) -> None:
         log.info("Running setup_hook to register persistent views...")
         try:
@@ -524,6 +529,15 @@ async def load_cogs() -> None:
 # ---------------------------------------------------------------------------
 @bot.event
 async def on_ready():
+    # discord.py 2.x on_ready'i her READY/reconnect'te tetikler; agir
+    # senkronizasyon (cache sync, owner DM, komut registry) ilk READY'de
+    # bir kez yapilir, sonrakilerde DB yazimi/DM olmadan donulur.
+    # Check+set arasinda await yok -> eszamanli READY yarisi olusmaz.
+    if bot._ready_done:
+        log.debug("on_ready tekrar tetiklendi (reconnect); senkronizasyon atlandi.")
+        return
+    bot._ready_done = True
+
     local_status = f"{STATUS} | in {len(bot.guilds)} servers"
 
     log.info("=" * 40)
