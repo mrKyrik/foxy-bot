@@ -364,8 +364,10 @@ class AsyncOracleConnection:
 
 async def get_db_connection(db_path=None):
     try:
-        if not shared_db.pool:
-            await shared_db.init()
+        # Havuz nesnesi var ama kapatılmış olabilir; gerçek durumu sor (DPY-1002'yi önler).
+        # Şema DDL'i yalnızca startup'ta çalışır; istek yolunda DDL denenmez.
+        if not shared_db.is_pool_open():
+            await shared_db.init(ensure_schema=False)
         conn = await shared_db.pool.acquire()
         return AsyncOracleConnection(conn, shared_db.pool)
     except Exception as e:
