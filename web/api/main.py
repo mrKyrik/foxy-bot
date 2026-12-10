@@ -480,6 +480,70 @@ async def fetch_kumiho_db_data():
         print(f"DB Error fetching permissions: {e}")
         return set(), {}
 
+
+async def resolve_allowed_guilds(session, user_info, user_guilds):
+    """Panelde listelenecek sunucular: yalnızca botun ekli olduğu guild'ler.
+
+    Bot token ile botun guild listesi çekilir; çekilemezse DB'deki
+    log_settings guild listesi kullanılır. İkisi de yoksa (DB + bot
+    erişilemez) kilitlenmeyi önlemek için filtre uygulanmaz.
+    Bot sahibi, üyesi olmadığı bot guild'lerini de görür.
+    """
+    OWNER_ID = os.getenv("OWNER_ID")
+    is_bot_owner = str(user_info["id"]) == str(OWNER_ID)
+    bot_token = os.getenv("DISCORD_TOKEN")
+
+    kumiho_guilds, mod_roles = await fetch_kumiho_db_data()
+
+    bot_guilds = {}
+    if bot_token:
+        try:
+            headers_bot = {"Authorization": f"Bot {bot_token}"}
+            async with session.get("https://discord.com/api/v10/users/@me/guilds", headers=headers_bot, timeout=10) as res_bot_guilds:
+                if res_bot_guilds.status == 200:
+                    bot_guilds = {str(g["id"]): g for g in await res_bot_guilds.json()}
+        except Exception as e:
+            print(f"Bot guilds fetch error: {e}")
+
+    eligible = set(bot_guilds) if bot_guilds else (kumiho_guilds or None)
+
+    candidates = {str(g["id"]): g for g in user_guilds}
+    if is_bot_owner:
+        for gid, g in bot_guilds.items():
+            candidates.setdefault(gid, g)
+
+    allowed_guilds = []
+    owned_guilds = []
+    formatted_guilds = []
+    for g_id, g in candidates.items():
+        if eligible is not None and g_id not in eligible:
+            continue
+        perms = int(g.get("permissions", 0))
+        is_owner = g.get("owner", False)
+        has_access = False
+        if is_bot_owner or is_owner or (perms & 0x20) == 0x20 or (perms & 0x8) == 0x8:
+            has_access = True
+        elif g_id in mod_roles and bot_token:
+            try:
+                member_url = f"https://discord.com/api/v10/guilds/{g_id}/members/{user_info['id']}"
+                headers_bot = {"Authorization": f"Bot {bot_token}"}
+                async with session.get(member_url, headers=headers_bot, timeout=5) as m_res:
+                    if m_res.status == 200:
+                        member_data = await m_res.json()
+                        user_roles = set(member_data.get("roles", []))
+                        if user_roles.intersection(mod_roles[g_id]):
+                            has_access = True
+            except Exception as e:
+                print(f"Error fetching member roles for {g_id}: {e}")
+        if has_access:
+            allowed_guilds.append(g_id)
+            if is_owner or is_bot_owner:
+                owned_guilds.append(g_id)
+            icon_url = f"https://cdn.discordapp.com/icons/{g_id}/{g['icon']}.png" if g.get("icon") else None
+            formatted_guilds.append({"id": g_id, "name": g["name"], "icon": icon_url})
+    return allowed_guilds, owned_guilds, formatted_guilds
+
+
 @app.post("/api/auth/discord/callback")
 async def discord_callback(request: Request):
     data = await request.json()
@@ -543,67 +607,9 @@ async def discord_callback(request: Request):
         except Exception:
             raise HTTPException(status_code=400, detail="Sunucu bilgileri alınamadı")
             
-        # Filter guilds
-        allowed_guilds = []
-        owned_guilds = []
-        formatted_guilds = []
-        
-        OWNER_ID = os.getenv("OWNER_ID")
-        is_bot_owner = str(user_info["id"]) == str(OWNER_ID)
-        DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
-        
-        # Eğer giriş yapan kişi bot sahibi ise, botun tüm sunucularını listeye ez.
-        if is_bot_owner and DISCORD_TOKEN:
-            try:
-                headers_bot = {"Authorization": f"Bot {DISCORD_TOKEN}"}
-                async with session.get("https://discord.com/api/v10/users/@me/guilds", headers=headers_bot, timeout=10) as res_bot_guilds:
-                    if res_bot_guilds.status == 200:
-                        guilds_data = await res_bot_guilds.json()
-            except Exception as e:
-                print(f"Bot guilds fetch error: {e}")
-        
-        # Async run synchronous DB fetch
-        kumiho_guilds, mod_roles = await fetch_kumiho_db_data()
-        
-        print(f"DEBUG CALLBACK: user={user_info.get('username')}, is_bot_owner={is_bot_owner}, total_guilds={len(guilds_data)}")
-        
-        for g in guilds_data:
-            g_id = str(g["id"])
-            
-            # Sadece botun ekli olduğu sunucuları listele (Bot sahibi değilse)
-            if not is_bot_owner and g_id not in kumiho_guilds:
-                continue
-                
-            perms = int(g.get("permissions", 0))
-            is_owner = g.get("owner", False)
-            has_access = False
-            
-            # Temel Discord yetki kontrolü
-            if is_bot_owner or is_owner or (perms & 0x20) == 0x20 or (perms & 0x8) == 0x8:
-                has_access = True
-            
-            # Derin Yetki Doğrulaması (Kumiho özel rolleri)
-            elif g_id in mod_roles and DISCORD_TOKEN:
-                try:
-                    member_url = f"https://discord.com/api/v10/guilds/{g_id}/members/{user_info['id']}"
-                    headers_bot = {"Authorization": f"Bot {DISCORD_TOKEN}"}
-                    async with session.get(member_url, headers=headers_bot, timeout=5) as m_res:
-                        if m_res.status == 200:
-                            member_data = await m_res.json()
-                            user_roles = set(member_data.get("roles", []))
-                            if user_roles.intersection(mod_roles[g_id]):
-                                has_access = True
-                except Exception as e:
-                    print(f"Error fetching member roles for {g_id}: {e}")
-            if has_access:
-                allowed_guilds.append(g_id)
-                if is_owner or is_bot_owner:
-                    owned_guilds.append(g_id)
-                icon_url = f"https://cdn.discordapp.com/icons/{g_id}/{g['icon']}.png" if g.get("icon") else None
-                formatted_guilds.append({"id": g_id, "name": g["name"], "icon": icon_url})
-        
+        allowed_guilds, owned_guilds, formatted_guilds = await resolve_allowed_guilds(session, user_info, guilds_data)
         print(f"DEBUG CALLBACK: user={user_info.get('username')}, allowed_guilds={allowed_guilds}, owned_guilds={owned_guilds}")
-                
+        
         # Generate local JWTs
         access_payload = {
             "type": "access",
@@ -658,45 +664,7 @@ async def refresh_token_endpoint(req: RefreshRequest):
                     raise HTTPException(status_code=401, detail="Discord sunucuları alınamadı.")
                 guilds_data = await res_guilds.json()
                 
-            kumiho_guilds, mod_roles = await fetch_kumiho_db_data()
-            
-            allowed_guilds = []
-            owned_guilds = []
-            formatted_guilds = []
-            
-            OWNER_ID = os.getenv("OWNER_ID")
-            is_bot_owner = str(user_info["id"]) == str(OWNER_ID)
-            
-            for g in guilds_data:
-                g_id = str(g["id"])
-                if not is_bot_owner and g_id not in kumiho_guilds:
-                    continue
-                    
-                perms = int(g.get("permissions", 0))
-                is_owner = g.get("owner", False)
-                has_access = False
-                
-                if is_bot_owner or is_owner or (perms & 0x20) == 0x20 or (perms & 0x8) == 0x8:
-                    has_access = True
-                elif g_id in mod_roles and DISCORD_TOKEN:
-                    try:
-                        member_url = f"https://discord.com/api/v10/guilds/{g_id}/members/{user_info['id']}"
-                        headers_bot = {"Authorization": f"Bot {DISCORD_TOKEN}"}
-                        async with session.get(member_url, headers=headers_bot, timeout=5) as m_res:
-                            if m_res.status == 200:
-                                member_data = await m_res.json()
-                                user_roles = set(member_data.get("roles", []))
-                                if user_roles.intersection(mod_roles[g_id]):
-                                    has_access = True
-                    except:
-                        pass
-                        
-                if has_access:
-                    allowed_guilds.append(g_id)
-                    if is_owner or is_bot_owner:
-                        owned_guilds.append(g_id)
-                    icon_url = f"https://cdn.discordapp.com/icons/{g_id}/{g['icon']}.png" if g.get("icon") else None
-                    formatted_guilds.append({"id": g_id, "name": g["name"], "icon": icon_url})
+            allowed_guilds, owned_guilds, formatted_guilds = await resolve_allowed_guilds(session, user_info, guilds_data)
                     
         # Yeni tokenlar
         access_payload = {
@@ -757,117 +725,102 @@ async def get_guilds(payload: dict = Depends(verify_token)):
 
 @app.get("/api/stats/{guild_id}")
 async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_access)):
-    conn = await get_db_connection(MAIN_DB_PATH)
     guild_permission = payload.get("guild_permission", "read")
-    if not conn or not getattr(conn, "conn", None):
-        return {
-            "total_logs": 0,
-            "total_warns": 0,
-            "total_admin_actions": 0,
-            "recent_logs": [],
-            "guild_permission": guild_permission
-        }
-    
     total_logs = 0
     total_warns = 0
     total_admin_actions = 0
     recent_logs = []
 
+    conn = await get_db_connection()
+    if not conn or not getattr(conn, "conn", None):
+        print("stats: Oracle bağlantısı yok")
+        return {
+            "total_logs": 0,
+            "total_warns": 0,
+            "total_admin_actions": 0,
+            "recent_logs": [],
+            "guild_permission": guild_permission,
+        }
+
     try:
         c = conn.cursor()
 
-        # 1. Total event logs count
-        total_event_logs = 0
-        try:
-            await c.execute("SELECT COUNT(*) as c FROM db_event_logs WHERE guild_id = ?", (guild_id,))
-            row = await c.fetchone()
-            total_event_logs = row["c"] if row else 0
-        except Exception as e:
-            print(f"Error fetching total_event_logs for guild {guild_id}: {e}")
+        # Not: named bind (:1) kullanılır; logs endpoint'iyle aynı bağlantı yolu.
+        await c.execute("SELECT COUNT(*) as c FROM db_event_logs WHERE guild_id = :1", (guild_id,))
+        row = await c.fetchone()
+        total_event_logs = row["c"] if row else 0
 
-        # 2. Total admin events count
-        try:
-            await c.execute("SELECT COUNT(*) as c FROM admin_events WHERE guild_id = ?", (guild_id,))
-            row = await c.fetchone()
-            total_admin_actions = row["c"] if row else 0
-        except Exception as e:
-            print(f"Error fetching total_admin_actions for guild {guild_id}: {e}")
+        await c.execute("SELECT COUNT(*) as c FROM admin_events WHERE guild_id = :1", (guild_id,))
+        row = await c.fetchone()
+        total_admin_actions = row["c"] if row else 0
 
-        # Total logs is sum of general events + admin events
         total_logs = total_event_logs + total_admin_actions
 
-        # 3. Total warns count
-        try:
-            await c.execute("SELECT COUNT(*) as c FROM warns WHERE guild_id = ?", (guild_id,))
-            row = await c.fetchone()
-            total_warns = row["c"] if row else 0
-        except Exception as e:
-            print(f"Error fetching total_warns for guild {guild_id}: {e}")
+        await c.execute("SELECT COUNT(*) as c FROM warns WHERE guild_id = :1", (guild_id,))
+        row = await c.fetchone()
+        total_warns = row["c"] if row else 0
 
-        # 4. Recent logs (Union of db_event_logs and admin_events)
-        try:
-            union_query = """
-                SELECT * FROM (
-                    SELECT 
-                        e.log_id as id, 
-                        'general' as source,
-                        e.event_type, 
-                        e.user_id, 
-                        e.details, 
-                        NVL(TO_CHAR(e.timestamp, 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) as timestamp,
-                        e.timestamp as raw_ts,
-                        u.username,
-                        u.avatar_url
-                    FROM db_event_logs e
-                    LEFT JOIN user_cache u ON e.user_id = u.user_id
-                    WHERE e.guild_id = ?
-                    
-                    UNION ALL
-                    
-                    SELECT 
-                        e.event_id as id, 
-                        'admin' as source,
-                        e.action_type as event_type, 
-                        e.admin_id as user_id, 
-                        e.reason as details, 
-                        NVL(TO_CHAR(e.timestamp, 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) as timestamp,
-                        e.timestamp as raw_ts,
-                        u.username,
-                        u.avatar_url
-                    FROM admin_events e
-                    LEFT JOIN user_cache u ON e.admin_id = u.user_id
-                    WHERE e.guild_id = ?
-                )
-                ORDER BY raw_ts DESC NULLS LAST
-                FETCH FIRST 6 ROWS ONLY
-            """
-            await c.execute(union_query, (guild_id, guild_id))
-            raw_rows = await c.fetchall()
-            for r in raw_rows:
-                r_dict = dict(r)
-                if "raw_ts" in r_dict:
-                    del r_dict["raw_ts"]
-                if r_dict.get("details"):
-                    try:
-                        d_obj = json.loads(r_dict["details"])
-                        if not r_dict.get("username") and "username" in d_obj:
-                            r_dict["username"] = d_obj["username"]
-                        if not r_dict.get("avatar_url") and "avatar_url" in d_obj:
-                            r_dict["avatar_url"] = d_obj["avatar_url"]
-                        if "text" in d_obj:
-                            r_dict["details_text"] = d_obj["text"]
-                    except Exception:
-                        pass
-                recent_logs.append(r_dict)
-        except Exception as e:
-            print(f"Error fetching recent_logs for guild {guild_id}: {e}")
-            recent_logs = []
+        union_query = """
+            SELECT * FROM (
+                SELECT
+                    e.log_id as id,
+                    'general' as source,
+                    e.event_type,
+                    e.user_id,
+                    e.details,
+                    NVL(TO_CHAR(e.timestamp, 'YYYY-MM-DD" "HH24:MI:SS"Z"'), TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD" "HH24:MI:SS"Z"')) as timestamp,
+                    e.timestamp as raw_ts,
+                    u.username,
+                    u.avatar_url
+                FROM db_event_logs e
+                LEFT JOIN user_cache u ON e.user_id = u.user_id
+                WHERE e.guild_id = :1
+
+                UNION ALL
+
+                SELECT
+                    e.event_id as id,
+                    'admin' as source,
+                    e.action_type as event_type,
+                    e.admin_id as user_id,
+                    e.reason as details,
+                    NVL(TO_CHAR(e.timestamp, 'YYYY-MM-DD" "HH24:MI:SS"Z"'), TO_CHAR(SYSTIMESTAMP, 'YYYY-MM-DD" "HH24:MI:SS"Z"')) as timestamp,
+                    e.timestamp as raw_ts,
+                    u.username,
+                    u.avatar_url
+                FROM admin_events e
+                LEFT JOIN user_cache u ON e.admin_id = u.user_id
+                WHERE e.guild_id = :2
+            )
+            ORDER BY raw_ts DESC NULLS LAST
+            FETCH FIRST 6 ROWS ONLY
+        """
+        await c.execute(union_query, (guild_id, guild_id))
+        raw_rows = await c.fetchall()
+        for r in raw_rows:
+            r_dict = dict(r)
+            if "raw_ts" in r_dict:
+                del r_dict["raw_ts"]
+            if r_dict.get("details"):
+                try:
+                    d_obj = json.loads(r_dict["details"])
+                    if not r_dict.get("username") and isinstance(d_obj, dict) and "username" in d_obj:
+                        r_dict["username"] = d_obj["username"]
+                    if not r_dict.get("avatar_url") and isinstance(d_obj, dict) and "avatar_url" in d_obj:
+                        r_dict["avatar_url"] = d_obj["avatar_url"]
+                    if isinstance(d_obj, dict) and "text" in d_obj:
+                        r_dict["details_text"] = d_obj["text"]
+                except Exception:
+                    pass
+            recent_logs.append(r_dict)
 
     except Exception as e:
-        print(f"General error in get_guild_stats: {e}")
+        print(f"Error in get_guild_stats: {e}")
     finally:
-        if hasattr(conn, 'close'):
+        try:
             await conn.close()
+        except Exception:
+            pass
 
     return {
         "total_logs": total_logs,
@@ -1033,10 +986,17 @@ async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
     if user_conn:
         try:
             c = user_conn.cursor()
-            await c.execute(
-                "SELECT channel_id, channel_name FROM channel_cache WHERE guild_id = ? AND deleted_at IS NULL ORDER BY channel_name ASC",
-                (guild_id,)
-            )
+            try:
+                await c.execute(
+                    "SELECT channel_id, channel_name FROM channel_cache WHERE guild_id = ? AND deleted_at IS NULL ORDER BY channel_name ASC",
+                    (guild_id,)
+                )
+            except Exception:
+                # deleted_at kolonu henüz yoksa (deploy öncesi şema) filtresiz çek
+                await c.execute(
+                    "SELECT channel_id, channel_name FROM channel_cache WHERE guild_id = ? ORDER BY channel_name ASC",
+                    (guild_id,)
+                )
             channels = await c.fetchall()
         except Exception as e:
             print("Kanallar okunamadı:", e)
