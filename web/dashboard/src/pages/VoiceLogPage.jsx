@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { Mic } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
 import LogGanttChart, { configFromOptions } from '../components/LogGanttChart';
@@ -14,9 +14,15 @@ const EVENT_OPTIONS = [
   { value: 'ses_stream', label: 'Ekran Paylaşımı', color: 'var(--accent-purple)' }
 ];
 
+const channelLabel = (channel) =>
+  channel.name !== channel.id
+    ? channel.name
+    : channel.id === 'Bilinmeyen Kanal'
+      ? channel.id
+      : `Silinmiş kanal · ${channel.id}`;
+
 const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
   const [selectedEvents, setSelectedEvents] = useState(['ses_join', 'ses_leave', 'ses_move', 'ses_camera', 'ses_stream']);
-  const containerRef = useRef(null);
 
   const { parsed } = useLogFilter(logs, {
     typeFilter: (log, type) => type.startsWith('ses_') || type.startsWith('voice'),
@@ -90,48 +96,89 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
   const hasAnyData = Object.keys(parsed.channels).length > 0;
   const nowTS = Date.now();
 
-  const userRows = (channel) =>
-    Object.values(channel.users).map((user) => ({
-      id: user.id,
-      name: user.username,
-      description: 'Ses',
-      onLabelClick: onUserClick
-        ? () => onUserClick({ id: user.id, name: user.username, avatar_url: user.avatar_url })
-        : undefined,
-      segments: user.sessions.flatMap((session) => {
-        const portals = parsed.portals.filter(
-          (p) => p.uId === user.id && p.cId === channel.id && (Math.abs(p.ts - session.join) < 2000 || (session.leave && Math.abs(p.ts - session.leave) < 2000))
-        );
-        const meta = { user, session, portals, channelName: channel.name };
-        const segs = [
-          {
-            start: new Date(session.join),
-            end: session.leave ? new Date(session.leave) : null,
-            kind: 'ses_join',
-            event: meta,
-          },
-        ];
-        if (selectedEvents.includes('ses_camera'))
-          session.cameras.forEach((cam) =>
-            segs.push({
-              start: new Date(cam.start),
-              end: cam.end ? new Date(cam.end) : session.leave ? new Date(session.leave) : new Date(nowTS),
-              kind: 'ses_camera',
-              event: { ...meta, cam },
-            })
+  // Birleşik grafik: tek eksen, kanal grupları içinde (kanal, kullanıcı) satırları.
+  const rows = [];
+  const rowIdOf = (channelId, userId) => `${channelId}::${userId}`;
+  Object.values(parsed.channels).forEach((channel) => {
+    Object.values(channel.users).forEach((user) => {
+      rows.push({
+        id: rowIdOf(channel.id, user.id),
+        name: user.username,
+        description: 'Ses',
+        group: channelLabel(channel),
+        avatarUrl: user.avatar_url,
+        onLabelClick: onUserClick
+          ? () => onUserClick({ id: user.id, name: user.username, avatar_url: user.avatar_url })
+          : undefined,
+        segments: user.sessions.flatMap((session) => {
+          const portals = parsed.portals.filter(
+            (p) => p.uId === user.id && p.cId === channel.id && (Math.abs(p.ts - session.join) < 2000 || (session.leave && Math.abs(p.ts - session.leave) < 2000))
           );
-        if (selectedEvents.includes('ses_stream'))
-          session.streams.forEach((str) =>
-            segs.push({
-              start: new Date(str.start),
-              end: str.end ? new Date(str.end) : session.leave ? new Date(session.leave) : new Date(nowTS),
-              kind: 'ses_stream',
-              event: { ...meta, str },
-            })
-          );
-        return segs;
-      }),
-    }));
+          const meta = { user, session, portals, channelName: channel.name };
+          const segs = [
+            {
+              start: new Date(session.join),
+              end: session.leave ? new Date(session.leave) : null,
+              kind: 'ses_join',
+              event: meta,
+            },
+          ];
+          if (selectedEvents.includes('ses_camera'))
+            session.cameras.forEach((cam) =>
+              segs.push({
+                start: new Date(cam.start),
+                end: cam.end ? new Date(cam.end) : session.leave ? new Date(session.leave) : new Date(nowTS),
+                kind: 'ses_camera',
+                event: { ...meta, cam, segmentKind: 'ses_camera' },
+              })
+            );
+          if (selectedEvents.includes('ses_stream'))
+            session.streams.forEach((str) =>
+              segs.push({
+                start: new Date(str.start),
+                end: str.end ? new Date(str.end) : session.leave ? new Date(session.leave) : new Date(nowTS),
+                kind: 'ses_stream',
+                event: { ...meta, str, segmentKind: 'ses_stream' },
+              })
+            );
+          return segs;
+        }),
+      });
+    });
+  });
+
+  // Switch okları: kullanıcı bazlı oturum zincirinde, kısa sürede arka arkaya
+  // kapanıp açılan (leave -> join) oturum eşleri (bot switch'i ms'ler içinde loglar).
+  const links = [];
+  if (selectedEvents.includes('ses_move')) {
+    const byUser = {};
+    Object.values(parsed.channels).forEach((channel) => {
+      Object.values(channel.users).forEach((user) => {
+        user.sessions.forEach((session) => {
+          if (!byUser[user.id]) byUser[user.id] = [];
+          byUser[user.id].push({ channelId: channel.id, session });
+        });
+      });
+    });
+    Object.entries(byUser).forEach(([userId, list]) => {
+      const sorted = list.sort((a, b) => a.session.join - b.session.join);
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const cur = sorted[i];
+        const nxt = sorted[i + 1];
+        if (cur.channelId === nxt.channelId) continue;
+        if (!cur.session.leave) continue;
+        const gap = nxt.session.join - cur.session.leave;
+        if (gap >= -5000 && gap <= 30000) {
+          links.push({
+            sourceRowId: rowIdOf(cur.channelId, userId),
+            sourceStart: cur.session.join,
+            targetRowId: rowIdOf(nxt.channelId, userId),
+            targetStart: nxt.session.join,
+          });
+        }
+      }
+    });
+  }
 
   return (
     <LogPageLayout
@@ -147,56 +194,52 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
       hasAnyData={hasAnyData}
       emptyMessage="Seçilen zaman diliminde gösterilecek ses etkinliği yok."
     >
-      <div ref={containerRef} style={{ position: 'relative', width: '100%', minHeight: '100%' }}>
-        {Object.values(parsed.channels).map(channel => (
-          <div key={channel.id} style={{ marginBottom: '24px' }}>
-            <h4 style={{ color: 'var(--text-secondary)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '1rem' }}>
-              <span style={{ display: 'inline-block', width: '10px', height: '10px', background: 'var(--color-cyan)', borderRadius: '50%', boxShadow: '0 0 8px var(--color-cyan)' }}></span>
-              {channel.name !== channel.id ? channel.name : (channel.id === 'Bilinmeyen Kanal' ? channel.id : (<span className="mono" style={{ color: 'var(--text-muted)', fontSize: '0.85em' }} title={channel.id}>Silinmiş kanal · {channel.id}</span>))}
-            </h4>
-            <LogGanttChart
-              title="Kullanıcı"
-              rows={userRows(channel)}
-              config={configFromOptions(EVENT_OPTIONS)}
-              viewWindow={viewWindow}
-              renderTooltip={({ event: meta, segment }) => {
-                if (!meta) return null;
-                const { user, session } = meta;
-                const kindLabel =
-                  segment?.kind === 'ses_camera' ? 'Kamera' : segment?.kind === 'ses_stream' ? 'Ekran Paylaşımı' : 'Oturum';
-                return (
-                  <div className="min-w-[220px]">
-                    <TooltipHeader>{user.username}</TooltipHeader>
-                    <div className="space-y-2 px-3.5 py-3 text-sm">
-                      <div className="flex items-center justify-between gap-6">
-                        <span className="text-chart-tooltip-muted">Tür</span>
-                        <span className="font-medium text-chart-tooltip-foreground">{kindLabel}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-6">
-                        <span className="text-chart-tooltip-muted">Start</span>
-                        <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(segment?.start?.getTime() || session.join)}</span>
-                      </div>
-                      <div className="flex items-center justify-between gap-6">
-                        <span className="text-chart-tooltip-muted">End</span>
-                        <span className="font-medium text-chart-tooltip-foreground tabular-nums">
-                          {segment?.end ? formatTime(segment.end.getTime()) : 'Sürüyor'}
-                        </span>
-                      </div>
-                      {meta.portals?.length > 0 && (
-                        <div className="text-chart-tooltip-foreground">
-                          {meta.portals.map((p, i) => (
-                            <div key={i}>Kanal Değiştirdi ({p.type === 'join' ? 'Buraya Geldi' : 'Buradan Gitti'}) · {formatTime(p.ts)}</div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+      <LogGanttChart
+        title="Kullanıcı"
+        rows={rows}
+        config={configFromOptions(EVENT_OPTIONS)}
+        viewWindow={viewWindow}
+        links={links}
+        bodyHeight={520}
+        renderTooltip={({ event: meta, segment }) => {
+          if (!meta) return null;
+          const { user, session } = meta;
+          const kindLabel =
+            segment?.kind === 'ses_camera' ? 'Kamera' : segment?.kind === 'ses_stream' ? 'Ekran Paylaşımı' : 'Oturum';
+          return (
+            <div className="min-w-[220px]">
+              <TooltipHeader>{user.username}</TooltipHeader>
+              <div className="space-y-2 px-3.5 py-3 text-sm">
+                <div className="flex items-center justify-between gap-6">
+                  <span className="text-chart-tooltip-muted">Kanal</span>
+                  <span className="font-medium text-chart-tooltip-foreground">{meta.channelName}</span>
+                </div>
+                <div className="flex items-center justify-between gap-6">
+                  <span className="text-chart-tooltip-muted">Tür</span>
+                  <span className="font-medium text-chart-tooltip-foreground">{kindLabel}</span>
+                </div>
+                <div className="flex items-center justify-between gap-6">
+                  <span className="text-chart-tooltip-muted">Start</span>
+                  <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(segment?.start?.getTime() || session.join)}</span>
+                </div>
+                <div className="flex items-center justify-between gap-6">
+                  <span className="text-chart-tooltip-muted">End</span>
+                  <span className="font-medium text-chart-tooltip-foreground tabular-nums">
+                    {segment?.end ? formatTime(segment.end.getTime()) : 'Sürüyor'}
+                  </span>
+                </div>
+                {meta.portals?.length > 0 && (
+                  <div className="text-chart-tooltip-foreground">
+                    {meta.portals.map((p, i) => (
+                      <div key={i}>Kanal Değiştirdi ({p.type === 'join' ? 'Buraya Geldi' : 'Buradan Gitti'}) · {formatTime(p.ts)}</div>
+                    ))}
                   </div>
-                );
-              }}
-            />
-          </div>
-        ))}
-      </div>
+                )}
+              </div>
+            </div>
+          );
+        }}
+      />
     </LogPageLayout>
   );
 };

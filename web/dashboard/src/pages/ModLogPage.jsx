@@ -65,6 +65,7 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
     id: mod.id,
     name: mod.name,
     description: 'Yetkili',
+    avatarUrl: mod.avatar_url,
     segments: mod.events.map((ev) => pointSegment(ev.ts, kindOf(ev), ev, span)),
   }));
 

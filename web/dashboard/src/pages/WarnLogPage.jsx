@@ -52,6 +52,7 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
     id: admin.id,
     name: admin.name,
     description: 'Yetkili',
+    avatarUrl: admin.avatar_url,
     segments: admin.events.map((ev) => pointSegment(ev.ts, kindOf(ev), ev, span)),
   }));
 

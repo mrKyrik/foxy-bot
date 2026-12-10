@@ -198,6 +198,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
       id: user.id,
       name: user.username,
       description: 'Katılımcı',
+      avatarUrl: user.avatar_url,
       segments: user.sessions.flatMap((session) => {
         const meta = { user, session };
         const segs = [{ start: new Date(session.join), end: session.leave ? new Date(session.leave) : null, kind: 'oda_participant', event: meta }];
