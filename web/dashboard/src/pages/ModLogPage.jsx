@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Shield, Hammer, UserMinus, FileEdit } from 'lucide-react';
+import { Shield } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
-import UserAvatar from '../components/UserAvatar';
+import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
+import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import { useLogFilter } from '../hooks/useLogFilter';
-import { getPercent, formatTime } from '../utils/time';
+import { formatTime } from '../utils/time';
 
 const EVENT_OPTIONS = [
   { value: 'mod_ban', label: 'Ban İşlemleri', color: 'var(--accent-red)' },
@@ -14,7 +15,18 @@ const EVENT_OPTIONS = [
   { value: 'mod_slowmode', label: 'Yavaş Mod', color: 'var(--accent-steel)' },
 ];
 
-const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
+const kindOf = (ev) => {
+  const t = ev.event_type.toLowerCase();
+  if (t.includes('softban')) return 'mod_softban';
+  if (t.includes('ban')) return 'mod_ban';
+  if (t.includes('kick')) return 'mod_kick';
+  if (t.includes('timeout')) return 'mod_timeout';
+  if (t.includes('slowmode')) return 'mod_slowmode';
+  if (t.includes('role') || t.includes('rol')) return 'mod_role';
+  return 'mod_slowmode';
+};
+
+const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
   const [selectedEvents, setSelectedEvents] = useState(['mod_ban', 'mod_kick', 'mod_softban', 'mod_timeout', 'mod_role', 'mod_slowmode']);
 
   const { parsed } = useLogFilter(logs, {
@@ -32,7 +44,6 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
         return ltype.includes(keyword);
       });
     },
-    selectedEvents,
     selectedTags,
     reducer: (filteredLogs) => {
       const mods = {};
@@ -47,9 +58,15 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
     }
   });
 
-  const timeMin = viewWindow ? viewWindow[0] : 0;
-  const timeMax = viewWindow ? viewWindow[1] : 0;
   const hasAnyData = Object.keys(parsed).length > 0;
+  const span = viewWindow ? viewWindow[1] - viewWindow[0] : 0;
+
+  const rows = Object.values(parsed).map((mod) => ({
+    id: mod.id,
+    name: mod.name,
+    description: 'Yetkili',
+    segments: mod.events.map((ev) => pointSegment(ev.ts, kindOf(ev), ev, span)),
+  }));
 
   return (
     <LogPageLayout
@@ -65,60 +82,36 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
       hasAnyData={hasAnyData}
       emptyMessage="Seçilen günde yetkili işlemi yok."
     >
-      {Object.values(parsed).map(mod => (
-        <div key={mod.id} style={{ display: 'flex', alignItems: 'center', marginBottom: '24px', position: 'relative' }}>
-          <div 
-            style={{ width: '200px', display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer', transition: 'opacity 0.2s' }}
-            onClick={() => onUserClick && onUserClick({ id: mod.id, name: mod.name, avatar_url: mod.avatar_url })}
-            onMouseOver={(e) => e.currentTarget.style.opacity = '0.8'}
-            onMouseOut={(e) => e.currentTarget.style.opacity = '1'}
-          >
-            <UserAvatar src={mod.avatar_url} userId={mod.id} size={40} alt="Mod" />
-            <span style={{ fontWeight: 'bold', fontSize: '0.9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {mod.name}
-            </span>
-          </div>
-          
-          <div style={{ flex: 1, position: 'relative', height: '40px', background: '#e9f2d2', borderRadius: '12px' }}>
-              <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }} />
-              
-              {mod.events.map((ev, i) => {
-                const pct = getPercent(ev.ts, timeMin, timeMax);
-                if (pct < 0 || pct > 100) return null;
-
-                let icon = <FileEdit size={16} color="var(--accent-steel)" />;
-                let actionStr = "Düzenleme";
-                const ltype = ev.event_type.toLowerCase();
-                if (ltype.includes('ban') || ltype.includes('timeout')) { icon = <Hammer size={16} color="var(--accent-red)" />; actionStr = "Yaptırım"; }
-                if (ltype.includes('kick')) { icon = <UserMinus size={16} color="#f97316" />; actionStr = "Uzaklaştırma"; }
-                if (ltype.includes('role') || ltype.includes('rol')) { icon = <Shield size={16} color="var(--accent-green)" />; actionStr = "Rol İşlemi"; }
-                
-                return (
-                  <div key={i} className="msg-dot" style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', cursor: 'pointer', zIndex: 10 }}>
-                      <div style={{ background: '#ffffff', padding: '6px', borderRadius: '50%', border: '1px solid rgba(17,21,8,0.2)' }}>
-                        {icon}
-                      </div>
-                      
-                      <div className="msg-tooltip" style={{ width: '280px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
-                          {icon}
-                          <strong style={{ fontSize: '1rem' }}>{actionStr}</strong>
-                        </div>
-                        <div style={{ marginBottom: '8px' }}>
-                          <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Hedef: </span>
-                          <strong style={{ color: 'var(--text-primary)', fontSize: '0.95rem' }}>{ev.target_name || ev.target_id || ev.user_id || "Bilinmiyor"}</strong>
-                        </div>
-                        <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '4px' }}>Saat: {formatTime(ev.ts)}</div>
-                        <div style={{ color: '#eee', fontSize: '0.9rem', padding: '6px', background: 'rgba(0,0,0,0.2)', borderRadius: '4px', fontStyle: 'italic' }}>
-                          <span style={{ color: 'var(--text-muted)' }}>Sebep: </span> {ev.reason || ev.details || "Belirtilmemiş"}
-                        </div>
-                      </div>
-                  </div>
-                )
-              })}
-          </div>
-        </div>
-      ))}
+      <LogGanttChart
+        title="Yetkili"
+        rows={rows}
+        config={configFromOptions(EVENT_OPTIONS)}
+        viewWindow={viewWindow}
+        renderTooltip={({ event: ev }) => {
+          if (!ev) return null;
+          const t = ev.event_type.toLowerCase();
+          const action = t.includes('kick') ? 'Uzaklaştırma' : (t.includes('role') || t.includes('rol')) ? 'Rol İşlemi' : t.includes('ban') || t.includes('timeout') ? 'Yaptırım' : 'Düzenleme';
+          return (
+            <div className="min-w-[220px]">
+              <TooltipHeader>{action}</TooltipHeader>
+              <div className="space-y-2 px-3.5 py-3 text-sm">
+                <div className="flex items-center justify-between gap-6">
+                  <span className="text-chart-tooltip-muted">Hedef</span>
+                  <span className="font-medium text-chart-tooltip-foreground">{ev.target_name || ev.target_id || ev.user_id || 'Bilinmiyor'}</span>
+                </div>
+                <div className="flex items-center justify-between gap-6">
+                  <span className="text-chart-tooltip-muted">Saat</span>
+                  <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.ts)}</span>
+                </div>
+                <div className="text-chart-tooltip-foreground" style={{ wordBreak: 'break-word' }}>
+                  <span className="text-chart-tooltip-muted">Sebep: </span>
+                  {ev.reason || ev.details || 'Belirtilmemiş'}
+                </div>
+              </div>
+            </div>
+          );
+        }}
+      />
     </LogPageLayout>
   );
 };

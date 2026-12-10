@@ -59,6 +59,41 @@
   --radius-panel: 2px;
   --radius-chip: 2px;
   --shadow-soft: 0 10px 32px rgba(0, 0, 0, 0.32);
+
+  /* Bklit Gantt tokens — mapped onto the panel palette (registry cssVars) */
+  --chart-1: #4D7C0F;
+  --chart-2: #65A30D;
+  --chart-3: #A16207;
+  --chart-4: #78716C;
+  --chart-5: #DC2626;
+  --chart-background: #ffffff;
+  --chart-foreground: #111508;
+  --chart-foreground-muted: #7d8a68;
+  --chart-label: #47503a;
+  --chart-grid: rgba(17, 21, 8, 0.08);
+  --chart-crosshair: rgba(17, 21, 8, 0.45);
+  --chart-indicator-color: #4D7C0F;
+  --chart-indicator-secondary-color: #65A30D;
+  --chart-line-primary: #4D7C0F;
+  --chart-line-secondary: #A16207;
+  --chart-link: oklch(0.55 0.01 260);
+  --chart-link-active: oklch(0.637 0.237 25.331);
+  --chart-negative: #DC2626;
+  --chart-segment-background: #ffffff;
+  --chart-segment-line: rgba(17, 21, 8, 0.15);
+  --chart-tooltip-background: #ffffff;
+  --chart-marker-background: #ffffff;
+  --chart-marker-foreground: #111508;
+  --chart-marker-border: rgba(17, 21, 8, 0.15);
+  --chart-marker-badge-background: #111508;
+  --chart-marker-badge-foreground: #ffffff;
+  --chart-brush-border: rgba(17, 21, 8, 0.2);
+  --legend: #ffffff;
+  --legend-foreground: #111508;
+  --legend-muted: #edf3dd;
+  --legend-muted-foreground: #7d8a68;
+  --legend-track: rgba(17, 21, 8, 0.12);
+  --radius-xl: 12px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

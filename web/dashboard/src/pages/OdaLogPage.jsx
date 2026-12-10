@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { Headphones, ChevronDown, ChevronRight, Settings, Users } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
+import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
+import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import RoomAdminPanel from '../components/RoomAdminPanel';
 import RoomSettingsModal from '../components/RoomSettingsModal';
 import UserAvatar from '../components/UserAvatar';
 import { useLogFilter } from '../hooks/useLogFilter';
-import { getPercent } from '../utils/time';
+import { formatTime } from '../utils/time';
 
 const EVENT_OPTIONS = [
   { value: 'oda_create', label: 'Oda Oluşturma', color: 'var(--color-cyan)' },
@@ -14,11 +16,10 @@ const EVENT_OPTIONS = [
   { value: 'oda_participant', label: 'Oda Katılımcı Hareketi', color: 'var(--accent-purple)' }
 ];
 
-const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
+const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
   const [selectedEvents, setSelectedEvents] = useState(['oda_create', 'oda_delete', 'oda_update', 'oda_participant']);
   const [expandedRooms, setExpandedRooms] = useState({});
   const [modalState, setModalState] = useState({ isOpen: false, userId: null, userName: '' });
-  const containerRef = useRef(null);
 
   const { parsed } = useLogFilter(logs, {
     typeFilter: (log, type) => type.startsWith('oda_'),
@@ -62,12 +63,12 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
         }
 
         const groupId = `user_${ownerId}`;
-        
+
         if (!groups[groupId]) {
-            groups[groupId] = { 
-                id: groupId, 
+            groups[groupId] = {
+                id: groupId,
                 userId: ownerId,
-                name: ownerName, 
+                name: ownerName,
                 avatar: ownerAvatar,
                 events: [],
                 lastChannelId: null,
@@ -75,7 +76,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
             };
         }
         groups[groupId].events.push(log);
-        
+
         if (log.channel_id && log.event_type !== 'oda_participant') {
             groups[groupId].lastChannelId = log.channel_id;
         }
@@ -132,188 +133,88 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
   });
 
   const nowTS = Date.now();
-  const timeMin = viewWindow ? viewWindow[0] : 0;
-  const timeMax = viewWindow ? viewWindow[1] : 0;
   const hasAnyData = Object.keys(parsed).length > 0;
+  const span = viewWindow ? viewWindow[1] - viewWindow[0] : 0;
 
   const toggleRoom = (roomId) => {
     setExpandedRooms(prev => ({ ...prev, [roomId]: !prev[roomId] }));
   };
 
-  const renderLogDetail = (ev) => {
-    let color = 'rgba(17,21,8,0.2)';
+  const settingsTooltip = ({ event: ev }) => {
+    if (!ev) return null;
     let text = ev.event_type;
-    if (ev.event_type === 'oda_create') { color = 'var(--color-cyan)'; text = 'Oda Oluşturuldu'; }
-    if (ev.event_type === 'oda_delete') { color = 'var(--accent-red)'; text = 'Oda Silindi'; }
-    if (ev.event_type === 'oda_update') { color = 'var(--accent-blue)'; text = 'Oda Ayarı Değişti'; }
-
+    if (ev.event_type === 'oda_create') text = 'Oda Oluşturuldu';
+    if (ev.event_type === 'oda_delete') text = 'Oda Silindi';
+    if (ev.event_type === 'oda_update') text = 'Oda Ayarı Değişti';
+    const uName = ev.username || (ev.details_obj && ev.details_obj.username) || (ev.details && ev.details.username);
+    const uText = (ev.details_obj && ev.details_obj.text) ? ev.details_obj.text : ((ev.details && ev.details.text) ? ev.details.text : null);
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-          <span style={{
-            display: 'inline-block', width: '10px', height: '10px', borderRadius: '50%',
-            background: color, boxShadow: `0 0 8px ${color}`
-          }}></span>
-          <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{text}</span>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            {new Date(ev.ts).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) }
-          </span>
+      <div className="min-w-[220px]">
+        <TooltipHeader>{text}</TooltipHeader>
+        <div className="space-y-2 px-3.5 py-3 text-sm">
+          {uName && (
+            <div className="flex items-center justify-between gap-6">
+              <span className="text-chart-tooltip-muted">Kullanıcı</span>
+              <span className="font-medium text-chart-tooltip-foreground">{uName}</span>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-6">
+            <span className="text-chart-tooltip-muted">Saat</span>
+            <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.ts)}</span>
+          </div>
+          {uText && <div className="text-chart-tooltip-foreground" style={{ wordBreak: 'break-word', whiteSpace: 'pre-wrap' }}>{uText}</div>}
         </div>
-
-        {(() => {
-          const uName = ev.username || (ev.details_obj && ev.details_obj.username) || (ev.details && ev.details.username);
-          const uAv = ev.avatar_url || (ev.details_obj && ev.details_obj.avatar_url) || (ev.details && ev.details.avatar_url);
-          const uText = (ev.details_obj && ev.details_obj.text) ? ev.details_obj.text : ((ev.details && ev.details.text) ? ev.details.text : null);
-          
-          return (
-            <>
-              {uName && (
-                <div
-                  style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', padding: '4px', borderRadius: '6px' }}
-                  onClick={(e) => { e.stopPropagation(); onUserClick && onUserClick(ev.user_id); }}
-                  onMouseEnter={e => e.currentTarget.style.background = 'rgba(17,21,8,0.05)'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                >
-                  <UserAvatar src={uAv} userId={ev.user_id} size={20} alt="" />
-                  <span style={{ color: 'var(--accent-blue)', fontWeight: 500, fontSize: '0.9rem' }}>{uName}</span>
-                </div>
-              )}
-
-              {uText && (
-                <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', background: 'rgba(0,0,0,0.2)', padding: '8px', borderRadius: '6px', borderLeft: `2px solid ${color}`, whiteSpace: 'pre-wrap' }}>
-                  {uText}
-                </div>
-              )}
-            </>
-          );
-        })()}
       </div>
     );
   };
 
-  const renderTimeline = (events) => {
+  const sessionTooltip = ({ event: meta, segment }) => {
+    if (!meta) return null;
+    const { user, session } = meta;
+    const kindLabel = segment?.kind === 'oda_camera' ? 'Kamera' : segment?.kind === 'oda_stream' ? 'Ekran Paylaşımı' : 'Oda Oturumu';
     return (
-      <div className="timeline-row" style={{ height: '40px', background: '#e9f2d2', borderRadius: '8px', position: 'relative', overflow: 'visible', marginBottom: '8px' }}>
-        <div style={{ position: 'absolute', top: '50%', left: 0, width: '100%', height: '2px', background: 'rgba(17,21,8,0.05)', transform: 'translateY(-50%)' }}></div>
-        
-        {events.map((ev, i) => {
-            const pct = getPercent(ev.ts, timeMin, timeMax);
-            if (pct < 0 || pct > 100) return null;
-
-            let dotColor = 'rgba(17,21,8,0.5)';
-            if (ev.event_type === 'oda_create') dotColor = 'var(--color-cyan)';
-            if (ev.event_type === 'oda_delete') dotColor = 'var(--accent-red)';
-            if (ev.event_type === 'oda_update') dotColor = 'var(--accent-blue)';
-
-            return (
-              <div
-                key={ev.id || i}
-                className="event-dot"
-                style={{
-                  position: 'absolute',
-                  left: `${pct}%`,
-                  top: '50%',
-                  width: '12px',
-                  height: '12px',
-                  borderRadius: '50%',
-                  background: dotColor,
-                  transform: 'translate(-50%, -50%)',
-                  cursor: 'pointer',
-                  boxShadow: `0 0 6px ${dotColor}`,
-                  zIndex: 10
-                }}
-              >
-                <div className="tooltip" style={{
-                  position: 'absolute',
-                  bottom: '100%',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  background: 'rgba(15,23,42,0.95)',
-                  border: '1px solid rgba(17,21,8,0.1)',
-                  padding: '12px',
-                  borderRadius: '8px',
-                  minWidth: '220px',
-                  marginBottom: '8px',
-                  zIndex: 100,
-                  backdropFilter: 'blur(10px)',
-                  pointerEvents: 'auto',
-                  boxShadow: '0 8px 16px rgba(0,0,0,0.4)'
-                }}>
-                  {renderLogDetail(ev)}
-                </div>
-              </div>
-            );
-        })}
+      <div className="min-w-[200px]">
+        <TooltipHeader>{user.username}</TooltipHeader>
+        <div className="space-y-2 px-3.5 py-3 text-sm">
+          <div className="flex items-center justify-between gap-6">
+            <span className="text-chart-tooltip-muted">Tür</span>
+            <span className="font-medium text-chart-tooltip-foreground">{kindLabel}</span>
+          </div>
+          <div className="flex items-center justify-between gap-6">
+            <span className="text-chart-tooltip-muted">Start</span>
+            <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(segment?.start?.getTime() || session.join)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-6">
+            <span className="text-chart-tooltip-muted">End</span>
+            <span className="font-medium text-chart-tooltip-foreground tabular-nums">{segment?.end ? formatTime(segment.end.getTime()) : 'Sürüyor'}</span>
+          </div>
+        </div>
       </div>
     );
   };
 
-  const renderParticipantSessions = (participants) => {
-    return Object.values(participants).map(user => (
-      <div key={user.id} className="user-track" style={{ display: 'flex', alignItems: 'center', marginBottom: '12px', height: '40px', position: 'relative' }}>
-        <div style={{ width: '48px', minWidth: '48px', marginRight: '16px' }}>
-          <UserAvatar 
-            src={user.avatar_url} 
-            userId={user.id}
-            alt={user.username} 
-            size={40}
-            style={{ border: '2px solid rgba(17,21,8,0.2)', cursor: 'pointer', transition: 'border 0.2s' }} 
-            title={`${user.username} (Detaylar için tıkla)`} 
-            onClick={() => onUserClick && onUserClick({ id: user.id, name: user.username, avatar_url: user.avatar_url })}
-            onMouseOver={(e) => e.currentTarget.style.borderColor = 'var(--panel-border-glow)'}
-            onMouseOut={(e) => e.currentTarget.style.borderColor = 'rgba(17,21,8,0.2)'}
-          />
-        </div>
+  const participantRows = (participants) =>
+    Object.values(participants).map((user) => ({
+      id: user.id,
+      name: user.username,
+      description: 'Katılımcı',
+      segments: user.sessions.flatMap((session) => {
+        const meta = { user, session };
+        const segs = [{ start: new Date(session.join), end: session.leave ? new Date(session.leave) : null, kind: 'oda_participant', event: meta }];
+        (session.cameras || []).forEach((cam) =>
+          segs.push({ start: new Date(cam.start), end: cam.end ? new Date(cam.end) : session.leave ? new Date(session.leave) : new Date(nowTS), kind: 'oda_camera', event: { ...meta, cam } })
+        );
+        (session.streams || []).forEach((str) =>
+          segs.push({ start: new Date(str.start), end: str.end ? new Date(str.end) : session.leave ? new Date(session.leave) : new Date(nowTS), kind: 'oda_stream', event: { ...meta, str } })
+        );
+        return segs;
+      }),
+    }));
 
-        <div style={{ flex: 1, height: '100%', position: 'relative', background: '#e9f2d2', borderRadius: '8px', overflow: 'hidden' }}>
-            {user.sessions.map((session, idx) => {
-              const startPct = getPercent(session.join, timeMin, timeMax);
-              const endPct = session.leave ? getPercent(session.leave, timeMin, timeMax) : 100;
-              const isOngoing = !session.leave;
-              
-              if (endPct < 0 || startPct > 100) return null;
-
-              return (
-                  <div key={'s'+idx}>
-                    <div style={{ 
-                      position: 'absolute', 
-                      left: `${Math.max(0, startPct)}%`, 
-                      width: `${Math.min(100 - Math.max(0, startPct), endPct - Math.max(0, startPct))}%`, 
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      height: '30px', 
-                      background: 'rgba(59, 130, 246, 0.15)', 
-                      border: '1px solid rgba(59, 130, 246, 0.5)',
-                      borderRadius: isOngoing ? '6px 0 0 6px' : '6px',
-                      borderRight: isOngoing ? 'none' : '1px solid rgba(59, 130, 246, 0.5)',
-                      boxShadow: 'inset 0 0 10px rgba(59,130,246,0.1)'
-                    }}>
-                      {isOngoing && endPct >= 100 && (
-                        <div style={{ position: 'absolute', right: '-6px', top: '50%', transform: 'translateY(-50%)', width: '0', height: '0', borderTop: '8px solid transparent', borderBottom: '8px solid transparent', borderLeft: '8px solid rgba(59, 130, 246, 0.8)' }} />
-                      )}
-                    </div>
-
-                    {session.cameras && session.cameras.map((cam, i) => {
-                      const cStart = getPercent(cam.start, timeMin, timeMax);
-                      const actualEnd = cam.end ? cam.end : (session.leave ? session.leave : nowTS);
-                      const cEnd = getPercent(actualEnd, timeMin, timeMax);
-                      if (cEnd < 0 || cStart > 100) return null;
-                      return <div key={'c'+i} style={{ position: 'absolute', left: `${Math.max(0, cStart)}%`, width: `${Math.min(100 - Math.max(0, cStart), cEnd - Math.max(0, cStart))}%`, top: '20px', height: '6px', background: 'var(--color-cyan)', borderRadius: '2px', boxShadow: '0 0 8px var(--color-cyan)' }} title="Kamera" />
-                    })}
-                    
-                    {session.streams && session.streams.map((str, i) => {
-                      const sStart = getPercent(str.start, timeMin, timeMax);
-                      const actualEnd = str.end ? str.end : (session.leave ? session.leave : nowTS);
-                      const sEnd = getPercent(actualEnd, timeMin, timeMax);
-                      if (sEnd < 0 || sStart > 100) return null;
-                      return <div key={'s'+i} style={{ position: 'absolute', left: `${Math.max(0, sStart)}%`, width: `${Math.min(100 - Math.max(0, sStart), sEnd - Math.max(0, sStart))}%`, top: '4px', height: '6px', background: 'var(--accent-purple)', borderRadius: '2px', boxShadow: '0 0 8px var(--accent-purple)' }} title="Ekran Paylaşımı" />
-                    })}
-                  </div>
-              )
-            })}
-        </div>
-      </div>
-    ));
+  const ganttConfig = {
+    ...configFromOptions(EVENT_OPTIONS),
+    oda_camera: { label: 'Kamera', color: 'var(--color-cyan)' },
+    oda_stream: { label: 'Ekran Paylaşımı', color: 'var(--accent-purple)' },
   };
 
   return (
@@ -330,7 +231,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
       hasAnyData={hasAnyData}
       emptyMessage="Seçilen filtrelerde özel oda etkinliği yok."
     >
-      <div ref={containerRef}>
+      <div>
         {(Array.isArray(parsed) ? parsed : Object.values(parsed)).map(group => {
           const isExpanded = expandedRooms[group.id];
           const settingsEvents = group.events.filter(e => e.event_type !== 'oda_participant');
@@ -338,22 +239,29 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
           const isDeleted = latestEvent?.event_type === 'oda_delete';
           const hasParticipants = Object.keys(group.participants).length > 0;
 
+          const settingsRowsByType = {};
+          settingsEvents.forEach((ev) => {
+            if (!settingsRowsByType[ev.event_type])
+              settingsRowsByType[ev.event_type] = { id: ev.event_type, name: group.name, description: ev.event_type.replace('oda_', ''), segments: [] };
+            settingsRowsByType[ev.event_type].segments.push(pointSegment(ev.ts, ev.event_type, ev, span));
+          });
+
           return (
             <div key={group.id} style={{ marginBottom: '24px', background: 'rgba(17,21,8,0.02)', border: '1px solid rgba(17,21,8,0.05)', borderRadius: '12px', overflow: 'hidden' }}>
-              <div 
+              <div
                 onClick={() => toggleRoom(group.id)}
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px', cursor: 'pointer', background: isExpanded ? 'rgba(17,21,8,0.05)' : 'transparent', transition: 'background 0.2s' }}
               >
                 <h4 style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '12px' }}>
                   {isExpanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
-                  <UserAvatar 
-                    src={group.avatar} 
-                    userId={group.userId} 
-                    size={24} 
-                    alt={group.name} 
-                    style={{ border: '1px solid rgba(17,21,8,0.1)' }} 
+                  <UserAvatar
+                    src={group.avatar}
+                    userId={group.userId}
+                    size={24}
+                    alt={group.name}
+                    style={{ border: '1px solid rgba(17,21,8,0.1)' }}
                   />
-                  <span style={{ fontWeight: 600, color: 'var(--accent-blue)' }}>{group.name}</span> 
+                  <span style={{ fontWeight: 600, color: 'var(--accent-blue)' }}>{group.name}</span>
                   <span style={{ color: 'var(--text-muted)' }}>adlı kullanıcının Odaları</span>
                   {isDeleted && <span style={{ fontSize: '0.75rem', background: 'rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', padding: '2px 6px', borderRadius: '4px', marginLeft: '8px' }}>ODA SİLİNDİ</span>}
                 </h4>
@@ -361,7 +269,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                     {group.events.length} Olay
                   </div>
-                  <button 
+                  <button
                     onClick={(e) => { e.stopPropagation(); setModalState({ isOpen: true, userId: group.userId, userName: group.name }); }}
                     style={{ background: 'rgba(59, 130, 246, 0.1)', color: 'var(--accent-blue)', border: '1px solid rgba(59, 130, 246, 0.2)', padding: '6px 12px', borderRadius: '6px', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', transition: 'all 0.2s' }}
                     onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(59, 130, 246, 0.2)'}
@@ -378,20 +286,27 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                       <Settings size={14} /> Tüm Oda Kurulum ve Ayar Geçmişi
                     </div>
-                    {renderTimeline(settingsEvents)}
+                    <LogGanttChart
+                      title="Oda"
+                      rows={Object.values(settingsRowsByType)}
+                      config={ganttConfig}
+                      viewWindow={viewWindow}
+                      renderTooltip={settingsTooltip}
+                    />
                   </div>
-                  
+
                   {hasParticipants && (
                     <div style={{ marginBottom: '16px', position: 'relative' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
                         <Users size={14} /> Odaya Katılanlar ve Etkileşimler
                       </div>
-                      
-                      {nowTS >= timeMin && nowTS <= timeMax && (
-                        <div style={{ position: 'absolute', top: '30px', bottom: 0, left: `${getPercent(nowTS, timeMin, timeMax)}%`, width: '2px', background: 'var(--accent-red)', zIndex: 5, boxShadow: '0 0 10px red' }} />
-                      )}
-                      
-                      {renderParticipantSessions(group.participants)}
+                      <LogGanttChart
+                        title="Katılımcı"
+                        rows={participantRows(group.participants)}
+                        config={ganttConfig}
+                        viewWindow={viewWindow}
+                        renderTooltip={sessionTooltip}
+                      />
                     </div>
                   )}
 
@@ -407,8 +322,8 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
         })}
       </div>
 
-      <RoomSettingsModal 
-        isOpen={modalState.isOpen} 
+      <RoomSettingsModal
+        isOpen={modalState.isOpen}
         onClose={() => setModalState({ isOpen: false, userId: null, userName: '' })}
         userId={modalState.userId}
         userName={modalState.userName}

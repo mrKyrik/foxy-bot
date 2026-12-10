@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { UserPlus } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
+import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
+import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import { useLogFilter } from '../hooks/useLogFilter';
-import { getPercent, formatTime } from '../utils/time';
+import { formatTime } from '../utils/time';
 
 const EVENT_OPTIONS = [
   { value: 'invite_create', label: 'Davet Oluşturuldu', color: 'var(--accent-steel)' },
@@ -19,9 +21,15 @@ const InviteLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
     selectedTags
   });
 
-  const timeMin = viewWindow ? viewWindow[0] : 0;
-  const timeMax = viewWindow ? viewWindow[1] : 0;
   const hasAnyData = parsed.length > 0;
+  const span = viewWindow ? viewWindow[1] - viewWindow[0] : 0;
+
+  const rowsByKey = {};
+  parsed.forEach((ev) => {
+    const key = ev.channel_name || ev.username || 'Genel';
+    if (!rowsByKey[key]) rowsByKey[key] = { id: key, name: key, description: 'Davet', segments: [] };
+    rowsByKey[key].segments.push(pointSegment(ev.ts, ev.event_type, ev, span));
+  });
 
   return (
     <LogPageLayout
@@ -37,38 +45,30 @@ const InviteLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
       hasAnyData={hasAnyData}
       emptyMessage="Seçilen günde davet etkinliği yok."
     >
-        <div style={{ position: 'relative', height: '60px', background: '#e9f2d2', borderRadius: '12px' }}>
-          <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.1)', transform: 'translateY(-50%)' }} />
-          
-          {parsed.map((ev, i) => {
-             const pct = getPercent(ev.ts, timeMin, timeMax);
-             if (pct < 0 || pct > 100) return null;
-
-             let icon = "↗️"; // Join
-             let actionStr = "Katıldı";
-             let iconColor = "var(--accent-green)";
-             if (ev.event_type.includes('leave') || ev.event_type.includes('quit')) { 
-               icon = "↘️"; actionStr = "Ayrıldı"; iconColor = "var(--accent-red)"; 
-             }
-             
-             return (
-               <div key={i} className="msg-dot" style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', cursor: 'pointer', zIndex: 10 }}>
-                  <div style={{ fontSize: '20px', filter: `drop-shadow(0 0 8px ${iconColor})` }}>{icon}</div>
-                  
-                  <div className="msg-tooltip" style={{ width: '250px' }}>
-                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
-                       <UserPlus size={18} color={iconColor} />
-                       <strong style={{ fontSize: '1rem', color: iconColor }}>{actionStr}</strong>
-                     </div>
-                     <div style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginBottom: '4px' }}>Saat: {formatTime(ev.ts)}</div>
-                     <div style={{ color: '#eee', fontSize: '0.9rem' }}>
-                       {ev.details || "Davet olayı."}
-                     </div>
-                  </div>
-               </div>
-             )
-          })}
-        </div>
+      <LogGanttChart
+        title="Kanal"
+        rows={Object.values(rowsByKey)}
+        config={configFromOptions(EVENT_OPTIONS)}
+        viewWindow={viewWindow}
+        renderTooltip={({ event: ev }) => {
+          if (!ev) return null;
+          const isLeave = ev.event_type.includes('leave') || ev.event_type.includes('quit');
+          return (
+            <div className="min-w-[200px]">
+              <TooltipHeader>{isLeave ? 'Ayrıldı' : 'Katıldı'}</TooltipHeader>
+              <div className="space-y-2 px-3.5 py-3 text-sm">
+                <div className="flex items-center justify-between gap-6">
+                  <span className="text-chart-tooltip-muted">Saat</span>
+                  <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.ts)}</span>
+                </div>
+                <div className="text-chart-tooltip-foreground" style={{ wordBreak: 'break-word' }}>
+                  {ev.details || 'Davet olayı.'}
+                </div>
+              </div>
+            </div>
+          );
+        }}
+      />
     </LogPageLayout>
   );
 };

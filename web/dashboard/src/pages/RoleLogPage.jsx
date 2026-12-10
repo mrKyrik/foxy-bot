@@ -1,10 +1,50 @@
 import React, { useState } from 'react';
 import { Tag } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
+import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
+import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import UserAvatar from '../components/UserAvatar';
 import { useLogFilter } from '../hooks/useLogFilter';
-import { getPercent, formatTime } from '../utils/time';
+import { formatTime } from '../utils/time';
 import DiscordMention from '../components/DiscordMention';
+
+const EVENT_OPTIONS = [
+  { value: 'role_add', label: 'Rol Verildi', color: 'var(--accent-green)' },
+  { value: 'role_remove', label: 'Rol Alındı', color: 'var(--accent-red)' },
+  { value: 'role_session', label: 'Rolde', color: 'var(--chart-1)' },
+];
+
+const sessionSegments = (sessions, meta) =>
+  sessions.map((sess) => ({
+    start: new Date(sess.start),
+    end: sess.end ? new Date(sess.end) : null,
+    kind: 'role_session',
+    progress: sess.end ? 1 : undefined,
+    event: { ...meta, start: sess.start, end: sess.end },
+  }));
+
+const sessionTooltip = ({ event: ev }) => {
+  if (!ev) return null;
+  return (
+    <div className="min-w-[200px]">
+      <TooltipHeader>{ev.userName || 'Kullanıcı'}</TooltipHeader>
+      <div className="space-y-2 px-3.5 py-3 text-sm">
+        <div className="flex items-center justify-between gap-6">
+          <span className="text-chart-tooltip-muted">Rol</span>
+          <span className="font-medium text-chart-tooltip-foreground">{ev.roleId}</span>
+        </div>
+        <div className="flex items-center justify-between gap-6">
+          <span className="text-chart-tooltip-muted">Start</span>
+          <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.start)}</span>
+        </div>
+        <div className="flex items-center justify-between gap-6">
+          <span className="text-chart-tooltip-muted">End</span>
+          <span className="font-medium text-chart-tooltip-foreground tabular-nums">{ev.end ? formatTime(ev.end) : 'Sürüyor'}</span>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
   const [activeTab, setActiveTab] = useState('user'); // user, role, global
@@ -24,7 +64,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
         if (typeof roleId === 'string') {
            roleId = roleId.replace(/^(Rol Eklendi:|Rol Alındı:|Rol Eklendi|Rol Alındı)\s*/i, '').trim();
         }
-        
+
         const uId = log.user_id || "Bilinmeyen Kullanıcı";
         const uName = log.username || uId;
 
@@ -33,7 +73,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
         // User grouping
         if (!users[uId]) users[uId] = { id: uId, name: uName, avatar_url: log.avatar_url, roles: {} };
         if (!users[uId].roles[roleId]) users[uId].roles[roleId] = { id: roleId, sessions: [] };
-        
+
         const userRole = users[uId].roles[roleId];
         if (type.includes('add') || type.includes('give')) {
            userRole.sessions.push({ start: log.ts, end: null });
@@ -45,7 +85,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
         // Role grouping
         if (!roles[roleId]) roles[roleId] = { id: roleId, users: {} };
         if (!roles[roleId].users[uId]) roles[roleId].users[uId] = { id: uId, name: uName, avatar_url: log.avatar_url, sessions: [] };
-        
+
         const roleUser = roles[roleId].users[uId];
         if (type.includes('add') || type.includes('give')) {
            roleUser.sessions.push({ start: log.ts, end: null });
@@ -59,30 +99,36 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
     }
   });
 
-  const timeMin = viewWindow ? viewWindow[0] : 0;
-  const timeMax = viewWindow ? viewWindow[1] : 0;
   const hasAnyData = parsed.globalParsed.length > 0;
-  const nowTS = Date.now();
+  const span = viewWindow ? viewWindow[1] - viewWindow[0] : 0;
 
   const tabs = (
     <div style={{ display: 'flex', background: '#eef3dd', borderRadius: '8px', padding: '4px' }}>
-      <button 
+      <button
         onClick={() => setActiveTab('user')}
         style={{ padding: '6px 16px', background: activeTab === 'user' ? 'var(--accent)' : 'transparent', color: 'var(--text-primary)', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
         Kullanıcı Bazlı
       </button>
-      <button 
+      <button
         onClick={() => setActiveTab('role')}
         style={{ padding: '6px 16px', background: activeTab === 'role' ? 'var(--accent)' : 'transparent', color: 'var(--text-primary)', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
         Rol Bazlı
       </button>
-      <button 
+      <button
         onClick={() => setActiveTab('global')}
         style={{ padding: '6px 16px', background: activeTab === 'global' ? 'var(--accent)' : 'transparent', color: 'var(--text-primary)', border: 'none', borderRadius: '6px', cursor: 'pointer', transition: '0.2s' }}>
         Global Çizgi
       </button>
     </div>
   );
+
+  const globalRowsByKey = {};
+  parsed.globalParsed.forEach((ev) => {
+    const key = ev.username || ev.user_id || 'Bilinmeyen Kullanıcı';
+    if (!globalRowsByKey[key]) globalRowsByKey[key] = { id: key, name: key, description: ev.roleId, segments: [] };
+    const isAdd = ev.event_type.includes('add') || ev.event_type.includes('give');
+    globalRowsByKey[key].segments.push(pointSegment(ev.ts, isAdd ? 'role_add' : 'role_remove', ev, span));
+  });
 
   return (
     <LogPageLayout
@@ -101,7 +147,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
     >
         {activeTab === 'user' && Object.values(parsed.userParsed).map(user => (
           <div key={user.id} style={{ marginBottom: '30px', background: 'rgba(17,21,8,0.02)', padding: '16px', borderRadius: '12px' }}>
-             <div 
+             <div
                style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px', cursor: 'pointer', transition: 'opacity 0.2s' }}
                onClick={() => onUserClick && onUserClick({ id: user.id, name: user.name, avatar_url: user.avatar_url })}
                onMouseOver={(e) => e.currentTarget.style.opacity = '0.8'}
@@ -110,40 +156,17 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                 <UserAvatar src={user.avatar_url} userId={user.id} size={32} alt="User" />
                <h3 style={{ fontSize: '1.1rem', color: 'var(--text-primary)', margin: 0 }}>{user.name}</h3>
              </div>
-             
-             {Object.values(user.roles).map(role => (
-               <div key={role.id} style={{ display: 'flex', alignItems: 'center', marginBottom: '12px', height: '30px' }}>
-                 <div style={{ width: '150px', fontSize: '0.85rem', color: 'var(--text-secondary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }} title={role.id}>
-                    <DiscordMention text={role.id.startsWith('<@&') ? `Rol ${role.id}` : role.id} />
-                 </div>
-                 <div style={{ flex: 1, position: 'relative', height: '24px', background: '#e9f2d2', borderRadius: '6px' }}>
-                    {role.sessions.map((sess, idx) => {
-                       const startPct = getPercent(sess.start, timeMin, timeMax);
-                       const endPct = sess.end ? getPercent(sess.end, timeMin, timeMax) : getPercent(nowTS, timeMin, timeMax);
-                       const isOngoing = !sess.end;
-                       if (endPct < 0 || startPct > 100) return null;
-                       return (
-                         <div key={idx} style={{ 
-                            position: 'absolute', 
-                            left: `${Math.max(0, startPct)}%`, 
-                            width: `${Math.min(100 - Math.max(0, startPct), endPct - Math.max(0, startPct))}%`, 
-                            top: 0, 
-                            height: '100%', 
-                            background: 'rgba(6, 182, 212, 0.2)', 
-                            borderRadius: isOngoing ? '6px 0 0 6px' : '6px', 
-                            border: '1px solid var(--accent)',
-                            borderRight: isOngoing ? 'none' : '1px solid var(--accent)',
-                            boxShadow: 'inset 0 0 8px rgba(6,182,212,0.1)'
-                          }}>
-                           {isOngoing && endPct >= 100 && (
-                             <div style={{ position: 'absolute', right: '-6px', top: '50%', transform: 'translateY(-50%)', width: '0', height: '0', borderTop: '6px solid transparent', borderBottom: '6px solid transparent', borderLeft: '6px solid var(--accent)' }} />
-                           )}
-                          </div>
-                       )
-                    })}
-                 </div>
-               </div>
-             ))}
+             <LogGanttChart
+               title="Rol"
+               rows={Object.values(user.roles).map(role => ({
+                 id: role.id,
+                 name: role.id.startsWith('<@&') ? `Rol ${role.id}` : role.id,
+                 segments: sessionSegments(role.sessions, { userName: user.name, roleId: role.id }),
+               }))}
+               config={configFromOptions(EVENT_OPTIONS)}
+               viewWindow={viewWindow}
+               renderTooltip={sessionTooltip}
+             />
           </div>
         ))}
 
@@ -155,75 +178,50 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                 <DiscordMention text={role.id.startsWith('<@&') ? `Rol ${role.id}` : role.id} />
               </h4>
             </div>
-            
-            {Object.values(role.users).map(user => (
-               <div key={user.id} style={{ display: 'flex', alignItems: 'center', marginBottom: '12px', height: '30px' }}>
-                 <div style={{ width: '150px', display: 'flex', alignItems: 'center', gap: '8px', overflow: 'hidden' }} title={user.name}>
-                    <UserAvatar src={user.avatar_url} userId={user.id} size={20} alt="User" />
-                    <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{user.name}</span>
-                 </div>
-                 <div style={{ flex: 1, position: 'relative', height: '24px', background: '#e9f2d2', borderRadius: '6px' }}>
-                    {user.sessions.map((sess, idx) => {
-                       const startPct = getPercent(sess.start, timeMin, timeMax);
-                       const endPct = sess.end ? getPercent(sess.end, timeMin, timeMax) : getPercent(nowTS, timeMin, timeMax);
-                       const isOngoing = !sess.end;
-                       if (endPct < 0 || startPct > 100) return null;
-                       return (
-                         <div key={idx} style={{ 
-                            position: 'absolute', 
-                            left: `${Math.max(0, startPct)}%`, 
-                            width: `${Math.min(100 - Math.max(0, startPct), endPct - Math.max(0, startPct))}%`, 
-                            top: 0, 
-                            height: '100%', 
-                            background: 'rgba(16, 185, 129, 0.2)', 
-                            borderRadius: isOngoing ? '6px 0 0 6px' : '6px', 
-                            border: '1px solid var(--accent-green)',
-                            borderRight: isOngoing ? 'none' : '1px solid var(--accent-green)',
-                            boxShadow: 'inset 0 0 8px rgba(16,185,129,0.1)'
-                          }}>
-                           {isOngoing && endPct >= 100 && (
-                             <div style={{ position: 'absolute', right: '-6px', top: '50%', transform: 'translateY(-50%)', width: '0', height: '0', borderTop: '6px solid transparent', borderBottom: '6px solid transparent', borderLeft: '6px solid var(--accent-green)' }} />
-                           )}
-                          </div>
-                       )
-                    })}
-                 </div>
-               </div>
-            ))}
+            <LogGanttChart
+              title="Kullanıcı"
+              rows={Object.values(role.users).map(user => ({
+                id: user.id,
+                name: user.name,
+                segments: sessionSegments(user.sessions, { userName: user.name, roleId: role.id }),
+              }))}
+              config={configFromOptions(EVENT_OPTIONS)}
+              viewWindow={viewWindow}
+              renderTooltip={sessionTooltip}
+            />
           </div>
         ))}
 
         {activeTab === 'global' && (
-          <div style={{ position: 'relative', height: '80px', background: '#e9f2d2', borderRadius: '12px', marginTop: '40px' }}>
-            <div style={{ position: 'absolute', top: '50%', left: 0, right: 0, height: '4px', background: 'rgba(17,21,8,0.1)', transform: 'translateY(-50%)' }} />
-            {parsed.globalParsed.map((ev, i) => {
-               const pct = getPercent(ev.ts, timeMin, timeMax);
-               if (pct < 0 || pct > 100) return null;
-               const isAdd = ev.event_type.includes('add') || ev.event_type.includes('give');
-               const color = isAdd ? 'var(--accent-green)' : 'var(--accent-red)';
-               const icon = isAdd ? '+' : '-';
-               return (
-                 <div key={i} className="msg-dot" style={{ position: 'absolute', left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)', zIndex: 10, cursor: 'pointer' }}>
-                    <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: '#ffffff', border: `2px solid ${color}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color, fontWeight: 'bold', fontSize: '18px', boxShadow: `0 0 10px ${color}` }}>
-                      {icon}
+          <LogGanttChart
+            title="Kullanıcı"
+            rows={Object.values(globalRowsByKey)}
+            config={configFromOptions(EVENT_OPTIONS)}
+            viewWindow={viewWindow}
+            renderTooltip={({ event: ev }) => {
+              if (!ev) return null;
+              const isAdd = ev.event_type.includes('add') || ev.event_type.includes('give');
+              return (
+                <div className="min-w-[220px]">
+                  <TooltipHeader>{isAdd ? 'Rol Verildi' : 'Rol Alındı'}</TooltipHeader>
+                  <div className="space-y-2 px-3.5 py-3 text-sm">
+                    <div className="flex items-center justify-between gap-6">
+                      <span className="text-chart-tooltip-muted">Kullanıcı</span>
+                      <span className="font-medium text-chart-tooltip-foreground">{ev.username || ev.user_id || 'Bilinmeyen Kullanıcı'}</span>
                     </div>
-                    <div className="msg-tooltip" style={{ width: '300px' }}>
-                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid rgba(17,21,8,0.1)', paddingBottom: '8px', marginBottom: '8px' }}>
-                         <strong style={{ fontSize: '1.1rem', color }}>{isAdd ? 'Rol Verildi' : 'Rol Alındı'}</strong>
-                       </div>
-                       <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
-                         <UserAvatar src={ev.avatar_url} userId={ev.user_id} size={30} alt="User" />
-                         <div>
-                           <div><strong>{ev.username || ev.user_id || "Bilinmeyen Kullanıcı"}</strong></div>
-                           <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>Rol: {ev.roleId}</div>
-                         </div>
-                       </div>
-                       <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>İşlem Saati: {formatTime(ev.ts)}</div>
+                    <div className="flex items-center justify-between gap-6">
+                      <span className="text-chart-tooltip-muted">Rol</span>
+                      <span className="font-medium text-chart-tooltip-foreground">{ev.roleId}</span>
                     </div>
-                 </div>
-               )
-            })}
-          </div>
+                    <div className="flex items-center justify-between gap-6">
+                      <span className="text-chart-tooltip-muted">Saat</span>
+                      <span className="font-medium text-chart-tooltip-foreground tabular-nums">{formatTime(ev.ts)}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            }}
+          />
         )}
     </LogPageLayout>
   );
