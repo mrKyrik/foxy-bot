@@ -280,5 +280,90 @@ class TestBannerLeak(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("BytesIO", cm.exception.detail)
 
 
+# ----------------------------------------------------- kalan 4 handler (B)
+
+class _FakeRaiseCursor:
+    async def execute(self, *a, **kw):
+        raise RuntimeError("SECRET_ORACLE ORA-12170 host=db.internal:1521")
+
+    async def fetchone(self):
+        return None
+
+
+class _FakeRaiseDb:
+    def cursor(self):
+        return _FakeRaiseCursor()
+
+    async def commit(self):
+        pass
+
+    async def close(self):
+        pass
+
+
+async def _fake_raise_conn(*a, **kw):
+    return _FakeRaiseDb()
+
+
+class TestRemainingHandlerLeaks(unittest.IsolatedAsyncioTestCase):
+    async def test_get_voice_room_generic_no_leak(self):
+        with patch.object(api_main, "get_db_connection", _fake_raise_conn):
+            with self.assertLogs(api_main.logger, level="ERROR"):
+                result = await api_main.get_voice_room_live(
+                    "c123", _={"user_id": "u1"})
+        self.assertEqual(
+            result,
+            {"error": "Oda bilgisi alınamadı. Lütfen daha sonra tekrar deneyin."})
+        self.assertNotIn("SECRET_ORACLE", result["error"])
+        self.assertNotIn("ORA-12170", result["error"])
+
+    async def test_get_voice_settings_generic_no_leak(self):
+        with patch.object(api_main, "get_db_connection", _fake_raise_conn):
+            with self.assertLogs(api_main.logger, level="ERROR"):
+                result = await api_main.get_user_voice_settings(
+                    "u1", payload={"user_id": "u1"})
+        self.assertEqual(
+            result,
+            {"error": "Ses ayarları alınamadı. Lütfen daha sonra tekrar deneyin."})
+        self.assertNotIn("SECRET_ORACLE", result["error"])
+
+    async def test_patch_voice_settings_generic_no_leak(self):
+        with patch.object(api_main, "get_db_connection", _fake_raise_conn):
+            with self.assertLogs(api_main.logger, level="ERROR"):
+                result = await api_main.update_user_voice_settings(
+                    "u1", api_main.PrivateVoiceSettingsUpdate(),
+                    guild_id="g1", payload={"user_id": "u1"})
+        self.assertEqual(
+            result,
+            {"error": "Ses ayarları güncellenemedi. Lütfen daha sonra tekrar deneyin."})
+        self.assertNotIn("SECRET_ORACLE", result["error"])
+
+    async def test_manual_setup_generic_no_leak(self):
+        with patch.object(api_main, "get_db_connection", _fake_raise_conn):
+            with self.assertLogs(api_main.logger, level="ERROR"):
+                result = await api_main.setup_manual_private_voice(
+                    "g1",
+                    api_main.ManualVoiceSetup(category_id="cat1", hub_id="hub1"),
+                    _={})
+        self.assertEqual(
+            result,
+            {"error": "Oda sistemi yapılandırılamadı. Lütfen daha sonra tekrar deneyin."})
+        self.assertNotIn("SECRET_ORACLE", result["error"])
+
+
+class TestVerifyGuildAccessLog(unittest.IsolatedAsyncioTestCase):
+    async def test_forbidden_logs_warning_not_print(self):
+        payload = {"allowed_guilds": ["g-allowed"], "user_id": "u1"}
+        with self.assertLogs(api_main.logger, level="WARNING") as cm:
+            with self.assertRaises(HTTPException) as exc:
+                await api_main.verify_guild_access("g-denied", payload=payload)
+        self.assertEqual(exc.exception.status_code, 403)
+        self.assertEqual(exc.exception.detail, "Bu sunucuyu yönetme yetkiniz yok.")
+        joined = "\n".join(cm.output)
+        self.assertIn("403 ERROR PREVENTED", joined)
+        self.assertIn("g-denied", joined)
+        self.assertIn("g-allowed", joined)
+
+
 if __name__ == "__main__":
     unittest.main()
