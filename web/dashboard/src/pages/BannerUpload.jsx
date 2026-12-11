@@ -274,7 +274,7 @@ const BannerUpload = () => {
       fd.append('name_color',      nameColor);
       fd.append('blur_amount',     String(blurAmount));
       try {
-        const res  = await fetch(`${API_BASE_URL}/upload-banner`, { method: 'POST', body: fd });
+        const res  = await fetch(`${API_BASE_URL}/upload-banner`, { method: 'POST', body: fd, signal: AbortSignal.timeout(30000) });
         const data = await res.json();
         if (res.ok) setStatus({ type: 'success', message: data.message ?? 'Rank kartı güncellendi!' });
         else        setStatus({ type: 'error',   message: data.detail  ?? 'Bir hata oluştu.' });
