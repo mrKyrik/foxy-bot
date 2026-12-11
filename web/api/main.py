@@ -1166,7 +1166,7 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
             if row and row["owner_id"] == req_user_id:
                 is_owner = True
         except Exception as e:
-            print(f"Voice room owner lookup error (channel {channel_id}): {e}")
+            print(f"Voice room silme sahiplik kontrolü hatası (channel_id={channel_id}, user_id={req_user_id}): {e}")
         finally:
             await user_conn.close()
             
@@ -1189,7 +1189,7 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
                 await c.execute("DELETE FROM private_voice_rooms WHERE channel_id = ?", (channel_id,))
                 await user_conn.commit()
             except Exception as e:
-                print(f"Voice room DB cleanup error (channel {channel_id}): {e}")
+                print(f"Voice room DB temizleme hatası (channel_id={channel_id}): {e}")
             finally:
                 await user_conn.close()
         return {"success": True, "message": "Oda başarıyla silindi."}
@@ -1212,7 +1212,7 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
             if row and row["owner_id"] == req_user_id:
                 is_owner = True
         except Exception as e:
-            print(f"Voice room owner lookup error (channel {channel_id}): {e}")
+            print(f"Voice room atma sahiplik kontrolü hatası (channel_id={channel_id}, user_id={req_user_id}): {e}")
         finally:
             await user_conn.close()
             
