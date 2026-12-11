@@ -10,6 +10,9 @@
 
 import axios from 'axios';
 
+// İstek zaman aşımı: takılan backend UI'ı sonsuz loading'de bırakmasın (refresh dahil, singleton defaults)
+axios.defaults.timeout = 10000;
+
 // FastAPI backend'in base URL'si
 // Dev: http://localhost:3001/api
 // Prod: https://api.kumiho.bot/api
