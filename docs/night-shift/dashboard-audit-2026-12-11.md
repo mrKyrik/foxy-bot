@@ -99,3 +99,17 @@ lint temizliği (unused-vars grubu; hooks kurallarında desen düzeltmesi/gerek�
 Deferred (bu kartta yapılmadı, risk/genişlik nedeniyle): SettingsModal+charts ölü kod
 silme onayı, §14-16 DESIGN/responsive toplu dönüşüm, modal focus-trap, etiket `htmlFor`
 geçişi, `alert()` → inline hata göçü.
+
+## Duzeltme durumu (ayni gun, branch night/dashboard-audit)
+
+- P1.1-P1.5, P2.6-P2.8, P2.12 (toggle/chip klavye) tek amacli commit'lerle duzeltildi
+  (8747eeb, c8adee4, 1e6dfc0, ec61c67, 583ca67, be5c915, dde4e3e, 4f1b083, dc066a5,
+  bc63cc8, f3804e6, f6fba66).
+- Lint: 104 error -> 0 error (10 exhaustive-deps warning kaldi). Iki grup commit:
+  465c2d5 (unused temizligi), 3044c4a (hooks: fetch fn tasima + purity yakalama +
+  desenlere gerekceli satirlik disable).
+- Dogrulama: `npm run build` PASS (son kosuda 9.2s), `npm run lint` exit 0.
+  Bundle taramasi: `localhost:8000` yok (0 eslesme), `/logs/sunucu` + `/logs/uyari`
+  yonlendirmeleri mevcut, `/dashboard/forms` yok.
+- Deferred (rapordaki plan): SettingsModal/charts olu kod silme onayi, DESIGN
+  radius/glass toplu donusumu, modal focus-trap, htmlFor gecisi, alert->inline hata.
