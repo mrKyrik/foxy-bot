@@ -646,3 +646,11 @@
   Yeni setup view eklenirse taban `_GuardedSetupView` olmalı (test AST ile 16 sınıfı kilitliyor).
 - Test: 5 yeni (AST+issubclass 16 sınıf, admin izinli, guild sahibi izinli, yabancı ephemeral ret,
   DM ret). Dosya → 30 passed.
+
+### Adım 7 — Sağlam akışların sahiplik kilitleri (ürün kodu değişmedi)
+- Yeni regresyon testleri: `ModPanelView`+`ModConfirmView` owner-only `interaction_check`,
+  `MemberSelect` yabancıda modal/_can_use_panel hiç çağrılmaz, `RankPanelView` owner-only +
+  admin olmayan sahiplerde XP/ödül butonları disabled, `LeaderboardView` yabancıda sayfa değişmez,
+  `FunMemberSelectView` yabancıda mesaj silinmez. Not: `ModConfirmView(owner_id=None)` davranışı
+  bilinçli bırakıldı — tek üretim yolu `_show_confirm` her zaman owner_id veriyor.
+- Test: dosya → 35 passed.

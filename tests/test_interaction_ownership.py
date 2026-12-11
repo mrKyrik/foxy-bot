@@ -15,6 +15,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+import Commands.administration.moderation as moderation  # noqa: E402
 import Commands.administration.setup as setup_mod  # noqa: E402
 import Commands.leveling as leveling  # noqa: E402
 import Commands.private_voice as voice  # noqa: E402
@@ -445,6 +446,66 @@ class TestSetupPanelGuard(unittest.IsolatedAsyncioTestCase):
         ix = self._interaction(admin=True)
         ix.guild = None
         self.assertFalse(await view.interaction_check(ix))
+
+
+class TestExistingPanelsOwnershipLocks(unittest.IsolatedAsyncioTestCase):
+    """Duzeltme gerektirmeyen ancak taramada 'saglam' bulunan akislarin
+    baskasinin-butonunu reddettigini kilitleyen regresyon testleri."""
+
+    def _ix(self, user_id):
+        ix = SimpleNamespace(user=SimpleNamespace(id=user_id))
+        ix.response = SimpleNamespace(
+            send_message=AsyncMock(), defer=AsyncMock(), send_modal=AsyncMock()
+        )
+        ix.followup = SimpleNamespace(send=AsyncMock())
+        return ix
+
+    async def test_modpanel_and_confirm_owner_only(self):
+        cog = SimpleNamespace(_can_use_panel=AsyncMock(return_value=True))
+        panel = moderation.ModPanelView(cog, owner_id=111)
+        self.assertTrue(await panel.interaction_check(self._ix(111)))
+        self.assertFalse(await panel.interaction_check(self._ix(222)))
+        confirm = moderation.ModConfirmView(cog, owner_id=111, action="purge",
+                                            payload={"amount": 1}, summary="x")
+        self.assertFalse(await confirm.interaction_check(self._ix(222)))
+
+    async def test_member_select_stranger_cannot_open_modal(self):
+        cog = SimpleNamespace(_can_use_panel=AsyncMock(return_value=True))
+        sel = moderation.MemberSelect("kick", cog, owner_id=111)
+        sel._values = [MagicMock()]
+        ix = self._ix(222)
+        await sel.callback(ix)
+        ix.response.send_modal.assert_not_awaited()
+        cog._can_use_panel.assert_not_awaited()
+
+    async def test_rank_panel_owner_only_and_admin_buttons_disabled(self):
+        panel = leveling.RankPanelView(SimpleNamespace(), owner_id=111, is_admin=False)
+        self.assertTrue(await panel.interaction_check(self._ix(111)))
+        self.assertFalse(await panel.interaction_check(self._ix(222)))
+        self.assertTrue(panel.btn_reward.disabled)
+        self.assertTrue(panel.btn_xp_add.disabled)
+        self.assertTrue(panel.btn_xp_remove.disabled)
+
+    async def test_leaderboard_stranger_cannot_page(self):
+        guild = SimpleNamespace(name="G", get_member=lambda i: None)
+        ctx = SimpleNamespace(guild=guild, author=SimpleNamespace(id=111))
+        view = leveling.LeaderboardView(ctx, [{"user_id": "111"}, {"user_id": "222"}])
+        ix = self._ix(222)
+        await view.next_btn.callback(ix)
+        ix.response.send_message.assert_awaited_once()
+        ix.response.defer.assert_not_awaited()
+        self.assertEqual(view.current_page, 0)
+
+    async def test_fun_member_select_stranger_denied(self):
+        import Commands.fun as fun_mod
+        ctx = SimpleNamespace(author=SimpleNamespace(id=111), guild=MagicMock())
+        view = fun_mod.FunMemberSelectView("slap", SimpleNamespace(), ctx)
+        ix = self._ix(222)
+        ix.message = SimpleNamespace(delete=AsyncMock())
+        select_item = view.children[0]
+        await select_item.callback(ix)
+        ix.followup.send.assert_awaited_once()
+        ix.message.delete.assert_not_awaited()
 
 
 if __name__ == "__main__":
