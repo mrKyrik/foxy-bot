@@ -192,6 +192,7 @@ class Owner(commands.Cog):
     # ── Ban table initializer ─────────────────────────────────────────────────
 
     @commands.command(name="sync")
+    @commands.is_owner()
     async def sync_tree(self, ctx: commands.Context) -> None:
         """Sync slash commands to the current guild or globally.\n\n**Usage:** `{prefix}sync`"""
         try:
