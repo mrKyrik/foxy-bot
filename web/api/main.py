@@ -2,6 +2,7 @@ from __future__ import annotations
 import os
 
 import json
+import logging
 import urllib.request
 import urllib.error
 import urllib.parse
@@ -251,7 +252,7 @@ class AsyncOracleCursor:
         try:
             await self.cursor.execute(query, params)
         except Exception as e:
-            print(f"Oracle Execution Error: {e} - Query: {query} - Params: {params}")
+            logging.getLogger(__name__).error("Oracle Execution Error: %s", e)
             raise e
         return self
 
@@ -625,7 +626,6 @@ async def discord_callback(request: Request):
             raise HTTPException(status_code=400, detail="Sunucu bilgileri alınamadı")
             
         allowed_guilds, owned_guilds, formatted_guilds = await resolve_allowed_guilds(session, user_info, guilds_data)
-        print(f"DEBUG CALLBACK: user={user_info.get('username')}, allowed_guilds={allowed_guilds}, owned_guilds={owned_guilds}")
         
         # Generate local JWTs
         access_payload = {
