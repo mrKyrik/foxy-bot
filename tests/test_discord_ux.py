@@ -1,0 +1,78 @@
+"""Discord UX düzeltmeleri için statik/import smoke testleri (DB/Discord bağlantısı yok)."""
+import ast
+import os
+import sys
+import unittest
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+
+def _tree(rel):
+    with open(os.path.join(PROJECT_ROOT, rel), encoding="utf-8") as f:
+        return ast.parse(f.read(), rel)
+
+
+def _find_func(tree, class_name, func_name):
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef) and node.name == class_name:
+            for item in node.body:
+                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name == func_name:
+                    return item
+    raise AssertionError(f"{class_name}.{func_name} bulunamadı")
+
+
+def _first_stmt_is_defer(func):
+    if not func.body:
+        return False
+    return "defer" in ast.dump(func.body[0])
+
+
+def _segment(rel, node):
+    src = open(os.path.join(PROJECT_ROOT, rel), encoding="utf-8").read()
+    return ast.get_source_segment(src, node) or ""
+
+
+class TestDiscordUx(unittest.TestCase):
+    def test_ticket_modal_defers_first_and_uses_followup(self):
+        tree = _tree("Commands/tickets.py")
+        fn = _find_func(tree, "TicketReasonModal", "on_submit")
+        self.assertTrue(_first_stmt_is_defer(fn))
+        seg = _segment("Commands/tickets.py", fn)
+        self.assertNotIn("response.send_message", seg)
+        self.assertIn("followup.send", seg)
+
+    def test_private_voice_callbacks_defer_first(self):
+        tree = _tree("Commands/private_voice.py")
+        self.assertTrue(_first_stmt_is_defer(_find_func(tree, "AdminActionView", "force_delete")))
+        self.assertTrue(_first_stmt_is_defer(_find_func(tree, "PrivateVoiceView", "bitrate_room")))
+
+    def test_highlow_timeout_refunds_bet(self):
+        tree = _tree("Commands/economy.py")
+        fn = _find_func(tree, "Economy", "highlow")
+        seg = _segment("Commands/economy.py", fn)
+        self.assertIn("except asyncio.TimeoutError", seg)
+        timeout_idx = seg.index("except asyncio.TimeoutError")
+        self.assertIn("add_wallet", seg[timeout_idx:])
+        self.assertIn("refunded", seg[timeout_idx:])
+
+    def test_views_have_on_timeout(self):
+        _find_func(_tree("Commands/fun.py"), "FunMemberSelectView", "on_timeout")
+        _find_func(_tree("Commands/leveling.py"), "LeaderboardView", "on_timeout")
+
+    def test_nsfw_docstrings_use_group_prefix(self):
+        src = open(os.path.join(PROJECT_ROOT, "Commands/nsfw.py"), encoding="utf-8").read()
+        for usage in ("{prefix}nsfw hentai", "{prefix}nsfw feet", "{prefix}nsfw rule34"):
+            self.assertIn(usage, src)
+        for bad in ("{prefix}hentai`", "{prefix}feet`", "{prefix}rule34`"):
+            self.assertNotIn(bad, src)
+
+    def test_import_smoke(self):
+        import discord.ext.tasks  # noqa: F401  (bazı cog'lar tasks.loop kullanıyor)
+        import Commands.tickets, Commands.economy, Commands.private_voice  # noqa: F401
+        import Commands.fun, Commands.leveling, Commands.nsfw  # noqa: F401
+
+
+if __name__ == "__main__":
+    unittest.main()
