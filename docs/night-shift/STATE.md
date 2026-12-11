@@ -385,3 +385,5 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+
+- (00:06) t_860509c8 Events/members sessiz loglama: 5 sessiz except noktasina (remove kick-audit, join add_roles HTTPException, update, ban, unban) `log.warning(..., exc_info=True)` guild/member/role baglamiyla eklendi; davranis (saved_roles kosulsuz DELETE dahil) birebir korundu, import json satirina dokunulmadi. Yeni tests/test_members_logging.py (5 RED->GREEN); tam suite 272 passed/7 skipped, py_compile OK. Dal: night/events-members-silent-log, push yok.

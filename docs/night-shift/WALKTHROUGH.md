@@ -560,3 +560,25 @@
 - pm2 restart Kumiho-Bot + Kumiho-API: ikisi de online. Bot logları: Oracle havuz OK; 22 taşma komutu guild kapsamına taşındı (log uyarıları); setup_hook sync 100 komut; on_ready "Global slash sync tamamlandı: 100 komut"; "Guild slash sync tamamlandı" iki guildde de 22 komut; owner DM gönderildi; "Web API komut registry güncellendi". Cog yüklenemedi hatası yok. (private_voice 'channel123' ERROR'ı 2026-08-27'den beri süren eski hata, değişiklikle ilgisiz.)
 - Registry DB doğrulaması (sunucudan SELECT): bot_commands_registry 243 satır; kick/daily/8ball/sync/form_olustur/warn/ping kayıtlı (slash/hybrid dahil).
 - Discord'a komut yazılmadı; canlı slash testi kullanıcıda. web_sessions şema kartına (t_3a3f2d07) dokunulmadı.
+
+## [2026-12-12 00:04] t_860509c8 Events/members sessiz loglama - ONCESI etki analizi
+- Komut/tarama: `Events/members.py` dog directly okundu (298 satir); repo geneli import/kullanim taramasi (iki paralel sub-agent: etki + test kesfi).
+- Bulgu: `Events.members` hicbir yerde static import edilmiyor; tek giris `main.py:570-573` dinledigi `Events/` klasorunu `load_extension(f"Events.{name}")` ile yukluyor -> `setup()` (`members.py:297`). `get_cog("Members")`, getattr/string dispatch, kayit tablosu YOK; tek dispatch discord.py Cog.listener.
+- Cagiranlar: hicbir FastAPI route / dashboard / interaction handler bu handler'lari cagirmiyor (hepsi None doner). Dolayli settings: `web/api/main.py:366,371` (rol_channel/mod_role_on whitelist), dashboard SettingsPage/SettingsModal - handler ici loglama bunlari etkilemez.
+- Es dinleyiciler: `Events/invites.py:53` on_member_join, `Events/moderation_events.py` audit loglama - bagimsiz, DB yazilari degismez.
+- Hedefler dogrulandi: `:61-62` remove kick-audit `except Exception: pass`, `:128-129` join `add_roles` HTTPException pass (ardindan kosulsuz `:131` DELETE saved_roles - davranis KORUNACAK, sadece log), `:171-172` update role-audit, `:275-276` ban, `:293-294` unban. Logger hazir (`:14`). `import json:8` diff'e ALINMAYACAK (pyflakes-safe-slice ile cakisma yok).
+- Kardes desen: `Events/server.py:46-47` log.warning(guild/action/target), `Events/messages.py:111-112` log.warning.
+- Test kesfi: mevcut hicbir test members/saved_roles/audit_logs'a dokunmuyor; yeni dosya `tests/test_members_logging.py`, unittest desenleri (IsolatedAsyncioTestCase + assertLogs("Events.members")) kullanilacak.
+- Karar: loglama-only; her except icinde `log.warning(..., exc_info=True)` guild/member/role baglami ile, fallthrough birebir korunacak.
+
+## [2026-12-12 00:06] t_860509c8 Events/members sessiz loglama - uygulama + SONRASI etki analizi
+- RED: `python -m unittest tests.test_members_logging` -> 5 FAILED ("no logs of level WARNING ... Events.members") - sessizlik kanitlandi.
+- Degisiklik (yalniz Events/members.py, 5 nokta, import json:8'e dokunulmadi):
+  - `:61` on_member_remove kick-audit: `log.warning("Kick audit-log lookup failed guild_id=%s member_id=%s", member.guild.id, member.id, exc_info=True)`
+  - `:131` on_member_join add_roles HTTPException: `log.warning("Saved role restore failed guild_id=%s member_id=%s role_id=%s; saved_roles row will still be deleted", ..., role_id, exc_info=True)` - DELETE davranisi KORUNDU (sadece gorunur).
+  - `:177` on_member_update: guild_id=before.guild.id/member_id=after.id; `:284` ban, `:305` unban: guild.id/user.id.
+  - CRLF korunarak yeniden yazildi (git diff yalniz 25 satir).
+- SONRASI etki analizi (iki kat): diff gozden gecirme - 5 except blogu disinda kod ayni; fallthrough birebir (remove->saved_roles kaydi, update->varsayilan mod_user_str+log_db_event, ban/unban->return, join->DELETE). Kapsam disi kalan Forbidden:pass noktalari (`:102,:150,:224,:267`) bilincli dokunulmadi (kart kapsami 5 nokta). Kullaniciya ham hata sizintisi yok (handler'lar embed/mesaj gondermiyor, log yalniz sunucu loguna). `main.py` dinledigi cog yukleme `setup()` degismedi; `test_load_cogs_cwd` yesil.
+- Testler: yeni `tests/test_members_logging.py` (5 test: her noktada assertLogs WARNING + guild/member(+role) baglami + join DELETE regresyonu + update fallthrough) -> GREEN. `python -m py_compile` OK.
+- Tam suite (pytest venv): `pytest tests/ -q` -> **272 passed, 7 skipped** (onceki 267 + 5 yeni). Robot: `tests/test_load_cogs_cwd.py` dahil.
+- Degisen dosyalar: Events/members.py, tests/test_members_logging.py (yeni), bu kayit + docs/night-shift/STATE.md.
