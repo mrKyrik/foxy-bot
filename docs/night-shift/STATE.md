@@ -1,7 +1,7 @@
 # Gece Vardiyası — Durum Dosyası
 
 > Bu dosya her oturumda güncellenir. Yeni başlayan oturum/agent önce bunu okur.
-> Son güncelleme: 2026-12-11 10:44 (önceki tüm kartlar done; 3 yeni kart running)
+> Son güncelleme: 2026-12-11 13:08 (STOP yok; t_dc7b6d93 running — yeni kart yok)
 
 ## Kurulum
 - Pano: `kumiho-night` · Proje: `kumiho` · Cron: `kumiho-night-watchdog` (her 15 dk)
@@ -182,7 +182,7 @@
   sonrası aynı dosya çakışması da kalktıktan sonra), webapi :1228 kick response-text sızıntısı
   (t_fc1c882e'ye dahil edilebilir). P2-4/P2-1 yine açılmadı (merge bekliyor). P0-1/P0-2 yine açılmadı.
 
-## Kuyruk (10:44 itibarıyla)
+## Kuyruk (11:21 itibarıyla)
 | Kart | Durum | Branch |
 |---|---|---|
 | t_6ff3c39c · Repo sağlık kontrolü: testleri çalıştır | done (`5d2718f`) | night/health-check |
@@ -226,12 +226,22 @@
 | t_96a4b4ee · Commands/fun.py timeout'suz aiohttp → timeout=5 | done | night/fun-timeouts |
 | t_2098b2fb · Rank/leveling: buton odaklı panel akışı (kullanıcı kartı) | done | night/rank-panel-ux |
 | t_34a59cdc · Ham hata sızıntısı: cog handler'larında jenerik mesaj + log.exception | done | night/error-leak-cogs |
-| t_43caef35 · Dashboard axios/fetch timeout | running | night/web-fetch-timeout |
+| t_43caef35 · Dashboard axios/fetch timeout | done | night/web-fetch-timeout |
 | t_b5973eb3 · forms.py select_role defer sırası | done | night/forms-defer |
 | t_ce284801 · Moderasyon: buton odaklı panel akışı (kullanıcı kartı) | done | night/moderation-panel-ux |
-| t_fc1c882e · web/api ham hata sızıntısı (callback/refresh/banner detail) | running | night/webapi-error-leak |
-| t_64b91735 · Ham hata Kart-B dar dilim: fun meme/cat/dog + owner sync | running | night/error-leak-b |
-| t_a5d1695f · RoomAdminPanel localhost:8000 → API_BASE_URL | running | night/roomadmin-api-base |
+| t_fc1c882e · web/api ham hata sızıntısı (callback/refresh/banner detail) | done | night/webapi-error-leak |
+| t_64b91735 · Ham hata Kart-B dar dilim: fun meme/cat/dog + owner sync | done | night/error-leak-b |
+| t_a5d1695f · RoomAdminPanel localhost:8000 → API_BASE_URL | done | night/roomadmin-api-base |
+| t_cf9e6ed5 · FINAL: PDF+test+push+canli dogrulama | done (a112cfa) | night/final-report |
+| t_28ea2198 · P2-1: ci.yml CI kapisi | done | night/ci-gate |
+| t_cf1195f7 · P2-4: cursor sozlesme dokumani + mock testler | done | night/api-cursor-contract |
+| t_0f5446eb · Ham hata sizintisi: forms/setup {e} | done | night/error-leak-forms-setup |
+| t_28a8b0d8 · webapi-error-leak B: kalan 4 handler + guild print | done | night/webapi-error-leak-b |
+| t_af9e2b5f · Dashboard inline/silent hatalar | done | night/dashboard-inline-errors |
+| t_8ac9de28 · utils/leveling docstring-2 | done | night/level-docstrings-2 |
+| t_ad785a12 · fun.py hardcoded f. docstring (love/rage) | running | night/fun-docstrings |
+| t_6c2d4677 · economy.py nitelikli-yol docstring (perk/farm) | running | night/economy-docstrings |
+| t_70d1d14d · Panel-auth API testleri (yeni test dosyası) | running | night/panel-auth-tests |
 
 ## Bulgular (bu oturumun repo analizi)
 - `src`, `web`, `core`, `Commands`, `Events` genelinde gerçek TODO/FIXME **yok** (tek grep
@@ -267,3 +277,65 @@
 - (11:16) FINAL t_cf9e6ed5 TAMAM: 45 dal main'e merge+push (a112cfa), deploy workflow'lari success, canli HTTP/bundle dogrulandi. SSH ile sunucu testi yapilamadi (foxy VPS anahtari yerelde yok, secret'ta; dogrulama Actions+HTTP). PDF rapor docs/night-shift/final-rapor-2026-12-11.pdf. Acik kalan insan isleri: P0-1 wallet rotate/history, t_3a3f2d07 sema karari.
 
 - (12:12) t_ad785a12 fun-docstrings: Commands/fun.py docstringlerindeki 4 hardcoded `f.` kaldirildi -> `{prefix}` (love:275, rage_group:344, rage_remove:390, rage_set:416); govde `{ctx.prefix}` satirlari dokunulmadi. Etki analizi (2 sub-agent + kendi grep): docstring runtime'da parse edilmiyor, main.py help/short_doc goruntusu; komut kaydi (decorator/`setup()`)/load_extension degismiyor; fun.py'yi yalniz `tests/test_discord_ux.py:74` import ediyor. Not: `rage_list:366` `{prefix}list` (bare) bu kart kapsami disi birakildi. Test: `TestFunDocstringUsages` eklendi (once RED, sonra GREEN); `pytest tests/test_command_docstrings.py tests/test_discord_ux.py` 10 passed; py_compile + `import Commands.fun` OK; grep `f.love|f.rage` docstring'de 0. Push yok (night/fun-docstrings).
+- (11:21) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → 49 kart done,
+  t_3a3f2d07 hâlâ blocked (şema kararı), ready/running yoktu; main `29a9585` (FINAL push sonrası).
+  Kuyruk boşaldığı için repo analizi 3 paralel read-only sub-agent ile yenilendi
+  (TODO/FIXME kodda 0, bare `except:` 0, timeout'suz ağ çağrısı 0; P2-1 + P2-4 merge engelleri
+  FINAL ile kalktığı doğrulandı) ve aynı-dosya çakışması olmayan **3 yeni kart** açıldı,
+  dispatch sonrası üçü de `running`: t_28ea2198 (P2-1 ci.yml CI kapısı, night/ci-gate),
+  t_cf1195f7 (P2-4 cursor sözleşme dokümanı+mock testler, night/api-cursor-contract),
+  t_0f5446eb (forms/setup ham hata sızıntısı, night/error-leak-forms-setup).
+  Sonraki adaylar: webapi-error-leak kalan 4 handler (web/api/main.py:1255,1282,1336,1460 —
+  t_cf1195f7 sonrası aynı dosya), pyflakes ölü importlar (34 bulgu, web/api+Commands dilimleri),
+  dashboard-inline-errors, panel-auth API testleri, utils/leveling kalan docstringler (:70,91,229;
+  leveling :714,949,976,766), guild-access print kalıntısı (web/api/main.py:303, P2-4 kartına komşu).
+  İnsan kararı bekleyenler: P0-1 wallet rotate/history, P0-2 registry DDL, t_3a3f2d07 şema,
+  dashboard ölü kod silme onayı, fresh-main deploy trigger.
+
+- (11:47) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → 11:21 üçlüsü `done`
+  (t_28ea2198 P2-1 ci.yml, t_cf1195f7 P2-4 cursor sözleşmesi, t_0f5446eb error-leak-forms-setup;
+  branch commit'leri main'e merge edilmedi — main hâlâ `29a9585`, merge kararı insanda),
+  toplam 52 done, t_3a3f2d07 hâlâ blocked (şema kararı), ready/running yoktu.
+  Kuyruk boşaldığı için repo analizi 3 paralel read-only sub-agent ile yenilendi
+  (TODO/FIXME 0, bare `except:` 0, timeout'suz ağ çağrısı 0; doğrulanan taze adaylar:
+  web/api/main.py:1255,1282,1336,1460 `{"error": str(e)}` kullanıcıya görünür + :303 guild-access
+  print; dashboard ham detail Callback_page:51/FormMgmt:79,126/Settings:236,257/UserLook:118 +
+  sessiz yazma hataları CommandManagement:196-323/RoomSettingsModal:43,72; utils/leveling
+  yanlış docstringler 7 noktada) ve **3 yeni kart** açıldı, dispatch sonrası üçü de `running`:
+  t_28a8b0d8 (webapi-error-leak B, night/webapi-error-leak-b),
+  t_af9e2b5f (dashboard-inline-errors, night/dashboard-inline-errors),
+  t_8ac9de28 (utils/leveling docstring-2, night/level-docstrings-2).
+  Sonraki adaylar: pyflakes ölü importlar Commands+Events dilimi (main.py hariç, aynı-dosya
+  sıralaması), panel-auth API testleri (:2079,2089,2108), authz-matrix testleri,
+  fun.py docstring geniş dilimi, economy/moderation hardcoded `f.` docstringleri.
+  İnsan kararı bekleyenler: P0-1 wallet rotate/history, P0-2 registry DDL, t_3a3f2d07 şema,
+  dashboard ölü kod silme onayı, night/ci-gate + night/api-cursor-contract +
+  night/error-leak-forms-setup branch'lerinin main'e merge'i.
+
+- (12:03) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → 11:47 üçlüsü `done`
+  (t_28a8b0d8 webapi-error-leak-b, t_af9e2b5f dashboard-inline-errors, t_8ac9de28 level-docstrings-2;
+  branch'ler main'e merge edilmedi — main hâlâ `29a9585`, merge kararı insanda),
+  toplam 55 done, t_3a3f2d07 hâlâ blocked (şema kararı), ready/running yoktu.
+  Kuyruk boşaldığı için repo analizi 3 paralel read-only sub-agent ile yenilendi
+  (TODO/FIXME 0, bare `except:` 0, timeout'suz ağ çağrısı 0; 6 unmerged night/* dalı doğrulandı:
+  api-cursor-contract, ci-gate, dashboard-inline-errors, error-leak-forms-setup,
+  level-docstrings-2, webapi-error-leak-b — hepsi `29a9585` üstünde) ve aynı-dosya
+  çakışması olmayan **3 yeni kart** açıldı, dispatch sonrası üçü de `running`:
+  t_ad785a12 (fun.py hardcoded f. docstring :275,344,390,416, night/fun-docstrings),
+  t_6c2d4677 (economy.py nitelikli-yol docstring 3a 6 satır, night/economy-docstrings),
+  t_70d1d14d (panel-auth API testleri — YALNIZ yeni tests/test_panel_auth_api.py,
+  night/panel-auth-tests). Dispatch ayrıca kullanıcıya ait 3 kartı daha spawn etti
+  (t_bfd4653e, t_8448efb5, t_498437bd — watchdog açmadı, dokunmadı).
+  Sonraki adaylar: pyflakes ölü importlar (19 isim; leveling/utils işgal altında —
+  automod/giveaways/suggestions/tickets dilimi merge sonrası), authz-matrix unit testleri
+  (verify_guild_access user-over-role precedence), economy prefix-only kalan 28 docstring
+  satırı, moderation 22 docstring satırı, dashboard BannerUpload:280/LoginPage:64 ham hata
+  (dashboard-inline-errors merge sonrası), P3-3b slash temizliği (main.py iki dalda işgal
+  altında — merge sonrası). İnsan kararı bekleyenler: P0-1 wallet rotate/history,
+  P0-2 registry DDL, t_3a3f2d07 şema, 6 unmerged night/* dalının main'e merge'i.
+
+- (12:36) Watchdog oturumu: STOP **yok**. `dispatch` → Crashed: 1 (t_8448efb5), Spawned: 1 (t_8448efb5 yeniden `running`, DEV-DOC Komutlar — kullanıcı kartı, watchdog açmadı); `list` → 12:03 üçlüsü `done` teyit (t_ad785a12 fun-docstrings, t_6c2d4677 economy-docstrings, t_70d1d14d panel-auth-tests) + DEV-DOC serisi kullanıcı kartları done (t_bfd4653e, t_498437bd, t_026ffe62, t_9e4ef0c2, t_3ba37819), t_3a3f2d07 hâlâ blocked (şema kararı), ready/todo yok; toplam 60 done / 1 running / 1 blocked. Çalışan kart (t_8448efb5) varken kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı. Sıradaki turda kart biterse adaylar: pyflakes ölü importlar Commands+Events dilimi, authz-matrix testleri, economy/moderation kalan docstringler, dashboard kalan ham hata (BannerUpload:280/LoginPage:64). İnsan kararı bekleyenler: P0-1 wallet rotate/history, P0-2 registry DDL, t_3a3f2d07 şema, unmerged night/* dallarının main'e merge'i.
+
+- (13:08) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → 12:36'daki t_8448efb5 `done`, DEV-DOC serisi + panel-auth/docstring kartları `done` teyit; yeni kullanıcı kartı t_dc7b6d93 (BOT DEPLOY: sunucu pull + pm2 restart + modlog aliası + warns paneli, night/bot-deploy) `running`, t_3a3f2d07 hâlâ blocked (şema kararı), ready/todo yok. Çalışan kart varken kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı. Sıradaki turda kart biterse adaylar: pyflakes ölü importlar Commands+Events dilimi (merge sonrası), authz-matrix testleri, economy/moderation kalan docstringler, dashboard kalan ham hata (BannerUpload:280/LoginPage:64). İnsan kararı bekleyenler: P0-1 wallet rotate/history, P0-2 registry DDL, t_3a3f2d07 şema, unmerged night/* dallarının main'e merge'i.
+
+- (13:16) FINAL-2 (t_c682d0a8): 16 unmerged night/* dali main'e sirayla merge edildi (tek cakisma test_command_docstrings.py economy/fun -> iki sinif korunarak cozildi). Testler: pytest 166 passed, dashboard build OK, lint 0 error, npm test 8/8, py_compile OK. Push + deploy dogrulamasi suruyor.

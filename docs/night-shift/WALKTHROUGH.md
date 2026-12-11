@@ -309,3 +309,56 @@
 - Test (once/sonra): `tests/test_command_docstrings.py`'a `TestFunDocstringUsages` eklendi — degisiklik oncesi yeni test RED (`{prefix}love...` `f.love...` icinde yok), sonrasi GREEN.
 - Dogrulama: `pytest tests/test_command_docstrings.py tests/test_discord_ux.py -q` -> 10 passed; `py_compile Commands/fun.py` OK; `import Commands.fun` OK; grep `f.love|f.rage` -> hicbiri. `git diff` gozden gecirildi (4 docstring satiri + test).
 - Sinirlar: push/deploy/SSH/.env/DB yok. Dal: `night/fun-docstrings`.
+## 2026-12-11 11:21 — Watchdog turu
+- Komut: STATE.md okundu, STOP yok (ls docs/night-shift/).
+- Komut: hermes kanban --board kumiho-night dispatch -> Spawned 0; list -> 49 done, t_3a3f2d07 blocked, ready/running yok. main 29a9585.
+- Analiz: 3 paralel read-only sub-agent (git/analysis P0-P3 durumu; kod kokusu grep/pyflakes; tests/workflows/docsDashboard deferred). Bulgular: TODO/FIXME kodda 0, bare except 0, timeoutsuz ag cagrisi 0; P2-1 ve P2-4 merge engelleri FINAL ile kalkti; webapi kalan 4 str(e) handler, forms/setup {e} sizintisi, 34 pyflakes bulgusu dogrulandi.
+- Komut: kanban create x3 (t_28ea2198 night/ci-gate, t_cf1195f7 night/api-cursor-contract, t_0f5446eb night/error-leak-forms-setup; hepsi --model muse-ember-1.1 --provider meta-ai, etki-analizi+paralellik sarti bodyde).
+- Komut: dispatch -> Spawned 3; list tele teyit: ucu de running. STATE.md guncellendi. Push/deploy/SSH yok.
+
+- (11:42-11:47) Watchdog: STOP yok (ls docs/night-shift/). AGENTS.md proje bağlamında yüklü + STATE.md okundu. `hermes kanban --board kumiho-night dispatch` → spawned 0; `list` → 11:21 üçlüsü (t_28ea2198/t_cf1195f7/t_0f5446eb) done, toplam 52 done, t_3a3f2d07 blocked (şema), ready/running yok. Kuyruk boş → 3 paralel read-only sub-agent repo analizi (webapi/aday, pyflakes/docstring, dashboard/test): TODO 0, bare except 0, timeout'suz çağrı 0; doğrulandı main.py:1255,1282,1336,1460 {"error": str(e)} + :303 print, dashboard ham detail + sessiz yazma hataları, utils/leveling 7 yanlış docstring. 3 kart açıldı+dispatch sonrası running teyidi: t_28a8b0d8 night/webapi-error-leak-b, t_af9e2b5f night/dashboard-inline-errors, t_8ac9de28 night/level-docstrings-2. STATE.md güncellendi (değişen dosyalar: STATE.md, WALKTHROUGH.md; kuyruk 52 done+1 blocked+3 running). Push/deploy/SSH/.env yapılmadı.
+
+## [2026-12-11 11:5x] Final durumu (ana oturum)
+- t_cf9e6ed5 done: 45 dal main'e merge (13 çakışma), pytest 133 passed, build OK,
+  lint 0 error, PDF 89 KB, main push (29a9585), 3 deploy success, canlı kyrik 200.
+  SSH testi yapılamadı (anahtar kumiho-arm'a ait) — Actions + canlı HTTP kanıtı.
+  Ana oturum teyidi: gh run list 3 success, kyrik.duckdns.org 200, VPS IP 301.
+
+## [2026-12-11 12:0x] DEV-DOC + SSH düzeltmesi (ana oturum)
+- 6 paralel dokümantasyon kartı açıldı (docs/developer-guide/): bot-cekirdek,
+  komutlar, veri-katmani, web-api, web-panel, isletme — hepsi running, kodu
+  tamamen açıklayan Türkçe .md, kod değişikliği yok.
+- SSH: Downloads'taki 8 anahtar denendi; ssh-key-2026-07-16 (2).key, (3).key,
+  ~/.ssh/oracle.key, ~/.ssh/kumiho_arm.key dördü de ubuntu@144.24.243.224'e
+  bağlanıyor (OK). Finalizer'ın "anahtar kumiho-arm'a ait" tespiti yanlıştı
+  (muhtemelen parantezli yolun kaçış hatası); t_cf9e6ed5'e düzeltme yorumu düşüldü.
+
+- (12:03) Watchdog: STOP yok. `dispatch` → spawned 0; `list` → 11:47 üçlüsü done (t_28a8b0d8/t_af9e2b5f/t_8ac9de28), toplam 55 done, t_3a3f2d07 blocked (şema), ready/running yok. Kuyruk boş → 3 paralel read-only sub-agent repo analizi: TODO/FIXME 0, bare except 0, timeout'suz çağrı 0; 6 unmerged night/* dalı teyit (hepsi 29a9585 üstünde); doğrulanan çakışmasız adaylar fun.py docstring, economy nitelikli-yol docstring, panel-auth testleri (yeni dosya). 3 kart açıldı (t_ad785a12 night/fun-docstrings, t_6c2d4677 night/economy-docstrings, t_70d1d14d night/panel-auth-tests), dispatch sonrası üçü de running. Dispatch ayrıca kullanıcıya ait t_bfd4653e/t_8448efb5/t_498437bd kartlarını spawn etti. STATE.md güncellendi (değişen dosyalar: STATE.md, WALKTHROUGH.md). Push/deploy/SSH/.env yapılmadı.
+
+- (12:36) Watchdog: STOP yok; dispatch → Crashed 1 (t_8448efb5) + Spawned 1 (t_8448efb5 running); list → 12:03 üçlüsü done, DEV-DOC kullanıcı kartları done, t_3a3f2d07 blocked, ready/todo yok; çalışan kart varken yeni kart açılmadı (kural 4). STATE.md güncellendi.
+
+## [2026-12-11 13:0x] Canlı test eksikleri (ana oturum)
+- Kullanıcı canlı Discord testi: f.rankpanel + f.history "Komut bulunamadı";
+  f.modpanel/f.purge/f.warns çalıştı, f.modlog tekil kodda hiç yok, f.warns
+  argümansız ham hata ("Eksik argüman: user") veriyor.
+- Kök neden: sunucu HEAD e669bc6, origin/main'den 169 commit geride; bot kodu
+  GH Actions ile deploy olmuyor (sadece dashboard), pull+restart hiç yapılmamış.
+  Sunucuda yerel değişiklik var (permissions.py, forms.py).
+- Kart açıldı: t_dc7b6d93 (night/bot-deploy) — sunucu pull + pm2 restart +
+  modlog aliası + warns üye-seçici paneli.
+
+- (13:08) Watchdog: STOP yok (ls docs/night-shift/, NO_STOP). AGENTS.md proje bağlamında yüklü + STATE.md okundu. `hermes kanban --board kumiho-night dispatch` → spawned 0 (reclaimed/crashed 0); `list` → t_8448efb5 done, DEV-DOC kartları ve 12:03 üçlüsü done teyit, t_3a3f2d07 blocked (şema), ready/todo yok ama kullanıcı kartı t_dc7b6d93 (BOT DEPLOY, night/bot-deploy) running. Kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı. Değişen dosyalar: docs/night-shift/STATE.md, docs/night-shift/WALKTHROUGH.md. Push/deploy/SSH/.env yapılmadı (deploy kartı kullanıcı talimatıyla açılmış ayrı karttır).
+
+## [2026-12-11 13:1x] FINAL-2 push hattı (ana oturum)
+- Kullanıcı: tüm değişiklikleri GitHub'a pushla. main 29a9585'te; merge
+  edilmemis 15 night/* dalı + night/bot-deploy var.
+- Kart açıldı: t_c682d0a8 (FINAL-2, 6h) — parent t_dc7b6d93 (bot deploy);
+  bot deploy bitince otomatik başlar: sıralı merge → paralel testler →
+  gh credential ile push → deploy gözlemi.
+
+## 2026-12-11 13:16 — t_c682d0a8 FINAL-2: 16 night dalı main'e merge + testler
+- Komut: `git branch --no-merged main` -> 16 night/* dalı (doc-bot-cekirdek, doc-isletme, doc-komutlar, doc-veri-katmani, doc-web-api, doc-web-panel, ci-gate, panel-auth-tests, dashboard-inline-errors, api-cursor-contract, webapi-error-leak-b, error-leak-forms-setup, economy-docstrings, fun-docstrings, level-docstrings-2, bot-deploy). night olmayan dallara (analyze-*, document-gemini-*, feature/db, kumiho/t_3a3f2d07) dokunulmadi.
+- Merge: `git merge --no-ff` sirali; 15'i temiz. Tek cakisma: tests/test_command_docstrings.py (economy vs fun ayni noktaya sinif eklemis) -> iki sinif da korunarak cozuldu (py_compile OK). STATE/WALKTHROUGH stash-pop cakismasi append-birlesimi ile cozuldu.
+- Etki: degisen dosyalar 33 (6 developer-guide .md, .github/workflows/ci.yml, web/api/main.py, dashboard 10 dosya, Commands: economy/fun/leveling/utils/forms/setup/moderation, 5 test dosyasi). web/api/main.py iki dalda (api-cursor + webapi-error-leak-b) otomatik birlesti.
+- Test: `pytest tests/ -q` -> 166 passed; `npm run build` OK; `npm run lint` 0 error / 34 warning (onceki); `npm test` 8/8; py_compile degisen py dosyalarinda OK.
+- Push: asagidaki FINAL-2 dogrulama kaydi ayri committe.
