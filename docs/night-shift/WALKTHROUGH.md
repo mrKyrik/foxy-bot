@@ -654,3 +654,12 @@
   `FunMemberSelectView` yabancıda mesaj silinmez. Not: `ModConfirmView(owner_id=None)` davranışı
   bilinçli bırakıldı — tek üretim yolu `_show_confirm` her zaman owner_id veriyor.
 - Test: dosya → 35 passed.
+
+### Adım 8 — Tam paket doğrulama (sonrası)
+- `C:/Python314/python.exe -m pytest -q` → **302 passed, 7 skipped, 238 subtests passed** (44s).
+  Öncesi baseline (ilgili 4 dosya): 38 passed; bu kartın yeni dosyası
+  `tests/test_interaction_ownership.py`: 35 test (ticket 9, AdminActionView 4, PV seçici/modal 8,
+  rank modal 4, setup bekçisi 5, mevcut panel kilitleri 5).
+- Etki özeti: 5 ürün dosyası (`tickets.py`, `private_voice.py`, `leveling.py`,
+  `administration/setup.py`) yalnızca yetki kapıları kazandı; mutlu akışlar (sahip/destek/admin)
+  davranışları testlerle sabit. Push/deploy YOK.
