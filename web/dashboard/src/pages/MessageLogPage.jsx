@@ -5,6 +5,7 @@ import LogGanttChart, { configFromOptions, pointSegment } from '../components/Lo
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import { useLogFilter } from '../hooks/useLogFilter';
 import { formatTime } from '../utils/time';
+import { resolveChannelName, channelDisplayLabel } from '../utils/channelLabel';
 
 const EVENT_OPTIONS = [
   { value: 'msg_delete', label: 'Silinen Mesajlar', color: 'var(--accent-red)' },
@@ -24,11 +25,13 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
           const categories = {};
           filteredLogs.forEach(log => {
               const cId = log.channel_id || "Bilinmeyen Kanal";
-              const cName = log.channel_name || cId;
+              const cName = resolveChannelName(log) || cId;
               const catName = log.category_name || "Genel Kanallar";
 
               if (!categories[catName]) categories[catName] = {};
-              if (!categories[catName][cId]) categories[catName][cId] = { id: cId, name: cName, events: [] };
+              if (!categories[catName][cId]) categories[catName][cId] = { id: cId, name: cName, deleted: !!log.channel_deleted, events: [] };
+              if (categories[catName][cId].name === cId && cName !== cId) categories[catName][cId].name = cName;
+              if (log.channel_deleted) categories[catName][cId].deleted = true;
               categories[catName][cId].events.push(log);
           });
           return categories;
@@ -92,7 +95,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
                 title="Kanal"
                 rows={Object.values(channels).map((channel) => ({
                   id: channel.id,
-                  name: channel.name !== channel.id ? `# ${channel.name}` : (channel.id === 'Bilinmeyen Kanal' ? channel.id : `Silinmiş kanal · ${channel.id}`),
+                  name: channelDisplayLabel(channel, { hashPrefix: true }),
                   description: `${channel.events.length} olay`,
                   segments: channel.events.map((ev) => pointSegment(ev.ts, ev.event_type, ev, span)),
                 }))}

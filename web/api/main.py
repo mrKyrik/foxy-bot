@@ -948,6 +948,8 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 u.username,
                 u.avatar_url,
                 c.channel_name,
+                CASE WHEN c.channel_id IS NULL THEN 1 ELSE 0 END as channel_cache_missing,
+                CASE WHEN c.channel_id IS NOT NULL AND c.deleted_at IS NOT NULL THEN 1 ELSE 0 END as channel_deleted,
                 r.role_name
             FROM db_event_logs e
             LEFT JOIN user_cache u ON e.user_id = u.user_id
@@ -956,7 +958,15 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
             WHERE e.guild_id = :1 {date_filter_user}
             ORDER BY e.timestamp DESC NULLS LAST FETCH FIRST {limit} ROWS ONLY
             """
-            await cursor.execute(query_user, tuple(params_user))
+            try:
+                await cursor.execute(query_user, tuple(params_user))
+            except Exception:
+                # deleted_at kolonu henüz yoksa (deploy öncesi şema) bayraksız çek
+                query_user_legacy = query_user.replace(
+                    "CASE WHEN c.channel_id IS NOT NULL AND c.deleted_at IS NOT NULL THEN 1 ELSE 0 END as channel_deleted",
+                    "0 as channel_deleted",
+                )
+                await cursor.execute(query_user_legacy, tuple(params_user))
             rows = await cursor.fetchall()
             import json
             for r in rows:
@@ -970,8 +980,18 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                         r_dict["role_id"] = details_obj["role_id"]
                     if "role_name" in details_obj:
                         r_dict["role_name"] = details_obj["role_name"]
+                    # COALESCE(c.channel_name, details snapshot): cache satırı
+                    # yoksa (tarihsel hard-delete) loga gömülü adı kullan.
+                    if not r_dict.get("channel_name") and details_obj.get("channel_name"):
+                        r_dict["channel_name"] = details_obj["channel_name"]
+                        if r_dict.get("channel_id") and r_dict.get("channel_cache_missing"):
+                            # Ad snapshot'tan geldi, cache'de satir yok -> silinmis say
+                            # (satir var ama adi bos ise aktif sayilir, yanlis etiket yok)
+                            r_dict["channel_deleted"] = 1
                 except Exception:
                     r_dict["details_obj"] = None
+                r_dict.pop("channel_cache_missing", None)
+                r_dict["channel_deleted"] = int(r_dict.get("channel_deleted") or 0)
                 logs.append(r_dict)
         except Exception as e:
             print(f"db_event_logs okuma hatası: {e}")
@@ -991,7 +1011,8 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 u.username,
                 u.avatar_url,
                 COALESCE(t_u.username, t_c.channel_name, t_r.role_name, e.target_id) as target_name,
-                NULL as channel_name,
+                t_c.channel_name,
+                CASE WHEN t_c.channel_id IS NOT NULL AND t_c.deleted_at IS NOT NULL THEN 1 ELSE 0 END as channel_deleted,
                 NULL as role_name
             FROM admin_events e
             LEFT JOIN user_cache u ON e.admin_id = u.user_id
@@ -1001,7 +1022,15 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
             WHERE e.guild_id = :1 {date_filter_admin}
             ORDER BY e.timestamp DESC NULLS LAST FETCH FIRST {limit} ROWS ONLY
             """
-            await cursor.execute(query_admin, tuple(params_admin))
+            try:
+                await cursor.execute(query_admin, tuple(params_admin))
+            except Exception:
+                # deleted_at kolonu henüz yoksa bayraksız çek (general kolundaki desen)
+                query_admin_legacy = query_admin.replace(
+                    "CASE WHEN t_c.channel_id IS NOT NULL AND t_c.deleted_at IS NOT NULL THEN 1 ELSE 0 END as channel_deleted",
+                    "0 as channel_deleted",
+                )
+                await cursor.execute(query_admin_legacy, tuple(params_admin))
             admin_logs = await cursor.fetchall()
             for al in admin_logs:
                 al_dict = dict(al)
@@ -1009,6 +1038,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 reason = al_dict['details']
                 al_dict["details"] = f"Hedef: {target} | Sebep: {reason}"
                 al_dict["details_obj"] = None
+                al_dict["channel_deleted"] = int(al_dict.get("channel_deleted") or 0)
                 logs.append(al_dict)
         except Exception as e:
             print(f"admin_events okuma hatası: {e}")
