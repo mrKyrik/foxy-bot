@@ -406,6 +406,43 @@ class AsyncOracleCursor:
         return self.cursor.rowcount if self.cursor else 0
 
     async def execute(self, query, params=()):
+        """Execute a query against the underlying Oracle cursor.
+
+        Contract for callers (all queries handled by the web API layer):
+
+        * Input must be SQLite dialect: positional ``?`` placeholders,
+          ``LIMIT n`` / ``LIMIT ?``, a bare ``level`` column, and upserts
+          written as ``INSERT INTO t (cols) VALUES (...) ON CONFLICT
+          (targets) DO UPDATE SET ...`` using ``excluded.col``. Do not
+          write Oracle-native ``:1`` binds or ``MERGE`` statements here.
+        * The query is *always* passed through
+          ``shared_db._translate_query`` before execution, with no
+          dialect detection or opt-out: ``?`` outside literals/comments
+          becomes ``:1, :2, ...`` in order, ``LIMIT`` becomes
+          ``FETCH FIRST``, bare ``level`` becomes ``"LEVEL"``, and the
+          ``ON CONFLICT`` form above becomes an Oracle ``MERGE``.
+          ``?``/``level`` inside string literals or comments are left
+          untouched and do not consume a bind number.
+        * ``ON CONFLICT`` precondition: every conflict-target column --
+          and every ``excluded.col`` referenced in the ``SET`` clause --
+          must appear in the ``INSERT`` column list. The generated
+          ``MERGE ... USING`` clause only aliases the inserted columns
+          (``s.col``), so a target outside that list yields an undefined
+          ``s.col`` reference at Oracle runtime. Only the
+          ``ON CONFLICT (targets) DO UPDATE SET ...`` form with an
+          explicit column list is translated; other upsert spellings
+          (e.g. ``DO NOTHING``) are not rewritten.
+        * ``params`` may be a list or a tuple; a list is converted to a
+          tuple before execution. Bind order must match the ``?``
+          placeholders outside literals, left to right.
+        * Errors propagate to the caller unchanged (and
+          ``RuntimeError`` is raised if no cursor is available). The
+          failure is logged with the exception message only -- the
+          query text and parameter values are never added to the log
+          record, so callers must not rely on them appearing there.
+
+        Returns ``self`` so calls can be chained with fetch methods.
+        """
         if not self.cursor:
             raise RuntimeError("Oracle cursor is not available.")
         if isinstance(params, list):

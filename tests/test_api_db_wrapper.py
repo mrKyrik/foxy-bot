@@ -6,6 +6,10 @@ Covers P1-4 fixes:
 - AsyncOracleConnection.execute() closes its cursor when execute raises.
 - AsyncOracleCursor.close() prunes itself from the owner's _open_cursors.
 - Wrapper cleanup failures are printed, not silently swallowed.
+- P2-4 execute() contract: FakeCursor captures the SQL/params actually
+  sent to Oracle, pinning _translate_query behavior end-to-end through
+  AsyncOracleCursor.execute (ON CONFLICT -> MERGE, ? -> :1/:2, literals
+  untouched, list params -> tuple).
 """
 import asyncio
 import os
@@ -28,8 +32,10 @@ class FakeCursor:
         self.fail_close = fail_close
         self.closed = False
         self.description = None
+        self.executed = []  # (query, params) pairs actually sent to Oracle
 
     async def execute(self, query, params=()):
+        self.executed.append((query, params))
         if self.fail_execute:
             raise RuntimeError("boom execute")
 
@@ -169,6 +175,91 @@ class TestDBWrapperCleanup(unittest.TestCase):
 
         self.assertIn("cursor close error", "".join(out))
         self.assertIsNone(cur.cursor, "cursor ref cleared even when close fails")
+
+
+class TestAsyncOracleCursorExecuteContract(unittest.TestCase):
+    """P2-4: AsyncOracleCursor.execute translation contract, via FakeCursor SQL capture."""
+
+    def _cursor(self, **kwargs):
+        raw = FakeCursor(**kwargs)
+        return raw, AsyncOracleCursor(raw)
+
+    def test_docstring_documents_contract(self):
+        doc = AsyncOracleCursor.execute.__doc__ or ""
+        self.assertIn("SQLite", doc)
+        self.assertIn("_translate_query", doc)
+        self.assertIn("ON CONFLICT", doc)
+        self.assertIn("INSERT", doc)
+        self.assertIn("tuple", doc)
+
+    def test_question_placeholders_become_numbered_binds(self):
+        raw, cur = self._cursor()
+        result = asyncio.run(
+            cur.execute("SELECT * FROM t WHERE a = ? AND b = ?", (1, "x"))
+        )
+        self.assertIs(result, cur, "execute returns self for chaining")
+        self.assertEqual(
+            raw.executed,
+            [("SELECT * FROM t WHERE a = :1 AND b = :2", (1, "x"))],
+        )
+
+    def test_list_params_converted_to_tuple(self):
+        raw, cur = self._cursor()
+        asyncio.run(cur.execute("SELECT * FROM t WHERE a = ?", [7]))
+        self.assertEqual(raw.executed, [("SELECT * FROM t WHERE a = :1", (7,))])
+
+    def test_on_conflict_translated_to_merge(self):
+        raw, cur = self._cursor()
+        asyncio.run(
+            cur.execute(
+                "INSERT INTO t (a, b) VALUES (?,?) "
+                "ON CONFLICT (a) DO UPDATE SET b = excluded.b",
+                (1, 2),
+            )
+        )
+        [(sql, params)] = raw.executed
+        self.assertEqual(params, (1, 2))
+        self.assertTrue(sql.startswith("MERGE INTO t t USING"), sql)
+        self.assertIn("ON (t.a = s.a)", sql)
+        self.assertIn("WHEN MATCHED THEN UPDATE SET b = s.b", sql)
+        self.assertIn("WHEN NOT MATCHED THEN INSERT (a, b) VALUES (s.a, s.b)", sql)
+        self.assertIn(":1 as a, :2 as b", sql)
+        self.assertNotIn("ON CONFLICT", sql)
+        self.assertNotIn("?", sql)
+
+    def test_literal_question_and_level_untouched(self):
+        raw, cur = self._cursor()
+        asyncio.run(
+            cur.execute(
+                "SELECT '%?%', level, 'level ?' FROM t WHERE x = ?",
+                ("v",),
+            )
+        )
+        [(sql, params)] = raw.executed
+        # Bare `level` is quoted, literal '?'/'level' stay put and
+        # consume no bind number -> the only real placeholder is :1.
+        self.assertEqual(sql, "SELECT '%?%', \"LEVEL\", 'level ?' FROM t WHERE x = :1")
+        self.assertEqual(params, ("v",))
+
+    def test_error_propagates_without_query_or_params_in_log(self):
+        raw, cur = self._cursor(fail_execute=True)
+        secret = "s3cret-param-value"
+        with self.assertLogs("web.api.main", level="ERROR") as logs:
+            with self.assertRaises(RuntimeError):
+                asyncio.run(
+                    cur.execute(
+                        "SELECT * FROM t WHERE token = ?", (secret,)
+                    )
+                )
+        joined = "\n".join(logs.output)
+        self.assertIn("boom execute", joined)
+        self.assertNotIn(secret, joined)
+        self.assertNotIn("token = ?", joined)
+
+    def test_missing_cursor_raises_runtime_error(self):
+        cur = AsyncOracleCursor(None)
+        with self.assertRaises(RuntimeError):
+            asyncio.run(cur.execute("SELECT ?", (1,)))
 
 
 if __name__ == "__main__":
