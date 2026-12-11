@@ -67,7 +67,7 @@ class Utils(commands.Cog):
     @commands.command()
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def banner(self, ctx, member: discord.Member = None):
-        """View a user's banner.\n\n**Usage:** `{prefix}banner`"""
+        """View a user's banner.\n\n**Usage:** `{prefix}banner [@user]`"""
         member = member or ctx.author
         user = await self.bot.fetch_user(member.id)
         banner = user.banner
@@ -88,7 +88,7 @@ class Utils(commands.Cog):
     )
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def avatar(self, ctx, member: discord.Member = None):
-        """View a user's avatar.\n\n**Usage:** `{prefix}avatar`"""
+        """View a user's avatar.\n\n**Usage:** `{prefix}avatar [@user]`"""
         member = member or ctx.author
 
         dAvatar = member.display_avatar
@@ -226,7 +226,7 @@ class Utils(commands.Cog):
     @commands.command(aliases=["ui", "whois"])
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def userinfo(self, ctx, member: discord.Member = None):
-        """View detailed information about a user.\n\n**Usage:** `{prefix}userinfo`"""
+        """View detailed information about a user.\n\n**Usage:** `{prefix}userinfo [@user]`"""
         member = member or ctx.author
 
         profile = member.display_avatar.url

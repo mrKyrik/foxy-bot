@@ -711,7 +711,7 @@ class Leveling(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def rank(self, ctx: commands.Context, member: discord.Member = None) -> None:
-        """Check your or someone else's rank.\n\n**Usage:** `{prefix}rank`"""
+        """Check your or someone else's rank.\n\n**Usage:** `{prefix}rank [@user]`"""
         member = member or ctx.author
         if member.bot:
             return await ctx.send("❌ Bots do not earn XP!")
@@ -763,7 +763,7 @@ class Leveling(commands.Cog):
 
     @commands.group(name="level", invoke_without_command=True)
     async def level_group(self, ctx: commands.Context) -> None:
-        """level işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.level`"""
+        """level işlemini güvenli bir şekilde gerçekleştirir.\n\n**Usage:** `{prefix}level`"""
         from Commands.administration.setup import LevelSetupView
         embed = discord.Embed(
             title="⭐ Seviye Sistemi Kurulumu",
@@ -947,7 +947,7 @@ class Leveling(commands.Cog):
     @kumiho_check("public")
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def level_rank_bg(self, ctx: commands.Context):
-        """Kendi Rank arka planını web üzerinden değiştirmeni sağlayan geçici bir link oluşturur."""
+        """Kendi Rank arka planını web üzerinden değiştirmeni sağlayan geçici bir link oluşturur.\n\n**Usage:** `{prefix}level rank_bg`"""
         try:
             token = await self._create_rank_bg_token(str(ctx.author.id))
         except Exception as e:
@@ -973,7 +973,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="rank_color")
     @kumiho_check("public")
     async def level_rank_color(self, ctx: commands.Context, hex_code: str):
-        """Kendi Rank tema rengini değiştirir. Örn: #FF0000"""
+        """Kendi Rank tema rengini değiştirir. Örn: #FF0000\n\n**Usage:** `{prefix}level rank_color <hex_code>`"""
         if not hex_code.startswith("#") or len(hex_code) not in (4, 7):
             return await ctx.send("❌ Lütfen geçerli bir HEX kodu gir. Örn: `#FF5733`")
 
