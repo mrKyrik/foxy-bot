@@ -24,6 +24,25 @@ async def _send(ctx: commands.Context, ephemeral: bool = True, **kwargs):
     return await ctx.send(**kwargs)
 
 
+async def _pv_is_room_owner(interaction: discord.Interaction) -> bool:
+    """Oda sahipliğini DB'den yeniden doğrula (fail-closed: hata/satır yok -> False)."""
+    try:
+        row = await interaction.client.db.fetchone(
+            "SELECT owner_id FROM private_voice_rooms WHERE channel_id=?",
+            str(interaction.channel.id),
+        )
+    except Exception:
+        log.warning("private voice sahiplik sorgusu basarisiz; erisim reddedildi", exc_info=True)
+        return False
+    if not row:
+        return False
+    try:
+        owner_id = row[0]
+    except (KeyError, IndexError, TypeError):
+        return False
+    return str(owner_id) == str(interaction.user.id)
+
+
 class AdminActionView(discord.ui.View):
     def __init__(self, channel_id: int):
         super().__init__(timeout=None)
@@ -91,6 +110,8 @@ class RenameModal(discord.ui.Modal, title='Oda İsmini Değiştir'):
     )
 
     async def on_submit(self, interaction: discord.Interaction):
+        if not await _pv_is_room_owner(interaction):
+            return await interaction.response.send_message("Bu odayı yönetme yetkiniz yok!", ephemeral=True)
         channel_id = interaction.channel.id
         now = time.monotonic()
         window = 600  # 10 dakika
@@ -129,6 +150,8 @@ class LimitModal(discord.ui.Modal, title='Oda Kişi Limiti'):
     )
 
     async def on_submit(self, interaction: discord.Interaction):
+        if not await _pv_is_room_owner(interaction):
+            return await interaction.response.send_message("Bu odayı yönetme yetkiniz yok!", ephemeral=True)
         try:
             limit = int(self.limit_input.value)
             if limit < 0 or limit > 99:
@@ -157,6 +180,8 @@ class MemberKickSelect(discord.ui.Select):
 
 
     async def callback(self, interaction: discord.Interaction):
+        if not await _pv_is_room_owner(interaction):
+            return await interaction.response.send_message("Bu odayı yönetme yetkiniz yok!", ephemeral=True)
         member_id = int(self.values[0])
         member = interaction.guild.get_member(member_id)
         if member and member in interaction.channel.members:
@@ -171,6 +196,8 @@ class MemberTransferSelect(discord.ui.Select):
         super().__init__(placeholder="Devredilecek üyeyi seçin...", options=options, custom_id="pv_transfer_select")
 
     async def callback(self, interaction: discord.Interaction):
+        if not await _pv_is_room_owner(interaction):
+            return await interaction.response.send_message("Bu odayı yönetme yetkiniz yok!", ephemeral=True)
         member_id = int(self.values[0])
         new_owner = interaction.guild.get_member(member_id)
         old_owner = interaction.user
