@@ -61,7 +61,9 @@ class VoiceEvents(commands.Cog):
         try: 
             channel = guild.get_channel(int(settings["ses_channel"])) or await guild.fetch_channel(int(settings["ses_channel"]))
             return channel, settings
-        except (ValueError, discord.HTTPException, discord.InvalidData): return None, None
+        except (ValueError, TypeError, discord.NotFound, discord.Forbidden, discord.HTTPException, discord.InvalidData) as exc:
+            log.warning("ses_channel cozulemedi (guild=%s, kanal=%s): %s", guild.id, settings["ses_channel"], exc)
+            return None, None
 
     @commands.Cog.listener()
     async def on_voice_state_update(self, member: discord.Member, before: discord.VoiceState, after: discord.VoiceState) -> None:
