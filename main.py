@@ -767,10 +767,10 @@ def _command_suggestion_candidates(bot_obj):
     """Oneri adaylari: gorunur ust-duzey komut adlari + aliaslari + help."""
     candidates = []
     seen = set()
-    top_commands = set(getattr(bot_obj, "commands", None) or [])
+    top_commands = list(getattr(bot_obj, "commands", None) or [])
     help_cmd = getattr(bot_obj, "help_command", None)
-    if help_cmd is not None:
-        top_commands.add(help_cmd)
+    if help_cmd is not None and all(cmd is not help_cmd for cmd in top_commands):
+        top_commands.append(help_cmd)
     for cmd in top_commands:
         if getattr(cmd, "hidden", False):
             continue
