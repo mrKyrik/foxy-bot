@@ -13,7 +13,8 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
     setError(null);
     try {
       const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10000)
       });
       const data = await res.json();
       if (data.error) {
@@ -37,7 +38,8 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
     try {
       const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10000)
       });
       const data = await res.json();
       if (data.success) {
@@ -56,7 +58,8 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
     try {
       const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}/kick/${userId}`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10000)
       });
       const data = await res.json();
       if (data.success) {
