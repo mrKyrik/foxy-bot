@@ -160,6 +160,7 @@ class TestBanAttachesUndo(unittest.IsolatedAsyncioTestCase):
         ctx = SimpleNamespace(
             bot=bot, guild=guild, author=author, channel=MagicMock(),
             defer=AsyncMock(), send=AsyncMock(), interaction=None,
+            _kumiho_confirmed=True,  # onay kapisini gecmis yurutme yolu
         )
         await cog.ban.callback(cog, ctx, user, reason="spam")
         user.ban.assert_called_once()
@@ -176,6 +177,107 @@ class TestBanAttachesUndo(unittest.IsolatedAsyncioTestCase):
             await view.btn_undo.callback(interaction)
         cog.unban.assert_called_once()
         self.assertEqual(cog.unban.call_args.args[1], 222)
+
+
+class TestDirectCommandGate(unittest.IsolatedAsyncioTestCase):
+    def _setup(self):
+        bot = MagicMock()
+        bot.db.log_admin_event = AsyncMock()
+        cog = mod.Moderation(bot)
+        cog.bot = bot
+        author = SimpleNamespace(id=111, mention="<@111>",
+                                 top_role=SimpleNamespace(position=10))
+        guild = SimpleNamespace(
+            id=42, owner_id=999,
+            me=SimpleNamespace(top_role=SimpleNamespace(position=50)),
+        )
+        return bot, cog, author, guild
+
+    async def test_direct_purge_asks_confirm_without_deleting(self):
+        bot, cog, author, guild = self._setup()
+        channel = SimpleNamespace(
+            id=100, mention="<#100>", purge=AsyncMock(return_value=list(range(6))),
+        )
+        ctx = SimpleNamespace(
+            bot=bot, guild=guild, author=author, channel=channel,
+            defer=AsyncMock(), send=AsyncMock(return_value=MagicMock(delete=AsyncMock())),
+            interaction=None,
+        )
+        await cog.purge.callback(cog, ctx, 5)
+        channel.purge.assert_not_called()
+        _, kwargs = ctx.send.call_args
+        view = kwargs.get("view")
+        self.assertIsInstance(view, mod.ModConfirmView)
+        self.assertEqual(view.action, "purge")
+        self.assertEqual(view.cmd_name, "purge")
+        self.assertIn("geri alınamaz", kwargs["embed"].description)
+
+        # Onay tiklaninca yurutme cift onaysiz calisir
+        ctx2 = SimpleNamespace(
+            bot=bot, guild=guild, author=author, channel=channel,
+            defer=AsyncMock(), send=AsyncMock(return_value=MagicMock(delete=AsyncMock())),
+            interaction=None,
+        )
+        cog._panel_ctx = AsyncMock(return_value=ctx2)
+        interaction = make_interaction(111)
+        # discord.py Command.__call__ cog bagliysa dogru calisir; test cog'u
+        # bot'a kayitli olmadigi icin baglantiyi gecici taklit edip geri aliyoruz.
+        prev_cog = cog.purge.cog
+        cog.purge.cog = cog
+        try:
+            with allow_panel():
+                await view.btn_confirm.callback(interaction)
+        finally:
+            cog.purge.cog = prev_cog
+        channel.purge.assert_called_once()
+        self.assertTrue(ctx2._kumiho_confirmed)
+
+    async def test_direct_ban_asks_confirm_without_banning(self):
+        bot, cog, author, guild = self._setup()
+        user = SimpleNamespace(id=222, mention="<@222>",
+                               top_role=SimpleNamespace(position=1),
+                               ban=AsyncMock())
+        ctx = SimpleNamespace(
+            bot=bot, guild=guild, author=author, channel=MagicMock(),
+            defer=AsyncMock(), send=AsyncMock(), interaction=None,
+        )
+        await cog.ban.callback(cog, ctx, user, reason="spam")
+        user.ban.assert_not_called()
+        _, kwargs = ctx.send.call_args
+        view = kwargs.get("view")
+        self.assertIsInstance(view, mod.ModConfirmView)
+        self.assertEqual(view.action, "ban")
+        self.assertIn("Geri Al", kwargs["embed"].description)
+
+    async def test_direct_clearwarn_asks_confirm_with_preview(self):
+        bot, cog, author, guild = self._setup()
+        bot.db.fetchone = AsyncMock(return_value={
+            "user_id": 222, "mod_id": 333, "reason": "kufur"})
+        ctx = SimpleNamespace(
+            bot=bot, guild=guild, author=author, channel=MagicMock(),
+            defer=AsyncMock(), send=AsyncMock(), interaction=None,
+        )
+        await cog.clearwarn.callback(cog, ctx, 7)
+        bot.db.execute.assert_not_called()
+        _, kwargs = ctx.send.call_args
+        view = kwargs.get("view")
+        self.assertIsInstance(view, mod.ModConfirmView)
+        self.assertEqual(view.action, "clearwarn")
+        self.assertIn("kufur", kwargs["embed"].description)
+
+    async def test_confirm_dispatches_delete_channel_and_clearwarn(self):
+        bot, cog, author, guild = self._setup()
+        cog.delete_channel = AsyncMock()
+        cog.clearwarn = AsyncMock()
+        ctx = MagicMock()
+        for action, payload in (
+            ("delete_channel", {"channel": MagicMock()}),
+            ("clearwarn", {"warn_id": 7}),
+        ):
+            view = mod.ModConfirmView(cog, owner_id=111, action=action, payload=payload)
+            await view._execute(ctx)
+        cog.delete_channel.assert_called_once()
+        cog.clearwarn.assert_called_once()
 
 
 if __name__ == "__main__":
