@@ -405,3 +405,9 @@
 - Testler (taze): `pytest tests/ -q` → 166 passed; `npm run build` OK (dashboard); `npm run lint` → 0 error / 34 warning; `python -m compileall Commands Events core web/api main.py` exit 0; `import Commands.fun` smoke OK.
 - Deploy: `gh run list` → Deploy Dashboard caebe1b success (run 48762392525), CI f036a0e success (run 48762556685). Canlı `https://kyrik.duckdns.org/` → HTTP 200.
 - Sonuç: Kabul karşılandı (origin/main tüm night dallarını içeriyor + testler yeşil + deploy success + canlı 200). Bu kayıt STATE/WALKTHROUGH ile commitlenip pushlanacak; untracked yerel artıklar (Commands/moderation.py kopyası, .worktrees, html snapshot vb.) kapsama alınmadı.
+
+## 2026-12-11 18:19 — t_2bc138d9 resolve_allowed_guilds testleri
+- Yalnızca yeni `tests/test_resolve_allowed_guilds.py` (30 test, 17 subtest); production kodu ve mevcut testler değişmedi.
+- Etki analizi (önce/sonra): çağrı yerleri main.py:833 (callback) + main.py:882 (refresh); tests içinde önceden çağrı yok, string dispatch/getattr yok; çıktı JWT claim'lerine (allowed_guilds/owned_guilds/guilds_data) yazılır, kırılma kanıtı yok.
+- Pinler: eligible zinciri bot>DB>None, bot-sahibi enjeksiyonu+setdefault, yetki 0x20/0x8/owner/bot-owner, int/str permission ve ID coercion, mod-rolü fetch (token yoksa atlanır, elif, hata yutma), bot fetch hatası->DB fallback, DB fetch hatası yükselir, owned_guilds ve icon URL dalları.
+- Test: `pytest tests/test_resolve_allowed_guilds.py tests/test_panel_auth_api.py` -> 42 passed, 17 subtests; unittest 30 OK; py_compile + import smoke OK. Push/deploy yok.
