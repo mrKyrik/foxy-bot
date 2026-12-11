@@ -36,13 +36,44 @@ class PrivateVoiceSettingsUpdate(BaseModel):
 app = FastAPI(title="Kumiho Log Dashboard API")
 
 # İzin verilen originler
-origins = [
+# Prod'da localhost'u kapatmak için CORS_ORIGINS'i virgül-ayrık setle,
+# örn. CORS_ORIGINS=https://kyrik.duckdns.org
+# Env set değilse/boşsa aşağıdaki varsayılan liste aynen kullanılır
+# (geriye dönük davranış korunur).
+DEFAULT_CORS_ORIGINS = [
     "https://kyrik.duckdns.org",
     "http://localhost:5173",
     "http://localhost:3000",
     "http://127.0.0.1:5173",
     "http://127.0.0.1:3000"
 ]
+
+
+def parse_cors_origins(raw: Optional[str] = None) -> List[str]:
+    """CORS_ORIGINS değerini origin listesine çevirir.
+
+    raw=None ise ortam değişkeni okunur. Boş/yalnızca virgül+boşluk
+    içeren değer "set değil" sayılır ve varsayılan liste döner.
+    Boş öğeler atılır, tekrarlar sırası korunarak tekilleştirilir.
+    """
+    if raw is None:
+        raw = os.getenv("CORS_ORIGINS")
+    if raw is None or not raw.strip():
+        return list(DEFAULT_CORS_ORIGINS)
+    parsed: List[str] = []
+    for origin in raw.split(","):
+        origin = origin.strip()
+        if origin and origin not in parsed:
+            parsed.append(origin)
+    return parsed or list(DEFAULT_CORS_ORIGINS)
+
+
+# .env, CORS_ORIGINS'i de içerebildiği için origin çözümlemesinden önce
+# yükle (aşağıdaki load_dotenv çağrısı idempotent; override=False olduğu
+# için gerçek ortam değişkenleri her zaman öncelikli kalır).
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".env"))
+
+origins = parse_cors_origins()
 
 app.add_middleware(
     CORSMiddleware,
