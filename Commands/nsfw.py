@@ -60,19 +60,19 @@ class Nsfw(commands.Cog):
     @nsfw_group.command(name="hentai")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def nsfw_hentai(self, ctx: commands.Context) -> None:
-        """Get a random hentai image.\n\n**Usage:** `{prefix}hentai`"""
+        """Get a random hentai image.\n\n**Usage:** `{prefix}nsfw hentai`"""
         await ctx.send(random.choice(HORNY_DONKEY_QUOTES))
 
     @nsfw_group.command(name="feet")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def nsfw_feet(self, ctx: commands.Context) -> None:
-        """Get a random feet image.\n\n**Usage:** `{prefix}feet`"""
+        """Get a random feet image.\n\n**Usage:** `{prefix}nsfw feet`"""
         await ctx.send(random.choice(HORNY_DONKEY_QUOTES))
 
     @nsfw_group.command(name="rule34")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def nsfw_rule34(self, ctx: commands.Context) -> None:
-        """Search for rule34 images.\n\n**Usage:** `{prefix}rule34`"""
+        """Search for rule34 images.\n\n**Usage:** `{prefix}nsfw rule34`"""
         await ctx.send(random.choice(HORNY_DONKEY_QUOTES))
 
 
