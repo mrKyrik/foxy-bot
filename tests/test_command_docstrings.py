@@ -98,5 +98,31 @@ class TestGiveawayDocstringUsage(unittest.TestCase):
         self.assertNotIn("{prefix}list`", docs["giveaway_list"])
 
 
+class TestEconomyPerkFarmDocstringUsages(unittest.TestCase):
+    EXPECTED = {
+        "perk_color": "{prefix}perk color <hex>",
+        "perk_title": "{prefix}perk title <text>",
+        "farm_plant": "{prefix}farm plant <wheat|carrot|melon>",
+        "farm_water": "{prefix}farm water",
+        "farm_status": "{prefix}farm status",
+        "farm_harvest": "{prefix}farm harvest",
+    }
+    BAD = {
+        "perk_color": "`f.color [parametreler]`",
+        "perk_title": "`f.title [parametreler]`",
+        "farm_plant": "`f.plant [parametreler]`",
+        "farm_water": "`f.water [parametreler]`",
+        "farm_status": "`f.status [parametreler]`",
+        "farm_harvest": "`f.harvest [parametreler]`",
+    }
+
+    def test_perk_farm_docstrings_use_qualified_paths(self):
+        docs = _docstrings("Commands/economy.py")
+        for func, usage in self.EXPECTED.items():
+            self.assertIn(func, docs, func)
+            self.assertIn("`" + usage + "`", docs[func], func)
+            self.assertNotIn(self.BAD[func], docs[func], func)
+
+
 if __name__ == "__main__":
     unittest.main()
