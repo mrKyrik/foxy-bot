@@ -385,3 +385,5 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+
+- (22:5x, t_15578657) Events/messages sessiz except loglama tamam: audit-log blogu log.exception, bulk-delete Forbidden log.warning (kardes handler deseni). Etki analizi oncesi/sonrasi temiz (dinamik load_extension, string-dispatch yok). Test: 267 passed, 7 skipped (baseline ile ayni), py_compile/import smoke OK. Tek commit night(events): ... push yok.

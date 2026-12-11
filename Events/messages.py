@@ -56,7 +56,8 @@ class Messages(commands.Cog):
                         self._audit_cache[(message.guild.id, entry.target.id, entry.extra.channel.id)] = entry.user
                     self._audit_cache_time[message.guild.id] = now
                     mod_user = self._audit_cache.get(cache_key)
-                except Exception: pass
+                except Exception:
+                    log.exception('Mesaj silme audit-log kontrolu basarisiz (guild=%s, kanal=%s)', message.guild.id, message.channel.id)
 
         # Veritabanına logla (DB logları discord kanalı olup olmamasından bağımsızdır)
         db_details = {
@@ -183,7 +184,7 @@ class Messages(commands.Cog):
                 try:
                     await log_channel.send(embed=embed)
                 except discord.Forbidden:
-                    pass
+                    log.warning(f"Log kanalına mesaj atılamadı: {log_channel.id} (Yetki yok)")
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(Messages(bot))
