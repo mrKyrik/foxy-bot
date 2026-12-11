@@ -264,7 +264,7 @@ class Giveaways(commands.Cog):
 
     @giveaway_group.command(name="list")
     async def giveaway_list(self, ctx: commands.Context) -> None:
-        """List the configured items.\n\n**Usage:** `{prefix}list`"""
+        """List the configured items.\n\n**Usage:** `{prefix}giveaway list`"""
         data = _load()
         guild_active = [
             gw for gw in data["active"] if gw["guild_id"] == ctx.guild.id
