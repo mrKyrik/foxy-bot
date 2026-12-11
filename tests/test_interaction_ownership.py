@@ -15,6 +15,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+import Commands.administration.setup as setup_mod  # noqa: E402
 import Commands.leveling as leveling  # noqa: E402
 import Commands.private_voice as voice  # noqa: E402
 import Commands.tickets as tickets  # noqa: E402
@@ -382,6 +383,68 @@ class TestRankModalAdminRecheck(unittest.IsolatedAsyncioTestCase):
         cog.db.execute.assert_not_awaited()
         _, kwargs = ix.followup.send.call_args
         self.assertIsInstance(kwargs["view"], leveling.RankConfirmView)
+
+
+class TestSetupPanelGuard(unittest.IsolatedAsyncioTestCase):
+    EXPECTED_VIEWS = {
+        "LogToggleView", "LogSetupView", "TicketSetupView", "VoiceSetupView",
+        "RewardRoleSelectView", "MultiplierRoleSelectView", "LevelSetupView",
+        "FormSummonView", "FormStep3View", "FormTypeSelectView", "FormSetupView",
+        "SuggestionSetupView", "AutoModSetupView", "ForumSetupView",
+        "GiveawaySetupView", "SetupMainView",
+    }
+
+    def _interaction(self, user_id=999, admin=False, guild_owner=111):
+        class _DB:
+            async def fetchone(self, *a):
+                return None
+        ix = SimpleNamespace(
+            user=SimpleNamespace(
+                id=user_id,
+                roles=[],
+                guild_permissions=SimpleNamespace(administrator=admin),
+            ),
+            guild=SimpleNamespace(id=777, owner_id=guild_owner),
+            client=SimpleNamespace(db=_DB()),
+        )
+        ix.response = SimpleNamespace(send_message=AsyncMock())
+        return ix
+
+    def test_all_setup_views_inherit_guard(self):
+        import ast
+        src = open(os.path.join(PROJECT_ROOT, "Commands/administration/setup.py"), encoding="utf-8").read()
+        guarded = set()
+        for node in ast.parse(src).body:
+            if isinstance(node, ast.ClassDef) and any(
+                isinstance(b, ast.Name) and b.id == "_GuardedSetupView" for b in node.bases
+            ):
+                guarded.add(node.name)
+        self.assertTrue(self.EXPECTED_VIEWS <= guarded, f"eksik: {self.EXPECTED_VIEWS - guarded}")
+        for name in self.EXPECTED_VIEWS:
+            cls = getattr(setup_mod, name)
+            self.assertTrue(issubclass(cls, setup_mod._GuardedSetupView), name)
+
+    async def test_admin_allowed(self):
+        view = setup_mod.SetupMainView(SimpleNamespace())
+        self.assertTrue(await view.interaction_check(self._interaction(admin=True)))
+
+    async def test_guild_owner_allowed(self):
+        view = setup_mod.LogSetupView(SimpleNamespace())
+        self.assertTrue(await view.interaction_check(self._interaction(user_id=111)))
+
+    async def test_stranger_denied_with_ephemeral_message(self):
+        view = setup_mod.TicketSetupView(SimpleNamespace())
+        ix = self._interaction(user_id=999)
+        self.assertFalse(await view.interaction_check(ix))
+        ix.response.send_message.assert_awaited_once()
+        _, kwargs = ix.response.send_message.call_args
+        self.assertTrue(kwargs["ephemeral"])
+
+    async def test_dm_interaction_denied(self):
+        view = setup_mod.SetupMainView(SimpleNamespace())
+        ix = self._interaction(admin=True)
+        ix.guild = None
+        self.assertFalse(await view.interaction_check(ix))
 
 
 if __name__ == "__main__":

@@ -631,3 +631,18 @@
   `RankConfirmView` onayı aynen korundu.
 - Test: 4 yeni (XP/ödül yetkisiz reddi, adminin yalnızca onay görünümüne ulaşması, onay görünümünün
   başkasını reddetmesi). ownership + rank_panel → 42 passed.
+
+### Adım 6 — Setup panelleri ortak yetki bekçisi
+- `Commands/administration/setup.py`: `_setup_interaction_allowed` + `_GuardedSetupView`
+  (`interaction_check`): yönetici/sunucu sahibi doğrudan izinli; değilse `setup` komutunun
+  `evaluate_kumiho_permissions(..., "owner")` DB rol kontrolü; hata/DM fail-closed.
+  16 view sınıfının tabanı değiştirildi: LogToggle/LogSetup/Ticket/Voice/RewardRoleSelect/
+  MultiplierRoleSelect/Level/FormSummon/FormStep3/FormTypeSelect/FormSetup/Suggestion/AutoMod/
+  Forum/Giveaway/SetupMain. Red durumunda ephemeral uyarı.
+- Etki analizi: setup komutlarını açan kullanıcılar zaten owner/admin kapısından geçtiği için
+  akış aynı; yalnızca panel mesajını gören yetkisiz üyelerin tıklamaları kapanıyor. Diğer
+  cog'lardan (settings/log, automod, form, forum, giveaway, level, voice, suggestion, ticket)
+  açılan setup görünümleri de aynı bekçide — opener komutlar admin kapılı, admin kısa-devresi korur.
+  Yeni setup view eklenirse taban `_GuardedSetupView` olmalı (test AST ile 16 sınıfı kilitliyor).
+- Test: 5 yeni (AST+issubclass 16 sınıf, admin izinli, guild sahibi izinli, yabancı ephemeral ret,
+  DM ret). Dosya → 30 passed.

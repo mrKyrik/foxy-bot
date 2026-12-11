@@ -3,9 +3,47 @@ import discord
 from discord.ext import commands
 import logging
 import asyncio
-from core.checks import kumiho_check
+from core.checks import evaluate_kumiho_permissions, kumiho_check
 
 log = logging.getLogger(__name__)
+
+
+async def _setup_interaction_allowed(interaction: discord.Interaction) -> bool:
+    """Setup panellerinde interaksiyon yetkisi: yonetici/sunucu sahibi dogrudan;
+    degilse `setup` komutunun DB rol kontrolu (evaluate_kumiho_permissions).
+    Hata durumunda fail-closed (False)."""
+    user = getattr(interaction, "user", None)
+    guild = getattr(interaction, "guild", None)
+    if user is None or guild is None:
+        return False
+    perms = getattr(user, "guild_permissions", None)
+    if perms is not None and getattr(perms, "administrator", False):
+        return True
+    if getattr(user, "id", None) is not None and user.id == getattr(guild, "owner_id", None):
+        return True
+    try:
+        return bool(await evaluate_kumiho_permissions(interaction, "setup", "owner"))
+    except Exception:
+        log.warning("setup panel yetki kontrolu basarisiz; erisim reddedildi", exc_info=True)
+        return False
+
+
+class _GuardedSetupView(discord.ui.View):
+    """Tum setup gorunumleri icin ortak yetki bekcisi. Paneller public mesajlarda
+    durdugundan (ctx.send, timeout=None) komut kapisi yetmez; her tiklama
+    interaction aninda yeniden dogrulanir."""
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if await _setup_interaction_allowed(interaction):
+            return True
+        try:
+            await interaction.response.send_message(
+                "Bu paneli kullanma yetkiniz yok.", ephemeral=True
+            )
+        except discord.HTTPException:
+            log.debug("setup panel ret mesaji gonderilemedi (yanit verilmis olabilir)")
+        return False
+
 
 LOG_CATEGORIES = {
     "text": {"title": "📝 Mesaj Log Ayarları", "channel_col": "msg_channel", "toggles": {"msg_delete_on": "Silinen Mesaj", "msg_edit_on": "Düzenlenen Mesaj"}},
@@ -19,7 +57,7 @@ LOG_CATEGORIES = {
     "role": {"title": "🎭 Rol Log Ayarları", "channel_col": "rol_channel", "toggles": {"role_add_on": "Rol Verme", "role_remove_on": "Rol Alma"}}
 }
 
-class LogToggleView(discord.ui.View):
+class LogToggleView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot, category_key: str, current_row: dict):
         super().__init__(timeout=None)
         self.bot = bot
@@ -137,7 +175,7 @@ class LogDetailedSettingsDropdown(discord.ui.Select):
 
 
 
-class LogSetupView(discord.ui.View):
+class LogSetupView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout=None)
         self.bot = bot
@@ -268,7 +306,7 @@ class TicketSupportRoleSelect(discord.ui.RoleSelect):
         await self.parent_view.update_save_button(interaction)
 
 
-class TicketSetupView(discord.ui.View):
+class TicketSetupView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout=None)
         self.bot = bot
@@ -381,7 +419,7 @@ class VoiceCategorySelect(discord.ui.ChannelSelect):
         await self.parent_view.update_save_button(interaction)
 
 
-class VoiceSetupView(discord.ui.View):
+class VoiceSetupView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout=None)
         self.bot = bot
@@ -508,7 +546,7 @@ class RewardRoleSelect(discord.ui.RoleSelect):
         await interaction.response.send_modal(LevelRewardModal(self.bot, role))
 
 
-class RewardRoleSelectView(discord.ui.View):
+class RewardRoleSelectView(_GuardedSetupView):
     def __init__(self, bot, parent_view):
         super().__init__(timeout=None)
         self.add_item(RewardRoleSelect(bot))
@@ -556,7 +594,7 @@ class MultiplierRoleSelect(discord.ui.RoleSelect):
         await interaction.response.send_modal(LevelMultiplierModal(self.bot, role))
 
 
-class MultiplierRoleSelectView(discord.ui.View):
+class MultiplierRoleSelectView(_GuardedSetupView):
     def __init__(self, bot, parent_view):
         super().__init__(timeout=None)
         self.add_item(MultiplierRoleSelect(bot))
@@ -639,7 +677,7 @@ class XPUserSelect(discord.ui.UserSelect):
         else:
             await interaction.response.send_message("❌ Sadece sunucudaki üyeleri seçebilirsiniz.", ephemeral=True)
 
-class LevelSetupView(discord.ui.View):
+class LevelSetupView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout=None)
         self.bot = bot
@@ -838,7 +876,7 @@ class FormQuestionsModal(discord.ui.Modal, title="Soruları Belirle (Max 5)"):
             log.exception("Form kaydi sirasinda hata")
             await interaction.response.send_message("❌ Kayıt sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
 
-class FormSummonView(discord.ui.View):
+class FormSummonView(_GuardedSetupView):
     def __init__(self, form_id: str, title: str, bot: commands.Bot):
         super().__init__(timeout=120)
         self.form_id = form_id
@@ -877,7 +915,7 @@ class FormSummonView(discord.ui.View):
             log.exception("Form summon sirasinda hata")
             await interaction.edit_original_response(content="❌ Hata oluştu. Lütfen daha sonra tekrar deneyin.", view=None)
 
-class FormStep3View(discord.ui.View):
+class FormStep3View(_GuardedSetupView):
     def __init__(self, state: FormWizardState, bot: commands.Bot):
         super().__init__(timeout=300)
         self.state = state
@@ -956,7 +994,7 @@ class FormStep3View(discord.ui.View):
         modal = FormQuestionsModal(self.state, self.bot)
         await interaction.response.send_modal(modal)
 
-class FormTypeSelectView(discord.ui.View):
+class FormTypeSelectView(_GuardedSetupView):
     def __init__(self, state: FormWizardState, bot: commands.Bot):
         super().__init__(timeout=300)
         self.state = state
@@ -1003,7 +1041,7 @@ class FormInitModal(discord.ui.Modal, title="Adım 1: Temel Bilgiler"):
         )
         await interaction.response.send_message(embed=embed, view=FormTypeSelectView(state, self.bot), ephemeral=True)
 
-class FormSetupView(discord.ui.View):
+class FormSetupView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout=None)
         self.bot = bot
@@ -1080,7 +1118,7 @@ class SuggestionChannelSelect(discord.ui.ChannelSelect):
         await self.parent_view.update_save_button(interaction)
 
 
-class SuggestionSetupView(discord.ui.View):
+class SuggestionSetupView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout=None)
         self.bot = bot
@@ -1223,7 +1261,7 @@ class AutoModWhitelistRoleSelect(discord.ui.RoleSelect):
         await self.parent_view.update_save_button(interaction)
 
 
-class AutoModSetupView(discord.ui.View):
+class AutoModSetupView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout=None)
         self.bot = bot
@@ -1319,7 +1357,7 @@ class AutoModSetupView(discord.ui.View):
         await interaction.edit_original_response(embed=embed, view=None)
 
 
-class ForumSetupView(discord.ui.View):
+class ForumSetupView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout=None)
         self.bot = bot
@@ -1358,7 +1396,7 @@ class ForumDetailedSettingsDropdown(discord.ui.Select):
         await interaction.edit_original_response(embed=embed, view=None)
 
 
-class GiveawaySetupView(discord.ui.View):
+class GiveawaySetupView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout=None)
         self.bot = bot
@@ -1491,7 +1529,7 @@ class SetupDropdown(discord.ui.Select):
             await interaction.response.send_message(f"Bu modül ({sys_type}) henüz yüklenmedi!", ephemeral=True)
 
 
-class SetupMainView(discord.ui.View):
+class SetupMainView(_GuardedSetupView):
     def __init__(self, bot: commands.Bot):
         super().__init__(timeout=None)
         self.bot = bot
