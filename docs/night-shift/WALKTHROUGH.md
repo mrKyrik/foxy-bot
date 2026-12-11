@@ -405,3 +405,10 @@
 - Testler (taze): `pytest tests/ -q` → 166 passed; `npm run build` OK (dashboard); `npm run lint` → 0 error / 34 warning; `python -m compileall Commands Events core web/api main.py` exit 0; `import Commands.fun` smoke OK.
 - Deploy: `gh run list` → Deploy Dashboard caebe1b success (run 48762392525), CI f036a0e success (run 48762556685). Canlı `https://kyrik.duckdns.org/` → HTTP 200.
 - Sonuç: Kabul karşılandı (origin/main tüm night dallarını içeriyor + testler yeşil + deploy success + canlı 200). Bu kayıt STATE/WALKTHROUGH ile commitlenip pushlanacak; untracked yerel artıklar (Commands/moderation.py kopyası, .worktrees, html snapshot vb.) kapsama alınmadı.
+
+## 2026-12-11 19:25 — t_3f4ddde0 voice mismatch testleri
+- Kapsam: Yalnızca yeni `tests/test_voice_settings_user_mismatch.py` (4 test); üretim kodu değişmedi.
+- Etki analizi (önce/sonra): Önce `tests/` taramasında voice settings yalnızca `test_webapi_error_leak.py:320-339` (eşleşen user_id) ile kapsanıyordu, mismatch/boş payload testi yoktu. Ön koşu ilgili 2 test PASS. Sonra taramada yeni dosya + mevcut 2 test; tam suite 163 passed (159+4 yeni), 7 skipped — kırılma yok.
+- Pinler: GET uyumsuz payload (`u2` vs path `u1`) ve GET `payload={}`, PATCH uyumsuz ve PATCH `payload={}` → `{"error": "Yetkisiz işlem."}` (web/api/main.py:1300-1301 ve :1328-1329) ve `AsyncMock` `get_db_connection.assert_not_awaited()`.
+- Test: `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 /c/Python314/python -m pytest tests/test_voice_settings_user_mismatch.py tests/test_webapi_error_leak.py::TestRemainingHandlerLeaks -v` → 8 passed; `pytest tests/ -q` → 163 passed, 7 skipped; py_compile OK. (Varsayılan Hermes python'ında oracledb eksik; Python314 kullanıldı.)
+- Commit: tek commit `night(tests): ...` (hash bu commitin kendisinde), branch `night/voice-mismatch-tests`, push yok.
