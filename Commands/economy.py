@@ -1039,8 +1039,9 @@ class Economy(commands.Cog):
                 embed.description = f"😢 **WRONG!** Number was **{nxt}**. Lost **{bet_amount:,} coins**."
                 embed.color = discord.Color.red()
         except asyncio.TimeoutError:
-            embed.description = "⏱️ Timed out! You lost your bet."
-            embed.color = discord.Color.red()
+            await self.add_wallet(ctx.guild.id, ctx.author.id, bet_amount)
+            embed.description = f"⏱️ Timed out! Your **{bet_amount:,} coins** bet was refunded."
+            embed.color = discord.Color.orange()
 
         await msg.edit(embed=embed)
     @commands.command(name="crime")
