@@ -7,10 +7,12 @@ from datetime import datetime, timezone, timedelta
 import httpx
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
+for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
-from web.api.main import app, JWT_SECRET, shared_db
+import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını import'tan önce kurar)
+from web.api.main import app, JWT_SECRET, shared_db  # noqa: E402
 
 class TestAPIEndpoints(unittest.TestCase):
 
@@ -22,8 +24,9 @@ class TestAPIEndpoints(unittest.TestCase):
 
     @classmethod
     async def _init_app(cls):
-        if not shared_db.pool:
-            await shared_db.init()
+        # DB yoksa endpoint'ler 0/boş döner; bu testler şekil ve yetki kontrol eder,
+        # bu yüzden burada DB zorunlu değil (require=False).
+        cls.db_available = await dbtools.ensure_pool(require=False)
         cls.transport = httpx.ASGITransport(app=app)
         cls.client = httpx.AsyncClient(transport=cls.transport, base_url="http://test")
 
@@ -31,7 +34,7 @@ class TestAPIEndpoints(unittest.TestCase):
     def tearDownClass(cls):
         try:
             cls.loop.run_until_complete(cls.client.aclose())
-            cls.loop.run_until_complete(shared_db.close())
+            cls.loop.run_until_complete(dbtools.close_pool())
         finally:
             cls.loop.close()
 

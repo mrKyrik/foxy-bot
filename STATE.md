@@ -1,61 +1,78 @@
-# STATE — Kumiho projesi gece vardiyası durumu
+# STATE — Repo Sağlık Durumu
 
-**Son güncelleme:** 2026-12-11 00:28 (UTC+03:00)
-**Dal:** `night/bug-scan`
-**Bu vardiyada kod değişikliği yapılmadı.**
-**Detaylı rapor:** [`docs/night-shift/analysis-2026-12-11.md`](docs/night-shift/analysis-2026-12-11.md)
+Son güncelleme: **2026-12-11 00:36 (UTC+03)** · Dal: `night/health-check` · Dayanak commit: `d101629`
 
----
+## 1. Test Durumu (özet)
 
-## Nerede kaldık
+| Komut | Sonuç |
+|---|---|
+| `python -m pytest tests/ -q` | **10 passed** (4.3 s) |
+| `python -m unittest discover -s tests` | **10 passed / OK** |
+| `python tests/test_api_endpoints.py` (doğrudan) | **4 test OK** |
+| `python tests/test_backend_oracle.py` (doğrudan) | **6 test OK** |
+| DB erişimi yokken (`DB_DSN` geçersiz) | API testleri **geçer**, Oracle testleri **net sebeple skip** |
 
-Repo genelinde TODO/FIXME/HACK + bariz bug taraması tamamlandı. Kod tabanında işaretlenmiş TODO/FIXME/HACK **yok**; bulguların tamamı davranış analizinden çıktı (SQL dönüşüm testi, `pytest --collect-only`, git izleme denetimi, `compileall`).
+Testler canlı Oracle Autonomous DB'ye karşı çalışır (thin mode, `tcps`/1522 EZConnect + TNS alias). Bağlantı için iki şey gerekir: `.env` (`DB_USER`/`DB_PASSWORD`/`DB_DSN`) ve `core/wallet/` içinde en az `tnsnames.ora` + `ewallet.pem` (cüzdan yolu `KUMIHO_WALLET_DIR` ile dışarıdan verilebilir). Bunlar yoksa Oracle testleri **skip** edilir, API testleri çalışmaya devam eder. Testler **salt-okunur**: `Database.init(ensure_schema=False)` sayesinde DDL (`ALTER TABLE ... ADD deleted_at`) test yolunda çalışmaz.
 
-**Doğrulanan temiz alanlar:** sözdizimi (compileall temiz), hardcoded secret yok, `eval/exec/shell=True/pickle` yok, SQL injection yüzeyi yok (dinamik parçalar whitelist), frontend'de `dangerouslySetInnerHTML` yok.
+## 2. Bulunan Kök Nedenler ve Yapılan Düzeltmeler
 
----
+### 2.1 `DPY-1002: connection pool is not open` — havuz durumu yalan söylüyordu (KÖK NEDEN)
 
-## Açık işler (öncelik sırası)
+Belirti: `pytest tests/` çalıştırıldığında `test_api_endpoints.py` sınıfı geçiyor, ardından `test_backend_oracle.py` içindeki 4 test `DPY-1002` / `AssertionError: unexpectedly None` ile patlıyordu. Dosyalar tek tek çalıştırıldığında ise hepsi geçiyordu.
 
-| # | Önem | Sorun | Yer | Durum |
-|---|---|---|---|---|
-| 1 | P0 | Oracle wallet arşivi git'te izleniyor (`Wallet_kumihodb.zip` → `cwallet.sso`, `ewallet.p12`, `tnsnames.ora`) | repo kökü | **AÇIK** — insan onayı gerekli (geçmiş temizliği + credential rotate) |
-| 2 | P0 | `CREATE TABLE IF NOT EXISTS` Oracle'da çalışmıyor → komut registry bloğu her açılışta sessizce düşüyor | `main.py:578` | AÇIK |
-| 3 | P0 | Rate limit proxy arkasında global + `ip_request_counts` sınırsız büyüyor | `web/api/main.py:56-78` | AÇIK |
-| 4 | P0 | `verify_token` token tipini kontrol etmiyor → refresh token access olarak geçerli | `web/api/main.py:100-106` | AÇIK |
-| 5 | P0 | `datetime.utcnow()` API tarafında duruyor (VUL-017 kapanışı eksik) | `web/api/main.py:621,627,677,685` | AÇIK |
-| 6 | P1 | Kanal silmede hard-delete, soft-delete politikasını bozuyor (log isimleri kaybolur) | `main.py:626-632` vs `Events/server.py:75` | AÇIK |
-| 7 | P1 | `on_ready` her reconnect'te tam senkronizasyon + owner DM + registry wipe | `main.py:526-607` | AÇIK |
-| 8 | P1 | Cog yükleme CWD'ye bağımlı (`os.listdir("./Commands")`) | `main.py:486,499,513` | AÇIK |
-| 9 | P1 | API DB wrapper hataları yutuyor, cursor sızdırıyor, 200+boş veri dönebiliyor | `web/api/main.py:257-373` | AÇIK |
-| 10 | P1 | `checks.py` fail-open (DB hatasında admin kapatılmış komutu çalıştırır) | `core/checks.py:80-89` | AÇIK |
-| 11 | P1 | Refresh token içinde 7 günlük Discord access token + localStorage | `web/api/main.py:623-628`, `web/dashboard/src/config.js` | AÇIK |
-| 12 | P2 | CI'da test/lint kapısı yok; testler JWT_SECRET yokluğunda collect edilemiyor | `.github/workflows/`, `tests/` | AÇIK |
-| 13 | P2 | Kökte 16 tek seferlik betik + `fix_bugs.py` içinde mutlak Windows yolu | repo kökü | AÇIK |
-| 14 | P2 | `_translate_query` string literal içindeki `level`/`?` ifadelerini bozabilir | `core/database.py:210,214` | AÇIK (bugün tetiklenmiyor) |
-| 15 | P2 | CORS dev origin'leri prod'da açık, hardcoded | `web/api/main.py:38-52` | AÇIK |
-| 16 | P2 | `ecosystem.config.js`: mutlak interpreter, NODE_ENV=development, dashboard `vite dev` ile servis | `ecosystem.config.js` | AÇIK |
-| 17 | P2 | `DBRow.__iter__` değer döndürüyor (dict sözleşmesi bozuk) | `core/database.py:38-39` | AÇIK |
-| 18 | P2 | `@app.on_event` deprecated (lifespan'a geçiş) | `web/api/main.py:202,223` | AÇIK |
-| 19 | P2 | Deploy workflow'ları: `npm install`, `appleboy/scp-action@master`, `main`+`fresh-main` | `.github/workflows/` | AÇIK |
-| 20 | P2 | SQLite kalıntısı ölü kod (`MAIN_DB_PATH`, `init_db`) | `web/api/main.py:86,375` | AÇIK |
-| 21 | P3 | Debug `print`'ler PII/SQL parametresi logluyor | `web/api/main.py:253,611` | AÇIK |
-| 22 | P3 | Ölü dallar, `helper.py`, `needs.txt`, `.gitignore` karmaşası | `main.py:699,709`, kök | AÇIK |
+Kök neden: `Database.close()` havuzu kapatıyor ama `self.pool` alanını temizlemiyordu. `shared_db` tek bir global nesne olduğu için, ilk test sınıfının `tearDownClass`'ı havuzu kapatıyor; ikinci sınıf `if not shared_db.pool` kontrolünde *kapalı ama truthy* havuz nesnesini görüp yeniden başlatmıyor, sonuçta kapatılmış havuza `acquire()` ediliyordu.
 
-**Kapalı:** yok (bkz. yukarıdaki not: bu dalda kod değişikliği yapılmadı).
+Düzeltme (`core/database.py`):
+- `close()`: havuzu kapatmadan önce `self.pool = None`, `self._pool_open = False`.
+- `init()`: artık **idempotent** — havuz açıksa hemen döner, kapalıysa/başarısızsa temizden yeniden kurar; hata durumunda `pool` ve `_pool_open` sıfırlanır.
+- `is_pool_open()` eklendi. Not: `oracledb`'in `pool.opened` alanı "havuz açık mı" değil, **açık bağlantı sayısıdır**; bu yüzden durum `_pool_open` bayrağıyla tutuluyor (ilk denemede `pool.opened` kullanılmıştı, yanlış sonuç verdi).
+- `init(ensure_schema=True)` parametresi: testler `False` geçerek şemaya dokunmaz.
 
----
+Aynı hata uygulama kodunda da vardı: `web/api/main.py::get_db_connection` `if not shared_db.pool` kontrolü yüzünden kapatılmış havuza istek atabiliyordu (shutdown sonrası / başarısız init sonrası her istek `DPY-1002` üretirdi). `is_pool_open()` kontrolüne çevrildi; istek yolunda DDL denenmiyor (`ensure_schema=False`), şema DDL'i yalnızca startup'ta.
 
-## Sonraki vardiya için öneri
+### 2.2 Testler `.env` olmadan toplanamıyordu
 
-1. P0-2 (registry bloğu) ve P1-6 (hard-delete) tek dosyalık, düşük riskli düzeltmeler — ilk iş olarak uygun.
-2. P0-1 insan kararı gerektiriyor: wallet rotate + `git filter-repo` geçmiş temizliği. Otomatik yapılmamalı.
-3. P0-3/P0-4 API sertleştirmesi tek PR'da toplanabilir (auth + middleware).
-4. P2-1 (CI test kapısı) sonraki tüm düzeltmelerin güvencesi olduğu için erken yapılmalı.
+`.env` (gitignore'lu) olmayan bir klonda `pytest` koleksiyon aşamasında ölüyordu: `web/api/main.py` import anında `RuntimeError: JWT_SECRET is not set in environment variables!`.
 
----
+Düzeltme: `tests/conftest.py` ve `tests/dbtools.py` içinde **yalnızca testler için geçerli, açıkça sahte** bir `JWT_SECRET` varsayılanı (`os.environ.setdefault`) — gerçek sır okunmuyor/yazılmıyor. Varsayılan `dbtools` içinde de olduğu için testler pytest olmadan da (`python tests/test_x.py`) çalışır.
 
-## Notlar / kısıtlar
+### 2.3 Oracle testleri DB yokken "başarısız" görünüyordu
 
-- `.env` ve Oracle erişimi bu ortamda yok; testler bu yüzden yalnızca collect aşamasında doğrulanabildi.
-- `.agents/AGENTS.md` kuralları: raporlar Tarih+Saat ile başlar, SSH izinsiz kullanılmaz, SQLite kullanılmaz, slash komut yok. P0-1 bu yüzden SSH/credential işlemi içeriyor → onay bekliyor.
+`tests/dbtools.py::ensure_pool(require=...)`:
+- `require=True` (canlı DB entegrasyon testleri): bağlantı kurulamazsa `SkipTest` ile sınıf atlanır, mesajda gerçek sebep yazar.
+- `require=False` (API testleri): endpoint'ler zaten DB yokken `0`/boş dönüyor, testler şekil ve yetki kontrolüne devam eder.
+
+Doğrulandı: geçersiz DSN ile `GET /api/global_stats` → `200 {"total_guilds": 0, "total_users": 0}`, Oracle sınıfı skip.
+
+### 2.4 `test_06` süre eşiği ağ gecikmesini ölçüyordu
+
+Ölçüm, havuzun ilk sorgusundaki TLS/ağ el sıkışmasını da kapsıyordu (uzak bulut DB'de 1.0 s eşiği flaky). Bir ısınma sorgusu eklendi, ölçüm `time.perf_counter()` ile yapılıyor ve eşik 2.0 s (indexsiz tam tarama bu tabloda bunun çok üzerinde).
+
+### 2.5 `.gitignore` deliği: `tests/` altındaki önbellek dosyaları takibe açıktı
+
+`test_*.py` + `!tests/**` kombinasyonu `tests/__pycache__/*.pyc` dosyalarını "ignore edilmemiş" hale getiriyordu (yanlışlıkla commitlenebilirdi). `!tests/**` sonrasına `__pycache__/` ve `*.py[cod]` tekrar eklendi.
+
+Ayrıca `requirements-dev.txt` eklendi (`pytest`, `httpx`) — testler artık [`requirements.txt`](requirements.txt) + dev dosyasıyla yeniden üretilebilir.
+
+## 3. Bilinen Riskler / Açık Konular
+
+1. **Testler canlı (prod) Oracle'a bağlanıyor.** Sorgular salt-okunur olsa da testlerin ayrı bir şema/kullanıcı ile çalıştırılması tercih edilir. Şu an `d101629` tablosundaki gerçek verilere karşı doğrulama yapılıyor (ör. `channel_cache` 171 satır).
+2. **Testlerin çoğu `unittest` + tek global event loop** kullanıyor; `pytest-asyncio` yok. Yeni testler eklenirken bu desen korunmalı, aksi halde havuz bağlama (loop binding) hataları geri gelir.
+3. **DB düşükken istek başına yeniden bağlanma denemesi:** `get_db_connection` her istekte havuzu açmayı dener (mevcut davranış korundu). Bağlantı yoksa her istek DNS/TCP timeout maliyeti öder; bir "retry cooldown" eklenmesi ileride düşünülebilir.
+4. `web/api/main.py` hâlâ `@app.on_event` (deprecated, FastAPI ≥0.100) kullanıyor; davranış doğru, sadece uyarı üretiyor.
+5. `tests/test_backend_oracle.py` içinde kullanılmayan `Database` importu ve `datetime` importu var (zararsız).
+
+## 4. Testleri Çalıştırma
+
+```bash
+# bağımlılıklar
+pip install -r requirements.txt -r requirements-dev.txt
+
+# tercih edilen
+python -m pytest tests/ -q
+
+# pytest olmadan
+python -m unittest discover -s tests
+
+# canlı DB'ye erişim yoksa: API testleri geçer, Oracle testleri skip edilir
+```
