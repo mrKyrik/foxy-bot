@@ -209,5 +209,102 @@ class TestAdminActionViewAuthorization(unittest.IsolatedAsyncioTestCase):
         ix.response.send_message.assert_awaited_once()
 
 
+class _FakeVoiceDB:
+    def __init__(self, owner_id="111", broken=False):
+        self.owner_id = owner_id
+        self.broken = broken
+        self.execute = AsyncMock()
+
+    async def fetchone(self, sql, *args):
+        if self.broken:
+            raise RuntimeError("simulated broken DB")
+        return (self.owner_id,) if self.owner_id is not None else None
+
+
+def _voice_interaction(user_id=999, db=None):
+    target = MagicMock()
+    target.id = 222
+    target.display_name = "Hedef"
+    target.mention = "<@222>"
+    target.move_to = AsyncMock()
+    channel = MagicMock()
+    channel.id = 4242
+    channel.members = [target]
+    channel.edit = AsyncMock()
+    channel.set_permissions = AsyncMock()
+    channel.overwrites_for = MagicMock(return_value=MagicMock(is_empty=MagicMock(return_value=True)))
+    ix = SimpleNamespace(
+        user=SimpleNamespace(id=user_id, mention=f"<@{user_id}>"),
+        guild=SimpleNamespace(get_member=MagicMock(return_value=target)),
+        channel=channel,
+        client=SimpleNamespace(db=db, get_cog=lambda name=None: None),
+    )
+    ix.response = SimpleNamespace(send_message=AsyncMock(), defer=AsyncMock(), send_modal=AsyncMock())
+    ix.followup = SimpleNamespace(send=AsyncMock())
+    return ix, target, channel
+
+
+class TestPrivateVoiceSelectModalOwnership(unittest.IsolatedAsyncioTestCase):
+    async def test_kick_select_stranger_cannot_kick(self):
+        ix, target, _ = _voice_interaction(db=_FakeVoiceDB())
+        sel = voice.MemberKickSelect([target])
+        sel._values = ["222"]
+        await sel.callback(ix)
+        target.move_to.assert_not_awaited()
+
+    async def test_kick_select_owner_can_kick(self):
+        ix, target, _ = _voice_interaction(user_id=111, db=_FakeVoiceDB())
+        sel = voice.MemberKickSelect([target])
+        sel._values = ["222"]
+        await sel.callback(ix)
+        target.move_to.assert_awaited_once()
+
+    async def test_transfer_select_stranger_cannot_transfer(self):
+        db = _FakeVoiceDB()
+        ix, target, _ = _voice_interaction(db=db)
+        sel = voice.MemberTransferSelect([target])
+        sel._values = ["222"]
+        await sel.callback(ix)
+        db.execute.assert_not_awaited()
+
+    async def test_transfer_select_owner_can_transfer(self):
+        db = _FakeVoiceDB()
+        ix, target, channel = _voice_interaction(user_id=111, db=db)
+        sel = voice.MemberTransferSelect([target])
+        sel._values = ["222"]
+        await sel.callback(ix)
+        db.execute.assert_awaited_once()
+        channel.set_permissions.assert_awaited()
+
+    async def test_rename_modal_stranger_cannot_rename(self):
+        ix, _, channel = _voice_interaction(db=_FakeVoiceDB())
+        modal = voice.RenameModal()
+        modal.name_input = SimpleNamespace(value="Yeni İsim")
+        await modal.on_submit(ix)
+        channel.edit.assert_not_awaited()
+
+    async def test_rename_modal_owner_can_rename(self):
+        voice._rename_history.pop(4242, None)
+        ix, _, channel = _voice_interaction(user_id=111, db=_FakeVoiceDB())
+        modal = voice.RenameModal()
+        modal.name_input = SimpleNamespace(value="Yeni İsim")
+        await modal.on_submit(ix)
+        channel.edit.assert_awaited_once()
+        voice._rename_history.pop(4242, None)
+
+    async def test_limit_modal_stranger_cannot_set_limit(self):
+        ix, _, channel = _voice_interaction(db=_FakeVoiceDB())
+        modal = voice.LimitModal()
+        modal.limit_input = SimpleNamespace(value="5")
+        await modal.on_submit(ix)
+        channel.edit.assert_not_awaited()
+
+    async def test_owner_check_fails_closed_on_broken_db_and_missing_row(self):
+        ix, _, _ = _voice_interaction(user_id=111, db=_FakeVoiceDB(broken=True))
+        self.assertFalse(await voice._pv_is_room_owner(ix))
+        ix2, _, _ = _voice_interaction(user_id=111, db=_FakeVoiceDB(owner_id=None))
+        self.assertFalse(await voice._pv_is_room_owner(ix2))
+
+
 if __name__ == "__main__":
     unittest.main()

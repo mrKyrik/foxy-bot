@@ -611,3 +611,13 @@
   `test_discord_ux.test_private_voice_callbacks_defer_first` hâlâ geçiyor.
 - Test: 4 yeni (check true/false, yetkisiz silmez, yetkili siler, `open_panel` yetkisizde DB'ye bakmaz).
   Dosya toplamı + discord_ux → 19 passed.
+
+### Adım 4 — PrivateVoice seçici/modal sahiplik yeniden kontrolü
+- `_pv_is_room_owner(interaction)`: `private_voice_rooms.owner_id` DB sorgusu, hata/satır yoksa
+  fail-closed. Kapılar: `MemberKickSelect.callback`, `MemberTransferSelect.callback` (yetkisizde
+  DB güncelleme/move_to yok), `RenameModal.on_submit` (cooldown kaydından önce), `LimitModal.on_submit`.
+  Whitelist/Banlist seçicileri zaten `PrivateVoiceView.interaction_check` kapsamında (değişmedi).
+- Etki analizi: sahip akışları aynı; üst view kontrolü geçip sahipliği düşmüş kullanıcı artık
+  ephemeral seçici/modal üzerinden işlem yapamıyor.
+- Test: 8 yeni (kick/transfer yabancı+ sahip, rename yabancı+sahip, limit yabancı, bozuk DB/kayıtsız
+  fail-closed). Dosya → 21 passed.
