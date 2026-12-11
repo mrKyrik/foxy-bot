@@ -106,7 +106,7 @@ def test_on_ready_has_configurable_global_sync():
 def test_owner_sync_command_requires_owner():
     src = _read("Commands/owner.py")
     m = re.search(
-        r'@commands\.command\(name="sync"\)\s*\n\s*(@[^\n]*\n\s*)*\s*async def sync_tree',
+        r'@commands\.(?:command|hybrid_command)\(name="sync"[^)]*\)\s*\n\s*(@[^\n]*\n\s*)*\s*async def sync_tree',
         src,
     )
     assert m, "sync_tree komutu bulunamadı"

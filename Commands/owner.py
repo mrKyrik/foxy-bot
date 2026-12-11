@@ -363,7 +363,20 @@ class Owner(commands.Cog):
         try:
             # Sadece bu sunucuya anında senkronize et (hemen çalışması için)
             before = len(ctx.bot.tree.get_commands())
+            # FINAL-3: global 100 limiti nedeniyle guild kapsamındaki taşma
+            # komutları copy_global_to öncesi kaldırılır, sonrası geri eklenir.
+            _overflow = list(getattr(ctx.bot, "_slash_overflow", []) or [])
+            for _cmd in _overflow:
+                try:
+                    ctx.bot.tree.remove_command(_cmd.name, guild=ctx.guild)
+                except Exception:
+                    pass
             ctx.bot.tree.copy_global_to(guild=ctx.guild)
+            for _cmd in _overflow:
+                try:
+                    ctx.bot.tree.add_command(_cmd, guilds=[discord.Object(id=ctx.guild.id)], override=True)
+                except Exception:
+                    log.exception("Guild taşma komutu geri eklenemedi: /%s", _cmd.name)
             synced = await ctx.bot.tree.sync(guild=ctx.guild)
         except Exception:
             log.exception("Sync failed")

@@ -444,6 +444,9 @@ class KumihoBot(commands.Bot):
         super().__init__(*args, **kwargs)
         # on_ready guard'i (P1-1): bkz. asagidaki on_ready.
         self._ready_done: bool = False
+        # Discord global slash limiti (100) asildiginda guild kapsamına
+        # taşınan hibrit komutlar (FINAL-3); bkz. load_cogs + on_ready.
+        self._slash_overflow: list = []
 
     async def setup_hook(self) -> None:
         log.info("Running setup_hook to register persistent views...")
@@ -497,12 +500,61 @@ bot = KumihoBot(
 async def load_cogs() -> None:
     """
     Commands/ ve Events/ altındaki tüm .py dosyalarını cog olarak yükler.
-    Administration alt paketini de ayrıca yükler.
+    Administration alt paketi önce (deterministik sıralı) yüklenir.
+
+    FINAL-3 (Discord 100 global slash limiti): toplam üst-düzey slash komutu
+    100'ü aşıyor; aşan hibrit komutlar cog yüklenirken yakalanıp guild
+    kapsamına taşınmak üzere `bot._slash_overflow`'a alınır (prefix yolları
+    etkilenmez; guild kaydı + sync on_ready'de yapılır).
     """
+    _orig_tree_add = bot.tree.add_command
+
+    def _add_to_global_or_overflow(command, *args, **kwargs):
+        try:
+            return _orig_tree_add(command, *args, **kwargs)
+        except discord.app_commands.CommandLimitReached:
+            root = getattr(command, "root_parent", None) or command
+            if root not in bot._slash_overflow:
+                bot._slash_overflow.append(root)
+                log.warning(
+                    "Global slash limiti (100) doldu; komut guild kapsamına taşındı: /%s",
+                    root.name,
+                )
+            return None
+
+    bot.tree.add_command = _add_to_global_or_overflow
+    try:
+        await _load_cog_extensions()
+    finally:
+        bot.tree.add_command = _orig_tree_add
+    if bot._slash_overflow:
+        log.warning(
+            "FINAL-3: %d slash komutu guild kapsamına taşındı (global limit 100): %s",
+            len(bot._slash_overflow),
+            ", ".join("/" + c.name for c in bot._slash_overflow),
+        )
+
+
+async def _load_cog_extensions() -> None:
     # Commands/ — düz .py dosyaları
     # Not: legacy Commands/moderation.py artık administration/moderation.py ile değiştirildi
     _SKIP = {"moderation"}  # eski modular cog'lar — administration/ altındaki ile çakışır
-    for filename in os.listdir(BASE_DIR / "Commands"):
+
+    # Önce administration (moderasyon/permissions çekirdek slash'ları global kalsın)
+    admin_dir = BASE_DIR / "Commands" / "administration"
+    if os.path.isdir(admin_dir):
+        for filename in sorted(os.listdir(admin_dir)):
+            if filename.endswith(".py") and not filename.startswith("_"):
+                module = filename[:-3]
+                try:
+                    await bot.load_extension(f"Commands.administration.{module}")
+                    log.debug("Cog yüklendi: Commands.administration.%s", module)
+                except Exception as e:
+                    log.error(
+                        "Cog yüklenemedi: Commands.administration.%s — %s", module, e
+                    )
+
+    for filename in sorted(os.listdir(BASE_DIR / "Commands")):
         if filename.endswith(".py") and not filename.startswith("_"):
             module = filename[:-3]
             if module in _SKIP:
@@ -514,22 +566,8 @@ async def load_cogs() -> None:
             except Exception as e:
                 log.error("Cog yüklenemedi: Commands.%s — %s", module, e)
 
-    # Commands/administration/ — alt paket
-    admin_dir = BASE_DIR / "Commands" / "administration"
-    if os.path.isdir(admin_dir):
-        for filename in os.listdir(admin_dir):
-            if filename.endswith(".py") and not filename.startswith("_"):
-                module = filename[:-3]
-                try:
-                    await bot.load_extension(f"Commands.administration.{module}")
-                    log.debug("Cog yüklendi: Commands.administration.%s", module)
-                except Exception as e:
-                    log.error(
-                        "Cog yüklenemedi: Commands.administration.%s — %s", module, e
-                    )
-
     # Events/
-    for filename in os.listdir(BASE_DIR / "Events"):
+    for filename in sorted(os.listdir(BASE_DIR / "Events")):
         if filename.endswith(".py") and not filename.startswith("_"):
             try:
                 await bot.load_extension(f"Events.{filename[:-3]}")
@@ -598,6 +636,21 @@ async def on_ready():
             log.exception("Global slash sync başarısız oldu (K-01)")
     else:
         log.info("AUTO_SYNC_SLASH_COMMANDS kapalı; global slash sync atlandı.")
+
+    # FINAL-3: global 100 limitini aşıp guild kapsamına taşınan slash komutları
+    # her sunucu için guild komutu olarak kaydet + senkronize et.
+    if bot._slash_overflow:
+        for guild in bot.guilds:
+            try:
+                for _cmd in bot._slash_overflow:
+                    bot.tree.add_command(_cmd, guilds=[discord.Object(id=guild.id)], override=True)
+                _gsynced = await bot.tree.sync(guild=guild)
+                log.info(
+                    "Guild slash sync tamamlandı (%s): %d komut (%d guild-kapsamlı taşma).",
+                    guild.id, len(_gsynced), len(bot._slash_overflow),
+                )
+            except Exception:
+                log.exception("Guild slash sync başarısız oldu (FINAL-3 overflow, guild=%s)", guild.id)
 
     # Owner'a başlangıç DM'i gönder
     for owner_id_str in OWNER_IDS_RAW.split(","):
