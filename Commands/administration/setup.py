@@ -801,7 +801,6 @@ class FormQuestionsModal(discord.ui.Modal, title="Soruları Belirle (Max 5)"):
         
         self.state.questions = questions
         roles_json = json.dumps(self.state.roles)
-        questions_json = json.dumps(self.state.questions)
         
         try:
             # Form ana ayarları
