@@ -602,3 +602,12 @@
 - Test: `tests/test_interaction_ownership.py` ticket bölümü (9 test: sahip/sahiplenen/destek/
   admin izinli, yabancı reddedildi, bozuk DB fail-closed, yabancı confirm'de kanal silinmez,
   sahip confirm'de siler). `test_interaction_ownership + test_discord_ux` → 15 passed.
+
+### Adım 3 — AdminActionView.force_delete yetkisi
+- `Commands/private_voice.py`: `AdminActionView.interaction_check` (`manage_channels`, paneli açan
+  `open_panel` ile aynı yetki) + callback içinde defer sonrası aynı kontrolün tekrarı.
+  Yetkisiz tıklamada kanal lookup/delete hiç çalışmıyor (testte `get_channel` çağrılmadığı doğrulandı).
+- Etki analizi: yetkili akış aynı (defer → sil → ephemeral onay); ilk satır defer kaldığı için
+  `test_discord_ux.test_private_voice_callbacks_defer_first` hâlâ geçiyor.
+- Test: 4 yeni (check true/false, yetkisiz silmez, yetkili siler, `open_panel` yetkisizde DB'ye bakmaz).
+  Dosya toplamı + discord_ux → 19 passed.
