@@ -565,3 +565,7 @@
 - AST: 299 dugum, 90 zorunlu yazi; hybrid 78, slash-only 43, prefix-only 178. Rapor: docs/night-shift/ux-d-inventory-2026-12-11.md
 - wait_for 5 nokta (economy 3, fun 2) oyun akisi, birakildi. Karar: yeni paneller prefix-only (100 slash limiti).
 - Uygulanacak: ekonomi buy/sell, ticket add/remove, funpanel. Taban test: 267 passed.
+
+## [2026-12-11 23:5x] UX-D alt adim 2 — ekonomi paneli
+- Commands/economy.py: buy/sell SQL ortak execute_buy/execute_sell helperina cekildi (komut embedleri ayni); f.econpanel (prefix-only, slash limiti): Satin Al Select->onay, Esya Sat Select->adet modali->onay, Bakiye/Envanter butonlari. interaction_check yalniz sahip.
+- Test: tests/test_econ_panel_ux.py (13) + test_slash_economy guncelleme (36 hybrid + econpanel prefix istisnasi).
