@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 
 const TimelineMinimap = ({ globalRange, viewWindow, setViewWindow }) => {
   const containerRef = useRef(null);

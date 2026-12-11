@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useContext } from 'react';
+import { useEffect, useState, useContext } from 'react';
 import axios from 'axios';
-import { Activity, AlertTriangle, Shield, Clock, LayoutDashboard, RefreshCw, User, Volume2, MessageSquare, Wrench } from 'lucide-react';
+import { Activity, AlertTriangle, Shield, Clock, LayoutDashboard, RefreshCw, Volume2, MessageSquare, Wrench } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { GuildContext } from '../GuildContext';
 import UserAvatar from '../components/UserAvatar';

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Command, Shield, Plus, X, Loader, Search, Users, Hash, Check, ChevronDown } from 'lucide-react';
+import { Command, Shield, Plus, X, Loader, Search, Hash, ChevronDown } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import './CommandManagement.css';
@@ -326,33 +326,6 @@ const CommandManagementPage = () => {
     }
   };
 
-  const removeRoleFromCategory = async (catName, roleId) => {
-    if (!roleId) return;
-    const strRoleId = String(roleId);
-    setSavingId(`catRoleRem-${catName}-${strRoleId}`);
-    const cmds = categories[catName];
-    const cmdNames = cmds.map(c => c.name);
-    
-    const updatedCats = { ...categories };
-    updatedCats[catName] = cmds.map(c => {
-      if (c.allowed_roles.includes(strRoleId)) {
-        return { ...c, allowed_roles: c.allowed_roles.filter(r => r !== strRoleId) };
-      }
-      return c;
-    });
-    setCategories(updatedCats);
-
-    try {
-      await axios.post(`${API_BASE_URL}/commands/category/${activeGuildId}/roles/remove`, {
-        commands: cmdNames,
-        role_id: strRoleId
-      });
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setSavingId(null);
-    }
-  };
 
   const categoryNames = Object.keys(categories);
   

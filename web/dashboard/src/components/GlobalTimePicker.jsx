@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Calendar, Clock, Filter } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Clock } from 'lucide-react';
 
 const PRESETS = [
   { label: 'Son 1 Saat', hours: 1 },
@@ -8,7 +8,7 @@ const PRESETS = [
   { label: 'Son 30 Gün', hours: 24 * 30 },
 ];
 
-const GlobalTimePicker = ({ fetchRange, setFetchRange }) => {
+const GlobalTimePicker = ({ setFetchRange }) => {
   const [mode, setMode] = useState('preset'); // 'preset' or 'custom'
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef(null);

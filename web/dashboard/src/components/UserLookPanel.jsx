@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo, useContext } from 'react';
+import { useState, useEffect, useMemo, useContext } from 'react';
 import axios from 'axios';
-import { X, Mic, MessageSquare, ShieldAlert, Tag, Hash, Calendar, Edit3, Send, AlertTriangle, ShieldX, Hammer, Trash2 } from 'lucide-react';
+import { X, Mic, MessageSquare, ShieldAlert, Tag, Hash, Calendar, Edit3, Send, ShieldX, Hammer, Trash2 } from 'lucide-react';
 import UserAvatar from './UserAvatar';
 import { formatTime } from '../utils/time';
 import { API_BASE_URL } from '../config';

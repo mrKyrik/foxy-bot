@@ -1,4 +1,3 @@
-import React from 'react';
 
 /**
  * Kumiho kuyruk işareti — dokuz kuyruğun tek kökten açılan fırça yayları.

@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect } from 'react';
+import { createContext, useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from './config';
 
@@ -58,7 +58,7 @@ export const GuildProvider = ({ children }) => {
           });
           setChannelMap(m);
         }
-      } catch {}
+      } catch { /* kanal adi opsiyonel, sessiz gec */ }
       try {
         const res = await axios.get(`${API_BASE_URL}/roles/${activeGuildId}`);
         if (!cancelled && Array.isArray(res.data?.roles)) {
@@ -70,7 +70,7 @@ export const GuildProvider = ({ children }) => {
           });
           setRoleMap(m);
         }
-      } catch {}
+      } catch { /* kanal adi opsiyonel, sessiz gec */ }
     })();
     return () => { cancelled = true; };
   }, [activeGuildId]);

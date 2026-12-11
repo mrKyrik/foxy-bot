@@ -1,4 +1,3 @@
-import React from 'react';
 
 /**
  * Dithered dokuz kuyruk — Hermes sitelerindeki iki tonlu noktalı

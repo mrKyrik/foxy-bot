@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import UserAvatar from './UserAvatar';
 import { parseTimestamp } from '../utils/time';
@@ -261,10 +261,10 @@ const LogGanttChart = ({
     const bodyEl = wrap.querySelector('[data-gantt-body]');
     const scrollTop = bodyEl ? bodyEl.scrollTop : 0;
     const yy = y + scrollTop;
-    let acc = 0, found = null, foundIdx = -1;
-    flat.forEach((it, i) => {
+    let acc = 0, found = null;
+    flat.forEach((it) => {
       const h = it.type === 'group' ? GROUP_H : ROW_H;
-      if (it.type === 'row' && yy >= acc && yy < acc + h) { found = it.row; foundIdx = i; }
+      if (it.type === 'row' && yy >= acc && yy < acc + h) { found = it.row; }
       acc += h;
     });
     if (!found) { setHover(null); return; }
@@ -299,7 +299,7 @@ const LogGanttChart = ({
     </div>
   );
 
-  const plotLayers = (row) => (
+  const plotLayers = () => (
     <>
       {weekends.map((t) => (
         <div key={`w${t}`} style={{ ...hatch, position: 'absolute', top: 0, bottom: 0, left: pctOf(t), width: pctOf(t + DAY) === '0%' ? 0 : `calc(${pctOf(t + DAY)} - ${pctOf(t)})` }} />
@@ -339,7 +339,7 @@ const LogGanttChart = ({
       {/* Body */}
       <div data-gantt-body style={{ maxHeight: bodyHeight, overflowY: 'auto', overflowX: 'hidden', position: 'relative' }}>
         <div style={{ position: 'relative', height: totalBodyH }}>
-          {flat.map((it, idx) => {
+          {flat.map((it) => {
             if (it.type === 'group') {
               return (
                 <div key={it.key} style={{ height: GROUP_H, display: 'flex', alignItems: 'center', padding: '0 12px', gap: 8, background: 'var(--panel-bg-hover)', borderBottom: '1px solid var(--panel-border)', fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)', position: 'relative', zIndex: 6 }}>

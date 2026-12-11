@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { Settings, Users, Activity, Loader, Trash2, UserMinus } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Users, Activity, Loader, Trash2, UserMinus } from 'lucide-react';
 import UserAvatar from './UserAvatar';
 import { API_BASE_URL } from '../config';
 
-const RoomAdminPanel = ({ channelId, guildId }) => {
+const RoomAdminPanel = ({ channelId }) => {
   const [liveData, setLiveData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -22,7 +22,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
       } else {
         setLiveData(data);
       }
-    } catch (err) {
+    } catch {
       setError("Bağlantı hatası: Veri çekilemedi.");
     } finally {
       setLoading(false);
@@ -47,7 +47,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
       } else {
         alert("Hata: " + data.error);
       }
-    } catch (err) {
+    } catch {
       alert("Silme işlemi başarısız.");
     }
   };
@@ -66,7 +66,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
       } else {
         alert("Hata: " + data.error);
       }
-    } catch (err) {
+    } catch {
       alert("Atma işlemi başarısız.");
     }
   };

@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useContext } from 'react';
-import { FileText, Plus, Trash2, Send, Edit, Save, X, Server, Hash, Shield, Settings } from 'lucide-react';
+import { useState, useEffect, useContext } from 'react';
+import { FileText, Plus, Trash2, Send, X, Settings } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { GuildContext } from '../GuildContext';
 import axios from 'axios';
@@ -99,7 +99,7 @@ const FormManagementPage = () => {
       try {
         await axios.delete(`${API_BASE_URL}/forms/${activeGuildId}/${form_id}`);
         fetchData();
-      } catch (err) {
+      } catch {
         alert("Silinirken hata oluştu.");
       }
     }

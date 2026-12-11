@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import { useContext } from 'react';
 import { NavLink } from 'react-router-dom';
 import { LayoutDashboard, Terminal, LogOut, Activity, Server, Shield, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
