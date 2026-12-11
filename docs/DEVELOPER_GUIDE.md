@@ -25,7 +25,7 @@ Kumiho projesi 4 ana katmandan oluşur:
 - **Discord Bot (`Commands/`, `core/`, `main.py`)**: Discord kullanıcı etkileşimlerini `f.` prefix'i ve zengin Embed/UI bileşenleri ile yönetir, olayları işler ve Oracle DB'ye loglar.
 - **Web API (`web/api/main.py`)**: Dashboard ile veritabanı arasındaki REST API köprüsüdür; yetki kontrollerini ve veri alışverişini sağlar.
 - **Web Dashboard (`web/dashboard/`)**: Sunucu yöneticilerinin komut yetkilerini, logları ve formları yönettiği web arayüzüdür.
-- **Oracle DB (`core/database.py`)**: Canlı verilerin (46+ tablo) saklandığı Oracle Autonomous Cloud Veritabanıdır (Thin Mode). Sık sorgulanan kanal, rol ve kullanıcı bilgileri önbellek tablolarında senkronize edilir.
+- **Oracle DB (`core/database.py`)**: Canlı verilerin saklandığı Oracle Autonomous Cloud Veritabanıdır (Thin Mode). Sık sorgulanan kanal, rol ve kullanıcı bilgileri önbellek tablolarında senkronize edilir.
 
 ---
 
@@ -44,31 +44,31 @@ Bir komut veya özellik geliştirilirken aşağıdaki **8 aşamalı yaşam döng
 
 ### 📌 Aşama 1: Komut Tasarımı ve Kategori Standardı
 
-Slash (`/`) komutları **kullanılmaz**. Tüm komutlar klasik prefix (`f.`) ve interaktif Discord UI bileşenleri (Button, Select Menu, Modal) ile tasarlanmalıdır.
+Varsayılan komut arayüzü klasik prefix'tir (`f.`, bkz. `main.py`: `Bot(command_prefix="f.", ...)`); `f.help` ayrı bir Cog komutu değil, `main.py` içindeki özel `MyHelp` yardım sınıfıdır. Yeni komutlar prefix ile yazılır. **İstisnalar (mevcut kod):** `Commands/administration/permissions.py` tamamen slash komutlarından oluşur (`/yetki`, `/komut-kapat`, `/komut-ac`, `/panel-yetki`) ve `Commands/forms.py` karma yapıdadır (`f.form` prefix grubu + `/form_olustur`, `/form_sil`, `/form_mesaji_gonder` slash komutları). Slash komutu eklerken bu iki dosyadaki deseni izleyin; genel kuralı yeni prefix komutlarına uygulamayın.
 
 Yeni eklenecek komutun amacına uygun dosya ve kategori birebir eşleşmelidir:
 
 | Dizin / Dosya | Kategori (`category`) | Kategori Emojisi (`category_emoji`) | Komut ve Özellik Türleri |
 |---|---|---|---|
-| `Commands/administration/moderation.py` | `Moderasyon` | 🔨 | Ban, Kick, Mute, Warn, Purge, ModPanel |
-| `Commands/automod.py` | `Moderasyon` | 🛡️ | Reklam engelleme, caps filtresi, spam koruma |
-| `Commands/administration/setup.py` | `Yönetim ve Ayarlar` | ⚙️ | Otomatik hızlı kurulum sihirbazı |
-| `Commands/administration/settings.py` | `Yönetim ve Ayarlar` | ⚙️ | Sunucu log kanal ayarları |
-| `Commands/administration/db_settings.py`| `Yönetim ve Ayarlar` | ⚙️ | DB log şalter ayarları |
-| `Commands/owner.py` | `Yönetim ve Ayarlar` | ⚙️ | Bot sahibi bakım ve yönetim komutları |
-| `Commands/role_sync.py` | `Yönetim ve Ayarlar` | ⚙️ | Rol senkronizasyon araçları |
-| `Commands/forums.py` | `Yönetim ve Ayarlar` | ⚙️ | Forum oluşturma ve yetki ayarları |
-| `Commands/administration/permissions.py`| `Yetkilendirme` | 🛡️ | Komut izinleri ve rol atamaları |
-| `Commands/economy.py` | `Gelişim ve Ekonomi` | 💰 | Bakiye, transfer, günlük ödül, oyunlar |
-| `Commands/leveling.py` | `Gelişim ve Ekonomi` | ⭐ | XP, rank kartı, seviye rolleri |
-| `Commands/tickets.py` | `Destek ve İletişim` | 🎫 | Destek talebi (ticket) açma/yönetme |
-| `Commands/forms.py` | `Başvuru ve Formlar` | 📝 | Özel form oluşturma ve yanıtlama |
-| `Commands/private_voice.py` | `Özel Ses Odaları` | 🎙️ | Geçici özel ses kanalları yönetimi |
-| `Commands/fun.py` | `Eğlence ve Araçlar` | 🎮 | Mini oyunlar, eğlence komutları |
-| `Commands/nsfw.py` | `Eğlence ve Araçlar` | 🔞 | Yaş kısıtlamalı içerikler |
-| `Commands/utils.py` | `Genel Araçlar` | 🔧 | Sunucu bilgisi, kullanıcı profili, avatar |
-| `Commands/suggestions.py` | `Genel Araçlar` | 💡 | Sunucu öneri sistemi |
-| `Commands/giveaways.py` | `Genel Araçlar` | 🎉 | Çekiliş oluşturma ve yönetimi |
+| `Commands/administration/moderation.py` | `Moderasyon` | 🔨 | `f.kick`, `f.ban`, `f.unban`, `f.softban`, `f.timeout`/`f.untimeout`, `f.purge`, `f.slowmode`, `f.warn`/`f.warns`/`f.clearwarn`, sesli moderasyon (`f.vmute`…`f.vmove`), `f.create_channel`/`f.delete_channel`/`f.nuke`, `f.modlogs`, `f.modpanel` |
+| `Commands/automod.py` | `Moderasyon` | 🛡️ | `f.automod` grubu: `antilink`, `antispam`, `antiprofanity`, `antizalgo`, `whitelist add/remove` talimatları |
+| `Commands/administration/setup.py` | `Yönetim ve Ayarlar` | ⚙️ | `f.setup` hızlı kurulum sihirbazı (`SetupMainView` ve alt panel görünümleri) |
+| `Commands/administration/settings.py` | `Yönetim ve Ayarlar` | ⚙️ | `f.log` grubu: `set` + `text`/`voice`/`mod`/`server`/`warn`/`ticket`/`app`/`invite`/`role` alt grupları |
+| `Commands/administration/db_settings.py`| `Yönetim ve Ayarlar` | ⚙️ | `f.db` grubu (`f.log` ile aynı alt grup ağacı) + `f.dblog` |
+| `Commands/owner.py` | `Yönetim ve Ayarlar` | ⚙️ | `f.givemoney`, `f.takemoney`, `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban`, `f.sync` — yetki `@kumiho_check` ile değil Cog `cog_check` ile sağlanır |
+| `Commands/role_sync.py` | `Yönetim ve Ayarlar` | ⚙️ | `f.sync_roles` |
+| `Commands/forums.py` | `Yönetim ve Ayarlar` | ⚙️ | `f.forum` grubu: `forum_olustur`, `forum_mesaj`, `forum_sil` |
+| `Commands/administration/permissions.py`| `Yetkilendirme` | 🛡️ | **Prefix komutu yok** — slash: `/yetki ekle/kaldir/listele`, `/komut-kapat`, `/komut-ac`, `/panel-yetki ekle/sil/listele` |
+| `Commands/economy.py` | `Gelişim ve Ekonomi` | 💰 | `f.balance` (`bal`/`wallet`), `f.deposit`, `f.withdraw`, `f.daily`, `f.work`, üretim (`fish`/`hunt`/`mine`/`farm`), `f.shop`/`buy`/`sell`, oyunlar, `f.pay`, `f.profile`, `f.leaderboard`, `f.perk` grubu |
+| `Commands/leveling.py` | `Gelişim ve Ekonomi` | ⭐ | `f.rank`, `f.level` grubu (ödül/çarpan/yoksay/kanal/xp-oran/rank_bg/rank_color, `add`/`remove` XP), `f.leaderboard_xp`, `f.leaderboard_voice` |
+| `Commands/tickets.py` | `Destek ve İletişim` | 🎫 | `f.ticket` grubu: `setup`, `add`, `remove` |
+| `Commands/forms.py` | `Başvuru ve Formlar` | 📝 | `f.form` prefix grubu + slash `/form_olustur`, `/form_sil`, `/form_mesaji_gonder` |
+| `Commands/private_voice.py` | `Özel Ses Odaları` | 🎙️ | `f.oda-kurulum` (geçici özel ses odası paneli kurulumu) |
+| `Commands/fun.py` | `Eğlence ve Araçlar` | 🎮 | Mini oyunlar ve eğlence komutları, `f.rage` grubu; `f.say` owner yetkili |
+| `Commands/nsfw.py` | `Eğlence ve Araçlar` | 🔞 | `f.nsfw` grubu: `bdsm`, `hentai`, `feet`, `rule34` |
+| `Commands/utils.py` | `Genel Araçlar` | 🔧 | `f.ping`, `f.owners`, `f.banner`, `f.avatar`, `f.about`, `f.userinfo` (sunucu-bilgisi komutu yoktur) |
+| `Commands/suggestions.py` | `Genel Araçlar` | 💡 | `f.suggest` grubu: `channel`, `approve`, `deny`, `consider` |
+| `Commands/giveaways.py` | `Genel Araçlar` | 🎉 | `f.giveaway` grubu: `start`, `end`, `reroll`, `list` |
 
 #### Cog Tanımlama Standardı
 ```python
@@ -89,14 +89,16 @@ Her komut, Web Panel ile senkronize çalışan `@kumiho_check` dekoratörü ile 
 ```python
 from core.checks import kumiho_check
 
-@commands.command(name="uyar", aliases=["warn"])
-@kumiho_check(default_access="owner")  # 'owner' veya 'public'
-async def warn_command(self, ctx, member: discord.Member, *, reason: str = "Sebep belirtilmedi"):
+@commands.command()  # komut adı fonksiyon adından gelir: f.warn
+@kumiho_check("owner")  # 'owner' veya 'public' (parametre adı: default_access)
+async def warn(self, ctx, member: discord.Member, *, reason: str = "Belirtilmedi"):
     ...
 ```
 
 - **`default_access="public"`**: Tüm kullanıcıların çalıştırabileceği genel komutlar (Örn: `f.rank`, `f.help`, `f.daily`).
 - **`default_access="owner"`**: Varsayılan olarak yalnızca Yöneticilerin ve Sunucu Sahibinin çalıştırabileceği yönetim komutları (Örn: `f.ban`, `f.setup`, `f.modpanel`).
+- **Slash komutları**: `app_commands` ile tanımlanan komutlarda prefix dekoratörü yerine `from core.checks import kumiho_app_check` ve `@kumiho_app_check("owner")` kullanılır (bkz. `Commands/forms.py`). Not: `Commands/administration/permissions.py` slash komutlarında istisna olarak `@kumiho_check` kullanır.
+- **İstisnalar**: `Commands/owner.py` yetkisini Cog `cog_check` ile sağlar; `Commands/leveling.py` içindeki `f.level add`/`remove` (XP) komutları `@commands.has_permissions(administrator=True)` kullanır. Yeni komutlarda varsayılan `@kumiho_check` desenini izleyin.
 - **Web Panel Uyumluluğu**: Sunucu sahibi veya admin panelden (`CommandManagementPage`) bir role özel izin verirse veya komutu tamamen kapatırsa (`is_enabled = 0`), `@kumiho_check` otomatik olarak veritabanını okur ve bu kuralı uygular.
 
 ---
@@ -110,29 +112,30 @@ async def warn_command(self, ctx, member: discord.Member, *, reason: str = "Sebe
 ```python
 from core.embed import EmbedBuilder
 
-@commands.command(name="bakiye", aliases=["bal", "wallet"])
-@kumiho_check(default_access="public")
-async def balance_command(self, ctx, member: discord.Member = None):
+@commands.command(name="balance", aliases=["bal", "wallet"])
+@kumiho_check("public")
+async def balance(self, ctx, member: discord.Member = None):
     """
     Kullanıcının cüzdan ve banka bakiyesini gösterir.
 
     Kullanım:
-      f.bakiye [@Kullanıcı]
+      f.balance [@Kullanıcı]
       f.bal
 
     Örnekler:
-      f.bakiye
+      f.balance
       f.bal @Ahmet
     """
     target = member or ctx.author
     # ... bakiye sorgusu ...
     
+    # Not: EmbedBuilder.__init__ yalnızca title/description/color alır;
+    # timestamp için set_timestamp() zincirlenir (bkz. core/embed.py).
     embed = EmbedBuilder(
         title=f"💰 {target.display_name} — Bakiye Bilgisi",
         description="Aşağıda güncel hesap bakiyeniz yer almaktadır.",
         color=discord.Color.gold(),
-        timestamp=ctx.message.created_at
-    )
+    ).set_timestamp(ctx.message.created_at)
     embed.add_field(name="💵 Cüzdan", value="`1,500 🪙`", inline=True)
     embed.add_field(name="🏦 Banka", value="`10,000 🪙`", inline=True)
     embed.set_footer(text=f"Sorgulayan: {ctx.author}", icon_url=ctx.author.display_avatar.url)
@@ -159,8 +162,8 @@ async def balance_command(self, ctx, member: discord.Member = None):
 
 ### 📌 Aşama 5: Web Panel & Registry Senkronizasyonu
 
-Bot başladığında (`main.py on_ready`), tüm komutları otomatik olarak `BOT_COMMANDS_REGISTRY` tablosuna kaydeder:
-- **`command_name`**: Komut adı (Örn: `bakiye`)
+Bot başladığında (`main.py on_ready`), prefix komutlarını otomatik olarak `bot_commands_registry` tablosuna kaydeder (`bot.walk_commands()`; slash/`app_commands` komutları bu yürüyüşe girmez):
+- **`command_name`**: Komut adı (Örn: `balance`)
 - **`category`**: Cog kategorisi (Örn: `Gelişim ve Ekonomi`)
 - **`description`**: İlk satır docstring açıklaması
 - **`default_access`**: `public` veya `owner`
@@ -196,9 +199,9 @@ class MyCustomButton(discord.ui.Button):
 
 Kod tamamlandıktan sonra testler çalıştırılmadan commit atılamaz.
 
-1. **Yerel WSL Ortamında Test**:
-   - Python sözdizimi, importlar ve mantık testleri doğrulanır.
-   - `python -c "import oracledb; from core.database import Database; print('OK')"`
+1. **Test Paketi ve Sözdizimi**:
+   - `tests/` altında pytest paketi vardır: `python -m pytest tests/ -q`. Testler canlı ortam ister (`.env` içinde `JWT_SECRET`, `core/wallet/` altında Oracle wallet); bunlar yoksa fixture'lar kurulumda hata verir — bu, kod hatası değil ortam eksikliğidir.
+   - Değişiklik sonrası en azından sözdizimi denetlenir: `python -m py_compile <degisen_dosyalar>`.
 2. **Veritabanı Entegrasyon Testi**:
    - Oracle Cloud veritabanı ile sorgunun doğru çalıştığı teyit edilir.
 3. **Web API Testi**:
@@ -265,7 +268,7 @@ Her geliştirmede bu listeyi onaylayın:
 - [ ] **7. ModPanel**: Admin komutuysa `f.modpanel` içine buton ve modal eklendi mi?
 - [ ] **8. Web Panel**: Web dashboard logları ve `CommandManagementPage` matrisi kontrol edildi mi?
 - [ ] **9. Dokümantasyon**: `web/docs/docs/` altında gerçek kod, algoritma ve `<DiscordEmbed>` ile sayfa eklendi mi?
-- [ ] **10. Test**: WSL ortamında testler başarıyla çalıştı mı?
+- [ ] **10. Test**: `python -m pytest tests/` (ortam değişkenleri/wallet varken) ve `py_compile` denetimi geçti mi?
 - [ ] **11. Rapor**: `docs/<commit_hash>-..._report.md` dosyası tarih-saat ile oluşturuldu mu?
 - [ ] **12. Git Güvenliği**: VPS'e izinsiz bağlanılmadı, sunucuda `npm run build` çalıştırılmadı.
 
@@ -276,15 +279,15 @@ Her geliştirmede bu listeyi onaylayın:
 Kumiho Bot'a eklenecek her yeni komut (özellikle yönetim/moderasyon komutları) için aşağıdaki 5 aşama zorunlu olarak uygulanır:
 
 ### 1. Algoritma ve Çekirdek Kodlama
-- `f.` prefix'i ile tanımlanır (Slash komutları yasaktır).
-- `core.checks` ile yetkilendirilir (`@kumiho_check("admin")` vb.).
+- Varsayılan olarak `f.` prefix'i ile tanımlanır. Slash komutları yalnızca `Commands/administration/permissions.py` ve `Commands/forms.py` deseninde kullanılır (bkz. Aşama 1).
+- `core.checks` ile yetkilendirilir (`@kumiho_check("owner")` veya `@kumiho_check("public")`; slash için `@kumiho_app_check(...)`). `core/checks.py` yalnızca `owner`/`public` değerlerini tanır — `"admin"` geçerli bir değer değildir.
 - `can_moderate` hiyerarşi kalkanı çalıştırılır.
 - Toplu işlemlerde `asyncio.sleep(0.5 - 1.0)` rate limit koruması konur.
 - Oracle DB `bot.db.log_admin_event` ile işlem atomik loglanır.
 
 ### 2. Zengin Embed Tasarımı (`EmbedBuilder`)
 - Ham metin yerine `core.embed.EmbedBuilder` kullanılır.
-- Başarı: `#2ECC71` (Yeşil), Panel: `#5865F2` (Blurple), Hata: `#E74C3C` (Kırmızı), Uyarı: `#E67E22` (Turuncu).
+- Renk semantiği (`EmbedBuilder(color=...)`): başarı için `discord.Color.green()`, panel için `discord.Color.blurple()` (EmbedBuilder varsayılanı), hata için `discord.Color.red()`, uyarı için `discord.Color.orange()`.
 - Kullanıcı, yetkili, sebep ve timestamp alanları doldurulur.
 
 ### 3. İnteraktif Modpanel Entegrasyonu (`f.modpanel`)
