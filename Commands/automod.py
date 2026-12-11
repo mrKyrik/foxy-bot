@@ -110,7 +110,10 @@ class AutoMod(commands.Cog):
                 try:
                     await channel.send(embed=embed)
                 except Exception:
-                    pass
+                    log.exception(
+                        "AutoMod log kanalına gönderilemedi (guild=%s channel=%s)",
+                        guild.id, channel_id,
+                    )
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:
@@ -142,7 +145,10 @@ class AutoMod(commands.Cog):
                 try:
                     await message.delete()
                 except Exception:
-                    pass
+                    log.exception(
+                        "AutoMod spam mesajı silinemedi (guild=%s user=%s message=%s)",
+                        g_id, u_id, message.id,
+                    )
                 try:
                     await message.author.timeout(
                         datetime.timedelta(minutes=10), reason="AutoMod: Spam"
@@ -196,7 +202,9 @@ class AutoMod(commands.Cog):
                         )
                         await self._send_log(message.guild, data, embed)
                     except Exception:
-                        pass
+                        log.exception("AutoMod antilink işlemi başarısız (guild=%s user=%s message=%s)",
+                            g_id, u_id, message.id,
+                        )
                     return
 
         # ── 3. ANTIPROFANITY ─────────────────────────────────────────
@@ -218,7 +226,9 @@ class AutoMod(commands.Cog):
                     )
                     await self._send_log(message.guild, data, embed)
                 except Exception:
-                    pass
+                    log.exception("AutoMod antiprofantity işlemi başarısız (guild=%s user=%s message=%s)",
+                        g_id, u_id, message.id,
+                    )
                 return
 
         # ── 4. ANTIZALGO ─────────────────────────────────────────────
@@ -237,7 +247,9 @@ class AutoMod(commands.Cog):
                     )
                     await self._send_log(message.guild, data, embed)
                 except Exception:
-                    pass
+                    log.exception("AutoMod antizalgo işlemi başarısız (guild=%s user=%s message=%s)",
+                        g_id, u_id, message.id,
+                    )
                 return
 
     # ── Admin commands ────────────────────────────────────────────────

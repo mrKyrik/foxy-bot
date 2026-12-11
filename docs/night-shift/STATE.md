@@ -385,3 +385,5 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+
+- (00:5x, 2026-12-12) t_0147d38b automod sessiz except loglama (branch `night/automod-silent-log`, push yok): `Commands/automod.py` 5 sessiz `except Exception: pass` (`_send_log`, spam delete, antilink, antiprofantity, antizalgo) → `log.exception` (yalnız ID'ler, içerik yok; :159 fallback dokunulmadı). Ön/sonrası etki taraması temiz (web/api+dashboard bağı yok, setup.py yalnız aynı JSON'u paylaşır). Mock kanıt: 5/5 log + akış sürüyor; `test_slash_ozel_ses` + `test_load_cogs_cwd` 14 passed; py_compile/import OK. Detay: WALKTHROUGH.
