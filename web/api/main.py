@@ -211,12 +211,12 @@ async def startup_db():
                 try:
                     _c = _conn.cursor()
                     await _c.execute("ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)")
-                except Exception:
-                    pass
+                except Exception as e:
+                    print(f"channel_cache.deleted_at kolon kontrolü atlandı (idempotent ALTER): {e}")
                 finally:
                     await _conn.close()
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"channel_cache.deleted_at kontrolü hata ile atlandı: {e}")
     except Exception as e:
         print(f"Oracle DB connection pool initialization error: {e}")
 
@@ -231,7 +231,8 @@ async def shutdown_db():
 class AsyncOracleCursor:
     def __init__(self, cursor):
         self.cursor = cursor
-        
+        self._owner: Any = None
+
     @property
     def description(self):
         return self.cursor.description if self.cursor else None
@@ -279,12 +280,18 @@ class AsyncOracleCursor:
             return []
 
     async def close(self):
-        if self.cursor:
+        cursor, self.cursor = self.cursor, None
+        owner = self._owner
+        if owner is not None:
             try:
-                await self.cursor.close()
-            except Exception:
+                owner._open_cursors.remove(self)
+            except ValueError:
                 pass
-            self.cursor = None
+        if cursor:
+            try:
+                await cursor.close()
+            except Exception as e:
+                print(f"Oracle cursor close error: {e}")
 
     async def __aenter__(self):
         return self
@@ -302,6 +309,7 @@ class AsyncOracleConnection:
         if not self.conn:
             return None
         cur = AsyncOracleCursor(self.conn.cursor())
+        cur._owner = self
         self._open_cursors.append(cur)
         return cur
         
@@ -316,8 +324,9 @@ class AsyncOracleConnection:
         try:
             await c.execute(query, params)
             return c
-        finally:
-            pass
+        except Exception:
+            await c.close()
+            raise
 
     async def fetchone(self, query, params=()):
         c = self.cursor()
@@ -344,16 +353,21 @@ class AsyncOracleConnection:
         for c in list(self._open_cursors):
             try:
                 await c.close()
-            except Exception:
-                pass
+            except Exception as e:
+                print(f"Oracle cursor close error (connection cleanup): {e}")
         self._open_cursors.clear()
 
-        # Bağlantıyı havuza iade et
+        # Bağlantıyı havuza iade et; commit edilmemiş iş havuza kirli
+        # dönmesin diye önce rollback dene (commit edilmiş işte no-op).
         if self.conn and self.pool:
             try:
+                await self.conn.rollback()
+            except Exception as e:
+                print(f"Oracle rollback before pool release error: {e}")
+            try:
                 await self.pool.release(self.conn)
-            except Exception:
-                pass
+            except Exception as e:
+                print(f"Oracle pool release error: {e}")
             self.conn = None
 
     async def __aenter__(self):
@@ -459,6 +473,7 @@ async def delete_private_voice(guild_id: str, _: dict = Depends(verify_write_acc
 import requests
 
 async def fetch_kumiho_db_data():
+    conn = None
     try:
         conn = await get_db_connection(MAIN_DB_PATH)
         if not conn or not conn.conn: return set(), {}
@@ -474,11 +489,13 @@ async def fetch_kumiho_db_data():
             if g_id not in mod_roles:
                 mod_roles[g_id] = set()
             mod_roles[g_id].add(r_id)
-        await conn.close()
         return kumiho_guilds, mod_roles
     except Exception as e:
         print(f"DB Error fetching permissions: {e}")
         return set(), {}
+    finally:
+        if conn is not None:
+            await conn.close()
 
 
 async def resolve_allowed_guilds(session, user_info, user_guilds):
@@ -1148,8 +1165,8 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
             row = await c.fetchone()
             if row and row["owner_id"] == req_user_id:
                 is_owner = True
-        except:
-            pass
+        except Exception as e:
+            print(f"Voice room owner lookup error (channel {channel_id}): {e}")
         finally:
             await user_conn.close()
             
@@ -1171,8 +1188,8 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
                 c = user_conn.cursor()
                 await c.execute("DELETE FROM private_voice_rooms WHERE channel_id = ?", (channel_id,))
                 await user_conn.commit()
-            except:
-                pass
+            except Exception as e:
+                print(f"Voice room DB cleanup error (channel {channel_id}): {e}")
             finally:
                 await user_conn.close()
         return {"success": True, "message": "Oda başarıyla silindi."}
@@ -1194,8 +1211,8 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
             row = await c.fetchone()
             if row and row["owner_id"] == req_user_id:
                 is_owner = True
-        except:
-            pass
+        except Exception as e:
+            print(f"Voice room owner lookup error (channel {channel_id}): {e}")
         finally:
             await user_conn.close()
             
