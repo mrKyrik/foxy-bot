@@ -159,6 +159,44 @@ def _split_top_level_commas(text: str) -> list:
     return parts
 
 
+def _mask_protected(text: str) -> str:
+    """Korumalı segmentlerin karakterlerini boşlukla değiştirir (konumlar korunur)."""
+    return "".join(
+        "".join("\n" if c == "\n" else " " for c in seg) if protected else seg
+        for seg, protected in _split_sql_segments(text)
+    )
+
+
+def _extract_balanced_group(text: str, open_index: int):
+    """
+    open_index'teki '(' ile başlayan dengeli grubun içini döndürür:
+    (inner_text, kapanış_parantezinden_sonraki_index) ya da None.
+
+    Derinlik yalnızca korumasız segmentlerde sayılır; literal/identifier/
+    yorum içindeki parantezler grubu kesmez. Kapanış bulunamazsa (dengesiz)
+    None döner — çağıran sorguyu çevirmeden bırakır.
+    """
+    if open_index < 0 or open_index >= len(text) or text[open_index] != "(":
+        return None
+    depth = 0
+    offset = 0
+    for seg, protected in _split_sql_segments(text):
+        seg_start = offset
+        offset += len(seg)
+        if protected or offset <= open_index:
+            continue
+        start = max(seg_start, open_index) - seg_start
+        for i in range(start, len(seg)):
+            if seg[i] == "(":
+                depth += 1
+            elif seg[i] == ")":
+                depth -= 1
+                if depth == 0:
+                    close_index = seg_start + i
+                    return text[open_index + 1 : close_index], close_index + 1
+    return None
+
+
 class Database:
     """
     Oracle Autonomous Database için async bağlantı havuzu (connection pool) wrapper'ı.
@@ -285,11 +323,34 @@ class Database:
         # Tetikleyici yalnızca kod segmentlerine bakılır; literal içindeki
         # "INSERT OR REPLACE INTO" metni yanlış dala sokmaz.
         if "INSERT OR REPLACE INTO" in _code_only(query).upper():
-            match = re.search(r'(?is)INSERT\s+OR\s+REPLACE\s+INTO\s+(\w+)\s*\((.*?)\)\s*VALUES\s*\((.*?)\)', query)
-            if match:
-                table = match.group(1).strip()
-                cols = [c.strip() for c in _split_top_level_commas(match.group(2))]
-                vals = [v.strip() for v in _split_top_level_commas(match.group(3))]
+            # Dengeli parantez + literal farkındalığıyla çıkar: VALUES içindeki
+            # f(1,2) gibi iç içe parantezler ya da 'x)y' literalleri grubu
+            # erken kesmemeli. Başlık, korumalı segmentler maskelenmiş metinde
+            # aranır (konumlar orijinalle aynı); gruplar _extract_balanced_group
+            # ile, iç bölme mevcut _split_top_level_commas ile yapılır.
+            # Dengesiz/eksik grupta sorgu çevirmeden bırakılır (eski fallthrough).
+            masked = _mask_protected(query)
+            header = re.search(
+                r'(?is)INSERT\s+OR\s+REPLACE\s+INTO\s+(\w+)\s*\(', masked
+            )
+            table = cols_inner = vals_inner = None
+            if header:
+                cols_group = _extract_balanced_group(query, header.end() - 1)
+                if cols_group:
+                    cols_inner, after_cols = cols_group
+                    values_match = re.match(
+                        r'(?is)\s*VALUES\s*\(', masked[after_cols:]
+                    )
+                    if values_match:
+                        vals_group = _extract_balanced_group(
+                            query, after_cols + values_match.end() - 1
+                        )
+                        if vals_group:
+                            vals_inner, _after_vals = vals_group
+                            table = header.group(1).strip()
+            if table is not None and cols_inner is not None and vals_inner is not None:
+                cols = [c.strip() for c in _split_top_level_commas(cols_inner)]
+                vals = [v.strip() for v in _split_top_level_commas(vals_inner)]
                 
                 pk_cols = TABLE_PRIMARY_KEYS.get(table.lower(), [cols[0]])
                 upd_cols = [c for c in cols if c.lower() not in [pk.lower() for pk in pk_cols]]
