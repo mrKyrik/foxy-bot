@@ -572,3 +572,10 @@
 - core/command_errors _help_hint slash metni düzeltildi (/help slash komutu yok; menü açıklaması deniyor).
 - ETKI: on_command_error Forbidden DM fallback'i aynen korundu (wrapper değişmedi). Komut kaydı/dispatch değişmedi; yalnızca hata anındaki mesaj.
 - Test: tests/test_command_error_main.py (8 test) + helper testleri -> 20 passed.
+
+## [UX-B t_63b90bd6] 3) Cog işleyicileri merkezî yardımcıda (fun/nsfw/utils/economy)
+- fun.py + nsfw.py: İngilizce "Cooldown active!"/"An error occurred" gitti; yanlış `log.exception(..., exc_info=error)` doğru tuple ile değiştirildi; ctx.send(embed, view).
+- utils.py: İngilizce MissingPermissions/BotMissingPermissions/cooldown metinleri gitti; aynı desen.
+- economy.py: _release_lock korundu; cooldown/CheckFailure dalları ve CommandDisabled/NotAllowed'daki `str(exc)` gitti; artık tek respond(ctx, embed, view, ephemeral=True) — slash defer durumu core/responses üzerinden aynen korunuyor. Kullanılmayan CommandDisabled/CommandNotAllowed import'u kaldırıldı.
+- ETKI: bu 4 cog'da komut hata yolu artık globale düşmeden cog içinde aynı Türkçe mesajı üretiyor; komut kayıtları değişmedi. Diğer cogs (leveling/owner/...) zaten globale düşüyordu, global artık mesaj gönderdiği için onlar da düzeldi (ayrı handler eklemeye gerek kalmadı).
+- Test: tests/test_cog_error_handlers.py (6 test) + test_slash_economy -> 24 passed.

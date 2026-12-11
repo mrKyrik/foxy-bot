@@ -118,11 +118,18 @@ class Fun(commands.Cog):
             log.warning("answers.json okunamadi (%s), varsayilan 8ball yanitlari kullaniliyor.", exc)
 
     async def cog_command_error(self, ctx: commands.Context, error: Exception) -> None:
-        if isinstance(error, commands.CommandOnCooldown):
-            await ctx.send(f"❌ Cooldown active! Please wait **{error.retry_after:.1f}s**.")
-        else:
-            log.exception("Fun command error in %s", ctx.command, exc_info=error)
-            await ctx.send("❌ An error occurred. Please try again later.")
+        # UX-B: merkezî formatlayıcı (TR embed + ❓ Yardım); ham hata loga gider.
+        from core.command_errors import build_error_message
+
+        embed, view, kind = build_error_message(ctx, error)
+        if kind in ("unexpected", "db_error"):
+            log.error(
+                "Fun komut hatası [%s]: %s",
+                getattr(ctx, "command", None),
+                error,
+                exc_info=(type(error), error, error.__traceback__),
+            )
+        await ctx.send(embed=embed, view=view)
 
     # ──────────────────────────────────────────────────────────────────────
     # GIF Helper
