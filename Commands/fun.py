@@ -38,6 +38,16 @@ class FunMemberSelectView(discord.ui.View):
         self.cog = cog
         self.ctx = ctx
         self.reason = reason
+        self.message = None
+
+    async def on_timeout(self):
+        for child in self.children:
+            child.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
 
     @discord.ui.select(
         cls=discord.ui.UserSelect,
@@ -46,14 +56,15 @@ class FunMemberSelectView(discord.ui.View):
         max_values=1,
     )
     async def select_user(self, interaction: discord.Interaction, select: discord.ui.UserSelect):
+        await interaction.response.defer(ephemeral=True)
         if interaction.user.id != self.ctx.author.id:
-            return await interaction.response.send_message("❌ Bu menüyü sadece komutu yazan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send("❌ Bu menüyü sadece komutu yazan kişi kullanabilir.", ephemeral=True)
             
         user = select.values[0]
         if not isinstance(user, discord.Member):
             user = self.ctx.guild.get_member(user.id)
             if not user:
-                return await interaction.response.send_message("❌ Sadece sunucudaki üyeleri seçebilirsiniz.", ephemeral=True)
+                return await interaction.followup.send("❌ Sadece sunucudaki üyeleri seçebilirsiniz.", ephemeral=True)
 
         await interaction.message.delete()
         
@@ -775,7 +786,9 @@ class Fun(commands.Cog):
                 description="Lütfen tokatlamak istediğin kişiyi aşağıdaki menüden seç.",
                 color=discord.Color.from_rgb(255, 100, 0)
             )
-            return await ctx.send(embed=embed, view=FunMemberSelectView("slap", self, ctx, reason=reason))
+            view = FunMemberSelectView("slap", self, ctx, reason=reason)
+            view.message = await ctx.send(embed=embed, view=view)
+            return view.message
         msgs = [
             f"slapped {member.mention} with a giant smelly wet trout! 🐟",
             f"slapped {member.mention} with a squeaky rubber chicken! 🐔",
@@ -798,7 +811,9 @@ class Fun(commands.Cog):
                 description=f"Lütfen `{action}` eylemini kime uygulamak istediğini aşağıdaki menüden seç.",
                 color=discord.Color.from_rgb(*color)
             )
-            return await ctx.send(embed=embed, view=FunMemberSelectView(action, self, ctx))
+            view = FunMemberSelectView(action, self, ctx)
+            view.message = await ctx.send(embed=embed, view=view)
+            return view.message
         gif = await self.get_reaction_gif(action)
         msg = self_msg if member.id == ctx.author.id else other_msg
         embed = self._reaction_embed(msg, color)
