@@ -26,10 +26,49 @@ import asyncio
 import uuid
 
 import discord
+from discord import app_commands
 from discord.ext import commands, tasks
 
 
 log = logging.getLogger(__name__)
+
+
+# ── Slash/embed ortak yardımcıları ──────────────────────────────────────────────
+# Tüm komut yanıtları tek görsel dili kullanır: EmbedBuilder + durum rengi +
+# "Kumiho • /komut" footer'ı + timestamp. _level_send, defer(ephemeral=...)
+# sonrası followup ile prefix yolunda ctx.send arasında köprü kurar.
+
+def _level_embed(emoji: str, color: discord.Color, title: str, description: str, command: str) -> discord.Embed:
+    return (
+        EmbedBuilder(title=f"{emoji} {title}", description=description, color=color)
+        .set_footer(f"Kumiho • {command}")
+        .set_timestamp()
+        .build()
+    )
+
+
+def _ok(title: str, description: str, command: str) -> discord.Embed:
+    return _level_embed("✅", discord.Color.green(), title, description, command)
+
+
+def _err(title: str, description: str, command: str) -> discord.Embed:
+    return _level_embed("❌", discord.Color.red(), title, description, command)
+
+
+def _info(title: str, description: str, command: str) -> discord.Embed:
+    return _level_embed("ℹ️", discord.Color.blurple(), title, description, command)
+
+
+def _neutral(title: str, description: str, command: str) -> discord.Embed:
+    return _level_embed("•", discord.Color.greyple(), title, description, command)
+
+
+async def _level_send(ctx: commands.Context, ephemeral: bool = False, **kwargs):
+    """Slash'te followup (defer sonrası), prefix'te ctx.send. ephemeral prefix'te düşer."""
+    interaction = getattr(ctx, "interaction", None)
+    if interaction is not None:
+        return await interaction.followup.send(ephemeral=ephemeral, **kwargs)
+    return await ctx.send(**kwargs)
 
 try:
     from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
@@ -706,42 +745,55 @@ class Leveling(commands.Cog):
 
     # ── Rank Card ─────────────────────────────────────────────────────────────
 
-    @commands.command(name="rank")
+    @commands.hybrid_command(name="rank", description="Üyenin seviye kartını gösterir.")
     @commands.guild_only()
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
+    @app_commands.describe(member="Seviye kartı gösterilecek üye (boşsa siz)")
     async def rank(self, ctx: commands.Context, member: discord.Member = None) -> None:
-        """Check your or someone else's rank.\n\n**Usage:** `{prefix}rank [@user]`"""
+        """Üyenin seviye kartını gösterir.
+
+**Kullanım:** `{prefix}rank [@üye]` • `/rank [@üye]`"""
+        await ctx.defer(ephemeral=False)
         member = member or ctx.author
         if member.bot:
-            return await ctx.send("❌ Bots do not earn XP!")
+            return await _level_send(ctx, ephemeral=False, embed=_err(
+                "Botlar XP Kazanmaz",
+                "Botların XP'si olmaz; seviyeler yalnızca gerçek üyeler içindir.",
+                "/rank",
+            ))
 
         xp, level, rank_pos = await self._fetch_rank_data(str(member.id), str(ctx.guild.id))
         needed = _get_xp_needed(level)
 
-        async with ctx.typing():
-            buf = await self._render_rank_card(member, str(ctx.guild.id), xp, level, rank_pos)
+        buf = await self._render_rank_card(member, str(ctx.guild.id), xp, level, rank_pos)
 
         if buf is None:
-            embed = discord.Embed(
-                title=f"🎖️ {member.display_name}'s Rank", color=discord.Color.blue()
+            embed = (
+                EmbedBuilder(title=f"🎖️ {member.display_name} — Seviye Kartı", color=discord.Color.blue())
+                .set_thumbnail(member.display_avatar.url)
+                .add_field(name="Seviye", value=f"`{level}`", inline=True)
+                .add_field(name="Sıra", value=f"`#{rank_pos}`", inline=True)
+                .add_field(name="XP İlerlemesi", value=f"`{xp} / {needed} XP`", inline=False)
+                .set_footer("Kumiho • /rank")
+                .set_timestamp()
+                .build()
             )
-            embed.set_thumbnail(url=member.display_avatar.url)
-            embed.add_field(name="Level", value=f"`{level}`", inline=True)
-            embed.add_field(name="Rank", value=f"`#{rank_pos}`", inline=True)
-            embed.add_field(name="XP Progress", value=f"`{xp} / {needed} XP`", inline=False)
-            return await ctx.send(embed=embed)
+            return await _level_send(ctx, ephemeral=False, embed=embed)
 
-        await ctx.send(file=discord.File(buf, filename=f"rank-{member.id}.png"))
+        await _level_send(ctx, ephemeral=False, file=discord.File(buf, filename=f"rank-{member.id}.png"))
 
     # ── Rank Panel (buton + modal giriş noktası) ──────────────────────────────
 
-    @commands.command(name="rankpanel", aliases=["rank_panel"])
+    @commands.hybrid_command(name="rankpanel", aliases=["rank_panel"], description="Butonlu seviye panelini açar.")
     @commands.guild_only()
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def rankpanel(self, ctx: commands.Context) -> None:
-        """Rank panelini butonlarla açar (kart, XP, liderlik, renk/arkaplan; adminse ödül/XP)."""
+        """Rank panelini butonlarla açar (kart, XP, liderlik, renk/arkaplan; adminse ödül/XP).
+
+**Kullanım:** `{prefix}rankpanel` • `/rankpanel`"""
+        await ctx.defer(ephemeral=True)
         embed = (
             EmbedBuilder(
                 title="🎖️ Rank Paneli",
@@ -753,212 +805,358 @@ class Leveling(commands.Cog):
                 ),
                 color=discord.Color.blurple(),
             )
-            .set_footer("Bu panel yalnızca seni açan kişi için çalışır.")
+            .set_footer("Kumiho • /rankpanel — Bu panel yalnızca seni açan kişi için çalışır.")
+            .set_timestamp()
             .build()
         )
         is_admin = bool(ctx.author.guild_permissions.administrator)
-        await ctx.send(embed=embed, view=RankPanelView(self, ctx.author.id, is_admin))
+        await _level_send(ctx, ephemeral=True, embed=embed, view=RankPanelView(self, ctx.author.id, is_admin))
 
     # ── Level Settings ────────────────────────────────────────────────────────
 
-    @commands.group(name="level", invoke_without_command=True)
+    @commands.hybrid_group(name="level", invoke_without_command=True, description="Seviye sistemini yönetir.")
     async def level_group(self, ctx: commands.Context) -> None:
-        """level işlemini güvenli bir şekilde gerçekleştirir.\n\n**Usage:** `{prefix}level`"""
+        """Seviye sistemi kurulum panelini açar.
+
+**Kullanım:** `{prefix}level` • `/level`"""
+        await ctx.defer(ephemeral=True)
         from Commands.administration.setup import LevelSetupView
-        embed = discord.Embed(
-            title="⭐ Seviye Sistemi Kurulumu",
-            description="**Seviye (XP) Sistemi Ayarları**\nLevel atlama kanalını ve sistem durumunu buradan tek tıkla yönetebilirsiniz.",
-            color=discord.Color.blurple()
+        embed = (
+            EmbedBuilder(
+                title="⭐ Seviye Sistemi Kurulumu",
+                description="**Seviye (XP) Sistemi Ayarları**\nLevel atlama kanalını ve sistem durumunu buradan tek tıkla yönetebilirsiniz.",
+                color=discord.Color.blurple(),
+            )
+            .set_footer("Kumiho • /level")
+            .set_timestamp()
+            .build()
         )
-        await ctx.send(embed=embed, view=LevelSetupView(self.bot))
+        await _level_send(ctx, ephemeral=True, embed=embed, view=LevelSetupView(self.bot))
 
     # REWARDS
-    @level_group.command(name="reward_add", aliases=["add_reward", "reward"])
+    @level_group.command(name="reward_add", aliases=["add_reward", "reward"], description="Bir seviye için rol ödülü tanımlar.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(level="Ödülün verileceği seviye", role="Seviyede verilecek rol")
     async def level_reward_add(
         self, ctx: commands.Context, level: int = None, role: discord.Role = None
     ) -> None:
-        """Add a role reward for a level.\n\n**Usage:** `{prefix}level reward_add <level> <@role>`"""
+        """Bir seviye için rol ödülü tanımlar.
+
+**Kullanım:** `{prefix}level reward_add <seviye> <@rol>` • `/level reward_add seviye:<seviye> rol:<@rol>`"""
+        await ctx.defer(ephemeral=True)
         if level is None or not role:
-            return await ctx.send(f"Usage: `{ctx.prefix}level reward_add <level> <@role>`")
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Eksik Parametre",
+                "Örnek kullanım: `/level reward_add seviye:<seviye> rol:<@rol>`",
+                "/level reward_add",
+            ))
+        if level < 0:
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz Seviye",
+                "Seviye 0 veya daha büyük bir sayı olmalı.",
+                "/level reward_add",
+            ))
         await self.db.execute(
             "INSERT OR REPLACE INTO level_rewards (guild_id, level, role_id) VALUES (?, ?, ?)",
             str(ctx.guild.id), level, str(role.id),
         )
         await self._load_caches()
-        await ctx.send(f"✅ Level **{level}** reward set to {role.mention}.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Rol Ödülü Tanımlandı",
+            f"Seviye **{level}** ödülü {role.mention} olarak ayarlandı.",
+            "/level reward_add",
+        ))
 
-    @level_group.command(name="reward_remove", aliases=["remove_reward"])
+    @level_group.command(name="reward_remove", aliases=["remove_reward"], description="Bir seviyenin rol ödülünü kaldırır.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(level="Ödülü kaldırılacak seviye")
     async def level_reward_remove(self, ctx: commands.Context, level: int = None) -> None:
-        """Remove a role reward for a level.\n\n**Usage:** `{prefix}level reward_remove <level>`"""
+        """Bir seviyenin rol ödülünü kaldırır.
+
+**Kullanım:** `{prefix}level reward_remove <seviye>` • `/level reward_remove seviye:<seviye>`"""
+        await ctx.defer(ephemeral=True)
         if level is None:
-            return await ctx.send(f"Usage: `{ctx.prefix}level reward_remove <level>`")
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Eksik Parametre",
+                "Örnek kullanım: `/level reward_remove seviye:<seviye>`",
+                "/level reward_remove",
+            ))
         await self.db.execute(
             "DELETE FROM level_rewards WHERE guild_id=? AND level=?",
             str(ctx.guild.id), level,
         )
         await self._load_caches()
-        await ctx.send(f"✅ Cleared role reward for Level **{level}**.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Rol Ödülü Kaldırıldı",
+            f"Seviye **{level}** için tanımlı rol ödülü silindi.",
+            "/level reward_remove",
+        ))
 
-    @level_group.command(name="reward_list", aliases=["rewards"])
+    @level_group.command(name="reward_list", aliases=["rewards"], description="Tanımlı seviye rol ödüllerini listeler.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
     async def level_reward_list(self, ctx: commands.Context) -> None:
-        """List all level role rewards.\n\n**Usage:** `{prefix}level reward_list`"""
+        """Tanımlı seviye rol ödüllerini listeler.
+
+**Kullanım:** `{prefix}level reward_list` • `/level reward_list`"""
+        await ctx.defer(ephemeral=True)
         rows = await self.db.fetchall(
             "SELECT level, role_id FROM level_rewards WHERE guild_id=? ORDER BY level ASC",
             str(ctx.guild.id),
         )
         if not rows:
-            return await ctx.send("❌ No level role rewards configured.")
-        embed = discord.Embed(title="⚙️ Level Role Rewards", color=discord.Color.blue())
+            return await _level_send(ctx, ephemeral=True, embed=_neutral(
+                "Rol Ödülü Yok",
+                "Henüz tanımlı seviye rol ödülü yok.\nEklemek için: `/level reward_add seviye:<seviye> rol:<@rol>`",
+                "/level reward_list",
+            ))
         desc = ""
         for row in rows:
             role = ctx.guild.get_role(int(row["role_id"]))
             role_text = role.mention if role else f"ID: {row['role_id']}"
-            desc += f"• **Level {row['level']}** ➡️ {role_text}\n"
-        embed.description = desc
-        await ctx.send(embed=embed)
+            desc += f"• **Seviye {row['level']}** ➡️ {role_text}\n"
+        embed = _info("Seviye Rol Ödülleri", desc, "/level reward_list")
+        await _level_send(ctx, ephemeral=True, embed=embed)
 
     # MULTIPLIERS
-    @level_group.command(name="multiplier_add")
+    @level_group.command(name="multiplier_add", description="Bir role XP çarpanı ekler.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(role="Çarpan uygulanacak rol", multiplier="XP çarpanı (0'dan büyük, örn. 1.5)")
     async def level_multiplier_add(self, ctx: commands.Context, role: discord.Role, multiplier: float):
-        """Add an XP multiplier to a role.\n\n**Usage:** `{prefix}level multiplier_add <@role> <multiplier>`"""
+        """Bir role XP çarpanı ekler.
+
+**Kullanım:** `{prefix}level multiplier_add <@rol> <çarpan>` • `/level multiplier_add rol:<@rol> çarpan:<çarpan>`"""
+        await ctx.defer(ephemeral=True)
         if multiplier <= 0:
-            return await ctx.send("❌ Çarpan 0'dan büyük olmalıdır.")
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz Çarpan",
+                "Çarpan 0'dan büyük olmalıdır. Örnek: `1.5`",
+                "/level multiplier_add",
+            ))
 
         await self.db.execute(
             "INSERT INTO level_multipliers (guild_id, role_id, multiplier) VALUES (?, ?, ?) ON CONFLICT(guild_id, role_id) DO UPDATE SET multiplier=excluded.multiplier",
             str(ctx.guild.id), str(role.id), float(multiplier)
         )
         await self._load_caches()
-        await ctx.send(f"✅ {role.mention} rolü için XP çarpanı **{multiplier}x** olarak ayarlandı.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Çarpan Ayarlandı",
+            f"{role.mention} rolü için XP çarpanı **{multiplier}x** olarak ayarlandı.",
+            "/level multiplier_add",
+        ))
 
-    @level_group.command(name="multiplier_remove")
+    @level_group.command(name="multiplier_remove", description="Bir rolün XP çarpanını kaldırır.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(role="Çarpanı kaldırılacak rol")
     async def level_multiplier_remove(self, ctx: commands.Context, role: discord.Role):
-        """Remove an XP multiplier from a role.\n\n**Usage:** `{prefix}level multiplier_remove <@role>`"""
+        """Bir rolün XP çarpanını kaldırır.
+
+**Kullanım:** `{prefix}level multiplier_remove <@rol>` • `/level multiplier_remove rol:<@rol>`"""
+        await ctx.defer(ephemeral=True)
         await self.db.execute(
             "DELETE FROM level_multipliers WHERE guild_id=? AND role_id=?",
             str(ctx.guild.id), str(role.id)
         )
         await self._load_caches()
-        await ctx.send(f"✅ {role.name} rolünün XP çarpanı kaldırıldı.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Çarpan Kaldırıldı",
+            f"{role.name} rolünün XP çarpanı kaldırıldı.",
+            "/level multiplier_remove",
+        ))
 
-    @level_group.command(name="multiplier_list")
+    @level_group.command(name="multiplier_list", description="Tanımlı XP çarpanlarını listeler.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
     async def level_multiplier_list(self, ctx: commands.Context):
-        """List all XP multipliers.\n\n**Usage:** `{prefix}level multiplier_list`"""
+        """Tanımlı XP çarpanlarını listeler.
+
+**Kullanım:** `{prefix}level multiplier_list` • `/level multiplier_list`"""
+        await ctx.defer(ephemeral=True)
         rows = await self.db.fetchall(
             "SELECT role_id, multiplier FROM level_multipliers WHERE guild_id=? ORDER BY multiplier DESC",
             str(ctx.guild.id)
         )
         if not rows:
-            return await ctx.send("❌ Herhangi bir rol çarpanı ayarlanmamış.")
+            return await _level_send(ctx, ephemeral=True, embed=_neutral(
+                "Çarpan Yok",
+                "Henüz tanımlı rol XP çarpanı yok.\nEklemek için: `/level multiplier_add rol:<@rol> çarpan:<çarpan>`",
+                "/level multiplier_list",
+            ))
 
-        embed = discord.Embed(title="✨ Rol XP Çarpanları", color=discord.Color.purple())
         desc = ""
         for row in rows:
             role = ctx.guild.get_role(int(row["role_id"]))
             role_text = role.mention if role else f"ID: {row['role_id']}"
             desc += f"• {role_text} ➡️ **{row['multiplier']}x**\n"
-        embed.description = desc
-        await ctx.send(embed=embed)
+        embed = _info("Rol XP Çarpanları", desc, "/level multiplier_list")
+        await _level_send(ctx, ephemeral=True, embed=embed)
 
     # IGNORES
-    @level_group.command(name="ignore_add", aliases=["ignore"])
+    @level_group.command(name="ignore_add", aliases=["ignore"], description="Bir kanalı XP kazanımından muaf tutar.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(channel="XP kazanımından muaf tutulacak kanal (boşsa bu kanal)")
     async def level_ignore_add(
         self, ctx: commands.Context, channel: discord.TextChannel = None
     ) -> None:
-        """Add a channel to the XP ignore list.\n\n**Usage:** `{prefix}level ignore_add [<#channel>]`"""
+        """Bir kanalı XP kazanımından muaf tutar.
+
+**Kullanım:** `{prefix}level ignore_add [<#kanal>]` • `/level ignore_add [kanal:<#kanal>]`"""
+        await ctx.defer(ephemeral=True)
         channel = channel or ctx.channel
         await self.db.execute(
             "INSERT OR IGNORE INTO level_ignores (guild_id, channel_id) VALUES (?, ?)",
             str(ctx.guild.id), str(channel.id),
         )
         await self._load_caches()
-        await ctx.send(f"✅ XP gain blocked in {channel.mention}.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Kanal Yok Sayılıyor",
+            f"{channel.mention} kanalında XP kazanımı durduruldu.",
+            "/level ignore_add",
+        ))
 
-    @level_group.command(name="ignore_remove", aliases=["unignore"])
+    @level_group.command(name="ignore_remove", aliases=["unignore"], description="Bir kanalın XP muafiyetini kaldırır.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(channel="XP muafiyeti kaldırılacak kanal (boşsa bu kanal)")
     async def level_ignore_remove(
         self, ctx: commands.Context, channel: discord.TextChannel = None
     ) -> None:
-        """Remove a channel from the XP ignore list.\n\n**Usage:** `{prefix}level ignore_remove [<#channel>]`"""
+        """Bir kanalın XP muafiyetini kaldırır.
+
+**Kullanım:** `{prefix}level ignore_remove [<#kanal>]` • `/level ignore_remove [kanal:<#kanal>]`"""
+        await ctx.defer(ephemeral=True)
         channel = channel or ctx.channel
         await self.db.execute(
             "DELETE FROM level_ignores WHERE guild_id=? AND channel_id=?",
             str(ctx.guild.id), str(channel.id),
         )
         await self._load_caches()
-        await ctx.send(f"✅ Restored XP gain in {channel.mention}.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Kanal Tekrar Aktif",
+            f"{channel.mention} kanalında XP kazanımı yeniden açıldı.",
+            "/level ignore_remove",
+        ))
 
     # CHANNEL & XP RATE SETTINGS
-    @level_group.group(name="channel", invoke_without_command=True)
+    @level_group.group(name="channel", invoke_without_command=True, description="Seviye atlama duyuru kanalını yönetir.")
     async def level_channel_group(self, ctx: commands.Context):
-        """Manage level up announcement channels.\n\n**Usage:** `{prefix}level channel`"""
-        await ctx.send(f"Usage: `{ctx.prefix}level channel set #kanal` veya `{ctx.prefix}level channel remove`")
+        """Seviye atlama duyuru kanalını yönetir.
 
-    @level_channel_group.command(name="set")
+**Kullanım:** `{prefix}level channel set <#kanal>` • `{prefix}level channel remove` • `/level channel`"""
+        await ctx.defer(ephemeral=True)
+        await _level_send(ctx, ephemeral=True, embed=_info(
+            "Seviye Duyuru Kanalı",
+            "Kullanım: `/level channel set kanal:<#kanal>` veya `/level channel remove`",
+            "/level channel",
+        ))
+
+    @level_channel_group.command(name="set", description="Seviye atlama duyuruları için kanal ayarlar.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(channel="Seviye atlama mesajlarının gönderileceği kanal")
     async def level_channel_set(self, ctx: commands.Context, channel: discord.TextChannel):
-        """Set the channel for level up announcements.\n\n**Usage:** `{prefix}level channel set <#channel>`"""
+        """Seviye atlama duyuruları için kanal ayarlar.
+
+**Kullanım:** `{prefix}level channel set <#kanal>` • `/level channel set kanal:<#kanal>`"""
+        await ctx.defer(ephemeral=True)
         await self.db.execute(
             "INSERT INTO level_settings (guild_id, level_channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET level_channel_id=excluded.level_channel_id",
             str(ctx.guild.id), str(channel.id)
         )
         await self._load_caches()
-        await ctx.send(f"✅ Seviye atlama mesajları artık {channel.mention} kanalına gönderilecek.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Duyuru Kanalı Ayarlandı",
+            f"Seviye atlama mesajları artık {channel.mention} kanalına gönderilecek.",
+            "/level channel set",
+        ))
 
-    @level_channel_group.command(name="remove")
+    @level_channel_group.command(name="remove", description="Seviye atlama duyurularını kapatır.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
     async def level_channel_remove(self, ctx: commands.Context):
-        """Disable level up announcements.\n\n**Usage:** `{prefix}level channel remove`"""
+        """Seviye atlama duyurularını kapatır.
+
+**Kullanım:** `{prefix}level channel remove` • `/level channel remove`"""
+        await ctx.defer(ephemeral=True)
         await self.db.execute(
             "UPDATE level_settings SET level_channel_id = NULL WHERE guild_id = ?",
             str(ctx.guild.id)
         )
         await self._load_caches()
-        await ctx.send("✅ Özel seviye kanalı kaldırıldı. Mesajlar kazanıldığı kanala gönderilecek.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Duyuru Kanalı Kaldırıldı",
+            "Özel seviye kanalı kaldırıldı. Mesajlar kazanıldığı kanala gönderilecek.",
+            "/level channel remove",
+        ))
 
-    @level_group.group(name="xp_rate", invoke_without_command=True)
+    @level_group.group(name="xp_rate", invoke_without_command=True, description="Sunucu XP oranını yönetir.")
     async def level_xp_rate_group(self, ctx: commands.Context):
-        """Manage the server XP rate.\n\n**Usage:** `{prefix}level xp_rate`"""
-        await ctx.send(f"Usage: `{ctx.prefix}level xp_rate set <min> <max>`")
+        """Sunucu XP oranını yönetir.
 
-    @level_xp_rate_group.command(name="set")
+**Kullanım:** `{prefix}level xp_rate set <min> <max>` • `/level xp_rate`"""
+        await ctx.defer(ephemeral=True)
+        await _level_send(ctx, ephemeral=True, embed=_info(
+            "Sunucu XP Oranı",
+            "Kullanım: `/level xp_rate set min_xp:<min> max_xp:<max>`",
+            "/level xp_rate",
+        ))
+
+    @level_xp_rate_group.command(name="set", description="Sunucunun mesaj başına XP aralığını ayarlar.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(min_xp="Mesaj başına en az kazanılacak XP", max_xp="Mesaj başına en çok kazanılacak XP")
     async def level_xp_rate_set(self, ctx: commands.Context, min_xp: int, max_xp: int):
-        """Set the server global XP multiplier.\n\n**Usage:** `{prefix}level xp_rate set <min> <max>`"""
+        """Sunucunun mesaj başına XP aralığını ayarlar.
+
+**Kullanım:** `{prefix}level xp_rate set <min> <max>` • `/level xp_rate set min_xp:<min> max_xp:<max>`"""
+        await ctx.defer(ephemeral=True)
         if min_xp < 0 or max_xp < min_xp:
-            return await ctx.send("❌ Geçersiz XP değerleri. (min >= 0, max >= min olmalı)")
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz XP Değerleri",
+                "min_xp 0 veya daha büyük, max_xp ise min_xp'den küçük olmamalı.",
+                "/level xp_rate set",
+            ))
 
         await self.db.execute(
             "INSERT INTO level_settings (guild_id, min_xp, max_xp) VALUES (?, ?, ?) ON CONFLICT(guild_id) DO UPDATE SET min_xp=excluded.min_xp, max_xp=excluded.max_xp",
             str(ctx.guild.id), min_xp, max_xp
         )
         await self._load_caches()
-        await ctx.send(f"✅ Bu sunucu için mesaj başına kazanılacak XP limiti **{min_xp} - {max_xp}** olarak güncellendi.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "XP Aralığı Güncellendi",
+            f"Bu sunucu için mesaj başına kazanılacak XP limiti **{min_xp} - {max_xp}** olarak güncellendi.",
+            "/level xp_rate set",
+        ))
 
     # GLOBAL PROFILES (BANNERS & COLORS)
-    @level_group.command(name="rank_bg")
+    @level_group.command(name="rank_bg", description="Rank kartı arka planını web üzerinden değiştirir.")
     @kumiho_check("public")
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def level_rank_bg(self, ctx: commands.Context):
-        """Kendi Rank arka planını web üzerinden değiştirmeni sağlayan geçici bir link oluşturur.\n\n**Usage:** `{prefix}level rank_bg`"""
+        """Kendi Rank arka planını web üzerinden değiştirmeni sağlayan geçici bir link oluşturur.
+
+**Kullanım:** `{prefix}level rank_bg` • `/level rank_bg`"""
+        await ctx.defer(ephemeral=True)
         try:
             token = await self._create_rank_bg_token(str(ctx.author.id))
         except Exception as e:
             log.error(f"Failed to generate upload token for {ctx.author.id}: {e}")
-            return await ctx.send("❌ Link oluşturulurken bir hata oluştu.")
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Link Oluşturulamadı",
+                "Arkaplan yükleme linki oluşturulurken bir hata oluştu. Biraz sonra tekrar dene.",
+                "/level rank_bg",
+            ))
 
         link = f"https://kyrik.duckdns.org/upload/{token}"
-        embed = discord.Embed(
-            title="🖼️ Rank Arkaplan Yükleme",
-            description=f"Aşağıdaki butona tıklayarak resim yükleme ve kırpma işlemini gerçekleştirebilirsin.\n\n⚠️ **Bu link tek kullanımlıktır ve 15 dakika içinde süresi dolacaktır.**",
-            color=discord.Color.blue()
+        embed = _info(
+            "Rank Arkaplan Yükleme",
+            "Aşağıdaki butona tıklayarak resim yükleme ve kırpma işlemini gerçekleştirebilirsin.\n\n⚠️ **Bu link tek kullanımlıktır ve 15 dakika içinde süresi dolacaktır.**",
+            "/level rank_bg",
         )
 
         view = discord.ui.View()
@@ -966,28 +1164,59 @@ class Leveling(commands.Cog):
 
         try:
             await ctx.author.send(embed=embed, view=view)
-            await ctx.send("✅ Arkaplan yükleme linkin DM üzerinden gönderildi!")
+            await _level_send(ctx, ephemeral=True, embed=_ok(
+                "Link Gönderildi",
+                "Arkaplan yükleme linkin DM üzerinden gönderildi!",
+                "/level rank_bg",
+            ))
         except discord.Forbidden:
-            await ctx.send(content=ctx.author.mention, embed=embed, view=view, delete_after=60)
+            await _level_send(ctx, ephemeral=True, content=ctx.author.mention, embed=embed, view=view, delete_after=60)
 
-    @level_group.command(name="rank_color")
+    @level_group.command(name="rank_color", description="Rank kartı tema rengini değiştirir.")
     @kumiho_check("public")
+    @app_commands.describe(hex_code="Tema rengi HEX kodu (örn. #FF5733 veya #F53)")
     async def level_rank_color(self, ctx: commands.Context, hex_code: str):
-        """Kendi Rank tema rengini değiştirir. Örn: #FF0000\n\n**Usage:** `{prefix}level rank_color <hex_code>`"""
-        if not hex_code.startswith("#") or len(hex_code) not in (4, 7):
-            return await ctx.send("❌ Lütfen geçerli bir HEX kodu gir. Örn: `#FF5733`")
+        """Kendi Rank tema rengini değiştirir. Örn: #FF0000
 
-        await self._set_rank_color(str(ctx.author.id), hex_code)
-        await ctx.send(f"✅ Rank kartı temanın ana rengi **{hex_code}** olarak güncellendi! Görmek için `{ctx.prefix}rank` yazabilirsin.")
+**Kullanım:** `{prefix}level rank_color <hex_kodu>` • `/level rank_color hex_code:<hex_kodu>`"""
+        await ctx.defer(ephemeral=True)
+        normalized = parse_hex_color(hex_code)
+        if normalized is None:
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz HEX Kodu",
+                "Lütfen geçerli bir HEX kodu gir. Örn: `#FF5733` veya `#F53`",
+                "/level rank_color",
+            ))
+
+        await self._set_rank_color(str(ctx.author.id), normalized)
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Tema Rengi Güncellendi",
+            f"Rank kartı temanın ana rengi **{normalized}** olarak güncellendi! Görmek için `/rank` yazabilirsin.",
+            "/level rank_color",
+        ))
 
 
     # ── XP Leaderboard ────────────────────────────────────────────────────────
 
-    @commands.command(name="leaderboard_xp", aliases=["lb_xp", "xplb", "ranktop", "toprank"])
+    def _leaderboard_view(self, ctx: commands.Context, rows, lb_type: str) -> "LeaderboardView":
+        """Prefix yolunda ctx.send, slash yolunda followup kullanan görünüm."""
+        interaction = getattr(ctx, "interaction", None)
+        if interaction is not None:
+            return LeaderboardView(
+                ctx, rows, lb_type=lb_type,
+                sender=lambda **kw: interaction.followup.send(**{**kw, "ephemeral": False}),
+                guild=ctx.guild, author_id=ctx.author.id, ephemeral=False,
+            )
+        return LeaderboardView(ctx, rows, lb_type=lb_type)
+
+    @commands.hybrid_command(name="leaderboard_xp", aliases=["lb_xp", "xplb", "ranktop", "toprank"], description="XP sıralamasını gösterir.")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def lb_xp(self, ctx: commands.Context) -> None:
-        """View the XP leaderboard.\n\n**Usage:** `{prefix}leaderboard_xp`"""
+        """XP sıralamasını gösterir.
+
+**Kullanım:** `{prefix}leaderboard_xp` • `/leaderboard_xp`"""
+        await ctx.defer(ephemeral=False)
         rows = await self.db.fetchall(
             """SELECT l.user_id, l.level, l.xp, p.name_color, COALESCE(p.bar_color, p.color_hex) AS bar_color
                FROM levels l
@@ -997,16 +1226,23 @@ class Leveling(commands.Cog):
             str(ctx.guild.id),
         )
         if not rows:
-            return await ctx.send("❌ No XP profiles in this server yet.")
+            return await _level_send(ctx, ephemeral=False, embed=_neutral(
+                "Sıralama Boş",
+                "Bu sunucuda henüz XP profili yok. Mesaj yazarak XP kazanmaya başla!",
+                "/leaderboard_xp",
+            ))
 
-        view = LeaderboardView(ctx, rows, lb_type="xp")
+        view = self._leaderboard_view(ctx, rows, lb_type="xp")
         await view.start()
 
-    @commands.command(name="leaderboard_voice", aliases=["lb_vc", "lbvc", "sestop", "ses_top", "ses_rank"])
+    @commands.hybrid_command(name="leaderboard_voice", aliases=["lb_vc", "lbvc", "sestop", "ses_top", "ses_rank"], description="Ses süresi sıralamasını gösterir.")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def lb_vc(self, ctx: commands.Context) -> None:
-        """View the voice XP leaderboard.\n\n**Usage:** `{prefix}leaderboard_voice`"""
+        """Ses süresi sıralamasını gösterir.
+
+**Kullanım:** `{prefix}leaderboard_voice` • `/leaderboard_voice`"""
+        await ctx.defer(ephemeral=False)
         rows = await self.db.fetchall(
             """SELECT l.user_id, l.voice_time, p.name_color, COALESCE(p.bar_color, p.color_hex) AS bar_color
                FROM levels l
@@ -1016,34 +1252,68 @@ class Leveling(commands.Cog):
             str(ctx.guild.id),
         )
         if not rows:
-            return await ctx.send("❌ Bu sunucuda henüz kaydedilmiş ses süresi yok.")
+            return await _level_send(ctx, ephemeral=False, embed=_neutral(
+                "Ses Sıralaması Boş",
+                "Bu sunucuda henüz kaydedilmiş ses süresi yok.",
+                "/leaderboard_voice",
+            ))
 
-        view = LeaderboardView(ctx, rows, lb_type="voice")
+        view = self._leaderboard_view(ctx, rows, lb_type="voice")
         await view.start()
 
-    @level_group.command(name="add")
+    @level_group.command(name="add", description="Bir üyeye manuel XP ekler.")
     @commands.has_permissions(administrator=True)
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(member="XP eklenecek üye", amount="Eklenecek XP miktarı (0'dan büyük)")
     async def addxp_cmd(self, ctx: commands.Context, member: discord.Member, amount: int):
-        """Bir üyeye manuel olarak XP ekler.\n\n**Kullanım:** `{prefix}level add @kullanıcı <miktar>`"""
+        """Bir üyeye manuel olarak XP ekler.
+
+**Kullanım:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`"""
+        await ctx.defer(ephemeral=True)
         if amount <= 0:
-            return await ctx.send("❌ Lütfen 0'dan büyük bir değer girin.")
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz Miktar",
+                "Lütfen 0'dan büyük bir değer girin.",
+                "/level add",
+            ))
 
         result = await self._apply_xp_delta(str(ctx.guild.id), str(member.id), amount)
         new_xp, current_level = result
-        await ctx.send(f"✅ {member.mention} kullanıcısına başarıyla **{amount} XP** eklendi! (Yeni Seviye: {current_level}, XP: {new_xp}/{_get_xp_needed(current_level)})")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "XP Eklendi",
+            f"{member.mention} kullanıcısına başarıyla **{amount} XP** eklendi!\nYeni Seviye: **{current_level}** · XP: `{new_xp}/{_get_xp_needed(current_level)}`",
+            "/level add",
+        ))
 
-    @level_group.command(name="remove")
+    @level_group.command(name="remove", description="Bir üyeden manuel XP siler.")
     @commands.has_permissions(administrator=True)
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(member="XP silinecek üye", amount="Silinecek XP miktarı (0'dan büyük)")
     async def removexp_cmd(self, ctx: commands.Context, member: discord.Member, amount: int):
-        """Bir üyeden manuel olarak XP siler.\n\n**Kullanım:** `{prefix}level remove @kullanıcı <miktar>`"""
+        """Bir üyeden manuel XP siler.
+
+**Kullanım:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`"""
+        await ctx.defer(ephemeral=True)
         if amount <= 0:
-            return await ctx.send("❌ Lütfen 0'dan büyük bir değer girin.")
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz Miktar",
+                "Lütfen 0'dan büyük bir değer girin.",
+                "/level remove",
+            ))
 
         result = await self._apply_xp_delta(str(ctx.guild.id), str(member.id), -amount)
         if result is None:
-            return await ctx.send("❌ Bu kullanıcının sistemde hiç XP'si yok.")
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "XP Bulunamadı",
+                f"{member.mention} kullanıcısının sistemde hiç XP'si yok.",
+                "/level remove",
+            ))
         new_xp, current_level = result
-        await ctx.send(f"✅ {member.mention} kullanıcısından **{amount} XP** silindi! (Yeni Seviye: {current_level}, XP: {new_xp}/{_get_xp_needed(current_level)})")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "XP Silindi",
+            f"{member.mention} kullanıcısından **{amount} XP** silindi!\nYeni Seviye: **{current_level}** · XP: `{new_xp}/{_get_xp_needed(current_level)}`",
+            "/level remove",
+        ))
 
 class LeaderboardView(discord.ui.View):
     def __init__(self, ctx: commands.Context, rows: list[dict], lb_type: str = "xp", per_page: int = 10, sender=None, guild=None, author_id=None, ephemeral: bool = False):
