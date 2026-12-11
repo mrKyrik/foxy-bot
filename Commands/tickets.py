@@ -301,6 +301,11 @@ class TicketMemberConfirmView(discord.ui.View):
         member = interaction.guild.get_member(self.member_id)
         if member is None:
             return await interaction.followup.send("❌ Üye bu sunucuda bulunamadı.", ephemeral=True)
+        # UX-I: yetki dogrulamasindan sonra, yurutmeden ONCE sahiplen; ikinci
+        # eszamanli tiklama (veya Vazgec yarisi) ayni onayi tekrar calistiramaz.
+        if self._done:
+            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+        self._done = True
         if self.action == "add":
             await interaction.channel.set_permissions(member, view_channel=True, send_messages=True, read_message_history=True)
             text = f"✅ {member.mention} bilete eklendi."
@@ -791,7 +796,13 @@ class Tickets(commands.Cog):
 
     async def _can_manage_ticket(self, guild, channel, member) -> bool:
         """Bilet sahibi veya yetkili (ekip) üye yönetimi yapabilir; komut+panel ortak yolu."""
-        _, owner_id = await self._ticket_owner(channel)
+        # UX-I: once kanalın bilet kanali oldugunu dogrula. Komut yolu bunu
+        # ayrica kontrol ediyordu ama panel yolu yalniz bu yardimciyi
+        # kullaniyordu; support-role uye adi ticket-* ile baslayan herhangi
+        # bir kanalda uye ekle/cikara onayi acabilirdi.
+        is_ticket, owner_id = await self._ticket_owner(channel)
+        if not is_ticket:
+            return False
         return member.id == owner_id or await self._member_is_staff(guild, member)
 
     @commands.hybrid_group(

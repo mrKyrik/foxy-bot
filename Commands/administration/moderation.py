@@ -1712,8 +1712,8 @@ class ModConfirmView(discord.ui.View):
         return await self.moderation_cog._can_use_panel(interaction)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if self.owner_id is None:
-            return True
+        # UX-I: owner_id verilmemis view fail-open olamaz; cagri sitelerinin
+        # tamami owner gonderiyor, varsayilan kapali olmali.
         return interaction.user.id == self.owner_id
 
     async def _execute(self, ctx):
@@ -1745,7 +1745,7 @@ class ModConfirmView(discord.ui.View):
     @discord.ui.button(label="✅ Onayla", style=discord.ButtonStyle.success, emoji="✅")
     async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
-        if self.owner_id is not None and interaction.user.id != self.owner_id:
+        if interaction.user.id != self.owner_id:
             return await interaction.followup.send("❌ Bu onayı yalnızca işlemi başlatan kişi kullanabilir.", ephemeral=True)
         if self.done:
             return await interaction.followup.send("ℹ️ Bu işlem için onay zaten kullanıldı.", ephemeral=True)
@@ -1759,15 +1759,16 @@ class ModConfirmView(discord.ui.View):
         ctx._kumiho_confirmed = True
         try:
             await self._execute(ctx)
-        except Exception as e:
+        except Exception:
             log.exception("ModPanel onayli islem basarisiz: %s", self.action)
-            return await interaction.followup.send("❌ İşlem uygulanamadı. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
+            # UX-I: ham hata metni kullaniciya gitmez (UX-B kurali); detay logda.
+            return await interaction.followup.send("❌ İşlem uygulanamadı. Durumu kontrol edip gerekirse manuel düzeltin.", ephemeral=True)
         await interaction.followup.send(f"✅ İşlem uygulandı: {self.summary}", ephemeral=True)
 
     @discord.ui.button(label="❌ Vazgeç", style=discord.ButtonStyle.secondary, emoji="❌")
     async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
-        if self.owner_id is not None and interaction.user.id != self.owner_id:
+        if interaction.user.id != self.owner_id:
             return await interaction.followup.send("❌ Bu onayı yalnızca işlemi başlatan kişi kullanabilir.", ephemeral=True)
         self.done = True
         for item in self.children:
@@ -1800,14 +1801,14 @@ class ModUndoView(discord.ui.View):
         return await self.moderation_cog._can_use_panel(interaction)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if self.owner_id is None:
-            return True
+        # UX-I: owner_id verilmemis view fail-open olamaz; cagri sitelerinin
+        # tamami owner gonderiyor, varsayilan kapali olmali.
         return interaction.user.id == self.owner_id
 
     @discord.ui.button(label="↩️ Geri Al", style=discord.ButtonStyle.primary, emoji="↩️")
     async def btn_undo(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
-        if self.owner_id is not None and interaction.user.id != self.owner_id:
+        if interaction.user.id != self.owner_id:
             return await interaction.followup.send("❌ Bu geri almayı yalnızca işlemi yapan kişi kullanabilir.", ephemeral=True)
         if self.done:
             return await interaction.followup.send("ℹ️ Bu geri alma zaten kullanıldı.", ephemeral=True)
@@ -1820,16 +1821,17 @@ class ModUndoView(discord.ui.View):
             item.disabled = True
         try:
             result = await self.on_undo(interaction)
-        except Exception as e:
+        except Exception:
             log.exception("ModPanel geri alma basarisiz: %s", self.summary)
+            # UX-I: ham hata metni kullaniciya gitmez (UX-B kurali); detay logda.
             return await interaction.followup.send(
-                f"❌ Geri alma uygulanamadı: `{e}`\nDurumu manuel düzeltmeniz gerekebilir.", ephemeral=True)
+                "❌ Geri alma uygulanamadı.\nDurumu manuel düzeltmeniz gerekebilir.", ephemeral=True)
         await interaction.followup.send(f"↩️ Geri alındı: {result or self.summary}", ephemeral=True)
 
     @discord.ui.button(label="Kapat", style=discord.ButtonStyle.secondary, emoji="✖️")
     async def btn_dismiss(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
-        if self.owner_id is not None and interaction.user.id != self.owner_id:
+        if interaction.user.id != self.owner_id:
             return await interaction.followup.send("❌ Bu görünümü yalnızca işlemi yapan kişi kullanabilir.", ephemeral=True)
         self.done = True
         for item in self.children:
@@ -1997,7 +1999,7 @@ class MemberSelect(discord.ui.UserSelect):
     async def callback(self, interaction: discord.Interaction):
         member = self.values[0]
         # Modal acma yolu defer edemez (modal ilk yanittir); yetki once kontrol edilir.
-        if self.owner_id is not None and interaction.user.id != self.owner_id:
+        if interaction.user.id != self.owner_id:
             return await interaction.response.send_message("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
             return await interaction.response.send_message("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
@@ -2037,13 +2039,13 @@ class ModPanelView(discord.ui.View):
         self.owner_id = owner_id
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        if self.owner_id is None:
-            return True
+        # UX-I: owner_id verilmemis view fail-open olamaz; cagri sitelerinin
+        # tamami owner gonderiyor, varsayilan kapali olmali.
         return interaction.user.id == self.owner_id
 
     async def _open_member_select(self, interaction, action, prompt):
         await interaction.response.defer(ephemeral=True)
-        if self.owner_id is not None and interaction.user.id != self.owner_id:
+        if interaction.user.id != self.owner_id:
             return await interaction.followup.send("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
             return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
@@ -2051,7 +2053,7 @@ class ModPanelView(discord.ui.View):
 
     async def _open_modal_checked(self, interaction, modal):
         # Modal ilk yanit olmak zorunda; defer edilemez, yetki modal oncesi kontrol edilir.
-        if self.owner_id is not None and interaction.user.id != self.owner_id:
+        if interaction.user.id != self.owner_id:
             return await interaction.response.send_message("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
             return await interaction.response.send_message("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
@@ -2084,7 +2086,7 @@ class ModPanelView(discord.ui.View):
     @discord.ui.button(label="Nuke", style=discord.ButtonStyle.danger, emoji="☢️", row=1)
     async def btn_nuke(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
-        if self.owner_id is not None and interaction.user.id != self.owner_id:
+        if interaction.user.id != self.owner_id:
             return await interaction.followup.send("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
             return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
@@ -2097,7 +2099,7 @@ class ModPanelView(discord.ui.View):
     @discord.ui.button(label="Lock / Unlock", style=discord.ButtonStyle.secondary, emoji="🔒", row=1)
     async def btn_lock(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
-        if self.owner_id is not None and interaction.user.id != self.owner_id:
+        if interaction.user.id != self.owner_id:
             return await interaction.followup.send("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
             return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)

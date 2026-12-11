@@ -234,6 +234,10 @@ class EconConfirmView(discord.ui.View):
             return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
         if interaction.guild is None:
             return await interaction.followup.send("❌ Bu işlem yalnızca sunucuda yapılabilir.", ephemeral=True)
+        # UX-I: onayı yurutmeden ONCE sahiplen (claim). _finish'te set etmek
+        # eszamanli cift tiklamada islemin iki kez calismasina yol aciyordu
+        # (ModUndoView'daki dogru desenle ayni).
+        self._done = True
         if self.action == "buy":
             code, data = await self.cog.execute_buy(interaction.guild.id, self.owner_id, self.item_key)
             if code == "ok":
