@@ -3,6 +3,14 @@ import { Users, Activity, Loader, Trash2, UserMinus } from 'lucide-react';
 import UserAvatar from './UserAvatar';
 import { API_BASE_URL } from '../config';
 
+// FastAPI: endpoint'ler genelde {error} doner; HTTPException (401/403/404)
+// ise {detail} doner. Ikisini de oku (detail string degilse JSON'a cevir).
+const getApiError = (data, fallback) => {
+  const msg = data?.error ?? data?.detail;
+  if (!msg) return fallback;
+  return typeof msg === 'string' ? msg : JSON.stringify(msg);
+};
+
 const RoomAdminPanel = ({ channelId }) => {
   const [liveData, setLiveData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -17,8 +25,9 @@ const RoomAdminPanel = ({ channelId }) => {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();
-      if (data.error) {
-        setError(data.error);
+      const fetchError = getApiError(data, null);
+      if (fetchError) {
+        setError(fetchError);
       } else {
         setLiveData(data);
       }
@@ -46,7 +55,7 @@ const RoomAdminPanel = ({ channelId }) => {
         setError("Oda başarıyla silindi.");
         setLiveData(null);
       } else {
-        alert("Hata: " + data.error);
+        alert("Hata: " + getApiError(data, "Bilinmeyen hata"));
       }
     } catch {
       alert("Silme işlemi başarısız.");
@@ -65,7 +74,7 @@ const RoomAdminPanel = ({ channelId }) => {
         alert("Kullanıcı atıldı.");
         fetchLiveData(); // Yenile
       } else {
-        alert("Hata: " + data.error);
+        alert("Hata: " + getApiError(data, "Bilinmeyen hata"));
       }
     } catch {
       alert("Atma işlemi başarısız.");
