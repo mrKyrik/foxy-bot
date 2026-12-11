@@ -6,6 +6,7 @@ import UserAvatar from './UserAvatar';
 import { formatTime } from '../utils/time';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
+import { getRequestError } from '../utils/apiError';
 
 const UserLookPanel = ({ user, allLogs, onClose }) => {
   const { activeGuildId } = useContext(GuildContext);
@@ -105,6 +106,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       fetchNotes(); // Notları yenile
     } catch (err) {
       console.error("Not eklenemedi:", err);
+      alert(getRequestError(err, 'Not eklenirken bir hata oluştu.'));
     }
   };
 
@@ -115,7 +117,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       fetchNotes();
     } catch (err) {
       console.error("Not silinemedi:", err);
-      alert(err.response?.data?.error || "Not silinirken bir hata oluştu.");
+      alert(getRequestError(err, 'Not silinirken bir hata oluştu.'));
     }
   };
 

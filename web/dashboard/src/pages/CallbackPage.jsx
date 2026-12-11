@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
+import { getRequestError } from '../utils/apiError';
 import { motion } from 'framer-motion';
 import { Loader } from 'lucide-react';
 
@@ -48,7 +49,7 @@ const CallbackPage = () => {
         }
       } catch (err) {
         console.error(err);
-        setError("Giriş yapılamadı: " + (err.response?.data?.detail || err.message));
+        setError(getRequestError(err, 'Giriş yapılamadı. Lütfen tekrar deneyin.'));
       }
     };
 
