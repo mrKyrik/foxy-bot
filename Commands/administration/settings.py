@@ -3,7 +3,6 @@ import logging
 import discord
 from discord.ext import commands
 
-from core.embed import EmbedBuilder
 
 log = logging.getLogger(__name__)
 

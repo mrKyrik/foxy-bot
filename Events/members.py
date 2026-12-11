@@ -5,7 +5,6 @@ Events/members.py
 Üye giriş/çıkış olaylarını yönetir ve rol loglarını (rol_channel) tutar.
 """
 
-import json
 import logging
 
 import discord
