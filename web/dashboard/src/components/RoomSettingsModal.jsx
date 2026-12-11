@@ -5,6 +5,7 @@ import { Settings, X, Save, Lock, Unlock, Eye, EyeOff, Users, Headphones } from 
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
+import { getRequestError } from '../utils/apiError';
 
 const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
   const { activeGuildId } = React.useContext(GuildContext);
@@ -17,8 +18,10 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   const fetchSettings = async () => {
+    setError("");
     setLoading(true);
     try {
       const res = await axios.get(`${API_BASE_URL}/voice_settings/${userId}`);
@@ -42,6 +45,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
       }
     } catch (err) {
       console.error("Error fetching room settings", err);
+      setError(getRequestError(err, 'Oda ayarları çekilemedi. Lütfen tekrar deneyin.'));
     }
     setLoading(false);
   };
@@ -62,6 +66,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
   }, [isOpen, onClose]);
 
   const handleSave = async () => {
+    setError("");
     setSaving(true);
     try {
       const url = activeGuildId 
@@ -71,6 +76,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
       onClose();
     } catch (err) {
       console.error("Error saving room settings", err);
+      setError(getRequestError(err, 'Oda ayarları kaydedilemedi. Lütfen tekrar deneyin.'));
     }
     setSaving(false);
   };
@@ -112,6 +118,8 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
               <X size={20} />
             </button>
           </div>
+
+          {error && (<div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '16px' }}>{error}</div>)}
 
           {loading ? (
             <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>Yükleniyor...</div>
