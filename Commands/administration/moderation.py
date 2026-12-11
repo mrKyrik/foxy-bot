@@ -219,7 +219,8 @@ class Moderation(commands.Cog):
 
         embed = success_embed(
             "👢 Kullanıcı Atıldı",
-            f"{user.mention} sunucudan atıldı.\n**Sebep:** {reason}",
+            f"{user.mention} sunucudan atıldı.\n**Sebep:** {reason}\n"
+            "⚠️ Atma işlemi geri alınamaz; kullanıcı ancak davet linkiyle geri dönebilir.",
             thumbnail_url=thumb,
             footer=_footer("kick"),
             fields=[
@@ -276,9 +277,18 @@ class Moderation(commands.Cog):
         await user.ban(reason=reason)
         await self._log(ctx, "BAN", user.id, reason)
 
+        ban_user_id = user.id
+
+        async def _undo_ban(interaction):
+            undo_ctx = await self._panel_ctx(interaction)
+            undo_ctx._kumiho_confirmed = True
+            await self.unban(undo_ctx, ban_user_id, reason="Geri Al ile ban kaldırıldı")
+            return f"<@{ban_user_id}> kullanıcısının banı kaldırıldı"
+
         embed = success_embed(
             "🔨 Kullanıcı Banlandı",
-            f"{user.mention} sunucudan banlandı.\n**Sebep:** {reason}",
+            f"{user.mention} sunucudan banlandı.\n**Sebep:** {reason}\n"
+            "Yanlışlık olduysa aşağıdaki **Geri Al** ile banı kaldırabilirsiniz.",
             thumbnail_url=thumb,
             footer=_footer("ban"),
             fields=[
@@ -286,7 +296,9 @@ class Moderation(commands.Cog):
                 ("Yetkili", ctx.author.mention, True),
             ],
         )
-        await ctx.send(embed=embed)
+        await ctx.send(embed=embed, view=ModUndoView(
+            self, owner_id=ctx.author.id, on_undo=_undo_ban,
+            summary=f"{user.mention} banı geri alındı"))
 
     @commands.hybrid_command(
         name="unban",
@@ -392,7 +404,8 @@ class Moderation(commands.Cog):
             embed = success_embed(
                 "🧹 Softban Uygulandı",
                 f"{user_mention} kullanıcısına softban uygulandı (sunucudan atıldı ve son "
-                f"{delete_days} günlük mesajları silindi).",
+                f"{delete_days} günlük mesajları silindi).\n"
+                "⚠️ Silinen mesajlar geri getirilemez.",
                 thumbnail_url=thumb,
                 footer=_footer("softban"),
                 fields=[
@@ -471,9 +484,22 @@ class Moderation(commands.Cog):
         await user.timeout(duration, reason=reason)
         await self._log(ctx, "TIMEOUT", user.id, f"{minutes}dk | {reason}")
 
+        timed_out_member = user
+
+        async def _undo_timeout(interaction):
+            undo_ctx = await self._panel_ctx(interaction)
+            undo_ctx._kumiho_confirmed = True
+            member = timed_out_member
+            guild = getattr(interaction, "guild", None) or undo_ctx.guild
+            if guild is not None and getattr(guild, "get_member", None):
+                member = guild.get_member(timed_out_member.id) or timed_out_member
+            await self.untimeout(undo_ctx, member, reason="Geri Al ile susturma kaldırıldı")
+            return f"{member.mention} artık konuşabilir (susturma kaldırıldı)"
+
         embed = standard_embed(
             "⏱️ Kullanıcı Susturuldu",
-            f"{user.mention} **{minutes} dakika** susturuldu.\n**Sebep:** {reason}",
+            f"{user.mention} **{minutes} dakika** susturuldu.\n**Sebep:** {reason}\n"
+            "Yanlışlık olduysa aşağıdaki **Geri Al** ile susturmayı kaldırabilirsiniz.",
             COLOR_WARNING,
             thumbnail_url=thumb,
             footer=_footer("timeout"),
@@ -483,7 +509,9 @@ class Moderation(commands.Cog):
                 ("Yetkili", ctx.author.mention, True),
             ],
         )
-        await ctx.send(embed=embed)
+        await ctx.send(embed=embed, view=ModUndoView(
+            self, owner_id=ctx.author.id, on_undo=_undo_timeout,
+            summary=f"{user.mention} susturması geri alındı"))
 
     @commands.hybrid_command(
         name="untimeout",
@@ -590,7 +618,7 @@ class Moderation(commands.Cog):
 
             embed = success_embed(
                 "🗑️ Mesajlar Silindi",
-                f"`{len(deleted) - 1}` mesaj başarıyla silindi.",
+                f"`{len(deleted) - 1}` mesaj başarıyla silindi.\n⚠️ Silinen mesajlar geri getirilemez.",
                 thumbnail_url=thumb,
                 footer=_footer("purge"),
             )
@@ -656,6 +684,7 @@ class Moderation(commands.Cog):
             ))
 
         try:
+            previous_delay = getattr(target_channel, "slowmode_delay", 0) or 0
             await target_channel.edit(slowmode_delay=delay, reason=f"Yavaş Mod: {ctx.author}")
             await self._log(ctx, "SLOWMODE", target_channel.id, f"{delay} saniye gecikme ayarlandı")
 
@@ -680,7 +709,16 @@ class Moderation(commands.Cog):
                     ],
                 )
 
-            await ctx.send(embed=embed)
+            async def _undo_slowmode(interaction):
+                undo_ctx = await self._panel_ctx(interaction)
+                undo_ctx._kumiho_confirmed = True
+                await self.slowmode(undo_ctx, seconds=str(previous_delay),
+                                    channel=target_channel)
+                return f"{target_channel.mention} yavaş modu **{previous_delay}** saniyeye geri alındı"
+
+            await ctx.send(embed=embed, view=ModUndoView(
+                self, owner_id=ctx.author.id, on_undo=_undo_slowmode,
+                summary=f"{target_channel.mention} yavaş modu geri alındı"))
         except discord.HTTPException:
             log.exception("Slowmode update failed for channel %s", target_channel.id)
             await ctx.send(embed=error_embed(
@@ -839,7 +877,7 @@ class Moderation(commands.Cog):
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         row = await self.bot.db.fetchone(
-            "SELECT user_id FROM warns WHERE warn_id=? AND guild_id=?",
+            "SELECT user_id, mod_id, reason FROM warns WHERE warn_id=? AND guild_id=?",
             warn_id, str(ctx.guild.id),
         )
 
@@ -851,6 +889,20 @@ class Moderation(commands.Cog):
                 footer=_footer("clearwarn"),
             ))
 
+        # Geri Al icin satirin kopyasini sakla (alan yoksa guvenle atla).
+        def _row_val(key, default=None):
+            try:
+                return row[key]
+            except Exception:
+                return default
+
+        warn_snapshot = {
+            "guild_id": str(ctx.guild.id),
+            "user_id": str(_row_val("user_id")),
+            "mod_id": str(_row_val("mod_id", ctx.author.id)),
+            "reason": (_row_val("reason") or "Belirtilmedi")[:1000],
+        }
+
         await self.bot.db.execute(
             "DELETE FROM warns WHERE warn_id=?", warn_id
         )
@@ -858,14 +910,29 @@ class Moderation(commands.Cog):
             await self.bot.db.log_db_event(ctx.guild.id, "warn_remove", "warn_remove_on", None, f"Uyarı Silindi (ID: {warn_id})\nYetkili: <@{ctx.author.id}>", None, ctx.author)
         await self._log(ctx, "CLEARWARN", int(row["user_id"]), f"warn#{warn_id}")
 
+        async def _undo_clearwarn(interaction):
+            undo_ctx = await self._panel_ctx(interaction)
+            await undo_ctx.bot.db.execute(
+                "INSERT INTO warns (guild_id, user_id, mod_id, reason) VALUES (?, ?, ?, ?)",
+                warn_snapshot["guild_id"], warn_snapshot["user_id"],
+                warn_snapshot["mod_id"], warn_snapshot["reason"],
+            )
+            await self._log(undo_ctx, "WARN-RESTORE", int(warn_snapshot["user_id"]),
+                            f"#{warn_id} numarali uyari Geri Al ile yazildi")
+            return (f"`#{warn_id}` numaralı uyarı geri yazıldı "
+                    "(yeni kaydın ID'si farklı olabilir).")
+
         embed = success_embed(
             "✅ Uyarı Silindi",
-            f"`#{warn_id}` numaralı uyarı kaldırıldı.",
+            f"`#{warn_id}` numaralı uyarı kaldırıldı.\n"
+            "Yanlışlık olduysa aşağıdaki **Geri Al** ile uyarıyı geri yazabilirsiniz.",
             thumbnail_url=thumb,
             footer=_footer("clearwarn"),
             fields=[("Uyarı ID", f"`#{warn_id}`", True), ("Yetkili", ctx.author.mention, True)],
         )
-        await ctx.send(embed=embed)
+        await ctx.send(embed=embed, view=ModUndoView(
+            self, owner_id=ctx.author.id, on_undo=_undo_clearwarn,
+            summary=f"`#{warn_id}` numaralı uyarı geri yazıldı"))
 
     # ==================================================================
     # Ses komutları
@@ -1225,7 +1292,7 @@ class Moderation(commands.Cog):
         channel_name = channel.name
         embed = success_embed(
             "🗑️ Kanal Silindi",
-            f"`#{channel_name}` kanalı silindi.",
+            f"`#{channel_name}` kanalı silindi.\n⚠️ Kanal ve mesajları geri getirilemez.",
             thumbnail_url=thumb,
             footer=_footer("delete_channel"),
             fields=[("Kanal", f"`#{channel_name}`", True), ("Yetkili", ctx.author.mention, True)],
@@ -1270,7 +1337,8 @@ class Moderation(commands.Cog):
         # Eski kanal silinmeden etkileşim yanıtı gönderilir.
         await ctx.send(embed=success_embed(
             "☢️ Kanal Sıfırlandı",
-            f"Kanal **{ctx.author}** tarafından nukelendi; yeni kanal: {new_channel.mention}",
+            f"Kanal **{ctx.author}** tarafından nukelendi; yeni kanal: {new_channel.mention}\n"
+            "⚠️ Eski kanaldaki mesajlar geri getirilemez.",
             thumbnail_url=thumb,
             footer=_footer("nuke"),
             fields=[
@@ -1584,6 +1652,62 @@ class ModConfirmView(discord.ui.View):
         for item in self.children:
             item.disabled = True
         await interaction.followup.send(f"↩️ İşlem iptal edildi: {self.summary}", ephemeral=True)
+
+
+class ModUndoView(discord.ui.View):
+    """Islem sonrasi tek kullanimlik "Geri Al" gorunumu.
+
+    `on_undo(interaction)` geri alma islemini yapar ve sonuc metnini doner.
+    Sahibi disindaki kullanici butonu kullanamaz; yetki geri alma aninda
+    yeniden degerlendirilir (panel deseniyle ayni). Geri alma basarisiz
+    olursa kullaniciya acikca "manuel duzeltmeniz gerekebilir" denir —
+    sessizce yutulmaz.
+    """
+
+    def __init__(self, moderation_cog, owner_id=None, on_undo=None, summary="", timeout=180):
+        super().__init__(timeout=timeout)
+        self.moderation_cog = moderation_cog
+        self.owner_id = owner_id
+        self.on_undo = on_undo
+        self.summary = summary
+        self.done = False
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if self.owner_id is None:
+            return True
+        return interaction.user.id == self.owner_id
+
+    @discord.ui.button(label="↩️ Geri Al", style=discord.ButtonStyle.primary, emoji="↩️")
+    async def btn_undo(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        if self.owner_id is not None and interaction.user.id != self.owner_id:
+            return await interaction.followup.send("❌ Bu geri almayı yalnızca işlemi yapan kişi kullanabilir.", ephemeral=True)
+        if self.done:
+            return await interaction.followup.send("ℹ️ Bu geri alma zaten kullanıldı.", ephemeral=True)
+        if not await self.moderation_cog._can_use_panel(interaction):
+            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+        if self.on_undo is None:
+            return await interaction.followup.send("ℹ️ Bu işlem için geri alma tanımlı değil.", ephemeral=True)
+        self.done = True
+        for item in self.children:
+            item.disabled = True
+        try:
+            result = await self.on_undo(interaction)
+        except Exception as e:
+            log.exception("ModPanel geri alma basarisiz: %s", self.summary)
+            return await interaction.followup.send(
+                f"❌ Geri alma uygulanamadı: `{e}`\nDurumu manuel düzeltmeniz gerekebilir.", ephemeral=True)
+        await interaction.followup.send(f"↩️ Geri alındı: {result or self.summary}", ephemeral=True)
+
+    @discord.ui.button(label="Kapat", style=discord.ButtonStyle.secondary, emoji="✖️")
+    async def btn_dismiss(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        if self.owner_id is not None and interaction.user.id != self.owner_id:
+            return await interaction.followup.send("❌ Bu görünümü yalnızca işlemi yapan kişi kullanabilir.", ephemeral=True)
+        self.done = True
+        for item in self.children:
+            item.disabled = True
+        await interaction.followup.send("ℹ️ Geri alma kapatıldı; işlem aynen kaldı.", ephemeral=True)
 
 
 class ReasonModal(discord.ui.Modal, title='İşlem Sebebi'):

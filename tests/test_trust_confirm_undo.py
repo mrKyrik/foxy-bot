@@ -87,5 +87,96 @@ class TestChannelPurgePreview(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(await mod.channel_purge_preview(_Chan(), 10))
 
 
+def make_interaction(user_id=111):
+    interaction = MagicMock()
+    interaction.user = MagicMock()
+    interaction.user.id = user_id
+    interaction.response = MagicMock()
+    interaction.response.defer = AsyncMock()
+    interaction.followup = MagicMock()
+    interaction.followup.send = AsyncMock()
+    interaction.channel = MagicMock()
+    interaction.guild = MagicMock()
+    interaction.message = MagicMock()
+    return interaction
+
+
+def allow_panel():
+    return patch.object(mod, "evaluate_kumiho_permissions", new=AsyncMock(return_value=True))
+
+
+class TestModUndoView(unittest.IsolatedAsyncioTestCase):
+    async def test_undo_executes_once(self):
+        cog = mod.Moderation(MagicMock())
+        on_undo = AsyncMock(return_value="geri alındı")
+        view = mod.ModUndoView(cog, owner_id=111, on_undo=on_undo, summary="x")
+        interaction = make_interaction(111)
+        with allow_panel():
+            await view.btn_undo.callback(interaction)
+        on_undo.assert_called_once()
+        # Ikinci tik kullanamaz
+        on_undo.reset_mock()
+        with allow_panel():
+            await view.btn_undo.callback(interaction)
+        on_undo.assert_not_called()
+
+    async def test_undo_other_user_blocked(self):
+        cog = mod.Moderation(MagicMock())
+        on_undo = AsyncMock(return_value="x")
+        view = mod.ModUndoView(cog, owner_id=111, on_undo=on_undo, summary="x")
+        with allow_panel():
+            await view.btn_undo.callback(make_interaction(999))
+        on_undo.assert_not_called()
+
+    async def test_undo_failure_explained_not_swallowed(self):
+        cog = mod.Moderation(MagicMock())
+        on_undo = AsyncMock(side_effect=RuntimeError("api patladı"))
+        view = mod.ModUndoView(cog, owner_id=111, on_undo=on_undo, summary="x")
+        interaction = make_interaction(111)
+        with allow_panel():
+            await view.btn_undo.callback(interaction)
+        sent = interaction.followup.send.call_args.args[0]
+        self.assertIn("manuel", sent)
+        self.assertIn("api patladı", sent)
+
+
+class TestBanAttachesUndo(unittest.IsolatedAsyncioTestCase):
+    async def test_ban_success_offers_undo_and_undo_unbans(self):
+        bot = MagicMock()
+        bot.db.log_admin_event = AsyncMock()
+        cog = mod.Moderation(bot)
+        cog.bot = bot
+        cog.unban = AsyncMock()
+
+        author = SimpleNamespace(id=111, mention="<@111>",
+                                 top_role=SimpleNamespace(position=10))
+        guild = SimpleNamespace(
+            id=42, owner_id=999,
+            me=SimpleNamespace(top_role=SimpleNamespace(position=50)),
+        )
+        user = SimpleNamespace(id=222, mention="<@222>",
+                               top_role=SimpleNamespace(position=1),
+                               ban=AsyncMock())
+        ctx = SimpleNamespace(
+            bot=bot, guild=guild, author=author, channel=MagicMock(),
+            defer=AsyncMock(), send=AsyncMock(), interaction=None,
+        )
+        await cog.ban.callback(cog, ctx, user, reason="spam")
+        user.ban.assert_called_once()
+        _, kwargs = ctx.send.call_args
+        self.assertIsInstance(kwargs.get("view"), mod.ModUndoView)
+        self.assertIn("Geri Al", kwargs["embed"].description)
+
+        # Geri Al'a bas: unban cagrilmali
+        undo_ctx = SimpleNamespace(bot=bot, guild=guild, author=author)
+        cog._panel_ctx = AsyncMock(return_value=undo_ctx)
+        view = kwargs["view"]
+        interaction = make_interaction(111)
+        with allow_panel():
+            await view.btn_undo.callback(interaction)
+        cog.unban.assert_called_once()
+        self.assertEqual(cog.unban.call_args.args[1], 222)
+
+
 if __name__ == "__main__":
     unittest.main()
