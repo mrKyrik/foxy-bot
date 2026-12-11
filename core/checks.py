@@ -59,7 +59,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
             is_enabled = row[0]
             allowed_roles_str = row[1]
             
-            if is_enabled == 0:
+            if int(is_enabled) == 0:
                 raise CommandDisabled("Bu komut bu sunucuda tamamen devre dışı bırakılmış.")
                 
             if allowed_roles_str and allowed_roles_str != '[]' and allowed_roles_str != '':
@@ -81,6 +81,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
         if isinstance(e, (CommandDisabled, CommandNotAllowed)):
             raise e
         log.error(f"Veritabanı okuma hatası [checks.py]: {e}")
+        raise CommandNotAllowed("Komut yetkileri doğrulanırken hata oluştu; komut geçici olarak kullanılamıyor.") from e
 
     # Özel rol kısıtlaması yoksa veya DB'de kayıt yoksa, default_access mantığına düşer.
     
