@@ -583,3 +583,27 @@
 - Help etkisi: `f.help <yazım hatası>` argüman hatasıdır, CommandNotFound üretmez → help koduna dokunulmayacak;
   adaylara `help` komutunun kendisi dahil edilecek, embed footer'ı `f.help`'e yönlendirecek.
 - Plan: (1) saf yardımcılar+suggestion view+kablolama/ban helper, (2) tests/test_command_suggestion.py, (3) tam pytest.
+
+## [2026-12-11 23:49] UX-A tamamlandı (t_659be411) — uygulama + testler + etki (sonrası)
+- Commit'ler: `9b223b4` etki analizi, `ff14407` uygulama, `7553b95` testler. Push/deploy YOK.
+- `main.py` (+216/-11): `difflib` import; `_find_command_suggestion` (saf, cutoff=0.6, harf-duyarsız, <2 harf/boş→None);
+  `_command_suggestion_candidates` (üst-düzey görünür komutlar+aliaslar+`help`, gizliler hariç);
+  `_is_bot_banned` helper'ı (fail-open; `on_message` + Dene yolu ortak kullanır);
+  `CommandSuggestionView` (timeout=30 sn'de öneri mesajını siler; `interaction_check` yalnızca özgün yazar,
+  reddedilen ephemeral; Dene: defer(ephemeral) → mesajı sil → ban kontrolü → özgün mesaj içeriğini geçici
+  `f.<öneri> <argümanlar>` yapıp `bot.process_commands` (try/finally içerik+`_cs_clean_content` geri) → tek kullanımlık);
+  `_handle_command_error` CommandNotFound dalı: öneri varsa embed (`Bunu mu demek istediniz?` + footer `f.help`),
+  yoksa/hata olursa eski düz metin `❌ Komut bulunamadı!` aynen. `on_message` ban bloğu helper'a taşındı.
+- Ephemeral notu: saf prefix'te `Context.send(ephemeral=True)` discord.py'de yok sayıldığı için öneri mesajı
+  kanalda görünür ama 30 sn'de kendi kendini siler; buton yanıtları (defer/red) gerçekten ephemeral'dır.
+  Grup altkomut yazım hataları (`f.level rnke`) bu kapsamda değil (CommandNotFound üretmez, grup callback çalışır).
+- Yeni testler `tests/test_command_suggestion.py` (16): saf eşleşme/eşleşmesizlik/harf-duyarlığı, aday filtresi,
+  önerili/önerisiz akış, `invoked_with` fallback'i, sahiplik (sahip geçer/devamı ephemeral red), Dene'nin
+  düzeltilmiş içeriği görmesi+geri alma, tek kullanımlık, banlı kullanıcıda çalıştırılmama, fail-open ban.
+  İlk koşuda 11 hata: fikstür `SimpleNamespace` set elemanı olamıyordu → aday fonksiyonu hash gerektirmeyen
+  liste+kimlik kontrolüne çevrildi (üretim davranışı aynı); 1 assertion kendi yazım hatasımdı, düzeltildi.
+- Doğrulama: `C:/Python314/python.exe -m pytest tests/test_command_suggestion.py -q` → 16 passed.
+  `C:/Python314/python.exe -m pytest -q` → **283 passed, 7 skipped** (238 subtest). `py_compile main.py` OK.
+- Etki (sonrası) taraması: yeni semboller yalnızca `main.py` (`_send_command_suggestion`:954, `on_message`:1075)
+  ve yeni test dosyasında; başka çağıran yok. Değişen dosya: `main.py`, `tests/test_command_suggestion.py`,
+  bu walkthrough kaydı. Slash/`on_app_command_error` ve help koduna dokunulmadı.
