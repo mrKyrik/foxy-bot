@@ -124,5 +124,24 @@ class TestEconomyPerkFarmDocstringUsages(unittest.TestCase):
             self.assertNotIn(self.BAD[func], docs[func], func)
 
 
+class TestFunDocstringUsages(unittest.TestCase):
+    EXPECTED = {
+        "love": "{prefix}love <user> [user2]",
+        "rage_group": "{prefix}rage @user [amount]",
+        "rage_remove": "{prefix}rage remove @user <amount>",
+        "rage_set": "{prefix}rage set @user <amount>",
+    }
+    BAD = ["f.love", "f.rage"]
+
+    def test_fun_docstrings_use_prefix_placeholder(self):
+        docs = _docstrings("Commands/fun.py")
+        for func, usage in self.EXPECTED.items():
+            self.assertIn(func, docs, func)
+            self.assertIn("`" + usage + "`", docs[func], func)
+        for bad in self.BAD:
+            for func, doc in docs.items():
+                self.assertNotIn(bad, doc, func)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -272,7 +272,7 @@ class Fun(commands.Cog):
     ) -> None:
         """
         Measures the love between two users.
-        Usage: `f.love <user> [user2]`
+        Usage: `{prefix}love <user> [user2]`
         """
         if user is None:
             return await ctx.send(f"Usage: `{ctx.prefix}love <user> [user2]`")
@@ -341,7 +341,7 @@ class Fun(commands.Cog):
     ) -> None:
         """
         Gives ragebait points to a user.
-        Usage: `f.rage @user [amount]`
+        Usage: `{prefix}rage @user [amount]`
         """
         if member is None:
             return await ctx.send(f"Usage: `{ctx.prefix}rage @user [amount]`")
@@ -387,7 +387,7 @@ class Fun(commands.Cog):
     async def rage_remove(
         self, ctx: commands.Context, member: discord.Member = None, amount: int = None
     ) -> None:
-        """Removes rage points from a user. Usage: `f.rage remove @user <amount>`"""
+        """Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`"""
         if member is None or amount is None:
             return await ctx.send(f"Usage: `{ctx.prefix}rage remove @user <amount>`")
         g_id, u_id = str(ctx.guild.id), str(member.id)
@@ -413,7 +413,7 @@ class Fun(commands.Cog):
     async def rage_set(
         self, ctx: commands.Context, member: discord.Member = None, amount: int = None
     ) -> None:
-        """Sets a user's rage points. Usage: `f.rage set @user <amount>`"""
+        """Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`"""
         if member is None or amount is None:
             return await ctx.send(f"Usage: `{ctx.prefix}rage set @user <amount>`")
         g_id, u_id = str(ctx.guild.id), str(member.id)
