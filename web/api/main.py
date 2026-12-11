@@ -56,24 +56,88 @@ from fastapi.responses import JSONResponse
 RATE_LIMIT = 10 # 10 requests max
 RATE_LIMIT_PERIOD = 2 # per 2 seconds
 
+# Paths that never consume rate-limit budget: CORS preflight is handled
+# separately below, and these public/health/docs endpoints are cheap,
+# unauthenticated probes (e.g. the dashboard login page polls
+# /api/global_stats before any user session exists).
+RATE_LIMIT_EXEMPT_PATHS = frozenset({
+    "/",
+    "/health",
+    "/docs",
+    "/redoc",
+    "/openapi.json",
+    "/api/global_stats",
+})
+
 ip_request_counts = {}
+
+
+def _trust_proxy_headers() -> bool:
+    """Whether to believe X-Forwarded-For / X-Real-IP.
+
+    Off by default: those headers are client-spoofable unless a trusted
+    reverse proxy strips/sets them. Deployment behind such a proxy must
+    opt in explicitly via TRUST_PROXY_HEADERS=1 (code-only; .env/deploy
+    config is intentionally not touched here).
+    """
+    return os.getenv("TRUST_PROXY_HEADERS", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _client_ip(request: Request) -> str:
+    if _trust_proxy_headers():
+        forwarded_for = request.headers.get("x-forwarded-for", "")
+        if forwarded_for:
+            first_hop = forwarded_for.split(",")[0].strip()
+            if first_hop:
+                return first_hop
+        real_ip = request.headers.get("x-real-ip", "").strip()
+        if real_ip:
+            return real_ip
+    return request.client.host if request.client else "unknown"
+
+
+def _is_rate_limit_exempt(request: Request) -> bool:
+    if request.method == "OPTIONS":
+        return True
+    return request.url.path in RATE_LIMIT_EXEMPT_PATHS
+
+
+def _evict_expired(now: float) -> None:
+    """Drop timestamps older than the window and delete emptied IP keys.
+
+    Without this, ip_request_counts grows by one key per distinct IP for
+    the life of the process (only the requesting IP was ever pruned).
+    Called on every counted request, so stale keys disappear promptly
+    without needing a background task.
+    """
+    expired_ips = []
+    for ip, timestamps in ip_request_counts.items():
+        fresh = [t for t in timestamps if now - t < RATE_LIMIT_PERIOD]
+        if fresh:
+            if len(fresh) != len(timestamps):
+                ip_request_counts[ip] = fresh
+        else:
+            expired_ips.append(ip)
+    for ip in expired_ips:
+        del ip_request_counts[ip]
+
 
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
-    client_ip = request.client.host if request.client else "unknown"
+    if _is_rate_limit_exempt(request):
+        return await call_next(request)
+
     now = time.time()
-    
-    if client_ip not in ip_request_counts:
-        ip_request_counts[client_ip] = []
-        
-    # Remove old timestamps
-    ip_request_counts[client_ip] = [t for t in ip_request_counts[client_ip] if now - t < RATE_LIMIT_PERIOD]
-    
+    _evict_expired(now)
+
+    client_ip = _client_ip(request)
+    ip_request_counts.setdefault(client_ip, [])
+
     if len(ip_request_counts[client_ip]) >= RATE_LIMIT:
         return JSONResponse(status_code=429, content={"detail": "Çok fazla istek attınız (Rate Limit). Lütfen kısa bir süre bekleyin."})
-        
+
     ip_request_counts[client_ip].append(now)
-    
+
     response = await call_next(request)
     return response
 
