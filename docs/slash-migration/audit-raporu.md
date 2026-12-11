@@ -99,7 +99,7 @@ Açık maddeler (supervisor bu listeyi ilerleme göstergesi olarak okur):
 **Kanıt:** 11 slash komutun hiçbirinde `interaction.response.defer(` yok (AST taraması). En riskli iki yol:
 
 - `forms.py:774-816` `/form_mesaji_gonder`: DB okumaları → `channel.send(embed=..., view=...)` veya `ForumChannel.create_thread(...)` → **sonra** `interaction.response.send_message(...)`. Discord ilk yanıt için 3 sn verir; kanal/thread oluşturma + API gecikmesi bu bütçeyi aşabilir → "This interaction failed", üstelik form mesajı kanala gitmiş olur (yarı tamamlanmış işlem).
-- `forms.py:665-751` `/form_olustur`: 4 ayrı DB yazımı + `add_view` + yanıt.
+- `forms.py:665-751` `/form_olustur`: 3 DB yazımı (form + sorular + roller) + `add_view` + yanıt.
 
 **Öneri:** İlk satırda `await interaction.response.defer(ephemeral=True)`; sonuçlar `interaction.followup.send(..., ephemeral=True)`.
 
