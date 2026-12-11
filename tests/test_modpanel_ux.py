@@ -1,0 +1,242 @@
+"""ModPanel UX (buton + modal + onay) akisi icin regresyon testleri.
+
+Canli Discord baglantisi yok: interaction/cog uzerinde AsyncMock kullanilir.
+"""
+import os
+import sys
+import unittest
+from unittest.mock import AsyncMock, MagicMock, patch
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+import discord  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+
+def set_input(modal, attr, val):
+    setattr(modal, attr, SimpleNamespace(value=val))
+
+
+import Commands.administration.moderation as mod  # noqa: E402
+
+
+def make_interaction(user_id=111):
+    interaction = MagicMock()
+    interaction.user = MagicMock()
+    interaction.user.id = user_id
+    interaction.response = MagicMock()
+    interaction.response.defer = AsyncMock()
+    interaction.response.send_message = AsyncMock()
+    interaction.response.send_modal = AsyncMock()
+    interaction.followup = MagicMock()
+    interaction.followup.send = AsyncMock()
+    interaction.channel = MagicMock()
+    interaction.guild = MagicMock()
+    interaction.message = MagicMock()
+    return interaction
+
+
+def make_cog():
+    bot = MagicMock()
+    cog = mod.Moderation(bot)
+    cog.bot = bot
+    # Fabricated ctx for execution paths
+    ctx = MagicMock()
+    ctx.author = MagicMock()
+    bot.get_context = AsyncMock(return_value=ctx)
+    # panel permission: default allow unless a test patches evaluation
+    return cog, bot, ctx
+
+
+def allow_panel():
+    return patch.object(mod, "evaluate_kumiho_permissions", new=AsyncMock(return_value=True))
+
+
+def deny_panel():
+    return patch.object(
+        mod, "evaluate_kumiho_permissions",
+        new=AsyncMock(side_effect=mod.CommandNotAllowed("yetki yok")),
+    )
+
+
+def call_order(interaction):
+    names = []
+    for name in ("defer", "send_message", "send_modal"):
+        m = getattr(interaction.response, name)
+        names.append((m.call_count, name))
+    return names
+
+
+class TestPurgeFlow(unittest.IsolatedAsyncioTestCase):
+    async def test_purge_modal_shows_confirm_not_direct_purge(self):
+        cog, bot, ctx = make_cog()
+        cog.purge = AsyncMock()
+        modal = mod.PurgeModal(cog)
+        set_input(modal, 'amount', "25")
+        interaction = make_interaction()
+        with allow_panel():
+            await modal.on_submit(interaction)
+        cog.purge.assert_not_called()
+        interaction.followup.send.assert_called_once()
+        _, kwargs = interaction.followup.send.call_args
+        self.assertIsInstance(kwargs.get("view"), mod.ModConfirmView)
+        self.assertEqual(kwargs["view"].action, "purge")
+        self.assertEqual(kwargs["view"].payload.get("amount"), 25)
+        # defer ilk yanit olmali
+        self.assertEqual(interaction.response.defer.call_count, 1)
+
+    async def test_purge_modal_invalid_counts_rejected(self):
+        cog, bot, ctx = make_cog()
+        cog.purge = AsyncMock()
+        for bad in ("abc", "0", "999", "-5"):
+            modal = mod.PurgeModal(cog)
+            set_input(modal, 'amount', bad)
+            interaction = make_interaction()
+            with allow_panel():
+                await modal.on_submit(interaction)
+            cog.purge.assert_not_called()
+            interaction.followup.send.assert_called_once()
+            interaction.followup.send.reset_mock()
+
+    async def test_purge_modal_permission_denied_no_confirm(self):
+        cog, bot, ctx = make_cog()
+        cog.purge = AsyncMock()
+        modal = mod.PurgeModal(cog)
+        set_input(modal, 'amount', "10")
+        interaction = make_interaction()
+        with deny_panel():
+            await modal.on_submit(interaction)
+        cog.purge.assert_not_called()
+        # onay gorunumu gosterilmemeli
+        for c in interaction.followup.send.call_args_list:
+            self.assertNotIsInstance(c.kwargs.get("view"), mod.ModConfirmView)
+
+    async def test_confirm_executes_purge_after_onay(self):
+        cog, bot, ctx = make_cog()
+        cog.purge = AsyncMock()
+        view = mod.ModConfirmView(cog, owner_id=111, action="purge",
+                                   payload={"amount": 10}, summary="10 mesaj silinecek")
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await view.btn_confirm.callback(interaction)
+        cog.purge.assert_called_once()
+
+    async def test_confirm_cancel_does_not_execute(self):
+        cog, bot, ctx = make_cog()
+        cog.purge = AsyncMock()
+        view = mod.ModConfirmView(cog, owner_id=111, action="purge",
+                                   payload={"amount": 10}, summary="x")
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await view.btn_cancel.callback(interaction)
+        cog.purge.assert_not_called()
+
+    async def test_confirm_other_user_cannot_execute(self):
+        cog, bot, ctx = make_cog()
+        cog.purge = AsyncMock()
+        view = mod.ModConfirmView(cog, owner_id=111, action="purge",
+                                   payload={"amount": 10}, summary="x")
+        interaction = make_interaction(user_id=999)
+        with allow_panel():
+            await view.btn_confirm.callback(interaction)
+        cog.purge.assert_not_called()
+
+
+class TestMemberActionFlow(unittest.IsolatedAsyncioTestCase):
+    def make_member(self):
+        member = MagicMock(spec=discord.Member)
+        member.id = 222
+        member.display_name = "Hedef"
+        member.mention = "<@222>"
+        member.is_timed_out.return_value = False
+        return member
+
+    async def test_reason_modal_kick_shows_confirm_not_direct(self):
+        cog, bot, ctx = make_cog()
+        cog.kick = AsyncMock()
+        member = self.make_member()
+        modal = mod.ReasonModal("kick", member, cog)
+        set_input(modal, 'reason', "spam")
+        interaction = make_interaction()
+        with allow_panel():
+            await modal.on_submit(interaction)
+        cog.kick.assert_not_called()
+        _, kwargs = interaction.followup.send.call_args
+        self.assertIsInstance(kwargs.get("view"), mod.ModConfirmView)
+        self.assertEqual(kwargs["view"].action, "kick")
+
+    async def test_timeout_modal_invalid_no_confirm(self):
+        cog, bot, ctx = make_cog()
+        cog.timeout = AsyncMock()
+        member = self.make_member()
+        modal = mod.TimeoutModal(member, cog)
+        set_input(modal, 'duration', "xyz")
+        set_input(modal, 'reason', "")
+        interaction = make_interaction()
+        with allow_panel():
+            await modal.on_submit(interaction)
+        cog.timeout.assert_not_called()
+        _, kwargs = interaction.followup.send.call_args
+        self.assertNotIsInstance(kwargs.get("view"), mod.ModConfirmView)
+
+    async def test_timeout_modal_valid_shows_confirm(self):
+        cog, bot, ctx = make_cog()
+        cog.timeout = AsyncMock()
+        member = self.make_member()
+        modal = mod.TimeoutModal(member, cog)
+        set_input(modal, 'duration', "2h")
+        set_input(modal, 'reason', "bagirma")
+        interaction = make_interaction()
+        with allow_panel():
+            await modal.on_submit(interaction)
+        cog.timeout.assert_not_called()
+        _, kwargs = interaction.followup.send.call_args
+        self.assertIsInstance(kwargs.get("view"), mod.ModConfirmView)
+        self.assertEqual(kwargs["view"].payload.get("minutes"), 120)
+
+    async def test_unban_modal_confirm_executes_unban(self):
+        cog, bot, ctx = make_cog()
+        cog.unban = AsyncMock()
+        modal = mod.UnbanModal(cog)
+        set_input(modal, 'user_id_input', "333444")
+        set_input(modal, 'reason', "hata duzeltildi")
+        interaction = make_interaction()
+        with allow_panel():
+            await modal.on_submit(interaction)
+        cog.unban.assert_not_called()
+        _, kwargs = interaction.followup.send.call_args
+        view = kwargs.get("view")
+        self.assertIsInstance(view, mod.ModConfirmView)
+        # onaylaninca unban calisir
+        interaction2 = make_interaction(user_id=111)
+        with allow_panel():
+            await view.btn_confirm.callback(interaction2)
+        cog.unban.assert_called_once()
+
+
+class TestPanelStructure(unittest.IsolatedAsyncioTestCase):
+    def test_panel_has_unban_and_purge_buttons(self):
+        cog, bot, ctx = make_cog()
+        view = mod.ModPanelView(cog, owner_id=111)
+        labels = [c.label for c in view.children]
+        for expected in ("Purge", "Unban", "Kick", "Ban", "Nuke"):
+            self.assertIn(expected, labels)
+
+    async def test_panel_purge_button_permission_denied_no_modal(self):
+        cog, bot, ctx = make_cog()
+        view = mod.ModPanelView(cog, owner_id=111)
+        interaction = make_interaction(user_id=111)
+        with deny_panel():
+            await view.btn_purge.callback(interaction)
+        interaction.response.send_modal.assert_not_called()
+
+    async def test_panel_other_user_blocked_by_interaction_check(self):
+        cog, bot, ctx = make_cog()
+        view = mod.ModPanelView(cog, owner_id=111)
+        interaction = make_interaction(user_id=999)
+        self.assertFalse(await view.interaction_check(interaction))
+
+
+if __name__ == "__main__":
+    unittest.main()
