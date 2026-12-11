@@ -15,6 +15,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+import Commands.leveling as leveling  # noqa: E402
 import Commands.private_voice as voice  # noqa: E402
 import Commands.tickets as tickets  # noqa: E402
 
@@ -304,6 +305,83 @@ class TestPrivateVoiceSelectModalOwnership(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await voice._pv_is_room_owner(ix))
         ix2, _, _ = _voice_interaction(user_id=111, db=_FakeVoiceDB(owner_id=None))
         self.assertFalse(await voice._pv_is_room_owner(ix2))
+
+
+class TestRankModalAdminRecheck(unittest.IsolatedAsyncioTestCase):
+    def _cog(self):
+        return SimpleNamespace(
+            db=SimpleNamespace(execute=AsyncMock()),
+            _load_caches=AsyncMock(),
+            _apply_xp_delta=AsyncMock(return_value=(10, 1)),
+        )
+
+    def _interaction(self, admin=False):
+        member = SimpleNamespace(id=555, display_name="Uye", mention="<@555>")
+        role = SimpleNamespace(id=777, name="VIP", mention="<@&777>")
+        guild = SimpleNamespace(
+            id=777,
+            get_member=lambda i: member if i == 555 else None,
+            get_role=lambda i: role if i == 777 else None,
+            roles=[role],
+            members=[member],
+        )
+        ix = SimpleNamespace(
+            user=SimpleNamespace(
+                id=111,
+                guild_permissions=SimpleNamespace(administrator=admin),
+            ),
+            guild=guild,
+        )
+        ix.response = SimpleNamespace(send_message=AsyncMock(), defer=AsyncMock())
+        ix.followup = SimpleNamespace(send=AsyncMock())
+        return ix
+
+    async def test_xp_modal_non_admin_denied_before_any_change(self):
+        cog = self._cog()
+        modal = leveling.RankXpModal(cog, "add")
+        modal.user_input = SimpleNamespace(value="555")
+        modal.amount_input = SimpleNamespace(value="100")
+        ix = self._interaction(admin=False)
+        await modal.on_submit(ix)
+        cog._apply_xp_delta.assert_not_awaited()
+        ix.followup.send.assert_not_awaited()
+        ix.response.send_message.assert_awaited_once()
+
+    async def test_xp_modal_admin_reaches_confirm_only(self):
+        cog = self._cog()
+        modal = leveling.RankXpModal(cog, "add")
+        modal.user_input = SimpleNamespace(value="555")
+        modal.amount_input = SimpleNamespace(value="100")
+        ix = self._interaction(admin=True)
+        await modal.on_submit(ix)
+        cog._apply_xp_delta.assert_not_awaited()  # henuz onay adimi
+        _, kwargs = ix.followup.send.call_args
+        self.assertIsInstance(kwargs["view"], leveling.RankConfirmView)
+        # Onay gorunumu baskasinin tiklamasini reddeder
+        other = self._interaction(admin=True)
+        other.user.id = 999
+        self.assertFalse(await kwargs["view"].interaction_check(other))
+
+    async def test_reward_modal_non_admin_denied(self):
+        cog = self._cog()
+        modal = leveling.RankRewardModal(cog)
+        modal.level_input = SimpleNamespace(value="10")
+        modal.role_input = SimpleNamespace(value="777")
+        ix = self._interaction(admin=False)
+        await modal.on_submit(ix)
+        cog.db.execute.assert_not_awaited()
+        cog._load_caches.assert_not_awaited()
+
+    async def test_reward_modal_admin_reaches_confirm_only(self):
+        cog = self._cog()
+        modal = leveling.RankRewardModal(cog)
+        modal.level_input = SimpleNamespace(value="10")
+        modal.role_input = SimpleNamespace(value="777")
+        ix = self._interaction(admin=True)
+        await modal.on_submit(ix)
+        cog.db.execute.assert_not_awaited()
+        _, kwargs = ix.followup.send.call_args
+        self.assertIsInstance(kwargs["view"], leveling.RankConfirmView)
 
 
 if __name__ == "__main__":

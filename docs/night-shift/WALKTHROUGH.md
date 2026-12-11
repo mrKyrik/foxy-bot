@@ -621,3 +621,13 @@
   ephemeral seçici/modal üzerinden işlem yapamıyor.
 - Test: 8 yeni (kick/transfer yabancı+ sahip, rename yabancı+sahip, limit yabancı, bozuk DB/kayıtsız
   fail-closed). Dosya → 21 passed.
+
+### Adım 5 — Rank modallarında yönetici yeniden kontrolü
+- `RankXpModal.on_submit` ve `RankRewardModal.on_submit` artık ilk iş `administrator` yetkisini
+  yeniden doğruluyor (panel oluşturulurken hesaplanan `is_admin` + disabled butonlara tek başına
+  güvenilmiyor; panel→modal arasında yetki kaybı kapanır). Yetkisizde ephemeral ret, XP/rol değişikliği yok.
+- Etki analizi: `RankColorModal` kullanıcı kendi kaydını değiştirdiği için kapsam dışı (panel
+  `interaction_check` + modalın kendi kullanıcısına yazması yeterli). Admin akışı: modal → mevcut
+  `RankConfirmView` onayı aynen korundu.
+- Test: 4 yeni (XP/ödül yetkisiz reddi, adminin yalnızca onay görünümüne ulaşması, onay görünümünün
+  başkasını reddetmesi). ownership + rank_panel → 42 passed.
