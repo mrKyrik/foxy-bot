@@ -581,7 +581,12 @@
 - Testler: `tests/test_perm_command_name_abuse.py` (10) + `tests/test_autocomplete_abuse.py` (7) geçti.
 
 ## [2026-12-11 23:5x] UX-G — Adım 4: buton spam / cooldown
-- Tarama: tüm `discord.ui.button` yüzeyleri incelendi. ModConfirm'de `done` korumasınası var; ticket modalında aktif-bilet limiti var; pagination butonları sahip denetimli ve yalnızca sayfa değiştiriyor. Kalıcı view'daki PV panel butonlarında (lock/hide/bitrate) koruma yoktu: çift tıklama toggle'ı iki kez çeviriyor, her tıklama kanal izin API çağrısı + DB yazımı üretiyordu.
+- Tarama: tüm `discord.ui.button` yüzeyleri incelendi. ModConfirm'de `done` koruması var; ticket modalında aktif-bilet limiti var; pagination butonları sahip denetimli ve yalnızca sayfa değiştiriyor. Kalıcı view'daki PV panel butonlarında (lock/hide/bitrate) koruma yoktu: çift tıklama toggle'ı iki kez çeviriyor, her tıklama kanal izin API çağrısı + DB yazımı üretiyordu.
 - Düzeltme: `_pv_action_on_cooldown` (kanal+kullanıcı başına 2 sn, monotonic, 512 giriş üstünde süresi dolanları budama). Kontrol `defer()` SONRASINA konuldu — `test_discord_ux`'un defer-first AST sözleşmesi korunarak ikinci tıklama ephemeral followup ile bloklanıyor, API çağrısı yapılmıyor. Normal kullanım etkilenmez (2 sn altı tekrarlar zaten yarış durumu).
 - Test: yeni `tests/test_pv_button_cooldown.py` (6 test: helper penceresi/kullanıcı-kanal ayrımı/zaman atlama, lock çift-tık, lock→hide çapraz blok, farklı sahip bloklanmaz) + error-leak/discord-ux/ozel-ses regresyonları geçti.
 - Kalıntı notu: ticket modal çift-gönderim yarışı (aktif>=3 denetimi ile oluşturma arası) ayrı kilitleme gerektirir; bu kartta dokunulmadı, bulgu olarak kayıtlı.
+
+## [2026-12-11 23:5x] UX-G — Final doğrulama
+- Tam suite: `C:/Python314/python.exe -m pytest -q` → 302 passed, 7 skipped, 238 subtests (baz 267 passed/7 skipped; +35 yeni test: error-leak 8, rank_bg DM 4, permissions 10, autocomplete 7, PV cooldown 6).
+- Commitler (push/deploy YOK): 4c81608 hata sızıntısı, b056615 rank_bg DM gizliliği, 4122c86 komut adı kanonikleştirme, 13eaa13 autocomplete sertleştirme, c4a2b73 PV cooldown.
+- Öncesi/sonrası özet: kullanıcı artık ham exception metni görmüyor (genel mesaj + log); DM kapalıyken upload token'ı kanala düşmüyor; alt komut adıyla yazılan yetki satırı kök anahtarla işliyor; PV panel çift tıklaması API çağrısı üretmeden bloklanıyor.
