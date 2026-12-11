@@ -16,7 +16,7 @@ class InviteEvents(commands.Cog):
         row = await self.bot.db.fetchone("SELECT davet_channel FROM log_settings WHERE guild_id=?", str(guild.id))
         if not row or not row["davet_channel"]: return None
         try: return guild.get_channel(int(row["davet_channel"])) or await guild.fetch_channel(int(row["davet_channel"]))
-        except: return None
+        except (ValueError, discord.HTTPException, discord.InvalidData): return None
 
     async def update_invites_cache(self, guild: discord.Guild):
         try:
