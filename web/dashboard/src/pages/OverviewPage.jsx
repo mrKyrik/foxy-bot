@@ -47,7 +47,7 @@ const OverviewPage = () => {
   const [loading, setLoading] = useState(true);
 
   const fetchStats = async () => {
-    if (!activeGuildId) return;
+    if (!activeGuildId) { setLoading(false); return; }
     try {
       const res = await axios.get(`${API_BASE_URL}/stats/${activeGuildId}`);
       setStats(res.data);
