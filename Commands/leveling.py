@@ -951,6 +951,15 @@ class LeaderboardView(discord.ui.View):
         self.message = None
         self.update_buttons()
 
+    async def on_timeout(self):
+        for child in self.children:
+            child.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+
     def update_buttons(self):
         self.prev_btn.disabled = self.current_page == 0
         self.next_btn.disabled = self.current_page == self.total_pages - 1
