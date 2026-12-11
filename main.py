@@ -19,11 +19,15 @@ import logging
 import os
 import sys
 import threading
+from pathlib import Path
 
 import discord
 from discord.ext import commands
 
 from dotenv import load_dotenv
+
+# Repo kökü — cog keşfi CWD'ye değil bu dizine dayanır (farklı dizinden başlatma)
+BASE_DIR = Path(__file__).resolve().parent
 
 # ---------------------------------------------------------------------------
 # Ortam değişkenleri
@@ -483,7 +487,7 @@ async def load_cogs() -> None:
     # Commands/ — düz .py dosyaları
     # Not: legacy Commands/moderation.py artık administration/moderation.py ile değiştirildi
     _SKIP = {"moderation"}  # eski modular cog'lar — administration/ altındaki ile çakışır
-    for filename in os.listdir("./Commands"):
+    for filename in os.listdir(BASE_DIR / "Commands"):
         if filename.endswith(".py") and not filename.startswith("_"):
             module = filename[:-3]
             if module in _SKIP:
@@ -496,7 +500,7 @@ async def load_cogs() -> None:
                 log.error("Cog yüklenemedi: Commands.%s — %s", module, e)
 
     # Commands/administration/ — alt paket
-    admin_dir = "./Commands/administration"
+    admin_dir = BASE_DIR / "Commands" / "administration"
     if os.path.isdir(admin_dir):
         for filename in os.listdir(admin_dir):
             if filename.endswith(".py") and not filename.startswith("_"):
@@ -510,7 +514,7 @@ async def load_cogs() -> None:
                     )
 
     # Events/
-    for filename in os.listdir("./Events"):
+    for filename in os.listdir(BASE_DIR / "Events"):
         if filename.endswith(".py") and not filename.startswith("_"):
             try:
                 await bot.load_extension(f"Events.{filename[:-3]}")
