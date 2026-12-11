@@ -587,7 +587,7 @@ Hızlı kurulum ile kategori ve hub kanalını oluşturur; mevcut bir ses kanal�
                         channel_name = before.channel.name
                         channel_id_str = str(before.channel.id)
                         
-                        await self.append_master_embed_timeline(before.channel.id, "delete", f"🛑 Oda kapatıldı.")
+                        await self.append_master_embed_timeline(before.channel.id, "delete", "🛑 Oda kapatıldı.")
                         
                         await before.channel.delete(reason="Oda boşaldı")
                         await self.bot.db.execute("DELETE FROM private_voice_rooms WHERE channel_id=?", channel_id_str)

@@ -1404,7 +1404,7 @@ class LeaderboardView(discord.ui.View):
         return None
 
     async def start(self):
-        msg = await self._send(content="⏳ Tablo yükleniyor...", delete_after=10)
+        await self._send(content="⏳ Tablo yükleniyor...", delete_after=10)
         file = await self.get_page_content()
         if file:
             self.message = await self._send(
