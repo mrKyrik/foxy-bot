@@ -37,7 +37,7 @@ class Settings(commands.Cog):
 
     @log.command(name="set")
     async def log_set(self, ctx: commands.Context, log_type: str, channel: discord.TextChannel) -> None:
-        """Sistemdeki set ayarını yapılandırır. Kullanım: `f.set <parametre>`"""
+        """Bir log türünün kanalını ayarlar. Kullanım: `{prefix}log set <tür> <#kanal>` (türler: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)"""
         types = {
             "mesaj": "msg_channel", "ses": "ses_channel", "uyari": "uyari_channel",
             "ticket": "ticket_channel", "mod": "mod_channel", "basvuru": "basvuru_channel",

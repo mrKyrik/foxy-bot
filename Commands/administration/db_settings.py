@@ -277,7 +277,7 @@ class DBSettings(commands.Cog):
     # DBLOG Command
     @commands.command(name="dblog")
     async def dblog(self, ctx: commands.Context, event_type: str = None, user: discord.Member = None, limit: int = 10):
-        """dblog işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.dblog [parametreler]`"""
+        """db_event_logs son kayıtlarını listeler. Kullanım: `{prefix}dblog <tür> [@kullanıcı] [sayı]` (sayı varsayılan 10; tür listesi parametresiz)"""
         if not event_type:
             types = [
                 "msg_delete", "msg_edit", 
