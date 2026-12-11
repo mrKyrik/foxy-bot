@@ -48,6 +48,10 @@ takipli değilse (dal henüz merge edilmediyse) çıktı
   çalışma ilerlemeyi otomatik yansıtır.
 - Bu görev kapsamında **kod değiştirilmedi**; yalnızca denetim, rapor ve izleme
   düzeni kuruldu.
+- Dal ana dala merge edildikten sonra supervisor bu dosyayı çalışma ağacında
+  günceller (commit etmez). `git status` sürekli kirli görünsün istenmiyorsa
+  cron'u `--update` olmadan çalıştırın veya dosyayı `.git/info/exclude` içine alın;
+  bu durumda çıktı `~/.hermes/state/.../SUPERVISOR.md` altında kalır.
 
 <!-- SUPERVISOR:OTOMATIK:BASLANGIC -->
 ### Otomatik durum — 2026-12-11 16:06 Türkiye Standart Saati
