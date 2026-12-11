@@ -86,7 +86,7 @@ class Suggestions(commands.Cog):
             await msg.add_reaction("👎")
         except Exception as e:
             log.error("Öneri gönderilemedi: %s", e)
-            return await ctx.send(f"❌ Failed to post suggestion: {e}")
+            return await ctx.send("❌ Failed to post suggestion. Please try again later.")
 
         await self.bot.db.execute("UPDATE suggestions SET message_id=? WHERE suggestion_id=?", str(msg.id), s_id)
 

@@ -51,7 +51,7 @@ class Forums(commands.Cog):
             await ctx.send("❌ Bu işlemi gerçekleştirmek için yetkim yok.")
         except Exception as e:
             log.error(f"Forum oluşturma hatası: {e}")
-            await ctx.send(f"❌ Bir hata oluştu: {e}")
+            await ctx.send("❌ Bir hata oluştu. Lütfen tekrar deneyin.")
 
     @commands.command(name="forum_mesaj", aliases=["forum_post", "forumpost"])
     @kumiho_check("owner")
@@ -74,7 +74,7 @@ class Forums(commands.Cog):
             await ctx.send("❌ Bu foruma mesaj göndermek için yetkim yok.")
         except Exception as e:
             log.error(f"Forum mesaj gönderme hatası: {e}")
-            await ctx.send(f"❌ Bir hata oluştu: {e}")
+            await ctx.send("❌ Bir hata oluştu. Lütfen tekrar deneyin.")
 
     @commands.command(name="forum_sil", aliases=["forumkapat", "deleteforum"])
     @kumiho_check("owner")
@@ -96,7 +96,7 @@ class Forums(commands.Cog):
             await ctx.send("❌ Bu forumu silmek için yetkim yok.")
         except Exception as e:
             log.error(f"Forum silme hatası: {e}")
-            await ctx.send(f"❌ Bir hata oluştu: {e}")
+            await ctx.send("❌ Bir hata oluştu. Lütfen tekrar deneyin.")
 
 async def setup(bot):
     await bot.add_cog(Forums(bot))

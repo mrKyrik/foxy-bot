@@ -90,7 +90,8 @@ class Fun(commands.Cog):
         if isinstance(error, commands.CommandOnCooldown):
             await ctx.send(f"❌ Cooldown active! Please wait **{error.retry_after:.1f}s**.")
         else:
-            await ctx.send(f"An error occurred: {error}")
+            log.exception("Fun command error in %s", ctx.command, exc_info=error)
+            await ctx.send("❌ An error occurred. Please try again later.")
 
     # ──────────────────────────────────────────────────────────────────────
     # GIF Helper

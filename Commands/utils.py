@@ -311,7 +311,8 @@ class Utils(commands.Cog):
             )
             return
 
-        await ctx.send(f"An error occurred: {error}")
+        log.exception("Utils command error in %s", ctx.command, exc_info=error)
+        await ctx.send("❌ An error occurred. Please try again later.")
 
 
 async def setup(bot):
