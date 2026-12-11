@@ -538,7 +538,7 @@ const SettingsPage = () => {
               {/* ── Log Şalterleri ── */}
               <div style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {SETTINGS_MAP['oda'].map(setting => {
-                  const isOn = settings[setting.id] === 1;
+                  const isOn = settings[setting.id] === 'on';
                   return (
                     <div key={setting.id} style={{
                       display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -548,7 +548,7 @@ const SettingsPage = () => {
                         <div style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '1.05rem', marginBottom: '4px' }}>{setting.label}</div>
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{setting.desc}</div>
                       </div>
-                      <MotionToggle isOn={isOn} toggle={() => handleToggle(setting.id, isOn)} />
+                      <MotionToggle isOn={isOn} toggle={() => toggleSetting(setting.id)} />
                     </div>
                   );
                 })}
