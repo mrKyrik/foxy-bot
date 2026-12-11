@@ -7,7 +7,7 @@ _issue_refresh_token / _resolve_discord_token helper'lari test edilir.
 import os
 import sys
 import unittest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 os.environ.setdefault("JWT_SECRET", "p1-6-unit-test-secret")
 
@@ -65,7 +65,7 @@ class TestRefreshTokenPayload(unittest.TestCase):
                 "type": "refresh",
                 "user_id": "user-1",
                 "discord_access_token": FAKE_DISCORD_TOKEN,
-                "exp": datetime.utcnow() + timedelta(days=7),
+                "exp": datetime.now(timezone.utc) + timedelta(days=7),
             },
             JWT_SECRET,
             algorithm="HS256",
@@ -86,7 +86,7 @@ class TestRefreshTokenPayload(unittest.TestCase):
 
     def test_expired_store_entry_is_not_returned(self):
         sid = "expiring-sid"
-        _store_discord_token(sid, FAKE_DISCORD_TOKEN, datetime.utcnow() - timedelta(seconds=1))
+        _store_discord_token(sid, FAKE_DISCORD_TOKEN, datetime.now(timezone.utc) - timedelta(seconds=1))
         self.assertIsNone(_get_discord_token(sid))
         self.assertNotIn(sid, _discord_token_store)
 

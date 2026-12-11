@@ -147,11 +147,11 @@ class _FakeRequestsModule:
             return self._payload
 
     @staticmethod
-    def get(url, headers=None):
+    def get(url, headers=None, **kw):
         return _FakeRequestsModule._Resp(200, {"guild_id": "g123"})
 
     @staticmethod
-    def patch(url, json=None, headers=None):
+    def patch(url, json=None, headers=None, **kw):
         return _FakeRequestsModule._Resp(
             403, text="SECRET_KICK_BODY Missing Permissions")
 

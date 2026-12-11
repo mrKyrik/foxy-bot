@@ -29,19 +29,43 @@ class TestJwtExpTimezone(unittest.TestCase):
         self.assertGreaterEqual(source.count("datetime.now(timezone.utc)"), 4)
 
     def test_aware_exp_token_verifies_and_lifetime_is_correct(self):
-        """Tokens built the way production builds them decode via verify_token."""
+        """Access token (prod'un urettigi bicimde) verify_token'dan gecer.
+
+        Final-merge uyarlamasi: refresh token verify_token'dan GECEMEZ
+        (p0-token-type: Bearer olarak refresh kabul edilmez; refresh akisi
+        kendi tip kontrolunu yapar). Bu nedenle refresh omru decode edilerek
+        dogrulanir, verify_token'a verilmez.
+        """
         now = datetime.now(timezone.utc)
-        for lifetime, delta in (("access", timedelta(minutes=15)), ("refresh", timedelta(days=7))):
-            payload = {
-                "type": lifetime,
-                "user_id": "111222333444555666",
-                "exp": now + delta,
-            }
-            token = jwt.encode(payload, JWT_SECRET, algorithm="HS256")
-            creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
-            decoded = asyncio.new_event_loop().run_until_complete(verify_token(creds))
-            expected = int((now + delta).timestamp())
-            self.assertAlmostEqual(decoded["exp"], expected, delta=2)
+        payload = {
+            "type": "access",
+            "user_id": "111222333444555666",
+            "exp": now + timedelta(minutes=15),
+        }
+        token = jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+        creds = HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
+        decoded = asyncio.new_event_loop().run_until_complete(verify_token(creds))
+        expected = int((now + timedelta(minutes=15)).timestamp())
+        self.assertAlmostEqual(decoded["exp"], expected, delta=2)
+
+        refresh_payload = {
+            "type": "refresh",
+            "user_id": "111222333444555666",
+            "exp": now + timedelta(days=7),
+        }
+        refresh_token = jwt.encode(refresh_payload, JWT_SECRET, algorithm="HS256")
+        decoded_refresh = jwt.decode(refresh_token, JWT_SECRET, algorithms=["HS256"])
+        self.assertAlmostEqual(
+            decoded_refresh["exp"],
+            int((now + timedelta(days=7)).timestamp()),
+            delta=2,
+        )
+        refresh_creds = HTTPAuthorizationCredentials(
+            scheme="Bearer", credentials=refresh_token
+        )
+        with self.assertRaises(HTTPException) as ctx:
+            asyncio.new_event_loop().run_until_complete(verify_token(refresh_creds))
+        self.assertEqual(ctx.exception.status_code, 401)
 
     def test_expired_token_is_rejected(self):
         payload = {
