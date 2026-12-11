@@ -405,3 +405,9 @@
 - Testler (taze): `pytest tests/ -q` → 166 passed; `npm run build` OK (dashboard); `npm run lint` → 0 error / 34 warning; `python -m compileall Commands Events core web/api main.py` exit 0; `import Commands.fun` smoke OK.
 - Deploy: `gh run list` → Deploy Dashboard caebe1b success (run 48762392525), CI f036a0e success (run 48762556685). Canlı `https://kyrik.duckdns.org/` → HTTP 200.
 - Sonuç: Kabul karşılandı (origin/main tüm night dallarını içeriyor + testler yeşil + deploy success + canlı 200). Bu kayıt STATE/WALKTHROUGH ile commitlenip pushlanacak; untracked yerel artıklar (Commands/moderation.py kopyası, .worktrees, html snapshot vb.) kapsama alınmadı.
+
+## 2026-12-11 18:20 — db_settings sessiz senkron (t_9d13ece6)
+- Degisiklik (yalniz `Commands/administration/db_settings.py` `_toggle_db_log`): legacy `log_settings` senkronundaki `except Exception: pass` kaldirildi; artik `log.exception(...)` (guild/sutun baglamli) + `sync_ok=False`. Kosulsuz "senkronize olarak" mesaji yalniz senkron basariliysa; basarisizsa "⚠️ ... ancak kanal loglarıyla senkronize edilemedi!" uyarisi. Birincil `db_log_settings` yazimi ve basarili yol aynen.
+- Etki analizi (iki kat): oncesi/sonrasi grep — `_toggle_db_log` 23 cagri, hepsi ayni dosyadaki prefix wrapper'larda; string dispatch/getattr yok, slash/hybrid handler yok (dosya prefix-only, dinamik `load_extension`). Sonrasi tarama: NOT BROKEN.
+- Dogrulama: py_compile OK; import smoke OK; mock probe (iki yol): basari ✅ senkronize mesaji, hata ⚠️ uyarisi + ERROR/exc_info'lu log kaydi. `pytest tests/test_discord_ux.py tests/test_load_cogs_cwd.py -q` → 8 passed; `pytest tests/ -q` → 159 passed, 7 skipped. Blokta bare/pass yutma kalmadi (grep).
+- Push/deploy/SSH/.env/DB sema yok.
