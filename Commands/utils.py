@@ -1,5 +1,6 @@
 from __future__ import annotations
 import logging
+import math
 import os
 import platform
 import time
@@ -9,6 +10,10 @@ import psutil
 import asyncio
 import json
 from discord.ext import commands
+from discord import app_commands
+
+from core.embed import EmbedBuilder
+from core.checks import kumiho_app_check
 
 log = logging.getLogger(__name__)
 
@@ -20,6 +25,24 @@ _KUMIHO_BANNER = (
     "https://cdn.discordapp.com/banners/1505199750855659570/"
     "7b097c5d9cffbb17df26b5357adf92a1.png?size=512"
 )
+
+UTILS_FOOTER = "Kumiho • Araçlar"
+
+
+def build_utils_embed(
+    title: str | None,
+    description: str | None = None,
+    color: discord.Color = discord.Color.blurple(),
+    image_url: str | None = None,
+    thumbnail_url: str | None = None,
+) -> discord.Embed:
+    """Araçlar slash komutları için standart embed üretir."""
+    builder = EmbedBuilder(title=title, description=description, color=color)
+    if image_url:
+        builder.set_image(image_url)
+    if thumbnail_url:
+        builder.set_thumbnail(thumbnail_url)
+    return builder.set_footer(UTILS_FOOTER).set_timestamp().build()
 
 
 class Utils(commands.Cog):
@@ -296,6 +319,218 @@ class Utils(commands.Cog):
         )
 
         await ctx.send(embed=embeded)
+
+    # ──────────────────────────────────────────────────────────────────────
+    # Slash komutları (/ping, /owners, /banner, /avatar, /about, /userinfo)
+    # Prefix komutlar geriye dönük uyumluluk için yukarıda korunur.
+    # ──────────────────────────────────────────────────────────────────────
+
+    @app_commands.command(name="ping", description="Botun WebSocket gecikmesini gösterir")
+    @kumiho_app_check("public")
+    async def slash_ping(self, interaction: discord.Interaction) -> None:
+        """Gecikme slash komutu."""
+        await interaction.response.defer()
+        raw_latency = self.bot.latency
+        latency_text = "ölçülemiyor" if math.isnan(raw_latency) else f"{round(raw_latency * 1000)} ms"
+        embed = build_utils_embed(
+            "🏓 Pong!",
+            f"WebSocket gecikmesi: **{latency_text}**",
+            discord.Color.from_rgb(0, 200, 255),
+            image_url=_KUMIHO_BANNER,
+        )
+        embed.add_field(name="Durum", value="🟢 Çevrimiçi", inline=True)
+        embed.add_field(name="Gecikme", value=f"`{latency_text}`", inline=True)
+        await interaction.followup.send(embed=embed)
+
+    @app_commands.command(name="owners", description="Botun sahiplerini listeler")
+    @kumiho_app_check("public")
+    async def slash_owners(self, interaction: discord.Interaction) -> None:
+        """Bot sahipleri slash komutu."""
+        await interaction.response.defer()
+        names = []
+        for user_id in _OWNER_IDS:
+            user = self.bot.get_user(int(user_id))
+            names.append(user.display_name if user else f"Bilinmeyen kullanıcı ({user_id})")
+        description = "\n".join(f"• **{name}**" for name in names) if names else "Kayıtlı bot sahibi yok."
+        embed = build_utils_embed("👑 Bot Sahipleri", description, discord.Color.gold())
+        await interaction.followup.send(embed=embed)
+
+    @app_commands.command(name="banner", description="Bir kullanıcının profil banner görselini gösterir")
+    @app_commands.describe(uye="Banner'ı görüntülenecek üye (boş bırakılırsa sen)")
+    @app_commands.guild_only()
+    @kumiho_app_check("public")
+    async def slash_banner(
+        self, interaction: discord.Interaction, uye: discord.Member | None = None
+    ) -> None:
+        """Banner slash komutu."""
+        await interaction.response.defer()
+        member = uye or interaction.user
+        try:
+            user = await self.bot.fetch_user(member.id)
+        except discord.HTTPException:
+            embed = build_utils_embed(
+                "❌ Banner alınamadı",
+                "Kullanıcı bilgisi Discord'dan çekilemedi, biraz sonra tekrar dene.",
+                discord.Color.red(),
+            )
+            return await interaction.followup.send(embed=embed, ephemeral=True)
+
+        banner = user.banner
+        if banner:
+            banner_url = banner.with_format("gif" if banner.is_animated() else "png").url
+            embed = build_utils_embed(
+                f"🖼️ {member.display_name} — Banner",
+                f"[Banner bağlantısı]({banner_url})",
+                discord.Color.blurple(),
+                image_url=banner_url,
+            )
+        else:
+            embed = build_utils_embed(
+                "🖼️ Banner yok",
+                f"**{member.display_name}** için özel bir banner ayarlanmamış.",
+                discord.Color.orange(),
+                thumbnail_url=member.display_avatar.url,
+            )
+        await interaction.followup.send(embed=embed)
+
+    @app_commands.command(name="avatar", description="Bir kullanıcının avatarını gösterir")
+    @app_commands.describe(uye="Avatarı görüntülenecek üye (boş bırakılırsa sen)")
+    @app_commands.guild_only()
+    @kumiho_app_check("public")
+    async def slash_avatar(
+        self, interaction: discord.Interaction, uye: discord.Member | None = None
+    ) -> None:
+        """Avatar slash komutu."""
+        await interaction.response.defer()
+        member = uye or interaction.user
+        display_avatar = member.display_avatar
+        global_avatar = member.avatar
+        global_url = global_avatar.url if global_avatar else display_avatar.url
+        embed = build_utils_embed(
+            f"🖼️ {member.display_name} — Avatar",
+            f"[Görünen avatar]({display_avatar.url}) | [Global avatar]({global_url})",
+            discord.Color.blurple(),
+            image_url=display_avatar.url,
+        )
+        await interaction.followup.send(embed=embed)
+
+    @app_commands.command(name="about", description="Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir")
+    @kumiho_app_check("public")
+    async def slash_about(self, interaction: discord.Interaction) -> None:
+        """Bot bilgisi slash komutu."""
+        await interaction.response.defer()
+        uptime = round(time.time() - self.bot_start_time)
+        mins, secs = divmod(uptime, 60)
+        hours, mins = divmod(mins, 60)
+        days, hours = divmod(hours, 24)
+        uptime_str = f"{days}g {hours}s {mins}d {secs}sn"
+
+        try:
+            cpu = psutil.cpu_percent(interval=None)
+            ram = psutil.virtual_memory().percent
+            system_line = f"CPU `{cpu:.1f}%` • RAM `{ram:.1f}%`"
+        except Exception as exc:  # psutil bazı ortamlarda kısıtlı olabilir
+            log.warning("Slash about: sistem bilgisi okunamadı: %s", exc)
+            system_line = "Sistem bilgisi okunamadı"
+
+        raw_latency = self.bot.latency
+        latency_text = "ölçülemiyor" if math.isnan(raw_latency) else f"{round(raw_latency * 1000)} ms"
+        guild_count = len(self.bot.guilds)
+        member_count = sum(g.member_count or 0 for g in self.bot.guilds)
+        builder = (
+            EmbedBuilder(
+                title="🤖 Kumiho — Bot Bilgisi",
+                description="Kumiho, topluluk yönetimi ve eğlence komutlarını tek botta toplar.",
+                color=discord.Color.blurple(),
+            )
+            .set_thumbnail(self.bot.user.display_avatar.url)
+            .add_field(name="Kütüphane", value=f"discord.py `v{discord.__version__}`", inline=True)
+            .add_field(name="Python", value=f"`v{platform.python_version()}`", inline=True)
+            .add_field(name="Platform", value=f"`{platform.system()}`", inline=True)
+            .add_field(name="Sunucu", value=f"`{guild_count}`", inline=True)
+            .add_field(name="Toplam Üye", value=f"`{member_count}`", inline=True)
+            .add_field(name="Gecikme", value=f"`{latency_text}`", inline=True)
+            .add_field(name="Sistem", value=system_line, inline=False)
+            .add_field(name="Çalışma Süresi", value=f"`{uptime_str}`", inline=False)
+            .set_footer(UTILS_FOOTER)
+            .set_timestamp()
+        )
+        await interaction.followup.send(embed=builder.build())
+
+    @app_commands.command(name="userinfo", description="Bir kullanıcı hakkında ayrıntılı bilgi gösterir")
+    @app_commands.describe(uye="Bilgisi görüntülenecek üye (boş bırakılırsa sen)")
+    @app_commands.guild_only()
+    @kumiho_app_check("public")
+    async def slash_userinfo(
+        self, interaction: discord.Interaction, uye: discord.Member | None = None
+    ) -> None:
+        """Kullanıcı bilgisi slash komutu."""
+        await interaction.response.defer()
+        member = uye if uye is not None else interaction.user
+        if not isinstance(member, discord.Member):  # guild_only bunu garanti eder; güvenlik ağı
+            embed = build_utils_embed(
+                "❌ Sunucu bağlamı gerekli",
+                "Bu komut yalnızca sunucu içinde kullanılabilir.",
+                discord.Color.red(),
+            )
+            return await interaction.followup.send(embed=embed, ephemeral=True)
+
+        status_map = {
+            "online": "🟢 Çevrimiçi",
+            "idle": "🌙 Boşta",
+            "dnd": "🔴 Rahatsız Etme",
+            "offline": "⚪ Çevrimdışı",
+        }
+        status = status_map.get(str(getattr(member, "status", "offline")).lower(), "⚪ Çevrimdışı")
+        activity = getattr(getattr(member, "activity", None), "name", None) or "Yok"
+
+        perms = {
+            "administrator": "👑 Yönetici",
+            "manage_guild": "⚙️ Sunucu Yönetimi",
+            "manage_roles": "🛡️ Rol Yönetimi",
+            "manage_channels": "📁 Kanal Yönetimi",
+            "kick_members": "👢 Üye Atma",
+            "ban_members": "🔨 Üye Yasaklama",
+        }
+        key_perms = [label for perm, label in perms.items() if getattr(member.guild_permissions, perm, False)]
+        roles = [role.mention for role in reversed(member.roles[1:])]
+
+        created_ts = int(member.created_at.timestamp())
+        builder = (
+            EmbedBuilder(
+                title=f"👤 {member.display_name}",
+                description=f"{member.mention} • `{member.id}`",
+                color=member.color if member.color.value != 0 else discord.Color.blurple(),
+            )
+            .set_thumbnail(member.display_avatar.url)
+            .add_field(name="Kullanıcı Adı", value=member.name, inline=True)
+            .add_field(name="Durum", value=status, inline=True)
+            .add_field(name="Aktivite", value=activity, inline=True)
+            .add_field(
+                name="📅 Hesap Açılışı",
+                value=f"<t:{created_ts}:F>\n(<t:{created_ts}:R>)",
+                inline=True,
+            )
+        )
+        if member.joined_at:
+            joined_ts = int(member.joined_at.timestamp())
+            builder.add_field(
+                name="📥 Sunucuya Katılım",
+                value=f"<t:{joined_ts}:F>\n(<t:{joined_ts}:R>)",
+                inline=True,
+            )
+        builder.add_field(
+            name="🔑 Önemli Yetkiler",
+            value=", ".join(key_perms) if key_perms else "Standart üye",
+            inline=False,
+        )
+        builder.add_field(
+            name=f"🎭 Roller ({len(roles)})",
+            value=", ".join(roles) if roles else "Rol yok",
+            inline=False,
+        )
+        embed = builder.set_footer(UTILS_FOOTER).set_timestamp().build()
+        await interaction.followup.send(embed=embed)
 
     async def cog_command_error(self, ctx, error):
 
