@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Settings, Users, Activity, Loader, Trash2, UserMinus } from 'lucide-react';
 import UserAvatar from './UserAvatar';
+import { API_BASE_URL } from '../config';
 
 const RoomAdminPanel = ({ channelId, guildId }) => {
   const [liveData, setLiveData] = useState(null);
@@ -12,7 +13,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}`, {
+      const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();
@@ -35,7 +36,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
   const handleDeleteRoom = async () => {
     if (!window.confirm("Bu odayı zorla silmek istediğinize emin misiniz?")) return;
     try {
-      const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}`, {
+      const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -54,7 +55,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
   const handleKickUser = async (userId, userName) => {
     if (!window.confirm(`${userName} adlı kullanıcıyı odadan atmak istiyor musunuz?`)) return;
     try {
-      const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}/kick/${userId}`, {
+      const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}/kick/${userId}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` }
       });
