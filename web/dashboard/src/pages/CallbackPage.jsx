@@ -59,7 +59,7 @@ const CallbackPage = () => {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#0a0a0a', color: '#ff4444' }}>
         <h2>Giriş Başarısız</h2>
         <p>{error}</p>
-        <button onClick={() => navigate('/login')} style={{ marginTop: '20px', padding: '10px 20px', background: '#333', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>Giriş Sayfasına Dön</button>
+        <button onClick={() => navigate('/')} style={{ marginTop: '20px', padding: '10px 20px', background: '#333', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>Giriş Sayfasına Dön</button>
       </div>
     );
   }
