@@ -560,3 +560,8 @@
 - pm2 restart Kumiho-Bot + Kumiho-API: ikisi de online. Bot logları: Oracle havuz OK; 22 taşma komutu guild kapsamına taşındı (log uyarıları); setup_hook sync 100 komut; on_ready "Global slash sync tamamlandı: 100 komut"; "Guild slash sync tamamlandı" iki guildde de 22 komut; owner DM gönderildi; "Web API komut registry güncellendi". Cog yüklenemedi hatası yok. (private_voice 'channel123' ERROR'ı 2026-08-27'den beri süren eski hata, değişiklikle ilgisiz.)
 - Registry DB doğrulaması (sunucudan SELECT): bot_commands_registry 243 satır; kick/daily/8ball/sync/form_olustur/warn/ping kayıtlı (slash/hybrid dahil).
 - Discord'a komut yazılmadı; canlı slash testi kullanıcıda. web_sessions şema kartına (t_3a3f2d07) dokunulmadı.
+
+## [2026-12-11 23:4x] UX-D t_70768248 — envanter (alt adim 1)
+- AST: 299 dugum, 90 zorunlu yazi; hybrid 78, slash-only 43, prefix-only 178. Rapor: docs/night-shift/ux-d-inventory-2026-12-11.md
+- wait_for 5 nokta (economy 3, fun 2) oyun akisi, birakildi. Karar: yeni paneller prefix-only (100 slash limiti).
+- Uygulanacak: ekonomi buy/sell, ticket add/remove, funpanel. Taban test: 267 passed.
