@@ -385,3 +385,4 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+- (00:53) t_d1a03d84 voice happy-path testleri: yalnız yeni `tests/test_voice_happy_api.py` (6 test, ürün kodu yok) — GET voice_rooms live_data JSON parse + not-found (satır yok/boş live_data), GET voice_settings dict+bool cast + not-found. pytest yeni+error_leak 18 passed, voice_owner_fail_closed 2 passed, import smoke OK. Dal: night/voice-happy-tests, push yok.
