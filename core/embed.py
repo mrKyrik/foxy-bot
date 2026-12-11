@@ -91,3 +91,110 @@ class EmbedBuilder:
     def build(self) -> discord.Embed:
         """Tamamlanmış discord.Embed nesnesini döndür."""
         return self.embed
+
+
+# ---------------------------------------------------------------------------
+# Ortak embed standardı (slash göçü)
+# ---------------------------------------------------------------------------
+# Tüm slash komutları aynı görsel dili kullanır: başlık, açıklama, renk,
+# bot avatarı (thumbnail), "Kumiho" footer'ı ve UTC zaman damgası.
+
+BOT_NAME = "Kumiho"
+
+
+def bot_thumbnail(bot: object) -> str | None:
+    """Bot avatarının URL'i (hazır değilse None)."""
+    user = getattr(bot, "user", None)
+    if user is None:
+        return None
+    avatar = getattr(user, "display_avatar", None)
+    return getattr(avatar, "url", None)
+
+
+def standard_embed(
+    title: str,
+    description: str | None = None,
+    color: discord.Color | None = None,
+    *,
+    thumbnail_url: str | None = None,
+    footer: str | None = None,
+    fields: list[tuple[str, str, bool]] | None = None,
+) -> discord.Embed:
+    """
+    Komut yanıtları için standart embed üret.
+
+    Args:
+        title: Embed başlığı (emoji ile birlikte).
+        description: Gövde metni.
+        color: Embed rengi (varsayılan blurple).
+        thumbnail_url: Sağ üstteki küçük görsel (genelde bot avatarı).
+        footer: Footer metni (varsayılan "Kumiho").
+        fields: [(isim, değer, inline), ...] biçiminde alanlar.
+
+    Returns:
+        discord.Embed: footer + timestamp eklenmiş hazır embed.
+    """
+    builder = EmbedBuilder(
+        title=title,
+        description=description,
+        color=color or discord.Color.blurple(),
+    )
+    for name, value, inline in fields or []:
+        builder.add_field(name, value, inline=inline)
+    if thumbnail_url:
+        builder.set_thumbnail(thumbnail_url)
+    builder.set_footer(footer or BOT_NAME).set_timestamp()
+    return builder.build()
+
+
+def success_embed(
+    title: str,
+    description: str | None = None,
+    *,
+    thumbnail_url: str | None = None,
+    footer: str | None = None,
+    fields: list[tuple[str, str, bool]] | None = None,
+) -> discord.Embed:
+    """Yeşil (başarı) standardında embed."""
+    return standard_embed(
+        title,
+        description,
+        discord.Color.green(),
+        thumbnail_url=thumbnail_url,
+        footer=footer,
+        fields=fields,
+    )
+
+
+def error_embed(
+    title: str,
+    description: str | None = None,
+    *,
+    thumbnail_url: str | None = None,
+    footer: str | None = None,
+) -> discord.Embed:
+    """Kırmızı (hata) standardında embed."""
+    return standard_embed(
+        title,
+        description,
+        discord.Color.red(),
+        thumbnail_url=thumbnail_url,
+        footer=footer,
+    )
+
+
+def usage_embed(
+    usage: str,
+    *,
+    description: str | None = None,
+    thumbnail_url: str | None = None,
+) -> discord.Embed:
+    """Eksik/geçersiz parametre için kullanım yardımı embed'i."""
+    return standard_embed(
+        "ℹ️ Kullanım",
+        description or "Komut şu şekilde kullanılır:",
+        discord.Color.orange(),
+        thumbnail_url=thumbnail_url,
+        footer=f"{BOT_NAME} • Yardım",
+        fields=[("Komut", f"`{usage}`", False)],
+    )

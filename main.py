@@ -471,6 +471,14 @@ class KumihoBot(commands.Bot):
         except Exception as e:
             log.error("Failed to register form views: %s", e)
 
+        # Slash komutlarını Discord'a senkronize et (hibrit komutlar bu adım
+        # olmadan Discord arayüzünde görünmez).
+        try:
+            synced = await self.tree.sync()
+            log.info("Slash komutları senkronize edildi: %d komut", len(synced))
+        except Exception as e:
+            log.error("Slash komut senkronizasyonu başarısız: %s", e)
+
 bot_owner_ids = {int(x.strip()) for x in OWNER_IDS_RAW.split(",") if x.strip().isdigit()}
 
 bot = KumihoBot(
