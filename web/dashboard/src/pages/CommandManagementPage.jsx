@@ -471,7 +471,13 @@ const CommandManagementPage = () => {
               <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                 Kategoriyi {allEnabled ? 'Kapat' : 'Aç'}
               </span>
-              <div 
+              <div
+                role="switch"
+                aria-checked={allEnabled}
+                aria-label={`Kategoriyi ${allEnabled ? 'kapat' : 'aç'}`}
+                aria-disabled={guildPermission === 'read'}
+                tabIndex={guildPermission === 'read' ? -1 : 0}
+                onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && guildPermission !== 'read') { e.preventDefault(); toggleMasterCategory(activeCategory); } }}
                 className={`toggle-switch ${allEnabled ? 'on' : ''} ${guildPermission === 'read' ? 'disabled' : ''}`}
                 onClick={() => toggleMasterCategory(activeCategory)}
                 style={{ cursor: guildPermission === 'read' ? 'not-allowed' : 'pointer', opacity: guildPermission === 'read' ? 0.6 : 1 }}
@@ -506,7 +512,13 @@ const CommandManagementPage = () => {
                       <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>f.{cmd.name}</div>
                       <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{cmd.desc || "Açıklama belirtilmedi."}</div>
                     </div>
-                    <div 
+                    <div
+                      role="switch"
+                      aria-checked={!!cmd.is_enabled}
+                      aria-label={`f.${cmd.name} komutunu ${cmd.is_enabled ? 'kapat' : 'aç'}`}
+                      aria-disabled={guildPermission === 'read'}
+                      tabIndex={guildPermission === 'read' ? -1 : 0}
+                      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && guildPermission !== 'read') { e.preventDefault(); toggleCommand(activeCategory, cmd.name); } }}
                       className={`toggle-switch ${cmd.is_enabled ? 'on' : ''} ${guildPermission === 'read' ? 'disabled' : ''}`}
                       onClick={() => toggleCommand(activeCategory, cmd.name)}
                       style={{ cursor: guildPermission === 'read' ? 'not-allowed' : 'pointer', opacity: guildPermission === 'read' ? 0.6 : 1 }}
