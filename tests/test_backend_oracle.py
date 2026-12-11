@@ -50,6 +50,42 @@ class TestBackendOracle(unittest.TestCase):
         self.assertTrue("COL_A" in row)
         self.assertTrue("Col_C" in row)
 
+    def test_01b_dbrow_iter_dict_contract(self):
+        """__iter__ dict anahtar sözleşmesi: list(row) anahtar verir, değerler
+        values()/indeks/anahtar erişiminde kalır; dict(row)/json bozulmaz."""
+        import json
+
+        row = DBRow(["A", "B"], [1, 2])
+        # Anahtar iterasyonu (kolonlar lowercase normalize edilir)
+        self.assertEqual(list(row), ["a", "b"])
+        self.assertEqual([k for k in row], ["a", "b"])
+        self.assertEqual(list(row.keys()), ["a", "b"])
+        self.assertEqual(list(row.values()), [1, 2])
+        # Unpack artık değer değil anahtar bağlar (dict sözleşmesi)
+        ka, kb = row
+        self.assertEqual((ka, kb), ("a", "b"))
+
+        # dict(row) / {**row} / json davranışı değişmez
+        self.assertEqual(dict(row), {"a": 1, "b": 2})
+        self.assertEqual({**row}, {"a": 1, "b": 2})
+        self.assertEqual(json.loads(json.dumps(row)), {"a": 1, "b": 2})
+
+        # İndeks / get / in davranışı değişmez
+        self.assertEqual(row[0], 1)
+        self.assertEqual(row[1], 2)
+        self.assertEqual(row.get("A"), 1)
+        self.assertEqual(row.get("b"), 2)
+        self.assertTrue("A" in row)
+        self.assertTrue("b" in row)
+        self.assertFalse(1 in row)
+
+        # fetchall benzeri çok satırlı kullanım: anahtar erişimiyle unpack
+        rows = [DBRow(["A", "B"], [1, 2]), DBRow(["A", "B"], [3, 4])]
+        pairs = [(r["A"], r["B"]) for r in rows]
+        self.assertEqual(pairs, [(1, 2), (3, 4)])
+        for r in rows:
+            self.assertEqual([r[k] for k in r], list(r.values()))
+
     def test_02_query_translation(self):
         """Test SQL query translation from SQLite syntax to Oracle SQL syntax."""
         db = shared_db

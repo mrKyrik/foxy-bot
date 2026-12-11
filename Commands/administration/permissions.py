@@ -87,7 +87,8 @@ class Permissions(commands.Cog):
             return await interaction.response.send_message("ℹ️ Bu sunucu için ayarlanmış özel bir komut yetkisi bulunmuyor.")
             
         embed = discord.Embed(title="🛡️ Özel Komut Yetkileri", color=discord.Color.blue())
-        for cmd_name, roles_str in rows:
+        for row in rows:
+            cmd_name, roles_str = row["command_name"], row["allowed_roles"]
             if not roles_str or roles_str == '[]':
                 continue
             try:
@@ -197,7 +198,8 @@ class Permissions(commands.Cog):
             ))
             
         embed = discord.Embed(title="🛡️ Web Paneli Yetkileri", color=discord.Color.blue())
-        for target_id, target_type, perm_level in rows:
+        for row in rows:
+            target_id, target_type, perm_level = row["target_id"], row["target_type"], row["permission_level"]
             mention = f"<@&{target_id}>" if target_type == "role" else f"<@{target_id}>"
             embed.add_field(name=f"Yetki: {perm_level.capitalize()}", value=mention, inline=False)
             
