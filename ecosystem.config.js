@@ -1,23 +1,25 @@
+const BOT_PYTHON = process.env.BOT_PYTHON || "/home/ubuntu/prc/foxy/venv/bin/python3";
+
 module.exports = {
   apps: [
     {
       name: "Kumiho-Bot",
       script: "main.py",
-      interpreter: "/home/ubuntu/prc/foxy/venv/bin/python3",
+      interpreter: BOT_PYTHON,
       watch: false,
       cwd: ".",
       env: {
-        NODE_ENV: "development",
+        NODE_ENV: "production",
       }
     },
     {
       name: "Kumiho-API",
       script: "main.py",
-      interpreter: "/home/ubuntu/prc/foxy/venv/bin/python3",
+      interpreter: BOT_PYTHON,
       watch: false,
       cwd: "./web/api",
       env: {
-        NODE_ENV: "development",
+        NODE_ENV: "production",
       }
     },
     {
@@ -27,7 +29,7 @@ module.exports = {
       watch: false,
       cwd: "./web/dashboard",
       env: {
-        NODE_ENV: "development",
+        NODE_ENV: "production",
       }
     }
   ]
