@@ -24,6 +24,8 @@ except ImportError:
     Image = None
     ImageOps = None
 from typing import Optional, List, Union, Dict, Any
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 class PrivateVoiceSettingsUpdate(BaseModel):
     room_name: Optional[str] = None
@@ -32,7 +34,40 @@ class PrivateVoiceSettingsUpdate(BaseModel):
     is_locked: Optional[bool] = None
     is_hidden: Optional[bool] = None
 
-app = FastAPI(title="Kumiho Log Dashboard API")
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # Startup/shutdown: eski handler gövdeleri birebir korunur.
+    # shared_db / get_db_connection / MAIN_DB_PATH bu modülde app'ten sonra
+    # tanımlanır; gövde çağrı anında global'lere baktığı için sorun değil.
+    try:
+        await shared_db.init()
+        print("Oracle DB connection pool successfully initialized for Web API.")
+        # Soft-delete kolonu yoksa ekle (idempotent; bot da yapıyor, yarış zararsız)
+        try:
+            _conn = await get_db_connection(MAIN_DB_PATH)
+            if _conn:
+                try:
+                    _c = _conn.cursor()
+                    await _c.execute("ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)")
+                except Exception:
+                    pass
+                finally:
+                    await _conn.close()
+        except Exception:
+            pass
+    except Exception as e:
+        print(f"Oracle DB connection pool initialization error: {e}")
+    try:
+        yield
+    finally:
+        try:
+            await shared_db.close()
+            print("Oracle DB connection pool closed.")
+        except Exception as e:
+            print(f"Oracle DB connection pool close error: {e}")
+
+
+app = FastAPI(title="Kumiho Log Dashboard API", lifespan=lifespan)
 
 # İzin verilen originler
 origins = [
@@ -199,34 +234,6 @@ INSERT_IGNORE_RE = re.compile(r'(?is)INSERT\s+OR\s+IGNORE\s+INTO\s+(.*?)(?:;|\s*
 from core.database import Database, DBRow
 shared_db = Database()
 
-@app.on_event("startup")
-async def startup_db():
-    try:
-        await shared_db.init()
-        print("Oracle DB connection pool successfully initialized for Web API.")
-        # Soft-delete kolonu yoksa ekle (idempotent; bot da yapıyor, yarış zararsız)
-        try:
-            _conn = await get_db_connection(MAIN_DB_PATH)
-            if _conn:
-                try:
-                    _c = _conn.cursor()
-                    await _c.execute("ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)")
-                except Exception:
-                    pass
-                finally:
-                    await _conn.close()
-        except Exception:
-            pass
-    except Exception as e:
-        print(f"Oracle DB connection pool initialization error: {e}")
-
-@app.on_event("shutdown")
-async def shutdown_db():
-    try:
-        await shared_db.close()
-        print("Oracle DB connection pool closed.")
-    except Exception as e:
-        print(f"Oracle DB connection pool close error: {e}")
 
 class AsyncOracleCursor:
     def __init__(self, cursor):
