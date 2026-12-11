@@ -5,6 +5,7 @@ import axios from "axios";
 import UserAvatar from "../components/UserAvatar";
 import { API_BASE_URL } from "../config";
 import { GuildContext } from "../GuildContext";
+import { getRequestError } from "../utils/apiError";
 
 // --- Custom Select Component ---
 const SearchableSelect = ({ items, type, value, onChange, placeholder }) => {
@@ -143,6 +144,7 @@ const PanelAuthPage = () => {
   const [discordMembers, setDiscordMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [loadError, setLoadError] = useState(null);
 
   const [newTargetId, setNewTargetId] = useState("");
   const [newTargetType, setNewTargetType] = useState("role");
@@ -160,9 +162,10 @@ const PanelAuthPage = () => {
       setDiscordRoles(Array.isArray(rolesRes.data) ? rolesRes.data : []);
       setDiscordMembers(Array.isArray(membersRes.data) ? membersRes.data : []);
       setError(null);
+      setLoadError(null);
     } catch (err) {
       console.error(err);
-      setError("Veriler yüklenirken bir hata oluştu.");
+      setLoadError(getRequestError(err, "Veriler yüklenirken bir hata oluştu."));
     } finally {
       setLoading(false);
     }
@@ -174,6 +177,7 @@ const PanelAuthPage = () => {
       fetchData();
     } else if (guildPermission !== "owner") {
       setLoading(false);
+      setLoadError(null);
       setError("Bu sayfayı görüntülemek için Sunucu Sahibi (Owner) yetkisine sahip olmalısınız.");
     }
   }, [activeGuildId, guildPermission]);
@@ -193,7 +197,7 @@ const PanelAuthPage = () => {
       fetchData();
     } catch (err) {
       console.error(err);
-      alert("Yetki eklenirken hata oluştu.");
+      alert(getRequestError(err, "Yetki eklenirken hata oluştu."));
     }
   };
 
@@ -206,7 +210,7 @@ const PanelAuthPage = () => {
       fetchData();
     } catch (err) {
       console.error(err);
-      alert("Yetki silinirken hata oluştu.");
+      alert(getRequestError(err, "Yetki silinirken hata oluştu."));
     }
   };
 
@@ -220,7 +224,7 @@ const PanelAuthPage = () => {
       fetchData();
     } catch (err) {
       console.error(err);
-      alert("Yetki güncellenirken hata oluştu.");
+      alert(getRequestError(err, "Yetki güncellenirken hata oluştu."));
     }
   };
 
@@ -237,6 +241,23 @@ const PanelAuthPage = () => {
   if (loading) {
     return (
       <div style={{ padding: '32px', color: 'var(--text-secondary)' }}>Yükleniyor...</div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div style={{ padding: '32px', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className="glass-panel"
+          style={{ padding: '48px', textAlign: 'center', borderRadius: '16px', maxWidth: '400px' }}
+        >
+          <AlertTriangle size={64} style={{ color: 'var(--accent-red)', marginBottom: '24px', opacity: 0.8 }} />
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '12px' }}>Veriler Yüklenemedi</h2>
+          <p style={{ color: 'var(--text-secondary)' }}>{loadError}</p>
+        </motion.div>
+      </div>
     );
   }
 
