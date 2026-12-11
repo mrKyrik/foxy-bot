@@ -21,8 +21,6 @@ import aiohttp
 import discord
 from discord.ext import commands
 
-from core.utils import json_load, json_save
-
 log = logging.getLogger(__name__)
 
 
