@@ -137,9 +137,14 @@ const SETTINGS_MAP = {
   ],
 };
 
-const MotionToggle = ({ isOn, toggle }) => (
+const MotionToggle = ({ isOn, toggle, label }) => (
   <motion.div
+    role="switch"
+    aria-checked={isOn}
+    aria-label={label || 'Şalteri aç/kapat'}
+    tabIndex={0}
     onClick={toggle}
+    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}
     style={{
       width: '48px', height: '26px', borderRadius: '13px',
       backgroundColor: isOn ? 'var(--accent-fill)' : 'rgba(17, 21, 8, 0.1)',
@@ -548,7 +553,7 @@ const SettingsPage = () => {
                         <div style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '1.05rem', marginBottom: '4px' }}>{setting.label}</div>
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{setting.desc}</div>
                       </div>
-                      <MotionToggle isOn={isOn} toggle={() => toggleSetting(setting.id)} />
+                      <MotionToggle isOn={isOn} label={setting.label} toggle={() => toggleSetting(setting.id)} />
                     </div>
                   );
                 })}
@@ -634,7 +639,7 @@ const SettingsPage = () => {
                           <div style={{ fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: '6px', fontWeight: 600 }}>{item.label}</div>
                           <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{item.desc}</div>
                         </div>
-                        <MotionToggle isOn={isOn} toggle={() => toggleSetting(item.id)} />
+                        <MotionToggle isOn={isOn} label={item.label} toggle={() => toggleSetting(item.id)} />
                       </div>
                     );
                   })}
