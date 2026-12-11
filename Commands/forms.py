@@ -938,7 +938,7 @@ async def _form_id_autocomplete(interaction: discord.Interaction, current: str) 
     for f in forms:
         f_id = f["form_id"]
         f_title = f["title"]
-        match_str = f"{f_id} - {f_title}"
+        match_str = f"{f_id} - {f_title}".replace("\n", " ").replace("\r", " ")
         if current.lower() in match_str.lower():
             choices.append(app_commands.Choice(name=match_str[:100], value=f_id))
     return choices[:25]

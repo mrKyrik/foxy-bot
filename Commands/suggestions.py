@@ -400,7 +400,7 @@ async def _suggestion_id_autocomplete(
     choices: list[app_commands.Choice[int]] = []
     for row in rows:
         s_id = int(row["suggestion_id"])
-        metin = str(row["text"]).replace("\n", " ")
+        metin = str(row["text"]).replace("\n", " ").replace("\r", " ")
         label = f"#{s_id} • {row['status']} • {metin[:60]}"
         if current.lower() in label.lower():
             choices.append(app_commands.Choice(name=label[:100], value=s_id))
