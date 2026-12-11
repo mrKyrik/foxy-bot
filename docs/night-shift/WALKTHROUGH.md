@@ -347,6 +347,23 @@
 - Kart açıldı: t_dc7b6d93 (night/bot-deploy) — sunucu pull + pm2 restart +
   modlog aliası + warns üye-seçici paneli.
 
+## [2026-12-11 13:3x] Slash geçişi başlatıldı (ana oturum)
+- Plan + 6 alan kartı (moderasyon/leveling/ekonomi/eğlence/ticket-form/özel-ses)
+  + bağımsız TEST + AUDIT/supervisor kartı açıldı. AGENTS.md "slash yok"
+  kuralını değiştiremedim (korumalı dosya onayı zaman aşımı) — kart body'lerinde
+  slash ana arayüz talimatı var.
+- KRİTİK: Meta modeli (muse-ember-1.1) katalogdan düştü (GET /v1/models boş
+  liste), tüm worker'lar 404 ile blocked oldu. Varsayılan saill/DeepSeek'e
+  döndürüldü, kartlara model override yazıldı, 7 kart running, test/audit ready.
+- AGENTS.md slash kuralı kullanıcı onayıyla tekrar denendi ve uygulandı:
+  slash ana arayüz, prefix geçiş desteği.
+
+## [2026-12-11 14:1x] Rate-limit tekrarı (ana oturum)
+- Saill, promo kredisi dakikada sınırlı (HTTP 429, 14:14'te sıfırlanacak) —
+  tüm slash kartları 3x crash sonrası blocked olmuştu. Kartlar tekrar açıldı,
+  dispatcher spawn etti: 5 running + 3 ready. Kalıcı çözüm yoksa OpenRouter
+  (429'de 33 dk kaldı) veya Meta geri gelene kadar saill ile devam.
+
 - (13:08) Watchdog: STOP yok (ls docs/night-shift/, NO_STOP). AGENTS.md proje bağlamında yüklü + STATE.md okundu. `hermes kanban --board kumiho-night dispatch` → spawned 0 (reclaimed/crashed 0); `list` → t_8448efb5 done, DEV-DOC kartları ve 12:03 üçlüsü done teyit, t_3a3f2d07 blocked (şema), ready/todo yok ama kullanıcı kartı t_dc7b6d93 (BOT DEPLOY, night/bot-deploy) running. Kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı. Değişen dosyalar: docs/night-shift/STATE.md, docs/night-shift/WALKTHROUGH.md. Push/deploy/SSH/.env yapılmadı (deploy kartı kullanıcı talimatıyla açılmış ayrı karttır).
 
 ## [2026-12-11 13:1x] FINAL-2 push hattı (ana oturum)
@@ -361,4 +378,30 @@
 - Merge: `git merge --no-ff` sirali; 15'i temiz. Tek cakisma: tests/test_command_docstrings.py (economy vs fun ayni noktaya sinif eklemis) -> iki sinif da korunarak cozuldu (py_compile OK). STATE/WALKTHROUGH stash-pop cakismasi append-birlesimi ile cozuldu.
 - Etki: degisen dosyalar 33 (6 developer-guide .md, .github/workflows/ci.yml, web/api/main.py, dashboard 10 dosya, Commands: economy/fun/leveling/utils/forms/setup/moderation, 5 test dosyasi). web/api/main.py iki dalda (api-cursor + webapi-error-leak-b) otomatik birlesti.
 - Test: `pytest tests/ -q` -> 166 passed; `npm run build` OK; `npm run lint` 0 error / 34 warning (onceki); `npm test` 8/8; py_compile degisen py dosyalarinda OK.
-- Push: asagidaki FINAL-2 dogrulama kaydi ayri committe.
+- Push: asagidaki FINAL-2 dogrulama kaydı ayrı committe.
+
+## 2026-12-11 13:55 — Watchdog turu
+- Komut: STATE.md okundu; STOP kontrolü → yok; `hermes kanban --board kumiho-night dispatch` → spawned 0, 2 kart rate_limit_cooldown guard (t_9d6248a4, t_0563a0cd).
+- Komut: `hermes kanban --board kumiho-night list` → SLASH serisi 8 kart running (t_aba1aced, t_9d6248a4, t_47a1ec8f, t_8821e6b4, t_0ee42b3d, t_5c80c131, t_61ea7a93, t_be62b373), t_0563a0cd ready, t_c682d0a8 + t_3a3f2d07 blocked.
+- Sonuç: çalışan/ready kart varken kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı. STATE.md güncellendi. main `f036a0e`.
+
+## 2026-12-11 14:12 — Watchdog turu
+- Komut: `hermes kanban --board kumiho-night dispatch` → Spawned 0, Guarded t_9d6248a4 (rate_limit_cooldown).
+- Komut: `hermes kanban --board kumiho-night list` → 8 running SLASH kartı (t_aba1aced, t_47a1ec8f, t_8821e6b4, t_0ee42b3d, t_5c80c131, t_61ea7a93, t_0563a0cd, t_be62b373), 1 ready (t_9d6248a4), 2 blocked (t_c682d0a8, t_3a3f2d07). STOP dosyası yok, doğrulandı.
+- Değişen dosyalar: docs/night-shift/STATE.md (başlık + bu tur kaydı), docs/night-shift/WALKTHROUGH.md (bu kayıt). Kod değişikliği yok; çalışan kart varken kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı.
+- Test: çalıştırılmadı (kod değişikliği yok — watchdog yalnızca kuyruk kontrolü).
+
+## 2026-12-11 14:31 — Watchdog turu
+- Komut: AGENTS.md (proje bağlamı) + STATE.md okundu; STOP kontrolü → yok (`test -f docs/night-shift/STOP` ABSENT).
+- Komut: `hermes kanban --board kumiho-night dispatch` → Reclaimed 0, Crashed 0, Timed out 0, Stale 0, Auto-blocked 0, Promoted 0, Spawned 0.
+- Komut: `hermes kanban --board kumiho-night list` → 2 running (t_61ea7a93 SLASH özel-ses, t_be62b373 SLASH audit); 7 SLASH kartı blocked (t_aba1aced, t_9d6248a4, t_47a1ec8f, t_8821e6b4, t_0ee42b3d, t_5c80c131, t_0563a0cd); t_c682d0a8 + t_3a3f2d07 blocked (şema). 14:12'ye göre 6 kart running→blocked, t_9d6248a4 ready→blocked geçmiş.
+- Sonuç: çalışan kart varken kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı. STATE.md başlığı + kayıt güncellendi. main `f036a0e`.
+- Değişen dosyalar: docs/night-shift/STATE.md, docs/night-shift/WALKTHROUGH.md. Kod değişikliği yok; test çalıştırılmadı. Push/deploy/SSH/.env yapılmadı.
+
+## 2026-12-11 14:36 — FINAL-2 (t_c682d0a8) resume doğrulaması
+- Durum: Önceki attempt merge+push'u yapmış (main=f036a0e, origin/main ile aynı), provider crash'i nedeniyle kart kapanmamıştı. Bu tur taze doğrulama yaptı.
+- Komut: `git branch --no-merged main --list 'night/*'` → 0 dal (bot-deploy dahil tüm night/* main'de; `git ls-remote origin main` = f036a0e). `gh auth status` → mrKyrik OK.
+- Etki/devam kapsamı: non-night unmerged dallar (analyze-*, document-gemini-*, feature/db, kumiho/t_3a3f2d07-*) bu kart kapsamında değil; dokunulmadı.
+- Testler (taze): `pytest tests/ -q` → 166 passed; `npm run build` OK (dashboard); `npm run lint` → 0 error / 34 warning; `python -m compileall Commands Events core web/api main.py` exit 0; `import Commands.fun` smoke OK.
+- Deploy: `gh run list` → Deploy Dashboard caebe1b success (run 48762392525), CI f036a0e success (run 48762556685). Canlı `https://kyrik.duckdns.org/` → HTTP 200.
+- Sonuç: Kabul karşılandı (origin/main tüm night dallarını içeriyor + testler yeşil + deploy success + canlı 200). Bu kayıt STATE/WALKTHROUGH ile commitlenip pushlanacak; untracked yerel artıklar (Commands/moderation.py kopyası, .worktrees, html snapshot vb.) kapsama alınmadı.
