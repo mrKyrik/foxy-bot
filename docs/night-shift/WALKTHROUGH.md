@@ -587,3 +587,9 @@
 - utils.py yorumundaki eski İngilizce ifade de temizlendi (tarama testi kendi yorumuna takılıyordu).
 - ETKI ANALIZI sonrasi (aynı grep): kullanıcıya giden satırlarda {e}/{error}/str(e)/type(e) kalmadı (log satırları hariç, bilinçli). Öncesi 8 bulgu -> sonrası 0.
 - Test: TestNoRawLeakSourceScan (kullanıcıya-giden satır taraması + bilinen sızıntı dizeleri yokluğu); ilgili testler (ozel_ses/ticket_form/discord_ux) yeşil.
+
+## [UX-B t_63b90bd6] 5) Tam paket + etki analizi sonrasi + eski test uyarlamalari
+- Ilk tam kosu: 292 passed / 3 failed. Ikisi yapisal test (test_slash_permissions: handler govdesinde literal CommandDisabled/CheckFailure dali + on_ready sonlandirma cizgisi olarak `from core.checks import`) — delegasyon sonrasi testler yeni yapi icin guncellendi (dallar core/command_errors.py'da araniyor, on_ready blogu on_guild_join'e kadar). Ucuncusu test_on_ready_guard import-sirasi kirilganligi: yeni test_command_error_main.py, main'i OWNER_ID set edilmeden once import edince test_on_ready_guard'in owner DM beklentisi bozuluyordu; ayni env degeri (123456789) dosyada basta set edildi.
+- Sonrasi tam kosu: `C:/Python314/python.exe -m pytest -q` -> 295 passed, 7 skipped (EXIT=0).
+- ETKI ANALIZI sonrasi (oncesi/sonrasi ayni grep): urun kodunda kullaniciya giden satirlarda ham hata deseni 0 (oncesi 8 nokta). Davranis degisiklikleri: (1) cooldown/CheckFailure/genel hatalar artik kullaniciya embed+❓ Yardim butonu gonderiyor (eskiden sessiz), (2) NotOwner/slash disabled/not-allowed/economy str(exc)/pv/moderation/tickets ham metinleri gitti, (3) DB hatalari ayri kibar mesaj, (4) fun/nsfw/utils Ingilizce metinler TR oldu. Komut kaydi, dispatch, yetki mantigi (core/checks) ve respond/defer sozlesmesi degismedi.
+- Yeni test dosyalari: test_command_errors.py (12), test_command_error_main.py (8), test_cog_error_handlers.py (8) + mevcut test_slash_permissions uyarlamasi. Push/deploy YOK (gorev talimati).

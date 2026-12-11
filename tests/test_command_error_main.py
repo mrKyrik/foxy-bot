@@ -16,6 +16,9 @@ from discord import app_commands
 from discord.ext import commands
 
 os.environ.setdefault("TOKEN", "dummy-token-for-test")
+# main ilk import edildiği anda OWNER_ID'yi dondurur; test_on_ready_guard ile
+# aynı değeri baştan set et ki import sırası testi bozmasın.
+os.environ.setdefault("OWNER_ID", "123456789")
 
 import main  # noqa: E402
 from core.checks import CommandDisabled  # noqa: E402
