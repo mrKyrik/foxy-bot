@@ -266,7 +266,7 @@ class Economy(commands.Cog):
 
     @perk_group.command(name="color")
     async def perk_color(self, ctx: commands.Context, color_hex: str = None) -> None:
-        """color işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.color [parametreler]`"""
+        """color işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}perk color <hex>`"""
         if not color_hex:
             return await ctx.send(f"Usage: `{ctx.prefix}perk color <hex>` e.g. `#ff0000`")
 
@@ -296,7 +296,7 @@ class Economy(commands.Cog):
 
     @perk_group.command(name="title")
     async def perk_title(self, ctx: commands.Context, *, text: str = None) -> None:
-        """title işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.title [parametreler]`"""
+        """title işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}perk title <text>`"""
         if not text:
             return await ctx.send(f"Usage: `{ctx.prefix}perk title <text>`")
 
@@ -1364,7 +1364,7 @@ class Economy(commands.Cog):
 
     @farm_group.command(name="plant")
     async def farm_plant(self, ctx: commands.Context, crop: str = None) -> None:
-        """plant işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.plant [parametreler]`"""
+        """plant işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}farm plant <wheat|carrot|melon>`"""
         if not crop or crop.lower() not in CROP_GROW_TIMES:
             return await ctx.send(f"Usage: `{ctx.prefix}farm plant <wheat|carrot|melon>`")
         crop = crop.lower()
@@ -1389,7 +1389,7 @@ class Economy(commands.Cog):
 
     @farm_group.command(name="water")
     async def farm_water(self, ctx: commands.Context) -> None:
-        """water işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.water [parametreler]`"""
+        """water işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}farm water`"""
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         if not extras["farm_crop"]:
             return await ctx.send("❌ No crops growing in your plot!")
@@ -1406,7 +1406,7 @@ class Economy(commands.Cog):
 
     @farm_group.command(name="status")
     async def farm_status(self, ctx: commands.Context) -> None:
-        """status işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.status [parametreler]`"""
+        """status işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}farm status`"""
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         if not extras["farm_crop"]:
             return await ctx.send(f"🌾 Farm plot empty. Plant seeds with `{ctx.prefix}farm plant <crop>`!")
@@ -1429,7 +1429,7 @@ class Economy(commands.Cog):
 
     @farm_group.command(name="harvest")
     async def farm_harvest(self, ctx: commands.Context) -> None:
-        """harvest işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.harvest [parametreler]`"""
+        """harvest işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}farm harvest`"""
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         if not extras["farm_crop"]:
             return await ctx.send("❌ No crops growing!")
