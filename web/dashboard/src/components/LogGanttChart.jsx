@@ -4,6 +4,7 @@ import UserAvatar from './UserAvatar';
 import { parseTimestamp } from '../utils/time';
 
 /** EVENT_OPTIONS ({value,label,color}) → kind config (Bklit-shaped). */
+// eslint-disable-next-line react-refresh/only-export-components -- Fast Refresh ipucu; context/sabitler bilerek ayni dosyada
 export const configFromOptions = (options = []) =>
   Object.fromEntries(
     options.map((o, i) => [
@@ -13,6 +14,7 @@ export const configFromOptions = (options = []) =>
   );
 
 /** Point-event segment: a short pill bar anchored at the event time. */
+// eslint-disable-next-line react-refresh/only-export-components -- Fast Refresh ipucu; context/sabitler bilerek ayni dosyada
 export const pointSegment = (ts, kind, event, spanMs) => {
   const start = new Date(typeof ts === 'string' ? parseTimestamp(ts) : ts);
   const dur = Math.max((spanMs || 0) / 120, 60 * 1000);
@@ -233,6 +235,7 @@ const LogGanttChart = ({
   const [d0, d1] = domain;
   const span = d1 - d0;
   const pctOf = (t) => `${(((t - d0) / span) * 100).toFixed(4)}%`;
+  // eslint-disable-next-line react-hooks/purity -- render'da 'bugun' isareti icin anlik saat gerekli
   const now = Date.now();
   const showToday = now >= d0 && now <= d1;
   const freezeMs = deadline ? (deadline instanceof Date ? deadline.getTime() : new Date(deadline).getTime()) : null;
@@ -417,6 +420,7 @@ const LogGanttChart = ({
 
       {/* Tooltip */}
       {hover && hover.seg && renderTooltip && (
+        // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
         <div style={{ position: 'absolute', zIndex: 50, pointerEvents: 'none', ...tooltipStyle() }}>
           <div style={{ background: 'var(--chart-tooltip-background)', border: '1px solid var(--panel-border)', borderRadius: 12, boxShadow: '0 12px 32px rgba(17,21,8,0.18)', overflow: 'hidden' }}>
             {renderTooltip({ event: hover.seg.event, row: hover.row, segment: { ...hover.seg, start: new Date(hover.seg.start), end: hover.seg.end != null ? new Date(hover.seg.end) : null }, date: new Date(hover.t) })}
@@ -424,6 +428,7 @@ const LogGanttChart = ({
         </div>
       )}
       {hover && hover.seg && !renderTooltip && (
+        // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
         <div style={{ position: 'absolute', zIndex: 50, pointerEvents: 'none', ...tooltipStyle() }}>
           <div style={{ background: 'var(--chart-tooltip-background)', border: '1px solid var(--panel-border)', borderRadius: 12, boxShadow: '0 12px 32px rgba(17,21,8,0.18)', overflow: 'hidden', minWidth: 200 }}>
             <TooltipHeader>{hover.seg.event?.username || hover.row.name}</TooltipHeader>

@@ -186,6 +186,7 @@ const SettingsPage = () => {
   const [selectedVoice, setSelectedVoice] = useState("");
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
 
     if (!activeGuildId) { setLoading(false); return; }

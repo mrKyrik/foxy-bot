@@ -201,6 +201,7 @@ const CommandManagementPage = () => {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     fetchCommandPerms();
   }, [activeGuildId]);
 

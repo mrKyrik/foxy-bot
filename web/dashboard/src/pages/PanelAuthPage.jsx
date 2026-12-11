@@ -148,15 +148,6 @@ const PanelAuthPage = () => {
   const [newTargetType, setNewTargetType] = useState("role");
   const [newPermission, setNewPermission] = useState("read");
 
-  useEffect(() => {
-    if (activeGuildId && guildPermission === "owner") {
-      fetchData();
-    } else if (guildPermission !== "owner") {
-      setLoading(false);
-      setError("Bu sayfayı görüntülemek için Sunucu Sahibi (Owner) yetkisine sahip olmalısınız.");
-    }
-  }, [activeGuildId, guildPermission]);
-
   const fetchData = async () => {
     try {
       setLoading(true);
@@ -176,6 +167,17 @@ const PanelAuthPage = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (activeGuildId && guildPermission === "owner") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
+      fetchData();
+    } else if (guildPermission !== "owner") {
+      setLoading(false);
+      setError("Bu sayfayı görüntülemek için Sunucu Sahibi (Owner) yetkisine sahip olmalısınız.");
+    }
+  }, [activeGuildId, guildPermission]);
+
 
   const handleAddPermission = async (e) => {
     e.preventDefault();

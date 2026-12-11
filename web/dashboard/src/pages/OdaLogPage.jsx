@@ -132,7 +132,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
     }
   });
 
-  const nowTS = Date.now();
+  const [nowTS] = useState(() => Date.now());
   const hasAnyData = Object.keys(parsed).length > 0;
   const span = viewWindow ? viewWindow[1] - viewWindow[0] : 0;
 

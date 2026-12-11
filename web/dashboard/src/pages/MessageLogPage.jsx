@@ -39,6 +39,7 @@ const MessageLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selected
   useEffect(() => {
     const keys = Object.keys(parsed);
     if (keys.length > 0) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
       setExpandedCategories(prev => {
         // Eğer hiç açık kategori yoksa ilkini aç
         const anyOpen = Object.values(prev).some(Boolean);

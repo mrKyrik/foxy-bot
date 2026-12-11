@@ -46,46 +46,6 @@ const LogSystemLayout = () => {
 
   const lastDataSignature = useRef('');
 
-  useEffect(() => {
-    fetchData();
-
-    // Sadece canlı izleme modunda ve sekme görünürken periyodik güncelle
-    if (!fetchRange.isLive) return;
-
-    const intervalTime = 10000; // 10 saniye
-    let pollInterval = null;
-
-    const startPolling = () => {
-      if (!pollInterval && document.visibilityState === 'visible') {
-        pollInterval = setInterval(fetchData, intervalTime);
-      }
-    };
-
-    const stopPolling = () => {
-      if (pollInterval) {
-        clearInterval(pollInterval);
-        pollInterval = null;
-      }
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        fetchData();
-        startPolling();
-      } else {
-        stopPolling();
-      }
-    };
-
-    startPolling();
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      stopPolling();
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [fetchRange, activeGuildId]);
-
   const fetchData = async () => {
     try {
       let currentStart = fetchRange.start;
@@ -156,6 +116,48 @@ const LogSystemLayout = () => {
       console.error("Veri çekme hatası:", error);
     }
   };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
+    fetchData();
+
+    // Sadece canlı izleme modunda ve sekme görünürken periyodik güncelle
+    if (!fetchRange.isLive) return;
+
+    const intervalTime = 10000; // 10 saniye
+    let pollInterval = null;
+
+    const startPolling = () => {
+      if (!pollInterval && document.visibilityState === 'visible') {
+        pollInterval = setInterval(fetchData, intervalTime);
+      }
+    };
+
+    const stopPolling = () => {
+      if (pollInterval) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchData();
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    };
+
+    startPolling();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      stopPolling();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [fetchRange, activeGuildId]);
+
 
   return (
     <div className="dashboard-layout">

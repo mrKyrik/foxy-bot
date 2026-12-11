@@ -93,7 +93,7 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
   });
 
   const hasAnyData = Object.keys(parsed.channels).length > 0;
-  const nowTS = Date.now();
+  const [nowTS] = useState(() => Date.now());
 
   // Birleşik grafik: tek eksen, kanal grupları içinde (kanal, kullanıcı) satırları.
   const rows = [];

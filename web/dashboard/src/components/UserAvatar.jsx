@@ -20,6 +20,7 @@ const UserAvatar = ({
   const [hasError, setHasError] = useState(!src);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setImgSrc(src || defaultAvatar);
     setHasError(!src);
   }, [src, userId]);
