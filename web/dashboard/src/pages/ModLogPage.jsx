@@ -26,7 +26,7 @@ const kindOf = (ev) => {
   return 'mod_slowmode';
 };
 
-const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
+const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
   const [selectedEvents, setSelectedEvents] = useState(['mod_ban', 'mod_kick', 'mod_softban', 'mod_timeout', 'mod_role', 'mod_slowmode']);
 
   const { parsed } = useLogFilter(logs, {
@@ -66,6 +66,7 @@ const ModLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
     name: mod.name,
     description: 'Yetkili',
     avatarUrl: mod.avatar_url,
+    onLabelClick: onUserClick ? () => onUserClick({ id: mod.id, name: mod.name, avatar_url: mod.avatar_url }) : undefined,
     segments: mod.events.map((ev) => pointSegment(ev.ts, kindOf(ev), ev, span)),
   }));
 

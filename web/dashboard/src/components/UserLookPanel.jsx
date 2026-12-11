@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { X, Mic, MessageSquare, ShieldAlert, Tag, Hash, Calendar, Edit3, Send, ShieldX, Hammer, Trash2 } from 'lucide-react';
 import UserAvatar from './UserAvatar';
@@ -81,6 +82,13 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
     }
   }, [user, activeGuildId]);
 
+  // ESC ile kapat (settings-panel-fix; fetch effect'i dashboard-audit deseninde korundu)
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose && onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
 
 
   const handleAddNote = async (e) => {
@@ -153,8 +161,11 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       return log.details || "Detay yok";
   };
 
-  return (
-    <div style={{
+  return createPortal(
+    <div data-panel="user-look" onClick={onClose} style={{
+      position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', zIndex: 1000,
+    }}>
+    <div onClick={(e) => e.stopPropagation()} style={{
       position: 'fixed', top: 0, right: 0, bottom: 0, width: 'min(450px, 100vw)',
       background: '#ffffff',
       borderLeft: '1px dashed rgba(17,21,8,0.3)', zIndex: 1000,
@@ -331,6 +342,8 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
         </div>
       </div>
     </div>
+    </div>,
+    document.body
   );
 };
 

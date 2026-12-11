@@ -16,7 +16,7 @@ const EVENT_OPTIONS = [
   { value: 'oda_participant', label: 'Oda Katılımcı Hareketi', color: 'var(--accent-purple)' }
 ];
 
-const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
+const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
   const [selectedEvents, setSelectedEvents] = useState(['oda_create', 'oda_delete', 'oda_update', 'oda_participant']);
   const [expandedRooms, setExpandedRooms] = useState({});
   const [modalState, setModalState] = useState({ isOpen: false, userId: null, userName: '' });
@@ -199,6 +199,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
       name: user.username,
       description: 'Katılımcı',
       avatarUrl: user.avatar_url,
+      onLabelClick: onUserClick ? () => onUserClick({ id: user.id, name: user.username, avatar_url: user.avatar_url }) : undefined,
       segments: user.sessions.flatMap((session) => {
         const meta = { user, session };
         const segs = [{ start: new Date(session.join), end: session.leave ? new Date(session.leave) : null, kind: 'oda_participant', event: meta }];
@@ -243,7 +244,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
           const settingsRowsByType = {};
           settingsEvents.forEach((ev) => {
             if (!settingsRowsByType[ev.event_type])
-              settingsRowsByType[ev.event_type] = { id: ev.event_type, name: group.name, description: ev.event_type.replace('oda_', ''), segments: [] };
+              settingsRowsByType[ev.event_type] = { id: ev.event_type, name: group.name, description: ev.event_type.replace('oda_', ''), segments: [], onLabelClick: onUserClick ? () => onUserClick({ id: group.userId, name: group.name, avatar_url: group.avatar }) : undefined };
             settingsRowsByType[ev.event_type].segments.push(pointSegment(ev.ts, ev.event_type, ev, span));
           });
 
@@ -262,7 +263,11 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
                     alt={group.name}
                     style={{ border: '1px solid rgba(17,21,8,0.1)' }}
                   />
-                  <span style={{ fontWeight: 600, color: 'var(--accent-blue)' }}>{group.name}</span>
+                  <span
+                    title={onUserClick ? `${group.name} (Detaylar için tıkla)` : undefined}
+                    onClick={onUserClick ? (e) => { e.stopPropagation(); onUserClick({ id: group.userId, name: group.name, avatar_url: group.avatar }); } : undefined}
+                    style={{ fontWeight: 600, color: 'var(--accent-blue)', cursor: onUserClick ? 'pointer' : undefined }}
+                  >{group.name}</span>
                   <span style={{ color: 'var(--text-muted)' }}>adlı kullanıcının Odaları</span>
                   {isDeleted && <span style={{ fontSize: '0.75rem', background: 'rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', padding: '2px 6px', borderRadius: '4px', marginLeft: '8px' }}>ODA SİLİNDİ</span>}
                 </h4>
