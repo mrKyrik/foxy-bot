@@ -5,14 +5,11 @@ import json
 import logging
 import urllib.request
 import urllib.error
-import urllib.parse
 import jwt
-import oracledb
 import re
 from datetime import datetime, timedelta, timezone
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Depends, UploadFile, File, Form
-from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import aiohttp
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,7 +17,6 @@ from pydantic import BaseModel
 import time
 import uuid
 import io
-import logging
 
 logger = logging.getLogger(__name__)
 try:
@@ -1839,7 +1835,6 @@ async def update_command(guild_id: str, req: CommandPermUpdate, _: dict = Depend
 # ---------------------------------------------------------------------------
 # Form Yönetimi (Başvuru Şalterleri / Form UI)
 # ---------------------------------------------------------------------------
-from typing import List
 
 class FormQuestion(BaseModel):
     question_text: str
