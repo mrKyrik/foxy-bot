@@ -834,8 +834,9 @@ class FormQuestionsModal(discord.ui.Modal, title="Soruları Belirle (Max 5)"):
                 color=discord.Color.green()
             )
             await interaction.response.edit_message(embed=embed, view=FormSummonView(self.state.form_id, self.state.title, self.bot))
-        except Exception as e:
-            await interaction.response.send_message(f"❌ Kayıt sırasında bir hata oluştu: {e}", ephemeral=True)
+        except Exception:
+            log.exception("Form kaydi sirasinda hata")
+            await interaction.response.send_message("❌ Kayıt sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
 
 class FormSummonView(discord.ui.View):
     def __init__(self, form_id: str, title: str, bot: commands.Bot):
@@ -872,8 +873,9 @@ class FormSummonView(discord.ui.View):
                 color=discord.Color.green()
             )
             await interaction.edit_original_response(embed=embed, view=None)
-        except Exception as e:
-            await interaction.edit_original_response(content=f"❌ Hata oluştu: {e}", view=None)
+        except Exception:
+            log.exception("Form summon sirasinda hata")
+            await interaction.edit_original_response(content="❌ Hata oluştu. Lütfen daha sonra tekrar deneyin.", view=None)
 
 class FormStep3View(discord.ui.View):
     def __init__(self, state: FormWizardState, bot: commands.Bot):
