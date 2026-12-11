@@ -565,7 +565,8 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
     res_cat = requests.post(
         f"https://discord.com/api/v10/guilds/{guild_id}/channels",
         headers=headers,
-        json={"name": "🎙️ Özel Odalar", "type": 4} # 4 is category
+        json={"name": "🎙️ Özel Odalar", "type": 4}, # 4 is category
+        timeout=5
     )
     if res_cat.status_code != 201:
         raise HTTPException(status_code=400, detail="Kategori oluşturulamadı. Bot yetkilerini kontrol edin.")
@@ -576,7 +577,8 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
     res_vc = requests.post(
         f"https://discord.com/api/v10/guilds/{guild_id}/channels",
         headers=headers,
-        json={"name": "➕ Oda Oluştur", "type": 2, "parent_id": category_id}
+        json={"name": "➕ Oda Oluştur", "type": 2, "parent_id": category_id},
+        timeout=5
     )
     if res_vc.status_code != 201:
         raise HTTPException(status_code=400, detail="Ses kanalı oluşturulamadı.")
@@ -621,9 +623,9 @@ async def delete_private_voice(guild_id: str, _: dict = Depends(verify_write_acc
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
     try:
         if hub_id:
-            requests.delete(f"https://discord.com/api/v10/channels/{hub_id}", headers=headers)
+            requests.delete(f"https://discord.com/api/v10/channels/{hub_id}", headers=headers, timeout=5)
         if category_id:
-            requests.delete(f"https://discord.com/api/v10/channels/{category_id}", headers=headers)
+            requests.delete(f"https://discord.com/api/v10/channels/{category_id}", headers=headers, timeout=5)
     except Exception as e:
         print(f"Kanallar Discord üzerinden silinirken hata oluştu: {e}")
         
@@ -1213,7 +1215,7 @@ def get_discord_channels_live(guild_id: str, _: dict = Depends(verify_guild_acce
     
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
     import requests
-    res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/channels", headers=headers)
+    res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/channels", headers=headers, timeout=5)
     
     if res.status_code != 200:
         return {"error": f"Discord API Error: {res.status_code}"}
@@ -1359,7 +1361,7 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
     
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
     import requests
-    res = requests.delete(f"https://discord.com/api/v10/channels/{channel_id}", headers=headers)
+    res = requests.delete(f"https://discord.com/api/v10/channels/{channel_id}", headers=headers, timeout=5)
     
     if res.status_code == 200 or res.status_code == 204:
         # DB'den temizle
@@ -1409,7 +1411,7 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
     # Ancak odayı bildiğimize göre channel_id'den guild'i çekebiliriz:
     import requests
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}", "Content-Type": "application/json"}
-    res = requests.get(f"https://discord.com/api/v10/channels/{channel_id}", headers=headers)
+    res = requests.get(f"https://discord.com/api/v10/channels/{channel_id}", headers=headers, timeout=5)
     if res.status_code != 200:
         return {"error": "Kanal bulunamadı."}
     
@@ -1418,7 +1420,7 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
         return {"error": "Guild id bulunamadı."}
         
     kick_res = requests.patch(f"https://discord.com/api/v10/guilds/{guild_id}/members/{user_id}", 
-                              json={"channel_id": None}, headers=headers)
+                              json={"channel_id": None}, headers=headers, timeout=5)
     
     if kick_res.status_code == 200 or kick_res.status_code == 204:
         return {"success": True, "message": "Kullanıcı başarıyla odadan atıldı."}
