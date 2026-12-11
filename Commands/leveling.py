@@ -628,7 +628,7 @@ class Leveling(commands.Cog):
     async def level_reward_add(
         self, ctx: commands.Context, level: int = None, role: discord.Role = None
     ) -> None:
-        """Add a role reward for a level.\n\n**Usage:** `{prefix}level_reward_add`"""
+        """Add a role reward for a level.\n\n**Usage:** `{prefix}level reward_add <level> <@role>`"""
         if level is None or not role:
             return await ctx.send(f"Usage: `{ctx.prefix}level reward_add <level> <@role>`")
         await self.db.execute(
@@ -641,7 +641,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="reward_remove", aliases=["remove_reward"])
     @kumiho_check("owner")
     async def level_reward_remove(self, ctx: commands.Context, level: int = None) -> None:
-        """Remove a role reward for a level.\n\n**Usage:** `{prefix}level_reward_remove`"""
+        """Remove a role reward for a level.\n\n**Usage:** `{prefix}level reward_remove <level>`"""
         if level is None:
             return await ctx.send(f"Usage: `{ctx.prefix}level reward_remove <level>`")
         await self.db.execute(
@@ -654,7 +654,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="reward_list", aliases=["rewards"])
     @kumiho_check("owner")
     async def level_reward_list(self, ctx: commands.Context) -> None:
-        """List all level role rewards.\n\n**Usage:** `{prefix}level_reward_list`"""
+        """List all level role rewards.\n\n**Usage:** `{prefix}level reward_list`"""
         rows = await self.db.fetchall(
             "SELECT level, role_id FROM level_rewards WHERE guild_id=? ORDER BY level ASC",
             str(ctx.guild.id),
@@ -674,7 +674,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="multiplier_add")
     @kumiho_check("owner")
     async def level_multiplier_add(self, ctx: commands.Context, role: discord.Role, multiplier: float):
-        """Add an XP multiplier to a role.\n\n**Usage:** `{prefix}level_multiplier_add`"""
+        """Add an XP multiplier to a role.\n\n**Usage:** `{prefix}level multiplier_add <@role> <multiplier>`"""
         if multiplier <= 0:
             return await ctx.send("❌ Çarpan 0'dan büyük olmalıdır.")
             
@@ -688,7 +688,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="multiplier_remove")
     @kumiho_check("owner")
     async def level_multiplier_remove(self, ctx: commands.Context, role: discord.Role):
-        """Remove an XP multiplier from a role.\n\n**Usage:** `{prefix}level_multiplier_remove`"""
+        """Remove an XP multiplier from a role.\n\n**Usage:** `{prefix}level multiplier_remove <@role>`"""
         await self.db.execute(
             "DELETE FROM level_multipliers WHERE guild_id=? AND role_id=?",
             str(ctx.guild.id), str(role.id)
@@ -699,7 +699,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="multiplier_list")
     @kumiho_check("owner")
     async def level_multiplier_list(self, ctx: commands.Context):
-        """List all XP multipliers.\n\n**Usage:** `{prefix}level_multiplier_list`"""
+        """List all XP multipliers.\n\n**Usage:** `{prefix}level multiplier_list`"""
         rows = await self.db.fetchall(
             "SELECT role_id, multiplier FROM level_multipliers WHERE guild_id=? ORDER BY multiplier DESC",
             str(ctx.guild.id)
@@ -722,7 +722,7 @@ class Leveling(commands.Cog):
     async def level_ignore_add(
         self, ctx: commands.Context, channel: discord.TextChannel = None
     ) -> None:
-        """Add a channel to the XP ignore list.\n\n**Usage:** `{prefix}level_ignore_add`"""
+        """Add a channel to the XP ignore list.\n\n**Usage:** `{prefix}level ignore_add [<#channel>]`"""
         channel = channel or ctx.channel
         await self.db.execute(
             "INSERT OR IGNORE INTO level_ignores (guild_id, channel_id) VALUES (?, ?)",
@@ -736,7 +736,7 @@ class Leveling(commands.Cog):
     async def level_ignore_remove(
         self, ctx: commands.Context, channel: discord.TextChannel = None
     ) -> None:
-        """Remove a channel from the XP ignore list.\n\n**Usage:** `{prefix}level_ignore_remove`"""
+        """Remove a channel from the XP ignore list.\n\n**Usage:** `{prefix}level ignore_remove [<#channel>]`"""
         channel = channel or ctx.channel
         await self.db.execute(
             "DELETE FROM level_ignores WHERE guild_id=? AND channel_id=?",
@@ -748,13 +748,13 @@ class Leveling(commands.Cog):
     # CHANNEL & XP RATE SETTINGS
     @level_group.group(name="channel", invoke_without_command=True)
     async def level_channel_group(self, ctx: commands.Context):
-        """Manage level up announcement channels.\n\n**Usage:** `{prefix}level_channel_group`"""
+        """Manage level up announcement channels.\n\n**Usage:** `{prefix}level channel`"""
         await ctx.send(f"Usage: `{ctx.prefix}level channel set #kanal` veya `{ctx.prefix}level channel remove`")
 
     @level_channel_group.command(name="set")
     @kumiho_check("owner")
     async def level_channel_set(self, ctx: commands.Context, channel: discord.TextChannel):
-        """Set the channel for level up announcements.\n\n**Usage:** `{prefix}level_channel_set`"""
+        """Set the channel for level up announcements.\n\n**Usage:** `{prefix}level channel set <#channel>`"""
         await self.db.execute(
             "INSERT INTO level_settings (guild_id, level_channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET level_channel_id=excluded.level_channel_id",
             str(ctx.guild.id), str(channel.id)
@@ -765,7 +765,7 @@ class Leveling(commands.Cog):
     @level_channel_group.command(name="remove")
     @kumiho_check("owner")
     async def level_channel_remove(self, ctx: commands.Context):
-        """Disable level up announcements.\n\n**Usage:** `{prefix}level_channel_remove`"""
+        """Disable level up announcements.\n\n**Usage:** `{prefix}level channel remove`"""
         await self.db.execute(
             "UPDATE level_settings SET level_channel_id = NULL WHERE guild_id = ?",
             str(ctx.guild.id)
@@ -775,13 +775,13 @@ class Leveling(commands.Cog):
 
     @level_group.group(name="xp_rate", invoke_without_command=True)
     async def level_xp_rate_group(self, ctx: commands.Context):
-        """Manage the server XP rate.\n\n**Usage:** `{prefix}level_xp_rate_group`"""
+        """Manage the server XP rate.\n\n**Usage:** `{prefix}level xp_rate`"""
         await ctx.send(f"Usage: `{ctx.prefix}level xp_rate set <min> <max>`")
 
     @level_xp_rate_group.command(name="set")
     @kumiho_check("owner")
     async def level_xp_rate_set(self, ctx: commands.Context, min_xp: int, max_xp: int):
-        """Set the server global XP multiplier.\n\n**Usage:** `{prefix}level_xp_rate_set`"""
+        """Set the server global XP multiplier.\n\n**Usage:** `{prefix}level xp_rate set <min> <max>`"""
         if min_xp < 0 or max_xp < min_xp:
             return await ctx.send("❌ Geçersiz XP değerleri. (min >= 0, max >= min olmalı)")
             
