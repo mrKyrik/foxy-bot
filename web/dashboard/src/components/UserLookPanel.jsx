@@ -42,13 +42,6 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
     return { msgCount, voiceCount, modCount };
   }, [userLogs]);
 
-  useEffect(() => {
-    if (user && user.id) {
-      fetchNotes();
-      fetchCurrentRoles();
-    }
-  }, [user, activeGuildId]);
-
   const fetchCurrentRoles = async () => {
     if (!activeGuildId || !user) return;
     setLoadingRoles(true);
@@ -79,6 +72,16 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       setLoadingNotes(false);
     }
   };
+
+  useEffect(() => {
+    if (user && user.id) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
+      fetchNotes();
+      fetchCurrentRoles();
+    }
+  }, [user, activeGuildId]);
+
+
 
   const handleAddNote = async (e) => {
     e.preventDefault();

@@ -26,6 +26,7 @@ const GlobalTimePicker = ({ setFetchRange }) => {
   });
 
   const applyPreset = (hours) => {
+    // eslint-disable-next-line react-hooks/purity -- anlik saat gerekli (goruntu/preset hesabi)
     const end = Date.now();
     const start = end - (hours * 60 * 60 * 1000);
     setFetchRange({ start, end, isLive: true, hours });

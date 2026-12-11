@@ -67,6 +67,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
 
   useEffect(() => {
     if (isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
       setLoading(true);
       axios.get(`${API_BASE_URL}/settings/${guildId}`)
         .then(res => {

@@ -213,6 +213,7 @@ const BannerUpload = () => {
   const timerRef   = useRef(null);
   const optsRef    = useRef({});
 
+  // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
   optsRef.current = {
     barColor, borderColor, borderWidth, overlayOpacity, nameColor, blurAmount,
     username: 'Kyrik', level: 16, rank: 2, xp: 1414, needed: 3700,

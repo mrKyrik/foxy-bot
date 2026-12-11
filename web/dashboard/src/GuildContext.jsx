@@ -2,6 +2,7 @@ import { createContext, useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from './config';
 
+// eslint-disable-next-line react-refresh/only-export-components -- Fast Refresh ipucu; context/sabitler bilerek ayni dosyada
 export const GuildContext = createContext();
 
 export const GuildProvider = ({ children }) => {

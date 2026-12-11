@@ -30,12 +30,6 @@ const FormManagementPage = () => {
   });
   const [summonChannel, setSummonChannel] = useState('');
 
-  useEffect(() => {
-    if (activeGuildId) {
-      fetchData();
-    }
-  }, [activeGuildId]);
-
   const fetchData = async () => {
     setLoading(true);
     try {
@@ -52,6 +46,14 @@ const FormManagementPage = () => {
     }
     setLoading(false);
   };
+
+  useEffect(() => {
+    if (activeGuildId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
+      fetchData();
+    }
+  }, [activeGuildId]);
+
 
   const handleCreateForm = async (e) => {
     e.preventDefault();

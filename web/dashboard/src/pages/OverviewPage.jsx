@@ -59,6 +59,7 @@ const OverviewPage = () => {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
     fetchStats();
 
@@ -76,6 +77,7 @@ const OverviewPage = () => {
 
   const relativeTime = (ts) => {
     if (!ts) return 'Bilinmiyor';
+    // eslint-disable-next-line react-hooks/purity -- anlik saat gerekli (goruntu/preset hesabi)
     const diff = Date.now() - new Date(ts).getTime();
     const m = Math.floor(diff / 60000);
     if (m < 1) return 'az önce';
