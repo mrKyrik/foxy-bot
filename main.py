@@ -708,12 +708,6 @@ async def _handle_command_error(ctx, error):
         ).build()
         await ctx.send(embed=embed)
         return
-    if isinstance(error, CommandDisabled):
-        await ctx.send(f"❌ {error}")
-        return
-    if isinstance(error, CommandNotAllowed):
-        await ctx.send(f"❌ {error}")
-        return
     if isinstance(error, commands.MissingPermissions):
         missing = ", ".join(error.missing_permissions)
         await ctx.send(f"❌ Bu komutu kullanabilmek için şu yetkilere sahip olmalısınız: **{missing}**")
