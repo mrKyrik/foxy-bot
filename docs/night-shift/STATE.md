@@ -1,7 +1,7 @@
 # Gece Vardiyası — Durum Dosyası
 
 > Bu dosya her oturumda güncellenir. Yeni başlayan oturum/agent önce bunu okur.
-> Son güncelleme: 2026-12-11 14:31 (STOP yok; SLASH 2 running + 7 blocked — yeni kart yok)
+> Son güncelleme: 2026-12-11 21:27 (t_4482cc57 EmbedBuilder testleri TAMAM — yalnızca yeni test dosyası, ürün kodu yok)
 
 ## Kurulum
 - Pano: `kumiho-night` · Proje: `kumiho` · Cron: `kumiho-night-watchdog` (her 15 dk)
@@ -344,3 +344,4 @@
 
 - (14:31) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0 (reclaimed/crashed/timed-out/stale/auto-blocked/promoted 0); `list` → 2 kart `running` (t_61ea7a93 SLASH özel-ses, t_be62b373 SLASH audit), 7 SLASH kartı `blocked`'a geçmiş (t_aba1aced plan, t_9d6248a4 moderasyon, t_47a1ec8f leveling, t_8821e6b4 ekonomi, t_0ee42b3d eğlence, t_5c80c131 ticket-form, t_0563a0cd test) — 14:12'de running/cooldown idiler, blok nedeni bu turda araştırılmadı (worker alanı), t_c682d0a8 + t_3a3f2d07 hâlâ blocked (şema). Çalışan kart varken kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı. main `f036a0e`. Sıradaki turda running kartlar biterse adaylar: pyflakes ölü importlar, authz-matrix testleri, dashboard kalan ham hata (BannerUpload/LoginPage). İnsan kararı bekleyenler: P0-1 wallet rotate/history, P0-2 registry DDL, t_3a3f2d07 şema.
 - (14:36) FINAL-2 (t_c682d0a8) TAMAM: merge+push önceki attempt'te yapılmış (main/origin f036a0e, unmerged night/* = 0); bu tur taze doğrulama: pytest 166 passed, dashboard build OK, lint 0 error, compileall+import smoke OK, Deploy Dashboard (caebe1b) + CI (f036a0e) success, canlı https://kyrik.duckdns.org/ HTTP 200. Sıradaki: SLASH kartları (blocked/running) insan/worker tarafında; P0-1 wallet rotate ve t_3a3f2d07 şema kararı insan bekliyor.
+- (21:27) t_4482cc57 EmbedBuilder primitif testleri TAMAM: yalnızca yeni `tests/test_embed_builder.py` (21 test; blurple default, author/thumbnail/image/footer, add_field inline=False default, set_timestamp falsy fallback now-UTC, set_color, build + tüm setter `return self` zinciri; gerçek discord.Embed). Ön etki: üretim çağrıları main 4 + leveling 8 + moderation 57, tests/ 0 isabet; SLASH 3 dalı embed.py'ye +107 append-only — dokunulmadı. pytest: yeni dosya 21 passed, tüm suite 180 passed/7 skipped; import smoke OK. Commit `night/embed-builder-tests`, push yok.
