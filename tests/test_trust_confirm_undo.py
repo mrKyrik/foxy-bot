@@ -1,0 +1,91 @@
+"""UX-E guven akislari: purge onizlemesi + onay/geri-al yardimcilari.
+
+Canli Discord yok: mesaj/kanal/uye uzerinde sahte nesneler kullanilir.
+"""
+import os
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+import Commands.administration.moderation as mod  # noqa: E402
+
+NOW = datetime(2026, 12, 11, 12, 0, tzinfo=timezone.utc)
+
+
+def make_msg(age_days=0, pinned=False):
+    return SimpleNamespace(created_at=NOW - timedelta(days=age_days), pinned=pinned)
+
+
+class TestPurgePreviewCounts(unittest.TestCase):
+    def test_counts_found_pinned_and_old(self):
+        msgs = [make_msg(0), make_msg(20), make_msg(15, pinned=True), make_msg(1, pinned=True)]
+        counts = mod.purge_preview_counts(msgs, now=NOW)
+        self.assertEqual(counts, {"found": 4, "pinned": 2, "older_than_14d": 2})
+
+    def test_empty_and_missing_attrs(self):
+        self.assertEqual(
+            mod.purge_preview_counts([], now=NOW),
+            {"found": 0, "pinned": 0, "older_than_14d": 0},
+        )
+        self.assertEqual(
+            mod.purge_preview_counts([SimpleNamespace()], now=NOW)["found"], 1
+        )
+
+
+class TestFormatPurgePreview(unittest.TestCase):
+    def test_fallback_text_mentions_requested(self):
+        text = mod.format_purge_preview(25, None)
+        self.assertIn("25", text)
+        self.assertIn("okunamadi", text)
+
+    def test_counts_text_includes_old_and_pinned(self):
+        text = mod.format_purge_preview(10, {"found": 7, "pinned": 2, "older_than_14d": 3})
+        self.assertIn("7", text)
+        self.assertIn("3", text)
+        self.assertIn("14 gunden eski", text)
+        self.assertIn("2", text)
+        self.assertIn("sabitlenmis", text)
+
+    def test_fewer_found_than_requested_says_so(self):
+        text = mod.format_purge_preview(10, {"found": 4, "pinned": 0, "older_than_14d": 0})
+        self.assertIn("daha fazla mesaj yok", text)
+
+
+class TestChannelPurgePreview(unittest.IsolatedAsyncioTestCase):
+    async def test_reads_history(self):
+        msgs = [make_msg(0), make_msg(30)]
+
+        class _Chan:
+            id = 5
+
+            def history(self, limit=100):
+                async def _gen():
+                    for m in msgs[:limit]:
+                        yield m
+                return _gen()
+
+        counts = await mod.channel_purge_preview(_Chan(), 10)
+        self.assertEqual(counts["found"], 2)
+        self.assertEqual(counts["older_than_14d"], 1)
+
+    async def test_no_history_returns_none(self):
+        self.assertIsNone(await mod.channel_purge_preview(SimpleNamespace(id=1), 10))
+
+    async def test_broken_history_returns_none_not_raise(self):
+        class _Chan:
+            id = 1
+
+            def history(self, limit=100):
+                raise RuntimeError("boom")
+
+        self.assertIsNone(await mod.channel_purge_preview(_Chan(), 10))
+
+
+if __name__ == "__main__":
+    unittest.main()

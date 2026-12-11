@@ -1412,11 +1412,97 @@ def parse_purge_amount(value: str) -> typing.Optional[int]:
     return amt if 1 <= amt <= 500 else None
 
 
-async def _show_confirm(interaction, moderation_cog, action, payload, summary):
-    """Onay gorunumunu gosterir; cagiran onceden defer() yapmis olmali."""
+# Discord toplu silme siniri: 14 gunden eski mesajlar tek tek silinir,
+# sabitlenmis (pinned) mesajlar toplu silme disinda kalabilir.
+PURGE_OLD_THRESHOLD = timedelta(days=14)
+
+
+def purge_preview_counts(messages, now=None) -> dict:
+    """Mesaj listesini onizleme sayilarina indirger (saf fonksiyon, test edilebilir).
+
+    Dondurur: {"found": toplam, "pinned": sabitlenen, "older_than_14d": eski}
+    """
+    now = now or discord.utils.utcnow()
+    found = pinned = older = 0
+    for msg in messages or []:
+        found += 1
+        if getattr(msg, "pinned", False):
+            pinned += 1
+        created = getattr(msg, "created_at", None)
+        if created is not None and now - created >= PURGE_OLD_THRESHOLD:
+            older += 1
+    return {"found": found, "pinned": pinned, "older_than_14d": older}
+
+
+def format_purge_preview(amount: int, counts: typing.Optional[dict]) -> str:
+    """Kullaniciya onay oncesi gosterilecek purge onizleme metni (Turkce)."""
+    if not counts:
+        return (
+            f"Silinmesi istenen mesaj: en fazla **{amount}**. "
+            "(Kanal gecmisi onizleme icin okunamadi; kesin sayi silme sonrasi ozette verilir.)"
+        )
+    lines = [
+        f"Son **{amount}** mesajda **{counts['found']}** mesaj bulundu.",
+    ]
+    if counts["older_than_14d"]:
+        lines.append(
+            f"Bunlarin **{counts['older_than_14d']}** tanesi 14 gunden eski "
+            "(tek tek silinir, biraz daha yavas olabilir)."
+        )
+    if counts["pinned"]:
+        lines.append(
+            f"**{counts['pinned']}** sabitlenmis mesaj var; "
+            "sabitlenmis mesajlar toplu silme disinda kalabilir."
+        )
+    if counts["found"] < amount:
+        lines.append("Kanalda daha fazla mesaj yok; gercekte bulunanlar silinecek.")
+    return "\n".join(lines)
+
+
+async def channel_purge_preview(channel, amount: int) -> typing.Optional[dict]:
+    """Kanalin son `amount` mesajini okuyup onizleme sayimlarini dondurur.
+
+    Kanal `history()` sunmuyorsa veya okuma basarisizsa None doner;
+    cagiran `format_purge_preview(amount, None)` ile yedek metni kullanir.
+    Onizleme basarisizligi onay akisini engellemez (fail-open degil,
+    sayim yokken de kullanici sayiyi onayda gorur).
+    """
+    history = getattr(channel, "history", None)
+    if not callable(history):
+        return None
+    try:
+        messages = []
+        async for msg in channel.history(limit=amount):
+            messages.append(msg)
+            if len(messages) >= amount:
+                break
+        return purge_preview_counts(messages)
+    except Exception:
+        log.warning("Purge onizlemesi okunamadi (kanal=%s)", getattr(channel, "id", "?"), exc_info=True)
+        return None
+
+
+async def _show_confirm(interaction, moderation_cog, action, payload, summary,
+                        preview: typing.Optional[str] = None,
+                        irreversible: typing.Optional[bool] = None):
+    """Onay gorunumunu gosterir; cagiran onceden defer() yapmis olmali.
+
+    `preview`: onay oncesi ozet satirlari (orn. purge sayimlari).
+    `irreversible`: True ise ozete acik "geri alinamaz" uyarisi eklenir;
+    False ise geri-alinabilirlik belirtilir; None ise genel uyarı kalır.
+    """
+    parts = [f"**{summary}**"]
+    if preview:
+        parts.append(preview)
+    if irreversible is True:
+        parts.append("⚠️ Bu işlem **geri alınamaz**. Emin değilseniz Vazgeç'e basın.")
+    elif irreversible is False:
+        parts.append("Onaylarsanız işlem sonrası **Geri Al** seçeneği sunulacak.")
+    else:
+        parts.append("Bu işlem geri alınamayabilir. Onaylıyor musunuz?")
     embed = standard_embed(
         "⚠️ İşlem Onayı",
-        f"**{summary}**\n\nBu işlem geri alınamayabilir. Onaylıyor musunuz?",
+        "\n\n".join(parts),
         COLOR_WARNING,
         footer=_footer("modpanel"),
     )
@@ -1587,7 +1673,9 @@ class PurgeModal(discord.ui.Modal, title='Mesajları Temizle'):
         channel = interaction.channel
         ch_name = getattr(channel, "mention", None) or getattr(channel, "name", "bu kanal")
         summary = f"{ch_name} kanalından {amt} mesaj toplu silinecek"
-        await _show_confirm(interaction, self.moderation_cog, "purge", {"amount": amt}, summary)
+        preview = format_purge_preview(amt, await channel_purge_preview(channel, amt))
+        await _show_confirm(interaction, self.moderation_cog, "purge", {"amount": amt}, summary,
+                            preview=preview, irreversible=True)
 
 
 class UnbanModal(discord.ui.Modal, title='Ban Kaldır (Unban)'):
