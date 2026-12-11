@@ -560,3 +560,26 @@
 - pm2 restart Kumiho-Bot + Kumiho-API: ikisi de online. Bot logları: Oracle havuz OK; 22 taşma komutu guild kapsamına taşındı (log uyarıları); setup_hook sync 100 komut; on_ready "Global slash sync tamamlandı: 100 komut"; "Guild slash sync tamamlandı" iki guildde de 22 komut; owner DM gönderildi; "Web API komut registry güncellendi". Cog yüklenemedi hatası yok. (private_voice 'channel123' ERROR'ı 2026-08-27'den beri süren eski hata, değişiklikle ilgisiz.)
 - Registry DB doğrulaması (sunucudan SELECT): bot_commands_registry 243 satır; kick/daily/8ball/sync/form_olustur/warn/ping kayıtlı (slash/hybrid dahil).
 - Discord'a komut yazılmadı; canlı slash testi kullanıcıda. web_sessions şema kartına (t_3a3f2d07) dokunulmadı.
+
+## [2026-12-11 23:45] UX-A yazım hatası önerisi (t_659be411) — etki analizi (öncesi)
+- Kapsam: prefix komut bulunamadığında `difflib` ile en yakın komut öneren embed + "Dene" butonu.
+- Kullanım taraması (öncesi): `on_message/process_commands/on_command_error/_handle_command_error/CommandNotFound`
+  araması → üretim kodu yalnızca `main.py` (on_message:857, process_commands:873, _handle_command_error:745,
+  CommandNotFound dalı:746-748 = düz metin "❌ Komut bulunamadı!"). Başka çağıran yok; testler `main`'i
+  on_ready/slash-limit için import ediyor (davranış/helper imzaları korunacak). `difflib`/öneri altyapısı yok.
+- Akış doğrulaması: `Bot.get_context` `invoked_with`'i yazıyor; `Bot.invoke` bulunamayan komutta
+  `command_error` dispatch ediyor; bulunan komutta check/cooldown'lar normal çalışıyor (reinvoke kullanılmayacak).
+- Kritik kısıt (ephemeral): saf prefix `Context.send(ephemeral=True)` discord.py'de sessizce yok sayılıyor
+  (interaction yoksa `super().send()` ephemeral'sız) → öneri mesajı kanalda görünür olur. Bu yüzden öneri
+  embed'i `delete_after`/view-timeout ile kendi kendini silen (ephemeral-benzeri) mesaj olacak; yalnızca
+  buton yanıtları (`interaction.response.send_message(defer/ephemeral)`) gerçekten ephemeral. Walkthrough'a açıkça yazıldı.
+- Kritik kısıt (Dene = kullanıcının kendi mesajı): sahte `SimpleNamespace` mesaj `Context.__init__`'te
+  `message._state` ister ve komutların `ctx.message.*` erişimlerini kırar. Bunun yerine özgün mesaj nesnesi
+  geçici düzeltilmiş içerikle `bot.process_commands(message)`'e verilecek (try/finally ile içerik + `_cs_clean_content`
+  cache geri alınacak) → tüm check/cooldown/hata akışı gerçek mesajmış gibi çalışır. Sahiplik: view `interaction_check`
+  yalnızca özgün yazarı kabul eder (HelpPagesView deseni:150). Tek kullanımlık buton (disable+stop) çift çalıştırmayı engeller.
+- Ban kontrolü: `on_message`'daki bot-ban SQL kontrolü Dene yolunda tekrar çalışmazdı; yardımcı fonksiyona
+  çıkarılıp iki yolda da kullanılacak (fail-open davranışı aynen korunacak).
+- Help etkisi: `f.help <yazım hatası>` argüman hatasıdır, CommandNotFound üretmez → help koduna dokunulmayacak;
+  adaylara `help` komutunun kendisi dahil edilecek, embed footer'ı `f.help`'e yönlendirecek.
+- Plan: (1) saf yardımcılar+suggestion view+kablolama/ban helper, (2) tests/test_command_suggestion.py, (3) tam pytest.
