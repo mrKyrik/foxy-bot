@@ -168,7 +168,7 @@ const LogSystemLayout = () => {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+          style={{ flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
         >
           
           {!isSettings && (
@@ -181,7 +181,7 @@ const LogSystemLayout = () => {
             </header>
           )}
           
-          <div style={{ flex: 1, overflow: 'hidden' }}>
+          <div style={{ flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
             <Routes>
               <Route index element={<Navigate to="ses" replace />} />
               <Route path="*" element={<Navigate to="ses" replace />} />
