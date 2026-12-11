@@ -168,3 +168,17 @@ Nüans: ekonomi `buy/sell/use/pay/deposit/withdraw` argümanları imzoda opsiyon
 - `Commands/leveling.py:1292` `removexp_cmd` — member, amount
 - `Commands/suggestions.py:114` `suggest_gonder` — metin
 
+
+## 6. Sonrası — etki analizi (2026-12-12)
+
+| Panel | Giriş | Kapsanan eski komut | Akış |
+|---|---|---|---|
+| Ekonomi | `f.econpanel` | `buy`, `sell` (+ bakiye/envanter görüntüleme) | Mağaza Select→onay; envanter Select→adet modalı→onay |
+| Ticket | Mevcut bilet mesajı | `ticket add`, `ticket remove` | 👤 buton→UserSelect→onay (yetki onay anında tekrar) |
+| Eğlence | `f.funpanel` | 18 tepki (`hug`…`dance`, `slap`), `8ball`, `roll`, `coinflip` | Eylem Select+UserSelect→Uygula; soru/yüz modalı |
+
+- Yazısız erişilen komut yüzeyi: **25** (2 ekonomi + 2 ticket + 21 eğlence). Eski yazı yolları geriye dönük uyumlu kaldı (kırılma yok); imzası zorunlu 90 düğüm sayısı bu yüzden değişmedi — kazanç yeni giriş noktalarında.
+- Yeni hybrid düğüm: **0** (100 global slash limiti korundu; `econpanel`/`funpanel` prefix-only). Registry/sync etkisi yok.
+- Ortak helper refactor'ları: ekonomi `execute_buy/execute_sell`, ticket `_ticket_owner/_can_manage_ticket` — komut ve panel aynı SQL/yetki yolunu kullanır, embed metinleri korundu.
+- Ertelenenler §2'deki gerekçelerle aynı (settings/db toggle'ları setup dropdown kapsamında; permissions/forums/forms/giveaways modal/Select adayları).
+- Testler: `tests/test_econ_panel_ux.py` (13), `tests/test_ticket_panel_ux.py` (9), `tests/test_fun_panel_ux.py` (10) + sözleşme test güncellemeleri (`test_slash_economy`, `test_slash_eglence`).

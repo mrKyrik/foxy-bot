@@ -577,3 +577,7 @@
 ## [2026-12-12 00:1x] UX-D alt adim 4 — fun paneli
 - Commands/fun.py: f.funpanel (prefix-only) FunPanelView: eylem Select (18 tepki) + UserSelect + Uygula (mevcut callback ler, slap reason=None). 8ball/Zar butonlari modal (soru/yuz sayisi), Yazı Tura dogrudan callback. interaction_check yalniz sahip.
 - Test: tests/test_fun_panel_ux.py (10) + test_slash_eglence FUN_PREFIX guncelleme.
+
+## [2026-12-12 00:2x] UX-D alt adim 5 (kapanis) — etki analizi + tam test
+- Envanter raporuna §6 sonrasi eklendi: 25 komut yuzeyi yazisiz erisilebilir (buy/sell, ticket add/remove, 18 tepki + 8ball/roll/coinflip); yeni hybrid dugum 0 (slash limiti korundu); eski yollar uyumlu.
+- Tam test: C:/Python314/python.exe -m pytest tests/ -q -> 299 passed, 7 skipped (taban 267 idi, +32 yeni panel testi). py_compile OK. Push/deploy yok.
