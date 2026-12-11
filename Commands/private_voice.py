@@ -352,7 +352,7 @@ class PrivateVoice(commands.Cog):
         try: 
             channel = guild.get_channel(int(settings["oda_channel"])) or await guild.fetch_channel(int(settings["oda_channel"]))
             return channel, settings
-        except: return None, None
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException): return None, None
 
     async def log_oda_update(self, interaction: discord.Interaction, action: str):
         log_channel, settings = await self.get_log_settings(interaction.guild)
@@ -408,7 +408,7 @@ class PrivateVoice(commands.Cog):
                             if log_channel:
                                 try:
                                     await log_channel.send(f"⚠️ **KRİTİK HATA:** `{channel.name}` (ID: `{channel.id}`) boş odası silinmek istendi ancak botun **Kanalları Yönet** yetkisi yok! Lütfen yetkileri kontrol edin veya kanalı manuel silin.")
-                                except: pass
+                                except (discord.NotFound, discord.Forbidden, discord.HTTPException): pass
                         except Exception:
                             pass
                 else:
@@ -431,7 +431,7 @@ class PrivateVoice(commands.Cog):
                                     if log_channel:
                                         try:
                                             await log_channel.send(f"⚠️ **KRİTİK HATA:** `{channel.name}` (ID: `{channel.id}`) yetim boş odası silinmek istendi ancak botun **Kanalları Yönet** yetkisi yok! Lütfen yetkileri kontrol edin.")
-                                        except: pass
+                                        except (discord.NotFound, discord.Forbidden, discord.HTTPException): pass
                                 except Exception as e:
                                     log.warning(f"Oda silinemedi: {e}")
         except Exception as e:
@@ -512,7 +512,7 @@ class PrivateVoice(commands.Cog):
                 view = None
                 
             await msg.edit(embed=embed, view=view)
-        except:
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException, IndexError):
             pass
 
     async def log_participant_event(self, guild_id: int, user: discord.Member, channel_id: int, action_text: str):
@@ -754,7 +754,7 @@ class PrivateVoice(commands.Cog):
                                 if log_channel and settings and settings.get("oda_create_on"):
                                     try:
                                         await log_channel.send(f"⚠️ **KRİTİK HATA:** {member.mention} özel oda oluşturmak istedi ancak botun **Kanalları Yönet** yetkisi olmadığı için oda açılamadı!")
-                                    except:
+                                    except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                                         pass
                             else:
                                 log.error(f"Oda oluşturulurken HTTP hatası: {e}")
