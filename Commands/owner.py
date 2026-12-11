@@ -199,8 +199,9 @@ class Owner(commands.Cog):
             ctx.bot.tree.copy_global_to(guild=ctx.guild)
             synced = await ctx.bot.tree.sync(guild=ctx.guild)
             await ctx.send(f"✅ {len(synced)} adet slash (/) komutu bu sunucu ile senkronize edildi. (Anında geçerli)")
-        except Exception as e:
-            await ctx.send(f"❌ Senkronizasyon hatası: {e}")
+        except Exception:
+            log.exception("Sync failed")
+            await ctx.send("❌ Senkronizasyon hatası. Lütfen tekrar deneyin.")
 
     async def _ensure_ban_tables(self) -> None:
         await self.db.user_db.executescript("""
