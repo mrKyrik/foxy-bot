@@ -82,8 +82,6 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 import sys
 if BASE_DIR not in sys.path:
     sys.path.append(BASE_DIR)
-    
-MAIN_DB_PATH = os.path.join(BASE_DIR, "kumiho.db")
 
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
@@ -206,7 +204,7 @@ async def startup_db():
         print("Oracle DB connection pool successfully initialized for Web API.")
         # Soft-delete kolonu yoksa ekle (idempotent; bot da yapıyor, yarış zararsız)
         try:
-            _conn = await get_db_connection(MAIN_DB_PATH)
+            _conn = await get_db_connection()
             if _conn:
                 try:
                     _c = _conn.cursor()
@@ -362,7 +360,7 @@ class AsyncOracleConnection:
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         await self.close()
 
-async def get_db_connection(db_path=None):
+async def get_db_connection():
     try:
         if not shared_db.pool:
             await shared_db.init()
@@ -371,9 +369,6 @@ async def get_db_connection(db_path=None):
     except Exception as e:
         print(f"Oracle Connection Acquire Error: {e}")
         return AsyncOracleConnection(None, None)
-
-def init_db():
-    pass
 
 @app.post("/api/settings/oda-kurulum/{guild_id}")
 async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_access)):
@@ -405,7 +400,7 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
     hub_id = vc_data["id"]
     
     # 3. DB'ye kaydet
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -423,7 +418,7 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
 @app.delete("/api/settings/oda-kurulum/{guild_id}")
 async def delete_private_voice(guild_id: str, _: dict = Depends(verify_write_access)):
     # 1) Veritabanından mevcut kayıtları çekelim ki Discord'dan kanalları da silelim
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     hub_id = None
     category_id = None
     if user_conn:
@@ -460,7 +455,7 @@ import requests
 
 async def fetch_kumiho_db_data():
     try:
-        conn = await get_db_connection(MAIN_DB_PATH)
+        conn = await get_db_connection()
         if not conn or not conn.conn: return set(), {}
         cur = conn.cursor()
         await cur.execute("SELECT guild_id FROM log_settings")
@@ -982,7 +977,7 @@ async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
     Bot çevrimiçi değilse veya henüz kanal cache'lenmemişse boş liste döner.
     """
     channels = []
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -1036,7 +1031,7 @@ def get_discord_channels_live(guild_id: str, _: dict = Depends(verify_guild_acce
 
 @app.get("/api/voice_rooms/{channel_id}")
 async def get_voice_room_live(channel_id: str, _: dict = Depends(verify_token)):
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -1057,7 +1052,7 @@ async def get_user_voice_settings(user_id: str, payload: dict = Depends(verify_t
     if payload.get("user_id") != user_id:
         return {"error": "Yetkisiz işlem."}
         
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -1084,7 +1079,7 @@ async def update_user_voice_settings(user_id: str, settings: PrivateVoiceSetting
     if payload.get("user_id") != user_id:
         return {"error": "Yetkisiz işlem."}
         
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             admin_id = payload.get("user_id", "unknown") if payload else "unknown"
@@ -1139,7 +1134,7 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
     if not req_user_id:
         return {"error": "Yetkisiz işlem."}
         
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     is_owner = False
     if user_conn:
         try:
@@ -1165,7 +1160,7 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
     
     if res.status_code == 200 or res.status_code == 204:
         # DB'den temizle
-        user_conn = await get_db_connection(MAIN_DB_PATH)
+        user_conn = await get_db_connection()
         if user_conn:
             try:
                 c = user_conn.cursor()
@@ -1185,7 +1180,7 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
     if not req_user_id:
         return {"error": "Yetkisiz işlem."}
         
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     is_owner = False
     if user_conn:
         try:
@@ -1236,7 +1231,7 @@ async def setup_manual_private_voice(guild_id: str, data: ManualVoiceSetup, _: d
     """
     Kullanıcının seçtiği mevcut bir kategori ve ses kanalını Özel Oda Sistemi olarak kaydeder.
     """
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -1276,7 +1271,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
     settings = {}
     channels = {}
 
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -1336,7 +1331,7 @@ class TicketSettingsUpdate(BaseModel):
 
 @app.post("/api/settings/tickets/{guild_id}")
 async def update_ticket_settings(guild_id: str, update: TicketSettingsUpdate, _: dict = Depends(verify_write_access)):
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if not user_conn:
         raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
     try:
@@ -1420,7 +1415,7 @@ async def update_log_setting(guild_id: str, update: LogSettingsUpdate, _: dict =
     if update.setting_name not in TOGGLE_COLUMNS:
         raise HTTPException(status_code=400, detail="Geçersiz ayar sütunu")
 
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if not user_conn:
         raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
 
@@ -1460,7 +1455,7 @@ async def update_channel_setting(guild_id: str, update: ChannelSettingUpdate, _:
     if update.column not in CHANNEL_COLUMNS:
         raise HTTPException(status_code=400, detail="Geçersiz kanal kolonu")
 
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if not user_conn:
         raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
 
