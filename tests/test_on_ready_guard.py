@@ -82,6 +82,11 @@ class TestOnReadyGuard(unittest.TestCase):
         for p in self._patchers:
             p.start()
         self.bot._ready_done = False
+        # UX-I: OWNER_IDS_RAW import aninda sabitlenir; baska test main'i
+        # once import ettiyse env'deki OWNER_ID bos kalmis olabilir, sira
+        # bagimliligi yapma (tam suit kosusunda send 0 kez cagriliyordu).
+        self._saved_owner_ids_raw = main.OWNER_IDS_RAW
+        main.OWNER_IDS_RAW = "123456789"
         # discord.py 2.7'de Client.loop __getattr__ ile ozel; instance attrs set et
         self.bot.loop = _FakeLoop()
         self.bot.change_presence = AsyncMock()
@@ -89,6 +94,7 @@ class TestOnReadyGuard(unittest.TestCase):
         self.bot.walk_commands = lambda: iter([_fake_cmd()])
 
     def tearDown(self):
+        main.OWNER_IDS_RAW = self._saved_owner_ids_raw
         for p in getattr(self, "_patchers", []):
             p.stop()
         if "loop" in vars(self.bot):

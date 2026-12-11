@@ -91,10 +91,24 @@ def format_retry_after(seconds) -> str:
 class HelpButtonView(discord.ui.View):
     """❓ Yardım butonu: tıklanınca örnek kullanım/kullanım ipucunu ephemeral gösterir."""
 
-    def __init__(self, help_text: str, timeout: float = 60):
+    def __init__(self, help_text: str, timeout: float = 60, owner_id=None):
         super().__init__(timeout=timeout)
         self.help_text = help_text
+        self.owner_id = owner_id
         self._stop_on_click = True
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        # UX-I: yalnizca hatayi alan kullanici yardimi acabilir; aksi halde
+        # herkese acik prefix hata embed'inde ucuncu kisi butona basip
+        # view'i stop() edebiliyordu (UX-A "Dene" deseniyle ayni).
+        if self.owner_id is None:
+            return True
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "❌ Bu yardımı yalnızca hatayı alan kişi kullanabilir.", ephemeral=True
+            )
+            return False
+        return True
 
     @discord.ui.button(label="❓ Yardım", style=discord.ButtonStyle.secondary)
     async def _help_button(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -309,4 +323,7 @@ def build_error_message(ctx, error):
         )
     else:
         help_text = _help_hint(ctx)
-    return embed, HelpButtonView(help_text), kind
+    # UX-I: Yardım butonu hatayı alan kişiye ait (Context.author / Interaction.user).
+    _actor = getattr(ctx, "author", None) or getattr(ctx, "user", None)
+    owner_id = getattr(_actor, "id", None)
+    return embed, HelpButtonView(help_text, owner_id=owner_id), kind

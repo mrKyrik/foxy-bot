@@ -139,7 +139,8 @@ class TestModUndoView(unittest.IsolatedAsyncioTestCase):
             await view.btn_undo.callback(interaction)
         sent = interaction.followup.send.call_args.args[0]
         self.assertIn("manuel", sent)
-        self.assertIn("api patladı", sent)
+        # UX-I: ham hata metni kullaniciya gitmez (detay yalnizca logda)
+        self.assertNotIn("api patladı", sent)
 
 
 class TestBanAttachesUndo(unittest.IsolatedAsyncioTestCase):

@@ -97,8 +97,10 @@ def test_tree_error_handler_bound_via_tree_error():
 def test_on_ready_has_configurable_global_sync():
     src = _read("main.py")
     assert "AUTO_SYNC_SLASH_COMMANDS" in src, "kapatılabilir sync anahtarı yok (K-01)"
+    # UX-B (a0ab226) on_ready sonrasindaki `from core.checks import` satirini
+    # kaldirdi; govde sonraki bolum basligina kadar alinir.
     on_ready = re.search(
-        r"async def on_ready\(\):(.*?)\n@bot\.event\s*\nasync def on_guild_join", src, re.DOTALL
+        r"async def on_ready\(\):(.*?)(?=\n@bot\.event|\nasync def on_command_error|\Z)", src, re.DOTALL
     )
     assert on_ready, "on_ready gövdesi bulunamadı"
     body = on_ready.group(1)
