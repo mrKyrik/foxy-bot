@@ -216,7 +216,7 @@ class Economy(commands.Cog):
             await ctx.send(f"❌ Cooldown active! Please wait **{error.retry_after:.1f}s**.")
         else:
             log.exception("Economy command error in %s", ctx.command, exc_info=error)
-            await ctx.send(f"An error occurred: {error}")
+            await ctx.send("❌ An error occurred. Please try again later.")
 
     # ── on_message (master_crown) ─────────────────────────────────────────────
 
