@@ -241,7 +241,7 @@ _discord_token_store: Dict[str, tuple] = {}  # sid -> (discord_access_token, exp
 
 
 def _prune_discord_token_store(now=None):
-    now = now or datetime.utcnow()
+    now = now or datetime.now(timezone.utc)
     expired = [sid for sid, (_, exp) in _discord_token_store.items() if exp <= now]
     for sid in expired:
         del _discord_token_store[sid]
@@ -257,7 +257,7 @@ def _get_discord_token(sid):
     if not entry:
         return None
     token, exp = entry
-    if exp <= datetime.utcnow():
+    if exp <= datetime.now(timezone.utc):
         del _discord_token_store[sid]
         return None
     return token
@@ -266,7 +266,7 @@ def _get_discord_token(sid):
 def _issue_refresh_token(user_id, discord_token, sid=None):
     """Discord tokenini payload'a yazmadan refresh JWT uretir; tokeni kasaya atar."""
     sid = sid or uuid.uuid4().hex
-    exp = datetime.utcnow() + REFRESH_TOKEN_TTL
+    exp = datetime.now(timezone.utc) + REFRESH_TOKEN_TTL
     _store_discord_token(sid, discord_token, exp)
     payload = {"type": "refresh", "user_id": user_id, "sid": sid, "exp": exp}
     return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
