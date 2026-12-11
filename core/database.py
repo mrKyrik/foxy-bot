@@ -72,6 +72,92 @@ TABLE_PRIMARY_KEYS = {
     "user_current_roles": ["guild_id", "user_id", "role_id"],
 }
 
+def _split_sql_segments(query: str):
+    """
+    Sorguyu (metin, korumali_mi) segmentlerine böler.
+
+    Korumalı segmentler: tek tırnaklı string literal'ler ('' kaçışıyla),
+    çift tırnaklı identifier'lar ("" kaçışıyla) ve SQL yorumları (-- ve
+    /* */). Dönüşümler yalnızca korumalı olmayan segmentlere uygulanır;
+    böylece '%?%', 'level', 'LIMIT 10' gibi literal içerikleri bozulmaz
+    ve literal içindeki '?' bind numaralandırmasını kaydırmaz.
+    Oracle q-escape (q'[...]') desteklenmez; repoda kullanımı yok.
+    """
+    segments = []
+    n = len(query)
+    i = 0
+    code_start = 0
+    while i < n:
+        ch = query[i]
+        end = None
+        if ch in ("'", '"'):
+            j = i + 1
+            while j < n:
+                if query[j] == ch:
+                    if j + 1 < n and query[j + 1] == ch:
+                        j += 2
+                        continue
+                    j += 1
+                    break
+                j += 1
+            end = j
+        elif ch == "-" and i + 1 < n and query[i + 1] == "-":
+            nl = query.find("\n", i)
+            end = n if nl == -1 else nl
+        elif ch == "/" and i + 1 < n and query[i + 1] == "*":
+            close = query.find("*/", i + 2)
+            end = n if close == -1 else close + 2
+        if end is not None:
+            if code_start < i:
+                segments.append((query[code_start:i], False))
+            segments.append((query[i:end], True))
+            i = end
+            code_start = i
+        else:
+            i += 1
+    if code_start < n:
+        segments.append((query[code_start:], False))
+    return segments
+
+
+def _apply_outside_literals(query: str, func) -> str:
+    """func'ı yalnızca literal/identifier/yorum dışı segmentlere uygular."""
+    return "".join(
+        text if protected else func(text)
+        for text, protected in _split_sql_segments(query)
+    )
+
+
+def _code_only(query: str) -> str:
+    """Yalnızca kod segmentleri; dal tetikleyici kontrollerinde kullanılır."""
+    return "".join(
+        text for text, protected in _split_sql_segments(query) if not protected
+    )
+
+
+def _split_top_level_commas(text: str) -> list:
+    """Üst seviye virgüllerden böler; korunan segment/parantez içi virgüller bölmez."""
+    parts = []
+    cur = ""
+    depth = 0
+    for seg, protected in _split_sql_segments(text):
+        if protected:
+            cur += seg
+            continue
+        for ch in seg:
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth = max(0, depth - 1)
+            if ch == "," and depth == 0:
+                parts.append(cur)
+                cur = ""
+            else:
+                cur += ch
+    parts.append(cur)
+    return parts
+
+
 class Database:
     """
     Oracle Autonomous Database için async bağlantı havuzu (connection pool) wrapper'ı.
@@ -145,19 +231,31 @@ class Database:
         - 'INSERT OR IGNORE INTO' -> 'BEGIN INSERT ... EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL; END;'
         - 'ON CONFLICT DO UPDATE SET' -> 'MERGE INTO'
         - 'level' sütununu "LEVEL" olarak tırnaklar.
+        String literal / çift tırnaklı identifier / yorum içindeki metin
+        hiçbir dönüşümden geçmez (bkz. _split_sql_segments); LIMIT ->
+        FETCH FIRST davranışı eskisiyle aynıdır.
         """
         # LIMIT N -> FETCH FIRST N ROWS ONLY
         # LIMIT ? -> FETCH FIRST ? ROWS ONLY
-        query = re.sub(r'(?i)\bLIMIT\s+(\d+)\b', r'FETCH FIRST \1 ROWS ONLY', query)
-        query = re.sub(r'(?i)\bLIMIT\s+\?', r'FETCH FIRST ? ROWS ONLY', query)
-        
+        # (literal koruması: 'LIMIT 10' metni bir string içinde çevrilmez)
+        query = _apply_outside_literals(
+            query,
+            lambda seg: re.sub(r'(?i)\bLIMIT\s+(\d+)\b', r'FETCH FIRST \1 ROWS ONLY', seg),
+        )
+        query = _apply_outside_literals(
+            query,
+            lambda seg: re.sub(r'(?i)\bLIMIT\s+\?', r'FETCH FIRST ? ROWS ONLY', seg),
+        )
+
         # INSERT OR REPLACE INTO -> MERGE INTO
-        if "INSERT OR REPLACE INTO" in query.upper():
+        # Tetikleyici yalnızca kod segmentlerine bakılır; literal içindeki
+        # "INSERT OR REPLACE INTO" metni yanlış dala sokmaz.
+        if "INSERT OR REPLACE INTO" in _code_only(query).upper():
             match = re.search(r'(?is)INSERT\s+OR\s+REPLACE\s+INTO\s+(\w+)\s*\((.*?)\)\s*VALUES\s*\((.*?)\)', query)
             if match:
                 table = match.group(1).strip()
-                cols = [c.strip() for c in match.group(2).split(',')]
-                vals = [v.strip() for v in match.group(3).split(',')]
+                cols = [c.strip() for c in _split_top_level_commas(match.group(2))]
+                vals = [v.strip() for v in _split_top_level_commas(match.group(3))]
                 
                 pk_cols = TABLE_PRIMARY_KEYS.get(table.lower(), [cols[0]])
                 upd_cols = [c for c in cols if c.lower() not in [pk.lower() for pk in pk_cols]]
@@ -177,17 +275,17 @@ class Database:
                 """
 
         # INSERT OR IGNORE -> PL/SQL blok
-        elif "INSERT OR IGNORE" in query.upper():
+        elif "INSERT OR IGNORE" in _code_only(query).upper():
             query = re.sub(r'(?is)INSERT\s+OR\s+IGNORE\s+INTO\s+(.*?)(?:;|\s*$)', r'BEGIN INSERT INTO \1; EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL; END;', query)
 
         # ON CONFLICT DO UPDATE SET -> MERGE INTO
-        elif "ON CONFLICT" in query.upper():
+        elif "ON CONFLICT" in _code_only(query).upper():
             match = re.search(r'(?is)INSERT\s+INTO\s+(\w+)\s*\((.*?)\)\s*VALUES\s*\((.*?)\)\s*ON\s+CONFLICT\s*\((.*?)\)\s*DO\s+UPDATE\s+SET\s+(.*)', query)
             if match:
                 table = match.group(1)
-                cols = [c.strip() for c in match.group(2).split(',')]
-                vals = [v.strip() for v in match.group(3).split(',')]
-                conflicts = [c.strip() for c in match.group(4).split(',')]
+                cols = [c.strip() for c in _split_top_level_commas(match.group(2))]
+                vals = [v.strip() for v in _split_top_level_commas(match.group(3))]
+                conflicts = [c.strip() for c in _split_top_level_commas(match.group(4))]
                 updates = match.group(5)
                 
                 using_cols = []
@@ -196,7 +294,7 @@ class Database:
                 using_str = "SELECT " + ", ".join(using_cols) + " FROM DUAL"
                 
                 on_cond = " AND ".join(f"t.{c} = s.{c}" for c in conflicts)
-                upd_str = updates.replace("excluded.", "s.")
+                upd_str = _apply_outside_literals(updates, lambda seg: seg.replace("excluded.", "s."))
                 
                 query = (
                     f"MERGE INTO {table} t "
@@ -207,11 +305,20 @@ class Database:
                 )
 
         # Oracle'da LEVEL reserved word olduğu için sorgulardaki level kelimesini "LEVEL" yap
-        query = re.sub(r'(?i)\blevel\b', '"LEVEL"', query)
-        
-        # ? -> :1, :2, :3
+        # (literal/identifier içi korunur: 'level', "LEVEL", -- level dokunulmaz;
+        #  \b sınırı levels/level_rewards/permission_level'ı eskisi gibi vurmaz)
+        query = _apply_outside_literals(
+            query,
+            lambda seg: re.sub(r'(?i)\blevel\b', '"LEVEL"', seg),
+        )
+
+        # ? -> :1, :2, :3  (literal içindeki '?' sayaç tüketmez)
         counter = itertools.count(1)
-        return re.sub(r'\?', lambda _: f":{next(counter)}", query)
+        query = _apply_outside_literals(
+            query,
+            lambda seg: re.sub(r'\?', lambda _: f":{next(counter)}", seg),
+        )
+        return query
 
     async def execute(self, query: str, *args) -> None:
         """DB'de INSERT/UPDATE/DELETE çalıştır ve commit et."""
