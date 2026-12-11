@@ -560,3 +560,30 @@
 - pm2 restart Kumiho-Bot + Kumiho-API: ikisi de online. Bot logları: Oracle havuz OK; 22 taşma komutu guild kapsamına taşındı (log uyarıları); setup_hook sync 100 komut; on_ready "Global slash sync tamamlandı: 100 komut"; "Guild slash sync tamamlandı" iki guildde de 22 komut; owner DM gönderildi; "Web API komut registry güncellendi". Cog yüklenemedi hatası yok. (private_voice 'channel123' ERROR'ı 2026-08-27'den beri süren eski hata, değişiklikle ilgisiz.)
 - Registry DB doğrulaması (sunucudan SELECT): bot_commands_registry 243 satır; kick/daily/8ball/sync/form_olustur/warn/ping kayıtlı (slash/hybrid dahil).
 - Discord'a komut yazılmadı; canlı slash testi kullanıcıda. web_sessions şema kartına (t_3a3f2d07) dokunulmadı.
+
+## [2026-12-11 23:4x] UX-F güvenlik testleri — etkileşim sahipligi/yetki (t_b19d0eac)
+
+### Adım 1 — Etki analizi / kullanım taraması (öncesi)
+- Tüm `discord.ui.View/Select/Button/Modal` yüzeyleri tarandı (Commands/, core/, main.py).
+  Sağlam örnekler (kontrol mevcut, regresyon testleriyle kilitlenecek): `ModPanelView`+
+  `ModConfirmView`+`MemberSelect`+modallar (owner + `_can_use_panel` yeniden değerlendirme),
+  `RankPanelView`+`RankConfirmView` (owner `interaction_check`), `LeaderboardView`
+  (buton bazında `_author_id`), `FunMemberSelectView` (`ctx.author`), `TicketCloseView.claim_ticket`
+  (support/admin/yetki reddi), `AdminReviewView` (her butonda rol/admin `_check_permissions`),
+  `PrivateVoiceView` (DB owner `interaction_check`), `HelpPagesView`.
+- Bulunan açıklar (bu kartta düzeltilecek, her biri ayrı commit + test):
+  1. **Ticket kapatma**: `TicketCloseView.close_ticket` ve `TicketConfirmCloseView.confirm_close/
+     cancel_close` — HİÇ yetki kontrolü yok. Onay görünümü `ephemeral=False` yayınlanıyor; kanaldaki
+     herhangi bir üye "Evet, Kapat"a basıp kanalı silebiliyor/transkript tetikleyebiliyor.
+  2. **`AdminActionView.force_delete`** (private_voice): `manage_channels` kontrolü yok; yıkıcı
+     (kanal silme). Paneli açan buton kontrol ediyor ama silme butonunun kendisinde yok.
+  3. **Rank modalları**: `RankXpModal`/`RankRewardModal.on_submit` yeniden yetki bakmıyor; yetki
+     yalnızca paneldeki disabled butonlara emanet (panel sonrası yetki kaybı / doğrudan modal akışı).
+  4. **Setup panelleri** (administration/setup.py, 16 View sınıfı, `interaction_check` sayısı 0):
+     `setup` komutu `@kumiho_check("owner")` ile açılsa da mesaj `ctx.send` ile PUBLIC ve
+     `timeout=None`; kanalı görebilen herkes dropdown/butonlarla yapılandırma yazabilir.
+  5. **PrivateVoice seçicileri/modalları**: `MemberKickSelect`/`MemberTransferSelect` callback'leri
+     ve `RenameModal`/`LimitModal.on_submit` sahiplik yeniden kontrolü yapmıyor (yalnızca üst
+     `PrivateVoiceView.interaction_check`'e güveniyor; ephemeral seçici görünümleri için savunma derinliği eksiği).
+- Baseline: `tests/test_discord_ux.py test_modpanel_ux.py test_rank_panel.py
+  test_voice_owner_fail_closed.py` → 38 passed.
