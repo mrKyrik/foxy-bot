@@ -560,3 +560,26 @@
 - pm2 restart Kumiho-Bot + Kumiho-API: ikisi de online. Bot logları: Oracle havuz OK; 22 taşma komutu guild kapsamına taşındı (log uyarıları); setup_hook sync 100 komut; on_ready "Global slash sync tamamlandı: 100 komut"; "Guild slash sync tamamlandı" iki guildde de 22 komut; owner DM gönderildi; "Web API komut registry güncellendi". Cog yüklenemedi hatası yok. (private_voice 'channel123' ERROR'ı 2026-08-27'den beri süren eski hata, değişiklikle ilgisiz.)
 - Registry DB doğrulaması (sunucudan SELECT): bot_commands_registry 243 satır; kick/daily/8ball/sync/form_olustur/warn/ping kayıtlı (slash/hybrid dahil).
 - Discord'a komut yazılmadı; canlı slash testi kullanıcıda. web_sessions şema kartına (t_3a3f2d07) dokunulmadı.
+
+## [2026-12-11 22:5x] Discord-live GET endpoint testleri (t_48f89d8e)
+- Etki analizi (değişiklik öncesi): 3 paralel sub-agent ile endpoint grupları tarandı —
+  discord-channels (:1250-1277, modül globali DISCORD_TOKEN, handler-içi import requests),
+  discord-roles (:1630-1643)/discord-members (:1645-1664, istek başına os.getenv),
+  roles arama (:1957-2009, global DISCORD_TOKEN, hata/non-200 -> DB fallback).
+  Desenler: tests/test_panel_auth_api.py (ASGITransport + gerçek JWT, owner tokenı
+  verify_guild_access'i DB'siz geçer, _fake_connection_factory) ve
+  tests/test_webapi_error_leak.py (requests.get mock). tests/'te bu 4 endpointe
+  grep 0 sonuç (sıfır mevcut kapsama); aynı dosya hiçbir dalda yok
+  (git log --all --grep/name-only taraması + git branch --no-merged main kontrolü).
+- Yeni dosya: tests/test_discord_live_endpoints.py — 24 test, requests.get mock-only
+  (canlı Discord çağrısı yok). Kapsam: channels token-yok/non-200/tip 0,5→text, 2→voice,
+  4→kategori, diğer tipler düşer, channels aliası; roles @everyone filtre + int id→str +
+  eksik color→0; members ?limit=1000 + user eşlemesi/avatar→None; roles arama q
+  case-insensitive + @everyone hariç + filtered[:50] (60→50) + hata/non-200/token-yokta
+  DB fallback (SQL'de LIMIT 50, q varsa LOWER(role_name) LIKE %q%, params doğrulanır) +
+  DB conn-yok/execute-hata -> {"roles": []}; dört endpointte de 401 (tokensiz) ve
+  403 (allowed_guilds dışı), Discord çağrılmadan.
+- Sonuç: yeni dosya 24 passed; tam paket `pytest tests/ -q` → 291 passed, 7 skipped
+  (kırılma yok). Ürün kodu değişikliği 0 satır; yalnızca test dosyası + bu kayıt + STATE.
+  Push/deploy/SSH/DB şema/.env yapılmadı; tek commit night(test): ...
+
