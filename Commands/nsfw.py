@@ -5,9 +5,12 @@ Commands/nsfw.py
 Premium "yetişkin içerik" modülü — hepsi troll yanıtları verir.
 """
 
+import logging
 import random
 import discord
 from discord.ext import commands
+
+log = logging.getLogger(__name__)
 
 
 HORNY_DONKEY_QUOTES = [
@@ -39,7 +42,8 @@ class Nsfw(commands.Cog):
         if isinstance(error, commands.CommandOnCooldown):
             await ctx.send(f"❌ Cooldown active! Please wait **{error.retry_after:.1f}s**.")
         else:
-            await ctx.send(f"An error occurred: {error}")
+            log.exception("Nsfw command error in %s", ctx.command, exc_info=error)
+            await ctx.send("❌ An error occurred. Please try again later.")
 
     @commands.group(name="nsfw", invoke_without_command=True)
     @commands.cooldown(1, 5.0, commands.BucketType.user)

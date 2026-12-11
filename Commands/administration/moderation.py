@@ -241,10 +241,11 @@ class Moderation(commands.Cog):
                 .build()
             )
             await ctx.send(embed=embed)
-        except discord.HTTPException as e:
+        except discord.HTTPException:
+            log.exception("Softban failed for user %s", user_id)
             await ctx.send(embed=EmbedBuilder(
                 title="❌ Softban Başarısız",
-                description=f"Discord API hatası oluştu: `{e}`",
+                description="Discord API hatası oluştu.",
                 color=discord.Color.red()
             ).build())
 
@@ -344,10 +345,11 @@ class Moderation(commands.Cog):
             ).set_timestamp().build()
             msg = await ctx.send(embed=embed)
             await msg.delete(delay=5)
-        except discord.HTTPException as e:
+        except discord.HTTPException:
+            log.exception("Purge failed in channel %s", ctx.channel.id)
             await ctx.send(embed=EmbedBuilder(
                 title="❌ İşlem Başarısız",
-                description=f"Discord API Hatası (Muhtemelen 14 günden eski mesajları silmeye çalıştınız):\n`{e}`",
+                description="Discord API Hatası (Muhtemelen 14 günden eski mesajları silmeye çalıştınız).",
                 color=discord.Color.red(),
             ).build())
 
@@ -394,10 +396,11 @@ class Moderation(commands.Cog):
                 ).set_footer(f"İşlemi yapan: {ctx.author}").set_timestamp().build()
 
             await ctx.send(embed=embed)
-        except discord.HTTPException as e:
+        except discord.HTTPException:
+            log.exception("Slowmode update failed for channel %s", target_channel.id)
             await ctx.send(embed=EmbedBuilder(
                 title="❌ Hata",
-                description=f"Kanal yavaş modu güncellenemedi: `{e}`",
+                description="Kanal yavaş modu güncellenemedi.",
                 color=discord.Color.red()
             ).build())
 
