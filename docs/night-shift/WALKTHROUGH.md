@@ -560,3 +560,9 @@
 - pm2 restart Kumiho-Bot + Kumiho-API: ikisi de online. Bot logları: Oracle havuz OK; 22 taşma komutu guild kapsamına taşındı (log uyarıları); setup_hook sync 100 komut; on_ready "Global slash sync tamamlandı: 100 komut"; "Guild slash sync tamamlandı" iki guildde de 22 komut; owner DM gönderildi; "Web API komut registry güncellendi". Cog yüklenemedi hatası yok. (private_voice 'channel123' ERROR'ı 2026-08-27'den beri süren eski hata, değişiklikle ilgisiz.)
 - Registry DB doğrulaması (sunucudan SELECT): bot_commands_registry 243 satır; kick/daily/8ball/sync/form_olustur/warn/ping kayıtlı (slash/hybrid dahil).
 - Discord'a komut yazılmadı; canlı slash testi kullanıcıda. web_sessions şema kartına (t_3a3f2d07) dokunulmadı.
+
+## [2026-12-12] fun.py F541x5 format-guvenli duzeltme + slap cikti testi (t_007f1b4a, night/fun-f541-format)
+- Etki analizi (2 paralel sub-agent + grep/probe, degisiklik oncesi): kayit main.py load_extension->setup() icerikten bagimsiz; slash_slap cagri yeri yok (decorator dispatch :1729), prefix slap :813 ayri; msgs tek tuketim :1750 .format(author,target); {{author}} yalniz :1743-1747. Probe: eski f-string ve yeni duz string .format sonrasi birebir ayni cikti; naif f-kaldirma literal {author} basar (bug kaniti).
+- Duzeltme: yalniz fun.py:1743-1747 (5 satir): f kalkti, {{author}}/{{target}} -> {author}/{target}. Baska satira dokunulmadi (import :21-26 hunk'u ayri kart).
+- Test: yeni tests/test_slash_slap_output.py — gercek cog callback'i sahte interaction ile, get_reaction_gif mock, random.choice patch ile 5 sablonun tamami: display_name+mention+sebep var, {author}/{target}/{{/}} literal yok; AST guard (msgs ogeleri JoinedStr degil duz Constant; HEAD'de RED dogrulandi).
+- Dogrulama: pytest tests/ -q -> 270 passed, 7 skipped; py_compile OK; pyflakes Commands/fun.py -> F541 yok (kalan 2 unused import :26 pre-existing, bu kart disi). Push yok.
