@@ -257,9 +257,12 @@ class PrivateVoiceView(discord.ui.View):
             cog = interaction.client.get_cog("PrivateVoice")
             if cog: await cog.log_oda_update(interaction, "Oda kilitlendi" if perms.connect == False else "Oda kilidi açıldı")
         except Exception as e:
-            err_msg = f"❌ Bir hata oluştu: {type(e).__name__} - {str(e)}"
+            # UX-B: ham hata (tip/metin) kullanıcıya gitmez, yalnizca loga.
+            log.warning("[PrivateVoice] oda işlemi hatası: %s", e)
             if getattr(e, 'status', None) == 429:
                 err_msg = "❌ Discord API limitine takıldınız. Lütfen biraz bekleyin."
+            else:
+                err_msg = "❌ İşlem tamamlanamadı. Lütfen biraz bekleyip tekrar deneyin."
             if not interaction.response.is_done():
                 await interaction.response.send_message(err_msg, ephemeral=True)
             else:
@@ -289,9 +292,12 @@ class PrivateVoiceView(discord.ui.View):
             cog = interaction.client.get_cog("PrivateVoice")
             if cog: await cog.log_oda_update(interaction, "Oda gizlendi" if perms.view_channel == False else "Oda görünür yapıldı")
         except Exception as e:
-            err_msg = f"❌ Bir hata oluştu: {type(e).__name__} - {str(e)}"
+            # UX-B: ham hata (tip/metin) kullanıcıya gitmez, yalnizca loga.
+            log.warning("[PrivateVoice] oda işlemi hatası: %s", e)
             if getattr(e, 'status', None) == 429:
                 err_msg = "❌ Discord API limitine takıldınız. Lütfen biraz bekleyin."
+            else:
+                err_msg = "❌ İşlem tamamlanamadı. Lütfen biraz bekleyip tekrar deneyin."
             if not interaction.response.is_done():
                 await interaction.response.send_message(err_msg, ephemeral=True)
             else:

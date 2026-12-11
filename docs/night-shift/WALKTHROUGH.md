@@ -579,3 +579,11 @@
 - economy.py: _release_lock korundu; cooldown/CheckFailure dalları ve CommandDisabled/NotAllowed'daki `str(exc)` gitti; artık tek respond(ctx, embed, view, ephemeral=True) — slash defer durumu core/responses üzerinden aynen korunuyor. Kullanılmayan CommandDisabled/CommandNotAllowed import'u kaldırıldı.
 - ETKI: bu 4 cog'da komut hata yolu artık globale düşmeden cog içinde aynı Türkçe mesajı üretiyor; komut kayıtları değişmedi. Diğer cogs (leveling/owner/...) zaten globale düşüyordu, global artık mesaj gönderdiği için onlar da düzeldi (ayrı handler eklemeye gerek kalmadı).
 - Test: tests/test_cog_error_handlers.py (6 test) + test_slash_economy -> 24 passed.
+
+## [UX-B t_63b90bd6] 4) Kalan ham sızıntılar (private_voice/moderation/tickets) + kaynak tarama testi
+- private_voice.py kilit/gizle callback'leri (x2): `{type(e).__name__} - {str(e)}` gitti -> log.warning + jenerik TR mesaj; 429 özel mesajı korundu.
+- moderation.py ModPanel onayi: `` `{e}` `` gitti -> "❌ İşlem uygulanamadı. Lütfen tekrar deneyin." (log.exception zaten vardı).
+- tickets.py kanal oluşturma: `: {e}` gitti -> log.exception + "❌ Bilet kanalı oluşturulamadı..."
+- utils.py yorumundaki eski İngilizce ifade de temizlendi (tarama testi kendi yorumuna takılıyordu).
+- ETKI ANALIZI sonrasi (aynı grep): kullanıcıya giden satırlarda {e}/{error}/str(e)/type(e) kalmadı (log satırları hariç, bilinçli). Öncesi 8 bulgu -> sonrası 0.
+- Test: TestNoRawLeakSourceScan (kullanıcıya-giden satır taraması + bilinen sızıntı dizeleri yokluğu); ilgili testler (ozel_ses/ticket_form/discord_ux) yeşil.
