@@ -113,9 +113,9 @@ class Fun(commands.Cog):
 
             with open(ANSWERS_FILE, "r", encoding="utf-8") as f:
                 self.answers: list[str] = load(f)
-        except FileNotFoundError:
+        except (FileNotFoundError, OSError) as exc:
             self.answers = ["Yes", "No", "Maybe", "Ask again later"]
-            log.warning("answers.json not found, using default 8ball answers.")
+            log.warning("answers.json okunamadi (%s), varsayilan 8ball yanitlari kullaniliyor.", exc)
 
     async def cog_command_error(self, ctx: commands.Context, error: Exception) -> None:
         if isinstance(error, commands.CommandOnCooldown):

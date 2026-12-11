@@ -364,6 +364,13 @@
   dispatcher spawn etti: 5 running + 3 ready. Kalıcı çözüm yoksa OpenRouter
   (429'de 33 dk kaldı) veya Meta geri gelene kadar saill ile devam.
 
+## [2026-12-11 14:3x] FINAL-2 tamam (ana oturum)
+- t_c682d0a8 done: main/origin/main b97a827 (tüm night/* merge edildi,
+  unmerged 0), pytest 166 passed, build OK, lint 0 error, 3 deploy success,
+  canlı kyrik 200. Non-night dallar ve untracked artıklar kapsam dışı.
+- Slash: PLAN + leveling + eğlence + AUDIT running; moderasyon/ekonomi/
+  ticket-form/özel-ses/TEST ready'de sıra bekliyor.
+
 - (13:08) Watchdog: STOP yok (ls docs/night-shift/, NO_STOP). AGENTS.md proje bağlamında yüklü + STATE.md okundu. `hermes kanban --board kumiho-night dispatch` → spawned 0 (reclaimed/crashed 0); `list` → t_8448efb5 done, DEV-DOC kartları ve 12:03 üçlüsü done teyit, t_3a3f2d07 blocked (şema), ready/todo yok ama kullanıcı kartı t_dc7b6d93 (BOT DEPLOY, night/bot-deploy) running. Kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı. Değişen dosyalar: docs/night-shift/STATE.md, docs/night-shift/WALKTHROUGH.md. Push/deploy/SSH/.env yapılmadı (deploy kartı kullanıcı talimatıyla açılmış ayrı karttır).
 
 ## [2026-12-11 13:1x] FINAL-2 push hattı (ana oturum)
@@ -405,3 +412,141 @@
 - Testler (taze): `pytest tests/ -q` → 166 passed; `npm run build` OK (dashboard); `npm run lint` → 0 error / 34 warning; `python -m compileall Commands Events core web/api main.py` exit 0; `import Commands.fun` smoke OK.
 - Deploy: `gh run list` → Deploy Dashboard caebe1b success (run 48762392525), CI f036a0e success (run 48762556685). Canlı `https://kyrik.duckdns.org/` → HTTP 200.
 - Sonuç: Kabul karşılandı (origin/main tüm night dallarını içeriyor + testler yeşil + deploy success + canlı 200). Bu kayıt STATE/WALKTHROUGH ile commitlenip pushlanacak; untracked yerel artıklar (Commands/moderation.py kopyası, .worktrees, html snapshot vb.) kapsama alınmadı.
+
+## 2026-12-11 14:48 — Watchdog turu
+- Komut: AGENTS.md (proje bağlamı) + STATE.md okundu; STOP kontrolü → yok.
+- Komut: `hermes kanban --board kumiho-night dispatch` → Spawned 0; guarded rate_limit_cooldown: t_aba1aced, t_47a1ec8f, t_be62b373 (anlık; sonraki `list` çağrılarında üçü de running göründü — dispatcher aralıkta spawn etti).
+- Komut: `hermes kanban --board kumiho-night list` → 63 done, 9 running (SLASH: t_aba1aced plan, t_9d6248a4 moderasyon, t_47a1ec8f leveling, t_8821e6b4 ekonomi, t_0ee42b3d eğlence, t_5c80c131 ticket-form, t_61ea7a93 özel-ses, t_0563a0cd test, t_be62b373 audit), 1 blocked (t_3a3f2d07 şema kararı). 14:31'deki 7 SLASH blocked'ı running'e dönmüş.
+- Sonuç: çalışan kart varken kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı. main `b97a827`.
+- Değişen dosyalar: docs/night-shift/STATE.md, docs/night-shift/WALKTHROUGH.md. Kod değişikliği yok; test çalıştırılmadı. Push/deploy/SSH/.env yapılmadı.
+
+## 2026-12-11 15:05 — Watchdog turu
+- Komut: AGENTS.md (proje bağlamı) + STATE.md okundu; STOP kontrolü → yok (`NO_STOP`). Branch `main`, HEAD `b97a827`.
+- Komut: `hermes kanban --board kumiho-night dispatch` → Reclaimed 0, Crashed 0, Timed out 0, Stale 0, Auto-blocked 0, Promoted 0, Spawned 0; guarded rate_limit_cooldown: t_aba1aced, t_5c80c131, t_0563a0cd, t_be62b373.
+- Komut: `hermes kanban --board kumiho-night list` → 63 done, 5 running (t_9d6248a4 SLASH moderasyon, t_47a1ec8f leveling, t_8821e6b4 ekonomi, t_0ee42b3d eğlence, t_61ea7a93 özel-ses), 4 ready/cooldown (t_aba1aced plan, t_5c80c131 ticket-form, t_0563a0cd test, t_be62b373 audit), 1 blocked (t_3a3f2d07 şema kararı). 14:48'de running olan t_aba1aced/t_5c80c131/t_0563a0cd/t_be62b373 bu tur ready/cooldown'da.
+- Etki analizi: kod değişikliği yok; kullanım taraması gerekmedi. Kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı.
+- Sonuç: kuyruk dolu, STATE.md güncellendi. Sıradaki turda SLASH kartları biterse adaylar: pyflakes ölü importlar, authz-matrix testleri, dashboard kalan ham hata (BannerUpload/LoginPage).
+- Değişen dosyalar: docs/night-shift/STATE.md, docs/night-shift/WALKTHROUGH.md. Kod değişikliği yok; test çalıştırılmadı. Push/deploy/SSH/.env yapılmadı.
+
+## 2026-12-11 16:25 — Watchdog turu
+- Komut: AGENTS.md (proje bağlamı) + STATE.md okundu; STOP kontrolü → yok (`NO_STOP`). Branch `main`, HEAD `b97a827`.
+- Komut: `hermes kanban --board kumiho-night dispatch` → Reclaimed 0, Crashed 0, Timed out 0, Stale 0, Auto-blocked 0, Promoted 0, Spawned 0.
+- Komut: `hermes kanban --board kumiho-night list` → toplam 75 kart: 65 done, 1 running (t_aba1aced SLASH PLAN), 9 blocked (t_3a3f2d07 şema; t_9d6248a4/t_47a1ec8f/t_8821e6b4/t_0ee42b3d/t_5c80c131/t_61ea7a93 SLASH geçiş; t_cb4b53eb/t_568f1d8d SLASH DÜZELTME-1/2). 15:05'e göre t_0563a0cd test + t_be62b373 audit done; 6 SLASH kartı blocked.
+- Etki analizi: kod değişikliği yok; kullanım taraması gerekmedi. Kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı.
+- Sonuç: kuyruk dolu, STATE.md güncellendi. Sıradaki turda SLASH kartları biterse adaylar: pyflakes ölü importlar, authz-matrix testleri, dashboard kalan ham hata (BannerUpload/LoginPage).
+- Değişen dosyalar: docs/night-shift/STATE.md, docs/night-shift/WALKTHROUGH.md. Kod değişikliği yok; test çalıştırılmadı. Push/deploy/SSH/.env yapılmadı.
+
+## [2026-12-11 16:2x] Durum sorgusu + slash kartları yeniden açıldı (ana oturum)
+- Durum: 65 done, 0 running, 10 blocked idi. Block nedenleri: saill 429, Hermes kurulumunda import hataları (profile_layout_root / RedirectRefusedError, watchdog cron 4x fail), DB'ye kaydedememe crash'leri.
+- Model config'i meta-ai/muse-ember-1.1'e dönmüş görünüyor; CLI testi çalıştı.
+- 9 slash kartı (PLAN + 6 alan + DÜZELTME-1/2) unblock edildi; PLAN/moderasyon/leveling/ekonomi anında running oldu. t_3a3f2d07 şema kararı hâlâ blocked.
+- Model kilidi (kullanıcı talimatı): bu iş her hâlükârda meta-ai/muse-ember-1.1 ile devam edecek. Config + 9 slash kartına override + watchdog cron pin uygulandı; CLI testi TAMAM döndü. Çalışan worker'lar spawn anındaki modeli korur, yenileri Meta ile spawn olur. DÜZELTME-1/2 bu arada done oldu.
+- Yüzde hesabı (ana oturum): kapsam 248 düğüm (PLAN envanteri). Kod geçişi: ticket/form dilimi 23 komut (cf0ee9a, dalda) ≈ %9; diğer 5 alan dalı henüz 0 commit (running). Hazırlık (PLAN/TEST/AUDIT/supervisor/DÜZELTME-1/2) tamam. Genel ilerleme ≈ %25. Hiçbiri main'de değil.
+- İlerleme sorgusu (ana oturum): leveling (23 düğüm, 59737ab) + eğlence (51 düğüm, 5335e20) + ticket-form (23, cf0ee9a) done; moderasyon 22 komut commitlendi (8505de4) ama kart hâlâ running; ekonomi + özel-ses running, 0 commit. Kod geçişi 119/248 ≈ %48; hazırlık tamam, main'e merge/deploy henüz yok.
+
+## 2026-12-11 16:42 — Watchdog turu
+- Komut: AGENTS.md + STATE.md okundu; STOP kontrolü → yok (`NO_STOP`). Branch `main`, HEAD `b97a827`.
+- Komut: `hermes kanban --board kumiho-night dispatch` → Reclaimed 0, Crashed 0, Timed out 0, Stale 0, Auto-blocked 0, Promoted 0, Spawned 0.
+- Komut: `hermes kanban --board kumiho-night list` → toplam 75 kart: 68 done, 6 running (t_9d6248a4 SLASH moderasyon, t_47a1ec8f leveling, t_8821e6b4 ekonomi, t_0ee42b3d eğlence, t_5c80c131 ticket-form, t_61ea7a93 özel-ses), 1 blocked (t_3a3f2d07 şema kararı). 16:25'e göre t_aba1aced PLAN + t_cb4b53eb/t_568f1d8d DÜZELTME-1/2 done; 6 SLASH geçiş kartı blocked'dan running'e dönmüş.
+- Etki analizi: kod değişikliği yok; kullanım taraması gerekmedi. Kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı.
+- Sonuç: kuyruk dolu, STATE.md güncellendi. Sıradaki turda SLASH kartları biterse adaylar: pyflakes ölü importlar, authz-matrix testleri, dashboard kalan ham hata (BannerUpload/LoginPage).
+- Değişen dosyalar: docs/night-shift/STATE.md, docs/night-shift/WALKTHROUGH.md. Kod değişikliği yok; test çalıştırılmadı. Push/deploy/SSH/.env yapılmadı.
+
+## 2026-12-11 17:00 — Watchdog turu
+- Komut: AGENTS.md bağlamı + `docs/night-shift/STATE.md` okundu; `docs/night-shift/STOP` kontrolü → yok.
+- Komut: `hermes kanban --board kumiho-night dispatch` → Reclaimed 0, Crashed 0, Timed out 0, Stale 0, Auto-blocked 0, Promoted 0, Spawned 0.
+- Komut: `hermes kanban --board kumiho-night list` → toplam 75 kart: 70 done, 4 running (t_9d6248a4 SLASH moderasyon, t_8821e6b4 ekonomi, t_0ee42b3d eğlence, t_61ea7a93 özel-ses), 1 blocked (t_3a3f2d07 şema kararı). 16:42'ye göre t_47a1ec8f leveling + t_5c80c131 ticket-form done.
+- Etki analizi: kod değişikliği yok; kullanım taraması gerekmedi. Kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı.
+- Sonuç: kuyruk dolu, STATE.md güncellendi. Sıradaki turda SLASH kartları biterse adaylar: pyflakes ölü importlar, authz-matrix testleri, dashboard kalan ham hata (BannerUpload/LoginPage).
+- Değişen dosyalar: docs/night-shift/STATE.md, docs/night-shift/WALKTHROUGH.md. Kod değişikliği yok; test çalıştırılmadı. Push/deploy/SSH/.env yapılmadı.
+
+## 2026-12-11 17:17 — Watchdog turu
+- Komut: `read_file docs/night-shift/STATE.md` + `ls docs/night-shift/STOP` → STOP yok; STATE son durumu 17:00 (70 done / 4 running / 1 blocked).
+- Komut: `hermes kanban --board kumiho-night dispatch` → Reclaimed 0, Crashed 0, Timed out 0, Stale 0, Auto-blocked 0, Promoted 0, Spawned 0.
+- Komut: `hermes kanban --board kumiho-night list` → toplam 75 kart: 70 done, 4 running (t_9d6248a4 SLASH moderasyon, t_8821e6b4 ekonomi, t_0ee42b3d eğlence, t_61ea7a93 özel-ses), 1 blocked (t_3a3f2d07 şema kararı). 17:00'a göre değişiklik yok.
+- Etki analizi: kod değişikliği yok; kullanım taraması gerekmedi. Kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı.
+- Sonuç: kuyruk dolu, STATE.md güncellendi. Sıradaki turda SLASH kartları biterse adaylar: pyflakes ölü importlar, authz-matrix testleri, dashboard kalan ham hata (BannerUpload/LoginPage).
+- Değişen dosyalar: docs/night-shift/STATE.md, docs/night-shift/WALKTHROUGH.md. Kod değişikliği yok; test çalıştırılmadı. Push/deploy/SSH/.env yapılmadı.
+
+## 2026-12-11 17:34 — Watchdog turu
+- Komut: AGENTS.md bağlamı + `read_file docs/night-shift/STATE.md` + `ls docs/night-shift/STOP` → STOP yok; STATE son durumu 17:17 (70 done / 4 running / 1 blocked), HEAD `b97a827`.
+- Komut: `hermes kanban --board kumiho-night dispatch` → Reclaimed 0, Crashed 0, Timed out 0, Stale 0, Auto-blocked 0, Promoted 0, Spawned 0.
+- Komut: `hermes kanban --board kumiho-night list` → toplam 75 kart: 73 done, 1 running (t_8821e6b4 SLASH ekonomi), 1 blocked (t_3a3f2d07 şema kararı). 17:17'ye göre t_9d6248a4 moderasyon + t_0ee42b3d eğlence + t_61ea7a93 özel-ses done.
+- Etki analizi: kod değişikliği yok; kullanım taraması gerekmedi. Kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı.
+- Sonuç: kuyruk dolu, STATE.md güncellendi. Sıradaki turda SLASH ekonomi biterse adaylar: pyflakes ölü importlar, authz-matrix testleri, dashboard kalan ham hata (BannerUpload/LoginPage).
+- Değişen dosyalar: docs/night-shift/STATE.md, docs/night-shift/WALKTHROUGH.md. Kod değişikliği yok; test çalıştırılmadı. Push/deploy/SSH/.env yapılmadı.
+
+## [2026-12-11 17:4x] Sağlık kontrolü (ana oturum)
+- Gateway çalışıyor (yeni PID 24628), cron scheduler heartbeat 29s; watchdog son tur ok (17:36), slash-supervisor ok (17:34) — önceki ImportError'lar geçmiş.
+- Kanban: 73 done, 1 running (ekonomi), 1 blocked (şema). Moderasyon + özel-ses bu arada done oldu (8505de4 / 6091897); ekonomi tek kalan dilim, henüz commit yok.
+- Canlı: kyrik.duckdns.org 200; sunucuda pm2 Bot/API/Dashboard online (4s uptime), HEAD 29a9585.
+
+## [2026-12-11 17:52] Watchdog turu
+- STOP yok. `hermes kanban --board kumiho-night dispatch` → spawned 0 (ilk); `list` → 74 done (t_8821e6b4 SLASH ekonomi done), 1 blocked (t_3a3f2d07 şema), ready/running yok. main `b97a827`.
+- Kuyruk boşaldığı için repo analizi 3 paralel read-only sub-agent ile yenilendi: A) pyflakes 19 ölü isim hâlâ main'de ama 7'si unmerged SLASH dallarında kullanılıyor (kör silme yasak) — yalnız settings EmbedBuilder + members json güvenli; B) verify_guild_access rol yolu (:300-361) hiç test edilmiyor, resolve_allowed_guilds (:703-763) sıfır test; C) BannerUpload:280 detail + LoginPage:64 err.message hâlâ açık, economy 28 + moderation 19 docstring f. satırı hâlâ açık ama SLASH dallarıyla aynı satır çakışması var → açılmadı. TODO/FIXME 0.
+- 3 yeni kart açıldı (muse-ember-1.1/meta-ai, worktree): t_f329fdba guild-access-matrix (yalnız yeni tests/test_guild_access_matrix.py), t_00cc856b dashboard-raw-errors-b (BannerUpload/LoginPage), t_b56657ea pyflakes-safe-slice (2 import satırı). Hepsine etki-analizi + test + paralellik şartı gömüldü.
+- İkinci `dispatch` → spawned 1; `list` teyit: üçü de `running`. Sonraki adaylar: resolve_allowed_guilds testleri, pyflakes kalan ~10 isim (SLASH merge sonrası yeniden ölç), economy/moderation docstring (SLASH merge sonrası). İnsan bekleyenler: P0-1 wallet rotate, P0-2 registry DDL, t_3a3f2d07 şema, SLASH dallarının merge kararı.
+
+## [2026-12-11 18:11] Watchdog turu
+- STOP yok. İlk `hermes kanban --board kumiho-night dispatch` → hepsi 0; `list` → 77 done, 1 blocked (t_3a3f2d07 şema), ready/running yok. main `b97a827`.
+- Kuyruk boşaldığı için repo analizi 3 paralel read-only sub-agent ile yenilendi: A) pyflakes kalanların çoğu unmerged SLASH dallarında kullanılıyor/çakışıyor, economy 37 + moderation 25 `f.` docstring SLASH'ta çözülüyor → açılmadı; web/api main.py:8,10,15 güvenli dilim sonraki tura bırakıldı. B) resolve_allowed_guilds (main.py:703-763) sıfır test; TODO/FIXME 0, bare except 0, timeout'suz requests 0/11. C) Dashboard sessiz load catch'leri (SettingsPage:214-225, UserLookPanel:56-72, FormManagementPage:45-47) + db_settings:131-138 sahte başarı doğrulandı.
+- 3 yeni kart açıldı (muse-ember-1.1/meta-ai, worktree): t_2bc138d9 resolve-guilds-tests (yalnız yeni test dosyası), t_fa220482 dashboard-silent-load-errors, t_9d13ece6 db-settings-sync-log. Hepsine etki-analizi + test + paralellik şartı gömüldü.
+- İkinci `dispatch` → spawned 0 bildirimi; `list` teyit: üçü de `running` (gateway dispatcher spawn etti). Toplam 81 kart: 77 done / 3 running / 1 blocked. STATE.md güncellendi (bu turda commit yok — watchdog STATE güncellemesini main çalışma ağacında bıraktı, önceki turlarla aynı desen). Sonraki adaylar: web/api pyflakes güvenli dilim, verify_write/owner + get_global_stats testleri, settings/db_settings docstring, config.js VITE_API_PORT. İnsan bekleyenler: P0-1 wallet rotate, P0-2 registry DDL, t_3a3f2d07 şema, SLASH merge kararı.
+
+- 2026-12-11 18:32 watchdog: STOP yok; dispatch 0; list 80 done/1 blocked (t_3a3f2d07); 3 paralel read-only analiz (pyflakes/TODO, testsiz fonksiyonlar, dashboard sessiz hatalar); 3 yeni kart running: t_7056f4ba pyflakes-webapi-2, t_c16512cf write-gate-tests, t_f92fd90b dashboard-silent-errors-2; STATE guncellendi. Push yok.
+
+## [2026-12-11 18:55] Watchdog turu
+- STOP yok. `dispatch` → spawned 0; `list` → 83 done, 1 blocked (t_3a3f2d07 şema), ready/running yok. main `b97a827`.
+- Kuyruk boşaldığı için repo analizi 3 paralel read-only sub-agent ile yenilendi: A) get_global_stats (`web/api/main.py:908-931`) hata dalları :919-921/:927-929 + iki sorgu izolasyonu testsiz; verify_write/resolve/guild-access boşluklarının çoğu unmerged test dallarında kapalı. B) pyflakes: fun.py:24 json_load/save main ve night/slash-eglence'de de kullanılmıyor (güvenli, küçük metinsel çakışma riski); suggestions/tickets yüksek çakışmalı (slash-ticket-form rewrite) → ertelendi; settings.py:40 `f.set` docstring hâlâ yanlış. C) VITE_API_PORT gerçek açık değil (config.js:19-22 VITE_API_BASE_URL tam URL, 3001 uyumlu); GuildContext.jsx:26-42 sessiz catch'leri hiçbir unmerged dalda yok. TODO/FIXME tracked kodda 0.
+- 3 yeni kart açıldı (muse-ember-1.1/meta-ai, worktree): t_14ddf260 global-stats-tests (yalnız yeni test dosyası), t_9199d8f2 pyflakes-fun (fun.py:24 tek satır), t_b9094b5c dashboard-guildcontext-errors (yalnız GuildContext.jsx). Hepsine etki-analizi + test + paralellik şartı gömüldü.
+- `dispatch` → lock notuyla spawned 0 bildirimi; `list` teyit: üçü de `running` (gateway dispatcher spawn etti). Toplam 87 kart: 83 done / 3 running / 1 blocked. STATE.md güncellendi; watchdog commit atmadı (STATE çalışma ağacında, önceki desen). Push/deploy/SSH yok.
+
+## [2026-12-11 22:0x] FINAL-3 başlatıldı (ana oturum)
+- Kullanıcı: kalan kısımları bitirmek için yardım et. FINAL-3 kartı açıldı: t_49e8e598 (8h, meta-ai/muse-ember-1.1, workspace=proje kökü) → running.
+- Kapsam: 11 slash dalını sıralı merge (düzeltme-1/2 → ticket-form → dilimler → docs) → C:/Python314/python.exe ile tam testler → gh credential push → 3 dk deploy gözlemi → sunucu pull + pm2 restart + registry doğrulaması.
+- NOT: watchdog bu arada 3 küçük kart daha açmış (22:02); FINAL-3 merge listesi güncel dallara göre genişleyebilir.
+
+## [2026-12-11 19:0x] 1.5 saat özeti (ana oturum)
+- Ekonomi done (36 düğüm, 607b306) → 6 slash diliminin tamamı kod olarak bitti (toplam ~171/248 düğüm, %69); hepsi dallarında, main'e merge edilmedi (karar insanda).
+- Watchdog 4 turda 12 yeni küçük kart bulup bitirdi (testler, pyflakes dilimleri, dashboard ham/sessiz hata düzeltmeleri): 73→85 done. Şu an 1 running (GuildContext loadError banner), 1 blocked (şema). İki cron da ok.
+
+- (19:16 watchdog) STOP yok. dispatch spawned 0; list: 86 done (18:55 üçlüsü done), t_3a3f2d07 blocked, ready/running yok. 3 paralel read-only sub-agent analizi: docstring settings:40/db_settings:280 çakışmasız; voice mismatch dalları testsiz; CommandManagementPage parse/roles sessiz + boş-liste riski; pyflakes kalanları SLASH rewrite çakışması nedeniyle ertelendi. 3 kart açıldı (t_353ee763 docstring, t_3f4ddde0 voice-mismatch-tests, t_67195eea cmdmgmt-parse-errors), dispatch/list sonrası üçü running doğrulandı. STATE güncellendi. Push/deploy/SSH yok.
+
+- (20:05 watchdog) STOP yok. dispatch spawned 0; list: 89 done (19:16 üçlüsü done), t_3a3f2d07 blocked, ready/running yok. 3 paralel read-only sub-agent analizi: TODO/FIXME 0, bare except 0, timeout'suz ağ 0; core/utils sıfır test + çakışmasız; dashboard LoginPage:36-38 + SettingsPage:315,331 sessiz hatalar çakışmasız; pyflakes leveling:16 + setup:804 + 2 test importu tüm mergeable dallarda ölü doğrulandı. 3 kart açıldı (t_f7ea2c8f core-utils-tests, t_6095c3b7 dashboard-silent-write-errors, t_67f48924 pyflakes-safe-3), dispatch sonrası üçü running doğrulandı (Spawned: 3). STATE güncellendi. Değişen dosyalar: docs/night-shift/STATE.md, WALKTHROUGH.md (kod yok, test çalıştırılmadı). Push/deploy/SSH yok.
+
+- (2026-12-11 20:37) Watchdog: STOP yok. dispatch spawned 0 (ilk), list 92 done/1 blocked(t_3a3f2d07)/ready-running yok, main b97a827. 3 paralel read-only sub-agent analizi: TODO/FIXME 0, bare except 0, timeoutsuz 0; pyflakes 43 (13 güvenli-yeni, 4 SLASH ertelendi, 11 zaten unmerged pyflakes dallarinda); SQL helpers :76-159 sifir test + MERGE :288/:317 nested bug; RoomSettingsModal:28-45 tek cakismasiz dashboard sessiz hata. 3 kart acildi+dispatch (spawned 2, listte 3u de running): t_cc0fd151 sql-segments-tests, t_e1e77b1d pyflakes-safe-4, t_f6815b1d roomsettings-error. Toplam 96: 92 done/3 running/1 blocked. STATE guncellendi. Push/deploy yok.
+
+- (2026-12-11 20:52) Watchdog: STOP yok. dispatch spawned 0 (ilk), list 95 done/1 blocked(t_3a3f2d07)/ready-running yok, main b97a827. 3 paralel read-only sub-agent analizi: TODO/FIXME 0, bare except 0, timeoutsuz 0; pyflakes 43 ama guvenli 25 isim zaten unmerged pyflakes dallarinda, kalan 4 SLASH sonrasi; MERGE nested bug core/database.py:288 repro dogrulandi ama sql-segments xfail merge olmadan acilmadi (ertelendi); PanelAuthPage tek cakismasiz dashboard dosyasi. 3 kart acildi+dispatch (spawned 2, listte 3u de running): t_d5265fb4 prune-token-tests, t_fc2f6b48 panelauth-error-detail, t_69e18e60 setup-logging-tests. Toplam 99: 95 done/3 running/1 blocked. STATE guncellendi. Push/deploy/SSH yok.
+
+- (2026-12-11 21:15) Watchdog: STOP yok. dispatch spawned 0 (ilk), list 98 done/1 blocked(t_3a3f2d07)/ready-running yok, main b97a827. 3 paralel read-only sub-agent analizi: A) pyflakes 43 ama cakismasiz yeni dilim yok (18 F401 unmerged pyflakes dallarinda, 4 SLASH-kullanimli, 2 gri), TODO/FIXME 0, bare except 0, timeout'suz ag 0. B) MERGE bugi yalniz core/database.py:288 INSERT OR REPLACE dalinda probe ile dogrulandi (nested f(1,2) + literal parantez bozuk; :313/:317 dogru); sql-segments-tests hala unmerged, xfail :348 dalda; EmbedBuilder primitifleri testsiz. C) dashboard'da cakismasiz yeni aday yok; acik testsiz API gruplari Notes/Forms/Settings/Commands yazma. 3 kart acildi+dispatch, listte ucu de running (gateway spawn): t_3eae3c17 merge-values-fix (riskli alan, yeni test dosyasi, sql-segments xfail notu kartta), t_09a9d78d notes-crud-tests (yalniz tests/test_notes_api.py), t_4482cc57 embed-builder-tests (yalniz tests/test_embed_builder.py). Toplam 102: 98 done/3 running/1 blocked. STATE guncellendi. Push/deploy/SSH yok; kod degisikligi yok, test calistirilmadi.
+
+- (21:40) Watchdog: STOP yok. dispatch spawned 0; list 101 done/1 blocked, ready yok. 3 paralel read-only sub-agent analizi (logger:35 crash, Forms 0 test, Events/server sessiz pass, RoomAdminPanel:50, permissions F401). 3 kart acildi: t_654b5c4b logger-bare-filename, t_f6654c57 forms-api-tests, t_ff806ff4 events-softdelete-log; dispatch sonrasi ucude running dogrulandi. STATE guncellendi. Degisen dosyalar: docs/night-shift/STATE.md, WALKTHROUGH.md (kanban kartlari disinda kod degisikligi yok). Test: bu tur kod testi yok (watchdog, kart acma turu); kartlarin kendi testleri worker'da.
+
+- (22:02) Watchdog: STOP yok. dispatch spawned 0; list 104 done/1 blocked(t_3a3f2d07), ready/running yok, main b97a827, 39 unmerged night/*. 3 paralel read-only sub-agent analizi: A) Settings/Commands API yazma sifir test (yeni dosya cakismasiz); permissions:2 olu import duzeltme dallariyla cakisir, :66 f-string-placeholder yok (F401 degil) -> ertelendi. B) Events/messages.py:59 sessiz except, RoomAdminPanel:50 basariyi setError gosterir, settings.py:71-76 sahte senkron basarisi dogrulandi. C) dashboard'da RoomAdminPanel:50 disi cakismasiz aday yok. TODO/FIXME 0, bare except 0, timeoutsuz ag 0. 3 kart acildi+dispatch (Spawned: 3, listte running dogrulandi): t_e0cf58c6 settings-write-tests (yalniz tests/test_settings_write_api.py), t_7a3bc862 commands-write-tests (yalniz tests/test_commands_write_api.py), t_fcd46feb roomadmin-success-msg (yalniz RoomAdminPanel.jsx). Toplam 108: 104 done/3 running/1 blocked. STATE guncellendi. Degisen dosyalar: docs/night-shift/STATE.md, WALKTHROUGH.md. Test: bu tur kod testi yok (watchdog kart turu). Push/deploy/SSH yok.
+
+## [2026-12-11 22:2x] FINAL-3 slash merge + test + limit düzeltmesi (t_49e8e598)
+- Sıralı merge (main b97a827 üzerine, --no-ff): düzeltme-1 (ec87891) → düzeltme-2 (7c5621b;
+  permissions.py çakışması app_check+defer/describe/embed birleşimiyle çözüldü) →
+  ticket-form (ea19cae; forms.py ticket sürümü alındı, düzeltme-2 defer/describe değişiklikleri
+  hybrid sürümde zaten vardı) → moderasyon (dce497d) → leveling (eb383d7) → ekonomi (ac5df10) →
+  eğlence (230ca2d) → özel-ses (5026079; owner.py sync: hybrid+is_owner+guild_only birleşimi) →
+  plan (aacc5bd; PLAN.md uzlaştırması: slash-plan envanteri + dilim ☑ hücreleri satır no ile üstüne işlendi) →
+  audit (0106005) → test (7b89f41). 11 dalın tamamı HEAD'e ancestor (doğrulandı).
+- Etki analizi: kullanım taraması merge öncesi dal dosya listeleriyle yapıldı; core/embed.py'de
+  ticket/moderasyon/özel-ses özdeş üst sürümü (+107 satır standart embedler), leveling main sürümünde
+  kaldı — tek sürüm korundu. main.py setup_hook + on_ready sync blokları ikisi de korundu.
+- Testler (paralel sub-agent): pytest tests/ ilk koşu 258 passed + 1 failed (owner sync regex,
+  hybrid'e güncellendi) + 14 error (fun.py Data/answers.json yerel OneDrive placeholder okunamıyor;
+  loader'a OSError fallback eklendi — sunucuda dosya okunabildiği için davranış aynı). Düzeltmeler sonrası:
+  pytest tests/ → 274 passed. Dashboard: build OK, lint 0 error/34 warning (mevcut). compileall OK.
+  Not: kökte `pytest -q` yereldeki gitignore'lu scratch/test_live_api.py'yi de topluyor (canlı API
+  probe'u, urlopen import'ta) — kanonik koşu CI ile aynı şekilde `pytest tests/ -q`.
+- KRİTİK BULGU + düzeltme (Discord 100 global slash limiti): toplam üst-düzey slash = 122; limit
+  aşılınca son cog (administration/moderation) CommandLimitReached ile düşüyor, prefix moderasyon
+  komutları da gidiyordu. Düzeltme: main.load_cogs artık administration'ı önce ve sıralı yüklüyor;
+  limit aşan hibrit komutlar yakalanıp bot._slash_overflow'a alınıyor (100 global + 22 guild kapsamlı),
+  on_ready'de her sunucuda guild kaydı+sync yapılıyor; owner /sync de taşma komutlarını koruyor.
+  Sahte-bot doğrulaması: 27 cog yüklendi, Moderation+prefixler hayatta, global=100, taşma=22 guild'de kayıtlı.
+  Regresyon testi: tests/test_slash_global_limit.py (subprocess izolasyonlu).
+- Değişen dosyalar: main.py, Commands/owner.py (/sync taşma koruması), Commands/fun.py (OSError fallback),
+  tests/test_slash_permissions.py (regex), tests/test_slash_global_limit.py (yeni), bu kayıt + STATE.
