@@ -573,3 +573,7 @@
 ## [2026-12-12 00:0x] UX-D alt adim 3 — ticket paneli
 - Commands/tickets.py: _ticket_owner/_can_manage_ticket helperlari (ticket add/remove komutlari ayni yolu kullanir); TicketCloseView a Uye Ekle/Cikar butonlari -> UserSelect -> TicketMemberConfirmView (onay aninda yetki tekrar kontrolu, tek kullanim).
 - Test: tests/test_ticket_panel_ux.py (9) + test_slash_ticket_form — 30 passed.
+
+## [2026-12-12 00:1x] UX-D alt adim 4 — fun paneli
+- Commands/fun.py: f.funpanel (prefix-only) FunPanelView: eylem Select (18 tepki) + UserSelect + Uygula (mevcut callback ler, slap reason=None). 8ball/Zar butonlari modal (soru/yuz sayisi), Yazı Tura dogrudan callback. interaction_check yalniz sahip.
+- Test: tests/test_fun_panel_ux.py (10) + test_slash_eglence FUN_PREFIX guncelleme.
