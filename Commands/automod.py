@@ -9,7 +9,7 @@ Veri depolama: Data/automod.json (sunucu ayarları JSON'da kalır —
 Spam geçmişi bellekte tutulur (self.spam_history), bot restart'ta sıfırlanır.
 """
 
-from core.checks import kumiho_check, kumiho_app_check
+from core.checks import kumiho_check
 import datetime
 import logging
 import re

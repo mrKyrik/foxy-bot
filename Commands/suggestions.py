@@ -7,8 +7,7 @@ Sunucu bazlı öneri kartı, oylama ve inceleme sistemi.
 Veri depolama: SQLite USER-DB.db (suggestions, suggestion_config)
 """
 
-from core.checks import kumiho_check, kumiho_app_check
-import asyncio
+from core.checks import kumiho_check
 import logging
 
 import discord

@@ -7,7 +7,6 @@ import time
 import discord
 import psutil
 import asyncio
-import json
 from discord.ext import commands
 
 log = logging.getLogger(__name__)
