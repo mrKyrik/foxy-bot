@@ -13,7 +13,7 @@ Veri katmanı:
 Pillow yüklenmediyse rank komutu text embed döndürür.
 """
 
-from core.checks import kumiho_check, kumiho_app_check
+from core.checks import kumiho_check, kumiho_app_check, evaluate_kumiho_permissions
 from core.embed import EmbedBuilder
 import io
 import re
@@ -995,6 +995,26 @@ class Leveling(commands.Cog):
         embed = _info("Rol XP Çarpanları", desc, "/level multiplier_list")
         await _level_send(ctx, ephemeral=True, embed=embed)
 
+    @commands.command(name="carpanpanel", aliases=["multiplierpanel", "carpan_panel"])
+    @kumiho_check("owner")
+    async def level_multiplier_remove_panel(self, ctx: commands.Context) -> None:
+        """XP çarpanı kaldırma panelini açar (rol yazmadan Select ile seçim).
+
+**Kullanım:** `{prefix}carpanpanel`"""
+        await ctx.defer(ephemeral=True)
+        if not ctx.guild:
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Sunucuda Kullanılmalı",
+                "Çarpan kaldırma paneli yalnızca sunucularda kullanılabilir.",
+                "/level multiplier_remove",
+            ))
+        await _level_send(ctx, ephemeral=True, embed=_info(
+            "XP Çarpanı Kaldırma Paneli",
+            "Kaldırmak istediğiniz çarpanı seçmek için aşağıdaki butona tıklayın. "
+            "Rol adı veya ID yazmanız gerekmez.",
+            "/level multiplier_remove",
+        ), view=MultiplierRemovePanelView(self, ctx.author.id))
+
     # IGNORES
     @level_group.command(name="ignore_add", aliases=["ignore"], description="Bir kanalı XP kazanımından muaf tutar.")
     @kumiho_check("owner")
@@ -1705,6 +1725,212 @@ class RankPanelView(discord.ui.View):
     @discord.ui.button(label="XP Çıkar", emoji="➖", style=discord.ButtonStyle.danger, row=2)
     async def btn_xp_remove(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.send_modal(RankXpModal(self.cog, "remove"))
+
+
+# ── XP Çarpanı Kaldırma Paneli (UX-O) ───────────────────────────────────────────
+# Prefix-only `carpanpanel` girişi: buton -> tanımlı çarpanlardan Select ->
+# onay -> mevcut DELETE FROM level_multipliers yolu + _load_caches.
+# Yeni slash düğümü yok; RankPanelView'e dokunulmaz, view'lar burada ayrıdır.
+
+async def _can_remove_multiplier(interaction: discord.Interaction) -> bool:
+    """Onay anında `multiplier_remove` ile aynı owner yetkisini yeniden denetler."""
+    if not getattr(interaction, "guild", None):
+        return False
+    try:
+        return bool(await evaluate_kumiho_permissions(interaction, "level", "owner"))
+    except Exception:
+        return False
+
+
+def _multiplier_row_value(row, key):
+    try:
+        return row[key]
+    except Exception:
+        return getattr(row, key, None)
+
+
+def _multiplier_role_label(guild, role_id) -> str:
+    role = guild.get_role(int(role_id)) if guild is not None else None
+    return role.name if role is not None else f"ID: {role_id}"
+
+
+class MultiplierRemoveConfirmView(discord.ui.View):
+    """Seçilen çarpanı kaldırma onayı. Sahip-dışı etkileşim reddedilir."""
+
+    def __init__(self, cog: "Leveling", owner_id: int, guild_id: str,
+                 role_id: str, role_label: str, multiplier=None):
+        super().__init__(timeout=180)
+        self.cog = cog
+        self.owner_id = owner_id
+        self.guild_id = str(guild_id)
+        self.role_id = str(role_id)
+        self.role_label = role_label
+        self.multiplier = multiplier
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+    def _disable_all(self):
+        for child in self.children:
+            child.disabled = True
+
+    async def _finish(self):
+        self._disable_all()
+        self.stop()
+
+    @discord.ui.button(label="Evet, Kaldır", emoji="🗑️", style=discord.ButtonStyle.danger, row=0)
+    async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        if not await _can_remove_multiplier(interaction):
+            await interaction.followup.send(embed=_err(
+                "Yetkisiz",
+                "Bu çarpanı kaldırma yetkiniz yok.",
+                "/level multiplier_remove",
+            ), ephemeral=True)
+            await self._finish()
+            return
+        mevcut = await self.cog.db.fetchone(
+            "SELECT role_id, multiplier FROM level_multipliers WHERE guild_id=? AND role_id=?",
+            self.guild_id, self.role_id,
+        )
+        if not mevcut:
+            await interaction.followup.send(embed=_err(
+                "Çarpan Bulunamadı",
+                f"{self.role_label} rolü için kayıtlı bir XP çarpanı bu sunucuda yok.",
+                "/level multiplier_remove",
+            ), ephemeral=True)
+            await self._finish()
+            return
+        # level_multiplier_remove ile aynı DELETE yolu.
+        await self.cog.db.execute(
+            "DELETE FROM level_multipliers WHERE guild_id=? AND role_id=?",
+            self.guild_id, self.role_id,
+        )
+        await self.cog._load_caches()
+        await interaction.followup.send(embed=_ok(
+            "Çarpan Kaldırıldı",
+            f"{self.role_label} rolünün XP çarpanı kaldırıldı.",
+            "/level multiplier_remove",
+        ), ephemeral=True)
+        await self._finish()
+
+    @discord.ui.button(label="Vazgeç", emoji="↩️", style=discord.ButtonStyle.secondary, row=0)
+    async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        await interaction.followup.send(embed=_neutral(
+            "Kaldırma İptal Edildi",
+            f"{self.role_label} rolünün XP çarpanı kaldırılmadı.",
+            "/level multiplier_remove",
+        ), ephemeral=True)
+        await self._finish()
+
+
+class _MultiplierRemoveSelect(discord.ui.Select):
+    def __init__(self, cog: "Leveling", owner_id: int, guild_id: str, rows, guild):
+        self.cog = cog
+        self.owner_id = owner_id
+        self.guild_id = str(guild_id)
+        self._options: dict[str, tuple[str, object]] = {}
+        options = []
+        for row in rows[:25]:
+            role_id = str(_multiplier_row_value(row, "role_id") or "")
+            if not role_id:
+                continue
+            label = _multiplier_role_label(guild, role_id)
+            mult = _multiplier_row_value(row, "multiplier")
+            self._options[role_id] = (label, mult)
+            options.append(discord.SelectOption(
+                label=label[:100],
+                value=role_id[:100],
+                description=f"{mult}x"[:100] if mult is not None else None,
+            ))
+        super().__init__(
+            placeholder="Kaldırılacak çarpanı seçin…",
+            min_values=1,
+            max_values=1,
+            options=options or [discord.SelectOption(label="Çarpan yok", value="__none__")],
+        )
+
+    async def callback(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
+        role_id = self.values[0] if self.values else None
+        if not role_id or role_id == "__none__" or role_id not in self._options:
+            await interaction.followup.send(embed=_err(
+                "Çarpan Seçilmedi",
+                "Kaldırmak için bir çarpan seçmelisiniz.",
+                "/level multiplier_remove",
+            ), ephemeral=True)
+            return
+        label, mult = self._options[role_id]
+        view = self.view
+        await interaction.followup.send(embed=_err(
+            "XP Çarpanı Kaldırma Onayı",
+            f"{label} rolünün **{mult}x** XP çarpanı kaldırılacak. Emin misiniz?",
+            "/level multiplier_remove",
+        ), ephemeral=True, view=MultiplierRemoveConfirmView(
+            self.cog, self.owner_id, self.guild_id, role_id, label, mult))
+        if view is not None:
+            view.stop()
+
+
+class MultiplierRemoveSelectView(discord.ui.View):
+    """Kayıtlı çarpanları Select ile seçtirir (rol adı/ID yazma yok)."""
+
+    def __init__(self, cog: "Leveling", owner_id: int, guild_id: str, rows, guild=None):
+        super().__init__(timeout=180)
+        self.cog = cog
+        self.owner_id = owner_id
+        self.guild_id = str(guild_id)
+        self.add_item(_MultiplierRemoveSelect(cog, owner_id, guild_id, rows, guild))
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+
+class MultiplierRemovePanelView(discord.ui.View):
+    """`carpanpanel` giriş paneli: buton -> Select -> onay -> kaldır."""
+
+    def __init__(self, cog: "Leveling", owner_id: int):
+        super().__init__(timeout=180)
+        self.cog = cog
+        self.owner_id = owner_id
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+    @discord.ui.button(label="Çarpan Kaldır", emoji="🗑️", style=discord.ButtonStyle.danger, row=0)
+    async def btn_remove_multiplier(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        if not interaction.guild:
+            await interaction.followup.send(embed=_err(
+                "Sunucuda Kullanılmalı",
+                "Çarpan kaldırma paneli yalnızca sunucularda kullanılabilir.",
+                "/level multiplier_remove",
+            ), ephemeral=True)
+            return
+        rows = await self.cog.db.fetchall(
+            "SELECT role_id, multiplier FROM level_multipliers WHERE guild_id=? ORDER BY multiplier DESC",
+            str(interaction.guild.id),
+        )
+        if not rows:
+            await interaction.followup.send(embed=_neutral(
+                "Çarpan Bulunamadı",
+                "Bu sunucuda kaldırılacak kayıtlı XP çarpanı yok.",
+                "/level multiplier_remove",
+            ), ephemeral=True)
+            return
+        description = "Kaldırmak istediğiniz çarpanı listeden seçin. Rol adı yazmanız gerekmez."
+        if len(rows) > 25:
+            description += (
+                "\n\n25'ten fazla çarpan tanımlı olduğu için yalnızca ilk 25 gösteriliyor; "
+                "tamamı için `level multiplier_list` komutunu kullanın."
+            )
+        await interaction.followup.send(embed=_info(
+            "XP Çarpanı Seç",
+            description,
+            "/level multiplier_remove",
+        ), ephemeral=True, view=MultiplierRemoveSelectView(
+            self.cog, self.owner_id, str(interaction.guild.id), rows, interaction.guild))
 
 
 async def setup(bot: commands.Bot) -> None:
