@@ -405,3 +405,10 @@
 - Testler (taze): `pytest tests/ -q` → 166 passed; `npm run build` OK (dashboard); `npm run lint` → 0 error / 34 warning; `python -m compileall Commands Events core web/api main.py` exit 0; `import Commands.fun` smoke OK.
 - Deploy: `gh run list` → Deploy Dashboard caebe1b success (run 48762392525), CI f036a0e success (run 48762556685). Canlı `https://kyrik.duckdns.org/` → HTTP 200.
 - Sonuç: Kabul karşılandı (origin/main tüm night dallarını içeriyor + testler yeşil + deploy success + canlı 200). Bu kayıt STATE/WALKTHROUGH ile commitlenip pushlanacak; untracked yerel artıklar (Commands/moderation.py kopyası, .worktrees, html snapshot vb.) kapsama alınmadı.
+
+## 2026-12-11 21:05 — t_69e18e60 setup_logging testleri
+- Etki analizi (önce/sonra): repo geneli `setup_logging` taraması — tanım `core/logger.py:20`, tek çağrı `main.py:47,50` (modül düzeyinde), dokümanlar dışında çağıran yok; testlerde `core.logger` kullanan yoktu. Sonra taraması: aynı hitler + yeni `tests/test_setup_logging.py`. Ürün kodu değişmedi.
+- Değişen dosyalar: yalnızca yeni `tests/test_setup_logging.py` (4 test: eksik klasör yaratımı + tmp log dosyası içeriği, ilk çağrıda handler +2/root DEBUG, ikinci çağrıda `_CONFIGURED` guard no-op, `discord`/`discord.http`/`discord.gateway` WARNING) + bu kayıt. STATE.md'ye dokunulmadı.
+- Global yan etki koruması: setUp snapshot (root handlers/seviye, discord seviyeleri, `_CONFIGURED`) alır ve `_CONFIGURED`'i False'a zorlar; her test try/finally (`_preserved`) + tearDown ile restore eder, eklenen handler'lar kapatılır (tmp temizliği öncesi dosya kilidi kalmaz).
+- Testler: `python -m py_compile tests/test_setup_logging.py` OK; `pytest tests/test_setup_logging.py -q` 4 passed; standalone `python tests/test_setup_logging.py` OK; sıra kontrolü `test_on_ready_guard` (main importu setup_logging çağırır) ile iki sırada da yeşil; tam suite `pytest tests/ -q` -> 163 passed, 7 skipped (önceki 159 + 4 yeni, regresyon yok).
+- Push/deploy/SSH/.env yapılmadı; commit yerel `night/setup-logging-tests` dalında.
