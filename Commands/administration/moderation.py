@@ -938,9 +938,9 @@ class MemberSelect(discord.ui.UserSelect):
         elif self.action_type == "timeout":
             if member.is_timed_out():
                 # Ask to unmute
+                await interaction.response.defer(ephemeral=True)
                 ctx = await self.moderation_cog.bot.get_context(interaction.message)
                 ctx.author = interaction.user
-                await interaction.response.defer(ephemeral=True)
                 await self.moderation_cog.untimeout(ctx, member, reason="ModPanel üzerinden kaldırıldı")
                 await interaction.followup.send(f"✅ {member.mention} kullanıcısının susturması kaldırıldı.", ephemeral=True)
             else:
@@ -995,16 +995,16 @@ class ModPanelView(discord.ui.View):
 
     @discord.ui.button(label="Nuke", style=discord.ButtonStyle.danger, emoji="☢️", row=1)
     async def btn_nuke(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
         ctx = await self.moderation_cog.bot.get_context(interaction.message)
         ctx.author = interaction.user
-        await interaction.response.defer(ephemeral=True)
         await self.moderation_cog.nuke(ctx, interaction.channel)
 
     @discord.ui.button(label="Lock / Unlock", style=discord.ButtonStyle.secondary, emoji="🔒", row=1)
     async def btn_lock(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
         ctx = await self.moderation_cog.bot.get_context(interaction.message)
         ctx.author = interaction.user
-        await interaction.response.defer(ephemeral=True)
         
         channel = interaction.channel
         perms = channel.overwrites_for(ctx.guild.default_role)

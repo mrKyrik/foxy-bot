@@ -1,0 +1,78 @@
+"""Moderation panelinde ilk-satir defer() kurali regresyon testi.
+
+Discord'un ~3 sn'lik ilk yanit penceresi dolmadan
+``interaction.response.defer(ephemeral=True)`` cagrilmalidir; API cagrisi
+``bot.get_context(...)`` bu onayi geciktiremez. Bu test, AST uzerinden
+hedef handler'larda defer'in get_context'ten once geldigini dogrular;
+modulu import etmez (yan etki/DB bagimliligi yok).
+"""
+import ast
+import os
+import unittest
+
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MODERATION_PY = os.path.join(
+    PROJECT_ROOT, "Commands", "administration", "moderation.py"
+)
+
+# (sinif adi, fonksiyon adi) — duzeltilen 3 site
+TARGETS = [
+    ("ModPanelView", "btn_nuke"),
+    ("ModPanelView", "btn_lock"),
+    ("MemberSelect", "callback"),
+]
+
+
+def _call_lines(func_node, attr):
+    """func_node icinde ``.<attr>(...)`` attribute cagrilarinin satir numaralari."""
+    lines = []
+    for node in ast.walk(func_node):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == attr
+        ):
+            lines.append(node.lineno)
+    return lines
+
+
+def _find_function(tree, class_name, func_name):
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef) and node.name == class_name:
+            for child in node.body:
+                if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and child.name == func_name:
+                    return child
+    return None
+
+
+class TestModerationDeferOrder(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with open(MODERATION_PY, encoding="utf-8") as f:
+            cls.tree = ast.parse(f.read(), filename=MODERATION_PY)
+
+    def test_01_defer_before_get_context_in_target_handlers(self):
+        """Her hedef handler'da ilk defer cagrisi ilk get_context cagrisindan once olmali."""
+        for class_name, func_name in TARGETS:
+            func = _find_function(self.tree, class_name, func_name)
+            self.assertIsNotNone(
+                func, f"{class_name}.{func_name} bulunamadi"
+            )
+            defer_lines = _call_lines(func, "defer")
+            get_context_lines = _call_lines(func, "get_context")
+            self.assertTrue(
+                defer_lines, f"{class_name}.{func_name} icinde defer yok"
+            )
+            self.assertTrue(
+                get_context_lines, f"{class_name}.{func_name} icinde get_context yok"
+            )
+            self.assertLess(
+                min(defer_lines),
+                min(get_context_lines),
+                f"{class_name}.{func_name}: defer (satir {min(defer_lines)}) "
+                f"get_context'ten (satir {min(get_context_lines)}) once olmali",
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
