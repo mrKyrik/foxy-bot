@@ -65,15 +65,19 @@ class Settings(commands.Cog):
         await self.bot.db.execute(f"UPDATE log_settings SET {column_name}=? WHERE guild_id=?", val, str(ctx.guild.id))
 
         # Sync db_log_settings (Web Dashboard)
+        sync_ok = True
         try:
             await self.bot.db.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(ctx.guild.id))
             await self.bot.db.execute(f"UPDATE db_log_settings SET {column_name}=? WHERE guild_id=?", val, str(ctx.guild.id))
-        except Exception as e:
-            # Sütun henüz db_log_settings'de yoksa veya başka hata varsa göz ardı edebiliriz
-            pass
-        
+        except Exception:
+            sync_ok = False
+            log.exception("db_log_settings senkronu basarisiz (guild=%s, sutun=%s)", ctx.guild.id, column_name)
+
         durum = "açıldı" if val == 1 else "kapatıldı"
-        await ctx.send(f"✅ {log_name} kanal logları ve veritabanı olay kaydı senkronize olarak **{durum}**.")
+        if sync_ok:
+            await ctx.send(f"✅ {log_name} kanal logları ve veritabanı olay kaydı senkronize olarak **{durum}**.")
+        else:
+            await ctx.send(f"⚠️ {log_name} kanal logları **{durum}**, ancak veritabanı olay kaydıyla senkronize edilemedi!")
 
     # TEXT
     @log.group(name="text", invoke_without_command=True)
