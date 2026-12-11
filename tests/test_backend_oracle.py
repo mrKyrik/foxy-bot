@@ -139,5 +139,84 @@ class TestBackendOracle(unittest.TestCase):
 
         self.loop.run_until_complete(_run())
 
+class TestTranslateQueryLiteralProtection(unittest.TestCase):
+    """Saf unit testler: _translate_query string literal'ları korumalı (DB gerektirmez)."""
+
+    def setUp(self):
+        self.db = Database()
+
+    def test_literal_question_mark_not_counted(self):
+        q = self.db._translate_query(
+            "SELECT * FROM t WHERE note LIKE '%?%' AND a = ? AND b = ?"
+        )
+        self.assertEqual(
+            q,
+            "SELECT * FROM t WHERE note LIKE '%?%' AND a = :1 AND b = :2",
+        )
+
+    def test_literal_level_preserved_bare_level_quoted(self):
+        q = self.db._translate_query(
+            "SELECT level FROM t WHERE note = 'level' AND x LIKE '%level%'"
+        )
+        self.assertEqual(
+            q,
+            "SELECT \"LEVEL\" FROM t WHERE note = 'level' AND x LIKE '%level%'",
+        )
+
+    def test_literal_limit_preserved_real_limit_converted(self):
+        q = self.db._translate_query(
+            "SELECT * FROM t WHERE note = 'LIMIT 10' LIMIT 5"
+        )
+        self.assertEqual(
+            q,
+            "SELECT * FROM t WHERE note = 'LIMIT 10' FETCH FIRST 5 ROWS ONLY",
+        )
+
+    def test_escaped_quote_literal(self):
+        q = self.db._translate_query(
+            "SELECT * FROM t WHERE name = 'O''Brien ? level' AND a = ?"
+        )
+        self.assertEqual(
+            q,
+            "SELECT * FROM t WHERE name = 'O''Brien ? level' AND a = :1",
+        )
+
+    def test_double_quoted_identifier_untouched(self):
+        q = self.db._translate_query('SELECT "LEVEL" FROM t WHERE level = ?')
+        self.assertEqual(q, 'SELECT "LEVEL" FROM t WHERE "LEVEL" = :1')
+
+    def test_comment_content_untouched(self):
+        q = self.db._translate_query(
+            "SELECT * FROM t -- level ? LIMIT 3\nWHERE a = ?"
+        )
+        self.assertEqual(q, "SELECT * FROM t -- level ? LIMIT 3\nWHERE a = :1")
+
+    def test_limit_param_existing_behaviour_preserved(self):
+        # LIMIT ? -> FETCH FIRST ? ROWS ONLY, sonra ? -> :1 (mevcut davranış)
+        q = self.db._translate_query("SELECT * FROM t WHERE a = ? LIMIT ?")
+        self.assertEqual(
+            q, "SELECT * FROM t WHERE a = :1 FETCH FIRST :2 ROWS ONLY"
+        )
+
+    def test_word_boundary_unchanged(self):
+        q = self.db._translate_query(
+            "SELECT levels, permission_level FROM level_rewards"
+        )
+        self.assertEqual(q, "SELECT levels, permission_level FROM level_rewards")
+
+    def test_insert_trigger_inside_literal_ignored(self):
+        src = "SELECT * FROM t WHERE note = 'INSERT OR REPLACE INTO x (a) VALUES (1)'"
+        self.assertEqual(self.db._translate_query(src), src)
+
+    def test_merge_literal_with_comma_intact(self):
+        q = self.db._translate_query(
+            "INSERT OR REPLACE INTO levels (user_id, guild_id, level) "
+            "VALUES (?, ?, 'a,b')"
+        )
+        # literal bütün kalır; çıplak level sütunu eskisi gibi "LEVEL" olur
+        self.assertIn("'a,b' as \"LEVEL\"", q)
+        self.assertIn("MERGE INTO levels", q)
+
+
 if __name__ == "__main__":
     unittest.main()
