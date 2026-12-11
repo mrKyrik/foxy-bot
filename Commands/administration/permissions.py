@@ -4,6 +4,9 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 import json
+import logging
+
+log = logging.getLogger(__name__)
 
 class Permissions(commands.Cog):
     category = "Yetkilendirme"
@@ -35,7 +38,8 @@ class Permissions(commands.Cog):
         if row and row[0]:
             try:
                 allowed_roles = json.loads(row[0])
-            except:
+            except (json.JSONDecodeError, TypeError) as e:
+                log.warning("Bozuk allowed_roles JSON'u (yetki ekle), [] fallback kullanılıyor: %s", e)
                 pass
                 
         if str(rol.id) not in allowed_roles:
@@ -63,7 +67,8 @@ class Permissions(commands.Cog):
             
         try:
             allowed_roles = json.loads(row[0])
-        except:
+        except (json.JSONDecodeError, TypeError) as e:
+            log.warning("Bozuk allowed_roles JSON'u (yetki kaldir), [] fallback kullaniliyor: %s", e)
             allowed_roles = []
             
         if str(rol.id) in allowed_roles:
@@ -94,7 +99,8 @@ class Permissions(commands.Cog):
                 role_ids = json.loads(roles_str)
                 roles_mentions = [f"<@&{r_id}>" for r_id in role_ids]
                 embed.add_field(name=f"/{cmd_name}", value=", ".join(roles_mentions), inline=False)
-            except:
+            except (json.JSONDecodeError, TypeError) as e:
+                log.warning("Bozuk allowed_roles JSON'u (yetki listele), satir atlaniyor: %s", e)
                 pass
                 
         if not embed.fields:
