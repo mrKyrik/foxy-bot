@@ -1,6 +1,5 @@
-import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Users, Shield, MessageSquare, AlertTriangle, Ticket, FileText, UserPlus, Tag, Settings, ArrowLeft, Filter, Headphones } from 'lucide-react';
+import { Users, Shield, MessageSquare, AlertTriangle, Ticket, FileText, UserPlus, Tag, Settings, ArrowLeft, Headphones } from 'lucide-react';
 import { motion } from 'framer-motion';
 import GlobalTagSelector from './GlobalTagSelector';
 import TailMark from './TailMark';

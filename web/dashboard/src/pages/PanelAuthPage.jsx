@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useRef } from "react";
+import { useState, useEffect, useContext, useRef } from "react";
 import { Shield, Plus, Trash2, User, Users, AlertTriangle, ChevronDown, Check, Search } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
@@ -382,7 +382,7 @@ const PanelAuthPage = () => {
                     </td>
                   </motion.tr>
                 ) : (
-                  permissions.map((p, index) => (
+                  permissions.map((p) => (
                     <motion.tr
                       key={`${p.target_type}-${p.target_id}`}
                       initial={{ opacity: 0, x: -10 }}

@@ -22,7 +22,7 @@ const DiscordMention = ({ text }) => {
     const type = match[1];
     const id = match[2];
 
-    let label = id;
+    let label;
     let bgColor = 'rgba(17,21,8,0.07)';
     let color = 'var(--text-primary)';
     let border = '1px dashed rgba(17,21,8,0.25)';

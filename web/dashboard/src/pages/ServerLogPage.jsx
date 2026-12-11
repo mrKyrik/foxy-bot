@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Settings } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
 import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';

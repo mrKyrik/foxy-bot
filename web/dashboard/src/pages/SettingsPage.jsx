@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Settings, MessageSquare, Mic, Shield, Server, AlertTriangle, Ticket, UserCheck, UserPlus, Users, Hash, Loader, Headphones, Trash2, CheckCircle, FileText } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
@@ -286,10 +286,6 @@ const SettingsPage = () => {
     }
   };
 
-  const handleTicketMultiSelect = (key, selectedOptions) => {
-    const values = Array.from(selectedOptions, option => option.value);
-    setTicketSettings(prev => ({ ...prev, [key]: JSON.stringify(values) }));
-  };
 
   const handleTicketSave = async () => {
     setTicketSaving(true);
