@@ -63,14 +63,19 @@ class TestModerationDeferOrder(unittest.TestCase):
             self.assertTrue(
                 defer_lines, f"{class_name}.{func_name} icinde defer yok"
             )
+            # Merge uyarlamasi (2026-12-11 final): mod-panel-ux handler'lari
+            # dogrudan get_context yerine defer-sonrasi _panel_ctx/_show_confirm
+            # kullanir; ikisi de defer sonrasi calisir. Dogrudan get_context
+            # varsa defer'den once olamaz.
+            ctx_lines = get_context_lines + _call_lines(func, "_panel_ctx") + _call_lines(func, "_show_confirm")
             self.assertTrue(
-                get_context_lines, f"{class_name}.{func_name} icinde get_context yok"
+                ctx_lines, f"{class_name}.{func_name} icinde get_context/_panel_ctx/_show_confirm yok"
             )
             self.assertLess(
                 min(defer_lines),
-                min(get_context_lines),
+                min(ctx_lines),
                 f"{class_name}.{func_name}: defer (satir {min(defer_lines)}) "
-                f"get_context'ten (satir {min(get_context_lines)}) once olmali",
+                f"ctx uretiminden (satir {min(ctx_lines)}) once olmali",
             )
 
 
