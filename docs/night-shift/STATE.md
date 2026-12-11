@@ -385,3 +385,4 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+- (2026-12-12) t_4a93c8dc owner.py cog_check: is_owner() raise yolu sessiz pass -> log.exception (fail-closed aynen; slash False/prefix NotOwner). İki kat etki analizi kanıtlandı: 7 owner komutu kapıdan geçiyor, adla dispatch yok, logger yalnız dosya/console (DB db_event_logs akışına yazılmaz). Yeni tests/test_owner_cog_check.py (raise/True/False mock); ilgili pytest 31 passed + py_compile/import smoke OK. Dal night/owner-cogcheck-log, push yok.

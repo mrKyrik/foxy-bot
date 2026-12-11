@@ -69,7 +69,7 @@ class Owner(commands.Cog):
             if await self.bot.is_owner(ctx.author):
                 return True
         except Exception:
-            pass
+            log.exception("Owner cog_check: is_owner() kontrolu basarisiz, yetki reddedildi")
 
         # Slash yolunda yetki reddi ephemeral embed olarak döner (kanal kirlenmez).
         if getattr(ctx, "interaction", None) is not None:
