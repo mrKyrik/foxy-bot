@@ -335,6 +335,14 @@ class Database:
         insert_data = []
         for ev in events:
             guild_id, event_type, user_id, details, channel_id = ev
+            # Tekli yoldaki (:309) snapshot'ın aynısı: bulk log da isim gömsün.
+            if channel_id and isinstance(details, dict) and not details.get("channel_name"):
+                try:
+                    _row = await self.fetchone("SELECT channel_name FROM channel_cache WHERE channel_id = ?", str(channel_id))
+                    if _row and _row[0]:
+                        details = {**details, "channel_name": _row[0]}
+                except Exception:
+                    pass
             details_str = json.dumps(details, ensure_ascii=False) if isinstance(details, dict) else str(details)
             
             insert_data.append((
