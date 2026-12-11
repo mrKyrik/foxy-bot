@@ -385,3 +385,4 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+- (02:16) t_74379736 (night/setup-modal-defer): `Commands/administration/setup.py` 3 modal (`LevelRewardModal`, `LevelMultiplierModal`, `XPManageModal`) `on_submit`'e doğrulama sonrası `response.defer(ephemeral=True)` + DB `try/except` (`log.exception` + followup hata) + başarı/hata `followup.send(ephemeral=True)` eklendi; doğrulama yanıtları defer öncesi `response.send_message` olarak kaldı. Yeni `tests/test_setup_modal_defer.py` (12 test: happy/db-error/validation + statik sıra). Doğrulama: py_compile + import OK, `unittest tests.test_setup_modal_defer tests.test_discord_ux tests.test_moderation_defer_order` 19 passed. Push/deploy yok.

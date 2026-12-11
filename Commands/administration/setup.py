@@ -490,12 +490,17 @@ class LevelRewardModal(discord.ui.Modal):
                 raise ValueError
         except ValueError:
             return await interaction.response.send_message("❌ Lütfen geçerli pozitif bir sayı girin.", ephemeral=True)
-            
-        await self.bot.db.execute(
-            "INSERT INTO level_rewards (guild_id, level, role_id) VALUES (?, ?, ?) ON CONFLICT(guild_id, level) DO UPDATE SET role_id=excluded.role_id",
-            str(interaction.guild.id), level, str(self.role.id)
-        )
-        await interaction.response.send_message(f"✅ Seviye {level} ödülü olarak {self.role.mention} ayarlandı!", ephemeral=True)
+
+        await interaction.response.defer(ephemeral=True)
+        try:
+            await self.bot.db.execute(
+                "INSERT INTO level_rewards (guild_id, level, role_id) VALUES (?, ?, ?) ON CONFLICT(guild_id, level) DO UPDATE SET role_id=excluded.role_id",
+                str(interaction.guild.id), level, str(self.role.id)
+            )
+        except Exception:
+            log.exception("LevelRewardModal: level_rewards yazimi basarisiz")
+            return await interaction.followup.send("❌ İşlem sırasında bir hata oluştu, lütfen tekrar deneyin.", ephemeral=True)
+        await interaction.followup.send(f"✅ Seviye {level} ödülü olarak {self.role.mention} ayarlandı!", ephemeral=True)
 
 
 class RewardRoleSelect(discord.ui.RoleSelect):
@@ -538,12 +543,17 @@ class LevelMultiplierModal(discord.ui.Modal):
                 raise ValueError
         except ValueError:
             return await interaction.response.send_message("❌ Lütfen geçerli pozitif bir sayı girin (Örn: 1.5).", ephemeral=True)
-            
-        await self.bot.db.execute(
-            "INSERT INTO level_multipliers (guild_id, role_id, multiplier) VALUES (?, ?, ?) ON CONFLICT(guild_id, role_id) DO UPDATE SET multiplier=excluded.multiplier",
-            str(interaction.guild.id), str(self.role.id), mult
-        )
-        await interaction.response.send_message(f"✅ {self.role.mention} rolüne {mult}x XP çarpanı eklendi!", ephemeral=True)
+
+        await interaction.response.defer(ephemeral=True)
+        try:
+            await self.bot.db.execute(
+                "INSERT INTO level_multipliers (guild_id, role_id, multiplier) VALUES (?, ?, ?) ON CONFLICT(guild_id, role_id) DO UPDATE SET multiplier=excluded.multiplier",
+                str(interaction.guild.id), str(self.role.id), mult
+            )
+        except Exception:
+            log.exception("LevelMultiplierModal: level_multipliers yazimi basarisiz")
+            return await interaction.followup.send("❌ İşlem sırasında bir hata oluştu, lütfen tekrar deneyin.", ephemeral=True)
+        await interaction.followup.send(f"✅ {self.role.mention} rolüne {mult}x XP çarpanı eklendi!", ephemeral=True)
 
 
 class MultiplierRoleSelect(discord.ui.RoleSelect):
@@ -600,32 +610,38 @@ class XPManageModal(discord.ui.Modal, title="XP Yönetimi"):
         amount = int(amount_str)
         user_id = str(self.target_user.id)
         guild_id = str(interaction.guild.id)
-        
-        def _get_xp_needed(lvl):
-            return 100 * (lvl ** 2) + 100
-            
-        await self.bot.db.execute("INSERT OR IGNORE INTO levels (user_id, guild_id, xp, level, message_count) VALUES (?, ?, 0, 0, 0)", user_id, guild_id)
-        profile = await self.bot.db.fetchone("SELECT xp, level FROM levels WHERE user_id = ? AND guild_id = ?", user_id, guild_id)
-        current_xp = profile["xp"]
-        current_level = profile["level"]
-        
-        if op_str == "ekle":
-            new_xp = current_xp + amount
-            while new_xp >= _get_xp_needed(current_level):
-                new_xp -= _get_xp_needed(current_level)
-                current_level += 1
-            await self.bot.db.execute("UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?", new_xp, current_level, user_id, guild_id)
-            await interaction.response.send_message(f"✅ {self.target_user.mention} kullanıcısına başarıyla **{amount} XP** eklendi! (Yeni Seviye: {current_level}, XP: {new_xp}/{_get_xp_needed(current_level)})", ephemeral=True)
-        else:
-            new_xp = current_xp - amount
-            while new_xp < 0:
-                if current_level == 0:
-                    new_xp = 0
-                    break
-                current_level -= 1
-                new_xp += _get_xp_needed(current_level)
-            await self.bot.db.execute("UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?", new_xp, current_level, user_id, guild_id)
-            await interaction.response.send_message(f"✅ {self.target_user.mention} kullanıcısından **{amount} XP** silindi! (Yeni Seviye: {current_level}, XP: {new_xp}/{_get_xp_needed(current_level)})", ephemeral=True)
+
+        await interaction.response.defer(ephemeral=True)
+        try:
+            def _get_xp_needed(lvl):
+                return 100 * (lvl ** 2) + 100
+
+            await self.bot.db.execute("INSERT OR IGNORE INTO levels (user_id, guild_id, xp, level, message_count) VALUES (?, ?, 0, 0, 0)", user_id, guild_id)
+            profile = await self.bot.db.fetchone("SELECT xp, level FROM levels WHERE user_id = ? AND guild_id = ?", user_id, guild_id)
+            current_xp = profile["xp"]
+            current_level = profile["level"]
+
+            if op_str == "ekle":
+                new_xp = current_xp + amount
+                while new_xp >= _get_xp_needed(current_level):
+                    new_xp -= _get_xp_needed(current_level)
+                    current_level += 1
+                await self.bot.db.execute("UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?", new_xp, current_level, user_id, guild_id)
+                success_message = f"✅ {self.target_user.mention} kullanıcısına başarıyla **{amount} XP** eklendi! (Yeni Seviye: {current_level}, XP: {new_xp}/{_get_xp_needed(current_level)})"
+            else:
+                new_xp = current_xp - amount
+                while new_xp < 0:
+                    if current_level == 0:
+                        new_xp = 0
+                        break
+                    current_level -= 1
+                    new_xp += _get_xp_needed(current_level)
+                await self.bot.db.execute("UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?", new_xp, current_level, user_id, guild_id)
+                success_message = f"✅ {self.target_user.mention} kullanıcısından **{amount} XP** silindi! (Yeni Seviye: {current_level}, XP: {new_xp}/{_get_xp_needed(current_level)})"
+        except Exception:
+            log.exception("XPManageModal: levels guncellemesi basarisiz")
+            return await interaction.followup.send("❌ İşlem sırasında bir hata oluştu, lütfen tekrar deneyin.", ephemeral=True)
+        await interaction.followup.send(success_message, ephemeral=True)
 
 class XPUserSelect(discord.ui.UserSelect):
     def __init__(self, bot):
