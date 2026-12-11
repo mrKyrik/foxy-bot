@@ -80,8 +80,14 @@ def test_tree_error_handler_bound_via_tree_error():
     )
     assert handler, "@bot.tree.error altındaki on_app_command_error bulunamadı"
     body = handler.group(0)
+    # UX-B: dallar merkezî formatlayıcıya taşındı; handler build_error_message'a
+    # delege eder, CommandDisabled/CommandNotAllowed/CheckFailure sınıflandırması
+    # core/command_errors.classify_error içinde yaşar (davranış testleri:
+    # tests/test_command_error_main.py + tests/test_command_errors.py).
+    assert "build_error_message" in body, "tree error handler merkezî formatlayıcıya delege etmeli (UX-B)"
+    helper_src = _read("core/command_errors.py")
     for exc_name in ("CommandDisabled", "CommandNotAllowed", "CheckFailure"):
-        assert exc_name in body, f"tree error handler {exc_name} dalını içermiyor"
+        assert exc_name in helper_src, f"formatlayıcı {exc_name} dalını içermiyor"
     assert "interaction.response.is_done()" in body, "is_done() kontrolü korunmalı"
     assert "ephemeral=True" in body, "kullanıcı mesajları ephemeral olmalı"
 
@@ -92,7 +98,7 @@ def test_on_ready_has_configurable_global_sync():
     src = _read("main.py")
     assert "AUTO_SYNC_SLASH_COMMANDS" in src, "kapatılabilir sync anahtarı yok (K-01)"
     on_ready = re.search(
-        r"async def on_ready\(\):(.*?)\nfrom core\.checks import", src, re.DOTALL
+        r"async def on_ready\(\):(.*?)\n@bot\.event\s*\nasync def on_guild_join", src, re.DOTALL
     )
     assert on_ready, "on_ready gövdesi bulunamadı"
     body = on_ready.group(1)
