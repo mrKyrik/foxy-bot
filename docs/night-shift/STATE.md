@@ -1,15 +1,265 @@
-# STATE — night-shift kayitlari
+# Gece Vardiyası — Durum Dosyası
 
-## P1-6: Discord access tokeni refresh JWT payloadindan cikarildi (2026-12-11)
+> Bu dosya her oturumda güncellenir. Yeni başlayan oturum/agent önce bunu okur.
+> Son güncelleme: 2026-12-11 10:44 (önceki tüm kartlar done; 3 yeni kart running)
 
-- Dal: `night/p1-discord-token` · Durum: yerel commit, push/deploy yok.
-- Yapilan: `web/api/main.py` — Discord tokeni artik refresh JWT payload'inda degil,
-  sunucu bellek kasada `sid` ile tutuluyor (`_issue_refresh_token`/`_resolve_discord_token`).
-  Eski claim'li tokenlar bir kez okunup kasaya tasinir (legacy gecis, en gec 7 gun kalmali).
-- Test: `tests/test_refresh_token_store.py` 6/6 gecti; import/py_compile smoke OK;
-  endpoint smoke (kasa bosken refresh → 401) OK. `test_api_endpoints.py` Oracle wallet
-  olmadigi icin kosulamiyor (onceden var).
-- Detay/etki analizi: docs/night-shift/WALKTHROUGH.md (P1-6 bolumu).
-- Acik takip: kalici cozum DB oturum tablosu (`web_sessions`, sifreli token + OAuth
-  refresh_token saklama) + HttpOnly cookie — sema karari gerektirdigi icin bu kartta
-  uygulanmadi, ayri kart olarak acildi.
+## Kurulum
+- Pano: `kumiho-night` · Proje: `kumiho` · Cron: `kumiho-night-watchdog` (her 15 dk)
+- İzinler: `approvals.mode=off` (kullanıcı onayı ile — soru/izin yok)
+- Sınır: kod + test + commit. Push/deploy/SSH/DB-şema YASAK.
+
+## Yapılanlar
+- (kurulum, 00:13) Board + proje + AGENTS.md + cron watchdog oluşturuldu.
+- (00:15) Watchdog oturumu: STOP dosyası **yok**. `dispatch` çalıştırıldı → 2 seed kart
+  `ready` → `running` olarak spawn edildi (PIDs 36464 / 6324, run 1 & 2).
+  Kuyrukta ready/todo kalmadı; yeni kart **açılmadı** (kural 4: çalışan kart varken kart açılmaz).
+- (00:30) Watchdog oturumu: STOP **yok**. `dispatch` → spawn 0 (zaten 2 kart running).
+  `list` → t_6ff3c39c + t_07b2e656 ikisi de `running`. Kural 4 gereği yeni kart açılmadı,
+  repo analizi tekrarlanmadı. Sıradaki turda kartlar biterse adaylar (aşağıda) açılacak.
+
+- (00:46) Watchdog oturumu: STOP **yok**. Önceki 2 kart **done**: `t_6ff3c39c`
+  (health-check, commit `5d2718f`, tests/ paketi 10 passed), `t_07b2e656`
+  (bug-scan, commit `9057313`, `analysis-2026-12-11.md` 5 P0/6 P1/10 P2/6 P3).
+  İki branch de main'e **merge edilmedi** (d101629'un üstünde duruyor — merge kararı insanda).
+  Kuyruk boşaldığı için repo analizi yenilendi (git log -20 + grep: gerçek TODO/FIXME hâlâ yok;
+  kökte 13 tek seferlik betik; `Wallet_kumihodb.zip` hâlâ tracked) ve **3 yeni kart** açıldı,
+  üçü de `running`: t_2ac7c600 (P0-5 utcnow), t_35bae63c (root-cleanup), t_c46aa3a8 (P1-2 soft-delete).
+  NOT: eski aday "test-coverage" açılmadı — health-check kartı test paketini çalışır yaptı (10 passed).
+- (01:07) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; önceki 5 kartın tamamı
+  `done` (t_2ac7c600 `1056fb7`, t_35bae63c `98d3da1`, t_c46aa3a8 `4ee705d` bu turda teyit edildi;
+  hiçbiri main'e merge edilmedi — merge kararı insanda). Kuyruk boşaldığı için repo analizi
+  yenilendi (git log -20 + TODO/FIXME grep → gerçek isabet yok; analysis-2026-12-11.md tekrar
+  okundu) ve **3 yeni kart** açıldı, üçü de `running`: t_b9a80f2e (P0-4 token type),
+  t_4072b44d (P1-1 on_ready guard), t_c1366c89 (docs-freshness). P0-1 wallet rotate insan/SSH
+  gerektirdiği, P0-2 DB şema/DDL sınırına girdiği için bu tur açılmadı.
+
+- (01:27) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0. Önceki 8 kartın tamamı
+  `done` (bu turda teyit: t_b9a80f2e `b6ee6d5`, t_4072b44d `30500ef`, t_c1366c89 `26795c6`;
+  hiçbiri main'e merge edilmedi — main hâlâ `d101629`, merge kararı insanda). Kuyruk boşaldığı
+  için repo analizi yenilendi (git log -20 + TODO/FIXME grep → gerçek isabet yok;
+  analysis-2026-12-11.md P0-3/P1-5/P2-8 + ilgili kod okundu, bulgular hâlâ geçerli) ve
+  **3 yeni kart** açıldı: t_e4b29e3b (P0-3 kısmi rate-limit TTL, running),
+  t_dd04356d (P1-5 checks fail-closed, ready), t_c088493a (P2-8 FastAPI lifespan, ready).
+  P0-1 wallet rotate (insan/SSH) ve P0-2 DB şema/DDL yine açılmadı.
+
+- (06:58) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0. `list` →
+  3 kart `running` (t_e4b29e3b, t_dd04356d, t_c088493a — tümü açık kalan iş);
+  önceki 8 kart `done`. Çalışan kart varken kural 4 gereği yeni kart açılmadı,
+  repo analizi tekrarlanmadı. Sıradaki turda kartlar biterse adaylar (aşağıda) açılacak.
+
+- (07:19) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` →
+  önceki 11 kartın tamamı `done` (bu turda teyit: t_e4b29e3b `5d0a8a3`,
+  t_dd04356d `360571e`, t_c088493a `25499b0`; hiçbiri main'e merge edilmedi —
+  main hâlâ `d101629`, merge kararı insanda). Kuyruk boşaldığı için repo analizi
+  yenilendi (git log --all -20 + TODO/FIXME grep → kodda gerçek isabet yok;
+  P1-3 `main.py:486` `./Commands` listdir ve P2-5 `web/api/main.py:38-49`
+  sabit origins hâlâ duruyor doğrulandı) ve **3 yeni kart** açıldı, dispatch
+  sonrası üçü de `running`: t_2f4a84e1 (P1-3 cog CWD yolu), t_0939b11f
+  (P1-4 API DB wrapper sessiz hata/cursor — riskli alan notuyla), t_0edc8686
+  (P2-5 CORS env). P0-1 wallet rotate (insan/SSH) ve P0-2 DB şema/DDL yine açılmadı.
+
+- (07:37) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → önceki 14 kartın
+  tamamı `done` (bu turda teyit: t_2f4a84e1 `5cd001f`, t_0939b11f `a65cd4c`,
+  t_0edc8686 `cda23ca`; hiçbiri main'e merge edilmedi — main hâlâ `d101629`, merge kararı insanda).
+  Kuyruk boşaldığı için repo analizi yenilendi (git log --all -20 + TODO/FIXME grep → kodda
+  gerçek isabet yok; P1-6 `web/api/main.py:626,684`, P2-3 `core/database.py:139-214`,
+  P2-10 `web/api/main.py:86,365,375` hâlâ duruyor doğrulandı) ve **3 yeni kart** açıldı,
+  dispatch sonrası üçü de `running`: t_0e7a10c1 (P1-6 discord token JWT — şema gerektirirse
+  block+tasarım şartıyla), t_d75882e8 (P2-3 _translate_query literal koruması),
+  t_082b9cb9 (P2-10 ölü SQLite kalıntısı). P2-7 bu tur açılmadı (P2-3 ile aynı dosya
+  `core/database.py` — çakışma riski, sıralı açılacak). P0-1/P0-2 yine açılmadı.
+
+- (07:56) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → önceki 17 kartın
+  tamamı `done` (bu turda teyit: t_0e7a10c1 `fcd866a`, t_d75882e8 `31360f4`,
+  t_082b9cb9 `175149c`; hiçbiri main'e merge edilmedi — main hâlâ `d101629`, merge kararı insanda).
+  P1-6 kartı ayrıca şema kararı bekleyen **blocked** takip kartı açtı: t_3a3f2d07
+  (`5638f4a`, WEB_SESSIONS_DESIGN.md — kod değişikliği yok, 6 insan kararı bekliyor).
+  Kuyruk boşaldığı için repo analizi 3 paralel read-only sub-agent ile yenilendi
+  (git log --all -10 + TODO/FIXME grep → kodda gerçek isabet yok; P2-4/P2-7/P3-6/P2-9
+  kodda hâlâ duruyor doğrulandı) ve **3 yeni kart** açıldı, dispatch sonrası üçü de
+  `running`: t_97546344 (P2-7 DBRow.__iter__ — 3 unpack çağrı yeri taşıma şartıyla),
+  t_d0c03f6d (P3-6 .gitignore), t_ce7e9476 (P2-9 npm ci + action pin).
+  P2-4 bu tur açılmadı: P2-3'ün main'e merge'ü + native-Oracle rewrite kararı bekleniyor
+  (küçük dilim: execute sözleşmesi dokümanı + mock testler — merge sonrası açılacak).
+  P0-1/P0-2 yine açılmadı.
+
+- (08:20) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → önceki 20 kart
+  `done` (bu turda teyit: t_97546344 `6ca700e`, t_d0c03f6d `8cdead6`, t_ce7e9476 `a4f2e5a`;
+  hiçbiri main'e merge edilmedi — main hâlâ `d101629`, merge kararı insanda),
+  t_3a3f2d07 hâlâ blocked (şema kararı). Kuyruk boşaldığı için repo analizi 3 paralel
+  read-only sub-agent ile yenilendi (TODO/FIXME → gerçek isabet yok; P2-6/P3-1/P3-2/P3-3
+  doğrulandı; yeni bulgular: timeout'suz `requests` çağrıları `web/api/main.py:386,397,445,447,1018,1164,1214,1222`
+  ve 21 bare `except:`) ve **3 yeni kart** açıldı, dispatch sonrası üçü de `running`:
+  t_9f959f58 (P2-6 dar dilim: ecosystem NODE_ENV+interpreter env-override),
+  t_ede84792 (P3-1/P3-2 DEBUG print + SQL log),
+  t_768b5817 (P3-3 main.py ölü dallar :699-704).
+  P2-4 (P2-3 merge bekliyor) ve P2-1 (health-check merge + ci.yml kalan dilim) bu tur açılmadı;
+  timeout'lu requests + bare-except bulguları sonraki turlara bırakıldı (aynı-dosya / riskli-alan sıralaması).
+  P0-1/P0-2 yine açılmadı.
+
+- (08:48) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → önceki 23 kart `done`
+  (bu turda teyit: t_9f959f58 `0d1aad9`, t_ede84792 `3b341ea`, t_768b5817 `b18e1b5`;
+  hiçbiri main'e merge edilmedi — main hâlâ `d101629`, merge kararı insanda),
+  t_3a3f2d07 hâlâ blocked (şema kararı). Kuyruk boşaldığı için repo analizi 3 paralel
+  read-only sub-agent ile yenilendi (TODO/FIXME → gerçek isabet yok; timeout'suz `requests`
+  8 çağrı, 21 bare `except:` ve kapsanmamış tek aday P3-5 `needs.txt` doğrulandı) ve
+  **3 yeni kart** açıldı, üçü de `running`: t_0faa7169 (requests timeout=5, night/requests-timeout),
+  t_f9e42d31 (bare-except dar dilim: Events invites/applications/voice, night/bare-except-events),
+  t_a6a45c5c (P3-5 needs.txt sil, night/needs-txt-remove).
+  P2-4 (P2-3 merge bekliyor) ve P2-1 (health-check merge + ci.yml) yine açılmadı. P0-1/P0-2 açılmadı.
+
+- (09:04) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → önceki 26 kart `done`
+  (bu turda teyit: t_f9e42d31 `9b10516` bare-except dar dilim, t_0faa7169 `e78955e`, t_a6a45c5c
+  `bc97088`; main hâlâ `d101629`, merge kararı insanda), t_3a3f2d07 hâlâ blocked (şema kararı).
+  Kullanıcı tarafından 08:56'da açılan t_64a82300 (dashboard eksiklik denetimi,
+  night/dashboard-audit) `running` — heartbeat aktif, branch'te audit raporu `616c850` +
+  P1.1-P2.8 düzeltmeleri görülüyor. Çalışan kart varken kural 4 gereği yeni kart açılmadı,
+  repo analizi tekrarlanmadı. Sıradaki turda kartlar biterse adaylar (aşağıda) açılacak.
+
+- (09:21) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → t_64a82300 done
+  (`night/dashboard-audit` tip `b548699`, rapor `616c850`) ve kullanıcı kartı t_22ffe932 done
+  (`night/discord-ux` tip `62db413`, rapor `62db413` + düzeltme commit'leri); toplam 28 done,
+  t_3a3f2d07 hâlâ blocked (şema kararı), ready/running yok. main hâlâ `d101629` (merge kararı insanda).
+  Kuyruk boşaldığı için repo analizi 3 paralel read-only sub-agent ile yenilendi (TODO/FIXME → 0;
+  kalan 18 bare `except:` doğrulandı — t_f9e42d31 branch'i main'e merge edilmediği için
+  invites:19/applications:18/voice:64 main'de hâlâ bare; P2-1 ci.yml önkoşulu health-check merge'i
+  hâlâ yok) ve **3 yeni kart** açıldı, dispatch sonrası üçü de `running`: t_7032a768
+  (bare-except Events server + kalanlar, night/bare-except-server), t_b18b443c (bare-except
+  Commands private_voice/permissions/setup, night/bare-except-commands), t_589d9864
+  (bare-except web/api sahiplik fail-closed, night/bare-except-webapi).
+  Sonraki adaylar: discord-ux bulgu-14 docstring düzeltmeleri (leveling.py), dashboard-audit
+  deferred kalemleri (ölü kod silme onayı ister — dikkat), P2-1 ci.yml (health-check merge sonrası).
+
+- (09:41) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → bare-except üçlüsü
+  `done` (t_7032a768, t_b18b443c `18945c2`, t_589d9864 `ef64201`; main hâlâ `d101629`,
+  merge kararı insanda), t_3a3f2d07 hâlâ blocked (şema kararı). Kullanıcı tarafından açılan
+  3 kart `running`: t_f4291478 (silinmiş kanal adı soft-delete kalıcılığı), t_095048c7
+  (log sayfaları scroll/virtualization), t_78042f03 (ayarlara tıklayınca kullanıcı paneli).
+  Çalışan kart varken kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı.
+  Sıradaki turda kartlar biterse adaylar (aşağıda) açılacak.
+
+- (09:59) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → 09:41'deki 3 kullanıcı kartı
+  `done` (t_f4291478 `fe21f7e`, t_095048c7 `2b3880a`, t_78042f03 `3c02af9`; main hâlâ `d101629`,
+  merge kararı insanda), t_3a3f2d07 hâlâ blocked (şema kararı), ready/running yoktu.
+  Kuyruk boşaldığı için repo analizi 3 paralel read-only sub-agent ile yenilendi
+  (TODO/FIXME → 0; 22 bare `except:` tamamı zaten unmerged bare-except branch'lerinde —
+  yeni kart ÇAKIŞMA olur diye açılmadı; doğrulanan taze adaylar: leveling 13 yanlış docstring,
+  moderation defer sırası, fun.py 6 timeout'suz aiohttp) ve **3 yeni kart** açıldı,
+  dispatch sonrası üçü de `running`: t_eb15a909 (leveling/owner docstring, night/level-docstrings),
+  t_c23f337c (moderation defer, night/moderation-defer), t_96a4b4ee (fun.py timeout, night/fun-timeouts).
+  Ham hata sızıntısı (economy/fun/nsfw/utils `An error occurred: {error}`) sonraki tura bırakıldı.
+  P2-4/P2-1 yine açılmadı (merge bekliyor). P0-1/P0-2 yine açılmadı.
+
+- (10:27) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → 09:59 üçlüsü `done`
+  (t_eb15a909, t_c23f337c, t_96a4b4ee; main hâlâ `d101629`, merge kararı insanda),
+  toplam 38 done, t_3a3f2d07 hâlâ blocked (şema kararı), ready/todo yoktu.
+  Kuyruk boşaldığı için repo analizi 3 paralel read-only sub-agent ile yenilendi
+  (TODO/FIXME → 0; Python'da timeout'suz yeni ağ çağrısı yok — adaylar frontend'e kaydı;
+  doğrulanan taze adaylar: ham hata sızıntısı cog handler'ları 5+7 satır, dashboard
+  axios/fetch timeout'suzluğu, forms.py select_role defer eksikliği, utils docstring'leri,
+  pyflakes ölü importlar) ve **3 yeni kart** açıldı, dispatch sonrası üçü de `running`:
+  t_34a59cdc (ham hata sızıntısı utils/moderation/forums/suggestions, night/error-leak-cogs),
+  t_43caef35 (axios defaults.timeout + fetch AbortSignal, night/web-fetch-timeout),
+  t_b5973eb3 (forms.py select_role defer, night/forms-defer).
+  Bu arada kullanıcı kartı t_2098b2fb (rank/leveling paneli, night/rank-panel-ux) running açıldı.
+  Sonraki adaylar: ham hata Kart-B (fun/forums/owner {e} satırları — fun.py fun-timeouts/discord-ux
+  merge sonrası), utils docstring + ölü importlar (error-leak-cogs merge sonrası, aynı dosya),
+  web/api ham hata `detail=` sızıntısı (ayrı, orta risk), RoomAdminPanel localhost:8000 host bug'ı
+  (prod host kararı insanda). P2-4/P2-1 yine açılmadı (merge bekliyor). P0-1/P0-2 yine açılmadı.
+
+- (10:44) Watchdog oturumu: STOP **yok**. `dispatch` → spawned 0; `list` → önceki tüm kartlar `done`
+  (10:27 üçlüsü t_34a59cdc/t_43caef35/t_b5973eb3 + kullanıcı kartları t_2098b2fb/t_ce284801 done
+  teyit; main hâlâ `d101629`, merge kararı insanda), t_3a3f2d07 hâlâ blocked (şema kararı),
+  ready/running yoktu. Kuyruk boşaldığı için repo analizi 3 paralel read-only sub-agent ile
+  yenilendi (TODO/FIXME izlenen kodda 0; Kart-B forums/suggestions satırları zaten unmerged
+  `night/error-leak-cogs` `014e74f`'de bittiği için dar dilime indi; web/api `detail=` sızıntısı
+  :578,581,693,2009 doğrulandı; RoomAdminPanel localhost:8000 mevcut `API_BASE_URL` deseniyle
+  düzeltilebilir doğrulandı; utils docstring + ölü importlar düşük öncelikli sonraki tura bırakıldı)
+  ve **3 yeni kart** açıldı, dispatch sonrası üçü de `running`: t_fc1c882e (webapi-error-leak),
+  t_64b91735 (error-leak-b), t_a5d1695f (roomadmin-api-base).
+  Sonraki adaylar: utils docstring (`utils.py:70,91,229`) + ölü importlar (utils json, role_sync
+  discord, automod/suggestions `kumiho_app_check` kırpma, members json — error-leak-cogs merge
+  sonrası aynı dosya çakışması da kalktıktan sonra), webapi :1228 kick response-text sızıntısı
+  (t_fc1c882e'ye dahil edilebilir). P2-4/P2-1 yine açılmadı (merge bekliyor). P0-1/P0-2 yine açılmadı.
+
+## Kuyruk (10:44 itibarıyla)
+| Kart | Durum | Branch |
+|---|---|---|
+| t_6ff3c39c · Repo sağlık kontrolü: testleri çalıştır | done (`5d2718f`) | night/health-check |
+| t_07b2e656 · TODO/FIXME/bug taraması ve ilk analiz raporu | done (`9057313`) | night/bug-scan |
+| t_2ac7c600 · P0-5: JWT exp timezone-aware now | done (`1056fb7`) | night/p0-utcnow |
+| t_35bae63c · Kök temizliği + Wallet zip untrack | done (`98d3da1`) | night/root-cleanup |
+| t_c46aa3a8 · P1-2: kanal silmede soft-delete | done (`4ee705d`) | night/channel-soft-delete |
+| t_b9a80f2e · P0-4: verify_token type kontrolü | done (`b6ee6d5`) | night/p0-token-type |
+| t_4072b44d · P1-1: on_ready guard | done (`30500ef`) | night/on-ready-guard |
+| t_c1366c89 · DEVELOPER_GUIDE tazeleme | done (`26795c6`) | night/docs-freshness |
+| t_e4b29e3b · P0-3 (kısmi): rate-limit TTL eviction + muafiyet | done (`5d0a8a3`) | night/rate-limit-ttl |
+| t_dd04356d · P1-5: core/checks.py fail-closed | done (`360571e`) | night/checks-fail-closed |
+| t_c088493a · P2-8: FastAPI on_event → lifespan | done (`25499b0`) | night/fastapi-lifespan |
+| t_2f4a84e1 · P1-3: cog yükleme CWD bağımlılığı | done (`5cd001f`) | night/cog-cwd-path |
+| t_0939b11f · P1-4: API DB wrapper sessiz hata/cursor | done (`a65cd4c`) | night/api-db-cursor |
+| t_0edc8686 · P2-5: CORS origin env | done (`cda23ca`) | night/cors-env |
+
+| t_0e7a10c1 · P1-6: Discord token refresh JWT'den çıkar | done (`fcd866a`) | night/p1-discord-token |
+| t_d75882e8 · P2-3: _translate_query literal koruması | done (`31360f4`) | night/translate-literal |
+| t_082b9cb9 · P2-10: ölü SQLite kalıntısı temizliği | done (`175149c`) | night/sqlite-remnants |
+| t_3a3f2d07 · P1-6 takip: web_sessions + HttpOnly cookie (şema kararı) | blocked (tasarım `5638f4a`) | kumiho/t_3a3f2d07-... |
+| t_97546344 · P2-7: DBRow.__iter__ dict sözleşmesi | done (`6ca700e`) | night/dbrow-iter |
+| t_d0c03f6d · P3-6: .gitignore temizliği | done (`8cdead6`) | night/gitignore-cleanup |
+| t_ce7e9476 · P2-9: workflow npm ci + scp-action pin | done (`a4f2e5a`) | night/workflows-npm-ci |
+| t_9f959f58 · P2-6 dar dilim: ecosystem NODE_ENV + interpreter env-override | done (`0d1aad9`) | night/ecosystem-prod-env |
+| t_ede84792 · P3-1/P3-2: DEBUG print + SQL/param log temizliği | done (`3b341ea`) | night/api-debug-log |
+| t_768b5817 · P3-3: main.py ölü dallar :699-704 | done (`b18e1b5`) | night/main-dead-branches |
+| t_0faa7169 · web/api timeout'suz requests → timeout=5 | done (`e78955e`) | night/requests-timeout |
+| t_f9e42d31 · bare-except dar dilim: Events invites/applications/voice | done (`9b10516`) | night/bare-except-events |
+| t_a6a45c5c · P3-5: kök needs.txt sil | done (`bc97088`) | night/needs-txt-remove |
+| t_64a82300 · Web panel (dashboard) eksiklik denetimi ve düzeltmeler | done (`b548699`) | night/dashboard-audit |
+| t_22ffe932 · Discord bot verimlilik/anlaşılabilirlik araştırması + geliştirme | done (`62db413`) | night/discord-ux |
+| t_7032a768 · Bare-except: Events server + invites/applications/voice kalanları | done | night/bare-except-server |
+| t_b18b443c · Bare-except: Commands private_voice/permissions/setup | done (`18945c2`) | night/bare-except-commands |
+| t_589d9864 · Bare-except: web/api voice sahiplik (fail-closed) | done (`ef64201`) | night/bare-except-webapi |
+| t_f4291478 · Silinmiş kanal adı DB'de kalsın + panelde 'Silinmiş kanal (<ad>)' göster | done (`fe21f7e`) | night/deleted-channel-name |
+| t_095048c7 · Log sayfaları: alt kısımlar renderlenmiyor / kartlar kayboluyor (scroll+virtualization) | done (`2b3880a`) | night/log-scroll-fix |
+| t_78042f03 · Ayarlara tıklayınca kullanıcı paneli açılmıyor (Oda Logları 'Ayarları Yönet') | done (`3c02af9`) | night/settings-panel-fix |
+| t_eb15a909 · Bulgu-14: leveling/owner yanlış usage docstringleri | done | night/level-docstrings |
+| t_c23f337c · Discord-UX §6: moderation panelinde defer sırası | done | night/moderation-defer |
+| t_96a4b4ee · Commands/fun.py timeout'suz aiohttp → timeout=5 | done | night/fun-timeouts |
+| t_2098b2fb · Rank/leveling: buton odaklı panel akışı (kullanıcı kartı) | done | night/rank-panel-ux |
+| t_34a59cdc · Ham hata sızıntısı: cog handler'larında jenerik mesaj + log.exception | done | night/error-leak-cogs |
+| t_43caef35 · Dashboard axios/fetch timeout | running | night/web-fetch-timeout |
+| t_b5973eb3 · forms.py select_role defer sırası | done | night/forms-defer |
+| t_ce284801 · Moderasyon: buton odaklı panel akışı (kullanıcı kartı) | done | night/moderation-panel-ux |
+| t_fc1c882e · web/api ham hata sızıntısı (callback/refresh/banner detail) | running | night/webapi-error-leak |
+| t_64b91735 · Ham hata Kart-B dar dilim: fun meme/cat/dog + owner sync | running | night/error-leak-b |
+| t_a5d1695f · RoomAdminPanel localhost:8000 → API_BASE_URL | running | night/roomadmin-api-base |
+
+## Bulgular (bu oturumun repo analizi)
+- `src`, `web`, `core`, `Commands`, `Events` genelinde gerçek TODO/FIXME **yok** (tek grep
+  isabeti `web/docs/package-lock.json` içindeki base64 hash — yanlış pozitif).
+  Yani iş kuyruğu TODO'lardan değil, yapısal kokulardan üretilmeli.
+- Test envanteri zayıf: `tests/` altında yalnızca 2 dosya
+  (`test_api_endpoints.py`, `test_backend_oracle.py`). Kökte `package.json` yok (Python ağırlıklı).
+- Kök dizin kokusu: 17 adet tek seferlik `check_*.py` / `fix_*.py` / `clear_*.py` betiği,
+  ayrıca izlenen `kumiho.db` (24 KB SQLite), `Wallet_kumihodb.zip`, `pyarmor.bug.log`.
+  Proje "SQLite kodu yok / Oracle" kuralında olduğu halde repoda SQLite artefaktı duruyor — yanıltıcı.
+- `docs/` rapor adlandırması tutarlı (commit-hash prefix'li). `docs/night-shift/` henüz
+  git tarafından izlenmiyor (untracked).
+
+## Sıradaki iş (kuyruk boşalınca açılacak adaylar — henüz kart AÇILMADI)
+- (10:27) 3 yeni kart running (t_34a59cdc/t_43caef35/t_b5973eb3); kullanıcı kartı t_2098b2fb de running. Sonraki adaylar (yukarıdaki 10:27 kaydı): ham hata Kart-B (fun.py:517,540,563, forums öneri/owner {e} satırları — ilgili merge'ler sonrası), utils docstring (utils.py:70,91,229) + pyflakes ölü importları (utils.py:10 json; role_sync.py:3 discord; automod.py:12, suggestions.py:10-11, Events/members.py:8), web/api `detail=` ham hata sızıntısı (main.py:578,581,693,2009 — ayrı kart, orta risk), RoomAdminPanel localhost:8000 (insan host kararı). P2-1 ci.yml + P2-4 (merge sonrası).
+- (09:21) Kalan 18 bare `except:` 3 karta bölündü (t_7032a768/t_b18b443c/t_589d9864, running). Sonraki adaylar: discord-ux bulgu-14 docstring'leri (leveling.py/owner.py/utils.py yanlış usage biçimleri), dashboard-audit deferred kalemleri (SettingsModal/charts ölü kod — silme onayı ayrıca değerlendirilecek), P2-1 ci.yml (health-check `5d2718f` main'e merge edilmeden AÇILMAZ — doğrulandı, hâlâ NOT-MERGED).
+- (09:04) requests-timeout, bare-except dar dilim ve P3-5 tamamlandı (done). Aktif kart: t_64a82300 dashboard denetimi (kullanıcı açtı, running).
+  Sonraki bare-except dilimleri: Events/server.py:28,33,44,128; Commands/private_voice.py:355,411,434,515,757; Commands/administration/permissions.py:38,66,97 + setup.py:61,82,195; web/api/main.py:1151,1174,1197 (ayrı kart).
+  Sonraki adaylar:
+1. ~~Timeout'suz `requests` çağrılarına `timeout=5`~~ — TAMAM (t_0faa7169, `e78955e`): web/api/main.py'de 11/11 requests.* çağrısı timeout=5 (AST ile kanıtlı). Sonraki bare-except ve P2-4/P2-1 adayları aşağıda.
+2. Yeni bulgu (08:20): 21 bare `except:` (Events/server.py:28,33,44,128; invites.py:19; applications.py:18; voice.py:64; private_voice.py:355; web/api/main.py:1151,1174,1197 vb.) — loglama riskli alanı, dar dilimlerle ve iki kat etki analiziyle açılacak.
+3. P2-4 küçük dilim: `AsyncOracleCursor.execute` sözleşme dokümanı + mock testler — P2-3 main'e merge edildikten SONRA açılacak.
+4. P2-1 kalan dilim: health-check merge sonrası yalnızca `ci.yml` (cache/skip tasarımı gerekir).
+- P0-1 wallet geçmiş temizliği + rotate: **insan işi** (SSH/credential) — otonom kart açılamaz.
+- P0-2 registry DDL: DB şema sınırına girdiği için ayrıca değerlendirme gerekir.
+
+## Notlar
+- STOP: bu klasöre `STOP` dosyası koy → yeni iş alınmaz, döngü durur.
+- Kural hatırlatması: çalışan kart varken yeni kart açma; kart bitince `complete` + STATE güncelle.
+
+- (11:10) FINAL t_cf9e6ed5: 45 night/* dali main'e merge edildi (49f000b'ye kadar), cakismalar cozuldu (detay WALKTHROUGH 11:10). Paralel testler: pytest 133 passed, dashboard build OK, lint 0 error (34 warning), py_compile/import smoke OK. Sira: PDF rapor + push + deploy gozlemi.
