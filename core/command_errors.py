@@ -163,7 +163,7 @@ def _help_hint(ctx, command=None) -> str:
         qname = getattr(cmd, "qualified_name", None) or getattr(cmd, "name", None)
     prefix = "/" if _is_interaction(ctx) else (getattr(ctx, "prefix", None) or "f.")
     if _is_interaction(ctx):
-        return "Komut listesi için Discord'un komut menüsünden `/help` komutunu kullanabilirsiniz."
+        return "Doğru kullanım için komutun Discord menüsündeki açıklamasına bakabilirsiniz."
     if qname:
         return f"Doğru kullanım için `{prefix}help {qname}` yazabilirsiniz."
     return f"Doğru kullanım için `{prefix}help` yazabilirsiniz."

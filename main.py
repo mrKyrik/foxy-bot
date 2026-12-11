@@ -696,7 +696,6 @@ async def on_ready():
         log.error("Komut registry güncellenirken hata oluştu: %s", e)
 
 
-from core.checks import CommandDisabled, CommandNotAllowed
 
 
 @bot.event
@@ -743,68 +742,26 @@ async def on_guild_channel_update(before: discord.abc.GuildChannel, after: disco
 
 
 async def _handle_command_error(ctx, error):
-    if isinstance(error, commands.CommandNotFound):
-        await ctx.send("❌ Komut bulunamadı!")
-        return
-    if isinstance(error, commands.NotOwner):
-        await ctx.send(str(error))
-        return
-    if isinstance(error, commands.MissingRequiredArgument):
-        await ctx.send(f"❌ Eksik argüman: `{error.param.name}`")
-        return
-    if isinstance(error, commands.BadArgument):
-        await ctx.send("❌ Geçersiz argüman. Kullanım için `f.help <komut>` yaz.")
-        return
-    if isinstance(error, commands.BotMissingPermissions):
-        missing = ", ".join(error.missing_permissions)
-        from core.embed import EmbedBuilder
-        import discord
-        embed = EmbedBuilder(
-            title="❌ Bot Yetkisi Eksik",
-            description=f"Bu işlem için şu yetki(ler) gerekiyor: **{missing}**",
-            color=discord.Color.red(),
-        ).build()
-        await ctx.send(embed=embed)
-        return
-    if isinstance(error, CommandDisabled):
-        from core.embed import EmbedBuilder
-        import discord
-        embed = EmbedBuilder(
-            title="⛔ Komut Devre Dışı",
-            description="Bu komut web panelinden kapatılmıştır.",
-            color=discord.Color.orange(),
-        ).build()
-        await ctx.send(embed=embed)
-        return
-    if isinstance(error, CommandNotAllowed):
-        from core.embed import EmbedBuilder
-        import discord
-        embed = EmbedBuilder(
-            title="❌ Yetki Reddedildi",
-            description="Bu komutu kullanmak için gerekli role sahip değilsiniz.",
-            color=discord.Color.red(),
-        ).build()
-        await ctx.send(embed=embed)
-        return
-    if isinstance(error, commands.MemberNotFound):
-        from core.embed import EmbedBuilder
-        import discord
-        embed = EmbedBuilder(
-            title="❌ Üye Bulunamadı",
-            description="Belirtilen kullanıcı bu sunucuda bulunamadı.",
-            color=discord.Color.red(),
-        ).build()
-        await ctx.send(embed=embed)
-        return
-    if isinstance(error, commands.MissingPermissions):
-        missing = ", ".join(error.missing_permissions)
-        await ctx.send(f"❌ Bu komutu kullanabilmek için şu yetkilere sahip olmalısınız: **{missing}**")
-        return
-    if isinstance(error, commands.CheckFailure):
-        log.warning("Komut yetki hatası [%s]: %s", ctx.command, error)
-        return
+    # UX-B: tüm hata türleri core.command_errors ile Türkçe embed + ❓ Yardım
+    # butonuna çevrilir; ham hata metni kullanıcıya gitmez. Beklenmedik/DB
+    # hataları tam traceback ile loglanır, beklenen kullanıcı hataları
+    # (cooldown, eksik argüman, yetki...) loglanmaz. CheckFailure da artık
+    # kullanıcıya mesaj gönderir (eskiden sessizdi).
+    from core.command_errors import EXPECTED_KINDS, build_error_message
 
-    log.error("Komut hatası [%s]: %s", ctx.command, error, exc_info=error)
+    embed, view, kind = build_error_message(ctx, error)
+    if kind in ("unexpected", "db_error"):
+        log.error(
+            "Komut hatası [%s]: %s",
+            getattr(ctx, "command", None),
+            error,
+            exc_info=(type(error), error, error.__traceback__),
+        )
+    elif kind == "check_failure":
+        log.warning("Komut yetki hatası [%s]", getattr(ctx, "command", None))
+    elif kind not in EXPECTED_KINDS:  # ileride eklenen yeni türler için
+        log.warning("Bilinmeyen komut hatası türü [%s]: %s", kind, getattr(ctx, "command", None))
+    await ctx.send(embed=embed, view=view)
 
 @bot.event
 async def on_command_error(ctx, error):
@@ -824,33 +781,29 @@ async def on_command_error(ctx, error):
 
 @bot.tree.error
 async def on_app_command_error(interaction: discord.Interaction, error: discord.app_commands.AppCommandError):
-    if isinstance(error, CommandDisabled):
+    # UX-B: prefix yolu ile aynı merkezî formatlayıcı; ham hata metni
+    # (eski f"❌ {error}") kullanıcıya gitmez, yanıt ephemeral embed +
+    # ❓ Yardım butonu olur. Yanıt önceden gittiyse followup kullanılır.
+    from core.command_errors import build_error_message
+
+    cmd_name = interaction.command.name if interaction.command else "unknown"
+    embed, view, kind = build_error_message(interaction, error)
+    if kind in ("unexpected", "db_error"):
+        log.error(
+            "Slash komut hatası [%s]: %s",
+            cmd_name,
+            error,
+            exc_info=(type(error), error, error.__traceback__),
+        )
+    elif kind == "check_failure":
+        log.warning("Slash komut yetki hatası [%s]", cmd_name)
+    try:
         if not interaction.response.is_done():
-            await interaction.response.send_message(f"❌ {error}", ephemeral=True)
-        return
-    if isinstance(error, CommandNotAllowed):
-        if not interaction.response.is_done():
-            await interaction.response.send_message(f"❌ {error}", ephemeral=True)
-        return
-    if isinstance(error, discord.app_commands.CheckFailure):
-        if not interaction.response.is_done():
-            await interaction.response.send_message("❌ Bu komutu kullanmak için yetkiniz yok.", ephemeral=True)
-        return
-    # K-04: diğer tüm hatalar loglanır + kullanıcıya genel (ephemeral) mesaj gider
-    log.error(
-        "Slash komut hatası [%s]: %s",
-        interaction.command.name if interaction.command else "unknown",
-        error,
-        exc_info=(type(error), error, error.__traceback__),
-    )
-    if not interaction.response.is_done():
-        try:
-            await interaction.response.send_message(
-                "❌ Komut çalıştırılırken beklenmedik bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
-                ephemeral=True,
-            )
-        except Exception:
-            log.exception("Slash hata mesajı gönderilemedi [%s]", interaction.command.name if interaction.command else "unknown")
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        else:
+            await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+    except Exception:
+        log.exception("Slash hata mesajı gönderilemedi [%s]", cmd_name)
 
 
 @bot.event
