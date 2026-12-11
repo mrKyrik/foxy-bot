@@ -385,3 +385,5 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+
+- (00:55) UX-M (t_6b62781c, night/ux-form-delete-panel): Commands/forms.py'ye prefix-only f.formpanel eklendi — FormDeletePanelView butonu -> custom_forms Select (ID yazma yok) -> FormDeleteConfirmView onayı -> mevcut DELETE; interaction_check panel sahibi şartı + onay anında evaluate_kumiho_permissions("form_sil","owner") yeniden denetimi; yeni hybrid/slash yok, şema yok, autocomplete/F541 bölgelerine dokunulmadı. Yeni tests/test_form_panel_ux.py 10 test + test_slash_ticket_form ile 31 OK, docstrings 6 OK, py_compile/import smoke OK (slash_global_limit oracledb ortam hatasıyla önceden düşüyor, değişiklik dışı). Push yok.
