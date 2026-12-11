@@ -385,3 +385,5 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+
+- (2026-12-12 00:0x) UX-J (t_8fa0602f, night/ux-suggestion-panel): f.oneripanel prefix-only inceleme paneli eklendi — bekleyen oneriler Select (deger=gercek suggestion_id) -> Onayla/Reddet/Değerlendir -> opsiyonel sebep modali -> mevcut _update_status yolu; her adimda owner+interaction_check tekrar yetkisi (fail-closed), bos listede kibar mesaj, yeni hybrid dugum 0, eski f.suggest approve <id> akisi aynen. Yalniz Commands/suggestions.py + tests/test_suggestion_panel_ux.py (20 test); tam paket 287 passed. Push/deploy yok, merge karari insanda.
