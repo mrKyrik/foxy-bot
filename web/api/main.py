@@ -478,7 +478,7 @@ async def delete_private_voice(guild_id: str, _: dict = Depends(verify_write_acc
             await c.execute("SELECT hub_id, category_id FROM private_voice_hubs WHERE guild_id = ?", (guild_id,))
             row = await c.fetchone()
             if row:
-                hub_id, category_id = row
+                hub_id, category_id = row["hub_id"], row["category_id"]
             await c.execute("DELETE FROM private_voice_hubs WHERE guild_id = ?", (guild_id,))
             await user_conn.commit()
         finally:

@@ -307,7 +307,7 @@ class DBSettings(commands.Cog):
             color=discord.Color.orange()
         )
         for row in rows:
-            log_id, u_id, details, ts = row
+            log_id, u_id, details, ts = row["log_id"], row["user_id"], row["details"], row["timestamp"]
             usr = f"<@{u_id}>" if u_id else "Bilinmiyor"
             
             # Kısaltılmış metin
