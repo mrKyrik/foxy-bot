@@ -16,7 +16,7 @@ import sys
 import textwrap
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
@@ -173,7 +173,6 @@ class TestEconomySlashContract(unittest.TestCase):
         self.assertIn("from core.embeds import", source)
 
     def test_ephemeral_decisions(self):
-        source = inspect.getsource(economy_module)
         for command_name in ("balance", "inventory", "profile", "cooldowns"):
             command = self.by_path[command_name]
             segment = textwrap.dedent(inspect.getsource(command.callback))
