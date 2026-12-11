@@ -1532,6 +1532,8 @@ class RankRewardModal(discord.ui.Modal, title="🎁 Rol Ödülü Ekle/Düzenle")
         self.cog = cog
 
     async def on_submit(self, interaction: discord.Interaction):
+        if not getattr(interaction.user.guild_permissions, "administrator", False):
+            return await interaction.response.send_message("❌ Bu işlem için yönetici yetkisi gerekli.", ephemeral=True)
         try:
             level = int(self.level_input.value.strip())
             if level < 0:
@@ -1576,6 +1578,8 @@ class RankXpModal(discord.ui.Modal):
         self.mode = mode
 
     async def on_submit(self, interaction: discord.Interaction):
+        if not getattr(interaction.user.guild_permissions, "administrator", False):
+            return await interaction.response.send_message("❌ Bu işlem için yönetici yetkisi gerekli.", ephemeral=True)
         member = parse_member_ref(self.user_input.value, interaction.guild)
         if member is None:
             return await interaction.response.send_message("❌ Kullanıcı bulunamadı. Mention veya ID yaz.", ephemeral=True)
