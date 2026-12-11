@@ -58,7 +58,8 @@ class LogToggleView(discord.ui.View):
         await self.bot.db.execute(f"UPDATE log_settings SET {channel_col}=? WHERE guild_id=?", selected_channel_id, str(interaction.guild.id))
         try:
             await self.bot.db.execute(f"UPDATE db_log_settings SET {channel_col}=? WHERE guild_id=?", selected_channel_id, str(interaction.guild.id))
-        except: pass
+        except Exception as e:
+            log.warning("db_log_settings kanal senkronu basarisiz: %s", e)
 
         row_db = await self.bot.db.fetchone("SELECT * FROM log_settings WHERE guild_id=?", str(interaction.guild.id))
         new_view = LogToggleView(self.bot, self.category_key, dict(row_db) if row_db else {})
@@ -79,7 +80,8 @@ class LogToggleView(discord.ui.View):
             await self.bot.db.execute(f"UPDATE log_settings SET {col_name}=? WHERE guild_id=?", new_state, str(interaction.guild.id))
             try:
                 await self.bot.db.execute(f"UPDATE db_log_settings SET {col_name}=? WHERE guild_id=?", new_state, str(interaction.guild.id))
-            except: pass
+            except Exception as e:
+                log.warning("db_log_settings toggle senkronu basarisiz: %s", e)
             
             row_db = await self.bot.db.fetchone("SELECT * FROM log_settings WHERE guild_id=?", str(interaction.guild.id))
             new_view = LogToggleView(self.bot, self.category_key, dict(row_db) if row_db else {})
@@ -192,7 +194,8 @@ class LogSetupView(discord.ui.View):
             try:
                 await self.bot.db.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(guild.id))
                 await self.bot.db.execute(f"UPDATE db_log_settings SET {toggle}=1 WHERE guild_id=?", str(guild.id))
-            except: pass
+            except Exception as e:
+                log.warning("db_log_settings hizli kurulum senkronu basarisiz: %s", e)
             
         embed = discord.Embed(
             title="📝 Log Sistemi",
