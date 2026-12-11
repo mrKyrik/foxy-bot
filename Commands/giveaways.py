@@ -8,7 +8,7 @@ Veri depolama: Data/giveaways.json
 (çekiliş verileri JSON'da kalır — anlık, geçici veridir)
 """
 
-from core.checks import kumiho_check, kumiho_app_check
+from core.checks import kumiho_check
 import logging
 import random
 import time

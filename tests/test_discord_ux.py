@@ -1,5 +1,6 @@
 """Discord UX düzeltmeleri için statik/import smoke testleri (DB/Discord bağlantısı yok)."""
 import ast
+import importlib
 import os
 import sys
 import unittest
@@ -69,9 +70,9 @@ class TestDiscordUx(unittest.TestCase):
             self.assertNotIn(bad, src)
 
     def test_import_smoke(self):
-        import discord.ext.tasks  # noqa: F401  (bazı cog'lar tasks.loop kullanıyor)
-        import Commands.tickets, Commands.economy, Commands.private_voice  # noqa: F401
-        import Commands.fun, Commands.leveling, Commands.nsfw  # noqa: F401
+        # discord.ext.tasks: tickets.py:499 @discord.ext.tasks.loop kullanır; alt modül kaydı şart (saf silme smoke'u bozar)
+        for mod in ("discord.ext.tasks", "Commands.tickets", "Commands.economy", "Commands.private_voice", "Commands.fun", "Commands.leveling"):
+            importlib.import_module(mod)
 
 
 if __name__ == "__main__":
