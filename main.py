@@ -40,6 +40,8 @@ if not TOKEN:
 STATUS = os.getenv("STATUS", "f.help")
 MY_TWITCH = os.getenv("MY_TWITCH_ACCOUNT", "")
 OWNER_IDS_RAW = os.getenv("OWNER_ID", "")
+# K-01: açılışta global slash sync'i (0/false/no ile kapatılabilir, varsayılan açık)
+AUTO_SYNC_SLASH_COMMANDS = os.getenv("AUTO_SYNC_SLASH_COMMANDS", "1").strip().lower() not in ("0", "false", "no", "off", "")
 
 # ---------------------------------------------------------------------------
 # Core altyapı
@@ -578,6 +580,17 @@ async def on_ready():
     )
     log.info("Presence ayarlandı: %s", local_status)
 
+    # K-01: global slash komutlarını senkronize et (ilk READY'de bir kez,
+    # _ready_done guard'ı sayesinde; AUTO_SYNC_SLASH_COMMANDS=0 ile kapatılır)
+    if AUTO_SYNC_SLASH_COMMANDS:
+        try:
+            synced_commands = await bot.tree.sync()
+            log.info("Global slash sync tamamlandı: %d komut.", len(synced_commands))
+        except Exception:
+            log.exception("Global slash sync başarısız oldu (K-01)")
+    else:
+        log.info("AUTO_SYNC_SLASH_COMMANDS kapalı; global slash sync atlandı.")
+
     # Owner'a başlangıç DM'i gönder
     for owner_id_str in OWNER_IDS_RAW.split(","):
         owner_id_str = owner_id_str.strip()
@@ -762,7 +775,21 @@ async def on_app_command_error(interaction: discord.Interaction, error: discord.
         if not interaction.response.is_done():
             await interaction.response.send_message("❌ Bu komutu kullanmak için yetkiniz yok.", ephemeral=True)
         return
-    log.error("Slash komut hatası [%s]: %s", interaction.command.name if interaction.command else "unknown", error, exc_info=error)
+    # K-04: diğer tüm hatalar loglanır + kullanıcıya genel (ephemeral) mesaj gider
+    log.error(
+        "Slash komut hatası [%s]: %s",
+        interaction.command.name if interaction.command else "unknown",
+        error,
+        exc_info=(type(error), error, error.__traceback__),
+    )
+    if not interaction.response.is_done():
+        try:
+            await interaction.response.send_message(
+                "❌ Komut çalıştırılırken beklenmedik bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+                ephemeral=True,
+            )
+        except Exception:
+            log.exception("Slash hata mesajı gönderilemedi [%s]", interaction.command.name if interaction.command else "unknown")
 
 
 @bot.event
