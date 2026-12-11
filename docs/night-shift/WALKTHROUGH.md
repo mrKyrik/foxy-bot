@@ -567,3 +567,9 @@
 - Düzeltmeler: `Commands/private_voice.py` lock/hide (2), `Commands/administration/moderation.py` onay akışı (1), `Commands/tickets.py` kanal oluşturma (1). `main.py` `NotOwner`/`CommandDisabled`/`CommandNotAllowed` `str(error)` kullanıyor ancak bunlar `core/checks.py`'de sabit metinli özel tipler (kullanıcı girdisi içermiyor) — dokunulmadı.
 - Test: yeni `tests/test_error_leak_discord.py` (8 test: 3 PV + 429 koruması, modpanel, ticket, 3 statik desen taraması) geçti. Baz: 267 passed/7 skipped → bu adım sonrası ilgili dosya 8 passed.
 - Push/deploy yok.
+
+## [2026-12-11 23:5x] UX-G — Adım 2: onboarding DM gizliliği (rank_bg)
+- Bulgu (orta): `Commands/leveling.py::level_rank_bg`, DM kapalıysa (Forbidden) tek kullanımlık upload linkini (15 dk bearer token, `web/api upload_banner` token→user_id eşlemesiyle kullanıcının banner'ını değiştirir) `delete_after=60` ile kanala gönderiyordu. `_level_send` prefix yolunda ephemeral'ı düşürdüğü için link 60 sn herkese görünür ve silme token'ı geri almaz. Slash yolu ephemeral olduğu için güvenliydi.
+- Etki analizi: `_level_send` + `_create_rank_bg_token` çağıranları tarandı; değişiklik yalnızca Forbidden dalında. Prefix: artık link yerine genel "DM Gönderilemedi" uyarısı (kayıp: DM kapalı prefix kullanıcısı linki alamaz — zaten güvenli yol yoktu). Slash: davranış aynı (ephemeral followup).
+- Diğer DM yüzeyleri incelendi (değişiklik yok): forms karar DM'i yalnızca başlık+sebep (cevaplar yok, doğru); ticket transkript DM'i yalnızca bilet sahibine; PV oda DM'leri genel metin (hassas yok); main owner-DM ve Forbidden fallback DM'i yazarın kendisine.
+- Test: yeni `tests/test_rank_bg_dm_privacy.py` (4 test: prefix DM-kapalı → kanalda token/link/view/delete_after yok; slash DM-kapalı → yalnızca ephemeral; DM başarılı → link yalnızca DM'de; statik desen) + leveling/rank-panel regresyonları geçti.
