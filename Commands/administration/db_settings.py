@@ -128,14 +128,19 @@ class DBSettings(commands.Cog):
         await self.bot.db.execute(f"UPDATE db_log_settings SET {column_name}=? WHERE guild_id=?", val, str(ctx.guild.id))
 
         # Sync log_settings (DC Embeds)
+        sync_ok = True
         try:
             await self.bot.db.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", str(ctx.guild.id))
             await self.bot.db.execute(f"UPDATE log_settings SET {column_name}=? WHERE guild_id=?", val, str(ctx.guild.id))
         except Exception:
-            pass
-        
+            sync_ok = False
+            log.exception("log_settings senkronu basarisiz (guild=%s, sutun=%s)", ctx.guild.id, column_name)
+
         durum = "açıldı" if val == 1 else "kapatıldı"
-        await ctx.send(f"✅ {log_name} DB logları ve kanal logları senkronize olarak **{durum}**.")
+        if sync_ok:
+            await ctx.send(f"✅ {log_name} DB logları ve kanal logları senkronize olarak **{durum}**.")
+        else:
+            await ctx.send(f"⚠️ {log_name} DB logları **{durum}**, ancak kanal loglarıyla senkronize edilemedi!")
 
     # TEXT
     @db.group(name="text", invoke_without_command=True)
