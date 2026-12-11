@@ -560,3 +560,10 @@
 - pm2 restart Kumiho-Bot + Kumiho-API: ikisi de online. Bot logları: Oracle havuz OK; 22 taşma komutu guild kapsamına taşındı (log uyarıları); setup_hook sync 100 komut; on_ready "Global slash sync tamamlandı: 100 komut"; "Guild slash sync tamamlandı" iki guildde de 22 komut; owner DM gönderildi; "Web API komut registry güncellendi". Cog yüklenemedi hatası yok. (private_voice 'channel123' ERROR'ı 2026-08-27'den beri süren eski hata, değişiklikle ilgisiz.)
 - Registry DB doğrulaması (sunucudan SELECT): bot_commands_registry 243 satır; kick/daily/8ball/sync/form_olustur/warn/ping kayıtlı (slash/hybrid dahil).
 - Discord'a komut yazılmadı; canlı slash testi kullanıcıda. web_sessions şema kartına (t_3a3f2d07) dokunulmadı.
+
+## [2026-12-11 23:5x] UX-G güvenlik testleri (t_b91e1683) — Adım 1: hata sızıntısı
+- Kapsam/tarama: kullanıcıya dönen `str(e)`/`{e}` desenleri tarandı (Commands, Events, core, main.py, web/api). Web API tarafı `tests/test_webapi_error_leak.py` ile zaten korumalı; Discord tarafında 4 ham sızıntı noktası bulundu.
+- Etki analizi (kullanım taraması): `lock_room`/`hide_room` yalnızcadiscord.py buton dispatch'iyle çağrılıyor (string-adı çağıran yok, testlerde referans yok); `btn_confirm` iç akış (log.exception zaten vardı); ticket `on_submit` modal akışı (çağıran yok). Değişiklik yalnızca hata metnini genelleştirir + `log.exception` ekler; 429 özel mesajı korundu. Öncesi: kullanıcı `RuntimeError - SECRET...` görebiliyordu; sonrası: genel Türkçe mesaj, detay log'da.
+- Düzeltmeler: `Commands/private_voice.py` lock/hide (2), `Commands/administration/moderation.py` onay akışı (1), `Commands/tickets.py` kanal oluşturma (1). `main.py` `NotOwner`/`CommandDisabled`/`CommandNotAllowed` `str(error)` kullanıyor ancak bunlar `core/checks.py`'de sabit metinli özel tipler (kullanıcı girdisi içermiyor) — dokunulmadı.
+- Test: yeni `tests/test_error_leak_discord.py` (8 test: 3 PV + 429 koruması, modpanel, ticket, 3 statik desen taraması) geçti. Baz: 267 passed/7 skipped → bu adım sonrası ilgili dosya 8 passed.
+- Push/deploy yok.
