@@ -92,7 +92,9 @@ const OverviewPage = () => {
     if (eventType.startsWith('ses_')) return '/logs/ses';
     if (eventType.startsWith('msg_') || eventType.startsWith('mod_msg')) return '/logs/mesaj';
     if (eventType.startsWith('mod_') || eventType === 'PURGE' || eventType === 'NUKE') return '/logs/mod';
-    if (eventType.startsWith('srv_') || eventType.startsWith('role_') || eventType.startsWith('ROLE_')) return '/logs/rol';
+    if (eventType.startsWith('srv_') || eventType.includes('channel') || eventType.includes('emoji')) return '/logs/sunucu';
+    if (eventType.startsWith('warn_') || eventType.includes('uyari')) return '/logs/uyari';
+    if (eventType.startsWith('role_') || eventType.startsWith('ROLE_')) return '/logs/rol';
     if (eventType.startsWith('ticket_')) return '/logs/ticket';
     if (eventType.startsWith('app_')) return '/logs/basvuru';
     if (eventType.startsWith('invite_')) return '/logs/davet';
