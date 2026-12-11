@@ -20,6 +20,9 @@ from pydantic import BaseModel
 import time
 import uuid
 import io
+import logging
+
+logger = logging.getLogger(__name__)
 try:
     from PIL import Image, ImageOps
 except ImportError:
@@ -754,10 +757,14 @@ async def discord_callback(request: Request):
             async with session.post(token_url, data=token_data, headers=headers, timeout=10) as res:
                 if res.status != 200:
                     err_text = await res.text()
-                    raise HTTPException(status_code=400, detail=f"Discord token hatası: {err_text}")
+                    logger.error("Discord token hatasi status=%s body=%s", res.status, err_text)
+                    raise HTTPException(status_code=400, detail="Discord yetkilendirme hatası. Lütfen tekrar deneyin.")
                 auth_response = await res.json()
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Discord yetkilendirme hatası (Bağlantı): {str(e)}")
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception("Discord yetkilendirme hatasi (Baglanti)")
+            raise HTTPException(status_code=400, detail="Discord yetkilendirme hatası. Lütfen tekrar deneyin.")
             
         access_token = auth_response.get("access_token")
         if not access_token:
@@ -854,8 +861,11 @@ async def refresh_token_endpoint(req: RefreshRequest):
         local_refresh = _issue_refresh_token(user_info["id"], discord_token, sid=sid)
         
         return {"status": "success", "token": local_token, "refresh_token": local_refresh, "user": user_info}
-    except Exception as e:
-        raise HTTPException(status_code=401, detail=f"Refresh token geçersiz veya süresi dolmuş. ({str(e)})")
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Refresh token dogrulama hatasi")
+        raise HTTPException(status_code=401, detail="Refresh token geçersiz veya süresi dolmuş.")
 
 
 @app.get("/api/global_stats")
@@ -1420,7 +1430,11 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
     if kick_res.status_code == 200 or kick_res.status_code == 204:
         return {"success": True, "message": "Kullanıcı başarıyla odadan atıldı."}
     else:
-        return {"error": f"Discord API Error: {kick_res.status_code} - {kick_res.text}"}
+        logger.error(
+            "Voice kick hatasi status=%s body=%s guild_id=%s user_id=%s",
+            kick_res.status_code, kick_res.text, guild_id, user_id,
+        )
+        return {"error": "Kullanıcı odadan atılamadı. Lütfen daha sonra tekrar deneyin."}
 
 class ManualVoiceSetup(BaseModel):
     category_id: str
@@ -2200,8 +2214,9 @@ async def upload_banner(
             img.save(bg_path, "PNG", optimize=True)
         except HTTPException:
             raise
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Resim işlenemedi: {str(e)}")
+        except Exception:
+            logger.exception("Banner resmi islenemedi user_id=%s", user_id)
+            raise HTTPException(status_code=400, detail="Resim işlenemedi. Lütfen geçerli bir PNG, JPG, WEBP veya GIF dosyası yükleyin.")
 
         # Save customization to global_profiles in Oracle
         await cursor.execute(
