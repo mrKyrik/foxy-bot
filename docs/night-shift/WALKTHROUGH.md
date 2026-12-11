@@ -405,3 +405,9 @@
 - Testler (taze): `pytest tests/ -q` → 166 passed; `npm run build` OK (dashboard); `npm run lint` → 0 error / 34 warning; `python -m compileall Commands Events core web/api main.py` exit 0; `import Commands.fun` smoke OK.
 - Deploy: `gh run list` → Deploy Dashboard caebe1b success (run 48762392525), CI f036a0e success (run 48762556685). Canlı `https://kyrik.duckdns.org/` → HTTP 200.
 - Sonuç: Kabul karşılandı (origin/main tüm night dallarını içeriyor + testler yeşil + deploy success + canlı 200). Bu kayıt STATE/WALKTHROUGH ile commitlenip pushlanacak; untracked yerel artıklar (Commands/moderation.py kopyası, .worktrees, html snapshot vb.) kapsama alınmadı.
+
+## 2026-12-11 21:00 — _prune_discord_token_store testleri (t_d5265fb4)
+- Kapsam: yalnızca `tests/test_refresh_token_store.py` (+58 satır, ürün kodu değişmedi; `web/api/main.py` diff'te yok). Yeni `TestPruneDiscordTokenStore` (5 test): boş store no-op, geçmiş exp silinir/gelecek kalır, sınır `exp==now` silinir (`<=`), `now=None` gerçek saati kullanır, `_store_discord_token` yan etkisi (yazmadan önce `expires_at - REFRESH_TOKEN_TTL` anına göre budar; sınırdaki eski kayıt silinir, gelecek ve yeni kayıt kalır). Import'a `_prune_discord_token_store` + `REFRESH_TOKEN_TTL` eklendi.
+- Etki analizi (önce/sonra repo geneli grep `_prune_discord_token_store|_store_discord_token`): önce 8 eşleşme (main.py tanım + `_store` içi prune çağrısı + `_issue_refresh_token` içi store çağrısı, mevcut test import/kullanımı, developer-guide); sonra 16 (aynı üretim konumları değişmedi, fark yalnızca yeni testlerdeki kullanımlar). Kırılma riski yok: üretim kodu ve imzalar aynen korundu.
+- Test: `python -m py_compile tests/test_refresh_token_store.py` OK; `pytest tests/test_refresh_token_store.py tests/test_jwt_exp_timezone.py tests/test_verify_token_type.py -q` → 19 passed.
+- Push/deploy/SSH/.env yapılmadı. Alt işler tek dosyaya toplandığı için sub-agent'a bölünmedi (aynı dosyada çakışma riski).
