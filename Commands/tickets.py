@@ -51,6 +51,50 @@ def _parse_id_list(raw) -> list[str]:
     return [str(parsed)]
 
 
+async def ticket_close_authorized(interaction, db) -> bool:
+    """Ticket kapatma yetkisi: bilet sahibi, sahiplenen yetkili, destek
+    rol/kullanıcıları veya yöneticiler. DB hatasında fail-closed (False)."""
+    user = getattr(interaction, "user", None)
+    guild = getattr(interaction, "guild", None)
+    channel = getattr(interaction, "channel", None)
+    if user is None or guild is None or channel is None or db is None:
+        return False
+    if getattr(user.guild_permissions, "administrator", False):
+        return True
+    try:
+        active = await db.fetchone(
+            "SELECT * FROM active_tickets WHERE channel_id=?", str(channel.id)
+        )
+        owner_id = _col(active, "owner_id")
+        claimed_by = _col(active, "claimed_by")
+        if owner_id is None and getattr(channel, "topic", None) and str(channel.topic).isdigit():
+            owner_id = channel.topic
+        if str(user.id) in {str(v) for v in (owner_id, claimed_by) if v is not None}:
+            return True
+        settings = await db.fetchone(
+            "SELECT * FROM ticket_settings WHERE guild_id=?", str(guild.id)
+        )
+        if settings:
+            if str(user.id) in _parse_id_list(_col(settings, "support_user_ids")):
+                return True
+            support_roles = set(_parse_id_list(_col(settings, "support_role_id")))
+            user_roles = {str(r.id) for r in (getattr(user, "roles", None) or [])}
+            return bool(support_roles & user_roles)
+    except Exception:
+        log.warning("ticket_close_authorized sorgusu basarisiz; erisim reddedildi", exc_info=True)
+        return False
+    return False
+
+
+def _ticket_view_db(view, interaction):
+    cog = getattr(view, "cog", None)
+    bot = getattr(cog, "bot", None) if cog is not None else None
+    db = getattr(bot, "db", None) if bot is not None else None
+    if db is None:
+        db = getattr(getattr(interaction, "client", None), "db", None)
+    return db
+
+
 async def generate_html_transcript(channel, bot):
     # A simple but clean HTML template
     html = f"""
@@ -322,11 +366,15 @@ class TicketCloseView(discord.ui.View):
     async def close_ticket(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
+        if not await ticket_close_authorized(interaction, _ticket_view_db(self, interaction)):
+            return await interaction.response.send_message(
+                "❌ Bu bileti kapatma yetkiniz yok.", ephemeral=True
+            )
         confirm_view = TicketConfirmCloseView(self.cog)
         await interaction.response.send_message(
             "⚠️ Bu bileti kapatmak istediğinize emin misiniz?",
             view=confirm_view,
-            ephemeral=False,
+            ephemeral=True,
         )
 
 
@@ -343,6 +391,10 @@ class TicketConfirmCloseView(discord.ui.View):
     async def confirm_close(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
+        if not await ticket_close_authorized(interaction, _ticket_view_db(self, interaction)):
+            return await interaction.response.send_message(
+                "❌ Bu bileti kapatma yetkiniz yok.", ephemeral=True
+            )
         await interaction.response.defer()
 
         channel = interaction.channel
@@ -438,6 +490,10 @@ class TicketConfirmCloseView(discord.ui.View):
     async def cancel_close(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
+        if not await ticket_close_authorized(interaction, _ticket_view_db(self, interaction)):
+            return await interaction.response.send_message(
+                "❌ Bu onayı kullanma yetkiniz yok.", ephemeral=True
+            )
         await interaction.message.delete()
 
 

@@ -587,3 +587,18 @@
      `PrivateVoiceView.interaction_check`'e güveniyor; ephemeral seçici görünümleri için savunma derinliği eksiği).
 - Baseline: `tests/test_discord_ux.py test_modpanel_ux.py test_rank_panel.py
   test_voice_owner_fail_closed.py` → 38 passed.
+
+### Adım 2 — Ticket kapatma yetkisi (düzeltme + test)
+- `Commands/tickets.py`: yeni `ticket_close_authorized(interaction, db)` — bilet sahibi /
+  `claimed_by` / destek kullanıcı+rolü (`_parse_id_list`, claim akışındaki JSON/eski scalar
+  biçimler) / administrator; DB hatasında fail-closed `False` (log.warning + exc_info).
+  Sahip bulunamazsa kanal topic'indeki ID yedeği (confirm_close'un mevcut fallback'iyle aynı).
+- Kapılar: `close_ticket` (onay yalnızca yetkili kullanıcıya, `ephemeral=False`→`True`),
+  `confirm_close` (yetkisizde transkript/DB/kanal silme hiç çalışmaz), `cancel_close`
+  (yetkisiz mesaj silemez). Kalıcı view (`main.add_view(..., cog=None)`) için DB
+  `interaction.client.db` üzerinden çözülür (`_ticket_view_db`).
+- Etki analizi: claim akışı (`claim_ticket`) değişmedi; sahip/destek/admin kapatma davranışı aynı,
+  yalnızca kanaldaki yetkisiz üçüncü kişilerin kapatma/onay/iptal butonları kapanıyor.
+- Test: `tests/test_interaction_ownership.py` ticket bölümü (9 test: sahip/sahiplenen/destek/
+  admin izinli, yabancı reddedildi, bozuk DB fail-closed, yabancı confirm'de kanal silinmez,
+  sahip confirm'de siler). `test_interaction_ownership + test_discord_ux` → 15 passed.
