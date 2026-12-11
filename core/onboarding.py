@@ -188,8 +188,14 @@ def build_demo_embed(key: str, bot=None) -> discord.Embed | None:
     if cat.get("demo_kind") == "ping" and bot is not None:
         raw = getattr(bot, "latency", float("nan"))
         try:
-            latency_text = "ölçülemiyor" if math.isnan(raw) else f"{round(raw * 1000)} ms"
-        except TypeError:
+            # discord.py heartbeat kurulmadan float('inf') dondurur;
+            # round(inf) OverflowError verir -> non-finite 'olculemiyor'.
+            latency_text = (
+                "ölçülemiyor"
+                if not math.isfinite(raw)
+                else f"{round(raw * 1000)} ms"
+            )
+        except (TypeError, ValueError, OverflowError):
             latency_text = "ölçülemiyor"
         embed.add_field(name="🏓 Bot gecikmesi (canlı)", value=f"`{latency_text}`", inline=True)
         embed.add_field(name="Durum", value="🟢 Çevrimiçi", inline=True)
@@ -204,7 +210,9 @@ def _can_post(channel, guild) -> bool:
     try:
         perms = channel.permissions_for(me)
     except Exception:
-        return True
+        # Fail-closed (UX-H): izin sorgulanamayan kanal atlanir, sonraki
+        # uygun kanal denenir; eskiden True donup yazilamayan kanal seciliyordu.
+        return False
     return bool(
         getattr(perms, "send_messages", True) and getattr(perms, "embed_links", True)
     )
@@ -288,6 +296,15 @@ class CategoryActionView(_OwnerOnlyView):
             view=HelpTourView(self.owner_id, bot=self.tour_bot),
             ephemeral=True,
         )
+        # Yeni landing acildi: eski kategori paneli oldurulur (UX-H),
+        # yoksa iki panel ayni anda canli kalip ust uste biner.
+        self.stop()
+        for item in self.children:
+            item.disabled = True
+        try:
+            await interaction.message.edit(view=self)
+        except Exception:
+            pass
 
 
 class HelpTourView(_OwnerOnlyView):

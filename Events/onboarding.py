@@ -48,7 +48,8 @@ class OnboardingEvents(commands.Cog):
         embed = build_welcome_embed(member.display_name, member.guild.name)
         view = HelpTourView(member.id, bot=self.bot)
         try:
-            await member.send(embed=embed, view=view)
+            # view.message baglanir (UX-H): yoksa on_timeout butonlari kilitleyemez.
+            view.message = await member.send(embed=embed, view=view)
             return True
         except (discord.Forbidden, discord.HTTPException) as exc:
             log.info(
@@ -67,7 +68,7 @@ class OnboardingEvents(commands.Cog):
             )
             return False
         try:
-            await channel.send(
+            view.message = await channel.send(
                 content=f"Hoş geldin {member.mention}! Sana küçük bir tur hazırladım 🧭",
                 embed=embed,
                 view=view,

@@ -219,9 +219,13 @@ class TestPickWelcomeChannelFailClosed(unittest.TestCase):
 class TestCategoryViewLifecycle(unittest.IsolatedAsyncioTestCase):
     async def test_back_stops_old_view(self):
         view = ob.CategoryActionView(owner_id=111, category_key="seviye")
+        stop_calls = []
+        orig_stop = view.stop
+        view.stop = lambda: (stop_calls.append(1), orig_stop())
         interaction = _interaction(111)
         await _find_button(view, "Kategorilere Dön").callback(interaction)
-        self.assertTrue(view.is_stopped())
+        self.assertEqual(stop_calls, [1])
+        self.assertTrue(all(btn.disabled for btn in view.children))
 
     async def test_try_demo_with_inf_latency_ephemeral_not_crash(self):
         view = ob.CategoryActionView(
