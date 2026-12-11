@@ -114,9 +114,10 @@ class FormAdminSettingsView(discord.ui.View):
 
     @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="Form Onay Yetkilisi Rolünü Seçin", min_values=1, max_values=1)
     async def select_role(self, interaction: discord.Interaction, select: discord.ui.RoleSelect):
+        await interaction.response.defer(ephemeral=True)
         role = select.values[0]
         await self.bot.db.execute("INSERT OR REPLACE INTO form_admin_roles (guild_id, role_id) VALUES (?, ?)", str(interaction.guild_id), str(role.id))
-        await interaction.response.send_message(f"✅ Form yönetici yetkisi {role.mention} rolüne verildi. Artık bu role sahip olanlar formları onaylayıp reddedebilecek.", ephemeral=True)
+        await interaction.edit_original_response(content=f"✅ Form yönetici yetkisi {role.mention} rolüne verildi. Artık bu role sahip olanlar formları onaylayıp reddedebilecek.")
 
 
 
