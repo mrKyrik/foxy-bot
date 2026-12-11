@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { Settings, MessageSquare, Mic, Shield, Server, AlertTriangle, Ticket, UserCheck, UserPlus, Users, Hash, Loader, Headphones, Trash2, CheckCircle, FileText } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
+import { getRequestError } from '../utils/apiError';
 
 const MultiSelectDropdown = ({ options, selected, onChange, placeholder }) => {
   const [open, setOpen] = React.useState(false);
@@ -233,7 +234,7 @@ const SettingsPage = () => {
       setPrivateVoice({ hub_id: res.data.hub_id, category_id: res.data.category_id });
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.detail || "Kurulum sırasında bir hata oluştu.");
+      alert(getRequestError(err, 'Kurulum sırasında bir hata oluştu. Lütfen tekrar deneyin.'));
     } finally {
       setPvLoading(false);
     }
@@ -254,7 +255,7 @@ const SettingsPage = () => {
       alert("Manuel oda sistemi başarıyla yapılandırıldı.");
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.error || "Kurulum sırasında bir hata oluştu.");
+      alert(getRequestError(err, 'Kurulum sırasında bir hata oluştu. Lütfen tekrar deneyin.'));
     } finally {
       setPvLoading(false);
     }

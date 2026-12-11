@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Command, Shield, Plus, X, Loader, Search, Hash, ChevronDown } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
+import { getRequestError } from '../utils/apiError';
 import './CommandManagement.css';
 
 // ── Role Search & Dropdown Component ──
@@ -126,12 +127,14 @@ const CommandManagementPage = () => {
   const [globalSearch, setGlobalSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState(null);
+  const [saveError, setSaveError] = useState('');
   const [guildRoles, setGuildRoles] = useState([]);
   const [roleCache, setRoleCache] = useState({});
   const [roleColorCache, setRoleColorCache] = useState({});
 
   const fetchCommandPerms = async () => {
     setLoading(true);
+    setSaveError('');
     try {
       if (!activeGuildId) return;
 
@@ -195,6 +198,7 @@ const CommandManagementPage = () => {
       }
     } catch (err) {
       console.error('Komut izinleri çekilemedi:', err);
+      setSaveError(getRequestError(err, 'Komut izinleri çekilemedi. Lütfen tekrar deneyin.'));
     } finally {
       setLoading(false);
     }
@@ -205,28 +209,53 @@ const CommandManagementPage = () => {
     fetchCommandPerms();
   }, [activeGuildId]);
 
+  // Başarıda true döner; hatada kullanıcıya görünür mesaj + false (çağıran
+  // optimistic state'i geri alır).
   const updateCommandAPI = async (cmdToUpdate) => {
     setSavingId(cmdToUpdate.name);
+    setSaveError('');
     try {
       await axios.post(`${API_BASE_URL}/commands/${activeGuildId}`, {
         command_name: cmdToUpdate.name,
         is_enabled: cmdToUpdate.is_enabled ? 1 : 0,
         allowed_roles: JSON.stringify(cmdToUpdate.allowed_roles)
       });
+      return true;
     } catch (err) {
       console.error('Komut güncellenemedi:', err);
+      setSaveError(getRequestError(err, 'Komut güncellenemedi. Lütfen tekrar deneyin.'));
+      return false;
     } finally {
       setSavingId(null);
     }
   };
 
+  // Optimistic UI geri alma: tek komutu / tüm kategoriyi önceki değerine döndür
+  const revertCommand = (catName, prevCmd) => {
+    setCategories(prev => {
+      if (!prev[catName]) return prev;
+      return {
+        ...prev,
+        [catName]: prev[catName].map(c => c.name === prevCmd.name
+          ? { ...c, is_enabled: prevCmd.is_enabled, allowed_roles: prevCmd.allowed_roles }
+          : c)
+      };
+    });
+  };
+
+  const revertCategory = (catName, prevCmds) => {
+    setCategories(prev => prev[catName] ? { ...prev, [catName]: prevCmds } : prev);
+  };
+
   const toggleCommand = (catName, cmdName) => {
     if (guildPermission === 'read') return;
+    const prevCmd = (categories[catName] || []).find(c => c.name === cmdName);
+    if (!prevCmd) return;
     const updatedCats = { ...categories };
     const updatedList = updatedCats[catName].map(c => {
       if (c.name === cmdName) {
         const newCmd = { ...c, is_enabled: !c.is_enabled };
-        updateCommandAPI(newCmd);
+        updateCommandAPI(newCmd).then(ok => { if (!ok) revertCommand(catName, prevCmd); });
         return newCmd;
       }
       return c;
@@ -244,6 +273,8 @@ const CommandManagementPage = () => {
     const targetState = !allEnabled;
     
     setSavingId(`master-${catName}`);
+    setSaveError('');
+    const prevCmds = cmds;
     
     const updatedCats = { ...categories };
     updatedCats[catName] = cmds.map(c => ({ ...c, is_enabled: targetState }));
@@ -257,6 +288,8 @@ const CommandManagementPage = () => {
       });
     } catch (err) {
       console.error(err);
+      setSaveError(getRequestError(err, 'Kategori toplu güncellenemedi. Lütfen tekrar deneyin.'));
+      revertCategory(catName, prevCmds);
     } finally {
       setSavingId(null);
     }
@@ -268,12 +301,13 @@ const CommandManagementPage = () => {
     const strRoleId = String(roleId);
     if (roleName) setRoleCache(prev => ({ ...prev, [strRoleId]: roleName }));
 
+    const prevCmd = (categories[catName] || []).find(c => c.name === cmdName);
     const updatedCats = { ...categories };
     updatedCats[catName] = updatedCats[catName].map(c => {
       if (c.name === cmdName) {
         if (!c.allowed_roles.includes(strRoleId)) {
           const newCmd = { ...c, allowed_roles: [...c.allowed_roles, strRoleId] };
-          updateCommandAPI(newCmd);
+          updateCommandAPI(newCmd).then(ok => { if (!ok && prevCmd) revertCommand(catName, prevCmd); });
           return newCmd;
         }
       }
@@ -285,11 +319,12 @@ const CommandManagementPage = () => {
   const removeRoleFromCommand = (catName, cmdName, roleId) => {
     if (guildPermission === 'read') return;
     const strRoleId = String(roleId);
+    const prevCmd = (categories[catName] || []).find(c => c.name === cmdName);
     const updatedCats = { ...categories };
     updatedCats[catName] = updatedCats[catName].map(c => {
       if (c.name === cmdName) {
         const newCmd = { ...c, allowed_roles: c.allowed_roles.filter(id => id !== strRoleId) };
-        updateCommandAPI(newCmd);
+        updateCommandAPI(newCmd).then(ok => { if (!ok && prevCmd) revertCommand(catName, prevCmd); });
         return newCmd;
       }
       return c;
@@ -303,6 +338,8 @@ const CommandManagementPage = () => {
     if (roleName) setRoleCache(prev => ({ ...prev, [strRoleId]: roleName }));
     
     setSavingId(`catRole-${catName}`);
+    setSaveError('');
+    const prevCmds = categories[catName];
     const cmds = categories[catName];
     const cmdNames = cmds.map(c => c.name);
     
@@ -322,6 +359,8 @@ const CommandManagementPage = () => {
       });
     } catch (err) {
       console.error(err);
+      setSaveError(getRequestError(err, 'Kategoriye rol eklenemedi. Lütfen tekrar deneyin.'));
+      revertCategory(catName, prevCmds);
     } finally {
       setSavingId(null);
     }
@@ -363,6 +402,11 @@ const CommandManagementPage = () => {
 
   return (
     <div style={{ padding: '32px', height: '100%', overflowY: 'auto' }}>
+      {saveError && (
+        <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
+          {saveError}
+        </div>
+      )}
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '32px', flexWrap: 'wrap', gap: '16px' }}>
         <div>
           <h1 style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '12px' }}>

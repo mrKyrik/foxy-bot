@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { GuildContext } from '../GuildContext';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
+import { getRequestError } from '../utils/apiError';
 
 const FormManagementPage = () => {
   const { activeGuildId, guildPermission } = useContext(GuildContext);
@@ -76,7 +77,7 @@ const FormManagementPage = () => {
       setIsModalOpen(false);
       fetchData();
     } catch (error) {
-      setFormError("Form kaydedilemedi: " + (error.response?.data?.detail || error.message));
+      setFormError(getRequestError(error, 'Form kaydedilemedi. Lütfen tekrar deneyin.'));
     }
   };
 
@@ -123,7 +124,7 @@ const FormManagementPage = () => {
       setIsSummonModalOpen(false);
       alert("Form başarıyla kanala gönderildi!");
     } catch (error) {
-      alert("Gönderim başarısız: " + (error.response?.data?.detail || error.message));
+      alert(getRequestError(error, 'Gönderim başarısız. Lütfen tekrar deneyin.'));
     }
   };
 
