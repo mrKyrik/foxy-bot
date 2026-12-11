@@ -749,7 +749,7 @@ const SettingsPage = () => {
                     Başvuru formları, itiraf sistemi veya rol seçim formları oluşturmak; log kanallarını ve bu formların Discord'a düşeceği hedefleri yapılandırmak için Form Yönetimi panelini kullanabilirsiniz.
                   </p>
                   <button 
-                    onClick={() => navigate('/dashboard/forms')} 
+                    onClick={() => navigate('/forms')} 
                     style={{
                       padding: '12px 24px', background: 'var(--accent-blue)', color: 'var(--text-primary)', fontWeight: 600,
                       border: 'none', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px'
