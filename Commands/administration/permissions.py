@@ -1,5 +1,5 @@
 from __future__ import annotations
-from core.checks import kumiho_check, kumiho_app_check
+from core.checks import kumiho_app_check
 import discord
 from discord.ext import commands
 from discord import app_commands
@@ -22,7 +22,7 @@ class Permissions(commands.Cog):
 
     @yetki_group.command(name="ekle", description="Bir komutu kullanabilmesi için belirli bir role yetki verir")
     @app_commands.default_permissions(administrator=True)
-    @kumiho_check("owner")
+    @kumiho_app_check("owner")
     async def yetki_ekle(self, interaction: discord.Interaction, komut_adi: str, rol: discord.Role):
         # Sadece komut var mı diye basit bir kontrol (Prefix veya Slash)
         """Execute the yetki_ekle command.\n\n**Usage:** `{prefix}yetki_ekle`"""
@@ -57,7 +57,7 @@ class Permissions(commands.Cog):
 
     @yetki_group.command(name="kaldir", description="Bir komutun yetkisini belirli bir rolden alır")
     @app_commands.default_permissions(administrator=True)
-    @kumiho_check("owner")
+    @kumiho_app_check("owner")
     async def yetki_kaldir(self, interaction: discord.Interaction, komut_adi: str, rol: discord.Role):
         """Execute the yetki_kaldir command.\n\n**Usage:** `{prefix}yetki_kaldir`"""
         row = await self.bot.db.fetchone("SELECT allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", str(interaction.guild.id), komut_adi)
@@ -83,7 +83,7 @@ class Permissions(commands.Cog):
         
     @yetki_group.command(name="listele", description="Sunucudaki özelleştirilmiş komut yetkilerini listeler")
     @app_commands.default_permissions(administrator=True)
-    @kumiho_check("owner")
+    @kumiho_app_check("owner")
     async def yetki_listele(self, interaction: discord.Interaction):
         """Execute the yetki_listele command.\n\n**Usage:** `{prefix}yetki_listele`"""
         rows = await self.bot.db.fetchall("SELECT command_name, allowed_roles FROM command_permissions WHERE guild_id = ?", str(interaction.guild.id))
@@ -111,7 +111,7 @@ class Permissions(commands.Cog):
 
     @app_commands.command(name="komut-kapat", description="Belirtilen komutu sunucu genelinde kapatır.")
     @app_commands.default_permissions(administrator=True)
-    @kumiho_check("owner")
+    @kumiho_app_check("owner")
     async def komut_kapat(self, interaction: discord.Interaction, komut_adi: str):
         cmd = self.bot.get_command(komut_adi)
         if not cmd:
@@ -132,7 +132,7 @@ class Permissions(commands.Cog):
 
     @app_commands.command(name="komut-ac", description="Kapatılmış bir komutu sunucu genelinde tekrar aktif eder.")
     @app_commands.default_permissions(administrator=True)
-    @kumiho_check("owner")
+    @kumiho_app_check("owner")
     async def komut_ac(self, interaction: discord.Interaction, komut_adi: str):
         cmd = self.bot.get_command(komut_adi)
         if not cmd:
@@ -155,7 +155,7 @@ class Permissions(commands.Cog):
 
     @panel_yetki_group.command(name="ekle", description="Belirli bir role veya üyeye web panel yetkisi tanımlar.")
     @app_commands.default_permissions(administrator=True)
-    @kumiho_check("owner")
+    @kumiho_app_check("owner")
     @app_commands.choices(seviye=[
         app_commands.Choice(name="Okuma (Read)", value="read"),
         app_commands.Choice(name="Yazma/Düzenleme (Write)", value="write")
@@ -179,7 +179,7 @@ class Permissions(commands.Cog):
 
     @panel_yetki_group.command(name="sil", description="Belirli bir rolün veya üyenin web panel yetkisini kaldırır.")
     @app_commands.default_permissions(administrator=True)
-    @kumiho_check("owner")
+    @kumiho_app_check("owner")
     async def panel_yetki_sil(self, interaction: discord.Interaction, hedef: discord.Role | discord.Member | discord.User):
         await self.bot.db.execute("DELETE FROM panel_access_controls WHERE guild_id = ? AND target_id = ?", 
                                   str(interaction.guild.id), str(hedef.id))
@@ -193,7 +193,7 @@ class Permissions(commands.Cog):
 
     @panel_yetki_group.command(name="listele", description="Web panel yetkisi olan kişi ve rolleri listeler.")
     @app_commands.default_permissions(administrator=True)
-    @kumiho_check("owner")
+    @kumiho_app_check("owner")
     async def panel_yetki_listele(self, interaction: discord.Interaction):
         rows = await self.bot.db.fetchall("SELECT target_id, target_type, permission_level FROM panel_access_controls WHERE guild_id = ?", str(interaction.guild.id))
         if not rows:
