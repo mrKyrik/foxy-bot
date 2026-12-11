@@ -55,7 +55,10 @@ class TestDiscordUx(unittest.TestCase):
         self.assertIn("except asyncio.TimeoutError", seg)
         timeout_idx = seg.index("except asyncio.TimeoutError")
         self.assertIn("add_wallet", seg[timeout_idx:])
-        self.assertIn("refunded", seg[timeout_idx:])
+        # Mesajlar Türkçeleştirildi (PLAN F2); davranış aynı: bahis iade edilir.
+        self.assertTrue(
+            "iade" in seg[timeout_idx:] or "refunded" in seg[timeout_idx:]
+        )
 
     def test_views_have_on_timeout(self):
         _find_func(_tree("Commands/fun.py"), "FunMemberSelectView", "on_timeout")
