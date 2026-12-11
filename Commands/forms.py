@@ -1,5 +1,6 @@
 from __future__ import annotations
 from core.checks import kumiho_check, kumiho_app_check
+from core.embed import EmbedBuilder
 import discord
 from discord.ext import commands, tasks
 from discord import app_commands
@@ -656,12 +657,26 @@ class FormsCog(commands.Cog):
             pass
 
     @app_commands.command(name="form_olustur", description="Yeni bir özel form oluşturur")
+    @app_commands.default_permissions(administrator=True)
     @kumiho_app_check("owner")
     @app_commands.choices(form_turu=[
         app_commands.Choice(name="Normal / Sadece Log", value=1),
         app_commands.Choice(name="Rol Seçimli Form", value=2),
         app_commands.Choice(name="Otomatik Yayın (İtiraf vb.)", value=4),
     ])
+    @app_commands.describe(
+        form_id="Formun benzersiz kimliği (ör. basvuru-2026)",
+        baslik="Formun başlığı",
+        form_turu="Formun türü: Normal, Rol Seçimli veya Otomatik Yayın",
+        soru_1="Formda sorulacak ilk soru",
+        hedef_kanal="Cevapların gönderileceği hedef/log kanalı",
+        soru_2="Formda sorulacak ikinci soru (isteğe bağlı)",
+        soru_3="Formda sorulacak üçüncü soru (isteğe bağlı)",
+        soru_4="Formda sorulacak dördüncü soru (isteğe bağlı)",
+        soru_5="Formda sorulacak beşinci soru (isteğe bağlı)",
+        hedef_roller="Rol ID'leri virgülle ayrılmış (ör. 123456789012345678,987654321098765432)",
+        yayin_kanali="Otomatik yayın formu için mesajın gönderileceği kanal",
+    )
     async def form_olustur(
         self,
         interaction: discord.Interaction,
@@ -677,6 +692,7 @@ class FormsCog(commands.Cog):
         hedef_roller: str = None,
         yayin_kanali: discord.TextChannel = None
     ):
+        await interaction.response.defer(ephemeral=True)
         """Execute the form_olustur command.\n\n**Usage:** `{prefix}form_olustur`"""
         sorular = [{"question_text": soru_1}]
         if soru_2: sorular.append({"question_text": soru_2})
@@ -686,27 +702,27 @@ class FormsCog(commands.Cog):
         
         mevcut = await self.bot.db.fetchone("SELECT form_id FROM custom_forms WHERE form_id=? AND guild_id=?", form_id, str(interaction.guild_id))
         if mevcut:
-            return await interaction.response.send_message(f"`{form_id}` ID'sine sahip bir form zaten var. Lütfen farklı bir ID seçin.", ephemeral=True)
+            return await interaction.followup.send(embed=EmbedBuilder(title="❌ Hata", description=f"`{form_id}` ID'sine sahip bir form zaten var. Lütfen farklı bir ID seçin.", color=discord.Color.red()).build(), ephemeral=True)
             
         r_ids = []
         action_target = None
         
         if form_turu.value == 2:
             if not hedef_roller:
-                return await interaction.response.send_message("Rol seçimli form için `hedef_roller` parametresine Rol ID'lerini aralarında virgül koyarak girmelisiniz.", ephemeral=True)
+                return await interaction.followup.send(embed=EmbedBuilder(title="❌ Hata", description="Rol seçimli form için `hedef_roller` parametresine Rol ID'lerini aralarında virgül koyarak girmelisiniz.", color=discord.Color.red()).build(), ephemeral=True)
             import re
             r_ids = re.findall(r'\d+', hedef_roller)
             if not r_ids:
-                return await interaction.response.send_message("Geçerli bir Rol ID bulunamadı. Lütfen sayısal ID'leri girin.", ephemeral=True)
+                return await interaction.followup.send(embed=EmbedBuilder(title="❌ Hata", description="Geçerli bir Rol ID bulunamadı. Lütfen sayısal ID'leri girin.", color=discord.Color.red()).build(), ephemeral=True)
             if len(r_ids) > 5:
-                return await interaction.response.send_message("En fazla 5 rol ID'si belirtebilirsiniz.", ephemeral=True)
+                return await interaction.followup.send(embed=EmbedBuilder(title="❌ Hata", description="En fazla 5 rol ID'si belirtebilirsiniz.", color=discord.Color.red()).build(), ephemeral=True)
             
         if form_turu.value in [1, 2] and not hedef_kanal:
-            return await interaction.response.send_message("Normal başvuru ve rol formları için bir Hedef/Log Kanalı seçmek zorunludur.", ephemeral=True)
+            return await interaction.followup.send(embed=EmbedBuilder(title="❌ Hata", description="Normal başvuru ve rol formları için bir Hedef/Log Kanalı seçmek zorunludur.", color=discord.Color.red()).build(), ephemeral=True)
             
         if form_turu.value == 4:
             if not yayin_kanali:
-                return await interaction.response.send_message("Otomatik yayın formu için `yayin_kanali` belirtmelisiniz.", ephemeral=True)
+                return await interaction.followup.send(embed=EmbedBuilder(title="❌ Hata", description="Otomatik yayın formu için `yayin_kanali` belirtmelisiniz.", color=discord.Color.red()).build(), ephemeral=True)
             action_target = str(yayin_kanali.id)
 
         channel_id_str = str(hedef_kanal.id) if hedef_kanal else "0"
@@ -735,7 +751,7 @@ class FormsCog(commands.Cog):
         if form_turu.value in [1, 4]:
             self.bot.add_view(FormTriggerViewButton(form_data, sorular, self.bot))
         
-        await interaction.response.send_message(f"✅ `{baslik}` formu başarıyla oluşturuldu! Form ID: `{form_id}`\nFormu göndermek için `/form_mesaji_gonder` komutunu kullanın.", ephemeral=True)
+        await interaction.followup.send(embed=EmbedBuilder(title="✅ Form Oluşturuldu", description=f"`{baslik}` formu başarıyla oluşturuldu! Form ID: `{form_id}`\nFormu göndermek için `/form_mesaji_gonder` komutunu kullanın.", color=discord.Color.green()).build(), ephemeral=True)
 
     async def form_id_autocompletion(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         if not interaction.guild_id:
@@ -751,9 +767,12 @@ class FormsCog(commands.Cog):
         return choices[:25]
 
     @app_commands.command(name="form_sil", description="Bir formu veritabanından siler")
+    @app_commands.default_permissions(administrator=True)
     @kumiho_app_check("owner")
     @app_commands.autocomplete(form_id=form_id_autocompletion)
+    @app_commands.describe(form_id="Silinecek formun kimliği")
     async def form_sil(self, interaction: discord.Interaction, form_id: str):
+        await interaction.response.defer(ephemeral=True)
         """Delete an existing custom form.
         
         Removes the form and its data from the database.
@@ -763,15 +782,18 @@ class FormsCog(commands.Cog):
         """
         mevcut = await self.bot.db.fetchone("SELECT form_id FROM custom_forms WHERE form_id=? AND guild_id=?", form_id, str(interaction.guild_id))
         if not mevcut:
-            return await interaction.response.send_message("Böyle bir form bulunamadı.", ephemeral=True)
+            return await interaction.followup.send(embed=EmbedBuilder(title="❌ Hata", description="Böyle bir form bulunamadı.", color=discord.Color.red()).build(), ephemeral=True)
             
         await self.bot.db.execute("DELETE FROM custom_forms WHERE form_id=? AND guild_id=?", form_id, str(interaction.guild_id))
-        await interaction.response.send_message(f"🗑️ `{form_id}` ID'li form silindi.", ephemeral=True)
+        await interaction.followup.send(embed=EmbedBuilder(title="🗑️ Form Silindi", description=f"`{form_id}` ID'li form silindi.", color=discord.Color.green()).build(), ephemeral=True)
 
     @app_commands.command(name="form_mesaji_gonder", description="Kullanıcıların formu doldurması için butonu veya menüyü gönderir")
+    @app_commands.default_permissions(administrator=True)
     @kumiho_app_check("owner")
     @app_commands.autocomplete(form_id=form_id_autocompletion)
+    @app_commands.describe(form_id="Mesajı gönderilecek formun kimliği")
     async def form_mesaji_gonder(self, interaction: discord.Interaction, form_id: str):
+        await interaction.response.defer(ephemeral=True)
         """Send the form trigger message to a channel.
         
         This command posts a message with a button that users can click to fill out the form.
@@ -785,7 +807,7 @@ class FormsCog(commands.Cog):
         )
         
         if not form_data_row:
-            return await interaction.response.send_message("Böyle bir form bulunamadı. Önce `/form_olustur` ile form oluşturun.", ephemeral=True)
+            return await interaction.followup.send("Böyle bir form bulunamadı. Önce `/form_olustur` ile form oluşturun.", ephemeral=True)
             
         form_data = dict(form_data_row)
         form_type = form_data.get("form_type", 1)
@@ -807,7 +829,7 @@ class FormsCog(commands.Cog):
                 if r: roles.append(r)
                 
             if not roles:
-                return await interaction.response.send_message("Formda belirtilen roller sunucuda bulunamadı.", ephemeral=True)
+                return await interaction.followup.send("Formda belirtilen roller sunucuda bulunamadı.", ephemeral=True)
                 
             view = FormTriggerViewSelect(form_data, qs, roles, self.bot)
         else:
@@ -817,7 +839,7 @@ class FormsCog(commands.Cog):
             await interaction.channel.create_thread(name=form_data["title"], embed=embed, view=view)
         else:
             await interaction.channel.send(embed=embed, view=view)
-        await interaction.response.send_message("Form mesajı gönderildi!", ephemeral=True)
+        await interaction.followup.send("Form mesajı gönderildi!", ephemeral=True)
 
 async def setup(bot):
     await bot.add_cog(FormsCog(bot))
