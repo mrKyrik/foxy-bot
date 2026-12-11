@@ -10,8 +10,8 @@ Kod değişikliği **yok**; yalnızca denetim, rapor ve izleme düzeni.
 | `docs/slash-migration/audit-raporu.md` | Bağımsız denetim; 15 madde, P0/P1/P2 öncelikli, satır kanıtlı |
 | `docs/slash-migration/SUPERVISOR.md` | Durum dosyası; `<!-- SUPERVISOR:OTOMATIK:* -->` bloğu her çalışmada tazelenir |
 | `docs/slash-migration/supervisor_check.py` | Salt-okunur denetleyici (AST + statik sinyaller) |
-| `~/.hermes/scripts/kumiho_slash_supervisor.py` | Cron sarmalayıcısı (repo dışında, cron `--script` gereksinimi) |
-| Cron job `kumiho-slash-supervisor` | Her 30 dk, `--no-agent` (LLM'e bağımlı değil) |
+| `%LOCALAPPDATA%\hermes\scripts\kumiho_slash_supervisor.py` | Cron sarmalayıcısı (repo dışında, cron `--script` gereksinimi) |
+| Cron job `kumiho-slash-supervisor` (`9ec01d014edd`) | Her 30 dk, `--no-agent` (LLM'e bağımlı değil) |
 
 ## 2. Denetimin özeti
 
@@ -57,8 +57,8 @@ ve `~/.hermes/state/kumiho-slash-supervisor/state.json` (delta hesabı). Ağ eri
 ```bash
 hermes cron list | grep -A6 kumiho-slash-supervisor
 hermes cron status
-hermes cron runs kumiho-slash-supervisor      # son çalışmalar
-hermes cron run kumiho-slash-supervisor       # sonraki tick'te bir kez çalıştır
+hermes cron runs 9ec01d014edd                 # son çalışmalar
+hermes cron run 9ec01d014edd                  # hemen bir kez çalıştır
 ```
 
 Job `--no-agent` modunda çalışır: LLM çağrısı yok, sağlayıcı/rate-limit sorunlarından
@@ -85,7 +85,7 @@ yapıldığında kutu `[x]` yapılmalı ve ilgili statik sinyal de düzelmelidir
 
 - Bu görev **kod değiştirmedi**; P0/P1 maddeleri uygulama önerisidir.
 - Push/deploy/SSH yapılmadı; commit yalnız yerel `night/slash-audit` dalında.
-- Cron job'ı silmek için: `hermes cron remove kumiho-slash-supervisor`
+- Cron job'ı silmek için: `hermes cron remove 9ec01d014edd`
   (sarmalayıcı ve repo dosyaları kalır).
 - Mevcut `kumiho-night-watchdog` job'ı bu görevden bağımsızdır; son çalışması
   `ImportError: RedirectRefusedError` ile düşüyor (gateway eski modül taşıyor

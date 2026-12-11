@@ -12,7 +12,7 @@ dışına elle not eklenebilir.
 |---|---|---|
 | Denetleyici | `docs/slash-migration/supervisor_check.py` | Salt-okunur AST taraması: slash/prefix envanteri, yetki/defer/guild_only/describe/sync sinyalleri, rapor ilerlemesi |
 | Durum dosyası | `docs/slash-migration/SUPERVISOR.md` | Bu dosya; otomatik blok her çalışmada tazelenir |
-| Cron job | `kumiho-slash-supervisor` (her 30 dk) | `~/.hermes/scripts/kumiho_slash_supervisor.py` sarmalayıcısı → denetleyiciyi çalıştırır, özeti teslim eder |
+| Cron job | `kumiho-slash-supervisor` · `9ec01d014edd` (her 30 dk) | `%LOCALAPPDATA%\hermes\scripts\kumiho_slash_supervisor.py` sarmalayıcısı → denetleyiciyi çalıştırır; teslim: `local` (çıktı run history'de) |
 | Makine durumu | `~/.hermes/state/kumiho-slash-supervisor/state.json` | Önceki çalışma özeti (değişim/delta hesabı) |
 
 Manuel çalıştırma:
@@ -30,8 +30,8 @@ Cron durumu:
 
 ```bash
 hermes cron list | grep -A4 kumiho-slash-supervisor
-hermes cron runs kumiho-slash-supervisor   # son çalışmalar
-hermes cron run kumiho-slash-supervisor    # bir sonraki tick'te çalıştır
+hermes cron runs 9ec01d014edd              # son çalışmalar
+hermes cron run 9ec01d014edd               # hemen çalıştır
 ```
 
 Denetleyici **hiçbir üretim kodunu değiştirmez**, ağa çıkmaz; yalnız bu dosyadaki
@@ -50,9 +50,9 @@ takipli değilse (dal henüz merge edilmediyse) çıktı
   düzeni kuruldu.
 
 <!-- SUPERVISOR:OTOMATIK:BASLANGIC -->
-### Otomatik durum — 2026-12-11 16:00 Türkiye Standart Saati
+### Otomatik durum — 2026-12-11 16:06 Türkiye Standart Saati
 
-- **Dal / HEAD:** `night/slash-audit` @ `8a1486c` · kirli dosya: 0
+- **Dal / denetim anındaki HEAD:** `night/slash-audit` @ `c51cfc7` · kirli dosya: 1
 - **Envanter:** slash 5 komut + 6 alt komut + 2 grup · prefix 109 komut + 41 alt komut (13 grup)
 - **Denetim ilerlemesi:** 0/15 madde kapali
 - **Acik maddeler:** P0-1, P0-2, P1-1, P1-2, P1-3, P1-4, P1-5, P2-1, P2-2, P2-3, P2-4, P2-5, P2-6, P2-7, P2-8
@@ -79,5 +79,5 @@ takipli değilse (dal henüz merge edilmediyse) çıktı
 
 - **Değişim (önceki çalışmaya göre):** değişiklik yok
 
-_Son çalışma: 2026-12-11 16:00 Türkiye Standart Saati · supervisor v1.0 · salt-okunur_
+_Son çalışma: 2026-12-11 16:06 Türkiye Standart Saati · supervisor v1.0 · salt-okunur_
 <!-- SUPERVISOR:OTOMATIK:BITIS -->

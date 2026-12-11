@@ -281,7 +281,7 @@ def audit_progress(repo: Path) -> dict:
 
 def render_block(stats, findings, progress, meta) -> str:
     lines = [MARK_START, f"### Otomatik durum — {meta['now']}", ""]
-    lines.append(f"- **Dal / HEAD:** `{meta['branch']}` @ `{meta['head']}` · kirli dosya: {meta['dirty']}")
+    lines.append(f"- **Dal / denetim anındaki HEAD:** `{meta['branch']}` @ `{meta['head']}` · kirli dosya: {meta['dirty']}")
     lines.append(f"- **Envanter:** slash {stats['slash_leaf']} komut + {stats['slash_sub']} alt komut + {stats['slash_groups']} grup · "
                  f"prefix {stats['prefix_leaf']} komut + {stats['prefix_sub']} alt komut ({stats['prefix_groups']} grup)")
     if progress["missing"]:
