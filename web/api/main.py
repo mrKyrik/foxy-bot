@@ -300,7 +300,7 @@ async def verify_token(creds: HTTPAuthorizationCredentials = Depends(security)):
 async def verify_guild_access(guild_id: str, payload: dict = Depends(verify_token)):
     allowed_guilds = payload.get("allowed_guilds", [])
     if guild_id not in allowed_guilds:
-        print(f"403 ERROR PREVENTED: requested_guild={guild_id}, allowed_guilds={allowed_guilds}")
+        logger.warning("403 ERROR PREVENTED: requested_guild=%s, allowed_guilds=%s", guild_id, allowed_guilds)
         raise HTTPException(status_code=403, detail="Bu sunucuyu yönetme yetkiniz yok.")
     
     owned_guilds = payload.get("owned_guilds", [])
@@ -1251,8 +1251,9 @@ async def get_voice_room_live(channel_id: str, _: dict = Depends(verify_token)):
                 return json.loads(row["live_data"])
             else:
                 return {"error": "Oda aktif değil veya silinmiş."}
-        except Exception as e:
-            return {"error": str(e)}
+        except Exception:
+            logger.exception("Voice room bilgisi alinamadi channel_id=%s", channel_id)
+            return {"error": "Oda bilgisi alınamadı. Lütfen daha sonra tekrar deneyin."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
@@ -1278,8 +1279,9 @@ async def get_user_voice_settings(user_id: str, payload: dict = Depends(verify_t
                 }
             else:
                 return {"error": "Ayarlar bulunamadı."}
-        except Exception as e:
-            return {"error": str(e)}
+        except Exception:
+            logger.exception("Kullanici voice ayarlari alinamadi user_id=%s", user_id)
+            return {"error": "Ses ayarları alınamadı. Lütfen daha sonra tekrar deneyin."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
@@ -1332,8 +1334,9 @@ async def update_user_voice_settings(user_id: str, settings: PrivateVoiceSetting
                 
             await user_conn.commit()
             return {"success": True}
-        except Exception as e:
-            return {"error": str(e)}
+        except Exception:
+            logger.exception("Kullanici voice ayarlari guncellenemedi user_id=%s", user_id)
+            return {"error": "Ses ayarları güncellenemedi. Lütfen daha sonra tekrar deneyin."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
@@ -1456,8 +1459,9 @@ async def setup_manual_private_voice(guild_id: str, data: ManualVoiceSetup, _: d
             )
             await user_conn.commit()
             return {"success": True, "message": "Oda sistemi başarıyla yapılandırıldı!"}
-        except Exception as e:
-            return {"error": str(e)}
+        except Exception:
+            logger.exception("Oda sistemi manuel kurulumu basarisiz guild_id=%s", guild_id)
+            return {"error": "Oda sistemi yapılandırılamadı. Lütfen daha sonra tekrar deneyin."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
