@@ -35,8 +35,9 @@ class DBRow(dict):
             return super().__contains__(key.lower())
         return super().__contains__(key)
 
-    def __iter__(self):
-        return iter(self.vals)
+    # __iter__ bilinçli olarak override edilmez: dict sözleşmesi gereği anahtarlar
+    # üzerinde iterasyon yapılır (list(row) == list(row.keys())). Değerlere
+    # row.values() veya indeks/anahtar erişimiyle ulaşılır.
 
 from dotenv import load_dotenv
 
