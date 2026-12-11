@@ -112,12 +112,18 @@ class TestEconomySlashContract(unittest.TestCase):
         self.by_path = {command.qualified_name: command for command in self.commands}
 
     def test_all_36_nodes_exist_as_hybrid(self):
-        self.assertEqual(len(self.commands), 36, sorted(self.by_path))
-        self.assertEqual(set(self.by_path), TOP_LEVEL_NAMES | {
+        # UX-D (t_70768248): 36 hybrid düğüm + 1 prefix-only econpanel = 37.
+        # Slash limiti (100 global) nedeniyle panel bilinçli olarak hybrid değil.
+        self.assertEqual(len(self.commands), 37, sorted(self.by_path))
+        self.assertEqual(set(self.by_path), TOP_LEVEL_NAMES | {"econpanel"} | {
             "perk color", "perk title", "farm plant", "farm water",
             "farm status", "farm harvest",
         })
         for command in self.commands:
+            if command.qualified_name == "econpanel":
+                self.assertNotIsInstance(command, commands.HybridCommand)
+                self.assertIsNone(getattr(command, "app_command", None))
+                continue
             self.assertIsInstance(
                 command, (commands.HybridCommand, commands.HybridGroup),
                 f"{command.qualified_name} hybrid değil: {type(command).__name__}",
@@ -155,6 +161,8 @@ class TestEconomySlashContract(unittest.TestCase):
 
     def test_defer_is_first_statement_everywhere(self):
         for command in self.commands:
+            if command.qualified_name == "econpanel":
+                continue  # prefix-only panel; defer deseni View callback'lerinde (bkz. test_econ_panel_ux)
             self.assertTrue(
                 _first_statement_is_defer(command),
                 f"{command.qualified_name} ilk satırında defer yok",
