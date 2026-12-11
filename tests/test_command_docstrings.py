@@ -46,6 +46,10 @@ class TestLevelingDocstringUsages(unittest.TestCase):
         "level_channel_remove": "{prefix}level channel remove",
         "level_xp_rate_group": "{prefix}level xp_rate",
         "level_xp_rate_set": "{prefix}level xp_rate set <min> <max>",
+        "rank": "{prefix}rank [@user]",
+        "level_group": "{prefix}level",
+        "level_rank_bg": "{prefix}level rank_bg",
+        "level_rank_color": "{prefix}level rank_color <hex_code>",
     }
     BAD = [
         "{prefix}level_reward_add",
@@ -61,10 +65,39 @@ class TestLevelingDocstringUsages(unittest.TestCase):
         "{prefix}level_channel_remove",
         "{prefix}level_xp_rate_group",
         "{prefix}level_xp_rate_set",
+        "`{prefix}rank`",
+        "f.level",
+        "{prefix}level_rank_bg",
+        "{prefix}level_rank_color",
+        "{prefix}rank_bg",
+        "{prefix}rank_color",
+        "`{prefix}level rank_color`",
     ]
 
     def test_leveling_docstrings_use_qualified_paths(self):
         docs = _docstrings("Commands/leveling.py")
+        for func, usage in self.EXPECTED.items():
+            self.assertIn(func, docs, func)
+            self.assertIn("`" + usage + "`", docs[func], func)
+        for bad in self.BAD:
+            for func, doc in docs.items():
+                self.assertNotIn(bad, doc, func)
+
+
+class TestUtilsDocstringUsages(unittest.TestCase):
+    EXPECTED = {
+        "banner": "{prefix}banner [@user]",
+        "avatar": "{prefix}avatar [@user]",
+        "userinfo": "{prefix}userinfo [@user]",
+    }
+    BAD = [
+        "`{prefix}banner`",
+        "`{prefix}avatar`",
+        "`{prefix}userinfo`",
+    ]
+
+    def test_utils_docstrings_include_optional_member(self):
+        docs = _docstrings("Commands/utils.py")
         for func, usage in self.EXPECTED.items():
             self.assertIn(func, docs, func)
             self.assertIn("`" + usage + "`", docs[func], func)
