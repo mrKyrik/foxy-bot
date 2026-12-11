@@ -18,6 +18,7 @@ import aiohttp
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import time
+import uuid
 import io
 try:
     from PIL import Image, ImageOps
@@ -161,6 +162,63 @@ JWT_SECRET = os.getenv("JWT_SECRET")
 
 if not JWT_SECRET:
     raise RuntimeError("JWT_SECRET is not set in environment variables!")
+
+REFRESH_TOKEN_TTL = timedelta(days=7)
+
+# Sunucu tarafi Discord token kasasi (semasiz gecis adimi, P1-6):
+# Discord access token refresh JWT payload'ina gomulmez; burada sid anahtariyla
+# sunucu bellekte tutulur. Kisitlar: process restart'ta kaybolur (kullanici yeniden
+# giris yapar) ve tek-process calisir. Kalici cozum (DB oturum tablosu) ayri kart.
+# NOT: Eski (claim'li) refresh tokenlar gecis icin _resolve_discord_token'da okunur
+# ama yeni tokenlara claim bir daha yazilmaz; legacy okuma en gec 7 gun sonra
+# (son eski tokenin exp'i) kaldirilmalidir.
+_discord_token_store: Dict[str, tuple] = {}  # sid -> (discord_access_token, expires_at)
+
+
+def _prune_discord_token_store(now=None):
+    now = now or datetime.utcnow()
+    expired = [sid for sid, (_, exp) in _discord_token_store.items() if exp <= now]
+    for sid in expired:
+        del _discord_token_store[sid]
+
+
+def _store_discord_token(sid, discord_token, expires_at):
+    _prune_discord_token_store(expires_at - REFRESH_TOKEN_TTL)
+    _discord_token_store[sid] = (discord_token, expires_at)
+
+
+def _get_discord_token(sid):
+    entry = _discord_token_store.get(sid)
+    if not entry:
+        return None
+    token, exp = entry
+    if exp <= datetime.utcnow():
+        del _discord_token_store[sid]
+        return None
+    return token
+
+
+def _issue_refresh_token(user_id, discord_token, sid=None):
+    """Discord tokenini payload'a yazmadan refresh JWT uretir; tokeni kasaya atar."""
+    sid = sid or uuid.uuid4().hex
+    exp = datetime.utcnow() + REFRESH_TOKEN_TTL
+    _store_discord_token(sid, discord_token, exp)
+    payload = {"type": "refresh", "user_id": user_id, "sid": sid, "exp": exp}
+    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+
+
+def _resolve_discord_token(payload):
+    """(token, sid) dondurur: once sunucu kasasi (sid), yoksa legacy claim (gecis)."""
+    sid = payload.get("sid")
+    if sid:
+        token = _get_discord_token(sid)
+        if token:
+            return token, sid
+    legacy = payload.get("discord_access_token")
+    if legacy:
+        return legacy, sid
+    return None, sid
+
 
 security = HTTPBearer()
 
@@ -679,15 +737,8 @@ async def discord_callback(request: Request):
             "guilds_data": formatted_guilds,
             "exp": datetime.now(timezone.utc) + timedelta(minutes=15)
         }
-        refresh_payload = {
-            "type": "refresh",
-            "user_id": user_info["id"],
-            "discord_access_token": access_token,
-            "exp": datetime.now(timezone.utc) + timedelta(days=7)
-        }
-        
         local_token = jwt.encode(access_payload, JWT_SECRET, algorithm="HS256")
-        local_refresh = jwt.encode(refresh_payload, JWT_SECRET, algorithm="HS256")
+        local_refresh = _issue_refresh_token(user_info["id"], access_token)
         
         return {"status": "success", "token": local_token, "refresh_token": local_refresh, "user": user_info}
 
@@ -701,7 +752,7 @@ async def refresh_token_endpoint(req: RefreshRequest):
         if payload.get("type") != "refresh":
             raise HTTPException(status_code=401, detail="Geçersiz token tipi.")
             
-        discord_token = payload.get("discord_access_token")
+        discord_token, sid = _resolve_discord_token(payload)
         if not discord_token:
             raise HTTPException(status_code=401, detail="Discord token eksik.")
             
@@ -736,16 +787,10 @@ async def refresh_token_endpoint(req: RefreshRequest):
             "exp": datetime.now(timezone.utc) + timedelta(minutes=15)
         }
         
-        # Refresh tokenı yenileyerek süresini uzatıyoruz
-        refresh_payload = {
-            "type": "refresh",
-            "user_id": user_info["id"],
-            "discord_access_token": discord_token,
-            "exp": datetime.now(timezone.utc) + timedelta(days=7)
-        }
-        
+        # Refresh tokenı yenileyerek süresini uzatıyoruz (sid ayni kalir, Discord
+        # tokeni kasada guncellenen exp ile tutulur; payload'a token yazilmaz)
         local_token = jwt.encode(access_payload, JWT_SECRET, algorithm="HS256")
-        local_refresh = jwt.encode(refresh_payload, JWT_SECRET, algorithm="HS256")
+        local_refresh = _issue_refresh_token(user_info["id"], discord_token, sid=sid)
         
         return {"status": "success", "token": local_token, "refresh_token": local_refresh, "user": user_info}
     except Exception as e:
