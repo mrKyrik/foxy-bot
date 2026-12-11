@@ -550,3 +550,13 @@
   Regresyon testi: tests/test_slash_global_limit.py (subprocess izolasyonlu).
 - Değişen dosyalar: main.py, Commands/owner.py (/sync taşma koruması), Commands/fun.py (OSError fallback),
   tests/test_slash_permissions.py (regex), tests/test_slash_global_limit.py (yeni), bu kayıt + STATE.
+
+- (22:25) Watchdog: STOP yok. dispatch spawned 0 (reclaimed/crashed/timed-out/stale/auto-blocked/promoted 0); list/stats 107 done / 1 running (t_49e8e598 FINAL-3) / 1 blocked (t_3a3f2d07 şema), main 7b89f41. Çalışan kart varken kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı; STATE güncellendi. Değişen dosyalar: docs/night-shift/STATE.md, WALKTHROUGH.md (kod yok, test çalıştırılmadı). Push/deploy/SSH yok (watchdog tarafında).
+
+## [2026-12-11 22:3x] FINAL-3 push + deploy + canlı doğrulama (t_49e8e598)
+- Push: gh auth status OK (mrKyrik) → git push (gh credential helper) b97a827..c0e0f10 main → origin/main.
+- CI: run 48858306251 success (25s). Deploy Dashboard tetiklenmedi (bu push web/dashboard değiştirmedi; workflow path filtreli). Canlı https://kyrik.duckdns.org/ HTTP 200 (push sonrası + sunucu sonrası).
+- Sunucu (144.24.243.224, /home/ubuntu/prc/foxy): HEAD 29a9585 idi; lokal moderation.py yaması merged sürümde zaten vardı (doğrulandı: _warns_embed/modlog aliasları origin'de mevcut). Yedek: ~/deploy-backups/final3-prepull-2026-12-11/ (patch + test dosyası), stash "FINAL-3 prepull moderation local". git pull → c0e0f10. Oracle wallet (core/wallet/ewallet.pem/.p12 vb.) ve kumiho.db (307200B) korundu.
+- pm2 restart Kumiho-Bot + Kumiho-API: ikisi de online. Bot logları: Oracle havuz OK; 22 taşma komutu guild kapsamına taşındı (log uyarıları); setup_hook sync 100 komut; on_ready "Global slash sync tamamlandı: 100 komut"; "Guild slash sync tamamlandı" iki guildde de 22 komut; owner DM gönderildi; "Web API komut registry güncellendi". Cog yüklenemedi hatası yok. (private_voice 'channel123' ERROR'ı 2026-08-27'den beri süren eski hata, değişiklikle ilgisiz.)
+- Registry DB doğrulaması (sunucudan SELECT): bot_commands_registry 243 satır; kick/daily/8ball/sync/form_olustur/warn/ping kayıtlı (slash/hybrid dahil).
+- Discord'a komut yazılmadı; canlı slash testi kullanıcıda. web_sessions şema kartına (t_3a3f2d07) dokunulmadı.
