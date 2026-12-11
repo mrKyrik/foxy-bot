@@ -11,7 +11,7 @@ Komutlar:
     Uyarı:        warn, warns, clearwarn
     Ses:          vmute, vunmute, vdeafen, vundeafen, vdisconnect, vmove
     Kanal:        create_channel, delete_channel, nuke
-    Geçmiş:       modlogs
+    Geçmiş:       modlogs (alias: modlog, history)
 """
 
 from core.checks import kumiho_check, kumiho_app_check, evaluate_kumiho_permissions, CommandNotAllowed
@@ -465,10 +465,8 @@ class Moderation(commands.Cog):
         ).set_footer(f"İşlemi yapan: {ctx.author}").set_timestamp().build()
         await ctx.send(embed=embed)
 
-    @commands.command(aliases=["warnlist"])
-    @kumiho_check("owner")
-    async def warns(self, ctx: commands.Context, user: discord.Member) -> None:
-        """warns işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.warns [parametreler]`"""
+    async def _warns_embed(self, guild, user):
+        """Bir kullanıcının uyarı listesi embed'ini üretir (komut + panel ortak yolu)."""
         rows = await self.bot.db.fetchall(
             """
             SELECT warn_id, reason, mod_id, timestamp
@@ -476,30 +474,38 @@ class Moderation(commands.Cog):
             WHERE guild_id=? AND user_id=?
             ORDER BY timestamp DESC
             """,
-            str(ctx.guild.id), str(user.id),
+            str(guild.id), str(user.id),
         )
 
         if not rows:
-            return await ctx.send(embed=EmbedBuilder(
+            return EmbedBuilder(
                 title=f"📋 {user.display_name} — Uyarılar",
                 description="Bu kullanıcının uyarısı yok.",
                 color=discord.Color.green(),
-            ).build())
+            ).build()
 
         description = ""
         for row in rows[:10]:  # En fazla 10 göster
-            mod = ctx.guild.get_member(int(row["mod_id"])) or f"<@{row['mod_id']}>"
+            mod = guild.get_member(int(row["mod_id"])) or f"<@{row['mod_id']}>"
             description += (
                 f"**#{row['warn_id']}** — {row['reason']}\n"
                 f"› Yetkili: {mod} • {row['timestamp'][:10]}\n\n"
             )
 
-        embed = EmbedBuilder(
+        return EmbedBuilder(
             title=f"📋 {user.display_name} — Uyarılar ({len(rows)} toplam)",
             description=description.strip(),
             color=discord.Color.yellow(),
         ).build()
-        await ctx.send(embed=embed)
+
+    @commands.command(aliases=["warnlist"])
+    @kumiho_check("owner")
+    async def warns(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None) -> None:
+        """Bir kullanıcının uyarılarını listeler. Kullanım: `f.warns [@kullanıcı]` — argümansız çağrılırsa üye seçici panel açılır."""
+        if user is None:
+            await ctx.send("Kimin uyarılarını görmek istiyorsunuz?", view=MemberSelectView("warns", self, owner_id=ctx.author.id), ephemeral=True)
+            return
+        await ctx.send(embed=await self._warns_embed(ctx.guild, user))
 
     @commands.command()
     @kumiho_check("owner")
@@ -752,7 +758,7 @@ class Moderation(commands.Cog):
     # Mod log geçmişi
     # ==================================================================
 
-    @commands.command(aliases=["history"])
+    @commands.command(name="modlogs", aliases=["history", "modlog"])
     @kumiho_check("owner")
     async def modlogs(
         self,
@@ -763,6 +769,7 @@ class Moderation(commands.Cog):
         """
         Sunucunun mod eylem geçmişini gösterir.
         Kullanım: `f.modlogs [@kullanıcı] [limit]`
+        Aliaslar: `f.modlog`, `f.history`
         """
         rows = await self.bot.db.fetch_admin_events(
             guild_id=ctx.guild.id,
@@ -1091,6 +1098,10 @@ class MemberSelect(discord.ui.UserSelect):
         if self.action_type in ["kick", "ban", "softban"]:
             modal = ReasonModal(self.action_type, member, self.moderation_cog)
             await interaction.response.send_modal(modal)
+        elif self.action_type == "warns":
+            await interaction.response.defer(ephemeral=True)
+            embed = await self.moderation_cog._warns_embed(interaction.guild, member)
+            await interaction.followup.send(embed=embed, ephemeral=True)
         elif self.action_type == "timeout":
             if member.is_timed_out():
                 await interaction.response.defer(ephemeral=True)
