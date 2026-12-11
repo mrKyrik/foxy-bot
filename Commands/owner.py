@@ -82,7 +82,7 @@ class Owner(commands.Cog):
 
     @commands.command(name="givemoney", aliases=["ecogive", "mint"])
     async def givemoney(self, ctx: commands.Context, target: str = None, amount: int = None) -> None:
-        """Give economy money to a user (Admin).\n\n**Usage:** `{prefix}givemoney`"""
+        """Give economy money to a user (Admin).\n\n**Usage:** `{prefix}givemoney <@user/ID/username> <amount>`"""
         if not target or amount is None or amount <= 0:
             return await ctx.send(f"Usage: `{ctx.prefix}givemoney <@user/ID/username> <amount>`")
 
@@ -108,7 +108,7 @@ class Owner(commands.Cog):
 
     @commands.command(name="takemoney", aliases=["ecotake"])
     async def takemoney(self, ctx: commands.Context, target: str = None, amount: int = None) -> None:
-        """Take economy money from a user (Admin).\n\n**Usage:** `{prefix}takemoney`"""
+        """Take economy money from a user (Admin).\n\n**Usage:** `{prefix}takemoney <@user/ID/username> <amount>`"""
         if not target or amount is None or amount <= 0:
             return await ctx.send(f"Usage: `{ctx.prefix}takemoney <@user/ID/username> <amount>`")
 
@@ -131,7 +131,7 @@ class Owner(commands.Cog):
 
     @commands.command(name="ecoban", aliases=["economyban"])
     async def ecoban(self, ctx: commands.Context, *, target: str = None) -> None:
-        """Ban a user from the economy system.\n\n**Usage:** `{prefix}ecoban`"""
+        """Ban a user from the economy system.\n\n**Usage:** `{prefix}ecoban <@user/ID/username>`"""
         if not target:
             return await ctx.send(f"Usage: `{ctx.prefix}ecoban <@user/ID/username>`")
         user_id, mention = await self._resolve_user(ctx, target)
@@ -147,7 +147,7 @@ class Owner(commands.Cog):
 
     @commands.command(name="ecounban", aliases=["economyunban"])
     async def ecounban(self, ctx: commands.Context, *, target: str = None) -> None:
-        """Unban a user from the economy system.\n\n**Usage:** `{prefix}ecounban`"""
+        """Unban a user from the economy system.\n\n**Usage:** `{prefix}ecounban <@user/ID/username>`"""
         if not target:
             return await ctx.send(f"Usage: `{ctx.prefix}ecounban <@user/ID/username>`")
         user_id, mention = await self._resolve_user(ctx, target)
@@ -161,7 +161,7 @@ class Owner(commands.Cog):
 
     @commands.command(name="botban", aliases=["banbot"])
     async def botban(self, ctx: commands.Context, *, target: str = None) -> None:
-        """Ban a user from using the bot.\n\n**Usage:** `{prefix}botban`"""
+        """Ban a user from using the bot.\n\n**Usage:** `{prefix}botban <@user/ID/username>`"""
         if not target:
             return await ctx.send(f"Usage: `{ctx.prefix}botban <@user/ID/username>`")
         user_id, mention = await self._resolve_user(ctx, target)
@@ -177,7 +177,7 @@ class Owner(commands.Cog):
 
     @commands.command(name="botunban", aliases=["unbanbot"])
     async def botunban(self, ctx: commands.Context, *, target: str = None) -> None:
-        """Unban a user from using the bot.\n\n**Usage:** `{prefix}botunban`"""
+        """Unban a user from using the bot.\n\n**Usage:** `{prefix}botunban <@user/ID/username>`"""
         if not target:
             return await ctx.send(f"Usage: `{ctx.prefix}botunban <@user/ID/username>`")
         user_id, mention = await self._resolve_user(ctx, target)

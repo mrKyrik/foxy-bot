@@ -1,0 +1,102 @@
+"""Static AST regression tests for command docstring usage lines.
+
+Discord-free: parses the Commands modules with `ast` and checks that each
+target function's docstring shows the qualified invocation path (group and
+subcommand separated by spaces, mandatory arguments included) and none of
+the old underscore / bare forms. Pattern follows the nsfw docstring test
+from the discord-ux branch, expressed over AST docstrings instead of raw
+source text, so comments or body strings cannot satisfy it accidentally.
+"""
+import ast
+import os
+import sys
+import unittest
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+
+def _docstrings(rel_path):
+    """Map function name -> docstring for every function in a module."""
+    with open(os.path.join(PROJECT_ROOT, rel_path), encoding="utf-8") as fh:
+        src = fh.read()
+    tree = ast.parse(src, rel_path)
+    docs = {}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            doc = ast.get_docstring(node)
+            if doc:
+                docs[node.name] = doc
+    return docs
+
+
+class TestLevelingDocstringUsages(unittest.TestCase):
+    EXPECTED = {
+        "level_reward_add": "{prefix}level reward_add <level> <@role>",
+        "level_reward_remove": "{prefix}level reward_remove <level>",
+        "level_reward_list": "{prefix}level reward_list",
+        "level_multiplier_add": "{prefix}level multiplier_add <@role> <multiplier>",
+        "level_multiplier_remove": "{prefix}level multiplier_remove <@role>",
+        "level_multiplier_list": "{prefix}level multiplier_list",
+        "level_ignore_add": "{prefix}level ignore_add [<#channel>]",
+        "level_ignore_remove": "{prefix}level ignore_remove [<#channel>]",
+        "level_channel_group": "{prefix}level channel",
+        "level_channel_set": "{prefix}level channel set <#channel>",
+        "level_channel_remove": "{prefix}level channel remove",
+        "level_xp_rate_group": "{prefix}level xp_rate",
+        "level_xp_rate_set": "{prefix}level xp_rate set <min> <max>",
+    }
+    BAD = [
+        "{prefix}level_reward_add",
+        "{prefix}level_reward_remove",
+        "{prefix}level_reward_list",
+        "{prefix}level_multiplier_add",
+        "{prefix}level_multiplier_remove",
+        "{prefix}level_multiplier_list",
+        "{prefix}level_ignore_add",
+        "{prefix}level_ignore_remove",
+        "{prefix}level_channel_group",
+        "{prefix}level_channel_set",
+        "{prefix}level_channel_remove",
+        "{prefix}level_xp_rate_group",
+        "{prefix}level_xp_rate_set",
+    ]
+
+    def test_leveling_docstrings_use_qualified_paths(self):
+        docs = _docstrings("Commands/leveling.py")
+        for func, usage in self.EXPECTED.items():
+            self.assertIn(func, docs, func)
+            self.assertIn("`" + usage + "`", docs[func], func)
+        for bad in self.BAD:
+            for func, doc in docs.items():
+                self.assertNotIn(bad, doc, func)
+
+
+class TestOwnerDocstringUsages(unittest.TestCase):
+    EXPECTED = {
+        "givemoney": "{prefix}givemoney <@user/ID/username> <amount>",
+        "takemoney": "{prefix}takemoney <@user/ID/username> <amount>",
+        "ecoban": "{prefix}ecoban <@user/ID/username>",
+        "ecounban": "{prefix}ecounban <@user/ID/username>",
+        "botban": "{prefix}botban <@user/ID/username>",
+        "botunban": "{prefix}botunban <@user/ID/username>",
+    }
+
+    def test_owner_docstrings_include_mandatory_args(self):
+        docs = _docstrings("Commands/owner.py")
+        for func, usage in self.EXPECTED.items():
+            self.assertIn(func, docs, func)
+            self.assertIn("`" + usage + "`", docs[func], func)
+
+
+class TestGiveawayDocstringUsage(unittest.TestCase):
+    def test_giveaway_list_uses_group_prefix(self):
+        docs = _docstrings("Commands/giveaways.py")
+        self.assertIn("giveaway_list", docs)
+        self.assertIn("`{prefix}giveaway list`", docs["giveaway_list"])
+        self.assertNotIn("{prefix}list`", docs["giveaway_list"])
+
+
+if __name__ == "__main__":
+    unittest.main()
