@@ -26,7 +26,7 @@ const actionOf = (ev) => {
   return 'Açıldı';
 };
 
-const TicketLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
+const TicketLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
   const [selectedEvents, setSelectedEvents] = useState(['ticket_create', 'ticket_claim', 'ticket_close']);
 
   const { parsed } = useLogFilter(logs, {
@@ -42,7 +42,7 @@ const TicketLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
   const rowsByKey = {};
   parsed.forEach((ev) => {
     const key = ev.channel_name || ev.username || 'Genel';
-    if (!rowsByKey[key]) rowsByKey[key] = { id: key, name: key, description: 'Ticket', segments: [] };
+    if (!rowsByKey[key]) rowsByKey[key] = { id: key, name: key, description: 'Ticket', segments: [], userId: ev.user_id, avatarUrl: ev.avatar_url, isUserKey: !ev.channel_name && !!ev.username };
     rowsByKey[key].segments.push(pointSegment(ev.ts, kindOf(ev), ev, span));
   });
 
@@ -62,7 +62,10 @@ const TicketLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedT
     >
       <LogGanttChart
         title="Ticket"
-        rows={Object.values(rowsByKey)}
+        rows={Object.values(rowsByKey).map((row) => ({
+          ...row,
+          onLabelClick: onUserClick && row.isUserKey && row.userId ? () => onUserClick({ id: row.userId, name: row.name, avatar_url: row.avatarUrl }) : undefined,
+        }))}
         config={configFromOptions(EVENT_OPTIONS)}
         viewWindow={viewWindow}
         renderTooltip={({ event: ev }) => {

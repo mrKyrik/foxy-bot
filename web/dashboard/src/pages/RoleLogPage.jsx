@@ -125,7 +125,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
   const globalRowsByKey = {};
   parsed.globalParsed.forEach((ev) => {
     const key = ev.username || ev.user_id || 'Bilinmeyen Kullanıcı';
-    if (!globalRowsByKey[key]) globalRowsByKey[key] = { id: key, name: key, description: ev.roleId, segments: [] };
+    if (!globalRowsByKey[key]) globalRowsByKey[key] = { id: key, name: key, description: ev.roleId, segments: [], userId: ev.user_id, avatarUrl: ev.avatar_url };
     const isAdd = ev.event_type.includes('add') || ev.event_type.includes('give');
     globalRowsByKey[key].segments.push(pointSegment(ev.ts, isAdd ? 'role_add' : 'role_remove', ev, span));
   });
@@ -185,6 +185,7 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
                 id: user.id,
                 name: user.name,
                 avatarUrl: user.avatar_url,
+                onLabelClick: onUserClick ? () => onUserClick({ id: user.id, name: user.name, avatar_url: user.avatar_url }) : undefined,
                 segments: sessionSegments(user.sessions, { userName: user.name, roleId: role.id }),
               }))}
               config={configFromOptions(EVENT_OPTIONS)}
@@ -197,7 +198,10 @@ const RoleLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
         {activeTab === 'global' && (
           <LogGanttChart
             title="Kullanıcı"
-            rows={Object.values(globalRowsByKey)}
+            rows={Object.values(globalRowsByKey).map((row) => ({
+              ...row,
+              onLabelClick: onUserClick && row.userId ? () => onUserClick({ id: row.userId, name: row.name, avatar_url: row.avatarUrl }) : undefined,
+            }))}
             config={configFromOptions(EVENT_OPTIONS)}
             viewWindow={viewWindow}
             renderTooltip={({ event: ev }) => {

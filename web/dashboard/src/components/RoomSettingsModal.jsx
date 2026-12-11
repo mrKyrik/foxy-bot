@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Settings, X, Save, Lock, Unlock, Eye, EyeOff, Users, Headphones } from 'lucide-react';
 import axios from 'axios';
@@ -52,6 +53,13 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
     }
   }, [isOpen, userId]);
 
+  // ESC ile kapat (settings-panel-fix; fetch effect'i dashboard-audit deseninde korundu)
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose && onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -69,9 +77,10 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <AnimatePresence>
       <motion.div
+        data-panel="room-settings"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -201,7 +210,8 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
           )}
         </motion.div>
       </motion.div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };
 

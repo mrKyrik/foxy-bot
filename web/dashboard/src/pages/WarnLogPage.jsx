@@ -13,7 +13,7 @@ const EVENT_OPTIONS = [
 
 const kindOf = (ev) => (ev.event_type.toLowerCase().includes('remove') ? 'warn_remove' : 'warn_add');
 
-const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags }) => {
+const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
   const [activeTab, setActiveTab] = useState('global'); // global, admin
   const [selectedEvents, setSelectedEvents] = useState(['warn_add', 'warn_remove']);
 
@@ -44,7 +44,7 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
   const globalRowsByKey = {};
   parsed.parsedGlobal.forEach((ev) => {
     const key = ev.username || ev.user_id || 'Bilinmeyen Kullanıcı';
-    if (!globalRowsByKey[key]) globalRowsByKey[key] = { id: key, name: key, description: ev.admin_name || 'Uyarı', segments: [] };
+    if (!globalRowsByKey[key]) globalRowsByKey[key] = { id: key, name: key, description: ev.admin_name || 'Uyarı', segments: [], userId: ev.user_id, avatarUrl: ev.avatar_url };
     globalRowsByKey[key].segments.push(pointSegment(ev.ts, kindOf(ev), ev, span));
   });
 
@@ -53,6 +53,7 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
     name: admin.name,
     description: 'Yetkili',
     avatarUrl: admin.avatar_url,
+    onLabelClick: onUserClick ? () => onUserClick({ id: admin.id, name: admin.name, avatar_url: admin.avatar_url }) : undefined,
     segments: admin.events.map((ev) => pointSegment(ev.ts, kindOf(ev), ev, span)),
   }));
 
@@ -112,7 +113,10 @@ const WarnLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTag
       {activeTab === 'global' && (
         <LogGanttChart
           title="Kullanıcı"
-          rows={Object.values(globalRowsByKey)}
+          rows={Object.values(globalRowsByKey).map((row) => ({
+            ...row,
+            onLabelClick: onUserClick && row.userId ? () => onUserClick({ id: row.userId, name: row.name, avatar_url: row.avatarUrl }) : undefined,
+          }))}
           config={configFromOptions(EVENT_OPTIONS)}
           viewWindow={viewWindow}
           renderTooltip={renderTooltip}
