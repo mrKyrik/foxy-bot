@@ -13,7 +13,9 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+import discord  # noqa: E402
 import Commands.administration.moderation as mod  # noqa: E402
+import Commands.administration.setup as setup_mod  # noqa: E402
 
 NOW = datetime(2026, 12, 11, 12, 0, tzinfo=timezone.utc)
 
@@ -278,6 +280,73 @@ class TestDirectCommandGate(unittest.IsolatedAsyncioTestCase):
             await view._execute(ctx)
         cog.delete_channel.assert_called_once()
         cog.clearwarn.assert_called_once()
+
+
+class TestSetupResetConfirm(unittest.IsolatedAsyncioTestCase):
+    def _interaction(self, user_id=111):
+        interaction = MagicMock()
+        interaction.user = MagicMock()
+        interaction.user.id = user_id
+        interaction.guild = SimpleNamespace(id=42)
+        interaction.response = MagicMock()
+        interaction.response.defer = AsyncMock()
+        interaction.followup = MagicMock()
+        interaction.followup.send = AsyncMock()
+        interaction.edit_original_response = AsyncMock()
+        interaction.message = SimpleNamespace(
+            embeds=[discord.Embed(title="Panel", description="eski panel")])
+        return interaction
+
+    async def test_ask_shows_confirm_without_deleting(self):
+        bot = MagicMock()
+        bot.db.execute = AsyncMock()
+        parent = SimpleNamespace(bot=bot)
+        done = AsyncMock()
+        interaction = self._interaction()
+        view = await setup_mod._ask_reset_confirm(
+            interaction, parent, done, "🗑️ Sıfırlansın mı?", "Ayarlar silinecek.")
+        done.assert_not_called()
+        _, kwargs = interaction.edit_original_response.call_args
+        self.assertIsInstance(kwargs.get("view"), setup_mod.ResetConfirmView)
+        self.assertIn("geri alınamaz", kwargs["embed"].description)
+
+    async def test_confirm_executes_once(self):
+        done = AsyncMock()
+        view = setup_mod.ResetConfirmView(MagicMock(), owner_id=111, on_confirm=done)
+        interaction = self._interaction(111)
+        await view.btn_confirm.callback(interaction)
+        done.assert_called_once()
+        done.reset_mock()
+        await view.btn_confirm.callback(interaction)
+        done.assert_not_called()
+
+    async def test_cancel_does_not_execute_and_restores(self):
+        done = AsyncMock()
+        parent = SimpleNamespace(bot=MagicMock())
+        view = setup_mod.ResetConfirmView(MagicMock(), owner_id=111,
+                                          on_confirm=done, parent_view=parent)
+        interaction = self._interaction(111)
+        await view.btn_cancel.callback(interaction)
+        done.assert_not_called()
+        _, kwargs = interaction.edit_original_response.call_args
+        self.assertIs(kwargs.get("view"), parent)
+
+    async def test_other_user_blocked(self):
+        done = AsyncMock()
+        view = setup_mod.ResetConfirmView(MagicMock(), owner_id=111, on_confirm=done)
+        self.assertFalse(await view.interaction_check(self._interaction(999)))
+        await view.btn_confirm.callback(self._interaction(999))
+        done.assert_not_called()
+
+    async def test_ticket_reset_asks_first(self):
+        bot = MagicMock()
+        bot.db.execute = AsyncMock()
+        view = setup_mod.TicketSetupView(bot)
+        interaction = self._interaction(111)
+        await view.reset_setup.callback(interaction)
+        bot.db.execute.assert_not_called()
+        _, kwargs = interaction.edit_original_response.call_args
+        self.assertIsInstance(kwargs.get("view"), setup_mod.ResetConfirmView)
 
 
 if __name__ == "__main__":

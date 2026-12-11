@@ -19,6 +19,93 @@ LOG_CATEGORIES = {
     "role": {"title": "🎭 Rol Log Ayarları", "channel_col": "rol_channel", "toggles": {"role_add_on": "Rol Verme", "role_remove_on": "Rol Alma"}}
 }
 
+class ResetConfirmView(discord.ui.View):
+    """Fabrika ayarlari (reset) icin tek onay gorunumu.
+
+    Onaylanmadan hicbir reset calismaz; sahibi disindaki kullanici
+    butonlari kullanamaz ve gorunum tek kullanimliktir. Iptal edilirse
+    setup paneli (varsa) geri yuklenir; onaylanirsa `on_confirm`
+    calisir ve sonuc embed'ini kendi yazar.
+    """
+
+    def __init__(self, bot, owner_id, on_confirm, parent_view=None, timeout=120):
+        super().__init__(timeout=timeout)
+        self.bot = bot
+        self.owner_id = owner_id
+        self.on_confirm = on_confirm
+        self.parent_view = parent_view
+        self.done = False
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if self.owner_id is None:
+            return True
+        return interaction.user.id == self.owner_id
+
+    @discord.ui.button(label="✅ Evet, sıfırla", style=discord.ButtonStyle.danger, emoji="🗑️")
+    async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+        if self.owner_id is not None and interaction.user.id != self.owner_id:
+            return await interaction.followup.send("❌ Bu onayı yalnızca paneli açan kişi kullanabilir.", ephemeral=True)
+        if self.done:
+            return await interaction.followup.send("ℹ️ Bu onay zaten kullanıldı.", ephemeral=True)
+        self.done = True
+        self.stop()
+        try:
+            await self.on_confirm(interaction)
+        except Exception:
+            log.exception("Reset onayi sonrasi sifirlama basarisiz")
+            embed = discord.Embed(
+                title="❌ Sıfırlama Tamamlanamadı",
+                description="Bir hata oluştu; silme işlemi yarıda kalmış olabilir. "
+                            "Ayarları kontrol edip gerekirse kurulumu tekrar çalıştırın.",
+                color=discord.Color.red(),
+            )
+            await interaction.edit_original_response(embed=embed, view=None)
+
+    @discord.ui.button(label="❌ Vazgeç", style=discord.ButtonStyle.secondary, emoji="↩️")
+    async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
+        if self.owner_id is not None and interaction.user.id != self.owner_id:
+            return await interaction.followup.send("❌ Bu onayı yalnızca paneli açan kişi kullanabilir.", ephemeral=True)
+        self.done = True
+        self.stop()
+        # Panel geri yuklenebiliyorsa eski haline don; degilse acik iptal mesaji birak.
+        original_embed = None
+        message = getattr(interaction, "message", None)
+        embeds = getattr(message, "embeds", None) or []
+        if embeds:
+            original_embed = embeds[0]
+        if original_embed is not None and self.parent_view is not None:
+            await interaction.edit_original_response(embed=original_embed, view=self.parent_view)
+        else:
+            embed = discord.Embed(
+                title="↩️ Sıfırlama İptal Edildi",
+                description="Hiçbir ayar silinmedi. Paneli tekrar açmak için kurulum komutunu yeniden çalıştırın.",
+                color=discord.Color.orange(),
+            )
+            await interaction.edit_original_response(embed=embed, view=None)
+
+
+async def _ask_reset_confirm(interaction, parent_view, on_confirm, title, description):
+    """Reset oncesi onay embed'i + ResetConfirmView gosterir (onceki defer yok)."""
+    embed = discord.Embed(
+        title=title,
+        description=(f"{description}\n\n"
+                     "⚠️ Bu işlem **geri alınamaz** (ayarları sonra yeniden kurabilirsiniz). "
+                     "Onaylıyor musunuz?"),
+        color=discord.Color.orange(),
+    )
+    view = ResetConfirmView(
+        getattr(parent_view, "bot", None),
+        owner_id=interaction.user.id,
+        on_confirm=on_confirm,
+        parent_view=parent_view,
+    )
+    await interaction.response.defer()
+    await interaction.edit_original_response(embed=embed, view=view)
+    return view
+
+
 class LogToggleView(discord.ui.View):
     def __init__(self, bot: commands.Bot, category_key: str, current_row: dict):
         super().__init__(timeout=None)
@@ -206,16 +293,22 @@ class LogSetupView(discord.ui.View):
 
     @discord.ui.button(label="🗑️ Fabrika Ayarları", style=discord.ButtonStyle.danger, emoji="🗑️", row=1)
     async def reset_settings(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-        await self.bot.db.execute("DELETE FROM log_settings WHERE guild_id=?", str(interaction.guild.id))
-        await self.bot.db.execute("DELETE FROM db_log_settings WHERE guild_id=?", str(interaction.guild.id))
-        
-        embed = discord.Embed(
-            title="📝 Log Sistemi",
-            description="🗑️ Tüm log ayarları ve veritabanı kayıtları sıfırlandı.",
-            color=discord.Color.red()
-        )
-        await interaction.edit_original_response(embed=embed, view=None)
+        guild_id = str(interaction.guild.id)
+
+        async def _do_reset(it):
+            await self.bot.db.execute("DELETE FROM log_settings WHERE guild_id=?", guild_id)
+            await self.bot.db.execute("DELETE FROM db_log_settings WHERE guild_id=?", guild_id)
+            embed = discord.Embed(
+                title="📝 Log Sistemi",
+                description="🗑️ Tüm log ayarları ve veritabanı kayıtları sıfırlandı.",
+                color=discord.Color.red()
+            )
+            await it.edit_original_response(embed=embed, view=None)
+
+        await _ask_reset_confirm(
+            interaction, self, _do_reset,
+            "🗑️ Log Sistemi Sıfırlansın mı?",
+            "Tüm log ayarları ve veritabanı kayıtları silinecek.")
 
     @discord.ui.button(label="🔙 Ana Menüye Dön", style=discord.ButtonStyle.secondary, emoji="🔙", row=1)
     async def back_button(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -322,14 +415,21 @@ class TicketSetupView(discord.ui.View):
 
     @discord.ui.button(label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=3)
     async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-        await self.bot.db.execute("DELETE FROM ticket_settings WHERE guild_id=?", str(interaction.guild.id))
-        embed = discord.Embed(
-            title="🗑️ Ticket Sistemi Sıfırlandı",
-            description="Tüm ticket ayarları veritabanından silindi. (Discord kanalları silinmedi, gerekirse manuel silebilirsiniz.)",
-            color=discord.Color.red()
-        )
-        await interaction.edit_original_response(embed=embed, view=None)
+        guild_id = str(interaction.guild.id)
+
+        async def _do_reset(it):
+            await self.bot.db.execute("DELETE FROM ticket_settings WHERE guild_id=?", guild_id)
+            embed = discord.Embed(
+                title="🗑️ Ticket Sistemi Sıfırlandı",
+                description="Tüm ticket ayarları veritabanından silindi. (Discord kanalları silinmedi, gerekirse manuel silebilirsiniz.)",
+                color=discord.Color.red()
+            )
+            await it.edit_original_response(embed=embed, view=None)
+
+        await _ask_reset_confirm(
+            interaction, self, _do_reset,
+            "🗑️ Ticket Sistemi Sıfırlansın mı?",
+            "Tüm ticket ayarları veritabanından silinecek. Discord kanalları silinmeyecek.")
 
     @discord.ui.button(label="📩 Destek Paneli Gönder", style=discord.ButtonStyle.secondary, emoji="📩", row=4)
     async def send_panel(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -430,14 +530,21 @@ class VoiceSetupView(discord.ui.View):
 
     @discord.ui.button(label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=2)
     async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-        await self.bot.db.execute("DELETE FROM private_voice_hubs WHERE guild_id=?", str(interaction.guild.id))
-        embed = discord.Embed(
-            title="🗑️ Özel Ses Sistemi Sıfırlandı",
-            description="Özel ses odası (hub) bağlantısı veritabanından silindi.",
-            color=discord.Color.red()
-        )
-        await interaction.edit_original_response(embed=embed, view=None)
+        guild_id = str(interaction.guild.id)
+
+        async def _do_reset(it):
+            await self.bot.db.execute("DELETE FROM private_voice_hubs WHERE guild_id=?", guild_id)
+            embed = discord.Embed(
+                title="🗑️ Özel Ses Sistemi Sıfırlandı",
+                description="Özel ses odası (hub) bağlantısı veritabanından silindi.",
+                color=discord.Color.red()
+            )
+            await it.edit_original_response(embed=embed, view=None)
+
+        await _ask_reset_confirm(
+            interaction, self, _do_reset,
+            "🗑️ Özel Ses Sistemi Sıfırlansın mı?",
+            "Özel ses odası (hub) bağlantısı veritabanından silinecek.")
 
 
 class LevelNotificationSelect(discord.ui.ChannelSelect):
@@ -697,17 +804,24 @@ class LevelSetupView(discord.ui.View):
 
     @discord.ui.button(label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=2)
     async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-        await self.bot.db.execute("DELETE FROM level_settings WHERE guild_id=?", str(interaction.guild.id))
-        await self.bot.db.execute("DELETE FROM level_rewards WHERE guild_id=?", str(interaction.guild.id))
-        await self.bot.db.execute("DELETE FROM level_ignores WHERE guild_id=?", str(interaction.guild.id))
-        
-        embed = discord.Embed(
-            title="🗑️ Seviye Sistemi Sıfırlandı",
-            description="Seviye genel ayarları, rol ödülleri ve engellenen kanallar veritabanından tamamen silindi. (Üyelerin kazandığı mevcut XP'ler silinmez).",
-            color=discord.Color.red()
-        )
-        await interaction.edit_original_response(embed=embed, view=None)
+        guild_id = str(interaction.guild.id)
+
+        async def _do_reset(it):
+            await self.bot.db.execute("DELETE FROM level_settings WHERE guild_id=?", guild_id)
+            await self.bot.db.execute("DELETE FROM level_rewards WHERE guild_id=?", guild_id)
+            await self.bot.db.execute("DELETE FROM level_ignores WHERE guild_id=?", guild_id)
+            embed = discord.Embed(
+                title="🗑️ Seviye Sistemi Sıfırlandı",
+                description="Seviye genel ayarları, rol ödülleri ve engellenen kanallar veritabanından tamamen silindi. (Üyelerin kazandığı mevcut XP'ler silinmez).",
+                color=discord.Color.red()
+            )
+            await it.edit_original_response(embed=embed, view=None)
+
+        await _ask_reset_confirm(
+            interaction, self, _do_reset,
+            "🗑️ Seviye Sistemi Sıfırlansın mı?",
+            "Seviye genel ayarları, rol ödülleri ve engellenen kanallar silinecek. "
+            "Üyelerin mevcut XP'leri silinmeyecek.")
 
 
 
@@ -1037,15 +1151,21 @@ class FormSetupView(discord.ui.View):
 
     @discord.ui.button(label="🗑️ Fabrika Ayarlarına Dön", style=discord.ButtonStyle.danger, emoji="🗑️", row=1)
     async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-        await self.bot.db.execute("DELETE FROM custom_forms WHERE guild_id=?", str(interaction.guild.id))
-        
-        embed = discord.Embed(
-            title="🗑️ Form Sistemi Sıfırlandı",
-            description="Tüm başvuru formları (yetkili alım, kayıt vb.) veritabanından silindi.",
-            color=discord.Color.red()
-        )
-        await interaction.edit_original_response(embed=embed, view=None)
+        guild_id = str(interaction.guild.id)
+
+        async def _do_reset(it):
+            await self.bot.db.execute("DELETE FROM custom_forms WHERE guild_id=?", guild_id)
+            embed = discord.Embed(
+                title="🗑️ Form Sistemi Sıfırlandı",
+                description="Tüm başvuru formları (yetkili alım, kayıt vb.) veritabanından silindi.",
+                color=discord.Color.red()
+            )
+            await it.edit_original_response(embed=embed, view=None)
+
+        await _ask_reset_confirm(
+            interaction, self, _do_reset,
+            "🗑️ Form Sistemi Sıfırlansın mı?",
+            "Tüm başvuru formları (yetkili alım, kayıt vb.) veritabanından silinecek.")
 
 
 class FormDetailedSettingsDropdown(discord.ui.Select):
@@ -1131,15 +1251,21 @@ class SuggestionSetupView(discord.ui.View):
 
     @discord.ui.button(label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=1)
     async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
-        await self.bot.db.execute("DELETE FROM suggestion_config WHERE guild_id=?", str(interaction.guild.id))
-        
-        embed = discord.Embed(
-            title="🗑️ Öneri Sistemi Sıfırlandı",
-            description="Öneri kanalı ayarı silindi. Yeni öneri alınmayacak.",
-            color=discord.Color.red()
-        )
-        await interaction.edit_original_response(embed=embed, view=None)
+        guild_id = str(interaction.guild.id)
+
+        async def _do_reset(it):
+            await self.bot.db.execute("DELETE FROM suggestion_config WHERE guild_id=?", guild_id)
+            embed = discord.Embed(
+                title="🗑️ Öneri Sistemi Sıfırlandı",
+                description="Öneri kanalı ayarı silindi. Yeni öneri alınmayacak.",
+                color=discord.Color.red()
+            )
+            await it.edit_original_response(embed=embed, view=None)
+
+        await _ask_reset_confirm(
+            interaction, self, _do_reset,
+            "🗑️ Öneri Sistemi Sıfırlansın mı?",
+            "Öneri kanalı ayarı silinecek; yeni öneri alınmayacak.")
 
 
 class AutoModDetailedSettingsDropdown(discord.ui.Select):
@@ -1297,26 +1423,31 @@ class AutoModSetupView(discord.ui.View):
 
     @discord.ui.button(label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=3)
     async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.defer()
         guild_id = str(interaction.guild.id)
-        
-        from core.utils import json_load, json_save
-        from pathlib import Path
-        db_file = Path("Data/automod.json")
-        data = json_load(db_file)
-        
-        for k in ["antilink", "antispam", "antiprofanity", "log_channels", "ignored_roles"]:
-            if k in data and guild_id in data[k]:
-                del data[k][guild_id]
-                
-        json_save(db_file, data)
-        
-        embed = discord.Embed(
-            title="🗑️ Otomoderasyon Kapatıldı",
-            description="Tüm korumalar ve log/whitelist ayarları devre dışı bırakıldı.",
-            color=discord.Color.red()
-        )
-        await interaction.edit_original_response(embed=embed, view=None)
+
+        async def _do_reset(it):
+            from core.utils import json_load, json_save
+            from pathlib import Path
+            db_file = Path("Data/automod.json")
+            data = json_load(db_file)
+
+            for k in ["antilink", "antispam", "antiprofanity", "log_channels", "ignored_roles"]:
+                if k in data and guild_id in data[k]:
+                    del data[k][guild_id]
+
+            json_save(db_file, data)
+
+            embed = discord.Embed(
+                title="🗑️ Otomoderasyon Kapatıldı",
+                description="Tüm korumalar ve log/whitelist ayarları devre dışı bırakıldı.",
+                color=discord.Color.red()
+            )
+            await it.edit_original_response(embed=embed, view=None)
+
+        await _ask_reset_confirm(
+            interaction, self, _do_reset,
+            "🗑️ Otomoderasyon Kapatılsın mı?",
+            "Tüm korumalar ve log/whitelist ayarları devre dışı bırakılacak.")
 
 
 class ForumSetupView(discord.ui.View):
