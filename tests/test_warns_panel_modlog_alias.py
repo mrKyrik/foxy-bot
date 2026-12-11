@@ -39,6 +39,8 @@ def make_ctx(cog_bot, member=None):
     ctx.guild.id = 999
     ctx.guild.get_member = MagicMock(return_value=None)
     ctx.send = AsyncMock()
+    # Slash göçü: handler'lar ilk satırda ctx.defer(ephemeral=True) çağırır.
+    ctx.defer = AsyncMock()
     return ctx
 
 
