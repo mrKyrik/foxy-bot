@@ -27,10 +27,9 @@ def _call_lines(func_node, attr):
     """func_node icinde ``.<attr>(...)`` attribute cagrilarinin satir numaralari."""
     lines = []
     for node in ast.walk(func_node):
-        if (
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == attr
+        if isinstance(node, ast.Call) and (
+            (isinstance(node.func, ast.Attribute) and node.func.attr == attr)
+            or (isinstance(node.func, ast.Name) and node.func.id == attr)
         ):
             lines.append(node.lineno)
     return lines
