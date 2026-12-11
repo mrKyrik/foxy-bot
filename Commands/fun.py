@@ -1740,11 +1740,11 @@ class Fun(commands.Cog):
         if uye is None:
             return await self._slash_usage(interaction, "/slap uye:@kullanıcı [sebep]", "Kimi tokatlayacaksın?")
         msgs = [
-            f"**{{author}}**, **{{target}}** kişisine dev kokulu ıslak alabalıkla tokat attı! 🐟",
-            f"**{{author}}**, **{{target}}** kişisine gıcırdayan lastik tavukla tokat attı! 🐔",
-            f"**{{author}}**, **{{target}}** kişisine öyle sert vurdu ki Madagaskar'a uçtu! 🌍",
-            f"**{{author}}**, **{{target}}** kişisine efsanevi adalet ters tokadı attı! 🫲",
-            f"**{{author}}**, **{{target}}** kişisinin suratına kremalı turta fırlattı! 🎂",
+            "**{author}**, **{target}** kişisine dev kokulu ıslak alabalıkla tokat attı! 🐟",
+            "**{author}**, **{target}** kişisine gıcırdayan lastik tavukla tokat attı! 🐔",
+            "**{author}**, **{target}** kişisine öyle sert vurdu ki Madagaskar'a uçtu! 🌍",
+            "**{author}**, **{target}** kişisine efsanevi adalet ters tokadı attı! 🫲",
+            "**{author}**, **{target}** kişisinin suratına kremalı turta fırlattı! 🎂",
         ]
         gif = await self.get_reaction_gif("slap")
         desc = random.choice(msgs).format(author=interaction.user.display_name, target=uye.mention)
