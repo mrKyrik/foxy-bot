@@ -1,10 +1,21 @@
 from __future__ import annotations
 import logging
 import discord
+from discord import app_commands
 from discord.ext import commands
 from core.checks import kumiho_check
+from core.embed import EmbedBuilder
 
 log = logging.getLogger(__name__)
+
+
+def _sync_embed(emoji: str, color: discord.Color, title: str, description: str) -> discord.Embed:
+    return (
+        EmbedBuilder(title=f"{emoji} {title}", description=description, color=color)
+        .set_footer("Kumiho • /sync_roles")
+        .set_timestamp()
+        .build()
+    )
 
 class RoleSync(commands.Cog):
     category = "Yönetim ve Ayarlar"
@@ -17,14 +28,32 @@ class RoleSync(commands.Cog):
         self.bot = bot
 
 
-    @commands.command(name="sync_roles", aliases=["rol_senkronize", "rolesync"])
+    @commands.hybrid_command(name="sync_roles", aliases=["rol_senkronize", "rolesync"], description="Kullanıcı rollerini veritabanıyla senkronize eder.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
     async def sync_roles(self, ctx: commands.Context) -> None:
-        """Synchronize user roles with the database.
+        """Kullanıcı rollerini veritabanıyla senkronize eder.
 
-**Usage:** `{prefix}sync_roles`"""
-        msg = await ctx.send("🔄 Üye rolleri taranıyor, lütfen bekleyin... (Bu işlem sunucu büyüklüğüne göre sürebilir.)")
-        
+**Kullanım:** `{prefix}sync_roles` • `/sync_roles`"""
+        await ctx.defer(ephemeral=True)
+
+        interaction = getattr(ctx, "interaction", None)
+        progress_msg = None
+
+        async def _show(embed: discord.Embed) -> None:
+            nonlocal progress_msg
+            if interaction is not None:
+                await interaction.edit_original_response(embed=embed)
+            elif progress_msg is None:
+                progress_msg = await ctx.send(embed=embed)
+            else:
+                await progress_msg.edit(embed=embed)
+
+        await _show(_sync_embed(
+            "🔄", discord.Color.blurple(), "Roller Senkronize Ediliyor",
+            "Üye rolleri taranıyor, lütfen bekleyin... (Bu işlem sunucu büyüklüğüne göre sürebilir.)",
+        ))
+
         events = []
         guild = ctx.guild
         member_count = 0
@@ -35,12 +64,15 @@ class RoleSync(commands.Cog):
             db_row = await self.bot.db.fetchone("SELECT * FROM db_log_settings WHERE guild_id=?", str(guild.id))
             # mod_role_on veya role_add_on kapalı ise durdurulabilir. Biz genelde kapalıysa loglamıyoruz.
             if db_row and dict(db_row).get("mod_role_on") == 0:
-                await msg.edit(content="❌ Rol logları (mod_role_on) veritabanında kapalı! Lütfen önce ayarları açın.")
+                await _show(_sync_embed(
+                    "❌", discord.Color.red(), "Rol Logları Kapalı",
+                    "Rol logları (mod_role_on) veritabanında kapalı! Lütfen önce ayarları açın.",
+                ))
                 return
 
         for member in guild.members:
             if member.bot: continue
-            
+
             # Everyone rolü hariç, kullanıcının rollerini al
             roles = [r for r in member.roles if r.id != guild.id]
             if not roles: continue
@@ -52,7 +84,7 @@ class RoleSync(commands.Cog):
             for role in roles:
                 if hasattr(self.bot, "db"):
                     await self.bot.db.update_role_cache(str(guild.id), str(role.id), role.name)
-                
+
                 events.append((
                     str(guild.id),
                     str(member.id),
@@ -63,8 +95,11 @@ class RoleSync(commands.Cog):
 
         if events and hasattr(self.bot, "db") and hasattr(self.bot.db, "sync_user_roles_bulk"):
             await self.bot.db.sync_user_roles_bulk(str(guild.id), events)
-            
-        await msg.edit(content=f"✅ Başarıyla **{member_count}** üyede toplam **{role_count}** rol senkronize edildi. (Web UI barları oluşturuldu.)")
+
+        await _show(_sync_embed(
+            "✅", discord.Color.green(), "Senkronizasyon Tamamlandı",
+            f"Başarıyla **{member_count}** üyede toplam **{role_count}** rol senkronize edildi. (Web UI barları oluşturuldu.)",
+        ))
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(RoleSync(bot))
