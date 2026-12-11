@@ -385,3 +385,5 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+
+- (22:5x) Guild stats API testleri (t_6cacffa9, night/guild-stats-tests): yalnızca yeni `tests/test_guild_stats_api.py` (22 test/33 subtest, ürün kodu 0 satır). `GET /api/stats/{guild_id}` no-conn sıfırlar, 3 count + union recent_logs (raw_ts silme, details JSON username/avatar/text), sorgu bazlı hata dalları ve close yutma pinlendi; başka dalda bu endpointin testi yok (night/global-stats-tests farklı endpoint). Koşu: yeni dosya 22 passed, tam suite 289 passed/7 skipped. Push/deploy/SSH yok. Detay WALKTHROUGH 22:5x kaydı.
