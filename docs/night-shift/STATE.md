@@ -385,3 +385,5 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+
+- (2026-12-12 02:15) t_1113b716 auth callback hata-dalı testleri tamamlandı (commit tek, night/test, push yok): yalnızca yeni `tests/test_auth_callback_errors.py` — `discord_callback` (:766-848) tüm hata dalları ASGI + sahte aiohttp ile pinli (code yok, token non-200/sızıntı-yok, token bağlantı, access_token yok, @me non-200/exception "(Bağlantı)" gerçek davranışı, guilds non-200/exception); `_issue_refresh_token` hiç çağrılmıyor (assert'li), ürün kodu diff'i boş. Yeni test 8 passed; mevcut auth testleriyle 46 passed; 3 geçici mutant kırılma kanıtı (revert sonrası yeşil). Kayıt: WALKTHROUGH.md t_1113b716 bölümü. Sırada insan kararı: t_3a3f2d07 şema; P0-1 wallet rotate.
