@@ -132,5 +132,50 @@ class TestEconomyCog(unittest.TestCase):
         self.assertNotIn(SECRET, _embed_text(response.sent[0]))
 
 
+class TestNoRawLeakSourceScan(unittest.TestCase):
+    """Ürün kodunda kullanıcıya giden satırlarda ham hata metni taraması.
+
+    Davranış testlerinin (yukarıda) kapsayamadığı etkileşim callback'leri
+    (private_voice/moderation/tickets) için kaynak düzeyi regresyon kilidi.
+    """
+
+    FILES = [
+        "main.py",
+        "core/command_errors.py",
+        "Commands/fun.py",
+        "Commands/nsfw.py",
+        "Commands/utils.py",
+        "Commands/economy.py",
+        "Commands/private_voice.py",
+        "Commands/tickets.py",
+        "Commands/administration/moderation.py",
+    ]
+    BAD_TOKENS = ["{e}", "{error}", "{exc}", "str(e)", "str(error)", "type(e).__name__"]
+
+    def test_no_raw_exception_in_user_facing_lines(self):
+        import os
+
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        offenders = []
+        for rel in self.FILES:
+            with open(os.path.join(root, rel), encoding="utf-8") as f:
+                for lineno, line in enumerate(f, 1):
+                    if "send" in line or "err_msg" in line:
+                        for tok in self.BAD_TOKENS:
+                            if tok in line:
+                                offenders.append(f"{rel}:{lineno}: {tok}")
+        self.assertEqual(offenders, [])
+
+    def test_known_leak_strings_gone(self):
+        import os
+
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        banned = ["An error occurred", "Please wait **", ": `{e}`", "Kanal oluşturulurken hata oluştu: {e}"]
+        for rel in self.FILES:
+            text = open(os.path.join(root, rel), encoding="utf-8").read()
+            for s in banned:
+                self.assertNotIn(s, text, f"{s!r} hâlâ {rel} içinde")
+
+
 if __name__ == "__main__":
     unittest.main()

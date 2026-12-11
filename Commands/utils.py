@@ -534,7 +534,7 @@ class Utils(commands.Cog):
 
     async def cog_command_error(self, ctx, error):
         # UX-B: merkezî formatlayıcı (TR embed + ❓ Yardım); ham hata loga gider.
-        # Eski İngilizce yetki/cooldown metinleri ve "An error occurred" gitti.
+        # Eski İngilizce yetki/cooldown/jenerik metinleri gitti.
         from core.command_errors import build_error_message
 
         embed, view, kind = build_error_message(ctx, error)
