@@ -405,3 +405,9 @@
 - Testler (taze): `pytest tests/ -q` → 166 passed; `npm run build` OK (dashboard); `npm run lint` → 0 error / 34 warning; `python -m compileall Commands Events core web/api main.py` exit 0; `import Commands.fun` smoke OK.
 - Deploy: `gh run list` → Deploy Dashboard caebe1b success (run 48762392525), CI f036a0e success (run 48762556685). Canlı `https://kyrik.duckdns.org/` → HTTP 200.
 - Sonuç: Kabul karşılandı (origin/main tüm night dallarını içeriyor + testler yeşil + deploy success + canlı 200). Bu kayıt STATE/WALKTHROUGH ile commitlenip pushlanacak; untracked yerel artıklar (Commands/moderation.py kopyası, .worktrees, html snapshot vb.) kapsama alınmadı.
+
+## 2026-12-11 21:27 — Notes CRUD API testleri (t_09a9d78d)
+- Kapsam: yalniz yeni `tests/test_notes_api.py` (18 test); urun kodu degisikligi yok, push yok. Dal: `night/notes-crud-tests`.
+- Etki oncesi: `tests/test_notes_api.py` hicbir dalda yok (105 yerel dal tarandi; 39 unmerged'in hicbirinde ayni dosya yok -> cakisma yok). Mevcut testler `web.api.main`'den `get_db_connection`'i patch'liyor, `verify_write_access`'i hicbir test import etmiyor; yeni dosya yalniz `app`/`JWT_SECRET` import eder.
+- Pinlenen davranis (main.py:1742-1786'dan dogrulandi): GET basari + `is_owner`/`current_admin_id`, read uyeye GET acik; POST basari (added_by govdeden degil JWT `username` claim'inden, yoksa "Admin"); DELETE yazar/owner basarisi; uc endpointte DB yokken 200 `{"error":"DB_CONNECTION_FAILED"}`; DELETE not-yok (1777) ve sahip-degil (1781) 200+error dallari; eksik alan DB yukseken yakalanmayan KeyError, DB dusukken maskeli 200; govdesiz/non-dict ve int-olmayan `note_id` 422; tokensiz 401 (ucte), read uye POST/DELETE 403.
+- Test: `pytest tests/test_notes_api.py -q` -> 18 passed; ilgili 4 dosya -> 46 passed; tum `pytest tests/ -q` -> 177 passed, 7 skipped.
