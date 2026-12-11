@@ -15,7 +15,9 @@ class ApplicationEvents(commands.Cog):
         row = await self.bot.db.fetchone("SELECT basvuru_channel FROM log_settings WHERE guild_id=?", str(guild.id))
         if not row or not row["basvuru_channel"]: return None
         try: return guild.get_channel(int(row["basvuru_channel"])) or await guild.fetch_channel(int(row["basvuru_channel"]))
-        except: return None
+        except (ValueError, TypeError, discord.NotFound, discord.Forbidden, discord.HTTPException, discord.InvalidData) as exc:
+            log.warning("basvuru_channel cozulemedi (guild=%s, kanal=%s): %s", guild.id, row["basvuru_channel"], exc)
+            return None
 
     @commands.Cog.listener()
     async def on_thread_update(self, before: discord.Thread, after: discord.Thread):
