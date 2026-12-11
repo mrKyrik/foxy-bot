@@ -2,14 +2,19 @@ from __future__ import annotations
 """
 Commands/automod.py
 -------------------
-Sunucu bazlı otomatik moderasyon: antilink, antispam, antiprofanity.
+Sunucu bazlı otomatik moderasyon: antilink, antispam, antiprofanity, antizalgo.
 
 Veri depolama: Data/automod.json (sunucu ayarları JSON'da kalır —
  bu bir yapılandırma dosyasıdır, SQL'e taşınmaz.)
 Spam geçmişi bellekte tutulur (self.spam_history), bot restart'ta sıfırlanır.
+
+Slash göçü: yönetim komutları `hybrid_group`/`hybrid_command` olarak kayıtlıdır;
+aynı gövdeler `f.automod ...` ve `/automod ...` yollarından çalışır. Prefix
+adları ve alias'lar korunmuştur.
 """
 
-from core.checks import kumiho_check, kumiho_app_check
+from core.checks import kumiho_check
+from core.embed import bot_thumbnail, standard_embed, usage_embed
 import datetime
 import logging
 import re
@@ -17,6 +22,7 @@ import time
 from pathlib import Path
 
 import discord
+from discord import app_commands
 from discord.ext import commands, tasks
 
 from core.utils import json_load, json_save
@@ -26,12 +32,26 @@ log = logging.getLogger(__name__)
 DB_FILE = Path("Data/automod.json")
 _DEFAULT = lambda: {"antilink": {}, "antispam": {}, "antiprofanity": {}, "whitelist": {}, "log_channels": {}, "ignored_roles": {}}
 
+_AUTOMOD_COLOR = discord.Color.orange()
+_TOGGLE_CHOICES = [
+    app_commands.Choice(name="Aç", value="enable"),
+    app_commands.Choice(name="Kapat", value="disable"),
+]
+
 
 def _load() -> dict:
     data = json_load(DB_FILE)
     for key in ("antilink", "antispam", "antiprofanity", "antizalgo", "whitelist", "log_channels", "ignored_roles"):
         data.setdefault(key, {})
     return data
+
+
+async def _send(ctx: commands.Context, ephemeral: bool = True, **kwargs):
+    """Defer sonrası yanıt: slash'te followup (görünürlük korunur), prefix'te ctx.send."""
+    interaction = getattr(ctx, "interaction", None)
+    if interaction is not None:
+        return await interaction.followup.send(ephemeral=ephemeral, **kwargs)
+    return await ctx.send(**kwargs)
 
 
 class AutoMod(commands.Cog):
@@ -222,114 +242,138 @@ class AutoMod(commands.Cog):
 
     # ── Admin commands ────────────────────────────────────────────────
 
-    @commands.group(name="automod", invoke_without_command=True)
+    @commands.hybrid_group(name="automod", invoke_without_command=True, description="Otomatik moderasyon filtrelerini yönetir.")
+    @commands.guild_only()
     @kumiho_check("owner")
     async def automod_group(self, ctx: commands.Context) -> None:
-        """Manage auto-moderation settings.\n        \n        Use this command to configure the auto-moderator modules for your server.\n        \n        **Usage:** `{prefix}automod`\n        **Required Permission:** Server Owner or Administrator\n        """
-        from Commands.administration.setup import AutoModSetupView
-        embed = discord.Embed(
-            title="🤖 Oto-Moderasyon Kurulumu",
-            description="**Oto-Moderasyon Sistemleri Ayarları**\nAntispam, antilink, küfür koruması gibi özellikleri buradan açıp kapatabilirsiniz.",
-            color=discord.Color.blurple()
-        )
-        await ctx.send(embed=embed, view=AutoModSetupView(self.bot))
+        """Oto-moderasyon kurulum panelini açar.
 
-    async def _toggle(self, ctx: commands.Context, key: str, action: str) -> None:
-        if action.lower() not in ("enable", "disable"):
-            return await ctx.send(embed=discord.Embed(title="ℹ️ Kullanım", description=f"`{ctx.prefix}automod {key} <enable|disable>`", color=discord.Color.blue()))
+**Kullanım:** `{prefix}automod` • `/automod <alt komut>`"""
+        await ctx.defer(ephemeral=True)
+        from Commands.administration.setup import AutoModSetupView
+        embed = standard_embed(
+            "🤖 Oto-Moderasyon Kurulumu",
+            "**Oto-Moderasyon Sistemleri Ayarları**\n"
+            "Antispam, antilink, küfür ve zalgo korumasını buradan tek panelden açıp kapatabilirsiniz.",
+            _AUTOMOD_COLOR,
+            thumbnail_url=bot_thumbnail(ctx.bot),
+            footer="Kumiho • /automod",
+            fields=[
+                ("Alt Komutlar",
+                 "`/automod antilink` · `/automod antispam` · `/automod antiprofanity` · "
+                 "`/automod antizalgo` · `/automod whitelist`", False),
+            ],
+        )
+        await _send(ctx, embed=embed, view=AutoModSetupView(self.bot))
+
+    async def _toggle(self, ctx: commands.Context, key: str, action: str, label: str) -> None:
+        if not action or action.lower() not in ("enable", "disable"):
+            return await _send(ctx, embed=usage_embed(
+                f"/automod {key} action:<aç|kapat>",
+                description=f"**{label}** için `action` değeri `enable` (aç) veya `disable` (kapat) olmalıdır.",
+            ))
         data = _load()
         state = action.lower() == "enable"
         data[key][str(ctx.guild.id)] = state
         json_save(DB_FILE, data)
-        state_text = "Aktif" if state else "Devre Dışı"
-        color = discord.Color.green() if state else discord.Color.red()
-        await ctx.send(embed=discord.Embed(title="🛡️ AutoMod Güncellendi", description=f"AutoMod **{key}** sistemi **{state_text}** bırakıldı.", color=color))
+        await _send(ctx, embed=standard_embed(
+            "🛡️ AutoMod Güncellendi",
+            f"**{label}** filtresi **{'aktif' if state else 'devre dışı'}** bırakıldı.",
+            discord.Color.green() if state else discord.Color.red(),
+            footer=f"Kumiho • /automod {key}",
+            fields=[
+                ("Filtre", key, True),
+                ("Durum", "`Aktif`" if state else "`Devre Dışı`", True),
+                ("Sunucu", f"`{ctx.guild.name}`", True),
+            ],
+        ))
 
-    @automod_group.command(name="antilink")
+    @automod_group.command(name="antilink", description="Anti-link filtresini açar veya kapatır.")
     @kumiho_check("owner")
+    @app_commands.choices(action=_TOGGLE_CHOICES)
+    @app_commands.describe(action="Filtre durumu: Aç veya Kapat")
     async def automod_antilink(self, ctx: commands.Context, action: str = None) -> None:
-        """Enable or disable the anti-link filter.
-        
-        Prevents users from sending URLs or Discord invites. You can whitelist specific domains using the whitelist command.
-        
-        **Usage:** `{prefix}automod antilink <enable|disable>`
-        **Required Permission:** Server Owner or Administrator
-        **Example:** `{prefix}automod antilink enable`
-        """
-        if not action:
-            return await ctx.send(embed=discord.Embed(title="ℹ️ Kullanım", description=f"`{ctx.prefix}automod antilink <enable|disable>`", color=discord.Color.blue()))
-        await self._toggle(ctx, "antilink", action)
+        """Anti-link filtresini açar veya kapatır.
 
-    @automod_group.command(name="antispam")
+URL ve Discord davetlerini engeller; izin verilen alan adlarını `{prefix}automod whitelist add` ile ekleyin.
+
+**Kullanım:** `{prefix}automod antilink <enable|disable>` • `/automod antilink action:<Aç|Kapat>`"""
+        await ctx.defer(ephemeral=True)
+        await self._toggle(ctx, "antilink", action, "Anti-Link")
+
+    @automod_group.command(name="antispam", description="Anti-spam filtresini açar veya kapatır.")
     @kumiho_check("owner")
+    @app_commands.choices(action=_TOGGLE_CHOICES)
+    @app_commands.describe(action="Filtre durumu: Aç veya Kapat")
     async def automod_antispam(self, ctx: commands.Context, action: str = None) -> None:
-        """Enable or disable the anti-spam filter.
-        
-        Automatically deletes rapid duplicate messages and handles spammers.
-        
-        **Usage:** `{prefix}automod antispam <enable|disable>`
-        **Required Permission:** Server Owner or Administrator
-        **Example:** `{prefix}automod antispam enable`
-        """
-        if not action:
-            return await ctx.send(embed=discord.Embed(title="ℹ️ Kullanım", description=f"`{ctx.prefix}automod antispam <enable|disable>`", color=discord.Color.blue()))
-        await self._toggle(ctx, "antispam", action)
+        """Anti-spam filtresini açar veya kapatır.
 
-    @automod_group.command(name="antiprofanity")
+Hızlı ardışık mesajları siler ve spam yapan kullanıcıyı geçici olarak susturur.
+
+**Kullanım:** `{prefix}automod antispam <enable|disable>` • `/automod antispam action:<Aç|Kapat>`"""
+        await ctx.defer(ephemeral=True)
+        await self._toggle(ctx, "antispam", action, "Anti-Spam")
+
+    @automod_group.command(name="antiprofanity", description="Küfür filtresini açar veya kapatır.")
     @kumiho_check("owner")
+    @app_commands.choices(action=_TOGGLE_CHOICES)
+    @app_commands.describe(action="Filtre durumu: Aç veya Kapat")
     async def automod_antiprofanity(self, ctx: commands.Context, action: str = None) -> None:
-        """Enable or disable the anti-profanity filter.
-        
-        Detects and deletes messages containing inappropriate language or bad words.
-        
-        **Usage:** `{prefix}automod antiprofanity <enable|disable>`
-        **Required Permission:** Server Owner or Administrator
-        **Example:** `{prefix}automod antiprofanity enable`
-        """
-        if not action:
-            return await ctx.send(embed=discord.Embed(title="ℹ️ Kullanım", description=f"`{ctx.prefix}automod antiprofanity <enable|disable>`", color=discord.Color.blue()))
-        await self._toggle(ctx, "antiprofanity", action)
+        """Küfür filtresini açar veya kapatır.
 
-    @automod_group.command(name="antizalgo")
+Uygunsuz sözcük içeren mesajları siler ve loglar.
+
+**Kullanım:** `{prefix}automod antiprofanity <enable|disable>` • `/automod antiprofanity action:<Aç|Kapat>`"""
+        await ctx.defer(ephemeral=True)
+        await self._toggle(ctx, "antiprofanity", action, "Küfür")
+
+    @automod_group.command(name="antizalgo", description="Zalgo (bozuk karakter) filtresini açar veya kapatır.")
     @kumiho_check("owner")
+    @app_commands.choices(action=_TOGGLE_CHOICES)
+    @app_commands.describe(action="Filtre durumu: Aç veya Kapat")
     async def automod_antizalgo(self, ctx: commands.Context, action: str = None) -> None:
-        """Enable or disable the anti-zalgo filter.
-        
-        Prevents the use of excessive zalgo (glitchy/spooky) text formatting.
-        
-        **Usage:** `{prefix}automod antizalgo <enable|disable>`
-        **Required Permission:** Server Owner or Administrator
-        **Example:** `{prefix}automod antizalgo enable`
-        """
-        if not action:
-            return await ctx.send(embed=discord.Embed(title="ℹ️ Kullanım", description=f"`{ctx.prefix}automod antizalgo <enable|disable>`", color=discord.Color.blue()))
-        await self._toggle(ctx, "antizalgo", action)
+        """Zalgo (bozuk karakter) filtresini açar veya kapatır.
 
-    @automod_group.group(name="whitelist", invoke_without_command=True)
+Aşırı birleşik karakter içeren (bozuk görünen) mesajları engeller.
+
+**Kullanım:** `{prefix}automod antizalgo <enable|disable>` • `/automod antizalgo action:<Aç|Kapat>`"""
+        await ctx.defer(ephemeral=True)
+        await self._toggle(ctx, "antizalgo", action, "Zalgo")
+
+    @automod_group.group(name="whitelist", invoke_without_command=True, description="Bağlantı beyaz listesini yönetir.")
     @kumiho_check("owner")
     async def whitelist_group(self, ctx: commands.Context) -> None:
-        """Configure the link whitelist.
-        
-        Manage the list of allowed domains that bypass the anti-link filter.
-        
-        **Usage:** `{prefix}automod whitelist <add|remove> <domain>`
-        **Required Permission:** Server Owner or Administrator
-        """
-        await ctx.send(embed=discord.Embed(title="ℹ️ Kullanım", description=f"`{ctx.prefix}automod whitelist <add|remove> <domain>`\nÖrnek: `google.com`", color=discord.Color.blue()))
+        """Bağlantı beyaz listesini yönetir.
 
-    @whitelist_group.command(name="add")
+**Kullanım:** `{prefix}automod whitelist <add|remove> <domain>` • `/automod whitelist add|remove domain:<alan>`"""
+        await ctx.defer(ephemeral=True)
+        await _send(ctx, embed=standard_embed(
+            "ℹ️ Bağlantı Beyaz Listesi",
+            "Anti-link filtresinden muaf tutulacak alan adlarını yönetin.",
+            _AUTOMOD_COLOR,
+            footer="Kumiho • /automod whitelist",
+            fields=[
+                ("Ekle", "`/automod whitelist add domain:<alan>`", False),
+                ("Kaldır", "`/automod whitelist remove domain:<alan>`", False),
+                ("Örnek", "`google.com`", False),
+            ],
+        ))
+
+    @whitelist_group.command(name="add", description="Beyaz listeye bir alan adı ekler.")
     @kumiho_check("owner")
+    @app_commands.describe(domain="İzin verilecek alan adı (örn. google.com)")
     async def whitelist_add(self, ctx: commands.Context, domain: str = None) -> None:
-        """Add a domain to the anti-link whitelist.
-        
-        Links containing this domain will not be deleted by the anti-link filter.
-        
-        **Usage:** `{prefix}automod whitelist add <domain>`
-        **Required Permission:** Server Owner or Administrator
-        **Example:** `{prefix}automod whitelist add google.com`
-        """
+        """Beyaz listeye bir alan adı ekler.
+
+Bu alan adını içeren bağlantılar anti-link filtresi tarafından silinmez.
+
+**Kullanım:** `{prefix}automod whitelist add <domain>` • `/automod whitelist add domain:<alan>`"""
+        await ctx.defer(ephemeral=True)
         if not domain:
-            return await ctx.send(embed=discord.Embed(title="ℹ️ Kullanım", description=f"`{ctx.prefix}automod whitelist add <domain>`", color=discord.Color.blue()))
+            return await _send(ctx, embed=usage_embed(
+                "/automod whitelist add domain:<alan>",
+                description="Beyaz listeye eklenecek alan adını girin. Örnek: `google.com`",
+            ))
         data = _load()
         g_id = str(ctx.guild.id)
         domain = domain.lower().strip()
@@ -337,32 +381,56 @@ class AutoMod(commands.Cog):
         if domain not in data["whitelist"][g_id]:
             data["whitelist"][g_id].append(domain)
             json_save(DB_FILE, data)
-            await ctx.send(embed=discord.Embed(title="✅ Eklendi", description=f"`{domain}` adresi beyaz listeye (whitelist) eklendi.", color=discord.Color.green()))
+            await _send(ctx, embed=standard_embed(
+                "✅ Beyaz Listeye Eklendi",
+                f"`{domain}` adresi beyaz listeye eklendi; anti-link filtresi bu alan adını engellemeyecek.",
+                discord.Color.green(),
+                footer="Kumiho • /automod whitelist add",
+                fields=[("Alan Adı", f"`{domain}`", True), ("Sunucu", f"`{ctx.guild.name}`", True)],
+            ))
         else:
-            await ctx.send(embed=discord.Embed(title="❌ Zaten Mevcut", description=f"`{domain}` zaten beyaz listede bulunuyor.", color=discord.Color.red()))
+            await _send(ctx, embed=standard_embed(
+                "❌ Zaten Mevcut",
+                f"`{domain}` adresi zaten beyaz listede bulunuyor.",
+                discord.Color.red(),
+                footer="Kumiho • /automod whitelist add",
+            ))
 
-    @whitelist_group.command(name="remove")
+    @whitelist_group.command(name="remove", description="Beyaz listeden bir alan adı kaldırır.")
     @kumiho_check("owner")
+    @app_commands.describe(domain="Kaldırılacak alan adı (örn. google.com)")
     async def whitelist_remove(self, ctx: commands.Context, domain: str = None) -> None:
-        """Remove a domain from the anti-link whitelist.
-        
-        Removes a previously allowed domain so that the anti-link filter will block it again.
-        
-        **Usage:** `{prefix}automod whitelist remove <domain>`
-        **Required Permission:** Server Owner or Administrator
-        **Example:** `{prefix}automod whitelist remove google.com`
-        """
+        """Beyaz listeden bir alan adı kaldırır.
+
+Kaldırılan alan adı anti-link filtresi tarafından yeniden engellenir.
+
+**Kullanım:** `{prefix}automod whitelist remove <domain>` • `/automod whitelist remove domain:<alan>`"""
+        await ctx.defer(ephemeral=True)
         if not domain:
-            return await ctx.send(embed=discord.Embed(title="ℹ️ Kullanım", description=f"`{ctx.prefix}automod whitelist remove <domain>`", color=discord.Color.blue()))
+            return await _send(ctx, embed=usage_embed(
+                "/automod whitelist remove domain:<alan>",
+                description="Beyaz listeden kaldırılacak alan adını girin. Örnek: `google.com`",
+            ))
         data = _load()
         g_id = str(ctx.guild.id)
         domain = domain.lower().strip()
         if g_id in data["whitelist"] and domain in data["whitelist"][g_id]:
             data["whitelist"][g_id].remove(domain)
             json_save(DB_FILE, data)
-            await ctx.send(embed=discord.Embed(title="✅ Kaldırıldı", description=f"`{domain}` adresi beyaz listeden (whitelist) çıkarıldı.", color=discord.Color.green()))
+            await _send(ctx, embed=standard_embed(
+                "✅ Beyaz Listeden Kaldırıldı",
+                f"`{domain}` adresi beyaz listeden çıkarıldı; anti-link filtresi bu alan adını yeniden engelleyecek.",
+                discord.Color.green(),
+                footer="Kumiho • /automod whitelist remove",
+                fields=[("Alan Adı", f"`{domain}`", True), ("Sunucu", f"`{ctx.guild.name}`", True)],
+            ))
         else:
-            await ctx.send(embed=discord.Embed(title="❌ Bulunamadı", description=f"`{domain}` adresi beyaz listede bulunmuyor.", color=discord.Color.red()))
+            await _send(ctx, embed=standard_embed(
+                "❌ Bulunamadı",
+                f"`{domain}` adresi beyaz listede bulunmuyor.",
+                discord.Color.red(),
+                footer="Kumiho • /automod whitelist remove",
+            ))
 
 
 async def setup(bot: commands.Bot) -> None:

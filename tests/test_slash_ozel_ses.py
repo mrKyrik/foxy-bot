@@ -1,0 +1,403 @@
+"""SLASH özel-ses dilimi regresyon testleri (t_61ea7a93).
+
+Kapsam: Commands/private_voice.py, Commands/automod.py, Commands/owner.py.
+
+1. Kayıt (runtime): üç cog gerçek bir ``commands.Bot`` üzerine yüklenir; her
+   düğüm slash ağacında Türkçe açıklamayla ve parametre açıklamalarıyla yer
+   almalı, prefix adları/alias'ları korunmalı.
+2. Statik sözleşme (AST): her handler'ın ilk çalıştırılabilir satırı
+   ``ctx.defer(...)``; handler gövdelerinde doğrudan ``discord.Embed`` yok;
+   yanıtlar ``core.embed`` fabrikalarından üretiliyor.
+3. Davranış: sahte ctx/db ile geçersiz girişte kullanım embed'i ve DB yazımı
+   olmamalı; geçerli girişte yazım + başarı embed'i olmalı.
+4. PLAN.md checklist: bu dilimin 16 düğümü ☑ işaretli olmalı.
+
+Discord'a bağlanılmaz; ağ çağrısı yapılmaz. JSON ayar dosyası geçici dizine
+yönlendirilir (repo içindeki Data/automod.json'a dokunulmaz).
+"""
+import ast
+import asyncio
+import os
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+import discord  # noqa: E402
+from discord.ext import commands  # noqa: E402
+
+from core.embed import error_embed, standard_embed, success_embed, usage_embed  # noqa: E402
+from Commands.automod import AutoMod  # noqa: E402
+from Commands.owner import Owner  # noqa: E402
+from Commands.private_voice import PrivateVoice  # noqa: E402
+
+EXPECTED_DESCRIPTIONS = {
+    "givemoney": "Bir kullanıcıya ekonomi bakiyesi ekler.",
+    "takemoney": "Bir kullanıcıdan ekonomi bakiyesi düşer.",
+    "ecoban": "Kullanıcıyı ekonomi sisteminden yasaklar.",
+    "ecounban": "Kullanıcının ekonomi yasağını kaldırır.",
+    "botban": "Kullanıcıyı botu kullanmaktan yasaklar.",
+    "botunban": "Kullanıcının bot yasağını kaldırır.",
+    "sync": "Slash komutlarını bu sunucuya senkronize eder.",
+    "oda-kurulum": "Özel ses odası sistemini kurar.",
+}
+
+EXPECTED_AUTOMOD_SUBS = {
+    "antilink": "Anti-link filtresini açar veya kapatır.",
+    "antispam": "Anti-spam filtresini açar veya kapatır.",
+    "antiprofanity": "Küfür filtresini açar veya kapatır.",
+    "antizalgo": "Zalgo (bozuk karakter) filtresini açar veya kapatır.",
+}
+
+EXPECTED_WHITELIST_SUBS = {
+    "add": "Beyaz listeye bir alan adı ekler.",
+    "remove": "Beyaz listeden bir alan adı kaldırır.",
+}
+
+EXPECTED_ALIASES = {
+    "givemoney": {"ecogive", "mint"},
+    "takemoney": {"ecotake"},
+    "ecoban": {"economyban"},
+    "ecounban": {"economyunban"},
+    "botban": {"banbot"},
+    "botunban": {"unbanbot"},
+    "oda-kurulum": {"oda"},
+}
+
+# AST taraması: handler adı -> (dosya, zorunlu parametre sayısı)
+HANDLERS = {
+    "givemoney": ("Commands/owner.py", 2),
+    "takemoney": ("Commands/owner.py", 2),
+    "ecoban": ("Commands/owner.py", 1),
+    "ecounban": ("Commands/owner.py", 1),
+    "botban": ("Commands/owner.py", 1),
+    "botunban": ("Commands/owner.py", 1),
+    "sync_tree": ("Commands/owner.py", 0),
+    "automod_group": ("Commands/automod.py", 0),
+    "automod_antilink": ("Commands/automod.py", 1),
+    "automod_antispam": ("Commands/automod.py", 1),
+    "automod_antiprofanity": ("Commands/automod.py", 1),
+    "automod_antizalgo": ("Commands/automod.py", 1),
+    "whitelist_group": ("Commands/automod.py", 0),
+    "whitelist_add": ("Commands/automod.py", 1),
+    "whitelist_remove": ("Commands/automod.py", 1),
+    "oda_kurulum": ("Commands/private_voice.py", 0),
+}
+
+PLAN_ROWS = (
+    [str(n) for n in range(141, 149)]
+    + [str(n) for n in range(232, 239)]
+    + ["248"]
+)
+
+
+def _ast_module(rel):
+    with open(os.path.join(PROJECT_ROOT, rel), encoding="utf-8") as fh:
+        return ast.parse(fh.read(), rel)
+
+
+def _decorator_names(node):
+    names = []
+    for dec in node.decorator_list:
+        target = dec.func if isinstance(dec, ast.Call) else dec
+        parts = []
+        while isinstance(target, ast.Attribute):
+            parts.append(target.attr)
+            target = target.value
+        if isinstance(target, ast.Name):
+            parts.append(target.id)
+        names.append(".".join(reversed(parts)))
+    return names
+
+
+def _first_exec_stmt(func):
+    body = [s for s in func.body if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))]
+    return body[0] if body else None
+
+
+class _StubUserDB:
+    def __init__(self):
+        self.scripts = []
+        self.commits = 0
+
+    async def executescript(self, script):
+        self.scripts.append(script)
+
+    async def commit(self):
+        self.commits += 1
+
+
+class _StubDB:
+    def __init__(self):
+        self.executed = []
+        self.user_db = _StubUserDB()
+
+    async def execute(self, *args, **kwargs):
+        self.executed.append(args)
+
+    async def fetchone(self, *args, **kwargs):
+        return None
+
+    async def fetchall(self, *args, **kwargs):
+        return []
+
+
+class _StubChannel:
+    def __init__(self):
+        self.sent = []
+
+    async def send(self, *args, **kwargs):
+        self.sent.append(kwargs)
+        return SimpleNamespace(id=1)
+
+
+def _ctx(bot, sent, guild=None):
+    guild = guild or SimpleNamespace(id=42, name="Test Sunucusu")
+
+    async def send(*args, **kwargs):
+        sent.append(kwargs)
+
+    async def defer(*args, **kwargs):
+        return None
+
+    return SimpleNamespace(
+        bot=bot,
+        guild=guild,
+        author=SimpleNamespace(id=7, mention="<@7>", name="yetkili"),
+        interaction=None,
+        command=None,
+        prefix="f.",
+        send=send,
+        defer=defer,
+    )
+
+
+def _build_bot():
+    async def _inner():
+        bot = commands.Bot(command_prefix="f.", intents=discord.Intents.all())
+        bot.db = _StubDB()
+
+        async def _fetch_user(user_id):
+            return SimpleNamespace(id=user_id, mention=f"<@{user_id}>")
+
+        bot.fetch_user = _fetch_user
+        await bot.add_cog(Owner(bot))
+        automod = AutoMod(bot)
+        await bot.add_cog(automod)
+        voice = PrivateVoice(bot)
+        await bot.add_cog(voice)
+        return bot, automod, voice
+
+    return asyncio.run(_inner())
+
+
+class TestSlashRegistration(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tempdir = tempfile.TemporaryDirectory()
+        cls.bot, cls.automod, cls.voice = _build_bot()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.automod.cleanup_spam_history.cancel()
+        cls.voice.cleanup_empty_rooms.cancel()
+        cls.tempdir.cleanup()
+
+    def test_expected_slash_nodes_and_descriptions(self):
+        tree = {c.name: c for c in self.bot.tree.get_commands()}
+        for name, desc in EXPECTED_DESCRIPTIONS.items():
+            self.assertIn(name, tree, f"/{name} slash ağacında yok")
+            self.assertEqual(tree[name].description, desc, name)
+
+        automod = tree["automod"]
+        subs = {c.name: c for c in automod.commands}
+        for name, desc in EXPECTED_AUTOMOD_SUBS.items():
+            self.assertIn(name, subs, f"/automod {name} yok")
+            self.assertEqual(subs[name].description, desc, name)
+        self.assertIn("whitelist", subs)
+
+        wl = {c.name: c for c in subs["whitelist"].commands}
+        for name, desc in EXPECTED_WHITELIST_SUBS.items():
+            self.assertIn(name, wl, f"/automod whitelist {name} yok")
+            self.assertEqual(wl[name].description, desc, name)
+
+    def test_parameter_descriptions_are_filled(self):
+        for cmd in self.bot.tree.walk_commands():
+            for param in getattr(cmd, "parameters", []):
+                self.assertTrue(
+                    (param.description or "").strip(),
+                    f"/{cmd.qualified_name} parametresi '{param.name}' açıklamasız",
+                )
+
+    def test_hybrid_registration_and_prefix_aliases(self):
+        for name in EXPECTED_DESCRIPTIONS:
+            node = self.bot.get_command(name)
+            self.assertIsInstance(node, commands.HybridCommand, f"{name} hybrid komut değil")
+
+        for name, aliases in EXPECTED_ALIASES.items():
+            cmd = self.bot.get_command(name)
+            self.assertIsNotNone(cmd, name)
+            self.assertEqual(set(cmd.aliases), aliases, name)
+
+        for path in ("automod antilink", "automod whitelist add", "oda-kurulum"):
+            self.assertIsNotNone(self.bot.get_command(path), path)
+
+
+class TestDeferAndEmbedContract(unittest.TestCase):
+    def test_handlers_defer_first_without_direct_embeds(self):
+        cache = {}
+        for handler, (rel, _) in HANDLERS.items():
+            if rel not in cache:
+                cache[rel] = _ast_module(rel)
+            tree = cache[rel]
+            func = next(
+                (n for n in ast.walk(tree)
+                 if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == handler),
+                None,
+            )
+            self.assertIsNotNone(func, f"{rel}:{handler} bulunamadı")
+            first = _first_exec_stmt(func)
+            self.assertIsInstance(first, ast.Expr, f"{handler}: ilk satır defer değil")
+            self.assertIn("defer", ast.dump(first), f"{handler}: ilk satır defer değil")
+
+            source = ast.get_source_segment(open(os.path.join(PROJECT_ROOT, rel), encoding="utf-8").read(), func) or ""
+            self.assertNotIn("discord.Embed(", source, f"{handler}: doğrudan discord.Embed kullanıyor")
+            self.assertTrue(
+                "_send(" in source or "_toggle(" in source,
+                f"{handler}: yanıt _send/_toggle ile gönderilmiyor",
+            )
+
+    def test_hybrid_decorators_on_every_node(self):
+        expected = {
+            "Commands/owner.py": {"givemoney", "takemoney", "ecoban", "ecounban", "botban", "botunban", "sync_tree"},
+            "Commands/automod.py": {"automod_group", "automod_antilink", "automod_antispam",
+                                    "automod_antiprofanity", "automod_antizalgo",
+                                    "whitelist_group", "whitelist_add", "whitelist_remove"},
+            "Commands/private_voice.py": {"oda_kurulum"},
+        }
+        for rel, names in expected.items():
+            src = open(os.path.join(PROJECT_ROOT, rel), encoding="utf-8").read()
+            tree = ast.parse(src, rel)
+            seen = {}
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in names:
+                    seen[node.name] = " ".join(
+                        ast.get_source_segment(src, dec) or "" for dec in node.decorator_list
+                    )
+            for name in names:
+                self.assertIn(name, seen, f"{rel}:{name}")
+                decorators = seen[name]
+                self.assertTrue(
+                    "hybrid_" in decorators or ".group(" in decorators or ".command(" in decorators,
+                    f"{name}: hybrid/nested dekoratör yok",
+                )
+                self.assertIn("description=", decorators, f"{name}: description yok")
+
+
+class TestEmbedFactories(unittest.TestCase):
+    def test_status_factories_add_footer_and_timestamp(self):
+        embed = standard_embed("✅ Başlık", "Açıklama", discord.Color.green(),
+                               footer="Kumiho • /test", fields=[("Alan", "Değer", True)])
+        self.assertEqual(str(embed.colour), "#2ecc71")
+        self.assertEqual(embed.footer.text, "Kumiho • /test")
+        self.assertIsNotNone(embed.timestamp)
+        self.assertEqual(embed.fields[0].name, "Alan")
+
+        self.assertEqual(str(error_embed("❌ Hata", "Neden").colour), "#e74c3c")
+        self.assertEqual(str(success_embed("✅ Tamam", "Oldu").colour), "#2ecc71")
+        usage = usage_embed("/test param:<x>")
+        self.assertIn("Kullanım", usage.title)
+        self.assertIn("/test", usage.fields[0].value)
+
+
+class TestCommandBehaviour(unittest.TestCase):
+    def setUp(self):
+        self.bot, self.automod, self.voice = _build_bot()
+        self.tempdir = tempfile.TemporaryDirectory()
+        import Commands.automod as automod_module
+        self._old_db_file = automod_module.DB_FILE
+        automod_module.DB_FILE = Path(self.tempdir.name) / "automod.json"
+        self._automod_module = automod_module
+
+    def tearDown(self):
+        self._automod_module.DB_FILE = self._old_db_file
+        self.automod.cleanup_spam_history.cancel()
+        self.voice.cleanup_empty_rooms.cancel()
+        self.tempdir.cleanup()
+
+    def test_givemoney_invalid_amount_sends_usage_without_db_write(self):
+        sent = []
+        ctx = _ctx(self.bot, sent)
+        asyncio.run(Owner.givemoney.callback(self.bot.get_cog("Owner"), ctx, target="123", amount=-5))
+        self.assertEqual(len(sent), 1)
+        embed = sent[0]["embed"]
+        self.assertIn("Kullanım", embed.title)
+        self.assertEqual(self.bot.db.executed, [])
+
+    def test_givemoney_valid_writes_and_reports(self):
+        sent = []
+        ctx = _ctx(self.bot, sent)
+        asyncio.run(Owner.givemoney.callback(self.bot.get_cog("Owner"), ctx, target="123456789012345678", amount=500))
+        self.assertEqual(len(sent), 1)
+        embed = sent[0]["embed"]
+        self.assertIn("Bakiye Eklendi", embed.title)
+        self.assertEqual(embed.footer.text, "Kumiho • /givemoney")
+        writes = [call for call in self.bot.db.executed if "UPDATE economy" in call[0]]
+        self.assertEqual(len(writes), 1)
+        self.assertEqual(writes[0][1], 500)
+
+    def test_automod_toggle_invalid_action_writes_nothing(self):
+        sent = []
+        ctx = _ctx(self.bot, sent)
+        asyncio.run(AutoMod.automod_antilink.callback(self.automod, ctx, action="yanlis"))
+        self.assertEqual(len(sent), 1)
+        self.assertIn("Kullanım", sent[0]["embed"].title)
+        self.assertFalse(self._automod_module.DB_FILE.exists())
+
+    def test_automod_toggle_valid_action_persists(self):
+        sent = []
+        ctx = _ctx(self.bot, sent)
+        asyncio.run(AutoMod.automod_antilink.callback(self.automod, ctx, action="enable"))
+        self.assertEqual(len(sent), 1)
+        embed = sent[0]["embed"]
+        self.assertIn("AutoMod Güncellendi", embed.title)
+        self.assertTrue(self._automod_module.DB_FILE.exists())
+        import json
+        data = json.loads(self._automod_module.DB_FILE.read_text(encoding="utf-8"))
+        self.assertTrue(data["antilink"]["42"])
+
+    def test_ecoban_writes_ban_and_creates_tables(self):
+        sent = []
+        ctx = _ctx(self.bot, sent)
+        asyncio.run(Owner.ecoban.callback(self.bot.get_cog("Owner"), ctx, target="123456789012345678"))
+        self.assertEqual(len(sent), 1)
+        self.assertIn("Ekonomi Yasağı", sent[0]["embed"].title)
+        self.assertTrue(any("eco_bans" in call[0] for call in self.bot.db.executed))
+        self.assertTrue(self.bot.db.user_db.scripts, "ban tabloları oluşturulmadı")
+
+
+class TestPlanChecklist(unittest.TestCase):
+    def test_slice_rows_are_marked_done(self):
+        plan_path = os.path.join(PROJECT_ROOT, "docs/slash-migration/PLAN.md")
+        if not os.path.exists(plan_path):
+            self.skipTest("PLAN.md bu dalda yok")
+        lines = open(plan_path, encoding="utf-8").read().splitlines()
+        rows = {}
+        for line in lines:
+            if line.startswith("|"):
+                cells = [c.strip() for c in line.strip("|").split("|")]
+                if cells and cells[0].isdigit():
+                    rows[cells[0]] = cells
+        for number in PLAN_ROWS:
+            self.assertIn(number, rows, f"PLAN.md satırı {number} yok")
+            marks = rows[number][2:12]
+            self.assertTrue(all(m == "☑" for m in marks), f"PLAN.md satırı {number} işaretli değil: {marks}")
+
+
+if __name__ == "__main__":
+    unittest.main()
