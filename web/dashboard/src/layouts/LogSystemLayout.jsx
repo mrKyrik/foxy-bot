@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useContext } from 'react';
 import axios from 'axios';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import LogSidebar from '../components/LogSidebar';
 import TimelineMinimap from '../components/TimelineMinimap';
@@ -181,6 +181,8 @@ const LogSystemLayout = () => {
           
           <div style={{ flex: 1, overflow: 'hidden' }}>
             <Routes>
+              <Route index element={<Navigate to="ses" replace />} />
+              <Route path="*" element={<Navigate to="ses" replace />} />
               <Route path="ses" element={<VoiceLogPage logs={logs} viewWindow={viewWindow} setViewWindow={setViewWindow} globalRange={globalRange} selectedTags={selectedTags} onUserClick={setSelectedUserForLook} />} />
               <Route path="mesaj" element={<MessageLogPage logs={logs} viewWindow={viewWindow} setViewWindow={setViewWindow} globalRange={globalRange} selectedTags={selectedTags} onUserClick={setSelectedUserForLook} />} />
               <Route path="mod" element={<ModLogPage logs={logs} viewWindow={viewWindow} setViewWindow={setViewWindow} globalRange={globalRange} selectedTags={selectedTags} onUserClick={setSelectedUserForLook} />} />
