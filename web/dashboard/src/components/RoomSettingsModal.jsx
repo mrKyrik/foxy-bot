@@ -17,12 +17,6 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (isOpen && userId) {
-      fetchSettings();
-    }
-  }, [isOpen, userId]);
-
   const fetchSettings = async () => {
     setLoading(true);
     try {
@@ -50,6 +44,14 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
     }
     setLoading(false);
   };
+
+  useEffect(() => {
+    if (isOpen && userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
+      fetchSettings();
+    }
+  }, [isOpen, userId]);
+
 
   const handleSave = async () => {
     setSaving(true);

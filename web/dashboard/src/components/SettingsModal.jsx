@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { X, Settings, Shield, Server, Video, Ticket } from 'lucide-react';
 import { API_BASE_URL } from '../config';
@@ -67,6 +67,7 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
 
   useEffect(() => {
     if (isOpen) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
       setLoading(true);
       axios.get(`${API_BASE_URL}/settings/${guildId}`)
         .then(res => {

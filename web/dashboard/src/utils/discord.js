@@ -16,7 +16,7 @@ export const getDefaultDiscordAvatar = (userId) => {
       const index = Number((BigInt(cleanId) >> 22n) % 6n);
       return `https://cdn.discordapp.com/embed/avatars/${Math.abs(index)}.png`;
     }
-  } catch (e) {
+  } catch {
     // BigInt or parsing fallback
   }
   return 'https://cdn.discordapp.com/embed/avatars/0.png';

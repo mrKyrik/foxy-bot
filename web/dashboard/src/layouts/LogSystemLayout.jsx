@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef, useContext } from 'react';
+import { useState, useEffect, useRef, useContext } from 'react';
 import axios from 'axios';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import LogSidebar from '../components/LogSidebar';
 import TimelineMinimap from '../components/TimelineMinimap';
@@ -45,46 +45,6 @@ const LogSystemLayout = () => {
   const [availableTags, setAvailableTags] = useState([]);
 
   const lastDataSignature = useRef('');
-
-  useEffect(() => {
-    fetchData();
-
-    // Sadece canlı izleme modunda ve sekme görünürken periyodik güncelle
-    if (!fetchRange.isLive) return;
-
-    const intervalTime = 10000; // 10 saniye
-    let pollInterval = null;
-
-    const startPolling = () => {
-      if (!pollInterval && document.visibilityState === 'visible') {
-        pollInterval = setInterval(fetchData, intervalTime);
-      }
-    };
-
-    const stopPolling = () => {
-      if (pollInterval) {
-        clearInterval(pollInterval);
-        pollInterval = null;
-      }
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        fetchData();
-        startPolling();
-      } else {
-        stopPolling();
-      }
-    };
-
-    startPolling();
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      stopPolling();
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, [fetchRange, activeGuildId]);
 
   const fetchData = async () => {
     try {
@@ -157,6 +117,48 @@ const LogSystemLayout = () => {
     }
   };
 
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
+    fetchData();
+
+    // Sadece canlı izleme modunda ve sekme görünürken periyodik güncelle
+    if (!fetchRange.isLive) return;
+
+    const intervalTime = 10000; // 10 saniye
+    let pollInterval = null;
+
+    const startPolling = () => {
+      if (!pollInterval && document.visibilityState === 'visible') {
+        pollInterval = setInterval(fetchData, intervalTime);
+      }
+    };
+
+    const stopPolling = () => {
+      if (pollInterval) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchData();
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    };
+
+    startPolling();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      stopPolling();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [fetchRange, activeGuildId]);
+
+
   return (
     <div className="dashboard-layout">
       <LogSidebar availableTags={availableTags} selectedTags={selectedTags} setSelectedTags={setSelectedTags} />
@@ -181,6 +183,8 @@ const LogSystemLayout = () => {
           
           <div style={{ flex: 1, overflow: 'hidden' }}>
             <Routes>
+              <Route index element={<Navigate to="ses" replace />} />
+              <Route path="*" element={<Navigate to="ses" replace />} />
               <Route path="ses" element={<VoiceLogPage logs={logs} viewWindow={viewWindow} setViewWindow={setViewWindow} globalRange={globalRange} selectedTags={selectedTags} onUserClick={setSelectedUserForLook} />} />
               <Route path="mesaj" element={<MessageLogPage logs={logs} viewWindow={viewWindow} setViewWindow={setViewWindow} globalRange={globalRange} selectedTags={selectedTags} onUserClick={setSelectedUserForLook} />} />
               <Route path="mod" element={<ModLogPage logs={logs} viewWindow={viewWindow} setViewWindow={setViewWindow} globalRange={globalRange} selectedTags={selectedTags} onUserClick={setSelectedUserForLook} />} />

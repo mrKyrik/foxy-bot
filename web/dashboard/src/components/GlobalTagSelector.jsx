@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { X, Search, Hash, Tag, User, FolderTree } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { X, Search, Hash, Tag, FolderTree } from 'lucide-react';
 import UserAvatar from './UserAvatar';
 
 const GlobalTagSelector = ({ availableTags, selectedTags, setSelectedTags }) => {

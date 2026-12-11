@@ -1,6 +1,6 @@
-import React, { useEffect, useState, useContext } from 'react';
+import { useEffect, useState, useContext } from 'react';
 import axios from 'axios';
-import { Activity, AlertTriangle, Shield, Clock, LayoutDashboard, RefreshCw, User, Volume2, MessageSquare, Wrench } from 'lucide-react';
+import { Activity, AlertTriangle, Shield, Clock, LayoutDashboard, RefreshCw, Volume2, MessageSquare, Wrench } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { GuildContext } from '../GuildContext';
 import UserAvatar from '../components/UserAvatar';
@@ -47,7 +47,7 @@ const OverviewPage = () => {
   const [loading, setLoading] = useState(true);
 
   const fetchStats = async () => {
-    if (!activeGuildId) return;
+    if (!activeGuildId) { setLoading(false); return; }
     try {
       const res = await axios.get(`${API_BASE_URL}/stats/${activeGuildId}`);
       setStats(res.data);
@@ -59,6 +59,7 @@ const OverviewPage = () => {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
     fetchStats();
 
@@ -76,6 +77,7 @@ const OverviewPage = () => {
 
   const relativeTime = (ts) => {
     if (!ts) return 'Bilinmiyor';
+    // eslint-disable-next-line react-hooks/purity -- anlik saat gerekli (goruntu/preset hesabi)
     const diff = Date.now() - new Date(ts).getTime();
     const m = Math.floor(diff / 60000);
     if (m < 1) return 'az önce';
@@ -92,7 +94,9 @@ const OverviewPage = () => {
     if (eventType.startsWith('ses_')) return '/logs/ses';
     if (eventType.startsWith('msg_') || eventType.startsWith('mod_msg')) return '/logs/mesaj';
     if (eventType.startsWith('mod_') || eventType === 'PURGE' || eventType === 'NUKE') return '/logs/mod';
-    if (eventType.startsWith('srv_') || eventType.startsWith('role_') || eventType.startsWith('ROLE_')) return '/logs/rol';
+    if (eventType.startsWith('srv_') || eventType.includes('channel') || eventType.includes('emoji')) return '/logs/sunucu';
+    if (eventType.startsWith('warn_') || eventType.includes('uyari')) return '/logs/uyari';
+    if (eventType.startsWith('role_') || eventType.startsWith('ROLE_')) return '/logs/rol';
     if (eventType.startsWith('ticket_')) return '/logs/ticket';
     if (eventType.startsWith('app_')) return '/logs/basvuru';
     if (eventType.startsWith('invite_')) return '/logs/davet';
