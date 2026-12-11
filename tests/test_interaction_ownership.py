@@ -15,6 +15,7 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+import Commands.private_voice as voice  # noqa: E402
 import Commands.tickets as tickets  # noqa: E402
 
 
@@ -157,6 +158,55 @@ class TestTicketCloseAuthorization(unittest.IsolatedAsyncioTestCase):
         ix = make_ticket_interaction(user_id=111, db=db)
         await confirm_view.cancel_close.callback(ix)
         ix.message.delete.assert_awaited_once()
+
+
+class TestAdminActionViewAuthorization(unittest.IsolatedAsyncioTestCase):
+    def _interaction(self, manage=False, db=None):
+        channel = MagicMock()
+        channel.delete = AsyncMock()
+        ix = SimpleNamespace(
+            user=SimpleNamespace(
+                id=999,
+                guild_permissions=SimpleNamespace(manage_channels=manage),
+                roles=[],
+            ),
+            guild=SimpleNamespace(get_channel=MagicMock(return_value=channel)),
+            channel=SimpleNamespace(id=4242),
+            client=SimpleNamespace(db=db),
+            message=MagicMock(),
+        )
+        ix.response = SimpleNamespace(send_message=AsyncMock(), defer=AsyncMock())
+        ix.followup = SimpleNamespace(send=AsyncMock())
+        return ix, channel
+
+    async def test_interaction_check_requires_manage_channels(self):
+        view = voice.AdminActionView(3131)
+        ix_ok, _ = self._interaction(manage=True)
+        ix_no, _ = self._interaction(manage=False)
+        self.assertTrue(await view.interaction_check(ix_ok))
+        self.assertFalse(await view.interaction_check(ix_no))
+
+    async def test_unauthorized_force_delete_never_deletes(self):
+        view = voice.AdminActionView(3131)
+        ix, channel = self._interaction(manage=False)
+        await view.force_delete.callback(ix)
+        channel.delete.assert_not_awaited()
+        ix.guild.get_channel.assert_not_called()
+
+    async def test_authorized_force_delete_deletes_room(self):
+        view = voice.AdminActionView(3131)
+        ix, channel = self._interaction(manage=True)
+        await view.force_delete.callback(ix)
+        channel.delete.assert_awaited_once()
+
+    async def test_admin_panel_open_denied_without_manage_channels(self):
+        db = SimpleNamespace(fetchone=AsyncMock())
+        ix, _ = self._interaction(manage=False, db=db)
+        ix.message = SimpleNamespace(id=555)
+        view = voice.AdminVoicePanelView()
+        await view.open_panel.callback(ix)
+        db.fetchone.assert_not_awaited()
+        ix.response.send_message.assert_awaited_once()
 
 
 if __name__ == "__main__":

@@ -28,10 +28,16 @@ class AdminActionView(discord.ui.View):
     def __init__(self, channel_id: int):
         super().__init__(timeout=None)
         self.channel_id = channel_id
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        # Paneli acan buton da ayni yetkiyi ister; silme butonu tek basina da korunur.
+        return bool(getattr(interaction.user.guild_permissions, "manage_channels", False))
         
     @discord.ui.button(label="Odayı Zorla Sil", style=discord.ButtonStyle.danger, emoji="🗑️")
     async def force_delete(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        if not await self.interaction_check(interaction):
+            return await interaction.followup.send("Bu işlemi yapma yetkiniz yok.", ephemeral=True)
         channel = interaction.guild.get_channel(self.channel_id)
         if channel:
             await channel.delete(reason=f"{interaction.user} tarafından zorla silindi.")
