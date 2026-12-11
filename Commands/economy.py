@@ -2,23 +2,31 @@ from __future__ import annotations
 """
 Commands/economy.py
 -------------------
-Kapsamlı Discord Economy sistemi — tamamen SQLite destekli.
+Kapsamlı Discord Economy sistemi — tamamen SQLite/Oracle destekli.
 
 Veri katmanı:
-  • economy       tablosu → cüzdan, banka, cooldown'lar, padlock
-  • inventory     tablosu → envanter kalemleri
+  • economy        tablosu → cüzdan, banka, cooldown'lar, padlock
+  • inventory      tablosu → envanter kalemleri
   • economy_extras tablosu → evlilik, çiftçilik, özel başlık, master_crown timer
 
-Hiçbir JSON dosyası kullanılmaz; tüm erişim bot.db üzerinden yapılır.
+Arayüz:
+  • Birincil: slash komutları (hybrid) — Türkçe açıklama, embed, defer, autocomplete
+  • Geriye dönük: aynı komutlar `f.` prefix'i ve eski takma adlarla çalışır
+    (docs/slash-migration/PLAN.md F2)
 """
 
-from core.checks import kumiho_check
+from core.checks import CommandDisabled, CommandNotAllowed, kumiho_check
+from core.embeds import economy as economy_embed
+from core.embeds import error, info, neutral, success, warning
+from core.responses import defer, respond
+
 import asyncio
 import logging
 import random
 import time
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
 log = logging.getLogger(__name__)
@@ -26,21 +34,21 @@ log = logging.getLogger(__name__)
 # ── Ürün Listeleri ─────────────────────────────────────────────────────────────
 
 SHOP_ITEMS: dict[str, dict] = {
-    "fishing_rod":   {"name": "Fishing Rod 🎣",        "price": 500,    "desc": "Allows fishing via `f.fish`"},
-    "hunting_rifle": {"name": "Hunting Rifle 🎯",       "price": 1000,   "desc": "Allows hunting via `f.hunt`"},
-    "pickaxe":       {"name": "Steel Pickaxe ⛏️",      "price": 2000,   "desc": "Mine valuable ores via `f.mine`"},
-    "lucky_gem":     {"name": "Lucky Gem 💎",           "price": 2500,   "desc": "Boosts work & gamble payouts by +25%"},
-    "padlock":       {"name": "Shield Padlock 🔒",      "price": 1500,   "desc": "Blocks the next rob attempt on your wallet"},
-    "bank_card":     {"name": "Gold Bank Card 💳",      "price": 3000,   "desc": "Boosts work payouts by +15%"},
-    "clover":        {"name": "Four-Leaf Clover 🍀",    "price": 800,    "desc": "Boosts slots winnings by +10%"},
-    "scratch_card":  {"name": "Scratch Card 🎟️",       "price": 200,    "desc": "Scratch for a chance to win up to 5,000 coins"},
-    "wheat_seeds":   {"name": "Wheat Seeds 🌾",         "price": 50,     "desc": "Plant in your farm via `f.farm plant`"},
-    "carrot_seeds":  {"name": "Carrot Seeds 🥕",        "price": 100,    "desc": "Plant in your farm via `f.farm plant`"},
-    "melon_seeds":   {"name": "Melon Seeds 🍈",         "price": 200,    "desc": "Plant in your farm via `f.farm plant`"},
-    "ring":          {"name": "Engagement Ring 💍",     "price": 50000,  "desc": "Propose marriage via `f.marry @user`"},
-    "chat_color":    {"name": "Custom Color Perk 🎨",   "price": 50000,  "desc": "Recolor your top role via `f.perk color <hex>`"},
-    "custom_title":  {"name": "Custom Title Perk 🏷️",  "price": 100000, "desc": "Custom balance title via `f.perk title <text>`"},
-    "master_crown":  {"name": "Master's Crown 👑",      "price": 250000, "desc": "Bot praises you after 3+ hours of silence"},
+    "fishing_rod":   {"name": "Fishing Rod 🎣",        "price": 500,    "desc": "`/fish` ile balık tutmanızı sağlar."},
+    "hunting_rifle": {"name": "Hunting Rifle 🎯",       "price": 1000,   "desc": "`/hunt` ile avlanmanızı sağlar."},
+    "pickaxe":       {"name": "Steel Pickaxe ⛏️",      "price": 2000,   "desc": "`/mine` ile maden kazmanızı sağlar."},
+    "lucky_gem":     {"name": "Lucky Gem 💎",           "price": 2500,   "desc": "`/work` ve kumar kazançlarını %25 artırır."},
+    "padlock":       {"name": "Shield Padlock 🔒",      "price": 1500,   "desc": "Cüzdanınıza yapılacak ilk soygunu engeller."},
+    "bank_card":     {"name": "Gold Bank Card 💳",      "price": 3000,   "desc": "`/work` kazancını %15 artırır."},
+    "clover":        {"name": "Four-Leaf Clover 🍀",    "price": 800,    "desc": "`/slots` kazancını %10 artırır."},
+    "scratch_card":  {"name": "Scratch Card 🎟️",       "price": 200,    "desc": "5.000 coin'e kadar kazanç şansı verir."},
+    "wheat_seeds":   {"name": "Wheat Seeds 🌾",         "price": 50,     "desc": "`/farm plant` ile tarlaya ekilir."},
+    "carrot_seeds":  {"name": "Carrot Seeds 🥕",        "price": 100,    "desc": "`/farm plant` ile tarlaya ekilir."},
+    "melon_seeds":   {"name": "Melon Seeds 🍈",         "price": 200,    "desc": "`/farm plant` ile tarlaya ekilir."},
+    "ring":          {"name": "Engagement Ring 💍",     "price": 50000,  "desc": "`/marry` ile evlenme teklifi etmenizi sağlar."},
+    "chat_color":    {"name": "Custom Color Perk 🎨",   "price": 50000,  "desc": "`/perk color` ile en üst rolünüzü renklendirir."},
+    "custom_title":  {"name": "Custom Title Perk 🏷️",  "price": 100000, "desc": "`/perk title` ile bakiye başlığınızı değiştirir."},
+    "master_crown":  {"name": "Master's Crown 👑",      "price": 250000, "desc": "3+ saat sessizlikten sonra bot sizi över."},
 }
 
 NON_STACKABLE = {
@@ -83,50 +91,148 @@ SELLABLE_ITEMS: dict[str, dict] = {
 }
 
 CROP_GROW_TIMES = {"wheat": 300, "carrot": 600, "melon": 1200}
+CROP_LABELS = {"wheat": "Buğday", "carrot": "Havuç", "melon": "Kavun"}
+
+AMOUNT_SUGGESTIONS = ("all", "half", "100", "500", "1000", "5000")
+BET_SUGGESTIONS = ("all", "half", "100", "500", "1000", "2500")
+
+# Kişisel veri / panel yanıtları gizli; oyun ve kazanç duyuruları kanalda kalır.
+EPHEMERAL_COMMANDS = {
+    "perk", "perk color", "perk title",
+    "balance", "deposit", "withdraw", "inventory", "use", "buy", "sell",
+    "pay", "profile", "cooldowns",
+    "farm", "farm plant", "farm water", "farm status", "farm harvest",
+}
 
 
-# ─────────────────────────────────────────────────────────────────────────────
+# ── Autocomplete geri çağrıları ────────────────────────────────────────────────
+
+async def _ac_amount(interaction: discord.Interaction, current: str):
+    current = (current or "").lower()
+    return [
+        app_commands.Choice(name=value, value=value)
+        for value in AMOUNT_SUGGESTIONS
+        if current in value
+    ][:25]
+
+
+async def _ac_bet(interaction: discord.Interaction, current: str):
+    current = (current or "").lower()
+    return [
+        app_commands.Choice(name=value, value=value)
+        for value in BET_SUGGESTIONS
+        if current in value
+    ][:25]
+
+
+async def _ac_shop_item(interaction: discord.Interaction, current: str):
+    current = (current or "").lower()
+    matches = []
+    for key, item in SHOP_ITEMS.items():
+        if current in key.lower() or current in item["name"].lower():
+            matches.append(
+                app_commands.Choice(
+                    name=f"{item['name']} — {item['price']:,} coin", value=key
+                )
+            )
+    return matches[:25]
+
+
+async def _ac_sell_item(interaction: discord.Interaction, current: str):
+    cog = interaction.client.get_cog("Economy")
+    if cog is None or interaction.guild_id is None:
+        return []
+    inventory = await cog.get_inventory(interaction.guild_id, interaction.user.id)
+    current = (current or "").lower()
+    matches = []
+    for key, quantity in inventory.items():
+        item = SELLABLE_ITEMS.get(key)
+        if not item or quantity <= 0:
+            continue
+        if current in key.lower() or current in item["name"].lower():
+            matches.append(
+                app_commands.Choice(name=f"{item['name']} (x{quantity})", value=key)
+            )
+    return matches[:25]
+
+
+async def _ac_usable_item(interaction: discord.Interaction, current: str):
+    current = (current or "").lower()
+    labels = {"padlock": "Shield Padlock 🔒", "scratch_card": "Scratch Card 🎟️"}
+    return [
+        app_commands.Choice(name=label, value=key)
+        for key, label in labels.items()
+        if current in key.lower() or current in label.lower()
+    ]
+
+
+async def _ac_crop(interaction: discord.Interaction, current: str):
+    current = (current or "").lower()
+    return [
+        app_commands.Choice(name=label, value=key)
+        for key, label in CROP_LABELS.items()
+        if current in key.lower() or current in label.lower()
+    ]
+
+
+async def _ac_roulette(interaction: discord.Interaction, current: str):
+    current = (current or "").lower()
+    options = ["red", "black", "green"] + [str(number) for number in range(37)]
+    return [
+        app_commands.Choice(name=value, value=value)
+        for value in options
+        if current in value
+    ][:25]
+
 
 def _fmt_cd(seconds: float) -> str:
     h, rem = divmod(int(seconds), 3600)
     m, s = divmod(rem, 60)
     parts = []
     if h:
-        parts.append(f"{h}h")
+        parts.append(f"{h}s")
     if m or h:
-        parts.append(f"{m}m")
-    parts.append(f"{s}s")
+        parts.append(f"{m}dk")
+    parts.append(f"{s}sn")
     return " ".join(parts)
 
 
-class Economy(commands.Cog):
+class Economy(commands.Cog, name="Economy"):
+    """Kalıcı ekonomi oyunu: cüzdan, banka, envanter, kumar, çiftlik ve ayrıcalıklar."""
+
     category = "Gelişim ve Ekonomi"
     category_emoji = "💰"
-    """
-    Comprehensive persistent Discord Economy Game with premium perks.
-    All data is stored in Oracle Autonomous Cloud DB via bot.db.
-    """
 
     def __init__(self, bot: commands.Bot) -> None:
-        self.category = "Gelişim ve Ekonomi"
-        self.category_emoji = "💰"
         self.bot = bot
         self._locks: dict[int, asyncio.Lock] = {}
-
 
     def _get_lock(self, user_id: int) -> asyncio.Lock:
         if user_id not in self._locks:
             self._locks[user_id] = asyncio.Lock()
         return self._locks[user_id]
 
-    async def cog_before_invoke(self, ctx: commands.Context) -> None:
-        lock = self._get_lock(ctx.author.id)
-        await lock.acquire()
-
-    async def cog_after_invoke(self, ctx: commands.Context) -> None:
+    def _release_lock(self, ctx: commands.Context) -> None:
+        """Kilidi yalnızca bu bağlam gerçekten aldıysa bırakır (idempotent)."""
+        if not getattr(ctx, "_economy_lock_acquired", False):
+            return
+        ctx._economy_lock_acquired = False
         lock = self._get_lock(ctx.author.id)
         if lock.locked():
             lock.release()
+
+    async def cog_before_invoke(self, ctx: commands.Context) -> None:
+        # Defer, kilit bekleyişinden ÖNCE yapılır: uzun süren bir oyun kilidi
+        # yüzünden etkileşim 3 saniyelik yanıt penceresini kaçırmasın.
+        if ctx.interaction is not None:
+            path = getattr(ctx.command, "qualified_name", "")
+            await defer(ctx, ephemeral=path in EPHEMERAL_COMMANDS)
+        lock = self._get_lock(ctx.author.id)
+        await lock.acquire()
+        ctx._economy_lock_acquired = True
+
+    async def cog_after_invoke(self, ctx: commands.Context) -> None:
+        self._release_lock(ctx)
 
     @property
     def db(self):
@@ -135,7 +241,7 @@ class Economy(commands.Cog):
     # ── SQL helper layer ──────────────────────────────────────────────────────
 
     async def _ensure_economy(self, guild_id: int, user_id: int) -> None:
-        """INSERT OR IGNORE a default economy row."""
+        """Varsayılan ekonomi satırını yoksa oluşturur."""
         await self.db.execute(
             "INSERT OR IGNORE INTO economy (user_id, guild_id) VALUES (?, ?)",
             str(user_id), str(guild_id),
@@ -183,16 +289,17 @@ class Economy(commands.Cog):
             )
 
     async def add_inventory_item(self, guild_id: int, user_id: int, item_id: str, amount: int = 1) -> None:
-        if amount <= 0: return
+        if amount <= 0:
+            return
         await self.db.execute(
             """INSERT INTO inventory (user_id, guild_id, item_id, quantity)
                VALUES (?, ?, ?, ?)
                ON CONFLICT(user_id, guild_id, item_id) DO UPDATE SET quantity=quantity + excluded.quantity""",
-            str(user_id), str(guild_id), item_id, amount
+            str(user_id), str(guild_id), item_id, amount,
         )
 
     async def add_wallet(self, guild_id: int, user_id: int, amount: int) -> None:
-        """Public helper so other cogs (e.g. Fun.trivia) can award coins."""
+        """Diğer cog'ların (ör. Fun.trivia) coin ödüllendirmesi için ortak yardımcı."""
         await self._ensure_economy(guild_id, user_id)
         await self.db.execute(
             "UPDATE economy SET wallet = wallet + ? WHERE user_id=? AND guild_id=?",
@@ -202,21 +309,83 @@ class Economy(commands.Cog):
     # ── Ban / Error handling ──────────────────────────────────────────────────
 
     async def cog_check(self, ctx: commands.Context) -> bool:
+        if ctx.guild is None:
+            await respond(
+                ctx,
+                embed=error(
+                    "Sunucu Gerekli",
+                    "Ekonomi komutları yalnızca bir sunucu kanalında kullanılabilir.",
+                    command="ekonomi",
+                ),
+                ephemeral=True,
+            )
+            return False
+
         row = await self.db.fetchone(
             "SELECT 1 FROM eco_bans WHERE user_id=?",
             str(ctx.author.id),
         )
         if row:
-            await ctx.send("❌ You are permanently banned from the economy system.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Ekonomi Yasağı",
+                    "Ekonomi sisteminden kalıcı olarak yasaklandınız. Destek için sunucu yöneticisine başvurun.",
+                    command="ekonomi",
+                ),
+                ephemeral=True,
+            )
             return False
         return True
 
-    async def cog_command_error(self, ctx: commands.Context, error: Exception) -> None:
-        if isinstance(error, commands.CommandOnCooldown):
-            await ctx.send(f"❌ Cooldown active! Please wait **{error.retry_after:.1f}s**.")
-        else:
-            log.exception("Economy command error in %s", ctx.command, exc_info=error)
-            await ctx.send("❌ An error occurred. Please try again later.")
+    async def cog_command_error(self, ctx: commands.Context, exc: Exception) -> None:
+        # Slash hybrid çağrısında callback hata verirse after_invoke çalışmaz;
+        # kilit sızmasını burada kapat.
+        self._release_lock(ctx)
+
+        if isinstance(exc, commands.CommandInvokeError):
+            exc = exc.original
+
+        if isinstance(exc, commands.CommandOnCooldown):
+            await respond(
+                ctx,
+                embed=warning(
+                    "Bekleme Süresi",
+                    f"Bu komut için **{exc.retry_after:.1f} saniye** beklemelisiniz.",
+                    command=getattr(ctx.command, "name", None),
+                ),
+                ephemeral=True,
+            )
+            return
+
+        if isinstance(exc, (CommandDisabled, CommandNotAllowed)):
+            await respond(
+                ctx,
+                embed=error("Yetki Reddedildi", str(exc)),
+                ephemeral=True,
+            )
+            return
+
+        if isinstance(exc, commands.CheckFailure):
+            await respond(
+                ctx,
+                embed=error(
+                    "Yetki Reddedildi",
+                    "Bu komutu kullanmak için gerekli yetkiye sahip değilsiniz.",
+                ),
+                ephemeral=True,
+            )
+            return
+
+        log.exception("Ekonomi komutu hatası: %s", ctx.command, exc_info=exc)
+        await respond(
+            ctx,
+            embed=error(
+                "Beklenmeyen Hata",
+                "İşlem tamamlanamadı. Lütfen birkaç saniye sonra tekrar deneyin.",
+            ),
+            ephemeral=True,
+        )
 
     # ── on_message (master_crown) ─────────────────────────────────────────────
 
@@ -235,12 +404,12 @@ class Economy(commands.Cog):
 
         if last_time > 0 and (now - last_time) >= 10800:
             praises = [
-                "Oh my god! My supreme master {user} has arrived! 👑",
-                "The absolute light of this server, my master {user} is here! 👑",
-                "Our master {user} has finally graced the chat! 👑",
-                "Master {user} has arrived — make way! 👑",
-                "The sole ruler of this server, master {user} is here! 👑",
-                "Welcome back, my master {user}! The chat missed you. 👑",
+                "Aman Tanrım! Efendim {user} geldi! 👑",
+                "Bu sunucunun ışığı, efendim {user} burada! 👑",
+                "Efendimiz {user} sonunda sohbete katıldı! 👑",
+                "Efendim {user} geldi — yol açın! 👑",
+                "Bu sunucunun tek hükümdarı, efendim {user} burada! 👑",
+                "Tekrar hoş geldiniz efendim {user}! Sohbet sizi özledi. 👑",
             ]
             praise = random.choice(praises).format(user=message.author.mention)
             try:
@@ -255,24 +424,58 @@ class Economy(commands.Cog):
 
     # ── Perk Commands ─────────────────────────────────────────────────────────
 
-    @commands.group(name="perk", invoke_without_command=True)
+    @commands.hybrid_group(
+        name="perk",
+        invoke_without_command=True,
+        description="Satın alınan ekonomik ayrıcalıkları yönetir.",
+    )
+    @kumiho_check("public")
     async def perk_group(self, ctx: commands.Context) -> None:
-        """Manage and activate your purchased perks."""
-        await ctx.send(
-            "🎯 **Perk Activation Suite**\n"
-            f"• `{ctx.prefix}perk color <hex>` — Requires Custom Color Perk\n"
-            f"• `{ctx.prefix}perk title <text>` — Requires Custom Title Perk"
+        """Satın alınan ekonomik ayrıcalıkları yönetir."""
+        await defer(ctx, ephemeral=True)
+        await respond(
+            ctx,
+            embed=info(
+                "Perk Merkezi",
+                "Satın aldığınız ayrıcalıkları buradan etkinleştirin.",
+                fields=[
+                    ("🎨 Renk", "`/perk color` — Custom Color Perk gerekir.", False),
+                    ("🏷️ Başlık", "`/perk title` — Custom Title Perk gerekir.", False),
+                ],
+                command="perk",
+            ),
+            ephemeral=True,
         )
 
-    @perk_group.command(name="color")
-    async def perk_color(self, ctx: commands.Context, color_hex: str = None) -> None:
-        """color işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}perk color <hex>`"""
-        if not color_hex:
-            return await ctx.send(f"Usage: `{ctx.prefix}perk color <hex>` e.g. `#ff0000`")
+    @perk_group.command(name="color", description="En üst rolünüzün rengini değiştirir.")
+    @app_commands.describe(renk="Yeni renk, örnek: #ff0000")
+    @kumiho_check("public")
+    async def perk_color(self, ctx: commands.Context, renk: str = None) -> None:
+        """En üst rolünüzün rengini değiştirir.
+
+        Kullanım: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
+        """
+        await defer(ctx, ephemeral=True)
+        if not renk:
+            await respond(
+                ctx,
+                embed=error("Eksik Parametre", "Kullanım: `/perk color renk:#ff0000`", command="perk color"),
+                ephemeral=True,
+            )
+            return
 
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("chat_color", 0) <= 0:
-            return await ctx.send("❌ You do not own the Custom Color Perk!")
+            await respond(
+                ctx,
+                embed=error(
+                    "Perk Gerekli",
+                    "Custom Color Perk'e sahip değilsiniz. `/shop` üzerinden satın alabilirsiniz.",
+                    command="perk color",
+                ),
+                ephemeral=True,
+            )
+            return
 
         target_role = None
         for role in ctx.author.roles:
@@ -281,152 +484,337 @@ class Economy(commands.Cog):
                 break
 
         if not target_role:
-            return await ctx.send("❌ I couldn't find an editable role assigned to you.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Düzenlenebilir Rol Yok",
+                    "Size atanmış, botun düzenleyebileceği bir rol bulunamadı.",
+                    command="perk color",
+                ),
+                ephemeral=True,
+            )
+            return
 
         try:
-            color = discord.Color(int(color_hex.replace("#", ""), 16))
+            color = discord.Color(int(renk.replace("#", ""), 16))
         except ValueError:
-            return await ctx.send("❌ Invalid hex color format!")
+            await respond(
+                ctx,
+                embed=error("Geçersiz Renk", "Altı haneli hex kodu girin, örnek: `#ff0000`.", command="perk color"),
+                ephemeral=True,
+            )
+            return
 
         try:
             await target_role.edit(color=color, reason=f"Perk by {ctx.author}")
-            await ctx.send(f"🎨 Changed `{target_role.name}`'s color to `{color_hex}`!")
         except discord.Forbidden:
-            await ctx.send("❌ Missing permissions to edit your role.")
+            await respond(
+                ctx,
+                embed=error("Yetki Eksik", "Rolü düzenlemek için gerekli yetkim yok.", command="perk color"),
+                ephemeral=True,
+            )
+            return
 
-    @perk_group.command(name="title")
-    async def perk_title(self, ctx: commands.Context, *, text: str = None) -> None:
-        """title işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}perk title <text>`"""
-        if not text:
-            return await ctx.send(f"Usage: `{ctx.prefix}perk title <text>`")
+        await respond(
+            ctx,
+            embed=success(
+                "Renk Değiştirildi",
+                f"**{target_role.name}** rolünün rengi `{renk}` olarak güncellendi.",
+                command="perk color",
+            ),
+            ephemeral=True,
+        )
+
+    @perk_group.command(name="title", description="Bakiye başlığınızı özelleştirir.")
+    @app_commands.describe(baslik="Bakiye embed'inde görünecek başlık (en fazla 50 karakter)")
+    @kumiho_check("public")
+    async def perk_title(self, ctx: commands.Context, *, baslik: str = None) -> None:
+        """Bakiye başlığınızı özelleştirir.
+
+        Kullanım: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
+        """
+        await defer(ctx, ephemeral=True)
+        if not baslik:
+            await respond(
+                ctx,
+                embed=error("Eksik Parametre", "Kullanım: `/perk title baslik:<metin>`", command="perk title"),
+                ephemeral=True,
+            )
+            return
 
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("custom_title", 0) <= 0:
-            return await ctx.send("❌ You do not own the Custom Title Perk!")
+            await respond(
+                ctx,
+                embed=error(
+                    "Perk Gerekli",
+                    "Custom Title Perk'e sahip değilsiniz. `/shop` üzerinden satın alabilirsiniz.",
+                    command="perk title",
+                ),
+                ephemeral=True,
+            )
+            return
 
         await self._ensure_extras(ctx.guild.id, ctx.author.id)
         await self.db.execute(
             "UPDATE economy_extras SET custom_title_text=? WHERE user_id=? AND guild_id=?",
-            text[:50], str(ctx.author.id), str(ctx.guild.id),
+            baslik[:50], str(ctx.author.id), str(ctx.guild.id),
         )
-        await ctx.send(f"🏷️ Custom title set to: `{text[:50]}`!")
+        await respond(
+            ctx,
+            embed=success(
+                "Başlık Ayarlandı",
+                f"Yeni başlığınız: `{baslik[:50]}`",
+                command="perk title",
+            ),
+            ephemeral=True,
+        )
 
     # ── Balance / Deposit / Withdraw ──────────────────────────────────────────
-    @commands.command(name="balance", aliases=["bal", "wallet"])
 
+    @commands.hybrid_command(
+        name="balance",
+        aliases=["bal", "wallet"],
+        description="Cüzdan ve banka bakiyesini gösterir.",
+    )
+    @app_commands.describe(kullanici="Bakiyesi görüntülenecek üye (boş bırakılırsa siz)")
     @kumiho_check("public")
-    async def balance(self, ctx: commands.Context, member: discord.Member = None) -> None:
-        """balance işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.balance [@user]`"""
-        member = member or ctx.author
-        eco = await self.get_economy(ctx.guild.id, member.id)
-        extras = await self.get_extras(ctx.guild.id, member.id)
+    async def balance(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
+        """Cüzdan ve banka bakiyesini gösterir."""
+        await defer(ctx, ephemeral=True)
+        kullanici = kullanici or ctx.author
+        eco = await self.get_economy(ctx.guild.id, kullanici.id)
+        extras = await self.get_extras(ctx.guild.id, kullanici.id)
 
         wallet, bank = eco["wallet"], eco["bank"]
         custom_title = extras["custom_title_text"]
-        title = f"👑 [{custom_title}] {member.display_name}'s Balance" if custom_title else f"{member.display_name}'s Balance"
+        title = (
+            f"{custom_title} — {kullanici.display_name}"
+            if custom_title
+            else f"{kullanici.display_name} Bakiyesi"
+        )
 
-        embed = discord.Embed(title=title, color=discord.Color.gold())
-        embed.set_thumbnail(url=member.display_avatar.url)
-        embed.add_field(name="Wallet", value=f"{wallet:,} coins", inline=True)
-        embed.add_field(name="Bank", value=f"{bank:,} coins", inline=True)
-        embed.add_field(name="Total", value=f"{wallet + bank:,} coins", inline=False)
-        embed.set_footer(text=f"Requested by {ctx.author.name}")
-        await ctx.send(embed=embed)
-    @commands.command(name="deposit", aliases=["dep"])
+        await respond(
+            ctx,
+            embed=economy_embed(
+                title,
+                f"{kullanici.mention} için güncel ekonomi özeti.",
+                fields=[
+                    ("🪙 Cüzdan", f"`{wallet:,}` coin", True),
+                    ("🏦 Banka", f"`{bank:,}` coin", True),
+                    ("💰 Toplam", f"`{wallet + bank:,}` coin", False),
+                ],
+                thumbnail=kullanici.display_avatar.url,
+                author=kullanici,
+                command="balance",
+            ),
+            ephemeral=True,
+        )
 
+    @commands.hybrid_command(
+        name="deposit",
+        aliases=["dep"],
+        description="Parayı cüzdandan bankaya yatırır.",
+    )
+    @app_commands.describe(miktar="Yatırılacak miktar: sayı, all veya half")
+    @app_commands.autocomplete(miktar=_ac_amount)
     @kumiho_check("public")
-    async def deposit(self, ctx: commands.Context, amount: str = None) -> None:
-        """deposit işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.deposit <amount | all>`"""
-        if not amount:
-            return await ctx.send(f"Usage: `{ctx.prefix}deposit <amount | all>`")
+    async def deposit(self, ctx: commands.Context, miktar: str = None) -> None:
+        """Parayı cüzdandan bankaya yatırır."""
+        await defer(ctx, ephemeral=True)
+        if not miktar:
+            await respond(
+                ctx,
+                embed=error("Eksik Parametre", "Kullanım: `/deposit miktar:<miktar | all | half>`", command="deposit"),
+                ephemeral=True,
+            )
+            return
 
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         wallet = eco["wallet"]
 
-        dep = wallet if amount.lower() == "all" else self._parse_int(amount)
-        if dep is None:
-            return await ctx.send("❌ Please provide a valid number or `all`.")
-        if dep <= 0:
-            return await ctx.send("❌ Deposit amount must be positive.")
+        amount = self._parse_amount(miktar, wallet)
+        if amount is None:
+            await respond(
+                ctx,
+                embed=error("Geçersiz Miktar", "Bir sayı, `all` veya `half` girin.", command="deposit"),
+                ephemeral=True,
+            )
+            return
+        if amount <= 0:
+            await respond(
+                ctx,
+                embed=error("Geçersiz Miktar", "Yatırılacak miktar sıfırdan büyük olmalı.", command="deposit"),
+                ephemeral=True,
+            )
+            return
 
         res = await self.db.execute(
             "UPDATE economy SET wallet=wallet-?, bank=bank+? WHERE user_id=? AND guild_id=? AND wallet >= ?",
-            dep, dep, str(ctx.author.id), str(ctx.guild.id), dep,
+            amount, amount, str(ctx.author.id), str(ctx.guild.id), amount,
         )
         if res.rowcount == 0:
-            return await ctx.send("❌ Not enough coins in your wallet.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Yetersiz Bakiye",
+                    f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
+                    command="deposit",
+                ),
+                ephemeral=True,
+            )
+            return
 
-        await ctx.send(f"🏦 Deposited **{dep:,} coins** to your bank.")
-    @commands.command(name="withdraw", aliases=["with"])
+        await respond(
+            ctx,
+            embed=success(
+                "Para Yatırıldı",
+                f"**{amount:,} coin** bankanıza yatırıldı.",
+                fields=[
+                    ("🏦 Banka", f"`{eco['bank'] + amount:,}` coin", True),
+                    ("🪙 Cüzdan", f"`{wallet - amount:,}` coin", True),
+                ],
+                command="deposit",
+            ),
+            ephemeral=True,
+        )
 
+    @commands.hybrid_command(
+        name="withdraw",
+        aliases=["with"],
+        description="Parayı bankadan cüzdana çeker.",
+    )
+    @app_commands.describe(miktar="Çekilecek miktar: sayı, all veya half")
+    @app_commands.autocomplete(miktar=_ac_amount)
     @kumiho_check("public")
-    async def withdraw(self, ctx: commands.Context, amount: str = None) -> None:
-        """withdraw işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.withdraw <amount | all>`"""
-        if not amount:
-            return await ctx.send(f"Usage: `{ctx.prefix}withdraw <amount | all>`")
+    async def withdraw(self, ctx: commands.Context, miktar: str = None) -> None:
+        """Parayı bankadan cüzdana çeker."""
+        await defer(ctx, ephemeral=True)
+        if not miktar:
+            await respond(
+                ctx,
+                embed=error("Eksik Parametre", "Kullanım: `/withdraw miktar:<miktar | all | half>`", command="withdraw"),
+                ephemeral=True,
+            )
+            return
 
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         bank = eco["bank"]
 
-        amt = bank if amount.lower() == "all" else self._parse_int(amount)
-        if amt is None:
-            return await ctx.send("❌ Please provide a valid number or `all`.")
-        if amt <= 0:
-            return await ctx.send("❌ Withdrawal amount must be positive.")
+        amount = self._parse_amount(miktar, bank)
+        if amount is None:
+            await respond(
+                ctx,
+                embed=error("Geçersiz Miktar", "Bir sayı, `all` veya `half` girin.", command="withdraw"),
+                ephemeral=True,
+            )
+            return
+        if amount <= 0:
+            await respond(
+                ctx,
+                embed=error("Geçersiz Miktar", "Çekilecek miktar sıfırdan büyük olmalı.", command="withdraw"),
+                ephemeral=True,
+            )
+            return
 
         res = await self.db.execute(
             "UPDATE economy SET bank=bank-?, wallet=wallet+? WHERE user_id=? AND guild_id=? AND bank >= ?",
-            amt, amt, str(ctx.author.id), str(ctx.guild.id), amt,
+            amount, amount, str(ctx.author.id), str(ctx.guild.id), amount,
         )
         if res.rowcount == 0:
-            return await ctx.send("❌ Not enough coins in your bank.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Yetersiz Bakiye",
+                    f"Bankanızda yeterli coin yok. Mevcut: `{bank:,}` coin.",
+                    command="withdraw",
+                ),
+                ephemeral=True,
+            )
+            return
 
-        await ctx.send(f"💰 Withdrew **{amt:,} coins** to your wallet.")
+        await respond(
+            ctx,
+            embed=success(
+                "Para Çekildi",
+                f"**{amount:,} coin** cüzdanınıza aktarıldı.",
+                fields=[
+                    ("🪙 Cüzdan", f"`{eco['wallet'] + amount:,}` coin", True),
+                    ("🏦 Banka", f"`{bank - amount:,}` coin", True),
+                ],
+                command="withdraw",
+            ),
+            ephemeral=True,
+        )
 
     # ── Income Commands ───────────────────────────────────────────────────────
-    @commands.command(name="daily")
 
+    @commands.hybrid_command(name="daily", description="Günlük ödülünüzü alır.")
     @kumiho_check("public")
     async def daily(self, ctx: commands.Context) -> None:
-        """daily işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.daily`"""
+        """Günlük ödülünüzü alır."""
+        await defer(ctx)
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         now = time.time()
         cd = eco["daily_cooldown"] or 0.0
 
         if now < cd:
-            return await ctx.send(f"⏱️ Try again in **{_fmt_cd(cd - now)}**.")
+            await respond(
+                ctx,
+                embed=warning(
+                    "Bekleme Süresi",
+                    f"Günlük ödülü tekrar almak için **{_fmt_cd(cd - now)}** bekleyin.",
+                    command="daily",
+                ),
+                ephemeral=True,
+            )
+            return
 
         reward = random.randint(500, 1000)
         await self.db.execute(
             "UPDATE economy SET wallet=wallet+?, daily_cooldown=? WHERE user_id=? AND guild_id=?",
             reward, now + 86400, str(ctx.author.id), str(ctx.guild.id),
         )
-        embed = discord.Embed(
-            title="🎁 Daily Reward",
-            description=f"You claimed **{reward:,} coins**!",
-            color=discord.Color.green(),
+        await respond(
+            ctx,
+            embed=success(
+                "Günlük Ödül Alındı",
+                f"**{reward:,} coin** kazandınız! Yarın tekrar uğrayın.",
+                fields=[("🪙 Cüzdan", f"`{eco['wallet'] + reward:,}` coin", True)],
+                author=ctx.author,
+                command="daily",
+            ),
         )
-        await ctx.send(embed=embed)
-    @commands.command(name="work")
 
+    @commands.hybrid_command(name="work", description="Çalışarak para kazanır.")
     @kumiho_check("public")
     async def work(self, ctx: commands.Context) -> None:
-        """work işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.work`"""
+        """Çalışarak para kazanır."""
+        await defer(ctx)
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         now = time.time()
         cd = eco["work_cooldown"] or 0.0
 
         if now < cd:
-            return await ctx.send(f"⏱️ Rest! Wait **{_fmt_cd(cd - now)}**.")
+            await respond(
+                ctx,
+                embed=warning(
+                    "Bekleme Süresi",
+                    f"Dinlenmeniz gerekiyor. **{_fmt_cd(cd - now)}** sonra tekrar çalışabilirsiniz.",
+                    command="work",
+                ),
+                ephemeral=True,
+            )
+            return
 
         jobs = [
-            ("Madagascar Penguin Researcher", 150, 300),
-            ("Discord Bot Developer",         200, 450),
-            ("Pizza Delivery Driver",         100, 200),
-            ("Submarine Pilot",               250, 500),
-            ("Sticker Designer",               80, 180),
-            ("Space Explorer",                300, 600),
-            ("Cyber Security Consultant",     220, 480),
+            ("Madagaskar Penguen Araştırmacısı", 150, 300),
+            ("Discord Bot Geliştiricisi", 200, 450),
+            ("Pizza Kuryesi", 100, 200),
+            ("Denizaltı Pilotu", 250, 500),
+            ("Çıkartma Tasarımcısı", 80, 180),
+            ("Uzay Kaşifi", 300, 600),
+            ("Siber Güvenlik Danışmanı", 220, 480),
         ]
         job_name, mn, mx = random.choice(jobs)
         payout = random.randint(mn, mx)
@@ -444,312 +832,548 @@ class Economy(commands.Cog):
             "UPDATE economy SET wallet=wallet+?, work_cooldown=? WHERE user_id=? AND guild_id=?",
             payout, now + 1800, str(ctx.author.id), str(ctx.guild.id),
         )
-        embed = discord.Embed(
-            title="💼 Shift Completed",
-            description=f"You worked as a **{job_name}** and earned **{payout:,} coins**!{boost}",
-            color=discord.Color.blue(),
+        await respond(
+            ctx,
+            embed=success(
+                "Vardiya Tamamlandı",
+                f"**{job_name}** olarak çalıştınız ve **{payout:,} coin** kazandınız!{boost}",
+                fields=[("🪙 Cüzdan", f"`{eco['wallet'] + payout:,}` coin", True)],
+                author=ctx.author,
+                command="work",
+            ),
         )
-        await ctx.send(embed=embed)
-    @commands.command(name="beg")
 
+    @commands.hybrid_command(name="beg", description="Dilenerek az miktarda para kazanır.")
     @kumiho_check("public")
     @commands.cooldown(1, 30.0, commands.BucketType.user)
     async def beg(self, ctx: commands.Context) -> None:
-        """beg işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.beg`"""
+        """Dilenerek az miktarda para kazanır."""
+        await defer(ctx)
         if random.random() < 0.60:
             coins = random.randint(15, 80)
             await self.add_wallet(ctx.guild.id, ctx.author.id, coins)
             responses = [
-                f"Skipper felt generous and tossed you **{coins:,} coins**! 🐧",
-                f"King Julien dropped **{coins:,} coins** in your hat! 👑",
-                f"A kind stranger handed you **{coins:,} coins**! 🪙",
-                f"You found **{coins:,} coins** on the ground! 🎉",
+                f"Skipper cömert davrandı ve size **{coins:,} coin** verdi! 🐧",
+                f"King Julien şapkanıza **{coins:,} coin** bıraktı! 👑",
+                f"İyi kalpli bir yabancı size **{coins:,} coin** uzattı! 🪙",
+                f"Yerde **{coins:,} coin** buldunuz! 🎉",
             ]
-            await ctx.send(random.choice(responses))
+            await respond(ctx, embed=success("Dilenme Başarılı", random.choice(responses), command="beg"))
         else:
             responses = [
-                "Rico growled at you. No coins! ❌",
-                "Kowalski analyzed your request: 'No way.' ❌",
-                "A stranger ignored you. ❌",
-                "Go get a job! ❌",
+                "Rico size hırladı. Coin yok! ❌",
+                "Kowalski durumu analiz etti: 'Olmaz.' ❌",
+                "Bir yabancı sizi görmezden geldi. ❌",
+                "Gidip bir iş bulun! ❌",
             ]
-            await ctx.send(random.choice(responses))
+            await respond(ctx, embed=warning("Dilenme Başarısız", random.choice(responses), command="beg"))
 
     # ── Gathering ─────────────────────────────────────────────────────────────
-    @commands.command(name="fish")
 
+    @commands.hybrid_command(name="fish", description="Balık tutarak envantere ürün ekler.")
     @kumiho_check("public")
     async def fish(self, ctx: commands.Context) -> None:
-        """fish işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.fish (requires Fishing Rod)`"""
+        """Balık tutarak envantere ürün ekler."""
+        await defer(ctx)
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("fishing_rod", 0) <= 0:
-            return await ctx.send(f"❌ You need a **Fishing Rod**! Buy one from `{ctx.prefix}shop`.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Eşya Gerekli",
+                    "Balık tutmak için **Fishing Rod** gerekli. `/shop` üzerinden satın alın.",
+                    command="fish",
+                ),
+                ephemeral=True,
+            )
+            return
 
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         now = time.time()
         if now < (eco["fish_cooldown"] or 0.0):
-            return await ctx.send(f"⏱️ Wait **{_fmt_cd(eco['fish_cooldown'] - now)}** before fishing again.")
+            await respond(
+                ctx,
+                embed=warning(
+                    "Bekleme Süresi",
+                    f"Tekrar balık tutmak için **{_fmt_cd(eco['fish_cooldown'] - now)}** bekleyin.",
+                    command="fish",
+                ),
+                ephemeral=True,
+            )
+            return
 
         fish_types = [
-            ("junk_boot",   "Junk Boot 👢",       0.15),
-            ("common_fish", "Common Fish 🐟",     0.55),
-            ("salmon",      "Salmon 🐠",          0.22),
-            ("golden_bass", "Golden Bass 🐡",     0.08),
+            ("junk_boot", "Junk Boot 👢", 0.15),
+            ("common_fish", "Common Fish 🐟", 0.55),
+            ("salmon", "Salmon 🐠", 0.22),
+            ("golden_bass", "Golden Bass 🐡", 0.08),
         ]
         key, name = self._weighted_choice(fish_types)
 
-        qty = inv.get(key, 0) + 1
-        await self.set_inventory_item(ctx.guild.id, ctx.author.id, key, qty)
+        await self.set_inventory_item(ctx.guild.id, ctx.author.id, key, inv.get(key, 0) + 1)
         await self.db.execute(
             "UPDATE economy SET fish_cooldown=? WHERE user_id=? AND guild_id=?",
             now + 120, str(ctx.author.id), str(ctx.guild.id),
         )
-        embed = discord.Embed(
-            title="🎣 Fishing Success",
-            description=f"You caught a **{name}**!\nSell via `{ctx.prefix}sell {key}`.",
-            color=discord.Color.teal(),
+        await respond(
+            ctx,
+            embed=success(
+                "Balık Tutuldu",
+                f"**{name}** yakaladınız!\n`/sell {key}` ile satabilirsiniz.",
+                author=ctx.author,
+                command="fish",
+            ),
         )
-        await ctx.send(embed=embed)
-    @commands.command(name="hunt")
 
+    @commands.hybrid_command(name="hunt", description="Avlanarak envantere ürün ekler.")
     @kumiho_check("public")
     async def hunt(self, ctx: commands.Context) -> None:
-        """hunt işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.hunt (requires Hunting Rifle)`"""
+        """Avlanarak envantere ürün ekler."""
+        await defer(ctx)
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("hunting_rifle", 0) <= 0:
-            return await ctx.send(f"❌ You need a **Hunting Rifle**! Buy one from `{ctx.prefix}shop`.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Eşya Gerekli",
+                    "Avlanmak için **Hunting Rifle** gerekli. `/shop` üzerinden satın alın.",
+                    command="hunt",
+                ),
+                ephemeral=True,
+            )
+            return
 
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         now = time.time()
         if now < (eco["hunt_cooldown"] or 0.0):
-            return await ctx.send(f"⏱️ Wait **{_fmt_cd(eco['hunt_cooldown'] - now)}** before hunting again.")
+            await respond(
+                ctx,
+                embed=warning(
+                    "Bekleme Süresi",
+                    f"Tekrar avlanmak için **{_fmt_cd(eco['hunt_cooldown'] - now)}** bekleyin.",
+                    command="hunt",
+                ),
+                ephemeral=True,
+            )
+            return
 
         animals = [
-            ("rabbit",       "Rabbit 🐇",        0.50),
-            ("deer",         "Deer 🦌",          0.30),
-            ("wild_boar",    "Wild Boar 🐗",     0.17),
-            ("golden_dragon","Golden Dragon 🐉", 0.03),
+            ("rabbit", "Rabbit 🐇", 0.50),
+            ("deer", "Deer 🦌", 0.30),
+            ("wild_boar", "Wild Boar 🐗", 0.17),
+            ("golden_dragon", "Golden Dragon 🐉", 0.03),
         ]
         key, name = self._weighted_choice(animals)
 
-        qty = inv.get(key, 0) + 1
-        await self.set_inventory_item(ctx.guild.id, ctx.author.id, key, qty)
+        await self.set_inventory_item(ctx.guild.id, ctx.author.id, key, inv.get(key, 0) + 1)
         await self.db.execute(
             "UPDATE economy SET hunt_cooldown=? WHERE user_id=? AND guild_id=?",
             now + 180, str(ctx.author.id), str(ctx.guild.id),
         )
-        embed = discord.Embed(
-            title="🎯 Hunting Success",
-            description=f"You tracked down a **{name}**!\nSell via `{ctx.prefix}sell {key}`.",
-            color=discord.Color.dark_green(),
+        await respond(
+            ctx,
+            embed=success(
+                "Av Başarılı",
+                f"**{name}** avladınız!\n`/sell {key}` ile satabilirsiniz.",
+                author=ctx.author,
+                command="hunt",
+            ),
         )
-        await ctx.send(embed=embed)
-    @commands.command(name="mine")
 
+    @commands.hybrid_command(name="mine", description="Madencilik yaparak envantere maden ekler.")
     @kumiho_check("public")
     async def mine(self, ctx: commands.Context) -> None:
-        """mine işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.mine (requires Steel Pickaxe)`"""
+        """Madencilik yaparak envantere maden ekler."""
+        await defer(ctx)
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("pickaxe", 0) <= 0:
-            return await ctx.send(f"❌ You need a **Steel Pickaxe**! Buy one from `{ctx.prefix}shop`.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Eşya Gerekli",
+                    "Madencilik için **Steel Pickaxe** gerekli. `/shop` üzerinden satın alın.",
+                    command="mine",
+                ),
+                ephemeral=True,
+            )
+            return
 
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         now = time.time()
         if now < (eco["mine_cooldown"] or 0.0):
-            return await ctx.send(f"⏱️ Wait **{_fmt_cd(eco['mine_cooldown'] - now)}** before mining again.")
+            await respond(
+                ctx,
+                embed=warning(
+                    "Bekleme Süresi",
+                    f"Tekrar madencilik için **{_fmt_cd(eco['mine_cooldown'] - now)}** bekleyin.",
+                    command="mine",
+                ),
+                ephemeral=True,
+            )
+            return
 
         ores = [
-            ("coal",    "Coal Ore 🪨",    0.45),
-            ("iron",    "Iron Ore 🪙",    0.30),
-            ("gold",    "Gold Ore 🪙",    0.15),
+            ("coal", "Coal Ore 🪨", 0.45),
+            ("iron", "Iron Ore 🪙", 0.30),
+            ("gold", "Gold Ore 🪙", 0.15),
             ("diamond", "Diamond Gems 💎", 0.08),
             ("emerald", "Emerald Gems 💚", 0.02),
         ]
         key, name = self._weighted_choice(ores)
 
-        qty = inv.get(key, 0) + 1
-        await self.set_inventory_item(ctx.guild.id, ctx.author.id, key, qty)
+        await self.set_inventory_item(ctx.guild.id, ctx.author.id, key, inv.get(key, 0) + 1)
         await self.db.execute(
             "UPDATE economy SET mine_cooldown=? WHERE user_id=? AND guild_id=?",
             now + 180, str(ctx.author.id), str(ctx.guild.id),
         )
-        embed = discord.Embed(
-            title="⛏️ Mining Operation",
-            description=f"You struck **{name}**! Sell via `{ctx.prefix}sell {key}`.",
-            color=discord.Color.dark_gray(),
+        await respond(
+            ctx,
+            embed=success(
+                "Madencilik Başarılı",
+                f"**{name}** çıkardınız!\n`/sell {key}` ile satabilirsiniz.",
+                author=ctx.author,
+                command="mine",
+            ),
         )
-        await ctx.send(embed=embed)
 
     # ── Shop / Inventory ──────────────────────────────────────────────────────
-    @commands.command(name="shop", aliases=["store"])
 
+    @commands.hybrid_command(
+        name="shop",
+        aliases=["store"],
+        description="Ekonomi mağazasındaki eşyaları listeler.",
+    )
     @kumiho_check("public")
     async def shop(self, ctx: commands.Context) -> None:
-        """shop işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.shop`"""
-        embed = discord.Embed(
-            title="🏪 Server Item Shop",
-            description="Buy equipment, shields, perks, and more!",
-            color=discord.Color.blurple(),
-        )
-        for key, item in SHOP_ITEMS.items():
-            embed.add_field(
-                name=f"{item['name']} — {item['price']:,} coins",
-                value=f"{item['desc']}\n`ID: {key}`",
-                inline=False,
+        """Ekonomi mağazasındaki eşyaları listeler."""
+        await defer(ctx)
+        fields = [
+            (
+                f"{item['name']} — {item['price']:,} coin",
+                f"{item['desc']}\n`ID: {key}`",
+                False,
             )
-        embed.set_footer(text=f"Buy with: {ctx.prefix}buy <item_id>")
-        await ctx.send(embed=embed)
-    @commands.command(name="buy")
+            for key, item in SHOP_ITEMS.items()
+        ]
+        await respond(
+            ctx,
+            embed=info(
+                "Sunucu Mağazası",
+                "Ekipman, kalkan, ayrıcalık ve daha fazlasını satın alın.",
+                fields=fields,
+                command="shop",
+                footer="Kumiho • /shop — Satın almak için /buy",
+            ),
+        )
 
+    @commands.hybrid_command(name="buy", description="Mağazadan bir eşya satın alır.")
+    @app_commands.describe(esya="Satın alınacak eşya")
+    @app_commands.autocomplete(esya=_ac_shop_item)
     @kumiho_check("public")
-    async def buy(self, ctx: commands.Context, item_id: str = None) -> None:
-        """buy işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.buy <item_id>`"""
-        if not item_id or item_id not in SHOP_ITEMS:
-            return await ctx.send(f"❌ Invalid item! Check `{ctx.prefix}shop` for IDs.")
+    async def buy(self, ctx: commands.Context, esya: str = None) -> None:
+        """Mağazadan bir eşya satın alır."""
+        await defer(ctx, ephemeral=True)
+        if not esya or esya not in SHOP_ITEMS:
+            await respond(
+                ctx,
+                embed=error(
+                    "Geçersiz Eşya",
+                    "Eşya kimliği geçersiz. `/shop` listesine bakın veya autocomplete kullanın.",
+                    command="buy",
+                ),
+                ephemeral=True,
+            )
+            return
 
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
-        item = SHOP_ITEMS[item_id]
+        item = SHOP_ITEMS[esya]
         price = item["price"]
 
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
-        if item_id in NON_STACKABLE and inv.get(item_id, 0) > 0:
-            return await ctx.send("❌ You already own this item!")
+        if esya in NON_STACKABLE and inv.get(esya, 0) > 0:
+            await respond(
+                ctx,
+                embed=warning("Zaten Sahipsiniz", f"**{item['name']}** eşyasına zaten sahipsiniz.", command="buy"),
+                ephemeral=True,
+            )
+            return
 
         res = await self.db.execute(
             "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=? AND wallet >= ?",
             price, str(ctx.author.id), str(ctx.guild.id), price,
         )
         if res.rowcount == 0:
-            return await ctx.send(f"❌ You need **{price:,} coins** in your wallet.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Yetersiz Bakiye",
+                    f"Cüzdanınızda **{price:,} coin** yok. Mevcut: `{eco['wallet']:,}` coin.",
+                    command="buy",
+                ),
+                ephemeral=True,
+            )
+            return
 
-        if item_id in NON_STACKABLE:
-            await self.set_inventory_item(ctx.guild.id, ctx.author.id, item_id, 1)
+        if esya in NON_STACKABLE:
+            await self.set_inventory_item(ctx.guild.id, ctx.author.id, esya, 1)
         else:
-            await self.add_inventory_item(ctx.guild.id, ctx.author.id, item_id, 1)
-            
-        await ctx.send(f"🎉 Purchased **{item['name']}** for **{price:,} coins**!")
-    @commands.command(name="sell")
+            await self.add_inventory_item(ctx.guild.id, ctx.author.id, esya, 1)
 
+        await respond(
+            ctx,
+            embed=success(
+                "Satın Alma Tamamlandı",
+                f"**{item['name']}** satın alındı.",
+                fields=[
+                    ("Ödenen", f"`{price:,}` coin", True),
+                    ("Kalan", f"`{eco['wallet'] - price:,}` coin", True),
+                ],
+                author=ctx.author,
+                command="buy",
+            ),
+            ephemeral=True,
+        )
+
+    @commands.hybrid_command(name="sell", description="Envanterdeki bir eşyayı satar.")
+    @app_commands.describe(esya="Satılacak eşya", adet="Satılacak adet: sayı veya all")
+    @app_commands.autocomplete(esya=_ac_sell_item)
     @kumiho_check("public")
-    async def sell(self, ctx: commands.Context, item_id: str = None, amount: str = "1") -> None:
-        """sell işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.sell <item_id> [amount | all]`"""
-        if not item_id or item_id not in SELLABLE_ITEMS:
-            return await ctx.send(f"Usage: `{ctx.prefix}sell <item_id> [amount | all]`")
+    async def sell(self, ctx: commands.Context, esya: str = None, adet: str = "1") -> None:
+        """Envanterdeki bir eşyayı satar."""
+        await defer(ctx, ephemeral=True)
+        if not esya or esya not in SELLABLE_ITEMS:
+            await respond(
+                ctx,
+                embed=error(
+                    "Geçersiz Eşya",
+                    "Satılabilir bir eşya seçin. Envanterinizi `/inventory` ile görüntüleyin.",
+                    command="sell",
+                ),
+                ephemeral=True,
+            )
+            return
 
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
-        owned = inv.get(item_id, 0)
+        owned = inv.get(esya, 0)
+        item = SELLABLE_ITEMS[esya]
 
         if owned <= 0:
-            return await ctx.send(f"❌ You don't own any **{SELLABLE_ITEMS[item_id]['name']}**.")
+            await respond(
+                ctx,
+                embed=error("Envanterde Yok", f"Envanterinizde **{item['name']}** bulunmuyor.", command="sell"),
+                ephemeral=True,
+            )
+            return
 
-        qty = owned if amount.lower() == "all" else self._parse_int(amount)
-        if qty is None or qty <= 0 or qty > owned:
-            return await ctx.send(f"❌ Invalid amount. You own **{owned}**.")
+        quantity = self._parse_amount(adet, owned)
+        if quantity is None or quantity <= 0 or quantity > owned:
+            await respond(
+                ctx,
+                embed=error(
+                    "Geçersiz Adet",
+                    f"Geçerli bir adet girin. Sahip olduğunuz: **{owned}**.",
+                    command="sell",
+                ),
+                ephemeral=True,
+            )
+            return
 
-        item = SELLABLE_ITEMS[item_id]
-        earnings = item["value"] * qty
-        
+        earnings = item["value"] * quantity
         res = await self.db.execute(
             "UPDATE inventory SET quantity=quantity-? WHERE user_id=? AND guild_id=? AND item_id=? AND quantity >= ?",
-            qty, str(ctx.author.id), str(ctx.guild.id), item_id, qty
+            quantity, str(ctx.author.id), str(ctx.guild.id), esya, quantity,
         )
         if res.rowcount == 0:
-            return await ctx.send(f"❌ Yetersiz miktar. O kadar **{item['name']}** eşyasına sahip değilsiniz.")
-            
+            await respond(
+                ctx,
+                embed=error(
+                    "Yetersiz Miktar",
+                    f"O kadar **{item['name']}** eşyasına sahip değilsiniz.",
+                    command="sell",
+                ),
+                ephemeral=True,
+            )
+            return
+
         await self.add_wallet(ctx.guild.id, ctx.author.id, earnings)
-        await ctx.send(f"💰 Sold **{qty}x {item['name']}** for **{earnings:,} coins**!")
-    @commands.command(name="inventory", aliases=["inv"])
-
-    @kumiho_check("public")
-    async def inventory(self, ctx: commands.Context, member: discord.Member = None) -> None:
-        """inventory işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.inventory [@user]`"""
-        member = member or ctx.author
-        inv = await self.get_inventory(ctx.guild.id, member.id)
-
-        embed = discord.Embed(
-            title=f"{member.display_name}'s Inventory", color=discord.Color.orange()
+        await respond(
+            ctx,
+            embed=success(
+                "Satış Tamamlandı",
+                f"**{quantity}x {item['name']}** satıldı.",
+                fields=[("Kazanç", f"`{earnings:,}` coin", True)],
+                author=ctx.author,
+                command="sell",
+            ),
+            ephemeral=True,
         )
-        embed.set_thumbnail(url=member.display_avatar.url)
-        desc = ""
-        for key, qty in inv.items():
-            if qty > 0:
-                item = SELLABLE_ITEMS.get(key)
-                if item:
-                    desc += f"• **{item['name']}** — Quantity: `{qty}`\n"
-        embed.description = desc or "*Backpack is empty!*"
-        embed.set_footer(text=f"Requested by {ctx.author.name}")
-        await ctx.send(embed=embed)
-    @commands.command(name="use")
 
+    @commands.hybrid_command(
+        name="inventory",
+        aliases=["inv"],
+        description="Envanterinizi gösterir.",
+    )
+    @app_commands.describe(kullanici="Envanteri görüntülenecek üye (boş bırakılırsa siz)")
     @kumiho_check("public")
-    async def use(self, ctx: commands.Context, item_id: str = None) -> None:
-        """use işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.use [parametreler]`"""
-        if not item_id:
-            return await ctx.send(f"Usage: `{ctx.prefix}use <item_id>`")
+    async def inventory(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
+        """Envanterinizi gösterir."""
+        await defer(ctx, ephemeral=True)
+        kullanici = kullanici or ctx.author
+        inv = await self.get_inventory(ctx.guild.id, kullanici.id)
+
+        lines = []
+        for key, quantity in inv.items():
+            item = SELLABLE_ITEMS.get(key)
+            if item and quantity > 0:
+                lines.append(f"• **{item['name']}** — `{quantity}` adet")
+        description = "\n".join(lines) or "Çanta boş. `/shop` üzerinden eşya alabilirsiniz."
+
+        await respond(
+            ctx,
+            embed=neutral(
+                f"{kullanici.display_name} Envanteri",
+                description,
+                thumbnail=kullanici.display_avatar.url,
+                author=kullanici,
+                command="inventory",
+            ),
+            ephemeral=True,
+        )
+
+    @commands.hybrid_command(name="use", description="Envanterdeki kullanılabilir bir eşyayı kullanır.")
+    @app_commands.describe(esya="Kullanılacak eşya: padlock veya scratch_card")
+    @app_commands.autocomplete(esya=_ac_usable_item)
+    @kumiho_check("public")
+    async def use(self, ctx: commands.Context, esya: str = None) -> None:
+        """Envanterdeki kullanılabilir bir eşyayı kullanır."""
+        await defer(ctx, ephemeral=True)
+        if not esya:
+            await respond(
+                ctx,
+                embed=error("Eksik Parametre", "Kullanım: `/use esya:<padlock | scratch_card>`", command="use"),
+                ephemeral=True,
+            )
+            return
 
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
-        if inv.get(item_id, 0) <= 0:
-            return await ctx.send(f"❌ You don't own any `{item_id}`!")
+        if inv.get(esya, 0) <= 0:
+            await respond(
+                ctx,
+                embed=error("Envanterde Yok", f"Envanterinizde `{esya}` bulunmuyor.", command="use"),
+                ephemeral=True,
+            )
+            return
 
-        if item_id == "padlock":
+        if esya == "padlock":
             eco = await self.get_economy(ctx.guild.id, ctx.author.id)
             if eco["padlock_active"]:
-                return await ctx.send("❌ You already have an active Padlock!")
+                await respond(
+                    ctx,
+                    embed=warning("Kalkan Zaten Aktif", "Aktif bir Shield Padlock'unuz var.", command="use"),
+                    ephemeral=True,
+                )
+                return
             await self.db.execute(
                 "UPDATE economy SET padlock_active=1 WHERE user_id=? AND guild_id=?",
                 str(ctx.author.id), str(ctx.guild.id),
             )
             await self.set_inventory_item(ctx.guild.id, ctx.author.id, "padlock", inv["padlock"] - 1)
-            await ctx.send("🔒 Activated your **Shield Padlock**! Next rob attempt will be blocked.")
+            await respond(
+                ctx,
+                embed=success(
+                    "Kalkan Etkinleştirildi",
+                    "**Shield Padlock** aktif. Bir sonraki soygun girişimi engellenecek.",
+                    command="use",
+                ),
+                ephemeral=True,
+            )
+            return
 
-        elif item_id == "scratch_card":
+        if esya == "scratch_card":
             await self.set_inventory_item(ctx.guild.id, ctx.author.id, "scratch_card", inv["scratch_card"] - 1)
-            payout, msg = self._scratch_roll()
+            payout, message = self._scratch_roll()
             await self.add_wallet(ctx.guild.id, ctx.author.id, payout)
-            await ctx.send(msg)
-        else:
-            await ctx.send(f"❌ `{item_id}` is not directly usable here. Try `padlock` or `scratch_card`.")
+            if payout:
+                embed = success("Kazı Kazan", message, command="use")
+            else:
+                embed = warning("Kazı Kazan", message, command="use")
+            await respond(ctx, embed=embed, ephemeral=True)
+            return
+
+        await respond(
+            ctx,
+            embed=error(
+                "Kullanılamaz Eşya",
+                f"`{esya}` doğrudan kullanılamaz. `padlock` veya `scratch_card` deneyin.",
+                command="use",
+            ),
+            ephemeral=True,
+        )
 
     # ── Gambling ──────────────────────────────────────────────────────────────
-    @commands.command(name="slots")
 
+    @commands.hybrid_command(name="slots", description="Slot makinesinde bahis oynar.")
+    @app_commands.describe(bahis="Bahis miktarı: sayı, all veya half")
+    @app_commands.autocomplete(bahis=_ac_bet)
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
-    async def slots(self, ctx: commands.Context, bet: str = None) -> None:
-        """slots işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.slots <bet | all>`"""
-        if not bet:
-            return await ctx.send(f"Usage: `{ctx.prefix}slots <bet | all>`")
+    async def slots(self, ctx: commands.Context, bahis: str = None) -> None:
+        """Slot makinesinde bahis oynar."""
+        await defer(ctx)
+        if not bahis:
+            await respond(
+                ctx,
+                embed=error("Eksik Parametre", "Kullanım: `/slots bahis:<miktar | all | half>`", command="slots"),
+                ephemeral=True,
+            )
+            return
 
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         wallet = eco["wallet"]
-        bet_amount = wallet if bet.lower() == "all" else self._parse_int(bet)
+        bet_amount = self._parse_amount(bahis, wallet)
         if bet_amount is None or bet_amount <= 0:
-            return await ctx.send("❌ Invalid bet amount.")
+            await respond(
+                ctx,
+                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="slots"),
+                ephemeral=True,
+            )
+            return
 
         res = await self.db.execute(
             "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=? AND wallet >= ?",
-            bet_amount, str(ctx.author.id), str(ctx.guild.id), bet_amount
+            bet_amount, str(ctx.author.id), str(ctx.guild.id), bet_amount,
         )
         if res.rowcount == 0:
-            return await ctx.send("❌ Not enough coins in your wallet.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Yetersiz Bakiye",
+                    f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
+                    command="slots",
+                ),
+                ephemeral=True,
+            )
+            return
 
-        embed = discord.Embed(
-            title="🎰 Slot Machine",
-            description="```\n[ 🔄 | 🔄 | 🔄 ]\n```\n*Spinning...*",
-            color=discord.Color.blue(),
+        embed = info(
+            "Slot Makinesi",
+            "```\n[ 🔄 | 🔄 | 🔄 ]\n```\n*Dönüyor…*",
+            command="slots",
         )
-        msg = await ctx.send(embed=embed)
+        msg = await respond(ctx, embed=embed)
         await asyncio.sleep(0.7)
 
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
-        choices = ["🍋", "🍒", "🍊", "🍇", "💎", "💎", "👑", "👑"] if inv.get("lucky_gem", 0) > 0 \
-                  else ["🍋", "🍒", "🍊", "🍇", "💎", "👑"]
-
+        choices = (
+            ["🍋", "🍒", "🍊", "🍇", "💎", "💎", "👑", "👑"]
+            if inv.get("lucky_gem", 0) > 0
+            else ["🍋", "🍒", "🍊", "🍇", "💎", "👑"]
+        )
         s1, s2, s3 = random.choice(choices), random.choice(choices), random.choice(choices)
 
         for step, state in [
-            (f"[ {s1} | 🔄 | 🔄 ]", "*Reel 1 stopped...*"),
-            (f"[ {s1} | {s2} | 🔄 ]", "*Reel 2 stopped...*"),
+            (f"[ {s1} | 🔄 | 🔄 ]", "*Makara 1 durdu…*"),
+            (f"[ {s1} | {s2} | 🔄 ]", "*Makara 2 durdu…*"),
         ]:
             embed.description = f"```\n{step}\n```\n{state}"
             await msg.edit(embed=embed)
@@ -757,8 +1381,8 @@ class Economy(commands.Cog):
 
         winnings = 0
         if s1 == s2 == s3:
-            mult = 5 if s1 == "👑" else 4 if s1 == "💎" else 3
-            winnings = bet_amount * mult
+            multiplier = 5 if s1 == "👑" else 4 if s1 == "💎" else 3
+            winnings = bet_amount * multiplier
         elif s1 == s2 or s2 == s3 or s1 == s3:
             winnings = int(bet_amount * 1.5)
 
@@ -771,41 +1395,87 @@ class Economy(commands.Cog):
                 winnings, str(ctx.author.id), str(ctx.guild.id),
             )
 
-        result = f"🎉 **YOU WON {winnings:,} coins**!" if winnings > 0 else "😢 **YOU LOST!** Better luck next spin."
-        embed.description = f"```\n[ {s1} | {s2} | {s3} ]\n```\n{result}"
-        embed.color = discord.Color.green() if winnings > 0 else discord.Color.red()
+        spin = f"```\n[ {s1} | {s2} | {s3} ]\n```"
+        if winnings > 0:
+            embed = success(
+                "Kazandınız!",
+                f"{spin}\n**{winnings:,} coin** kazandınız!",
+                command="slots",
+            )
+        else:
+            embed = error(
+                "Kaybettiniz",
+                f"{spin}\n**{bet_amount:,} coin** kaybettiniz. Bir sonraki denemede şansınız yaver gider.",
+                command="slots",
+            )
         await msg.edit(embed=embed)
-    @commands.command(name="gamble", aliases=["cfg"])
 
+    @commands.hybrid_command(name="gamble", aliases=["cfg"], description="Yazı tura ile bahis oynar.")
+    @app_commands.describe(
+        secim="Tahmininiz: heads (yazı) veya tails (tura)",
+        bahis="Bahis miktarı: sayı, all veya half",
+    )
+    @app_commands.choices(
+        secim=[
+            app_commands.Choice(name="Yazı (heads)", value="heads"),
+            app_commands.Choice(name="Tura (tails)", value="tails"),
+        ]
+    )
+    @app_commands.autocomplete(bahis=_ac_bet)
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
-    async def gamble(self, ctx: commands.Context, choice: str = None, bet: str = None) -> None:
-        """gamble işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.gamble <heads|tails> <bet | all>`"""
-        if not choice or not bet:
-            return await ctx.send(f"Usage: `{ctx.prefix}gamble <heads|tails> <bet | all>`")
-        user_choice = choice.strip().lower()
+    async def gamble(self, ctx: commands.Context, secim: str = None, bahis: str = None) -> None:
+        """Yazı tura ile bahis oynar."""
+        await defer(ctx)
+        if not secim or not bahis:
+            await respond(
+                ctx,
+                embed=error(
+                    "Eksik Parametre",
+                    "Kullanım: `/gamble secim:<heads | tails> bahis:<miktar | all | half>`",
+                    command="gamble",
+                ),
+                ephemeral=True,
+            )
+            return
+        user_choice = secim.strip().lower()
         if user_choice not in ("heads", "tails"):
-            return await ctx.send("❌ Choose `heads` or `tails`.")
+            await respond(
+                ctx,
+                embed=error("Geçersiz Seçim", "`heads` veya `tails` seçin.", command="gamble"),
+                ephemeral=True,
+            )
+            return
 
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         wallet = eco["wallet"]
-        bet_amount = wallet if bet.lower() == "all" else self._parse_int(bet)
+        bet_amount = self._parse_amount(bahis, wallet)
         if bet_amount is None or bet_amount <= 0:
-            return await ctx.send("❌ Invalid bet or not enough coins.")
+            await respond(
+                ctx,
+                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="gamble"),
+                ephemeral=True,
+            )
+            return
 
         res = await self.db.execute(
             "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=? AND wallet >= ?",
-            bet_amount, str(ctx.author.id), str(ctx.guild.id), bet_amount
+            bet_amount, str(ctx.author.id), str(ctx.guild.id), bet_amount,
         )
         if res.rowcount == 0:
-            return await ctx.send("❌ Not enough coins in your wallet.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Yetersiz Bakiye",
+                    f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
+                    command="gamble",
+                ),
+                ephemeral=True,
+            )
+            return
 
-        embed = discord.Embed(
-            title="🪙 High-Stakes Coin Flip",
-            description="*The coin is spinning...* 🔄",
-            color=discord.Color.gold(),
-        )
-        msg = await ctx.send(embed=embed)
+        embed = info("Yazı Tura", "*Para havada dönüyor…* 🔄", command="gamble")
+        msg = await respond(ctx, embed=embed)
         await asyncio.sleep(1.0)
 
         flipped = random.choice(("heads", "tails"))
@@ -815,196 +1485,326 @@ class Economy(commands.Cog):
                 "UPDATE economy SET wallet=wallet+? WHERE user_id=? AND guild_id=?",
                 winnings, str(ctx.author.id), str(ctx.guild.id),
             )
-            embed.description = f"🎉 **YOU WON!** Coin: **{flipped}**. You earned **{winnings:,} coins**!"
-            embed.color = discord.Color.green()
+            embed = success(
+                "Kazandınız!",
+                f"Para **{flipped}** geldi. **{winnings:,} coin** kazandınız!",
+                command="gamble",
+            )
         else:
-            embed.description = f"😢 **YOU LOST!** Coin: **{flipped}**. You lost **{bet_amount:,} coins**."
-            embed.color = discord.Color.red()
+            embed = error(
+                "Kaybettiniz",
+                f"Para **{flipped}** geldi. **{bet_amount:,} coin** kaybettiniz.",
+                command="gamble",
+            )
         await msg.edit(embed=embed)
-    @commands.command(name="roulette")
 
+    @commands.hybrid_command(name="roulette", description="Rulet oynar.")
+    @app_commands.describe(
+        tahmin="Tahmin: red, black, green veya 0-36 arası sayı",
+        bahis="Bahis miktarı: sayı, all veya half",
+    )
+    @app_commands.autocomplete(tahmin=_ac_roulette, bahis=_ac_bet)
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
-    async def roulette(self, ctx: commands.Context, bet_on: str = None, bet: str = None) -> None:
-        """roulette işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.roulette <red|black|green|0-36> <bet | all>`"""
-        if not bet_on or not bet:
-            return await ctx.send(f"Usage: `{ctx.prefix}roulette <red|black|green|0-36> <bet | all>`")
+    async def roulette(self, ctx: commands.Context, tahmin: str = None, bahis: str = None) -> None:
+        """Rulet oynar."""
+        await defer(ctx)
+        if not tahmin or not bahis:
+            await respond(
+                ctx,
+                embed=error(
+                    "Eksik Parametre",
+                    "Kullanım: `/roulette tahmin:<red | black | green | 0-36> bahis:<miktar>`",
+                    command="roulette",
+                ),
+                ephemeral=True,
+            )
+            return
 
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         wallet = eco["wallet"]
-        bet_amount = wallet if bet.lower() == "all" else self._parse_int(bet)
+        bet_amount = self._parse_amount(bahis, wallet)
         if bet_amount is None or bet_amount <= 0:
-            return await ctx.send("❌ Invalid bet or not enough coins.")
+            await respond(
+                ctx,
+                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="roulette"),
+                ephemeral=True,
+            )
+            return
 
         res = await self.db.execute(
             "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=? AND wallet >= ?",
-            bet_amount, str(ctx.author.id), str(ctx.guild.id), bet_amount
+            bet_amount, str(ctx.author.id), str(ctx.guild.id), bet_amount,
         )
         if res.rowcount == 0:
-            return await ctx.send("❌ Not enough coins in your wallet.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Yetersiz Bakiye",
+                    f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
+                    command="roulette",
+                ),
+                ephemeral=True,
+            )
+            return
 
-        embed = discord.Embed(
-            title="🎰 French Roulette",
-            description="*The wheel is spinning...* 🔄",
-            color=discord.Color.blue(),
-        )
-        msg = await ctx.send(embed=embed)
+        embed = info("Rulet", "*Çark dönüyor…* 🔄", command="roulette")
+        msg = await respond(ctx, embed=embed)
         await asyncio.sleep(1.0)
 
         roll = random.randint(0, 36)
         roll_color = "green" if roll == 0 else ("black" if roll % 2 == 0 else "red")
-        bet_on = bet_on.strip().lower()
+        tahmin = tahmin.strip().lower()
 
-        win, mult = False, 0
-        if bet_on == roll_color:
-            win, mult = True, 3 if roll_color == "green" else 2
-        elif bet_on.isdigit() and int(bet_on) == roll:
-            win, mult = True, 35
+        win, multiplier = False, 0
+        if tahmin == roll_color:
+            win, multiplier = True, 3 if roll_color == "green" else 2
+        elif tahmin.isdigit() and int(tahmin) == roll:
+            win, multiplier = True, 35
 
         if win:
-            winnings = bet_amount * mult
+            winnings = bet_amount * multiplier
             await self.db.execute(
                 "UPDATE economy SET wallet=wallet+? WHERE user_id=? AND guild_id=?",
                 winnings, str(ctx.author.id), str(ctx.guild.id),
             )
-            embed.description = f"🎉 **YOU WON!** Ball landed on **{roll_color.upper()} {roll}**. You won **{winnings:,} coins**!"
-            embed.color = discord.Color.green()
+            embed = success(
+                "Kazandınız!",
+                f"Top **{roll_color.upper()} {roll}** üzerinde durdu. **{winnings:,} coin** kazandınız!",
+                command="roulette",
+            )
         else:
-            embed.description = f"😢 **YOU LOST!** Ball landed on **{roll_color.upper()} {roll}**."
-            embed.color = discord.Color.red()
+            embed = error(
+                "Kaybettiniz",
+                f"Top **{roll_color.upper()} {roll}** üzerinde durdu. **{bet_amount:,} coin** kaybettiniz.",
+                command="roulette",
+            )
         await msg.edit(embed=embed)
-    @commands.command(name="blackjack", aliases=["bj"])
 
+    @commands.hybrid_command(name="blackjack", aliases=["bj"], description="Blackjack oynar.")
+    @app_commands.describe(bahis="Bahis miktarı: sayı, all veya half")
+    @app_commands.autocomplete(bahis=_ac_bet)
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
-    async def blackjack(self, ctx: commands.Context, bet: str = None) -> None:
-        """blackjack işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.blackjack <bet | all>`"""
-        if not bet:
-            return await ctx.send(f"Usage: `{ctx.prefix}blackjack <bet | all>`")
+    async def blackjack(self, ctx: commands.Context, bahis: str = None) -> None:
+        """Blackjack oynar."""
+        await defer(ctx)
+        if not bahis:
+            await respond(
+                ctx,
+                embed=error(
+                    "Eksik Parametre",
+                    "Kullanım: `/blackjack bahis:<miktar | all | half>`",
+                    command="blackjack",
+                ),
+                ephemeral=True,
+            )
+            return
 
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         wallet = eco["wallet"]
-        bet_amount = wallet if bet.lower() == "all" else self._parse_int(bet)
+        bet_amount = self._parse_amount(bahis, wallet)
         if bet_amount is None or bet_amount <= 0:
-            return await ctx.send("❌ Invalid bet or not enough coins.")
+            await respond(
+                ctx,
+                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="blackjack"),
+                ephemeral=True,
+            )
+            return
 
         res = await self.db.execute(
             "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=? AND wallet >= ?",
-            bet_amount, str(ctx.author.id), str(ctx.guild.id), bet_amount
+            bet_amount, str(ctx.author.id), str(ctx.guild.id), bet_amount,
         )
         if res.rowcount == 0:
-            return await ctx.send("❌ Not enough coins in your wallet.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Yetersiz Bakiye",
+                    f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
+                    command="blackjack",
+                ),
+                ephemeral=True,
+            )
+            return
 
         suits = ["♠️", "♥️", "♦️", "♣️"]
         values = ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"]
 
         def make_deck():
-            return [{"suit": s, "val": v} for s in suits for v in values]
+            return [{"suit": suit, "val": value} for suit in suits for value in values]
 
         def get_value(hand):
             total, aces = 0, 0
-            for c in hand:
-                if c["val"] in ("J", "Q", "K"):
+            for card in hand:
+                if card["val"] in ("J", "Q", "K"):
                     total += 10
-                elif c["val"] == "A":
-                    aces += 1; total += 11
+                elif card["val"] == "A":
+                    aces += 1
+                    total += 11
                 else:
-                    total += int(c["val"])
+                    total += int(card["val"])
             while total > 21 and aces:
-                total -= 10; aces -= 1
+                total -= 10
+                aces -= 1
             return total
 
         def fmt(hand, hide=False):
             if hide:
-                return f"`[ ? ]` and `[ {hand[1]['val']}{hand[1]['suit']} ]`"
-            return ", ".join(f"`[ {c['val']}{c['suit']} ]`" for c in hand)
+                return f"`[ ? ]` ve `[ {hand[1]['val']}{hand[1]['suit']} ]`"
+            return ", ".join(f"`[ {card['val']}{card['suit']} ]`" for card in hand)
 
-        deck = make_deck(); random.shuffle(deck)
-        ph = [deck.pop(), deck.pop()]
-        dh = [deck.pop(), deck.pop()]
+        deck = make_deck()
+        random.shuffle(deck)
+        player_hand = [deck.pop(), deck.pop()]
+        dealer_hand = [deck.pop(), deck.pop()]
 
-        if get_value(ph) == 21:
-            if get_value(dh) == 21:
+        if get_value(player_hand) == 21:
+            if get_value(dealer_hand) == 21:
                 await self.add_wallet(ctx.guild.id, ctx.author.id, bet_amount)
-                return await ctx.send(f"Push! Both got Blackjack. Refunded **{bet_amount:,} coins**.")
-            w = int(bet_amount * 2.5)
-            await self.add_wallet(ctx.guild.id, ctx.author.id, w)
-            return await ctx.send(f"🎉 **Blackjack!** You won **{w:,} coins**!")
+                await respond(
+                    ctx,
+                    embed=warning(
+                        "Berabere",
+                        f"İkiniz de blackjack yaptınız. **{bet_amount:,} coin** iade edildi.",
+                        command="blackjack",
+                    ),
+                )
+                return
+            winnings = int(bet_amount * 2.5)
+            await self.add_wallet(ctx.guild.id, ctx.author.id, winnings)
+            await respond(
+                ctx,
+                embed=success("Blackjack!", f"**{winnings:,} coin** kazandınız!", command="blackjack"),
+            )
+            return
 
-        embed = discord.Embed(title="🃏 Blackjack Table", color=discord.Color.blue())
-        embed.add_field(name="Your Hand", value=f"{fmt(ph)} (Value: {get_value(ph)})", inline=False)
-        embed.add_field(name="Dealer Hand", value=fmt(dh, True), inline=False)
-        embed.set_footer(text="Type 'hit'/'h' or 'stand'/'s'")
-        msg = await ctx.send(embed=embed)
+        embed = info(
+            "Blackjack Masası",
+            fields=[
+                ("🃏 Eliniz", f"{fmt(player_hand)} (Değer: {get_value(player_hand)})", False),
+                ("🎩 Krupiye", fmt(dealer_hand, True), False),
+            ],
+            command="blackjack",
+            footer="Kumiho • /blackjack — hit/h veya stand/s yazın",
+        )
+        msg = await respond(ctx, embed=embed)
 
-        def check(m):
-            return (m.author.id == ctx.author.id and m.channel.id == ctx.channel.id
-                    and m.content.lower() in ("hit", "h", "stand", "s"))
+        def check(message):
+            return (
+                message.author.id == ctx.author.id
+                and message.channel.id == ctx.channel.id
+                and message.content.lower() in ("hit", "h", "stand", "s")
+            )
 
         playing = True
         while playing:
             try:
-                am = await self.bot.wait_for("message", check=check, timeout=30.0)
-                if am.content.lower() in ("hit", "h"):
+                answer = await self.bot.wait_for("message", check=check, timeout=30.0)
+                if answer.content.lower() in ("hit", "h"):
                     if not deck:
                         deck = make_deck()
                         random.shuffle(deck)
-                    ph.append(deck.pop())
-                    pv = get_value(ph)
-                    if pv > 21:
-                        embed.description = "😢 **Bust!**"
-                        embed.color = discord.Color.red()
-                        embed.set_field_at(0, name="Your Hand", value=f"{fmt(ph)} (Value: {pv})", inline=False)
-                        embed.set_field_at(1, name="Dealer Hand", value=f"{fmt(dh)} (Value: {get_value(dh)})", inline=False)
+                    player_hand.append(deck.pop())
+                    player_value = get_value(player_hand)
+                    if player_value > 21:
+                        embed = error(
+                            "Battınız!",
+                            "21'i aştınız.",
+                            fields=[
+                                ("🃏 Eliniz", f"{fmt(player_hand)} (Değer: {player_value})", False),
+                                ("🎩 Krupiye", f"{fmt(dealer_hand)} (Değer: {get_value(dealer_hand)})", False),
+                            ],
+                            command="blackjack",
+                        )
                         await msg.edit(embed=embed)
                         return
-                    embed.set_field_at(0, name="Your Hand", value=f"{fmt(ph)} (Value: {pv})", inline=False)
+                    embed.set_field_at(
+                        0,
+                        name="🃏 Eliniz",
+                        value=f"{fmt(player_hand)} (Değer: {player_value})",
+                        inline=False,
+                    )
                     await msg.edit(embed=embed)
                 else:
                     playing = False
             except asyncio.TimeoutError:
                 playing = False
-                await ctx.send("⏱️ Timed out! Standing automatically.")
+                await respond(
+                    ctx,
+                    embed=warning(
+                        "Süre Doldu",
+                        "Otomatik olarak stand yapıldı.",
+                        command="blackjack",
+                    ),
+                    ephemeral=True,
+                )
 
-        dv = get_value(dh)
-        while dv < 17:
+        dealer_value = get_value(dealer_hand)
+        while dealer_value < 17:
             if not deck:
                 deck = make_deck()
                 random.shuffle(deck)
-            dh.append(deck.pop()); dv = get_value(dh)
-        pv = get_value(ph)
+            dealer_hand.append(deck.pop())
+            dealer_value = get_value(dealer_hand)
+        player_value = get_value(player_hand)
 
-        if dv > 21:
-            w = bet_amount * 2; await self.add_wallet(ctx.guild.id, ctx.author.id, w)
-            desc, col = f"🎉 **Dealer Bust!** You won **{w:,} coins**!", discord.Color.green()
-        elif pv > dv:
-            w = bet_amount * 2; await self.add_wallet(ctx.guild.id, ctx.author.id, w)
-            desc, col = f"🎉 **You Win!** Won **{w:,} coins**!", discord.Color.green()
-        elif pv < dv:
-            desc, col = f"😢 **Dealer Wins!** Lost **{bet_amount:,} coins**.", discord.Color.red()
+        if dealer_value > 21:
+            winnings = bet_amount * 2
+            await self.add_wallet(ctx.guild.id, ctx.author.id, winnings)
+            result = success("Krupiye Battı", f"**{winnings:,} coin** kazandınız!", command="blackjack")
+        elif player_value > dealer_value:
+            winnings = bet_amount * 2
+            await self.add_wallet(ctx.guild.id, ctx.author.id, winnings)
+            result = success("Kazandınız!", f"**{winnings:,} coin** kazandınız!", command="blackjack")
+        elif player_value < dealer_value:
+            result = error(
+                "Krupiye Kazandı",
+                f"**{bet_amount:,} coin** kaybettiniz.",
+                command="blackjack",
+            )
         else:
             await self.add_wallet(ctx.guild.id, ctx.author.id, bet_amount)
-            desc, col = "Push! Refunded.", discord.Color.orange()
+            result = warning("Berabere", "Bahsiniz iade edildi.", command="blackjack")
 
-        embed.color = col; embed.description = desc
-        embed.set_field_at(0, name="Your Hand", value=f"{fmt(ph)} (Value: {pv})", inline=False)
-        embed.set_field_at(1, name="Dealer Hand", value=f"{fmt(dh)} (Value: {dv})", inline=False)
-        embed.set_footer(text="Game Over")
-        await msg.edit(embed=embed)
-    @commands.command(name="highlow", aliases=["hl"])
+        result.add_field(name="🃏 Eliniz", value=f"{fmt(player_hand)} (Değer: {player_value})", inline=False)
+        result.add_field(name="🎩 Krupiye", value=f"{fmt(dealer_hand)} (Değer: {dealer_value})", inline=False)
+        await msg.edit(embed=result)
 
+    @commands.hybrid_command(name="highlow", aliases=["hl"], description="Yüksek-düşük kart oyunu oynar.")
+    @app_commands.describe(bahis="Bahis miktarı: sayı, all veya half")
+    @app_commands.autocomplete(bahis=_ac_bet)
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
-    async def highlow(self, ctx: commands.Context, bet: str = None) -> None:
-        """highlow işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.highlow <bet | all>`"""
-        if not bet:
-            return await ctx.send(f"Usage: `{ctx.prefix}highlow <bet | all>`")
+    async def highlow(self, ctx: commands.Context, bahis: str = None) -> None:
+        """Yüksek-düşük kart oyunu oynar."""
+        await defer(ctx)
+        if not bahis:
+            await respond(
+                ctx,
+                embed=error(
+                    "Eksik Parametre",
+                    "Kullanım: `/highlow bahis:<miktar | all | half>`",
+                    command="highlow",
+                ),
+                ephemeral=True,
+            )
+            return
 
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         wallet = eco["wallet"]
-        bet_amount = wallet if bet.lower() == "all" else self._parse_int(bet)
+        bet_amount = self._parse_amount(bahis, wallet)
         if bet_amount is None or bet_amount <= 0 or wallet < bet_amount:
-            return await ctx.send("❌ Invalid bet or not enough coins.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Geçersiz Bahis",
+                    "Geçerli bir bahis girin ve bakiyenizin yeterli olduğundan emin olun.",
+                    command="highlow",
+                ),
+                ephemeral=True,
+            )
+            return
 
         await self.db.execute(
             "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=?",
@@ -1012,49 +1812,67 @@ class Economy(commands.Cog):
         )
 
         start = random.randint(10, 90)
-        embed = discord.Embed(
-            title="🎲 High-Low Guess",
-            description=f"Current number: **{start}**\n\nIs the next number **higher** or **lower**?\nType `higher`/`h` or `lower`/`l`!",
-            color=discord.Color.blue(),
+        embed = info(
+            "Yüksek-Düşük Tahmini",
+            f"Güncel sayı: **{start}**\n\nSıradaki sayı **daha yüksek** mi yoksa **daha düşük** mü?\n"
+            "`higher`/`h` veya `lower`/`l` yazın!",
+            command="highlow",
         )
-        msg = await ctx.send(embed=embed)
+        msg = await respond(ctx, embed=embed)
 
-        def check(m):
-            return (m.author.id == ctx.author.id and m.channel.id == ctx.channel.id
-                    and m.content.lower() in ("higher", "h", "lower", "l"))
+        def check(message):
+            return (
+                message.author.id == ctx.author.id
+                and message.channel.id == ctx.channel.id
+                and message.content.lower() in ("higher", "h", "lower", "l")
+            )
 
         try:
-            gm = await self.bot.wait_for("message", check=check, timeout=20.0)
-            guess = gm.content.lower()
-            nxt = start
-            while nxt == start:
-                nxt = random.randint(1, 100)
+            guess_message = await self.bot.wait_for("message", check=check, timeout=20.0)
+            guess = guess_message.content.lower()
+            next_number = start
+            while next_number == start:
+                next_number = random.randint(1, 100)
 
-            win = (guess in ("higher", "h") and nxt > start) or (guess in ("lower", "l") and nxt < start)
+            win = (
+                (guess in ("higher", "h") and next_number > start)
+                or (guess in ("lower", "l") and next_number < start)
+            )
             if win:
-                w = bet_amount * 2; await self.add_wallet(ctx.guild.id, ctx.author.id, w)
-                embed.description = f"🎉 **CORRECT!** Number was **{nxt}**. Won **{w:,} coins**!"
-                embed.color = discord.Color.green()
+                winnings = bet_amount * 2
+                await self.add_wallet(ctx.guild.id, ctx.author.id, winnings)
+                embed = success(
+                    "Doğru Tahmin!",
+                    f"Sayı **{next_number}** geldi. **{winnings:,} coin** kazandınız!",
+                    command="highlow",
+                )
             else:
-                embed.description = f"😢 **WRONG!** Number was **{nxt}**. Lost **{bet_amount:,} coins**."
-                embed.color = discord.Color.red()
+                embed = error(
+                    "Yanlış Tahmin",
+                    f"Sayı **{next_number}** geldi. **{bet_amount:,} coin** kaybettiniz.",
+                    command="highlow",
+                )
         except asyncio.TimeoutError:
             await self.add_wallet(ctx.guild.id, ctx.author.id, bet_amount)
-            embed.description = f"⏱️ Timed out! Your **{bet_amount:,} coins** bet was refunded."
-            embed.color = discord.Color.orange()
+            embed = warning(
+                "Süre Doldu",
+                f"Tahmin süresi doldu; **{bet_amount:,} coin** bahsiniz iade edildi.",
+                command="highlow",
+            )
 
         await msg.edit(embed=embed)
-    @commands.command(name="crime")
 
+    @commands.hybrid_command(name="crime", description="Yüksek riskli bir suç işleyerek para kazanır.")
     @kumiho_check("public")
     @commands.cooldown(1, 2700, commands.BucketType.user)
     async def crime(self, ctx: commands.Context) -> None:
-        """crime işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.crime (45min cooldown)`"""
+        """Yüksek riskli bir suç işleyerek para kazanır."""
+        await defer(ctx)
         crimes = [
-            ("robbed a local bakery",            400,  700),
-            ("hacked a minor server",            500,  800),
-            ("smuggled illicit anime figures",   600, 1000),
-            ("embezzled bank tax refunds",       700, 1200),
+            ("yerel bir fırını soydunuz", 400, 700),
+            ("küçük bir sunucuyu hacklediniz", 500, 800),
+            ("kaçak anime figürleri kaçırdınız", 600, 1000),
+            ("banka vergi iadelerini zimmete geçirdiniz", 700, 1200),
         ]
         name, mn, mx = random.choice(crimes)
 
@@ -1066,10 +1884,14 @@ class Economy(commands.Cog):
             if inv.get("bank_card", 0):
                 payout = int(payout * 1.15)
             await self.add_wallet(ctx.guild.id, ctx.author.id, payout)
-            embed = discord.Embed(
-                title="🕵️ Crime Successful",
-                description=f"You **{name}** and pocketed **{payout:,} coins**!",
-                color=discord.Color.green(),
+            await respond(
+                ctx,
+                embed=success(
+                    "Suç Başarılı",
+                    f"**{name}** ve **{payout:,} coin** kazandınız!",
+                    author=ctx.author,
+                    command="crime",
+                ),
             )
         else:
             eco = await self.get_economy(ctx.guild.id, ctx.author.id)
@@ -1078,18 +1900,21 @@ class Economy(commands.Cog):
                 "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=?",
                 fine, str(ctx.author.id), str(ctx.guild.id),
             )
-            embed = discord.Embed(
-                title="👮 Crime Failed",
-                description=f"You were busted and fined **{fine:,} coins**!",
-                color=discord.Color.red(),
+            await respond(
+                ctx,
+                embed=error(
+                    "Suç Başarısız",
+                    f"Yakalandınız ve **{fine:,} coin** ceza ödediniz!",
+                    command="crime",
+                ),
             )
-        await ctx.send(embed=embed)
-    @commands.command(name="scratch")
 
+    @commands.hybrid_command(name="scratch", description="Kazı kazan kartı açar.")
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def scratch(self, ctx: commands.Context) -> None:
-        """scratch işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.scratch`"""
+        """Kazı kazan kartı açar."""
+        await defer(ctx)
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("scratch_card", 0) <= 0:
             res = await self.db.execute(
@@ -1097,36 +1922,89 @@ class Economy(commands.Cog):
                 str(ctx.author.id), str(ctx.guild.id),
             )
             if res.rowcount == 0:
-                return await ctx.send("❌ You need a scratch card or **200 coins** to buy one!")
+                await respond(
+                    ctx,
+                    embed=error(
+                        "Eşya Gerekli",
+                        "Kazı kazan kartına veya **200 coin**'e ihtiyacınız var.",
+                        command="scratch",
+                    ),
+                    ephemeral=True,
+                )
+                return
 
-        payout, msg_text = self._scratch_roll()
+        payout, message = self._scratch_roll()
         await self.add_wallet(ctx.guild.id, ctx.author.id, payout)
-        await ctx.send(msg_text)
+        if payout:
+            embed = success("Kazı Kazan", message, command="scratch")
+        else:
+            embed = warning("Kazı Kazan", message, command="scratch")
+        await respond(ctx, embed=embed)
 
     # ── Rob / Pay ─────────────────────────────────────────────────────────────
-    @commands.command(name="rob", aliases=["steal"])
 
+    @commands.hybrid_command(name="rob", aliases=["steal"], description="Başka bir üyeyi soymaya çalışır.")
+    @app_commands.describe(kullanici="Soyulacak üye")
     @kumiho_check("public")
     @commands.cooldown(1, 10.0, commands.BucketType.user)
-    async def rob(self, ctx: commands.Context, member: discord.Member = None) -> None:
-        """rob işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.rob @user`"""
-        if not member:
-            return await ctx.send(f"Usage: `{ctx.prefix}rob @user`")
-        if member.id == ctx.author.id:
-            return await ctx.send("❌ You cannot rob yourself!")
-        if member.bot:
-            return await ctx.send("❌ You cannot rob bots!")
+    async def rob(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
+        """Başka bir üyeyi soymaya çalışır."""
+        await defer(ctx)
+        if not kullanici:
+            await respond(
+                ctx,
+                embed=error("Eksik Parametre", "Kullanım: `/rob kullanici:@üye`", command="rob"),
+                ephemeral=True,
+            )
+            return
+        if kullanici.id == ctx.author.id:
+            await respond(
+                ctx,
+                embed=error("Geçersiz Hedef", "Kendinizi soyamazsınız.", command="rob"),
+                ephemeral=True,
+            )
+            return
+        if kullanici.bot:
+            await respond(
+                ctx,
+                embed=error("Geçersiz Hedef", "Botları soyamazsınız.", command="rob"),
+                ephemeral=True,
+            )
+            return
 
         author_eco = await self.get_economy(ctx.guild.id, ctx.author.id)
-        target_eco = await self.get_economy(ctx.guild.id, member.id)
+        target_eco = await self.get_economy(ctx.guild.id, kullanici.id)
         now = time.time()
 
         if now < (author_eco["rob_cooldown"] or 0.0):
-            return await ctx.send(f"⏱️ Wait **{_fmt_cd(author_eco['rob_cooldown'] - now)}** before robbing again.")
+            await respond(
+                ctx,
+                embed=warning(
+                    "Bekleme Süresi",
+                    f"Tekrar soymak için **{_fmt_cd(author_eco['rob_cooldown'] - now)}** bekleyin.",
+                    command="rob",
+                ),
+                ephemeral=True,
+            )
+            return
         if author_eco["wallet"] < 100:
-            return await ctx.send("❌ You need at least **100 coins** to rob someone.")
+            await respond(
+                ctx,
+                embed=error("Yetersiz Bakiye", "Soygun için en az **100 coin** gerekli.", command="rob"),
+                ephemeral=True,
+            )
+            return
         if target_eco["wallet"] < 100:
-            return await ctx.send(f"❌ {member.mention} doesn't have enough coins to rob.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Geçersiz Hedef",
+                    f"{kullanici.mention} soyulacak kadar coin taşımıyor.",
+                    command="rob",
+                ),
+                ephemeral=True,
+            )
+            return
 
         await self.db.execute(
             "UPDATE economy SET rob_cooldown=? WHERE user_id=? AND guild_id=?",
@@ -1136,122 +2014,256 @@ class Economy(commands.Cog):
         if target_eco["padlock_active"]:
             await self.db.execute(
                 "UPDATE economy SET padlock_active=0 WHERE user_id=? AND guild_id=?",
-                str(member.id), str(ctx.guild.id),
+                str(kullanici.id), str(ctx.guild.id),
             )
             fine = min(author_eco["wallet"], random.randint(100, 500))
             res = await self.db.execute(
                 "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=? AND wallet >= ?",
-                fine, str(ctx.author.id), str(ctx.guild.id), fine
+                fine, str(ctx.author.id), str(ctx.guild.id), fine,
             )
             if res.rowcount > 0:
-                await self.add_wallet(ctx.guild.id, member.id, fine)
-            return await ctx.send(
-                f"🔒 **{member.display_name}** had a Shield Padlock! "
-                f"Rob failed; you were fined **{fine:,} coins** paid to them."
+                await self.add_wallet(ctx.guild.id, kullanici.id, fine)
+            await respond(
+                ctx,
+                embed=warning(
+                    "Soygun Engellendi",
+                    f"{kullanici.mention} bir **Shield Padlock** kullandı. **{fine:,} coin** ceza ödediniz.",
+                    command="rob",
+                ),
             )
+            return
 
         if random.random() < 0.50:
             pct = random.randint(10, 40)
             stolen = max(50, int(target_eco["wallet"] * pct / 100))
             res = await self.db.execute(
                 "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=? AND wallet >= ?",
-                stolen, str(member.id), str(ctx.guild.id), stolen
+                stolen, str(kullanici.id), str(ctx.guild.id), stolen,
             )
             if res.rowcount > 0:
                 await self.add_wallet(ctx.guild.id, ctx.author.id, stolen)
-                await ctx.send(f"🎉 **SUCCESS!** You robbed {member.mention} and stole **{stolen:,} coins**!")
+                await respond(
+                    ctx,
+                    embed=success(
+                        "Soygun Başarılı",
+                        f"{kullanici.mention} soyuldu ve **{stolen:,} coin** çaldınız!",
+                        command="rob",
+                    ),
+                )
             else:
-                await ctx.send(f"😕 You tried to rob {member.mention}, but their pockets were empty by the time you reached them!")
+                await respond(
+                    ctx,
+                    embed=neutral(
+                        "Soygun Boşa Gitti",
+                        f"{kullanici.mention} soyulmaya çalışıldı ama cüzdanı boştu.",
+                        command="rob",
+                    ),
+                )
         else:
             fine = max(100, int(author_eco["wallet"] * 0.10))
             res = await self.db.execute(
                 "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=? AND wallet >= ?",
-                fine, str(ctx.author.id), str(ctx.guild.id), fine
+                fine, str(ctx.author.id), str(ctx.guild.id), fine,
             )
             if res.rowcount > 0:
-                await self.add_wallet(ctx.guild.id, member.id, fine)
-            await ctx.send(f"👮 **CAUGHT!** Fined **{fine:,} coins** paid to {member.mention}.")
-    @commands.command(name="pay", aliases=["give"])
+                await self.add_wallet(ctx.guild.id, kullanici.id, fine)
+            await respond(
+                ctx,
+                embed=error(
+                    "Yakalandınız",
+                    f"**{fine:,} coin** ceza ödediniz; para {kullanici.mention} üyesine gitti.",
+                    command="rob",
+                ),
+            )
 
+    @commands.hybrid_command(name="pay", aliases=["give"], description="Başka bir üyeye para gönderir.")
+    @app_commands.describe(kullanici="Para gönderilecek üye", miktar="Gönderilecek coin miktarı")
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
-    async def pay(self, ctx: commands.Context, member: discord.Member = None, amount: int = None) -> None:
-        """pay işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.pay @user <amount>`"""
-        if not member or amount is None or amount <= 0:
-            return await ctx.send(f"Usage: `{ctx.prefix}pay @user <amount>`")
-        if member.id == ctx.author.id:
-            return await ctx.send("❌ You cannot pay yourself!")
-        if member.bot:
-            return await ctx.send("❌ You cannot pay bots!")
+    async def pay(self, ctx: commands.Context, kullanici: discord.Member = None, miktar: int = None) -> None:
+        """Başka bir üyeye para gönderir."""
+        await defer(ctx, ephemeral=True)
+        if not kullanici or miktar is None or miktar <= 0:
+            await respond(
+                ctx,
+                embed=error(
+                    "Eksik Parametre",
+                    "Kullanım: `/pay kullanici:@üye miktar:<sayı>`",
+                    command="pay",
+                ),
+                ephemeral=True,
+            )
+            return
+        if kullanici.id == ctx.author.id:
+            await respond(
+                ctx,
+                embed=error("Geçersiz Hedef", "Kendinize para gönderemezsiniz.", command="pay"),
+                ephemeral=True,
+            )
+            return
+        if kullanici.bot:
+            await respond(
+                ctx,
+                embed=error("Geçersiz Hedef", "Botlara para gönderemezsiniz.", command="pay"),
+                ephemeral=True,
+            )
+            return
 
+        eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         res = await self.db.execute(
             "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=? AND wallet >= ?",
-            amount, str(ctx.author.id), str(ctx.guild.id), amount
+            miktar, str(ctx.author.id), str(ctx.guild.id), miktar,
         )
         if res.rowcount == 0:
-            return await ctx.send("❌ Not enough coins in your wallet!")
+            await respond(
+                ctx,
+                embed=error(
+                    "Yetersiz Bakiye",
+                    f"Cüzdanınızda **{miktar:,} coin** yok. Mevcut: `{eco['wallet']:,}` coin.",
+                    command="pay",
+                ),
+                ephemeral=True,
+            )
+            return
 
-        await self.add_wallet(ctx.guild.id, member.id, amount)
-        await ctx.send(f"💰 Transferred **{amount:,} coins** to {member.mention}!")
+        await self.add_wallet(ctx.guild.id, kullanici.id, miktar)
+        await respond(
+            ctx,
+            embed=success(
+                "Para Gönderildi",
+                f"{kullanici.mention} üyesine **{miktar:,} coin** gönderdiniz.",
+                fields=[("Kalan", f"`{eco['wallet'] - miktar:,}` coin", True)],
+                author=ctx.author,
+                command="pay",
+            ),
+            ephemeral=True,
+        )
 
     # ── Marriage ──────────────────────────────────────────────────────────────
-    @commands.command(name="marry")
 
+    @commands.hybrid_command(name="marry", description="Bir üyeye evlenme teklifi eder.")
+    @app_commands.describe(kullanici="Evlenme teklifi edilecek üye")
     @kumiho_check("public")
-    async def marry(self, ctx: commands.Context, member: discord.Member = None) -> None:
-        """marry işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.marry @user (requires Engagement Ring)`"""
-        if not member:
-            return await ctx.send(f"Usage: `{ctx.prefix}marry @user`")
-        if member.id == ctx.author.id or member.bot:
-            return await ctx.send("❌ Invalid target.")
+    async def marry(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
+        """Bir üyeye evlenme teklifi eder."""
+        await defer(ctx)
+        if not kullanici:
+            await respond(
+                ctx,
+                embed=error("Eksik Parametre", "Kullanım: `/marry kullanici:@üye`", command="marry"),
+                ephemeral=True,
+            )
+            return
+        if kullanici.id == ctx.author.id or kullanici.bot:
+            await respond(
+                ctx,
+                embed=error("Geçersiz Hedef", "Kendinize veya bir bota teklif edemezsiniz.", command="marry"),
+                ephemeral=True,
+            )
+            return
 
         author_extras = await self.get_extras(ctx.guild.id, ctx.author.id)
-        target_extras = await self.get_extras(ctx.guild.id, member.id)
+        target_extras = await self.get_extras(ctx.guild.id, kullanici.id)
 
         if author_extras["married_to"]:
-            return await ctx.send(f"❌ You're already married! Divorce first via `{ctx.prefix}divorce`.")
+            await respond(
+                ctx,
+                embed=warning(
+                    "Zaten Evlisiniz",
+                    "Önce `/divorce` ile mevcut evliliğinizi sonlandırın.",
+                    command="marry",
+                ),
+                ephemeral=True,
+            )
+            return
         if target_extras["married_to"]:
-            return await ctx.send(f"❌ {member.mention} is already married!")
+            await respond(
+                ctx,
+                embed=warning("Zaten Evli", f"{kullanici.mention} zaten evli.", command="marry"),
+                ephemeral=True,
+            )
+            return
 
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("ring", 0) <= 0:
-            return await ctx.send(f"❌ You need an **Engagement Ring 💍** from the `{ctx.prefix}shop`!")
+            await respond(
+                ctx,
+                embed=error(
+                    "Yüzük Gerekli",
+                    "Evlenme teklifi için **Engagement Ring 💍** gerekli. `/shop` üzerinden alabilirsiniz.",
+                    command="marry",
+                ),
+                ephemeral=True,
+            )
+            return
 
-        await ctx.send(
-            f"💍 **{ctx.author.mention}** proposed to **{member.mention}**!\n"
-            "Do you accept? Type `yes` to marry, `no` to decline."
+        await respond(
+            ctx,
+            embed=info(
+                "Evlenme Teklifi",
+                f"{ctx.author.mention}, {kullanici.mention} üyesine evlenme teklifi etti! 💍\n\n"
+                f"{kullanici.mention}, kabul ediyor musunuz? `evet` veya `hayır` yazın.",
+                command="marry",
+                footer="Kumiho • /marry — 30 saniye içinde yanıtlayın",
+            ),
         )
 
-        def check(m):
-            return (m.author.id == member.id and m.channel.id == ctx.channel.id
-                    and m.content.lower() in ("yes", "no", "evet", "hayır"))
+        def check(message):
+            return (
+                message.author.id == kullanici.id
+                and message.channel.id == ctx.channel.id
+                and message.content.lower() in ("yes", "no", "evet", "hayır", "hayir")
+            )
 
         try:
             reply = await self.bot.wait_for("message", check=check, timeout=30.0)
             if reply.content.lower() in ("yes", "evet"):
                 await self.db.execute(
                     "UPDATE economy_extras SET married_to=? WHERE user_id=? AND guild_id=?",
-                    str(member.id), str(ctx.author.id), str(ctx.guild.id),
+                    str(kullanici.id), str(ctx.author.id), str(ctx.guild.id),
                 )
                 await self.db.execute(
                     "UPDATE economy_extras SET married_to=? WHERE user_id=? AND guild_id=?",
-                    str(ctx.author.id), str(member.id), str(ctx.guild.id),
+                    str(ctx.author.id), str(kullanici.id), str(ctx.guild.id),
                 )
                 await self.set_inventory_item(ctx.guild.id, ctx.author.id, "ring", inv["ring"] - 1)
-                await ctx.send(f"🎉 **CONGRATULATIONS!** {ctx.author.mention} and {member.mention} are now married! 💍❤️")
+                await respond(
+                    ctx,
+                    embed=success(
+                        "Tebrikler!",
+                        f"{ctx.author.mention} ve {kullanici.mention} artık evli! 💍❤️",
+                        command="marry",
+                    ),
+                )
             else:
-                await ctx.send(f"💔 {member.mention} declined the proposal.")
+                await respond(
+                    ctx,
+                    embed=neutral(
+                        "Teklif Reddedildi",
+                        f"{kullanici.mention} teklifi reddetti. 💔",
+                        command="marry",
+                    ),
+                )
         except asyncio.TimeoutError:
-            await ctx.send("⏱️ The proposal expired.")
-    @commands.command(name="divorce")
+            await respond(
+                ctx,
+                embed=warning("Teklif Süresi Doldu", "30 saniye içinde yanıt gelmedi.", command="marry"),
+            )
 
+    @commands.hybrid_command(name="divorce", description="Evliliğinizi sonlandırır.")
     @kumiho_check("public")
     async def divorce(self, ctx: commands.Context) -> None:
-        """divorce işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.divorce`"""
+        """Evliliğinizi sonlandırır."""
+        await defer(ctx)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         partner_id = extras["married_to"]
         if not partner_id:
-            return await ctx.send("❌ You are not currently married.")
+            await respond(
+                ctx,
+                embed=error("Evlilik Yok", "Şu anda evli değilsiniz.", command="divorce"),
+                ephemeral=True,
+            )
+            return
 
         await self.db.execute(
             "UPDATE economy_extras SET married_to=NULL WHERE user_id=? AND guild_id=?",
@@ -1262,139 +2274,265 @@ class Economy(commands.Cog):
             partner_id, str(ctx.guild.id),
         )
         partner = ctx.guild.get_member(int(partner_id))
-        await ctx.send(f"💔 You divorced {partner.mention if partner else f'ID: {partner_id}'}. You are now single.")
-
-    # ── Profile / Leaderboard / Cooldowns ────────────────────────────────────
-    @commands.command(name="profile", aliases=["prof"])
-
-    @kumiho_check("public")
-    async def profile(self, ctx: commands.Context, member: discord.Member = None) -> None:
-        """profile işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.profile [@user]`"""
-        member = member or ctx.author
-        eco = await self.get_economy(ctx.guild.id, member.id)
-        extras = await self.get_extras(ctx.guild.id, member.id)
-        inv = await self.get_inventory(ctx.guild.id, member.id)
-
-        title = f"👑 [{extras['custom_title_text']}]" if extras["custom_title_text"] else "🎖️ Player Profile"
-        embed = discord.Embed(title=title, description=f"Stats for {member.mention}", color=discord.Color.gold())
-        embed.set_thumbnail(url=member.display_avatar.url)
-        embed.add_field(name="Wallet", value=f"🪙 {eco['wallet']:,}", inline=True)
-        embed.add_field(name="Bank", value=f"🏦 {eco['bank']:,}", inline=True)
-        embed.add_field(name="Net Worth", value=f"💰 {eco['wallet'] + eco['bank']:,}", inline=False)
-
-        if extras["married_to"]:
-            p = ctx.guild.get_member(int(extras["married_to"]))
-            embed.add_field(name="Spouse", value=f"💍 {p.mention if p else extras['married_to']}", inline=True)
-        else:
-            embed.add_field(name="Relationship", value="💔 Single", inline=True)
-
-        shield = "🔒 Active" if eco["padlock_active"] else "❌ None"
-        embed.add_field(name="Shield", value=shield, inline=True)
-
-        inv_desc = "".join(
-            f"• {SELLABLE_ITEMS[k]['name']} x`{v}`\n"
-            for k, v in inv.items() if v > 0 and k in SELLABLE_ITEMS
+        partner_text = partner.mention if partner else f"ID: {partner_id}"
+        await respond(
+            ctx,
+            embed=neutral(
+                "Evlilik Sona Erdi",
+                f"{partner_text} ile evliliğiniz sona erdi. Artık bekarsınız.",
+                command="divorce",
+            ),
         )
-        embed.add_field(name="Backpack", value=inv_desc or "*Empty*", inline=False)
-        embed.set_footer(text=f"Requested by {ctx.author.name}")
-        await ctx.send(embed=embed)
-    @commands.command(name="leaderboard", aliases=["lb", "richest"])
 
+    # ── Profile / Leaderboard / Cooldowns ─────────────────────────────────────
+
+    @commands.hybrid_command(name="profile", aliases=["prof"], description="Ekonomi profilinizi gösterir.")
+    @app_commands.describe(kullanici="Profili görüntülenecek üye (boş bırakılırsa siz)")
+    @kumiho_check("public")
+    async def profile(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
+        """Ekonomi profilinizi gösterir."""
+        await defer(ctx, ephemeral=True)
+        kullanici = kullanici or ctx.author
+        eco = await self.get_economy(ctx.guild.id, kullanici.id)
+        extras = await self.get_extras(ctx.guild.id, kullanici.id)
+        inv = await self.get_inventory(ctx.guild.id, kullanici.id)
+
+        title = extras["custom_title_text"] or f"{kullanici.display_name} Profili"
+        fields = [
+            ("🪙 Cüzdan", f"`{eco['wallet']:,}`", True),
+            ("🏦 Banka", f"`{eco['bank']:,}`", True),
+            ("💰 Net Değer", f"`{eco['wallet'] + eco['bank']:,}` coin", False),
+        ]
+        if extras["married_to"]:
+            partner = ctx.guild.get_member(int(extras["married_to"]))
+            fields.append(("💍 Eş", partner.mention if partner else extras["married_to"], True))
+        else:
+            fields.append(("💔 İlişki", "Bekar", True))
+
+        fields.append(("🔒 Kalkan", "Aktif" if eco["padlock_active"] else "Yok", True))
+
+        inventory_lines = [
+            f"• {SELLABLE_ITEMS[key]['name']} x`{quantity}`"
+            for key, quantity in inv.items()
+            if quantity > 0 and key in SELLABLE_ITEMS
+        ]
+        fields.append(("🎒 Çanta", "\n".join(inventory_lines) or "Boş", False))
+
+        await respond(
+            ctx,
+            embed=economy_embed(
+                title,
+                f"{kullanici.mention} için oyuncu profili.",
+                fields=fields,
+                thumbnail=kullanici.display_avatar.url,
+                author=kullanici,
+                command="profile",
+            ),
+            ephemeral=True,
+        )
+
+    @commands.hybrid_command(
+        name="leaderboard",
+        aliases=["lb", "richest"],
+        description="Sunucunun en zengin üyelerini listeler.",
+    )
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def leaderboard(self, ctx: commands.Context) -> None:
-        """leaderboard işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.leaderboard`"""
+        """Sunucunun en zengin üyelerini listeler."""
+        await defer(ctx)
         rows = await self.db.fetchall(
             "SELECT user_id, wallet, bank FROM economy WHERE guild_id=? ORDER BY (wallet+bank) DESC LIMIT 10",
             str(ctx.guild.id),
         )
         if not rows:
-            return await ctx.send("❌ No economy profiles in this server yet.")
+            await respond(
+                ctx,
+                embed=neutral(
+                    "Liderlik Tablosu Boş",
+                    "Bu sunucuda henüz ekonomi profili yok. `/daily` ile başlayın.",
+                    command="leaderboard",
+                ),
+            )
+            return
 
-        embed = discord.Embed(title="🏆 Server Wealth Leaderboard", color=discord.Color.gold())
-        desc = ""
-        for idx, row in enumerate(rows, 1):
-            m = ctx.guild.get_member(int(row["user_id"]))
-            name = m.mention if m else f"ID: {row['user_id']}"
+        lines = []
+        for index, row in enumerate(rows, 1):
+            member = ctx.guild.get_member(int(row["user_id"]))
+            name = member.mention if member else f"ID: {row['user_id']}"
             net = row["wallet"] + row["bank"]
-            desc += f"**#{idx}** {name} — Net Worth: `{net:,} coins`\n"
-        embed.description = desc
-        embed.set_footer(text=f"Requested by {ctx.author.name}")
-        await ctx.send(embed=embed)
-    @commands.command(name="cooldowns", aliases=["cd"])
+            lines.append(f"**#{index}** {name} — `{net:,}` coin")
 
+        await respond(
+            ctx,
+            embed=economy_embed(
+                "Sunucu Zenginlik Sıralaması",
+                "\n".join(lines),
+                command="leaderboard",
+                thumbnail=ctx.guild.icon.url if ctx.guild.icon else None,
+            ),
+        )
+
+    @commands.hybrid_command(
+        name="cooldowns",
+        aliases=["cd"],
+        description="Ekonomi bekleme sürelerinizi gösterir.",
+    )
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def cooldowns(self, ctx: commands.Context) -> None:
-        """cooldowns işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.cooldowns`"""
+        """Ekonomi bekleme sürelerinizi gösterir."""
+        await defer(ctx, ephemeral=True)
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         now = time.time()
         timers = {
-            "Daily Reward 🎁":       eco["daily_cooldown"] or 0.0,
-            "Work Shift 💼":         eco["work_cooldown"]  or 0.0,
-            "Fishing 🎣":            eco["fish_cooldown"]  or 0.0,
-            "Hunting 🎯":            eco["hunt_cooldown"]  or 0.0,
-            "Mining ⛏️":            eco["mine_cooldown"]  or 0.0,
-            "Rob / Steal 🥷":        eco["rob_cooldown"]   or 0.0,
+            "🎁 Günlük Ödül": eco["daily_cooldown"] or 0.0,
+            "💼 İş Vardiyası": eco["work_cooldown"] or 0.0,
+            "🎣 Balık Tutma": eco["fish_cooldown"] or 0.0,
+            "🎯 Avlanma": eco["hunt_cooldown"] or 0.0,
+            "⛏️ Madencilik": eco["mine_cooldown"] or 0.0,
+            "🥷 Soygun": eco["rob_cooldown"] or 0.0,
         }
-        embed = discord.Embed(title="⏱️ Active Economy Cooldowns", color=discord.Color.orange())
-        embed.set_thumbnail(url=ctx.author.display_avatar.url)
-        desc = ""
-        for label, cd in timers.items():
-            if cd > now:
-                desc += f"• **{label}** — Wait `{_fmt_cd(cd - now)}`\n"
+        lines = []
+        for label, cooldown in timers.items():
+            if cooldown > now:
+                lines.append(f"• **{label}** — `{_fmt_cd(cooldown - now)}` kaldı")
             else:
-                desc += f"• **{label}** — `Ready!`\n"
-        embed.description = desc
-        embed.set_footer(text=f"Requested by {ctx.author.name}")
-        await ctx.send(embed=embed)
+                lines.append(f"• **{label}** — `Hazır!`")
+
+        await respond(
+            ctx,
+            embed=neutral(
+                "Ekonomi Bekleme Süreleri",
+                "\n".join(lines),
+                thumbnail=ctx.author.display_avatar.url,
+                author=ctx.author,
+                command="cooldowns",
+            ),
+            ephemeral=True,
+        )
 
     # ── Farm ──────────────────────────────────────────────────────────────────
 
-    @commands.group(name="farm", invoke_without_command=True)
+    @commands.hybrid_group(
+        name="farm",
+        invoke_without_command=True,
+        description="Sanal tarlanızı yönetir.",
+    )
+    @kumiho_check("public")
     async def farm_group(self, ctx: commands.Context) -> None:
-        """Virtual crop farm manager."""
-        await ctx.send(
-            "🌾 **Virtual Farm Controller**\n"
-            f"• `{ctx.prefix}farm plant <wheat|carrot|melon>` — Plant a seed\n"
-            f"• `{ctx.prefix}farm water` — Water crops (50% faster growth)\n"
-            f"• `{ctx.prefix}farm status` — Check growth timer\n"
-            f"• `{ctx.prefix}farm harvest` — Harvest fully grown crops"
+        """Sanal tarlanızı yönetir."""
+        await defer(ctx, ephemeral=True)
+        await respond(
+            ctx,
+            embed=info(
+                "Sanal Tarla",
+                "Tarlanızı ekin, sulayın ve hasat edin.",
+                fields=[
+                    ("🌱 Ek", "`/farm plant` — Tohum eker", False),
+                    ("💧 Sula", "`/farm water` — Büyümeyi %50 hızlandırır", False),
+                    ("📊 Durum", "`/farm status` — Büyüme süresini gösterir", False),
+                    ("🌻 Hasat", "`/farm harvest` — Olgun ürünleri toplar", False),
+                ],
+                command="farm",
+            ),
+            ephemeral=True,
         )
 
-    @farm_group.command(name="plant")
-    async def farm_plant(self, ctx: commands.Context, crop: str = None) -> None:
-        """plant işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}farm plant <wheat|carrot|melon>`"""
-        if not crop or crop.lower() not in CROP_GROW_TIMES:
-            return await ctx.send(f"Usage: `{ctx.prefix}farm plant <wheat|carrot|melon>`")
-        crop = crop.lower()
+    @farm_group.command(name="plant", description="Tarlaya tohum eker.")
+    @app_commands.describe(urun="Ekilacak ürün: wheat, carrot veya melon")
+    @app_commands.autocomplete(urun=_ac_crop)
+    @kumiho_check("public")
+    async def farm_plant(self, ctx: commands.Context, urun: str = None) -> None:
+        """Tarlaya tohum eker.
+
+        Kullanım: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
+        """
+        await defer(ctx, ephemeral=True)
+        if not urun or urun.lower() not in CROP_GROW_TIMES:
+            await respond(
+                ctx,
+                embed=error(
+                    "Geçersiz Ürün",
+                    "Geçerli ürünler: `wheat`, `carrot`, `melon`.",
+                    command="farm plant",
+                ),
+                ephemeral=True,
+            )
+            return
+        urun = urun.lower()
 
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         if extras["farm_crop"]:
-            return await ctx.send("❌ You already have a crop growing! Harvest it first.")
+            await respond(
+                ctx,
+                embed=warning(
+                    "Tarla Dolu",
+                    "Zaten büyüyen bir ürününüz var. Önce hasat edin.",
+                    command="farm plant",
+                ),
+                ephemeral=True,
+            )
+            return
 
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
-        seed_key = f"{crop}_seeds"
+        seed_key = f"{urun}_seeds"
         if inv.get(seed_key, 0) <= 0:
-            return await ctx.send(f"❌ You don't own any **{crop.title()} Seeds**! Buy from `{ctx.prefix}shop`.")
+            await respond(
+                ctx,
+                embed=error(
+                    "Tohum Yok",
+                    f"**{CROP_LABELS[urun]} Tohumu** yok. `/shop` üzerinden satın alın.",
+                    command="farm plant",
+                ),
+                ephemeral=True,
+            )
+            return
 
         await self.set_inventory_item(ctx.guild.id, ctx.author.id, seed_key, inv[seed_key] - 1)
         await self.db.execute(
             """UPDATE economy_extras
                SET farm_crop=?, farm_time=?, farm_watered=0
                WHERE user_id=? AND guild_id=?""",
-            crop, time.time(), str(ctx.author.id), str(ctx.guild.id),
+            urun, time.time(), str(ctx.author.id), str(ctx.guild.id),
         )
-        await ctx.send(f"🌱 Planted **{crop.title()}**! Check status with `{ctx.prefix}farm status`.")
+        await respond(
+            ctx,
+            embed=success(
+                "Tohum Ekildi",
+                f"**{CROP_LABELS[urun]}** ekildi. Durumu `/farm status` ile kontrol edin.",
+                command="farm plant",
+            ),
+            ephemeral=True,
+        )
 
-    @farm_group.command(name="water")
+    @farm_group.command(name="water", description="Tarlanızı sular.")
+    @kumiho_check("public")
     async def farm_water(self, ctx: commands.Context) -> None:
-        """water işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}farm water`"""
+        """Tarlanızı sular.
+
+        Kullanım: `/farm water` (prefix: `{prefix}farm water`)
+        """
+        await defer(ctx, ephemeral=True)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         if not extras["farm_crop"]:
-            return await ctx.send("❌ No crops growing in your plot!")
+            await respond(
+                ctx,
+                embed=error("Tarla Boş", "Tarlanızda büyüyen ürün yok.", command="farm water"),
+                ephemeral=True,
+            )
+            return
         if extras["farm_watered"]:
-            return await ctx.send("❌ Already watered this grow cycle!")
+            await respond(
+                ctx,
+                embed=warning(
+                    "Zaten Sulandı",
+                    "Bu büyüme döngüsünde tarlanızı zaten suladınız.",
+                    command="farm water",
+                ),
+                ephemeral=True,
+            )
+            return
 
         grow_needed = CROP_GROW_TIMES[extras["farm_crop"]]
         new_farm_time = extras["farm_time"] - (grow_needed // 2)
@@ -1402,44 +2540,92 @@ class Economy(commands.Cog):
             "UPDATE economy_extras SET farm_time=?, farm_watered=1 WHERE user_id=? AND guild_id=?",
             new_farm_time, str(ctx.author.id), str(ctx.guild.id),
         )
-        await ctx.send("💧 Watered your crops! Remaining grow time cut by **50%**.")
+        await respond(
+            ctx,
+            embed=success(
+                "Tarla Sulandı",
+                "Kalan büyüme süresi **%50** kısaldı.",
+                command="farm water",
+            ),
+            ephemeral=True,
+        )
 
-    @farm_group.command(name="status")
+    @farm_group.command(name="status", description="Tarlanızın durumunu gösterir.")
+    @kumiho_check("public")
     async def farm_status(self, ctx: commands.Context) -> None:
-        """status işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}farm status`"""
+        """Tarlanızın durumunu gösterir.
+
+        Kullanım: `/farm status` (prefix: `{prefix}farm status`)
+        """
+        await defer(ctx, ephemeral=True)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         if not extras["farm_crop"]:
-            return await ctx.send(f"🌾 Farm plot empty. Plant seeds with `{ctx.prefix}farm plant <crop>`!")
+            await respond(
+                ctx,
+                embed=neutral(
+                    "Tarla Boş",
+                    "Tarlanızda ürün yok. `/farm plant` ile tohum ekin.",
+                    command="farm status",
+                ),
+                ephemeral=True,
+            )
+            return
 
         crop = extras["farm_crop"]
         elapsed = time.time() - extras["farm_time"]
         grow_needed = CROP_GROW_TIMES[crop]
-        embed = discord.Embed(title="🌾 Farm Plot Status", color=discord.Color.green())
 
         if elapsed >= grow_needed:
-            embed.description = f"Plot: **{crop.title()}**\nStatus: **🌻 Fully Grown!**\nType `{ctx.prefix}farm harvest` to harvest!"
+            embed = success(
+                "Tarla Durumu",
+                f"Ürün: **{CROP_LABELS[crop]}**\nDurum: **🌻 Tamamen büyüdü!**\n`/farm harvest` ile hasat edin.",
+                command="farm status",
+            )
         else:
-            rem = grow_needed - elapsed
-            m, s = divmod(int(rem), 60)
-            water = "Watered 💧" if extras["farm_watered"] else "Dry 🏜️"
-            embed.description = f"Plot: **{crop.title()}**\nStatus: **Growing ({water})**\nTime Remaining: `{m}m {s}s`"
+            remaining = grow_needed - elapsed
+            minutes, seconds = divmod(int(remaining), 60)
+            water = "Sulandı 💧" if extras["farm_watered"] else "Kuru 🏜️"
+            embed = info(
+                "Tarla Durumu",
+                f"Ürün: **{CROP_LABELS[crop]}**\nDurum: **Büyüyor ({water})**\n"
+                f"Kalan süre: `{minutes}dk {seconds}sn`",
+                command="farm status",
+            )
 
-        embed.set_footer(text=f"Requested by {ctx.author.name}")
-        await ctx.send(embed=embed)
+        await respond(ctx, embed=embed, ephemeral=True)
 
-    @farm_group.command(name="harvest")
+    @farm_group.command(name="harvest", description="Olgunlaşan ürünleri hasat eder.")
+    @kumiho_check("public")
     async def farm_harvest(self, ctx: commands.Context) -> None:
-        """harvest işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `{prefix}farm harvest`"""
+        """Olgunlaşan ürünleri hasat eder.
+
+        Kullanım: `/farm harvest` (prefix: `{prefix}farm harvest`)
+        """
+        await defer(ctx, ephemeral=True)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         if not extras["farm_crop"]:
-            return await ctx.send("❌ No crops growing!")
+            await respond(
+                ctx,
+                embed=error("Tarla Boş", "Hasat edilecek ürün yok.", command="farm harvest"),
+                ephemeral=True,
+            )
+            return
 
         crop = extras["farm_crop"]
         elapsed = time.time() - extras["farm_time"]
         if elapsed < CROP_GROW_TIMES[crop]:
-            rem = CROP_GROW_TIMES[crop] - elapsed
-            m, s = divmod(int(rem), 60)
-            return await ctx.send(f"❌ Crops not fully grown yet! Wait **{m}m {s}s**.")
+            remaining = CROP_GROW_TIMES[crop] - elapsed
+            minutes, seconds = divmod(int(remaining), 60)
+            await respond(
+                ctx,
+                embed=warning(
+                    "Ürün Olgunlaşmadı",
+                    f"**{CROP_LABELS[crop]}** henüz hazır değil. Kalan: `{minutes}dk {seconds}sn`.",
+                    command="farm harvest",
+                ),
+                ephemeral=True,
+            )
+            return
 
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         await self.set_inventory_item(ctx.guild.id, ctx.author.id, crop, inv.get(crop, 0) + 1)
@@ -1449,16 +2635,43 @@ class Economy(commands.Cog):
                WHERE user_id=? AND guild_id=?""",
             str(ctx.author.id), str(ctx.guild.id),
         )
-        await ctx.send(f"🌻 Harvested **1x {crop.title()}**! Sell with `{ctx.prefix}sell {crop}`.")
+        await respond(
+            ctx,
+            embed=success(
+                "Hasat Tamamlandı",
+                f"**1x {CROP_LABELS[crop]}** hasat edildi. `/sell {crop}` ile satabilirsiniz.",
+                command="farm harvest",
+            ),
+            ephemeral=True,
+        )
 
     # ── Static helpers ────────────────────────────────────────────────────────
 
     @staticmethod
     def _parse_int(value: str) -> int | None:
         try:
-            return int(value)
+            return int(str(value).replace(",", "").replace("_", "").strip())
         except (ValueError, TypeError):
             return None
+
+    @staticmethod
+    def _parse_amount(value: str, available: int) -> int | None:
+        """``all``, ``half``, ``1k`` ve düz sayıları çözer (PLAN §1.5)."""
+        if value is None:
+            return None
+        text = str(value).strip().lower()
+        if text in ("all", "tümü", "tum"):
+            return int(available)
+        if text in ("half", "yarısı", "yarisi", "yarim"):
+            return int(available) // 2
+        multiplier = 1
+        if text.endswith("k"):
+            multiplier = 1000
+            text = text[:-1]
+        parsed = Economy._parse_int(text)
+        if parsed is None:
+            return None
+        return parsed * multiplier
 
     @staticmethod
     def _weighted_choice(items: list[tuple]) -> tuple[str, str]:
@@ -1475,14 +2688,14 @@ class Economy(commands.Cog):
     def _scratch_roll() -> tuple[int, str]:
         roll = random.random()
         if roll < 0.30:
-            return 0, "😢 Better luck next scratch card!"
+            return 0, "Maalesef boş çıktı. Bir sonraki kartta şansınızı deneyin."
         if roll < 0.70:
-            p = random.randint(100, 500)
-            return p, f"🎉 You scratched and won **{p:,} coins**!"
+            payout = random.randint(100, 500)
+            return payout, f"**{payout:,} coin** kazandınız!"
         if roll < 0.95:
-            p = random.randint(800, 2000)
-            return p, f"💎 Nice! Rare match! Won **{p:,} coins**!"
-        return 5000, "👑 **JACKPOT!** You scratched 3 crowns and won **5,000 coins**!"
+            payout = random.randint(800, 2000)
+            return payout, f"💎 Nadir eşleşme! **{payout:,} coin** kazandınız!"
+        return 5000, "👑 **JACKPOT!** Üç taç buldunuz ve **5.000 coin** kazandınız!"
 
 
 async def setup(bot: commands.Bot) -> None:

@@ -44,7 +44,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
     bot_owners = [o.strip() for o in OWNER_IDS_RAW.split(",") if o.strip()]
     if str(user.id) in bot_owners:
         return True
-        
+
     # Sunucu sahibi her zaman bypass eder
     if user.id == guild.owner_id:
         return True
@@ -58,10 +58,10 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
         if row:
             is_enabled = row[0]
             allowed_roles_str = row[1]
-            
+
             if int(is_enabled) == 0:
                 raise CommandDisabled("Bu komut bu sunucuda tamamen devre dışı bırakılmış.")
-                
+
             if allowed_roles_str and allowed_roles_str != '[]' and allowed_roles_str != '':
                 try:
                     allowed_roles = json.loads(allowed_roles_str)
@@ -84,7 +84,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
         raise CommandNotAllowed("Komut yetkileri doğrulanırken hata oluştu; komut geçici olarak kullanılamıyor.") from e
 
     # Özel rol kısıtlaması yoksa veya DB'de kayıt yoksa, default_access mantığına düşer.
-    
+
     # Yönetici ise her türlü default yetkiyi geçer (özel role takılmadıysa ve is_enabled=0 değilse buraya ulaşır)
     if is_admin:
         return True
@@ -93,21 +93,37 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
     if default_access == "owner":
         # Buraya düştüysek: Bot sahibi değil, Sunucu sahibi değil, Admin değil ve DB'de özel yetki rolüne sahip değil.
         raise CommandNotAllowed("Bu komut sadece yöneticiler veya panelden atanmış özel yetkili roller tarafından kullanılabilir.")
-    
+
     # public ise herkese açık
     return True
 
+def _permission_key(command) -> str:
+    """Yetki anahtarını kök komuta normalize eder.
+
+    Alt komutlarda (``perk color``, ``farm plant``) panel/DB anahtarı kök
+    komuttur (``perk``, ``farm``); böylece registry, command_permissions ve
+    web paneli aynı anahtarı kullanır (PLAN §1.5).
+    """
+    if command is None:
+        return "unknown"
+    root = getattr(command, "root_parent", None) or command
+    return getattr(root, "qualified_name", None) or getattr(root, "name", "unknown")
+
+
 def kumiho_check(default_access="public"):
     """
-    Prefix (Geleneksel) komutlar için merkezi yetki kontrol dekoratörü.
+    Prefix (Geleneksel) ve hybrid komutlar için merkezi yetki kontrol dekoratörü.
     """
     def decorator(func):
         func.__kumiho_default_access__ = default_access
+
         async def predicate(ctx):
-            cmd_name = ctx.command.qualified_name
+            cmd_name = _permission_key(ctx.command)
             return await evaluate_kumiho_permissions(ctx, cmd_name, default_access)
+
         return commands.check(predicate)(func)
     return decorator
+
 
 def kumiho_app_check(default_access="public"):
     """
@@ -115,8 +131,10 @@ def kumiho_app_check(default_access="public"):
     """
     def decorator(func):
         func.__kumiho_default_access__ = default_access
+
         async def predicate(interaction: discord.Interaction):
-            cmd_name = interaction.command.name if interaction.command else "unknown"
+            cmd_name = _permission_key(interaction.command)
             return await evaluate_kumiho_permissions(interaction, cmd_name, default_access)
+
         return app_commands.check(predicate)(func)
     return decorator
