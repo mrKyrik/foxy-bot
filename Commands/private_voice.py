@@ -257,7 +257,8 @@ class PrivateVoiceView(discord.ui.View):
             cog = interaction.client.get_cog("PrivateVoice")
             if cog: await cog.log_oda_update(interaction, "Oda kilitlendi" if perms.connect == False else "Oda kilidi açıldı")
         except Exception as e:
-            err_msg = f"❌ Bir hata oluştu: {type(e).__name__} - {str(e)}"
+            log.exception("Oda kilidi değiştirilemedi (kanal %s)", getattr(interaction.channel, "id", None))
+            err_msg = "❌ İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin."
             if getattr(e, 'status', None) == 429:
                 err_msg = "❌ Discord API limitine takıldınız. Lütfen biraz bekleyin."
             if not interaction.response.is_done():
@@ -289,7 +290,8 @@ class PrivateVoiceView(discord.ui.View):
             cog = interaction.client.get_cog("PrivateVoice")
             if cog: await cog.log_oda_update(interaction, "Oda gizlendi" if perms.view_channel == False else "Oda görünür yapıldı")
         except Exception as e:
-            err_msg = f"❌ Bir hata oluştu: {type(e).__name__} - {str(e)}"
+            log.exception("Oda gizliliği değiştirilemedi (kanal %s)", getattr(interaction.channel, "id", None))
+            err_msg = "❌ İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin."
             if getattr(e, 'status', None) == 429:
                 err_msg = "❌ Discord API limitine takıldınız. Lütfen biraz bekleyin."
             if not interaction.response.is_done():
