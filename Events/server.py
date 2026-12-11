@@ -25,12 +25,14 @@ class ServerEvents(commands.Cog):
         if row["mod_channel"]:
             try:
                 mod_channel = guild.get_channel(int(row["mod_channel"])) or await guild.fetch_channel(int(row["mod_channel"]))
-            except: pass
+            except (ValueError, TypeError, discord.NotFound, discord.Forbidden, discord.HTTPException, discord.InvalidData) as exc:
+                log.warning("mod_channel cozulemedi (guild=%s, kanal=%s): %s", guild.id, row["mod_channel"], exc)
             
         if row["sunucu_channel"]:
             try:
                 sunucu_channel = guild.get_channel(int(row["sunucu_channel"])) or await guild.fetch_channel(int(row["sunucu_channel"]))
-            except: pass
+            except (ValueError, TypeError, discord.NotFound, discord.Forbidden, discord.HTTPException, discord.InvalidData) as exc:
+                log.warning("sunucu_channel cozulemedi (guild=%s, kanal=%s): %s", guild.id, row["sunucu_channel"], exc)
 
         return mod_channel, sunucu_channel, dict(row) if row else {}
 
@@ -41,7 +43,8 @@ class ServerEvents(commands.Cog):
             async for entry in guild.audit_logs(action=action, limit=5):
                 if entry.target.id == target_id:
                     return f"{entry.user.mention} (`{entry.user.id}`)"
-        except: pass
+        except (discord.Forbidden, discord.HTTPException, AttributeError) as exc:
+            log.warning("audit kaydi okunamadi (guild=%s, action=%s, target=%s): %s", guild.id, action, target_id, exc)
         return "Bilinmiyor"
 
     @commands.Cog.listener()
@@ -125,7 +128,8 @@ class ServerEvents(commands.Cog):
                             if entry.target.id == after.id:
                                 mod_user = f"{entry.user.mention} (`{entry.user.id}`)"
                                 break
-                except: pass
+                except (discord.Forbidden, discord.HTTPException, AttributeError) as exc:
+                    log.warning("izin audit kaydi okunamadi (guild=%s, kanal=%s): %s", before.guild.id, after.id, exc)
             
             await self.bot.db.log_db_event(before.guild.id, "srv_perm", "srv_perm_on", None, f"Kanal İzinleri Güncellendi: <#{after.id}>\nYetkili: {mod_user}")
 
