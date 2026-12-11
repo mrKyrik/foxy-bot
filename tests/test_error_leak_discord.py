@@ -60,6 +60,8 @@ def _pv_interaction(exc):
 
 
 class TestPrivateVoiceLeak(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        pv._pv_action_ts.clear()
     async def test_lock_room_error_generic_and_logged(self):
         view = pv.PrivateVoiceView()
         interaction = _pv_interaction(RuntimeError(SECRET))
