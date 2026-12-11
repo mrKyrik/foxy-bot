@@ -513,8 +513,9 @@ class Fun(commands.Cog):
             embed.set_image(url=data.get("url"))
             embed.set_footer(text=f"👍 {data.get('ups', 0)} | r/{data.get('subreddit')}")
             await ctx.send(embed=embed)
-        except Exception as e:
-            await ctx.send(f"❌ Failed to fetch meme: {e}")
+        except Exception:
+            log.exception("Meme fetch failed")
+            await ctx.send("❌ Failed to fetch meme.")
     @commands.command(name="cat", aliases=["meow"])
 
     @kumiho_check("public")
@@ -536,8 +537,9 @@ class Fun(commands.Cog):
             embed.set_image(url=data[0]["url"])
             embed.set_footer(text="Powered by thecatapi.com")
             await ctx.send(embed=embed)
-        except Exception as e:
-            await ctx.send(f"❌ Failed to fetch cat: {e}")
+        except Exception:
+            log.exception("Cat fetch failed")
+            await ctx.send("❌ Failed to fetch cat image.")
     @commands.command(name="dog", aliases=["woof"])
 
     @kumiho_check("public")
@@ -559,8 +561,9 @@ class Fun(commands.Cog):
             embed.set_image(url=data["message"])
             embed.set_footer(text="Powered by dog.ceo")
             await ctx.send(embed=embed)
-        except Exception as e:
-            await ctx.send(f"❌ Failed to fetch dog: {e}")
+        except Exception:
+            log.exception("Dog fetch failed")
+            await ctx.send("❌ Failed to fetch dog image.")
     @commands.command(name="coinflip", aliases=["cf"])
 
     @kumiho_check("public")
