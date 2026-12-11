@@ -12,6 +12,7 @@ const FormManagementPage = () => {
   const [channels, setChannels] = useState([]);
   const [roles, setRoles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -42,8 +43,9 @@ const FormManagementPage = () => {
       setForms(formsRes.data);
       setChannels(channelsRes.data.channels || []);
       setRoles(rolesRes.data.roles || []);
+      setLoadError("");
     } catch (error) {
-      console.error("Error fetching form data", error);
+      setLoadError(getRequestError(error, 'Form verileri yüklenemedi. Lütfen tekrar deneyin.'));
     }
     setLoading(false);
   };
@@ -176,6 +178,12 @@ const FormManagementPage = () => {
           </button>
         )}
       </header>
+
+      {loadError && (
+        <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
+          {loadError}
+        </div>
+      )}
 
       {loading ? (
         <div style={{ color: 'var(--text-secondary)' }}>Yükleniyor...</div>

@@ -405,3 +405,10 @@
 - Testler (taze): `pytest tests/ -q` → 166 passed; `npm run build` OK (dashboard); `npm run lint` → 0 error / 34 warning; `python -m compileall Commands Events core web/api main.py` exit 0; `import Commands.fun` smoke OK.
 - Deploy: `gh run list` → Deploy Dashboard caebe1b success (run 48762392525), CI f036a0e success (run 48762556685). Canlı `https://kyrik.duckdns.org/` → HTTP 200.
 - Sonuç: Kabul karşılandı (origin/main tüm night dallarını içeriyor + testler yeşil + deploy success + canlı 200). Bu kayıt STATE/WALKTHROUGH ile commitlenip pushlanacak; untracked yerel artıklar (Commands/moderation.py kopyası, .worktrees, html snapshot vb.) kapsama alınmadı.
+
+## 2026-12-11 18:20 — t_fa220482 dashboard sessiz yukleme hatalari (loadError banner)
+- Kapsam (3 dosya, ayni desen): SettingsPage.jsx (fetchSettings/fetchChannels catch yoktu; discord-channels/roles/members + Promise.all yalniz console.error), UserLookPanel.jsx (fetchCurrentRoles/fetchNotes yalniz console.error), FormManagementPage.jsx (fetchData Promise.all catch yalniz console.error).
+- Degisiklik: her dosyaya tek `loadError` state + mevcut kirmizi desende gorunur banner; hata mesajlari `getRequestError(err, fallback)` ile (ham err.message sizmaz); basarili yuklemede/effect baslangicinda temizlenir. API URL/sozlesme ve baska hicbir davranis degismedi; silme yok.
+- Etki analizi (once+sonra): SettingsPage -> layouts/LogSystemLayout.jsx:198 route "settings"; UserLookPanel -> ayni layout :212; FormManagementPage -> App.jsx:42 route "forms". getRequestError kullanimlari onceden de 3 dosyada vardi (hata yardimcisi imzasi ayni), yeni import eklenmedi.
+- Paralellik: 3 dosya eszamanli 3 sub-agent ile duzenlendi; ana oturum diff'i inceledi.
+- Dogrulama: `npm run build` OK (2317 modul); `npm run lint` 0 error / 10 warning (on-hazir, yeni yok); grep kaniti: 3 dosyada yukleme catch'lerinin tamami setLoadError'a bagli, kalan console.error'lar alert/optimistic-rollback esli islem handlerlarinda (kapsam disi). Kod diff'i yalniz 3 dosya (36 insertions, 9 deletions) + bu kayitlar. Push/deploy/SSH/.env/DB yok.
