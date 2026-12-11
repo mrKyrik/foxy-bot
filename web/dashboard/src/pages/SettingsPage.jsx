@@ -183,7 +183,7 @@ const SettingsPage = () => {
   useEffect(() => {
     setLoading(true);
 
-    if (!activeGuildId) return;
+    if (!activeGuildId) { setLoading(false); return; }
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
       .then(res => {
         setSettings(res.data.settings || {});
