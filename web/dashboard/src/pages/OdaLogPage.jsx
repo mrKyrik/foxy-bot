@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Headphones, ChevronDown, ChevronRight, Settings, Users } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
 import LogGanttChart, { configFromOptions, pointSegment } from '../components/LogGanttChart';
@@ -132,7 +132,7 @@ const OdaLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags
     }
   });
 
-  const nowTS = Date.now();
+  const [nowTS] = useState(() => Date.now());
   const hasAnyData = Object.keys(parsed).length > 0;
   const span = viewWindow ? viewWindow[1] - viewWindow[0] : 0;
 

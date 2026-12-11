@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
@@ -15,6 +15,7 @@ const CallbackPage = () => {
     const state = searchParams.get('state');
     
     if (!code) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
       setError("Yetkilendirme kodu bulunamadı.");
       return;
     }
@@ -59,7 +60,7 @@ const CallbackPage = () => {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#0a0a0a', color: '#ff4444' }}>
         <h2>Giriş Başarısız</h2>
         <p>{error}</p>
-        <button onClick={() => navigate('/login')} style={{ marginTop: '20px', padding: '10px 20px', background: '#333', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>Giriş Sayfasına Dön</button>
+        <button onClick={() => navigate('/')} style={{ marginTop: '20px', padding: '10px 20px', background: '#333', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' }}>Giriş Sayfasına Dön</button>
       </div>
     );
   }

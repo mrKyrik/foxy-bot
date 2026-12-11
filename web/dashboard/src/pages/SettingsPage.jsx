@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Settings, MessageSquare, Mic, Shield, Server, AlertTriangle, Ticket, UserCheck, UserPlus, Users, Hash, Loader, Headphones, Trash2, CheckCircle, FileText } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
@@ -137,9 +137,14 @@ const SETTINGS_MAP = {
   ],
 };
 
-const MotionToggle = ({ isOn, toggle }) => (
+const MotionToggle = ({ isOn, toggle, label }) => (
   <motion.div
+    role="switch"
+    aria-checked={isOn}
+    aria-label={label || 'Şalteri aç/kapat'}
+    tabIndex={0}
     onClick={toggle}
+    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}
     style={{
       width: '48px', height: '26px', borderRadius: '13px',
       backgroundColor: isOn ? 'var(--accent-fill)' : 'rgba(17, 21, 8, 0.1)',
@@ -181,9 +186,10 @@ const SettingsPage = () => {
   const [selectedVoice, setSelectedVoice] = useState("");
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
 
-    if (!activeGuildId) return;
+    if (!activeGuildId) { setLoading(false); return; }
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
       .then(res => {
         setSettings(res.data.settings || {});
@@ -281,10 +287,6 @@ const SettingsPage = () => {
     }
   };
 
-  const handleTicketMultiSelect = (key, selectedOptions) => {
-    const values = Array.from(selectedOptions, option => option.value);
-    setTicketSettings(prev => ({ ...prev, [key]: JSON.stringify(values) }));
-  };
 
   const handleTicketSave = async () => {
     setTicketSaving(true);
@@ -538,7 +540,7 @@ const SettingsPage = () => {
               {/* ── Log Şalterleri ── */}
               <div style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {SETTINGS_MAP['oda'].map(setting => {
-                  const isOn = settings[setting.id] === 1;
+                  const isOn = settings[setting.id] === 'on';
                   return (
                     <div key={setting.id} style={{
                       display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -548,7 +550,7 @@ const SettingsPage = () => {
                         <div style={{ color: 'var(--text-primary)', fontWeight: 600, fontSize: '1.05rem', marginBottom: '4px' }}>{setting.label}</div>
                         <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{setting.desc}</div>
                       </div>
-                      <MotionToggle isOn={isOn} toggle={() => handleToggle(setting.id, isOn)} />
+                      <MotionToggle isOn={isOn} label={setting.label} toggle={() => toggleSetting(setting.id)} />
                     </div>
                   );
                 })}
@@ -634,7 +636,7 @@ const SettingsPage = () => {
                           <div style={{ fontSize: '1.05rem', color: 'var(--text-primary)', marginBottom: '6px', fontWeight: 600 }}>{item.label}</div>
                           <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>{item.desc}</div>
                         </div>
-                        <MotionToggle isOn={isOn} toggle={() => toggleSetting(item.id)} />
+                        <MotionToggle isOn={isOn} label={item.label} toggle={() => toggleSetting(item.id)} />
                       </div>
                     );
                   })}
@@ -749,7 +751,7 @@ const SettingsPage = () => {
                     Başvuru formları, itiraf sistemi veya rol seçim formları oluşturmak; log kanallarını ve bu formların Discord'a düşeceği hedefleri yapılandırmak için Form Yönetimi panelini kullanabilirsiniz.
                   </p>
                   <button 
-                    onClick={() => navigate('/dashboard/forms')} 
+                    onClick={() => navigate('/forms')} 
                     style={{
                       padding: '12px 24px', background: 'var(--accent-blue)', color: 'var(--text-primary)', fontWeight: 600,
                       border: 'none', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px'

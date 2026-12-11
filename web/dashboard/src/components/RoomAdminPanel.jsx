@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { Settings, Users, Activity, Loader, Trash2, UserMinus } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Users, Activity, Loader, Trash2, UserMinus } from 'lucide-react';
 import UserAvatar from './UserAvatar';
+import { API_BASE_URL } from '../config';
 
-const RoomAdminPanel = ({ channelId, guildId }) => {
+const RoomAdminPanel = ({ channelId }) => {
   const [liveData, setLiveData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -12,7 +13,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}`, {
+      const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await res.json();
@@ -21,7 +22,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
       } else {
         setLiveData(data);
       }
-    } catch (err) {
+    } catch {
       setError("Bağlantı hatası: Veri çekilemedi.");
     } finally {
       setLoading(false);
@@ -29,13 +30,14 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     fetchLiveData();
   }, [channelId]);
 
   const handleDeleteRoom = async () => {
     if (!window.confirm("Bu odayı zorla silmek istediğinize emin misiniz?")) return;
     try {
-      const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}`, {
+      const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -46,7 +48,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
       } else {
         alert("Hata: " + data.error);
       }
-    } catch (err) {
+    } catch {
       alert("Silme işlemi başarısız.");
     }
   };
@@ -54,7 +56,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
   const handleKickUser = async (userId, userName) => {
     if (!window.confirm(`${userName} adlı kullanıcıyı odadan atmak istiyor musunuz?`)) return;
     try {
-      const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}/kick/${userId}`, {
+      const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}/kick/${userId}`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -65,7 +67,7 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
       } else {
         alert("Hata: " + data.error);
       }
-    } catch (err) {
+    } catch {
       alert("Atma işlemi başarısız.");
     }
   };

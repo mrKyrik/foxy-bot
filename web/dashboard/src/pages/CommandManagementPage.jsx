@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Command, Shield, Plus, X, Loader, Search, Users, Hash, Check, ChevronDown } from 'lucide-react';
+import { Command, Shield, Plus, X, Loader, Search, Hash, ChevronDown } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import './CommandManagement.css';
@@ -201,6 +201,7 @@ const CommandManagementPage = () => {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     fetchCommandPerms();
   }, [activeGuildId]);
 
@@ -326,33 +327,6 @@ const CommandManagementPage = () => {
     }
   };
 
-  const removeRoleFromCategory = async (catName, roleId) => {
-    if (!roleId) return;
-    const strRoleId = String(roleId);
-    setSavingId(`catRoleRem-${catName}-${strRoleId}`);
-    const cmds = categories[catName];
-    const cmdNames = cmds.map(c => c.name);
-    
-    const updatedCats = { ...categories };
-    updatedCats[catName] = cmds.map(c => {
-      if (c.allowed_roles.includes(strRoleId)) {
-        return { ...c, allowed_roles: c.allowed_roles.filter(r => r !== strRoleId) };
-      }
-      return c;
-    });
-    setCategories(updatedCats);
-
-    try {
-      await axios.post(`${API_BASE_URL}/commands/category/${activeGuildId}/roles/remove`, {
-        commands: cmdNames,
-        role_id: strRoleId
-      });
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setSavingId(null);
-    }
-  };
 
   const categoryNames = Object.keys(categories);
   
@@ -471,7 +445,13 @@ const CommandManagementPage = () => {
               <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                 Kategoriyi {allEnabled ? 'Kapat' : 'Aç'}
               </span>
-              <div 
+              <div
+                role="switch"
+                aria-checked={allEnabled}
+                aria-label={`Kategoriyi ${allEnabled ? 'kapat' : 'aç'}`}
+                aria-disabled={guildPermission === 'read'}
+                tabIndex={guildPermission === 'read' ? -1 : 0}
+                onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && guildPermission !== 'read') { e.preventDefault(); toggleMasterCategory(activeCategory); } }}
                 className={`toggle-switch ${allEnabled ? 'on' : ''} ${guildPermission === 'read' ? 'disabled' : ''}`}
                 onClick={() => toggleMasterCategory(activeCategory)}
                 style={{ cursor: guildPermission === 'read' ? 'not-allowed' : 'pointer', opacity: guildPermission === 'read' ? 0.6 : 1 }}
@@ -506,7 +486,13 @@ const CommandManagementPage = () => {
                       <div style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '4px' }}>f.{cmd.name}</div>
                       <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{cmd.desc || "Açıklama belirtilmedi."}</div>
                     </div>
-                    <div 
+                    <div
+                      role="switch"
+                      aria-checked={!!cmd.is_enabled}
+                      aria-label={`f.${cmd.name} komutunu ${cmd.is_enabled ? 'kapat' : 'aç'}`}
+                      aria-disabled={guildPermission === 'read'}
+                      tabIndex={guildPermission === 'read' ? -1 : 0}
+                      onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && guildPermission !== 'read') { e.preventDefault(); toggleCommand(activeCategory, cmd.name); } }}
                       className={`toggle-switch ${cmd.is_enabled ? 'on' : ''} ${guildPermission === 'read' ? 'disabled' : ''}`}
                       onClick={() => toggleCommand(activeCategory, cmd.name)}
                       style={{ cursor: guildPermission === 'read' ? 'not-allowed' : 'pointer', opacity: guildPermission === 'read' ? 0.6 : 1 }}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useRef } from "react";
+import { useState, useEffect, useContext, useRef } from "react";
 import { Shield, Plus, Trash2, User, Users, AlertTriangle, ChevronDown, Check, Search } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import axios from "axios";
@@ -148,15 +148,6 @@ const PanelAuthPage = () => {
   const [newTargetType, setNewTargetType] = useState("role");
   const [newPermission, setNewPermission] = useState("read");
 
-  useEffect(() => {
-    if (activeGuildId && guildPermission === "owner") {
-      fetchData();
-    } else if (guildPermission !== "owner") {
-      setLoading(false);
-      setError("Bu sayfayı görüntülemek için Sunucu Sahibi (Owner) yetkisine sahip olmalısınız.");
-    }
-  }, [activeGuildId, guildPermission]);
-
   const fetchData = async () => {
     try {
       setLoading(true);
@@ -176,6 +167,17 @@ const PanelAuthPage = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (activeGuildId && guildPermission === "owner") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
+      fetchData();
+    } else if (guildPermission !== "owner") {
+      setLoading(false);
+      setError("Bu sayfayı görüntülemek için Sunucu Sahibi (Owner) yetkisine sahip olmalısınız.");
+    }
+  }, [activeGuildId, guildPermission]);
+
 
   const handleAddPermission = async (e) => {
     e.preventDefault();
@@ -382,7 +384,7 @@ const PanelAuthPage = () => {
                     </td>
                   </motion.tr>
                 ) : (
-                  permissions.map((p, index) => (
+                  permissions.map((p) => (
                     <motion.tr
                       key={`${p.target_type}-${p.target_id}`}
                       initial={{ opacity: 0, x: -10 }}

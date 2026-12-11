@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useContext } from 'react';
-import { FileText, Plus, Trash2, Send, Edit, Save, X, Server, Hash, Shield, Settings } from 'lucide-react';
+import { useState, useEffect, useContext } from 'react';
+import { FileText, Plus, Trash2, Send, X, Settings } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { GuildContext } from '../GuildContext';
 import axios from 'axios';
@@ -30,12 +30,6 @@ const FormManagementPage = () => {
   });
   const [summonChannel, setSummonChannel] = useState('');
 
-  useEffect(() => {
-    if (activeGuildId) {
-      fetchData();
-    }
-  }, [activeGuildId]);
-
   const fetchData = async () => {
     setLoading(true);
     try {
@@ -52,6 +46,14 @@ const FormManagementPage = () => {
     }
     setLoading(false);
   };
+
+  useEffect(() => {
+    if (activeGuildId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
+      fetchData();
+    }
+  }, [activeGuildId]);
+
 
   const handleCreateForm = async (e) => {
     e.preventDefault();
@@ -99,7 +101,7 @@ const FormManagementPage = () => {
       try {
         await axios.delete(`${API_BASE_URL}/forms/${activeGuildId}/${form_id}`);
         fetchData();
-      } catch (err) {
+      } catch {
         alert("Silinirken hata oluştu.");
       }
     }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Mic } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
 import LogGanttChart, { configFromOptions } from '../components/LogGanttChart';
@@ -59,7 +59,6 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
         if (type === 'ses_join' || type === 'ses_switch_join') {
           if (!activeSession) {
             userObj.sessions.push({ join: log.ts, leave: null, streams: [], cameras: [] });
-            activeSession = userObj.sessions[userObj.sessions.length - 1];
           }
           if (type === 'ses_switch_join') {
             portalList.push({ type: 'join', uId, cId, ts: log.ts });
@@ -94,7 +93,7 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
   });
 
   const hasAnyData = Object.keys(parsed.channels).length > 0;
-  const nowTS = Date.now();
+  const [nowTS] = useState(() => Date.now());
 
   // Birleşik grafik: tek eksen, kanal grupları içinde (kanal, kullanıcı) satırları.
   const rows = [];

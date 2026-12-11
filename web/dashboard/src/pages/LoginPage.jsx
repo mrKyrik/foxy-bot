@@ -1,11 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { motion } from 'framer-motion';
 import DitherFox from '../components/DitherFox';
 import './Login.css';
 
-const LoginPage = ({ setAuthToken }) => {
+const LoginPage = () => {
   const [stats, setStats] = useState({ total_guilds: 0, total_users: 0 });
 
   // PKCE için code verifier ve challenge üret
