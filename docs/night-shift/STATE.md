@@ -263,3 +263,5 @@
 - Kural hatırlatması: çalışan kart varken yeni kart açma; kart bitince `complete` + STATE güncelle.
 
 - (11:10) FINAL t_cf9e6ed5: 45 night/* dali main'e merge edildi (49f000b'ye kadar), cakismalar cozuldu (detay WALKTHROUGH 11:10). Paralel testler: pytest 133 passed, dashboard build OK, lint 0 error (34 warning), py_compile/import smoke OK. Sira: PDF rapor + push + deploy gozlemi.
+
+- (11:16) FINAL t_cf9e6ed5 TAMAM: 45 dal main'e merge+push (a112cfa), deploy workflow'lari success, canli HTTP/bundle dogrulandi. SSH ile sunucu testi yapilamadi (foxy VPS anahtari yerelde yok, secret'ta; dogrulama Actions+HTTP). PDF rapor docs/night-shift/final-rapor-2026-12-11.pdf. Acik kalan insan isleri: P0-1 wallet rotate/history, t_3a3f2d07 sema karari.
