@@ -7,6 +7,9 @@ import datetime
 import json
 import time
 import random
+import logging
+
+log = logging.getLogger(__name__)
 
 _form_cooldowns: dict[int, float] = {}
 
@@ -54,8 +57,9 @@ class ReasonModal(discord.ui.Modal):
                     try:
                         await user.add_roles(role, reason="Form Onaylandı")
                         embed.add_field(name="Sistem", value=f"{role.mention} rolü verildi.", inline=False)
-                    except Exception as e:
-                        embed.add_field(name="Sistem", value=f"Rol verilemedi: {e}", inline=False)
+                    except Exception:
+                        log.exception("Form onayinda rol verilemedi")
+                        embed.add_field(name="Sistem", value="Rol verilemedi. Lütfen daha sonra tekrar deneyin.", inline=False)
                         
             if form_type == 4:
                 publish_channel_id = self.form_data.get("action_target")
@@ -83,8 +87,9 @@ class ReasonModal(discord.ui.Modal):
                         try:
                             await pub_channel.send(embed=pub_embed, view=pub_view)
                             embed.add_field(name="Sistem", value=f"İçerik {pub_channel.mention} kanalında yayınlandı.", inline=False)
-                        except Exception as e:
-                            embed.add_field(name="Sistem", value=f"Yayınlama başarısız: {e}", inline=False)
+                        except Exception:
+                            log.exception("Form yayinlama basarisiz")
+                            embed.add_field(name="Sistem", value="Yayınlama başarısız. Lütfen daha sonra tekrar deneyin.", inline=False)
 
         else:
             karar = f"❌ Reddedildi • {interaction.user.mention}"
@@ -178,8 +183,9 @@ class AdminReviewView(discord.ui.View):
         if not category:
             try:
                 category = await guild.create_category("TICKETLAR")
-            except Exception as e:
-                return await interaction.followup.send(f"Kategori oluşturulamadı: {e}", ephemeral=True)
+            except Exception:
+                log.exception("Ticket kategorisi olusturulamadi")
+                return await interaction.followup.send("Kategori oluşturulamadı. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
                 
         overwrites = {
             guild.default_role: discord.PermissionOverwrite(read_messages=False),
@@ -215,8 +221,9 @@ class AdminReviewView(discord.ui.View):
             await interaction.message.edit(view=self)
             
             await interaction.followup.send(f"✅ Ticket kanalı açıldı: {ticket_channel.mention}", ephemeral=True)
-        except Exception as e:
-            await interaction.followup.send(f"❌ Kanal açılamadı: {e}", ephemeral=True)
+        except Exception:
+            log.exception("Form ticket kanali acilamadi")
+            await interaction.followup.send("❌ Kanal açılamadı. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
 
     @discord.ui.button(label="⚙️ Ayarlar", style=discord.ButtonStyle.secondary, custom_id="form_settings_adv")
     async def settings_button(self, interaction: discord.Interaction, button: discord.ui.Button):
@@ -397,11 +404,12 @@ class DynamicFormModal(discord.ui.Modal):
                         if target_channel:
                             await target_channel.send("✅ Otomatik onaylanan rol formu logu:", embed=embed)
                             
-                    except Exception as e:
-                        embed.add_field(name="Sistem Hata", value=f"Rol verilemedi: {e}", inline=False)
+                    except Exception:
+                        log.exception("Oto onayda rol verilemedi")
+                        embed.add_field(name="Sistem Hata", value="Rol verilemedi. Lütfen daha sonra tekrar deneyin.", inline=False)
                         user_embed.title = "Kumiho - Rol Verilirken Hata Oluştu"
                         user_embed.color = discord.Color.red()
-                        await interaction.response.send_message(f"Başvurunuz alındı fakat rol verilirken hata oluştu: {e}", embed=user_embed, ephemeral=True)
+                        await interaction.response.send_message("Başvurunuz alındı fakat rol verilirken hata oluştu. Lütfen daha sonra tekrar deneyin.", embed=user_embed, ephemeral=True)
                         if target_channel:
                             await target_channel.send("❌ Oto onay sırasında rol verme hatası:", embed=embed)
                 else:
@@ -639,8 +647,8 @@ class FormsCog(commands.Cog):
                             await channel.create_thread(name=form_data["title"], embed=embed, view=view)
                         else:
                             await channel.send(embed=embed, view=view)
-                except Exception as e:
-                    print(f"Web Action Hatası: {e}")
+                except Exception:
+                    log.exception("Web Action hatasi")
                 finally:
                     # İşlendi olarak işaretle
                     await self.bot.db.execute("UPDATE web_actions SET status='completed' WHERE action_id=?", action_id)
