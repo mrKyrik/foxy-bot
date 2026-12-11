@@ -240,7 +240,7 @@ class Fun(commands.Cog):
         """Get a random joke.\n\n**Usage:** `{prefix}joke`"""
         url = "https://v2.jokeapi.dev/joke/Any?safe-mode"
         async with aiohttp.ClientSession() as session:
-            async with session.get(url) as resp:
+            async with session.get(url, timeout=aiohttp.ClientTimeout(total=5)) as resp:
                 resp.raise_for_status()
                 data = await resp.json()
                 if data.get("type") == "single":
@@ -511,7 +511,7 @@ class Fun(commands.Cog):
         """Get a random meme from Reddit.\n\n**Usage:** `{prefix}meme`"""
         try:
             async with aiohttp.ClientSession() as session:
-                async with session.get("https://meme-api.com/gimme") as resp:
+                async with session.get("https://meme-api.com/gimme", timeout=aiohttp.ClientTimeout(total=5)) as resp:
                     if resp.status != 200:
                         return await ctx.send("❌ Failed to fetch meme.")
                     data = await resp.json()
@@ -536,7 +536,7 @@ class Fun(commands.Cog):
         """Get a random cat picture.\n\n**Usage:** `{prefix}cat`"""
         try:
             async with aiohttp.ClientSession() as session:
-                async with session.get("https://api.thecatapi.com/v1/images/search") as resp:
+                async with session.get("https://api.thecatapi.com/v1/images/search", timeout=aiohttp.ClientTimeout(total=5)) as resp:
                     if resp.status != 200:
                         return await ctx.send("❌ Failed to fetch cat image.")
                     data = await resp.json()
@@ -560,7 +560,7 @@ class Fun(commands.Cog):
         """Get a random dog picture.\n\n**Usage:** `{prefix}dog`"""
         try:
             async with aiohttp.ClientSession() as session:
-                async with session.get("https://dog.ceo/api/breeds/image/random") as resp:
+                async with session.get("https://dog.ceo/api/breeds/image/random", timeout=aiohttp.ClientTimeout(total=5)) as resp:
                     if resp.status != 200:
                         return await ctx.send("❌ Failed to fetch dog image.")
                     data = await resp.json()
@@ -668,7 +668,8 @@ class Fun(commands.Cog):
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
-                    "https://uselessfacts.jsph.pl/api/v2/facts/random?language=en"
+                    "https://uselessfacts.jsph.pl/api/v2/facts/random?language=en",
+                    timeout=aiohttp.ClientTimeout(total=5),
                 ) as resp:
                     if resp.status == 200:
                         data = await resp.json()
@@ -701,7 +702,8 @@ class Fun(commands.Cog):
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
-                    "https://opentdb.com/api.php?amount=1&type=multiple"
+                    "https://opentdb.com/api.php?amount=1&type=multiple",
+                    timeout=aiohttp.ClientTimeout(total=5),
                 ) as resp:
                     if resp.status == 200:
                         res = await resp.json()
