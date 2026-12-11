@@ -115,174 +115,174 @@ Her satır tek bir kayıtlı düğümdür. Alt komutlar ait oldukları grubun al
 
 | # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
 |---:|---|---|---|---|---|---|---|---|
-| 11 | `f.ping` | command | — | miras | 1/5.0sn/üye | `/ping` | Botun gecikmesini gösterir. | 41 |
-| 12 | `f.owners` | command | — | miras | 1/5.0sn/üye | `/owners` | Bot sahiplerini listeler. | 55 |
-| 13 | `f.banner` | command | [member] | miras | 1/5.0sn/üye | `/banner` | Bir kullanıcının banner görselini gösterir. | 69 |
-| 14 | `f.avatar` | command | [member] | miras | 1/5.0sn/üye | `/avatar` | Bir kullanıcının avatarını gösterir. | 90 |
-| 15 | `f.about` | command | — | miras | 1/5.0sn/üye | `/about` | Bot hakkında bilgi verir. | 113 |
-| 16 | `f.userinfo` | command | [member] | miras | 1/5.0sn/üye | `/userinfo` | Bir kullanıcı hakkında ayrıntılı bilgi gösterir. | 228 |
+| 11 | `f.ping` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 12 | `f.owners` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 13 | `f.banner` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 14 | `f.avatar` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 15 | `f.about` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 16 | `f.userinfo` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
 #### `Commands/fun.py` — Fun (39 düğüm, Eğlence ve Araçlar)
 
 | # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
 |---:|---|---|---|---|---|---|---|---|
-| 17 | `f.8ball` | command | [question] | public | 1/5.0sn/üye | `/8ball` | Sihirli 8 topa soru sorar. | 169 |
-| 18 | `f.say` | command | [target] [message] | owner | 1/5.0sn/üye | `/say` | Botun belirtilen mesajı yazmasını sağlar. | 182 |
-| 19 | `f.joke` | command | — | public | 1/5.0sn/üye | `/joke` | Rastgele bir şaka paylaşır. | 239 |
-| 20 | `f.mock` | command | [message] | public | 1/5.0sn/üye | `/mock` | Bir mesajı alaycı biçimde tekrarlar. | 254 |
-| 21 | `f.love` | command | [user] [user2] | public | 1/5.0sn/üye | `/love` | İki üye arasındaki uyumu ölçer. | 267 |
-| 22 | `f.rage` | group | [member] [amount] | miras | 1/5.0sn/üye | `/rage` | Bir üyeye rage puanı verir. | 339 |
-| 23 | `f.rage list` | command | — | miras | — | `/rage list` | En yüksek rage puanına sahip üyeleri listeler. | 365 |
-| 24 | `f.rage remove` | command | [member] [amount] | miras | — | `/rage remove` | Bir üyeden rage puanı düşer. | 387 |
-| 25 | `f.rage set` | command | [member] [amount] | miras | — | `/rage set` | Bir üyenin rage puanını belirler. | 413 |
-| 26 | `f.howgay` | command | [user] | public | 1/5.0sn/üye | `/howgay` | Eğlence amaçlı bir oran hesaplar. | 432 |
-| 27 | `f.howaustic` | command | [user] | public | 1/5.0sn/üye | `/howaustic` | Eğlence amaçlı bir oran hesaplar. | 457 |
-| 28 | `f.iq` | command | [member] | public | 1/5.0sn/üye | `/iq` | Eğlence amaçlı IQ tahmini yapar. | 482 |
-| 29 | `f.meme` | command | — | public | 1/5.0sn/üye | `/meme` | Reddit üzerinden rastgele meme gönderir. | 510 |
-| 30 | `f.cat` | command | — | public | 1/5.0sn/üye | `/cat` | Rastgele kedi fotoğrafı gönderir. | 535 |
-| 31 | `f.dog` | command | — | public | 1/5.0sn/üye | `/dog` | Rastgele köpek fotoğrafı gönderir. | 559 |
-| 32 | `f.coinflip` | command | — | public | 1/5.0sn/üye | `/coinflip` | Yazı tura atar. | 583 |
-| 33 | `f.roll` | command | [sides] | public | 1/5.0sn/üye | `/roll` | Zar atar. | 597 |
-| 34 | `f.rps` | command | [choice] | public | 1/5.0sn/üye | `/rps` | Taş-kağıt-makas oynar. | 613 |
-| 35 | `f.choose` | command | [choices] | public | 1/3.0sn/üye | `/choose` | Verilen seçenekler arasından birini seçer. | 646 |
-| 36 | `f.fact` | command | — | public | 1/5.0sn/üye | `/fact` | Rastgele ilginç bir bilgi paylaşır. | 658 |
-| 37 | `f.trivia` | command | — | public | 1/10.0sn/üye | `/trivia` | Bilgi yarışması sorusu sorar. | 690 |
-| 38 | `f.slap` | command | [member] [reason] | public | 1/5.0sn/üye | `/slap` | Bir üyeye eğlence amaçlı tokat atar. | 787 |
-| 39 | `f.hug` | command | [member] | public | 1/5.0sn/üye | `/hug` | Bir üyeye sarılır. | 832 |
-| 40 | `f.pat` | command | [member] | public | 1/5.0sn/üye | `/pat` | Bir üyeyi okşar. | 842 |
-| 41 | `f.kiss` | command | [member] | public | 1/5.0sn/üye | `/kiss` | Bir üyeyi öper. | 852 |
-| 42 | `f.cuddle` | command | [member] | public | 1/5.0sn/üye | `/cuddle` | Bir üyeyle sarılır. | 862 |
-| 43 | `f.bite` | command | [member] | public | 1/5.0sn/üye | `/bite` | Bir üyeyi ısırır. | 872 |
-| 44 | `f.punch` | command | [member] | public | 1/5.0sn/üye | `/punch` | Bir üyeye yumruk atar. | 882 |
-| 45 | `f.poke` | command | [member] | public | 1/5.0sn/üye | `/poke` | Bir üyeyi dürtükler. | 892 |
-| 46 | `f.lick` | command | [member] | public | 1/5.0sn/üye | `/lick` | Bir üyeyi yalar. | 902 |
-| 47 | `f.boop` | command | [member] | public | 1/5.0sn/üye | `/boop` | Bir üyeyi burnundan dürter. | 912 |
-| 48 | `f.tickle` | command | [member] | public | 1/5.0sn/üye | `/tickle` | Bir üyeyi gıdıklar. | 922 |
-| 49 | `f.wave` | command | [member] | public | 1/5.0sn/üye | `/wave` | Bir üyeye el sallar. | 932 |
-| 50 | `f.highfive` | command | [member] | public | 1/5.0sn/üye | `/highfive` | Bir üyeyle çak yapar. | 942 |
-| 51 | `f.cry` | command | [member] | public | 1/5.0sn/üye | `/cry` | Ağlama tepkisi verir. | 952 |
-| 52 | `f.laugh` | command | [member] | public | 1/5.0sn/üye | `/laugh` | Gülme tepkisi verir. | 966 |
-| 53 | `f.blush` | command | [member] | public | 1/5.0sn/üye | `/blush` | Utanma tepkisi verir. | 980 |
-| 54 | `f.yeet` | command | [member] | public | 1/5.0sn/üye | `/yeet` | Bir üyeyi fırlatma esprisi yapar. | 994 |
-| 55 | `f.dance` | command | [member] | public | 1/5.0sn/üye | `/dance` | Dans etme tepkisi verir. | 1010 |
+| 17 | `f.8ball` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 18 | `f.say` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 19 | `f.joke` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 20 | `f.mock` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 21 | `f.love` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 22 | `f.rage` | ☑ | ☑ | miras | ☑ | ☑ | Bir üyeye rage puanı verir. | ☑ |
+| 23 | `f.rage list` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 24 | `f.rage remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 25 | `f.rage set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 26 | `f.howgay` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 27 | `f.howaustic` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 28 | `f.iq` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 29 | `f.meme` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 30 | `f.cat` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 31 | `f.dog` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 32 | `f.coinflip` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 33 | `f.roll` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 34 | `f.rps` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 35 | `f.choose` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 36 | `f.fact` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 37 | `f.trivia` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 38 | `f.slap` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 39 | `f.hug` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 40 | `f.pat` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 41 | `f.kiss` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 42 | `f.cuddle` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 43 | `f.bite` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 44 | `f.punch` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 45 | `f.poke` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 46 | `f.lick` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 47 | `f.boop` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 48 | `f.tickle` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 49 | `f.wave` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 50 | `f.highfive` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 51 | `f.cry` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 52 | `f.laugh` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 53 | `f.blush` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 54 | `f.yeet` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 55 | `f.dance` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
 #### `Commands/nsfw.py` — Nsfw (5 düğüm, Eğlence ve Araçlar)
 
 | # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
 |---:|---|---|---|---|---|---|---|---|
-| 56 | `f.nsfw` | group | — | miras | 1/5.0sn/üye | `/nsfw` | NSFW görsel komutlarını gruplar. | 50 |
-| 57 | `f.nsfw bdsm` | command | — | miras | 1/5.0sn/üye | `/nsfw bdsm` | Rastgele BDSM görseli gönderir. | 58 |
-| 58 | `f.nsfw hentai` | command | — | miras | 1/5.0sn/üye | `/nsfw hentai` | Rastgele hentai görseli gönderir. | 66 |
-| 59 | `f.nsfw feet` | command | — | miras | 1/5.0sn/üye | `/nsfw feet` | Rastgele ayak görseli gönderir. | 72 |
-| 60 | `f.nsfw rule34` | command | — | miras | 1/5.0sn/üye | `/nsfw rule34` | Rule34 üzerinde görsel arar. | 78 |
+| 56 | `f.nsfw` | ☑ | ☑ | miras | ☑ | ☑ | NSFW görsel komutlarını gruplar. | ☑ |
+| 57 | `f.nsfw bdsm` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 58 | `f.nsfw hentai` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 59 | `f.nsfw feet` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 60 | `f.nsfw rule34` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
 #### `Commands/economy.py` — Economy (36 düğüm, Gelişim ve Ekonomi)
 
 | # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
 |---:|---|---|---|---|---|---|---|---|
-| 61 | `f.perk` | group | — | miras | — | `/perk` | Satın alınan ekonomik ayrıcalıkları yönetir. | 259 |
-| 62 | `f.perk color` | command | [color_hex] | miras | — | `/perk color` | Rank/top rol rengini değiştirir. | 268 |
-| 63 | `f.perk title` | command | [text] | miras | — | `/perk title` | Profil başlığını değiştirir. | 298 |
-| 64 | `f.balance` | command | [member] | public | — | `/balance` | Cüzdan ve banka bakiyesini gösterir. | 318 |
-| 65 | `f.deposit` | command | [amount] | public | — | `/deposit` | Parayı cüzdandan bankaya yatırır. | 338 |
-| 66 | `f.withdraw` | command | [amount] | public | — | `/withdraw` | Parayı bankadan cüzdana çeker. | 363 |
-| 67 | `f.daily` | command | — | public | — | `/daily` | Günlük ödülü alır. | 390 |
-| 68 | `f.work` | command | — | public | — | `/work` | Çalışarak para kazanır. | 413 |
-| 69 | `f.beg` | command | — | public | 1/30.0sn/üye | `/beg` | Dilenerek az miktarda para kazanır. | 457 |
-| 70 | `f.fish` | command | — | public | — | `/fish` | Balık tutarak para veya eşya kazanır. | 482 |
-| 71 | `f.hunt` | command | — | public | — | `/hunt` | Avlanarak para veya eşya kazanır. | 516 |
-| 72 | `f.mine` | command | — | public | — | `/mine` | Madencilik yaparak para veya eşya kazanır. | 550 |
-| 73 | `f.shop` | command | — | public | — | `/shop` | Ekonomi mağazasını gösterir. | 587 |
-| 74 | `f.buy` | command | [item_id] | public | — | `/buy` | Mağazadan bir eşya satın alır. | 605 |
-| 75 | `f.sell` | command | [item_id] [amount] | public | — | `/sell` | Envanterdeki bir eşyayı satar. | 634 |
-| 76 | `f.inventory` | command | [member] | public | — | `/inventory` | Envanteri gösterir. | 664 |
-| 77 | `f.use` | command | [item_id] | public | — | `/use` | Envanterdeki bir eşyayı kullanır. | 685 |
-| 78 | `f.slots` | command | [bet] | public | 1/5.0sn/üye | `/slots` | Slot makinesinde bahis oynar. | 718 |
-| 79 | `f.gamble` | command | [choice] [bet] | public | 1/5.0sn/üye | `/gamble` | Yazı tura benzeri şans oyunu oynar. | 782 |
-| 80 | `f.roulette` | command | [bet_on] [bet] | public | 1/5.0sn/üye | `/roulette` | Rulet oynar. | 828 |
-| 81 | `f.blackjack` | command | [bet] | public | 1/5.0sn/üye | `/blackjack` | Blackjack oynar. | 880 |
-| 82 | `f.highlow` | command | [bet] | public | 1/5.0sn/üye | `/highlow` | Yüksek-düşük kart oyunu oynar. | 998 |
-| 83 | `f.crime` | command | — | public | 1/2700.0sn/üye | `/crime` | Suç işleyerek yüksek riskli para kazanır. | 1051 |
-| 84 | `f.scratch` | command | — | public | 1/5.0sn/üye | `/scratch` | Kazı kazan kartı açar. | 1091 |
-| 85 | `f.rob` | command | [member] | public | 1/10.0sn/üye | `/rob` | Başka bir üyeyi soymaya çalışır. | 1111 |
-| 86 | `f.pay` | command | [member] [amount] | public | 1/5.0sn/üye | `/pay` | Başka bir üyeye para gönderir. | 1178 |
-| 87 | `f.marry` | command | [member] | public | — | `/marry` | Bir üyeye evlenme teklifi eder. | 1201 |
-| 88 | `f.divorce` | command | — | public | — | `/divorce` | Evliliği sonlandırır. | 1249 |
-| 89 | `f.profile` | command | [member] | public | — | `/profile` | Ekonomi profilini gösterir. | 1271 |
-| 90 | `f.leaderboard` | command | — | public | 1/5.0sn/üye | `/leaderboard` | En zengin üyeleri listeler. | 1305 |
-| 91 | `f.cooldowns` | command | — | public | 1/5.0sn/üye | `/cooldowns` | Ekonomi komutlarının bekleme sürelerini gösterir. | 1328 |
-| 92 | `f.farm` | group | — | miras | — | `/farm` | Sanal tarla yönetimini açar. | 1355 |
-| 93 | `f.farm plant` | command | [crop] | miras | — | `/farm plant` | Tarlaya tohum eker. | 1366 |
-| 94 | `f.farm water` | command | — | miras | — | `/farm water` | Tarlayı sular. | 1391 |
-| 95 | `f.farm status` | command | — | miras | — | `/farm status` | Tarlanın durumunu gösterir. | 1408 |
-| 96 | `f.farm harvest` | command | — | miras | — | `/farm harvest` | Olgunlaşan ürünleri hasat eder. | 1431 |
+| 61 | `f.perk` | ☑ | ☑ | miras | ☑ | ☑ | Satın alınan ekonomik ayrıcalıkları yönetir. | ☑ |
+| 62 | `f.perk color` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 63 | `f.perk title` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 64 | `f.balance` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 65 | `f.deposit` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 66 | `f.withdraw` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 67 | `f.daily` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 68 | `f.work` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 69 | `f.beg` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 70 | `f.fish` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 71 | `f.hunt` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 72 | `f.mine` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 73 | `f.shop` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 74 | `f.buy` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 75 | `f.sell` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 76 | `f.inventory` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 77 | `f.use` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 78 | `f.slots` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 79 | `f.gamble` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 80 | `f.roulette` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 81 | `f.blackjack` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 82 | `f.highlow` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 83 | `f.crime` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 84 | `f.scratch` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 85 | `f.rob` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 86 | `f.pay` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 87 | `f.marry` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 88 | `f.divorce` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 89 | `f.profile` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 90 | `f.leaderboard` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 91 | `f.cooldowns` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 92 | `f.farm` | ☑ | ☑ | miras | ☑ | ☑ | Sanal tarla yönetimini açar. | ☑ |
+| 93 | `f.farm plant` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 94 | `f.farm water` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 95 | `f.farm status` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 96 | `f.farm harvest` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
 #### `Commands/leveling.py` — Leveling (22 düğüm, Gelişim ve Ekonomi)
 
 | # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
 |---:|---|---|---|---|---|---|---|---|
-| 97 | `f.rank` | command | [member] | public | 1/5.0sn/üye | `/rank` | Üyenin seviye kartını gösterir. | 713 |
-| 98 | `f.rankpanel` | command | — | public | 1/5.0sn/üye | `/rankpanel` | Butonlu seviye panelini açar. | 743 |
-| 99 | `f.level` | group | — | miras | — | `/level` | Seviye sistemini yönetir. | 765 |
-| 100 | `f.level reward_add` | command | [level] [role] | owner | — | `/level reward_add` | Bir seviye için rol ödülü tanımlar. | 778 |
-| 101 | `f.level reward_remove` | command | [level] | owner | — | `/level reward_remove` | Bir seviyenin rol ödülünü kaldırır. | 793 |
-| 102 | `f.level reward_list` | command | — | owner | — | `/level reward_list` | Tanımlı seviye rol ödüllerini listeler. | 806 |
-| 103 | `f.level multiplier_add` | command | <role> <multiplier> | owner | — | `/level multiplier_add` | Bir role XP çarpanı ekler. | 826 |
-| 104 | `f.level multiplier_remove` | command | <role> | owner | — | `/level multiplier_remove` | Bir rolün XP çarpanını kaldırır. | 840 |
-| 105 | `f.level multiplier_list` | command | — | owner | — | `/level multiplier_list` | Tanımlı XP çarpanlarını listeler. | 851 |
-| 106 | `f.level ignore_add` | command | [channel] | owner | — | `/level ignore_add` | Bir kanalı XP kazanımından muaf tutar. | 872 |
-| 107 | `f.level ignore_remove` | command | [channel] | owner | — | `/level ignore_remove` | Bir kanalın XP muafiyetini kaldırır. | 886 |
-| 108 | `f.level channel` | group | — | miras | — | `/level channel` | Seviye atlama duyuru kanalını yönetir. | 900 |
-| 109 | `f.level channel set` | command | <channel> | owner | — | `/level channel set` | Seviye atlama duyuruları için kanal ayarlar. | 906 |
-| 110 | `f.level channel remove` | command | — | owner | — | `/level channel remove` | Seviye atlama duyurularını kapatır. | 917 |
-| 111 | `f.level xp_rate` | group | — | miras | — | `/level xp_rate` | Sunucu XP oranını yönetir. | 927 |
-| 112 | `f.level xp_rate set` | command | <min_xp> <max_xp> | owner | — | `/level xp_rate set` | Sunucunun global XP çarpanını ayarlar. | 933 |
-| 113 | `f.level rank_bg` | command | — | public | 1/10.0sn/üye | `/level rank_bg` | Rank kartı arka planını web paneli üzerinden değiştirir. | 949 |
-| 114 | `f.level rank_color` | command | <hex_code> | public | — | `/level rank_color` | Rank kartı tema rengini değiştirir. | 975 |
-| 115 | `f.leaderboard_xp` | command | — | public | 1/5.0sn/üye | `/leaderboard_xp` | XP sıralamasını gösterir. | 989 |
-| 116 | `f.leaderboard_voice` | command | — | public | 1/5.0sn/üye | `/leaderboard_voice` | Ses XP sıralamasını gösterir. | 1008 |
-| 117 | `f.level add` | command | <member> <amount> | miras | — | `/level add` | Bir üyeye manuel XP ekler. | 1026 |
-| 118 | `f.level remove` | command | <member> <amount> | miras | — | `/level remove` | Bir üyeden manuel XP siler. | 1037 |
+| 97 | `f.rank` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 98 | `f.rankpanel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 99 | `f.level` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 100 | `f.level reward_add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 101 | `f.level reward_remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 102 | `f.level reward_list` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 103 | `f.level multiplier_add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 104 | `f.level multiplier_remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 105 | `f.level multiplier_list` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 106 | `f.level ignore_add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 107 | `f.level ignore_remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 108 | `f.level channel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 109 | `f.level channel set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 110 | `f.level channel remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 111 | `f.level xp_rate` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 112 | `f.level xp_rate set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 113 | `f.level rank_bg` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 114 | `f.level rank_color` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 115 | `f.leaderboard_xp` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 116 | `f.leaderboard_voice` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 117 | `f.level add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 118 | `f.level remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
 #### `Commands/administration/moderation.py` — Moderation (22 düğüm, Moderasyon)
 
 | # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
 |---:|---|---|---|---|---|---|---|---|
-| 119 | `f.kick` | command | [user] [reason] | owner | — | `/kick` | Bir üyeyi sunucudan atar. | 122 |
-| 120 | `f.ban` | command | [user] [reason] | owner | — | `/ban` | Bir üyeyi sunucudan yasaklar. | 154 |
-| 121 | `f.unban` | command | <user_id> [reason] | owner | — | `/unban` | Yasaklı bir kullanıcının yasağını kaldırır. | 186 |
-| 122 | `f.softban` | command | [user] [days] [reason] | owner | — | `/softban` | Üyeyi yasaklar, son günlerin mesajlarını siler ve yasağı hemen kaldırır. | 214 |
-| 123 | `f.timeout` | command | [user] [minutes] [reason] | owner | — | `/timeout` | Bir üyeye belirtilen süre boyunca zaman aşımı uygular. | 273 |
-| 124 | `f.untimeout` | command | [user] [reason] | owner | — | `/untimeout` | Bir üyenin zaman aşımını kaldırır. | 316 |
-| 125 | `f.purge` | command | [amount] | owner | — | `/purge` | Kanaldan belirtilen sayıda mesajı toplu olarak siler. | 348 |
-| 126 | `f.slowmode` | command | [seconds] [channel] | owner | — | `/slowmode` | Kanalın yavaş mod süresini ayarlar. | 377 |
-| 127 | `f.warn` | command | <user> [reason] | owner | — | `/warn` | Bir üyeye uyarı verir ve veritabanına kaydeder. | 431 |
-| 128 | `f.warns` | command | [user] | owner | — | `/warns` | Bir üyenin uyarılarını listeler. | 503 |
-| 129 | `f.clearwarn` | command | <warn_id> | owner | — | `/clearwarn` | Tek bir uyarı kaydını siler. | 512 |
-| 130 | `f.vmute` | command | <user> [reason] | owner | — | `/vmute` | Üyeyi ses kanalında susturur. | 547 |
-| 131 | `f.vunmute` | command | <user> [reason] | owner | — | `/vunmute` | Üyenin ses susturmasını kaldırır. | 571 |
-| 132 | `f.vdeafen` | command | <user> [reason] | owner | — | `/vdeafen` | Üyeyi ses kanalında sağırlaştırır. | 595 |
-| 133 | `f.vundeafen` | command | <user> [reason] | owner | — | `/vundeafen` | Üyenin ses sağırlaştırmasını kaldırır. | 619 |
-| 134 | `f.vdisconnect` | command | <user> [reason] | owner | — | `/vdisconnect` | Üyeyi bulunduğu ses kanalından çıkarır. | 643 |
-| 135 | `f.vmove` | command | <user> <channel> [reason] | owner | — | `/vmove` | Üyeyi başka bir ses kanalına taşır. | 669 |
-| 136 | `f.create_channel` | command | <channel_name> | owner | — | `/create_channel` | Yeni bir metin kanalı oluşturur. | 706 |
-| 137 | `f.delete_channel` | command | <channel> | owner | — | `/delete_channel` | Bir metin kanalını siler. | 719 |
-| 138 | `f.nuke` | command | [channel] | owner | — | `/nuke` | Kanalı klonlayıp mesajlarını temizleyerek sıfırlar. | 738 |
-| 139 | `f.modlogs` | command | [user] [limit] | owner | — | `/modlogs` | Sunucunun moderasyon işlem geçmişini gösterir. | 763 |
-| 140 | `f.modpanel` | command | — | owner | — | `/modpanel` | Moderatör kontrol panelini açar. | 812 |
+| 119 | `f.kick` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 120 | `f.ban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 121 | `f.unban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 122 | `f.softban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 123 | `f.timeout` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 124 | `f.untimeout` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 125 | `f.purge` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 126 | `f.slowmode` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 127 | `f.warn` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 128 | `f.warns` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 129 | `f.clearwarn` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 130 | `f.vmute` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 131 | `f.vunmute` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 132 | `f.vdeafen` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 133 | `f.vundeafen` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 134 | `f.vdisconnect` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 135 | `f.vmove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 136 | `f.create_channel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 137 | `f.delete_channel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 138 | `f.nuke` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 139 | `f.modlogs` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 140 | `f.modpanel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
 #### `Commands/automod.py` — AutoMod (8 düğüm, Moderasyon)
 
 | # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
 |---:|---|---|---|---|---|---|---|---|
-| 141 | `f.automod` | group | — | owner | — | `/automod` | Otomatik moderasyon filtrelerini yönetir. | 227 |
-| 142 | `f.automod antilink` | command | [action] | owner | — | `/automod antilink` | Anti-link filtresini açar veya kapatır. | 250 |
-| 143 | `f.automod antispam` | command | [action] | owner | — | `/automod antispam` | Anti-spam filtresini açar veya kapatır. | 265 |
-| 144 | `f.automod antiprofanity` | command | [action] | owner | — | `/automod antiprofanity` | Küfür filtresini açar veya kapatır. | 280 |
-| 145 | `f.automod antizalgo` | command | [action] | owner | — | `/automod antizalgo` | Zalgo (bozuk karakter) filtresini açar veya kapatır. | 295 |
-| 146 | `f.automod whitelist` | group | — | owner | — | `/automod whitelist` | Bağlantı beyaz listesini yönetir. | 310 |
-| 147 | `f.automod whitelist add` | command | [domain] | owner | — | `/automod whitelist add` | Beyaz listeye bir alan adı ekler. | 322 |
-| 148 | `f.automod whitelist remove` | command | [domain] | owner | — | `/automod whitelist remove` | Beyaz listeden bir alan adı çıkarır. | 346 |
+| 141 | `f.automod` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 142 | `f.automod antilink` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 143 | `f.automod antispam` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 144 | `f.automod antiprofanity` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 145 | `f.automod antizalgo` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 146 | `f.automod whitelist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 147 | `f.automod whitelist add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 148 | `f.automod whitelist remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
 #### `Commands/administration/permissions.py` — Permissions (10 düğüm, Yetkilendirme)
 
@@ -396,19 +396,19 @@ Her satır tek bir kayıtlı düğümdür. Alt komutlar ait oldukları grubun al
 
 | # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
 |---:|---|---|---|---|---|---|---|---|
-| 232 | `f.givemoney` | command | [target] [amount] | miras | — | `/givemoney` | Bir kullanıcıya ekonomi bakiyesi ekler. | 84 |
-| 233 | `f.takemoney` | command | [target] [amount] | miras | — | `/takemoney` | Bir kullanıcıdan ekonomi bakiyesi düşer. | 110 |
-| 234 | `f.ecoban` | command | [target] | miras | — | `/ecoban` | Kullanıcıyı ekonomi sisteminden yasaklar. | 133 |
-| 235 | `f.ecounban` | command | [target] | miras | — | `/ecounban` | Kullanıcının ekonomi yasağını kaldırır. | 149 |
-| 236 | `f.botban` | command | [target] | miras | — | `/botban` | Kullanıcıyı botu kullanmaktan yasaklar. | 163 |
-| 237 | `f.botunban` | command | [target] | miras | — | `/botunban` | Kullanıcının bot yasağını kaldırır. | 179 |
-| 238 | `f.sync` | command | — | miras | — | `/sync` | Slash komutlarını sunucuya veya globale senkronize eder. | 195 |
+| 232 | `f.givemoney` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 233 | `f.takemoney` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 234 | `f.ecoban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 235 | `f.ecounban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 236 | `f.botban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 237 | `f.botunban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| 238 | `f.sync` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
 #### `Commands/role_sync.py` — RoleSync (1 düğüm, Yönetim ve Ayarlar)
 
 | # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
 |---:|---|---|---|---|---|---|---|---|
-| 239 | `f.sync_roles` | command | — | owner | — | `/sync_roles` | Kullanıcı rollerini veritabanıyla senkronize eder. | 22 |
+| 239 | `f.sync_roles` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
 #### `Commands/forms.py` — FormsCog (4 düğüm, Başvuru ve Formlar)
 
@@ -432,7 +432,7 @@ Her satır tek bir kayıtlı düğümdür. Alt komutlar ait oldukları grubun al
 
 | # | Prefix yolu | Tür | Parametreler | Erişim | CD | Slash yolu | Açıklama (öneri) | Kaynak |
 |---:|---|---|---|---|---|---|---|---|
-| 248 | `f.oda-kurulum` | command | — | app | — | `/oda-kurulum` | Özel ses odası sistemini kurar. | 450 |
+| 248 | `f.oda-kurulum` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
 > Toplam listelenen düğüm: **248** (üst düzey 129 + alt 119).
 ### 1.4 Slash uygunluk doğrulaması
@@ -718,161 +718,161 @@ Defer kuralları:
 
 | # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 11 | `/ping` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 12 | `/owners` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 13 | `/banner` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | görsel |
-| 14 | `/avatar` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | görsel |
-| 15 | `/about` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 16 | `/userinfo` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
+| 11 | `/ping` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 12 | `/owners` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 13 | `/banner` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
+| 14 | `/avatar` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
+| 15 | `/about` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 16 | `/userinfo` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 
 #### `Commands/fun.py` — Fun
 
 | # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 17 | `/8ball` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | metin |
-| 18 | `/say` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | metin |
-| 19 | `/joke` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 20 | `/mock` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | metin |
-| 21 | `/love` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 22 | `/rage` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | grup |
-| 23 | `/rage list` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 24 | `/rage remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 25 | `/rage set` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 26 | `/howgay` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 27 | `/howaustic` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 28 | `/iq` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 29 | `/meme` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | görsel |
-| 30 | `/cat` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | görsel |
-| 31 | `/dog` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | görsel |
-| 32 | `/coinflip` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 33 | `/roll` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 34 | `/rps` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 35 | `/choose` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | metin |
-| 36 | `/fact` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 37 | `/trivia` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view |
-| 38 | `/slap` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 39 | `/hug` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 40 | `/pat` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 41 | `/kiss` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 42 | `/cuddle` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 43 | `/bite` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 44 | `/punch` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 45 | `/poke` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 46 | `/lick` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 47 | `/boop` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 48 | `/tickle` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 49 | `/wave` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 50 | `/highfive` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 51 | `/cry` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 52 | `/laugh` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 53 | `/blush` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 54 | `/yeet` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 55 | `/dance` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
+| 17 | `/8ball` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | metin |
+| 18 | `/say` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | metin |
+| 19 | `/joke` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 20 | `/mock` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | metin |
+| 21 | `/love` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 22 | `/rage` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | grup |
+| 23 | `/rage list` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 24 | `/rage remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 25 | `/rage set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 26 | `/howgay` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 27 | `/howaustic` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 28 | `/iq` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 29 | `/meme` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
+| 30 | `/cat` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
+| 31 | `/dog` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
+| 32 | `/coinflip` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 33 | `/roll` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 34 | `/rps` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 35 | `/choose` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | metin |
+| 36 | `/fact` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 37 | `/trivia` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | view |
+| 38 | `/slap` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 39 | `/hug` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 40 | `/pat` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 41 | `/kiss` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 42 | `/cuddle` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 43 | `/bite` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 44 | `/punch` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 45 | `/poke` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 46 | `/lick` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 47 | `/boop` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 48 | `/tickle` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 49 | `/wave` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 50 | `/highfive` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 51 | `/cry` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 52 | `/laugh` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 53 | `/blush` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 54 | `/yeet` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 55 | `/dance` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 
 #### `Commands/nsfw.py` — Nsfw
 
 | # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 56 | `/nsfw` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | grup |
-| 57 | `/nsfw bdsm` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 58 | `/nsfw hentai` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 59 | `/nsfw feet` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 60 | `/nsfw rule34` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
+| 56 | `/nsfw` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | grup |
+| 57 | `/nsfw bdsm` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 58 | `/nsfw hentai` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 59 | `/nsfw feet` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 60 | `/nsfw rule34` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 
 #### `Commands/economy.py` — Economy
 
 | # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 61 | `/perk` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | grup |
-| 62 | `/perk color` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 63 | `/perk title` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 64 | `/balance` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 65 | `/deposit` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | autocomplete |
-| 66 | `/withdraw` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | autocomplete |
-| 67 | `/daily` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 68 | `/work` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 69 | `/beg` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 70 | `/fish` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 71 | `/hunt` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 72 | `/mine` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 73 | `/shop` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 74 | `/buy` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | autocomplete |
-| 75 | `/sell` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | autocomplete |
-| 76 | `/inventory` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 77 | `/use` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 78 | `/slots` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view |
-| 79 | `/gamble` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | autocomplete |
-| 80 | `/roulette` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | autocomplete |
-| 81 | `/blackjack` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view |
-| 82 | `/highlow` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view |
-| 83 | `/crime` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 84 | `/scratch` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 85 | `/rob` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 86 | `/pay` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 87 | `/marry` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 88 | `/divorce` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 89 | `/profile` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 90 | `/leaderboard` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 91 | `/cooldowns` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 92 | `/farm` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | grup |
-| 93 | `/farm plant` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 94 | `/farm water` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 95 | `/farm status` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 96 | `/farm harvest` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
+| 61 | `/perk` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | grup |
+| 62 | `/perk color` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 63 | `/perk title` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 64 | `/balance` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 65 | `/deposit` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | autocomplete |
+| 66 | `/withdraw` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | autocomplete |
+| 67 | `/daily` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 68 | `/work` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 69 | `/beg` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 70 | `/fish` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 71 | `/hunt` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 72 | `/mine` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 73 | `/shop` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 74 | `/buy` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | autocomplete |
+| 75 | `/sell` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | autocomplete |
+| 76 | `/inventory` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 77 | `/use` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 78 | `/slots` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | view |
+| 79 | `/gamble` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | autocomplete |
+| 80 | `/roulette` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | autocomplete |
+| 81 | `/blackjack` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | view |
+| 82 | `/highlow` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | view |
+| 83 | `/crime` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 84 | `/scratch` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 85 | `/rob` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 86 | `/pay` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 87 | `/marry` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 88 | `/divorce` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 89 | `/profile` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 90 | `/leaderboard` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 91 | `/cooldowns` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 92 | `/farm` | ☑ | ☑ | ☐ | ☑ | ☑ | ☐ | ☑ | ☑ | ☑ | ☑ | grup |
+| 93 | `/farm plant` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 94 | `/farm water` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 95 | `/farm status` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 96 | `/farm harvest` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 
 #### `Commands/leveling.py` — Leveling
 
 | # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 97 | `/rank` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | görsel |
-| 98 | `/rankpanel` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view |
-| 99 | `/level` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | grup |
-| 100 | `/level reward_add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 101 | `/level reward_remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 102 | `/level reward_list` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 103 | `/level multiplier_add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 104 | `/level multiplier_remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 105 | `/level multiplier_list` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 106 | `/level ignore_add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 107 | `/level ignore_remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 108 | `/level channel` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | grup |
-| 109 | `/level channel set` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye |
-| 110 | `/level channel remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye |
-| 111 | `/level xp_rate` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | grup |
-| 112 | `/level xp_rate set` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | 3 seviye |
-| 113 | `/level rank_bg` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 114 | `/level rank_color` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 115 | `/leaderboard_xp` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 116 | `/leaderboard_voice` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 117 | `/level add` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 118 | `/level remove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
+| 97 | `/rank` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | görsel |
+| 98 | `/rankpanel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | view |
+| 99 | `/level` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | grup |
+| 100 | `/level reward_add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 101 | `/level reward_remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 102 | `/level reward_list` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 103 | `/level multiplier_add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 104 | `/level multiplier_remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 105 | `/level multiplier_list` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 106 | `/level ignore_add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 107 | `/level ignore_remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 108 | `/level channel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | grup |
+| 109 | `/level channel set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 seviye |
+| 110 | `/level channel remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 seviye |
+| 111 | `/level xp_rate` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | grup |
+| 112 | `/level xp_rate set` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | 3 seviye |
+| 113 | `/level rank_bg` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 114 | `/level rank_color` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 115 | `/leaderboard_xp` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 116 | `/leaderboard_voice` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 117 | `/level add` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 118 | `/level remove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 
 #### `Commands/administration/moderation.py` — Moderation
 
 | # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 119 | `/kick` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, onay |
-| 120 | `/ban` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, onay |
-| 121 | `/unban` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 122 | `/softban` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | onay |
-| 123 | `/timeout` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok |
-| 124 | `/untimeout` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok |
-| 125 | `/purge` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | doc yok, onay |
-| 126 | `/slowmode` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | autocomplete |
-| 127 | `/warn` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 128 | `/warns` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 129 | `/clearwarn` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | onay |
-| 130 | `/vmute` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 131 | `/vunmute` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 132 | `/vdeafen` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 133 | `/vundeafen` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 134 | `/vdisconnect` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 135 | `/vmove` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 136 | `/create_channel` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 137 | `/delete_channel` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | onay |
-| 138 | `/nuke` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | onay |
-| 139 | `/modlogs` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
-| 140 | `/modpanel` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | view |
+| 119 | `/kick` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | doc yok, onay |
+| 120 | `/ban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | doc yok, onay |
+| 121 | `/unban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 122 | `/softban` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | onay |
+| 123 | `/timeout` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | doc yok |
+| 124 | `/untimeout` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | doc yok |
+| 125 | `/purge` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | doc yok, onay |
+| 126 | `/slowmode` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | autocomplete |
+| 127 | `/warn` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 128 | `/warns` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 129 | `/clearwarn` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | onay |
+| 130 | `/vmute` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 131 | `/vunmute` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 132 | `/vdeafen` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 133 | `/vundeafen` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 134 | `/vdisconnect` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 135 | `/vmove` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 136 | `/create_channel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 137 | `/delete_channel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | onay |
+| 138 | `/nuke` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | onay |
+| 139 | `/modlogs` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
+| 140 | `/modpanel` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | view |
 
 #### `Commands/automod.py` — AutoMod
 
@@ -1011,7 +1011,7 @@ Defer kuralları:
 
 | # | Komut | S1 | S2 | S3 | S4 | S5 | S6 | S7 | S8 | S9 | S10 | Özel |
 |---:|---|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|:--:|---|
-| 239 | `/sync_roles` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | — |
+| 239 | `/sync_roles` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | — |
 
 #### `Commands/forms.py` — FormsCog
 
@@ -1392,3 +1392,10 @@ Her komut için en az:
 | Supervisor rapor düzeni | §7 — şablon, kodlar, kanıt, örnek |
 
 > **Not:** Bu belge plan aşamasıdır; uygulama ayrı görevlerde faz faz yürütülür. Hiçbir kod dosyası bu görevde değiştirilmemiştir.
+
+> **FINAL-3 uzlaştırması (2026-12-11):** Bu dosya `night/slash-plan` envanteri esas alınarak;
+> moderasyon/leveling/ekonomi/eğlence/özel-ses dilimlerinin işaretlediği ☑ hücreleri satır numarasıyla üstüne işlenerek birleştirildi.
+> Ticket/form diliminin kendi iskelet PLAN metni (ortak sözleşme özeti) merge sırasında
+> `docs/slash-migration/` altındaki dilim raporlarıyla birlikte korundu; dilim kanıtları:
+> `moderasyon-raporu.md`, `ekonomi-raporu.md`, `F1-eglence-raporu.md`, `ozel-ses-raporu.md`,
+> `docs/night-shift/slash-ticket-form-2026-12-11.md`.
