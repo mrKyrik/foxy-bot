@@ -214,6 +214,93 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
         await ticket_channel.send(content=f"{user.mention}", embed=embed, view=close_view)
 
 
+# ── UX-D bilet üye yönetimi: buton -> UserSelect -> onay ─────────────────────
+
+class TicketMemberConfirmView(discord.ui.View):
+    """Üye ekle/çıkar onayı; onay anında yetki yeniden doğrulanır."""
+
+    def __init__(self, cog, owner_id: int, action: str, member_id: int) -> None:
+        super().__init__(timeout=120)
+        self.cog = cog
+        self.owner_id = owner_id
+        self.action = action  # "add" | "remove"
+        self.member_id = member_id
+        self._done = False
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message("❌ Bu onayı yalnızca işlemi başlatan kişi kullanabilir.", ephemeral=True)
+            return False
+        return True
+
+    async def _finish(self, interaction, text: str) -> None:
+        self._done = True
+        for child in self.children:
+            child.disabled = True
+        try:
+            await interaction.message.edit(view=self)
+        except discord.HTTPException:
+            pass
+        await interaction.followup.send(text, ephemeral=True)
+
+    @discord.ui.button(label="Onayla", emoji="✅", style=discord.ButtonStyle.success, custom_id="ticket_member_confirm_btn")
+    async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if self._done:
+            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+        cog = self.cog or interaction.client.get_cog("Tickets")
+        if cog is None or interaction.guild is None or interaction.channel is None:
+            return await interaction.followup.send("❌ Bilet paneli bulunamadı.", ephemeral=True)
+        if not await cog._can_manage_ticket(interaction.guild, interaction.channel, interaction.user):
+            return await interaction.followup.send("❌ Yetki yok: bilet sahibi veya yetkili olmalısınız.", ephemeral=True)
+        member = interaction.guild.get_member(self.member_id)
+        if member is None:
+            return await interaction.followup.send("❌ Üye bu sunucuda bulunamadı.", ephemeral=True)
+        if self.action == "add":
+            await interaction.channel.set_permissions(member, view_channel=True, send_messages=True, read_message_history=True)
+            text = f"✅ {member.mention} bilete eklendi."
+        else:
+            await interaction.channel.set_permissions(member, overwrite=None)
+            text = f"✅ {member.mention} biletten çıkarıldı."
+        await self._finish(interaction, text)
+
+    @discord.ui.button(label="Vazgeç", emoji="❌", style=discord.ButtonStyle.danger, custom_id="ticket_member_cancel_btn")
+    async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if self._done:
+            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+        await self._finish(interaction, "↩️ İşlem iptal edildi; hiçbir değişiklik yapılmadı.")
+
+
+class TicketMemberSelectView(discord.ui.View):
+    """Eklenecek/çıkarılacak üyeyi UserSelect ile seçtirir."""
+
+    def __init__(self, cog, owner_id: int, action: str) -> None:
+        super().__init__(timeout=120)
+        self.cog = cog
+        self.owner_id = owner_id
+        self.action = action
+        self.user_select = discord.ui.UserSelect(placeholder="Üye seçin…", min_values=1, max_values=1)
+        self.user_select.callback = self._on_select
+        self.add_item(self.user_select)
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message("❌ Bu menüyü yalnızca işlemi başlatan kişi kullanabilir.", ephemeral=True)
+            return False
+        return True
+
+    async def _on_select(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
+        member = self.user_select.values[0]
+        verb = "eklenecek" if self.action == "add" else "çıkarılacak"
+        view = TicketMemberConfirmView(self.cog, self.owner_id, self.action, member.id)
+        await interaction.followup.send(
+            f"👤 **{member.display_name}** bilete {verb}. Onaylıyor musunuz?",
+            view=view, ephemeral=True,
+        )
+
+
 class TicketCloseView(discord.ui.View):
     def __init__(self, cog: "Tickets", ticket_id: str = None) -> None:
         super().__init__(timeout=None)
@@ -328,6 +415,34 @@ class TicketCloseView(discord.ui.View):
             view=confirm_view,
             ephemeral=False,
         )
+
+
+    async def _open_member_select(self, interaction: discord.Interaction, action: str) -> None:
+        cog = self.cog or interaction.client.get_cog("Tickets")
+        if cog is None or interaction.guild is None or interaction.channel is None:
+            return await interaction.response.send_message("❌ Bilet paneli bulunamadı.", ephemeral=True)
+        if not await cog._can_manage_ticket(interaction.guild, interaction.channel, interaction.user):
+            return await interaction.response.send_message("❌ Yetki yok: bilet sahibi veya yetkili olmalısınız.", ephemeral=True)
+        view = TicketMemberSelectView(cog, interaction.user.id, action)
+        await interaction.response.send_message("👤 Üye seçin:", view=view, ephemeral=True)
+
+    @discord.ui.button(
+        label="Üye Ekle",
+        style=discord.ButtonStyle.secondary,
+        emoji="👤",
+        custom_id="add_member_ticket_btn",
+    )
+    async def add_member(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await self._open_member_select(interaction, "add")
+
+    @discord.ui.button(
+        label="Üye Çıkar",
+        style=discord.ButtonStyle.secondary,
+        emoji="🚪",
+        custom_id="remove_member_ticket_btn",
+    )
+    async def remove_member(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await self._open_member_select(interaction, "remove")
 
 
 class TicketConfirmCloseView(discord.ui.View):
@@ -603,6 +718,25 @@ class Tickets(commands.Cog):
         member_roles = {str(r.id) for r in member.roles}
         return any(rid in member_roles for rid in _parse_id_list(_col(settings, "support_role_id")))
 
+    async def _ticket_owner(self, channel) -> tuple[bool, int]:
+        """(bilet kanalı mı, sahip id). DB kaydı yoksa topic'teki ID'ye düşer."""
+        active_ticket = await self.bot.db.fetchone(
+            "SELECT owner_id FROM active_tickets WHERE channel_id=?", str(channel.id)
+        )
+        if active_ticket is None and not (channel.name or "").startswith("ticket-"):
+            return False, 0
+        owner_id = 0
+        if active_ticket is not None:
+            owner_id = int(_col(active_ticket, "owner_id") or 0)
+        elif channel.topic and channel.topic.isdigit():
+            owner_id = int(channel.topic)
+        return True, owner_id
+
+    async def _can_manage_ticket(self, guild, channel, member) -> bool:
+        """Bilet sahibi veya yetkili (ekip) üye yönetimi yapabilir; komut+panel ortak yolu."""
+        _, owner_id = await self._ticket_owner(channel)
+        return member.id == owner_id or await self._member_is_staff(guild, member)
+
     @commands.hybrid_group(
         name="ticket",
         aliases=["bilet"],
@@ -703,10 +837,8 @@ class Tickets(commands.Cog):
                 embed=usage_embed(f"{ctx.prefix}ticket add <@üye>", thumbnail_url=thumb)
             )
 
-        active_ticket = await self.bot.db.fetchone(
-            "SELECT owner_id FROM active_tickets WHERE channel_id=?", str(ctx.channel.id)
-        )
-        if active_ticket is None and not (ctx.channel.name or "").startswith("ticket-"):
+        is_ticket, _ = await self._ticket_owner(ctx.channel)
+        if not is_ticket:
             return await ctx.send(
                 embed=error_embed(
                     "❌ Bilet Kanalı Değil",
@@ -715,14 +847,7 @@ class Tickets(commands.Cog):
                 )
             )
 
-        owner_id = 0
-        if active_ticket is not None:
-            owner_id = int(_col(active_ticket, "owner_id") or 0)
-        elif ctx.channel.topic and ctx.channel.topic.isdigit():
-            owner_id = int(ctx.channel.topic)
-
-        is_owner = ctx.author.id == owner_id
-        if not (is_owner or await self._member_is_staff(ctx.guild, ctx.author)):
+        if not await self._can_manage_ticket(ctx.guild, ctx.channel, ctx.author):
             return await ctx.send(
                 embed=error_embed(
                     "❌ Yetki Yok",
@@ -768,10 +893,8 @@ class Tickets(commands.Cog):
                 )
             )
 
-        active_ticket = await self.bot.db.fetchone(
-            "SELECT owner_id FROM active_tickets WHERE channel_id=?", str(ctx.channel.id)
-        )
-        if active_ticket is None and not (ctx.channel.name or "").startswith("ticket-"):
+        is_ticket, _ = await self._ticket_owner(ctx.channel)
+        if not is_ticket:
             return await ctx.send(
                 embed=error_embed(
                     "❌ Bilet Kanalı Değil",
@@ -780,14 +903,7 @@ class Tickets(commands.Cog):
                 )
             )
 
-        owner_id = 0
-        if active_ticket is not None:
-            owner_id = int(_col(active_ticket, "owner_id") or 0)
-        elif ctx.channel.topic and ctx.channel.topic.isdigit():
-            owner_id = int(ctx.channel.topic)
-
-        is_owner = ctx.author.id == owner_id
-        if not (is_owner or await self._member_is_staff(ctx.guild, ctx.author)):
+        if not await self._can_manage_ticket(ctx.guild, ctx.channel, ctx.author):
             return await ctx.send(
                 embed=error_embed(
                     "❌ Yetki Yok",

@@ -569,3 +569,7 @@
 ## [2026-12-11 23:5x] UX-D alt adim 2 — ekonomi paneli
 - Commands/economy.py: buy/sell SQL ortak execute_buy/execute_sell helperina cekildi (komut embedleri ayni); f.econpanel (prefix-only, slash limiti): Satin Al Select->onay, Esya Sat Select->adet modali->onay, Bakiye/Envanter butonlari. interaction_check yalniz sahip.
 - Test: tests/test_econ_panel_ux.py (13) + test_slash_economy guncelleme (36 hybrid + econpanel prefix istisnasi).
+
+## [2026-12-12 00:0x] UX-D alt adim 3 — ticket paneli
+- Commands/tickets.py: _ticket_owner/_can_manage_ticket helperlari (ticket add/remove komutlari ayni yolu kullanir); TicketCloseView a Uye Ekle/Cikar butonlari -> UserSelect -> TicketMemberConfirmView (onay aninda yetki tekrar kontrolu, tek kullanim).
+- Test: tests/test_ticket_panel_ux.py (9) + test_slash_ticket_form — 30 passed.
