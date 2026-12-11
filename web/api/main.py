@@ -9,7 +9,7 @@ import urllib.parse
 import jwt
 import oracledb
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Depends, UploadFile, File, Form
 from fastapi.concurrency import run_in_threadpool
@@ -677,13 +677,13 @@ async def discord_callback(request: Request):
             "allowed_guilds": allowed_guilds,
             "owned_guilds": owned_guilds,
             "guilds_data": formatted_guilds,
-            "exp": datetime.utcnow() + timedelta(minutes=15)
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=15)
         }
         refresh_payload = {
             "type": "refresh",
             "user_id": user_info["id"],
             "discord_access_token": access_token,
-            "exp": datetime.utcnow() + timedelta(days=7)
+            "exp": datetime.now(timezone.utc) + timedelta(days=7)
         }
         
         local_token = jwt.encode(access_payload, JWT_SECRET, algorithm="HS256")
@@ -733,7 +733,7 @@ async def refresh_token_endpoint(req: RefreshRequest):
             "allowed_guilds": allowed_guilds,
             "owned_guilds": owned_guilds,
             "guilds_data": formatted_guilds,
-            "exp": datetime.utcnow() + timedelta(minutes=15)
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=15)
         }
         
         # Refresh tokenı yenileyerek süresini uzatıyoruz
@@ -741,7 +741,7 @@ async def refresh_token_endpoint(req: RefreshRequest):
             "type": "refresh",
             "user_id": user_info["id"],
             "discord_access_token": discord_token,
-            "exp": datetime.utcnow() + timedelta(days=7)
+            "exp": datetime.now(timezone.utc) + timedelta(days=7)
         }
         
         local_token = jwt.encode(access_payload, JWT_SECRET, algorithm="HS256")
