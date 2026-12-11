@@ -624,10 +624,18 @@ async def on_guild_channel_create(channel: discord.abc.GuildChannel):
 
 @bot.event
 async def on_guild_channel_delete(channel: discord.abc.GuildChannel):
-    """Kanal silindiğinde önbellekten kaldır."""
+    """Kanal silindiğinde önbellekte soft-delete işaretle (satırı silme).
+
+    Satır kalırsa geçmiş loglarındaki kanal isimleri JOIN/snapshot ile
+    çözülmeye devam eder; kanal aynı ID ile tekrar eklenirse
+    update_channel_cache (database.py:384 MERGE) deleted_at'i NULL'a döner.
+    Events/server.py'daki listener da aynı soft-delete'i yapar; bu UPDATE
+    idempotenttir (deleted_at IS NULL şartı) — çift çalışsa da zararsız.
+    """
     try:
         await bot.db.execute(
-            "DELETE FROM channel_cache WHERE channel_id = ?", str(channel.id)
+            "UPDATE channel_cache SET deleted_at = SYSTIMESTAMP WHERE channel_id = ? AND deleted_at IS NULL",
+            str(channel.id),
         )
     except Exception as e:
         log.warning("on_guild_channel_delete önbellek temizleme hatası: %s", e)
