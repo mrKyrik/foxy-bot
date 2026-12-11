@@ -100,13 +100,14 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
         self.ticket_counter = ticket_counter
 
     async def on_submit(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
         user = interaction.user
         g_id = str(self.guild.id)
         
         # Check active tickets
         active = await self.cog.bot.db.fetchall("SELECT ticket_id FROM active_tickets WHERE guild_id=? AND owner_id=? AND status='open'", g_id, str(user.id))
         if len(active) >= 3:
-            return await interaction.response.send_message("❌ Aynı anda en fazla 3 aktif bilet açabilirsiniz.", ephemeral=True)
+            return await interaction.followup.send("❌ Aynı anda en fazla 3 aktif bilet açabilirsiniz.", ephemeral=True)
             
         ticket_num = self.ticket_counter + 1
         ticket_id = f"{ticket_num:03d}-{user.name}"
@@ -138,7 +139,7 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
                 reason=f"Ticket opened by {user.name}"
             )
         except Exception as e:
-            return await interaction.response.send_message(f"❌ Kanal oluşturulurken hata oluştu: {e}", ephemeral=True)
+            return await interaction.followup.send(f"❌ Kanal oluşturulurken hata oluştu: {e}", ephemeral=True)
 
         await self.cog.bot.db.execute(
             "INSERT INTO active_tickets (ticket_id, guild_id, channel_id, owner_id, reason, status) VALUES (?, ?, ?, ?, ?, ?)",
@@ -158,7 +159,7 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
                 channel_id=str(ticket_channel.id)
             )
 
-        await interaction.response.send_message(f"✅ Biletiniz başarıyla açıldı: {ticket_channel.mention}", ephemeral=True)
+        await interaction.followup.send(f"✅ Biletiniz başarıyla açıldı: {ticket_channel.mention}", ephemeral=True)
 
         mentions = " ".join([r.mention for r in self.support_roles] + [m.mention for m in self.support_users])
         if not mentions:
