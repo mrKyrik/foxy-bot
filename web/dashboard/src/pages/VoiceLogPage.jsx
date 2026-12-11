@@ -197,7 +197,6 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
         config={configFromOptions(EVENT_OPTIONS)}
         viewWindow={viewWindow}
         links={links}
-        bodyHeight={520}
         renderTooltip={({ event: meta, segment }) => {
           if (!meta) return null;
           const { user, session } = meta;
