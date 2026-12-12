@@ -42,22 +42,38 @@ FUN_PREFIX = {
     "boop", "tickle", "wave", "highfive", "cry", "laugh", "blush", "yeet", "dance",
     "funpanel",  # UX-D (t_70768248): prefix-only eğlence paneli
 }
-# "ver" prefix tarafında grubun kendisi (invoke_without_command) olarak çalışır.
-FUN_RAGE_PREFIX = {"list", "remove", "set"}
+# rage prefix alt kumesi G4'ta pariteyle genisledi: {add, list, remove, set}
+FUN_RAGE_PREFIX = {"add", "list", "remove", "set"}
 UTILS_PREFIX = {"ping", "owners", "banner", "avatar", "about", "userinfo"}
 NSFW_PREFIX = {"bdsm", "hentai", "feet", "rule34"}
 
+# FINAL5-G4: fun slash kokleri gruplandi (etkilesim/olcu/rastgele/rage);
+# dogrudan kok kalanlar: 8ball, say, meme, cat, dog, coinflip, roll, rps,
+# choose, trivia.
 FUN_SLASH = {
-    "8ball", "say", "joke", "mock", "love", "howgay", "howaustic", "iq", "meme",
-    "cat", "dog", "coinflip", "roll", "rps", "choose", "fact", "trivia", "slap",
-    "hug", "pat", "kiss", "cuddle", "bite", "punch", "poke", "lick", "boop",
-    "tickle", "wave", "highfive", "cry", "laugh", "blush", "yeet", "dance",
+    "8ball", "say", "meme", "cat", "dog", "coinflip", "roll", "rps", "choose",
+    "trivia", "etkilesim", "olcu", "rastgele",
 }
-FUN_RAGE_SLASH = {"ver", "listele", "sil", "ayarla"}
-UTILS_SLASH = {"ping", "owners", "banner", "avatar", "about", "userinfo"}
+FUN_SLASH_GROUPS = {
+    "etkilesim": {
+        "slap", "hug", "pat", "kiss", "cuddle", "bite", "punch", "poke",
+        "lick", "boop", "tickle", "wave", "highfive", "cry", "laugh",
+        "blush", "yeet", "dance",
+    },
+    "olcu": {"love", "howgay", "howaustic", "iq"},
+    "rastgele": {"joke", "mock", "fact"},
+}
+FUN_RAGE_SLASH = {"add", "list", "remove", "set"}
+# FINAL5-G4 sonrasi utils: ping/userinfo duz kok; avatar/banner profil
+# grubunda, owners/about bot grubunda.
+UTILS_SLASH = {"ping", "userinfo", "profil", "bot"}
+UTILS_SLASH_GROUPS = {
+    "profil": {"avatar", "banner"},
+    "bot": {"owners", "about"},
+}
 NSFW_SLASH = {"bdsm", "hentai", "feet", "rule34"}
 
-EXPECTED_TOTAL_NODES = 51  # 43 kök (35 fun + rage + 6 utils + nsfw) + 8 alt komut
+EXPECTED_TOTAL_NODES = 56  # 19 kok (14 fun + 4 utils + nsfw) + 37 alt komut
 EXPECTED_CALLBACKS = 49  # 39 fun + 6 utils + 4 nsfw (grup düğümlerinin gövdesi yok)
 
 
@@ -234,10 +250,16 @@ class TestSlashEglence(unittest.TestCase):
 
         for base in FUN_SLASH:
             self.assertIn(base, self.nodes, f"/{base} eksik")
+        for group, leaves in FUN_SLASH_GROUPS.items():
+            for name in leaves:
+                self.assertIn(f"{group} {name}", self.nodes)
         for name in FUN_RAGE_SLASH:
             self.assertIn(f"rage {name}", self.nodes)
         for name in UTILS_SLASH:
             self.assertIn(name, self.nodes)
+        for group, leaves in UTILS_SLASH_GROUPS.items():
+            for name in leaves:
+                self.assertIn(f"{group} {name}", self.nodes)
         for name in NSFW_SLASH:
             self.assertIn(f"nsfw {name}", self.nodes)
 
@@ -333,8 +355,8 @@ class TestSlashEglence(unittest.TestCase):
 
     # 9) Sunucu bağlamı ve NSFW işaretleri
     def test_guild_only_and_nsfw_flags(self):
-        for qualified in ("rage ver", "rage listele", "rage sil", "rage ayarla", "trivia",
-                          "banner", "avatar", "userinfo"):
+        for qualified in ("rage add", "rage list", "rage remove", "rage set", "trivia",
+                          "profil banner", "profil avatar", "userinfo"):
             self.assertTrue(self.nodes[qualified].guild_only, f"/{qualified} guild_only değil")
 
         self.assertTrue(self.nodes["nsfw"].nsfw, "/nsfw nsfw=True değil")
