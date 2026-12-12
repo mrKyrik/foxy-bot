@@ -15,10 +15,12 @@ def _initial_loc(loc) -> str:
     """Locale for a view/modal built in __init__ (no await possible there).
 
     Callers that have a live interaction resolve the real locale first and
-    pass it in; direct constructions (other cogs, tests) fall back to en,
-    the DEFAULT_LOCALE.
+    pass it in. Direct constructions without a resolved locale (other cogs
+    not yet migrated, legacy callers) keep the pre-i18n Turkish default
+    instead of flipping to English; supported-locale normalization still
+    applies to whatever is passed.
     """
-    return normalize_locale(loc) if loc else "en"
+    return normalize_locale(loc) if loc else "tr"
 
 
 async def _resolve_loc(bot, interaction) -> str:
@@ -406,9 +408,8 @@ class LogSetupView(_GuardedSetupView):
     async def quick_setup(self, interaction: discord.Interaction):
         await interaction.response.defer()
         guild = interaction.guild
-        guild = interaction.guild
-        
-        # Kategoriyi kur
+
+        # Create the category
         category = await guild.create_category("Kumiho Loglar", reason="Log quick setup")
         # Open the category only for admins: first close @everyone, then
         # grant visibility to the bot membership + all administrator roles.
@@ -1555,8 +1556,9 @@ class FormDetailedSettingsDropdown(discord.ui.Select):
 
 class SuggestionChannelSelect(discord.ui.ChannelSelect):
     def __init__(self, parent_view: 'SuggestionSetupView'):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
         super().__init__(
-            placeholder="💡 Önerilerin Atılacağı Kanalı Seç",
+            placeholder=t("setup.suggestion.placeholder", loc),
             channel_types=[discord.ChannelType.text],
             min_values=1, max_values=1, row=0
         )
@@ -1568,22 +1570,42 @@ class SuggestionChannelSelect(discord.ui.ChannelSelect):
 
 
 class SuggestionSetupView(_GuardedSetupView):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
+        self.loc = _initial_loc(loc)
         self.channel_id: str | None = None
-        
+
         self.add_item(SuggestionChannelSelect(self))
 
+        self._save_button = discord.ui.Button(
+            label=t("setup.common.save", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="💾", row=1, disabled=True,
+        )
+        self._save_button.callback = self.save_setup
+        self.add_item(self._save_button)
+
+        self._quick_button = discord.ui.Button(
+            label=t("setup.common.quick_setup", self.loc),
+            style=discord.ButtonStyle.primary, emoji="✨", row=1,
+        )
+        self._quick_button.callback = self.quick_setup
+        self.add_item(self._quick_button)
+
+        self.reset_setup = discord.ui.Button(
+            label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=1,
+        )
+        self.reset_setup.callback = self._reset_setup_impl
+        self.add_item(self.reset_setup)
+
     async def update_save_button(self, interaction: discord.Interaction):
-        save_btn = [c for c in self.children if isinstance(c, discord.ui.Button) and c.label == "💾 Kaydet"][0]
         if self.channel_id:
-            save_btn.disabled = False
-            save_btn.style = discord.ButtonStyle.success
+            self._save_button.disabled = False
+            self._save_button.style = discord.ButtonStyle.success
         await interaction.response.edit_message(view=self)
 
-    @discord.ui.button(label="💾 Kaydet", style=discord.ButtonStyle.secondary, emoji="💾", row=1, disabled=True)
-    async def save_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def save_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         if self.channel_id:
             await self.bot.db.execute(
@@ -1591,100 +1613,109 @@ class SuggestionSetupView(_GuardedSetupView):
                 str(interaction.guild.id), self.channel_id
             )
             embed = discord.Embed(
-                title="💡 Öneri Sistemi",
-                description=f"✅ Özel kurulum tamamlandı!\nÖneriler <#{self.channel_id}> kanalına gönderilecek.",
+                title=t("setup.suggestion.saved_title", loc),
+                description=t("setup.suggestion.saved_body", loc, channel=self.channel_id),
                 color=discord.Color.green()
             )
             await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="✨ Hızlı Kurulum", style=discord.ButtonStyle.primary, emoji="✨", row=1)
-    async def quick_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def quick_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         guild = interaction.guild
-        
-        channel = await guild.create_text_channel(name="💡・öneriler", reason="Öneri Hızlı Kurulum")
-        
+
+        channel = await guild.create_text_channel(name="💡・öneriler", reason="Suggestion quick setup")
+
         await self.bot.db.execute(
             "INSERT INTO suggestion_config (guild_id, channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET channel_id=excluded.channel_id",
             str(guild.id), str(channel.id)
         )
-        
+
         embed = discord.Embed(
-            title="💡 Öneri Sistemi",
-            description=f"✅ Hızlı kurulum tamamlandı!\n\nÖneriler {channel.mention} kanalına düşecek. Üyeler komut kullanarak öneri iletebilir.",
+            title=t("setup.suggestion.saved_title", loc),
+            description=t("setup.suggestion.quick_done_body", loc, mention=channel.mention),
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=1)
-    async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def _reset_setup_impl(self, interaction: discord.Interaction):
         guild_id = str(interaction.guild.id)
 
         async def _do_reset(it):
+            loc = await _resolve_loc(self.bot, it)
             await self.bot.db.execute("DELETE FROM suggestion_config WHERE guild_id=?", guild_id)
             embed = discord.Embed(
-                title="🗑️ Öneri Sistemi Sıfırlandı",
-                description="Öneri kanalı ayarı silindi. Yeni öneri alınmayacak.",
+                title=t("setup.suggestion.reset_done_title", loc),
+                description=t("setup.suggestion.reset_done_body", loc),
                 color=discord.Color.red()
             )
             await it.edit_original_response(embed=embed, view=None)
 
         await _ask_reset_confirm(
             interaction, self, _do_reset,
-            "🗑️ Öneri Sistemi Sıfırlansın mı?",
-            "Öneri kanalı ayarı silinecek; yeni öneri alınmayacak.")
+            "setup.suggestion.reset_confirm_title",
+            "setup.suggestion.reset_confirm_body")
 
 
 class AutoModDetailedSettingsDropdown(discord.ui.Select):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
+        loc = _initial_loc(loc)
         options = [
-            discord.SelectOption(label="Küfür Koruması", emoji="🤬", value="profanity"),
-            discord.SelectOption(label="Link Koruması", emoji="🔗", value="link"),
-            discord.SelectOption(label="Spam Koruması", emoji="🛡️", value="spam"),
+            discord.SelectOption(label=t("setup.automod.opt_profanity", loc), emoji="🤬", value="profanity"),
+            discord.SelectOption(label=t("setup.automod.opt_link", loc), emoji="🔗", value="link"),
+            discord.SelectOption(label=t("setup.automod.opt_spam", loc), emoji="🛡️", value="spam"),
         ]
-        super().__init__(placeholder="⚙️ Detaylı Ayarlar (OtoMod Aç/Kapat)...", min_values=1, max_values=1, options=options, row=2)
+        super().__init__(placeholder=t("setup.automod.detailed_placeholder", loc), min_values=1, max_values=1, options=options, row=2)
         self.bot = bot
+        self.loc = loc
 
     def _update_automod_status(self, guild_id: str, key: str, status: bool):
         from core.utils import json_load, json_save
         from pathlib import Path
         db_file = Path("Data/automod.json")
         data = json_load(db_file)
-        
+
         if key not in data:
             data[key] = {}
-            
+
         data[key][guild_id] = status
         json_save(db_file, data)
 
     async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         guild_id = str(interaction.guild.id)
         selected = self.values[0]
-        
+
         from core.utils import json_load
         from pathlib import Path
         db_file = Path("Data/automod.json")
         data = json_load(db_file)
-        
+
         # Determine current status to toggle
         target_key = ""
-        if selected == "profanity": target_key = "antiprofanity"
-        elif selected == "link": target_key = "antilink"
-        elif selected == "spam": target_key = "antispam"
-        
+        protection_key = "setup.automod.opt_profanity"
+        if selected == "profanity":
+            target_key = "antiprofanity"
+        elif selected == "link":
+            target_key = "antilink"
+            protection_key = "setup.automod.opt_link"
+        elif selected == "spam":
+            target_key = "antispam"
+            protection_key = "setup.automod.opt_spam"
+
         current_status = False
         if target_key in data and guild_id in data[target_key]:
             current_status = data[target_key][guild_id]
-            
+
         new_status = not current_status
         self._update_automod_status(guild_id, target_key, new_status)
-        
-        durum_text = "🟢 Aktif" if new_status else "🔴 Devre Dışı"
-        
+
+        status_text = t("setup.automod.status_on" if new_status else "setup.automod.status_off", loc)
+
         embed = discord.Embed(
-            title="🛡️ Otomoderasyon Detaylı Ayar",
-            description=f"Seçilen koruma: **{selected.capitalize()}**\nYeni Durum: **{durum_text}**",
+            title=t("setup.automod.detail_title", loc),
+            description=t("setup.automod.detail_body", loc, protection=t(protection_key, loc), status=status_text),
             color=discord.Color.green() if new_status else discord.Color.red()
         )
         await interaction.edit_original_response(embed=embed, view=None)
@@ -1692,8 +1723,9 @@ class AutoModDetailedSettingsDropdown(discord.ui.Select):
 
 class AutoModLogSelect(discord.ui.ChannelSelect):
     def __init__(self, parent_view: 'AutoModSetupView'):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
         super().__init__(
-            placeholder="📝 AutoMod Log Kanalını Seç (Opsiyonel)",
+            placeholder=t("setup.automod.log_placeholder", loc),
             channel_types=[discord.ChannelType.text],
             min_values=1, max_values=1, row=0
         )
@@ -1703,10 +1735,12 @@ class AutoModLogSelect(discord.ui.ChannelSelect):
         self.parent_view.log_channel_id = str(self.values[0].id)
         await self.parent_view.update_save_button(interaction)
 
+
 class AutoModWhitelistRoleSelect(discord.ui.RoleSelect):
     def __init__(self, parent_view: 'AutoModSetupView'):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
         super().__init__(
-            placeholder="🛡️ Beyaz Liste (Whitelist) Rolünü Seç",
+            placeholder=t("setup.automod.whitelist_placeholder", loc),
             min_values=1, max_values=1, row=1
         )
         self.parent_view = parent_view
@@ -1717,82 +1751,102 @@ class AutoModWhitelistRoleSelect(discord.ui.RoleSelect):
 
 
 class AutoModSetupView(_GuardedSetupView):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
+        self.loc = _initial_loc(loc)
         self.log_channel_id: str | None = None
         self.whitelist_role_id: str | None = None
-        
+
         self.add_item(AutoModLogSelect(self))
         self.add_item(AutoModWhitelistRoleSelect(self))
-        self.add_item(AutoModDetailedSettingsDropdown(bot))
+        self.add_item(AutoModDetailedSettingsDropdown(bot, loc=self.loc))
+
+        self._save_button = discord.ui.Button(
+            label=t("setup.common.save", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="💾", row=3, disabled=True,
+        )
+        self._save_button.callback = self.save_setup
+        self.add_item(self._save_button)
+
+        self._quick_button = discord.ui.Button(
+            label=t("setup.automod.max_btn", self.loc),
+            style=discord.ButtonStyle.primary, emoji="✨", row=3,
+        )
+        self._quick_button.callback = self.quick_setup
+        self.add_item(self._quick_button)
+
+        self.reset_setup = discord.ui.Button(
+            label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=3,
+        )
+        self.reset_setup.callback = self._reset_setup_impl
+        self.add_item(self.reset_setup)
 
     async def update_save_button(self, interaction: discord.Interaction):
-        save_btn = [c for c in self.children if isinstance(c, discord.ui.Button) and c.label == "💾 Kaydet"][0]
         if self.log_channel_id or self.whitelist_role_id:
-            save_btn.disabled = False
-            save_btn.style = discord.ButtonStyle.success
+            self._save_button.disabled = False
+            self._save_button.style = discord.ButtonStyle.success
         await interaction.response.edit_message(view=self)
 
-    @discord.ui.button(label="💾 Kaydet", style=discord.ButtonStyle.secondary, emoji="💾", row=3, disabled=True)
-    async def save_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def save_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         guild_id = str(interaction.guild.id)
-        
+
         from core.utils import json_load, json_save
         from pathlib import Path
         db_file = Path("Data/automod.json")
         data = json_load(db_file)
-        
+
         if self.log_channel_id:
             data.setdefault("log_channels", {})[guild_id] = self.log_channel_id
         if self.whitelist_role_id:
             data.setdefault("ignored_roles", {})[guild_id] = self.whitelist_role_id
-            
+
         json_save(db_file, data)
-        
-        desc = "✅ Özel kurulum tamamlandı!"
+
+        desc = t("setup.automod.saved_body_base", loc)
         if self.log_channel_id:
-            desc += f"\n**Log Kanalı:** <#{self.log_channel_id}>"
+            desc += "\n" + t("setup.automod.saved_log_line", loc, channel=self.log_channel_id)
         if self.whitelist_role_id:
-            desc += f"\n**Whitelist Rolü:** <@&{self.whitelist_role_id}>"
-            
+            desc += "\n" + t("setup.automod.saved_whitelist_line", loc, role=self.whitelist_role_id)
+
         embed = discord.Embed(
-            title="🛡️ Otomoderasyon Sistemi",
+            title=t("setup.automod.saved_title", loc),
             description=desc,
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="✨ Max Güvenlik", style=discord.ButtonStyle.primary, emoji="✨", row=3)
-    async def quick_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def quick_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         guild_id = str(interaction.guild.id)
-        
+
         from core.utils import json_load, json_save
         from pathlib import Path
         db_file = Path("Data/automod.json")
         data = json_load(db_file)
-        
+
         for k in ["antilink", "antispam", "antiprofanity"]:
             if k not in data:
                 data[k] = {}
             data[k][guild_id] = True
-            
+
         json_save(db_file, data)
-        
+
         embed = discord.Embed(
-            title="🛡️ Otomoderasyon Sistemi",
-            description="✅ Maksimum güvenlik aktifleştirildi!\n\nKüfür, reklam (link) ve spam korumaları açıldı.",
+            title=t("setup.automod.max_done_title", loc),
+            description=t("setup.automod.max_done_body", loc),
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=3)
-    async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def _reset_setup_impl(self, interaction: discord.Interaction):
         guild_id = str(interaction.guild.id)
 
         async def _do_reset(it):
+            loc = await _resolve_loc(self.bot, it)
             from core.utils import json_load, json_save
             from pathlib import Path
             db_file = Path("Data/automod.json")
@@ -1805,98 +1859,120 @@ class AutoModSetupView(_GuardedSetupView):
             json_save(db_file, data)
 
             embed = discord.Embed(
-                title="🗑️ Otomoderasyon Kapatıldı",
-                description="Tüm korumalar ve log/whitelist ayarları devre dışı bırakıldı.",
+                title=t("setup.automod.reset_done_title", loc),
+                description=t("setup.automod.reset_done_body", loc),
                 color=discord.Color.red()
             )
             await it.edit_original_response(embed=embed, view=None)
 
         await _ask_reset_confirm(
             interaction, self, _do_reset,
-            "🗑️ Otomoderasyon Kapatılsın mı?",
-            "Tüm korumalar ve log/whitelist ayarları devre dışı bırakılacak.")
+            "setup.automod.reset_confirm_title",
+            "setup.automod.reset_confirm_body")
 
 
 class ForumSetupView(_GuardedSetupView):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
-        self.add_item(ForumDetailedSettingsDropdown(bot))
+        self.loc = _initial_loc(loc)
+        self.add_item(ForumDetailedSettingsDropdown(bot, loc=self.loc))
 
-    @discord.ui.button(label="✨ Hızlı Kurulum", style=discord.ButtonStyle.success, emoji="✨", row=1)
-    async def quick_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self._quick_button = discord.ui.Button(
+            label=t("setup.common.quick_setup", self.loc),
+            style=discord.ButtonStyle.success, emoji="✨", row=1,
+        )
+        self._quick_button.callback = self.quick_setup
+        self.add_item(self._quick_button)
+
+    async def quick_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         guild = interaction.guild
-        
-        forum_channel = await guild.create_forum_channel(name="💬・sunucu-forumu", reason="Forum Hızlı Kurulum")
-        
+
+        forum_channel = await guild.create_forum_channel(name="💬・sunucu-forumu", reason="Forum quick setup")
+
         embed = discord.Embed(
-            title="💬 Forum Sistemleri",
-            description=f"✅ Hızlı kurulum tamamlandı!\n\nForum kanalı oluşturuldu: {forum_channel.mention}. Üyeleriniz artık burada konular (post) açabilir.",
+            title=t("setup.forum.quick_done_title", loc),
+            description=t("setup.forum.quick_done_body", loc, mention=forum_channel.mention),
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
 
 class ForumDetailedSettingsDropdown(discord.ui.Select):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
+        loc = _initial_loc(loc)
         options = [
-            discord.SelectOption(label="Web Dashboard Ayarları", description="Gelişmiş ayarlar web panelindedir", emoji="🌐", value="web"),
+            discord.SelectOption(label=t("setup.common.web_dashboard_option_label", loc), description=t("setup.common.web_dashboard_option_desc", loc), emoji="🌐", value="web"),
         ]
-        super().__init__(placeholder="⚙️ Detaylı Ayarlar (Forum)...", min_values=1, max_values=1, options=options, row=2)
+        super().__init__(placeholder=t("setup.forum.detailed_placeholder", loc), min_values=1, max_values=1, options=options, row=2)
         self.bot = bot
+        self.loc = loc
 
     async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         embed = discord.Embed(
-            title="🌐 Web Dashboard",
-            description="Otomatik etiket (tag) zorunlulukları ve konu kilitlenme ayarları gibi detayları Web Dashboard üzerinden yapılandırabilirsiniz.",
+            title=t("setup.common.web_dashboard_title", loc),
+            description=t("setup.forum.web_desc", loc),
             color=discord.Color.blurple()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
 
 class GiveawaySetupView(_GuardedSetupView):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
-        self.add_item(GiveawayDetailedSettingsDropdown(bot))
+        self.loc = _initial_loc(loc)
+        self.add_item(GiveawayDetailedSettingsDropdown(bot, loc=self.loc))
 
-    @discord.ui.button(label="✨ Hızlı Kurulum", style=discord.ButtonStyle.success, emoji="✨", row=1)
-    async def quick_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self._quick_button = discord.ui.Button(
+            label=t("setup.common.quick_setup", self.loc),
+            style=discord.ButtonStyle.success, emoji="✨", row=1,
+        )
+        self._quick_button.callback = self.quick_setup
+        self.add_item(self._quick_button)
+
+    async def quick_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         guild = interaction.guild
-        
-        channel = await guild.create_text_channel(name="🎉・çekilişler", reason="Çekiliş Hızlı Kurulum")
-        
+
+        channel = await guild.create_text_channel(name="🎉・çekilişler", reason="Giveaway quick setup")
+
         embed = discord.Embed(
-            title="🎉 Çekiliş Sistemi",
-            description=f"✅ Hızlı kurulum tamamlandı!\n\nÇekilişler için {channel.mention} kanalı oluşturuldu. Çekiliş başlatmak için `f.giveaway` komutlarını kullanabilirsiniz.",
+            title=t("setup.giveaway.quick_done_title", loc),
+            description=t("setup.giveaway.quick_done_body", loc, mention=channel.mention),
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
 
 class GiveawayDetailedSettingsDropdown(discord.ui.Select):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
+        loc = _initial_loc(loc)
         options = [
-            discord.SelectOption(label="Web Dashboard Ayarları", description="Gelişmiş ayarlar web panelindedir", emoji="🌐", value="web"),
+            discord.SelectOption(label=t("setup.common.web_dashboard_option_label", loc), description=t("setup.common.web_dashboard_option_desc", loc), emoji="🌐", value="web"),
         ]
-        super().__init__(placeholder="⚙️ Detaylı Ayarlar (Çekiliş)...", min_values=1, max_values=1, options=options, row=2)
+        super().__init__(placeholder=t("setup.giveaway.detailed_placeholder", loc), min_values=1, max_values=1, options=options, row=2)
         self.bot = bot
+        self.loc = loc
 
     async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         embed = discord.Embed(
-            title="🌐 Web Dashboard",
-            description="Çekiliş yöneticisi rolleri (Giveaway Manager) ve çekilişe katılması yasaklanan rolleri (Blacklist) Web Dashboard üzerinden ayarlayabilirsiniz.",
+            title=t("setup.common.web_dashboard_title", loc),
+            description=t("setup.giveaway.web_desc", loc),
             color=discord.Color.blurple()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
 
 async def _fetch_guild_locale(db, guild_id):
-    """Sunucu varsayilan dilini okur; hata/bilinmeyen durumda None (asla raise etmez)."""
+    """Read the guild default locale; None on error/unknown (never raises)."""
     try:
         getter = getattr(db, "get_guild_locale", None)
         if getter is not None:
@@ -1921,25 +1997,20 @@ async def _fetch_guild_locale(db, guild_id):
             return None
 
 
-LANGUAGE_RESET_NOTE = (
-    "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı "
-    "`guild_preferences` tablosunda saklanır ve resetten etkilenmez. "
-    "Üyeler kendi dillerini `/language` ile seçebilir.\n"
-    "Note: factory reset does not delete the server language; it is stored "
-    "in its own table. Members can pick their own language with `/language`."
-)
 
 LANGUAGE_ENDONYMS = {"tr": "Türkçe", "en": "English"}
 
 
 class LanguageSelect(discord.ui.Select):
     def __init__(self, parent_view: "LanguageSetupView"):
+        # Option labels stay endonyms in both locales by design.
+        loc = _initial_loc(getattr(parent_view, "loc", None))
         options = [
-            discord.SelectOption(label="English", description="Server default: English", emoji="🇬🇧", value="en"),
-            discord.SelectOption(label="Türkçe", description="Sunucu varsayılanı: Türkçe", emoji="🇹🇷", value="tr"),
+            discord.SelectOption(label="English", description=t("setup.language.opt_en_desc", loc), emoji="🇬🇧", value="en"),
+            discord.SelectOption(label="Türkçe", description=t("setup.language.opt_tr_desc", loc), emoji="🇹🇷", value="tr"),
         ]
         super().__init__(
-            placeholder="🌐 Sunucu dilini seç / Pick the server language",
+            placeholder=t("setup.language.placeholder", loc),
             min_values=1, max_values=1, options=options, row=0,
         )
         self.parent_view = parent_view
@@ -1949,59 +2020,63 @@ class LanguageSelect(discord.ui.Select):
 
 
 class LanguageSetupView(_GuardedSetupView):
-    """Sunucu varsayilan dili paneli (kalici, LogToggleView deseni).
+    """Guild default language panel (persistent, LogToggleView pattern).
 
-    Guvenlik: _GuardedSetupView.interaction_check'e ek olarak callback
-    ikinci yetki denetimini kendisi de yapar (evaluate_kumiho_permissions
-    "setup"/"owner" veya administrator) — panel mesaji herkese acikken
-    tek tirlik yazma yetkisiz tiklamayla gerceklesemez.
+    Security: on top of _GuardedSetupView.interaction_check, the callback
+    re-checks permission itself (evaluate_kumiho_permissions
+    "setup"/"owner" or administrator) — a single-click write from a public
+    panel message cannot happen through an unauthorized click.
+
+    The panel copy is intentionally bilingual in both locales (admins pick
+    the language here), so the keys hold the same bilingual text in en/tr.
     """
 
-    def __init__(self, bot: commands.Bot, active_locale: str | None = None):
+    def __init__(self, bot: commands.Bot, active_locale: str | None = None, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
         self.active_locale = normalize_locale(active_locale) if active_locale else None
+        self.loc = normalize_locale(loc or active_locale) if (loc or active_locale) else "en"
         self.add_item(LanguageSelect(self))
 
-        back_btn = discord.ui.Button(label="🔙 Ana Menüye Dön", style=discord.ButtonStyle.secondary, row=1)
+        back_btn = discord.ui.Button(label=t("setup.common.back_main", self.loc), style=discord.ButtonStyle.secondary, row=1)
         back_btn.callback = self.back_callback
         self.add_item(back_btn)
 
     def build_embed(self) -> discord.Embed:
+        loc = self.loc
         active_text = LANGUAGE_ENDONYMS.get(self.active_locale or "en", self.active_locale or "en")
         if self.active_locale:
-            active_line = f"**Aktif dil / Active language:** {active_text} (`{self.active_locale}`)"
+            active_line = t("setup.language.active_line_set", loc, name=active_text, code=self.active_locale)
         else:
-            active_line = (
-                "**Aktif dil / Active language:** Ayarlanmamış — zincir İngilizceye düşer "
-                "/ Not set — the chain falls back to English"
-            )
+            active_line = t("setup.language.active_line_unset", loc)
         return discord.Embed(
-            title="🌐 Dil / Language",
+            title=t("setup.language.title", loc),
             description=(
-                "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; "
-                "tercihi olanlar kendi dilini korur.\n\n"
-                f"{active_line}\n\n{LANGUAGE_RESET_NOTE}"
+                t("setup.language.body", loc)
+                + f"\n\n{active_line}\n\n"
+                + t("setup.language.reset_note", loc)
             ),
             color=discord.Color.blurple(),
         )
 
     async def language_callback(self, interaction: discord.Interaction):
-        # Ikinci yetki denetimi (interaction_check'e ek, savunma derinligi).
+        # Second permission check (defense in depth, on top of interaction_check).
         if not await _setup_interaction_allowed(interaction):
+            loc = await _resolve_loc(self.bot, interaction)
             return await interaction.response.send_message(
-                "Bu paneli kullanma yetkiniz yok.", ephemeral=True
+                t("setup.common.access_denied", loc), ephemeral=True
             )
         await interaction.response.defer()
+        loc = await _resolve_loc(self.bot, interaction)
         try:
             value = str(interaction.data["values"][0])
         except (KeyError, IndexError, TypeError):
             return await interaction.followup.send(
-                "Geçerli bir dil seçin.", ephemeral=True
+                t("setup.language.invalid_value", loc), ephemeral=True
             )
         if value not in ("en", "tr"):
             return await interaction.followup.send(
-                "Geçerli bir dil seçin.", ephemeral=True
+                t("setup.language.invalid_value", loc), ephemeral=True
             )
         guild_id = str(interaction.guild.id)
         old_locale = await _fetch_guild_locale(self.bot.db, guild_id)
@@ -2010,7 +2085,7 @@ class LanguageSetupView(_GuardedSetupView):
 
         code = await i18n_store.set_guild_locale(self.bot.db, guild_id, value)
 
-        # Audit: mod log kanalina best-effort (yoksa/hata durumunda sessiz).
+        # Audit: best-effort to the mod log channel (silent when absent/failing).
         try:
             from Commands.administration.language import send_guild_locale_audit
 
@@ -2018,126 +2093,103 @@ class LanguageSetupView(_GuardedSetupView):
                 self.bot, interaction.guild, interaction.user, old_locale, code
             )
         except Exception:
-            log.warning("setup dil degisimi audit logu gonderilemedi", exc_info=True)
+            log.warning("setup language-change audit log could not be sent", exc_info=True)
 
-        new_view = LanguageSetupView(self.bot, active_locale=code)
+        new_view = LanguageSetupView(self.bot, active_locale=code, loc=loc)
         await interaction.edit_original_response(
             embed=new_view.build_embed(), view=new_view
         )
 
     async def back_callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         embed = discord.Embed(
-            title="⚙️ Kumiho Sistem Kurulum Menüsü",
-            description="Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.",
+            title=t("setup.common.main_title", loc),
+            description=t("setup.common.main_desc", loc),
             color=discord.Color.blurple()
         )
-        await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot))
+        await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
 
 
 class SetupDropdown(discord.ui.Select):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
+        loc = _initial_loc(loc)
         options = [
-            discord.SelectOption(label="Log Sistemi", description="Log kanalları ve şalter ayarları", emoji="📝", value="log"),
-            discord.SelectOption(label="Ticket Sistemi", description="Destek talebi sistemi ayarları", emoji="🎫", value="ticket"),
-            discord.SelectOption(label="Özel Ses Odaları", description="Kullanıcı ses odası oluşturma sistemi", emoji="🎙️", value="voice"),
-            discord.SelectOption(label="Seviye Sistemi", description="XP ve rol ödül sistemi", emoji="📈", value="level"),
-            discord.SelectOption(label="Başvuru Sistemi", description="Form ve yetkili başvuru sistemi", emoji="📋", value="form"),
-            discord.SelectOption(label="Öneri Sistemi", description="Öneri alma ve oylama sistemi", emoji="💡", value="suggestion"),
-            discord.SelectOption(label="Otomoderasyon", description="Küfür, spam, link filtreleri", emoji="🛡️", value="automod"),
-            discord.SelectOption(label="Forum Sistemleri", description="Sunucu forumları kurulumu", emoji="💬", value="forum"),
-            discord.SelectOption(label="Çekiliş Sistemi", description="Çekiliş yöneticisi ayarları", emoji="🎉", value="giveaway"),
-            discord.SelectOption(label="Dil / Language", description="Sunucu varsayılan dili / Server default language", emoji="🌐", value="language"),
+            discord.SelectOption(label=t("setup.main.opt_log_label", loc), description=t("setup.main.opt_log_desc", loc), emoji="📝", value="log"),
+            discord.SelectOption(label=t("setup.main.opt_ticket_label", loc), description=t("setup.main.opt_ticket_desc", loc), emoji="🎫", value="ticket"),
+            discord.SelectOption(label=t("setup.main.opt_voice_label", loc), description=t("setup.main.opt_voice_desc", loc), emoji="🎙️", value="voice"),
+            discord.SelectOption(label=t("setup.main.opt_level_label", loc), description=t("setup.main.opt_level_desc", loc), emoji="📈", value="level"),
+            discord.SelectOption(label=t("setup.main.opt_form_label", loc), description=t("setup.main.opt_form_desc", loc), emoji="📋", value="form"),
+            discord.SelectOption(label=t("setup.main.opt_suggestion_label", loc), description=t("setup.main.opt_suggestion_desc", loc), emoji="💡", value="suggestion"),
+            discord.SelectOption(label=t("setup.main.opt_automod_label", loc), description=t("setup.main.opt_automod_desc", loc), emoji="🛡️", value="automod"),
+            discord.SelectOption(label=t("setup.main.opt_forum_label", loc), description=t("setup.main.opt_forum_desc", loc), emoji="💬", value="forum"),
+            discord.SelectOption(label=t("setup.main.opt_giveaway_label", loc), description=t("setup.main.opt_giveaway_desc", loc), emoji="🎉", value="giveaway"),
+            discord.SelectOption(label=t("setup.main.opt_language_label", loc), description=t("setup.main.opt_language_desc", loc), emoji="🌐", value="language"),
         ]
-        super().__init__(placeholder="🛠️ Bir Sistem Seçin...", min_values=1, max_values=1, options=options)
+        super().__init__(placeholder=t("setup.main.placeholder", loc), min_values=1, max_values=1, options=options)
         self.bot = bot
+        self.loc = loc
 
     async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+
+        def _embed(title_key, desc_key):
+            return discord.Embed(
+                title=t(title_key, loc),
+                description=t(desc_key, loc),
+                color=discord.Color.blurple()
+            )
+
         sys_type = self.values[0]
-        
+
         if sys_type == "log":
-            embed = discord.Embed(
-                title="📝 Log Sistemi Kurulumu",
-                description="**Hızlı Kurulum** ile tüm kanalları otomatik açabilir veya **Detaylı Ayarlar** menüsünden tekli şalterleri yönetebilirsiniz.",
-                color=discord.Color.blurple()
-            )
-            await interaction.response.edit_message(embed=embed, view=LogSetupView(self.bot))
+            embed = _embed("setup.log.panel_title", "setup.log.panel_desc")
+            await interaction.response.edit_message(embed=embed, view=LogSetupView(self.bot, loc=loc))
         elif sys_type == "ticket":
-            embed = discord.Embed(
-                title="🎫 Ticket Sistemi Kurulumu",
-                description="Destek talepleri sistemini kurabilirsiniz.",
-                color=discord.Color.blurple()
-            )
+            embed = _embed("setup.ticket.setup_title", "setup.ticket.setup_desc")
             from Commands.administration.setup import TicketSetupView
-            await interaction.response.edit_message(embed=embed, view=TicketSetupView(self.bot))
+            await interaction.response.edit_message(embed=embed, view=TicketSetupView(self.bot, loc=loc))
         elif sys_type == "voice":
-            embed = discord.Embed(
-                title="🎙️ Özel Ses Odaları Kurulumu",
-                description="Kullanıcıların kendi ses odalarını oluşturabileceği sistemi kurabilirsiniz.",
-                color=discord.Color.blurple()
-            )
+            embed = _embed("setup.voice.setup_title", "setup.voice.setup_desc")
             from Commands.administration.setup import VoiceSetupView
-            await interaction.response.edit_message(embed=embed, view=VoiceSetupView(self.bot))
+            await interaction.response.edit_message(embed=embed, view=VoiceSetupView(self.bot, loc=loc))
         elif sys_type == "level":
-            embed = discord.Embed(
-                title="📈 Seviye Sistemi Kurulumu",
-                description="XP ve seviye atlama duyuru sistemini kurabilirsiniz.",
-                color=discord.Color.blurple()
-            )
+            embed = _embed("setup.level.setup_title", "setup.level.setup_desc")
             from Commands.administration.setup import LevelSetupView
-            await interaction.response.edit_message(embed=embed, view=LevelSetupView(self.bot))
+            await interaction.response.edit_message(embed=embed, view=LevelSetupView(self.bot, loc=loc))
         elif sys_type == "form":
-            embed = discord.Embed(
-                title="📋 Başvuru Sistemi Kurulumu",
-                description="Yetkili alım ve destek başvuru formlarını kurabilirsiniz.",
-                color=discord.Color.blurple()
-            )
+            embed = _embed("setup.form.setup_title", "setup.form.setup_desc")
             from Commands.administration.setup import FormSetupView
-            await interaction.response.edit_message(embed=embed, view=FormSetupView(self.bot))
+            await interaction.response.edit_message(embed=embed, view=FormSetupView(self.bot, loc=loc))
         elif sys_type == "suggestion":
-            embed = discord.Embed(
-                title="💡 Öneri Sistemi Kurulumu",
-                description="Üyelerin fikirlerini belirteceği öneri kanalını kurabilirsiniz.",
-                color=discord.Color.blurple()
-            )
+            embed = _embed("setup.suggestion.setup_title", "setup.suggestion.setup_desc")
             from Commands.administration.setup import SuggestionSetupView
-            await interaction.response.edit_message(embed=embed, view=SuggestionSetupView(self.bot))
+            await interaction.response.edit_message(embed=embed, view=SuggestionSetupView(self.bot, loc=loc))
         elif sys_type == "automod":
-            embed = discord.Embed(
-                title="🛡️ Otomoderasyon Sistemi Kurulumu",
-                description="Spam, küfür ve reklam korumalarını yapılandırabilirsiniz.",
-                color=discord.Color.blurple()
-            )
+            embed = _embed("setup.automod.setup_title", "setup.automod.setup_desc")
             from Commands.administration.setup import AutoModSetupView
-            await interaction.response.edit_message(embed=embed, view=AutoModSetupView(self.bot))
+            await interaction.response.edit_message(embed=embed, view=AutoModSetupView(self.bot, loc=loc))
         elif sys_type == "forum":
-            embed = discord.Embed(
-                title="💬 Forum Sistemi Kurulumu",
-                description="Sunucu forumunu (Soru-Cevap vb.) tek tuşla kurabilirsiniz.",
-                color=discord.Color.blurple()
-            )
+            embed = _embed("setup.forum.setup_title", "setup.forum.setup_desc")
             from Commands.administration.setup import ForumSetupView
-            await interaction.response.edit_message(embed=embed, view=ForumSetupView(self.bot))
+            await interaction.response.edit_message(embed=embed, view=ForumSetupView(self.bot, loc=loc))
         elif sys_type == "giveaway":
-            embed = discord.Embed(
-                title="🎉 Çekiliş Sistemi Kurulumu",
-                description="Çekiliş kanalı ve altyapısını kurabilirsiniz.",
-                color=discord.Color.blurple()
-            )
+            embed = _embed("setup.giveaway.setup_title", "setup.giveaway.setup_desc")
             from Commands.administration.setup import GiveawaySetupView
-            await interaction.response.edit_message(embed=embed, view=GiveawaySetupView(self.bot))
+            await interaction.response.edit_message(embed=embed, view=GiveawaySetupView(self.bot, loc=loc))
         elif sys_type == "language":
             active_locale = await _fetch_guild_locale(self.bot.db, str(interaction.guild.id))
-            view = LanguageSetupView(self.bot, active_locale=active_locale)
+            view = LanguageSetupView(self.bot, active_locale=active_locale, loc=loc)
             await interaction.response.edit_message(embed=view.build_embed(), view=view)
         else:
-            await interaction.response.send_message(f"Bu modül ({sys_type}) henüz yüklenmedi!", ephemeral=True)
+            await interaction.response.send_message(t("setup.common.module_not_loaded", loc, module=sys_type), ephemeral=True)
 
 
 class SetupMainView(_GuardedSetupView):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
-        self.add_item(SetupDropdown(bot))
+        self.loc = _initial_loc(loc)
+        self.add_item(SetupDropdown(bot, loc=self.loc))
 
 
 class SetupSystem(commands.Cog):
@@ -2162,13 +2214,14 @@ class SetupSystem(commands.Cog):
 
 **Usage:** `{prefix}setup` • `/setup`"""
         await ctx.defer(ephemeral=True)
+        interaction = getattr(ctx, "interaction", None)
+        loc = await _resolve_loc(self.bot, interaction if interaction is not None else ctx)
         embed = discord.Embed(
-            title="⚙️ Kumiho Sistem Kurulum Menüsü",
-            description="Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.",
+            title=t("setup.common.main_title", loc),
+            description=t("setup.common.main_desc", loc),
             color=discord.Color.blurple()
         )
-        view = SetupMainView(self.bot)
-        interaction = getattr(ctx, "interaction", None)
+        view = SetupMainView(self.bot, loc=loc)
         if interaction is not None:
             await interaction.followup.send(embed=embed, view=view, ephemeral=True)
         else:
