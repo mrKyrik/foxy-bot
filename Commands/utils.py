@@ -102,7 +102,13 @@ class Utils(commands.Cog):
         embed.set_image(url=_KUMIHO_BANNER)
         await ctx.send(embed=embed)
 
-    @commands.command(aliases=["owner"])
+    # NOTE: no "owner" alias here. FINAL5-G6's `/owner` hybrid group
+    # (Commands/owner.py) owns the `owner` name on BOTH slash and prefix
+    # (`f.owner` opens that group); an `owner` alias on this command made
+    # the second-loaded cog fail with CommandRegistrationError regardless
+    # of load order. `f.owners` (prefix) and `/bot owners` (slash, below)
+    # are unaffected -- see tests/test_cog_load_owner_utils.py.
+    @commands.command()
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def owners(self, ctx):
         """List the bot owners.
