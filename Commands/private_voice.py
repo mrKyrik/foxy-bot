@@ -659,7 +659,6 @@ Hızlı kurulum ile kategori ve hub kanalını oluşturur; mevcut bir ses kanal�
                 
                 if len(members_in_channel) == 0:
                     try:
-                        owner_id = int(row[0])
                         channel_name = before.channel.name
                         channel_id_str = str(before.channel.id)
                         
