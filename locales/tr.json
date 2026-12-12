@@ -68,7 +68,10 @@
     "duration_minutes_seconds": "**{minutes} dakika {seconds} saniye**",
     "duration_minutes": "**{minutes} dakika**",
     "generic_permissions": "gerekli yetki(ler)",
-    "generic_argument": "bir argüman"
+    "generic_argument": "bir argüman",
+    "suggestion_title": "🤔 Bunu mu demek istediniz?",
+    "suggestion_body": "`{prefix}{typed}` adında bir komut bulunamadı.\n`{prefix}{suggestion}` mi demek istediniz?",
+    "suggestion_footer": "Komut listesi için: {prefix}help"
   },
   "embed": {
     "usage_title": "ℹ️ Kullanım",
@@ -100,7 +103,6 @@
     "group_footer": "Type f.help <command> [subcommand] for detailed parameter instructions.",
     "syntax_format": "Syntax Format",
     "command_footer": "Parameters Notation: <required_argument> | [optional_argument]",
-    "category_other": "Diğer",
     "category_general": "Genel",
     "category_genel_araclar": "Genel Araçlar",
     "category_yonetim_ayarlar": "Yönetim ve Ayarlar",
@@ -109,7 +111,8 @@
     "category_gelisim_ekonomi": "Gelişim ve Ekonomi",
     "category_basvuru_formlar": "Başvuru ve Formlar",
     "category_eglence_araclar": "Eğlence ve Araçlar",
-    "category_ozel_ses": "Özel Ses Odaları"
+    "category_ozel_ses": "Özel Ses Odaları",
+    "category_misc": "Diğer"
   },
   "tour": {
     "gate_title": "👋 Kumiho'ya hoş geldin! / 👋 Welcome to Kumiho!",
@@ -191,8 +194,14 @@
     "declined_en": "Okay, I'll keep the current language. You can change it anytime with /language.\nTamam, mevcut dili koruyorum. /language ile istediğin an değiştirebilirsin."
   },
   "cmd": {
-    "help_help": "Yardım panelini açar.",
-    "ping_help": "Botun yanıt gecikmesini ölçer.",
-    "tur_help": "Yeni üyeler için butonlu hızlı yardım turunu açar."
+    "ping": {
+      "help": "Botun yanıt gecikmesini ölçer."
+    },
+    "tur": {
+      "help": "Yeni üyeler için butonlu hızlı yardım turunu açar."
+    },
+    "help": {
+      "help": "Yardım panelini açar."
+    }
   }
 }
