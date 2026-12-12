@@ -206,5 +206,162 @@
     "help": {
       "help": "Yardım panelini açar."
     }
+  },
+  "forms": {
+    "audit_role_approved_reason": "Form Onaylandı",
+    "audit_role_auto_approved_reason": "Form Otomatik Onaylandı",
+    "confess_button": "İtiraf Et",
+    "confession_published_description": "📢 **{title} ile bir itiraf!**\n\n{content}",
+    "cooldown_wait": "⏳ Çok hızlı işlem yapıyorsunuz! Lütfen yeni bir form göndermek için **{count} saniye** bekleyin.",
+    "field_form": "Form",
+    "field_form_id": "Form ID",
+    "field_question_count": "Soru Sayısı",
+    "footer": "Kumiho • Başvuru ve Formlar",
+    "role_grant_failed_body": "Rol verilemedi. Lütfen daha sonra tekrar deneyin.",
+    "admin_settings": {
+      "role_granted_content": "✅ Form yönetici yetkisi {role} rolüne verildi. Artık bu role sahip olanlar formları onaylayıp reddedebilecek.",
+      "select_role_placeholder": "Form Onay Yetkilisi Rolünü Seçin"
+    },
+    "confession": {
+      "auto_approved_body": "İtirafınız otomatik olarak onaylandı ve paylaşıldı!",
+      "auto_approved_title": "Kumiho Oto-Onay - Yanıtınız Alındı ve Yayınlandı",
+      "log_auto_approved": "✅ Otomatik onaylanan form logu (Mod: {mode}):",
+      "received_offline_title": "Kumiho - İtirafınız Alındı (Çevrimdışı Bekliyor)",
+      "received_random_title": "Kumiho - İtirafınız Alındı (Rastgele Zaman Bekliyor)",
+      "saved_offline_body": "İtirafınız kaydedildi. Siz Discord'da çevrimdışı olduğunuzda otomatik olarak paylaşılacaktır.",
+      "saved_random_body": "İtirafınız kaydedildi. Önümüzdeki 1 saat içinde rastgele bir zamanda paylaşılacaktır."
+    },
+    "create": {
+      "already_exists_body": "`{form_id}` ID'sine sahip bir form zaten mevcut. Lütfen farklı bir ID seçin.",
+      "already_exists_title": "❌ Form Zaten Var",
+      "field_form_type": "Form Türü",
+      "field_publish_channel": "Yayın Kanalı",
+      "field_target_channel": "Hedef Kanal",
+      "invalid_role_id_body": "Geçerli bir rol ID bulunamadı. Lütfen sayısal ID'leri girin.",
+      "invalid_role_id_title": "❌ Geçersiz Rol ID",
+      "publish_channel_required_body": "Otomatik yayın formu için `yayin_kanali` belirtmelisiniz.",
+      "roles_required_body": "Rol seçimli form için `hedef_roller` parametresine rol ID'lerini virgülle girmelisiniz.",
+      "success_body": "**{title}** formu başarıyla oluşturuldu. Formu göndermek için `/form mesaj` komutunu kullanın.",
+      "success_title": "✅ Form Oluşturuldu",
+      "target_channel_required_body": "Normal başvuru ve rol formları için bir hedef/log kanalı seçmek zorunludur.",
+      "too_many_roles_body": "En fazla 5 rol ID'si belirtebilirsiniz.",
+      "too_many_roles_title": "❌ Çok Fazla Rol"
+    },
+    "delete": {
+      "cancel_button": "Vazgeç",
+      "cancelled_body": "`{form_id}` ID'li form silinmedi.",
+      "cancelled_title": "↩️ Silme İptal Edildi",
+      "confirm_body": "`{form_id}` — **{title}**\n\nBu form veritabanından silinecek. Emin misiniz?",
+      "confirm_button": "Evet, Sil",
+      "confirm_title": "🗑️ Form Silme Onayı",
+      "deleted_body": "`{form_id}` ID'li form veritabanından kaldırıldı.",
+      "deleted_title": "🗑️ Form Silindi",
+      "guild_only_body": "Form silme paneli yalnızca sunucularda kullanılabilir.",
+      "guild_only_title": "❌ Sunucuda Kullanılmalı",
+      "no_forms_body": "Bu sunucuda silinecek kayıtlı form yok.",
+      "no_forms_option": "Form yok",
+      "no_selection_body": "Silmek için bir form seçmelisiniz.",
+      "no_selection_title": "❌ Form Seçilmedi",
+      "not_found_body": "`{form_id}` ID'li bir form bu sunucuda kayıtlı değil.",
+      "not_found_title": "❌ Form Bulunamadı",
+      "panel_body": "Silmek istediğiniz formu seçmek için aşağıdaki butona tıklayın. Form ID yazmanız gerekmez.",
+      "panel_button": "Form Sil",
+      "panel_title": "🗑️ Form Silme Paneli",
+      "select_body": "Silmek istediğiniz formu listeden seçin. ID yazmanız gerekmez.",
+      "select_placeholder": "Silinecek formu seçin…",
+      "select_title": "🗑️ Form Seç",
+      "unauthorized_body": "Bu formu silme yetkiniz yok.",
+      "unauthorized_title": "❌ Yetkisiz"
+    },
+    "publish_mode": {
+      "now_button": "Hemen Paylaş",
+      "offline_button": "Çevrimdışı Olunca",
+      "random_button": "1 Saat İçinde Rastgele"
+    },
+    "reason_modal": {
+      "approve_title": "Onay Sebebi",
+      "approved": "✅ Onaylandı • {user}",
+      "decision_field": "Karar",
+      "dm_approved_title": "🎉 Form Başvurunuz Onaylandı: {title}",
+      "dm_rejected_title": "😔 Form Başvurunuz Reddedildi: {title}",
+      "not_specified": "Belirtilmedi",
+      "publish_failed_body": "Yayınlama başarısız. Lütfen daha sonra tekrar deneyin.",
+      "published_in_channel_body": "İçerik {channel} kanalında yayınlandı.",
+      "reason_field": "Sebep",
+      "reason_label": "Sebep (Opsiyonel)",
+      "reason_placeholder": "Bir sebep belirtmek isterseniz buraya yazın...",
+      "rejected": "❌ Reddedildi • {user}",
+      "reject_title": "Red Sebebi",
+      "role_granted_body": "{role} rolü verildi.",
+      "system_error_field": "Sistem Hata",
+      "system_field": "Sistem"
+    },
+    "review": {
+      "admin_only_body": "Sadece sunucu yöneticileri ayarları değiştirebilir.",
+      "approve_button": "Onayla",
+      "category_create_failed_body": "Kategori oluşturulamadı. Lütfen daha sonra tekrar deneyin.",
+      "channel_open_failed_body": "❌ Kanal açılamadı. Lütfen daha sonra tekrar deneyin.",
+      "form_not_found_body": "Form veritabanında bulunamadı.",
+      "no_permission_body": "Bunu yapmaya yetkiniz yok.",
+      "reject_button": "Reddet",
+      "select_role_prompt": "Lütfen form işlemlerini yapabilecek (onayla, reddet, ticket aç) yetkili rolünü seçin:",
+      "settings_button": "⚙️ Ayarlar",
+      "submitter_gone_body": "Başvuran kullanıcı artık sunucuda değil.",
+      "ticket_button": "🎫 Ticket Aç",
+      "ticket_channel_intro": "{submitter} | {reviewer}\nForm başvurusu hakkında görüşme kanalı:",
+      "ticket_opened_body": "✅ Ticket kanalı açıldı: {channel}"
+    },
+    "role_auto": {
+      "approved_body": "Başvurunuz otomatik onaylandı ve rolünüz verildi!",
+      "approved_title": "Kumiho - Rol Başvurunuz Onaylandı",
+      "grant_error_body": "Başvurunuz alındı fakat rol verilirken hata oluştu. Lütfen daha sonra tekrar deneyin.",
+      "grant_error_title": "Kumiho - Rol Verilirken Hata Oluştu",
+      "granted_field_body": "{role} rolü başarıyla verildi (Oto Onay).",
+      "granted_user_body": "{role} rolü hesabınıza tanımlandı.",
+      "log_approved": "✅ Otomatik onaylanan rol formu logu:",
+      "log_grant_error": "❌ Oto onay sırasında rol verme hatası:",
+      "log_role_not_found": "❌ Oto onay başarısız: Rol bulunamadı.",
+      "no_role_selected_body": "Başvurunuz alındı ancak rol seçilmemiş.",
+      "role_not_found_body": "Başvurunuz alındı ancak seçilen rol sunucuda bulunamadı."
+    },
+    "role_select": {
+      "option_description": "Bu role başvurmak için seçin",
+      "placeholder": "Başvuracağınız Rolü Seçin..."
+    },
+    "send": {
+      "field_channel": "Kanal",
+      "not_found_body": "Böyle bir form bulunamadı. Önce `/form olustur` ile form oluşturun.",
+      "not_found_title": "❌ Form Bulunamadı",
+      "role_not_found_body": "Formda belirtilen roller sunucuda bulunamadı. Paneli kontrol edin.",
+      "role_not_found_title": "❌ Rol Bulunamadı",
+      "success_body": "`{form_id}` ID'li formun butonu {target} kanalına gönderildi.",
+      "success_title": "✅ Form Mesajı Gönderildi"
+    },
+    "setup": {
+      "body": "Sunucunuz için özel formlar oluşturun ve başvuruları kolayca toplayın.\n\n**Özel Form Oluştur** butonuna tıklayarak sihirbazı başlatabilirsiniz.",
+      "field_create": "Form Oluştur (slash)",
+      "field_delete": "Form Sil (slash)",
+      "field_send": "Form Paneli Gönder (slash)",
+      "title": "📝 Özel Form Sistemi"
+    },
+    "submission": {
+      "description": "**Gönderen:** {user} ({user_id})\n**Form:** {title}",
+      "log_name_application": "Başvuru Yapıldı",
+      "log_name_confession": "İtiraf Gönderildi",
+      "log_name_role_application": "Rol Başvurusu Yapıldı",
+      "log_text": "{emoji} {name}\n**Form:** {title}\n{answers}",
+      "received_pending_body": "Form başarıyla gönderildi! Admin onayından sonra işleme alınacaktır.",
+      "received_pending_title": "Yanıtınız Alındı - Admin Onayı Bekliyor",
+      "selected_role_line": "\n**Seçilen Rol:** {role}",
+      "title_new_response": "Yeni Form Yanıtı"
+    },
+    "trigger": {
+      "confession_when_prompt": "İtirafınız ne zaman paylaşılsın? Bir seçenek belirleyin, ardından itiraf formunuz açılacaktır.",
+      "fill_button": "Formu Doldur",
+      "intro_body": "Lütfen aşağıdaki arayüzü kullanarak form/başvuru işleminizi başlatın."
+    },
+    "web_action": {
+      "roles_missing_warning": "⚠️ **Sistem Uyarı**: `{title}` formu için seçilen roller sunucuda bulunamadığı için form oluşturulamadı. Lütfen paneli kontrol edin."
+    }
   }
 }
