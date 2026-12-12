@@ -3,10 +3,21 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import sys
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
-from Commands.administration.setup import SetupDropdown
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+import discord  # noqa: E402
+from discord.ext import commands  # noqa: E402
+
+from Commands.administration.setup import SetupDropdown  # noqa: E402
+from Commands.owner import Owner  # noqa: E402
 
 
 def _mock_interaction() -> MagicMock:
@@ -42,6 +53,147 @@ class TestSetupDropdownApplicationRouting(unittest.TestCase):
                 asyncio.run(dropdown.callback(interaction))
                 interaction.response.edit_message.assert_awaited_once()
                 interaction.response.send_message.assert_not_awaited()
+
+
+class _StubUserDB:
+    def __init__(self):
+        self.scripts = []
+
+    async def executescript(self, script):
+        self.scripts.append(script)
+
+    async def commit(self):
+        return None
+
+
+class _StubDB:
+    def __init__(self):
+        self.executed = []
+        self.user_db = _StubUserDB()
+
+    async def execute(self, *args, **kwargs):
+        self.executed.append(args)
+
+
+def _owner_ctx(bot, sent):
+    async def send(*args, **kwargs):
+        sent.append(kwargs)
+
+    async def defer(*args, **kwargs):
+        return None
+
+    return SimpleNamespace(
+        bot=bot,
+        guild=SimpleNamespace(id=42, name="Test Guild", members=[]),
+        author=SimpleNamespace(id=7, mention="<@7>", name="owner"),
+        interaction=None,
+        command=None,
+        prefix="f.",
+        send=send,
+        defer=defer,
+    )
+
+
+def _build_owner_bot():
+    async def _inner():
+        bot = commands.Bot(command_prefix="f.", intents=discord.Intents.all())
+        bot.db = _StubDB()
+
+        async def _fetch_user(user_id):
+            return SimpleNamespace(id=user_id, mention=f"<@{user_id}>")
+
+        bot.fetch_user = _fetch_user
+        await bot.add_cog(Owner(bot))
+        return bot
+
+    return asyncio.run(_inner())
+
+
+class TestOwnerSlashGrouping(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.bot = _build_owner_bot()
+
+    @classmethod
+    def tearDownClass(cls):
+        asyncio.run(cls.bot.close())
+
+    def test_owner_group_replaces_flat_top_level_slots(self) -> None:
+        tree = {c.name: c for c in self.bot.tree.get_commands()}
+        self.assertIn("owner", tree)
+        self.assertIn("sync", tree)  # /sync stays top-level on purpose
+        for old in ("givemoney", "takemoney", "ecoban", "ecounban", "botban", "botunban"):
+            self.assertNotIn(old, tree, old)
+        subs = {c.name: c for c in tree["owner"].commands}
+        self.assertEqual(set(subs), {"eco-give", "eco-take", "ban"})
+
+    def test_ban_leaf_choices(self) -> None:
+        tree = {c.name: c for c in self.bot.tree.get_commands()}
+        ban = next(c for c in tree["owner"].commands if c.name == "ban")
+        params = {p.name: p for p in ban.parameters}
+        self.assertEqual({ch.value for ch in params["system"].choices}, {"eco", "bot"})
+        self.assertEqual({ch.value for ch in params["action"].choices}, {"ban", "unban"})
+        for param in ban.parameters:
+            self.assertTrue((param.description or "").strip(), param.name)
+
+    def test_no_kumiho_owner_check_added(self) -> None:
+        # The leaves must not carry a kumiho 'owner' gate (that would open
+        # the cog to guild admins); the bot-owner cog_check stays the gate.
+        src = open(os.path.join(PROJECT_ROOT, "Commands/owner.py"), encoding="utf-8").read()
+        self.assertNotIn("kumiho_check", src)
+
+    def test_legacy_prefix_shims_registered_without_slash(self) -> None:
+        for name in ("givemoney", "takemoney", "ecoban", "ecounban", "botban", "botunban"):
+            cmd = self.bot.get_command(name)
+            self.assertIsNotNone(cmd, name)
+            self.assertNotIsInstance(cmd, commands.HybridCommand, name)
+        for path in ("owner eco-give", "owner eco-take", "owner ban"):
+            self.assertIsNotNone(self.bot.get_command(path), path)
+
+    def test_eco_give_and_shim_write_wallet(self) -> None:
+        cog = self.bot.get_cog("Owner")
+        for callback_owner, func_name in ((cog, "eco_give"), (cog, "givemoney")):
+            with self.subTest(func=func_name):
+                self.bot.db.executed.clear()
+                sent: list[dict] = []
+                ctx = _owner_ctx(self.bot, sent)
+                func = getattr(Owner, func_name)
+                asyncio.run(func.callback(callback_owner, ctx, target="123456789012345678", amount=500))
+                self.assertEqual(len(sent), 1)
+                self.assertEqual(sent[0]["embed"].footer.text, "Kumiho • /owner eco-give")
+                writes = [c for c in self.bot.db.executed if "UPDATE economy" in c[0]]
+                self.assertEqual(len(writes), 1)
+                self.assertEqual(writes[0][1], 500)
+
+    def test_ban_leaf_routes_all_four_combinations(self) -> None:
+        cog = self.bot.get_cog("Owner")
+        expected = {
+            ("eco", "ban"): "INSERT OR IGNORE INTO eco_bans",
+            ("eco", "unban"): "DELETE FROM eco_bans",
+            ("bot", "ban"): "INSERT OR IGNORE INTO bot_bans",
+            ("bot", "unban"): "DELETE FROM bot_bans",
+        }
+        for (system, action), sql_prefix in expected.items():
+            with self.subTest(system=system, action=action):
+                self.bot.db.executed.clear()
+                sent: list[dict] = []
+                ctx = _owner_ctx(self.bot, sent)
+                asyncio.run(Owner.owner_ban.callback(
+                    cog, ctx, target="123456789012345678", system=system, action=action))
+                self.assertEqual(len(sent), 1)
+                self.assertEqual(sent[0]["embed"].footer.text, "Kumiho • /owner ban")
+                self.assertTrue(any(sql_prefix in c[0] for c in self.bot.db.executed),
+                                self.bot.db.executed)
+
+    def test_ban_leaf_invalid_choice_sends_usage_without_write(self) -> None:
+        cog = self.bot.get_cog("Owner")
+        self.bot.db.executed.clear()
+        sent: list[dict] = []
+        ctx = _owner_ctx(self.bot, sent)
+        asyncio.run(Owner.owner_ban.callback(
+            cog, ctx, target="123456789012345678", system="bogus", action="ban"))
+        self.assertIn("Kullanım", sent[0]["embed"].title)
+        self.assertEqual(self.bot.db.executed, [])
 
 
 if __name__ == "__main__":
