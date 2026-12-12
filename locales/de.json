@@ -197,6 +197,164 @@
       "set_title": "XP-Bereich aktualisiert"
     }
   },
+  "forms": {
+    "audit_role_approved_reason": "Formular genehmigt",
+    "audit_role_auto_approved_reason": "Formular automatisch genehmigt",
+    "confess_button": "Beichten",
+    "confession_published_description": "📢 **Eine Beichte über {title}!**\n\n{content}",
+    "cooldown_wait_one": "⏳ Du reichst zu schnell ein! Bitte warte **{count} Sekunde**, um ein neues Formular einzureichen.",
+    "cooldown_wait_other": "⏳ Du reichst zu schnell ein! Bitte warte **{count} Sekunden**, um ein neues Formular einzureichen.",
+    "field_form": "Formular",
+    "field_form_id": "Formular-ID",
+    "field_question_count": "Anzahl der Fragen",
+    "footer": "Kumiho • Bewerbungen und Formulare",
+    "role_grant_failed_body": "Die Rolle konnte nicht gewährt werden. Bitte versuche es später erneut.",
+    "admin_settings": {
+      "role_granted_content": "✅ Berechtigung zum Prüfen von Formularen wurde der Rolle {role} gewährt. Mitglieder mit dieser Rolle können Formulare nun genehmigen und ablehnen.",
+      "select_role_placeholder": "Wähle die Rolle zur Formularprüfung"
+    },
+    "confession": {
+      "auto_approved_body": "Deine Beichte wurde automatisch genehmigt und veröffentlicht!",
+      "auto_approved_title": "Kumiho Auto-Genehmigung – Deine Antwort wurde erhalten und veröffentlicht",
+      "log_auto_approved": "✅ Log für automatisch genehmigtes Formular (Modus: {mode}):",
+      "received_offline_title": "Kumiho – Deine Beichte wurde erhalten (Warten, bis du offline gehst)",
+      "received_random_title": "Kumiho – Deine Beichte wurde erhalten (Warten auf einen zufälligen Zeitpunkt)",
+      "saved_offline_body": "Deine Beichte wurde gespeichert. Sie wird automatisch geteilt, wenn du bei Discord offline gehst.",
+      "saved_random_body": "Deine Beichte wurde gespeichert. Sie wird innerhalb der nächsten Stunde zu einem zufälligen Zeitpunkt geteilt."
+    },
+    "create": {
+      "already_exists_body": "Ein Formular mit der ID `{form_id}` existiert bereits. Bitte wähle eine andere ID.",
+      "already_exists_title": "❌ Formular existiert bereits",
+      "field_form_type": "Formulartyp",
+      "field_publish_channel": "Veröffentlichungs-Kanal",
+      "field_target_channel": "Ziel-Kanal",
+      "invalid_role_id_body": "Es wurde keine gültige Rollen-ID gefunden. Bitte gib numerische IDs ein.",
+      "invalid_role_id_title": "❌ Ungültige Rollen-ID",
+      "publish_channel_required_body": "Du musst für ein Auto-Veröffentlichungs-Formular einen `yayin_kanali` angeben.",
+      "roles_required_body": "Gib für ein Rollenauswahl-Formular die Rollen-IDs im Parameter `hedef_roller` durch Kommas getrennt ein.",
+      "success_body": "Das Formular **{title}** wurde erfolgreich erstellt. Verwende `/form mesaj`, um das Formular zu posten.",
+      "success_title": "✅ Formular erstellt",
+      "target_channel_required_body": "Für normale Bewerbungs- und Rollenformulare ist ein Ziel-/Log-Kanal erforderlich.",
+      "too_many_roles_body": "Du kannst höchstens 5 Rollen-IDs angeben.",
+      "too_many_roles_title": "❌ Zu viele Rollen"
+    },
+    "delete": {
+      "cancel_button": "Abbrechen",
+      "cancelled_body": "Das Formular mit der ID `{form_id}` wurde nicht gelöscht.",
+      "cancelled_title": "↩️ Löschung abgebrochen",
+      "confirm_body": "`{form_id}` — **{title}**\n\nDieses Formular wird aus der Datenbank gelöscht. Bist du sicher?",
+      "confirm_button": "Ja, löschen",
+      "confirm_title": "🗑️ Formular-Löschung bestätigen",
+      "deleted_body": "Das Formular mit der ID `{form_id}` wurde aus der Datenbank entfernt.",
+      "deleted_title": "🗑️ Formular gelöscht",
+      "guild_only_body": "Das Panel zum Löschen von Formularen kann nur auf Servern verwendet werden.",
+      "guild_only_title": "❌ Nur auf Servern",
+      "no_forms_body": "Auf diesem Server sind keine Formulare zum Löschen registriert.",
+      "no_forms_option": "Keine Formulare",
+      "no_selection_body": "Du musst ein Formular zum Löschen auswählen.",
+      "no_selection_title": "❌ Kein Formular ausgewählt",
+      "not_found_body": "Auf diesem Server ist kein Formular mit der ID `{form_id}` registriert.",
+      "not_found_title": "❌ Formular nicht gefunden",
+      "panel_body": "Klicke auf die Schaltfläche unten, um das Formular auszuwählen, das du löschen möchtest. Du musst keine Formular-ID eingeben.",
+      "panel_button": "Formular löschen",
+      "panel_title": "🗑️ Panel zum Löschen von Formularen",
+      "select_body": "Wähle das Formular aus der Liste aus, das du löschen möchtest. Du musst keine ID eingeben.",
+      "select_placeholder": "Wähle ein Formular zum Löschen…",
+      "select_title": "🗑️ Formular auswählen",
+      "unauthorized_body": "Du hast keine Berechtigung, dieses Formular zu löschen.",
+      "unauthorized_title": "❌ Nicht berechtigt"
+    },
+    "publish_mode": {
+      "now_button": "Jetzt teilen",
+      "offline_button": "Wenn ich offline bin",
+      "random_button": "Zufällig innerhalb von 1 Stunde"
+    },
+    "reason_modal": {
+      "approve_title": "Grund für die Genehmigung",
+      "approved": "✅ Genehmigt • {user}",
+      "decision_field": "Entscheidung",
+      "dm_approved_title": "🎉 Deine Formular-Bewerbung wurde genehmigt: {title}",
+      "dm_rejected_title": "😔 Deine Formular-Bewerbung wurde abgelehnt: {title}",
+      "not_specified": "Nicht angegeben",
+      "publish_failed_body": "Veröffentlichung ist fehlgeschlagen. Bitte versuche es später erneut.",
+      "published_in_channel_body": "Der Inhalt wurde im Kanal {channel} veröffentlicht.",
+      "reason_field": "Grund",
+      "reason_label": "Grund (optional)",
+      "reason_placeholder": "Schreibe hier einen Grund, wenn du möchtest...",
+      "rejected": "❌ Abgelehnt • {user}",
+      "reject_title": "Grund für die Ablehnung",
+      "role_granted_body": "Die Rolle {role} wurde gewährt.",
+      "system_error_field": "Systemfehler",
+      "system_field": "System"
+    },
+    "review": {
+      "admin_only_body": "Nur Server-Administratoren können diese Einstellungen ändern.",
+      "approve_button": "Genehmigen",
+      "category_create_failed_body": "Die Kategorie konnte nicht erstellt werden. Bitte versuche es später erneut.",
+      "channel_open_failed_body": "❌ Der Kanal konnte nicht geöffnet werden. Bitte versuche es später erneut.",
+      "form_not_found_body": "Das Formular wurde in der Datenbank nicht gefunden.",
+      "no_permission_body": "Du hast dafür keine Berechtigung.",
+      "reject_button": "Ablehnen",
+      "select_role_prompt": "Bitte wähle die Rolle aus, die berechtigt ist, Formulare zu bearbeiten (genehmigen, ablehnen, Ticket öffnen):",
+      "settings_button": "⚙️ Einstellungen",
+      "submitter_gone_body": "Die bewerbende Person ist nicht mehr auf diesem Server.",
+      "ticket_button": "🎫 Ticket öffnen",
+      "ticket_channel_intro": "{submitter} | {reviewer}\nDiskussionskanal zu dieser Formular-Bewerbung:",
+      "ticket_opened_body": "✅ Ticket-Kanal geöffnet: {channel}"
+    },
+    "role_auto": {
+      "approved_body": "Deine Bewerbung wurde automatisch genehmigt und deine Rolle wurde gewährt!",
+      "approved_title": "Kumiho – Deine Rollen-Bewerbung wurde genehmigt",
+      "grant_error_body": "Deine Bewerbung wurde erhalten, aber beim Gewähren der Rolle ist ein Fehler aufgetreten. Bitte versuche es später erneut.",
+      "grant_error_title": "Kumiho – Fehler beim Gewähren der Rolle",
+      "granted_field_body": "Die Rolle {role} wurde erfolgreich gewährt (Auto-Genehmigung).",
+      "granted_user_body": "Die Rolle {role} wurde deinem Konto zugewiesen.",
+      "log_approved": "✅ Log für automatisch genehmigtes Rollenformular:",
+      "log_grant_error": "❌ Fehler beim Gewähren der Rolle während der Auto-Genehmigung:",
+      "log_role_not_found": "❌ Auto-Genehmigung fehlgeschlagen: Rolle nicht gefunden.",
+      "no_role_selected_body": "Deine Bewerbung wurde erhalten, aber es wurde keine Rolle ausgewählt.",
+      "role_not_found_body": "Deine Bewerbung wurde erhalten, aber die ausgewählte Rolle wurde auf diesem Server nicht gefunden."
+    },
+    "role_select": {
+      "option_description": "Auswählen, um dich für diese Rolle zu bewerben",
+      "placeholder": "Wähle die Rolle, für die du dich bewerben möchtest..."
+    },
+    "send": {
+      "field_channel": "Kanal",
+      "not_found_body": "Kein solches Formular wurde gefunden. Erstelle zuerst eines mit `/form olustur`.",
+      "not_found_title": "❌ Formular nicht gefunden",
+      "role_not_found_body": "Die im Formular angegebenen Rollen wurden auf diesem Server nicht gefunden. Prüfe das Panel.",
+      "role_not_found_title": "❌ Rolle nicht gefunden",
+      "success_body": "Die Schaltfläche für das Formular mit der ID `{form_id}` wurde an den Kanal {target} gesendet.",
+      "success_title": "✅ Formular-Nachricht gesendet"
+    },
+    "setup": {
+      "body": "Erstelle benutzerdefinierte Formulare für deinen Server und sammle Bewerbungen einfach.\n\nKlicke auf die Schaltfläche **Benutzerdefiniertes Formular erstellen**, um den Assistenten zu starten.",
+      "field_create": "Formular erstellen (Slash)",
+      "field_delete": "Formular löschen (Slash)",
+      "field_send": "Formular-Panel posten (Slash)",
+      "title": "📝 Benutzerdefiniertes Formular-System"
+    },
+    "submission": {
+      "description": "**Von:** {user} ({user_id})\n**Formular:** {title}",
+      "log_name_application": "Bewerbung eingereicht",
+      "log_name_confession": "Beichte eingereicht",
+      "log_name_role_application": "Rollen-Bewerbung eingereicht",
+      "log_text": "{emoji} {name}\n**Formular:** {title}\n{answers}",
+      "received_pending_body": "Formular erfolgreich eingereicht! Es wird nach Genehmigung durch einen Admin bearbeitet.",
+      "received_pending_title": "Deine Antwort wurde erhalten – Warte auf Admin-Genehmigung",
+      "selected_role_line": "\n**Ausgewählte Rolle:** {role}",
+      "title_new_response": "Neue Formular-Antwort"
+    },
+    "trigger": {
+      "confession_when_prompt": "Wann soll deine Beichte geteilt werden? Wähle eine Option, dann öffnet sich dein Beichte-Formular.",
+      "fill_button": "Formular ausfüllen",
+      "intro_body": "Bitte verwende die Oberfläche unten, um dein Formular/deine Bewerbung zu starten."
+    },
+    "web_action": {
+      "roles_missing_warning": "⚠️ **Systemwarnung**: Das Formular `{title}` konnte nicht erstellt werden, weil seine ausgewählten Rollen auf diesem Server nicht gefunden wurden. Bitte prüfe das Panel."
+    }
+  },
   "voice": {
     "action_failed_retry": "❌ Die Aktion ist fehlgeschlagen. Bitte versuche es erneut.",
     "admin_already_deleted": "Der Raum wurde bereits gelöscht.",
