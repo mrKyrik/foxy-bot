@@ -470,3 +470,99 @@ def test_on_ready_backfill_runs_once_per_process():
     run(cog.on_ready())  # second on_ready: flag blocks re-sweep
     assert len(db.executed) == executed_after_first
     assert db.guilds == {"9": "en", "10": "tr"}
+
+
+# ---------------------------------------------------------------------------
+# Setup panel: LanguageSetupView + dropdown routing
+# ---------------------------------------------------------------------------
+
+
+def test_setup_dropdown_has_language_option_and_routes():
+    from Commands.administration.setup import LanguageSetupView, SetupDropdown
+
+    db = FakeDB()
+    db.guilds["9"] = "en"
+    bot = SimpleNamespace(db=db)
+    dropdown = SetupDropdown(bot)
+    option = next(o for o in dropdown.options if o.value == "language")
+    assert "Dil / Language" in option.label
+    dropdown._values = ["language"]
+    user = _fake_user(admin=True)
+    guild = _fake_guild()
+    ix = FakeInteraction(user, guild, bot=bot)
+    run(dropdown.callback(ix))
+    ix.response.edit_message.assert_awaited_once()
+    kwargs = ix.response.edit_message.call_args.kwargs
+    assert isinstance(kwargs["view"], LanguageSetupView)
+    assert kwargs["view"].timeout is None  # kalici panel (LogToggleView deseni)
+    desc = kwargs["embed"].description
+    assert "Aktif dil" in desc and "English" in desc
+    # Fabrika resetinin dili silmedigi panel metninde yazar.
+    assert "silmez" in desc and "guild_preferences" in desc
+
+
+def test_language_setup_select_has_two_options():
+    from Commands.administration.setup import LanguageSetupView, LanguageSelect
+
+    bot = SimpleNamespace(db=FakeDB())
+    view = LanguageSetupView(bot, active_locale="tr")
+    select = next(c for c in view.children if isinstance(c, LanguageSelect))
+    values = {o.value: o.label for o in select.options}
+    assert values == {"en": "English", "tr": "Türkçe"}
+    assert "Türkçe" in view.build_embed().description
+
+
+def test_language_setup_callback_writes_and_audits_for_admin():
+    from Commands.administration.setup import LanguageSetupView
+
+    db = FakeDB()
+    db.guilds["9"] = "en"
+    channel = _fake_channel()
+    db.log_row = {"mod_channel": "555"}
+    bot = SimpleNamespace(db=db)
+    user = _fake_user(admin=True)
+    guild = _fake_guild(channel=channel)
+    view = LanguageSetupView(bot, active_locale="en")
+    ix = FakeInteraction(user, guild, bot=bot)
+    ix.data = {"values": ["tr"]}
+    run(view.language_callback(ix))
+    assert db.guilds["9"] == "tr"
+    ix.edit_original_response.assert_awaited_once()
+    kwargs = ix.edit_original_response.call_args.kwargs
+    assert kwargs["view"].active_locale == "tr"
+    assert "Türkçe" in kwargs["embed"].description
+    channel.send.assert_awaited_once()  # audit best-effort yazildi
+
+
+def test_language_setup_callback_rejects_unauthorized_user():
+    from Commands.administration.setup import LanguageSetupView
+
+    db = FakeDB()
+    db.guilds["9"] = "en"
+    bot = SimpleNamespace(db=db)
+    user = _fake_user(manage=False, admin=False)  # guild owner da degil (999)
+    guild = _fake_guild()
+    view = LanguageSetupView(bot, active_locale="en")
+    ix = FakeInteraction(user, guild, bot=bot)
+    ix.data = {"values": ["tr"]}
+    run(view.language_callback(ix))
+    assert db.guilds["9"] == "en"  # yazma olmadi
+    ix.response.send_message.assert_awaited_once()
+    assert ix.response.send_message.call_args.kwargs.get("ephemeral") is True
+    ix.edit_original_response.assert_not_awaited()
+
+
+def test_language_setup_callback_rejects_invalid_value():
+    from Commands.administration.setup import LanguageSetupView
+
+    db = FakeDB()
+    db.guilds["9"] = "en"
+    bot = SimpleNamespace(db=db)
+    user = _fake_user(admin=True)
+    guild = _fake_guild()
+    view = LanguageSetupView(bot, active_locale="en")
+    ix = FakeInteraction(user, guild, bot=bot)
+    ix.data = {"values": ["de"]}
+    run(view.language_callback(ix))
+    assert db.guilds["9"] == "en"
+    ix.followup.send.assert_awaited_once()
