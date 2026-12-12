@@ -152,7 +152,7 @@ async def slowmode_seconds_autocomplete(
 
 
 class Moderation(commands.Cog):
-    """Sunucu moderasyon komutları. Tüm eylemler veritabanına loglanır."""
+    """Server moderation commands. Every action is logged to the database."""
 
     category = "Moderasyon"
     category_emoji = "🔨"
@@ -163,7 +163,7 @@ class Moderation(commands.Cog):
         self.bot = bot
 
     # ------------------------------------------------------------------
-    # İç yardımcı
+    # Internal helpers
     # ------------------------------------------------------------------
     async def _can_use_panel(self, interaction: discord.Interaction) -> bool:
         """Re-evaluate permission on every panel step.
@@ -187,11 +187,11 @@ class Moderation(commands.Cog):
         return ctx
 
     async def _reauthorize(self, interaction: discord.Interaction, cmd_name: str) -> bool:
-        """Onay/geri-alma aninda komuta ozgu yetkiyi yeniden degerlendirir.
+        """Re-evaluate the command-specific permission at confirm/undo time.
 
-        Panel akisi `modpanel` anahtarini kullanir; dogrudan komuttan acilan
-        onay gorunumleri kendi komut adiyla denetlenir. Hata durumunda
-        fail-closed (False) doner.
+        The panel flow uses the `modpanel` key; confirmations opened
+        directly from a command are checked under their own command name.
+        Fail-closed (False) on error.
         """
         try:
             return bool(await evaluate_kumiho_permissions(interaction, cmd_name, "owner"))
@@ -200,7 +200,7 @@ class Moderation(commands.Cog):
 
     @staticmethod
     def _is_confirmed(ctx) -> bool:
-        """Onaydan gecmis ctx bayragi (ModConfirmView yurutmeden once isaretler)."""
+        """Confirmed-ctx flag (set by ModConfirmView before executing)."""
         return bool(getattr(ctx, "_kumiho_confirmed", False))
 
     async def _send_command_confirm(self, ctx, action, payload, summary,
@@ -275,7 +275,7 @@ class Moderation(commands.Cog):
         return True
 
     # ==================================================================
-    # Üye komutları
+    # Member commands
     # ==================================================================
 
     @commands.hybrid_command(
@@ -801,7 +801,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         await self.untimeout(ctx, user, reason=reason)
 
     # ==================================================================
-    # Mesaj komutları
+    # Message commands
     # ==================================================================
 
     @commands.hybrid_command(
@@ -917,7 +917,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
     ) -> None:
         """Set the channel slowmode delay.
 
-**Usage:** `{prefix}kanal slowmode <saniye/off> [#kanal]` • `/kanal slowmode seconds:10 channel:#kanal`
+**Usage:** `{prefix}kanal slowmode <seconds/off> [#channel]` • `/kanal slowmode seconds:10 channel:#channel`
 Legacy prefix `f.slowmode` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc_for_ctx(ctx)
@@ -1679,7 +1679,7 @@ Legacy prefix `f.vmove` kept via prefix-only shim below."""
     async def create_channel(self, ctx: commands.Context, *, channel_name: str) -> None:
         """Create a new text channel in the server.
 
-**Usage:** `{prefix}kanal olustur <kanal-adı>` • `/kanal olustur channel_name:duyurular`
+**Usage:** `{prefix}kanal olustur <channel-name>` • `/kanal olustur channel_name:announcements`
 Legacy prefix `f.create_channel` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc_for_ctx(ctx)
@@ -1709,7 +1709,7 @@ Legacy prefix `f.create_channel` kept via prefix-only shim below."""
     ) -> None:
         """Delete a text channel.
 
-**Usage:** `{prefix}kanal sil <#kanal>` • `/kanal sil channel:#kanal`
+**Usage:** `{prefix}kanal sil <#channel>` • `/kanal sil channel:#channel`
 Legacy prefix `f.delete_channel` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc_for_ctx(ctx)
@@ -1761,7 +1761,7 @@ Legacy prefix `f.delete_channel` kept via prefix-only shim below."""
     ) -> None:
         """Reset a channel (clone + delete the old channel).
 
-**Usage:** `{prefix}kanal nuke [#kanal]` • `/kanal nuke channel:#kanal`
+**Usage:** `{prefix}kanal nuke [#channel]` • `/kanal nuke channel:#channel`
 Legacy prefix `f.nuke` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc_for_ctx(ctx)
@@ -1944,7 +1944,7 @@ def parse_timeout_duration(time_str: str) -> int:
     return total_minutes
 
 def parse_purge_amount(value: str) -> typing.Optional[int]:
-    """'25' -> 25; gecersiz/aralik disi (1-500) -> None."""
+    """'25' -> 25; invalid/out-of-range (1-500) -> None."""
     try:
         amt = int(str(value).strip())
     except (TypeError, ValueError):
@@ -1952,15 +1952,15 @@ def parse_purge_amount(value: str) -> typing.Optional[int]:
     return amt if 1 <= amt <= 500 else None
 
 
-# Discord toplu silme siniri: 14 gunden eski mesajlar tek tek silinir,
-# sabitlenmis (pinned) mesajlar toplu silme disinda kalabilir.
+# Discord bulk-delete limit: messages older than 14 days are deleted one
+# by one; pinned messages may be excluded from bulk deletion.
 PURGE_OLD_THRESHOLD = timedelta(days=14)
 
 
 def purge_preview_counts(messages, now=None) -> dict:
-    """Mesaj listesini onizleme sayilarina indirger (saf fonksiyon, test edilebilir).
+    """Reduce a message list to preview counts (pure function, testable).
 
-    Dondurur: {"found": toplam, "pinned": sabitlenen, "older_than_14d": eski}
+    Returns: {"found": total, "pinned": pinned, "older_than_14d": older}
     """
     now = now or discord.utils.utcnow()
     found = pinned = older = 0
@@ -1996,12 +1996,12 @@ def format_purge_preview(amount: int, counts: typing.Optional[dict],
 
 
 async def channel_purge_preview(channel, amount: int) -> typing.Optional[dict]:
-    """Kanalin son `amount` mesajini okuyup onizleme sayimlarini dondurur.
+    """Read the channel's last `amount` messages and return preview counts.
 
-    Kanal `history()` sunmuyorsa veya okuma basarisizsa None doner;
-    cagiran `format_purge_preview(amount, None)` ile yedek metni kullanir.
-    Onizleme basarisizligi onay akisini engellemez (fail-open degil,
-    sayim yokken de kullanici sayiyi onayda gorur).
+    Returns None when the channel has no `history()` or the read fails;
+    the caller falls back to `format_purge_preview(amount, None)`. A failed
+    preview never blocks the confirmation flow (fail-open: the user still
+    sees the requested amount at confirmation).
     """
     history = getattr(channel, "history", None)
     if not callable(history):
@@ -2014,7 +2014,7 @@ async def channel_purge_preview(channel, amount: int) -> typing.Optional[dict]:
                 break
         return purge_preview_counts(messages)
     except Exception:
-        log.warning("Purge onizlemesi okunamadi (kanal=%s)", getattr(channel, "id", "?"), exc_info=True)
+        log.warning("Purge preview could not be read (channel=%s)", getattr(channel, "id", "?"), exc_info=True)
         return None
 
 
@@ -2086,8 +2086,8 @@ class ModConfirmView(discord.ui.View):
         return await self.moderation_cog._can_use_panel(interaction)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        # UX-I: owner_id verilmemis view fail-open olamaz; cagri sitelerinin
-        # tamami owner gonderiyor, varsayilan kapali olmali.
+        # UX-I: a view without owner_id must not fail open; every call
+        # site sends an owner, so the default stays closed.
         return interaction.user.id == self.owner_id
 
     async def _execute(self, ctx):
@@ -2131,7 +2131,7 @@ class ModConfirmView(discord.ui.View):
         for item in self.children:
             item.disabled = True
         ctx = await self.moderation_cog._panel_ctx(interaction)
-        # Komut metodu onay kapisindan gecmis sayilsin (cift onay yok).
+        # Mark the ctx as confirmed so the command method skips its gate (no double confirm).
         ctx._kumiho_confirmed = True
         try:
             await self._execute(ctx)
@@ -2182,8 +2182,8 @@ class ModUndoView(discord.ui.View):
         return await self.moderation_cog._can_use_panel(interaction)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        # UX-I: owner_id verilmemis view fail-open olamaz; cagri sitelerinin
-        # tamami owner gonderiyor, varsayilan kapali olmali.
+        # UX-I: a view without owner_id must not fail open; every call
+        # site sends an owner, so the default stays closed.
         return interaction.user.id == self.owner_id
 
     @discord.ui.button(label="↩️ Undo", style=discord.ButtonStyle.primary, emoji="↩️")
@@ -2447,8 +2447,8 @@ class ModPanelView(discord.ui.View):
         self.owner_id = owner_id
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        # UX-I: owner_id verilmemis view fail-open olamaz; cagri sitelerinin
-        # tamami owner gonderiyor, varsayilan kapali olmali.
+        # UX-I: a view without owner_id must not fail open; every call
+        # site sends an owner, so the default stays closed.
         return interaction.user.id == self.owner_id
 
     async def _open_member_select(self, interaction, action, prompt):
