@@ -79,6 +79,407 @@
     "usage_command_field": "Command",
     "usage_footer": "{bot} • Help"
   },
+  "fun": {
+    "action": {
+      "bite": "Bite",
+      "blush": "Blush",
+      "boop": "Boop",
+      "cry": "Cry",
+      "cuddle": "Cuddle",
+      "dance": "Dance",
+      "highfive": "Highfive",
+      "hug": "Hug",
+      "kiss": "Kiss",
+      "laugh": "Laugh",
+      "lick": "Lick",
+      "pat": "Pat",
+      "poke": "Poke",
+      "punch": "Punch",
+      "slap": "Slap",
+      "tickle": "Tickle",
+      "wave": "Wave",
+      "yeet": "Yeet"
+    },
+    "cat": {
+      "description": "Here's a random cat photo.",
+      "fetch_failed": "❌ Failed to fetch cat image.",
+      "powered_by": "Powered by thecatapi.com",
+      "title": "🐱 Adorable Meow!"
+    },
+    "choose": {
+      "chosen": "🎯 I choose: **{choice}**",
+      "description": "Options: {options}\n\nMy choice: **{choice}**",
+      "title": "🎯 Choice Made",
+      "too_few": "❌ Please provide at least 2 comma-separated options.",
+      "usage": "Usage: `{prefix}choose <opt1>, <opt2>, ...`"
+    },
+    "coinflip": {
+      "description": "The coin landed on: **{result}**",
+      "footer_flipped_by": "Flipped by {name}",
+      "heads": "Heads 🪙",
+      "tails": "Tails 🪙",
+      "title": "Coin Flip"
+    },
+    "dog": {
+      "description": "Here's a random dog photo.",
+      "fetch_failed": "❌ Failed to fetch dog image.",
+      "powered_by": "Powered by dog.ceo",
+      "title": "🐕 Cute Woof!"
+    },
+    "eightball": {
+      "answer_label": "Answer",
+      "description": "**Question:** {question}\n\n**Answer:** {answer}",
+      "footer_asked_by": "Asked by {name}",
+      "question_label": "Question",
+      "title": "Magic 8-Ball 🎱",
+      "usage": "Usage: `{prefix}8ball <question>`"
+    },
+    "fact": {
+      "fallback_1": "Banging your head against a wall for one hour burns 150 calories.",
+      "fallback_2": "In Switzerland it is illegal to own just one guinea pig.",
+      "fallback_3": "Pteronophobia is the fear of being tickled by feathers.",
+      "fallback_4": "Snakes can help predict earthquakes up to 75 miles away.",
+      "fallback_5": "Crow groups are called a murder.",
+      "title": "💡 Random Fact"
+    },
+    "footer": "Kumiho • Fun",
+    "howaustic": {
+      "description": "How autistic is **{user}**?",
+      "percentage_label": "**Autism Percentage**",
+      "title": "🧩 **Autism Rate!**",
+      "verdict_acoustic": "A touch of the acoustic",
+      "verdict_hyper": "Very hyperfocused today!",
+      "verdict_max": "Maximum autism reached!",
+      "verdict_neuro": "Neurotypical... boring!"
+    },
+    "howgay": {
+      "description": "How gay is **{user}**?",
+      "percentage_label": "**Gay Percentage**",
+      "title": "🌈 **Gay Rate!**",
+      "verdict_fruity": "A little bit fruity",
+      "verdict_pretty": "Pretty gay if you ask me!",
+      "verdict_queen": "Absolute queen!",
+      "verdict_straight": "Straight as a ruler... or are you?"
+    },
+    "iq": {
+      "description": "Measuring **{name}**'s intelligence...\n\nResult: **{iq} IQ**\nVerdict: *{verdict}*",
+      "result_label": "Result",
+      "slash_description": "**{name}**'s intelligence has been measured.",
+      "title": "🧠 IQ Intelligence Test",
+      "verdict_avg": "Completely average human citizen.",
+      "verdict_below": "Slightly below average, but you try your best.",
+      "verdict_genius": "Absolute genius! Successor to Einstein.",
+      "verdict_low": "Single digit braincell activity detected.",
+      "verdict_smart": "Very smart! A potential mastermind."
+    },
+    "joke": {
+      "fetch_failed": "❌ Couldn't reach the joke service, try again in a bit.",
+      "title": "😂 Random Joke"
+    },
+    "love": {
+      "description": "How much does **{user}** love **{user2}**?",
+      "marry_note": "-# Maybe you two should marry~ <:Belfast_Smirk:1510332475220689067>",
+      "note_label": "💡 Note",
+      "percentage_label": "**Love Percentage**",
+      "self_note": "-# You should love yourself no matter what! <:Enterprise_Heart:1510336292616016003>",
+      "title": "**Love Measure!**",
+      "usage": "Usage: `{prefix}love <user> [user2]`",
+      "verdict_inlove": "You two are totally in love!",
+      "verdict_label": "**Verdict**",
+      "verdict_no": "Yea... No",
+      "verdict_perfect": "What a perfect match!",
+      "verdict_spark": "There is a spark! Keep trying!"
+    },
+    "meme": {
+      "default_title": "Reddit Meme",
+      "fetch_failed": "❌ Failed to fetch meme."
+    },
+    "meter": {
+      "measured_by": "Measured by {name}",
+      "verdict_label": "**Verdict**"
+    },
+    "mock": {
+      "title": "🙃 Mock Mode",
+      "usage": "Usage: `{prefix}mock <message>` or reply to mock"
+    },
+    "modal": {
+      "8ball_question_label": "Your question",
+      "8ball_question_placeholder": "Yes or no...?",
+      "8ball_title": "Magic 8-Ball 🎱",
+      "dice_min_sides": "❌ A dice must have at least 2 sides.",
+      "dice_sides_label": "Number of sides (at least 2)",
+      "dice_title": "Roll the Dice 🎲",
+      "owner_only": "❌ This modal belongs only to the panel owner.",
+      "rolling_8ball": "🎱 Shaking the ball…",
+      "rolling_dice": "🎲 Rolling the dice…"
+    },
+    "panel": {
+      "action_chosen": "✅ Action selected: **{action}**. Now pick a member.",
+      "action_placeholder": "Pick an action… (e.g. Hug)",
+      "apply_button": "Apply",
+      "button8_label": "8-Ball",
+      "coinflip_button": "Coin Flip",
+      "description": "Pick an action and a member, then press **Apply**; or use the 8-Ball / Dice / Coin Flip buttons.",
+      "dice_button": "Dice",
+      "member_chosen": "✅ Member selected: **{name}**. Press Apply.",
+      "need_action_member": "❌ Pick an action and a member first.",
+      "only_owner": "❌ Only the person who opened this panel can use it.",
+      "title": "🎮 Fun Panel",
+      "user_placeholder": "Who do you want to pick?"
+    },
+    "rage": {
+      "added": "Added **{amount}** rage points to {member}! Total: {total}",
+      "added_short": "{member} was given **{amount}** rage points.",
+      "added_title": "😤 Rage Points Added",
+      "empty": "No rage points in this server yet!",
+      "empty_slash": "There are no rage points in this server yet! Be the first to give one.",
+      "entry": "**#{idx}** {name} — `{pts} pts`\n",
+      "leaderboard_guild_title": "😤 {guild} Rage Chart",
+      "leaderboard_title": "{guild} Ragebait Leaderboard",
+      "leaderboard_title_slash": "😤 Rage Leaderboard",
+      "no_points_user": "{member} doesn't have any points.",
+      "no_record_title": "ℹ️ No record",
+      "removed": "Removed **{amount}** rage points from {member}. Total: {total}",
+      "removed_short": "**{amount}** points were removed from {member}.",
+      "removed_title": "🗑️ Rage Points Removed",
+      "set_msg": "Set {member}'s rage points to **{amount}**.",
+      "set_title": "⚙️ Rage Points Set",
+      "total_label": "Total",
+      "unknown_member": "Unknown ({uid})",
+      "usage_add": "Usage: `{prefix}rage add @user [amount]`",
+      "usage_group": "Usage: `{prefix}rage @user [amount]`",
+      "usage_remove": "Usage: `{prefix}rage remove @user <amount>`",
+      "usage_set": "Usage: `{prefix}rage set @user <amount>`"
+    },
+    "reaction": {
+      "bite": {
+        "other": "**{author}** bit **{target}**! Ouch! 😬",
+        "self": "**{author}** bit their own tongue! 😬"
+      },
+      "blush": {
+        "other": "**{author}** blushed because of **{target}**! 😳",
+        "self": "**{author}** blushed warmly! 😳"
+      },
+      "boop": {
+        "other": "**{author}** booped **{target}**'s nose! Boop! 👃",
+        "self": "**{author}** booped their own nose. 👃"
+      },
+      "cry": {
+        "other": "**{author}** is crying because of **{target}**! 😭",
+        "self": "**{author}** is crying in the corner... 😭"
+      },
+      "cuddle": {
+        "other": "**{author}** cuddles **{target}** tightly! 🧸",
+        "self": "**{author}** cuddles a soft teddy bear. 🧸"
+      },
+      "dance": {
+        "other": "**{author}** is dancing with **{target}**! 🎶",
+        "self": "**{author}** is dancing solo and loving it! 🎶"
+      },
+      "highfive": {
+        "other": "**{author}** high-fived **{target}**! 🖐️",
+        "self": "**{author}** high-fived the wall! 🖐️"
+      },
+      "hug": {
+        "other": "**{author}** gave **{target}** a super warm hug! ❤️",
+        "self": "**{author}** hugged themselves... 🤗"
+      },
+      "kiss": {
+        "other": "**{author}** kissed **{target}** lovingly! 💙",
+        "self": "**{author}** kissed the mirror... how lonely. 💙"
+      },
+      "laugh": {
+        "other": "**{author}** is laughing at **{target}**! 😂",
+        "self": "**{author}** burst into laughter! 😂"
+      },
+      "lick": {
+        "other": "**{author}** licked **{target}**! 😛",
+        "self": "**{author}** licks a strawberry ice cream. 🍓"
+      },
+      "pat": {
+        "other": "**{author}** gently patted **{target}**! ✨",
+        "self": "**{author}** patted their own head. 🥺"
+      },
+      "poke": {
+        "other": "**{author}** poked **{target}**! Pay attention! 👈",
+        "self": "**{author}** poked their own cheek. 👈"
+      },
+      "prompt_desc": "Pick who to apply the `{action}` action to from the menu below.",
+      "prompt_title": "Who will you pick?",
+      "punch": {
+        "other": "**{author}** punched **{target}**! 👊",
+        "self": "**{author}** punched the air with excitement! 👊"
+      },
+      "reason_line": "\nReason: *{reason}*",
+      "tickle": {
+        "other": "**{author}** tickled **{target}**! 😂",
+        "self": "**{author}** tried to tickle themselves... nope. 😅"
+      },
+      "wave": {
+        "other": "**{author}** waved at **{target}**! 👋",
+        "self": "**{author}** waved to the crowd! 👋"
+      },
+      "yeet": {
+        "other": "**{author}** yeeted **{target}** into orbit! 🌍",
+        "self": "**{author}** yeeted their homework! 🌍",
+        "usage": "Usage: `{prefix}yeet @user`"
+      }
+    },
+    "roll": {
+      "description": "You rolled a **{sides}**-sided dice and got: **{result}**",
+      "footer_rolled_by": "Rolled by {name}",
+      "min_sides": "❌ A dice must have at least 2 sides.",
+      "title": "Dice Roll 🎲"
+    },
+    "rps": {
+      "description": "**{result}**\n\n**You chose:** {user}\n**I chose:** {bot}",
+      "footer_played_with": "Played with {name}",
+      "invalid_choice": "❌ Choose: `rock`, `paper`, or `scissors`.",
+      "lose": "I Win! 😈",
+      "paper": "Paper 📄",
+      "rock": "Rock 🪨",
+      "scissors": "Scissors ✂️",
+      "tie": "Tie! 🤝",
+      "title": "Rock Paper Scissors",
+      "usage": "Usage: `{prefix}rps <rock|paper|scissors>`",
+      "win": "You Win! 🎉"
+    },
+    "say": {
+      "channel_required_body": "This command can only be used in server channels.",
+      "channel_required_title": "❌ A server channel is required",
+      "default_channel": "channel",
+      "sent_body": "Message delivered to the **#{channel}** channel.",
+      "sent_title": "✅ Message sent",
+      "usage": "Usage: `{prefix}say <message>` or `{prefix}say @user <message>`"
+    },
+    "select": {
+      "only_members": "❌ You can only pick members of this server.",
+      "only_owner": "❌ Only the person who ran the command can use this menu.",
+      "placeholder": "Who do you want to pick? (Pick one)",
+      "unknown_action": "❌ Unknown action: {action}"
+    },
+    "slap": {
+      "msg_1": "**{author}** slapped {target} with a giant smelly wet trout! 🐟",
+      "msg_2": "**{author}** slapped {target} with a squeaky rubber chicken! 🐔",
+      "msg_3": "**{author}** slapped {target} so hard they flew to Madagascar! 🌍",
+      "msg_4": "**{author}** gave {target} a legendary backhand of justice! 🫲",
+      "msg_5": "**{author}** threw a cream pie in {target}'s face! 🎂",
+      "prompt_desc": "Pick the person you want to slap from the menu below.",
+      "prompt_title": "Who will you slap?",
+      "title": "👋 Slap!"
+    },
+    "slash": {
+      "insufficient_options": "Not enough options",
+      "missing_param_title": "Missing parameter",
+      "usage_choose_example": "/choose secenekler:apple, pear, cherry",
+      "usage_line": "Usage: `{usage}`",
+      "usage_reaction": "/etkilesim {action} uye:@user",
+      "usage_slap": "/etkilesim slap uye:@user [reason]",
+      "usage_yeet": "/etkilesim yeet uye:@user"
+    },
+    "slashdesc": {
+      "bite": "Jokingly bites a member",
+      "blush": "Blushes (optionally because of a member)",
+      "boop": "Jokingly boops a member's nose",
+      "cat": "Sends a random cute cat photo",
+      "choose": "Picks one of your comma-separated options",
+      "coinflip": "Flips a coin",
+      "cry": "Cries (optionally because of a member)",
+      "cuddle": "Cuddles with a member",
+      "dance": "Dances (optionally with a member)",
+      "dog": "Sends a random cute dog photo",
+      "eightball": "Ask the magic 8-ball a question and get a random answer",
+      "fact": "Sends a random interesting fact",
+      "group_etkilesim": "Social interaction actions: slap, hug, dance and more",
+      "group_olcu": "Joke meter commands: gay, autism, IQ and love rate",
+      "group_rage": "Ragebait point management commands",
+      "group_rastgele": "Random content commands: joke, interesting fact and mock text",
+      "highfive": "High-fives a member",
+      "howaustic": "Jokingly measures a person's autism rate",
+      "howgay": "Jokingly measures a person's gay rate",
+      "hug": "Hugs a member",
+      "iq": "Jokingly measures a person's IQ daily",
+      "joke": "Fetches a random joke",
+      "kiss": "Kisses a member",
+      "laugh": "Laughs (optionally at a member)",
+      "lick": "Jokingly licks a member",
+      "love": "Measures the love between two people",
+      "meme": "Sends a random meme from Reddit",
+      "mock": "Turns your text into mocking alternating case",
+      "param_bite_uye": "Member to bite",
+      "param_blush_uye": "Member blushed because of (optional)",
+      "param_boop_uye": "Member whose nose will be booped",
+      "param_choose_secenekler": "At least 2 comma-separated options",
+      "param_cry_uye": "Member cried because of (optional)",
+      "param_cuddle_uye": "Member to cuddle",
+      "param_dance_uye": "Member dancing with (optional)",
+      "param_eightball_soru": "The question you will ask the 8-ball",
+      "param_highfive_uye": "Member to high-five",
+      "param_hug_uye": "Member to hug",
+      "param_kiss_uye": "Member to kiss",
+      "param_laugh_uye": "Member laughed at (optional)",
+      "param_lick_uye": "Member to lick",
+      "param_love_uye": "First person whose love is measured",
+      "param_love_uye2": "Second person (you, if left empty)",
+      "param_member_optional": "Member to measure (you, if left empty)",
+      "param_mock_mesaj": "The text to mock",
+      "param_pat_uye": "Member whose head will be patted",
+      "param_poke_uye": "Member to poke",
+      "param_punch_uye": "Member to punch",
+      "param_rageadd_miktar": "Points to add, default 5",
+      "param_rageadd_uye": "Member receiving points",
+      "param_rageremove_miktar": "Points to remove",
+      "param_rageremove_uye": "Member losing points",
+      "param_rageset_miktar": "The new point value",
+      "param_rageset_uye": "Member whose points are set",
+      "param_roll_yuz": "Number of dice sides, at least 2 (default 6)",
+      "param_rps_secim": "Your choice",
+      "param_say_hedef": "Sends the message with this member's name and avatar",
+      "param_say_mesaj": "The message text to send",
+      "param_slap_sebep": "Optional reason",
+      "param_slap_uye": "Member to slap",
+      "param_tickle_uye": "Member to tickle",
+      "param_wave_uye": "Member to wave at",
+      "param_yeet_uye": "Member to yeet",
+      "pat": "Pats a member's head",
+      "poke": "Jokingly pokes a member",
+      "punch": "Jokingly punches a member",
+      "rageadd": "Adds ragebait points to a member",
+      "rageboard": "Lists the highest ragebait points in the server",
+      "rageremove": "Removes points from a member's ragebait score",
+      "rageset": "Sets a member's ragebait points to a value",
+      "roll": "Rolls a dice with the side count you pick",
+      "rps": "Play rock paper scissors against the bot",
+      "say": "Sends a message as the bot (authorized users only)",
+      "slap": "Jokingly slaps a member",
+      "tickle": "Jokingly tickles a member",
+      "trivia": "Asks a multiple-choice trivia question (15 seconds)",
+      "wave": "Waves at a member",
+      "yeet": "Jokingly yeets a member into space"
+    },
+    "trivia": {
+      "correct": "🎉 **CORRECT!**\n\nThe answer was **{letter}) {answer}**.\nYou won **100 coins**!",
+      "fallback_q1": "What is the capital of France?",
+      "fallback_q1_correct": "Paris",
+      "fallback_q1_wrong1": "London",
+      "fallback_q1_wrong2": "Berlin",
+      "fallback_q1_wrong3": "Rome",
+      "fallback_q2": "Which planet is known as the Red Planet?",
+      "fallback_q2_correct": "Mars",
+      "fallback_q2_wrong1": "Earth",
+      "fallback_q2_wrong2": "Jupiter",
+      "fallback_q2_wrong3": "Venus",
+      "fallback_q3": "Who wrote Romeo and Juliet?",
+      "fallback_q3_correct": "William Shakespeare",
+      "fallback_q3_wrong1": "Charles Dickens",
+      "fallback_q3_wrong2": "Leo Tolstoy",
+      "fallback_q3_wrong3": "Mark Twain",
+      "footer_hint": "Type A, B, C or D within 15 seconds!",
+      "incorrect": "😡 **INCORRECT!**\n\nThe answer was **{letter}) {answer}**.\nBetter luck next time!",
+      "timeout": "⏱️ **TIMED OUT!**\n\nThe answer was **{letter}) {answer}**.",
+      "title": "🧠 Trivia Question"
+    }
+  },
   "help": {
     "title": "{emoji} Interactive Help Center {emoji}",
     "welcome_body": "Welcome! Use the selection box menu below to seamlessly flip through available toolsets and modules.\n\n**Quick Navigation:**\nSkip this menu entirely at any time using explicitly: `{prefix}help [command]`",
