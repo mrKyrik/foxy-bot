@@ -205,6 +205,132 @@
     },
     "help": {
       "help": "Yardım panelini açar."
+    },
+    "bdsm": {
+      "help": "BDSM kategorisini ister (şaka yanıtı döner)"
+    },
+    "botban": {
+      "help": "Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu)."
+    },
+    "botunban": {
+      "help": "Kullanıcının bot yasağını kaldırır (eski prefix yolu)."
+    },
+    "eco-give": {
+      "help": "Bir kullanıcıya ekonomi bakiyesi ekler."
+    },
+    "eco-take": {
+      "help": "Bir kullanıcıdan ekonomi bakiyesi düşer."
+    },
+    "ecoban": {
+      "help": "Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu)."
+    },
+    "ecounban": {
+      "help": "Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu)."
+    },
+    "feet": {
+      "help": "Ayak kategorisini ister (şaka yanıtı döner)"
+    },
+    "givemoney": {
+      "help": "Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu)."
+    },
+    "hentai": {
+      "help": "Hentai kategorisini ister (şaka yanıtı döner)"
+    },
+    "nsfw": {
+      "help": "18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir"
+    },
+    "owner": {
+      "help": "Bot sahibi yonetim komutlari (eko bakiye, yasaklar)."
+    },
+    "rule34": {
+      "help": "Rule34 araması yapar (şaka yanıtı döner)"
+    },
+    "sync": {
+      "help": "Slash komutlarını bu sunucuya senkronize eder."
+    },
+    "sync_roles": {
+      "help": "Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu)."
+    },
+    "takemoney": {
+      "help": "Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu)."
     }
+  },
+  "nsfw": {
+    "category_requested": "*İstenen kategori: `{category}`*",
+    "footer": "Kumiho • 18+",
+    "quote_1": "Go to horny jail immediately, you absolute donkey! 🐴",
+    "quote_2": "What the hell are you looking for, you horny ass donkey? 🐴",
+    "quote_3": "Seriously? Go touch some grass, you horny donkey! 🐴",
+    "quote_4": "Get out of here before I kick your horny donkey ass! 🐴",
+    "quote_5": "Stop looking for BDSM and get a job, you horny little donkey! 🐴",
+    "quote_6": "My database is pure, unlike your horny donkey mind! 🐴",
+    "quote_7": "No way, you horny donkey! I am not showing you that. 🐴",
+    "quote_8": "Seek help, you absolute horny donkey! 🐴",
+    "title": "🐴 Horny Jail"
+  },
+  "owner": {
+    "ban": {
+      "action_param": "ban veya unban",
+      "banned_bot": "{mention} kullanıcısı botu kullanamaz duruma getirildi.",
+      "banned_eco": "{mention} kullanıcısı ekonomi sisteminden yasaklandı.",
+      "system_bot": "Bot",
+      "system_eco": "Ekonomi",
+      "system_param": "Yasak sistemi: eco veya bot",
+      "title_banned": "⛔ {system} Yasağı",
+      "title_unbanned": "✅ {system} Yasağı Kaldırıldı",
+      "unbanned_bot": "{mention} kullanıcısının bot yasağı kaldırıldı.",
+      "unbanned_eco": "{mention} kullanıcısının ekonomi yasağı kaldırıldı.",
+      "usage": "/owner ban target:<kullanıcı> system:<eco|bot> action:<ban|unban>",
+      "usage_body": "Yasaklanacak kullanıcıyı seçin; system `eco`/`bot`, action `ban`/`unban` olmalı.",
+      "user_not_found_body": "Belirtilen hedef kullanıcı çözümlenemedi."
+    },
+    "eco_give": {
+      "added_body": "{mention} kullanıcısının cüzdanına **{amount} coin** eklendi.",
+      "added_title": "💰 Bakiye Eklendi",
+      "amount_param": "Eklenecek miktar (0'dan büyük tam sayı)",
+      "amount_value": "`+{amount}`",
+      "usage": "/owner eco-give target:<kullanıcı> amount:<miktar>",
+      "usage_body": "Geçerli bir hedef kullanıcı ve **0'dan büyük** bir miktar girin."
+    },
+    "eco_take": {
+      "amount_at_most_value": "`-{amount}` (en fazla)",
+      "amount_param": "Düşülecek miktar (0'dan büyük tam sayı)",
+      "deducted_body": "{mention} kullanıcısından en fazla **{amount} coin** düşüldü.",
+      "deducted_title": "💸 Bakiye Düşüldü",
+      "usage": "/owner eco-take target:<kullanıcı> amount:<miktar>",
+      "usage_body": "Geçerli bir hedef kullanıcı ve **0'dan büyük** bir miktar girin."
+    },
+    "field_amount": "Miktar",
+    "field_authority": "Yetkili",
+    "field_global_commands": "Küresel Komut",
+    "field_server": "Sunucu",
+    "field_subject_user": "Kullanıcı",
+    "field_synced": "Senkronize",
+    "field_system": "Sistem",
+    "only_owner_body": "Bu komutlar yalnızca bot sahipleri tarafından kullanılabilir.",
+    "only_owner_footer": "Kumiho • Sahip",
+    "only_owner_title": "Yetki Yok",
+    "param_target": "Hedef kullanıcı (sunucudan seçin)",
+    "unresolved_user": "User (ID: {user_id})",
+    "usage_body": "Sub-commands: `eco-give` (add coins), `eco-take` (remove coins), `ban` (system: eco|bot, action: ban|unban).",
+    "user_not_found_body": "Belirtilen hedef kullanıcı çözümlenemedi. Etiket, ID veya sunucudaki kullanıcı adını deneyin.",
+    "user_not_found_title": "Kullanıcı Bulunamadı",
+    "sync": {
+      "error_body": "Slash komutları senkronize edilemedi. Ayrıntılar loglara yazıldı.",
+      "error_title": "Senkronizasyon Hatası",
+      "success_body": "**{count}** komut bu sunucuda anında geçerli.",
+      "success_body_one": "**{count}** komut bu sunucuda anında geçerli.",
+      "success_body_other": "**{count}** komut bu sunucuda anında geçerli.",
+      "success_title": "Slash Komutları Senkronize Edildi"
+    }
+  },
+  "role_sync": {
+    "done_body": "Başarıyla **{members}** üyede toplam **{roles}** rol senkronize edildi. (Web UI barları oluşturuldu.)",
+    "done_title": "Senkronizasyon Tamamlandı",
+    "footer": "Kumiho • /setup sync-roles",
+    "logs_off_body": "Rol logları (mod_role_on) veritabanında kapalı! Lütfen önce ayarları açın.",
+    "logs_off_title": "Rol Logları Kapalı",
+    "progress_body": "Üye rolleri taranıyor, lütfen bekleyin... (Bu işlem sunucu büyüklüğüne göre sürebilir.)",
+    "progress_title": "Roller Senkronize Ediliyor"
   }
 }
