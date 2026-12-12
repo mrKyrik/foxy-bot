@@ -1132,3 +1132,25 @@
 - Kapsam: `GET /api/stats/{guild_id}` (main.py:938-1043) — 401/403 DB'siz, no-conn (`conn` None / `conn.conn` falsy) sıfırlar + cursor açılmaması, dolu/boş veri, 3 count sorgu sırası + parametreleri, fetchone None -> 0, `total_logs`=event+admin, union `recent_logs` (raw_ts silme, details JSON'dan username/avatar yalnız falsy ise, details_text, geçersiz/non-dict/falsy details değişmezliği), sorgu bazlı hata dalları (2. sorgu hatasında total_logs=0 kalır, 3./union hatasında hesaplanan korunur, SECRET gövdeye sızmaz, finally close), close() hata yutma, owner/member read/write guild_permission echo.
 - Etki analizi: handler yalnızca `web/api/main.py:938` + dokümanlarda geçiyor; mevcut tests/ içinde `/api/stats` endpointine ait test yok (test_api_endpoints yalnız global_stats). Unmerged dallar tarandı: `night/global-stats-tests` farklı endpoint (`/api/global_stats`); `git log --all --grep=stats` guild-stats testi göstermedi. Mock deseni panel_auth/global_stats fake-DB'sinden alındı; fark: bu handler `await get_db_connection()` sonucunu doğrudan kullandığından fake, `__aenter__`'li gerçek `AsyncOracleConnection` taklidi.
 - Test koşusu: yeni dosya 22 passed; tam suite `pytest tests/ -q` → 289 passed, 7 skipped (öncesi 267 + 22). Push/deploy/SSH/DB şema/.env yapılmadı; tek commit `night(test): ...`.
+## [2026-12-11 22:5x] Discord-live GET endpoint testleri (t_48f89d8e)
+- Etki analizi (değişiklik öncesi): 3 paralel sub-agent ile endpoint grupları tarandı —
+  discord-channels (:1250-1277, modül globali DISCORD_TOKEN, handler-içi import requests),
+  discord-roles (:1630-1643)/discord-members (:1645-1664, istek başına os.getenv),
+  roles arama (:1957-2009, global DISCORD_TOKEN, hata/non-200 -> DB fallback).
+  Desenler: tests/test_panel_auth_api.py (ASGITransport + gerçek JWT, owner tokenı
+  verify_guild_access'i DB'siz geçer, _fake_connection_factory) ve
+  tests/test_webapi_error_leak.py (requests.get mock). tests/'te bu 4 endpointe
+  grep 0 sonuç (sıfır mevcut kapsama); aynı dosya hiçbir dalda yok
+  (git log --all --grep/name-only taraması + git branch --no-merged main kontrolü).
+- Yeni dosya: tests/test_discord_live_endpoints.py — 24 test, requests.get mock-only
+  (canlı Discord çağrısı yok). Kapsam: channels token-yok/non-200/tip 0,5→text, 2→voice,
+  4→kategori, diğer tipler düşer, channels aliası; roles @everyone filtre + int id→str +
+  eksik color→0; members ?limit=1000 + user eşlemesi/avatar→None; roles arama q
+  case-insensitive + @everyone hariç + filtered[:50] (60→50) + hata/non-200/token-yokta
+  DB fallback (SQL'de LIMIT 50, q varsa LOWER(role_name) LIKE %q%, params doğrulanır) +
+  DB conn-yok/execute-hata -> {"roles": []}; dört endpointte de 401 (tokensiz) ve
+  403 (allowed_guilds dışı), Discord çağrılmadan.
+- Sonuç: yeni dosya 24 passed; tam paket `pytest tests/ -q` → 291 passed, 7 skipped
+  (kırılma yok). Ürün kodu değişikliği 0 satır; yalnızca test dosyası + bu kayıt + STATE.
+  Push/deploy/SSH/DB şema/.env yapılmadı; tek commit night(test): ...
+
