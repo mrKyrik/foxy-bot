@@ -1,8 +1,12 @@
 """Lifespan davranış pinleri: web/api/main.py:42-72 (app bağlantısı :75).
 
 Pinlenen davranış (ürün kodu değiştirilmeden, mevcut hâliyle):
-- ``FastAPI(..., lifespan=lifespan)`` bağlantısı (main.py:75):
-  ``app.router.lifespan_context`` bizzat ``lifespan`` fonksiyonudur.
+- ``FastAPI(..., lifespan=lifespan)`` bağlantısı (main.py:72):
+  ``app.router.lifespan_context`` bizzat ``lifespan`` fonksiyonudur veya
+  yeni Starlette'teki gibi onu kapsayan ``merged_lifespan`` sarmalayıcısıdır
+  (FINAL-4 CI düzeltmesi: fastapi>=0.100 pinlenmemiş olduğundan CI 0.168 /
+  starlette 1.10 kurar ve kimlik yerine sarılmış hâli verir; ikisi de
+  aynı bağlantının kanıtıdır).
 - happy path sırası: ``shared_db.init()`` (argümansız, tam bir kez) ->
   ``get_db_connection()`` -> cursor ile tek ``ALTER TABLE channel_cache
   ADD (deleted_at TIMESTAMP)`` denemesi -> ``_conn.close()`` -> gövdeye
@@ -129,8 +133,35 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
         return shared, cm_shared, cm_conn
 
     async def test_app_wired_with_lifespan(self):
-        # main.py:75 FastAPI(..., lifespan=lifespan) bağlantısı pinlenir.
-        self.assertIs(app.router.lifespan_context, api_main.lifespan)
+        # main.py:72 FastAPI(..., lifespan=lifespan) bağlantısı pinlenir.
+        # Eski Starlette'te lifespan_context bizzat lifespan'dır; yeni
+        # Starlette (1.x, fastapi 0.168) onu merged_lifespan ile sarar ve
+        # orijinal fonksiyon closure hücresinde durur. İkisi de geçer.
+        ctx = app.router.lifespan_context
+        if ctx is not api_main.lifespan:
+            # fastapi 0.168: _merge_lifespan_context, asıl lifespan'ı
+            # original_context olarak kapatır; @asynccontextmanager de
+            # merged_lifespan'ı __wrapped__ arkasında tutar. Zinciri gez.
+            found = []
+            seen = set()
+            queue = [ctx]
+            while queue:
+                fn = queue.pop()
+                if id(fn) in seen:
+                    continue
+                seen.add(id(fn))
+                for cell in (getattr(fn, "__closure__", None) or ()):
+                    try:
+                        val = cell.cell_contents
+                    except ValueError:
+                        continue
+                    found.append(val)
+                    if callable(val):
+                        queue.append(val)
+                wrapped = getattr(fn, "__wrapped__", None)
+                if callable(wrapped):
+                    queue.append(wrapped)
+            self.assertIn(api_main.lifespan, found)
 
     async def test_happy_path_order_alter_yield_and_close(self):
         events = []
