@@ -2410,3 +2410,23 @@ RESULT: PASS
   - EN ile birebir ayni kalanlar (13+15+2): komut syntax'i (usage_*), code-span icerigi (`Active`, whitelist komutlari) ve Almancada da ayni sozcukler (Moderator, Filter, Server, Status, Domain).
 - Kod dosyasina dokunulmadi; yalnizca locales/de.json.
 
+
+## I18N-DE leveling+voice+forms (t_34e5d382)
+
+- `git merge night/final5-i18n-integration` yapıldı (push yok).
+- `locales/de.json` oluşturuldu; yalnızca kapsama giren `leveling`, `voice`, `forms`
+  top-level alanları eklendi. Başka alana/dosyaya dokunulmadı.
+- Çeviri: EN kaynak değerler doğal Almancaya çevrildi; `{param}` yer tutucuları,
+  format spec'leri, emoji, markdown, code-span içeriği, URL/mention desenleri ve
+  komut adları (`/rank`, `/level ...`, `/form ...`, `/oda-kurulum`) olduğu gibi korundu.
+  Plural `_one`/`_other` çiftleri korundu. Voice timeline satırlarında EN'deki
+  cinsiyetsiz anlatım, Almancada zamirsiz nötr ifadeyle verildi.
+- Doğrulama (python, `.dework/verify_de.py` çalıştırıldı; script repo'ya alınmadı):
+  (1) de.json geçerli JSON (`python -c json.load` OK),
+  (2) anahtar kümeleri birebir: leveling 166=166, voice 109=109, forms 128=128
+      (missing/extra yok),
+  (3) her anahtarda placeholder kümesi EN ile aynı (mismatch yok), boş değer yok.
+  EN ile birebir aynı kalan 11 değer yalnızca `Level`/`XP`/`Bitrate`/`System` gibi
+  Almancada da aynı yazılan terimlerdir.
+- Çıktı: `PLACEHOLDER+KEY PARITY: PASS`, exit 0.
+
