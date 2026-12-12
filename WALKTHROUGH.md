@@ -72,3 +72,7 @@
 - Tüm embed başlık/gövde/footer metinleri + `log_db_event` db_text'leri `events.server.*` anahtarlarına taşındı; `_get_audit_user(..., loc)` "Bilinmiyor" için `events.common.unknown_actor` kullanıyor (yalnız dosya-içi çağıranları var, etki taraması temiz).
 - Handler başına bir kez `loc = await _resolve_loc(self.bot.db, guild_id=...)` (sunucu olaylarında hedef kullanıcı yok; guild zinciri). Yorum/docstring/logger metinleri İngilizce; DB kolon adları (`sunucu_channel` vb.) DB anahtarı olduğu için korundu.
 - Doğrulama: TR karakter taraması temiz, py_compile OK, server testleri 5 passed.
+
+### Adım 3: Events/members.py
+- Rol hafıza embed'leri (kaydedildi/geri yüklendi), rol ekle/al embed+db_text+admin metinleri, manuel işlem sebep varsayılanı (`events.members.manual_action_reason`) ve audit restore sebebi anahtarlara taşındı; `loc` hedef üye zinciriyle bir kez çözülüyor. Sebep varsayılanı yalnız `entry.reason` boşsa çözülür (davranış değişikliği yok).
+- Yorum/docstring/logger metinleri İngilizce. Doğrulama: TR karakter taraması temiz, py_compile OK, test_members_logging 5 passed.
