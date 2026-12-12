@@ -16,7 +16,13 @@ import logging
 import discord
 from discord.ext import commands
 
-from core.onboarding import HelpTourView, build_tour_landing_embed
+from core.onboarding import (
+    HelpTourView,
+    LanguageGateView,
+    build_language_gate_embed,
+    build_tour_landing_embed,
+    needs_language_gate,
+)
 
 log = logging.getLogger(__name__)
 
@@ -44,14 +50,34 @@ class Onboarding(commands.Cog):
 Responses are visible only to you; a wrong button breaks nothing.
 For the full list use `{prefix}help` or `/help`."""
         await ctx.defer(ephemeral=True)
-        view = HelpTourView(ctx.author.id, bot=self.bot)
         interaction = getattr(ctx, "interaction", None)
+        db = getattr(self.bot, "db", None)
+        # Resolve WITHOUT interaction: auto-record must not pre-empt the gate.
+        loc = "tr"
+        if db is not None:
+            try:
+                from core.i18n_store import resolve_locale as _resolve_locale
+
+                loc = await _resolve_locale(
+                    db,
+                    user_id=getattr(ctx.author, "id", None),
+                    guild_id=getattr(ctx.guild, "id", None) if getattr(ctx, "guild", None) else None,
+                )
+            except Exception:
+                log.exception("tur: locale resolution failed; continuing in tr")
+                loc = "tr"
+        if await needs_language_gate(db, getattr(ctx.author, "id", None)):
+            view = LanguageGateView(ctx.author.id, bot=self.bot, resolved_locale=loc)
+            embed = build_language_gate_embed()
+        else:
+            view = HelpTourView(ctx.author.id, bot=self.bot, locale=loc)
+            embed = build_tour_landing_embed(loc)
         if interaction is not None:
             view.message = await interaction.followup.send(
-                embed=build_tour_landing_embed(), view=view, ephemeral=True
+                embed=embed, view=view, ephemeral=True
             )
         else:
-            view.message = await ctx.send(embed=build_tour_landing_embed(), view=view)
+            view.message = await ctx.send(embed=embed, view=view)
 
     async def cog_command_error(self, ctx, error) -> None:
         if isinstance(error, commands.CommandOnCooldown):
