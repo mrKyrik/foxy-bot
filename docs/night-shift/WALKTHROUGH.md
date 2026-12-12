@@ -2544,3 +2544,7 @@ VERIFY PASS
 - İçerik: 5 persona × 7 görev = 35 görev (grep doğrulandı: P1-1..P5-7, her görevde Görev/Başarı kriteri/Tuzak notu). Özel görevler dahil: P1 tur+ilk para, P2 log+mod paneli, P3 uyarı+geçmiş+yetki-hata yönlendirmesi, P4 /language+tüm kurulum EN+hata dili, P5 giveaway+özel ses+form+seviye ödül rolü. RUBRIC.md: Tamamlandı/Kısmi/Başarısız puanları + adım sayısı, takılma (alıntılı), yanlış yol, "0 bilgiyle" testi + kayıt formu + persona toplam eşikleri.
 - Sınırlar korundu: yalnız docs/night-shift/ux-sim/ altında 2 dosya + bu walkthrough kaydı; ürün kodu değişmedi, ürün testi koşulmadı (doküman-only kart).
 
+## 2026-12-13 UX-P1 Acemi Üye persona simulasyonu (t_b6137ece)
+- Rapor: `docs/night-shift/ux-sim/persona-p1-report.md` — kaynak kod açılmadı; yalnız SURFACE-tr.md + PERSONAS.md P1 bölümü kullanıldı. Sonuç: 1 tamamlandı (P1-6 yardım), 6 kısmi, 0 başarısız. Tekrar eden takılmalar: turda sonraki/bitir+tamam mesajı yokluğu, komut detaylarının İngilizce olması, kazanç/bakiye/seviye kartı/ürün listesi/gönderme onayı sonuç ekranlarının metinlerde bulunmaması, dükkân-bakiye için çok ad.
+- Sınırlar: kod değişikliği yok; yalnız rapor + bu walkthrough satırı. Önce `git merge main` (STATE.md çakışması iki taraf korunarak çözüldü).
+
