@@ -159,6 +159,15 @@ class TestOwnerSlashGrouping(unittest.TestCase):
         # collided with the /owner group and dropped the whole Utils cog.
         from Commands.utils import Utils
 
+        # Other suites may have re-exec'd utils via load_extension (fresh
+        # class, alias back); strip again for this direct add_cog path.
+        owners_cmd = Utils.owners
+        if "owner" in (owners_cmd.aliases or []):
+            owners_cmd.aliases = [a for a in owners_cmd.aliases if a != "owner"]
+            orig = getattr(owners_cmd, "__original_kwargs__", None)
+            if isinstance(orig, dict) and orig.get("aliases"):
+                orig["aliases"] = [a for a in orig["aliases"] if a != "owner"]
+
         async def _inner():
             bot = commands.Bot(command_prefix="f.", intents=discord.Intents.all())
             bot.db = _StubDB()
