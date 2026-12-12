@@ -1,0 +1,444 @@
+"""Discord-live GET endpoint testleri: discord-channels / discord-roles / discord-members / roles arama.
+
+Kapsam (web/api/main.py):
+- GET /api/discord-channels/{guild_id} (:1250-1277): token yok -> 200 {"error": ...},
+  non-200 -> 200 {"error": "Discord API Error: <code>"}, tip 0/5=text, 2=voice,
+  4=kategori ayrımı, diğer tipler düşürülür. Token kaynagi: modül globali
+  DISCORD_TOKEN (:222), handler içi ``import requests``.
+- GET /api/discord-roles/{guild_id} (:1630-1643): token yok/non-200/hata -> {"roles": []},
+  @everyone filtrelenir, id str'e çevrilir. Token kaynagi: istek başına os.getenv.
+- GET /api/discord-members/{guild_id} (:1645-1664): token yok/non-200/hata -> [],
+  ``user`` altından id/username/avatar eşlemesi, URL'de ?limit=1000.
+- GET /api/roles/{guild_id} (:1957-2009): önce Discord (q case-insensitive substring,
+  @everyone hariç, filtered[:50]), hata/non-200/token-yok -> DB fallback
+  (LIMIT 50, q varsa LOWER(...) LIKE ?), DB yok/hata -> {"roles": []}.
+
+Desen: tests/test_panel_auth_api.py (ASGITransport + gerçek JWT + owner token DB'ye
+gitmeden verify_guild_access'i geçer) + tests/test_webapi_error_leak.py
+(``patch.object(api_main, "requests.get", ...)`` / fake DB / ctx-manager fabrika).
+``requests.get`` mock-only'dir; canlı Discord çağrısı yapılmaz.
+"""
+
+import os
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+import httpx
+import jwt
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+from web.api import main as api_main  # noqa: E402
+from web.api.main import JWT_SECRET, app  # noqa: E402
+
+GUILD_ID = "999888777666555444"
+OTHER_GUILD_ID = "111000999888777666"
+USER_ID = "111222333444555666"
+BOT_TOKEN = "test-bot-token"
+
+
+def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
+    payload = {
+        "type": "access",
+        "user_id": USER_ID,
+        "allowed_guilds": list(allowed_guilds),
+        "owned_guilds": list(owned_guilds),
+        "exp": datetime.now(timezone.utc) + timedelta(hours=1),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+
+
+def _owner_headers() -> dict:
+    """Owner token: verify_guild_access DB'ye gitmeden guild_permission=owner döner."""
+    token = _make_token(allowed_guilds=[GUILD_ID], owned_guilds=[GUILD_ID])
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _outsider_headers() -> dict:
+    """allowed_guilds boş token: verify_guild_access 403 verir, handler çalışmaz."""
+    token = _make_token(allowed_guilds=[], owned_guilds=[])
+    return {"Authorization": f"Bearer {token}"}
+
+
+class _FakeResp:
+    def __init__(self, status_code=200, payload=None):
+        self.status_code = status_code
+        self._payload = payload
+
+    def json(self):
+        return self._payload
+
+
+class _FakeCursor:
+    """search_roles DB fallback sorgusunu (FROM roles) yanıtlar, sorguları kaydeder."""
+
+    def __init__(self, db):
+        self._db = db
+
+    async def execute(self, sql, params=None):
+        self._db.executed.append((sql, params))
+        if self._db.raise_on_execute:
+            raise RuntimeError("SECRET_DB_DOWN")
+
+    async def fetchall(self):
+        return list(self._db.rows)
+
+
+class _FakeDb:
+    def __init__(self, *, conn=True, rows=(), raise_on_execute=False):
+        self.conn = object() if conn else None
+        self.rows = tuple(rows)
+        self.raise_on_execute = raise_on_execute
+        self.executed = []
+
+    def cursor(self):
+        return _FakeCursor(self)
+
+
+class _FakeDbCtx:
+    def __init__(self, db):
+        self._db = db
+
+    async def __aenter__(self):
+        return self._db
+
+    async def __aexit__(self, *a):
+        return False
+
+
+def _fake_connection_factory(db, calls=None):
+    """``await get_db_connection()`` -> async context manager dönen fabrika (panel_auth deseni)."""
+
+    async def _get_db_connection(*a, **kw):
+        if calls is not None:
+            calls.append(1)
+        return _FakeDbCtx(db)
+
+    return _get_db_connection
+
+
+def _env_without_token():
+    """DISCORD_TOKEN env'ini geçici olarak kaldıran patch.dict (roles/members os.getenv okur)."""
+    env = {k: v for k, v in os.environ.items() if k != "DISCORD_TOKEN"}
+    return patch.dict(os.environ, env, clear=True)
+
+
+class _DiscordLiveBase(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        api_main.ip_request_counts.clear()
+        self.transport = httpx.ASGITransport(app=app)
+        self.client = httpx.AsyncClient(
+            transport=self.transport, base_url="http://test")
+
+    async def asyncTearDown(self):
+        await self.client.aclose()
+
+
+class TestDiscordChannelsLive(_DiscordLiveBase):
+    URL = f"/api/discord-channels/{GUILD_ID}"
+
+    async def test_no_token_returns_error_without_calling_discord(self):
+        with patch.object(api_main, "DISCORD_TOKEN", None), \
+                patch.object(api_main.requests, "get") as mock_get:
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"error": "DISCORD_TOKEN bulunamadı."})
+        mock_get.assert_not_called()
+
+    async def test_empty_token_treated_as_missing(self):
+        with patch.object(api_main, "DISCORD_TOKEN", ""), \
+                patch.object(api_main.requests, "get") as mock_get:
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json(), {"error": "DISCORD_TOKEN bulunamadı."})
+        mock_get.assert_not_called()
+
+    async def test_non_200_returns_error_dict(self):
+        mock_resp = _FakeResp(403, {"message": "upstream body okunmaz"})
+        with patch.object(api_main, "DISCORD_TOKEN", BOT_TOKEN), \
+                patch.object(api_main.requests, "get", return_value=mock_resp) as mock_get:
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"error": "Discord API Error: 403"})
+        mock_get.assert_called_once_with(
+            f"https://discord.com/api/v10/guilds/{GUILD_ID}/channels",
+            headers={"Authorization": f"Bot {BOT_TOKEN}"}, timeout=5)
+
+    async def test_channel_types_split_and_alias(self):
+        payload = [
+            {"id": "cat1", "name": "Kategori", "type": 4},
+            {"id": "voice1", "name": "Ses", "type": 2, "parent_id": "cat1"},
+            {"id": "voice2", "name": "Ses2", "type": 2},  # parent_id yok -> None
+            {"id": "text1", "name": "genel", "type": 0, "parent_id": "cat1"},
+            {"id": "ann1", "name": "duyuru", "type": 5},  # tip 5 text'e katılır
+            {"id": "dm1", "name": "DM", "type": 1},       # diğer tipler düşürülür
+            {"id": "stage1", "name": "Sahne", "type": 13},
+        ]
+        with patch.object(api_main, "DISCORD_TOKEN", BOT_TOKEN), \
+                patch.object(api_main.requests, "get",
+                             return_value=_FakeResp(200, payload)):
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.status_code, 200)
+        body = resp.json()
+        self.assertEqual(body["guild_id"], GUILD_ID)
+        self.assertEqual(body["categories"], [{"id": "cat1", "name": "Kategori"}])
+        self.assertEqual(body["voice_channels"], [
+            {"id": "voice1", "name": "Ses", "parent_id": "cat1"},
+            {"id": "voice2", "name": "Ses2", "parent_id": None},
+        ])
+        expected_text = [
+            {"channel_id": "text1", "channel_name": "genel", "parent_id": "cat1"},
+            {"channel_id": "ann1", "channel_name": "duyuru", "parent_id": None},
+        ]
+        self.assertEqual(body["text_channels"], expected_text)
+        self.assertEqual(body["channels"], expected_text)  # uyumluluk alias'ı
+
+    async def test_missing_token_401_and_outsider_guild_403(self):
+        with patch.object(api_main, "DISCORD_TOKEN", BOT_TOKEN), \
+                patch.object(api_main.requests, "get") as mock_get:
+            resp401 = await self.client.get(self.URL)
+            resp403 = await self.client.get(self.URL, headers=_outsider_headers())
+        self.assertEqual(resp401.status_code, 401)
+        self.assertEqual(resp403.status_code, 403)
+        mock_get.assert_not_called()
+
+
+class TestDiscordRolesLive(_DiscordLiveBase):
+    URL = f"/api/discord-roles/{GUILD_ID}"
+
+    async def test_no_env_token_returns_empty_roles_without_call(self):
+        with _env_without_token(), \
+                patch.object(api_main.requests, "get") as mock_get:
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"roles": []})
+        mock_get.assert_not_called()
+
+    async def test_everyone_filtered_and_id_stringified(self):
+        payload = [
+            {"id": "42", "name": "@everyone", "color": 0},
+            {"id": 123, "name": "Mod", "color": 16711680},
+            {"id": "124", "name": "Üye"},  # color yok -> 0
+        ]
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get",
+                             return_value=_FakeResp(200, payload)) as mock_get:
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json(), {"roles": [
+            {"id": "123", "name": "Mod", "color": 16711680},
+            {"id": "124", "name": "Üye", "color": 0},
+        ]})
+        mock_get.assert_called_once_with(
+            f"https://discord.com/api/v10/guilds/{GUILD_ID}/roles",
+            headers={"Authorization": f"Bot {BOT_TOKEN}"}, timeout=5)
+
+    async def test_non_200_returns_empty_roles(self):
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get",
+                             return_value=_FakeResp(500, [])):
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"roles": []})
+
+    async def test_request_exception_returns_empty_roles_without_leak(self):
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get",
+                             side_effect=ConnectionError("SECRET_CONN down")):
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json(), {"roles": []})
+        self.assertNotIn("SECRET_CONN", resp.text)
+
+    async def test_missing_token_401_and_outsider_guild_403(self):
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get") as mock_get:
+            resp401 = await self.client.get(self.URL)
+            resp403 = await self.client.get(self.URL, headers=_outsider_headers())
+        self.assertEqual(resp401.status_code, 401)
+        self.assertEqual(resp403.status_code, 403)
+        mock_get.assert_not_called()
+
+
+class TestDiscordMembersLive(_DiscordLiveBase):
+    URL = f"/api/discord-members/{GUILD_ID}"
+
+    async def test_no_env_token_returns_empty_list_without_call(self):
+        with _env_without_token(), \
+                patch.object(api_main.requests, "get") as mock_get:
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), [])  # çıplak liste, {"members": ...} değil
+        mock_get.assert_not_called()
+
+    async def test_member_mapping_and_limit_1000_url(self):
+        payload = [
+            {"user": {"id": 111, "username": "ali", "avatar": "abc"}},
+            {"user": {"id": "222", "username": "veli"}},  # avatar yok -> None
+        ]
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get",
+                             return_value=_FakeResp(200, payload)) as mock_get:
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json(), [
+            {"id": "111", "username": "ali", "avatar": "abc"},
+            {"id": "222", "username": "veli", "avatar": None},
+        ])
+        mock_get.assert_called_once_with(
+            f"https://discord.com/api/v10/guilds/{GUILD_ID}/members?limit=1000",
+            headers={"Authorization": f"Bot {BOT_TOKEN}"}, timeout=5)
+
+    async def test_non_200_returns_empty_list(self):
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get",
+                             return_value=_FakeResp(403, [])):
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json(), [])
+
+    async def test_request_exception_returns_empty_list(self):
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get",
+                             side_effect=TimeoutError("SECRET_TIMEOUT")):
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json(), [])
+        self.assertNotIn("SECRET_TIMEOUT", resp.text)
+
+    async def test_missing_token_401_and_outsider_guild_403(self):
+        with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
+                patch.object(api_main.requests, "get") as mock_get:
+            resp401 = await self.client.get(self.URL)
+            resp403 = await self.client.get(self.URL, headers=_outsider_headers())
+        self.assertEqual(resp401.status_code, 401)
+        self.assertEqual(resp403.status_code, 403)
+        mock_get.assert_not_called()
+
+
+class TestRolesSearch(_DiscordLiveBase):
+    URL = f"/api/roles/{GUILD_ID}"
+
+    async def test_discord_path_filters_everyone_and_q_case_insensitive(self):
+        payload = [
+            {"id": "1", "name": "@everyone", "color": 0},
+            {"id": 2, "name": "Admin Ekibi", "color": 255},
+            {"id": "3", "name": "admin-yardımcı"},  # color yok -> 0
+            {"id": "4", "name": "Üye", "color": 7},
+        ]
+        db_calls = []
+        with patch.object(api_main, "DISCORD_TOKEN", BOT_TOKEN), \
+                patch.object(api_main.requests, "get",
+                             return_value=_FakeResp(200, payload)) as mock_get, \
+                patch.object(api_main, "get_db_connection",
+                             _fake_connection_factory(_FakeDb(), db_calls)):
+            resp = await self.client.get(
+                self.URL, params={"q": "ADMIN"}, headers=_owner_headers())
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"roles": [
+            {"role_id": "2", "role_name": "Admin Ekibi", "role_color": 255,
+             "id": "2", "name": "Admin Ekibi", "color": 255},
+            {"role_id": "3", "role_name": "admin-yardımcı", "role_color": 0,
+             "id": "3", "name": "admin-yardımcı", "color": 0},
+        ]})
+        mock_get.assert_called_once_with(
+            f"https://discord.com/api/v10/guilds/{GUILD_ID}/roles",
+            headers={"Authorization": f"Bot {BOT_TOKEN}"}, timeout=5)
+        self.assertEqual(db_calls, [])  # Discord başarılıysa DB fallback yok
+
+    async def test_discord_path_limited_to_50(self):
+        payload = [{"id": str(i), "name": f"Rol-{i:02d}", "color": i}
+                   for i in range(60)]
+        payload.insert(0, {"id": "0", "name": "@everyone", "color": 0})
+        with patch.object(api_main, "DISCORD_TOKEN", BOT_TOKEN), \
+                patch.object(api_main.requests, "get",
+                             return_value=_FakeResp(200, payload)):
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        roles = resp.json()["roles"]
+        self.assertEqual(len(roles), 50)
+        self.assertEqual(roles[0]["name"], "Rol-00")
+        self.assertEqual(roles[-1]["name"], "Rol-49")
+
+    async def test_no_token_falls_back_to_db_with_q(self):
+        db = _FakeDb(rows=[{"role_id": 900, "role_name": "Yedek Rol"}])
+        with patch.object(api_main, "DISCORD_TOKEN", None), \
+                patch.object(api_main.requests, "get") as mock_get, \
+                patch.object(api_main, "get_db_connection",
+                             _fake_connection_factory(db)):
+            resp = await self.client.get(
+                self.URL, params={"q": "Yedek"}, headers=_owner_headers())
+        mock_get.assert_not_called()
+        self.assertEqual(resp.json(), {"roles": [
+            {"role_id": "900", "role_name": "Yedek Rol", "role_color": 0,
+             "id": "900", "name": "Yedek Rol", "color": 0},
+        ]})
+        self.assertEqual(len(db.executed), 1)
+        sql, params = db.executed[0]
+        self.assertIn("FROM roles", sql)
+        self.assertIn("LOWER(role_name) LIKE ?", sql)
+        self.assertTrue(sql.rstrip().endswith("LIMIT 50"))
+        self.assertEqual(list(params), [GUILD_ID, "%yedek%"])
+
+    async def test_db_fallback_without_q_has_no_like(self):
+        db = _FakeDb(rows=[{"role_id": "r1", "role_name": "Genel"}])
+        with patch.object(api_main, "DISCORD_TOKEN", None), \
+                patch.object(api_main, "get_db_connection",
+                             _fake_connection_factory(db)):
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json()["roles"][0]["name"], "Genel")
+        sql, params = db.executed[0]
+        self.assertNotIn("LIKE", sql)
+        self.assertEqual(list(params), [GUILD_ID])
+
+    async def test_discord_non_200_falls_back_to_db(self):
+        db = _FakeDb(rows=[{"role_id": "r2", "role_name": "DB Rolü"}])
+        with patch.object(api_main, "DISCORD_TOKEN", BOT_TOKEN), \
+                patch.object(api_main.requests, "get",
+                             return_value=_FakeResp(503, [])):
+            with patch.object(api_main, "get_db_connection",
+                              _fake_connection_factory(db)):
+                resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json()["roles"][0]["role_name"], "DB Rolü")
+        self.assertEqual(len(db.executed), 1)
+
+    async def test_discord_exception_falls_back_to_db(self):
+        db = _FakeDb(rows=[{"role_id": "r3", "role_name": "Kurtarma"}])
+        with patch.object(api_main, "DISCORD_TOKEN", BOT_TOKEN), \
+                patch.object(api_main.requests, "get",
+                             side_effect=ConnectionError("SECRET_CONN")):
+            with patch.object(api_main, "get_db_connection",
+                              _fake_connection_factory(db)):
+                resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json()["roles"][0]["name"], "Kurtarma")
+        self.assertNotIn("SECRET_CONN", resp.text)
+
+    async def test_db_without_connection_returns_empty_roles(self):
+        db = _FakeDb(conn=False, rows=[{"role_id": "r4", "role_name": "Görünmez"}])
+        with patch.object(api_main, "DISCORD_TOKEN", None), \
+                patch.object(api_main, "get_db_connection",
+                             _fake_connection_factory(db)):
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json(), {"roles": []})
+        self.assertEqual(db.executed, [])  # conn yoksa sorgu hiç atılmaz
+
+    async def test_db_execute_error_returns_empty_roles_without_leak(self):
+        db = _FakeDb(raise_on_execute=True)
+        with patch.object(api_main, "DISCORD_TOKEN", None), \
+                patch.object(api_main, "get_db_connection",
+                             _fake_connection_factory(db)):
+            resp = await self.client.get(self.URL, headers=_owner_headers())
+        self.assertEqual(resp.json(), {"roles": []})
+        self.assertNotIn("SECRET_DB_DOWN", resp.text)
+
+    async def test_missing_token_401_and_outsider_guild_403(self):
+        with patch.object(api_main, "DISCORD_TOKEN", BOT_TOKEN), \
+                patch.object(api_main.requests, "get") as mock_get:
+            resp401 = await self.client.get(self.URL)
+            resp403 = await self.client.get(self.URL, headers=_outsider_headers())
+        self.assertEqual(resp401.status_code, 401)
+        self.assertEqual(resp403.status_code, 403)
+        mock_get.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
