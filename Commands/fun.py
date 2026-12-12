@@ -23,7 +23,6 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.embed import EmbedBuilder
-from core.utils import json_load, json_save
 
 log = logging.getLogger(__name__)
 
