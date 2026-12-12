@@ -19,7 +19,11 @@ class ModerationEvents(commands.Cog):
         if not row or not row["mod_channel"]: return None
         try:
             return guild.get_channel(int(row["mod_channel"])) or await guild.fetch_channel(int(row["mod_channel"]))
-        except (ValueError, discord.NotFound, discord.Forbidden):
+        except (ValueError, discord.NotFound, discord.Forbidden, discord.HTTPException) as exc:
+            log.warning(
+                "mod_channel cozulemedi (guild_id=%s, channel_id=%s): %s (status=%s)",
+                guild.id, row["mod_channel"], type(exc).__name__, getattr(exc, "status", "-"),
+            )
             return None
 
     @commands.Cog.listener()
@@ -85,8 +89,11 @@ class ModerationEvents(commands.Cog):
 
             try:
                 await log_channel.send(embed=embed)
-            except discord.Forbidden:
-                pass
+            except discord.Forbidden as exc:
+                log.warning(
+                    "mod_channel bildirim gonderilemedi (guild_id=%s, channel_id=%s): %s (status=%s)",
+                    entry.guild.id, log_channel.id, type(exc).__name__, getattr(exc, "status", "-"),
+                )
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(ModerationEvents(bot))
