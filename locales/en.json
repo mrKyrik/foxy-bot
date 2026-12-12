@@ -206,5 +206,69 @@
     "help": {
       "help": "Opens the help panel."
     }
+  },
+  "events": {
+    "applications": {
+      "accepted_text": "Application Approved\nTitle: {title}\nForum: {forum}",
+      "accepted_title": "✅ Application Approved",
+      "body": "**Application Title:** {title}\n**Link:** {link}\n**Forum:** {forum}\n**Owner:** {owner}",
+      "rejected_text": "Application Rejected\nTitle: {title}\nForum: {forum}",
+      "rejected_title": "❌ Application Rejected"
+    },
+    "invites": {
+      "invite_code_field": "Invite Code",
+      "invite_created_text": "Invite Created: {code}",
+      "invite_use_text": "Joined via Invite\nInviter: {inviter}\nCode: {code}",
+      "inviter_field": "Inviter",
+      "inviter_not_found": "Not found (may be a Vanity URL, bot invite, or widget)",
+      "joined_no_invite_text": "Joined Channel (Invite Not Found)",
+      "unknown_user": "Unknown",
+      "uses_field": "Uses",
+      "welcome_body": "**Joined Member:** {user} (`{user_id}`)\nWelcome!",
+      "welcome_title": "📥 New Member Joined"
+    },
+    "moderation": {
+      "action_ban": "Manual Ban",
+      "action_kick": "Manual Kick",
+      "action_role": "Manual Role Management",
+      "action_timeout": "Manual Timeout / Member Update",
+      "action_unban": "Manual Unban",
+      "field_action": "Action",
+      "field_admin": "Admin",
+      "field_reason": "Reason",
+      "field_user": "User",
+      "manual_reason": "(Manual: {action}) {reason}",
+      "no_reason": "No reason given.",
+      "title": "⚠️ Manual Moderation Action (Outside the Bot)",
+      "unknown_user": "Unknown"
+    },
+    "offline_forms": {
+      "confession_button": "Confess"
+    },
+    "voice": {
+      "camera_off_text": "Camera turned off: {channel}",
+      "camera_off_title": "📷 Camera Off",
+      "camera_on_text": "Camera turned on: {channel}",
+      "camera_on_title": "📷 Camera On",
+      "duration_hm": "{mins}m {secs}s",
+      "duration_hms": "{hours}h {mins}m {secs}s",
+      "duration_unknown": "Unknown",
+      "joined_body": "**User:** {user} (`{user_id}`)\n**Channel:** {channel}",
+      "joined_sync_text": "Joined Channel (Synchronization): {channel}",
+      "joined_text": "Joined Channel: {channel}",
+      "joined_title": "🔊 Joined Voice Channel",
+      "left_body": "**User:** {user} (`{user_id}`)\n**Channel:** {channel}\n**⏳ Time in Voice:** {duration}",
+      "left_text": "Left Channel: {channel}\nDuration: {duration}",
+      "left_title": "🔇 Left Voice Channel",
+      "media_body": "**User:** {user}\n**Channel:** {channel}",
+      "stream_off_text": "Screen Share Stopped: {channel}",
+      "stream_off_title": "📺 Screen Share Stopped",
+      "stream_on_text": "Screen Share Started: {channel}",
+      "stream_on_title": "📺 Screen Share Started",
+      "switch_body": "**User:** {user} (`{user_id}`)\n**Old Channel:** {old_channel}\n**New Channel:** {new_channel}",
+      "switch_join_text": "Switched Channel (Joined): {channel}",
+      "switch_leave_text": "Switched Channel (Left): {channel}",
+      "switch_title": "🔀 Switched Voice Channel"
+    }
   }
 }
