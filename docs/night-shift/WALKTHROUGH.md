@@ -2544,3 +2544,6 @@ VERIFY PASS
 - İçerik: 5 persona × 7 görev = 35 görev (grep doğrulandı: P1-1..P5-7, her görevde Görev/Başarı kriteri/Tuzak notu). Özel görevler dahil: P1 tur+ilk para, P2 log+mod paneli, P3 uyarı+geçmiş+yetki-hata yönlendirmesi, P4 /language+tüm kurulum EN+hata dili, P5 giveaway+özel ses+form+seviye ödül rolü. RUBRIC.md: Tamamlandı/Kısmi/Başarısız puanları + adım sayısı, takılma (alıntılı), yanlış yol, "0 bilgiyle" testi + kayıt formu + persona toplam eşikleri.
 - Sınırlar korundu: yalnız docs/night-shift/ux-sim/ altında 2 dosya + bu walkthrough kaydı; ürün kodu değişmedi, ürün testi koşulmadı (doküman-only kart).
 
+## 2026-12-13 UX-P3 moderatör persona simulasyonu (t_bdc25238)
+- Rapor: docs/night-shift/ux-sim/persona-p3-report.md yazıldı (kod yok, kaynak okunmadı; yalnız SURFACE-tr.md + PERSONAS.md P3 bölümü). 7 görev: 2 tamamlandı (P3-3 yetki hatası, P3-4 paneli açma), 4 kısmi (P3-2, P3-5, P3-6, P3-7), 1 başarısız (P3-1 uyarı: panelde uyarı butonu yok, warn kullanım sayfası boş).
+- Sınırlar: yalnız rapor + bu walkthrough satırı; ürün kodu/test değişmedi.
