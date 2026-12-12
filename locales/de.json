@@ -2620,5 +2620,521 @@
       "success_body_other": "**{count}** Befehle sind jetzt auf diesem Server aktiv.",
       "success_title": "Slash-Befehle synchronisiert"
     }
+  },
+  "common": {
+    "yes": "Ja",
+    "no": "Nein",
+    "cancel": "Abbrechen",
+    "loading": "Wird geladen…",
+    "close": "Schließen",
+    "back": "Zurück",
+    "confirm": "Bestätigen",
+    "retry": "Erneut versuchen"
+  },
+  "errors": {
+    "command_not_found": "❌ Befehl nicht gefunden!",
+    "missing_argument": "❌ Fehlendes Argument: `{param}`",
+    "invalid_argument": "❌ Ungültiges Argument. Gib `f.help <command>` für die Verwendung ein.",
+    "bot_missing_permissions_title": "❌ Fehlende Bot-Berechtigung",
+    "bot_missing_permissions_body": "Für diese Aktion ist folgende Berechtigung erforderlich: **{perms}**",
+    "command_disabled_title": "⛔ Befehl deaktiviert",
+    "command_disabled_body": "Dieser Befehl wurde über das Webpanel deaktiviert.",
+    "command_disabled_server": "Dieser Befehl wurde auf diesem Server vollständig deaktiviert.",
+    "permission_denied_title": "❌ Zugriff verweigert",
+    "permission_denied_body": "Du hast nicht die erforderliche Rolle, um diesen Befehl zu verwenden.",
+    "permission_required": "❌ Du hast keine Berechtigung, diesen Befehl zu verwenden.",
+    "missing_permissions": "❌ Du benötigst folgende Berechtigung(en), um diesen Befehl zu verwenden: **{perms}**",
+    "member_not_found_title": "❌ Mitglied nicht gefunden",
+    "member_not_found_body": "Der angegebene Benutzer wurde auf diesem Server nicht gefunden.",
+    "owner_only": "Dieser Befehl kann nur vom Bot-Besitzer verwendet werden.",
+    "special_role_required": "Du hast nicht die über das Webpanel zugewiesene Sonderrolle, die für die Verwendung dieses Befehls erforderlich ist.",
+    "admin_or_special_role_required": "Dieser Befehl kann nur von Administratoren oder speziell berechtigten, im Panel zugewiesenen Rollen verwendet werden.",
+    "permission_read_failed": "Beim Lesen der Befehlsberechtigungen ist ein Fehler aufgetreten.",
+    "permission_verify_failed": "Beim Prüfen der Berechtigungen ist ein Fehler aufgetreten; dieser Befehl ist vorübergehend nicht verfügbar.",
+    "dm_fallback_no_send_permission": "❌ Ich habe keine Berechtigung, Nachrichten oder Embeds im Kanal **{channel}** auf dem Server **{guild}** zu senden, daher konnte ich das Ergebnis dort nicht zustellen. Bitte informiere einen Server-Administrator darüber.",
+    "unexpected_error": "❌ Beim Ausführen des Befehls ist ein unerwarteter Fehler aufgetreten. Bitte versuche es später erneut.",
+    "command_disabled": "⛔ Befehl deaktiviert",
+    "not_found_title": "❌ Befehl nicht gefunden",
+    "not_found_body": "Der gesuchte Befehl wurde nicht gefunden. Prüfe die Schreibweise und versuche es erneut.",
+    "not_allowed_title": "❌ Zugriff verweigert",
+    "not_allowed_body": "Du hast nicht die erforderliche Berechtigung, um diesen Befehl zu verwenden. Die Berechtigungseinstellungen werden von einem Server-Administrator oder über das Webpanel verwaltet.",
+    "not_owner_title": "❌ Zugriff verweigert",
+    "not_owner_body": "Dieser Befehl kann nur vom Bot-Besitzer verwendet werden.",
+    "cooldown_title": "⏳ Bitte einen Moment warten",
+    "cooldown_body": "Du musst **{wait}** warten, bevor du diesen Befehl erneut verwenden kannst.",
+    "bot_missing_body_full": "Dafür benötige ich folgende Berechtigung(en): {perms}. Du kannst sie in den Servereinstellungen gewähren.",
+    "missing_permissions_body": "Du benötigst folgende Berechtigung(en), um diesen Befehl zu verwenden: {perms}.",
+    "member_not_found_body_full": "Der angegebene Benutzer wurde auf diesem Server nicht gefunden. Versuche, den Benutzer mit @mention auszuwählen.",
+    "missing_argument_title": "❌ Fehlende Information",
+    "missing_argument_body": "Die Information `{param}` fehlt. Fülle den Befehl korrekt aus und versuche es erneut.",
+    "bad_argument_title": "❌ Ungültige Information",
+    "bad_argument_body": "Der von dir eingegebene Wert ist für diesen Befehl nicht geeignet. Prüfe den Wert und versuche es erneut.",
+    "forbidden_title": "❌ Unzureichende Berechtigung",
+    "forbidden_body": "Ich habe keine Berechtigung, in diesem Kanal Nachrichten zu senden oder Embeds zu verwenden. Bitte informiere einen Server-Administrator.",
+    "db_error_title": "🛠️ Datenbank nicht erreichbar",
+    "db_error_body": "Die Datenbank konnte während dieses Vorgangs nicht erreicht werden. Bitte versuche es in ein paar Sekunden erneut.",
+    "check_failure_title": "❌ Aktion konnte nicht ausgeführt werden",
+    "check_failure_body": "Du kannst diesen Befehl momentan nicht verwenden; eine erforderliche Bedingung wurde nicht erfüllt. Prüfe deine Berechtigungen und die Nutzungsbedingungen des Befehls.",
+    "unexpected_title": "❌ Etwas ist schiefgelaufen",
+    "unexpected_body": "Beim Ausführen des Befehls ist ein unerwarteter Fehler aufgetreten. Bitte versuche es später erneut. Wenn das Problem bestehen bleibt, informiere bitte das Server-Team.",
+    "usage_example_label": "**Beispiel für die Verwendung:**",
+    "help_hint_slash": "Sieh dir die Beschreibung des Befehls im Befehlsmenü von Discord für die richtige Verwendung an.",
+    "help_hint_command": "Gib `{prefix}help {command}` für die richtige Verwendung ein.",
+    "help_hint_generic": "Gib `{prefix}help` für die richtige Verwendung ein.",
+    "help_all_commands": "Gib `f.help` für die vollständige Befehlsliste ein.",
+    "help_button": "❓ Hilfe",
+    "help_button_owner_only": "❌ Nur der Benutzer, der diesen Fehler erhalten hat, kann diese Hilfe verwenden.",
+    "duration_few_seconds": "ein paar Sekunden",
+    "duration_less_than_second": "weniger als 1 Sekunde",
+    "duration_seconds": "**{count} Sekunden**",
+    "duration_minutes_seconds": "**{minutes} Minuten {seconds} Sekunden**",
+    "duration_minutes": "**{minutes} Minuten**",
+    "generic_permissions": "die erforderliche(n) Berechtigung(en)",
+    "generic_argument": "ein Argument",
+    "suggestion_title": "🤔 Meintest du das?",
+    "suggestion_body": "Kein Befehl mit dem Namen `{typed}`.\nMeintest du `{prefix}{suggestion}`?",
+    "suggestion_footer": "Für die Befehlsliste: {prefix}help"
+  },
+  "embed": {
+    "usage_title": "ℹ️ Verwendung",
+    "usage_body": "Verwende den Befehl so:",
+    "usage_command_field": "Befehl",
+    "usage_footer": "{bot} • Hilfe"
+  },
+  "locale_prompt": {
+    "ask_tr": "💬 Der Bot auf diesem Server spricht {resolved}. Sollen wir auf Türkisch umschalten?\n💬 This server's bot speaks {resolved}. Shall we switch to Turkish?",
+    "ask_en": "💬 Der Bot auf diesem Server spricht {resolved}. Sollen wir auf Englisch umschalten?\n💬 This server's bot speaks {resolved}. Shall we switch to English?",
+    "decline_tr": "Nein, so lassen",
+    "decline_en": "Nein, so bleibt es",
+    "accepted_tr": "✅ Alles klar, ich spreche ab jetzt Türkisch.\n✅ Done, I'll speak Turkish from now on.",
+    "accepted_en": "✅ Alles klar, ich spreche ab jetzt Englisch.\n✅ Done, I'll speak English from now on.",
+    "declined_tr": "Alles klar, ich behalte die aktuelle Sprache bei. Du kannst sie jederzeit mit /language ändern.\nOkay, I'll keep the current language. You can change it anytime with /language.",
+    "declined_en": "Okay, I'll keep the current language. You can change it anytime with /language.\nAlles klar, ich behalte die aktuelle Sprache bei. Du kannst sie jederzeit mit /language ändern."
+  },
+  "cmd": {
+    "ping": {
+      "help": "Misst die Antwortlatenz des Bots."
+    },
+    "setup": {
+      "help": "Öffnet das Panel für die Server-Einrichtung und -Verwaltung."
+    },
+    "sync-roles": {
+      "help": "Synchronisiert die Mitgliederrollen mit der Datenbank."
+    },
+    "tur": {
+      "help": "Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder."
+    },
+    "help": {
+      "help": "Öffnet das Hilfe-Panel."
+    },
+    "beg": {
+      "help": "Verdient durch Betteln einen kleinen Betrag."
+    },
+    "blackjack": {
+      "help": "Spielt Blackjack."
+    },
+    "buy": {
+      "help": "Kauft einen Gegenstand im Shop."
+    },
+    "cooldowns": {
+      "help": "Zeigt deine Wirtschaft-Abklingzeiten."
+    },
+    "crime": {
+      "help": "Verdient Geld durch ein risikoreiches Verbrechen."
+    },
+    "daily": {
+      "help": "Holt deine Tagesbelohnung ab."
+    },
+    "deposit": {
+      "help": "Zahlt Geld von deiner Brieftasche auf dein Bankkonto ein."
+    },
+    "divorce": {
+      "help": "Beendet deine Ehe."
+    },
+    "earn": {
+      "help": "Befehle, um mit kleinen Aufgaben und Sammeln Münzen zu verdienen."
+    },
+    "econpanel": {
+      "help": "Öffnet das Wirtschafts-Panel mit Schaltflächen (Gegenstände kaufen/verkaufen)."
+    },
+    "farm": {
+      "help": "Verwaltet deine virtuelle Farm."
+    },
+    "fish": {
+      "help": "Fängt Fische und fügt sie deinem Inventar hinzu."
+    },
+    "gamble": {
+      "help": "Spielt Kopf oder Zahl mit einem Einsatz."
+    },
+    "highlow": {
+      "help": "Spielt das Kartenhöher-oder-tiefer-Spiel."
+    },
+    "hunt": {
+      "help": "Jagt und fügt die Beute deinem Inventar hinzu."
+    },
+    "inventory": {
+      "help": "Zeigt dein Inventar."
+    },
+    "leaderboard": {
+      "help": "Listet die reichsten Mitglieder des Servers auf."
+    },
+    "market": {
+      "help": "Listet die Gegenstände im Wirtschafts-Shop auf."
+    },
+    "marry": {
+      "help": "Macht einem Mitglied einen Heiratsantrag."
+    },
+    "mine": {
+      "help": "Baut Erz ab und fügt es deinem Inventar hinzu."
+    },
+    "pay": {
+      "help": "Sendet Geld an ein anderes Mitglied."
+    },
+    "perk": {
+      "help": "Verwaltet deine gekauften Wirtschafts-Vorteile."
+    },
+    "rob": {
+      "help": "Versucht, ein anderes Mitglied auszurauben."
+    },
+    "roulette": {
+      "help": "Spielt Roulette."
+    },
+    "scratch": {
+      "help": "Öffnet eine Rubbelkarte."
+    },
+    "sell": {
+      "help": "Verkauft einen Gegenstand aus deinem Inventar."
+    },
+    "slots": {
+      "help": "Spielt den Spielautomaten mit einem Einsatz."
+    },
+    "social": {
+      "help": "Soziale Wirtschafts-Befehle: Raub und Heirat."
+    },
+    "wallet": {
+      "help": "Zeigt dein Brieftaschen- und Bankguthaben."
+    },
+    "withdraw": {
+      "help": "Hebt Geld von deinem Bankkonto in deine Brieftasche ab."
+    },
+    "work": {
+      "help": "Verdient Geld durch Arbeit."
+    },
+    "ban": {
+      "help": "Bannt ein Mitglied dauerhaft vom Server"
+    },
+    "kick": {
+      "help": "Wirft ein Mitglied vom Server"
+    },
+    "purge": {
+      "help": "Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal"
+    },
+    "softban": {
+      "help": "Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf"
+    },
+    "timeout": {
+      "help": "Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit"
+    },
+    "unban": {
+      "help": "Hebt die Sperre eines gebannten Benutzers auf"
+    },
+    "untimeout": {
+      "help": "Hebt die Auszeit eines Mitglieds auf"
+    },
+    "olustur": {
+      "help": "Erstellt einen neuen Textkanal auf dem Server"
+    },
+    "sil": {
+      "help": "Löscht den angegebenen Textkanal dauerhaft"
+    },
+    "slowmode": {
+      "help": "Stellt die Slowmode-Verzögerung des Kanals ein"
+    },
+    "nuke": {
+      "help": "Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird"
+    },
+    "warn": {
+      "help": "Verwarnt ein Mitglied und zeichnet es in der Datenbank auf"
+    },
+    "uyarilar": {
+      "help": "Listet die Verwarnungen eines Mitglieds auf"
+    },
+    "uyari-sil": {
+      "help": "Löscht einen einzelnen Verwarnungseintrag aus dem System"
+    },
+    "liste": {
+      "help": "Listet den Verlauf der Moderationsaktionen des Servers"
+    },
+    "mute": {
+      "help": "Stellt ein Mitglied in einem Sprachkanal stumm"
+    },
+    "unmute": {
+      "help": "Hebt die Stummschaltung eines Mitglieds im Sprachkanal auf"
+    },
+    "deafen": {
+      "help": "Stellt ein Mitglied in einem Sprachkanal taub"
+    },
+    "undeafen": {
+      "help": "Hebt die Taubstellung eines Mitglieds im Sprachkanal auf"
+    },
+    "disconnect": {
+      "help": "Trennt ein Mitglied von seinem Sprachkanal"
+    },
+    "move": {
+      "help": "Verschiebt ein Mitglied in einen anderen Sprachkanal"
+    },
+    "modpanel": {
+      "help": "Öffnet das Moderator-Steuerungspanel mit Schaltflächen"
+    },
+    "kanal": {
+      "help": "Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)"
+    },
+    "kayit": {
+      "help": "Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)"
+    },
+    "ses": {
+      "help": "Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)"
+    },
+    "oda-kurulum": {
+      "help": "Richtet das System für private Sprachräume ein."
+    },
+    "about": {
+      "help": "Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots."
+    },
+    "avatar": {
+      "help": "Zeigt das Profilbild eines Benutzers."
+    },
+    "banner": {
+      "help": "Zeigt das Profilbanner-Bild eines Benutzers."
+    },
+    "owners": {
+      "help": "Listet die Bot-Besitzer auf."
+    },
+    "userinfo": {
+      "help": "Zeigt detaillierte Informationen zu einem Benutzer."
+    },
+    "forum": {
+      "help": "Erstellt und verwaltet Forumskanäle"
+    },
+    "suggest": {
+      "help": "Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen"
+    },
+    "db": {
+      "help": "Zeigt die Datenbank- & Dashboard-Log-Schalter."
+    },
+    "dblog": {
+      "help": "Listet die neuesten db_event_logs-Einträge auf."
+    },
+    "log": {
+      "help": "Öffnet das Panel zur Einrichtung des Log-Systems."
+    },
+    "category-permissions": {
+      "help": "Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kanälen / legt die Sichtbarkeit einer Rolle fest."
+    },
+    "command-disable": {
+      "help": "Deaktiviert einen Befehl serverweit. (prefix)"
+    },
+    "command-enable": {
+      "help": "Aktiviert einen deaktivierten Befehl serverweit wieder. (prefix)"
+    },
+    "komut-ac": {
+      "help": "Aktiviert einen deaktivierten Befehl serverweit wieder."
+    },
+    "komut-kapat": {
+      "help": "Deaktiviert einen Befehl serverweit."
+    },
+    "panel-ekle": {
+      "help": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel."
+    },
+    "panel-liste": {
+      "help": "Listet Personen und Rollen mit Zugriff aufs Webpanel auf."
+    },
+    "panel-permission": {
+      "help": "Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix)."
+    },
+    "panel-sil": {
+      "help": "Entzieht einer Rolle oder einem Mitglied den Zugriff aufs Webpanel."
+    },
+    "rol-ekle": {
+      "help": "Gewährt einer Rolle die Berechtigung, einen Befehl zu verwenden."
+    },
+    "rol-kaldir": {
+      "help": "Entzieht einer Rolle die Berechtigung für einen Befehl."
+    },
+    "set-role": {
+      "help": "Wendet die Sichtbarkeits-Überschreibung einer Rolle auf die Kategorie und alle Kanäle darunter an."
+    },
+    "yetki": {
+      "help": "Verwaltet Befehls- und Panel-Berechtigungen."
+    },
+    "automod": {
+      "help": "Verwaltet die Auto-Moderations-Filter."
+    },
+    "antilink": {
+      "help": "Schaltet den Anti-Link-Filter ein oder aus."
+    },
+    "antispam": {
+      "help": "Schaltet den Anti-Spam-Filter ein oder aus."
+    },
+    "antiprofanity": {
+      "help": "Schaltet den Schimpfwort-Filter ein oder aus."
+    },
+    "antizalgo": {
+      "help": "Schaltet den Zalgo-Filter (verunstaltete Zeichen) ein oder aus."
+    },
+    "whitelist": {
+      "help": "Verwaltet die Link-Whitelist."
+    },
+    "giveaway": {
+      "help": "Startet und verwaltet Gewinnspiele."
+    },
+    "giveawaypanel": {
+      "help": "Öffnet das Panel zum Starten eines Gewinnspiels."
+    },
+    "reroll": {
+      "help": "Wählt einen neuen Gewinner für ein beendetes Gewinnspiel."
+    },
+    "bdsm": {
+      "help": "Fordert die Kategorie BDSM an (gibt eine scherzhafte Antwort zurück)"
+    },
+    "botban": {
+      "help": "Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg)."
+    },
+    "botunban": {
+      "help": "Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg)."
+    },
+    "eco-give": {
+      "help": "Fügt einem Benutzer Wirtschafts-Guthaben hinzu."
+    },
+    "eco-take": {
+      "help": "Entfernt Wirtschafts-Guthaben von einem Benutzer."
+    },
+    "ecoban": {
+      "help": "Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg)."
+    },
+    "ecounban": {
+      "help": "Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg)."
+    },
+    "feet": {
+      "help": "Fordert die Kategorie Füße an (gibt eine scherzhafte Antwort zurück)"
+    },
+    "givemoney": {
+      "help": "Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg)."
+    },
+    "hentai": {
+      "help": "Fordert die Kategorie Hentai an (gibt eine scherzhafte Antwort zurück)"
+    },
+    "nsfw": {
+      "help": "Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück"
+    },
+    "owner": {
+      "help": "Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren)."
+    },
+    "rule34": {
+      "help": "Sucht nach rule34 (gibt eine scherzhafte Antwort zurück)"
+    },
+    "sync": {
+      "help": "Synchronisiert die Slash-Befehle mit diesem Server."
+    },
+    "sync_roles": {
+      "help": "Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg)."
+    },
+    "takemoney": {
+      "help": "Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg)."
+    }
+  },
+  "logsys": {
+    "db_description": "Die in diesem Panel geöffneten Schalter werden zwischen dem Web-Dashboard und dem Discord-Logkanal (falls konfiguriert) gemeinsam genutzt.\nZum Umschalten eines Schalters: `f.db <type> <event> <on|off>`\nZum Anzeigen von Einträgen: `f.dblog <type>`",
+    "db_footer": "💡 Für Discord-Embed-Logs: f.log | System: DB-Archiv-Log",
+    "db_reference": "```\nf.db text   delete/edit          <on|off>\nf.db voice  join/switch/stream   <on|off>\nf.db mod    role/channel/msg     <on|off>\nf.db server update/emoji/role/perm <on|off>\nf.db warn   add/remove           <on|off>\nf.db ticket create/close         <on|off>\nf.db app    create/accept/reject <on|off>\nf.db invite create/use           <on|off>\nf.db role   add/remove           <on|off>\n\nf.dblog <type> [@user] [limit]\n  → Aufgezeichnete Logs in Discord anzeigen\n```",
+    "db_title": "🗄️ Datenbank- & Dashboard-Log-Schalter",
+    "dblog_field": "Benutzer: {user}\nDetails: {details}",
+    "dblog_need_type": "ℹ️ **Bitte gib einen Log-Typ an.** \n**Gültige Typen:** `{types}`\n\nVerwendung: `f.dblog <type> [@user] [limit]`",
+    "dblog_no_logs": "❌ Für diese Kriterien wurden keine Logs gefunden.",
+    "dblog_title": "🗄️ DB-Log-Einträge: {event}",
+    "dblog_unknown_user": "Unbekannt",
+    "field_applications": "📋 Bewerbungen & Einladungen & Rollen",
+    "field_message": "📝 Nachricht",
+    "field_moderator": "🛡️ Moderator",
+    "field_reference": "📖 Befehlsreferenz",
+    "field_server": "⚙️ Server",
+    "field_voice": "🎙️ Sprache",
+    "field_warn_ticket": "⚠️ Verwarnungen & Tickets",
+    "invalid_state": "❌ Ungültiger Zustand! Bitte verwende `on` oder `off`.",
+    "label_app_accept": "Bewerbung angenommen",
+    "label_app_create": "Bewerbung erstellt",
+    "label_app_reject": "Bewerbung abgelehnt",
+    "label_invite_create": "Einladung erstellt",
+    "label_invite_use": "Einladung verwendet",
+    "label_mod_channel": "Team-Kanal erstellt/gelöscht",
+    "label_mod_msg": "Team löscht die Nachricht einer anderen Person",
+    "label_mod_role": "Team vergibt/entfernt eine Rolle",
+    "label_msg_delete": "Gelöschte Nachricht",
+    "label_msg_edit": "Bearbeitete Nachricht",
+    "label_role_add": "Rolle vergeben",
+    "label_role_remove": "Rolle entfernt",
+    "label_ses_camera": "Kamera/Stream",
+    "label_ses_join": "Sprachkanal betreten/verlassen",
+    "label_ses_switch": "Kanal gewechselt",
+    "label_srv_emoji": "Emoji hinzugefügt/entfernt",
+    "label_srv_perm": "Kanal-Berechtigungsänderungen",
+    "label_srv_role": "Server-Rolle erstellt/gelöscht",
+    "label_srv_update": "Server-Einstellungen",
+    "label_ticket_close": "Ticket geschlossen",
+    "label_ticket_create": "Ticket erstellt",
+    "label_warn_add": "Verwarnung hinzugefügt",
+    "label_warn_remove": "Verwarnung entfernt",
+    "log_description": "**Schnelle Einrichtung** kann alle Kanäle automatisch öffnen, oder mit **Detaillierte Einstellungen** verwaltest du einzelne Schalter und Kanalauswahlen selbst.",
+    "log_set_invalid": "❌ Ungültiger Log-Typ! Gültige Typen:\n`{types}`",
+    "log_set_ok": "✅ Der Kanal für das **{type}-Log** wurde erfolgreich auf {channel} gesetzt.",
+    "log_title": "📝 Einrichtung des Log-Systems",
+    "row_app_accept_reject": "Annehmen/Ablehnen: {accept} / {reject}",
+    "row_app_create": "Bewerbung: {state}",
+    "row_invite_create": "Einladung erstellen: {state}",
+    "row_invite_use": "Einladung verwenden: {state}",
+    "row_mod_channel": "Kanal-Vorgänge: {state}",
+    "row_mod_msg": "Nachrichten löschen: {state}",
+    "row_mod_role": "Rollen-Vorgänge: {state}",
+    "row_msg_delete": "Gelöscht: {state}",
+    "row_msg_edit": "Bearbeitet: {state}",
+    "row_role_add_remove": "Rolle hinzufügen/entfernen: {add} / {remove}",
+    "row_ses_camera": "Kamera: {state}",
+    "row_ses_join": "Betreten/Verlassen: {state}",
+    "row_ses_stream": "Stream: {state}",
+    "row_ses_switch": "Kanalwechsel: {state}",
+    "row_srv_emoji": "Emoji: {state}",
+    "row_srv_perm": "Berechtigung: {state}",
+    "row_srv_role": "Sammelrolle: {state}",
+    "row_srv_update": "Einstellungen: {state}",
+    "row_ticket_close": "Ticket schließen: {state}",
+    "row_ticket_create": "Ticket öffnen: {state}",
+    "row_warn_add": "Verwarnung hinzufügen: {state}",
+    "row_warn_remove": "Verwarnung entfernen: {state}",
+    "state_off": "🔴 Aus",
+    "state_on": "🟢 An",
+    "toggle_db_ok": "✅ {name} DB-Logs und Kanal-Logs wurden synchronisiert und **{state}**.",
+    "toggle_db_warn": "⚠️ {name} DB-Logs sind **{state}**, konnten aber nicht mit den Kanal-Logs synchronisiert werden!",
+    "toggle_log_ok": "✅ {name} Kanal-Logs und das Ereignisarchiv wurden synchronisiert und **{state}**.",
+    "toggle_log_warn": "⚠️ {name} Kanal-Logs sind **{state}**, konnten aber nicht mit dem Ereignisarchiv synchronisiert werden!",
+    "toggle_off_word": "deaktiviert",
+    "toggle_on_word": "aktiviert",
+    "usage_app": "Verwendung: `{cmd} app create/accept/reject <on|off>`",
+    "usage_invite": "Verwendung: `{cmd} invite create/use <on|off>`",
+    "usage_mod": "Verwendung: `{cmd} mod role/channel/msg <on|off>`",
+    "usage_role": "Verwendung: `{cmd} role add/remove <on|off>`",
+    "usage_server": "Verwendung: `{cmd} server update/emoji/role/perm <on|off>`",
+    "usage_text": "Verwendung: `{cmd} text delete <on|off>` oder `{cmd} text edit <on|off>`",
+    "usage_ticket": "Verwendung: `{cmd} ticket create/close <on|off>`",
+    "usage_voice": "Verwendung: `{cmd} voice join/switch/stream <on|off>`",
+    "usage_warn": "Verwendung: `{cmd} warn add/remove <on|off>`"
+  },
+  "role_sync": {
+    "done_body": "**{roles}** Rollen wurden erfolgreich für **{members}** Mitglieder synchronisiert. (Die Balken in der Weboberfläche wurden erstellt.)",
+    "done_title": "Synchronisierung abgeschlossen",
+    "footer": "Kumiho • /setup sync-roles",
+    "logs_off_body": "Rollen-Logs (mod_role_on) sind in der Datenbank deaktiviert! Bitte aktiviere zuerst die Einstellungen.",
+    "logs_off_title": "Rollen-Logs deaktiviert",
+    "progress_body": "Die Rollen der Mitglieder werden durchsucht, bitte warten … (Das kann je nach Servergröße eine Weile dauern.)",
+    "progress_title": "Rollen werden synchronisiert"
   }
 }
