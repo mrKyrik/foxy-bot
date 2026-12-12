@@ -2552,3 +2552,8 @@ VERIFY PASS
 ## 2026-12-13 UX-P3 moderatör persona simulasyonu (t_bdc25238)
 - Rapor: docs/night-shift/ux-sim/persona-p3-report.md yazıldı (kod yok, kaynak okunmadı; yalnız SURFACE-tr.md + PERSONAS.md P3 bölümü). 7 görev: 2 tamamlandı (P3-3 yetki hatası, P3-4 paneli açma), 4 kısmi (P3-2, P3-5, P3-6, P3-7), 1 başarısız (P3-1 uyarı: panelde uyarı butonu yok, warn kullanım sayfası boş).
 - Sınırlar: yalnız rapor + bu walkthrough satırı; ürün kodu/test değişmedi.
+## 2026-12-13 UX-P4 English Admin persona simulasyonu (t_4d8217cb)
+- Rapor: docs/night-shift/ux-sim/persona-p4-report.md — yalniz SURFACE-en.md + PERSONAS.md P4 bolumu kullanildi; kaynak kod (Commands/, core/, main.py, tests/) okunmadi, kod degisikligi yok.
+- Puanlar (RUBRIC): P4-1 Kismi (1), P4-2 Basarisiz (0), P4-3 Kismi (1), P4-4 Tamamlandi (2), P4-5 Kismi (1), P4-6 Kismi (1), P4-7 Tamamlandi (2) — toplam 8/14.
+
+
