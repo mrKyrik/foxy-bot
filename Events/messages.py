@@ -3,10 +3,22 @@ import logging
 import discord
 from discord.ext import commands
 
+from core.i18n import plural, t
+from core.i18n_store import resolve_locale
+
 log = logging.getLogger(__name__)
 
+
+async def _resolve_loc(db, user_id=None, guild_id=None) -> str:
+    """Resolve the target-author locale for a system log message."""
+    try:
+        return await resolve_locale(db, user_id=user_id, guild_id=guild_id)
+    except Exception:
+        log.warning("locale resolution failed (user=%s, guild=%s); falling back to en", user_id, guild_id, exc_info=True)
+        return "en"
+
 class Messages(commands.Cog):
-    """Mesaj silinme ve düzenlenme olaylarını yakalayıp loglar."""
+    """Captures and logs message deletion and edit events."""
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -14,7 +26,7 @@ class Messages(commands.Cog):
         self._audit_cache_time = {}
 
     async def get_log_settings(self, guild: discord.Guild):
-        """Sunucunun log ayarlarını veritabanından çeker."""
+        """Fetch the guild log settings from the database."""
         row = await self.bot.db.fetchone(
             "SELECT msg_channel, msg_delete_on, msg_edit_on, mod_channel, mod_msg_on FROM log_settings WHERE guild_id=?", 
             str(guild.id)
@@ -32,7 +44,7 @@ class Messages(commands.Cog):
         if not message.guild or message.author.bot:
             return
 
-        # İçeriği olmayan mesajları yoksay
+        # Ignore messages with no content
         if not message.content:
             return
 
@@ -40,7 +52,7 @@ class Messages(commands.Cog):
         discord_on = bool(settings and settings.get("msg_delete_on") == 1 and settings.get("msg_channel"))
         mod_discord_on = bool(settings and settings.get("mod_msg_on") == 1 and settings.get("mod_channel"))
 
-        # Discord Audit Log kontrolü (Rate Limit korumalı)
+        # Discord audit log check (rate-limit protected)
         mod_user = None
         now = discord.utils.utcnow().timestamp()
         cache_key = (message.guild.id, message.author.id, message.channel.id)
@@ -50,16 +62,16 @@ class Messages(commands.Cog):
         else:
             if message.guild.me.guild_permissions.view_audit_log:
                 try:
-                    # Belleği temizle ve son logları çek
+                    # Clear the cache and fetch recent entries
                     self._audit_cache = {k: v for k, v in self._audit_cache.items() if k[0] != message.guild.id}
                     async for entry in message.guild.audit_logs(action=discord.AuditLogAction.message_delete, limit=10):
                         self._audit_cache[(message.guild.id, entry.target.id, entry.extra.channel.id)] = entry.user
                     self._audit_cache_time[message.guild.id] = now
                     mod_user = self._audit_cache.get(cache_key)
                 except Exception:
-                    log.exception('Mesaj silme audit-log kontrolu basarisiz (guild=%s, kanal=%s)', message.guild.id, message.channel.id)
+                    log.exception('message-delete audit-log check failed (guild=%s, channel=%s)', message.guild.id, message.channel.id)
 
-        # Veritabanına logla (DB logları discord kanalı olup olmamasından bağımsızdır)
+        # Log to the database (DB logs are independent of the Discord channel)
         db_details = {
             "username": str(message.author.name),
             "avatar_url": message.author.display_avatar.url if message.author.display_avatar else None,
@@ -76,21 +88,22 @@ class Messages(commands.Cog):
             channel_id=str(message.channel.id)
         )
 
-        # Discord Log Gönderimi
+        # Discord log delivery
+        loc = await _resolve_loc(self.bot.db, user_id=message.author.id, guild_id=message.guild.id)
         if mod_user and mod_discord_on:
-            # Yetkili silmiş -> mod_channel
+            # Deleted by staff -> mod_channel
             target_channel_id = settings["mod_channel"]
-            title = "🗑️ Üyenin Mesajı Silindi"
+            title = t("events.messages.mod_deleted_title", loc)
             color = discord.Color.brand_red()
-            desc = f"{mod_user.mention} (`{mod_user.id}`) adlı yetkili, {message.author.mention} adlı kullanıcının {message.channel.mention} kanalındaki mesajını sildi."
+            desc = t("events.messages.mod_deleted_desc", loc, actor=f"{mod_user.mention} (`{mod_user.id}`)", author=message.author.mention, channel=message.channel.mention)
         elif not mod_user and discord_on:
-            # Kendi silmiş veya bulunamadı -> msg_channel
+            # Self-deleted or not found -> msg_channel
             target_channel_id = settings["msg_channel"]
-            title = "🗑️ Mesaj Silindi"
+            title = t("events.messages.deleted_title", loc)
             color = discord.Color.red()
-            desc = f"{message.author.mention} kullanıcısının mesajı {message.channel.mention} kanalında silindi."
+            desc = t("events.messages.deleted_desc", loc, author=message.author.mention, channel=message.channel.mention)
         else:
-            # Discord embed logu kapalı
+            # Discord embed log disabled
             target_channel_id = None
 
         if target_channel_id:
@@ -104,13 +117,13 @@ class Messages(commands.Cog):
                 )
                 embed.set_author(name=str(message.author), icon_url=message.author.display_avatar.url)
                 content = message.content[:1020] + "..." if len(message.content) > 1024 else message.content
-                embed.add_field(name="İçerik", value=content, inline=False)
-                embed.set_footer(text=f"Kullanıcı ID: {message.author.id} | Mesaj ID: {message.id}")
+                embed.add_field(name=t("events.messages.content_field", loc), value=content, inline=False)
+                embed.set_footer(text=t("events.messages.footer_ids", loc, user_id=message.author.id, message_id=message.id))
                 
                 try:
                     await log_channel.send(embed=embed)
                 except discord.Forbidden:
-                    log.warning(f"Log kanalına mesaj atılamadı: {log_channel.id} (Yetki yok)")
+                    log.warning("could not send message to log channel: %s (missing permission)", log_channel.id)
 
     @commands.Cog.listener()
     async def on_message_edit(self, before: discord.Message, after: discord.Message) -> None:
@@ -123,10 +136,11 @@ class Messages(commands.Cog):
         settings = await self.get_log_settings(before.guild)
         discord_on = bool(settings and settings.get("msg_edit_on") == 1 and settings.get("msg_channel"))
 
-        old_c = before.content[:1020] + "..." if len(before.content) > 1024 else (before.content or "*(İçerik Yok)*")
-        new_c = after.content[:1020] + "..." if len(after.content) > 1024 else (after.content or "*(İçerik Yok)*")
+        loc = await _resolve_loc(self.bot.db, user_id=before.author.id, guild_id=before.guild.id)
+        old_c = before.content[:1020] + "..." if len(before.content) > 1024 else (before.content or t("events.messages.no_content", loc))
+        new_c = after.content[:1020] + "..." if len(after.content) > 1024 else (after.content or t("events.messages.no_content", loc))
 
-        # Veritabanına logla
+        # Log to the database
         db_details = {
             "username": str(before.author.name),
             "avatar_url": before.author.display_avatar.url if before.author.display_avatar else None,
@@ -143,25 +157,25 @@ class Messages(commands.Cog):
             channel_id=str(before.channel.id)
         )
 
-        # Discord Log Gönderimi
+        # Discord log delivery
         if discord_on:
             log_channel = await self.get_log_channel(before.guild, int(settings["msg_channel"]))
             if log_channel:
                 embed = discord.Embed(
-                    title="✏️ Mesaj Düzenlendi",
-                    description=f"{before.author.mention} kullanıcısı {before.channel.mention} kanalındaki mesajını düzenledi. [Mesaja Git]({after.jump_url})",
+                    title=t("events.messages.edited_title", loc),
+                    description=t("events.messages.edited_desc", loc, author=before.author.mention, channel=before.channel.mention, url=after.jump_url),
                     color=discord.Color.gold(),
                     timestamp=discord.utils.utcnow()
                 )
                 embed.set_author(name=str(before.author), icon_url=before.author.display_avatar.url)
-                embed.add_field(name="Eski Mesaj", value=old_c, inline=False)
-                embed.add_field(name="Yeni Mesaj", value=new_c, inline=False)
-                embed.set_footer(text=f"Kullanıcı ID: {before.author.id} | Mesaj ID: {before.id}")
+                embed.add_field(name=t("events.messages.old_message_field", loc), value=old_c, inline=False)
+                embed.add_field(name=t("events.messages.new_message_field", loc), value=new_c, inline=False)
+                embed.set_footer(text=t("events.messages.footer_ids", loc, user_id=before.author.id, message_id=before.id))
                 
                 try:
                     await log_channel.send(embed=embed)
                 except discord.Forbidden:
-                    log.warning(f"Log kanalına mesaj atılamadı: {log_channel.id} (Yetki yok)")
+                    log.warning("could not send message to log channel: %s (missing permission)", log_channel.id)
 
     @commands.Cog.listener()
     async def on_bulk_message_delete(self, messages: list[discord.Message]) -> None:
@@ -175,16 +189,17 @@ class Messages(commands.Cog):
         if discord_on:
             log_channel = await self.get_log_channel(guild, int(settings["msg_channel"]))
             if log_channel:
+                loc = await _resolve_loc(self.bot.db, guild_id=guild.id)
                 embed = discord.Embed(
-                    title="🗑️ Toplu Mesaj Silindi",
-                    description=f"{messages[0].channel.mention} kanalında {len(messages)} mesaj silindi.",
+                    title=t("events.messages.bulk_deleted_title", loc),
+                    description=plural("events.messages.bulk_deleted", len(messages), loc, channel=messages[0].channel.mention),
                     color=discord.Color.brand_red(),
                     timestamp=discord.utils.utcnow()
                 )
                 try:
                     await log_channel.send(embed=embed)
                 except discord.Forbidden:
-                    log.warning(f"Log kanalına mesaj atılamadı: {log_channel.id} (Yetki yok)")
+                    log.warning("could not send message to log channel: %s (missing permission)", log_channel.id)
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(Messages(bot))

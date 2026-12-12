@@ -510,3 +510,35 @@
 - Tanimlayici rename'leri: yalniz `kategori`->`category`; registry/getattr yuzeylerine dokunulmadi.
 - Dogrulama: tam pytest 1451 passed 7 skipped 0 failed; compileall OK; en/tr parite yesil.
 
+## I18N-D11: Events-A ingestion (server+members+messages) — 2026-12-12
+
+### Ön analiz / etki kapısı (değişiklik öncesi)
+- `git merge night/final5-i18n-integration` fast-forward (ec321a4..a9fe566); dal mevcuttu, push yapılmadı.
+- Kapsam envanteri: server.py 24 kullanıcı metni (embed başlık/gövde/footer + `log_db_event` db_text'leri + "Bilinmiyor"), members.py 19 metin (rol hafıza embed'leri, rol ekle/al embed+db+admin metinleri, manuel sebep varsayılanı, audit restore sebebi), messages.py 14 metin (silme/düzenleme/toplu silme embed'leri). DB `details.text` web/api panelinde görüntülendiği için (web/api/main.py:1337,1455) db_text'ler de anahtara alındı; olay anındaki locale ile yazılır (kayıtlı metin sonradan yeniden çevrilemez — mevcut mimari sınırı, not edildi).
+- Çağıran taraması: `_get_audit_user` yalnız server.py içinde kullanılıyor (imza değişimi güvenli); `get_log_settings/get_log_channel` her cog'da kendi tanımına sahip, dış çağıran yok. Testler bu üç dosyada Türkçe metin pinlemiyor (yalnız log bağlamı/güvenli davranış assert'leri).
+- Locale deseni: `core.i18n_store.resolve_locale(db, user_id=hedef, guild_id=guild)` (01-mimari §3 sistem mesajı kuralı: hedef kullanıcı > guild > en). Audit "bilinmiyor" metni için `_get_audit_user(..., loc)` parametresi eklendi.
+- Baseline: hedef testler (server channel-delete, server send-log, members logging, test_i18n_core) değişiklik öncesi 53 passed.
+
+### Adım 1: locale anahtarları
+- `locales/en.json` + `locales/tr.json` sonuna yeni `events` bölümü (common/members/messages/server, alfabetik): EN önce yazıldı, TR mevcut metinlerin aynısı. Toplu silme EN `_one/_other` çoğul formu (`plural()`), TR tek form.
+- Parite: baz anahtar kümeleri eşit (EN 254 / TR 253 ham anahtar, fark yalnız çoğul çifti), placeholder paritesi temiz. `test_i18n_core` 43 passed.
+
+### Adım 2: Events/server.py
+- Tüm embed başlık/gövde/footer metinleri + `log_db_event` db_text'leri `events.server.*` anahtarlarına taşındı; `_get_audit_user(..., loc)` "Bilinmiyor" için `events.common.unknown_actor` kullanıyor (yalnız dosya-içi çağıranları var, etki taraması temiz).
+- Handler başına bir kez `loc = await _resolve_loc(self.bot.db, guild_id=...)` (sunucu olaylarında hedef kullanıcı yok; guild zinciri). Yorum/docstring/logger metinleri İngilizce; DB kolon adları (`sunucu_channel` vb.) DB anahtarı olduğu için korundu.
+- Doğrulama: TR karakter taraması temiz, py_compile OK, server testleri 5 passed.
+
+### Adım 3: Events/members.py
+- Rol hafıza embed'leri (kaydedildi/geri yüklendi), rol ekle/al embed+db_text+admin metinleri, manuel işlem sebep varsayılanı (`events.members.manual_action_reason`) ve audit restore sebebi anahtarlara taşındı; `loc` hedef üye zinciriyle bir kez çözülüyor. Sebep varsayılanı yalnız `entry.reason` boşsa çözülür (davranış değişikliği yok).
+- Yorum/docstring/logger metinleri İngilizce. Doğrulama: TR karakter taraması temiz, py_compile OK, test_members_logging 5 passed.
+
+### Adım 4: Events/messages.py
+- Silme (üye/staff), düzenleme ve toplu silme embed'leri `events.messages.*` anahtarlarına taşındı; toplu silme gövdesi `plural()` ile (EN `_one/_other`, TR tek form, guild zinciri — toplu silmede tek hedef yazar yok). `loc` silme/düzenlemede mesaj yazarını hedef alır. Boş içerik `no_content` anahtarı.
+- Yorum/docstring/logger metinleri İngilizce (Forbidden uyarıları `%s` argümanlı forma çevrildi). Doğrulama: TR karakter taraması temiz, py_compile OK, anahtar render örnekleri (tr/en + çoğul) placeholder'sız.
+
+### Bitiş kapısı
+- `C:/Python314/python.exe -m pytest -q` → **1451 passed, 7 skipped, 0 failed** (entegrasyon baseline'iyle birebir; yeni failure yok).
+- `compileall` (3 Events dosyası + core/i18n.py) OK; `test_i18n_core` parite/placeholder testleri dahil tam süitte yeşil.
+- Kapsam denetimi: yalnız `Events/server.py`, `Events/members.py`, `Events/messages.py`, `locales/en.json`, `locales/tr.json`, `WALKTHROUGH.md` değişti. DB kolon/anahtar adları (`sunucu_channel`, `rol_channel` vb.), `type(channel).__name__` gibi sınıf adları ve kullanıcı içerikleri (kanal/rol adları, mesaj içerikleri) bilinçli olarak anahtar dışı bırakıldı. Tanımlayıcı rename yapılmadı (string-dispatch riski taşıyan `_get_audit_user` imzası geriye uyumlu `loc="en"` varsayılanıyla genişletildi).
+- Commitler: acbf595 (locale anahtarları), bbe656f (server), f496313 (members), f790a41 (messages) + bu kapanış kaydı. Push/deploy yapılmadı.
+
