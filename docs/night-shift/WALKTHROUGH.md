@@ -1632,3 +1632,9 @@ Sonuc: uygulama adimlari basliyor (leaderboard grubu / rankpanel kaldirma+level 
 - Sinir notu: sync, kategori overwrite'larini kanallara `set_permissions(overwrite=kopya)` ile uygular (karttaki tarifin birebir karsiligi); kategoride OLMAYAN hedeflerin kanaldaki eski overwrite'lari silinmez.
 
 
+
+## 2026-12-12 23:2x I18N-S2 adim 0+1: merge, baseline, hata cekirdegi (t_f467a342)
+- Ilk adim: `git merge night/final5-i18n-integration` temiz. Baseline tam liste cikarildi (26 failed, /tmp/i18ns2/baseline.txt; INT-2 kapsami, dokunulmadi).
+- Etki analizi: build_error_message/classify_error/format_retry_after cagiranlari main.py handler'lari + testler; usage_embed 40+ cog cagrisi locale gecmiyor -> varsayilan "tr" eski davranisi korur, handler'lar resolve edilmis locale'i acik gecer. CommandDisabled(SECRET) pozisyonel kullanim testlerde var -> _KeyedCheckFailure geriye uyumlu (key/params opsiyonel).
+- Degisiklik: locales/en+tr.json'a errors.*/embed.*/help.*/tour.*/locale_prompt.*/cmd.* anahtarlari (182/182 parite; tr iki seed basligi eski classify metnine hizalandi); core/checks.py istisnalari key tasir (raise noktalari key=...); core/command_errors.py classify/build/format_retry_after/HelpButtonView locale parametreli (varsayilan tr), ham metin sizintisi korunur; core/embed.py yalniz usage_embed locale'li.
+- Komut: pytest tests/test_command_errors.py tests/test_embed_helpers.py tests/test_checks_fail_closed.py tests/test_cog_error_handlers.py -> passed (bkz adim 1 commit oncesi kosum).

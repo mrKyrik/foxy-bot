@@ -9,10 +9,26 @@ from discord import app_commands
 
 log = logging.getLogger(__name__)
 
-class CommandDisabled(app_commands.CheckFailure, commands.CheckFailure):
+class _KeyedCheckFailure(Exception):
+    """Check failure carrying a locale key instead of fixed user text.
+
+    The locale is unknown at raise time; the error handler renders
+    ``key`` with the resolved locale (``t(key, locale, **params)``).
+    A positional message may still be passed for logging/back-compat
+    (existing callers/tests pass plain strings), but it is never shown
+    to users by the central error formatter.
+    """
+
+    def __init__(self, *args, key=None, params=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.key = key
+        self.params = dict(params or {})
+
+
+class CommandDisabled(_KeyedCheckFailure, app_commands.CheckFailure, commands.CheckFailure):
     pass
 
-class CommandNotAllowed(app_commands.CheckFailure, commands.CheckFailure):
+class CommandNotAllowed(_KeyedCheckFailure, app_commands.CheckFailure, commands.CheckFailure):
     pass
 
 OWNER_IDS_RAW = os.getenv("OWNER_ID", "")
@@ -104,7 +120,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
         if default_access == "owner":
             bot_owners = [o.strip() for o in OWNER_IDS_RAW.split(",") if o.strip()]
             if str(user.id) not in bot_owners:
-                raise CommandNotAllowed("Bu komut sadece bot sahibi tarafından kullanılabilir.")
+                raise CommandNotAllowed(key="errors.owner_only")
         return True
 
     # Bot sahibi (Süper admin) her zaman bypass eder
@@ -136,7 +152,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
             allowed_roles_str = row[1]
 
             if int(is_enabled) == 0:
-                raise CommandDisabled("Bu komut bu sunucuda tamamen devre dışı bırakılmış.")
+                raise CommandDisabled(key="errors.command_disabled_server")
 
             if allowed_roles_str and allowed_roles_str != '[]' and allowed_roles_str != '':
                 try:
@@ -145,19 +161,19 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
                         allowed_roles = []
                 except json.JSONDecodeError:
                     log.error(f"Geçersiz JSON formatı: {allowed_roles_str} (Komut: {cmd_name}, Sunucu: {guild.id})")
-                    raise CommandNotAllowed("Komut yetkileri okunurken hata oluştu.")
+                    raise CommandNotAllowed(key="errors.permission_read_failed")
 
                 if allowed_roles:
                     user_role_ids = [str(r.id) for r in user.roles]
                     has_role = any(r in user_role_ids for r in allowed_roles)
                     if not has_role:
-                        raise CommandNotAllowed("Bu komutu kullanmak için Web Panel üzerinden atanan özel role sahip değilsiniz.")
+                        raise CommandNotAllowed(key="errors.special_role_required")
                     return True # Role sahipse kesin izin ver
     except Exception as e:
         if isinstance(e, (CommandDisabled, CommandNotAllowed)):
             raise e
         log.error(f"Veritabanı okuma hatası [checks.py]: {e}")
-        raise CommandNotAllowed("Komut yetkileri doğrulanırken hata oluştu; komut geçici olarak kullanılamıyor.") from e
+        raise CommandNotAllowed(key="errors.permission_verify_failed") from e
 
     # Özel rol kısıtlaması yoksa veya DB'de kayıt yoksa, default_access mantığına düşer.
 
@@ -168,7 +184,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
     # 2) Fallback (Varsayılan yetki durumu)
     if default_access == "owner":
         # Buraya düştüysek: Bot sahibi değil, Sunucu sahibi değil, Admin değil ve DB'de özel yetki rolüne sahip değil.
-        raise CommandNotAllowed("Bu komut sadece yöneticiler veya panelden atanmış özel yetkili roller tarafından kullanılabilir.")
+        raise CommandNotAllowed(key="errors.admin_or_special_role_required")
 
     # public ise herkese açık
     return True
