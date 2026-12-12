@@ -185,39 +185,51 @@ class WhitelistSelect(discord.ui.UserSelect):
         super().__init__(placeholder="✅ İzin Verilenleri (Whitelist) Seç", min_values=1, max_values=10, row=3, custom_id="pv_whitelist")
 
     async def callback(self, interaction: discord.Interaction):
-        # Tüm yetki güncellemelerini tek seferde paketleyip gönder (Bulk - Rate Limit koruması)
-        overwrites = dict(interaction.channel.overwrites)
-        for user in self.values:
-            ow = overwrites.get(user, discord.PermissionOverwrite())
-            ow.connect = True
-            ow.view_channel = True
-            overwrites[user] = ow
-        await interaction.channel.edit(overwrites=overwrites)
-        await interaction.response.send_message(f"✅ {len(self.values)} kullanıcıya odaya giriş izni verildi.", ephemeral=True)
+        await interaction.response.defer(ephemeral=True)
+        try:
+            # Tüm yetki güncellemelerini tek seferde paketleyip gönder (Bulk - Rate Limit koruması)
+            overwrites = dict(interaction.channel.overwrites)
+            for user in self.values:
+                ow = overwrites.get(user, discord.PermissionOverwrite())
+                ow.connect = True
+                ow.view_channel = True
+                overwrites[user] = ow
+            await interaction.channel.edit(overwrites=overwrites)
+        except Exception:
+            log.exception("WhitelistSelect kanal yetkileri güncellenemedi")
+            await interaction.followup.send("❌ İzinler güncellenemedi. Lütfen tekrar deneyin.", ephemeral=True)
+            return
+        await interaction.followup.send(f"✅ {len(self.values)} kullanıcıya odaya giriş izni verildi.", ephemeral=True)
 
 class BanlistSelect(discord.ui.UserSelect):
     def __init__(self):
         super().__init__(placeholder="⛔ Yasaklananları (Banlist) Seç", min_values=1, max_values=10, row=4, custom_id="pv_banlist")
 
     async def callback(self, interaction: discord.Interaction):
-        # Tüm yetki güncellemelerini tek seferde paketleyip gönder (Bulk - Rate Limit koruması)
-        overwrites = dict(interaction.channel.overwrites)
-        to_kick = []
-        for user in self.values:
-            ow = overwrites.get(user, discord.PermissionOverwrite())
-            ow.connect = False
-            ow.view_channel = False
-            overwrites[user] = ow
-            if isinstance(user, discord.Member) and user in interaction.channel.members:
-                to_kick.append(user)
-        await interaction.channel.edit(overwrites=overwrites)
+        await interaction.response.defer(ephemeral=True)
+        try:
+            # Tüm yetki güncellemelerini tek seferde paketleyip gönder (Bulk - Rate Limit koruması)
+            overwrites = dict(interaction.channel.overwrites)
+            to_kick = []
+            for user in self.values:
+                ow = overwrites.get(user, discord.PermissionOverwrite())
+                ow.connect = False
+                ow.view_channel = False
+                overwrites[user] = ow
+                if isinstance(user, discord.Member) and user in interaction.channel.members:
+                    to_kick.append(user)
+            await interaction.channel.edit(overwrites=overwrites)
+        except Exception:
+            log.exception("BanlistSelect kanal yetkileri güncellenemedi")
+            await interaction.followup.send("❌ Yasaklama uygulanamadı. Lütfen tekrar deneyin.", ephemeral=True)
+            return
         # Yasaklanan kullanıcıları kick et
         for member in to_kick:
             try:
                 await member.move_to(None)
             except Exception:
                 pass
-        await interaction.response.send_message(f"⛔ {len(self.values)} kullanıcı odadan yasaklandı.", ephemeral=True)
+        await interaction.followup.send(f"⛔ {len(self.values)} kullanıcı odadan yasaklandı.", ephemeral=True)
 
 
 class PrivateVoiceView(discord.ui.View):

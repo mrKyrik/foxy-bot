@@ -48,6 +48,22 @@ class TestDiscordUx(unittest.TestCase):
         self.assertTrue(_first_stmt_is_defer(_find_func(tree, "AdminActionView", "force_delete")))
         self.assertTrue(_first_stmt_is_defer(_find_func(tree, "PrivateVoiceView", "bitrate_room")))
 
+    def test_whitelist_banlist_defer_before_edit(self):
+        tree = _tree("Commands/private_voice.py")
+        for cls in ("WhitelistSelect", "BanlistSelect"):
+            fn = _find_func(tree, cls, "callback")
+            self.assertTrue(_first_stmt_is_defer(fn), cls)
+            seg = _segment("Commands/private_voice.py", fn)
+            # defer, channel.edit'ten önce olmalı
+            self.assertLess(seg.index("defer"), seg.index("channel.edit"), cls)
+            self.assertIn("response.defer(ephemeral=True)", seg)
+            self.assertIn("log.exception", seg)
+            self.assertIn("followup.send", seg)
+            self.assertNotIn("response.send_message", seg)
+            # Kullanıcıya ham hata sızıntısı yok
+            self.assertNotIn("{e}", seg)
+            self.assertNotIn("str(e)", seg)
+
     def test_highlow_timeout_refunds_bet(self):
         tree = _tree("Commands/economy.py")
         fn = _find_func(tree, "Economy", "highlow")
