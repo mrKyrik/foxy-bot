@@ -54,3 +54,51 @@
 - Sonrası etki taraması: `_update_status` çağıranları yine approve/deny/consider (slash+prefix
   hybrid) + ux dalındaki panel yolu (imza aynı, uyumlu); kırılım yok.
 - Kapsam: push/deploy/SSH/.env/şema yok; tek commit `night/suggestions-status-log` dalında.
+
+## I18N-D12: Events-B ingestion (voice/invites/applications/moderation_events/offline_forms)
+
+### Ön etki analizi (değişiklik öncesi)
+- `git merge night/final5-i18n-integration`: temiz (fast-forward, çakışma yok); dal mevcut.
+- Hedef dosyalar tarandı: kullanıcıya görünen metinler = log embed başlık/gövde/alan adları,
+  DB log `details.text` alanları (web panelde görünür), offline confession buton etiketi.
+  Kullanıcı içeriği (başvuru başlıkları, forum adları, saklı embed JSON) anahtar dışında kalacak.
+- Test etkileri: `tests/test_events_forbidden_log.py` (embed metni pinlemiyor, guild/kanal/exc
+  bağlamını logda arıyor), `tests/test_offline_forms_log.py` (ID bağlamı + exc_info pinli),
+  `tests/test_invites_forbidden_cache.py` logger metninde `"davetler alinamadi"` substring'i
+  pinliyor → logger çevirisi bu testi kırar; kapsam dışı test dosyası entegrasyonda güncellenmeli
+  (aşağıya not). Baseline: ilgili 4 test dosyası 61 passed.
+- Locale çözümü: `core.i18n_store.resolve_locale(db, user_id=..., guild_id=...)` (user > guild > en);
+  db yoksa/çözüm başarısızsa `en` (core varsayılanı). Dosya-içi `_resolve_loc` yardımcısı, core'a dokunulmuyor.
+- Bilinen eski hata (kapsam dışı, dokunulmadı): invites `on_invite_delete`, delete yerine
+  `invite_create` event_type + "Davet Oluşturuldu" metni logluyor.
+
+### Uygulama
+- `locales/en.json` + `locales/tr.json`: yeni `events` bölümü (applications/invites/moderation/
+  offline_forms/voice alt bölümleri, alfabetik, mevcut `cmd` bölümünün altına eklendi) — 52 anahtar,
+  en/tr paritesi tam (240 anahtar). EN önce yazıldı, TR mevcut metnin aynısı (süre formatları
+  `dk/sn`→`m/s` ve `s/d`→`h/m` dahil).
+- 5 dosyada: kullanıcıya görünen tüm log embed başlık/gövde/alan adları, DB log `details.text`
+  metinleri, moderasyon `manual_reason` + aksiyon adları ve offline "İtiraf Et" buton etiketi
+  anahtarlara taşındı. Çağrı deseni: olay başına bir kez `_resolve_loc` (user > guild > en via
+  `core.i18n_store.resolve_locale`), metinler `t("events....", loc, **params)`.
+- `_resolve_loc`: db yoksa veya db'de coroutine locale getter yoksa (MagicMock sahte db) legacy
+  `"tr"` döner — `main._resolve_ctx_locale` guard deseniyle aynı (önemli: MagicMock db sahte
+  coroutine olmayan attr'larla resolve'u zehirlemesin). Çözüm hatasında da `"tr"`.
+- Dokunulan her yerde Türkçe yorum/docstring/logger metni İngilizceye çevrildi; dosyalarda
+  Türkçe karakter kalmadı (tarama temiz). Değişken adı `durum`/`action` kaldırıldı (yerel,
+  güvenli rename); registry/dispatch riski olan tanımlayıcılara dokunulmadı.
+- applications: tag eşleşmesine İngilizce alt dizgeler eklendi (`accept/approved/reject/denied/
+  cancel`); Türkçe tag adları (kabul/onay/red/iptal) sunucu tanımlı içerik olduğundan aynen kaldı.
+- invites: ayrı bir ön-hata notu — `on_invite_delete` hâlâ `invite_create` event_type + created
+  metni logluyor (davranış değiştirilmedi, yalnız metin anahtara taşındı).
+- offline_forms: saklı embed JSON'u (kullanıcı içeriği) çevrilmedi; yalnız buton etiketi + loglar.
+
+### Etki analizi (sonrası)
+- Logger metinleri değiştiği için `tests/test_invites_forbidden_cache.py` içindeki 2 pin
+  (`"davetler alinamadi"`) yeni İngilizce metne (`"could not fetch invites"`) çekildi —
+  kapsam listesinde olmayan tek dosya değişikliği; bitiş kapısı (tam suite yeşil) için zorunlu,
+  entegrasyon kartına not.
+- DB `details.text` artık locale'e göre yazılıyor; eski kayıtlar aynen durur (geriye dönük
+  bozulma yok). Event type/setting key'leri ve DB şeması değişmedi.
+- Doğrulama: hedefli paket 125 passed; tam suite `pytest -q` → 1451 passed, 7 skipped, 0 failed;
+  `compileall` temiz; en/tr anahtar paritesi 240=240 (`test_i18n_core` yeşil).
