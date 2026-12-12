@@ -214,6 +214,45 @@
     },
     "log": {
       "help": "Log sistemi kurulum panelini açar."
+    },
+    "category-permissions": {
+      "help": "Kategorinin izin overwrite'larını kanallarına kopyalar / rolün görünürlüğünü ayarlar."
+    },
+    "command-disable": {
+      "help": "Belirtilen komutu sunucu genelinde kapatır. (prefix)"
+    },
+    "command-enable": {
+      "help": "Kapatılmış bir komutu sunucu genelinde tekrar aktif eder. (prefix)"
+    },
+    "komut-ac": {
+      "help": "Kapatılmış bir komutu sunucu genelinde tekrar aktif eder."
+    },
+    "komut-kapat": {
+      "help": "Belirtilen komutu sunucu genelinde kapatır."
+    },
+    "panel-ekle": {
+      "help": "Belirli bir role veya üyeye web panel yetkisi tanımlar."
+    },
+    "panel-liste": {
+      "help": "Web panel yetkisi olan kişi ve rolleri listeler."
+    },
+    "panel-permission": {
+      "help": "Web paneli erişim yetkilerini yönetin (prefix)"
+    },
+    "panel-sil": {
+      "help": "Belirli bir rolün veya üyenin web panel yetkisini kaldırır."
+    },
+    "rol-ekle": {
+      "help": "Bir komutu kullanabilmesi için belirli bir role yetki verir"
+    },
+    "rol-kaldir": {
+      "help": "Bir komutun yetkisini belirli bir rolden alır"
+    },
+    "set-role": {
+      "help": "Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular"
+    },
+    "yetki": {
+      "help": "Komut ve panel yetkilerini yönetin"
     }
   },
   "logsys": {
@@ -300,5 +339,74 @@
     "usage_ticket": "Kullanım: `{cmd} ticket create/close <on|off>`",
     "usage_voice": "Kullanım: `{cmd} voice join/switch/stream <on|off>`",
     "usage_warn": "Kullanım: `{cmd} warn add/remove <on|off>`"
+  },
+  "perm": {
+    "cat_already_used": "Bu onay zaten kullanıldı.",
+    "cat_cancel_button": "❌ Vazgeç",
+    "cat_cancelled": "↩️ Senkronizasyon iptal edildi; hiçbir kanalda değişiklik yapılmadı.",
+    "cat_confirm_button": "✅ Evet, senkronize et",
+    "cat_confirm_content": "⚠️ **#{category}** kategorisinin izinleri altındaki **{count} kanala** kopyalanacak. Kanala özel izinler kategorininkilerle değişecek. Emin misiniz?",
+    "cat_done_line": "✅ **{applied}/{total}** kanal senkronize edildi.",
+    "cat_failures_header": "\\n⚠️ Şu kanallara uygulanamadı:",
+    "cat_fallback_name": "kategori",
+    "cat_group_body": "`/category-permissions sync <kategori>`: kategorinin izinlerini altındaki tüm kanallara kopyalar (onaylı).\\n`/category-permissions set-role <kategori> <rol> ac|kapat`: rolün görünürlüğünü kategoriye ve alt kanalların hepsine uygular.\\nTR alias: `/kategori-izinleri senkronize|rol-ayarla` (prefix).",
+    "cat_group_title": "🛡️ Kategori İzinleri",
+    "cat_invalid_visibility": "Geçersiz görünüm. `ac` (True) veya `kapat` (False) kullanın.",
+    "cat_no_channels": "{category} kategorisinin altında kanal bulunmuyor; senkronize edilecek bir şey yok.",
+    "cat_owner_only": "❌ Bu onayı yalnızca komutu çalıştıran kişi kullanabilir.",
+    "cat_progress": "⏳ Kategori izinleri senkronize ediliyor... **{done}/{total}** kanal işlendi.",
+    "cat_set_done_line": "✅ {role} rolü için görünürlük **{state}** ({applied}/{total} hedef: kategori + {count} kanal).",
+    "cat_set_failures_header": "\\n⚠️ Şu hedeflere uygulanamadı:",
+    "cat_set_progress": "⏳ Uygulanıyor... **{done}/{total}** işlendi.",
+    "cat_set_progress_initial": "⏳ Kategoriye ve {count} kanala uygulanıyor...",
+    "cat_state_off": "kapatıldı",
+    "cat_state_on": "açıldı",
+    "category_required": "Bir kategori seçmelisiniz.",
+    "command_not_found": "`{command}` adında bir komut bulunamadı.",
+    "command_not_found_x": "❌ `{command}` adında bir komut bulunamadı.",
+    "disabled_body": "`{command}` komutu sunucu genelinde tamamen devre dışı bırakıldı.",
+    "disabled_title": "🚫 Komut Kapatıldı",
+    "enabled_body": "`{command}` komutu sunucu genelinde tekrar aktif edildi.",
+    "enabled_title": "✅ Komut Açıldı",
+    "error_title": "❌ Hata",
+    "failure_line": "• {label} — `{error}`",
+    "granted_body": "`{command}` komutu artık {role} rolü tarafından kullanılabilir.",
+    "granted_title": "✅ Yetki Verildi",
+    "group_body": "Komut yetkileri: `/yetki rol-ekle`, `/yetki rol-kaldir`, `/yetki liste`, `/yetki komut-kapat`, `/yetki komut-ac`\nPanel yetkileri: `/yetki panel-ekle`, `/yetki panel-sil`, `/yetki panel-liste`\nPrefix (EN): `f.permission add|remove|list`, `f.command-disable|enable`, `f.panel-permission add|remove|list`",
+    "group_title": "🛡️ Yetki Yönetimi",
+    "info_title": "ℹ️ Bilgi",
+    "level_read": "Okuma (Read)",
+    "level_write": "Yazma/Düzenleme (Write)",
+    "list_empty": "ℹ️ Bu sunucu için ayarlanmış özel bir komut yetkisi bulunmuyor.",
+    "list_title": "🛡️ Özel Komut Yetkileri",
+    "no_special_role": "Bu komut için atanmış özel bir rol bulunamadı.",
+    "not_a_category": "Seçtiğiniz kanal bir kategori değil. Lütfen bir kategori seçin.",
+    "panel_granted_body": "{target} için web paneli yetkisi tanımlandı.\n**Seviye:** `{level}`",
+    "panel_granted_title": "🛡️ Panel Yetkisi Verildi",
+    "panel_invalid_level": "Geçersiz seviye. `read` veya `write` kullanın.",
+    "panel_level_field": "Yetki: {level}",
+    "panel_list_title": "🛡️ Panel Yetkileri",
+    "panel_list_title_full": "🛡️ Web Paneli Yetkileri",
+    "panel_none": "ℹ️ Bu sunucu için ayarlanmış özel bir web paneli yetkisi bulunmuyor.",
+    "panel_prefix_body": "Alt komutlar: `add`, `remove`, `list` (örn. `f.panel-permission add @rol read`).",
+    "panel_removed_body": "{target} için web paneli yetkisi başarıyla silindi.",
+    "panel_removed_title": "🗑️ Panel Yetkisi Kaldırıldı",
+    "param_category_set": "Görünürlüğün uygulanacağı kategori",
+    "param_category_sync": "İzinleri kopyalanacak kategori",
+    "param_command_disable": "Kapatılacak komutun adı",
+    "param_command_enable": "Açılacak komutun adı",
+    "param_command_grant": "Yetki verilecek komutun adı",
+    "param_command_remove": "Yetkisi kaldırılacak komutun adı",
+    "param_level": "Panel erişim seviyesi: Okuma veya Yazma/Düzenleme",
+    "param_role_grant": "Yetki verilecek rol",
+    "param_role_remove": "Yetkisi kaldırılacak rol",
+    "param_role_set": "Görünürlüğü ayarlanacak rol",
+    "param_target_grant": "Panel yetkisi verilecek rol veya üye",
+    "param_target_remove": "Panel yetkisi kaldırılacak rol veya üye",
+    "param_visibility": "ac (True) veya kapat (False)",
+    "revoked_body": "`{command}` komutu için {role} yetkisi kaldırıldı.",
+    "revoked_title": "✅ Yetki Kaldırıldı",
+    "visibility_hide": "kapat",
+    "visibility_show": "aç"
   }
 }
