@@ -246,9 +246,13 @@ class TestCategoryEntriesPointToRealCommands(unittest.TestCase):
             for fname in files:
                 if fname.endswith(".py"):
                     with open(os.path.join(root, fname), encoding="utf-8", errors="ignore") as fh:
-                        names.update(
-                            re.findall(r'name\s*=\s*["\']([\w\-]+)["\']', fh.read())
-                        )
+                        src = fh.read()
+                    names.update(re.findall(r'name\s*=\s*["\']([\w\-]+)["\']', src))
+                    # Alias adlar da invokable komut adlaridir (orn. wallet
+                    # grubunun `balance` alias'i); girdi token'i alias'a da
+                    # cozulebilir.
+                    for alias_block in re.findall(r'aliases\s*=\s*\[([^\]]*)\]', src):
+                        names.update(re.findall(r'["\']([\w\-]+)["\']', alias_block))
         self.assertTrue(names, "komut adi taramasi bos kaldi")
         for cat in ob.CATEGORIES:
             for usage, _desc in cat["entries"]:

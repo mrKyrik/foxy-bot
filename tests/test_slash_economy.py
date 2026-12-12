@@ -29,42 +29,49 @@ from core import checks as checks_module  # noqa: E402
 from core.embeds import error, success  # noqa: E402
 from core.responses import defer, respond  # noqa: E402
 
+# FINAL5-G2 sonrasi ekonomi agaci: 11 hibrit kok + econpanel (prefix-only)
+# + 28 yaprak = 40 dugum. Kokler: perk, wallet, earn, market, inventory,
+# gamble, social, farm, daily, work, pay.
 TOP_LEVEL_NAMES = {
-    "perk", "balance", "deposit", "withdraw", "daily", "work", "beg", "fish",
-    "hunt", "mine", "shop", "buy", "sell", "inventory", "use", "slots",
-    "gamble", "roulette", "blackjack", "highlow", "crime", "scratch", "rob",
-    "pay", "marry", "divorce", "profile", "leaderboard", "cooldowns", "farm",
+    "perk", "wallet", "earn", "market", "inventory", "gamble", "social",
+    "farm", "daily", "work", "pay",
 }
 SUBCOMMAND_NAMES = {
     "perk": {"color", "title"},
+    "wallet": {"profile", "deposit", "withdraw", "cooldowns", "leaderboard"},
+    "earn": {"beg", "crime", "fish", "hunt", "mine"},
+    "market": {"buy", "sell"},
+    "inventory": {"use"},
+    "gamble": {"gamble", "slots", "roulette", "blackjack", "highlow", "scratch"},
+    "social": {"marry", "divorce", "rob"},
     "farm": {"plant", "water", "status", "harvest"},
 }
 EXPECTED_ALIASES = {
-    "balance": {"bal", "wallet"},
-    "deposit": {"dep"},
-    "withdraw": {"with"},
-    "shop": {"store"},
+    "wallet": {"balance", "bal"},
+    "wallet profile": {"prof"},
+    "wallet deposit": {"dep"},
+    "wallet withdraw": {"with"},
+    "wallet leaderboard": {"lb", "richest"},
+    "wallet cooldowns": {"cd"},
+    "market": {"shop", "store"},
     "inventory": {"inv"},
-    "gamble": {"cfg"},
-    "blackjack": {"bj"},
-    "highlow": {"hl"},
-    "rob": {"steal"},
+    "gamble gamble": {"cfg"},
+    "gamble blackjack": {"bj"},
+    "gamble highlow": {"hl"},
+    "social rob": {"steal"},
     "pay": {"give"},
-    "profile": {"prof"},
-    "leaderboard": {"lb", "richest"},
-    "cooldowns": {"cd"},
 }
 EXPECTED_AUTOCOMPLETE = {
-    "deposit": {"miktar"},
-    "withdraw": {"miktar"},
-    "buy": {"esya"},
-    "sell": {"esya"},
-    "use": {"esya"},
-    "slots": {"bahis"},
-    "gamble": {"bahis"},
-    "roulette": {"tahmin", "bahis"},
-    "blackjack": {"bahis"},
-    "highlow": {"bahis"},
+    "wallet deposit": {"miktar"},
+    "wallet withdraw": {"miktar"},
+    "market buy": {"esya"},
+    "market sell": {"esya"},
+    "inventory use": {"esya"},
+    "gamble slots": {"bahis"},
+    "gamble gamble": {"bahis"},
+    "gamble roulette": {"tahmin", "bahis"},
+    "gamble blackjack": {"bahis"},
+    "gamble highlow": {"bahis"},
     "farm plant": {"urun"},
 }
 
@@ -112,13 +119,15 @@ class TestEconomySlashContract(unittest.TestCase):
         self.by_path = {command.qualified_name: command for command in self.commands}
 
     def test_all_36_nodes_exist_as_hybrid(self):
-        # UX-D (t_70768248): 36 hybrid düğüm + 1 prefix-only econpanel = 37.
+        # FINAL5-G2: 40 dugum (11 hibrit kok + econpanel prefix-only + 28 yaprak).
         # Slash limiti (100 global) nedeniyle panel bilinçli olarak hybrid değil.
-        self.assertEqual(len(self.commands), 37, sorted(self.by_path))
-        self.assertEqual(set(self.by_path), TOP_LEVEL_NAMES | {"econpanel"} | {
-            "perk color", "perk title", "farm plant", "farm water",
-            "farm status", "farm harvest",
-        })
+        self.assertEqual(len(self.commands), 40, sorted(self.by_path))
+        expected_paths = set(TOP_LEVEL_NAMES) | {"econpanel"} | {
+            f"{root} {leaf}"
+            for root, leaves in SUBCOMMAND_NAMES.items()
+            for leaf in leaves
+        }
+        self.assertEqual(set(self.by_path), expected_paths)
         for command in self.commands:
             if command.qualified_name == "econpanel":
                 self.assertNotIsInstance(command, commands.HybridCommand)
@@ -139,8 +148,12 @@ class TestEconomySlashContract(unittest.TestCase):
             self.assertTrue(description.endswith("."), command.qualified_name)
             self.assertNotIn("işlemini güvenli", description, command.qualified_name)
             self.assertNotIn("Kullanım:", description, command.qualified_name)
-            first_doc_line = (command.callback.__doc__ or "").strip().splitlines()[0]
-            self.assertEqual(first_doc_line, description, command.qualified_name)
+            # FINAL5-G2: docstring ilk satirlari Ingilizce (kart kurali),
+            # slash description'lari Turkce korundu — esitlik artik gecerli degil;
+            # docstring'in bos olmamasi (prefix help fallback) yeterli.
+            first_doc_line = (command.callback.__doc__ or "").strip().splitlines()
+            self.assertTrue(first_doc_line and first_doc_line[0].strip(),
+                            command.qualified_name)
 
     def test_parameter_descriptions_are_complete(self):
         for command in self.commands:
@@ -169,10 +182,10 @@ class TestEconomySlashContract(unittest.TestCase):
             )
 
     def test_prefix_parity_names_and_aliases(self):
-        for name, aliases in EXPECTED_ALIASES.items():
-            command = self.by_path[name]
-            self.assertEqual(command.name, name)
-            self.assertEqual(set(command.aliases), aliases)
+        for path, aliases in EXPECTED_ALIASES.items():
+            command = self.by_path[path]
+            self.assertEqual(command.qualified_name, path)
+            self.assertEqual(set(command.aliases), aliases, path)
 
     def test_no_direct_embed_or_embed_color(self):
         source = inspect.getsource(economy_module)
@@ -181,7 +194,7 @@ class TestEconomySlashContract(unittest.TestCase):
         self.assertIn("from core.embeds import", source)
 
     def test_ephemeral_decisions(self):
-        for command_name in ("balance", "inventory", "profile", "cooldowns"):
+        for command_name in ("wallet", "wallet profile", "inventory", "wallet cooldowns"):
             command = self.by_path[command_name]
             segment = textwrap.dedent(inspect.getsource(command.callback))
             self.assertIn("await defer(ctx, ephemeral=True)", segment, command_name)
@@ -293,7 +306,7 @@ class TestEconomyLifecycle(unittest.TestCase):
 
     def test_before_invoke_defers_before_lock_and_releases(self):
         cog = economy_module.Economy(SimpleNamespace())
-        ctx, response = self._ctx("balance")
+        ctx, response = self._ctx("wallet profile")
         asyncio.run(cog.cog_before_invoke(ctx))
         self.assertTrue(response.deferred[0]["ephemeral"])
         self.assertTrue(cog._get_lock(42).locked())
@@ -302,14 +315,14 @@ class TestEconomyLifecycle(unittest.TestCase):
 
     def test_public_game_defers_non_ephemeral(self):
         cog = economy_module.Economy(SimpleNamespace())
-        ctx, response = self._ctx("slots")
+        ctx, response = self._ctx("gamble slots")
         asyncio.run(cog.cog_before_invoke(ctx))
         self.assertFalse(response.deferred[0]["ephemeral"])
         asyncio.run(cog.cog_after_invoke(ctx))
 
     def test_error_path_releases_lock(self):
         cog = economy_module.Economy(SimpleNamespace())
-        ctx, response = self._ctx("balance")
+        ctx, response = self._ctx("wallet profile")
         asyncio.run(cog.cog_before_invoke(ctx))
         asyncio.run(cog.cog_command_error(ctx, RuntimeError("beklenmeyen")))
         self.assertFalse(cog._get_lock(42).locked())
