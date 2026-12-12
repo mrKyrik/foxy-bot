@@ -2293,3 +2293,32 @@ Bitis kapisi: `C:/Python314/python.exe -m pytest -q` -> 1401 passed, 7 skipped, 
 - Doğrulama: hedefli paket 125 passed; tam suite `pytest -q` → 1451 passed, 7 skipped, 0 failed;
   `compileall` temiz; en/tr anahtar paritesi 240=240 (`test_i18n_core` yeşil).
 
+
+## I18N-DE (t_dcc4a21d): cmd+errors+logsys+common+locale_prompt+role_sync+embed Almanca ceviri
+
+- Ilk adim: `git merge night/final5-i18n-integration` calistirildi (yerel dal, push yok).
+- `locales/en.json`'daki 7 top-level alanin degerleri dogal Almanca'ya cevrildi ve
+  `locales/de.json` olusturuldu: cmd (110, her biri `{help}`), errors (62), logsys (83),
+  common (8), locale_prompt (8), role_sync (7), embed (4) — toplam 282 anahtar.
+  Anahtar yapisi en.json ile birebir ayni (kapsamda plural _one/_other yok).
+- Korunanlar: `{param}` yer tutuculari ve format spec'leri, emoji, markdown, code-span
+  icerigi (`f.db <type> <event> <on|off>` vb. komut desenleri aynen), URL/mention desenleri,
+  komut adlari (/ban, /setup vb. cevrilmedi). locale_prompt'un cift dilli (TR/EN) metinleri
+  Almanca + Ingilizce ciftine cevrilerek yapisi korundu.
+- Yardimci script (scratch/make_de.py): degerleri sozluk olarak tanimlar, en.json
+  top-level sirasiyla yalniz kapsayan alanlari de.json'a yazar ve yazmadan once dogrular.
+- Dogrulama ciktisi (ayrica bagimsiz `python -c` kontrolu ile teyit edildi):
+  ```
+  json load OK; de top: ['common', 'errors', 'embed', 'locale_prompt', 'cmd', 'logsys', 'role_sync']
+  cmd 110 keys parity OK, placeholders OK
+  errors 62 keys parity OK, placeholders OK
+  logsys 83 keys parity OK, placeholders OK
+  common 8 keys parity OK, placeholders OK
+  locale_prompt 8 keys parity OK, placeholders OK
+  role_sync 7 keys parity OK, placeholders OK
+  embed 4 keys parity OK, placeholders OK
+  ALL PASS
+  ```
+  (1) gecerli JSON, (2) en<->de anahtar kumeleri her alanda birebir ayni,
+  (3) her anahtarda placeholder kumeleri ayni.
+- Kod dosyasina dokunulmadi; yalniz `locales/de.json` + bu kayit. Push yapilmadi.

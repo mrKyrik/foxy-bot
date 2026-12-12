@@ -1,0 +1,12 @@
+{
+  "common": {
+    "yes": "Ja",
+    "no": "Nein",
+    "cancel": "Abbrechen",
+    "loading": "Wird geladen…",
+    "close": "Schließen",
+    "back": "Zurück",
+    "confirm": "Bestätigen",
+    "retry": "Erneut versuchen"
+  }
+}
