@@ -880,8 +880,8 @@ class FormsCog(commands.Cog):
                 finally:
                     # İşlendi olarak işaretle
                     await self.bot.db.execute("UPDATE web_actions SET status='completed' WHERE action_id=?", action_id)
-        except Exception as e:
-            pass
+        except Exception:
+            log.exception("Web Action loop hatasi")
 
     @commands.hybrid_command(
         name="form_olustur",
