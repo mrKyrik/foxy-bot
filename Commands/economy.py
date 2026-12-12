@@ -31,21 +31,21 @@ from discord.ext import commands
 
 log = logging.getLogger(__name__)
 
-# ── Ürün Listeleri ─────────────────────────────────────────────────────────────
+# ── Product Lists ─────────────────────────────────────────────────────────────
 
 SHOP_ITEMS: dict[str, dict] = {
-    "fishing_rod":   {"name": "Fishing Rod 🎣",        "price": 500,    "desc": "`/fish` ile balık tutmanızı sağlar."},
-    "hunting_rifle": {"name": "Hunting Rifle 🎯",       "price": 1000,   "desc": "`/hunt` ile avlanmanızı sağlar."},
-    "pickaxe":       {"name": "Steel Pickaxe ⛏️",      "price": 2000,   "desc": "`/mine` ile maden kazmanızı sağlar."},
+    "fishing_rod":   {"name": "Fishing Rod 🎣",        "price": 500,    "desc": "`/earn fish` ile balık tutmanızı sağlar."},
+    "hunting_rifle": {"name": "Hunting Rifle 🎯",       "price": 1000,   "desc": "`/earn hunt` ile avlanmanızı sağlar."},
+    "pickaxe":       {"name": "Steel Pickaxe ⛏️",      "price": 2000,   "desc": "`/earn mine` ile maden kazmanızı sağlar."},
     "lucky_gem":     {"name": "Lucky Gem 💎",           "price": 2500,   "desc": "`/work` ve kumar kazançlarını %25 artırır."},
     "padlock":       {"name": "Shield Padlock 🔒",      "price": 1500,   "desc": "Cüzdanınıza yapılacak ilk soygunu engeller."},
     "bank_card":     {"name": "Gold Bank Card 💳",      "price": 3000,   "desc": "`/work` kazancını %15 artırır."},
-    "clover":        {"name": "Four-Leaf Clover 🍀",    "price": 800,    "desc": "`/slots` kazancını %10 artırır."},
+    "clover":        {"name": "Four-Leaf Clover 🍀",    "price": 800,    "desc": "`/gamble slots` kazancını %10 artırır."},
     "scratch_card":  {"name": "Scratch Card 🎟️",       "price": 200,    "desc": "5.000 coin'e kadar kazanç şansı verir."},
     "wheat_seeds":   {"name": "Wheat Seeds 🌾",         "price": 50,     "desc": "`/farm plant` ile tarlaya ekilir."},
     "carrot_seeds":  {"name": "Carrot Seeds 🥕",        "price": 100,    "desc": "`/farm plant` ile tarlaya ekilir."},
     "melon_seeds":   {"name": "Melon Seeds 🍈",         "price": 200,    "desc": "`/farm plant` ile tarlaya ekilir."},
-    "ring":          {"name": "Engagement Ring 💍",     "price": 50000,  "desc": "`/marry` ile evlenme teklifi etmenizi sağlar."},
+    "ring":          {"name": "Engagement Ring 💍",     "price": 50000,  "desc": "`/social marry` ile evlenme teklifi etmenizi sağlar."},
     "chat_color":    {"name": "Custom Color Perk 🎨",   "price": 50000,  "desc": "`/perk color` ile en üst rolünüzü renklendirir."},
     "custom_title":  {"name": "Custom Title Perk 🏷️",  "price": 100000, "desc": "`/perk title` ile bakiye başlığınızı değiştirir."},
     "master_crown":  {"name": "Master's Crown 👑",      "price": 250000, "desc": "3+ saat sessizlikten sonra bot sizi över."},
@@ -108,7 +108,7 @@ EPHEMERAL_COMMANDS = {
 }
 
 
-# ── Autocomplete geri çağrıları ────────────────────────────────────────────────
+# ── Autocomplete callbacks ────────────────────────────────────────────────
 
 async def _ac_amount(interaction: discord.Interaction, current: str):
     current = (current or "").lower()
@@ -225,8 +225,8 @@ class Economy(commands.Cog, name="Economy"):
             lock.release()
 
     async def cog_before_invoke(self, ctx: commands.Context) -> None:
-        # Defer, kilit bekleyişinden ÖNCE yapılır: uzun süren bir oyun kilidi
-        # yüzünden etkileşim 3 saniyelik yanıt penceresini kaçırmasın.
+        # Defer BEFORE waiting on the lock: a long-running game lock
+        # must not make the interaction miss its 3-second reply window.
         if ctx.interaction is not None:
             path = getattr(ctx.command, "qualified_name", "")
             await defer(ctx, ephemeral=path in EPHEMERAL_COMMANDS)
@@ -342,8 +342,8 @@ class Economy(commands.Cog, name="Economy"):
         return True
 
     async def cog_command_error(self, ctx: commands.Context, exc: Exception) -> None:
-        # Slash hybrid çağrısında callback hata verirse after_invoke çalışmaz;
-        # kilit sızmasını burada kapat.
+        # If the callback raises on a slash hybrid call, after_invoke does not run;
+        # close the lock leak here.
         self._release_lock(ctx)
 
         if isinstance(exc, commands.CommandInvokeError):
@@ -434,7 +434,7 @@ class Economy(commands.Cog, name="Economy"):
     )
     @kumiho_check("public")
     async def perk_group(self, ctx: commands.Context) -> None:
-        """Satın alınan ekonomik ayrıcalıkları yönetir."""
+        """Manages purchased economy perks."""
         await defer(ctx, ephemeral=True)
         await respond(
             ctx,
@@ -454,9 +454,9 @@ class Economy(commands.Cog, name="Economy"):
     @app_commands.describe(renk="Yeni renk, örnek: #ff0000")
     @kumiho_check("public")
     async def perk_color(self, ctx: commands.Context, renk: str = None) -> None:
-        """En üst rolünüzün rengini değiştirir.
+        """Changes the color of your top role.
 
-        Kullanım: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
+        Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
         """
         await defer(ctx, ephemeral=True)
         if not renk:
@@ -532,9 +532,9 @@ class Economy(commands.Cog, name="Economy"):
     @app_commands.describe(baslik="Bakiye embed'inde görünecek başlık (en fazla 50 karakter)")
     @kumiho_check("public")
     async def perk_title(self, ctx: commands.Context, *, baslik: str = None) -> None:
-        """Bakiye başlığınızı özelleştirir.
+        """Customizes your balance title.
 
-        Kullanım: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
+        Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
         """
         await defer(ctx, ephemeral=True)
         if not baslik:
@@ -2504,7 +2504,7 @@ class Economy(commands.Cog, name="Economy"):
     )
     @kumiho_check("public")
     async def farm_group(self, ctx: commands.Context) -> None:
-        """Sanal tarlanızı yönetir."""
+        """Manages your virtual farm."""
         await defer(ctx, ephemeral=True)
         await respond(
             ctx,
@@ -2527,9 +2527,9 @@ class Economy(commands.Cog, name="Economy"):
     @app_commands.autocomplete(urun=_ac_crop)
     @kumiho_check("public")
     async def farm_plant(self, ctx: commands.Context, urun: str = None) -> None:
-        """Tarlaya tohum eker.
+        """Plants seeds in your farm.
 
-        Kullanım: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
+        Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
         """
         await defer(ctx, ephemeral=True)
         if not urun or urun.lower() not in CROP_GROW_TIMES:
@@ -2592,9 +2592,9 @@ class Economy(commands.Cog, name="Economy"):
     @farm_group.command(name="water", description="Tarlanızı sular.")
     @kumiho_check("public")
     async def farm_water(self, ctx: commands.Context) -> None:
-        """Tarlanızı sular.
+        """Waters your farm.
 
-        Kullanım: `/farm water` (prefix: `{prefix}farm water`)
+        Usage: `/farm water` (prefix: `{prefix}farm water`)
         """
         await defer(ctx, ephemeral=True)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
@@ -2636,9 +2636,9 @@ class Economy(commands.Cog, name="Economy"):
     @farm_group.command(name="status", description="Tarlanızın durumunu gösterir.")
     @kumiho_check("public")
     async def farm_status(self, ctx: commands.Context) -> None:
-        """Tarlanızın durumunu gösterir.
+        """Shows your farm status.
 
-        Kullanım: `/farm status` (prefix: `{prefix}farm status`)
+        Usage: `/farm status` (prefix: `{prefix}farm status`)
         """
         await defer(ctx, ephemeral=True)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
@@ -2680,9 +2680,9 @@ class Economy(commands.Cog, name="Economy"):
     @farm_group.command(name="harvest", description="Olgunlaşan ürünleri hasat eder.")
     @kumiho_check("public")
     async def farm_harvest(self, ctx: commands.Context) -> None:
-        """Olgunlaşan ürünleri hasat eder.
+        """Harvests ripe crops.
 
-        Kullanım: `/farm harvest` (prefix: `{prefix}farm harvest`)
+        Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
         """
         await defer(ctx, ephemeral=True)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
