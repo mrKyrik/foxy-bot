@@ -24,6 +24,7 @@ ADMIN-EVENTS.db).
 """
 
 from core.checks import kumiho_check, evaluate_kumiho_permissions, CommandNotAllowed
+import inspect
 import logging
 import typing
 import re
@@ -43,8 +44,71 @@ from core.embed import (
 
 log = logging.getLogger(__name__)
 
+from core import i18n_store  # noqa: E402
+from core.i18n import SUPPORTED_LOCALES  # noqa: E402
+from core.i18n import plural as _plural  # noqa: E402
+from core.i18n import t as _t  # noqa: E402
+
+
 # ---------------------------------------------------------------------------
-# Görsel standart — docs/slash-migration/PLAN.md §3.3 renk paleti
+# Locale helpers (I18N-D5): resolve once per handler, then t("mod.*", loc).
+# DB-less / non-coroutine DBs (unit-test fakes) keep the legacy "tr" surface,
+# matching main._resolve_ctx_locale; real DBs use the user > guild > en chain.
+# ---------------------------------------------------------------------------
+
+async def _resolve_loc(bot, *, user_id=None, guild_id=None, interaction=None) -> str:
+    """Resolve the effective locale for a moderation surface."""
+    db = getattr(bot, "db", None)
+    if db is None:
+        return "tr"
+    getter = getattr(db, "get_user_locale", None)
+    if getter is None or not inspect.iscoroutinefunction(getter):
+        return "tr"
+    try:
+        loc = await i18n_store.resolve_locale(
+            db, user_id=user_id, guild_id=guild_id, interaction=interaction
+        )
+    except Exception:
+        log.exception("moderation: locale resolution failed; falling back to tr")
+        return "tr"
+    return loc if loc in SUPPORTED_LOCALES else "tr"
+
+
+async def _resolve_loc_for_ctx(ctx) -> str:
+    """Resolve locale from a commands.Context (prefix or hybrid)."""
+    guild = getattr(ctx, "guild", None)
+    return await _resolve_loc(
+        getattr(ctx, "bot", None),
+        user_id=getattr(getattr(ctx, "author", None), "id", None),
+        guild_id=getattr(guild, "id", None) if guild is not None else None,
+        interaction=getattr(ctx, "interaction", None),
+    )
+
+
+async def _resolve_loc_for_interaction(bot, interaction) -> str:
+    """Resolve locale from a discord.Interaction (panel/view/modal paths)."""
+    guild = getattr(interaction, "guild", None)
+    return await _resolve_loc(
+        bot,
+        user_id=getattr(getattr(interaction, "user", None), "id", None),
+        guild_id=getattr(guild, "id", None) if guild is not None else None,
+        interaction=interaction,
+    )
+
+
+async def _cog_interaction_loc(moderation_cog, interaction) -> str:
+    """Resolve locale via the cog helper; mock cogs degrade to legacy "tr"."""
+    fn = getattr(moderation_cog, "_interaction_loc", None)
+    if fn is None:
+        return "tr"
+    try:
+        loc = await fn(interaction)
+    except Exception:
+        return "tr"
+    return loc if loc in SUPPORTED_LOCALES else "tr"
+
+# ---------------------------------------------------------------------------
+# Visual standard — docs/slash-migration/PLAN.md §3.3 colour palette
 # ---------------------------------------------------------------------------
 COLOR_SUCCESS = discord.Color.from_str("#2ECC71")
 COLOR_ERROR = discord.Color.from_str("#E74C3C")
@@ -54,27 +118,33 @@ COLOR_NEUTRAL = discord.Color.from_str("#95A5A6")
 
 
 def _footer(command: str) -> str:
-    """Embed footer metni: ``Kumiho • /<komut>``."""
+    """Embed footer text: ``Kumiho • /<command>``."""
     return f"Kumiho • /{command}"
 
 
+# Labels are catalog keys (mod.slowmode_choice_*), resolved per interaction
+# locale in slowmode_seconds_autocomplete; values stay fixed choice values.
 SLOWMODE_CHOICES: tuple[tuple[str, str], ...] = (
-    ("Kapalı", "off"),
-    ("5 saniye", "5"),
-    ("10 saniye", "10"),
-    ("30 saniye", "30"),
-    ("1 dakika", "60"),
-    ("5 dakika", "300"),
+    ("mod.slowmode_choice_off", "off"),
+    ("mod.slowmode_choice_5s", "5"),
+    ("mod.slowmode_choice_10s", "10"),
+    ("mod.slowmode_choice_30s", "30"),
+    ("mod.slowmode_choice_60s", "60"),
+    ("mod.slowmode_choice_300s", "300"),
 )
 
 
 async def slowmode_seconds_autocomplete(
     interaction: discord.Interaction, current: str
 ) -> list[app_commands.Choice[str]]:
-    """``slowmode`` komutunun ``seconds`` seçeneği için hazır süre önerileri."""
+    """Preset duration suggestions for the ``slowmode`` ``seconds`` option."""
+    loc = await _resolve_loc_for_interaction(
+        getattr(interaction, "client", None), interaction
+    )
     needle = (current or "").strip().lower()
     choices: list[app_commands.Choice[str]] = []
-    for label, value in SLOWMODE_CHOICES:
+    for label_key, value in SLOWMODE_CHOICES:
+        label = _t(label_key, loc)
         if needle and needle not in label.lower() and needle not in value:
             continue
         choices.append(app_commands.Choice(name=label, value=value))
@@ -82,7 +152,7 @@ async def slowmode_seconds_autocomplete(
 
 
 class Moderation(commands.Cog):
-    """Sunucu moderasyon komutları. Tüm eylemler veritabanına loglanır."""
+    """Server moderation commands. Every action is logged to the database."""
 
     category = "Moderasyon"
     category_emoji = "🔨"
@@ -93,7 +163,7 @@ class Moderation(commands.Cog):
         self.bot = bot
 
     # ------------------------------------------------------------------
-    # İç yardımcı
+    # Internal helpers
     # ------------------------------------------------------------------
     async def _can_use_panel(self, interaction: discord.Interaction) -> bool:
         """Re-evaluate permission on every panel step.
@@ -106,6 +176,10 @@ class Moderation(commands.Cog):
         except Exception:
             return False
 
+    async def _interaction_loc(self, interaction: discord.Interaction) -> str:
+        """Resolve the effective locale for a panel interaction."""
+        return await _resolve_loc_for_interaction(getattr(self, "bot", None), interaction)
+
     async def _panel_ctx(self, interaction: discord.Interaction):
         """Build a fake ctx AFTER defer (get_context before defer is forbidden)."""
         ctx = await self.bot.get_context(interaction.message)
@@ -113,11 +187,11 @@ class Moderation(commands.Cog):
         return ctx
 
     async def _reauthorize(self, interaction: discord.Interaction, cmd_name: str) -> bool:
-        """Onay/geri-alma aninda komuta ozgu yetkiyi yeniden degerlendirir.
+        """Re-evaluate the command-specific permission at confirm/undo time.
 
-        Panel akisi `modpanel` anahtarini kullanir; dogrudan komuttan acilan
-        onay gorunumleri kendi komut adiyla denetlenir. Hata durumunda
-        fail-closed (False) doner.
+        The panel flow uses the `modpanel` key; confirmations opened
+        directly from a command are checked under their own command name.
+        Fail-closed (False) on error.
         """
         try:
             return bool(await evaluate_kumiho_permissions(interaction, cmd_name, "owner"))
@@ -126,21 +200,22 @@ class Moderation(commands.Cog):
 
     @staticmethod
     def _is_confirmed(ctx) -> bool:
-        """Onaydan gecmis ctx bayragi (ModConfirmView yurutmeden once isaretler)."""
+        """Confirmed-ctx flag (set by ModConfirmView before executing)."""
         return bool(getattr(ctx, "_kumiho_confirmed", False))
 
     async def _send_command_confirm(self, ctx, action, payload, summary,
                                     preview: typing.Optional[str] = None,
                                     irreversible: typing.Optional[bool] = None):
-        """Dogrudan (panel disi) komut icin onay gorunumunu ctx.send ile gosterir."""
+        """Show the confirmation view for a direct (non-panel) command via ctx.send."""
+        loc = await _resolve_loc_for_ctx(ctx)
         embed = standard_embed(
-            "⚠️ İşlem Onayı",
-            _confirm_embed_text(summary, preview, irreversible),
+            _t("mod.confirm_title", loc),
+            _confirm_embed_text(summary, preview, irreversible, loc),
             COLOR_WARNING,
             footer=_footer(action),
         )
         view = ModConfirmView(self, owner_id=ctx.author.id, action=action,
-                              payload=payload, summary=summary, cmd_name=action)
+                              payload=payload, summary=summary, cmd_name=action, loc=loc)
         await ctx.send(embed=embed, view=view, ephemeral=True)
         return view
 
@@ -165,22 +240,23 @@ class Moderation(commands.Cog):
 
     async def can_moderate(self, ctx: commands.Context, user: discord.Member) -> bool:
         """Hierarchy and bot-permission checks."""
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         # Server-owner check (owner bypass)
         if ctx.author.id == ctx.guild.owner_id:
             pass  # Server owner always passes
         elif user.id == ctx.guild.owner_id:
             await ctx.send(embed=error_embed(
-                "⚠️ Hiyerarşi Hatası",
-                "Sunucu sahibine işlem yapamazsınız.",
+                _t("mod.err_hierarchy_title", loc),
+                _t("mod.err_hierarchy_owner", loc),
                 thumbnail_url=thumb,
                 footer=_footer("modpanel"),
             ), ephemeral=True)
             return False
         elif user.top_role.position >= ctx.author.top_role.position:
             await ctx.send(embed=error_embed(
-                "⚠️ Hiyerarşi Hatası",
-                "Bu kullanıcının rolü sizinkiyle eşit ya da daha yüksek.",
+                _t("mod.err_hierarchy_title", loc),
+                _t("mod.err_hierarchy_equal", loc),
                 thumbnail_url=thumb,
                 footer=_footer("modpanel"),
             ), ephemeral=True)
@@ -189,8 +265,8 @@ class Moderation(commands.Cog):
         # Bot hierarchy check
         if ctx.guild.me.top_role.position <= user.top_role.position and user.id != ctx.guild.owner_id:
             await ctx.send(embed=error_embed(
-                "❌ Bot Yetkisi Yetersiz",
-                "Benim rolüm bu kullanıcıdan daha düşük veya eşit olduğu için işlem yapamam.",
+                _t("mod.err_bot_hierarchy_title", loc),
+                _t("mod.err_bot_hierarchy", loc),
                 thumbnail_url=thumb,
                 footer=_footer("modpanel"),
             ), ephemeral=True)
@@ -199,46 +275,48 @@ class Moderation(commands.Cog):
         return True
 
     # ==================================================================
-    # Üye komutları
+    # Member commands
     # ==================================================================
 
     @commands.hybrid_command(
         name="kick",
-        description="Bir üyeyi sunucudan atar (kick)",
+        description=app_commands.locale_str("cmd.kick.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(kick_members=True)
     @app_commands.describe(
-        user="Sunucudan atılacak üye (boş bırakılırsa seçim paneli açılır)",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user=app_commands.locale_str("mod.param_kick_user"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def kick(
         self,
         ctx: commands.Context,
         user: typing.Optional[discord.Member] = None,
         *,
-        reason: str = "Belirtilmedi",
+        reason: str = "",
     ) -> None:
-        """Kullanıcıyı sunucudan atar.
+        """Kick a user from the server.
 
-**Kullanım:** `{prefix}kick <@üye> [sebep]` • `/kick user:@üye reason:sebep`"""
+**Usage:** `{prefix}kick <@member> [reason]` • `/kick user:@member reason:reason`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
-                    "/kick user:@üye reason:sebep",
-                    description="Kimi sunucudan atacağınızı seçin: aşağıdaki listeden bir üye seçin.",
+                    _t("mod.usage_kick", loc),
+                    description=_t("mod.usage_kick_desc", loc),
                     thumbnail_url=thumb,
                 ),
-                view=MemberSelectView("kick", self, owner_id=ctx.author.id),
+                view=MemberSelectView("kick", self, owner_id=ctx.author.id, loc=loc),
                 ephemeral=True,
             )
 
+        reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author or user == self.bot.user:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinizi veya botu atamazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_kick", loc),
                 thumbnail_url=thumb,
                 footer=_footer("kick"),
             ), ephemeral=True)
@@ -249,8 +327,8 @@ class Moderation(commands.Cog):
         if not self._is_confirmed(ctx):
             await self._send_command_confirm(
                 ctx, "kick", {"member": user, "reason": reason},
-                f"{user.mention} sunucudan atılacak (Sebep: {reason})",
-                preview="Kullanıcı ancak davet linkiyle geri dönebilir.",
+                _t("mod.kick_confirm_summary", loc, mention=user.mention, reason=reason),
+                preview=_t("mod.kick_confirm_preview", loc),
                 irreversible=True)
             return
 
@@ -258,14 +336,13 @@ class Moderation(commands.Cog):
         await self._log(ctx, "KICK", user.id, reason)
 
         embed = success_embed(
-            "👢 Kullanıcı Atıldı",
-            f"{user.mention} sunucudan atıldı.\n**Sebep:** {reason}\n"
-            "⚠️ Atma işlemi geri alınamaz; kullanıcı ancak davet linkiyle geri dönebilir.",
+            _t("mod.kick_done_title", loc),
+            _t("mod.kick_done_body", loc, mention=user.mention, reason=reason),
             thumbnail_url=thumb,
             footer=_footer("kick"),
             fields=[
-                ("Hedef Üye", f"{user} (`{user.id}`)", True),
-                ("Yetkili", ctx.author.mention, True),
+                (_t("mod.field_target_member", loc), f"{user} (`{user.id}`)", True),
+                (_t("mod.field_actor", loc), ctx.author.mention, True),
             ],
         )
         await ctx.send(embed=embed)
@@ -273,7 +350,7 @@ class Moderation(commands.Cog):
     @commands.hybrid_group(
         name="ban",
         invoke_without_command=True,
-        description="Ban islemlerini yonetir (ban, unban, softban)",
+        description=app_commands.locale_str("mod.help_ban_group"),
     )
     @kumiho_check("owner")
     async def ban_group(
@@ -281,7 +358,7 @@ class Moderation(commands.Cog):
         ctx: commands.Context,
         user: typing.Optional[discord.Member] = None,
         *,
-        reason: str = "Belirtilmedi",
+        reason: str = "",
     ) -> None:
         """Ban group entry point.
 
@@ -289,47 +366,49 @@ class Moderation(commands.Cog):
         prefix: bare `f.ban <@member> [reason]` keeps working by
         delegating to the ban leaf with the same parameters.
 
-        **Usage:** `{prefix}ban <@üye> [sebep]` • `/ban ban user:@uye reason:sebep`"""
+        **Usage:** `{prefix}ban <@member> [reason]` • `/ban ban user:@member reason:reason`"""
         await self.ban(ctx, user, reason=reason)
 
     @ban_group.command(
         name="ban",
-        description="Bir üyeyi sunucudan kalıcı olarak banlar",
+        description=app_commands.locale_str("cmd.ban.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(ban_members=True)
     @app_commands.describe(
-        user="Sunucudan banlanacak üye (boş bırakılırsa seçim paneli açılır)",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user=app_commands.locale_str("mod.param_ban_user"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def ban(
         self,
         ctx: commands.Context,
         user: typing.Optional[discord.Member] = None,
         *,
-        reason: str = "Belirtilmedi",
+        reason: str = "",
     ) -> None:
         """Ban a member from the server.
 
-**Usage:** `{prefix}ban ban <@üye> [sebep]` • `/ban ban user:@üye reason:sebep`
-Legacy prefix `f.ban <@üye> [sebep]` also works (group callback delegates here)."""
+**Usage:** `{prefix}ban ban <@member> [reason]` • `/ban ban user:@member reason:reason`
+Legacy prefix `f.ban <@member> [reason]` also works (group callback delegates here)."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
-                    "/ban ban user:@üye reason:sebep",
-                    description="Kimi yasaklayacağınızı seçin: aşağıdaki listeden bir üye seçin.",
+                    _t("mod.usage_ban", loc),
+                    description=_t("mod.usage_ban_desc", loc),
                     thumbnail_url=thumb,
                 ),
-                view=MemberSelectView("ban", self, owner_id=ctx.author.id),
+                view=MemberSelectView("ban", self, owner_id=ctx.author.id, loc=loc),
                 ephemeral=True,
             )
 
+        reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author or user == self.bot.user:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinizi veya botu banlayamazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_ban", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ban ban"),
             ), ephemeral=True)
@@ -340,8 +419,8 @@ Legacy prefix `f.ban <@üye> [sebep]` also works (group callback delegates here)
         if not self._is_confirmed(ctx):
             await self._send_command_confirm(
                 ctx, "ban", {"member": user, "reason": reason},
-                f"{user.mention} sunucudan banlanacak (Sebep: {reason})",
-                preview="Kullanıcı sunucuya geri dönemez; ban Geri Al ile kaldırılabilir.",
+                _t("mod.ban_confirm_summary", loc, mention=user.mention, reason=reason),
+                preview=_t("mod.ban_confirm_preview", loc),
                 irreversible=False)
             return
 
@@ -351,48 +430,50 @@ Legacy prefix `f.ban <@üye> [sebep]` also works (group callback delegates here)
         ban_user_id = user.id
 
         async def _undo_ban(interaction):
+            undo_loc = await _cog_interaction_loc(self, interaction)
             undo_ctx = await self._panel_ctx(interaction)
             undo_ctx._kumiho_confirmed = True
-            await self.unban(undo_ctx, ban_user_id, reason="Geri Al ile ban kaldırıldı")
-            return f"<@{ban_user_id}> kullanıcısının banı kaldırıldı"
+            await self.unban(undo_ctx, ban_user_id, reason=_t("mod.reason_ban_undo", undo_loc))
+            return _t("mod.ban_undo_result", undo_loc, user_id=ban_user_id)
 
         embed = success_embed(
-            "🔨 Kullanıcı Banlandı",
-            f"{user.mention} sunucudan banlandı.\n**Sebep:** {reason}\n"
-            "Yanlışlık olduysa aşağıdaki **Geri Al** ile banı kaldırabilirsiniz.",
+            _t("mod.ban_done_title", loc),
+            _t("mod.ban_done_body", loc, mention=user.mention, reason=reason),
             thumbnail_url=thumb,
             footer=_footer("ban ban"),
             fields=[
-                ("Hedef Üye", f"{user} (`{user.id}`)", True),
-                ("Yetkili", ctx.author.mention, True),
+                (_t("mod.field_target_member", loc), f"{user} (`{user.id}`)", True),
+                (_t("mod.field_actor", loc), ctx.author.mention, True),
             ],
         )
         await ctx.send(embed=embed, view=ModUndoView(
             self, owner_id=ctx.author.id, on_undo=_undo_ban, cmd_name="unban",
-            summary=f"{user.mention} banı geri alındı"))
+            summary=_t("mod.ban_undo_summary", loc, mention=user.mention), loc=loc))
 
     @ban_group.command(
         name="unban",
-        description="Banlı bir kullanıcının sunucu banını kaldırır",
+        description=app_commands.locale_str("cmd.unban.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(ban_members=True)
     @app_commands.describe(
-        user_id="Banı kaldırılacak kullanıcının Discord ID'si",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user_id=app_commands.locale_str("mod.param_unban_user_id"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def unban(
         self,
         ctx: commands.Context,
         user_id: int,
         *,
-        reason: str = "Belirtilmedi",
+        reason: str = "",
     ) -> None:
         """Remove a member's ban.
 
-**Usage:** `{prefix}ban unban <kullanıcı_id> [sebep]` • `/ban unban user_id:123456789 reason:sebep`
+**Usage:** `{prefix}ban unban <user_id> [reason]` • `/ban unban user_id:123456789 reason:reason`
 Legacy prefix `f.unban` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
+        reason = reason or _t("mod.reason_not_specified", loc)
         thumb = bot_thumbnail(ctx.bot)
         try:
             user = await self.bot.fetch_user(user_id)
@@ -400,34 +481,34 @@ Legacy prefix `f.unban` kept via prefix-only shim below."""
             await self._log(ctx, "UNBAN", user_id, reason)
 
             embed = success_embed(
-                "✅ Ban Kaldırıldı",
-                f"**{user}** adlı kullanıcının banı kaldırıldı.\n**Sebep:** {reason}",
+                _t("mod.unban_done_title", loc),
+                _t("mod.unban_done_body", loc, user=user, reason=reason),
                 thumbnail_url=thumb,
                 footer=_footer("ban unban"),
                 fields=[
-                    ("Kullanıcı ID", f"`{user_id}`", True),
-                    ("Yetkili", ctx.author.mention, True),
+                    (_t("mod.field_user_id", loc), f"`{user_id}`", True),
+                    (_t("mod.field_actor", loc), ctx.author.mention, True),
                 ],
             )
             await ctx.send(embed=embed)
         except discord.NotFound:
             await ctx.send(embed=error_embed(
-                "❌ Kullanıcı Bulunamadı",
-                f"`{user_id}` ID'li kullanıcı ban listesinde yok.",
+                _t("mod.unban_not_found_title", loc),
+                _t("mod.unban_not_found_body", loc, user_id=user_id),
                 thumbnail_url=thumb,
                 footer=_footer("ban unban"),
             ))
 
     @ban_group.command(
         name="softban",
-        description="Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır",
+        description=app_commands.locale_str("cmd.softban.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(ban_members=True)
     @app_commands.describe(
-        user="Softban uygulanacak üye (boş bırakılırsa seçim paneli açılır)",
-        days="Silinecek son mesaj gün sayısı (1-7, varsayılan 7)",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user=app_commands.locale_str("mod.param_softban_user"),
+        days=app_commands.locale_str("mod.param_softban_days"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def softban(
         self,
@@ -435,29 +516,31 @@ Legacy prefix `f.unban` kept via prefix-only shim below."""
         user: typing.Optional[discord.Member] = None,
         days: typing.Optional[int] = 7,
         *,
-        reason: str = "Softban uygulandı (Mesajlar temizlendi)",
+        reason: str = "",
     ) -> None:
         """Ban a member, delete their recent messages, then instantly unban.
 
-**Usage:** `{prefix}ban softban <@üye> [gün] [sebep]` • `/ban softban user:@üye days:7 reason:sebep`
+**Usage:** `{prefix}ban softban <@member> [days] [reason]` • `/ban softban user:@member days:7 reason:reason`
 Legacy prefix `f.softban` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
-                    "/ban softban user:@üye days:7 reason:sebep",
-                    description="Kime softban uygulayacağınızı seçin: aşağıdaki listeden bir üye seçin.",
+                    _t("mod.usage_softban", loc),
+                    description=_t("mod.usage_softban_desc", loc),
                     thumbnail_url=thumb,
                 ),
-                view=MemberSelectView("softban", self, owner_id=ctx.author.id),
+                view=MemberSelectView("softban", self, owner_id=ctx.author.id, loc=loc),
                 ephemeral=True,
             )
 
+        reason = reason or _t("mod.softban_default_reason", loc)
         if user == ctx.author or user == self.bot.user:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinize veya bota softban uygulayamazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_softban", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ban softban"),
             ))
@@ -469,10 +552,8 @@ Legacy prefix `f.softban` kept via prefix-only shim below."""
             preview_days = max(1, min(days or 7, 7))
             await self._send_command_confirm(
                 ctx, "softban", {"member": user, "days": days, "reason": reason},
-                f"{user.mention} kullanıcısına softban uygulanacak (Sebep: {reason})",
-                preview=(f"Kullanıcı sunucudan atılacak, son **{preview_days} günlük** "
-                         "mesajları silinecek ve banı hemen kaldırılacak. "
-                         "Silinen mesajlar geri getirilemez."),
+                _t("mod.softban_confirm_summary", loc, mention=user.mention, reason=reason),
+                preview=_t("mod.softban_confirm_preview", loc, days=preview_days),
                 irreversible=True)
             return
 
@@ -482,44 +563,42 @@ Legacy prefix `f.softban` kept via prefix-only shim below."""
 
         try:
             await ctx.guild.ban(user, reason=f"Softban: {reason}", delete_message_days=delete_days)
-            await ctx.guild.unban(discord.Object(id=user_id), reason="Softban: Otomatik ban kaldırma")
-            await self._log(ctx, "SOFTBAN", user_id, f"{delete_days} günlük mesaj temizliği | {reason}")
+            await ctx.guild.unban(discord.Object(id=user_id), reason=_t("mod.softban_auto_unban_reason", loc))
+            await self._log(ctx, "SOFTBAN", user_id, _t("mod.softban_log_reason", loc, days=delete_days, reason=reason))
 
             embed = success_embed(
-                "🧹 Softban Uygulandı",
-                f"{user_mention} kullanıcısına softban uygulandı (sunucudan atıldı ve son "
-                f"{delete_days} günlük mesajları silindi).\n"
-                "⚠️ Silinen mesajlar geri getirilemez.",
+                _t("mod.softban_done_title", loc),
+                _t("mod.softban_done_body", loc, mention=user_mention, days=delete_days),
                 thumbnail_url=thumb,
                 footer=_footer("ban softban"),
                 fields=[
-                    ("Hedef Kullanıcı", f"{user} (`{user_id}`)", True),
-                    ("Mesaj Temizliği", f"Son **{delete_days}** gün", True),
-                    ("Gerekçe", f"```{reason}```", False),
+                    (_t("mod.field_target_user", loc), f"{user} (`{user_id}`)", True),
+                    (_t("mod.field_message_cleanup", loc), _t("mod.softban_cleanup_value", loc, days=delete_days), True),
+                    (_t("mod.field_justification", loc), f"```{reason}```", False),
                 ],
             )
             await ctx.send(embed=embed)
         except discord.HTTPException:
             log.exception("Softban failed for user %s", user_id)
             await ctx.send(embed=error_embed(
-                "❌ Softban Başarısız",
-                "Discord API hatası oluştu; işlem tamamlanmadı.",
+                _t("mod.softban_failed_title", loc),
+                _t("mod.softban_failed_body", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ban softban"),
             ))
 
 
     # Legacy prefix-only shims: same leaf bodies, no slash slot consumed.
-    @commands.command(name="unban", description="Banlı bir kullanıcının sunucu banını kaldırır (eski prefix yolu)")
+    @commands.command(name="unban", description="Removes a banned user's server ban (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(ban_members=True)
     async def unban_prefix(
-        self, ctx: commands.Context, user_id: int, *, reason: str = "Belirtilmedi"
+        self, ctx: commands.Context, user_id: int, *, reason: str = ""
     ) -> None:
         """Legacy prefix alias for `/ban unban` (same leaf body)."""
         await self.unban(ctx, user_id, reason=reason)
 
-    @commands.command(name="softban", description="Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır (eski prefix yolu)")
+    @commands.command(name="softban", description="Bans a member, deletes their recent messages, then instantly unbans (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(ban_members=True)
     async def softban_prefix(
@@ -528,7 +607,7 @@ Legacy prefix `f.softban` kept via prefix-only shim below."""
         user: typing.Optional[discord.Member] = None,
         days: typing.Optional[int] = 7,
         *,
-        reason: str = "Softban uygulandı (Mesajlar temizlendi)",
+        reason: str = "",
     ) -> None:
         """Legacy prefix alias for `/ban softban` (same leaf body)."""
         await self.softban(ctx, user, days, reason=reason)
@@ -536,7 +615,7 @@ Legacy prefix `f.softban` kept via prefix-only shim below."""
     @commands.hybrid_group(
         name="timeout",
         invoke_without_command=True,
-        description="Susturma islemlerini yonetir (timeout, untimeout)",
+        description=app_commands.locale_str("mod.help_timeout_group"),
     )
     @kumiho_check("owner")
     async def timeout_group(
@@ -545,7 +624,7 @@ Legacy prefix `f.softban` kept via prefix-only shim below."""
         user: typing.Optional[discord.Member] = None,
         minutes: typing.Optional[int] = None,
         *,
-        reason: str = "Belirtilmedi",
+        reason: str = "",
     ) -> None:
         """Timeout group entry point.
 
@@ -553,19 +632,19 @@ Legacy prefix `f.softban` kept via prefix-only shim below."""
         prefix: bare `f.timeout <@member> [minutes] [reason]` keeps
         working by delegating to the timeout leaf.
 
-        **Usage:** `{prefix}timeout <@üye> [dakika] [sebep]` • `/timeout timeout user:@üye minutes:10 reason:sebep`"""
+        **Usage:** `{prefix}timeout <@member> [minutes] [reason]` • `/timeout timeout user:@member minutes:10 reason:reason`"""
         await self.timeout(ctx, user, minutes, reason=reason)
 
     @timeout_group.command(
         name="timeout",
-        description="Bir üyeyi belirtilen süre boyunca susturur",
+        description=app_commands.locale_str("cmd.timeout.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(moderate_members=True)
     @app_commands.describe(
-        user="Susturulacak üye (boş bırakılırsa seçim paneli açılır)",
-        minutes="Susturma süresi (dakika, en fazla 40320)",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user=app_commands.locale_str("mod.param_timeout_user"),
+        minutes=app_commands.locale_str("mod.param_timeout_minutes"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def timeout(
         self,
@@ -573,31 +652,33 @@ Legacy prefix `f.softban` kept via prefix-only shim below."""
         user: typing.Optional[discord.Member] = None,
         minutes: typing.Optional[int] = None,
         *,
-        reason: str = "Belirtilmedi",
+        reason: str = "",
     ) -> None:
         """Timeout a member for the given duration.
 
-**Usage:** `{prefix}timeout timeout <@üye> <dakika> [sebep]` • `/timeout timeout user:@üye minutes:10 reason:sebep`
-Legacy prefix `f.timeout <@üye> [dakika] [sebep]` also works (group callback)."""
+**Usage:** `{prefix}timeout timeout <@member> <minutes> [reason]` • `/timeout timeout user:@member minutes:10 reason:reason`
+Legacy prefix `f.timeout <@member> [minutes] [reason]` also works (group callback)."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
-                    "/timeout timeout user:@üye minutes:10 reason:sebep",
-                    description="Kimi susturacağınızı seçin: aşağıdaki listeden bir üye seçin.",
+                    _t("mod.usage_timeout", loc),
+                    description=_t("mod.usage_timeout_desc", loc),
                     thumbnail_url=thumb,
                 ),
-                view=MemberSelectView("timeout", self, owner_id=ctx.author.id),
+                view=MemberSelectView("timeout", self, owner_id=ctx.author.id, loc=loc),
                 ephemeral=True,
             )
         if minutes is None:
             minutes = 10
 
+        reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author or user == self.bot.user:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinize veya bota işlem yapamazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_generic", loc),
                 thumbnail_url=thumb,
                 footer=_footer("timeout timeout"),
             ))
@@ -607,83 +688,85 @@ Legacy prefix `f.timeout <@üye> [dakika] [sebep]` also works (group callback)."
 
         if minutes > 40320:
             return await ctx.send(embed=error_embed(
-                "❌ Sınır Aşıldı",
-                "Maksimum 28 gün (40320 dakika) susturabilirsiniz.",
+                _t("mod.err_limit_title", loc),
+                _t("mod.timeout_limit_body", loc),
                 thumbnail_url=thumb,
                 footer=_footer("timeout timeout"),
             ))
 
         duration = timedelta(minutes=minutes)
         await user.timeout(duration, reason=reason)
-        await self._log(ctx, "TIMEOUT", user.id, f"{minutes}dk | {reason}")
+        await self._log(ctx, "TIMEOUT", user.id, _t("mod.timeout_log_reason", loc, minutes=minutes, reason=reason))
 
         timed_out_member = user
 
         async def _undo_timeout(interaction):
+            undo_loc = await _cog_interaction_loc(self, interaction)
             undo_ctx = await self._panel_ctx(interaction)
             undo_ctx._kumiho_confirmed = True
             member = timed_out_member
             guild = getattr(interaction, "guild", None) or undo_ctx.guild
             if guild is not None and getattr(guild, "get_member", None):
                 member = guild.get_member(timed_out_member.id) or timed_out_member
-            await self.untimeout(undo_ctx, member, reason="Geri Al ile susturma kaldırıldı")
-            return f"{member.mention} artık konuşabilir (susturma kaldırıldı)"
+            await self.untimeout(undo_ctx, member, reason=_t("mod.reason_timeout_undo", undo_loc))
+            return _t("mod.timeout_undo_result", undo_loc, mention=member.mention)
 
         embed = standard_embed(
-            "⏱️ Kullanıcı Susturuldu",
-            f"{user.mention} **{minutes} dakika** susturuldu.\n**Sebep:** {reason}\n"
-            "Yanlışlık olduysa aşağıdaki **Geri Al** ile susturmayı kaldırabilirsiniz.",
+            _t("mod.timeout_done_title", loc),
+            _t("mod.timeout_done_body", loc, mention=user.mention, minutes=minutes, reason=reason),
             COLOR_WARNING,
             thumbnail_url=thumb,
             footer=_footer("timeout timeout"),
             fields=[
-                ("Hedef Üye", f"{user} (`{user.id}`)", True),
-                ("Süre", f"**{minutes}** dakika", True),
-                ("Yetkili", ctx.author.mention, True),
+                (_t("mod.field_target_member", loc), f"{user} (`{user.id}`)", True),
+                (_t("mod.field_duration", loc), _t("mod.timeout_duration_value", loc, minutes=minutes), True),
+                (_t("mod.field_actor", loc), ctx.author.mention, True),
             ],
         )
         await ctx.send(embed=embed, view=ModUndoView(
             self, owner_id=ctx.author.id, on_undo=_undo_timeout, cmd_name="untimeout",
-            summary=f"{user.mention} susturması geri alındı"))
+            summary=_t("mod.timeout_undo_summary", loc, mention=user.mention), loc=loc))
 
     @timeout_group.command(
         name="untimeout",
-        description="Bir üyenin susturmasını (timeout) kaldırır",
+        description=app_commands.locale_str("cmd.untimeout.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(moderate_members=True)
     @app_commands.describe(
-        user="Susturması kaldırılacak üye (boş bırakılırsa seçim paneli açılır)",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user=app_commands.locale_str("mod.param_untimeout_user"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def untimeout(
         self,
         ctx: commands.Context,
         user: typing.Optional[discord.Member] = None,
         *,
-        reason: str = "Belirtilmedi",
+        reason: str = "",
     ) -> None:
         """Remove a member's timeout.
 
-**Usage:** `{prefix}timeout untimeout <@üye> [sebep]` • `/timeout untimeout user:@üye reason:sebep`
+**Usage:** `{prefix}timeout untimeout <@member> [reason]` • `/timeout untimeout user:@member reason:reason`
 Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
-                    "/timeout untimeout user:@üye reason:sebep",
-                    description="Kimin susturmasını kaldıracağınızı seçin: aşağıdaki listeden bir üye seçin.",
+                    _t("mod.usage_untimeout", loc),
+                    description=_t("mod.usage_untimeout_desc", loc),
                     thumbnail_url=thumb,
                 ),
-                view=MemberSelectView("timeout", self, owner_id=ctx.author.id),
+                view=MemberSelectView("timeout", self, owner_id=ctx.author.id, loc=loc),
                 ephemeral=True,
             )
 
+        reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author or user == self.bot.user:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinize veya bota işlem yapamazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_generic", loc),
                 thumbnail_url=thumb,
                 footer=_footer("timeout untimeout"),
             ))
@@ -695,54 +778,55 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         await self._log(ctx, "UNTIMEOUT", user.id, reason)
 
         embed = success_embed(
-            "✅ Susturma Kaldırıldı",
-            f"{user.mention} artık konuşabilir.\n**Sebep:** {reason}",
+            _t("mod.untimeout_done_title", loc),
+            _t("mod.untimeout_done_body", loc, mention=user.mention, reason=reason),
             thumbnail_url=thumb,
             footer=_footer("timeout untimeout"),
             fields=[
-                ("Hedef Üye", f"{user} (`{user.id}`)", True),
-                ("Yetkili", ctx.author.mention, True),
+                (_t("mod.field_target_member", loc), f"{user} (`{user.id}`)", True),
+                (_t("mod.field_actor", loc), ctx.author.mention, True),
             ],
         )
         await ctx.send(embed=embed)
 
 
     # Legacy prefix-only shims: same leaf bodies, no slash slot consumed.
-    @commands.command(name="untimeout", description="Bir üyenin susturmasını (timeout) kaldırır (eski prefix yolu)")
+    @commands.command(name="untimeout", description="Removes a member's timeout (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(moderate_members=True)
     async def untimeout_prefix(
-        self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, *, reason: str = "Belirtilmedi"
+        self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, *, reason: str = ""
     ) -> None:
         """Legacy prefix alias for `/timeout untimeout` (same leaf body)."""
         await self.untimeout(ctx, user, reason=reason)
 
     # ==================================================================
-    # Mesaj komutları
+    # Message commands
     # ==================================================================
 
     @commands.hybrid_command(
         name="purge",
-        description="Kanaldan belirtilen sayıda mesajı toplu olarak siler",
+        description=app_commands.locale_str("cmd.purge.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(manage_messages=True)
     @app_commands.describe(
-        amount="Silinecek mesaj sayısı (1-500; boş bırakılırsa panel açılır)",
+        amount=app_commands.locale_str("mod.param_purge_amount"),
     )
     async def purge(
         self, ctx: commands.Context, amount: typing.Optional[int] = None
     ) -> None:
-        """Kanalda toplu mesaj siler.
+        """Bulk-deletes messages in the channel.
 
-**Kullanım:** `{prefix}purge [adet]` • `/purge amount:25`"""
+**Usage:** `{prefix}purge [amount]` • `/purge amount:25`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         if amount is None:
             return await ctx.send(
                 embed=usage_embed(
-                    "/purge amount:25",
-                    description="Silinecek mesaj sayısını girin: panelden bir sayı yazın veya komuta `amount` ekleyin.",
+                    _t("mod.usage_purge", loc),
+                    description=_t("mod.purge_usage_desc", loc),
                     thumbnail_url=thumb,
                 ),
                 view=ModPanelView(self, owner_id=ctx.author.id),
@@ -751,28 +835,29 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
 
         if amount < 1 or amount > 500:
             return await ctx.send(embed=error_embed(
-                "❌ Geçersiz Miktar",
-                "Miktar 1-500 arasında olmalıdır.",
+                _t("mod.err_invalid_amount_title", loc),
+                _t("mod.err_invalid_amount_body", loc),
                 thumbnail_url=thumb,
                 footer=_footer("purge"),
             ))
 
         if not self._is_confirmed(ctx):
             preview = format_purge_preview(
-                amount, await channel_purge_preview(ctx.channel, amount))
+                amount, await channel_purge_preview(ctx.channel, amount), loc)
             await self._send_command_confirm(
                 ctx, "purge", {"amount": amount},
-                f"{getattr(ctx.channel, 'mention', 'Bu kanal')} kanalından mesajlar silinecek",
+                _t("mod.purge_confirm_summary", loc, channel=getattr(ctx.channel, "mention", None) or _t("mod.this_channel", loc)),
                 preview=preview, irreversible=True)
             return
 
         try:
             deleted = await ctx.channel.purge(limit=amount + 1)
-            await self._log(ctx, "PURGE", ctx.channel.id, f"{len(deleted) - 1} mesaj silindi")
+            deleted_count = len(deleted) - 1
+            await self._log(ctx, "PURGE", ctx.channel.id, _plural("mod.purge_log_reason", deleted_count, loc))
 
             embed = success_embed(
-                "🗑️ Mesajlar Silindi",
-                f"`{len(deleted) - 1}` mesaj başarıyla silindi.\n⚠️ Silinen mesajlar geri getirilemez.",
+                _t("mod.purge_done_title", loc),
+                _plural("mod.purge_done_body", deleted_count, loc),
                 thumbnail_url=thumb,
                 footer=_footer("purge"),
             )
@@ -784,8 +869,8 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         except discord.HTTPException:
             log.exception("Purge failed in channel %s", ctx.channel.id)
             await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Discord API hatası oluştu. Muhtemelen 14 günden eski mesajları silmeye çalıştınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.purge_failed_body", loc),
                 thumbnail_url=thumb,
                 footer=_footer("purge"),
             ))
@@ -793,7 +878,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
     @commands.hybrid_group(
         name="kanal",
         invoke_without_command=True,
-        description="Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)",
+        description=app_commands.locale_str("mod.help_kanal_group"),
     )
     @kumiho_check("owner")
     async def kanal_group(self, ctx: commands.Context) -> None:
@@ -801,26 +886,27 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
 
         **Usage:** `{prefix}kanal <olustur|sil|nuke|slowmode>` • `/kanal slowmode seconds:10`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         await ctx.send(embed=standard_embed(
-            "Kanal Komutlari",
-            "Bir alt komut secin: `olustur`, `sil`, `nuke`, `slowmode`.",
+            _t("mod.kanal_group_title", loc),
+            _t("mod.kanal_group_body", loc),
             COLOR_INFO,
             thumbnail_url=bot_thumbnail(ctx.bot),
             footer=_footer("kanal"),
-            fields=[("Alt Komutlar", "`/kanal olustur` · `/kanal sil` · `/kanal nuke` · `/kanal slowmode`", False)],
+            fields=[(_t("mod.field_subcommands", loc), "`/kanal olustur` · `/kanal sil` · `/kanal nuke` · `/kanal slowmode`", False)],
         ), ephemeral=True)
 
 
     @kanal_group.command(
         name="slowmode",
         aliases=["yavasmod", "slow"],
-        description="Kanalın yavaş mod (slowmode) süresini ayarlar",
+        description=app_commands.locale_str("cmd.slowmode.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(manage_channels=True)
     @app_commands.describe(
-        seconds="Bekleme süresi saniye cinsinden ya da 'off'",
-        channel="Ayarın uygulanacağı kanal (boş bırakılırsa bu kanal)",
+        seconds=app_commands.locale_str("mod.param_slowmode_seconds"),
+        channel=app_commands.locale_str("mod.param_slowmode_channel"),
     )
     @app_commands.autocomplete(seconds=slowmode_seconds_autocomplete)
     async def slowmode(
@@ -831,9 +917,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
     ) -> None:
         """Set the channel slowmode delay.
 
-**Usage:** `{prefix}kanal slowmode <saniye/off> [#kanal]` • `/kanal slowmode seconds:10 channel:#kanal`
+**Usage:** `{prefix}kanal slowmode <seconds/off> [#channel]` • `/kanal slowmode seconds:10 channel:#channel`
 Legacy prefix `f.slowmode` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         target_channel = channel or ctx.channel
         sec_str = (seconds or "").lower().replace("sn", "").replace("s", "")
@@ -844,8 +931,8 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
         else:
             return await ctx.send(
                 embed=usage_embed(
-                    "/kanal slowmode seconds:10",
-                    description="Geçersiz süre. Örnek: `5`, `60` ya da `off`.",
+                    _t("mod.usage_slowmode", loc),
+                    description=_t("mod.slowmode_invalid_usage_desc", loc),
                     thumbnail_url=thumb,
                 ),
                 ephemeral=True,
@@ -853,81 +940,82 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
 
         if delay < 0 or delay > 21600:
             return await ctx.send(embed=error_embed(
-                "❌ Geçersiz Süre",
-                "Yavaş mod süresi 0 ile 21600 saniye (6 saat) arasında olmalıdır.",
+                _t("mod.err_invalid_duration_title", loc),
+                _t("mod.slowmode_invalid_duration_body", loc),
                 thumbnail_url=thumb,
                 footer=_footer("kanal slowmode"),
             ))
 
         try:
             previous_delay = getattr(target_channel, "slowmode_delay", 0) or 0
-            await target_channel.edit(slowmode_delay=delay, reason=f"Yavaş Mod: {ctx.author}")
-            await self._log(ctx, "SLOWMODE", target_channel.id, f"{delay} saniye gecikme ayarlandı")
+            await target_channel.edit(slowmode_delay=delay, reason=_t("mod.slowmode_audit_reason", loc, author=ctx.author))
+            await self._log(ctx, "SLOWMODE", target_channel.id, _t("mod.slowmode_log_reason", loc, delay=delay))
 
             if delay == 0:
                 embed = success_embed(
-                    "⚡ Yavaş Mod Kapatıldı",
-                    f"{target_channel.mention} kanalında yavaş mod devre dışı bırakıldı.",
+                    _t("mod.slowmode_off_title", loc),
+                    _t("mod.slowmode_off_body", loc, channel=target_channel.mention),
                     thumbnail_url=thumb,
                     footer=_footer("kanal slowmode"),
                 )
             else:
                 embed = standard_embed(
-                    "⏳ Yavaş Mod Ayarlandı",
-                    f"{target_channel.mention} kanalında üyeler her **{delay}** saniyede bir mesaj atabilir.",
+                    _t("mod.slowmode_on_title", loc),
+                    _t("mod.slowmode_on_body", loc, channel=target_channel.mention, delay=delay),
                     COLOR_INFO,
                     thumbnail_url=thumb,
                     footer=_footer("kanal slowmode"),
                     fields=[
-                        ("Kanal", target_channel.mention, True),
-                        ("Bekleme", f"**{delay}** saniye", True),
-                        ("Yetkili", ctx.author.mention, True),
+                        (_t("mod.field_channel", loc), target_channel.mention, True),
+                        (_t("mod.field_delay", loc), _t("mod.slowmode_delay_value", loc, delay=delay), True),
+                        (_t("mod.field_actor", loc), ctx.author.mention, True),
                     ],
                 )
 
             async def _undo_slowmode(interaction):
+                undo_loc = await _cog_interaction_loc(self, interaction)
                 undo_ctx = await self._panel_ctx(interaction)
                 undo_ctx._kumiho_confirmed = True
                 await self.slowmode(undo_ctx, seconds=str(previous_delay),
                                     channel=target_channel)
-                return f"{target_channel.mention} yavaş modu **{previous_delay}** saniyeye geri alındı"
+                return _t("mod.slowmode_undo_result", undo_loc, channel=target_channel.mention, delay=previous_delay)
 
             await ctx.send(embed=embed, view=ModUndoView(
                 self, owner_id=ctx.author.id, on_undo=_undo_slowmode, cmd_name="slowmode",
-                summary=f"{target_channel.mention} yavaş modu geri alındı"))
+                summary=_t("mod.slowmode_undo_summary", loc, channel=target_channel.mention), loc=loc))
         except discord.HTTPException:
             log.exception("Slowmode update failed for channel %s", target_channel.id)
             await ctx.send(embed=error_embed(
-                "❌ Hata",
-                "Kanal yavaş modu güncellenemedi.",
+                _t("mod.err_hata_title", loc),
+                _t("mod.slowmode_failed_body", loc),
                 thumbnail_url=thumb,
                 footer=_footer("kanal slowmode"),
             ))
 
 
     # Legacy prefix-only shims for channel commands (no slash slot).
-    @commands.command(name="create_channel", description="Sunucuda yeni bir metin kanalı oluşturur (eski prefix yolu)")
+    @commands.command(name="create_channel", description="Creates a new text channel in the server (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(manage_channels=True)
     async def create_channel_prefix(self, ctx: commands.Context, *, channel_name: str) -> None:
         """Legacy prefix alias for `/kanal olustur` (same leaf body)."""
         await self.create_channel(ctx, channel_name=channel_name)
 
-    @commands.command(name="delete_channel", description="Belirtilen metin kanalını kalıcı olarak siler (eski prefix yolu)")
+    @commands.command(name="delete_channel", description="Permanently deletes the given text channel (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(manage_channels=True)
     async def delete_channel_prefix(self, ctx: commands.Context, channel: discord.TextChannel) -> None:
         """Legacy prefix alias for `/kanal sil` (same leaf body)."""
         await self.delete_channel(ctx, channel)
 
-    @commands.command(name="nuke", description="Kanalı klonlayıp eski kanalı silerek sıfırlar (eski prefix yolu)")
+    @commands.command(name="nuke", description="Resets a channel by cloning it and deleting the old one (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(manage_channels=True)
     async def nuke_prefix(self, ctx: commands.Context, channel: typing.Optional[discord.TextChannel] = None) -> None:
         """Legacy prefix alias for `/kanal nuke` (same leaf body)."""
         await self.nuke(ctx, channel)
 
-    @commands.command(name="slowmode", aliases=["yavasmod", "slow"], description="Kanalın yavaş mod (slowmode) süresini ayarlar (eski prefix yolu)")
+    @commands.command(name="slowmode", aliases=["yavasmod", "slow"], description="Sets the channel slowmode delay (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(manage_channels=True)
     async def slowmode_prefix(self, ctx: commands.Context, seconds: str = "0", channel: typing.Optional[discord.TextChannel] = None) -> None:
@@ -940,29 +1028,31 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
 
     @commands.hybrid_command(
         name="warn",
-        description="Bir üyeye uyarı verir ve veritabanına kaydeder",
+        description=app_commands.locale_str("cmd.warn.help"),
     )
     @kumiho_check("owner")
     @app_commands.describe(
-        user="Uyarılacak üye",
-        reason="Uyarı gerekçesi; kayda yazılır",
+        user=app_commands.locale_str("mod.param_warn_user"),
+        reason=app_commands.locale_str("mod.param_warn_reason"),
     )
     async def warn(
         self,
         ctx: commands.Context,
         user: discord.Member,
         *,
-        reason: str = "Belirtilmedi",
+        reason: str = "",
     ) -> None:
-        """Kullanıcıya uyarı verir ve veritabanına kaydeder.
+        """Warn a user and record it in the database.
 
-**Kullanım:** `{prefix}warn <@üye> [sebep]` • `/warn user:@üye reason:sebep`"""
+**Usage:** `{prefix}warn <@member> [reason]` • `/warn user:@member reason:reason`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
+        reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinizi uyaramazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_warn", loc),
                 thumbnail_url=thumb,
                 footer=_footer("warn"),
             ))
@@ -980,7 +1070,7 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
         )
         await self._log(ctx, "WARN", user.id, reason[:1000])
 
-        # Toplam uyarı sayısını al
+        # Fetch the user's total warning count
         rows = await db.fetchall(
             "SELECT warn_id FROM warns WHERE guild_id=? AND user_id=?",
             str(ctx.guild.id), str(user.id),
@@ -988,21 +1078,21 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
         total = len(rows)
 
         embed = standard_embed(
-            "⚠️ Uyarı Verildi",
-            f"{user.mention} uyarıldı.\n**Sebep:** {reason}\n**Toplam Uyarı:** {total}",
+            _t("mod.warn_done_title", loc),
+            _t("mod.warn_done_body", loc, mention=user.mention, reason=reason, total=total),
             COLOR_WARNING,
             thumbnail_url=thumb,
             footer=_footer("warn"),
             fields=[
-                ("Hedef Üye", f"{user} (`{user.id}`)", True),
-                ("Toplam Uyarı", f"**{total}**", True),
-                ("Yetkili", ctx.author.mention, True),
+                (_t("mod.field_target_member", loc), f"{user} (`{user.id}`)", True),
+                (_t("mod.field_total_warns", loc), f"**{total}**", True),
+                (_t("mod.field_actor", loc), ctx.author.mention, True),
             ],
         )
         await ctx.send(embed=embed)
 
-    async def _warns_embed(self, guild, user):
-        """Bir kullanıcının uyarı listesi embed'ini üretir (komut + panel ortak yolu)."""
+    async def _warns_embed(self, guild, user, loc="tr"):
+        """Build a user's warnings-list embed (shared command + panel path)."""
         rows = await self.bot.db.fetchall(
             """
             SELECT warn_id, reason, mod_id, timestamp
@@ -1015,22 +1105,22 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
 
         if not rows:
             return standard_embed(
-                f"📋 {user.display_name} — Uyarılar",
-                "Bu kullanıcının uyarısı yok.",
+                _t("mod.warns_title", loc, name=user.display_name),
+                _t("mod.warns_empty", loc),
                 COLOR_NEUTRAL,
                 footer="Kumiho • /kayit uyarilar",
             )
 
         description = ""
-        for row in rows[:10]:  # En fazla 10 göster
+        for row in rows[:10]:  # Show at most 10
             mod = guild.get_member(int(row["mod_id"])) or f"<@{row['mod_id']}>"
             description += (
                 f"**#{row['warn_id']}** — {row['reason']}\n"
-                f"› Yetkili: {mod} • {row['timestamp'][:10]}\n\n"
+                f"{_t('mod.warns_line_actor', loc, mod=mod)} • {row['timestamp'][:10]}\n\n"
             )
 
         return standard_embed(
-            f"📋 {user.display_name} — Uyarılar ({len(rows)} toplam)",
+            _t("mod.warns_title_count", loc, name=user.display_name, count=len(rows)),
             description.strip(),
             COLOR_WARNING,
             footer="Kumiho • /kayit uyarilar",
@@ -1039,7 +1129,7 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
     @commands.hybrid_group(
         name="kayit",
         invoke_without_command=True,
-        description="Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)",
+        description=app_commands.locale_str("mod.help_kayit_group"),
     )
     @kumiho_check("owner")
     async def kayit_group(self, ctx: commands.Context) -> None:
@@ -1047,23 +1137,24 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
 
         **Usage:** `{prefix}kayit <liste|uyarilar|uyari-sil>` • `/kayit liste limit:10`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         await ctx.send(embed=standard_embed(
-            "Kayit Komutlari",
-            "Bir alt komut secin: `liste` (mod kayitlari), `uyarilar`, `uyari-sil`.",
+            _t("mod.kayit_group_title", loc),
+            _t("mod.kayit_group_body", loc),
             COLOR_INFO,
             thumbnail_url=bot_thumbnail(ctx.bot),
             footer=_footer("kayit"),
-            fields=[("Alt Komutlar", "`/kayit liste` · `/kayit uyarilar` · `/kayit uyari-sil`", False)],
+            fields=[(_t("mod.field_subcommands", loc), "`/kayit liste` · `/kayit uyarilar` · `/kayit uyari-sil`", False)],
         ), ephemeral=True)
 
     @kayit_group.command(
         name="uyarilar",
         aliases=["warns", "warnlist"],
-        description="Bir üyenin uyarı kayıtlarını listeler",
+        description=app_commands.locale_str("cmd.uyarilar.help"),
     )
     @kumiho_check("owner")
     @app_commands.describe(
-        user="Uyarıları listelenecek üye (boş bırakılırsa seçim paneli açılır)",
+        user=app_commands.locale_str("mod.param_warns_user"),
     )
     async def warns(
         self,
@@ -1072,38 +1163,40 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
     ) -> None:
         """List a member's warnings.
 
-**Usage:** `{prefix}kayit uyarilar [@üye]` • `/kayit uyarilar user:@üye`
+**Usage:** `{prefix}kayit uyarilar [@member]` • `/kayit uyarilar user:@member`
 Legacy prefix `f.warns` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             await ctx.send(
                 embed=usage_embed(
-                    "/kayit uyarilar user:@üye",
-                    description="Kimin uyarılarını görmek istediğinizi seçin: aşağıdaki listeden bir üye seçin.",
+                    _t("mod.usage_warns", loc),
+                    description=_t("mod.usage_warns_desc", loc),
                     thumbnail_url=thumb,
                 ),
-                view=MemberSelectView("warns", self, owner_id=ctx.author.id),
+                view=MemberSelectView("warns", self, owner_id=ctx.author.id, loc=loc),
                 ephemeral=True,
             )
             return
-        await ctx.send(embed=await self._warns_embed(ctx.guild, user))
+        await ctx.send(embed=await self._warns_embed(ctx.guild, user, loc))
 
     @kayit_group.command(
         name="uyari-sil",
         aliases=["clearwarn"],
-        description="Tek bir uyarı kaydını sistemden siler",
+        description=app_commands.locale_str("cmd.uyari-sil.help"),
     )
     @kumiho_check("owner")
     @app_commands.describe(
-        warn_id="Silinecek uyarının numarası (`/kayit uyarilar` çıktısındaki #ID)",
+        warn_id=app_commands.locale_str("mod.param_clearwarn_warn_id"),
     )
     async def clearwarn(self, ctx: commands.Context, warn_id: int) -> None:
         """Delete a warning record.
 
-**Usage:** `{prefix}kayit uyari-sil <uyarı_id>` • `/kayit uyari-sil warn_id:12`
+**Usage:** `{prefix}kayit uyari-sil <warn_id>` • `/kayit uyari-sil warn_id:12`
 Legacy prefix `f.clearwarn` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         row = await self.bot.db.fetchone(
             "SELECT user_id, mod_id, reason FROM warns WHERE warn_id=? AND guild_id=?",
@@ -1112,14 +1205,16 @@ Legacy prefix `f.clearwarn` kept via prefix-only shim below."""
 
         if not row:
             return await ctx.send(embed=error_embed(
-                "❌ Bulunamadı",
-                f"`#{warn_id}` numaralı uyarı bu sunucuda yok.",
+                _t("mod.err_not_found_title", loc),
+                _t("mod.clearwarn_not_found_body", loc, warn_id=warn_id),
                 thumbnail_url=thumb,
                 footer=_footer("kayit uyari-sil"),
             ))
 
         if not self._is_confirmed(ctx):
-            def _gate_val(key, default="Bilinmiyor"):
+            def _gate_val(key, default=None):
+                if default is None:
+                    default = _t("mod.reason_unknown", loc)
                 try:
                     return row[key] or default
                 except Exception:
@@ -1127,14 +1222,12 @@ Legacy prefix `f.clearwarn` kept via prefix-only shim below."""
 
             await self._send_command_confirm(
                 ctx, "clearwarn", {"warn_id": warn_id},
-                f"`#{warn_id}` numaralı uyarı silinecek",
-                preview=(f"Uyarı sahibi: <@{_gate_val('user_id')}> • "
-                         f"Veren yetkili: <@{_gate_val('mod_id')}> • "
-                         f"Sebep: {_gate_val('reason')}"),
+                _t("mod.clearwarn_confirm_summary", loc, warn_id=warn_id),
+                preview=_t("mod.clearwarn_confirm_preview", loc, user_id=_gate_val('user_id'), mod_id=_gate_val('mod_id'), reason=_gate_val('reason')),
                 irreversible=False)
             return
 
-        # Geri Al icin satirin kopyasini sakla (alan yoksa guvenle atla).
+        # Keep a copy of the row for Undo (skip missing fields safely).
         def _row_val(key, default=None):
             try:
                 return row[key]
@@ -1145,14 +1238,14 @@ Legacy prefix `f.clearwarn` kept via prefix-only shim below."""
             "guild_id": str(ctx.guild.id),
             "user_id": str(_row_val("user_id")),
             "mod_id": str(_row_val("mod_id", ctx.author.id)),
-            "reason": (_row_val("reason") or "Belirtilmedi")[:1000],
+            "reason": (_row_val("reason") or _t("mod.reason_not_specified", loc))[:1000],
         }
 
         await self.bot.db.execute(
             "DELETE FROM warns WHERE warn_id=?", warn_id
         )
         if hasattr(self.bot, "db"):
-            await self.bot.db.log_db_event(ctx.guild.id, "warn_remove", "warn_remove_on", None, f"Uyarı Silindi (ID: {warn_id})\nYetkili: <@{ctx.author.id}>", None, ctx.author)
+            await self.bot.db.log_db_event(ctx.guild.id, "warn_remove", "warn_remove_on", None, _t("mod.clearwarn_db_log", loc, warn_id=warn_id, author_id=ctx.author.id), None, ctx.author)
         await self._log(ctx, "CLEARWARN", int(row["user_id"]), f"warn#{warn_id}")
 
         async def _undo_clearwarn(interaction):
@@ -1162,22 +1255,21 @@ Legacy prefix `f.clearwarn` kept via prefix-only shim below."""
                 warn_snapshot["guild_id"], warn_snapshot["user_id"],
                 warn_snapshot["mod_id"], warn_snapshot["reason"],
             )
+            undo_loc = await _cog_interaction_loc(self, interaction)
             await self._log(undo_ctx, "WARN-RESTORE", int(warn_snapshot["user_id"]),
-                            f"#{warn_id} numarali uyari Geri Al ile yazildi")
-            return (f"`#{warn_id}` numaralı uyarı geri yazıldı "
-                    "(yeni kaydın ID'si farklı olabilir).")
+                            _t("mod.clearwarn_undo_log", undo_loc, warn_id=warn_id))
+            return _t("mod.clearwarn_undo_result", undo_loc, warn_id=warn_id)
 
         embed = success_embed(
-            "✅ Uyarı Silindi",
-            f"`#{warn_id}` numaralı uyarı kaldırıldı.\n"
-            "Yanlışlık olduysa aşağıdaki **Geri Al** ile uyarıyı geri yazabilirsiniz.",
+            _t("mod.clearwarn_done_title", loc),
+            _t("mod.clearwarn_done_body", loc, warn_id=warn_id),
             thumbnail_url=thumb,
             footer=_footer("kayit uyari-sil"),
-            fields=[("Uyarı ID", f"`#{warn_id}`", True), ("Yetkili", ctx.author.mention, True)],
+            fields=[(_t("mod.field_warn_id", loc), f"`#{warn_id}`", True), (_t("mod.field_actor", loc), ctx.author.mention, True)],
         )
         await ctx.send(embed=embed, view=ModUndoView(
             self, owner_id=ctx.author.id, on_undo=_undo_clearwarn, cmd_name="clearwarn",
-            summary=f"`#{warn_id}` numaralı uyarı geri yazıldı"))
+            summary=_t("mod.clearwarn_undo_summary", loc, warn_id=warn_id), loc=loc))
 
     # ==================================================================
     # Voice commands (slash group /ses; legacy prefix shims after vmove)
@@ -1186,48 +1278,51 @@ Legacy prefix `f.clearwarn` kept via prefix-only shim below."""
     @commands.hybrid_group(
         name="ses",
         invoke_without_command=True,
-        description="Ses kanali komutlarini yonetir (mute, deafen, move vb.)",
+        description=app_commands.locale_str("mod.help_ses_group"),
     )
     @kumiho_check("owner")
     async def ses_group(self, ctx: commands.Context) -> None:
         """Voice group entry point: list sub-commands.
 
         **Usage:** `{prefix}ses <mute|unmute|deafen|undeafen|disconnect|move>`
-        • `/ses mute user:@üye reason:sebep`"""
+        • `/ses mute user:@member reason:reason`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         await ctx.send(embed=standard_embed(
-            "Ses Komutlari",
-            "Bir alt komut secin: `mute`, `unmute`, `deafen`, `undeafen`, `disconnect`, `move`.",
+            _t("mod.ses_group_title", loc),
+            _t("mod.ses_group_body", loc),
             COLOR_INFO,
             thumbnail_url=bot_thumbnail(ctx.bot),
             footer=_footer("ses"),
-            fields=[("Alt Komutlar", "`/ses mute` · `/ses unmute` · `/ses deafen` · `/ses undeafen` · `/ses disconnect` · `/ses move`", False)],
+            fields=[(_t("mod.field_subcommands", loc), "`/ses mute` · `/ses unmute` · `/ses deafen` · `/ses undeafen` · `/ses disconnect` · `/ses move`", False)],
         ), ephemeral=True)
 
     @ses_group.command(
         name="mute",
         aliases=["vmute"],
-        description="Bir üyeyi ses kanalında susturur",
+        description=app_commands.locale_str("cmd.mute.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(mute_members=True)
     @app_commands.describe(
-        user="Ses kanalında susturulacak üye",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user=app_commands.locale_str("mod.param_voice_mute_user"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def vmute(
-        self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
+        self, ctx: commands.Context, user: discord.Member, *, reason: str = ""
     ) -> None:
         """Mute a member in a voice channel.
 
-**Usage:** `{prefix}ses mute <@üye> [sebep]` • `/ses mute user:@üye reason:sebep`
+**Usage:** `{prefix}ses mute <@member> [reason]` • `/ses mute user:@member reason:reason`
 Legacy prefix `f.vmute` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
+        reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author or user == self.bot.user:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinize veya bota işlem yapamazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_generic", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses mute"),
             ))
@@ -1235,46 +1330,48 @@ Legacy prefix `f.vmute` kept via prefix-only shim below."""
             return
         if not user.voice:
             return await ctx.send(embed=error_embed(
-                "❌ Ses Kanalında Değil",
-                "Kullanıcı bir ses kanalında yok.",
+                _t("mod.err_not_in_voice_title", loc),
+                _t("mod.err_not_in_voice", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses mute"),
             ))
         await user.edit(mute=True, reason=reason)
         await self._log(ctx, "VOICE_MUTE", user.id, reason)
         await ctx.send(embed=standard_embed(
-            "🔇 Ses Susturuldu",
-            f"{user.mention} ses kanalında susturuldu.\n**Sebep:** {reason}",
+            _t("mod.vmute_done_title", loc),
+            _t("mod.vmute_done_body", loc, mention=user.mention, reason=reason),
             COLOR_WARNING,
             thumbnail_url=thumb,
             footer=_footer("ses mute"),
-            fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
+            fields=[(_t("mod.field_target_member", loc), f"{user} (`{user.id}`)", True), (_t("mod.field_actor", loc), ctx.author.mention, True)],
         ))
 
     @ses_group.command(
         name="unmute",
         aliases=["vunmute"],
-        description="Bir üyenin ses kanalı susturmasını kaldırır",
+        description=app_commands.locale_str("cmd.unmute.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(mute_members=True)
     @app_commands.describe(
-        user="Ses susturması kaldırılacak üye",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user=app_commands.locale_str("mod.param_voice_unmute_user"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def vunmute(
-        self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
+        self, ctx: commands.Context, user: discord.Member, *, reason: str = ""
     ) -> None:
         """Unmute a member in a voice channel.
 
-**Usage:** `{prefix}ses unmute <@üye> [sebep]` • `/ses unmute user:@üye reason:sebep`
+**Usage:** `{prefix}ses unmute <@member> [reason]` • `/ses unmute user:@member reason:reason`
 Legacy prefix `f.vunmute` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
+        reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author or user == self.bot.user:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinize veya bota işlem yapamazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_generic", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses unmute"),
             ))
@@ -1282,45 +1379,47 @@ Legacy prefix `f.vunmute` kept via prefix-only shim below."""
             return
         if not user.voice:
             return await ctx.send(embed=error_embed(
-                "❌ Ses Kanalında Değil",
-                "Kullanıcı bir ses kanalında yok.",
+                _t("mod.err_not_in_voice_title", loc),
+                _t("mod.err_not_in_voice", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses unmute"),
             ))
         await user.edit(mute=False, reason=reason)
         await self._log(ctx, "VOICE_UNMUTE", user.id, reason)
         await ctx.send(embed=success_embed(
-            "🔊 Ses Açıldı",
-            f"{user.mention} ses susturması kaldırıldı.\n**Sebep:** {reason}",
+            _t("mod.vunmute_done_title", loc),
+            _t("mod.vunmute_done_body", loc, mention=user.mention, reason=reason),
             thumbnail_url=thumb,
             footer=_footer("ses unmute"),
-            fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
+            fields=[(_t("mod.field_target_member", loc), f"{user} (`{user.id}`)", True), (_t("mod.field_actor", loc), ctx.author.mention, True)],
         ))
 
     @ses_group.command(
         name="deafen",
         aliases=["vdeafen"],
-        description="Bir üyeyi ses kanalında sağırlaştırır",
+        description=app_commands.locale_str("cmd.deafen.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(deafen_members=True)
     @app_commands.describe(
-        user="Sağırlaştırılacak üye",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user=app_commands.locale_str("mod.param_voice_deafen_user"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def vdeafen(
-        self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
+        self, ctx: commands.Context, user: discord.Member, *, reason: str = ""
     ) -> None:
         """Deafen a member in a voice channel.
 
-**Usage:** `{prefix}ses deafen <@üye> [sebep]` • `/ses deafen user:@üye reason:sebep`
+**Usage:** `{prefix}ses deafen <@member> [reason]` • `/ses deafen user:@member reason:reason`
 Legacy prefix `f.vdeafen` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
+        reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author or user == self.bot.user:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinize veya bota işlem yapamazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_generic", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses deafen"),
             ))
@@ -1328,46 +1427,48 @@ Legacy prefix `f.vdeafen` kept via prefix-only shim below."""
             return
         if not user.voice:
             return await ctx.send(embed=error_embed(
-                "❌ Ses Kanalında Değil",
-                "Kullanıcı bir ses kanalında yok.",
+                _t("mod.err_not_in_voice_title", loc),
+                _t("mod.err_not_in_voice", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses deafen"),
             ))
         await user.edit(deafen=True, reason=reason)
         await self._log(ctx, "VOICE_DEAFEN", user.id, reason)
         await ctx.send(embed=standard_embed(
-            "🔕 Sağırlaştırıldı",
-            f"{user.mention} ses kanalında sağırlaştırıldı.\n**Sebep:** {reason}",
+            _t("mod.vdeafen_done_title", loc),
+            _t("mod.vdeafen_done_body", loc, mention=user.mention, reason=reason),
             COLOR_WARNING,
             thumbnail_url=thumb,
             footer=_footer("ses deafen"),
-            fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
+            fields=[(_t("mod.field_target_member", loc), f"{user} (`{user.id}`)", True), (_t("mod.field_actor", loc), ctx.author.mention, True)],
         ))
 
     @ses_group.command(
         name="undeafen",
         aliases=["vundeafen"],
-        description="Bir üyenin ses kanalı sağırlaştırmasını kaldırır",
+        description=app_commands.locale_str("cmd.undeafen.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(deafen_members=True)
     @app_commands.describe(
-        user="Sağırlaştırması kaldırılacak üye",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user=app_commands.locale_str("mod.param_voice_undeafen_user"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def vundeafen(
-        self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
+        self, ctx: commands.Context, user: discord.Member, *, reason: str = ""
     ) -> None:
         """Undeafen a member in a voice channel.
 
-**Usage:** `{prefix}ses undeafen <@üye> [sebep]` • `/ses undeafen user:@üye reason:sebep`
+**Usage:** `{prefix}ses undeafen <@member> [reason]` • `/ses undeafen user:@member reason:reason`
 Legacy prefix `f.vundeafen` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
+        reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author or user == self.bot.user:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinize veya bota işlem yapamazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_generic", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses undeafen"),
             ))
@@ -1375,45 +1476,47 @@ Legacy prefix `f.vundeafen` kept via prefix-only shim below."""
             return
         if not user.voice:
             return await ctx.send(embed=error_embed(
-                "❌ Ses Kanalında Değil",
-                "Kullanıcı bir ses kanalında yok.",
+                _t("mod.err_not_in_voice_title", loc),
+                _t("mod.err_not_in_voice", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses undeafen"),
             ))
         await user.edit(deafen=False, reason=reason)
         await self._log(ctx, "VOICE_UNDEAFEN", user.id, reason)
         await ctx.send(embed=success_embed(
-            "🔔 Sağırlaştırma Kaldırıldı",
-            f"{user.mention} artık sesi duyabilir.\n**Sebep:** {reason}",
+            _t("mod.vundeafen_done_title", loc),
+            _t("mod.vundeafen_done_body", loc, mention=user.mention, reason=reason),
             thumbnail_url=thumb,
             footer=_footer("ses undeafen"),
-            fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
+            fields=[(_t("mod.field_target_member", loc), f"{user} (`{user.id}`)", True), (_t("mod.field_actor", loc), ctx.author.mention, True)],
         ))
 
     @ses_group.command(
         name="disconnect",
         aliases=["vdisconnect"],
-        description="Bir üyeyi bulunduğu ses kanalından çıkarır",
+        description=app_commands.locale_str("cmd.disconnect.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(move_members=True)
     @app_commands.describe(
-        user="Ses kanalından çıkarılacak üye",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user=app_commands.locale_str("mod.param_voice_disconnect_user"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def vdisconnect(
-        self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
+        self, ctx: commands.Context, user: discord.Member, *, reason: str = ""
     ) -> None:
         """Disconnect a member from their voice channel.
 
-**Usage:** `{prefix}ses disconnect <@üye> [sebep]` • `/ses disconnect user:@üye reason:sebep`
+**Usage:** `{prefix}ses disconnect <@member> [reason]` • `/ses disconnect user:@member reason:reason`
 Legacy prefix `f.vdisconnect` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
+        reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author or user == self.bot.user:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinize veya bota işlem yapamazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_generic", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses disconnect"),
             ))
@@ -1421,39 +1524,39 @@ Legacy prefix `f.vdisconnect` kept via prefix-only shim below."""
             return
         if not user.voice or not user.voice.channel:
             return await ctx.send(embed=error_embed(
-                "❌ Ses Kanalında Değil",
-                "Kullanıcı bir ses kanalında yok.",
+                _t("mod.err_not_in_voice_title", loc),
+                _t("mod.err_not_in_voice", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses disconnect"),
             ))
         if not user.voice.channel.permissions_for(ctx.author).move_members:
             return await ctx.send(embed=error_embed(
-                "❌ Yetki Hatası",
-                "Kullanıcının bulunduğu ses kanalında üyeleri taşıma yetkiniz yok.",
+                _t("mod.err_permission_title", loc),
+                _t("mod.err_no_move_perm_here", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses disconnect"),
             ))
         await user.move_to(None, reason=reason)
         await self._log(ctx, "VOICE_DISCONNECT", user.id, reason)
         await ctx.send(embed=success_embed(
-            "🚪 Ses Kanalından Atıldı",
-            f"{user.mention} ses kanalından çıkarıldı.\n**Sebep:** {reason}",
+            _t("mod.vdisconnect_done_title", loc),
+            _t("mod.vdisconnect_done_body", loc, mention=user.mention, reason=reason),
             thumbnail_url=thumb,
             footer=_footer("ses disconnect"),
-            fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
+            fields=[(_t("mod.field_target_member", loc), f"{user} (`{user.id}`)", True), (_t("mod.field_actor", loc), ctx.author.mention, True)],
         ))
 
     @ses_group.command(
         name="move",
         aliases=["vmove"],
-        description="Bir üyeyi başka bir ses kanalına taşır",
+        description=app_commands.locale_str("cmd.move.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(move_members=True)
     @app_commands.describe(
-        user="Taşınacak üye",
-        channel="Hedef ses kanalı",
-        reason="İşlem gerekçesi; denetim kaydına yazılır",
+        user=app_commands.locale_str("mod.param_voice_move_user"),
+        channel=app_commands.locale_str("mod.param_voice_move_channel"),
+        reason=app_commands.locale_str("mod.param_reason_audit"),
     )
     async def vmove(
         self,
@@ -1461,18 +1564,20 @@ Legacy prefix `f.vdisconnect` kept via prefix-only shim below."""
         user: discord.Member,
         channel: discord.VoiceChannel,
         *,
-        reason: str = "Belirtilmedi",
+        reason: str = "",
     ) -> None:
         """Move a member to another voice channel.
 
-**Usage:** `{prefix}ses move <@üye> <#ses-kanalı> [sebep]` • `/ses move user:@üye channel:ses reason:sebep`
+**Usage:** `{prefix}ses move <@member> <#voice-channel> [reason]` • `/ses move user:@member channel:voice reason:reason`
 Legacy prefix `f.vmove` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
+        reason = reason or _t("mod.reason_not_specified", loc)
         if user == ctx.author or user == self.bot.user:
             return await ctx.send(embed=error_embed(
-                "❌ İşlem Başarısız",
-                "Kendinize veya bota işlem yapamazsınız.",
+                _t("mod.err_action_failed_title", loc),
+                _t("mod.err_self_generic", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses move"),
             ))
@@ -1480,80 +1585,80 @@ Legacy prefix `f.vmove` kept via prefix-only shim below."""
             return
         if not user.voice or not user.voice.channel:
             return await ctx.send(embed=error_embed(
-                "❌ Ses Kanalında Değil",
-                "Kullanıcı bir ses kanalında yok.",
+                _t("mod.err_not_in_voice_title", loc),
+                _t("mod.err_not_in_voice", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses move"),
             ))
         if not user.voice.channel.permissions_for(ctx.author).move_members:
             return await ctx.send(embed=error_embed(
-                "❌ Yetki Hatası",
-                "Kullanıcının bulunduğu ses kanalında üyeleri taşıma yetkiniz yok.",
+                _t("mod.err_permission_title", loc),
+                _t("mod.err_no_move_perm_here", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses move"),
             ))
         if not channel.permissions_for(ctx.author).connect:
             return await ctx.send(embed=error_embed(
-                "❌ Yetki Hatası",
-                "Hedef ses kanalına bağlanma yetkiniz yok.",
+                _t("mod.err_permission_title", loc),
+                _t("mod.err_no_connect_perm", loc),
                 thumbnail_url=thumb,
                 footer=_footer("ses move"),
             ))
         await user.move_to(channel, reason=reason)
         await self._log(ctx, "VOICE_MOVE", user.id, f"→ #{channel.name} | {reason}")
         await ctx.send(embed=success_embed(
-            "📢 Kullanıcı Taşındı",
-            f"{user.mention} → {channel.mention}\n**Sebep:** {reason}",
+            _t("mod.vmove_done_title", loc),
+            _t("mod.vmove_done_body", loc, mention=user.mention, channel=channel.mention, reason=reason),
             thumbnail_url=thumb,
             footer=_footer("ses move"),
             fields=[
-                ("Hedef Üye", f"{user} (`{user.id}`)", True),
-                ("Yeni Kanal", channel.mention, True),
-                ("Yetkili", ctx.author.mention, True),
+                (_t("mod.field_target_member", loc), f"{user} (`{user.id}`)", True),
+                (_t("mod.field_new_channel", loc), channel.mention, True),
+                (_t("mod.field_actor", loc), ctx.author.mention, True),
             ],
         ))
 
 
     # Legacy prefix-only shims for voice commands (no slash slot).
-    @commands.command(name="vmute", description="Bir üyeyi ses kanalında susturur (eski prefix yolu)")
+    @commands.command(name="vmute", description="Mutes a member in a voice channel (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(mute_members=True)
-    async def vmute_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+    async def vmute_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "") -> None:
         """Legacy prefix alias for `/ses mute` (same leaf body)."""
         await self.vmute(ctx, user, reason=reason)
 
-    @commands.command(name="vunmute", description="Bir üyenin ses kanalı susturmasını kaldırır (eski prefix yolu)")
+    @commands.command(name="vunmute", description="Removes a member's voice mute (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(mute_members=True)
-    async def vunmute_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+    async def vunmute_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "") -> None:
         """Legacy prefix alias for `/ses unmute` (same leaf body)."""
         await self.vunmute(ctx, user, reason=reason)
 
-    @commands.command(name="vdeafen", description="Bir üyeyi ses kanalında sağırlaştırır (eski prefix yolu)")
+    @commands.command(name="vdeafen", description="Deafens a member in a voice channel (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(deafen_members=True)
-    async def vdeafen_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+    async def vdeafen_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "") -> None:
         """Legacy prefix alias for `/ses deafen` (same leaf body)."""
         await self.vdeafen(ctx, user, reason=reason)
 
-    @commands.command(name="vundeafen", description="Bir üyenin ses kanalı sağırlaştırmasını kaldırır (eski prefix yolu)")
+    @commands.command(name="vundeafen", description="Removes a member's voice deafen (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(deafen_members=True)
-    async def vundeafen_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+    async def vundeafen_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "") -> None:
         """Legacy prefix alias for `/ses undeafen` (same leaf body)."""
         await self.vundeafen(ctx, user, reason=reason)
 
-    @commands.command(name="vdisconnect", description="Bir üyeyi bulunduğu ses kanalından çıkarır (eski prefix yolu)")
+    @commands.command(name="vdisconnect", description="Disconnects a member from their voice channel (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(move_members=True)
-    async def vdisconnect_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+    async def vdisconnect_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "") -> None:
         """Legacy prefix alias for `/ses disconnect` (same leaf body)."""
         await self.vdisconnect(ctx, user, reason=reason)
 
-    @commands.command(name="vmove", description="Bir üyeyi başka bir ses kanalına taşır (eski prefix yolu)")
+    @commands.command(name="vmove", description="Moves a member to another voice channel (legacy prefix path)")
     @kumiho_check("owner")
     @commands.bot_has_permissions(move_members=True)
-    async def vmove_prefix(self, ctx: commands.Context, user: discord.Member, channel: discord.VoiceChannel, *, reason: str = "Belirtilmedi") -> None:
+    async def vmove_prefix(self, ctx: commands.Context, user: discord.Member, channel: discord.VoiceChannel, *, reason: str = "") -> None:
         """Legacy prefix alias for `/ses move` (same leaf body)."""
         await self.vmove(ctx, user, channel, reason=reason)
 
@@ -1564,72 +1669,74 @@ Legacy prefix `f.vmove` kept via prefix-only shim below."""
     @kanal_group.command(
         name="olustur",
         aliases=["create_channel"],
-        description="Sunucuda yeni bir metin kanalı oluşturur",
+        description=app_commands.locale_str("cmd.olustur.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(manage_channels=True)
     @app_commands.describe(
-        channel_name="Oluşturulacak metin kanalının adı",
+        channel_name=app_commands.locale_str("mod.param_create_channel_name"),
     )
     async def create_channel(self, ctx: commands.Context, *, channel_name: str) -> None:
         """Create a new text channel in the server.
 
-**Usage:** `{prefix}kanal olustur <kanal-adı>` • `/kanal olustur channel_name:duyurular`
+**Usage:** `{prefix}kanal olustur <channel-name>` • `/kanal olustur channel_name:announcements`
 Legacy prefix `f.create_channel` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         channel = await ctx.guild.create_text_channel(name=channel_name)
         await self._log(ctx, "CREATE_CHANNEL", channel.id, channel_name)
         await ctx.send(embed=success_embed(
-            "✅ Kanal Oluşturuldu",
-            f"{channel.mention} başarıyla oluşturuldu.",
+            _t("mod.channel_created_title", loc),
+            _t("mod.channel_created_body", loc, channel=channel.mention),
             thumbnail_url=thumb,
             footer=_footer("kanal olustur"),
-            fields=[("Kanal", channel.mention, True), ("Yetkili", ctx.author.mention, True)],
+            fields=[(_t("mod.field_channel", loc), channel.mention, True), (_t("mod.field_actor", loc), ctx.author.mention, True)],
         ))
 
     @kanal_group.command(
         name="sil",
         aliases=["delete_channel"],
-        description="Belirtilen metin kanalını kalıcı olarak siler",
+        description=app_commands.locale_str("cmd.sil.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(manage_channels=True)
     @app_commands.describe(
-        channel="Silinecek metin kanalı",
+        channel=app_commands.locale_str("mod.param_delete_channel"),
     )
     async def delete_channel(
         self, ctx: commands.Context, channel: discord.TextChannel
     ) -> None:
         """Delete a text channel.
 
-**Usage:** `{prefix}kanal sil <#kanal>` • `/kanal sil channel:#kanal`
+**Usage:** `{prefix}kanal sil <#channel>` • `/kanal sil channel:#channel`
 Legacy prefix `f.delete_channel` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         if not channel.permissions_for(ctx.author).manage_channels:
             return await ctx.send(embed=error_embed(
-                "❌ Yetki Hatası",
-                "Bu kanalı silme yetkiniz yok.",
+                _t("mod.err_permission_title", loc),
+                _t("mod.err_delete_channel_perm", loc),
                 thumbnail_url=thumb,
                 footer=_footer("kanal sil"),
             ))
         if not self._is_confirmed(ctx):
             await self._send_command_confirm(
                 ctx, "delete_channel", {"channel": channel},
-                f"`#{channel.name}` kanalı silinecek",
-                preview="Kanaldaki tüm mesajlar kalıcı olarak silinir.",
+                _t("mod.delete_channel_confirm_summary", loc, name=channel.name),
+                preview=_t("mod.delete_channel_confirm_preview", loc),
                 irreversible=True)
             return
 
         channel_id = channel.id
         channel_name = channel.name
         embed = success_embed(
-            "🗑️ Kanal Silindi",
-            f"`#{channel_name}` kanalı silindi.\n⚠️ Kanal ve mesajları geri getirilemez.",
+            _t("mod.channel_deleted_title", loc),
+            _t("mod.channel_deleted_body", loc, name=channel_name),
             thumbnail_url=thumb,
             footer=_footer("kanal sil"),
-            fields=[("Kanal", f"`#{channel_name}`", True), ("Yetkili", ctx.author.mention, True)],
+            fields=[(_t("mod.field_channel", loc), f"`#{channel_name}`", True), (_t("mod.field_actor", loc), ctx.author.mention, True)],
         )
         # Reply BEFORE deleting the channel (no followup possible afterwards).
         if getattr(ctx.channel, "id", None) == channel_id:
@@ -1642,36 +1749,36 @@ Legacy prefix `f.delete_channel` kept via prefix-only shim below."""
 
     @kanal_group.command(
         name="nuke",
-        description="Kanalı klonlayıp eski kanalı silerek sıfırlar",
+        description=app_commands.locale_str("cmd.nuke.help"),
     )
     @kumiho_check("owner")
     @commands.bot_has_permissions(manage_channels=True)
     @app_commands.describe(
-        channel="Sıfırlanacak kanal (boş bırakılırsa bu kanal)",
+        channel=app_commands.locale_str("mod.param_nuke_channel"),
     )
     async def nuke(
         self, ctx: commands.Context, channel: typing.Optional[discord.TextChannel] = None
     ) -> None:
         """Reset a channel (clone + delete the old channel).
 
-**Usage:** `{prefix}kanal nuke [#kanal]` • `/kanal nuke channel:#kanal`
+**Usage:** `{prefix}kanal nuke [#channel]` • `/kanal nuke channel:#channel`
 Legacy prefix `f.nuke` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         target_channel = channel or ctx.channel
         if not target_channel.permissions_for(ctx.author).manage_channels:
             return await ctx.send(embed=error_embed(
-                "❌ Yetki Hatası",
-                "Bu kanalı sıfırlama (nuke) yetkiniz yok.",
+                _t("mod.err_permission_title", loc),
+                _t("mod.err_nuke_perm", loc),
                 thumbnail_url=thumb,
                 footer=_footer("kanal nuke"),
             ))
         if not self._is_confirmed(ctx):
             await self._send_command_confirm(
                 ctx, "nuke", {"channel": target_channel},
-                f"{target_channel.mention} kanalı sıfırlanacak (nuke)",
-                preview=("Kanal klonlanacak, eski kanal ve içindeki tüm mesajlar "
-                         "silinecek; yeni kanal aynı isim/izinlerle açılacak."),
+                _t("mod.nuke_confirm_summary", loc, channel=target_channel.mention),
+                preview=_t("mod.nuke_confirm_preview", loc),
                 irreversible=True)
             return
 
@@ -1680,39 +1787,38 @@ Legacy prefix `f.nuke` kept via prefix-only shim below."""
         new_channel = await target_channel.clone(reason=f"Nuke by {ctx.author}")
         # Send the interaction reply BEFORE deleting the old channel.
         await ctx.send(embed=success_embed(
-            "☢️ Kanal Sıfırlandı",
-            f"Kanal **{ctx.author}** tarafından nukelendi; yeni kanal: {new_channel.mention}\n"
-            "⚠️ Eski kanaldaki mesajlar geri getirilemez.",
+            _t("mod.nuke_done_title", loc),
+            _t("mod.nuke_done_body", loc, author=ctx.author, channel=new_channel.mention),
             thumbnail_url=thumb,
             footer=_footer("kanal nuke"),
             fields=[
-                ("Eski Kanal", f"`#{target_channel.name}`", True),
-                ("Yeni Kanal", new_channel.mention, True),
-                ("Yetkili", ctx.author.mention, True),
+                (_t("mod.field_old_channel", loc), f"`#{target_channel.name}`", True),
+                (_t("mod.field_new_channel", loc), new_channel.mention, True),
+                (_t("mod.field_actor", loc), ctx.author.mention, True),
             ],
         ), ephemeral=True)
         await target_channel.delete(reason=f"Nuke by {ctx.author}")
         await new_channel.edit(position=pos)
 
         announcement = standard_embed(
-            "☢️ Kanal Sıfırlandı",
-            f"Kanal **{ctx.author}** tarafından nukelendi.",
+            _t("mod.nuke_done_title", loc),
+            _t("mod.nuke_announce_body", loc, author=ctx.author),
             COLOR_WARNING,
             thumbnail_url=thumb,
             footer=_footer("kanal nuke"),
         )
         await new_channel.send(embed=announcement)
-        await self._log(ctx, "NUKE", new_channel.id, f"Kanal sıfırlandı: {new_channel.name}")
+        await self._log(ctx, "NUKE", new_channel.id, _t("mod.nuke_log_reason", loc, name=new_channel.name))
 
 
     # Legacy prefix-only shims for record commands (no slash slot).
-    @commands.command(name="warns", aliases=["warnlist"], description="Bir üyenin uyarı kayıtlarını listeler (eski prefix yolu)")
+    @commands.command(name="warns", aliases=["warnlist"], description="Lists a member's warning records (legacy prefix path)")
     @kumiho_check("owner")
     async def warns_prefix(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None) -> None:
         """Legacy prefix alias for `/kayit uyarilar` (same leaf body)."""
         await self.warns(ctx, user)
 
-    @commands.command(name="clearwarn", description="Tek bir uyarı kaydını sistemden siler (eski prefix yolu)")
+    @commands.command(name="clearwarn", description="Deletes a single warning record from the system (legacy prefix path)")
     @kumiho_check("owner")
     async def clearwarn_prefix(self, ctx: commands.Context, warn_id: int) -> None:
         """Legacy prefix alias for `/kayit uyari-sil` (same leaf body)."""
@@ -1725,12 +1831,12 @@ Legacy prefix `f.nuke` kept via prefix-only shim below."""
     @kayit_group.command(
         name="liste",
         aliases=["modlogs", "history", "modlog"],
-        description="Sunucunun moderasyon işlem geçmişini listeler",
+        description=app_commands.locale_str("cmd.liste.help"),
     )
     @kumiho_check("owner")
     @app_commands.describe(
-        user="Yalnızca bu üyeye ait kayıtları göster",
-        limit="Gösterilecek kayıt sayısı (en fazla 25)",
+        user=app_commands.locale_str("mod.param_modlogs_user"),
+        limit=app_commands.locale_str("mod.param_modlogs_limit"),
     )
     async def modlogs(
         self,
@@ -1740,9 +1846,10 @@ Legacy prefix `f.nuke` kept via prefix-only shim below."""
     ) -> None:
         """Show the server's moderation action history.
 
-**Usage:** `{prefix}kayit liste [@üye] [limit]` • `/kayit liste user:@üye limit:10`
+**Usage:** `{prefix}kayit liste [@member] [limit]` • `/kayit liste user:@member limit:10`
 Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         rows = await self.bot.db.fetch_admin_events(
             guild_id=ctx.guild.id,
@@ -1752,8 +1859,8 @@ Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below.
 
         if not rows:
             return await ctx.send(embed=standard_embed(
-                "📜 Mod Log",
-                "Hiçbir kayıt bulunamadı.",
+                _t("mod.modlogs_title", loc),
+                _t("mod.modlogs_empty", loc),
                 COLOR_NEUTRAL,
                 thumbnail_url=thumb,
                 footer=_footer("kayit liste"),
@@ -1765,8 +1872,8 @@ Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below.
             admin = ctx.guild.get_member(int(row["admin_id"])) or f"<@{row['admin_id']}>"
             description += (
                 f"**{row['action_type']}** • {row['timestamp'][:16]}\n"
-                f"› Yetkili: {admin} • Hedef: <@{row['target_id']}>\n"
-                f"› Sebep: {row['reason']}\n\n"
+                f"{_t('mod.modlogs_line_target', loc, admin=admin, target_id=row['target_id'])}\n"
+                f"{_t('mod.modlogs_line_reason', loc, reason=row['reason'])}\n\n"
             )
 
         embed = standard_embed(
@@ -1774,12 +1881,12 @@ Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below.
             description.strip(),
             COLOR_INFO,
             thumbnail_url=thumb,
-            footer=f"{_footer('kayit liste')} • {len(rows)} kayıt",
+            footer=f"{_footer('kayit liste')} • {_t('mod.modlogs_footer_count', loc, count=len(rows))}",
         )
         await ctx.send(embed=embed)
 
 
-    @commands.command(name="modlogs", aliases=["history", "modlog"], description="Sunucunun moderasyon işlem geçmişini listeler (eski prefix yolu)")
+    @commands.command(name="modlogs", aliases=["history", "modlog"], description="Lists the server's moderation action history (legacy prefix path)")
     @kumiho_check("owner")
     async def modlogs_prefix(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, limit: int = 10) -> None:
         """Legacy prefix alias for `/kayit liste` (same leaf body)."""
@@ -1792,25 +1899,25 @@ Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below.
     @commands.hybrid_command(
         name="modpanel",
         aliases=["mod_panel"],
-        description="Butonlu moderatör kontrol panelini açar",
+        description=app_commands.locale_str("cmd.modpanel.help"),
     )
     @kumiho_check("owner")
     async def modpanel(self, ctx: commands.Context) -> None:
-        """Moderatör kontrol panelini açar.
+        """Opens the moderator control panel.
 
-**Kullanım:** `{prefix}modpanel` • `/modpanel`"""
+**Usage:** `{prefix}modpanel` • `/modpanel`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         embed = standard_embed(
-            "🛡️ Moderatör Kontrol Paneli",
-            "Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. "
-            "Yıkıcı işlemler onay aşamasından geçer.",
+            _t("mod.panel_title", loc),
+            _t("mod.panel_body", loc),
             COLOR_INFO,
             thumbnail_url=thumb,
             footer=_footer("modpanel"),
             fields=[
-                ("Üye İşlemleri", "Kick • Ban • Softban • Mute/Unmute • Unban", False),
-                ("Kanal İşlemleri", "Purge • Nuke • Lock/Unlock • Slowmode", False),
+                (_t("mod.field_member_actions", loc), "Kick • Ban • Softban • Mute/Unmute • Unban", False),
+                (_t("mod.field_channel_actions", loc), "Purge • Nuke • Lock/Unlock • Slowmode", False),
             ],
         )
         await ctx.send(
@@ -1837,7 +1944,7 @@ def parse_timeout_duration(time_str: str) -> int:
     return total_minutes
 
 def parse_purge_amount(value: str) -> typing.Optional[int]:
-    """'25' -> 25; gecersiz/aralik disi (1-500) -> None."""
+    """'25' -> 25; invalid/out-of-range (1-500) -> None."""
     try:
         amt = int(str(value).strip())
     except (TypeError, ValueError):
@@ -1845,15 +1952,15 @@ def parse_purge_amount(value: str) -> typing.Optional[int]:
     return amt if 1 <= amt <= 500 else None
 
 
-# Discord toplu silme siniri: 14 gunden eski mesajlar tek tek silinir,
-# sabitlenmis (pinned) mesajlar toplu silme disinda kalabilir.
+# Discord bulk-delete limit: messages older than 14 days are deleted one
+# by one; pinned messages may be excluded from bulk deletion.
 PURGE_OLD_THRESHOLD = timedelta(days=14)
 
 
 def purge_preview_counts(messages, now=None) -> dict:
-    """Mesaj listesini onizleme sayilarina indirger (saf fonksiyon, test edilebilir).
+    """Reduce a message list to preview counts (pure function, testable).
 
-    Dondurur: {"found": toplam, "pinned": sabitlenen, "older_than_14d": eski}
+    Returns: {"found": total, "pinned": pinned, "older_than_14d": older}
     """
     now = now or discord.utils.utcnow()
     found = pinned = older = 0
@@ -1867,38 +1974,34 @@ def purge_preview_counts(messages, now=None) -> dict:
     return {"found": found, "pinned": pinned, "older_than_14d": older}
 
 
-def format_purge_preview(amount: int, counts: typing.Optional[dict]) -> str:
-    """Kullaniciya onay oncesi gosterilecek purge onizleme metni (Turkce)."""
+def format_purge_preview(amount: int, counts: typing.Optional[dict],
+                         loc: str = "tr") -> str:
+    """Purge preview text shown to the user before confirmation."""
     if not counts:
-        return (
-            f"Silinmesi istenen mesaj: en fazla **{amount}**. "
-            "(Kanal gecmisi onizleme icin okunamadi; kesin sayi silme sonrasi ozette verilir.)"
-        )
+        return _t("mod.purge_preview_fallback", loc, amount=amount)
     lines = [
-        f"Son **{amount}** mesajda **{counts['found']}** mesaj bulundu.",
+        _t("mod.purge_preview_found", loc, amount=amount, found=counts["found"]),
     ]
     if counts["older_than_14d"]:
         lines.append(
-            f"Bunlarin **{counts['older_than_14d']}** tanesi 14 gunden eski "
-            "(tek tek silinir, biraz daha yavas olabilir)."
+            _plural("mod.purge_preview_old", counts["older_than_14d"], loc)
         )
     if counts["pinned"]:
         lines.append(
-            f"**{counts['pinned']}** sabitlenmis mesaj var; "
-            "sabitlenmis mesajlar toplu silme disinda kalabilir."
+            _plural("mod.purge_preview_pinned", counts["pinned"], loc)
         )
     if counts["found"] < amount:
-        lines.append("Kanalda daha fazla mesaj yok; gercekte bulunanlar silinecek.")
+        lines.append(_t("mod.purge_preview_none_left", loc))
     return "\n".join(lines)
 
 
 async def channel_purge_preview(channel, amount: int) -> typing.Optional[dict]:
-    """Kanalin son `amount` mesajini okuyup onizleme sayimlarini dondurur.
+    """Read the channel's last `amount` messages and return preview counts.
 
-    Kanal `history()` sunmuyorsa veya okuma basarisizsa None doner;
-    cagiran `format_purge_preview(amount, None)` ile yedek metni kullanir.
-    Onizleme basarisizligi onay akisini engellemez (fail-open degil,
-    sayim yokken de kullanici sayiyi onayda gorur).
+    Returns None when the channel has no `history()` or the read fails;
+    the caller falls back to `format_purge_preview(amount, None)`. A failed
+    preview never blocks the confirmation flow (fail-open: the user still
+    sees the requested amount at confirmation).
     """
     history = getattr(channel, "history", None)
     if not callable(history):
@@ -1911,64 +2014,71 @@ async def channel_purge_preview(channel, amount: int) -> typing.Optional[dict]:
                 break
         return purge_preview_counts(messages)
     except Exception:
-        log.warning("Purge onizlemesi okunamadi (kanal=%s)", getattr(channel, "id", "?"), exc_info=True)
+        log.warning("Purge preview could not be read (channel=%s)", getattr(channel, "id", "?"), exc_info=True)
         return None
 
 
 def _confirm_embed_text(summary, preview: typing.Optional[str] = None,
-                        irreversible: typing.Optional[bool] = None) -> str:
-    """Onay embed'i aciklama metni (panel ve dogrudan komut ortak yolu)."""
+                        irreversible: typing.Optional[bool] = None,
+                        loc: str = "tr") -> str:
+    """Confirmation embed body text (shared panel + direct-command path)."""
     parts = [f"**{summary}**"]
     if preview:
         parts.append(preview)
     if irreversible is True:
-        parts.append("⚠️ Bu işlem **geri alınamaz**. Emin değilseniz Vazgeç'e basın.")
+        parts.append(_t("mod.confirm_irreversible", loc))
     elif irreversible is False:
-        parts.append("Onaylarsanız işlem sonrası **Geri Al** seçeneği sunulacak.")
+        parts.append(_t("mod.confirm_reversible", loc))
     else:
-        parts.append("Bu işlem geri alınamayabilir. Onaylıyor musunuz?")
+        parts.append(_t("mod.confirm_generic", loc))
     return "\n\n".join(parts)
 
 
 async def _show_confirm(interaction, moderation_cog, action, payload, summary,
                         preview: typing.Optional[str] = None,
                         irreversible: typing.Optional[bool] = None):
-    """Onay gorunumunu gosterir; cagiran onceden defer() yapmis olmali.
+    """Show the confirmation view; the caller must have deferred first.
 
-    `preview`: onay oncesi ozet satirlari (orn. purge sayimlari).
-    `irreversible`: True ise ozete acik "geri alinamaz" uyarisi eklenir;
-    False ise geri-alinabilirlik belirtilir; None ise genel uyarı kalır.
+    `preview`: pre-confirmation summary lines (e.g. purge counts).
+    `irreversible`: True adds an explicit "cannot be undone" warning;
+    False notes undoability; None keeps the generic warning.
     """
+    loc = await _cog_interaction_loc(moderation_cog, interaction)
     embed = standard_embed(
-        "⚠️ İşlem Onayı",
-        _confirm_embed_text(summary, preview, irreversible),
+        _t("mod.confirm_title", loc),
+        _confirm_embed_text(summary, preview, irreversible, loc),
         COLOR_WARNING,
         footer=_footer("modpanel"),
     )
     view = ModConfirmView(moderation_cog, owner_id=interaction.user.id,
-                          action=action, payload=payload, summary=summary)
+                          action=action, payload=payload, summary=summary, loc=loc)
     await interaction.followup.send(embed=embed, view=view, ephemeral=True)
     return view
 
 
 class ModConfirmView(discord.ui.View):
-    """Yikici mod islemleri icin tek onay gorunumu (purge/kick/ban/...).
+    """Single confirmation view for destructive mod actions (purge/kick/ban/...).
 
-    Onaylanmadan hicbir yikici islem calismaz; sahibi disindaki kullanici
-    butonlari kullanamaz ve yetki onay aninda yeniden degerlendirilir.
+    Nothing destructive runs before confirmation; non-owners cannot use the
+    buttons, and permission is re-evaluated at confirmation time.
     """
 
-    def __init__(self, moderation_cog, owner_id=None, action="", payload=None, summary="", cmd_name=None):
+    def __init__(self, moderation_cog, owner_id=None, action="", payload=None, summary="", cmd_name=None, loc="tr"):
         super().__init__(timeout=120)
         self.moderation_cog = moderation_cog
         self.owner_id = owner_id
         self.action = action
         self.payload = payload or {}
         self.summary = summary
-        # Dogrudan komuttan acilan onaylarda komuta ozgu yeniden yetki denetimi;
-        # panelden acilanlarda None kalir ve _can_use_panel kullanilir.
+        # Direct-command confirmations re-check the specific command's
+        # permission; panel-opened ones keep None and use _can_use_panel.
         self.cmd_name = cmd_name
         self.done = False
+        self.btn_confirm.label = _t("mod.btn_confirm", loc)
+        self.btn_cancel.label = _t("mod.btn_cancel", loc)
+
+    async def _loc(self, interaction) -> str:
+        return await _cog_interaction_loc(self.moderation_cog, interaction)
 
     async def _reauthorized(self, interaction) -> bool:
         if self.cmd_name:
@@ -1976,27 +2086,28 @@ class ModConfirmView(discord.ui.View):
         return await self.moderation_cog._can_use_panel(interaction)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        # UX-I: owner_id verilmemis view fail-open olamaz; cagri sitelerinin
-        # tamami owner gonderiyor, varsayilan kapali olmali.
+        # UX-I: a view without owner_id must not fail open; every call
+        # site sends an owner, so the default stays closed.
         return interaction.user.id == self.owner_id
 
     async def _execute(self, ctx):
         cog = self.moderation_cog
         a, pl = self.action, self.payload
+        default_reason = _t("mod.reason_not_specified", await _resolve_loc_for_ctx(ctx))
         if a == "purge":
             await cog.purge(ctx, pl["amount"])
         elif a == "kick":
-            await cog.kick(ctx, pl["member"], reason=pl.get("reason", "Belirtilmedi"))
+            await cog.kick(ctx, pl["member"], reason=pl.get("reason") or default_reason)
         elif a == "ban":
-            await cog.ban(ctx, pl["member"], reason=pl.get("reason", "Belirtilmedi"))
+            await cog.ban(ctx, pl["member"], reason=pl.get("reason") or default_reason)
         elif a == "softban":
-            await cog.softban(ctx, pl["member"], days=pl.get("days", 7), reason=pl.get("reason", "Belirtilmedi"))
+            await cog.softban(ctx, pl["member"], days=pl.get("days", 7), reason=pl.get("reason") or default_reason)
         elif a == "timeout":
-            await cog.timeout(ctx, pl["member"], pl["minutes"], reason=pl.get("reason", "Belirtilmedi"))
+            await cog.timeout(ctx, pl["member"], pl["minutes"], reason=pl.get("reason") or default_reason)
         elif a == "untimeout":
-            await cog.untimeout(ctx, pl["member"], reason=pl.get("reason", "Belirtilmedi"))
+            await cog.untimeout(ctx, pl["member"], reason=pl.get("reason") or default_reason)
         elif a == "unban":
-            await cog.unban(ctx, pl["user_id"], reason=pl.get("reason", "Belirtilmedi"))
+            await cog.unban(ctx, pl["user_id"], reason=pl.get("reason") or default_reason)
         elif a == "nuke":
             await cog.nuke(ctx, pl["channel"])
         elif a == "delete_channel":
@@ -2004,53 +2115,54 @@ class ModConfirmView(discord.ui.View):
         elif a == "clearwarn":
             await cog.clearwarn(ctx, pl["warn_id"])
         else:
-            raise ValueError(f"Bilinmeyen onay aksiyonu: {a!r}")
+            raise ValueError(f"Unknown confirmation action: {a!r}")
 
-    @discord.ui.button(label="✅ Onayla", style=discord.ButtonStyle.success, emoji="✅")
+    @discord.ui.button(label="✅ Confirm", style=discord.ButtonStyle.success, emoji="✅")
     async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await self._loc(interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu onayı yalnızca işlemi başlatan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_confirm", loc), ephemeral=True)
         if self.done:
-            return await interaction.followup.send("ℹ️ Bu işlem için onay zaten kullanıldı.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.confirm_already_used", loc), ephemeral=True)
         if not await self._reauthorized(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True
         ctx = await self.moderation_cog._panel_ctx(interaction)
-        # Komut metodu onay kapisindan gecmis sayilsin (cift onay yok).
+        # Mark the ctx as confirmed so the command method skips its gate (no double confirm).
         ctx._kumiho_confirmed = True
         try:
             await self._execute(ctx)
         except Exception:
-            log.exception("ModPanel onayli islem basarisiz: %s", self.action)
-            # UX-I: ham hata metni kullaniciya gitmez (UX-B kurali); detay logda.
-            return await interaction.followup.send("❌ İşlem uygulanamadı. Durumu kontrol edip gerekirse manuel düzeltin.", ephemeral=True)
-        await interaction.followup.send(f"✅ İşlem uygulandı: {self.summary}", ephemeral=True)
+            log.exception("ModPanel confirmed action failed: %s", self.action)
+            # UX-I: raw error text never reaches the user (UX-B rule); detail stays in logs.
+            return await interaction.followup.send(_t("mod.confirm_failed", loc), ephemeral=True)
+        await interaction.followup.send(_t("mod.confirm_done", loc, summary=self.summary), ephemeral=True)
 
-    @discord.ui.button(label="❌ Vazgeç", style=discord.ButtonStyle.secondary, emoji="❌")
+    @discord.ui.button(label="❌ Cancel", style=discord.ButtonStyle.secondary, emoji="❌")
     async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await self._loc(interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu onayı yalnızca işlemi başlatan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_confirm", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True
-        await interaction.followup.send(f"↩️ İşlem iptal edildi: {self.summary}", ephemeral=True)
+        await interaction.followup.send(_t("mod.confirm_cancelled", loc, summary=self.summary), ephemeral=True)
 
 
 class ModUndoView(discord.ui.View):
-    """Islem sonrasi tek kullanimlik "Geri Al" gorunumu.
+    """Single-use post-action "Undo" view.
 
-    `on_undo(interaction)` geri alma islemini yapar ve sonuc metnini doner.
-    Sahibi disindaki kullanici butonu kullanamaz; yetki geri alma aninda
-    yeniden degerlendirilir (panel deseniyle ayni). Geri alma basarisiz
-    olursa kullaniciya acikca "manuel duzeltmeniz gerekebilir" denir —
-    sessizce yutulmaz.
+    `on_undo(interaction)` performs the undo and returns the result text.
+    Non-owners cannot use the button; permission is re-evaluated at undo
+    time (same pattern as the panel). A failed undo tells the user plainly
+    that manual fixing may be needed — never swallowed silently.
     """
 
-    def __init__(self, moderation_cog, owner_id=None, on_undo=None, summary="", timeout=180, cmd_name=None):
+    def __init__(self, moderation_cog, owner_id=None, on_undo=None, summary="", timeout=180, cmd_name=None, loc="tr"):
         super().__init__(timeout=timeout)
         self.moderation_cog = moderation_cog
         self.owner_id = owner_id
@@ -2058,6 +2170,11 @@ class ModUndoView(discord.ui.View):
         self.summary = summary
         self.cmd_name = cmd_name
         self.done = False
+        self.btn_undo.label = _t("mod.btn_undo", loc)
+        self.btn_dismiss.label = _t("common.close", loc)
+
+    async def _loc(self, interaction) -> str:
+        return await _cog_interaction_loc(self.moderation_cog, interaction)
 
     async def _reauthorized(self, interaction) -> bool:
         if self.cmd_name:
@@ -2065,237 +2182,264 @@ class ModUndoView(discord.ui.View):
         return await self.moderation_cog._can_use_panel(interaction)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        # UX-I: owner_id verilmemis view fail-open olamaz; cagri sitelerinin
-        # tamami owner gonderiyor, varsayilan kapali olmali.
+        # UX-I: a view without owner_id must not fail open; every call
+        # site sends an owner, so the default stays closed.
         return interaction.user.id == self.owner_id
 
-    @discord.ui.button(label="↩️ Geri Al", style=discord.ButtonStyle.primary, emoji="↩️")
+    @discord.ui.button(label="↩️ Undo", style=discord.ButtonStyle.primary, emoji="↩️")
     async def btn_undo(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await self._loc(interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu geri almayı yalnızca işlemi yapan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_undo", loc), ephemeral=True)
         if self.done:
-            return await interaction.followup.send("ℹ️ Bu geri alma zaten kullanıldı.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.undo_already_used", loc), ephemeral=True)
         if not await self._reauthorized(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         if self.on_undo is None:
-            return await interaction.followup.send("ℹ️ Bu işlem için geri alma tanımlı değil.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.undo_not_defined", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True
         try:
             result = await self.on_undo(interaction)
         except Exception:
-            log.exception("ModPanel geri alma basarisiz: %s", self.summary)
-            # UX-I: ham hata metni kullaniciya gitmez (UX-B kurali); detay logda.
+            log.exception("ModPanel undo failed: %s", self.summary)
+            # UX-I: raw error text never reaches the user (UX-B rule); detail stays in logs.
             return await interaction.followup.send(
-                "❌ Geri alma uygulanamadı.\nDurumu manuel düzeltmeniz gerekebilir.", ephemeral=True)
-        await interaction.followup.send(f"↩️ Geri alındı: {result or self.summary}", ephemeral=True)
+                _t("mod.undo_failed", loc), ephemeral=True)
+        await interaction.followup.send(_t("mod.undo_result", loc, result=result or self.summary), ephemeral=True)
 
-    @discord.ui.button(label="Kapat", style=discord.ButtonStyle.secondary, emoji="✖️")
+    @discord.ui.button(label="Close", style=discord.ButtonStyle.secondary, emoji="✖️")
     async def btn_dismiss(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await self._loc(interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu görünümü yalnızca işlemi yapan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_view", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True
-        await interaction.followup.send("ℹ️ Geri alma kapatıldı; işlem aynen kaldı.", ephemeral=True)
+        await interaction.followup.send(_t("mod.undo_dismissed", loc), ephemeral=True)
 
 
-class ReasonModal(discord.ui.Modal, title='İşlem Sebebi'):
+class ReasonModal(discord.ui.Modal, title='Reason'):
     reason = discord.ui.TextInput(
-        label='Sebep',
+        label='Reason',
         style=discord.TextStyle.paragraph,
-        placeholder='Neden bu işlemi yapıyorsunuz? (İsteğe bağlı)',
+        placeholder='Why are you taking this action? (Optional)',
         required=False,
         max_length=300
     )
 
-    def __init__(self, action: str, member: discord.Member, moderation_cog):
+    def __init__(self, action: str, member: discord.Member, moderation_cog, loc="tr"):
         super().__init__()
         self.action = action
         self.member = member
         self.moderation_cog = moderation_cog
-        self.title = f"{action.capitalize()} - {member.display_name}"
+        self.title = _t("mod.modal_reason_title", loc, action=action.capitalize(), member=member.display_name)
+        self.reason.label = _t("mod.modal_reason_label", loc)
+        self.reason.placeholder = _t("mod.modal_reason_placeholder", loc)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
-        reason_val = self.reason.value or "Belirtilmedi"
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        reason_val = self.reason.value or _t("mod.reason_not_specified", loc)
         if self.action not in ("kick", "ban", "softban"):
-            return await interaction.followup.send("❌ Geçersiz işlem.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.modal_invalid_action", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
-        summary = f"{self.member.mention} için `{self.action}` işlemi (Sebep: {reason_val})"
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+        summary = _t("mod.summary_action_reason", loc, mention=self.member.mention, action=self.action, reason=reason_val)
         await _show_confirm(interaction, self.moderation_cog, self.action,
                             {"member": self.member, "reason": reason_val}, summary,
                             irreversible=(self.action != "ban"))
 
 
-class TimeoutModal(discord.ui.Modal, title='Susturma (Mute)'):
+class TimeoutModal(discord.ui.Modal, title='Timeout'):
     duration = discord.ui.TextInput(
-        label='Süre (w-d-h-m)',
+        label='Duration (w-d-h-m)',
         style=discord.TextStyle.short,
-        placeholder='Örn: 1d 2h 30m',
+        placeholder='E.g. 1d 2h 30m',
         required=True,
         max_length=50
     )
     reason = discord.ui.TextInput(
-        label='Sebep',
+        label='Reason',
         style=discord.TextStyle.paragraph,
-        placeholder='Neden susturuyorsunuz? (İsteğe bağlı)',
+        placeholder='Why are you muting? (Optional)',
         required=False,
         max_length=300
     )
 
-    def __init__(self, member: discord.Member, moderation_cog):
+    def __init__(self, member: discord.Member, moderation_cog, loc="tr"):
         super().__init__()
         self.member = member
         self.moderation_cog = moderation_cog
+        self.title = _t("mod.modal_timeout_title", loc)
+        self.duration.label = _t("mod.modal_timeout_duration_label", loc)
+        self.duration.placeholder = _t("mod.modal_timeout_duration_placeholder", loc)
+        self.reason.label = _t("mod.modal_reason_label", loc)
+        self.reason.placeholder = _t("mod.modal_timeout_reason_placeholder", loc)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
-        reason_val = self.reason.value or "Belirtilmedi"
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        reason_val = self.reason.value or _t("mod.reason_not_specified", loc)
         minutes = parse_timeout_duration(self.duration.value)
         if minutes <= 0:
-            return await interaction.followup.send("❌ Geçersiz süre formatı! Lütfen '1d 2h' gibi bir format kullanın.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.timeout_invalid_format", loc), ephemeral=True)
         if minutes > 40320:
-            return await interaction.followup.send("❌ Maksimum 28 gün (40320 dakika) susturabilirsiniz.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.timeout_too_long", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
-        summary = f"{self.member.mention} {minutes} dakika susturulacak (Sebep: {reason_val})"
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+        summary = _t("mod.summary_timeout", loc, mention=self.member.mention, minutes=minutes, reason=reason_val)
         await _show_confirm(interaction, self.moderation_cog, "timeout",
                             {"member": self.member, "minutes": minutes, "reason": reason_val}, summary,
                             irreversible=False)
 
 
-class PurgeModal(discord.ui.Modal, title='Mesajları Temizle'):
+class PurgeModal(discord.ui.Modal, title='Clear Messages'):
     amount = discord.ui.TextInput(
-        label='Silinecek Mesaj Sayısı',
+        label='Number of Messages to Delete',
         style=discord.TextStyle.short,
-        placeholder='1-500 arası bir sayı',
+        placeholder='A number between 1-500',
         required=True,
         max_length=4
     )
 
-    def __init__(self, moderation_cog):
+    def __init__(self, moderation_cog, loc="tr"):
         super().__init__()
         self.moderation_cog = moderation_cog
+        self.title = _t("mod.modal_purge_title", loc)
+        self.amount.label = _t("mod.modal_purge_label", loc)
+        self.amount.placeholder = _t("mod.modal_purge_placeholder", loc)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         amt = parse_purge_amount(self.amount.value)
         if amt is None:
-            return await interaction.followup.send("❌ Lütfen 1-500 arasında geçerli bir sayı girin.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.purge_invalid_number", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         channel = interaction.channel
-        ch_name = getattr(channel, "mention", None) or getattr(channel, "name", "bu kanal")
-        summary = f"{ch_name} kanalından {amt} mesaj toplu silinecek"
-        preview = format_purge_preview(amt, await channel_purge_preview(channel, amt))
+        ch_name = getattr(channel, "mention", None) or getattr(channel, "name", None) or _t("mod.this_channel", loc)
+        summary = _t("mod.summary_purge", loc, channel=ch_name, amount=amt)
+        preview = format_purge_preview(amt, await channel_purge_preview(channel, amt), loc)
         await _show_confirm(interaction, self.moderation_cog, "purge", {"amount": amt}, summary,
                             preview=preview, irreversible=True)
 
 
-class UnbanModal(discord.ui.Modal, title='Ban Kaldır (Unban)'):
+class UnbanModal(discord.ui.Modal, title='Remove Ban (Unban)'):
     user_id_input = discord.ui.TextInput(
-        label='Kullanıcı ID',
+        label='User ID',
         style=discord.TextStyle.short,
-        placeholder='Banı kaldırılacak kullanıcının IDsi',
+        placeholder='ID of the user whose ban will be removed',
         required=True,
         max_length=20
     )
     reason = discord.ui.TextInput(
-        label='Sebep',
+        label='Reason',
         style=discord.TextStyle.paragraph,
-        placeholder='Neden banı kaldırıyorsunuz? (İsteğe bağlı)',
+        placeholder='Why are you removing the ban? (Optional)',
         required=False,
         max_length=300
     )
 
-    def __init__(self, moderation_cog):
+    def __init__(self, moderation_cog, loc="tr"):
         super().__init__()
         self.moderation_cog = moderation_cog
+        self.title = _t("mod.modal_unban_title", loc)
+        self.user_id_input.label = _t("mod.field_user_id", loc)
+        self.user_id_input.placeholder = _t("mod.modal_unban_id_placeholder", loc)
+        self.reason.label = _t("mod.modal_reason_label", loc)
+        self.reason.placeholder = _t("mod.modal_unban_reason_placeholder", loc)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         raw = (self.user_id_input.value or "").strip()
         if not raw.isdigit():
-            return await interaction.followup.send("❌ Geçerli bir kullanıcı ID girin (sadece rakam).", ephemeral=True)
+            return await interaction.followup.send(_t("mod.unban_invalid_id", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
-        reason_val = self.reason.value or "Belirtilmedi"
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+        reason_val = self.reason.value or _t("mod.reason_not_specified", loc)
         user_id = int(raw)
-        summary = f"<@{user_id}> kullanıcısının banı kaldırılacak (Sebep: {reason_val})"
+        summary = _t("mod.summary_unban", loc, user_id=user_id, reason=reason_val)
         await _show_confirm(interaction, self.moderation_cog, "unban",
                             {"user_id": user_id, "reason": reason_val}, summary)
 
 
-class SlowmodeModal(discord.ui.Modal, title='Kanal Yavaş Modu'):
+class SlowmodeModal(discord.ui.Modal, title='Channel Slowmode'):
     seconds = discord.ui.TextInput(
-        label='Bekleme Süresi (Saniye veya "off")',
+        label='Delay (Seconds or "off")',
         style=discord.TextStyle.short,
-        placeholder='Örn: 5, 10, 60 veya off',
+        placeholder='E.g. 5, 10, 60 or off',
         required=True,
         max_length=10
     )
 
-    def __init__(self, moderation_cog):
+    def __init__(self, moderation_cog, loc="tr"):
         super().__init__()
         self.moderation_cog = moderation_cog
+        self.title = _t("mod.modal_slowmode_title", loc)
+        self.seconds.label = _t("mod.modal_slowmode_label", loc)
+        self.seconds.placeholder = _t("mod.modal_slowmode_placeholder", loc)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         ctx = await self.moderation_cog._panel_ctx(interaction)
         await self.moderation_cog.slowmode(ctx, seconds=self.seconds.value.strip(), channel=interaction.channel)
-        await interaction.followup.send("✅ Yavaş mod güncellendi.", ephemeral=True)
+        await interaction.followup.send(_t("mod.slowmode_updated", loc), ephemeral=True)
 
 
 class MemberSelect(discord.ui.UserSelect):
-    def __init__(self, action: str, moderation_cog, owner_id=None):
-        super().__init__(placeholder="İşlem yapılacak üyeyi seçin...", min_values=1, max_values=1)
+    def __init__(self, action: str, moderation_cog, owner_id=None, loc="tr"):
+        super().__init__(placeholder=_t("mod.member_select_placeholder", loc), min_values=1, max_values=1)
         self.action_type = action
         self.moderation_cog = moderation_cog
         self.owner_id = owner_id
 
     async def callback(self, interaction: discord.Interaction):
         member = self.values[0]
-        # Modal acma yolu defer edemez (modal ilk yanittir); yetki once kontrol edilir.
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        # The modal-opening path cannot defer (the modal is the first
+        # response); permission is checked first.
         if interaction.user.id != self.owner_id:
-            return await interaction.response.send_message("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.response.send_message(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.response.send_message("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.response.send_message(_t("mod.no_permission_panel", loc), ephemeral=True)
         if not isinstance(member, discord.Member):
-            return await interaction.response.send_message("❌ Sadece sunucudaki üyeleri seçebilirsiniz.", ephemeral=True)
+            return await interaction.response.send_message(_t("mod.member_select_only_members", loc), ephemeral=True)
 
         if self.action_type in ["kick", "ban", "softban"]:
-            modal = ReasonModal(self.action_type, member, self.moderation_cog)
+            modal = ReasonModal(self.action_type, member, self.moderation_cog, loc=loc)
             await interaction.response.send_modal(modal)
         elif self.action_type == "warns":
             await interaction.response.defer(ephemeral=True)
-            embed = await self.moderation_cog._warns_embed(interaction.guild, member)
+            embed = await self.moderation_cog._warns_embed(interaction.guild, member, loc)
             await interaction.followup.send(embed=embed, ephemeral=True)
         elif self.action_type == "timeout":
             if member.is_timed_out():
                 await interaction.response.defer(ephemeral=True)
-                summary = f"{member.mention} kullanıcısının susturması kaldırılacak"
+                summary = _t("mod.summary_untimeout_panel", loc, mention=member.mention)
                 await _show_confirm(interaction, self.moderation_cog, "untimeout",
-                                    {"member": member, "reason": "ModPanel üzerinden kaldırıldı"}, summary)
+                                    {"member": member, "reason": _t("mod.reason_panel_untimeout_removed", loc)}, summary)
             else:
-                modal = TimeoutModal(member, self.moderation_cog)
+                modal = TimeoutModal(member, self.moderation_cog, loc=loc)
                 await interaction.response.send_modal(modal)
 
 
 class MemberSelectView(discord.ui.View):
-    def __init__(self, action: str, moderation_cog, owner_id=None):
+    def __init__(self, action: str, moderation_cog, owner_id=None, loc="tr"):
         super().__init__(timeout=120)
-        self.add_item(MemberSelect(action, moderation_cog, owner_id=owner_id))
+        self.add_item(MemberSelect(action, moderation_cog, owner_id=owner_id, loc=loc))
 
 
 class ModPanelView(discord.ui.View):
-    """Tek giris noktasi `f.modpanel`: buton -> (uye secimi/modal) -> onay -> islem."""
+    """Single entry point `f.modpanel`: button -> (member select/modal) -> confirm -> action."""
 
     def __init__(self, moderation_cog, owner_id=None):
         super().__init__(timeout=None)
@@ -2303,70 +2447,81 @@ class ModPanelView(discord.ui.View):
         self.owner_id = owner_id
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        # UX-I: owner_id verilmemis view fail-open olamaz; cagri sitelerinin
-        # tamami owner gonderiyor, varsayilan kapali olmali.
+        # UX-I: a view without owner_id must not fail open; every call
+        # site sends an owner, so the default stays closed.
         return interaction.user.id == self.owner_id
 
     async def _open_member_select(self, interaction, action, prompt):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
-        await interaction.followup.send(prompt, view=MemberSelectView(action, self.moderation_cog, owner_id=self.owner_id), ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+        await interaction.followup.send(prompt, view=MemberSelectView(action, self.moderation_cog, owner_id=self.owner_id, loc=loc), ephemeral=True)
 
     async def _open_modal_checked(self, interaction, modal):
-        # Modal ilk yanit olmak zorunda; defer edilemez, yetki modal oncesi kontrol edilir.
+        # The modal must be the first response; it cannot be deferred, so
+        # permission is checked before opening it.
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.response.send_message("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.response.send_message(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.response.send_message("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.response.send_message(_t("mod.no_permission_panel", loc), ephemeral=True)
         await interaction.response.send_modal(modal)
 
     @discord.ui.button(label="Kick", style=discord.ButtonStyle.danger, emoji="👢", row=0)
     async def btn_kick(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_member_select(interaction, "kick", "Kimi sunucudan atacaksınız?")
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_member_select(interaction, "kick", _t("mod.panel_prompt_kick", loc))
 
     @discord.ui.button(label="Ban", style=discord.ButtonStyle.danger, emoji="🔨", row=0)
     async def btn_ban(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_member_select(interaction, "ban", "Kimi yasaklayacaksınız?")
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_member_select(interaction, "ban", _t("mod.panel_prompt_ban", loc))
 
     @discord.ui.button(label="Softban", style=discord.ButtonStyle.danger, emoji="🧹", row=0)
     async def btn_softban(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_member_select(interaction, "softban", "Kime softban uygulayacaksınız (Mesajları silinip atılacak)?")
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_member_select(interaction, "softban", _t("mod.panel_prompt_softban", loc))
 
     @discord.ui.button(label="Mute/Unmute", style=discord.ButtonStyle.secondary, emoji="⏱️", row=0)
     async def btn_mute(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_member_select(interaction, "timeout", "Kimi susturacaksınız (veya susturmasını kaldıracaksınız)?")
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_member_select(interaction, "timeout", _t("mod.panel_prompt_timeout", loc))
 
     @discord.ui.button(label="Unban", style=discord.ButtonStyle.primary, emoji="✅", row=0)
     async def btn_unban(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_modal_checked(interaction, UnbanModal(self.moderation_cog))
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_modal_checked(interaction, UnbanModal(self.moderation_cog, loc=loc))
 
     @discord.ui.button(label="Purge", style=discord.ButtonStyle.primary, emoji="🧹", row=1)
     async def btn_purge(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_modal_checked(interaction, PurgeModal(self.moderation_cog))
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_modal_checked(interaction, PurgeModal(self.moderation_cog, loc=loc))
 
     @discord.ui.button(label="Nuke", style=discord.ButtonStyle.danger, emoji="☢️", row=1)
     async def btn_nuke(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         channel = interaction.channel
-        ch_name = getattr(channel, "mention", None) or getattr(channel, "name", "bu kanal")
+        ch_name = getattr(channel, "mention", None) or getattr(channel, "name", None) or _t("mod.this_channel", loc)
         await _show_confirm(interaction, self.moderation_cog, "nuke",
-                            {"channel": channel}, f"{ch_name} kanalı sıfırlanacak (nuke)",
+                            {"channel": channel}, _t("mod.summary_nuke_panel", loc, channel=ch_name),
                             irreversible=True)
 
     @discord.ui.button(label="Lock / Unlock", style=discord.ButtonStyle.secondary, emoji="🔒", row=1)
     async def btn_lock(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         ctx = await self.moderation_cog._panel_ctx(interaction)
         channel = interaction.channel
         perms = channel.overwrites_for(ctx.guild.default_role)
@@ -2374,15 +2529,16 @@ class ModPanelView(discord.ui.View):
         if perms.send_messages is False:
             perms.send_messages = None
             await channel.set_permissions(ctx.guild.default_role, overwrite=perms, reason="ModPanel: Unlock")
-            await interaction.followup.send("✅ Kanal kilidi açıldı.", ephemeral=True)
+            await interaction.followup.send(_t("mod.channel_unlocked", loc), ephemeral=True)
         else:
             perms.send_messages = False
             await channel.set_permissions(ctx.guild.default_role, overwrite=perms, reason="ModPanel: Lock")
-            await interaction.followup.send("✅ Kanal kilitlendi.", ephemeral=True)
+            await interaction.followup.send(_t("mod.channel_locked", loc), ephemeral=True)
 
     @discord.ui.button(label="Slowmode", style=discord.ButtonStyle.secondary, emoji="⏳", row=1)
     async def btn_slowmode(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_modal_checked(interaction, SlowmodeModal(self.moderation_cog))
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_modal_checked(interaction, SlowmodeModal(self.moderation_cog, loc=loc))
 
 
 async def setup(bot: commands.Bot) -> None:
