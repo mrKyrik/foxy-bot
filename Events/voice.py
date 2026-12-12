@@ -98,7 +98,8 @@ class VoiceEvents(commands.Cog):
                 embed.color = discord.Color.green()
                 embed.description = f"**Kullanıcı:** {member.mention} (`{member.id}`)\n**Kanal:** {after.channel.mention}"
                 try: await log_channel.send(embed=embed)
-                except discord.Forbidden: pass
+                except discord.Forbidden as exc:
+                    log.warning("ses_join logu gonderilemedi (guild=%s, kanal=%s, uye=%s): %s", member.guild.id, log_channel.id, member.id, exc)
 
         # 2. Leave (Kanaldan Çıkış)
         elif before.channel is not None and after.channel is None:
@@ -124,7 +125,8 @@ class VoiceEvents(commands.Cog):
                 embed.color = discord.Color.red()
                 embed.description = f"**Kullanıcı:** {member.mention} (`{member.id}`)\n**Kanal:** {before.channel.mention}\n**⏳ Seste Kalma Süresi:** {duration_str}"
                 try: await log_channel.send(embed=embed)
-                except discord.Forbidden: pass
+                except discord.Forbidden as exc:
+                    log.warning("ses_leave logu gonderilemedi (guild=%s, kanal=%s, uye=%s): %s", member.guild.id, log_channel.id, member.id, exc)
 
         # 3. Switch (Kanal Değiştirme)
         elif before.channel and after.channel and before.channel != after.channel:
@@ -151,7 +153,8 @@ class VoiceEvents(commands.Cog):
                 embed.color = discord.Color.blue()
                 embed.description = f"**Kullanıcı:** {member.mention} (`{member.id}`)\n**Eski Kanal:** {before.channel.mention}\n**Yeni Kanal:** {after.channel.mention}"
                 try: await log_channel.send(embed=embed)
-                except discord.Forbidden: pass
+                except discord.Forbidden as exc:
+                    log.warning("ses_switch logu gonderilemedi (guild=%s, kanal=%s, uye=%s): %s", member.guild.id, log_channel.id, member.id, exc)
 
         # 3. Stream / Camera (Ekran ve Kamera)
         channel_id = str(after.channel.id) if after.channel else (str(before.channel.id) if before.channel else None)
@@ -175,7 +178,8 @@ class VoiceEvents(commands.Cog):
                 embed.color = discord.Color.purple()
                 embed.description = f"**Kullanıcı:** {member.mention}\n**Kanal:** <#{channel_id}>"
                 try: await log_channel.send(embed=embed)
-                except discord.Forbidden: pass
+                except discord.Forbidden as exc:
+                    log.warning("ses_stream logu gonderilemedi (guild=%s, kanal=%s, uye=%s): %s", member.guild.id, log_channel.id, member.id, exc)
 
         if before.self_video != after.self_video:
             action = "Kamera açtı" if after.self_video else "Kamera kapattı"
@@ -192,7 +196,8 @@ class VoiceEvents(commands.Cog):
                 embed.color = discord.Color.teal()
                 embed.description = f"**Kullanıcı:** {member.mention}\n**Kanal:** <#{channel_id}>"
                 try: await log_channel.send(embed=embed)
-                except discord.Forbidden: pass
+                except discord.Forbidden as exc:
+                    log.warning("ses_camera logu gonderilemedi (guild=%s, kanal=%s, uye=%s): %s", member.guild.id, log_channel.id, member.id, exc)
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(VoiceEvents(bot))

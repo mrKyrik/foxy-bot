@@ -60,7 +60,8 @@ class ApplicationEvents(commands.Cog):
                         timestamp=discord.utils.utcnow()
                     )
                     try: await log_channel.send(embed=embed)
-                    except discord.Forbidden: pass
+                    except discord.Forbidden as exc:
+                        log.warning("app_accept logu gonderilemedi (guild=%s, kanal=%s, thread=%s): %s", after.guild.id, log_channel.id, after.id, exc)
             
             elif "red" in tag_name or "iptal" in tag_name:
                 if hasattr(self.bot, "db"):
@@ -84,7 +85,8 @@ class ApplicationEvents(commands.Cog):
                         timestamp=discord.utils.utcnow()
                     )
                     try: await log_channel.send(embed=embed)
-                    except discord.Forbidden: pass
+                    except discord.Forbidden as exc:
+                        log.warning("app_reject logu gonderilemedi (guild=%s, kanal=%s, thread=%s): %s", after.guild.id, log_channel.id, after.id, exc)
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(ApplicationEvents(bot))
