@@ -78,5 +78,15 @@
     "usage_body": "Verwende den Befehl so:",
     "usage_command_field": "Befehl",
     "usage_footer": "{bot} • Hilfe"
+  },
+  "locale_prompt": {
+    "ask_tr": "💬 Der Bot auf diesem Server spricht {resolved}. Sollen wir auf Türkisch umschalten?\n💬 This server's bot speaks {resolved}. Shall we switch to Turkish?",
+    "ask_en": "💬 Der Bot auf diesem Server spricht {resolved}. Sollen wir auf Englisch umschalten?\n💬 This server's bot speaks {resolved}. Shall we switch to English?",
+    "decline_tr": "Nein, so lassen",
+    "decline_en": "Nein, so bleibt es",
+    "accepted_tr": "✅ Alles klar, ich spreche ab jetzt Türkisch.\n✅ Done, I'll speak Turkish from now on.",
+    "accepted_en": "✅ Alles klar, ich spreche ab jetzt Englisch.\n✅ Done, I'll speak English from now on.",
+    "declined_tr": "Alles klar, ich behalte die aktuelle Sprache bei. Du kannst sie jederzeit mit /language ändern.\nOkay, I'll keep the current language. You can change it anytime with /language.",
+    "declined_en": "Okay, I'll keep the current language. You can change it anytime with /language.\nAlles klar, ich behalte die aktuelle Sprache bei. Du kannst sie jederzeit mit /language ändern."
   }
 }
