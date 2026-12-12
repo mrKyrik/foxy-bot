@@ -2230,6 +2230,7 @@ class Economy(commands.Cog, name="Economy"):
                     command="gamble highlow",
                 )
         except asyncio.TimeoutError:
+            # No guess within the window: the bet is refunded via add_wallet.
             await self.add_wallet(ctx.guild.id, ctx.author.id, bet_amount)
             embed = warning(
                 t("economy.title_timeout", loc),
