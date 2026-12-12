@@ -98,8 +98,11 @@ class Members(commands.Cog):
             embed.add_field(name="Kaydedilen Rol Sayısı", value=str(len(roles)), inline=True)
             try:
                 await log_channel.send(embed=embed)
-            except discord.Forbidden:
-                pass
+            except discord.Forbidden as exc:
+                log.warning(
+                    "ayrilan uye rol logu gonderilemedi (guild=%s, kanal=%s, uye=%s): %s",
+                    member.guild.id, log_channel.id, member.id, exc, exc_info=True,
+                )
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member) -> None:
@@ -146,8 +149,11 @@ class Members(commands.Cog):
             embed.description = f"**Kullanıcı:** {member.mention} ({member.id}) sunucuya geri döndü. Rol hafızası durumu:\n\n✅ **Geri Yüklenen Roller**\n{mentions_str[:1000]}"
             try:
                 await log_channel.send(embed=embed)
-            except discord.Forbidden:
-                pass
+            except discord.Forbidden as exc:
+                log.warning(
+                    "geri yuklenen roller logu gonderilemedi (guild=%s, kanal=%s, uye=%s): %s",
+                    member.guild.id, log_channel.id, member.id, exc, exc_info=True,
+                )
 
     @commands.Cog.listener()
     async def on_member_update(self, before: discord.Member, after: discord.Member) -> None:
@@ -220,7 +226,11 @@ class Members(commands.Cog):
                 embed.add_field(name="Yetkili", value=mod_user_str, inline=True)
                 embed.add_field(name="Eklenen Rol", value=role.mention, inline=False)
                 try: await log_channel.send(embed=embed)
-                except discord.Forbidden: pass
+                except discord.Forbidden as exc:
+                    log.warning(
+                        "rol eklendi logu gonderilemedi (guild=%s, kanal=%s, uye=%s, rol=%s): %s",
+                        before.guild.id, log_channel.id, after.id, role.id, exc, exc_info=True,
+                    )
 
         for role in removed_roles:
             # DB logu
@@ -263,7 +273,11 @@ class Members(commands.Cog):
                 embed.add_field(name="Yetkili", value=mod_user_str, inline=True)
                 embed.add_field(name="Alınan Rol", value=role.mention, inline=False)
                 try: await log_channel.send(embed=embed)
-                except discord.Forbidden: pass
+                except discord.Forbidden as exc:
+                    log.warning(
+                        "rol alindi logu gonderilemedi (guild=%s, kanal=%s, uye=%s, rol=%s): %s",
+                        before.guild.id, log_channel.id, after.id, role.id, exc, exc_info=True,
+                    )
 
     @commands.Cog.listener()
     async def on_member_ban(self, guild: discord.Guild, user: discord.abc.User) -> None:
