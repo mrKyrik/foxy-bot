@@ -560,3 +560,8 @@
 - pm2 restart Kumiho-Bot + Kumiho-API: ikisi de online. Bot logları: Oracle havuz OK; 22 taşma komutu guild kapsamına taşındı (log uyarıları); setup_hook sync 100 komut; on_ready "Global slash sync tamamlandı: 100 komut"; "Guild slash sync tamamlandı" iki guildde de 22 komut; owner DM gönderildi; "Web API komut registry güncellendi". Cog yüklenemedi hatası yok. (private_voice 'channel123' ERROR'ı 2026-08-27'den beri süren eski hata, değişiklikle ilgisiz.)
 - Registry DB doğrulaması (sunucudan SELECT): bot_commands_registry 243 satır; kick/daily/8ball/sync/form_olustur/warn/ping kayıtlı (slash/hybrid dahil).
 - Discord'a komut yazılmadı; canlı slash testi kullanıcıda. web_sessions şema kartına (t_3a3f2d07) dokunulmadı.
+
+## tickets transcript log kanalina gonderim sessiz kaybi (t_81750e90)
+- Etki analizi (öncesi+sonrası aynı): `Commands.tickets` import Edenler: main.py (kalıcı view kaydı), Commands/administration/setup.py (TicketOpenView), Commands/forms.py (TicketCloseView), tests. `confirm_close` yalnızca `confirm_close_btn` custom_id'li Discord buton callback'i (TicketCloseView :325'te kurar); string dispatch/getattr ile çağrı, FastAPI route, dashboard tüketicisi bulunamadı.
+- Değişiklik (Commands/tickets.py:406-407): `except Exception: pass` yerine `log.warning(... ticket_id=%s log_chan=%s, exc_info=True)` (desen: night/tickets-transcript-log :381). Swallow/DB closed/kanal silme akışı aynı; yalnızca görünürlük eklendi.
+- Test: yeni tests/test_tickets_transcript_send_log.py (log_chan.send RuntimeError → warning'de T-42+888+exc_info, DB execute+channel send/delete sürüyor). py_compile OK, import smoke OK, pytest (yeni+test_slash_ticket_form+test_discord_ux) 28 passed. Grep: :406-407'de artık pass yok, log.warning var.
