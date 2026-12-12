@@ -680,3 +680,11 @@
 - Panel kaniti: grup callback'leri `Commands/administration/setup.py` icindeki SetupView'lari aciyor (Ticket 271, Form 1006, Forum 1322, Suggestion 1083); `/form` paneli ozel form modalini da iceriyor.
 - Cikti: `docs/night-shift/slash-grouping/ticket-form-forum-oneri.md` (envanter + siniflandirma + gruplama + grup bazli karar + sonuc tablosu 7->4 + uygulama notlari). Urun kodu DEGISMEDI, test kosulmadi (yalniz doc), push/deploy yok.
 - Duzeltme notu: ilk taslakta toplam satir 2440 yazildi, `wc -l` ile 2439 dogrulandi ve duzeltildi.
+
+## 2026-12-12 15:56 GRUP-5G ticket-form nihai plan teyidi (t_5fb33f37)
+- Adım 1 (oryantasyon): `kanban_show(t_5fb33f37)` + workspace `git status --short --branch`/`git log --oneline -3` → branch `kumiho/t_19494f49-grup-5-ticket-form-forum-oneri-slash-gru`, HEAD `3ba1384` (GRUP-5 önerisi), çalışma ağacı temizdi.
+- Adım 2 (belge okuma + slot teyidi): `docs/night-shift/slash-grouping/ticket-form-forum-oneri.md` okundu; alan slotu değişmemiş doğrulandı — §3 satır 159 "**7 → 4 üst slash slotu (−3)**", §5 satır 203 sonuç tablosu önce/sonra **7 | 4 | −3**; önceki GRUP-5 walkthrough kaydı ve `3ba1384` commit'i de 7→4 diyor. `grep "Nihai Plan"` iki belgede de sonuçsuzdu (onay satırı yoktu).
+- Adım 3 (doc güncellemesi): Belge sonuna (§7 Doğrulama kayıtları sonrasına) tek satır eklendi: "**Nihai Plan onayı (GRUP-5G, t_5fb33f37, 2026-12-12):** Bu belge nihai plan olarak işaretlendi; alan slotu değişmedi (7 → 4, −3 slot)." Yalnız doc; ürün kodu değiştirilmedi.
+- Adım 4 (bu kayıt): Her adım bu walkthrough'a yazıldı (sona ekleme kuralı).
+- Adım 5 (doğrulama): `git diff`/`git diff --stat` ile yalnız 2 doc dosyası değiştiği (ticket-form-forum-oneri.md + WALKTHROUGH.md) ve ürün kodu diff'i olmadığı denetlenecek; test koşulmadı (kod değişikliği yok, doc-only kart).
+- Adım 6 (commit): Bu kayıtla birlikte aynı branch'te commit'lenecek; push yok. Rate limit (429) oluşmadı.

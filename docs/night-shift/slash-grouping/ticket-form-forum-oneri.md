@@ -236,3 +236,5 @@ keşfedilebilirlik/yetki maliyeti getirir (tek kök).
 - DB: `core/database.py` ve `main.py` tarandı; komut bazlı kullanım
   sayacı içeren tablo yok (`bot_commands_registry` statik listedir).
 - Ürün kodu değişikliği: yok. Test koşulmadı (değişen kod yok).
+
+**Nihai Plan onayı (GRUP-5G, t_5fb33f37, 2026-12-12):** Bu belge nihai plan olarak işaretlendi; alan slotu değişmedi (7 → 4, −3 slot).
