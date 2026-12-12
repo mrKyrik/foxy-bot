@@ -2544,3 +2544,7 @@ VERIFY PASS
 - İçerik: 5 persona × 7 görev = 35 görev (grep doğrulandı: P1-1..P5-7, her görevde Görev/Başarı kriteri/Tuzak notu). Özel görevler dahil: P1 tur+ilk para, P2 log+mod paneli, P3 uyarı+geçmiş+yetki-hata yönlendirmesi, P4 /language+tüm kurulum EN+hata dili, P5 giveaway+özel ses+form+seviye ödül rolü. RUBRIC.md: Tamamlandı/Kısmi/Başarısız puanları + adım sayısı, takılma (alıntılı), yanlış yol, "0 bilgiyle" testi + kayıt formu + persona toplam eşikleri.
 - Sınırlar korundu: yalnız docs/night-shift/ux-sim/ altında 2 dosya + bu walkthrough kaydı; ürün kodu değişmedi, ürün testi koşulmadı (doküman-only kart).
 
+## 2026-12-13 UX-P4 English Admin persona simulasyonu (t_4d8217cb)
+- Rapor: docs/night-shift/ux-sim/persona-p4-report.md — yalniz SURFACE-en.md + PERSONAS.md P4 bolumu kullanildi; kaynak kod (Commands/, core/, main.py, tests/) okunmadi, kod degisikligi yok.
+- Puanlar (RUBRIC): P4-1 Kismi (1), P4-2 Basarisiz (0), P4-3 Kismi (1), P4-4 Tamamlandi (2), P4-5 Kismi (1), P4-6 Kismi (1), P4-7 Tamamlandi (2) — toplam 8/14.
+
