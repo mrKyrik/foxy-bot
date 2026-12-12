@@ -707,3 +707,105 @@
 - Sonrasi etki taramasi: `_show_confirm/ModUndoView/_ask_reset_confirm/_send_command_confirm` cagiranlarin tamami tek tek gozden gecirildi (24 cagri noktasi); `setup.py`'da 7/7 reset onaydan geciyor (1 tanim + 7 cagri); komut parametre setleri degismedi; panel yolu geriye uyumlu (cmd_name=None).
 - Diff ozeti (a37e7ae..HEAD): moderation.py +386/-?, setup.py +279, yeni test dosyasi 353 satir, test_slash_moderation 2 satir (onay bayragi), WALKTHROUGH. Push/deploy YOK (kural geregi).
 - Bilinen sinirlar: timeout dogrudan komutunda onay yok (Geri Al'li + sureli, adim 3'te gerekcelendirildi); kick/purge/softban/nuke/delete_channel/reset'lerde gercek geri-al yok — ozetlerde acikca "geri alinamaz" yaziyor, sahte buton yok; purge onizlemesi kanal history okunamazsa yedek metne dusuyor.
+## [2026-12-11 23:4x] UX-F güvenlik testleri — etkileşim sahipligi/yetki (t_b19d0eac)
+
+### Adım 1 — Etki analizi / kullanım taraması (öncesi)
+- Tüm `discord.ui.View/Select/Button/Modal` yüzeyleri tarandı (Commands/, core/, main.py).
+  Sağlam örnekler (kontrol mevcut, regresyon testleriyle kilitlenecek): `ModPanelView`+
+  `ModConfirmView`+`MemberSelect`+modallar (owner + `_can_use_panel` yeniden değerlendirme),
+  `RankPanelView`+`RankConfirmView` (owner `interaction_check`), `LeaderboardView`
+  (buton bazında `_author_id`), `FunMemberSelectView` (`ctx.author`), `TicketCloseView.claim_ticket`
+  (support/admin/yetki reddi), `AdminReviewView` (her butonda rol/admin `_check_permissions`),
+  `PrivateVoiceView` (DB owner `interaction_check`), `HelpPagesView`.
+- Bulunan açıklar (bu kartta düzeltilecek, her biri ayrı commit + test):
+  1. **Ticket kapatma**: `TicketCloseView.close_ticket` ve `TicketConfirmCloseView.confirm_close/
+     cancel_close` — HİÇ yetki kontrolü yok. Onay görünümü `ephemeral=False` yayınlanıyor; kanaldaki
+     herhangi bir üye "Evet, Kapat"a basıp kanalı silebiliyor/transkript tetikleyebiliyor.
+  2. **`AdminActionView.force_delete`** (private_voice): `manage_channels` kontrolü yok; yıkıcı
+     (kanal silme). Paneli açan buton kontrol ediyor ama silme butonunun kendisinde yok.
+  3. **Rank modalları**: `RankXpModal`/`RankRewardModal.on_submit` yeniden yetki bakmıyor; yetki
+     yalnızca paneldeki disabled butonlara emanet (panel sonrası yetki kaybı / doğrudan modal akışı).
+  4. **Setup panelleri** (administration/setup.py, 16 View sınıfı, `interaction_check` sayısı 0):
+     `setup` komutu `@kumiho_check("owner")` ile açılsa da mesaj `ctx.send` ile PUBLIC ve
+     `timeout=None`; kanalı görebilen herkes dropdown/butonlarla yapılandırma yazabilir.
+  5. **PrivateVoice seçicileri/modalları**: `MemberKickSelect`/`MemberTransferSelect` callback'leri
+     ve `RenameModal`/`LimitModal.on_submit` sahiplik yeniden kontrolü yapmıyor (yalnızca üst
+     `PrivateVoiceView.interaction_check`'e güveniyor; ephemeral seçici görünümleri için savunma derinliği eksiği).
+- Baseline: `tests/test_discord_ux.py test_modpanel_ux.py test_rank_panel.py
+  test_voice_owner_fail_closed.py` → 38 passed.
+
+### Adım 2 — Ticket kapatma yetkisi (düzeltme + test)
+- `Commands/tickets.py`: yeni `ticket_close_authorized(interaction, db)` — bilet sahibi /
+  `claimed_by` / destek kullanıcı+rolü (`_parse_id_list`, claim akışındaki JSON/eski scalar
+  biçimler) / administrator; DB hatasında fail-closed `False` (log.warning + exc_info).
+  Sahip bulunamazsa kanal topic'indeki ID yedeği (confirm_close'un mevcut fallback'iyle aynı).
+- Kapılar: `close_ticket` (onay yalnızca yetkili kullanıcıya, `ephemeral=False`→`True`),
+  `confirm_close` (yetkisizde transkript/DB/kanal silme hiç çalışmaz), `cancel_close`
+  (yetkisiz mesaj silemez). Kalıcı view (`main.add_view(..., cog=None)`) için DB
+  `interaction.client.db` üzerinden çözülür (`_ticket_view_db`).
+- Etki analizi: claim akışı (`claim_ticket`) değişmedi; sahip/destek/admin kapatma davranışı aynı,
+  yalnızca kanaldaki yetkisiz üçüncü kişilerin kapatma/onay/iptal butonları kapanıyor.
+- Test: `tests/test_interaction_ownership.py` ticket bölümü (9 test: sahip/sahiplenen/destek/
+  admin izinli, yabancı reddedildi, bozuk DB fail-closed, yabancı confirm'de kanal silinmez,
+  sahip confirm'de siler). `test_interaction_ownership + test_discord_ux` → 15 passed.
+
+### Adım 3 — AdminActionView.force_delete yetkisi
+- `Commands/private_voice.py`: `AdminActionView.interaction_check` (`manage_channels`, paneli açan
+  `open_panel` ile aynı yetki) + callback içinde defer sonrası aynı kontrolün tekrarı.
+  Yetkisiz tıklamada kanal lookup/delete hiç çalışmıyor (testte `get_channel` çağrılmadığı doğrulandı).
+- Etki analizi: yetkili akış aynı (defer → sil → ephemeral onay); ilk satır defer kaldığı için
+  `test_discord_ux.test_private_voice_callbacks_defer_first` hâlâ geçiyor.
+- Test: 4 yeni (check true/false, yetkisiz silmez, yetkili siler, `open_panel` yetkisizde DB'ye bakmaz).
+  Dosya toplamı + discord_ux → 19 passed.
+
+### Adım 4 — PrivateVoice seçici/modal sahiplik yeniden kontrolü
+- `_pv_is_room_owner(interaction)`: `private_voice_rooms.owner_id` DB sorgusu, hata/satır yoksa
+  fail-closed. Kapılar: `MemberKickSelect.callback`, `MemberTransferSelect.callback` (yetkisizde
+  DB güncelleme/move_to yok), `RenameModal.on_submit` (cooldown kaydından önce), `LimitModal.on_submit`.
+  Whitelist/Banlist seçicileri zaten `PrivateVoiceView.interaction_check` kapsamında (değişmedi).
+- Etki analizi: sahip akışları aynı; üst view kontrolü geçip sahipliği düşmüş kullanıcı artık
+  ephemeral seçici/modal üzerinden işlem yapamıyor.
+- Test: 8 yeni (kick/transfer yabancı+ sahip, rename yabancı+sahip, limit yabancı, bozuk DB/kayıtsız
+  fail-closed). Dosya → 21 passed.
+
+### Adım 5 — Rank modallarında yönetici yeniden kontrolü
+- `RankXpModal.on_submit` ve `RankRewardModal.on_submit` artık ilk iş `administrator` yetkisini
+  yeniden doğruluyor (panel oluşturulurken hesaplanan `is_admin` + disabled butonlara tek başına
+  güvenilmiyor; panel→modal arasında yetki kaybı kapanır). Yetkisizde ephemeral ret, XP/rol değişikliği yok.
+- Etki analizi: `RankColorModal` kullanıcı kendi kaydını değiştirdiği için kapsam dışı (panel
+  `interaction_check` + modalın kendi kullanıcısına yazması yeterli). Admin akışı: modal → mevcut
+  `RankConfirmView` onayı aynen korundu.
+- Test: 4 yeni (XP/ödül yetkisiz reddi, adminin yalnızca onay görünümüne ulaşması, onay görünümünün
+  başkasını reddetmesi). ownership + rank_panel → 42 passed.
+
+### Adım 6 — Setup panelleri ortak yetki bekçisi
+- `Commands/administration/setup.py`: `_setup_interaction_allowed` + `_GuardedSetupView`
+  (`interaction_check`): yönetici/sunucu sahibi doğrudan izinli; değilse `setup` komutunun
+  `evaluate_kumiho_permissions(..., "owner")` DB rol kontrolü; hata/DM fail-closed.
+  16 view sınıfının tabanı değiştirildi: LogToggle/LogSetup/Ticket/Voice/RewardRoleSelect/
+  MultiplierRoleSelect/Level/FormSummon/FormStep3/FormTypeSelect/FormSetup/Suggestion/AutoMod/
+  Forum/Giveaway/SetupMain. Red durumunda ephemeral uyarı.
+- Etki analizi: setup komutlarını açan kullanıcılar zaten owner/admin kapısından geçtiği için
+  akış aynı; yalnızca panel mesajını gören yetkisiz üyelerin tıklamaları kapanıyor. Diğer
+  cog'lardan (settings/log, automod, form, forum, giveaway, level, voice, suggestion, ticket)
+  açılan setup görünümleri de aynı bekçide — opener komutlar admin kapılı, admin kısa-devresi korur.
+  Yeni setup view eklenirse taban `_GuardedSetupView` olmalı (test AST ile 16 sınıfı kilitliyor).
+- Test: 5 yeni (AST+issubclass 16 sınıf, admin izinli, guild sahibi izinli, yabancı ephemeral ret,
+  DM ret). Dosya → 30 passed.
+
+### Adım 7 — Sağlam akışların sahiplik kilitleri (ürün kodu değişmedi)
+- Yeni regresyon testleri: `ModPanelView`+`ModConfirmView` owner-only `interaction_check`,
+  `MemberSelect` yabancıda modal/_can_use_panel hiç çağrılmaz, `RankPanelView` owner-only +
+  admin olmayan sahiplerde XP/ödül butonları disabled, `LeaderboardView` yabancıda sayfa değişmez,
+  `FunMemberSelectView` yabancıda mesaj silinmez. Not: `ModConfirmView(owner_id=None)` davranışı
+  bilinçli bırakıldı — tek üretim yolu `_show_confirm` her zaman owner_id veriyor.
+- Test: dosya → 35 passed.
+
+### Adım 8 — Tam paket doğrulama (sonrası)
+- `C:/Python314/python.exe -m pytest -q` → **302 passed, 7 skipped, 238 subtests passed** (44s).
+  Öncesi baseline (ilgili 4 dosya): 38 passed; bu kartın yeni dosyası
+  `tests/test_interaction_ownership.py`: 35 test (ticket 9, AdminActionView 4, PV seçici/modal 8,
+  rank modal 4, setup bekçisi 5, mevcut panel kilitleri 5).
+- Etki özeti: 5 ürün dosyası (`tickets.py`, `private_voice.py`, `leveling.py`,
+  `administration/setup.py`) yalnızca yetki kapıları kazandı; mutlu akışlar (sahip/destek/admin)
+  davranışları testlerle sabit. Push/deploy YOK.
