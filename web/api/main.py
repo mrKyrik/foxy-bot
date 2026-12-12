@@ -1472,7 +1472,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 r_dict["channel_deleted"] = int(r_dict.get("channel_deleted") or 0)
                 logs.append(r_dict)
         except Exception as e:
-            print(f"db_event_logs okuma hatası: {e}")
+            logger.error("db_event_logs okuma hatası: %s", e, exc_info=True)
 
         # 2. admin_events
         try:
@@ -1519,7 +1519,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 al_dict["channel_deleted"] = int(al_dict.get("channel_deleted") or 0)
                 logs.append(al_dict)
         except Exception as e:
-            print(f"admin_events okuma hatası: {e}")
+            logger.error("admin_events okuma hatası: %s", e, exc_info=True)
 
     logs.sort(key=lambda x: x["timestamp"], reverse=True)
     return {"guild_id": guild_id, "logs": logs[:limit]}
