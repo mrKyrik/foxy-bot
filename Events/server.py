@@ -76,8 +76,8 @@ class ServerEvents(commands.Cog):
         # İsim geçmişi korunsun diye satır silinmez, soft-delete işaretlenir.
         try:
             await self.bot.db.mark_channel_deleted(str(channel.id))
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("kanal soft-delete isaretlenemedi (kanal=%s): %s", channel.id, exc)
         mod_channel, _, settings = await self.get_log_settings(channel.guild)
         db_row = await self.bot.db.fetchone("SELECT mod_channel_on FROM db_log_settings WHERE guild_id=?", str(channel.guild.id))
         db_on = bool(db_row and db_row[0] == 1)
