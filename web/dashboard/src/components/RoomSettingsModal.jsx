@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Settings, X, Save, Lock, Unlock, Eye, EyeOff, Users, Headphones } from 'lucide-react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
+import { getRequestError } from '../utils/apiError';
 
 const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
   const { activeGuildId } = React.useContext(GuildContext);
@@ -16,14 +18,10 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    if (isOpen && userId) {
-      fetchSettings();
-    }
-  }, [isOpen, userId]);
+  const [error, setError] = useState("");
 
   const fetchSettings = async () => {
+    setError("");
     setLoading(true);
     try {
       const res = await axios.get(`${API_BASE_URL}/voice_settings/${userId}`);
@@ -47,11 +45,28 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
       }
     } catch (err) {
       console.error("Error fetching room settings", err);
+      setError(getRequestError(err, 'Oda ayarları çekilemedi. Lütfen tekrar deneyin.'));
     }
     setLoading(false);
   };
 
+  useEffect(() => {
+    if (isOpen && userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
+      fetchSettings();
+    }
+  }, [isOpen, userId]);
+
+  // ESC ile kapat (settings-panel-fix; fetch effect'i dashboard-audit deseninde korundu)
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose && onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   const handleSave = async () => {
+    setError("");
     setSaving(true);
     try {
       const url = activeGuildId 
@@ -61,15 +76,17 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
       onClose();
     } catch (err) {
       console.error("Error saving room settings", err);
+      setError(getRequestError(err, 'Oda ayarları kaydedilemedi. Lütfen tekrar deneyin.'));
     }
     setSaving(false);
   };
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <AnimatePresence>
       <motion.div
+        data-panel="room-settings"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -101,6 +118,8 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
               <X size={20} />
             </button>
           </div>
+
+          {error && (<div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '16px' }}>{error}</div>)}
 
           {loading ? (
             <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>Yükleniyor...</div>
@@ -199,7 +218,8 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
           )}
         </motion.div>
       </motion.div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 };
 

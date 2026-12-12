@@ -1,4 +1,3 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 
 const EventCheckboxFilter = ({ options, selectedEvents, setSelectedEvents }) => {
@@ -26,6 +25,11 @@ const EventCheckboxFilter = ({ options, selectedEvents, setSelectedEvents }) => 
         return (
           <motion.div
             key={opt.value}
+            role="checkbox"
+            aria-checked={isSelected}
+            aria-label={opt.label}
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleOption(opt.value); } }}
             onClick={() => toggleOption(opt.value)}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}

@@ -5,7 +5,6 @@ notes.txt
 # Python önbelleği
 __pycache__/
 *.py[cod]
-*.pyo
 *.pyd
 .Python
 
@@ -15,10 +14,7 @@ venv/
 env/
 
 # SQLite veritabanları
-Data/*.db
 Data/*.json
-Data/*.db-shm
-Data/*.db-wal
 *.db
 *.db-*
 
@@ -34,24 +30,20 @@ Logs/
 *.swp
 *.swo
 
-# Geçici dosyalar
-tmp_*.py
+# Geçici dosyalar (yalnızca kök dizin; tests/ ve alt dizinler gizlenmez)
+/tmp_*.py
 scratch/
-test_*.py
-!tests/**
+/test_*.py
 temp_backup/
 
 # VPN & Sertifikalar — GIT'E EKLEME!
 *.ovpn
 *.conf
 *_qr.png
-mobile_qr.png
 expect-wg*.py
 
 # Lisans & kimlik doğrulama — GIT'E EKLEME!
 aws_lambda_auth/
-private_key.pem
-public_key.pem
 *.pem
 key_generator.py
 
@@ -60,14 +52,12 @@ dist/
 build/
 dist_exe/
 *.spec
-KumihoBot.spec
 node_modules/
 
 # Local Dev Tools — Sadece yerelde çalışır, Git'e ekleme!
 db_viewer/
 run_db_viewer.py
 tools/
-Commands/moderation.py
 
 # Arşiv ve Güvenli Yedekler — GITHUB'A ASLA PUSHLANMAZ!
 archive/
@@ -77,4 +67,14 @@ _archive/
 
 .aider*
 core/wallet/
+
+# `!tests/**` istisnası, tests/ altındaki önbellek dosyalarını da takibe açıyordu.
+# Aşağıdaki ikili bu deliği kapatır (sıra önemli: istisnadan sonra gelmeli).
+__pycache__/
+*.py[cod]
+# Kök temizliği (2026-12-11): izlenen arşiv artefaktları — GEÇMİŞ YENİDEN YAZILMADI,
+# untrack edildiler; rotate/purge insan onayı gerektirir.
+Wallet_kumihodb.zip
+kumiho.db
+pyarmor.bug.log
 

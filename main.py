@@ -19,11 +19,15 @@ import logging
 import os
 import sys
 import threading
+from pathlib import Path
 
 import discord
 from discord.ext import commands
 
 from dotenv import load_dotenv
+
+# Repo kökü — cog keşfi CWD'ye değil bu dizine dayanır (farklı dizinden başlatma)
+BASE_DIR = Path(__file__).resolve().parent
 
 # ---------------------------------------------------------------------------
 # Ortam değişkenleri
@@ -36,6 +40,8 @@ if not TOKEN:
 STATUS = os.getenv("STATUS", "f.help")
 MY_TWITCH = os.getenv("MY_TWITCH_ACCOUNT", "")
 OWNER_IDS_RAW = os.getenv("OWNER_ID", "")
+# K-01: açılışta global slash sync'i (0/false/no ile kapatılabilir, varsayılan açık)
+AUTO_SYNC_SLASH_COMMANDS = os.getenv("AUTO_SYNC_SLASH_COMMANDS", "1").strip().lower() not in ("0", "false", "no", "off", "")
 
 # ---------------------------------------------------------------------------
 # Core altyapı
@@ -434,6 +440,14 @@ class MyHelp(commands.DefaultHelpCommand):
 # Bot instance
 # ---------------------------------------------------------------------------
 class KumihoBot(commands.Bot):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # on_ready guard'i (P1-1): bkz. asagidaki on_ready.
+        self._ready_done: bool = False
+        # Discord global slash limiti (100) asildiginda guild kapsamına
+        # taşınan hibrit komutlar (FINAL-3); bkz. load_cogs + on_ready.
+        self._slash_overflow: list = []
+
     async def setup_hook(self) -> None:
         log.info("Running setup_hook to register persistent views...")
         try:
@@ -462,6 +476,14 @@ class KumihoBot(commands.Bot):
         except Exception as e:
             log.error("Failed to register form views: %s", e)
 
+        # Slash komutlarını Discord'a senkronize et (hibrit komutlar bu adım
+        # olmadan Discord arayüzünde görünmez).
+        try:
+            synced = await self.tree.sync()
+            log.info("Slash komutları senkronize edildi: %d komut", len(synced))
+        except Exception as e:
+            log.error("Slash komut senkronizasyonu başarısız: %s", e)
+
 bot_owner_ids = {int(x.strip()) for x in OWNER_IDS_RAW.split(",") if x.strip().isdigit()}
 
 bot = KumihoBot(
@@ -478,12 +500,61 @@ bot = KumihoBot(
 async def load_cogs() -> None:
     """
     Commands/ ve Events/ altındaki tüm .py dosyalarını cog olarak yükler.
-    Administration alt paketini de ayrıca yükler.
+    Administration alt paketi önce (deterministik sıralı) yüklenir.
+
+    FINAL-3 (Discord 100 global slash limiti): toplam üst-düzey slash komutu
+    100'ü aşıyor; aşan hibrit komutlar cog yüklenirken yakalanıp guild
+    kapsamına taşınmak üzere `bot._slash_overflow`'a alınır (prefix yolları
+    etkilenmez; guild kaydı + sync on_ready'de yapılır).
     """
+    _orig_tree_add = bot.tree.add_command
+
+    def _add_to_global_or_overflow(command, *args, **kwargs):
+        try:
+            return _orig_tree_add(command, *args, **kwargs)
+        except discord.app_commands.CommandLimitReached:
+            root = getattr(command, "root_parent", None) or command
+            if root not in bot._slash_overflow:
+                bot._slash_overflow.append(root)
+                log.warning(
+                    "Global slash limiti (100) doldu; komut guild kapsamına taşındı: /%s",
+                    root.name,
+                )
+            return None
+
+    bot.tree.add_command = _add_to_global_or_overflow
+    try:
+        await _load_cog_extensions()
+    finally:
+        bot.tree.add_command = _orig_tree_add
+    if bot._slash_overflow:
+        log.warning(
+            "FINAL-3: %d slash komutu guild kapsamına taşındı (global limit 100): %s",
+            len(bot._slash_overflow),
+            ", ".join("/" + c.name for c in bot._slash_overflow),
+        )
+
+
+async def _load_cog_extensions() -> None:
     # Commands/ — düz .py dosyaları
     # Not: legacy Commands/moderation.py artık administration/moderation.py ile değiştirildi
     _SKIP = {"moderation"}  # eski modular cog'lar — administration/ altındaki ile çakışır
-    for filename in os.listdir("./Commands"):
+
+    # Önce administration (moderasyon/permissions çekirdek slash'ları global kalsın)
+    admin_dir = BASE_DIR / "Commands" / "administration"
+    if os.path.isdir(admin_dir):
+        for filename in sorted(os.listdir(admin_dir)):
+            if filename.endswith(".py") and not filename.startswith("_"):
+                module = filename[:-3]
+                try:
+                    await bot.load_extension(f"Commands.administration.{module}")
+                    log.debug("Cog yüklendi: Commands.administration.%s", module)
+                except Exception as e:
+                    log.error(
+                        "Cog yüklenemedi: Commands.administration.%s — %s", module, e
+                    )
+
+    for filename in sorted(os.listdir(BASE_DIR / "Commands")):
         if filename.endswith(".py") and not filename.startswith("_"):
             module = filename[:-3]
             if module in _SKIP:
@@ -495,22 +566,8 @@ async def load_cogs() -> None:
             except Exception as e:
                 log.error("Cog yüklenemedi: Commands.%s — %s", module, e)
 
-    # Commands/administration/ — alt paket
-    admin_dir = "./Commands/administration"
-    if os.path.isdir(admin_dir):
-        for filename in os.listdir(admin_dir):
-            if filename.endswith(".py") and not filename.startswith("_"):
-                module = filename[:-3]
-                try:
-                    await bot.load_extension(f"Commands.administration.{module}")
-                    log.debug("Cog yüklendi: Commands.administration.%s", module)
-                except Exception as e:
-                    log.error(
-                        "Cog yüklenemedi: Commands.administration.%s — %s", module, e
-                    )
-
     # Events/
-    for filename in os.listdir("./Events"):
+    for filename in sorted(os.listdir(BASE_DIR / "Events")):
         if filename.endswith(".py") and not filename.startswith("_"):
             try:
                 await bot.load_extension(f"Events.{filename[:-3]}")
@@ -524,6 +581,15 @@ async def load_cogs() -> None:
 # ---------------------------------------------------------------------------
 @bot.event
 async def on_ready():
+    # discord.py 2.x on_ready'i her READY/reconnect'te tetikler; agir
+    # senkronizasyon (cache sync, owner DM, komut registry) ilk READY'de
+    # bir kez yapilir, sonrakilerde DB yazimi/DM olmadan donulur.
+    # Check+set arasinda await yok -> eszamanli READY yarisi olusmaz.
+    if bot._ready_done:
+        log.debug("on_ready tekrar tetiklendi (reconnect); senkronizasyon atlandi.")
+        return
+    bot._ready_done = True
+
     local_status = f"{STATUS} | in {len(bot.guilds)} servers"
 
     log.info("=" * 40)
@@ -559,6 +625,32 @@ async def on_ready():
         )
     )
     log.info("Presence ayarlandı: %s", local_status)
+
+    # K-01: global slash komutlarını senkronize et (ilk READY'de bir kez,
+    # _ready_done guard'ı sayesinde; AUTO_SYNC_SLASH_COMMANDS=0 ile kapatılır)
+    if AUTO_SYNC_SLASH_COMMANDS:
+        try:
+            synced_commands = await bot.tree.sync()
+            log.info("Global slash sync tamamlandı: %d komut.", len(synced_commands))
+        except Exception:
+            log.exception("Global slash sync başarısız oldu (K-01)")
+    else:
+        log.info("AUTO_SYNC_SLASH_COMMANDS kapalı; global slash sync atlandı.")
+
+    # FINAL-3: global 100 limitini aşıp guild kapsamına taşınan slash komutları
+    # her sunucu için guild komutu olarak kaydet + senkronize et.
+    if bot._slash_overflow:
+        for guild in bot.guilds:
+            try:
+                for _cmd in bot._slash_overflow:
+                    bot.tree.add_command(_cmd, guilds=[discord.Object(id=guild.id)], override=True)
+                _gsynced = await bot.tree.sync(guild=guild)
+                log.info(
+                    "Guild slash sync tamamlandı (%s): %d komut (%d guild-kapsamlı taşma).",
+                    guild.id, len(_gsynced), len(bot._slash_overflow),
+                )
+            except Exception:
+                log.exception("Guild slash sync başarısız oldu (FINAL-3 overflow, guild=%s)", guild.id)
 
     # Owner'a başlangıç DM'i gönder
     for owner_id_str in OWNER_IDS_RAW.split(","):
@@ -624,10 +716,18 @@ async def on_guild_channel_create(channel: discord.abc.GuildChannel):
 
 @bot.event
 async def on_guild_channel_delete(channel: discord.abc.GuildChannel):
-    """Kanal silindiğinde önbellekten kaldır."""
+    """Kanal silindiğinde önbellekte soft-delete işaretle (satırı silme).
+
+    Satır kalırsa geçmiş loglarındaki kanal isimleri JOIN/snapshot ile
+    çözülmeye devam eder; kanal aynı ID ile tekrar eklenirse
+    update_channel_cache (database.py:384 MERGE) deleted_at'i NULL'a döner.
+    Events/server.py'daki listener da aynı soft-delete'i yapar; bu UPDATE
+    idempotenttir (deleted_at IS NULL şartı) — çift çalışsa da zararsız.
+    """
     try:
         await bot.db.execute(
-            "DELETE FROM channel_cache WHERE channel_id = ?", str(channel.id)
+            "UPDATE channel_cache SET deleted_at = SYSTIMESTAMP WHERE channel_id = ? AND deleted_at IS NULL",
+            str(channel.id),
         )
     except Exception as e:
         log.warning("on_guild_channel_delete önbellek temizleme hatası: %s", e)
@@ -696,12 +796,6 @@ async def _handle_command_error(ctx, error):
         ).build()
         await ctx.send(embed=embed)
         return
-    if isinstance(error, CommandDisabled):
-        await ctx.send(f"❌ {error}")
-        return
-    if isinstance(error, CommandNotAllowed):
-        await ctx.send(f"❌ {error}")
-        return
     if isinstance(error, commands.MissingPermissions):
         missing = ", ".join(error.missing_permissions)
         await ctx.send(f"❌ Bu komutu kullanabilmek için şu yetkilere sahip olmalısınız: **{missing}**")
@@ -742,7 +836,21 @@ async def on_app_command_error(interaction: discord.Interaction, error: discord.
         if not interaction.response.is_done():
             await interaction.response.send_message("❌ Bu komutu kullanmak için yetkiniz yok.", ephemeral=True)
         return
-    log.error("Slash komut hatası [%s]: %s", interaction.command.name if interaction.command else "unknown", error, exc_info=error)
+    # K-04: diğer tüm hatalar loglanır + kullanıcıya genel (ephemeral) mesaj gider
+    log.error(
+        "Slash komut hatası [%s]: %s",
+        interaction.command.name if interaction.command else "unknown",
+        error,
+        exc_info=(type(error), error, error.__traceback__),
+    )
+    if not interaction.response.is_done():
+        try:
+            await interaction.response.send_message(
+                "❌ Komut çalıştırılırken beklenmedik bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+                ephemeral=True,
+            )
+        except Exception:
+            log.exception("Slash hata mesajı gönderilemedi [%s]", interaction.command.name if interaction.command else "unknown")
 
 
 @bot.event

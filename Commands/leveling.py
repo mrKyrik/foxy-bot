@@ -14,7 +14,9 @@ Pillow yüklenmediyse rank komutu text embed döndürür.
 """
 
 from core.checks import kumiho_check, kumiho_app_check
+from core.embed import EmbedBuilder
 import io
+import re
 import logging
 import platform
 import os
@@ -24,10 +26,49 @@ import asyncio
 import uuid
 
 import discord
+from discord import app_commands
 from discord.ext import commands, tasks
 
 
 log = logging.getLogger(__name__)
+
+
+# ── Slash/embed ortak yardımcıları ──────────────────────────────────────────────
+# Tüm komut yanıtları tek görsel dili kullanır: EmbedBuilder + durum rengi +
+# "Kumiho • /komut" footer'ı + timestamp. _level_send, defer(ephemeral=...)
+# sonrası followup ile prefix yolunda ctx.send arasında köprü kurar.
+
+def _level_embed(emoji: str, color: discord.Color, title: str, description: str, command: str) -> discord.Embed:
+    return (
+        EmbedBuilder(title=f"{emoji} {title}", description=description, color=color)
+        .set_footer(f"Kumiho • {command}")
+        .set_timestamp()
+        .build()
+    )
+
+
+def _ok(title: str, description: str, command: str) -> discord.Embed:
+    return _level_embed("✅", discord.Color.green(), title, description, command)
+
+
+def _err(title: str, description: str, command: str) -> discord.Embed:
+    return _level_embed("❌", discord.Color.red(), title, description, command)
+
+
+def _info(title: str, description: str, command: str) -> discord.Embed:
+    return _level_embed("ℹ️", discord.Color.blurple(), title, description, command)
+
+
+def _neutral(title: str, description: str, command: str) -> discord.Embed:
+    return _level_embed("•", discord.Color.greyple(), title, description, command)
+
+
+async def _level_send(ctx: commands.Context, ephemeral: bool = False, **kwargs):
+    """Slash'te followup (defer sonrası), prefix'te ctx.send. ephemeral prefix'te düşer."""
+    interaction = getattr(ctx, "interaction", None)
+    if interaction is not None:
+        return await interaction.followup.send(ephemeral=ephemeral, **kwargs)
+    return await ctx.send(**kwargs)
 
 try:
     from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageFilter
@@ -39,10 +80,78 @@ except ImportError:
 def _get_xp_needed(level: int) -> int:
     return 100 * (level ** 2) + 100
 
+
+# ── Panel pure helpers (modal girdisi ayrıştırma + XP aritmetiği) ──────────────
+# Eski `level add` / `level remove` komutlarının döngüleri birebir buraya taşındı;
+# komutlar ve panel ikisi de bunları kullanır (davranış değişikliği yok).
+
+def compute_xp_after(xp: int, level: int, delta: int) -> tuple[int, int]:
+    """XP ekle/çıkar aritmetiği: (yeni_xp, yeni_level)."""
+    new_xp = xp + delta
+    new_level = level
+    if delta > 0:
+        while new_xp >= _get_xp_needed(new_level):
+            new_xp -= _get_xp_needed(new_level)
+            new_level += 1
+    elif delta < 0:
+        while new_xp < 0:
+            if new_level == 0:
+                new_xp = 0
+                break
+            new_level -= 1
+            new_xp += _get_xp_needed(new_level)
+    return new_xp, new_level
+
+
+_HEX_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+
+
+def parse_hex_color(raw: str) -> str | None:
+    """`#RGB`/`#RRGGBB` doğrula; geçerliyse normalize edilmiş değeri, değilse None döndür."""
+    if not raw:
+        return None
+    raw = raw.strip()
+    return raw if _HEX_RE.match(raw) else None
+
+
+def _parse_snowflake_ref(raw: str) -> int | None:
+    """`<@&123>`, `<@!123>`, `<@123>` veya düz ID metninden snowflake çıkar."""
+    if not raw:
+        return None
+    m = re.search(r"<[@!&]+(\d+)>", raw.strip())
+    if m:
+        return int(m.group(1))
+    digits = re.sub(r"\D", "", raw.strip())
+    return int(digits) if digits and digits == raw.strip() else None
+
+
+def parse_role_ref(raw: str, guild: discord.Guild) -> discord.Role | None:
+    """Modal metninden rol çöz: mention/ID veya tam rol adı."""
+    if not raw or guild is None:
+        return None
+    role_id = _parse_snowflake_ref(raw)
+    if role_id is not None:
+        return guild.get_role(role_id)
+    name = raw.strip().lstrip("@")
+    for role in guild.roles:
+        if role.name == name:
+            return role
+    return None
+
+
+def parse_member_ref(raw: str, guild: discord.Guild) -> discord.Member | None:
+    """Modal metninden üye çöz: mention/ID."""
+    if not raw or guild is None:
+        return None
+    user_id = _parse_snowflake_ref(raw)
+    if user_id is None:
+        return None
+    return guild.get_member(user_id)
+
 def _generate_levelup_card_sync(member_name: str, avatar_bytes: bytes, new_level: int, user_id: str) -> io.BytesIO:
     if not _PILLOW:
         return None
-        
+
     width, height = 800, 250
     bg_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "foxy-bg")
     bg_path = os.path.join(bg_dir, f"{user_id}.png")
@@ -91,13 +200,13 @@ def _generate_levelup_card_sync(member_name: str, avatar_bytes: bytes, new_level
 def _generate_leaderboard_image_sync(lb_data: list, guild_name: str, lb_type: str) -> io.BytesIO:
     if not _PILLOW:
         return None
-        
+
     width = 800
     row_height = 70
     padding = 20
     header_height = 80
     height = header_height + (len(lb_data) * row_height) + padding
-    
+
     # Modern dark grey background
     card = Image.new("RGBA", (width, height), (24, 24, 27, 255))
     draw = ImageDraw.Draw(card)
@@ -124,7 +233,7 @@ def _generate_leaderboard_image_sync(lb_data: list, guild_name: str, lb_type: st
     y_offset = header_height
     for idx, row in enumerate(lb_data):
         rank = row["rank"]
-        
+
         def _hex_to_rgb(h, fallback=(180, 180, 180)):
             if not h: return fallback
             h = h.lstrip('#')
@@ -136,18 +245,18 @@ def _generate_leaderboard_image_sync(lb_data: list, guild_name: str, lb_type: st
         # Determine colors from profile or fallback to standard gray
         custom_bar_color = _hex_to_rgb(row.get("bar_color"), (180, 180, 180, 255))
         custom_name_color = _hex_to_rgb(row.get("name_color"), (255, 255, 255, 255))
-        
+
         # Draw background alternating row (modern light grey)
         if idx % 2 == 1:
             draw.rectangle([10, y_offset, width - 10, y_offset + row_height], fill=(39, 39, 42, 255))
-            
+
         # Rank Text
         draw.text((40, y_offset + row_height // 2), f"#{rank}", fill=custom_bar_color, font=font_rank, anchor="mm")
 
         # Avatar
         av_size = 46
         ax, ay = 75, y_offset + (row_height - av_size) // 2
-        
+
         if row.get("avatar_bytes"):
             try:
                 av_img = Image.open(io.BytesIO(row["avatar_bytes"])).resize((av_size, av_size), Image.Resampling.LANCZOS).convert("RGBA")
@@ -155,20 +264,20 @@ def _generate_leaderboard_image_sync(lb_data: list, guild_name: str, lb_type: st
                 av_img = Image.new("RGBA", (av_size, av_size), (0, 200, 255, 255))
         else:
             av_img = Image.new("RGBA", (av_size, av_size), (0, 200, 255, 255))
-            
+
         mask = Image.new("L", (av_size, av_size), 0)
         ImageDraw.Draw(mask).ellipse((0, 0, av_size, av_size), fill=255)
         card.paste(av_img, (ax, ay), mask)
-        
+
         # Progress Bar dimensions
         bar_x = 135
         bar_w = width - bar_x - 30
         bar_h = 8
         bar_y = y_offset + 52
-        
+
         # Name (Above bar, left aligned)
         draw.text((bar_x, bar_y - 6), str(row["name"]), fill=custom_name_color, font=font_name, anchor="ld")
-        
+
         # Level & XP (Above bar, right aligned)
         if "level" in row:
             draw.text((bar_x + bar_w, bar_y - 25), f"Lvl {row['level']}", fill=(255, 255, 255), font=font_level, anchor="rd")
@@ -176,21 +285,122 @@ def _generate_leaderboard_image_sync(lb_data: list, guild_name: str, lb_type: st
         else:
             draw.text((bar_x + bar_w, bar_y - 25), f"{row.get('voice_hrs', '0')} Saat", fill=(255, 255, 255), font=font_level, anchor="rd")
             draw.text((bar_x + bar_w, bar_y - 6), row["progress_text"], fill=custom_bar_color, font=font_small, anchor="rd")
-            
+
         # Draw Progress Bar
         draw.rounded_rectangle([bar_x, bar_y, bar_x + bar_w, bar_y + bar_h], radius=4, fill=(63, 63, 70, 255))
-        
+
         if row.get("ratio", 0) > 0:
             fill_w = int(bar_w * min(row["ratio"], 1.0))
             if fill_w > 0:
                 draw.rounded_rectangle([bar_x, bar_y, bar_x + fill_w, bar_y + bar_h], radius=4, fill=custom_bar_color)
-                
+
         y_offset += row_height
 
     buf = io.BytesIO()
     card.save(buf, format="PNG")
     buf.seek(0)
     return buf
+
+def _render_rank_card_sync(member, guild_id: str, xp: int, level: int, rank_pos: int, avatar_bytes, global_prof) -> io.BytesIO:
+    """Rank kartı çizimi (senkron) — `rank` komutundan birebir çıkarıldı."""
+    needed = _get_xp_needed(level)
+    # bar_color: XP bar + level text (fallback to old color_hex)
+    bar_hex = (
+        (global_prof["bar_color"] if global_prof and global_prof["bar_color"] else None)
+        or (global_prof["color_hex"] if global_prof and global_prof["color_hex"] else None)
+        or "#10B981"
+    )
+    border_hex = (global_prof["border_color"] if global_prof and global_prof["border_color"] else "#00C8FF")
+    bwidth = int(global_prof["border_width"] if global_prof and global_prof["border_width"] else 6)
+    ov_opacity = int(global_prof["overlay_opacity"] if global_prof and global_prof["overlay_opacity"] else 60)
+    name_hex = (global_prof["name_color"] if global_prof and global_prof["name_color"] else "#FFFFFF")
+    blur_amount = int(global_prof["blur_amount"] if global_prof and global_prof["blur_amount"] else 0)
+
+    def _hex_to_rgb(h, fallback=(16, 185, 129)):
+        try:
+            c = h.lstrip("#")
+            return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+        except Exception:
+            return fallback
+
+    primary_color = _hex_to_rgb(bar_hex)
+    border_color = _hex_to_rgb(border_hex, (0, 200, 255))
+    name_color = _hex_to_rgb(name_hex, (255, 255, 255))
+
+    width, height = 900, 250
+
+    # Load Background
+    bg_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "foxy-bg")
+    bg_path = os.path.join(bg_dir, f"{member.id}.png")
+    if os.path.exists(bg_path):
+        try:
+            card = Image.open(bg_path).convert("RGBA")
+            if card.size != (width, height):
+                card = ImageOps.fit(card, (width, height), method=Image.Resampling.LANCZOS)
+            if blur_amount > 0:
+                card = card.filter(ImageFilter.GaussianBlur(radius=blur_amount))
+        except Exception as e:
+            log.error(f"Failed to load banner for {member.id}: {e}")
+            card = Image.new("RGBA", (width, height), (15, 23, 42, 255))
+    else:
+        card = Image.new("RGBA", (width, height), (15, 23, 42, 255))
+
+    draw = ImageDraw.Draw(card)
+
+    # Dark overlay
+    overlay = Image.new("RGBA", (width, height), (0, 0, 0, int(ov_opacity * 2.55)))
+    card = Image.alpha_composite(card, overlay)
+    draw = ImageDraw.Draw(card)
+
+    # Avatar
+    av_size = 180
+    if avatar_bytes:
+        av_img = Image.open(io.BytesIO(avatar_bytes)).resize(
+            (av_size, av_size), Image.Resampling.LANCZOS
+        ).convert("RGBA")
+    else:
+        av_img = Image.new("RGBA", (av_size, av_size), (0, 200, 255, 255))
+
+    mask = Image.new("L", (av_size, av_size), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, av_size, av_size), fill=255)
+    ax, ay = 35, (height - av_size) // 2
+    card.paste(av_img, (ax, ay), mask)
+    draw.ellipse(
+        (ax - bwidth - 1, ay - bwidth - 1, ax + av_size + bwidth + 1, ay + av_size + bwidth + 1),
+        outline=(*border_color, 255), width=bwidth,
+    )
+
+    # Fonts
+    try:
+        font_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Data", "fonts")
+        font_name = ImageFont.truetype(os.path.join(font_dir, "Roboto-Bold.ttf"), 57)
+        font_lvl = ImageFont.truetype(os.path.join(font_dir, "Roboto-Bold.ttf"), 45)
+        font_xp = ImageFont.truetype(os.path.join(font_dir, "Roboto-Medium.ttf"), 24)
+    except Exception as e:
+        log.error(f"Font load error: {e}")
+        font_name = font_lvl = font_xp = ImageFont.load_default()
+
+    draw.text((250, 40), member.display_name, fill=(*name_color, 255), font=font_name)
+    draw.text((width - 60, 40), f"Lvl {level}  |  #{rank_pos}", fill=(*primary_color, 255), font=font_lvl, anchor="ra")
+
+    bar_x, bar_y = 250, 150
+    bar_w, bar_h = 600, 30
+    draw.rounded_rectangle([bar_x, bar_y, bar_x + bar_w, bar_y + bar_h], radius=15, fill=(30, 41, 59, 200))
+
+    ratio = xp / needed if needed > 0 else 0
+    ratio = min(max(ratio, 0.0), 1.0)
+    fill_w = int(bar_w * ratio)
+
+    if fill_w > 0:
+        draw.rounded_rectangle([bar_x, bar_y, bar_x + fill_w, bar_y + bar_h], radius=15, fill=(*primary_color, 255))
+
+    draw.text((bar_x + bar_w, bar_y - 30), f"{xp} / {needed} XP", fill=(200, 200, 200), font=font_xp, anchor="ra")
+
+    buf = io.BytesIO()
+    card.save(buf, format="PNG")
+    buf.seek(0)
+    return buf
+
 
 class Leveling(commands.Cog):
     category = "Gelişim ve Ekonomi"
@@ -207,10 +417,10 @@ class Leveling(commands.Cog):
 
         # In-memory cooldown: user_id_str -> last_xp_time
         self._xp_cd: dict[str, float] = {}
-        
+
         # Voice tracking: user_id -> (guild_id, join_time)
         self.voice_sessions: dict[int, tuple[int, float]] = {}
-        
+
         # RAM Caches
         self.ignored_channels: set[str] = set() # "guild_id:channel_id"
         self.level_rewards: dict[str, dict[int, int]] = {} # guild_id -> {level: role_id}
@@ -248,7 +458,7 @@ class Leveling(commands.Cog):
         # Ignores
         ignores = await self.db.fetchall("SELECT guild_id, channel_id FROM level_ignores")
         self.ignored_channels = {f"{r['guild_id']}:{r['channel_id']}" for r in ignores}
-        
+
         # Rewards
         rewards = await self.db.fetchall("SELECT guild_id, level, role_id FROM level_rewards")
         self.level_rewards.clear()
@@ -257,7 +467,7 @@ class Leveling(commands.Cog):
             if gid not in self.level_rewards:
                 self.level_rewards[gid] = {}
             self.level_rewards[gid][r["level"]] = int(r["role_id"])
-            
+
         # Settings
         settings = await self.db.fetchall("SELECT guild_id, level_channel_id, min_xp, max_xp FROM level_settings")
         self.level_settings.clear()
@@ -284,17 +494,94 @@ class Leveling(commands.Cog):
                 return val
         return default
 
+    async def _apply_xp_delta(self, guild_id: str, user_id: str, delta: int) -> tuple[int, int] | None:
+        """Manuel XP ekle/çıkar — eski `level add`/`level remove` semantiği korunur.
+
+        delta>0: profil yoksa oluşturur. delta<0: profil yoksa None döner.
+        Dönüş: (new_xp, new_level).
+        """
+        if delta > 0:
+            await self.db.execute(
+                "INSERT OR IGNORE INTO levels (user_id, guild_id, xp, level, message_count) VALUES (?, ?, 0, 0, 0)",
+                user_id, guild_id,
+            )
+        profile = await self.db.fetchone(
+            "SELECT xp, level FROM levels WHERE user_id = ? AND guild_id = ?", user_id, guild_id
+        )
+        if not profile:
+            return None
+        new_xp, new_level = compute_xp_after(profile["xp"], profile["level"], delta)
+        await self.db.execute(
+            "UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?",
+            new_xp, new_level, user_id, guild_id,
+        )
+        return new_xp, new_level
+
+    async def _fetch_rank_data(self, user_id: str, guild_id: str) -> tuple[int, int, int]:
+        """(xp, level, rank_pos) — `rank` komutundaki UPSERT + O(log N) sıra sorgusu."""
+        await self.db.execute(
+            "INSERT OR IGNORE INTO levels (user_id, guild_id, xp, level, message_count) VALUES (?, ?, 0, 0, 0)",
+            user_id, guild_id,
+        )
+        profile = await self.db.fetchone(
+            "SELECT xp, level FROM levels WHERE user_id = ? AND guild_id = ?",
+            user_id, guild_id,
+        )
+        xp, level = profile["xp"], profile["level"]
+        rank_row = await self.db.fetchone(
+            "SELECT COUNT(*) as rank FROM levels WHERE guild_id = ? AND (level > ? OR (level = ? AND xp > ?))",
+            guild_id, level, level, xp,
+        )
+        return xp, level, rank_row["rank"] + 1
+
+    async def _set_rank_color(self, user_id: str, hex_code: str) -> None:
+        await self.db.execute(
+            "INSERT INTO global_profiles (user_id, color_hex) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET color_hex=excluded.color_hex",
+            user_id, hex_code,
+        )
+
+    async def _create_rank_bg_token(self, user_id: str) -> str:
+        """Eski `level rank_bg` token SQL'i (süresi dolan/eski bilet temizliği dahil)."""
+        token = str(uuid.uuid4())
+        expires_at = int(time.time()) + 900  # 15 mins
+        await self.db.execute(
+            "DELETE FROM upload_tokens WHERE expires_at < :1 OR user_id = :2",
+            int(time.time()), user_id,
+        )
+        await self.db.execute(
+            "INSERT INTO upload_tokens (token, user_id, expires_at) VALUES (:1, :2, :3)",
+            token, user_id, expires_at,
+        )
+        return token
+
+    async def _render_rank_card(self, member, guild_id: str, xp: int, level: int, rank_pos: int):
+        """Rank kartı PNG BytesIO'su. Pillow yoksa None (çağıran embed fallback kullanır)."""
+        if not _PILLOW:
+            return None
+        global_prof = await self.db.fetchone(
+            "SELECT color_hex, bar_color, border_color, border_width, overlay_opacity, name_color, blur_amount FROM global_profiles WHERE user_id = ?",
+            str(member.id),
+        )
+        avatar_bytes = None
+        try:
+            avatar_bytes = await member.display_avatar.replace(size=256, static_format="png").read()
+        except Exception:
+            pass
+        return await asyncio.to_thread(
+            _render_rank_card_sync, member, guild_id, xp, level, rank_pos, avatar_bytes, global_prof
+        )
+
     async def add_xp(self, member: discord.Member, xp_gain: int, is_voice: bool = False, voice_minutes: int = 0, fallback_channel: discord.TextChannel = None) -> None:
         user_id_str = str(member.id)
         guild_id_str = str(member.guild.id)
-        
+
         # Apply Role Multipliers (Stacking) if not applied before
         total_multiplier = 1.0
         if guild_id_str in self.level_multipliers and hasattr(member, "roles"):
             for role in member.roles:
                 if role.id in self.level_multipliers[guild_id_str]:
                     total_multiplier *= self.level_multipliers[guild_id_str][role.id]
-        
+
         xp_gain = int(xp_gain * total_multiplier)
 
         # To avoid extra queries, first insert if not exists
@@ -302,7 +589,7 @@ class Leveling(commands.Cog):
             "INSERT OR IGNORE INTO levels (user_id, guild_id, xp, level, message_count) VALUES (?, ?, 0, 0, 0)",
             user_id_str, guild_id_str
         )
-        
+
         if is_voice:
             await self.db.execute(
                 "UPDATE levels SET xp = xp + ?, voice_time = voice_time + ? WHERE user_id = ? AND guild_id = ?",
@@ -313,13 +600,13 @@ class Leveling(commands.Cog):
                 "UPDATE levels SET xp = xp + ?, message_count = message_count + 1 WHERE user_id = ? AND guild_id = ?",
                 xp_gain, user_id_str, guild_id_str
             )
-        
+
         profile = await self.db.fetchone(
             "SELECT xp, level FROM levels WHERE user_id = ? AND guild_id = ?",
             user_id_str, guild_id_str
         )
         if not profile: return
-        
+
         new_xp = profile["xp"]
         level = profile["level"]
         needed = _get_xp_needed(level)
@@ -328,20 +615,20 @@ class Leveling(commands.Cog):
             # Level up!
             new_level = level + 1
             leftover_xp = new_xp - needed
-            
+
             await self.db.execute(
                 "UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?",
                 leftover_xp, new_level, user_id_str, guild_id_str
             )
-            
+
             channel_id = self._get_setting(guild_id_str, "channel_id", None)
             target_channel = None
             if channel_id:
                 target_channel = member.guild.get_channel(channel_id)
-            
+
             if not target_channel and not is_voice and fallback_channel:
                 target_channel = fallback_channel
-            
+
             if target_channel:
                 try:
                     # Generate Image
@@ -350,7 +637,7 @@ class Leveling(commands.Cog):
                         avatar_bytes = await member.display_avatar.replace(size=256, static_format="png").read()
                     except Exception:
                         pass
-                    
+
                     buf = await asyncio.to_thread(
                         _generate_levelup_card_sync,
                         member.display_name,
@@ -358,7 +645,7 @@ class Leveling(commands.Cog):
                         new_level,
                         str(member.id)
                     )
-                    
+
                     if buf:
                         await target_channel.send(
                             content=f"🎉 Tebrikler {member.mention}, **{new_level}** seviyesine ulaştın!",
@@ -390,7 +677,7 @@ class Leveling(commands.Cog):
             return
 
         guild_id_str = str(message.guild.id)
-        
+
         if f"{guild_id_str}:{message.channel.id}" in self.ignored_channels:
             return
 
@@ -458,489 +745,580 @@ class Leveling(commands.Cog):
 
     # ── Rank Card ─────────────────────────────────────────────────────────────
 
-    @commands.command(name="rank")
+    @commands.hybrid_command(name="rank", description="Üyenin seviye kartını gösterir.")
     @commands.guild_only()
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
+    @app_commands.describe(member="Seviye kartı gösterilecek üye (boşsa siz)")
     async def rank(self, ctx: commands.Context, member: discord.Member = None) -> None:
-        """Check your or someone else's rank.\n\n**Usage:** `{prefix}rank`"""
+        """Üyenin seviye kartını gösterir.
+
+**Kullanım:** `{prefix}rank [@üye]` • `/rank [@üye]`"""
+        await ctx.defer(ephemeral=False)
         member = member or ctx.author
         if member.bot:
-            return await ctx.send("❌ Bots do not earn XP!")
+            return await _level_send(ctx, ephemeral=False, embed=_err(
+                "Botlar XP Kazanmaz",
+                "Botların XP'si olmaz; seviyeler yalnızca gerçek üyeler içindir.",
+                "/rank",
+            ))
 
-        # UPSERT
-        await self.db.execute(
-            "INSERT OR IGNORE INTO levels (user_id, guild_id, xp, level, message_count) VALUES (?, ?, 0, 0, 0)",
-            str(member.id), str(ctx.guild.id)
-        )
-        profile = await self.db.fetchone(
-            "SELECT xp, level FROM levels WHERE user_id = ? AND guild_id = ?",
-            str(member.id), str(ctx.guild.id)
-        )
-        xp, level = profile["xp"], profile["level"]
+        xp, level, rank_pos = await self._fetch_rank_data(str(member.id), str(ctx.guild.id))
         needed = _get_xp_needed(level)
 
-        # O(log N) Rank Query
-        rank_row = await self.db.fetchone(
-            "SELECT COUNT(*) as rank FROM levels WHERE guild_id = ? AND (level > ? OR (level = ? AND xp > ?))",
-            str(ctx.guild.id), level, level, xp
+        buf = await self._render_rank_card(member, str(ctx.guild.id), xp, level, rank_pos)
+
+        if buf is None:
+            embed = (
+                EmbedBuilder(title=f"🎖️ {member.display_name} — Seviye Kartı", color=discord.Color.blue())
+                .set_thumbnail(member.display_avatar.url)
+                .add_field(name="Seviye", value=f"`{level}`", inline=True)
+                .add_field(name="Sıra", value=f"`#{rank_pos}`", inline=True)
+                .add_field(name="XP İlerlemesi", value=f"`{xp} / {needed} XP`", inline=False)
+                .set_footer("Kumiho • /rank")
+                .set_timestamp()
+                .build()
+            )
+            return await _level_send(ctx, ephemeral=False, embed=embed)
+
+        await _level_send(ctx, ephemeral=False, file=discord.File(buf, filename=f"rank-{member.id}.png"))
+
+    # ── Rank Panel (buton + modal giriş noktası) ──────────────────────────────
+
+    @commands.hybrid_command(name="rankpanel", aliases=["rank_panel"], description="Butonlu seviye panelini açar.")
+    @commands.guild_only()
+    @commands.cooldown(1, 5.0, commands.BucketType.user)
+    @kumiho_check("public")
+    async def rankpanel(self, ctx: commands.Context) -> None:
+        """Rank panelini butonlarla açar (kart, XP, liderlik, renk/arkaplan; adminse ödül/XP).
+
+**Kullanım:** `{prefix}rankpanel` • `/rankpanel`"""
+        await ctx.defer(ephemeral=True)
+        embed = (
+            EmbedBuilder(
+                title="🎖️ Rank Paneli",
+                description=(
+                    "Komut ezberlemeden butonlarla ilerle:\n"
+                    "🎖️ Rank kartın · 📊 XP durumun · 🏆 liderlik tablosu\n"
+                    "🎨 renk · 🖼️ arkaplan değiştirme (modal/link ile sorulur)\n"
+                    "🎁 rol ödülü ve ⚡ XP işlemleri yöneticiye özeldir."
+                ),
+                color=discord.Color.blurple(),
+            )
+            .set_footer("Kumiho • /rankpanel — Bu panel yalnızca seni açan kişi için çalışır.")
+            .set_timestamp()
+            .build()
         )
-        rank_pos = rank_row["rank"] + 1
-
-        if not _PILLOW:
-            embed = discord.Embed(
-                title=f"🎖️ {member.display_name}'s Rank", color=discord.Color.blue()
-            )
-            embed.set_thumbnail(url=member.display_avatar.url)
-            embed.add_field(name="Level", value=f"`{level}`", inline=True)
-            embed.add_field(name="Rank", value=f"`#{rank_pos}`", inline=True)
-            embed.add_field(name="XP Progress", value=f"`{xp} / {needed} XP`", inline=False)
-            return await ctx.send(embed=embed)
-
-        async with ctx.typing():
-            # Check global profile
-            global_prof = await self.db.fetchone(
-                "SELECT color_hex, bar_color, border_color, border_width, overlay_opacity, name_color, blur_amount FROM global_profiles WHERE user_id = ?",
-                str(member.id)
-            )
-            # bar_color: XP bar + level text (fallback to old color_hex)
-            bar_hex = (
-                (global_prof["bar_color"] if global_prof and global_prof["bar_color"] else None)
-                or (global_prof["color_hex"] if global_prof and global_prof["color_hex"] else None)
-                or "#10B981"
-            )
-            border_hex    = (global_prof["border_color"]   if global_prof and global_prof["border_color"]   else "#00C8FF")
-            bwidth        = int(global_prof["border_width"]    if global_prof and global_prof["border_width"]    else 6)
-            ov_opacity    = int(global_prof["overlay_opacity"] if global_prof and global_prof["overlay_opacity"] else 60)
-            name_hex      = (global_prof["name_color"]     if global_prof and global_prof["name_color"]     else "#FFFFFF")
-            blur_amount   = int(global_prof["blur_amount"]  if global_prof and global_prof["blur_amount"]  else 0)
-
-            def _hex_to_rgb(h, fallback=(16, 185, 129)):
-                try:
-                    c = h.lstrip("#")
-                    return tuple(int(c[i:i+2], 16) for i in (0, 2, 4))
-                except Exception:
-                    return fallback
-
-            primary_color = _hex_to_rgb(bar_hex)
-            border_color  = _hex_to_rgb(border_hex, (0, 200, 255))
-            name_color    = _hex_to_rgb(name_hex, (255, 255, 255))
-
-            avatar_bytes = None
-            try:
-                avatar_bytes = await member.display_avatar.replace(size=256, static_format="png").read()
-            except Exception:
-                pass
-
-            width, height = 900, 250
-            
-            # Load Background
-            bg_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "foxy-bg")
-            bg_path = os.path.join(bg_dir, f"{member.id}.png")
-            if os.path.exists(bg_path):
-                try:
-                    card = Image.open(bg_path).convert("RGBA")
-                    # Ensure it is 900x250
-                    if card.size != (width, height):
-                        card = ImageOps.fit(card, (width, height), method=Image.Resampling.LANCZOS)
-                    # Apply gaussian blur if set
-                    if blur_amount > 0:
-                        card = card.filter(ImageFilter.GaussianBlur(radius=blur_amount))
-                except Exception as e:
-                    log.error(f"Failed to load banner for {member.id}: {e}")
-                    card = Image.new("RGBA", (width, height), (15, 23, 42, 255))
-            else:
-                card = Image.new("RGBA", (width, height), (15, 23, 42, 255))
-                
-            draw = ImageDraw.Draw(card)
-
-            # Dark overlay
-            overlay = Image.new("RGBA", (width, height), (0, 0, 0, int(ov_opacity * 2.55)))
-            card = Image.alpha_composite(card, overlay)
-            draw = ImageDraw.Draw(card)
-
-            # Avatar
-            av_size = 180
-            if avatar_bytes:
-                av_img = Image.open(io.BytesIO(avatar_bytes)).resize(
-                    (av_size, av_size), Image.Resampling.LANCZOS
-                ).convert("RGBA")
-            else:
-                av_img = Image.new("RGBA", (av_size, av_size), (0, 200, 255, 255))
-
-            mask = Image.new("L", (av_size, av_size), 0)
-            ImageDraw.Draw(mask).ellipse((0, 0, av_size, av_size), fill=255)
-            ax, ay = 35, (height - av_size) // 2
-            card.paste(av_img, (ax, ay), mask)
-            draw.ellipse(
-                (ax - bwidth - 1, ay - bwidth - 1, ax + av_size + bwidth + 1, ay + av_size + bwidth + 1),
-                outline=(*border_color, 255), width=bwidth,
-            )
-
-            # Fonts
-            try:
-                font_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Data", "fonts")
-                font_name = ImageFont.truetype(os.path.join(font_dir, "Roboto-Bold.ttf"), 57)
-                font_lvl = ImageFont.truetype(os.path.join(font_dir, "Roboto-Bold.ttf"), 45)
-                font_xp = ImageFont.truetype(os.path.join(font_dir, "Roboto-Medium.ttf"), 24)
-            except Exception as e:
-                log.error(f"Font load error: {e}")
-                font_name = font_lvl = font_xp = ImageFont.load_default()
-
-            draw.text((250, 40), member.display_name, fill=(*name_color, 255), font=font_name)
-            draw.text((width - 60, 40), f"Lvl {level}  |  #{rank_pos}", fill=(*primary_color, 255), font=font_lvl, anchor="ra")
-
-            bar_x, bar_y = 250, 150
-            bar_w, bar_h = 600, 30
-            draw.rounded_rectangle([bar_x, bar_y, bar_x + bar_w, bar_y + bar_h], radius=15, fill=(30, 41, 59, 200))
-
-            ratio = xp / needed if needed > 0 else 0
-            ratio = min(max(ratio, 0.0), 1.0)
-            fill_w = int(bar_w * ratio)
-
-            if fill_w > 0:
-                draw.rounded_rectangle([bar_x, bar_y, bar_x + fill_w, bar_y + bar_h], radius=15, fill=(*primary_color, 255))
-
-            draw.text((bar_x + bar_w, bar_y - 30), f"{xp} / {needed} XP", fill=(200, 200, 200), font=font_xp, anchor="ra")
-
-            buf = io.BytesIO()
-            card.save(buf, format="PNG")
-            buf.seek(0)
-
-        await ctx.send(file=discord.File(buf, filename=f"rank-{member.id}.png"))
+        is_admin = bool(ctx.author.guild_permissions.administrator)
+        await _level_send(ctx, ephemeral=True, embed=embed, view=RankPanelView(self, ctx.author.id, is_admin))
 
     # ── Level Settings ────────────────────────────────────────────────────────
 
-    @commands.group(name="level", invoke_without_command=True)
+    @commands.hybrid_group(name="level", invoke_without_command=True, description="Seviye sistemini yönetir.")
     async def level_group(self, ctx: commands.Context) -> None:
-        """level işlemini güvenli bir şekilde gerçekleştirir. Kullanım: `f.level`"""
+        """Seviye sistemi kurulum panelini açar.
+
+**Kullanım:** `{prefix}level` • `/level`"""
+        await ctx.defer(ephemeral=True)
         from Commands.administration.setup import LevelSetupView
-        embed = discord.Embed(
-            title="⭐ Seviye Sistemi Kurulumu",
-            description="**Seviye (XP) Sistemi Ayarları**\nLevel atlama kanalını ve sistem durumunu buradan tek tıkla yönetebilirsiniz.",
-            color=discord.Color.blurple()
+        embed = (
+            EmbedBuilder(
+                title="⭐ Seviye Sistemi Kurulumu",
+                description="**Seviye (XP) Sistemi Ayarları**\nLevel atlama kanalını ve sistem durumunu buradan tek tıkla yönetebilirsiniz.",
+                color=discord.Color.blurple(),
+            )
+            .set_footer("Kumiho • /level")
+            .set_timestamp()
+            .build()
         )
-        await ctx.send(embed=embed, view=LevelSetupView(self.bot))
+        await _level_send(ctx, ephemeral=True, embed=embed, view=LevelSetupView(self.bot))
 
     # REWARDS
-    @level_group.command(name="reward_add", aliases=["add_reward", "reward"])
+    @level_group.command(name="reward_add", aliases=["add_reward", "reward"], description="Bir seviye için rol ödülü tanımlar.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(level="Ödülün verileceği seviye", role="Seviyede verilecek rol")
     async def level_reward_add(
         self, ctx: commands.Context, level: int = None, role: discord.Role = None
     ) -> None:
-        """Add a role reward for a level.\n\n**Usage:** `{prefix}level_reward_add`"""
+        """Bir seviye için rol ödülü tanımlar.
+
+**Kullanım:** `{prefix}level reward_add <seviye> <@rol>` • `/level reward_add seviye:<seviye> rol:<@rol>`"""
+        await ctx.defer(ephemeral=True)
         if level is None or not role:
-            return await ctx.send(f"Usage: `{ctx.prefix}level reward_add <level> <@role>`")
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Eksik Parametre",
+                "Örnek kullanım: `/level reward_add seviye:<seviye> rol:<@rol>`",
+                "/level reward_add",
+            ))
+        if level < 0:
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz Seviye",
+                "Seviye 0 veya daha büyük bir sayı olmalı.",
+                "/level reward_add",
+            ))
         await self.db.execute(
             "INSERT OR REPLACE INTO level_rewards (guild_id, level, role_id) VALUES (?, ?, ?)",
             str(ctx.guild.id), level, str(role.id),
         )
         await self._load_caches()
-        await ctx.send(f"✅ Level **{level}** reward set to {role.mention}.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Rol Ödülü Tanımlandı",
+            f"Seviye **{level}** ödülü {role.mention} olarak ayarlandı.",
+            "/level reward_add",
+        ))
 
-    @level_group.command(name="reward_remove", aliases=["remove_reward"])
+    @level_group.command(name="reward_remove", aliases=["remove_reward"], description="Bir seviyenin rol ödülünü kaldırır.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(level="Ödülü kaldırılacak seviye")
     async def level_reward_remove(self, ctx: commands.Context, level: int = None) -> None:
-        """Remove a role reward for a level.\n\n**Usage:** `{prefix}level_reward_remove`"""
+        """Bir seviyenin rol ödülünü kaldırır.
+
+**Kullanım:** `{prefix}level reward_remove <seviye>` • `/level reward_remove seviye:<seviye>`"""
+        await ctx.defer(ephemeral=True)
         if level is None:
-            return await ctx.send(f"Usage: `{ctx.prefix}level reward_remove <level>`")
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Eksik Parametre",
+                "Örnek kullanım: `/level reward_remove seviye:<seviye>`",
+                "/level reward_remove",
+            ))
         await self.db.execute(
             "DELETE FROM level_rewards WHERE guild_id=? AND level=?",
             str(ctx.guild.id), level,
         )
         await self._load_caches()
-        await ctx.send(f"✅ Cleared role reward for Level **{level}**.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Rol Ödülü Kaldırıldı",
+            f"Seviye **{level}** için tanımlı rol ödülü silindi.",
+            "/level reward_remove",
+        ))
 
-    @level_group.command(name="reward_list", aliases=["rewards"])
+    @level_group.command(name="reward_list", aliases=["rewards"], description="Tanımlı seviye rol ödüllerini listeler.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
     async def level_reward_list(self, ctx: commands.Context) -> None:
-        """List all level role rewards.\n\n**Usage:** `{prefix}level_reward_list`"""
+        """Tanımlı seviye rol ödüllerini listeler.
+
+**Kullanım:** `{prefix}level reward_list` • `/level reward_list`"""
+        await ctx.defer(ephemeral=True)
         rows = await self.db.fetchall(
             "SELECT level, role_id FROM level_rewards WHERE guild_id=? ORDER BY level ASC",
             str(ctx.guild.id),
         )
         if not rows:
-            return await ctx.send("❌ No level role rewards configured.")
-        embed = discord.Embed(title="⚙️ Level Role Rewards", color=discord.Color.blue())
+            return await _level_send(ctx, ephemeral=True, embed=_neutral(
+                "Rol Ödülü Yok",
+                "Henüz tanımlı seviye rol ödülü yok.\nEklemek için: `/level reward_add seviye:<seviye> rol:<@rol>`",
+                "/level reward_list",
+            ))
         desc = ""
         for row in rows:
             role = ctx.guild.get_role(int(row["role_id"]))
             role_text = role.mention if role else f"ID: {row['role_id']}"
-            desc += f"• **Level {row['level']}** ➡️ {role_text}\n"
-        embed.description = desc
-        await ctx.send(embed=embed)
+            desc += f"• **Seviye {row['level']}** ➡️ {role_text}\n"
+        embed = _info("Seviye Rol Ödülleri", desc, "/level reward_list")
+        await _level_send(ctx, ephemeral=True, embed=embed)
 
     # MULTIPLIERS
-    @level_group.command(name="multiplier_add")
+    @level_group.command(name="multiplier_add", description="Bir role XP çarpanı ekler.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(role="Çarpan uygulanacak rol", multiplier="XP çarpanı (0'dan büyük, örn. 1.5)")
     async def level_multiplier_add(self, ctx: commands.Context, role: discord.Role, multiplier: float):
-        """Add an XP multiplier to a role.\n\n**Usage:** `{prefix}level_multiplier_add`"""
+        """Bir role XP çarpanı ekler.
+
+**Kullanım:** `{prefix}level multiplier_add <@rol> <çarpan>` • `/level multiplier_add rol:<@rol> çarpan:<çarpan>`"""
+        await ctx.defer(ephemeral=True)
         if multiplier <= 0:
-            return await ctx.send("❌ Çarpan 0'dan büyük olmalıdır.")
-            
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz Çarpan",
+                "Çarpan 0'dan büyük olmalıdır. Örnek: `1.5`",
+                "/level multiplier_add",
+            ))
+
         await self.db.execute(
             "INSERT INTO level_multipliers (guild_id, role_id, multiplier) VALUES (?, ?, ?) ON CONFLICT(guild_id, role_id) DO UPDATE SET multiplier=excluded.multiplier",
             str(ctx.guild.id), str(role.id), float(multiplier)
         )
         await self._load_caches()
-        await ctx.send(f"✅ {role.mention} rolü için XP çarpanı **{multiplier}x** olarak ayarlandı.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Çarpan Ayarlandı",
+            f"{role.mention} rolü için XP çarpanı **{multiplier}x** olarak ayarlandı.",
+            "/level multiplier_add",
+        ))
 
-    @level_group.command(name="multiplier_remove")
+    @level_group.command(name="multiplier_remove", description="Bir rolün XP çarpanını kaldırır.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(role="Çarpanı kaldırılacak rol")
     async def level_multiplier_remove(self, ctx: commands.Context, role: discord.Role):
-        """Remove an XP multiplier from a role.\n\n**Usage:** `{prefix}level_multiplier_remove`"""
+        """Bir rolün XP çarpanını kaldırır.
+
+**Kullanım:** `{prefix}level multiplier_remove <@rol>` • `/level multiplier_remove rol:<@rol>`"""
+        await ctx.defer(ephemeral=True)
         await self.db.execute(
             "DELETE FROM level_multipliers WHERE guild_id=? AND role_id=?",
             str(ctx.guild.id), str(role.id)
         )
         await self._load_caches()
-        await ctx.send(f"✅ {role.name} rolünün XP çarpanı kaldırıldı.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Çarpan Kaldırıldı",
+            f"{role.name} rolünün XP çarpanı kaldırıldı.",
+            "/level multiplier_remove",
+        ))
 
-    @level_group.command(name="multiplier_list")
+    @level_group.command(name="multiplier_list", description="Tanımlı XP çarpanlarını listeler.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
     async def level_multiplier_list(self, ctx: commands.Context):
-        """List all XP multipliers.\n\n**Usage:** `{prefix}level_multiplier_list`"""
+        """Tanımlı XP çarpanlarını listeler.
+
+**Kullanım:** `{prefix}level multiplier_list` • `/level multiplier_list`"""
+        await ctx.defer(ephemeral=True)
         rows = await self.db.fetchall(
             "SELECT role_id, multiplier FROM level_multipliers WHERE guild_id=? ORDER BY multiplier DESC",
             str(ctx.guild.id)
         )
         if not rows:
-            return await ctx.send("❌ Herhangi bir rol çarpanı ayarlanmamış.")
-            
-        embed = discord.Embed(title="✨ Rol XP Çarpanları", color=discord.Color.purple())
+            return await _level_send(ctx, ephemeral=True, embed=_neutral(
+                "Çarpan Yok",
+                "Henüz tanımlı rol XP çarpanı yok.\nEklemek için: `/level multiplier_add rol:<@rol> çarpan:<çarpan>`",
+                "/level multiplier_list",
+            ))
+
         desc = ""
         for row in rows:
             role = ctx.guild.get_role(int(row["role_id"]))
             role_text = role.mention if role else f"ID: {row['role_id']}"
             desc += f"• {role_text} ➡️ **{row['multiplier']}x**\n"
-        embed.description = desc
-        await ctx.send(embed=embed)
+        embed = _info("Rol XP Çarpanları", desc, "/level multiplier_list")
+        await _level_send(ctx, ephemeral=True, embed=embed)
 
     # IGNORES
-    @level_group.command(name="ignore_add", aliases=["ignore"])
+    @level_group.command(name="ignore_add", aliases=["ignore"], description="Bir kanalı XP kazanımından muaf tutar.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(channel="XP kazanımından muaf tutulacak kanal (boşsa bu kanal)")
     async def level_ignore_add(
         self, ctx: commands.Context, channel: discord.TextChannel = None
     ) -> None:
-        """Add a channel to the XP ignore list.\n\n**Usage:** `{prefix}level_ignore_add`"""
+        """Bir kanalı XP kazanımından muaf tutar.
+
+**Kullanım:** `{prefix}level ignore_add [<#kanal>]` • `/level ignore_add [kanal:<#kanal>]`"""
+        await ctx.defer(ephemeral=True)
         channel = channel or ctx.channel
         await self.db.execute(
             "INSERT OR IGNORE INTO level_ignores (guild_id, channel_id) VALUES (?, ?)",
             str(ctx.guild.id), str(channel.id),
         )
         await self._load_caches()
-        await ctx.send(f"✅ XP gain blocked in {channel.mention}.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Kanal Yok Sayılıyor",
+            f"{channel.mention} kanalında XP kazanımı durduruldu.",
+            "/level ignore_add",
+        ))
 
-    @level_group.command(name="ignore_remove", aliases=["unignore"])
+    @level_group.command(name="ignore_remove", aliases=["unignore"], description="Bir kanalın XP muafiyetini kaldırır.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(channel="XP muafiyeti kaldırılacak kanal (boşsa bu kanal)")
     async def level_ignore_remove(
         self, ctx: commands.Context, channel: discord.TextChannel = None
     ) -> None:
-        """Remove a channel from the XP ignore list.\n\n**Usage:** `{prefix}level_ignore_remove`"""
+        """Bir kanalın XP muafiyetini kaldırır.
+
+**Kullanım:** `{prefix}level ignore_remove [<#kanal>]` • `/level ignore_remove [kanal:<#kanal>]`"""
+        await ctx.defer(ephemeral=True)
         channel = channel or ctx.channel
         await self.db.execute(
             "DELETE FROM level_ignores WHERE guild_id=? AND channel_id=?",
             str(ctx.guild.id), str(channel.id),
         )
         await self._load_caches()
-        await ctx.send(f"✅ Restored XP gain in {channel.mention}.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Kanal Tekrar Aktif",
+            f"{channel.mention} kanalında XP kazanımı yeniden açıldı.",
+            "/level ignore_remove",
+        ))
 
     # CHANNEL & XP RATE SETTINGS
-    @level_group.group(name="channel", invoke_without_command=True)
+    @level_group.group(name="channel", invoke_without_command=True, description="Seviye atlama duyuru kanalını yönetir.")
     async def level_channel_group(self, ctx: commands.Context):
-        """Manage level up announcement channels.\n\n**Usage:** `{prefix}level_channel_group`"""
-        await ctx.send(f"Usage: `{ctx.prefix}level channel set #kanal` veya `{ctx.prefix}level channel remove`")
+        """Seviye atlama duyuru kanalını yönetir.
 
-    @level_channel_group.command(name="set")
+**Kullanım:** `{prefix}level channel set <#kanal>` • `{prefix}level channel remove` • `/level channel`"""
+        await ctx.defer(ephemeral=True)
+        await _level_send(ctx, ephemeral=True, embed=_info(
+            "Seviye Duyuru Kanalı",
+            "Kullanım: `/level channel set kanal:<#kanal>` veya `/level channel remove`",
+            "/level channel",
+        ))
+
+    @level_channel_group.command(name="set", description="Seviye atlama duyuruları için kanal ayarlar.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(channel="Seviye atlama mesajlarının gönderileceği kanal")
     async def level_channel_set(self, ctx: commands.Context, channel: discord.TextChannel):
-        """Set the channel for level up announcements.\n\n**Usage:** `{prefix}level_channel_set`"""
+        """Seviye atlama duyuruları için kanal ayarlar.
+
+**Kullanım:** `{prefix}level channel set <#kanal>` • `/level channel set kanal:<#kanal>`"""
+        await ctx.defer(ephemeral=True)
         await self.db.execute(
             "INSERT INTO level_settings (guild_id, level_channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET level_channel_id=excluded.level_channel_id",
             str(ctx.guild.id), str(channel.id)
         )
         await self._load_caches()
-        await ctx.send(f"✅ Seviye atlama mesajları artık {channel.mention} kanalına gönderilecek.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Duyuru Kanalı Ayarlandı",
+            f"Seviye atlama mesajları artık {channel.mention} kanalına gönderilecek.",
+            "/level channel set",
+        ))
 
-    @level_channel_group.command(name="remove")
+    @level_channel_group.command(name="remove", description="Seviye atlama duyurularını kapatır.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
     async def level_channel_remove(self, ctx: commands.Context):
-        """Disable level up announcements.\n\n**Usage:** `{prefix}level_channel_remove`"""
+        """Seviye atlama duyurularını kapatır.
+
+**Kullanım:** `{prefix}level channel remove` • `/level channel remove`"""
+        await ctx.defer(ephemeral=True)
         await self.db.execute(
             "UPDATE level_settings SET level_channel_id = NULL WHERE guild_id = ?",
             str(ctx.guild.id)
         )
         await self._load_caches()
-        await ctx.send("✅ Özel seviye kanalı kaldırıldı. Mesajlar kazanıldığı kanala gönderilecek.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Duyuru Kanalı Kaldırıldı",
+            "Özel seviye kanalı kaldırıldı. Mesajlar kazanıldığı kanala gönderilecek.",
+            "/level channel remove",
+        ))
 
-    @level_group.group(name="xp_rate", invoke_without_command=True)
+    @level_group.group(name="xp_rate", invoke_without_command=True, description="Sunucu XP oranını yönetir.")
     async def level_xp_rate_group(self, ctx: commands.Context):
-        """Manage the server XP rate.\n\n**Usage:** `{prefix}level_xp_rate_group`"""
-        await ctx.send(f"Usage: `{ctx.prefix}level xp_rate set <min> <max>`")
+        """Sunucu XP oranını yönetir.
 
-    @level_xp_rate_group.command(name="set")
+**Kullanım:** `{prefix}level xp_rate set <min> <max>` • `/level xp_rate`"""
+        await ctx.defer(ephemeral=True)
+        await _level_send(ctx, ephemeral=True, embed=_info(
+            "Sunucu XP Oranı",
+            "Kullanım: `/level xp_rate set min_xp:<min> max_xp:<max>`",
+            "/level xp_rate",
+        ))
+
+    @level_xp_rate_group.command(name="set", description="Sunucunun mesaj başına XP aralığını ayarlar.")
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(min_xp="Mesaj başına en az kazanılacak XP", max_xp="Mesaj başına en çok kazanılacak XP")
     async def level_xp_rate_set(self, ctx: commands.Context, min_xp: int, max_xp: int):
-        """Set the server global XP multiplier.\n\n**Usage:** `{prefix}level_xp_rate_set`"""
+        """Sunucunun mesaj başına XP aralığını ayarlar.
+
+**Kullanım:** `{prefix}level xp_rate set <min> <max>` • `/level xp_rate set min_xp:<min> max_xp:<max>`"""
+        await ctx.defer(ephemeral=True)
         if min_xp < 0 or max_xp < min_xp:
-            return await ctx.send("❌ Geçersiz XP değerleri. (min >= 0, max >= min olmalı)")
-            
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz XP Değerleri",
+                "min_xp 0 veya daha büyük, max_xp ise min_xp'den küçük olmamalı.",
+                "/level xp_rate set",
+            ))
+
         await self.db.execute(
             "INSERT INTO level_settings (guild_id, min_xp, max_xp) VALUES (?, ?, ?) ON CONFLICT(guild_id) DO UPDATE SET min_xp=excluded.min_xp, max_xp=excluded.max_xp",
             str(ctx.guild.id), min_xp, max_xp
         )
         await self._load_caches()
-        await ctx.send(f"✅ Bu sunucu için mesaj başına kazanılacak XP limiti **{min_xp} - {max_xp}** olarak güncellendi.")
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "XP Aralığı Güncellendi",
+            f"Bu sunucu için mesaj başına kazanılacak XP limiti **{min_xp} - {max_xp}** olarak güncellendi.",
+            "/level xp_rate set",
+        ))
 
     # GLOBAL PROFILES (BANNERS & COLORS)
-    @level_group.command(name="rank_bg")
+    @level_group.command(name="rank_bg", description="Rank kartı arka planını web üzerinden değiştirir.")
     @kumiho_check("public")
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def level_rank_bg(self, ctx: commands.Context):
-        """Kendi Rank arka planını web üzerinden değiştirmeni sağlayan geçici bir link oluşturur."""
-        token = str(uuid.uuid4())
-        expires_at = int(time.time()) + 900 # 15 mins
-        
+        """Kendi Rank arka planını web üzerinden değiştirmeni sağlayan geçici bir link oluşturur.
+
+**Kullanım:** `{prefix}level rank_bg` • `/level rank_bg`"""
+        await ctx.defer(ephemeral=True)
         try:
-            # Süresi dolmuş tokenları ve kullanıcının eski biletlerini temizle (Garbage Collector)
-            await self.db.execute(
-                "DELETE FROM upload_tokens WHERE expires_at < :1 OR user_id = :2",
-                int(time.time()), str(ctx.author.id)
-            )
-            await self.db.execute(
-                "INSERT INTO upload_tokens (token, user_id, expires_at) VALUES (:1, :2, :3)",
-                token, str(ctx.author.id), expires_at
-            )
+            token = await self._create_rank_bg_token(str(ctx.author.id))
         except Exception as e:
             log.error(f"Failed to generate upload token for {ctx.author.id}: {e}")
-            return await ctx.send("❌ Link oluşturulurken bir hata oluştu.")
-            
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Link Oluşturulamadı",
+                "Arkaplan yükleme linki oluşturulurken bir hata oluştu. Biraz sonra tekrar dene.",
+                "/level rank_bg",
+            ))
+
         link = f"https://kyrik.duckdns.org/upload/{token}"
-        embed = discord.Embed(
-            title="🖼️ Rank Arkaplan Yükleme",
-            description=f"Aşağıdaki butona tıklayarak resim yükleme ve kırpma işlemini gerçekleştirebilirsin.\n\n⚠️ **Bu link tek kullanımlıktır ve 15 dakika içinde süresi dolacaktır.**",
-            color=discord.Color.blue()
+        embed = _info(
+            "Rank Arkaplan Yükleme",
+            "Aşağıdaki butona tıklayarak resim yükleme ve kırpma işlemini gerçekleştirebilirsin.\n\n⚠️ **Bu link tek kullanımlıktır ve 15 dakika içinde süresi dolacaktır.**",
+            "/level rank_bg",
         )
-        
+
         view = discord.ui.View()
         view.add_item(discord.ui.Button(label="Arkaplan Seç", url=link, emoji="🖼️"))
-        
+
         try:
             await ctx.author.send(embed=embed, view=view)
-            await ctx.send("✅ Arkaplan yükleme linkin DM üzerinden gönderildi!")
+            await _level_send(ctx, ephemeral=True, embed=_ok(
+                "Link Gönderildi",
+                "Arkaplan yükleme linkin DM üzerinden gönderildi!",
+                "/level rank_bg",
+            ))
         except discord.Forbidden:
-            await ctx.send(content=ctx.author.mention, embed=embed, view=view, delete_after=60)
+            await _level_send(ctx, ephemeral=True, content=ctx.author.mention, embed=embed, view=view, delete_after=60)
 
-    @level_group.command(name="rank_color")
+    @level_group.command(name="rank_color", description="Rank kartı tema rengini değiştirir.")
     @kumiho_check("public")
+    @app_commands.describe(hex_code="Tema rengi HEX kodu (örn. #FF5733 veya #F53)")
     async def level_rank_color(self, ctx: commands.Context, hex_code: str):
-        """Kendi Rank tema rengini değiştirir. Örn: #FF0000"""
-        if not hex_code.startswith("#") or len(hex_code) not in (4, 7):
-            return await ctx.send("❌ Lütfen geçerli bir HEX kodu gir. Örn: `#FF5733`")
-            
-        await self.db.execute(
-            "INSERT INTO global_profiles (user_id, color_hex) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET color_hex=excluded.color_hex",
-            str(ctx.author.id), hex_code
-        )
-        await ctx.send(f"✅ Rank kartı temanın ana rengi **{hex_code}** olarak güncellendi! Görmek için `{ctx.prefix}rank` yazabilirsin.")
+        """Kendi Rank tema rengini değiştirir. Örn: #FF0000
+
+**Kullanım:** `{prefix}level rank_color <hex_kodu>` • `/level rank_color hex_code:<hex_kodu>`"""
+        await ctx.defer(ephemeral=True)
+        normalized = parse_hex_color(hex_code)
+        if normalized is None:
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz HEX Kodu",
+                "Lütfen geçerli bir HEX kodu gir. Örn: `#FF5733` veya `#F53`",
+                "/level rank_color",
+            ))
+
+        await self._set_rank_color(str(ctx.author.id), normalized)
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "Tema Rengi Güncellendi",
+            f"Rank kartı temanın ana rengi **{normalized}** olarak güncellendi! Görmek için `/rank` yazabilirsin.",
+            "/level rank_color",
+        ))
 
 
     # ── XP Leaderboard ────────────────────────────────────────────────────────
 
-    @commands.command(name="leaderboard_xp", aliases=["lb_xp", "xplb", "ranktop", "toprank"])
+    def _leaderboard_view(self, ctx: commands.Context, rows, lb_type: str) -> "LeaderboardView":
+        """Prefix yolunda ctx.send, slash yolunda followup kullanan görünüm."""
+        interaction = getattr(ctx, "interaction", None)
+        if interaction is not None:
+            return LeaderboardView(
+                ctx, rows, lb_type=lb_type,
+                sender=lambda **kw: interaction.followup.send(**{**kw, "ephemeral": False}),
+                guild=ctx.guild, author_id=ctx.author.id, ephemeral=False,
+            )
+        return LeaderboardView(ctx, rows, lb_type=lb_type)
+
+    @commands.hybrid_command(name="leaderboard_xp", aliases=["lb_xp", "xplb", "ranktop", "toprank"], description="XP sıralamasını gösterir.")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def lb_xp(self, ctx: commands.Context) -> None:
-        """View the XP leaderboard.\n\n**Usage:** `{prefix}leaderboard_xp`"""
+        """XP sıralamasını gösterir.
+
+**Kullanım:** `{prefix}leaderboard_xp` • `/leaderboard_xp`"""
+        await ctx.defer(ephemeral=False)
         rows = await self.db.fetchall(
             """SELECT l.user_id, l.level, l.xp, p.name_color, COALESCE(p.bar_color, p.color_hex) AS bar_color
                FROM levels l
                LEFT JOIN global_profiles p ON l.user_id = p.user_id
-               WHERE l.guild_id=? 
+               WHERE l.guild_id=?
                ORDER BY l.level DESC, l.xp DESC""",
             str(ctx.guild.id),
         )
         if not rows:
-            return await ctx.send("❌ No XP profiles in this server yet.")
+            return await _level_send(ctx, ephemeral=False, embed=_neutral(
+                "Sıralama Boş",
+                "Bu sunucuda henüz XP profili yok. Mesaj yazarak XP kazanmaya başla!",
+                "/leaderboard_xp",
+            ))
 
-        view = LeaderboardView(ctx, rows, lb_type="xp")
+        view = self._leaderboard_view(ctx, rows, lb_type="xp")
         await view.start()
 
-    @commands.command(name="leaderboard_voice", aliases=["lb_vc", "lbvc", "sestop", "ses_top", "ses_rank"])
+    @commands.hybrid_command(name="leaderboard_voice", aliases=["lb_vc", "lbvc", "sestop", "ses_top", "ses_rank"], description="Ses süresi sıralamasını gösterir.")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def lb_vc(self, ctx: commands.Context) -> None:
-        """View the voice XP leaderboard.\n\n**Usage:** `{prefix}leaderboard_voice`"""
+        """Ses süresi sıralamasını gösterir.
+
+**Kullanım:** `{prefix}leaderboard_voice` • `/leaderboard_voice`"""
+        await ctx.defer(ephemeral=False)
         rows = await self.db.fetchall(
             """SELECT l.user_id, l.voice_time, p.name_color, COALESCE(p.bar_color, p.color_hex) AS bar_color
                FROM levels l
                LEFT JOIN global_profiles p ON l.user_id = p.user_id
-               WHERE l.guild_id=? AND l.voice_time > 0 
+               WHERE l.guild_id=? AND l.voice_time > 0
                ORDER BY l.voice_time DESC""",
             str(ctx.guild.id),
         )
         if not rows:
-            return await ctx.send("❌ Bu sunucuda henüz kaydedilmiş ses süresi yok.")
+            return await _level_send(ctx, ephemeral=False, embed=_neutral(
+                "Ses Sıralaması Boş",
+                "Bu sunucuda henüz kaydedilmiş ses süresi yok.",
+                "/leaderboard_voice",
+            ))
 
-        view = LeaderboardView(ctx, rows, lb_type="voice")
+        view = self._leaderboard_view(ctx, rows, lb_type="voice")
         await view.start()
 
-    @level_group.command(name="add")
+    @level_group.command(name="add", description="Bir üyeye manuel XP ekler.")
     @commands.has_permissions(administrator=True)
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(member="XP eklenecek üye", amount="Eklenecek XP miktarı (0'dan büyük)")
     async def addxp_cmd(self, ctx: commands.Context, member: discord.Member, amount: int):
-        """Bir üyeye manuel olarak XP ekler.\n\n**Kullanım:** `{prefix}level add @kullanıcı <miktar>`"""
-        if amount <= 0:
-            return await ctx.send("❌ Lütfen 0'dan büyük bir değer girin.")
-            
-        user_id = str(member.id)
-        guild_id = str(ctx.guild.id)
-        
-        await self.db.execute("INSERT OR IGNORE INTO levels (user_id, guild_id, xp, level, message_count) VALUES (?, ?, 0, 0, 0)", user_id, guild_id)
-        
-        profile = await self.db.fetchone("SELECT xp, level FROM levels WHERE user_id = ? AND guild_id = ?", user_id, guild_id)
-        current_xp = profile["xp"]
-        current_level = profile["level"]
-        
-        new_xp = current_xp + amount
-        
-        while new_xp >= _get_xp_needed(current_level):
-            new_xp -= _get_xp_needed(current_level)
-            current_level += 1
-            
-        await self.db.execute("UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?", new_xp, current_level, user_id, guild_id)
-        await ctx.send(f"✅ {member.mention} kullanıcısına başarıyla **{amount} XP** eklendi! (Yeni Seviye: {current_level}, XP: {new_xp}/{_get_xp_needed(current_level)})")
+        """Bir üyeye manuel olarak XP ekler.
 
-    @level_group.command(name="remove")
-    @commands.has_permissions(administrator=True)
-    async def removexp_cmd(self, ctx: commands.Context, member: discord.Member, amount: int):
-        """Bir üyeden manuel olarak XP siler.\n\n**Kullanım:** `{prefix}level remove @kullanıcı <miktar>`"""
+**Kullanım:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`"""
+        await ctx.defer(ephemeral=True)
         if amount <= 0:
-            return await ctx.send("❌ Lütfen 0'dan büyük bir değer girin.")
-            
-        user_id = str(member.id)
-        guild_id = str(ctx.guild.id)
-        
-        profile = await self.db.fetchone("SELECT xp, level FROM levels WHERE user_id = ? AND guild_id = ?", user_id, guild_id)
-        if not profile:
-            return await ctx.send("❌ Bu kullanıcının sistemde hiç XP'si yok.")
-            
-        current_xp = profile["xp"]
-        current_level = profile["level"]
-        
-        new_xp = current_xp - amount
-        
-        while new_xp < 0:
-            if current_level == 0:
-                new_xp = 0
-                break
-            current_level -= 1
-            new_xp += _get_xp_needed(current_level)
-            
-        await self.db.execute("UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?", new_xp, current_level, user_id, guild_id)
-        await ctx.send(f"✅ {member.mention} kullanıcısından **{amount} XP** silindi! (Yeni Seviye: {current_level}, XP: {new_xp}/{_get_xp_needed(current_level)})")
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz Miktar",
+                "Lütfen 0'dan büyük bir değer girin.",
+                "/level add",
+            ))
+
+        result = await self._apply_xp_delta(str(ctx.guild.id), str(member.id), amount)
+        new_xp, current_level = result
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "XP Eklendi",
+            f"{member.mention} kullanıcısına başarıyla **{amount} XP** eklendi!\nYeni Seviye: **{current_level}** · XP: `{new_xp}/{_get_xp_needed(current_level)}`",
+            "/level add",
+        ))
+
+    @level_group.command(name="remove", description="Bir üyeden manuel XP siler.")
+    @commands.has_permissions(administrator=True)
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(member="XP silinecek üye", amount="Silinecek XP miktarı (0'dan büyük)")
+    async def removexp_cmd(self, ctx: commands.Context, member: discord.Member, amount: int):
+        """Bir üyeden manuel XP siler.
+
+**Kullanım:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`"""
+        await ctx.defer(ephemeral=True)
+        if amount <= 0:
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "Geçersiz Miktar",
+                "Lütfen 0'dan büyük bir değer girin.",
+                "/level remove",
+            ))
+
+        result = await self._apply_xp_delta(str(ctx.guild.id), str(member.id), -amount)
+        if result is None:
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                "XP Bulunamadı",
+                f"{member.mention} kullanıcısının sistemde hiç XP'si yok.",
+                "/level remove",
+            ))
+        new_xp, current_level = result
+        await _level_send(ctx, ephemeral=True, embed=_ok(
+            "XP Silindi",
+            f"{member.mention} kullanıcısından **{amount} XP** silindi!\nYeni Seviye: **{current_level}** · XP: `{new_xp}/{_get_xp_needed(current_level)}`",
+            "/level remove",
+        ))
 
 class LeaderboardView(discord.ui.View):
-    def __init__(self, ctx: commands.Context, rows: list[dict], lb_type: str = "xp", per_page: int = 10):
+    def __init__(self, ctx: commands.Context, rows: list[dict], lb_type: str = "xp", per_page: int = 10, sender=None, guild=None, author_id=None, ephemeral: bool = False):
+        # sender/guild/author_id: panel (interaction) yolunda ctx.send yerine
+        # interaction.followup.send kullanılır; eski komut yolu aynen korunur.
         super().__init__(timeout=180)
         self.ctx = ctx
         self.rows = rows
@@ -949,7 +1327,25 @@ class LeaderboardView(discord.ui.View):
         self.current_page = 0
         self.total_pages = max(1, (len(rows) - 1) // per_page + 1)
         self.message = None
+        self._sender = sender
+        self._guild = guild if guild is not None else ctx.guild
+        self._author_id = author_id if author_id is not None else ctx.author.id
+        self._ephemeral = ephemeral
         self.update_buttons()
+
+    async def on_timeout(self):
+        for child in self.children:
+            child.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+    async def _send(self, **kwargs):
+        if self._sender is not None:
+            return await self._sender(**kwargs)
+        kwargs.pop("ephemeral", None)  # ctx.send ephemeral kabul etmez
+        return await self.ctx.send(**kwargs)
 
     def update_buttons(self):
         self.prev_btn.disabled = self.current_page == 0
@@ -959,19 +1355,19 @@ class LeaderboardView(discord.ui.View):
         start = self.current_page * self.per_page
         end = start + self.per_page
         page_rows = self.rows[start:end]
-        
+
         lb_data = []
         for idx, row in enumerate(page_rows, start + 1):
-            m = self.ctx.guild.get_member(int(row["user_id"]))
+            m = self._guild.get_member(int(row["user_id"]))
             name = m.display_name if m else f"Bilinmeyen (ID: {row['user_id']})"
-            
+
             avatar_bytes = None
             if m:
                 try:
                     avatar_bytes = await m.display_avatar.replace(size=64, static_format="png").read()
                 except Exception:
                     pass
-            
+
             data_dict = {
                 "rank": idx,
                 "name": name,
@@ -979,7 +1375,7 @@ class LeaderboardView(discord.ui.View):
                 "name_color": row.get("name_color"),
                 "bar_color": row.get("bar_color")
             }
-            
+
             if self.lb_type == "voice":
                 mins = row.get("voice_time", 0)
                 h = mins // 60
@@ -993,37 +1389,37 @@ class LeaderboardView(discord.ui.View):
                 data_dict["level"] = level
                 data_dict["ratio"] = xp / needed if needed > 0 else 0
                 data_dict["progress_text"] = f"{xp} / {needed} XP"
-                
+
             lb_data.append(data_dict)
-            
+
         buf = await asyncio.to_thread(
             _generate_leaderboard_image_sync,
             lb_data,
-            self.ctx.guild.name,
+            self._guild.name,
             self.lb_type
         )
-        
+
         if buf:
             return discord.File(buf, filename="leaderboard.png")
         return None
 
     async def start(self):
-        msg = await self.ctx.send("⏳ Tablo yükleniyor...", delete_after=10)
+        msg = await self._send(content="⏳ Tablo yükleniyor...", delete_after=10)
         file = await self.get_page_content()
         if file:
-            self.message = await self.ctx.send(
+            self.message = await self._send(
                 content=f"Sayfa {self.current_page + 1}/{self.total_pages}",
                 file=file,
                 view=self
             )
         else:
-            await self.ctx.send("❌ Resim oluşturulamadı. Pillow kurulu mu?")
+            await self._send(content="❌ Resim oluşturulamadı. Pillow kurulu mu?", ephemeral=True)
 
     @discord.ui.button(emoji="⬅️", style=discord.ButtonStyle.primary, custom_id="prev")
     async def prev_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
+        if interaction.user.id != self._author_id:
             return await interaction.response.send_message("❌ Bu menüyü sen açmadın.", ephemeral=True)
-        await interaction.response.defer()
+        await interaction.response.defer(ephemeral=self._ephemeral)
         self.current_page -= 1
         self.update_buttons()
         file = await self.get_page_content()
@@ -1031,19 +1427,19 @@ class LeaderboardView(discord.ui.View):
 
     @discord.ui.button(emoji="🔍", label="Beni Bul", style=discord.ButtonStyle.secondary, custom_id="find_me")
     async def find_me_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
+        if interaction.user.id != self._author_id:
             return await interaction.response.send_message("❌ Bu menüyü sen açmadın.", ephemeral=True)
-        
+
         user_index = -1
         for idx, row in enumerate(self.rows):
-            if int(row["user_id"]) == self.ctx.author.id:
+            if int(row["user_id"]) == self._author_id:
                 user_index = idx
                 break
-        
+
         if user_index == -1:
             return await interaction.response.send_message("❌ Henüz sıralamada değilsin.", ephemeral=True)
-            
-        await interaction.response.defer()
+
+        await interaction.response.defer(ephemeral=self._ephemeral)
         self.current_page = user_index // self.per_page
         self.update_buttons()
         file = await self.get_page_content()
@@ -1051,14 +1447,264 @@ class LeaderboardView(discord.ui.View):
 
     @discord.ui.button(emoji="➡️", style=discord.ButtonStyle.primary, custom_id="next")
     async def next_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
-        if interaction.user.id != self.ctx.author.id:
+        if interaction.user.id != self._author_id:
             return await interaction.response.send_message("❌ Bu menüyü sen açmadın.", ephemeral=True)
-        await interaction.response.defer()
+        await interaction.response.defer(ephemeral=self._ephemeral)
         self.current_page += 1
         self.update_buttons()
         file = await self.get_page_content()
         await interaction.edit_original_response(content=f"Sayfa {self.current_page + 1}/{self.total_pages}", attachments=[file], view=self)
 
+
+
+class RankConfirmView(discord.ui.View):
+    """Modal sonrası onay adımı: ✅ uygula / ❌ vazgeç. Yetki: yalnızca panel sahibi."""
+
+    def __init__(self, owner_id: int, on_confirm):
+        super().__init__(timeout=60)
+        self.owner_id = owner_id
+        self._on_confirm = on_confirm  # async callable(interaction) -> str (sonuç metni)
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+    def _finish(self):
+        for child in self.children:
+            child.disabled = True
+
+    @discord.ui.button(label="✅ Onayla", style=discord.ButtonStyle.success)
+    async def confirm_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        self._finish()
+        result_text = await self._on_confirm(interaction)
+        embed = EmbedBuilder(title="✅ Uygulandı", description=result_text, color=discord.Color.green()).build()
+        await interaction.followup.send(embed=embed, ephemeral=True, view=self)
+        self.stop()
+
+    @discord.ui.button(label="❌ Vazgeç", style=discord.ButtonStyle.danger)
+    async def cancel_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        self._finish()
+        embed = EmbedBuilder(title="❌ Vazgeçildi", description="İşlem iptal edildi, hiçbir şey değiştirilmedi.", color=discord.Color.red()).build()
+        await interaction.followup.send(embed=embed, ephemeral=True, view=self)
+        self.stop()
+
+
+class RankColorModal(discord.ui.Modal, title="🎨 Rank Rengi"):
+    hex_input = discord.ui.TextInput(
+        label="HEX renk kodu",
+        placeholder="#FF5733 veya #F53",
+        required=True,
+        max_length=7,
+    )
+
+    def __init__(self, cog: "Leveling"):
+        super().__init__()
+        self.cog = cog
+
+    async def on_submit(self, interaction: discord.Interaction):
+        hex_code = parse_hex_color(self.hex_input.value)
+        if hex_code is None:
+            return await interaction.response.send_message(
+                "❌ Geçerli bir HEX kodu gir. Örn: `#FF5733`", ephemeral=True
+            )
+        await interaction.response.defer(ephemeral=True)
+        await self.cog._set_rank_color(str(interaction.user.id), hex_code)
+        embed = EmbedBuilder(
+            title="✅ Renk güncellendi",
+            description=f"Rank kartı temanın ana rengi **{hex_code}** olarak ayarlandı. Yeni kartı görmek için 🎖️ butonunu kullan.",
+            color=discord.Color.green(),
+        ).build()
+        await interaction.followup.send(embed=embed, ephemeral=True)
+
+
+class RankRewardModal(discord.ui.Modal, title="🎁 Rol Ödülü Ekle/Düzenle"):
+    level_input = discord.ui.TextInput(label="Seviye", placeholder="Örn: 10", required=True, max_length=6)
+    role_input = discord.ui.TextInput(
+        label="Rol (mention, ID veya rol adı)",
+        placeholder="@rol veya 123456789012345678",
+        required=True,
+        max_length=100,
+    )
+
+    def __init__(self, cog: "Leveling"):
+        super().__init__()
+        self.cog = cog
+
+    async def on_submit(self, interaction: discord.Interaction):
+        try:
+            level = int(self.level_input.value.strip())
+            if level < 0:
+                raise ValueError
+        except ValueError:
+            return await interaction.response.send_message("❌ Seviye, 0 veya daha büyük bir sayı olmalı.", ephemeral=True)
+        role = parse_role_ref(self.role_input.value, interaction.guild)
+        if role is None:
+            return await interaction.response.send_message("❌ Rol bulunamadı. Rol mention'ı, ID'si veya tam adını yaz.", ephemeral=True)
+
+        cog, guild_id = self.cog, str(interaction.guild.id)
+
+        async def _do_confirm(_interaction):
+            await cog.db.execute(
+                "INSERT OR REPLACE INTO level_rewards (guild_id, level, role_id) VALUES (?, ?, ?)",
+                guild_id, level, str(role.id),
+            )
+            await cog._load_caches()
+            return f"Level **{level}** ödülü {role.mention} olarak ayarlandı."
+
+        await interaction.response.defer(ephemeral=True)
+        embed = EmbedBuilder(
+            title="🎁 Rol Ödülü Onayı",
+            description=f"Seviye **{level}** için ödül rolü: {role.mention}\nOnaylarsan mevcut ödül (varsa) bununla değiştirilir.",
+            color=discord.Color.blurple(),
+        ).build()
+        await interaction.followup.send(embed=embed, ephemeral=True, view=RankConfirmView(interaction.user.id, _do_confirm))
+
+
+class RankXpModal(discord.ui.Modal):
+    user_input = discord.ui.TextInput(
+        label="Kullanıcı (mention veya ID)",
+        placeholder="@kullanıcı veya 123456789012345678",
+        required=True,
+        max_length=100,
+    )
+    amount_input = discord.ui.TextInput(label="XP miktarı", placeholder="Örn: 100", required=True, max_length=12)
+
+    def __init__(self, cog: "Leveling", mode: str):
+        super().__init__(title="⚡ XP Ekle" if mode == "add" else "➖ XP Çıkar")
+        self.cog = cog
+        self.mode = mode
+
+    async def on_submit(self, interaction: discord.Interaction):
+        member = parse_member_ref(self.user_input.value, interaction.guild)
+        if member is None:
+            return await interaction.response.send_message("❌ Kullanıcı bulunamadı. Mention veya ID yaz.", ephemeral=True)
+        try:
+            amount = int(self.amount_input.value.strip())
+            if amount <= 0:
+                raise ValueError
+        except ValueError:
+            return await interaction.response.send_message("❌ Miktar, 0'dan büyük bir sayı olmalı.", ephemeral=True)
+
+        cog, guild_id = self.cog, str(interaction.guild.id)
+        delta = amount if self.mode == "add" else -amount
+
+        async def _do_confirm(_interaction):
+            result = await cog._apply_xp_delta(guild_id, str(member.id), delta)
+            if result is None:
+                return f"❌ {member.mention} kullanıcısının sistemde hiç XP'si yok."
+            new_xp, new_level = result
+            verb = "eklendi" if delta > 0 else "silindi"
+            return (
+                f"{member.mention} kullanıcısına **{amount} XP** {verb}! "
+                f"(Yeni Seviye: {new_level}, XP: {new_xp}/{_get_xp_needed(new_level)})"
+            )
+
+        await interaction.response.defer(ephemeral=True)
+        embed = EmbedBuilder(
+            title="⚡ XP Onayı" if delta > 0 else "➖ XP Onayı",
+            description=f"{member.mention} kullanıcısına **{amount} XP** {'eklenecek' if delta > 0 else 'çıkarılacak'}.",
+            color=discord.Color.blurple(),
+        ).build()
+        await interaction.followup.send(embed=embed, ephemeral=True, view=RankConfirmView(interaction.user.id, _do_confirm))
+
+
+class RankPanelView(discord.ui.View):
+    """Buton odaklı rank paneli. Sahip-dışı etkileşim reddedilir (interaction_check);
+    modal açmayan butonlarda ilk satır defer(ephemeral=True), modal açanlarda send_modal."""
+
+    def __init__(self, cog: "Leveling", owner_id: int, is_admin: bool):
+        super().__init__(timeout=180)
+        self.cog = cog
+        self.owner_id = owner_id
+        self.is_admin = is_admin
+        for btn in (self.btn_reward, self.btn_xp_add, self.btn_xp_remove):
+            btn.disabled = not is_admin
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+    def _xp_embed(self, member, xp: int, level: int, rank_pos: int) -> discord.Embed:
+        return (
+            EmbedBuilder(title=f"🎖️ {member.display_name} — XP Durumu", color=discord.Color.blue())
+            .set_thumbnail(member.display_avatar.url)
+            .add_field(name="Level", value=f"`{level}`", inline=True)
+            .add_field(name="Rank", value=f"`#{rank_pos}`", inline=True)
+            .add_field(name="XP Progress", value=f"`{xp} / {_get_xp_needed(level)} XP`", inline=False)
+            .build()
+        )
+
+    @discord.ui.button(label="Rank Kartım", emoji="🎖️", style=discord.ButtonStyle.primary, row=0)
+    async def btn_card(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        member = interaction.user
+        xp, level, rank_pos = await self.cog._fetch_rank_data(str(member.id), str(interaction.guild.id))
+        buf = await self.cog._render_rank_card(member, str(interaction.guild.id), xp, level, rank_pos)
+        if buf is None:
+            await interaction.followup.send(embed=self._xp_embed(member, xp, level, rank_pos), ephemeral=True)
+        else:
+            await interaction.followup.send(file=discord.File(buf, filename=f"rank-{member.id}.png"), ephemeral=True)
+
+    @discord.ui.button(label="XP Durumum", emoji="📊", style=discord.ButtonStyle.secondary, row=0)
+    async def btn_xp(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        member = interaction.user
+        xp, level, rank_pos = await self.cog._fetch_rank_data(str(member.id), str(interaction.guild.id))
+        await interaction.followup.send(embed=self._xp_embed(member, xp, level, rank_pos), ephemeral=True)
+
+    @discord.ui.button(label="Liderlik Tablosu", emoji="🏆", style=discord.ButtonStyle.secondary, row=0)
+    async def btn_lb(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        rows = await self.cog.db.fetchall(
+            """SELECT l.user_id, l.level, l.xp, p.name_color, COALESCE(p.bar_color, p.color_hex) AS bar_color
+               FROM levels l
+               LEFT JOIN global_profiles p ON l.user_id = p.user_id
+               WHERE l.guild_id=?
+               ORDER BY l.level DESC, l.xp DESC""",
+            str(interaction.guild.id),
+        )
+        if not rows:
+            return await interaction.followup.send("❌ No XP profiles in this server yet.", ephemeral=True)
+        view = LeaderboardView(
+            None, rows, lb_type="xp",
+            sender=lambda **kw: interaction.followup.send(**{**kw, "ephemeral": True}),
+            guild=interaction.guild, author_id=interaction.user.id, ephemeral=True,
+        )
+        await view.start()
+
+    @discord.ui.button(label="Renk Değiştir", emoji="🎨", style=discord.ButtonStyle.secondary, row=1)
+    async def btn_color(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_modal(RankColorModal(self.cog))
+
+    @discord.ui.button(label="Arkaplan Yükle", emoji="🖼️", style=discord.ButtonStyle.secondary, row=1)
+    async def btn_bg(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        try:
+            token = await self.cog._create_rank_bg_token(str(interaction.user.id))
+        except Exception as e:
+            log.error(f"Failed to generate upload token for {interaction.user.id}: {e}")
+            return await interaction.followup.send("❌ Link oluşturulurken bir hata oluştu.", ephemeral=True)
+        link = f"https://kyrik.duckdns.org/upload/{token}"
+        embed = EmbedBuilder(
+            title="🖼️ Rank Arkaplan Yükleme",
+            description="Aşağıdaki butona tıklayarak resim yükleme ve kırpma işlemini gerçekleştirebilirsin.\n\n⚠️ **Bu link tek kullanımlıktır ve 15 dakika içinde süresi dolacaktır.**",
+            color=discord.Color.blue(),
+        ).build()
+        view = discord.ui.View()
+        view.add_item(discord.ui.Button(label="Arkaplan Seç", url=link, emoji="🖼️"))
+        await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+
+    @discord.ui.button(label="Rol Ödülü Ekle", emoji="🎁", style=discord.ButtonStyle.success, row=1)
+    async def btn_reward(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_modal(RankRewardModal(self.cog))
+
+    @discord.ui.button(label="XP Ekle", emoji="⚡", style=discord.ButtonStyle.success, row=2)
+    async def btn_xp_add(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_modal(RankXpModal(self.cog, "add"))
+
+    @discord.ui.button(label="XP Çıkar", emoji="➖", style=discord.ButtonStyle.danger, row=2)
+    async def btn_xp_remove(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_modal(RankXpModal(self.cog, "remove"))
 
 
 async def setup(bot: commands.Bot) -> None:

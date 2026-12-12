@@ -2,13 +2,14 @@ from __future__ import annotations
 import os
 
 import json
+import logging
 import urllib.request
 import urllib.error
 import urllib.parse
 import jwt
 import oracledb
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Depends, UploadFile, File, Form
 from fastapi.concurrency import run_in_threadpool
@@ -17,13 +18,19 @@ import aiohttp
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import time
+import uuid
 import io
+import logging
+
+logger = logging.getLogger(__name__)
 try:
     from PIL import Image, ImageOps
 except ImportError:
     Image = None
     ImageOps = None
 from typing import Optional, List, Union, Dict, Any
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 class PrivateVoiceSettingsUpdate(BaseModel):
     room_name: Optional[str] = None
@@ -32,16 +39,80 @@ class PrivateVoiceSettingsUpdate(BaseModel):
     is_locked: Optional[bool] = None
     is_hidden: Optional[bool] = None
 
-app = FastAPI(title="Kumiho Log Dashboard API")
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # Startup/shutdown: eski handler gövdeleri birebir korunur.
+    # shared_db / get_db_connection bu modülde app'ten sonra
+    # tanımlanır; gövde çağrı anında global'lere baktığı için sorun değil.
+    try:
+        await shared_db.init()
+        print("Oracle DB connection pool successfully initialized for Web API.")
+        # Soft-delete kolonu yoksa ekle (idempotent; bot da yapıyor, yarış zararsız)
+        try:
+            _conn = await get_db_connection()
+            if _conn:
+                try:
+                    _c = _conn.cursor()
+                    await _c.execute("ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)")
+                except Exception:
+                    pass
+                finally:
+                    await _conn.close()
+        except Exception:
+            pass
+    except Exception as e:
+        print(f"Oracle DB connection pool initialization error: {e}")
+    try:
+        yield
+    finally:
+        try:
+            await shared_db.close()
+            print("Oracle DB connection pool closed.")
+        except Exception as e:
+            print(f"Oracle DB connection pool close error: {e}")
+
+
+app = FastAPI(title="Kumiho Log Dashboard API", lifespan=lifespan)
 
 # İzin verilen originler
-origins = [
+# Prod'da localhost'u kapatmak için CORS_ORIGINS'i virgül-ayrık setle,
+# örn. CORS_ORIGINS=https://kyrik.duckdns.org
+# Env set değilse/boşsa aşağıdaki varsayılan liste aynen kullanılır
+# (geriye dönük davranış korunur).
+DEFAULT_CORS_ORIGINS = [
     "https://kyrik.duckdns.org",
     "http://localhost:5173",
     "http://localhost:3000",
     "http://127.0.0.1:5173",
     "http://127.0.0.1:3000"
 ]
+
+
+def parse_cors_origins(raw: Optional[str] = None) -> List[str]:
+    """CORS_ORIGINS değerini origin listesine çevirir.
+
+    raw=None ise ortam değişkeni okunur. Boş/yalnızca virgül+boşluk
+    içeren değer "set değil" sayılır ve varsayılan liste döner.
+    Boş öğeler atılır, tekrarlar sırası korunarak tekilleştirilir.
+    """
+    if raw is None:
+        raw = os.getenv("CORS_ORIGINS")
+    if raw is None or not raw.strip():
+        return list(DEFAULT_CORS_ORIGINS)
+    parsed: List[str] = []
+    for origin in raw.split(","):
+        origin = origin.strip()
+        if origin and origin not in parsed:
+            parsed.append(origin)
+    return parsed or list(DEFAULT_CORS_ORIGINS)
+
+
+# .env, CORS_ORIGINS'i de içerebildiği için origin çözümlemesinden önce
+# yükle (aşağıdaki load_dotenv çağrısı idempotent; override=False olduğu
+# için gerçek ortam değişkenleri her zaman öncelikli kalır).
+load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".env"))
+
+origins = parse_cors_origins()
 
 app.add_middleware(
     CORSMiddleware,
@@ -56,24 +127,88 @@ from fastapi.responses import JSONResponse
 RATE_LIMIT = 10 # 10 requests max
 RATE_LIMIT_PERIOD = 2 # per 2 seconds
 
+# Paths that never consume rate-limit budget: CORS preflight is handled
+# separately below, and these public/health/docs endpoints are cheap,
+# unauthenticated probes (e.g. the dashboard login page polls
+# /api/global_stats before any user session exists).
+RATE_LIMIT_EXEMPT_PATHS = frozenset({
+    "/",
+    "/health",
+    "/docs",
+    "/redoc",
+    "/openapi.json",
+    "/api/global_stats",
+})
+
 ip_request_counts = {}
+
+
+def _trust_proxy_headers() -> bool:
+    """Whether to believe X-Forwarded-For / X-Real-IP.
+
+    Off by default: those headers are client-spoofable unless a trusted
+    reverse proxy strips/sets them. Deployment behind such a proxy must
+    opt in explicitly via TRUST_PROXY_HEADERS=1 (code-only; .env/deploy
+    config is intentionally not touched here).
+    """
+    return os.getenv("TRUST_PROXY_HEADERS", "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _client_ip(request: Request) -> str:
+    if _trust_proxy_headers():
+        forwarded_for = request.headers.get("x-forwarded-for", "")
+        if forwarded_for:
+            first_hop = forwarded_for.split(",")[0].strip()
+            if first_hop:
+                return first_hop
+        real_ip = request.headers.get("x-real-ip", "").strip()
+        if real_ip:
+            return real_ip
+    return request.client.host if request.client else "unknown"
+
+
+def _is_rate_limit_exempt(request: Request) -> bool:
+    if request.method == "OPTIONS":
+        return True
+    return request.url.path in RATE_LIMIT_EXEMPT_PATHS
+
+
+def _evict_expired(now: float) -> None:
+    """Drop timestamps older than the window and delete emptied IP keys.
+
+    Without this, ip_request_counts grows by one key per distinct IP for
+    the life of the process (only the requesting IP was ever pruned).
+    Called on every counted request, so stale keys disappear promptly
+    without needing a background task.
+    """
+    expired_ips = []
+    for ip, timestamps in ip_request_counts.items():
+        fresh = [t for t in timestamps if now - t < RATE_LIMIT_PERIOD]
+        if fresh:
+            if len(fresh) != len(timestamps):
+                ip_request_counts[ip] = fresh
+        else:
+            expired_ips.append(ip)
+    for ip in expired_ips:
+        del ip_request_counts[ip]
+
 
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
-    client_ip = request.client.host if request.client else "unknown"
+    if _is_rate_limit_exempt(request):
+        return await call_next(request)
+
     now = time.time()
-    
-    if client_ip not in ip_request_counts:
-        ip_request_counts[client_ip] = []
-        
-    # Remove old timestamps
-    ip_request_counts[client_ip] = [t for t in ip_request_counts[client_ip] if now - t < RATE_LIMIT_PERIOD]
-    
+    _evict_expired(now)
+
+    client_ip = _client_ip(request)
+    ip_request_counts.setdefault(client_ip, [])
+
     if len(ip_request_counts[client_ip]) >= RATE_LIMIT:
         return JSONResponse(status_code=429, content={"detail": "Çok fazla istek attınız (Rate Limit). Lütfen kısa bir süre bekleyin."})
-        
+
     ip_request_counts[client_ip].append(now)
-    
+
     response = await call_next(request)
     return response
 
@@ -82,8 +217,6 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 import sys
 if BASE_DIR not in sys.path:
     sys.path.append(BASE_DIR)
-    
-MAIN_DB_PATH = os.path.join(BASE_DIR, "kumiho.db")
 
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 DISCORD_TOKEN = os.getenv("DISCORD_TOKEN")
@@ -95,20 +228,79 @@ JWT_SECRET = os.getenv("JWT_SECRET")
 if not JWT_SECRET:
     raise RuntimeError("JWT_SECRET is not set in environment variables!")
 
+REFRESH_TOKEN_TTL = timedelta(days=7)
+
+# Sunucu tarafi Discord token kasasi (semasiz gecis adimi, P1-6):
+# Discord access token refresh JWT payload'ina gomulmez; burada sid anahtariyla
+# sunucu bellekte tutulur. Kisitlar: process restart'ta kaybolur (kullanici yeniden
+# giris yapar) ve tek-process calisir. Kalici cozum (DB oturum tablosu) ayri kart.
+# NOT: Eski (claim'li) refresh tokenlar gecis icin _resolve_discord_token'da okunur
+# ama yeni tokenlara claim bir daha yazilmaz; legacy okuma en gec 7 gun sonra
+# (son eski tokenin exp'i) kaldirilmalidir.
+_discord_token_store: Dict[str, tuple] = {}  # sid -> (discord_access_token, expires_at)
+
+
+def _prune_discord_token_store(now=None):
+    now = now or datetime.now(timezone.utc)
+    expired = [sid for sid, (_, exp) in _discord_token_store.items() if exp <= now]
+    for sid in expired:
+        del _discord_token_store[sid]
+
+
+def _store_discord_token(sid, discord_token, expires_at):
+    _prune_discord_token_store(expires_at - REFRESH_TOKEN_TTL)
+    _discord_token_store[sid] = (discord_token, expires_at)
+
+
+def _get_discord_token(sid):
+    entry = _discord_token_store.get(sid)
+    if not entry:
+        return None
+    token, exp = entry
+    if exp <= datetime.now(timezone.utc):
+        del _discord_token_store[sid]
+        return None
+    return token
+
+
+def _issue_refresh_token(user_id, discord_token, sid=None):
+    """Discord tokenini payload'a yazmadan refresh JWT uretir; tokeni kasaya atar."""
+    sid = sid or uuid.uuid4().hex
+    exp = datetime.now(timezone.utc) + REFRESH_TOKEN_TTL
+    _store_discord_token(sid, discord_token, exp)
+    payload = {"type": "refresh", "user_id": user_id, "sid": sid, "exp": exp}
+    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+
+
+def _resolve_discord_token(payload):
+    """(token, sid) dondurur: once sunucu kasasi (sid), yoksa legacy claim (gecis)."""
+    sid = payload.get("sid")
+    if sid:
+        token = _get_discord_token(sid)
+        if token:
+            return token, sid
+    legacy = payload.get("discord_access_token")
+    if legacy:
+        return legacy, sid
+    return None, sid
+
+
 security = HTTPBearer()
 
 async def verify_token(creds: HTTPAuthorizationCredentials = Depends(security)):
     token = creds.credentials
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
-        return payload
     except Exception:
         raise HTTPException(status_code=401, detail="Giriş oturumu geçersiz veya süresi dolmuş.")
+    if payload.get("type") != "access":
+        raise HTTPException(status_code=401, detail="Geçersiz token tipi.")
+    return payload
 
 async def verify_guild_access(guild_id: str, payload: dict = Depends(verify_token)):
     allowed_guilds = payload.get("allowed_guilds", [])
     if guild_id not in allowed_guilds:
-        print(f"403 ERROR PREVENTED: requested_guild={guild_id}, allowed_guilds={allowed_guilds}")
+        logger.warning("403 ERROR PREVENTED: requested_guild=%s, allowed_guilds=%s", guild_id, allowed_guilds)
         raise HTTPException(status_code=403, detail="Bu sunucuyu yönetme yetkiniz yok.")
     
     owned_guilds = payload.get("owned_guilds", [])
@@ -199,39 +391,12 @@ INSERT_IGNORE_RE = re.compile(r'(?is)INSERT\s+OR\s+IGNORE\s+INTO\s+(.*?)(?:;|\s*
 from core.database import Database, DBRow
 shared_db = Database()
 
-@app.on_event("startup")
-async def startup_db():
-    try:
-        await shared_db.init()
-        print("Oracle DB connection pool successfully initialized for Web API.")
-        # Soft-delete kolonu yoksa ekle (idempotent; bot da yapıyor, yarış zararsız)
-        try:
-            _conn = await get_db_connection(MAIN_DB_PATH)
-            if _conn:
-                try:
-                    _c = _conn.cursor()
-                    await _c.execute("ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)")
-                except Exception:
-                    pass
-                finally:
-                    await _conn.close()
-        except Exception:
-            pass
-    except Exception as e:
-        print(f"Oracle DB connection pool initialization error: {e}")
-
-@app.on_event("shutdown")
-async def shutdown_db():
-    try:
-        await shared_db.close()
-        print("Oracle DB connection pool closed.")
-    except Exception as e:
-        print(f"Oracle DB connection pool close error: {e}")
 
 class AsyncOracleCursor:
     def __init__(self, cursor):
         self.cursor = cursor
-        
+        self._owner: Any = None
+
     @property
     def description(self):
         return self.cursor.description if self.cursor else None
@@ -241,6 +406,43 @@ class AsyncOracleCursor:
         return self.cursor.rowcount if self.cursor else 0
 
     async def execute(self, query, params=()):
+        """Execute a query against the underlying Oracle cursor.
+
+        Contract for callers (all queries handled by the web API layer):
+
+        * Input must be SQLite dialect: positional ``?`` placeholders,
+          ``LIMIT n`` / ``LIMIT ?``, a bare ``level`` column, and upserts
+          written as ``INSERT INTO t (cols) VALUES (...) ON CONFLICT
+          (targets) DO UPDATE SET ...`` using ``excluded.col``. Do not
+          write Oracle-native ``:1`` binds or ``MERGE`` statements here.
+        * The query is *always* passed through
+          ``shared_db._translate_query`` before execution, with no
+          dialect detection or opt-out: ``?`` outside literals/comments
+          becomes ``:1, :2, ...`` in order, ``LIMIT`` becomes
+          ``FETCH FIRST``, bare ``level`` becomes ``"LEVEL"``, and the
+          ``ON CONFLICT`` form above becomes an Oracle ``MERGE``.
+          ``?``/``level`` inside string literals or comments are left
+          untouched and do not consume a bind number.
+        * ``ON CONFLICT`` precondition: every conflict-target column --
+          and every ``excluded.col`` referenced in the ``SET`` clause --
+          must appear in the ``INSERT`` column list. The generated
+          ``MERGE ... USING`` clause only aliases the inserted columns
+          (``s.col``), so a target outside that list yields an undefined
+          ``s.col`` reference at Oracle runtime. Only the
+          ``ON CONFLICT (targets) DO UPDATE SET ...`` form with an
+          explicit column list is translated; other upsert spellings
+          (e.g. ``DO NOTHING``) are not rewritten.
+        * ``params`` may be a list or a tuple; a list is converted to a
+          tuple before execution. Bind order must match the ``?``
+          placeholders outside literals, left to right.
+        * Errors propagate to the caller unchanged (and
+          ``RuntimeError`` is raised if no cursor is available). The
+          failure is logged with the exception message only -- the
+          query text and parameter values are never added to the log
+          record, so callers must not rely on them appearing there.
+
+        Returns ``self`` so calls can be chained with fetch methods.
+        """
         if not self.cursor:
             raise RuntimeError("Oracle cursor is not available.")
         if isinstance(params, list):
@@ -250,7 +452,7 @@ class AsyncOracleCursor:
         try:
             await self.cursor.execute(query, params)
         except Exception as e:
-            print(f"Oracle Execution Error: {e} - Query: {query} - Params: {params}")
+            logging.getLogger(__name__).error("Oracle Execution Error: %s", e)
             raise e
         return self
 
@@ -279,12 +481,18 @@ class AsyncOracleCursor:
             return []
 
     async def close(self):
-        if self.cursor:
+        cursor, self.cursor = self.cursor, None
+        owner = self._owner
+        if owner is not None:
             try:
-                await self.cursor.close()
-            except Exception:
+                owner._open_cursors.remove(self)
+            except ValueError:
                 pass
-            self.cursor = None
+        if cursor:
+            try:
+                await cursor.close()
+            except Exception as e:
+                print(f"Oracle cursor close error: {e}")
 
     async def __aenter__(self):
         return self
@@ -302,6 +510,7 @@ class AsyncOracleConnection:
         if not self.conn:
             return None
         cur = AsyncOracleCursor(self.conn.cursor())
+        cur._owner = self
         self._open_cursors.append(cur)
         return cur
         
@@ -316,8 +525,9 @@ class AsyncOracleConnection:
         try:
             await c.execute(query, params)
             return c
-        finally:
-            pass
+        except Exception:
+            await c.close()
+            raise
 
     async def fetchone(self, query, params=()):
         c = self.cursor()
@@ -344,16 +554,21 @@ class AsyncOracleConnection:
         for c in list(self._open_cursors):
             try:
                 await c.close()
-            except Exception:
-                pass
+            except Exception as e:
+                print(f"Oracle cursor close error (connection cleanup): {e}")
         self._open_cursors.clear()
 
-        # Bağlantıyı havuza iade et
+        # Bağlantıyı havuza iade et; commit edilmemiş iş havuza kirli
+        # dönmesin diye önce rollback dene (commit edilmiş işte no-op).
         if self.conn and self.pool:
             try:
+                await self.conn.rollback()
+            except Exception as e:
+                print(f"Oracle rollback before pool release error: {e}")
+            try:
                 await self.pool.release(self.conn)
-            except Exception:
-                pass
+            except Exception as e:
+                print(f"Oracle pool release error: {e}")
             self.conn = None
 
     async def __aenter__(self):
@@ -362,18 +577,17 @@ class AsyncOracleConnection:
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         await self.close()
 
-async def get_db_connection(db_path=None):
+async def get_db_connection():
     try:
-        if not shared_db.pool:
-            await shared_db.init()
+        # Havuz nesnesi var ama kapatılmış olabilir; gerçek durumu sor (DPY-1002'yi önler).
+        # Şema DDL'i yalnızca startup'ta çalışır; istek yolunda DDL denenmez.
+        if not shared_db.is_pool_open():
+            await shared_db.init(ensure_schema=False)
         conn = await shared_db.pool.acquire()
         return AsyncOracleConnection(conn, shared_db.pool)
     except Exception as e:
         print(f"Oracle Connection Acquire Error: {e}")
         return AsyncOracleConnection(None, None)
-
-def init_db():
-    pass
 
 @app.post("/api/settings/oda-kurulum/{guild_id}")
 async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_access)):
@@ -386,7 +600,8 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
     res_cat = requests.post(
         f"https://discord.com/api/v10/guilds/{guild_id}/channels",
         headers=headers,
-        json={"name": "🎙️ Özel Odalar", "type": 4} # 4 is category
+        json={"name": "🎙️ Özel Odalar", "type": 4}, # 4 is category
+        timeout=5
     )
     if res_cat.status_code != 201:
         raise HTTPException(status_code=400, detail="Kategori oluşturulamadı. Bot yetkilerini kontrol edin.")
@@ -397,7 +612,8 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
     res_vc = requests.post(
         f"https://discord.com/api/v10/guilds/{guild_id}/channels",
         headers=headers,
-        json={"name": "➕ Oda Oluştur", "type": 2, "parent_id": category_id}
+        json={"name": "➕ Oda Oluştur", "type": 2, "parent_id": category_id},
+        timeout=5
     )
     if res_vc.status_code != 201:
         raise HTTPException(status_code=400, detail="Ses kanalı oluşturulamadı.")
@@ -405,7 +621,7 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
     hub_id = vc_data["id"]
     
     # 3. DB'ye kaydet
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -423,7 +639,7 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
 @app.delete("/api/settings/oda-kurulum/{guild_id}")
 async def delete_private_voice(guild_id: str, _: dict = Depends(verify_write_access)):
     # 1) Veritabanından mevcut kayıtları çekelim ki Discord'dan kanalları da silelim
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     hub_id = None
     category_id = None
     if user_conn:
@@ -432,7 +648,7 @@ async def delete_private_voice(guild_id: str, _: dict = Depends(verify_write_acc
             await c.execute("SELECT hub_id, category_id FROM private_voice_hubs WHERE guild_id = ?", (guild_id,))
             row = await c.fetchone()
             if row:
-                hub_id, category_id = row
+                hub_id, category_id = row["hub_id"], row["category_id"]
             await c.execute("DELETE FROM private_voice_hubs WHERE guild_id = ?", (guild_id,))
             await user_conn.commit()
         finally:
@@ -442,9 +658,9 @@ async def delete_private_voice(guild_id: str, _: dict = Depends(verify_write_acc
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
     try:
         if hub_id:
-            requests.delete(f"https://discord.com/api/v10/channels/{hub_id}", headers=headers)
+            requests.delete(f"https://discord.com/api/v10/channels/{hub_id}", headers=headers, timeout=5)
         if category_id:
-            requests.delete(f"https://discord.com/api/v10/channels/{category_id}", headers=headers)
+            requests.delete(f"https://discord.com/api/v10/channels/{category_id}", headers=headers, timeout=5)
     except Exception as e:
         print(f"Kanallar Discord üzerinden silinirken hata oluştu: {e}")
         
@@ -459,8 +675,9 @@ async def delete_private_voice(guild_id: str, _: dict = Depends(verify_write_acc
 import requests
 
 async def fetch_kumiho_db_data():
+    conn = None
     try:
-        conn = await get_db_connection(MAIN_DB_PATH)
+        conn = await get_db_connection()
         if not conn or not conn.conn: return set(), {}
         cur = conn.cursor()
         await cur.execute("SELECT guild_id FROM log_settings")
@@ -474,11 +691,13 @@ async def fetch_kumiho_db_data():
             if g_id not in mod_roles:
                 mod_roles[g_id] = set()
             mod_roles[g_id].add(r_id)
-        await conn.close()
         return kumiho_guilds, mod_roles
     except Exception as e:
         print(f"DB Error fetching permissions: {e}")
         return set(), {}
+    finally:
+        if conn is not None:
+            await conn.close()
 
 
 async def resolve_allowed_guilds(session, user_info, user_guilds):
@@ -575,10 +794,14 @@ async def discord_callback(request: Request):
             async with session.post(token_url, data=token_data, headers=headers, timeout=10) as res:
                 if res.status != 200:
                     err_text = await res.text()
-                    raise HTTPException(status_code=400, detail=f"Discord token hatası: {err_text}")
+                    logger.error("Discord token hatasi status=%s body=%s", res.status, err_text)
+                    raise HTTPException(status_code=400, detail="Discord yetkilendirme hatası. Lütfen tekrar deneyin.")
                 auth_response = await res.json()
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Discord yetkilendirme hatası (Bağlantı): {str(e)}")
+        except HTTPException:
+            raise
+        except Exception:
+            logger.exception("Discord yetkilendirme hatasi (Baglanti)")
+            raise HTTPException(status_code=400, detail="Discord yetkilendirme hatası. Lütfen tekrar deneyin.")
             
         access_token = auth_response.get("access_token")
         if not access_token:
@@ -608,7 +831,6 @@ async def discord_callback(request: Request):
             raise HTTPException(status_code=400, detail="Sunucu bilgileri alınamadı")
             
         allowed_guilds, owned_guilds, formatted_guilds = await resolve_allowed_guilds(session, user_info, guilds_data)
-        print(f"DEBUG CALLBACK: user={user_info.get('username')}, allowed_guilds={allowed_guilds}, owned_guilds={owned_guilds}")
         
         # Generate local JWTs
         access_payload = {
@@ -618,17 +840,10 @@ async def discord_callback(request: Request):
             "allowed_guilds": allowed_guilds,
             "owned_guilds": owned_guilds,
             "guilds_data": formatted_guilds,
-            "exp": datetime.utcnow() + timedelta(minutes=15)
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=15)
         }
-        refresh_payload = {
-            "type": "refresh",
-            "user_id": user_info["id"],
-            "discord_access_token": access_token,
-            "exp": datetime.utcnow() + timedelta(days=7)
-        }
-        
         local_token = jwt.encode(access_payload, JWT_SECRET, algorithm="HS256")
-        local_refresh = jwt.encode(refresh_payload, JWT_SECRET, algorithm="HS256")
+        local_refresh = _issue_refresh_token(user_info["id"], access_token)
         
         return {"status": "success", "token": local_token, "refresh_token": local_refresh, "user": user_info}
 
@@ -642,7 +857,7 @@ async def refresh_token_endpoint(req: RefreshRequest):
         if payload.get("type") != "refresh":
             raise HTTPException(status_code=401, detail="Geçersiz token tipi.")
             
-        discord_token = payload.get("discord_access_token")
+        discord_token, sid = _resolve_discord_token(payload)
         if not discord_token:
             raise HTTPException(status_code=401, detail="Discord token eksik.")
             
@@ -674,23 +889,20 @@ async def refresh_token_endpoint(req: RefreshRequest):
             "allowed_guilds": allowed_guilds,
             "owned_guilds": owned_guilds,
             "guilds_data": formatted_guilds,
-            "exp": datetime.utcnow() + timedelta(minutes=15)
+            "exp": datetime.now(timezone.utc) + timedelta(minutes=15)
         }
         
-        # Refresh tokenı yenileyerek süresini uzatıyoruz
-        refresh_payload = {
-            "type": "refresh",
-            "user_id": user_info["id"],
-            "discord_access_token": discord_token,
-            "exp": datetime.utcnow() + timedelta(days=7)
-        }
-        
+        # Refresh tokenı yenileyerek süresini uzatıyoruz (sid ayni kalir, Discord
+        # tokeni kasada guncellenen exp ile tutulur; payload'a token yazilmaz)
         local_token = jwt.encode(access_payload, JWT_SECRET, algorithm="HS256")
-        local_refresh = jwt.encode(refresh_payload, JWT_SECRET, algorithm="HS256")
+        local_refresh = _issue_refresh_token(user_info["id"], discord_token, sid=sid)
         
         return {"status": "success", "token": local_token, "refresh_token": local_refresh, "user": user_info}
-    except Exception as e:
-        raise HTTPException(status_code=401, detail=f"Refresh token geçersiz veya süresi dolmuş. ({str(e)})")
+    except HTTPException:
+        raise
+    except Exception:
+        logger.exception("Refresh token dogrulama hatasi")
+        raise HTTPException(status_code=401, detail="Refresh token geçersiz veya süresi dolmuş.")
 
 
 @app.get("/api/global_stats")
@@ -900,6 +1112,8 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 u.username,
                 u.avatar_url,
                 c.channel_name,
+                CASE WHEN c.channel_id IS NULL THEN 1 ELSE 0 END as channel_cache_missing,
+                CASE WHEN c.channel_id IS NOT NULL AND c.deleted_at IS NOT NULL THEN 1 ELSE 0 END as channel_deleted,
                 r.role_name
             FROM db_event_logs e
             LEFT JOIN user_cache u ON e.user_id = u.user_id
@@ -908,7 +1122,15 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
             WHERE e.guild_id = :1 {date_filter_user}
             ORDER BY e.timestamp DESC NULLS LAST FETCH FIRST {limit} ROWS ONLY
             """
-            await cursor.execute(query_user, tuple(params_user))
+            try:
+                await cursor.execute(query_user, tuple(params_user))
+            except Exception:
+                # deleted_at kolonu henüz yoksa (deploy öncesi şema) bayraksız çek
+                query_user_legacy = query_user.replace(
+                    "CASE WHEN c.channel_id IS NOT NULL AND c.deleted_at IS NOT NULL THEN 1 ELSE 0 END as channel_deleted",
+                    "0 as channel_deleted",
+                )
+                await cursor.execute(query_user_legacy, tuple(params_user))
             rows = await cursor.fetchall()
             import json
             for r in rows:
@@ -922,8 +1144,18 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                         r_dict["role_id"] = details_obj["role_id"]
                     if "role_name" in details_obj:
                         r_dict["role_name"] = details_obj["role_name"]
+                    # COALESCE(c.channel_name, details snapshot): cache satırı
+                    # yoksa (tarihsel hard-delete) loga gömülü adı kullan.
+                    if not r_dict.get("channel_name") and details_obj.get("channel_name"):
+                        r_dict["channel_name"] = details_obj["channel_name"]
+                        if r_dict.get("channel_id") and r_dict.get("channel_cache_missing"):
+                            # Ad snapshot'tan geldi, cache'de satir yok -> silinmis say
+                            # (satir var ama adi bos ise aktif sayilir, yanlis etiket yok)
+                            r_dict["channel_deleted"] = 1
                 except Exception:
                     r_dict["details_obj"] = None
+                r_dict.pop("channel_cache_missing", None)
+                r_dict["channel_deleted"] = int(r_dict.get("channel_deleted") or 0)
                 logs.append(r_dict)
         except Exception as e:
             print(f"db_event_logs okuma hatası: {e}")
@@ -943,7 +1175,8 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 u.username,
                 u.avatar_url,
                 COALESCE(t_u.username, t_c.channel_name, t_r.role_name, e.target_id) as target_name,
-                NULL as channel_name,
+                t_c.channel_name,
+                CASE WHEN t_c.channel_id IS NOT NULL AND t_c.deleted_at IS NOT NULL THEN 1 ELSE 0 END as channel_deleted,
                 NULL as role_name
             FROM admin_events e
             LEFT JOIN user_cache u ON e.admin_id = u.user_id
@@ -953,7 +1186,15 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
             WHERE e.guild_id = :1 {date_filter_admin}
             ORDER BY e.timestamp DESC NULLS LAST FETCH FIRST {limit} ROWS ONLY
             """
-            await cursor.execute(query_admin, tuple(params_admin))
+            try:
+                await cursor.execute(query_admin, tuple(params_admin))
+            except Exception:
+                # deleted_at kolonu henüz yoksa bayraksız çek (general kolundaki desen)
+                query_admin_legacy = query_admin.replace(
+                    "CASE WHEN t_c.channel_id IS NOT NULL AND t_c.deleted_at IS NOT NULL THEN 1 ELSE 0 END as channel_deleted",
+                    "0 as channel_deleted",
+                )
+                await cursor.execute(query_admin_legacy, tuple(params_admin))
             admin_logs = await cursor.fetchall()
             for al in admin_logs:
                 al_dict = dict(al)
@@ -961,6 +1202,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 reason = al_dict['details']
                 al_dict["details"] = f"Hedef: {target} | Sebep: {reason}"
                 al_dict["details_obj"] = None
+                al_dict["channel_deleted"] = int(al_dict.get("channel_deleted") or 0)
                 logs.append(al_dict)
         except Exception as e:
             print(f"admin_events okuma hatası: {e}")
@@ -982,7 +1224,7 @@ async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
     Bot çevrimiçi değilse veya henüz kanal cache'lenmemişse boş liste döner.
     """
     channels = []
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -1015,7 +1257,7 @@ def get_discord_channels_live(guild_id: str, _: dict = Depends(verify_guild_acce
     
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
     import requests
-    res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/channels", headers=headers)
+    res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/channels", headers=headers, timeout=5)
     
     if res.status_code != 200:
         return {"error": f"Discord API Error: {res.status_code}"}
@@ -1036,7 +1278,7 @@ def get_discord_channels_live(guild_id: str, _: dict = Depends(verify_guild_acce
 
 @app.get("/api/voice_rooms/{channel_id}")
 async def get_voice_room_live(channel_id: str, _: dict = Depends(verify_token)):
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -1046,8 +1288,9 @@ async def get_voice_room_live(channel_id: str, _: dict = Depends(verify_token)):
                 return json.loads(row["live_data"])
             else:
                 return {"error": "Oda aktif değil veya silinmiş."}
-        except Exception as e:
-            return {"error": str(e)}
+        except Exception:
+            logger.exception("Voice room bilgisi alinamadi channel_id=%s", channel_id)
+            return {"error": "Oda bilgisi alınamadı. Lütfen daha sonra tekrar deneyin."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
@@ -1057,7 +1300,7 @@ async def get_user_voice_settings(user_id: str, payload: dict = Depends(verify_t
     if payload.get("user_id") != user_id:
         return {"error": "Yetkisiz işlem."}
         
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -1073,8 +1316,9 @@ async def get_user_voice_settings(user_id: str, payload: dict = Depends(verify_t
                 }
             else:
                 return {"error": "Ayarlar bulunamadı."}
-        except Exception as e:
-            return {"error": str(e)}
+        except Exception:
+            logger.exception("Kullanici voice ayarlari alinamadi user_id=%s", user_id)
+            return {"error": "Ses ayarları alınamadı. Lütfen daha sonra tekrar deneyin."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
@@ -1084,7 +1328,7 @@ async def update_user_voice_settings(user_id: str, settings: PrivateVoiceSetting
     if payload.get("user_id") != user_id:
         return {"error": "Yetkisiz işlem."}
         
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             admin_id = payload.get("user_id", "unknown") if payload else "unknown"
@@ -1127,8 +1371,9 @@ async def update_user_voice_settings(user_id: str, settings: PrivateVoiceSetting
                 
             await user_conn.commit()
             return {"success": True}
-        except Exception as e:
-            return {"error": str(e)}
+        except Exception:
+            logger.exception("Kullanici voice ayarlari guncellenemedi user_id=%s", user_id)
+            return {"error": "Ses ayarları güncellenemedi. Lütfen daha sonra tekrar deneyin."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
@@ -1139,7 +1384,7 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
     if not req_user_id:
         return {"error": "Yetkisiz işlem."}
         
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     is_owner = False
     if user_conn:
         try:
@@ -1148,8 +1393,8 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
             row = await c.fetchone()
             if row and row["owner_id"] == req_user_id:
                 is_owner = True
-        except:
-            pass
+        except Exception as e:
+            print(f"Voice room silme sahiplik kontrolü hatası (channel_id={channel_id}, user_id={req_user_id}): {e}")
         finally:
             await user_conn.close()
             
@@ -1161,18 +1406,18 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
     
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
     import requests
-    res = requests.delete(f"https://discord.com/api/v10/channels/{channel_id}", headers=headers)
+    res = requests.delete(f"https://discord.com/api/v10/channels/{channel_id}", headers=headers, timeout=5)
     
     if res.status_code == 200 or res.status_code == 204:
         # DB'den temizle
-        user_conn = await get_db_connection(MAIN_DB_PATH)
+        user_conn = await get_db_connection()
         if user_conn:
             try:
                 c = user_conn.cursor()
                 await c.execute("DELETE FROM private_voice_rooms WHERE channel_id = ?", (channel_id,))
                 await user_conn.commit()
-            except:
-                pass
+            except Exception as e:
+                print(f"Voice room DB temizleme hatası (channel_id={channel_id}): {e}")
             finally:
                 await user_conn.close()
         return {"success": True, "message": "Oda başarıyla silindi."}
@@ -1185,7 +1430,7 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
     if not req_user_id:
         return {"error": "Yetkisiz işlem."}
         
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     is_owner = False
     if user_conn:
         try:
@@ -1194,8 +1439,8 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
             row = await c.fetchone()
             if row and row["owner_id"] == req_user_id:
                 is_owner = True
-        except:
-            pass
+        except Exception as e:
+            print(f"Voice room atma sahiplik kontrolü hatası (channel_id={channel_id}, user_id={req_user_id}): {e}")
         finally:
             await user_conn.close()
             
@@ -1211,7 +1456,7 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
     # Ancak odayı bildiğimize göre channel_id'den guild'i çekebiliriz:
     import requests
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}", "Content-Type": "application/json"}
-    res = requests.get(f"https://discord.com/api/v10/channels/{channel_id}", headers=headers)
+    res = requests.get(f"https://discord.com/api/v10/channels/{channel_id}", headers=headers, timeout=5)
     if res.status_code != 200:
         return {"error": "Kanal bulunamadı."}
     
@@ -1220,12 +1465,16 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
         return {"error": "Guild id bulunamadı."}
         
     kick_res = requests.patch(f"https://discord.com/api/v10/guilds/{guild_id}/members/{user_id}", 
-                              json={"channel_id": None}, headers=headers)
+                              json={"channel_id": None}, headers=headers, timeout=5)
     
     if kick_res.status_code == 200 or kick_res.status_code == 204:
         return {"success": True, "message": "Kullanıcı başarıyla odadan atıldı."}
     else:
-        return {"error": f"Discord API Error: {kick_res.status_code} - {kick_res.text}"}
+        logger.error(
+            "Voice kick hatasi status=%s body=%s guild_id=%s user_id=%s",
+            kick_res.status_code, kick_res.text, guild_id, user_id,
+        )
+        return {"error": "Kullanıcı odadan atılamadı. Lütfen daha sonra tekrar deneyin."}
 
 class ManualVoiceSetup(BaseModel):
     category_id: str
@@ -1236,7 +1485,7 @@ async def setup_manual_private_voice(guild_id: str, data: ManualVoiceSetup, _: d
     """
     Kullanıcının seçtiği mevcut bir kategori ve ses kanalını Özel Oda Sistemi olarak kaydeder.
     """
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -1247,8 +1496,9 @@ async def setup_manual_private_voice(guild_id: str, data: ManualVoiceSetup, _: d
             )
             await user_conn.commit()
             return {"success": True, "message": "Oda sistemi başarıyla yapılandırıldı!"}
-        except Exception as e:
-            return {"error": str(e)}
+        except Exception:
+            logger.exception("Oda sistemi manuel kurulumu basarisiz guild_id=%s", guild_id)
+            return {"error": "Oda sistemi yapılandırılamadı. Lütfen daha sonra tekrar deneyin."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
@@ -1276,7 +1526,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
     settings = {}
     channels = {}
 
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if user_conn:
         try:
             c = user_conn.cursor()
@@ -1336,7 +1586,7 @@ class TicketSettingsUpdate(BaseModel):
 
 @app.post("/api/settings/tickets/{guild_id}")
 async def update_ticket_settings(guild_id: str, update: TicketSettingsUpdate, _: dict = Depends(verify_write_access)):
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if not user_conn:
         raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
     try:
@@ -1420,7 +1670,7 @@ async def update_log_setting(guild_id: str, update: LogSettingsUpdate, _: dict =
     if update.setting_name not in TOGGLE_COLUMNS:
         raise HTTPException(status_code=400, detail="Geçersiz ayar sütunu")
 
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if not user_conn:
         raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
 
@@ -1460,7 +1710,7 @@ async def update_channel_setting(guild_id: str, update: ChannelSettingUpdate, _:
     if update.column not in CHANNEL_COLUMNS:
         raise HTTPException(status_code=400, detail="Geçersiz kanal kolonu")
 
-    user_conn = await get_db_connection(MAIN_DB_PATH)
+    user_conn = await get_db_connection()
     if not user_conn:
         raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
 
@@ -2005,8 +2255,9 @@ async def upload_banner(
             img.save(bg_path, "PNG", optimize=True)
         except HTTPException:
             raise
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=f"Resim işlenemedi: {str(e)}")
+        except Exception:
+            logger.exception("Banner resmi islenemedi user_id=%s", user_id)
+            raise HTTPException(status_code=400, detail="Resim işlenemedi. Lütfen geçerli bir PNG, JPG, WEBP veya GIF dosyası yükleyin.")
 
         # Save customization to global_profiles in Oracle
         await cursor.execute(

@@ -4,6 +4,7 @@ from discord.ext import commands, tasks
 import logging
 import asyncio
 from core.checks import kumiho_check
+from core.embed import bot_thumbnail, standard_embed
 
 log = logging.getLogger("Commands.private_voice")
 
@@ -12,6 +13,17 @@ import time
 # {channel_id: [timestamp1, timestamp2]} - rename cooldown tracker
 _rename_history: dict[int, list[float]] = {}
 
+_PRIVATE_VOICE_COLOR = discord.Color(0x009688)
+
+
+async def _send(ctx: commands.Context, ephemeral: bool = True, **kwargs):
+    """Defer sonrası yanıt: slash'te followup (görünürlük korunur), prefix'te ctx.send."""
+    interaction = getattr(ctx, "interaction", None)
+    if interaction is not None:
+        return await interaction.followup.send(ephemeral=ephemeral, **kwargs)
+    return await ctx.send(**kwargs)
+
+
 class AdminActionView(discord.ui.View):
     def __init__(self, channel_id: int):
         super().__init__(timeout=None)
@@ -19,12 +31,13 @@ class AdminActionView(discord.ui.View):
         
     @discord.ui.button(label="Odayı Zorla Sil", style=discord.ButtonStyle.danger, emoji="🗑️")
     async def force_delete(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
         channel = interaction.guild.get_channel(self.channel_id)
         if channel:
             await channel.delete(reason=f"{interaction.user} tarafından zorla silindi.")
-            await interaction.response.send_message("✅ Oda başarıyla silindi.", ephemeral=True)
+            await interaction.followup.send("✅ Oda başarıyla silindi.", ephemeral=True)
         else:
-            await interaction.response.send_message("Oda zaten silinmiş.", ephemeral=True)
+            await interaction.followup.send("Oda zaten silinmiş.", ephemeral=True)
 
 class AdminVoicePanelView(discord.ui.View):
     def __init__(self):
@@ -118,16 +131,18 @@ class LimitModal(discord.ui.Modal, title='Oda Kişi Limiti'):
             return await interaction.response.send_message("Lütfen 0 ile 99 arasında geçerli bir sayı girin.", ephemeral=True)
             
         try:
+            await interaction.response.defer(ephemeral=True)
             await interaction.channel.edit(user_limit=limit)
             await interaction.client.db.execute("INSERT INTO private_voice_settings (user_id, user_limit) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET user_limit=excluded.user_limit", str(interaction.user.id), limit)
-            await interaction.response.send_message(f"Oda kişi limiti `{limit}` olarak ayarlandı." if limit > 0 else "Oda kişi limiti kaldırıldı (Sınırsız).", ephemeral=True)
+            await interaction.followup.send(f"Oda kişi limiti `{limit}` olarak ayarlandı." if limit > 0 else "Oda kişi limiti kaldırıldı (Sınırsız).", ephemeral=True)
             cog = interaction.client.get_cog("PrivateVoice")
             if cog: await cog.log_oda_update(interaction, f"Oda limiti ayarlandı: {limit if limit > 0 else 'Sınırsız'}")
         except Exception as e:
             if getattr(e, 'status', None) == 429:
-                await interaction.response.send_message("❌ Discord API limitine takıldınız. Odaların isimleri en fazla 10 dakikada 2 kez değiştirilebilir!", ephemeral=True)
+                await interaction.followup.send("❌ Discord API limitine takıldınız. Lütfen biraz bekleyip tekrar deneyin.", ephemeral=True)
             else:
-                await interaction.response.send_message(f"❌ İşlem başarısız oldu: {type(e).__name__} - {str(e)}", ephemeral=True)
+                log.warning("LimitModal oda limiti ayarlanamadı: %s", e)
+                await interaction.followup.send("❌ Oda kişi limiti ayarlanamadı. Lütfen tekrar deneyin.", ephemeral=True)
 
 class MemberKickSelect(discord.ui.Select):
     def __init__(self, members):
@@ -292,6 +307,7 @@ class PrivateVoiceView(discord.ui.View):
 
     @discord.ui.button(label="Ses Kalitesi (64kbps)", style=discord.ButtonStyle.secondary, emoji="📊", row=1, custom_id="pv_bitrate")
     async def bitrate_room(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer()
         current_bitrate = interaction.channel.bitrate
         max_bitrate = interaction.guild.bitrate_limit
         next_bitrate = current_bitrate + 32000
@@ -300,7 +316,7 @@ class PrivateVoiceView(discord.ui.View):
             
         await interaction.channel.edit(bitrate=next_bitrate)
         button.label = f"Ses Kalitesi ({next_bitrate//1000}kbps)"
-        await interaction.response.edit_message(view=self)
+        await interaction.edit_original_response(view=self)
         await interaction.followup.send(f"Ses kalitesi {next_bitrate//1000}kbps olarak ayarlandı.", ephemeral=True)
         await interaction.client.db.execute("INSERT INTO private_voice_settings (user_id, bitrate) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET bitrate=excluded.bitrate", str(interaction.user.id), next_bitrate)
         cog = interaction.client.get_cog("PrivateVoice")
@@ -352,7 +368,7 @@ class PrivateVoice(commands.Cog):
         try: 
             channel = guild.get_channel(int(settings["oda_channel"])) or await guild.fetch_channel(int(settings["oda_channel"]))
             return channel, settings
-        except: return None, None
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException): return None, None
 
     async def log_oda_update(self, interaction: discord.Interaction, action: str):
         log_channel, settings = await self.get_log_settings(interaction.guild)
@@ -408,7 +424,7 @@ class PrivateVoice(commands.Cog):
                             if log_channel:
                                 try:
                                     await log_channel.send(f"⚠️ **KRİTİK HATA:** `{channel.name}` (ID: `{channel.id}`) boş odası silinmek istendi ancak botun **Kanalları Yönet** yetkisi yok! Lütfen yetkileri kontrol edin veya kanalı manuel silin.")
-                                except: pass
+                                except (discord.NotFound, discord.Forbidden, discord.HTTPException): pass
                         except Exception:
                             pass
                 else:
@@ -431,7 +447,7 @@ class PrivateVoice(commands.Cog):
                                     if log_channel:
                                         try:
                                             await log_channel.send(f"⚠️ **KRİTİK HATA:** `{channel.name}` (ID: `{channel.id}`) yetim boş odası silinmek istendi ancak botun **Kanalları Yönet** yetkisi yok! Lütfen yetkileri kontrol edin.")
-                                        except: pass
+                                        except (discord.NotFound, discord.Forbidden, discord.HTTPException): pass
                                 except Exception as e:
                                     log.warning(f"Oda silinemedi: {e}")
         except Exception as e:
@@ -441,17 +457,30 @@ class PrivateVoice(commands.Cog):
     async def before_cleanup(self):
         await self.bot.wait_until_ready()
 
-    @commands.command(name="oda-kurulum", aliases=["oda"])
+    @commands.hybrid_command(name="oda-kurulum", aliases=["oda"], description="Özel ses odası sistemini kurar.")
+    @commands.guild_only()
     @kumiho_check(default_access="owner")
-    async def oda_kurulum(self, ctx):
-        """Setup the private voice channels system.\n\n**Usage:** `{prefix}oda`"""
+    async def oda_kurulum(self, ctx: commands.Context) -> None:
+        """Özel ses odası sistemini kurar.
+
+Hızlı kurulum ile kategori ve hub kanalını oluşturur; mevcut bir ses kanalını da ayarlayabilirsiniz.
+
+**Kullanım:** `{prefix}oda` • `/oda-kurulum`"""
+        await ctx.defer(ephemeral=True)
         from Commands.administration.setup import VoiceSetupView
-        embed = discord.Embed(
-            title="🎙️ Özel Ses Odası Kurulumu",
-            description="**Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz.\nVar olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.",
-            color=discord.Color.blurple()
+        embed = standard_embed(
+            "🎙️ Özel Ses Odası Kurulumu",
+            "**Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz.\n"
+            "Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.",
+            _PRIVATE_VOICE_COLOR,
+            thumbnail_url=bot_thumbnail(ctx.bot),
+            footer="Kumiho • /oda-kurulum",
+            fields=[
+                ("Hızlı Kurulum", "Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur.", False),
+                ("Mevcut Kanal", "Hazır bir ses kanalını hub olarak seçebilirsiniz.", False),
+            ],
         )
-        await ctx.send(embed=embed, view=VoiceSetupView(self.bot))
+        await _send(ctx, embed=embed, view=VoiceSetupView(self.bot))
 
     async def update_live_data(self, channel_id: int):
         channel = self.bot.get_channel(channel_id)
@@ -512,7 +541,7 @@ class PrivateVoice(commands.Cog):
                 view = None
                 
             await msg.edit(embed=embed, view=view)
-        except:
+        except (discord.NotFound, discord.Forbidden, discord.HTTPException, IndexError):
             pass
 
     async def log_participant_event(self, guild_id: int, user: discord.Member, channel_id: int, action_text: str):
@@ -754,7 +783,7 @@ class PrivateVoice(commands.Cog):
                                 if log_channel and settings and settings.get("oda_create_on"):
                                     try:
                                         await log_channel.send(f"⚠️ **KRİTİK HATA:** {member.mention} özel oda oluşturmak istedi ancak botun **Kanalları Yönet** yetkisi olmadığı için oda açılamadı!")
-                                    except:
+                                    except (discord.NotFound, discord.Forbidden, discord.HTTPException):
                                         pass
                             else:
                                 log.error(f"Oda oluşturulurken HTTP hatası: {e}")

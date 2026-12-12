@@ -43,7 +43,7 @@ const LogPageLayout = ({
       )}
 
       <TimelineZoomArea viewWindow={viewWindow} setViewWindow={setViewWindow} globalRange={globalRange}>
-        <div style={{ flex: 1, minHeight: 0, overflowX: 'hidden', overflowY: 'auto', position: 'relative', paddingRight: '10px' }}>
+        <div style={{ flex: 1, minHeight: 0, minWidth: 0, overflowX: 'hidden', overflowY: 'auto', position: 'relative', paddingRight: '10px' }}>
           {!hasAnyData && (
             <motion.div 
               initial={{ opacity: 0 }} 
