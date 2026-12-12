@@ -499,7 +499,8 @@ async def _active_giveaway_autocomplete(
     for gw in data.get("active", []):
         if gw.get("guild_id") != interaction.guild_id:
             continue
-        label = f"{gw.get('prize', '?')} • {gw['message_id']}"
+        prize = str(gw.get('prize', '?')).replace("\n", " ").replace("\r", " ")
+        label = f"{prize} • {gw['message_id']}"
         if current.lower() in label.lower():
             choices.append(app_commands.Choice(name=label[:100], value=int(gw["message_id"])))
     return choices[:25]
@@ -514,7 +515,8 @@ async def _history_giveaway_autocomplete(
     for gw in reversed(data.get("history", [])):
         if gw.get("guild_id") != interaction.guild_id:
             continue
-        label = f"{gw.get('prize', '?')} • {gw['message_id']}"
+        prize = str(gw.get('prize', '?')).replace("\n", " ").replace("\r", " ")
+        label = f"{prize} • {gw['message_id']}"
         if current.lower() in label.lower():
             choices.append(app_commands.Choice(name=label[:100], value=int(gw["message_id"])))
     return choices[:25]

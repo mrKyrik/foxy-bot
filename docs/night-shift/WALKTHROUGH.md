@@ -809,3 +809,32 @@
 - Etki özeti: 5 ürün dosyası (`tickets.py`, `private_voice.py`, `leveling.py`,
   `administration/setup.py`) yalnızca yetki kapıları kazandı; mutlu akışlar (sahip/destek/admin)
   davranışları testlerle sabit. Push/deploy YOK.
+## [2026-12-11 23:5x] UX-G güvenlik testleri (t_b91e1683) — Adım 1: hata sızıntısı
+- Kapsam/tarama: kullanıcıya dönen `str(e)`/`{e}` desenleri tarandı (Commands, Events, core, main.py, web/api). Web API tarafı `tests/test_webapi_error_leak.py` ile zaten korumalı; Discord tarafında 4 ham sızıntı noktası bulundu.
+- Etki analizi (kullanım taraması): `lock_room`/`hide_room` yalnızcadiscord.py buton dispatch'iyle çağrılıyor (string-adı çağıran yok, testlerde referans yok); `btn_confirm` iç akış (log.exception zaten vardı); ticket `on_submit` modal akışı (çağıran yok). Değişiklik yalnızca hata metnini genelleştirir + `log.exception` ekler; 429 özel mesajı korundu. Öncesi: kullanıcı `RuntimeError - SECRET...` görebiliyordu; sonrası: genel Türkçe mesaj, detay log'da.
+- Düzeltmeler: `Commands/private_voice.py` lock/hide (2), `Commands/administration/moderation.py` onay akışı (1), `Commands/tickets.py` kanal oluşturma (1). `main.py` `NotOwner`/`CommandDisabled`/`CommandNotAllowed` `str(error)` kullanıyor ancak bunlar `core/checks.py`'de sabit metinli özel tipler (kullanıcı girdisi içermiyor) — dokunulmadı.
+- Test: yeni `tests/test_error_leak_discord.py` (8 test: 3 PV + 429 koruması, modpanel, ticket, 3 statik desen taraması) geçti. Baz: 267 passed/7 skipped → bu adım sonrası ilgili dosya 8 passed.
+- Push/deploy yok.
+
+## [2026-12-11 23:5x] UX-G — Adım 2: onboarding DM gizliliği (rank_bg)
+- Bulgu (orta): `Commands/leveling.py::level_rank_bg`, DM kapalıysa (Forbidden) tek kullanımlık upload linkini (15 dk bearer token, `web/api upload_banner` token→user_id eşlemesiyle kullanıcının banner'ını değiştirir) `delete_after=60` ile kanala gönderiyordu. `_level_send` prefix yolunda ephemeral'ı düşürdüğü için link 60 sn herkese görünür ve silme token'ı geri almaz. Slash yolu ephemeral olduğu için güvenliydi.
+- Etki analizi: `_level_send` + `_create_rank_bg_token` çağıranları tarandı; değişiklik yalnızca Forbidden dalında. Prefix: artık link yerine genel "DM Gönderilemedi" uyarısı (kayıp: DM kapalı prefix kullanıcısı linki alamaz — zaten güvenli yol yoktu). Slash: davranış aynı (ephemeral followup).
+- Diğer DM yüzeyleri incelendi (değişiklik yok): forms karar DM'i yalnızca başlık+sebep (cevaplar yok, doğru); ticket transkript DM'i yalnızca bilet sahibine; PV oda DM'leri genel metin (hassas yok); main owner-DM ve Forbidden fallback DM'i yazarın kendisine.
+- Test: yeni `tests/test_rank_bg_dm_privacy.py` (4 test: prefix DM-kapalı → kanalda token/link/view/delete_after yok; slash DM-kapalı → yalnızca ephemeral; DM başarılı → link yalnızca DM'de; statik desen) + leveling/rank-panel regresyonları geçti.
+
+## [2026-12-11 23:5x] UX-G — Adım 3: fuzzy öneri / komut adı suistimali
+- Tarama: botta difflib/SequenceMatcher fuzzy eşleştirme YOK; `CommandNotFound` girdiyi hiç yansıtmıyor (sabit metin — testle doğrulandı). Fuzzy yüzeyi = autocomplete fonksiyonları + permissions serbest metin komut adı.
+- Bulgu 1 (prefix confusion): `yetki ekle`/`komut-kapat`/`komut-ac`, alt komut adı (`level reward`) yazılırsa satırı nitelikli adla yazıyordu; `core/checks` kök anahtarla (`level`) denetlediği için yetki sessizce etkisiz kalıp başarı mesajı veriyordu. Düzeltme: `_canonical_command_name` (prefix nitelikli ad → kök; yoksa slash üst düzey ad) + `_display_command_name` (backtick/newline kırpma, 100 karakter). `yetki_kaldir` kanonik yoksa ham girdiye düşer (eski satırlar bulunabilsin). Etki: DB anahtarı artık checks ile aynı; panel tarafındaki mevcut nitelikli-ad satırları bu kart kapsamında değişmedi (kayıt notu).
+- Bulgu 2 (autocomplete): etiketler kullanıcı metninden (öneri metni, çekiliş ödülü, form başlığı) geliyordu; newline kaldırılmamıştı (giveaways/forms) ve sahte `#999 • approved` önekli metin etiketi yanıltabilirdi. Değer her zaman DB kimliği olduğu için hedef karışması yoktu; yine de tek-satır sertleştirmesi yapıldı (3 dosya). `current` girdisi sorguya parametre gitmiyor, yalnızca alt-dize filtresi — enjeksiyon testleri boş liste döndüğünü doğruladı.
+- Testler: `tests/test_perm_command_name_abuse.py` (10) + `tests/test_autocomplete_abuse.py` (7) geçti.
+
+## [2026-12-11 23:5x] UX-G — Adım 4: buton spam / cooldown
+- Tarama: tüm `discord.ui.button` yüzeyleri incelendi. ModConfirm'de `done` koruması var; ticket modalında aktif-bilet limiti var; pagination butonları sahip denetimli ve yalnızca sayfa değiştiriyor. Kalıcı view'daki PV panel butonlarında (lock/hide/bitrate) koruma yoktu: çift tıklama toggle'ı iki kez çeviriyor, her tıklama kanal izin API çağrısı + DB yazımı üretiyordu.
+- Düzeltme: `_pv_action_on_cooldown` (kanal+kullanıcı başına 2 sn, monotonic, 512 giriş üstünde süresi dolanları budama). Kontrol `defer()` SONRASINA konuldu — `test_discord_ux`'un defer-first AST sözleşmesi korunarak ikinci tıklama ephemeral followup ile bloklanıyor, API çağrısı yapılmıyor. Normal kullanım etkilenmez (2 sn altı tekrarlar zaten yarış durumu).
+- Test: yeni `tests/test_pv_button_cooldown.py` (6 test: helper penceresi/kullanıcı-kanal ayrımı/zaman atlama, lock çift-tık, lock→hide çapraz blok, farklı sahip bloklanmaz) + error-leak/discord-ux/ozel-ses regresyonları geçti.
+- Kalıntı notu: ticket modal çift-gönderim yarışı (aktif>=3 denetimi ile oluşturma arası) ayrı kilitleme gerektirir; bu kartta dokunulmadı, bulgu olarak kayıtlı.
+
+## [2026-12-11 23:5x] UX-G — Final doğrulama
+- Tam suite: `C:/Python314/python.exe -m pytest -q` → 302 passed, 7 skipped, 238 subtests (baz 267 passed/7 skipped; +35 yeni test: error-leak 8, rank_bg DM 4, permissions 10, autocomplete 7, PV cooldown 6).
+- Commitler (push/deploy YOK): 4c81608 hata sızıntısı, b056615 rank_bg DM gizliliği, 4122c86 komut adı kanonikleştirme, 13eaa13 autocomplete sertleştirme, c4a2b73 PV cooldown.
+- Öncesi/sonrası özet: kullanıcı artık ham exception metni görmüyor (genel mesaj + log); DM kapalıyken upload token'ı kanala düşmüyor; alt komut adıyla yazılan yetki satırı kök anahtarla işliyor; PV panel çift tıklaması API çağrısı üretmeden bloklanıyor.

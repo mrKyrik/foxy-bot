@@ -9,6 +9,37 @@ import logging
 
 log = logging.getLogger(__name__)
 
+
+def _canonical_command_name(bot, komut_adi):
+    """Serbest metin komut adını yetki anahtarına (kök komut) kanonikleştirir.
+
+    core/checks tüm alt komutları kök anahtarla denetler
+    (``level reward`` → ``level``); kullanıcı alt komut adını yazarsa
+    satırın nitelikli adla yazılması sessizce etkisiz kalırdı.
+    Prefix ağacında önce nitelikli ad, sonra slash ağacında üst düzey ad
+    aranır. Bulunamazsa None döner.
+    """
+    cmd = bot.get_command(komut_adi)
+    if cmd is not None:
+        root = getattr(cmd, "root_parent", None) or cmd
+        return getattr(root, "qualified_name", None) or getattr(cmd, "name", None)
+    app_cmd = discord.utils.get(bot.tree.get_commands(), name=komut_adi)
+    if app_cmd is not None:
+        return app_cmd.name
+    return None
+
+
+def _display_command_name(komut_adi):
+    """Kullanıcı girdisini hata/bilgi mesajında güvenle göster.
+
+    Backtick/newline kırpılır (code-span/markdown kırılması ve satır
+    enjeksiyonu engellenir), uzunluk sınırlanır. Bahsetme (mention)
+    code-span içinde etkisizdir.
+    """
+    cleaned = str(komut_adi).replace("`", "'").replace("\r", " ").replace("\n", " ")
+    return cleaned[:100]
+
+
 class Permissions(commands.Cog):
     category = "Yetkilendirme"
     category_emoji = "🛡️"
@@ -32,12 +63,10 @@ class Permissions(commands.Cog):
         await interaction.response.defer(ephemeral=True)
         # Sadece komut var mı diye basit bir kontrol (Prefix veya Slash)
         """Execute the yetki_ekle command.\n\n**Usage:** `{prefix}yetki_ekle`"""
-        cmd = self.bot.get_command(komut_adi)
-        if not cmd:
-            app_cmd = discord.utils.get(self.bot.tree.get_commands(), name=komut_adi)
-            if not app_cmd:
-                return await interaction.followup.send(embed=EmbedBuilder(title="❌ Hata", description=f"`{komut_adi}` adında bir komut bulunamadı.", color=discord.Color.red()).build(), ephemeral=True)
-                
+        canonical = _canonical_command_name(self.bot, komut_adi)
+        if canonical is None:
+            return await interaction.followup.send(embed=EmbedBuilder(title="❌ Hata", description=f"`{_display_command_name(komut_adi)}` adında bir komut bulunamadı.", color=discord.Color.red()).build(), ephemeral=True)
+        komut_adi = canonical
         row = await self.bot.db.fetchone("SELECT allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", str(interaction.guild.id), komut_adi)
             
         allowed_roles = []
@@ -71,6 +100,9 @@ class Permissions(commands.Cog):
     async def yetki_kaldir(self, interaction: discord.Interaction, komut_adi: str, rol: discord.Role):
         await interaction.response.defer(ephemeral=True)
         """Execute the yetki_kaldir command.\n\n**Usage:** `{prefix}yetki_kaldir`"""
+        # Varlik denetimi yok: kanonik kok ad yoksa ham girdiyle bak
+        # (eski nitelikli-adli satirlar da bulunabilsin).
+        komut_adi = _canonical_command_name(self.bot, komut_adi) or komut_adi
         row = await self.bot.db.fetchone("SELECT allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", str(interaction.guild.id), komut_adi)
             
         if not row or not row[0]:
@@ -127,11 +159,10 @@ class Permissions(commands.Cog):
     @app_commands.describe(komut_adi="Kapatılacak komutun adı")
     async def komut_kapat(self, interaction: discord.Interaction, komut_adi: str):
         await interaction.response.defer(ephemeral=True)
-        cmd = self.bot.get_command(komut_adi)
-        if not cmd:
-            app_cmd = discord.utils.get(self.bot.tree.get_commands(), name=komut_adi)
-            if not app_cmd:
-                return await interaction.followup.send(f"❌ `{komut_adi}` adında bir komut bulunamadı.", ephemeral=True)
+        canonical = _canonical_command_name(self.bot, komut_adi)
+        if canonical is None:
+            return await interaction.followup.send(f"❌ `{_display_command_name(komut_adi)}` adında bir komut bulunamadı.", ephemeral=True)
+        komut_adi = canonical
         
         await self.bot.db.execute('''INSERT INTO command_permissions (guild_id, command_name, is_enabled, allowed_roles)
                             VALUES (?, ?, 0, '[]')
@@ -150,11 +181,10 @@ class Permissions(commands.Cog):
     @app_commands.describe(komut_adi="Açılacak komutun adı")
     async def komut_ac(self, interaction: discord.Interaction, komut_adi: str):
         await interaction.response.defer(ephemeral=True)
-        cmd = self.bot.get_command(komut_adi)
-        if not cmd:
-            app_cmd = discord.utils.get(self.bot.tree.get_commands(), name=komut_adi)
-            if not app_cmd:
-                return await interaction.followup.send(f"❌ `{komut_adi}` adında bir komut bulunamadı.", ephemeral=True)
+        canonical = _canonical_command_name(self.bot, komut_adi)
+        if canonical is None:
+            return await interaction.followup.send(f"❌ `{_display_command_name(komut_adi)}` adında bir komut bulunamadı.", ephemeral=True)
+        komut_adi = canonical
                 
         await self.bot.db.execute('''INSERT INTO command_permissions (guild_id, command_name, is_enabled, allowed_roles)
                             VALUES (?, ?, 1, '[]')
