@@ -64,7 +64,7 @@ def _neutral(title: str, description: str, command: str) -> discord.Embed:
 
 
 async def _level_send(ctx: commands.Context, ephemeral: bool = False, **kwargs):
-    """Slash'te followup (defer sonrası), prefix'te ctx.send. ephemeral prefix'te düşer."""
+    """Send after defer: followup on the slash path, ctx.send on the prefix path. `ephemeral` is dropped on the prefix path."""
     interaction = getattr(ctx, "interaction", None)
     if interaction is not None:
         return await interaction.followup.send(ephemeral=ephemeral, **kwargs)
@@ -786,43 +786,33 @@ class Leveling(commands.Cog):
 
         await _level_send(ctx, ephemeral=False, file=discord.File(buf, filename=f"rank-{member.id}.png"))
 
-    # ── Rank Panel (buton + modal giriş noktası) ──────────────────────────────
-
-    @commands.hybrid_command(name="rankpanel", aliases=["rank_panel"], description="Butonlu seviye panelini açar.")
-    @commands.guild_only()
-    @commands.cooldown(1, 5.0, commands.BucketType.user)
-    @kumiho_check("public")
-    async def rankpanel(self, ctx: commands.Context) -> None:
-        """Rank panelini butonlarla açar (kart, XP, liderlik, renk/arkaplan; adminse ödül/XP).
-
-**Kullanım:** `{prefix}rankpanel` • `/rankpanel`"""
-        await ctx.defer(ephemeral=True)
-        embed = (
-            EmbedBuilder(
-                title="🎖️ Rank Paneli",
-                description=(
-                    "Komut ezberlemeden butonlarla ilerle:\n"
-                    "🎖️ Rank kartın · 📊 XP durumun · 🏆 liderlik tablosu\n"
-                    "🎨 renk · 🖼️ arkaplan değiştirme (modal/link ile sorulur)\n"
-                    "🎁 rol ödülü ve ⚡ XP işlemleri yöneticiye özeldir."
-                ),
-                color=discord.Color.blurple(),
-            )
-            .set_footer("Kumiho • /rankpanel — Bu panel yalnızca seni açan kişi için çalışır.")
-            .set_timestamp()
-            .build()
-        )
-        is_admin = bool(ctx.author.guild_permissions.administrator)
-        await _level_send(ctx, ephemeral=True, embed=embed, view=RankPanelView(self, ctx.author.id, is_admin))
-
     # ── Level Settings ────────────────────────────────────────────────────────
 
     @commands.hybrid_group(name="level", invoke_without_command=True, description="Seviye sistemini yönetir.")
+    @commands.guild_only()
     async def level_group(self, ctx: commands.Context) -> None:
-        """Seviye sistemi kurulum panelini açar.
+        """Open the setup panel for admins; the member rank panel for regular members.
 
-**Kullanım:** `{prefix}level` • `/level`"""
+**Usage:** `{prefix}level` • `/level`"""
         await ctx.defer(ephemeral=True)
+        is_admin = bool(ctx.author.guild_permissions.administrator)
+        if not is_admin:
+            embed = (
+                EmbedBuilder(
+                    title="🎖️ Rank Paneli",
+                    description=(
+                        "Komut ezberlemeden butonlarla ilerle:\n"
+                        "🎖️ Rank kartın · 📊 XP durumun · 🏆 liderlik tablosu\n"
+                        "🎨 renk · 🖼️ arkaplan değiştirme (modal/link ile sorulur)\n"
+                        "🎁 rol ödülü ve ⚡ XP işlemleri yöneticiye özeldir."
+                    ),
+                    color=discord.Color.blurple(),
+                )
+                .set_footer("Kumiho • /level — Bu panel yalnızca seni açan kişi için çalışır.")
+                .set_timestamp()
+                .build()
+            )
+            return await _level_send(ctx, ephemeral=True, embed=embed, view=RankPanelView(self, ctx.author.id, is_admin))
         from Commands.administration.setup import LevelSetupView
         embed = (
             EmbedBuilder(
@@ -1066,26 +1056,14 @@ class Leveling(commands.Cog):
         ))
 
     # CHANNEL & XP RATE SETTINGS
-    @level_group.group(name="channel", invoke_without_command=True, description="Seviye atlama duyuru kanalını yönetir.")
-    async def level_channel_group(self, ctx: commands.Context):
-        """Seviye atlama duyuru kanalını yönetir.
-
-**Kullanım:** `{prefix}level channel set <#kanal>` • `{prefix}level channel remove` • `/level channel`"""
-        await ctx.defer(ephemeral=True)
-        await _level_send(ctx, ephemeral=True, embed=_info(
-            "Seviye Duyuru Kanalı",
-            "Kullanım: `/level channel set kanal:<#kanal>` veya `/level channel remove`",
-            "/level channel",
-        ))
-
-    @level_channel_group.command(name="set", description="Seviye atlama duyuruları için kanal ayarlar.")
+    @level_group.command(name="channel_set", description="Seviye atlama duyuruları için kanal ayarlar.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(channel="Seviye atlama mesajlarının gönderileceği kanal")
     async def level_channel_set(self, ctx: commands.Context, channel: discord.TextChannel):
-        """Seviye atlama duyuruları için kanal ayarlar.
+        """Set the level-up announcement channel.
 
-**Kullanım:** `{prefix}level channel set <#kanal>` • `/level channel set kanal:<#kanal>`"""
+**Usage:** `{prefix}level channel_set <#kanal>` • `/level channel_set kanal:<#kanal>`"""
         await ctx.defer(ephemeral=True)
         await self.db.execute(
             "INSERT INTO level_settings (guild_id, level_channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET level_channel_id=excluded.level_channel_id",
@@ -1095,16 +1073,16 @@ class Leveling(commands.Cog):
         await _level_send(ctx, ephemeral=True, embed=_ok(
             "Duyuru Kanalı Ayarlandı",
             f"Seviye atlama mesajları artık {channel.mention} kanalına gönderilecek.",
-            "/level channel set",
+            "/level channel_set",
         ))
 
-    @level_channel_group.command(name="remove", description="Seviye atlama duyurularını kapatır.")
+    @level_group.command(name="channel_remove", description="Seviye atlama duyurularını kapatır.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     async def level_channel_remove(self, ctx: commands.Context):
-        """Seviye atlama duyurularını kapatır.
+        """Disable the level-up announcement channel.
 
-**Kullanım:** `{prefix}level channel remove` • `/level channel remove`"""
+**Usage:** `{prefix}level channel_remove` • `/level channel_remove`"""
         await ctx.defer(ephemeral=True)
         await self.db.execute(
             "UPDATE level_settings SET level_channel_id = NULL WHERE guild_id = ?",
@@ -1114,35 +1092,23 @@ class Leveling(commands.Cog):
         await _level_send(ctx, ephemeral=True, embed=_ok(
             "Duyuru Kanalı Kaldırıldı",
             "Özel seviye kanalı kaldırıldı. Mesajlar kazanıldığı kanala gönderilecek.",
-            "/level channel remove",
+            "/level channel_remove",
         ))
 
-    @level_group.group(name="xp_rate", invoke_without_command=True, description="Sunucu XP oranını yönetir.")
-    async def level_xp_rate_group(self, ctx: commands.Context):
-        """Sunucu XP oranını yönetir.
-
-**Kullanım:** `{prefix}level xp_rate set <min> <max>` • `/level xp_rate`"""
-        await ctx.defer(ephemeral=True)
-        await _level_send(ctx, ephemeral=True, embed=_info(
-            "Sunucu XP Oranı",
-            "Kullanım: `/level xp_rate set min_xp:<min> max_xp:<max>`",
-            "/level xp_rate",
-        ))
-
-    @level_xp_rate_group.command(name="set", description="Sunucunun mesaj başına XP aralığını ayarlar.")
+    @level_group.command(name="xp_rate_set", description="Sunucunun mesaj başına XP aralığını ayarlar.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(min_xp="Mesaj başına en az kazanılacak XP", max_xp="Mesaj başına en çok kazanılacak XP")
     async def level_xp_rate_set(self, ctx: commands.Context, min_xp: int, max_xp: int):
-        """Sunucunun mesaj başına XP aralığını ayarlar.
+        """Set the per-message XP range for the server.
 
-**Kullanım:** `{prefix}level xp_rate set <min> <max>` • `/level xp_rate set min_xp:<min> max_xp:<max>`"""
+**Usage:** `{prefix}level xp_rate_set <min> <max>` • `/level xp_rate_set min_xp:<min> max_xp:<max>`"""
         await ctx.defer(ephemeral=True)
         if min_xp < 0 or max_xp < min_xp:
             return await _level_send(ctx, ephemeral=True, embed=_err(
                 "Geçersiz XP Değerleri",
                 "min_xp 0 veya daha büyük, max_xp ise min_xp'den küçük olmamalı.",
-                "/level xp_rate set",
+                "/level xp_rate_set",
             ))
 
         await self.db.execute(
@@ -1153,7 +1119,7 @@ class Leveling(commands.Cog):
         await _level_send(ctx, ephemeral=True, embed=_ok(
             "XP Aralığı Güncellendi",
             f"Bu sunucu için mesaj başına kazanılacak XP limiti **{min_xp} - {max_xp}** olarak güncellendi.",
-            "/level xp_rate set",
+            "/level xp_rate_set",
         ))
 
     # GLOBAL PROFILES (BANNERS & COLORS)
@@ -1234,7 +1200,7 @@ class Leveling(commands.Cog):
     # ── XP Leaderboard ────────────────────────────────────────────────────────
 
     def _leaderboard_view(self, ctx: commands.Context, rows, lb_type: str) -> "LeaderboardView":
-        """Prefix yolunda ctx.send, slash yolunda followup kullanan görünüm."""
+        """Build the leaderboard view: followup on the slash path, ctx.send on the prefix path."""
         interaction = getattr(ctx, "interaction", None)
         if interaction is not None:
             return LeaderboardView(
@@ -1244,13 +1210,26 @@ class Leveling(commands.Cog):
             )
         return LeaderboardView(ctx, rows, lb_type=lb_type)
 
-    @commands.hybrid_command(name="leaderboard_xp", aliases=["lb_xp", "xplb", "ranktop", "toprank"], description="XP sıralamasını gösterir.")
+    @commands.hybrid_group(name="leaderboard", invoke_without_command=True, description="Liderlik tablosunu gösterir.")
+    @commands.guild_only()
+    async def leaderboard_group(self, ctx: commands.Context) -> None:
+        """Show usage for the leaderboard subcommands.
+
+**Usage:** `{prefix}leaderboard xp` • `{prefix}leaderboard voice` • `/leaderboard xp` • `/leaderboard voice`"""
+        await ctx.defer(ephemeral=True)
+        await _level_send(ctx, ephemeral=True, embed=_info(
+            "Liderlik Tablosu",
+            "Kullanım: `/leaderboard xp` veya `/leaderboard voice`",
+            "/leaderboard",
+        ))
+
+    @leaderboard_group.command(name="xp", description="XP sıralamasını gösterir.")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def lb_xp(self, ctx: commands.Context) -> None:
-        """XP sıralamasını gösterir.
+        """Show the XP leaderboard.
 
-**Kullanım:** `{prefix}leaderboard_xp` • `/leaderboard_xp`"""
+**Usage:** `{prefix}leaderboard xp` • `/leaderboard xp`"""
         await ctx.defer(ephemeral=False)
         rows = await self.db.fetchall(
             """SELECT l.user_id, l.level, l.xp, p.name_color, COALESCE(p.bar_color, p.color_hex) AS bar_color
@@ -1264,19 +1243,19 @@ class Leveling(commands.Cog):
             return await _level_send(ctx, ephemeral=False, embed=_neutral(
                 "Sıralama Boş",
                 "Bu sunucuda henüz XP profili yok. Mesaj yazarak XP kazanmaya başla!",
-                "/leaderboard_xp",
+                "/leaderboard xp",
             ))
 
         view = self._leaderboard_view(ctx, rows, lb_type="xp")
         await view.start()
 
-    @commands.hybrid_command(name="leaderboard_voice", aliases=["lb_vc", "lbvc", "sestop", "ses_top", "ses_rank"], description="Ses süresi sıralamasını gösterir.")
+    @leaderboard_group.command(name="voice", description="Ses süresi sıralamasını gösterir.")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def lb_vc(self, ctx: commands.Context) -> None:
-        """Ses süresi sıralamasını gösterir.
+        """Show the voice-time leaderboard.
 
-**Kullanım:** `{prefix}leaderboard_voice` • `/leaderboard_voice`"""
+**Usage:** `{prefix}leaderboard voice` • `/leaderboard voice`"""
         await ctx.defer(ephemeral=False)
         rows = await self.db.fetchall(
             """SELECT l.user_id, l.voice_time, p.name_color, COALESCE(p.bar_color, p.color_hex) AS bar_color
@@ -1290,7 +1269,7 @@ class Leveling(commands.Cog):
             return await _level_send(ctx, ephemeral=False, embed=_neutral(
                 "Ses Sıralaması Boş",
                 "Bu sunucuda henüz kaydedilmiş ses süresi yok.",
-                "/leaderboard_voice",
+                "/leaderboard voice",
             ))
 
         view = self._leaderboard_view(ctx, rows, lb_type="voice")
