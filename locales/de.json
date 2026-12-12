@@ -505,5 +505,14 @@
     "usage_ticket": "Verwendung: `{cmd} ticket create/close <on|off>`",
     "usage_voice": "Verwendung: `{cmd} voice join/switch/stream <on|off>`",
     "usage_warn": "Verwendung: `{cmd} warn add/remove <on|off>`"
+  },
+  "role_sync": {
+    "done_body": "**{roles}** Rollen wurden erfolgreich für **{members}** Mitglieder synchronisiert. (Die Balken in der Weboberfläche wurden erstellt.)",
+    "done_title": "Synchronisierung abgeschlossen",
+    "footer": "Kumiho • /setup sync-roles",
+    "logs_off_body": "Rollen-Logs (mod_role_on) sind in der Datenbank deaktiviert! Bitte aktiviere zuerst die Einstellungen.",
+    "logs_off_title": "Rollen-Logs deaktiviert",
+    "progress_body": "Die Rollen der Mitglieder werden durchsucht, bitte warten … (Das kann je nach Servergröße eine Weile dauern.)",
+    "progress_title": "Rollen werden synchronisiert"
   }
 }
