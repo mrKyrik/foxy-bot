@@ -444,10 +444,10 @@ class Fun(commands.Cog):
 
             avatar_bytes = None
             try:
-                # Discord Webhook PNG/JPEG/GIF zorunludur (WebP 415 hatası verir)
+                # Discord webhooks require PNG/JPEG/GIF avatars (WebP yields 415)
                 avatar_bytes = await user.display_avatar.replace(format="png", size=256).read()
             except Exception as e:
-                log.warning("Webhook avatar okunamadı: %s", e)
+                log.warning("Webhook avatar could not be read: %s", e)
                 avatar_bytes = None
 
             try:
@@ -461,10 +461,10 @@ class Fun(commands.Cog):
                 finally:
                     await webhook.delete()
             except discord.Forbidden:
-                # Webhook izni yoksa doğrudan bot olarak gönder
+                # Without webhook permission, send as the bot directly
                 await ctx.send(f"**{user.display_name}**: {message}")
             except Exception as e:
-                log.error("Webhook gönderim hatası: %s", e)
+                log.error("Webhook send failed: %s", e)
                 await ctx.send(f"**{user.display_name}**: {message}")
         else:
             full_msg = f"{target} {message or ''}".strip()
@@ -495,7 +495,8 @@ class Fun(commands.Cog):
     async def mock(self, ctx: commands.Context, *, message: str = None) -> None:
         """Mock a user's message.\n\n**Usage:** `{prefix}mock`"""
         if message is None and not ctx.message.reference:
-            return await ctx.send(f"Usage: `{ctx.prefix}mock <message>` or reply to mock")
+            loc = await self._loc_ctx(ctx)
+            return await ctx.send(_t("fun.mock.usage", loc, prefix=ctx.prefix))
         if ctx.message.reference:
             ref = await ctx.channel.fetch_message(ctx.message.reference.message_id)
             message = ref.content
@@ -515,8 +516,9 @@ class Fun(commands.Cog):
         Measures the love between two users.
         Usage: `{prefix}love <user> [user2]`
         """
+        loc = await self._loc_ctx(ctx)
         if user is None:
-            return await ctx.send(f"Usage: `{ctx.prefix}love <user> [user2]`")
+            return await ctx.send(_t("fun.love.usage", loc, prefix=ctx.prefix))
         if user2 is None:
             user2 = ctx.author
 
@@ -551,27 +553,27 @@ class Fun(commands.Cog):
             pct = random.randint(0, 100)
 
         if pct >= 90:
-            color, verdict = discord.Color.dark_red(), "What a perfect match!"
+            color, verdict_key = discord.Color.dark_red(), "fun.love.verdict_perfect"
         elif pct >= 60:
-            color, verdict = discord.Color.red(), "You two are totally in love!"
+            color, verdict_key = discord.Color.red(), "fun.love.verdict_inlove"
         elif pct >= 30:
-            color, verdict = discord.Color.orange(), "There is a spark! Keep trying!"
+            color, verdict_key = discord.Color.orange(), "fun.love.verdict_spark"
         else:
-            color, verdict = discord.Color.dark_gray(), "Yea... No"
+            color, verdict_key = discord.Color.dark_gray(), "fun.love.verdict_no"
 
         embed = discord.Embed(
-            title="**Love Measure!**",
-            description=f"How much does **{user.mention}** love **{user2.mention}**?",
+            title=_t("fun.love.title", loc),
+            description=_t("fun.love.description", loc, user=user.mention, user2=user2.mention),
             color=color,
         )
-        embed.add_field(name="**Love Percentage**", value=f"**{pct}%** ❤️", inline=False)
-        embed.add_field(name="**Verdict**", value=verdict, inline=False)
+        embed.add_field(name=_t("fun.love.percentage_label", loc), value=f"**{pct}%** ❤️", inline=False)
+        embed.add_field(name=_t("fun.love.verdict_label", loc), value=_t(verdict_key, loc), inline=False)
         await ctx.send(embed=embed)
 
         if user.id == user2.id:
-            await ctx.send("-# You should love yourself no matter what! <:Enterprise_Heart:1510336292616016003>")
+            await ctx.send(_t("fun.love.self_note", loc))
         elif pct == 100:
-            await ctx.send("-# Maybe you two should marry~ <:Belfast_Smirk:1510332475220689067>")
+            await ctx.send(_t("fun.love.marry_note", loc))
 
     # ── Rage Points ────────────────────────────────────────────────────────
 
@@ -584,8 +586,9 @@ class Fun(commands.Cog):
         Gives ragebait points to a user.
         Usage: `{prefix}rage @user [amount]`
         """
+        loc = await self._loc_ctx(ctx)
         if member is None:
-            return await ctx.send(f"Usage: `{ctx.prefix}rage @user [amount]`")
+            return await ctx.send(_t("fun.rage.usage_group", loc, prefix=ctx.prefix))
 
         await self._add_rage_points(ctx, member, amount)
 
@@ -601,9 +604,9 @@ class Fun(commands.Cog):
             g_id, u_id, new_total
         )
 
+        loc = await self._loc_ctx(ctx)
         await ctx.send(
-            f"Added **{amount}** rage points to {member.mention}! "
-            f"Total: {new_total}"
+            _t("fun.rage.added", loc, amount=amount, member=member.mention, total=new_total)
         )
 
     @rage_group.command(name="add", aliases=["ver"])
@@ -611,8 +614,9 @@ class Fun(commands.Cog):
         self, ctx: commands.Context, member: discord.Member = None, *, amount: int = 5
     ) -> None:
         """Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`"""
+        loc = await self._loc_ctx(ctx)
         if member is None:
-            return await ctx.send(f"Usage: `{ctx.prefix}rage add @user [amount]`")
+            return await ctx.send(_t("fun.rage.usage_add", loc, prefix=ctx.prefix))
         await self._add_rage_points(ctx, member, amount)
 
     @rage_group.command(name="list")
@@ -621,19 +625,20 @@ class Fun(commands.Cog):
         g_id = str(ctx.guild.id)
         rows = await self.bot.db.fetchall("SELECT user_id, points FROM ragepoints WHERE guild_id=? ORDER BY points DESC LIMIT 10", g_id)
         
+        loc = await self._loc_ctx(ctx)
         if not rows:
-            return await ctx.send("No rage points in this server yet!")
-            
+            return await ctx.send(_t("fun.rage.empty", loc))
+
         embed = discord.Embed(
-            title=f"{ctx.guild.name} Ragebait Leaderboard", color=discord.Color.red()
+            title=_t("fun.rage.leaderboard_title", loc, guild=ctx.guild.name), color=discord.Color.red()
         )
         desc = ""
         for idx, row in enumerate(rows, 1):
             uid = str(row["user_id"])
             pts = row["points"]
             m = ctx.guild.get_member(int(uid))
-            name = m.mention if m else f"Unknown ({uid})"
-            desc += f"**#{idx}** {name} — `{pts} pts`\n"
+            name = m.mention if m else _t("fun.rage.unknown_member", loc, uid=uid)
+            desc += _t("fun.rage.entry", loc, idx=idx, name=name, pts=pts)
         embed.description = desc
         await ctx.send(embed=embed)
 
@@ -642,13 +647,14 @@ class Fun(commands.Cog):
         self, ctx: commands.Context, member: discord.Member = None, amount: int = None
     ) -> None:
         """Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`"""
+        loc = await self._loc_ctx(ctx)
         if member is None or amount is None:
-            return await ctx.send(f"Usage: `{ctx.prefix}rage remove @user <amount>`")
+            return await ctx.send(_t("fun.rage.usage_remove", loc, prefix=ctx.prefix))
         g_id, u_id = str(ctx.guild.id), str(member.id)
         
         row = await self.bot.db.fetchone("SELECT points FROM ragepoints WHERE guild_id=? AND user_id=?", g_id, u_id)
         if not row:
-            return await ctx.send(f"{member.mention} doesn't have any points.")
+            return await ctx.send(_t("fun.rage.no_points_user", loc, member=member.mention))
             
         current = row["points"]
         new_total = max(0, current - amount)
@@ -659,8 +665,7 @@ class Fun(commands.Cog):
         )
 
         await ctx.send(
-            f"Removed **{amount}** rage points from {member.mention}. "
-            f"Total: {new_total}"
+            _t("fun.rage.removed", loc, amount=amount, member=member.mention, total=new_total)
         )
 
     @rage_group.command(name="set")
@@ -668,15 +673,16 @@ class Fun(commands.Cog):
         self, ctx: commands.Context, member: discord.Member = None, amount: int = None
     ) -> None:
         """Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`"""
+        loc = await self._loc_ctx(ctx)
         if member is None or amount is None:
-            return await ctx.send(f"Usage: `{ctx.prefix}rage set @user <amount>`")
+            return await ctx.send(_t("fun.rage.usage_set", loc, prefix=ctx.prefix))
         g_id, u_id = str(ctx.guild.id), str(member.id)
         
         await self.bot.db.execute(
             "INSERT OR REPLACE INTO ragepoints (guild_id, user_id, points) VALUES (?, ?, ?)",
             g_id, u_id, amount
         )
-        await ctx.send(f"Set {member.mention}'s rage points to **{amount}**.")
+        await ctx.send(_t("fun.rage.set_msg", loc, member=member.mention, amount=amount))
 
     # ── Fun Meters ─────────────────────────────────────────────────────────
     @commands.command(name="howgay")
@@ -685,24 +691,26 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def howgay(self, ctx: commands.Context, user: discord.Member = None) -> None:
         """Measure how gay someone is.\n\n**Usage:** `{prefix}howgay`"""
+        loc = await self._loc_ctx(ctx)
         user = user or ctx.author
         pct = random.randint(0, 100)
         embed = discord.Embed(
-            title="🌈 **Gay Rate!**",
-            description=f"How gay is **{user.mention}**?",
+            title=_t("fun.howgay.title", loc),
+            description=_t("fun.howgay.description", loc, user=user.mention),
             color=discord.Color.from_rgb(
                 random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)
             ),
         )
-        verdict = (
-            "Absolute queen!" if pct >= 90
-            else "Pretty gay if you ask me!" if pct >= 60
-            else "A little bit fruity" if pct >= 30
-            else "Straight as a ruler... or are you?"
+        verdict = _t(
+            "fun.howgay.verdict_queen" if pct >= 90
+            else "fun.howgay.verdict_pretty" if pct >= 60
+            else "fun.howgay.verdict_fruity" if pct >= 30
+            else "fun.howgay.verdict_straight",
+            loc,
         )
-        embed.add_field(name="**Gay Percentage**", value=f"**{pct}%**", inline=False)
-        embed.add_field(name="**Verdict**", value=verdict, inline=False)
-        embed.set_footer(text=f"Measured by {ctx.author.display_name}")
+        embed.add_field(name=_t("fun.howgay.percentage_label", loc), value=f"**{pct}%**", inline=False)
+        embed.add_field(name=_t("fun.meter.verdict_label", loc), value=verdict, inline=False)
+        embed.set_footer(text=_t("fun.meter.measured_by", loc, name=ctx.author.display_name))
         await ctx.send(embed=embed)
     @commands.command(name="howaustic", aliases=["howautistic"])
 
@@ -710,24 +718,26 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def howaustic(self, ctx: commands.Context, user: discord.Member = None) -> None:
         """Measure how autistic someone is.\n\n**Usage:** `{prefix}howaustic`"""
+        loc = await self._loc_ctx(ctx)
         user = user or ctx.author
         pct = random.randint(0, 100)
         embed = discord.Embed(
-            title="🧩 **Autism Rate!**",
-            description=f"How autistic is **{user.mention}**?",
+            title=_t("fun.howaustic.title", loc),
+            description=_t("fun.howaustic.description", loc, user=user.mention),
             color=discord.Color.from_rgb(
                 random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)
             ),
         )
-        verdict = (
-            "Maximum autism reached!" if pct >= 90
-            else "Very hyperfocused today!" if pct >= 60
-            else "A touch of the acoustic" if pct >= 30
-            else "Neurotypical... boring!"
+        verdict = _t(
+            "fun.howaustic.verdict_max" if pct >= 90
+            else "fun.howaustic.verdict_hyper" if pct >= 60
+            else "fun.howaustic.verdict_acoustic" if pct >= 30
+            else "fun.howaustic.verdict_neuro",
+            loc,
         )
-        embed.add_field(name="**Autism Percentage**", value=f"**{pct}%**", inline=False)
-        embed.add_field(name="**Verdict**", value=verdict, inline=False)
-        embed.set_footer(text=f"Measured by {ctx.author.display_name}")
+        embed.add_field(name=_t("fun.howaustic.percentage_label", loc), value=f"**{pct}%**", inline=False)
+        embed.add_field(name=_t("fun.meter.verdict_label", loc), value=verdict, inline=False)
+        embed.set_footer(text=_t("fun.meter.measured_by", loc, name=ctx.author.display_name))
         await ctx.send(embed=embed)
     @commands.command(name="iq")
 
@@ -735,22 +745,24 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def iq(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Measure someone's IQ.\n\n**Usage:** `{prefix}iq`"""
+        loc = await self._loc_ctx(ctx)
         member = member or ctx.author
         random.seed(member.id + int(time.time() // 86400))
         iq_val = random.randint(50, 150)
         random.seed()
-        verdict = (
-            "Single digit braincell activity detected." if iq_val < 80
-            else "Slightly below average, but you try your best." if iq_val < 100
-            else "Completely average human citizen." if iq_val < 120
-            else "Very smart! A potential mastermind." if iq_val < 135
-            else "Absolute genius! Successor to Einstein."
+        verdict = _t(
+            "fun.iq.verdict_low" if iq_val < 80
+            else "fun.iq.verdict_below" if iq_val < 100
+            else "fun.iq.verdict_avg" if iq_val < 120
+            else "fun.iq.verdict_smart" if iq_val < 135
+            else "fun.iq.verdict_genius",
+            loc,
         )
         embed = discord.Embed(
-            title="🧠 IQ Intelligence Test",
-            description=(
-                f"Measuring **{member.display_name}**'s intelligence...\n\n"
-                f"Result: **{iq_val} IQ**\nVerdict: *{verdict}*"
+            title=_t("fun.iq.title", loc),
+            description=_t(
+                "fun.iq.description", loc,
+                name=member.display_name, iq=iq_val, verdict=verdict,
             ),
             color=discord.Color.from_rgb(150, 0, 255),
         )
@@ -763,14 +775,15 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def meme(self, ctx: commands.Context) -> None:
         """Get a random meme from Reddit.\n\n**Usage:** `{prefix}meme`"""
+        loc = await self._loc_ctx(ctx)
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get("https://meme-api.com/gimme", timeout=aiohttp.ClientTimeout(total=5)) as resp:
                     if resp.status != 200:
-                        return await ctx.send("❌ Failed to fetch meme.")
+                        return await ctx.send(_t("fun.meme.fetch_failed", loc))
                     data = await resp.json()
             embed = discord.Embed(
-                title=data.get("title", "Reddit Meme"),
+                title=data.get("title", _t("fun.meme.default_title", loc)),
                 url=data.get("postLink"),
                 color=discord.Color.from_rgb(
                     random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)
@@ -781,13 +794,14 @@ class Fun(commands.Cog):
             await ctx.send(embed=embed)
         except Exception:
             log.exception("Meme fetch failed")
-            await ctx.send("❌ Failed to fetch meme.")
+            await ctx.send(_t("fun.meme.fetch_failed", loc))
     @commands.command(name="cat", aliases=["meow"])
 
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def cat(self, ctx: commands.Context) -> None:
         """Get a random cat picture.\n\n**Usage:** `{prefix}cat`"""
+        loc = await self._loc_ctx(ctx)
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -795,26 +809,27 @@ class Fun(commands.Cog):
                     timeout=aiohttp.ClientTimeout(total=5),
                 ) as resp:
                     if resp.status != 200:
-                        return await ctx.send("❌ Failed to fetch cat image.")
+                        return await ctx.send(_t("fun.cat.fetch_failed", loc))
                     data = await resp.json()
             embed = discord.Embed(
-                title="🐱 Adorable Meow!",
+                title=_t("fun.cat.title", loc),
                 color=discord.Color.from_rgb(
                     random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)
                 ),
             )
             embed.set_image(url=data[0]["url"])
-            embed.set_footer(text="Powered by thecatapi.com")
+            embed.set_footer(text=_t("fun.cat.powered_by", loc))
             await ctx.send(embed=embed)
         except Exception:
             log.exception("Cat fetch failed")
-            await ctx.send("❌ Failed to fetch cat image.")
+            await ctx.send(_t("fun.cat.fetch_failed", loc))
     @commands.command(name="dog", aliases=["woof"])
 
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def dog(self, ctx: commands.Context) -> None:
         """Get a random dog picture.\n\n**Usage:** `{prefix}dog`"""
+        loc = await self._loc_ctx(ctx)
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -822,33 +837,34 @@ class Fun(commands.Cog):
                     timeout=aiohttp.ClientTimeout(total=5),
                 ) as resp:
                     if resp.status != 200:
-                        return await ctx.send("❌ Failed to fetch dog image.")
+                        return await ctx.send(_t("fun.dog.fetch_failed", loc))
                     data = await resp.json()
             embed = discord.Embed(
-                title="🐕 Cute Woof!",
+                title=_t("fun.dog.title", loc),
                 color=discord.Color.from_rgb(
                     random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)
                 ),
             )
             embed.set_image(url=data["message"])
-            embed.set_footer(text="Powered by dog.ceo")
+            embed.set_footer(text=_t("fun.dog.powered_by", loc))
             await ctx.send(embed=embed)
         except Exception:
             log.exception("Dog fetch failed")
-            await ctx.send("❌ Failed to fetch dog image.")
+            await ctx.send(_t("fun.dog.fetch_failed", loc))
     @commands.command(name="coinflip", aliases=["cf"])
 
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def coinflip(self, ctx: commands.Context) -> None:
         """Flip a coin.\n\n**Usage:** `{prefix}coinflip`"""
-        result = random.choice(["Heads 🪙", "Tails 🪙"])
+        loc = await self._loc_ctx(ctx)
+        result = _t(random.choice(["fun.coinflip.heads", "fun.coinflip.tails"]), loc)
         embed = discord.Embed(
-            title="Coin Flip",
-            description=f"The coin landed on: **{result}**",
+            title=_t("fun.coinflip.title", loc),
+            description=_t("fun.coinflip.description", loc, result=result),
             color=discord.Color.gold(),
         )
-        embed.set_footer(text=f"Flipped by {ctx.author.display_name}")
+        embed.set_footer(text=_t("fun.coinflip.footer_flipped_by", loc, name=ctx.author.display_name))
         await ctx.send(embed=embed)
     @commands.command(name="roll", aliases=["dice"])
 
@@ -856,15 +872,16 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def roll(self, ctx: commands.Context, sides: int = 6) -> None:
         """Roll a dice.\n\n**Usage:** `{prefix}roll`"""
+        loc = await self._loc_ctx(ctx)
         if sides < 2:
-            return await ctx.send("❌ A dice must have at least 2 sides.")
+            return await ctx.send(_t("fun.roll.min_sides", loc))
         result = random.randint(1, sides)
         embed = discord.Embed(
-            title="Dice Roll 🎲",
-            description=f"You rolled a **{sides}**-sided dice and got: **{result}**",
+            title=_t("fun.roll.title", loc),
+            description=_t("fun.roll.description", loc, sides=sides, result=result),
             color=discord.Color.from_rgb(0, 200, 255),
         )
-        embed.set_footer(text=f"Rolled by {ctx.author.display_name}")
+        embed.set_footer(text=_t("fun.roll.footer_rolled_by", loc, name=ctx.author.display_name))
         await ctx.send(embed=embed)
     @commands.command(name="rps")
 
@@ -872,32 +889,33 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def rps(self, ctx: commands.Context, choice: str = None) -> None:
         """Play Rock Paper Scissors.\n\n**Usage:** `{prefix}rps`"""
+        loc = await self._loc_ctx(ctx)
         if not choice:
-            return await ctx.send(f"Usage: `{ctx.prefix}rps <rock|paper|scissors>`")
+            return await ctx.send(_t("fun.rps.usage", loc, prefix=ctx.prefix))
         options = ["rock", "paper", "scissors"]
         user_choice = choice.strip().lower()
         if user_choice not in options:
-            return await ctx.send("❌ Choose: `rock`, `paper`, or `scissors`.")
+            return await ctx.send(_t("fun.rps.invalid_choice", loc))
         bot_choice = random.choice(options)
-        emoji_map = {"rock": "Rock 🪨", "paper": "Paper 📄", "scissors": "Scissors ✂️"}
+        emoji_map = {"rock": _t("fun.rps.rock", loc), "paper": _t("fun.rps.paper", loc), "scissors": _t("fun.rps.scissors", loc)}
         if user_choice == bot_choice:
-            result, color = "Tie! 🤝", discord.Color.orange()
+            result_key, color = "fun.rps.tie", discord.Color.orange()
         elif (user_choice == "rock" and bot_choice == "scissors") or \
              (user_choice == "paper" and bot_choice == "rock") or \
              (user_choice == "scissors" and bot_choice == "paper"):
-            result, color = "You Win! 🎉", discord.Color.green()
+            result_key, color = "fun.rps.win", discord.Color.green()
         else:
-            result, color = "I Win! 😈", discord.Color.red()
+            result_key, color = "fun.rps.lose", discord.Color.red()
         embed = discord.Embed(
-            title="Rock Paper Scissors",
-            description=(
-                f"**{result}**\n\n"
-                f"**You chose:** {emoji_map[user_choice]}\n"
-                f"**I chose:** {emoji_map[bot_choice]}"
+            title=_t("fun.rps.title", loc),
+            description=_t(
+                "fun.rps.description", loc,
+                result=_t(result_key, loc),
+                user=emoji_map[user_choice], bot=emoji_map[bot_choice],
             ),
             color=color,
         )
-        embed.set_footer(text=f"Played with {ctx.author.display_name}")
+        embed.set_footer(text=_t("fun.rps.footer_played_with", loc, name=ctx.author.display_name))
         await ctx.send(embed=embed)
     @commands.command(name="choose", aliases=["choice"])
 
@@ -905,24 +923,26 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 3.0, commands.BucketType.user)
     async def choose(self, ctx: commands.Context, *, choices: str = None) -> None:
         """Let the bot choose between options.\n\n**Usage:** `{prefix}choose`"""
+        loc = await self._loc_ctx(ctx)
         if not choices:
-            return await ctx.send(f"Usage: `{ctx.prefix}choose <opt1>, <opt2>, ...`")
+            return await ctx.send(_t("fun.choose.usage", loc, prefix=ctx.prefix))
         options = [c.strip() for c in choices.split(",") if c.strip()]
         if len(options) < 2:
-            return await ctx.send("❌ Please provide at least 2 comma-separated options.")
-        await ctx.send(f"🎯 I choose: **{random.choice(options)}**")
+            return await ctx.send(_t("fun.choose.too_few", loc))
+        await ctx.send(_t("fun.choose.chosen", loc, choice=random.choice(options)))
     @commands.command(name="fact")
 
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def fact(self, ctx: commands.Context) -> None:
         """Get a random interesting fact.\n\n**Usage:** `{prefix}fact`"""
+        loc = await self._loc_ctx(ctx)
         fallbacks = [
-            "Banging your head against a wall for one hour burns 150 calories.",
-            "In Switzerland it is illegal to own just one guinea pig.",
-            "Pteronophobia is the fear of being tickled by feathers.",
-            "Snakes can help predict earthquakes up to 75 miles away.",
-            "Crow groups are called a murder.",
+            _t("fun.fact.fallback_1", loc),
+            _t("fun.fact.fallback_2", loc),
+            _t("fun.fact.fallback_3", loc),
+            _t("fun.fact.fallback_4", loc),
+            _t("fun.fact.fallback_5", loc),
         ]
         fact_text = None
         try:
@@ -939,7 +959,7 @@ class Fun(commands.Cog):
         if not fact_text:
             fact_text = random.choice(fallbacks)
         embed = discord.Embed(
-            title="💡 Random Fact", description=fact_text,
+            title=_t("fun.fact.title", loc), description=fact_text,
             color=discord.Color.from_rgb(0, 200, 255),
         )
         await ctx.send(embed=embed)
@@ -949,13 +969,14 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 10.0, commands.BucketType.user)
     async def trivia(self, ctx: commands.Context) -> None:
         """Play a trivia question.\n\n**Usage:** `{prefix}trivia`"""
+        loc = await self._loc_ctx(ctx)
         fallback_questions = [
-            {"question": "What is the capital of France?", "correct_answer": "Paris",
-             "incorrect_answers": ["London", "Berlin", "Rome"]},
-            {"question": "Which planet is known as the Red Planet?", "correct_answer": "Mars",
-             "incorrect_answers": ["Earth", "Jupiter", "Venus"]},
-            {"question": "Who wrote Romeo and Juliet?", "correct_answer": "William Shakespeare",
-             "incorrect_answers": ["Charles Dickens", "Leo Tolstoy", "Mark Twain"]},
+            {"question": _t("fun.trivia.fallback_q1", loc), "correct_answer": _t("fun.trivia.fallback_q1_correct", loc),
+             "incorrect_answers": [_t("fun.trivia.fallback_q1_wrong1", loc), _t("fun.trivia.fallback_q1_wrong2", loc), _t("fun.trivia.fallback_q1_wrong3", loc)]},
+            {"question": _t("fun.trivia.fallback_q2", loc), "correct_answer": _t("fun.trivia.fallback_q2_correct", loc),
+             "incorrect_answers": [_t("fun.trivia.fallback_q2_wrong1", loc), _t("fun.trivia.fallback_q2_wrong2", loc), _t("fun.trivia.fallback_q2_wrong3", loc)]},
+            {"question": _t("fun.trivia.fallback_q3", loc), "correct_answer": _t("fun.trivia.fallback_q3_correct", loc),
+             "incorrect_answers": [_t("fun.trivia.fallback_q3_wrong1", loc), _t("fun.trivia.fallback_q3_wrong2", loc), _t("fun.trivia.fallback_q3_wrong3", loc)]},
         ]
 
         q_data = None
@@ -989,9 +1010,9 @@ class Fun(commands.Cog):
             desc += f"**{letter_map[idx]}** — {opt}\n"
 
         embed = discord.Embed(
-            title="🧠 Trivia Question", description=desc, color=discord.Color.blue()
+            title=_t("fun.trivia.title", loc), description=desc, color=discord.Color.blue()
         )
-        embed.set_footer(text="Type A, B, C or D within 15 seconds!")
+        embed.set_footer(text=_t("fun.trivia.footer_hint", loc))
         msg = await ctx.send(embed=embed)
 
         def check(m: discord.Message) -> bool:
@@ -1015,21 +1036,19 @@ class Fun(commands.Cog):
                         log.warning("Trivia coin award failed: %s", exc)
 
                 embed.color = discord.Color.green()
-                embed.description = (
-                    f"🎉 **CORRECT!**\n\nThe answer was **{correct_letter}) {correct}**.\n"
-                    "You won **100 coins**!"
+                embed.description = _t(
+                    "fun.trivia.correct", loc, letter=correct_letter, answer=correct
                 )
             else:
                 embed.color = discord.Color.red()
-                embed.description = (
-                    f"😡 **INCORRECT!**\n\nThe answer was **{correct_letter}) {correct}**.\n"
-                    "Better luck next time!"
+                embed.description = _t(
+                    "fun.trivia.incorrect", loc, letter=correct_letter, answer=correct
                 )
 
         except asyncio.TimeoutError:
             embed.color = discord.Color.red()
-            embed.description = (
-                f"⏱️ **TIMED OUT!**\n\nThe answer was **{correct_letter}) {correct}**."
+            embed.description = _t(
+                "fun.trivia.timeout", loc, letter=correct_letter, answer=correct
             )
 
         await msg.edit(embed=embed)
@@ -1038,14 +1057,15 @@ class Fun(commands.Cog):
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def funpanel(self, ctx: commands.Context) -> None:
-        """Eğlence panelini açar: eylem+üye seçimi, 8-top ve zar modalı (UX-D).
+        """Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
 
-        Prefix-only: 100 global slash limiti nedeniyle yeni hybrid düğüm eklenmez.
+        Prefix-only: no new hybrid node is added because of the 100 global slash limit.
         """
-        view = FunPanelView(self, ctx)
+        loc = await self._loc_ctx(ctx)
+        view = FunPanelView(self, ctx, loc=loc)
         embed = discord.Embed(
-            title="🎮 Eğlence Paneli",
-            description="Eylem ve üye seçip **Uygula**'ya basın; ya da 8-Top / Zar / Yazı Tura butonlarını kullanın.",
+            title=_t("fun.panel.title", loc),
+            description=_t("fun.panel.description", loc),
             color=discord.Color.from_rgb(255, 150, 0),
         )
         view.message = await ctx.send(embed=embed, view=view)
@@ -1062,42 +1082,45 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def slap(self, ctx: commands.Context, member: discord.Member = None, *, reason: str = None) -> None:
         """Slap someone.\n\n**Usage:** `{prefix}slap`"""
+        loc = await self._loc_ctx(ctx)
         if not member:
             embed = discord.Embed(
-                title="Kimi tokatlayacaksın?",
-                description="Lütfen tokatlamak istediğin kişiyi aşağıdaki menüden seç.",
+                title=_t("fun.slap.prompt_title", loc),
+                description=_t("fun.slap.prompt_desc", loc),
                 color=discord.Color.from_rgb(255, 100, 0)
             )
-            view = FunMemberSelectView("slap", self, ctx, reason=reason)
+            view = FunMemberSelectView("slap", self, ctx, reason=reason, loc=loc)
             view.message = await ctx.send(embed=embed, view=view)
             return view.message
         msgs = [
-            f"slapped {member.mention} with a giant smelly wet trout! 🐟",
-            f"slapped {member.mention} with a squeaky rubber chicken! 🐔",
-            f"slapped {member.mention} so hard they flew to Madagascar! 🌍",
-            f"gave {member.mention} a legendary backhand of justice! 🫲",
-            f"threw a cream pie in {member.mention}'s face! 🎂",
+            _t("fun.slap.msg_1", loc, author=ctx.author.display_name, target=member.mention),
+            _t("fun.slap.msg_2", loc, author=ctx.author.display_name, target=member.mention),
+            _t("fun.slap.msg_3", loc, author=ctx.author.display_name, target=member.mention),
+            _t("fun.slap.msg_4", loc, author=ctx.author.display_name, target=member.mention),
+            _t("fun.slap.msg_5", loc, author=ctx.author.display_name, target=member.mention),
         ]
-        reason_text = f"\nReason: *{reason}*" if reason else ""
+        reason_text = _t("fun.reaction.reason_line", loc, reason=reason) if reason else ""
         gif = await self.get_reaction_gif("slap")
         embed = self._reaction_embed(
-            f"**{ctx.author.display_name}** {random.choice(msgs)}{reason_text}", (255, 100, 0)
+            f"{random.choice(msgs)}{reason_text}", (255, 100, 0)
         )
         embed.set_image(url=gif)
         await ctx.send(embed=embed)
 
-    async def _send_reaction(self, ctx, action, member, self_msg, other_msg, color):
+    async def _send_reaction(self, ctx, action, member, self_key, other_key, color):
+        loc = await self._loc_ctx(ctx)
         if not member:
             embed = discord.Embed(
-                title="Kimi seçeceksin?",
-                description=f"Lütfen `{action}` eylemini kime uygulamak istediğini aşağıdaki menüden seç.",
+                title=_t("fun.reaction.prompt_title", loc),
+                description=_t("fun.reaction.prompt_desc", loc, action=action),
                 color=discord.Color.from_rgb(*color)
             )
-            view = FunMemberSelectView(action, self, ctx)
+            view = FunMemberSelectView(action, self, ctx, loc=loc)
             view.message = await ctx.send(embed=embed, view=view)
             return view.message
         gif = await self.get_reaction_gif(action)
-        msg = self_msg if member.id == ctx.author.id else other_msg
+        msg_key = self_key if member.id == ctx.author.id else other_key
+        msg = _t(msg_key, loc, author=ctx.author.display_name, target=member.mention)
         embed = self._reaction_embed(msg, color)
         embed.set_image(url=gif)
         await ctx.send(embed=embed)
@@ -1108,8 +1131,8 @@ class Fun(commands.Cog):
     async def hug(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Hug someone.\n\n**Usage:** `{prefix}hug`"""
         await self._send_reaction(ctx, "hug", member,
-            f"**{ctx.author.display_name}** hugged themselves... 🤗",
-            f"**{ctx.author.display_name}** gave **{member.mention if member else ''}** a super warm hug! ❤️",
+            "fun.reaction.hug.self",
+            "fun.reaction.hug.other",
             (255, 100, 203))
     @commands.command(name="pat")
 
@@ -1118,8 +1141,8 @@ class Fun(commands.Cog):
     async def pat(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Pat someone.\n\n**Usage:** `{prefix}pat`"""
         await self._send_reaction(ctx, "pat", member,
-            f"**{ctx.author.display_name}** patted their own head. 🥺",
-            f"**{ctx.author.display_name}** gently patted **{member.mention if member else ''}**! ✨",
+            "fun.reaction.pat.self",
+            "fun.reaction.pat.other",
             (255, 203, 100))
     @commands.command(name="kiss")
 
@@ -1128,8 +1151,8 @@ class Fun(commands.Cog):
     async def kiss(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Kiss someone.\n\n**Usage:** `{prefix}kiss`"""
         await self._send_reaction(ctx, "kiss", member,
-            f"**{ctx.author.display_name}** kissed the mirror... how lonely. 💙",
-            f"**{ctx.author.display_name}** kissed **{member.mention if member else ''}** lovingly! 💙",
+            "fun.reaction.kiss.self",
+            "fun.reaction.kiss.other",
             (255, 100, 203))
     @commands.command(name="cuddle")
 
@@ -1138,8 +1161,8 @@ class Fun(commands.Cog):
     async def cuddle(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Cuddle with someone.\n\n**Usage:** `{prefix}cuddle`"""
         await self._send_reaction(ctx, "cuddle", member,
-            f"**{ctx.author.display_name}** cuddles a soft teddy bear. 🧸",
-            f"**{ctx.author.display_name}** cuddles **{member.mention if member else ''}** tightly! 🧸",
+            "fun.reaction.cuddle.self",
+            "fun.reaction.cuddle.other",
             (255, 150, 150))
     @commands.command(name="bite")
 
@@ -1148,8 +1171,8 @@ class Fun(commands.Cog):
     async def bite(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Bite someone.\n\n**Usage:** `{prefix}bite`"""
         await self._send_reaction(ctx, "bite", member,
-            f"**{ctx.author.display_name}** bit their own tongue! 😬",
-            f"**{ctx.author.display_name}** bit **{member.mention if member else ''}**! Ouch! 😬",
+            "fun.reaction.bite.self",
+            "fun.reaction.bite.other",
             (200, 50, 50))
     @commands.command(name="punch")
 
@@ -1158,8 +1181,8 @@ class Fun(commands.Cog):
     async def punch(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Punch someone.\n\n**Usage:** `{prefix}punch`"""
         await self._send_reaction(ctx, "punch", member,
-            f"**{ctx.author.display_name}** punched the air with excitement! 👊",
-            f"**{ctx.author.display_name}** punched **{member.mention if member else ''}**! 👊",
+            "fun.reaction.punch.self",
+            "fun.reaction.punch.other",
             (180, 50, 50))
     @commands.command(name="poke")
 
@@ -1168,8 +1191,8 @@ class Fun(commands.Cog):
     async def poke(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Poke someone.\n\n**Usage:** `{prefix}poke`"""
         await self._send_reaction(ctx, "poke", member,
-            f"**{ctx.author.display_name}** poked their own cheek. 👈",
-            f"**{ctx.author.display_name}** poked **{member.mention if member else ''}**! Pay attention! 👈",
+            "fun.reaction.poke.self",
+            "fun.reaction.poke.other",
             (150, 200, 255))
     @commands.command(name="lick")
 
@@ -1178,8 +1201,8 @@ class Fun(commands.Cog):
     async def lick(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Lick someone.\n\n**Usage:** `{prefix}lick`"""
         await self._send_reaction(ctx, "lick", member,
-            f"**{ctx.author.display_name}** licks a strawberry ice cream. 🍓",
-            f"**{ctx.author.display_name}** licked **{member.mention if member else ''}**! 😛",
+            "fun.reaction.lick.self",
+            "fun.reaction.lick.other",
             (255, 100, 150))
     @commands.command(name="boop")
 
@@ -1188,8 +1211,8 @@ class Fun(commands.Cog):
     async def boop(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Boop someone.\n\n**Usage:** `{prefix}boop`"""
         await self._send_reaction(ctx, "boop", member,
-            f"**{ctx.author.display_name}** booped their own nose. 👃",
-            f"**{ctx.author.display_name}** booped **{member.mention if member else ''}**'s nose! Boop! 👃",
+            "fun.reaction.boop.self",
+            "fun.reaction.boop.other",
             (255, 180, 180))
     @commands.command(name="tickle")
 
@@ -1198,8 +1221,8 @@ class Fun(commands.Cog):
     async def tickle(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Tickle someone.\n\n**Usage:** `{prefix}tickle`"""
         await self._send_reaction(ctx, "tickle", member,
-            f"**{ctx.author.display_name}** tried to tickle themselves... nope. 😅",
-            f"**{ctx.author.display_name}** tickled **{member.mention if member else ''}**! 😂",
+            "fun.reaction.tickle.self",
+            "fun.reaction.tickle.other",
             (255, 220, 100))
     @commands.command(name="wave")
 
@@ -1208,8 +1231,8 @@ class Fun(commands.Cog):
     async def wave(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Wave at someone.\n\n**Usage:** `{prefix}wave`"""
         await self._send_reaction(ctx, "wave", member,
-            f"**{ctx.author.display_name}** waved to the crowd! 👋",
-            f"**{ctx.author.display_name}** waved at **{member.mention if member else ''}**! 👋",
+            "fun.reaction.wave.self",
+            "fun.reaction.wave.other",
             (100, 255, 150))
     @commands.command(name="highfive")
 
@@ -1218,8 +1241,8 @@ class Fun(commands.Cog):
     async def highfive(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """High-five someone.\n\n**Usage:** `{prefix}highfive`"""
         await self._send_reaction(ctx, "highfive", member,
-            f"**{ctx.author.display_name}** high-fived the wall! 🖐️",
-            f"**{ctx.author.display_name}** high-fived **{member.mention if member else ''}**! 🖐️",
+            "fun.reaction.highfive.self",
+            "fun.reaction.highfive.other",
             (255, 200, 100))
     @commands.command(name="cry")
 
@@ -1227,11 +1250,12 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def cry(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Cry.\n\n**Usage:** `{prefix}cry`"""
+        loc = await self._loc_ctx(ctx)
         gif = await self.get_reaction_gif("cry")
         if not member or member.id == ctx.author.id:
-            desc = f"**{ctx.author.display_name}** is crying in the corner... 😭"
+            desc = _t("fun.reaction.cry.self", loc, author=ctx.author.display_name, target="")
         else:
-            desc = f"**{ctx.author.display_name}** is crying because of **{member.mention}**! 😭"
+            desc = _t("fun.reaction.cry.other", loc, author=ctx.author.display_name, target=member.mention)
         embed = self._reaction_embed(desc, (100, 180, 255))
         embed.set_image(url=gif)
         await ctx.send(embed=embed)
@@ -1241,11 +1265,12 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def laugh(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Laugh.\n\n**Usage:** `{prefix}laugh`"""
+        loc = await self._loc_ctx(ctx)
         gif = await self.get_reaction_gif("laugh")
         if not member or member.id == ctx.author.id:
-            desc = f"**{ctx.author.display_name}** burst into laughter! 😂"
+            desc = _t("fun.reaction.laugh.self", loc, author=ctx.author.display_name, target="")
         else:
-            desc = f"**{ctx.author.display_name}** is laughing at **{member.mention}**! 😂"
+            desc = _t("fun.reaction.laugh.other", loc, author=ctx.author.display_name, target=member.mention)
         embed = self._reaction_embed(desc, (255, 230, 100))
         embed.set_image(url=gif)
         await ctx.send(embed=embed)
@@ -1255,11 +1280,12 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def blush(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Blush.\n\n**Usage:** `{prefix}blush`"""
+        loc = await self._loc_ctx(ctx)
         gif = await self.get_reaction_gif("blush")
         if not member or member.id == ctx.author.id:
-            desc = f"**{ctx.author.display_name}** blushed warmly! 😳"
+            desc = _t("fun.reaction.blush.self", loc, author=ctx.author.display_name, target="")
         else:
-            desc = f"**{ctx.author.display_name}** blushed because of **{member.mention}**! 😳"
+            desc = _t("fun.reaction.blush.other", loc, author=ctx.author.display_name, target=member.mention)
         embed = self._reaction_embed(desc, (255, 100, 150))
         embed.set_image(url=gif)
         await ctx.send(embed=embed)
@@ -1269,13 +1295,14 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def yeet(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Yeet someone.\n\n**Usage:** `{prefix}yeet`"""
+        loc = await self._loc_ctx(ctx)
         if not member:
-            return await ctx.send(f"Usage: `{ctx.prefix}yeet @user`")
+            return await ctx.send(_t("fun.reaction.yeet.usage", loc, prefix=ctx.prefix))
         gif = await self.get_reaction_gif("yeet")
         if member.id == ctx.author.id:
-            desc = f"**{ctx.author.display_name}** yeeted their homework! 🌍"
+            desc = _t("fun.reaction.yeet.self", loc, author=ctx.author.display_name, target=member.mention)
         else:
-            desc = f"**{ctx.author.display_name}** yeeted **{member.mention}** into orbit! 🌍"
+            desc = _t("fun.reaction.yeet.other", loc, author=ctx.author.display_name, target=member.mention)
         embed = self._reaction_embed(desc, (255, 80, 80))
         embed.set_image(url=gif)
         await ctx.send(embed=embed)
@@ -1285,11 +1312,12 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def dance(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Dance.\n\n**Usage:** `{prefix}dance`"""
+        loc = await self._loc_ctx(ctx)
         gif = await self.get_reaction_gif("dance")
         if not member or member.id == ctx.author.id:
-            desc = f"**{ctx.author.display_name}** is dancing solo and loving it! 🎶"
+            desc = _t("fun.reaction.dance.self", loc, author=ctx.author.display_name, target="")
         else:
-            desc = f"**{ctx.author.display_name}** is dancing with **{member.mention}**! 🎶"
+            desc = _t("fun.reaction.dance.other", loc, author=ctx.author.display_name, target=member.mention)
         embed = self._reaction_embed(desc, (200, 100, 255))
         embed.set_image(url=gif)
         await ctx.send(embed=embed)
