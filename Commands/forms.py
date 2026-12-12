@@ -300,6 +300,7 @@ class DynamicFormModal(discord.ui.Modal):
             return await interaction.response.send_message(f"⏳ Çok hızlı işlem yapıyorsunuz! Lütfen yeni bir form göndermek için **{remaining} saniye** bekleyin.", ephemeral=True)
             
         _form_cooldowns[user_id] = now
+        await interaction.response.defer(ephemeral=True)
 
         guild = interaction.guild
         target_channel = interaction.client.get_channel(int(self.form_data["channel_id"]))
@@ -346,15 +347,15 @@ class DynamicFormModal(discord.ui.Modal):
             if self.publish_mode == "offline":
                 user_embed.title = "Kumiho - İtirafınız Alındı (Çevrimdışı Bekliyor)"
                 user_embed.color = discord.Color.orange()
-                await interaction.response.send_message("İtirafınız kaydedildi. Siz Discord'da çevrimdışı olduğunuzda otomatik olarak paylaşılacaktır.", embed=user_embed, ephemeral=True)
+                await interaction.followup.send("İtirafınız kaydedildi. Siz Discord'da çevrimdışı olduğunuzda otomatik olarak paylaşılacaktır.", embed=user_embed, ephemeral=True)
             elif self.publish_mode == "random":
                 user_embed.title = "Kumiho - İtirafınız Alındı (Rastgele Zaman Bekliyor)"
                 user_embed.color = discord.Color.orange()
-                await interaction.response.send_message("İtirafınız kaydedildi. Önümüzdeki 1 saat içinde rastgele bir zamanda paylaşılacaktır.", embed=user_embed, ephemeral=True)
+                await interaction.followup.send("İtirafınız kaydedildi. Önümüzdeki 1 saat içinde rastgele bir zamanda paylaşılacaktır.", embed=user_embed, ephemeral=True)
             else:
                 user_embed.title = "Kumiho Oto-Onay - Yanıtınız Alındı ve Yayınlandı"
                 user_embed.color = discord.Color.green()
-                await interaction.response.send_message("İtirafınız otomatik olarak onaylandı ve paylaşıldı!", embed=user_embed, ephemeral=True)
+                await interaction.followup.send("İtirafınız otomatik olarak onaylandı ve paylaşıldı!", embed=user_embed, ephemeral=True)
             
             publish_channel_id = self.form_data.get("action_target")
             if publish_channel_id:
@@ -406,7 +407,7 @@ class DynamicFormModal(discord.ui.Modal):
                         user_embed.color = discord.Color.green()
                         user_embed.add_field(name="Sistem", value=f"{role.name} rolü hesabınıza tanımlandı.", inline=False)
                         
-                        await interaction.response.send_message("Başvurunuz otomatik onaylandı ve rolünüz verildi!", embed=user_embed, ephemeral=True)
+                        await interaction.followup.send("Başvurunuz otomatik onaylandı ve rolünüz verildi!", embed=user_embed, ephemeral=True)
                         
                         if target_channel:
                             await target_channel.send("✅ Otomatik onaylanan rol formu logu:", embed=embed)
@@ -416,19 +417,19 @@ class DynamicFormModal(discord.ui.Modal):
                         embed.add_field(name="Sistem Hata", value="Rol verilemedi. Lütfen daha sonra tekrar deneyin.", inline=False)
                         user_embed.title = "Kumiho - Rol Verilirken Hata Oluştu"
                         user_embed.color = discord.Color.red()
-                        await interaction.response.send_message("Başvurunuz alındı fakat rol verilirken hata oluştu. Lütfen daha sonra tekrar deneyin.", embed=user_embed, ephemeral=True)
+                        await interaction.followup.send("Başvurunuz alındı fakat rol verilirken hata oluştu. Lütfen daha sonra tekrar deneyin.", embed=user_embed, ephemeral=True)
                         if target_channel:
                             await target_channel.send("❌ Oto onay sırasında rol verme hatası:", embed=embed)
                 else:
-                    await interaction.response.send_message("Başvurunuz alındı ancak seçilen rol sunucuda bulunamadı.", ephemeral=True)
+                    await interaction.followup.send("Başvurunuz alındı ancak seçilen rol sunucuda bulunamadı.", ephemeral=True)
                     if target_channel:
                         await target_channel.send("❌ Oto onay başarısız: Rol bulunamadı.", embed=embed)
             else:
-                await interaction.response.send_message("Başvurunuz alındı ancak rol seçilmemiş.", ephemeral=True)
+                await interaction.followup.send("Başvurunuz alındı ancak rol seçilmemiş.", ephemeral=True)
         else:
             user_embed.title = "Yanıtınız Alındı - Admin Onayı Bekliyor"
             user_embed.color = discord.Color.orange()
-            await interaction.response.send_message("Form başarıyla gönderildi! Admin onayından sonra işleme alınacaktır.", embed=user_embed, ephemeral=True)
+            await interaction.followup.send("Form başarıyla gönderildi! Admin onayından sonra işleme alınacaktır.", embed=user_embed, ephemeral=True)
             
             if target_channel:
                 view = AdminReviewView(bot=self.bot)
