@@ -385,3 +385,5 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+
+- (06:33) t_06ced8d3 done adayi: web/api get_global_stats :920/:928 print->logger.error(exc_info=True) + yeni tests/test_global_stats_error_logging.py (6 passed; mevcut api_endpoints+rate_limit 11 passed; py_compile OK; diff 2 satir+test). Dal night/global-stats-logger, push yok.
