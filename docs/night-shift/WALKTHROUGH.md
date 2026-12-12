@@ -2293,3 +2293,37 @@ Bitis kapisi: `C:/Python314/python.exe -m pytest -q` -> 1401 passed, 7 skipped, 
 - Doğrulama: hedefli paket 125 passed; tam suite `pytest -q` → 1451 passed, 7 skipped, 0 failed;
   `compileall` temiz; en/tr anahtar paritesi 240=240 (`test_i18n_core` yeşil).
 
+## I18N-E-CORE: de desteği (SUPPORTED_LOCALES + de.json iskeleti + fallback testleri)
+
+- İlk adım: `git merge night/final5-i18n-integration` temiz (conflict yok); merge sonrası
+  baseline `tests/test_i18n_core.py` 43 passed.
+- `core/i18n.py`: `SUPPORTED_LOCALES = ("en", "tr", "de")`. `normalize_locale` davranışı
+  aynen korundu (bölüm öncesi kod, küçük harf, desteklenmeyen/boş → `en`); artık
+  `de-DE`/`de`/`de_DE` → `de` ve `discord.Locale.german` → `de`. Fallback zinciri
+  (`t()`/`plural()`: locale → `en` → key) zaten genel kurulduğundan kod değişikliği
+  gerekmedi; de boş katalogla `en` metnine düşüyor, eksik anahtar key'in kendisini
+  dönüyor, plural'da de için en'in `_one/_other` formu kullanılıyor.
+- `locales/de.json`: boş iskelet `{}` (geçiş döneminde parite yok; çeviriler ayrı kartlarda).
+- `tests/test_i18n_core.py`: en↔tr parite testleri aynen kaldı; `test_supported_locales_and_defaults`
+  ve normalize parametreleri de'yi içerecek şekilde güncellendi (eski `de → en` satırları `de → de`
+  oldu, `fr-FR → en` korundu). Yeni de testleri: (a) normalize de/de-DE/de_DE/DE-DE + Discord enum,
+  (b) de'de eksik anahtar EN metnine düşer (warning'siz) ve her yerde eksikse key döner,
+  (c) değer varsa de metni döner (bellek içi `_LOCALES["de"]`'ye `monkeypatch.setitem` ile
+  enjekte — gerçek dosyaya dokunulmaz), placeholder interpolasyonu, `has_key` birebir-lokal
+  semantiği, plural'da de→en fallback + de formu önceliği. `test_seeded_...` en/tr'ye
+  daraltıldı (de iskelet); `test_reload_locales_rereads_files`'a de dosyası/assert eklendi.
+- Kapsam dışı 2 test dosyasında zorunlu düzeltme: `tests/test_i18n_store.py` (3 test) ve
+  `tests/test_i18n_surfaces.py` (2 test) "desteklenmeyen locale" örneği olarak `de`/`de-DE`
+  kullanıyordu; de artık destekli olduğundan örnekler hâlâ desteklenmeyen `fr`/`es-ES` ile
+  değiştirildi (test niyeti ve assert'ler aynen korundu).
+- Etki analizi: `SUPPORTED_LOCALES`'i danışan her yer de'yi artık kabul ediyor —
+  `core/i18n_store` (stored de normalize → `de`, interaction de-DE auto-record edilir),
+  `main._locale_prompt_candidate` (kayıtsız de-DE kullanıcısı prompt adayı olur; prompt
+  metinleri de→en fallback ile sunulur), `moderation._resolve_loc` (de artık `tr`
+  varsayılanına düşmez, core üzerinden en'e düşer). Boş de kataloğu sayesinde kullanıcıya
+  giden metinler birebir EN; kırılma yok. `Commands/administration/setup.py` içindeki
+  sabit `("en", "tr")` dil seçimi bilerek kapsam dışı bırakıldı (yalnız core kartı).
+- Doğrulama: hedefli 4 dosya (i18n_core/store/surfaces/language_cog) 140 passed;
+  tam suite `pytest -q` → 1460 passed, 7 skipped, 0 failed (entegrasyon baseline'ı
+  1451 + bu kartın +9 testi). Push yok.
+
