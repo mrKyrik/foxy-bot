@@ -222,3 +222,15 @@ korunur. (2) `say` owner-check'i ve `trivia`'nın `guild_only` +
 `wait_for` döngüsü doğrudan kalmaya devam ettiği için etkilenmez.
 (3) `nsfw=True` bayrağı grupta korunmazsa içerik uyarısı kaybolur —
 grup tanımında sabit kalmalıdır.
+
+## 6. Nihai Plan onayı
+
+- Alan slotu değişmedi: bu belgedeki plan aynen geçerlidir
+  (**43 → 19 üst-düzey slash slotu**, −24; yaprak davranış 49 sabit,
+  prefix 50 kayıt aynen kalır).
+- `/etkilesim`'den doğrudan bırakma önerisi **kullanıcı tarafından
+  reddedildi**; mevcut plan aynen kalacak — 18 sosyal eylem
+  `/etkilesim` altında toplanmaya devam edecek, §3–§4'teki gruplama
+  ve doğrudan kalan 12 komut değişmeyecektir.
+
+**Nihai Plan onayı:** GRUP-4 fun+nsfw+utils slash gruplaması bu belge hâliyle nihai plandır (43→19 slot); `/etkilesim`'den doğrudan bırakma önerisi kullanıcı tarafından reddedildi, mevcut plan aynen kalmaktadır.
