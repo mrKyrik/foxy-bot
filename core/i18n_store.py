@@ -218,3 +218,32 @@ async def set_guild_locale(db, guild_id, locale) -> str:
 async def mark_locale_prompt_seen(db, user_id) -> None:
     """Mark the locale prompt as seen for a user (delegates to the DB layer)."""
     await db.mark_locale_prompt_seen(str(user_id))
+
+
+async def delete_user_locale(db, user_id) -> None:
+    """Delete a user's stored preference so the chain falls to the guild
+    default (or ``en``). Invalidates the cache entry immediately."""
+    uid = str(user_id)
+    await db.execute("DELETE FROM user_preferences WHERE user_id = ?", uid)
+    invalidate_user_locale(uid)
+
+
+async def backfill_guild_locales(db, guild_ids, default_locale: str = "tr") -> int:
+    """Insert ``default_locale`` for guilds that have no ``guild_preferences``
+    row yet. ``INSERT OR IGNORE`` semantics: an existing row is never
+    overwritten, so re-running after an admin picked a language is safe.
+    Returns how many guild ids were processed. Cache entries for the
+    touched guilds are invalidated so a preceding negative-cache entry
+    (``None``) cannot shadow the freshly written default."""
+    code = _supported_code(default_locale) or "tr"
+    count = 0
+    for guild_id in guild_ids:
+        gid = str(guild_id)
+        await db.execute(
+            "INSERT OR IGNORE INTO guild_preferences "
+            "(guild_id, default_locale) VALUES (?, ?)",
+            gid, code,
+        )
+        invalidate_guild_locale(gid)
+        count += 1
+    return count
