@@ -318,6 +318,7 @@ const SettingsPage = () => {
     } catch (err) {
       console.error('Şalter güncellenemedi:', err);
       setSettings(prev => ({ ...prev, [settingName]: current }));
+      alert(getRequestError(err, 'Şalter kaydedilemedi. Lütfen tekrar deneyin.'));
     }
   };
 
@@ -334,6 +335,7 @@ const SettingsPage = () => {
     } catch (err) {
       console.error('Kanal güncellenemedi:', err);
       setChannelSettings(p => ({ ...p, [columnKey]: prev }));
+      alert(getRequestError(err, 'Kanal ayarı kaydedilemedi. Lütfen tekrar deneyin.'));
     } finally {
       setChannelLoading(false);
     }
