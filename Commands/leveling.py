@@ -783,43 +783,33 @@ class Leveling(commands.Cog):
 
         await _level_send(ctx, ephemeral=False, file=discord.File(buf, filename=f"rank-{member.id}.png"))
 
-    # ── Rank Panel (buton + modal giriş noktası) ──────────────────────────────
-
-    @commands.hybrid_command(name="rankpanel", aliases=["rank_panel"], description="Butonlu seviye panelini açar.")
-    @commands.guild_only()
-    @commands.cooldown(1, 5.0, commands.BucketType.user)
-    @kumiho_check("public")
-    async def rankpanel(self, ctx: commands.Context) -> None:
-        """Rank panelini butonlarla açar (kart, XP, liderlik, renk/arkaplan; adminse ödül/XP).
-
-**Kullanım:** `{prefix}rankpanel` • `/rankpanel`"""
-        await ctx.defer(ephemeral=True)
-        embed = (
-            EmbedBuilder(
-                title="🎖️ Rank Paneli",
-                description=(
-                    "Komut ezberlemeden butonlarla ilerle:\n"
-                    "🎖️ Rank kartın · 📊 XP durumun · 🏆 liderlik tablosu\n"
-                    "🎨 renk · 🖼️ arkaplan değiştirme (modal/link ile sorulur)\n"
-                    "🎁 rol ödülü ve ⚡ XP işlemleri yöneticiye özeldir."
-                ),
-                color=discord.Color.blurple(),
-            )
-            .set_footer("Kumiho • /rankpanel — Bu panel yalnızca seni açan kişi için çalışır.")
-            .set_timestamp()
-            .build()
-        )
-        is_admin = bool(ctx.author.guild_permissions.administrator)
-        await _level_send(ctx, ephemeral=True, embed=embed, view=RankPanelView(self, ctx.author.id, is_admin))
-
     # ── Level Settings ────────────────────────────────────────────────────────
 
     @commands.hybrid_group(name="level", invoke_without_command=True, description="Seviye sistemini yönetir.")
+    @commands.guild_only()
     async def level_group(self, ctx: commands.Context) -> None:
-        """Seviye sistemi kurulum panelini açar.
+        """Open the setup panel for admins; the member rank panel for regular members.
 
-**Kullanım:** `{prefix}level` • `/level`"""
+**Usage:** `{prefix}level` • `/level`"""
         await ctx.defer(ephemeral=True)
+        is_admin = bool(ctx.author.guild_permissions.administrator)
+        if not is_admin:
+            embed = (
+                EmbedBuilder(
+                    title="🎖️ Rank Paneli",
+                    description=(
+                        "Komut ezberlemeden butonlarla ilerle:\n"
+                        "🎖️ Rank kartın · 📊 XP durumun · 🏆 liderlik tablosu\n"
+                        "🎨 renk · 🖼️ arkaplan değiştirme (modal/link ile sorulur)\n"
+                        "🎁 rol ödülü ve ⚡ XP işlemleri yöneticiye özeldir."
+                    ),
+                    color=discord.Color.blurple(),
+                )
+                .set_footer("Kumiho • /level — Bu panel yalnızca seni açan kişi için çalışır.")
+                .set_timestamp()
+                .build()
+            )
+            return await _level_send(ctx, ephemeral=True, embed=embed, view=RankPanelView(self, ctx.author.id, is_admin))
         from Commands.administration.setup import LevelSetupView
         embed = (
             EmbedBuilder(
