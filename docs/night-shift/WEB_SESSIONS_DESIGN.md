@@ -1,7 +1,8 @@
 # P1-6 takip tasarımı — kalıcı `web_sessions` tablosu + HttpOnly refresh cookie
 
-Durum: **TASARIM — şema insan onayında bekliyor.** Bu belgede önerilen hiçbir DDL
-çalıştırılmadı, tablo/kolon eklenmedi. Onay gelmeden uygulama adımına geçilmez.
+Durum: **UYGULANDI (2026-12-12, şema onayı sonrası)** — bkz. WALKTHROUGH kaydı.
+Bu belgede önerilen hiçbir DDL bu kartta çalıştırılmadı; migration scriptini
+insan/DBA koşar (`web/api/migrations/001_web_sessions.sql`).
 Temel: P1-6 commit `fcd866a` (`night/p1-discord-token` dalı) — uygulama bu dalın
 üzerine (merged hâliyle) yapılacak; bu worktree'nin tabanı `d101629` olup P1-6'yı içermez.
 
