@@ -783,6 +783,21 @@
     },
     "oda-kurulum": {
       "help": "Sets up the private voice room system."
+    },
+    "about": {
+      "help": "Shows the bot's version, latency and system usage info."
+    },
+    "avatar": {
+      "help": "Shows a user's avatar."
+    },
+    "banner": {
+      "help": "Shows a user's profile banner image."
+    },
+    "owners": {
+      "help": "Lists the bot owners."
+    },
+    "userinfo": {
+      "help": "Shows detailed information about a user."
     }
   },
   "setup": {
@@ -2232,5 +2247,104 @@
     "whitelist_placeholder": "✅ Select Allowed Users (Whitelist)",
     "whitelist_success_one": "✅ {count} user was granted access to the room.",
     "whitelist_success_other": "✅ {count} users were granted access to the room."
+  },
+  "utils": {
+    "about": {
+      "apps_usage": "Kumiho Apps Usage (PM2)",
+      "description": "Kumiho brings community management and fun commands together in a single bot.",
+      "host_cpu": "Host CPU Usage",
+      "host_ram": "Host RAM Usage",
+      "library": "Library",
+      "member_value": "`{count} members`",
+      "ping_latency": "Ping / Latency",
+      "platform": "OS Platform",
+      "prefix_title": "🤖 **Bot Information & System Stats**",
+      "python": "Python Version",
+      "server_value": "`{count} guilds`",
+      "servers": "Servers Count",
+      "system": "System",
+      "system_unavailable": "System info unavailable",
+      "title": "🤖 Kumiho — Bot Info",
+      "total_users": "Total Users",
+      "uptime": "Uptime",
+      "uptime_format": "{days}d {hours}h {minutes}m {seconds}s"
+    },
+    "avatar": {
+      "links": "[Display Avatar]({display_url}) | [Global Avatar]({global_url})",
+      "links_label": "Links",
+      "param_member": "Member whose avatar to show (leave empty for yourself)",
+      "prefix_title": "{name}'s Avatar",
+      "title": "🖼️ {name} — Avatar"
+    },
+    "banner": {
+      "error_body": "User info could not be fetched from Discord; try again in a moment.",
+      "error_title": "❌ Could not fetch banner",
+      "link": "[Banner Link]({url})",
+      "none_body": "**{name}** has no custom banner set.",
+      "none_title": "🖼️ No banner",
+      "param_member": "Member whose banner to show (leave empty for yourself)",
+      "prefix_none": "No banner found.",
+      "prefix_title": "{name}'s Banner",
+      "title": "🖼️ {name} — Banner"
+    },
+    "bot_group": {
+      "description": "Bot info: about the bot and listing its owners"
+    },
+    "botinfo": {
+      "description": "Shows the bot's version, latency and system usage info."
+    },
+    "footer": "Kumiho • Tools",
+    "latency_unmeasured": "unmeasured",
+    "owners": {
+      "list_prefix": "The owners of this bot are: {names}",
+      "no_owners": "No owners found.",
+      "title": "👑 Bot Owners",
+      "unknown_user": "Unknown User ({user_id})"
+    },
+    "perm": {
+      "administrator": "👑 Administrator",
+      "ban_members": "🔨 Ban Members",
+      "kick_members": "👢 Kick Members",
+      "manage_channels": "📁 Manage Channels",
+      "manage_guild": "⚙️ Manage Server",
+      "manage_roles": "🛡️ Manage Roles"
+    },
+    "ping": {
+      "latency_label": "Latency",
+      "online": "🟢 Online",
+      "prefix_description": "Latency: **{ms}ms**",
+      "slash_description": "WebSocket latency: **{latency}**",
+      "status_label": "Status",
+      "title": "🏓 Pong!"
+    },
+    "profil_group": {
+      "description": "Profile images: avatar and banner"
+    },
+    "status": {
+      "dnd": "🔴 Do Not Disturb",
+      "idle": "🌙 Idle",
+      "offline": "⚪ Offline",
+      "online": "🟢 Online"
+    },
+    "userinfo": {
+      "activity": "Activity",
+      "created": "📅 Account Created",
+      "guild_context_body": "This command can only be used inside a server.",
+      "guild_context_title": "❌ Server context required",
+      "id_label": "ID",
+      "joined": "📥 Joined Server",
+      "key_permissions": "🔑 Key Permissions",
+      "no_activity": "None",
+      "no_roles": "No roles",
+      "param_member": "Member whose info to show (leave empty for yourself)",
+      "prefix_roles_none": "N/A",
+      "prefix_title": "User Info | {name}",
+      "roles": "🎭 Roles ({count})",
+      "standard_member": "Standard Member",
+      "status": "Status",
+      "status_activity": "Status | Activity",
+      "title": "👤 {name}",
+      "username": "Username"
+    }
   }
 }
