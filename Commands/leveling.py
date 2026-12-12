@@ -13,7 +13,7 @@ Veri katmanı:
 Pillow yüklenmediyse rank komutu text embed döndürür.
 """
 
-from core.checks import kumiho_check, kumiho_app_check, evaluate_kumiho_permissions
+from core.checks import kumiho_check, evaluate_kumiho_permissions
 from core.embed import EmbedBuilder
 import io
 import re
