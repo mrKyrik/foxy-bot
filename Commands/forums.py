@@ -44,7 +44,7 @@ async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> st
 
 async def _loc_for_ctx(ctx) -> str:
     preset = getattr(ctx, "locale", None)
-    if preset:
+    if isinstance(preset, str) and preset:
         return normalize_locale(preset)
     return await _resolve_loc(
         getattr(ctx, "bot", None),
