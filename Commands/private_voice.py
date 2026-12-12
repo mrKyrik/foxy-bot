@@ -107,7 +107,7 @@ class RenameModal(discord.ui.Modal, title='Oda İsmini Değiştir'):
             await interaction.response.send_message(f"Oda ismi `{self.name_input.value}` olarak değiştirildi.", ephemeral=True)
             cog = interaction.client.get_cog("PrivateVoice")
             if cog: await cog.log_oda_update(interaction, f"Oda ismi değiştirildi: {self.name_input.value}")
-        except discord.HTTPException as e:
+        except discord.HTTPException:
             # Cooldown kaydını geri al çünkü işlem başarısız oldu
             history.pop()
             _rename_history[channel_id] = history
