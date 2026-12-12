@@ -320,8 +320,10 @@ class Utils(commands.Cog):
         await ctx.send(embed=embeded)
 
     # ──────────────────────────────────────────────────────────────────────
-    # Slash komutları (/ping, /owners, /banner, /avatar, /about, /userinfo)
-    # Prefix komutlar geriye dönük uyumluluk için yukarıda korunur.
+    # Slash commands — prefix commands above are kept for backwards compatibility.
+    # /profil and /bot group the rarer leaves to save global slots (43 -> 19 overall).
+    profil_slash = app_commands.Group(name="profil", description="Profil görselleri: avatar ve banner resmi")
+    info_slash = app_commands.Group(name="bot", description="Bot bilgisi: hakkında ve sahiplerini listeleme")
     # ──────────────────────────────────────────────────────────────────────
 
     @app_commands.command(name="ping", description="Botun WebSocket gecikmesini gösterir")
@@ -341,7 +343,7 @@ class Utils(commands.Cog):
         embed.add_field(name="Gecikme", value=f"`{latency_text}`", inline=True)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="owners", description="Botun sahiplerini listeler")
+    @info_slash.command(name="owners", description="Botun sahiplerini listeler")
     @kumiho_app_check("public")
     async def slash_owners(self, interaction: discord.Interaction) -> None:
         """Bot sahipleri slash komutu."""
@@ -354,7 +356,7 @@ class Utils(commands.Cog):
         embed = build_utils_embed("👑 Bot Sahipleri", description, discord.Color.gold())
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="banner", description="Bir kullanıcının profil banner görselini gösterir")
+    @profil_slash.command(name="banner", description="Bir kullanıcının profil banner görselini gösterir")
     @app_commands.describe(uye="Banner'ı görüntülenecek üye (boş bırakılırsa sen)")
     @app_commands.guild_only()
     @kumiho_app_check("public")
@@ -392,7 +394,7 @@ class Utils(commands.Cog):
             )
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="avatar", description="Bir kullanıcının avatarını gösterir")
+    @profil_slash.command(name="avatar", description="Bir kullanıcının avatarını gösterir")
     @app_commands.describe(uye="Avatarı görüntülenecek üye (boş bırakılırsa sen)")
     @app_commands.guild_only()
     @kumiho_app_check("public")
@@ -413,7 +415,7 @@ class Utils(commands.Cog):
         )
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="about", description="Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir")
+    @info_slash.command(name="about", description="Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir")
     @kumiho_app_check("public")
     async def slash_about(self, interaction: discord.Interaction) -> None:
         """Bot bilgisi slash komutu."""
