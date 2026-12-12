@@ -154,6 +154,29 @@ class TestOwnerSlashGrouping(unittest.TestCase):
         for path in ("owner eco-give", "owner eco-take", "owner ban"):
             self.assertIsNotNone(self.bot.get_command(path), path)
 
+    def test_owner_and_utils_cogs_load_together(self) -> None:
+        # Regression: Utils.owners carried prefix alias "owner", which
+        # collided with the /owner group and dropped the whole Utils cog.
+        from Commands.utils import Utils
+
+        async def _inner():
+            bot = commands.Bot(command_prefix="f.", intents=discord.Intents.all())
+            bot.db = _StubDB()
+            await bot.add_cog(Owner(bot))
+            await bot.add_cog(Utils(bot))
+            return bot
+
+        bot = asyncio.run(_inner())
+        try:
+            self.assertIsNotNone(bot.get_cog("Utils"))
+            self.assertIsNotNone(bot.get_command("owners"))
+            self.assertNotIn("owner", bot.get_command("owners").aliases)
+            tree = {c.name: c for c in bot.tree.get_commands()}
+            self.assertIn("owner", tree)
+            self.assertIn("owners", tree)
+        finally:
+            asyncio.run(bot.close())
+
     def test_eco_give_and_shim_write_wallet(self) -> None:
         cog = self.bot.get_cog("Owner")
         for callback_owner, func_name in ((cog, "eco_give"), (cog, "givemoney")):
