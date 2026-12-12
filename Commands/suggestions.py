@@ -270,10 +270,11 @@ class Suggestions(commands.Cog):
         try:
             msg = await chan.fetch_message(int(sg["message_id"]))
         except Exception:
+            log.exception("Öneri mesajı çekilemedi (suggestion_id=%s)", suggestion_id)
             return await ctx.send(
                 embed=error_embed(
-                    "❌ Mesaj Bulunamadı",
-                    "Önerinin orijinal mesajı kanalda bulunamadı.",
+                    "❌ Öneri Mesajına Ulaşılamadı",
+                    "Önerinin mesajına ulaşılamadı. Lütfen daha sonra tekrar deneyin.",
                     thumbnail_url=thumb,
                 )
             )
