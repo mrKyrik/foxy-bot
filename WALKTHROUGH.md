@@ -207,3 +207,41 @@
   anahtarlariyla calisir; prefix komutlarinda aciklama EN literaldir
   (yardim paneli `cmd.*.help` anahtarindan yerellestirir).
 
+## 0. Ön etki analizi (kod değişikliği öncesi)
+- `git merge night/final5-i18n-integration` çalıştı (yerel dal mevcuttu, çakışmasız merge).
+- Tüketiciler: `main.py:649-652` — `AdminReviewView(self)` persistent (timeout=None) + `add_dynamic_items(DynamicFormTriggerButton/DynamicFormRoleSelect)`. Yeni `locale` parametreleri opsiyonel olmalı (varsayılan = eski çağıranların TR davranışı).
+- `core/embed.py` `usage_embed(..., locale="tr")` varsayılanı ve `core/command_errors.py` `DEFAULT_ERROR_LOCALE="tr"` emsali: locale belirtilmezse legacy Türkçe korunur. Testler bunu pinliyor: `tests/test_form_panel_ux.py` ("Form Sil", "Evet, Sil", "Vazgeç", "Silindi", "Bulunamadı", "İptal", "Yetkisiz", "Sunucuda"), `tests/test_slash_ticket_form.py` ("Bulunamadı"). Sonuç: bileşene locale geçilmezse TR; interaction varsa `core.i18n_store.resolve_locale` üzerinden kullanıcı > guild çözümü, hiç kayıt yoksa TR (legacy); açıkça kayıtlı `en` her zaman onurlandırılır.
+- İki önceden var olan kırık (dokunulan satırlarda): (a) `AdminReviewView.approve_button` (:160) `ReasonModal(..., publish_mode=...)` geçiyor ama `ReasonModal.__init__` kabul etmiyor → onay her zaman TypeError. (b) `_parse_state` form yoksa 3'lü tuple dönüyor, çağıranlar 4'lü açıyor → ValueError. İkisi de aynı dosyada giderilecek (drive-by).
+- `_parse_state` footer'dan `Form ID: (\S+)` okuyor; `Form ID:` öneki literal kalır (identifier).
+- Kategori adı `"Başvuru ve Formlar"` sabit: `main.py:84` bunu `help.category_basvuru_formlar`'a eşliyor; kategori adları kapsam dışı.
+- Değişmezler: komut/parametre adları (slash API), Choice value'ları, DB anahtarları, kullanıcı içeriği, `"TICKETLAR"`, `custom_id`'ler.
+- Kayıt-zamanı metinleri (description/describe/Choice adları) 05-göç-planı §1.3 uyarınca EN literal.
+- Baseline: form_panel_ux + slash_ticket_form + forms_dynamic_defer + forms_reason_modal + forms_web_actions_loop + i18n_core → 84 passed.
+
+## 1. Katalog (locales/en.json + locales/tr.json)
+- Yeni top-level `forms` bölümü dosya sonuna eklendi (mevcut içerik byte-identical korundu, CRLF korundu); düz anahtarlar + alfabetik alt bölmeler (`admin_settings`, `confession`, `create`, `delete`, `publish_mode`, `reason_modal`, `review`, `role_auto`, `role_select`, `send`, `setup`, `submission`, `trigger`, `web_action`). Toplam 128 anahtar (EN'de `cooldown_wait_one/_other` çifti dahil).
+- TR değerleri mevcut Türkçe metinlerin aynısı; EN önce yazıldı. `test_i18n_core` parite testleri yeşil.
+- Tam-cümle anahtarı disiplini: f-string parçaları tek anahtara çekildi, parametreler `{param}`. Cooldown süresi `core.i18n.plural` ile (`forms.cooldown_wait`).
+
+## 2. Çözüm deseni (forms.py)
+- `_resolve_loc(db, user_id, guild_id, interaction)` + `_resolve_loc_for_interaction` / `_resolve_loc_for_ctx` yardımcıları: `core.i18n_store.resolve_locale` üzerinden kullanıcı > guild çözümü. `resolve_locale` "en"yi hem açık seçim hem "kayıt yok" için döndüğünden, kayıtlı satırlara bakılır; hiç kayıt yoksa legacy TR (core/embed.py `usage_embed` ve core/command_errors.py `DEFAULT_ERROR_LOCALE` emsali). Açık `en` kaydı her zaman onurlandırılır.
+- Bileşenler opsiyonel `locale=None` alır; belirtilmezse TR (legacy çağıranlar + testler korunur). Decorator butonları import-zamanı TR literal taşır, `__init__` içinde `_set_labels` ile custom_id üzerinden yerelleştirilir (AdminReviewView, PublishModeView, silme paneli butonları); RoleSelect placeholder'ı da `__init__`'te `child.placeholder` ile güncellenir.
+- Kayıt-zamanı metinleri EN literal: hybrid `description=`, `@app_commands.describe`, Choice adları (05-göç-planı §1.3; `value`'lar sabit).
+
+## 3. Drive-by düzeltmeler (önceden var olan kırıklar, dokunulan satırlar)
+- `AdminReviewView.approve_button` onay tıklaması her zaman TypeError veriyordu (`ReasonModal(..., publish_mode=...)` — `__init__` kabul etmiyordu). `ReasonModal` artık `publish_mode` kwarg'ını kabul edip saklıyor.
+- `_parse_state` form bulunamazsa 3'lü tuple dönüyordu, çağıranlar 4'lü açıyordu (ValueError). Artık `(submitter_id, None, None, "now")`.
+- `_FormDeleteSelect.callback`'teki hata embed'i tanımsız `thumb` değişkeni kullanıyordu (NameError); `bot_thumbnail(self.bot)` oldu.
+
+## 4. Değişmezler / notlar
+- Kullanıcı içeriği çevrilmedi: form başlığı/soruları/cevapları, rol adları, log_text'in cevap kısmı (iskelet `forms.submission.log_text` anahtarında; cevaplar parametre).
+- Sabit kalanlar: `Form ID:` footer öneki (`_parse_state` regex'i buna bağlı), kategori adı `Başvuru ve Formlar` (main.py help eşlemesi), komut/parametre adları, Choice value'ları, `custom_id`'ler, `TICKETLAR`.
+- Tanımlayıcı renames (dosya-içi güvenli): `karar/renk/dm_baslik → decision/decision_color/dm_title`, `soru/cevap → question/answer`, `form_isim → form_name`, `mevcut → existing`, `sorular → question_list`, `hedef/hedef_text → target/target_text`. Parametre adlarına dokunulmadı (slash API'si; string-dispatch riski).
+- `fmt_num` helper'ı core'da henüz yok; bu dosyadaki sayılar küçük sayaçlar/süreler, düz interpolasyon yeterli.
+- Persistent `AdminReviewView` (main.py açılışta kurar) TR etiketlerle doğar; buton etiketleri mesajda render edildikten sonra değişmez — mevcut davranış korunur.
+
+## 5. Doğrulama
+- Hedef testler: form_panel_ux + slash_ticket_form + forms_dynamic_defer + forms_reason_modal + forms_web_actions_loop + i18n_core + formquestions_modal_defer + offline_forms_log + forms_api → 112 passed.
+- Davranış probu (scratch): AdminReviewView/PublishModeView/silme butonları TR+EN etiketler, varsayılan TR, ReasonModal başlık/etiket EN, publish_mode kwarg, RoleSelect, TriggerButton, cooldown plural (1 second / 7 seconds / 7 saniye) → ALL PROBES PASSED.
+- Anahtar kapsama taraması: kullanılan 112 anahtarın tamamı katalogda (cooldown base'i EN'de _one/_other olarak mevcut); TR karakter taramasinda kalan tek literaller decorator import-zamanı placeholder'ları ve sabit kategori adı.
+
