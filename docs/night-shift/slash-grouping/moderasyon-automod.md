@@ -4,6 +4,12 @@
 > `Commands/automod.py` (437 satır), `Commands/administration/permissions.py` (239 satır).
 > Tür: **araştırma + tasarım önerisi; ürün kodu değişmedi.** Sayılar koddan AST/grep ile
 > sayıldı (2026-12-12, bu branch'in HEAD'i), tahmin değil.
+>
+> **Nihai plan düzeltmesi (GRUP-1G, kart `t_8e9708da`):** önceki sürümdeki `/ceza`
+> grubu **kaldırıldı**. Yerine kullanıcı kararıyla `/ban` grubu (alt komutlar:
+> `ban`, `unban`, `softban`) ve `/timeout` grubu (`timeout`, `untimeout`) geldi.
+> Bölge sonucu **27 → 11** üst-düzey slot (önceki öneriye göre ek 1 slot kazanç).
+> Ayrıntı §6'daki Nihai Plan özetinde; aşağıdaki tablolar nihai plana göre güncellidir.
 
 ## 1. Mevcut envanter (koddan sayım)
 
@@ -112,8 +118,9 @@ sıklık proxy'leri kod yapısından alındı:
 
 | Sınıf | Komutlar | Gerekçe |
 |---|---|---|
-| **SIK** — doğrudan slash kalır | `kick`, `ban`, `timeout`, `purge`, `warn`, `modpanel` | Olay-anı hızı; panel buton yolu da dursun ama uzman yolu kısalmasın. `warn` panelde yok ve tek kayıtlı uyarı yolu. `modpanel` paneli sevenlerin girişi |
-| **ORTA** — üst grup altında alt komut | `unban`, `softban`, `untimeout`, `slowmode`, `warns`, `modlogs`, ses 6'lısı, `create_channel`, `delete_channel`, `nuke` | Tek başına az kullanılıyor ama iş anında lazım; grup + parametre hâlâ 2 dokunuş |
+| **SIK** — doğrudan slash kalır | `kick`, `purge`, `warn`, `modpanel` | Olay-anı hızı; panel buton yolu da dursun ama uzman yolu kısalmasın. `warn` panelde yok ve tek kayıtlı uyarı yolu. `modpanel` paneli sevenlerin girişi |
+| **SIK grup** — tek üst slot, alt komut + parametre | `ban` grubu (`ban`, `unban`, `softban`), `timeout` grubu (`timeout`, `untimeout`) | Kullanım sıklığı yüksek kalemler grupta toplandı (kullanıcı kararı, GRUP-1G): üst komut + alt seçim hâlâ 2 dokunuş ve üye/autocomplete parametreleri korunur; geri-alma yaprakları (`unban`/`untimeout`) aynı slotta doğal tamamlayıcıdır. Doğrudan top-level `ban`/`timeout` slotları kalkar |
+| **ORTA** — üst grup altında alt komut | `slowmode`, `warns`, `modlogs`, ses 6'lısı, `create_channel`, `delete_channel`, `nuke` | Tek başına az kullanılıyor ama iş anında lazım; grup + parametre hâlâ 2 dokunuş |
 | **NADIR** — tek giriş altında | automod 6 yaprağı (zaten böyle), permissions 8 yaprağı, `clearwarn` | Kalıcı ayar / tekil kayıt silme; seyrek, keşfedilebilirlik ön planda |
 
 ## 3. Gruplama tasarımı ve slot kazancı
@@ -121,24 +128,26 @@ sıklık proxy'leri kod yapısından alındı:
 | Yeni üst komut | İçindeki yapraklar (yeni ad → eski ad) | Eski slot | Yeni slot | Kazanç |
 |---|---|---|---|---|
 | *(doğrudan)* `/kick` | kick | 1 | 1 | 0 |
-| *(doğrudan)* `/ban` | ban | 1 | 1 | 0 |
-| *(doğrudan)* `/timeout` | timeout | 1 | 1 | 0 |
 | *(doğrudan)* `/purge` | purge | 1 | 1 | 0 |
 | *(doğrudan)* `/warn` | warn | 1 | 1 | 0 |
 | *(doğrudan)* `/modpanel` | modpanel | 1 | 1 | 0 |
-| `/ceza` | `softban`, `ban-kaldir`→unban, `susturma-kaldir`→untimeout | 3 | 1 | **2** |
+| `/ban` | `ban`, `unban`, `softban` | 3 | 1 | **2** |
+| `/timeout` | `timeout`, `untimeout` | 2 | 1 | **1** |
 | `/ses` | `mute`, `unmute`, `deafen`, `undeafen`, `disconnect`, `move` → vmute…vmove | 6 | 1 | **5** |
 | `/kanal` | `olustur`→create_channel, `sil`→delete_channel, `nuke`, `slowmode` | 4 | 1 | **3** |
 | `/kayit` | `liste`→modlogs, `uyarilar`→warns, `uyari-sil`→clearwarn | 3 | 1 | **2** |
 | `/automod` | mevcut yapı aynen (6 yaprak + whitelist alt grubu) | 1 | 1 | 0 |
 | `/yetki` | `rol-ekle`, `rol-kaldir`, `liste`, `komut-kapat`, `komut-ac`, `panel-ekle`, `panel-sil`, `panel-liste` | 4 | 1 | **3** |
-| **Toplam** | 36 yaprağın tamamı korunur | **27** | **12** | **15 slot (−%56)** |
+| **Toplam** | 36 yaprağın tamamı korunur | **27** | **11** | **16 slot (−%59)** |
 
-İsim çakışması kontrolü: `/ses`, `/kanal`, `/kayit`, `/ceza` adlarıyla mevcut top-level komut
-kodda bulunmadı (yalnızca aday adlarıyla grep); uygulama anında registry üzerinden tekrar
-doğrulanmalı. Not: `/ceza`'daki `softban` aslında "ban + sil + geri al" bileşiğidir;
-geri-alma komutlarıyla aynı grupta "ceza yaşam döngüsü" başlığı altında toplanması bilinçli
-bir ödünleşimdir — alternatif (softban'ı `/ban` altına koymak) `/ban ban` tekrarını doğurur.
+İsim çakışması kontrolü: `/ses`, `/kanal`, `/kayit`, `/ban`, `/timeout` adlarıyla çakışan
+mevcut top-level komut kodda bulunmadı (yalnızca aday adlarıyla grep); uygulama anında
+registry üzerinden tekrar doğrulanmalı. Notlar: `/ban ban` ve `/timeout timeout`
+yollarında üst komut adı alt komutta tekrar eder — nihai plan bu adlandırmayı aynen
+korur (kullanıcı kararı); kazanç üst slot sayısından gelir, alt komut slot yemez.
+`softban` "ban + sil + geri al" bileşiği olduğu için yaşam döngüsünün ban tarafında
+(`/ban` altında) kalır; geri-alma yaprakları da kendi eylem ailesiyle (`unban` → `/ban`,
+`untimeout` → `/timeout`) eşleşir.
 
 ### Global limit bağlamı
 
@@ -147,20 +156,24 @@ bir ödünleşimdir — alternatif (softban'ı `/ban` altına koymak) `/ban ban`
   guild kapsamına taşınıyor. Administration cog'ları **önce** yükleniyor (`main.py:541`),
   yani bu alanın slotları global kotayı ilk kullananlardan; buradan boşalan her slot,
   taşmadaki bir komutu globale geri taşır.
-- Bu alan tek başına **15 slot** kazandırır: 122 → 107, guild taşma 22 → **7**.
-  Global 100 limiti tek başına kapanmaz (hâlâ 7 aşım var); diğer grupların kazançlarıyla
+- Bu alan tek başına **16 slot** kazandırır: 122 → 106, guild taşma 22 → **6**.
+  Global 100 limiti tek başına kapanmaz (hâlâ 6 aşım var); diğer grupların kazançlarıyla
   birleşirse sıfırlanır. Guild sınırı (sunucu başına 22'ye kadar özel komut kaydı,
-  taşma sayısı 7) bu sayıyla rahat eder.
+  taşma sayısı 6) bu sayıyla rahat eder. Tüm GRUP belgelerinin birleşik nihai
+  toplamı üst kart yorumunda **122 → 53** olarak verilmiştir; bu alanın tek başına
+  katkısı yukarıdaki 16 slottur (önceki `/ceza`'lı öneriye göre ek **1 slot**: eski
+  `ban`+`timeout`+`/ceza` = 3 slot → yeni `/ban`+`/timeout` = 2 slot).
 
 ## 4. Her grup için tasarım kararı (parametre mi, panel mi?)
 
 | Grup | Karar | Neden |
 |---|---|---|
-| Doğrudan SIK 6'lı (`kick/ban/timeout/purge/warn/modpanel`) | **Doğrudan parametre** (mevcut üye seçici/autocomplete korunur), panel yok | Olay anında hız belirleyici. `/modpanel` zaten buton sevenlere açık; herkes için tek panel kapısı yapmak (panel → buton → modal/seçim → onay) **her işi 3-4 etkileşime** çıkarır, sık eylemi yavaşlatır. SIK sınıfının tanımı da bunu söyler |
+| Doğrudan SIK 4'lü (`kick/purge/warn/modpanel`) | **Doğrudan parametre** (mevcut üye seçici/autocomplete korunur), panel yok | Olay anında hız belirleyici. `/modpanel` zaten buton sevenlere açık; herkes için tek panel kapısı yapmak (panel → buton → modal/seçim → onay) **her işi 3-4 etkileşime** çıkarır, sık eylemi yavaşlatır. SIK sınıfının tanımı da bunu söyler |
+| `/ban` | **Alt komut + doğrudan parametre** (`ban`/`unban`/`softban`); yıkıcı `softban` istenirse mevcut `ModConfirmView` deseni yaprak içinde seçilir, panel/modal yok | Ban yaşam döngüsü tek slotta: verme (SIK), geri alma (ID parametreli) ve softban bileşiği aynı ailede. Üye seçici/autocomplete alt komutta aynen sürer; panel yolu (`/modpanel` butonları) ayrıca kalır, bu grup paneli tekrarlamaz |
+| `/timeout` | **Alt komut + doğrudan parametre** (`timeout`/`untimeout`); mevcut üye seçim paneli/adaptive süre parametreleri yaprakta korunur | Susturma ve geri alma aynı eylem ailesi; ikisi de olay anında, panel adımı olmadan çalışmalı. `/modpanel` Mute/Unmute butonları yan yol olarak kalır |
 | `/ses` | **Alt komut + doğrudan parametre**; boş `/ses` çağrısı kullanım embed'i (automod deseni) | Ses eylemleri tek hedef + kanal bağlamlı; üye/channel parametresi yeterli. Panelde zaten yoklar, panel eklemek yeni yüzey demek. `invoke_without_command` embed'i keşfedilebilirliği verir |
 | `/kanal` | **Alt komut + parametre**; `nuke`/`sil` yaprakları kendi içinde mevcut onay embed'ini korur | Yıkıcılık yaprak seviyesinde onaylanmalı, giriş paneli değil. `slowmode` autocomplete'i alt komutta aynen sürer. Panelin Lock/Unlock'u panelde kalmaya devam eder (bu grup paneli tekrarlamaz) |
 | `/kayit` | **Alt komut + parametre**, sonuç embed'i aynen | Tamamı salt-okunur liste/silme; panelin katacağı adım yok. `clearwarn` NADIR olduğu için burada kaybolur ama uyarı bağlamında bulunur |
-| `/ceza` | **Alt komut + parametre**; yıkıcı `softban` istenirse mevcut `ModConfirmView` deseni yaprak içinde seçilir | Geri-alma işlemleri seyrek ve ID/üye parametreli; panel modalı şart değil. Ban'ın kendisi SIK kaldığı için grup yalnızca tamamlayıcı eylemleri taşır |
 | `/automod` | **Mevcut hibrit desen korunur**: boş çağrı panel, alt komutlar parametre | Zaten doğru örnek: tek toggle = 1 choice parametresi (panelden ucuz); panelin asıl değeri slash parametresiyle yapılamayan işler — log kanalı select'i, ignored-role select'i (`setup.py:1226-1235`). Toggle'ları panele taşımak kazanç değil, adım ekler |
 | `/yetki` | **Alt komut + doğrudan parametre**, panel yok; liste yaprakları embed döner | Rol/üye hedefleri Discord'un native parametre tipleri; panel modalı aynı bilgiyi ister + adım ekler. İyileştirme notu: `komut_adi` şu an serbest metin — uygulama aşamasında komut ağacından autocomplete eklenmeli (bu, panelden daha ucuz ve daha güvenli) |
 
@@ -179,14 +192,38 @@ Uygulama notları (tasarım kararı gerektirenler, bu kartın kapsamında değil
 
 | Alan | Önceki üst slot | Sonraki üst slot | Yaprak (değişmez) |
 |---|---|---|---|
-| moderation | 22 | 10 (6 doğrudan + `/ceza` + `/ses` + `/kanal` + `/kayit`) | 22 |
+| moderation | 22 | 9 (4 doğrudan + `/ban` + `/timeout` + `/ses` + `/kanal` + `/kayit`) | 22 |
 | automod | 1 | 1 (mevcut grup aynen) | 6 |
 | permissions | 4 | 1 (`/yetki`) | 8 |
-| **Bölge toplamı** | **27** | **12** | **36** |
-| Bot geneli (FINAL-3 ölçümüyle) | 122 (100 global + 22 guild taşma) | 107 (100 global + 7 guild taşma) | — |
+| **Bölge toplamı** | **27** | **11** | **36** |
+| Bot geneli (FINAL-3 ölçümüyle) | 122 (100 global + 22 guild taşma) | 106 (100 global + 6 guild taşma) | — |
 
-**Özet:** 36 yaprağın hiçbiri silinmiyor; SIK altı komut doğrudan slash olarak kalıyor,
-panel-dışı NADIR/ORTA kalemler 4 yeni moderasyon üst komutu + tek `/yetki` altında
-toplanıyor ve bölge **15 üst-düzey slot** kazanıyor. AutoMod zaten bu desenin çalışan
-örneği olduğu için değişmiyor — öneri, onun desenini permissions'a ve panel-dışı
-moderasyon kuyruğuna uygulamaktır.
+**Özet:** 36 yaprağın hiçbiri silinmiyor; SIK dört komut doğrudan slash olarak kalıyor,
+`ban`/`timeout` aileleri kendi üst gruplarında parametre doldurmayla sürüyor,
+panel-dışı NADIR/ORTA kalemler `/ses`, `/kanal`, `/kayit` altında ve permissions tek
+`/yetki` altında toplanıyor; bölge **16 üst-düzey slot** kazanıyor (**27 → 11**).
+AutoMod zaten bu desenin çalışan örneği olduğu için değişmiyor — öneri, onun desenini
+permissions'a ve panel-dışı moderasyon kuyruğuna uygulamaktır.
+
+## 6. Nihai Plan özeti (GRUP-1G — kullanıcı düzeltmesi sonrası)
+
+Önceki sürümün `/ceza` grubu **kaldırıldı**. Nihai yapı:
+
+- **Doğrudan kalanlar (4 slot):** `/kick`, `/purge`, `/warn`, `/modpanel`
+  (mevcut üye seçici/autocomplete ve panel buton yolları aynen korunur).
+- **`/ban` grubu (1 slot):** alt komutlar `ban`, `unban`, `softban` — alt komut +
+  doğrudan parametre; panel/modal kapısı yok (`softban` yaprağında mevcut onay deseni sürer).
+- **`/timeout` grubu (1 slot):** alt komutlar `timeout`, `untimeout` — alt komut +
+  doğrudan parametre; panel kapısı yok.
+- **Diğer gruplar:** `/ses` (6 ses yaprağı), `/kanal` (`olustur`/`sil`/`nuke`/`slowmode`),
+  `/kayit` (`liste`/`uyarilar`/`uyari-sil`), `/automod` (mevcut haliyle), `/yetki`
+  (permissions'ın 8 yaprağı tek üst altında).
+- **Slot hesabı:** eski öneri `ban` (1) + `timeout` (1) + `/ceza` (1) = 3 slot →
+  yeni `/ban` (1) + `/timeout` (1) = 2 slot; **ek 1 slot kazanç**. Bölge toplamı
+  **27 → 11** (moderation 22 → 9, automod 1 → 1, permissions 4 → 1), 36 yaprağın
+  tamamı korunur. Bu alanın tek başına bot geneline etkisi 122 → 106 (guild taşma
+  22 → 6); tüm grupların birleşik nihai toplamı üst kart yorumunda 122 → 53 olarak
+  verilmiştir.
+- **Uygulama notları geçerli:** prefix ad geçişinde eski adlar bir süre alias kalmalı;
+  `command_permissions.command_name` satırları yeni kanonik adlara eşlenmeli
+  (bkz. §4 uygulama notları). Bu kart yalnızca belgeyi günceller; ürün kodu değişmez.
