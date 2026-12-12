@@ -577,6 +577,63 @@ async def _load_cog_extensions() -> None:
                 log.error("Cog yüklenemedi: Events.%s — %s", filename[:-3], e)
 
 
+async def _update_bot_commands_registry(db, commands) -> int:
+    """Web API komut registry'sini tazeler; yazilan satir sayisini doner.
+
+    Oracle'da ``CREATE TABLE IF NOT EXISTS`` yoktur; tablo varsa CREATE
+    ORA-00955 ("name is already used") verir. Bu hata burada yutulur ki
+    DELETE/INSERT adimlari tablo zaten varken de calissin (aksi halde ilk
+    basarili kurulumdan SONRAki her acilista registry hic guncellenmezdi).
+    DELETE kendi try'inda; basarisiz olursa eski satirlarla cift kayit
+    olusmamasi icin INSERT'ler atlanir ve 0 donulur.
+    """
+    # 1) Tablo (yoksa olustur) — ORA-00955 yutan ayri try.
+    try:
+        await db.execute("""CREATE TABLE IF NOT EXISTS bot_commands_registry (
+            command_name VARCHAR2(255) PRIMARY KEY,
+            category VARCHAR2(255),
+            description VARCHAR2(4000),
+            default_access VARCHAR2(50)
+        )""")
+    except Exception as e:
+        msg = str(e)
+        if "00955" in msg or "already exists" in msg.lower():
+            log.debug("bot_commands_registry zaten var (ORA-00955 yutuldu)")
+        else:
+            log.warning("bot_commands_registry CREATE basarisiz, devam ediliyor: %s", e)
+
+    # 2) Geriye donuk uyumluluk kolonu — zaten varsa sessizce gec.
+    try:
+        await db.execute("ALTER TABLE bot_commands_registry ADD default_access VARCHAR2(50) DEFAULT 'public'")
+    except Exception:
+        pass
+
+    # 3) Eski satirlari temizle (ayri try; basarisizsa INSERT'e gecme).
+    try:
+        await db.execute("DELETE FROM bot_commands_registry")
+    except Exception:
+        log.exception("bot_commands_registry DELETE basarisiz; INSERT adimi atlandi")
+        return 0
+
+    # 4) Guncel komutlari yaz.
+    inserted = 0
+    try:
+        for cmd in commands:
+            if cmd.hidden:
+                continue
+            category = getattr(cmd.cog, "category", "Diğer") if cmd.cog else "Diğer"
+            desc = cmd.short_doc or "Açıklama yok."
+            default_access = getattr(cmd.callback, "__kumiho_default_access__", "public")
+            await db.execute(
+                "INSERT INTO bot_commands_registry (command_name, category, description, default_access) VALUES (?, ?, ?, ?)",
+                cmd.qualified_name, category, desc, default_access,
+            )
+            inserted += 1
+    except Exception:
+        log.exception("bot_commands_registry INSERT sirasinda hata (%d satir yazildi)", inserted)
+    return inserted
+
+
 # ---------------------------------------------------------------------------
 # Bot olayları
 # ---------------------------------------------------------------------------
@@ -668,34 +725,10 @@ async def on_ready():
     # Web API için Komut Registry Güncellemesi
     log.info("Web API komut registry güncelleniyor...")
     try:
-        await bot.db.execute('''CREATE TABLE IF NOT EXISTS bot_commands_registry (
-            command_name VARCHAR2(255) PRIMARY KEY,
-            category VARCHAR2(255),
-            description VARCHAR2(4000),
-            default_access VARCHAR2(50)
-        )''')
-        
-        # Geriye dönük uyumluluk için tabloya kolon eklenebilir
-        try:
-            await bot.db.execute("ALTER TABLE bot_commands_registry ADD default_access VARCHAR2(50) DEFAULT 'public'")
-        except Exception:
-            pass
-            
-        await bot.db.execute("DELETE FROM bot_commands_registry")
-        
-        for cmd in bot.walk_commands():
-            if cmd.hidden: continue
-            category = getattr(cmd.cog, 'category', 'Diğer') if cmd.cog else 'Diğer'
-            desc = cmd.short_doc or "Açıklama yok."
-            default_access = getattr(cmd.callback, '__kumiho_default_access__', 'public')
-            await bot.db.execute(
-                "INSERT INTO bot_commands_registry (command_name, category, description, default_access) VALUES (?, ?, ?, ?)",
-                cmd.qualified_name, category, desc, default_access
-            )
-        log.info("Web API komut registry güncellendi.")
-    except Exception as e:
-        log.error("Komut registry güncellenirken hata oluştu: %s", e)
-
+        _inserted = await _update_bot_commands_registry(bot.db, list(bot.walk_commands()))
+        log.info("Web API komut registry güncellendi (%d satır).", _inserted)
+    except Exception:
+        log.exception("Komut registry güncellenirken hata oluştu")
 
 
 
