@@ -693,3 +693,10 @@
 - Test: TestSetupSlashGrouping (setup grubu kaydi + sync-roles yapragi + admin default_permissions, sync_roles ust duzeyde yok, prefix shim Hybrid degil + alias'lar, run_role_sync salter kapaliyken yazim yok). 12 passed (dosya toplami).
 - Bilinen eski-test dusmesi: tests/test_slash_leveling.py sync_roles'u top-level hybrid pinliyor (entegrasyon karti guncelleyecek).
 - Sonuc: sync_roles slotu setup altina indi. Push/deploy yok.
+
+## 2026-12-12 21:5x FINAL5-G6 adim 4: /tur hibrit (mevcut HelpTourView) (t_c2b9992f)
+- Taban notu: bu kartin tabani ec321a4'te Commands/onboarding.py + core/onboarding.py HENUZ YOK (main'de UX-C ile eklendi). Iki dosya main'den birebir alindi (git show main:), sonra tur hybrid'e cevrildi; Events/onboarding.py entegrasyon tabani main'den gelir (kapsam disi, dokunulmadi).
+- Degisiklik (Commands/onboarding.py): `@commands.command` -> `@commands.hybrid_command(name="tur", aliases aynen yardim-panel/rehber/baslangic, description)` + cooldown 1/10sn aynen; handler ilk satir defer(ephemeral=True), slash'ta followup ephemeral, prefix'te ctx.send; HelpTourView govdesi/paneli AYNI. Ic docstring'lerdeki "Yeni slash eklenmez" satirlari FINAL5-G6 karariyla guncellendi (Commands + core docstring tek satir).
+- Etki analizi: HelpTourView/build_tour_landing_embed importlari ayni; tur metod adi/imzasi korundu (panelden dogrudan cagri yok, tarama: yalniz cog_command_error).
+- Test: TestTurSlashGrouping (hybrid kayit + alias + cooldown korunuyor, prefix yolu landing view gonderiyor, slash yolu ephemeral followup). Dosya toplami 15 passed.
+- Sonuc: /tur slotu +1 (plan 8->5 hesabindaki gibi). Push/deploy yok.
