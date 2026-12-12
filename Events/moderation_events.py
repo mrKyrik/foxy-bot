@@ -3,10 +3,38 @@ import logging
 import discord
 from discord.ext import commands
 
+from core.i18n import t
+from core.i18n_store import resolve_locale
+
 log = logging.getLogger(__name__)
 
+async def _resolve_loc(bot, user_id=None, guild_id=None) -> str:
+    """Resolve locale (user > guild > en); legacy "tr" for a fake/missing db.
+
+    Mirrors main._resolve_ctx_locale: a db without coroutine locale getters
+    (e.g. MagicMock fakes) does not behave like a real DB, so the legacy
+    Turkish behaviour is preserved instead of silently falling back to en.
+    """
+    db = getattr(bot, "db", None)
+    if db is None:
+        return "tr"
+    import inspect
+
+    usable = any(
+        inspect.iscoroutinefunction(getattr(db, name, None))
+        for name in ("get_user_locale", "get_guild_locale")
+    )
+    if not usable:
+        return "tr"
+    try:
+        return await resolve_locale(db, user_id=user_id, guild_id=guild_id)
+    except Exception as exc:  # resolve_locale is documented not to raise
+        log.warning("moderation_events: locale resolution failed (guild=%s): %s", guild_id, exc)
+        return "tr"
+
+
 class ModerationEvents(commands.Cog):
-    """Denetim kaydından manuel (sağ tık) moderasyon işlemlerini yakalayıp loglar."""
+    """Captures manual (right-click) moderation actions from the audit log and logs them."""
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -21,29 +49,30 @@ class ModerationEvents(commands.Cog):
             return guild.get_channel(int(row["mod_channel"])) or await guild.fetch_channel(int(row["mod_channel"]))
         except (ValueError, discord.NotFound, discord.Forbidden, discord.HTTPException) as exc:
             log.warning(
-                "mod_channel cozulemedi (guild_id=%s, channel_id=%s): %s (status=%s)",
+                "could not resolve mod_channel (guild_id=%s, channel_id=%s): %s (status=%s)",
                 guild.id, row["mod_channel"], type(exc).__name__, getattr(exc, "status", "-"),
             )
             return None
 
     @commands.Cog.listener()
     async def on_audit_log_entry_create(self, entry: discord.AuditLogEntry) -> None:
-        # Sadece botun yapmadığı işlemleri logla (Bot zaten _log fonksiyonuyla atıyor)
+        # Only log actions the bot itself did not perform (the bot already logs via its own _log helpers)
         if entry.user and entry.user.id == self.bot.user.id:
             return
 
+        loc = await _resolve_loc(self.bot, user_id=entry.user.id if entry.user else None, guild_id=entry.guild.id)
         actions = {
-            discord.AuditLogAction.kick: "Sağ Tık Kick",
-            discord.AuditLogAction.ban: "Sağ Tık Ban",
-            discord.AuditLogAction.unban: "Sağ Tık Unban",
-            discord.AuditLogAction.member_update: "Manuel Timeout / Üye Güncelleme",
-            discord.AuditLogAction.member_role_update: "Manuel Rol Yönetimi"
+            discord.AuditLogAction.kick: t("events.moderation.action_kick", loc),
+            discord.AuditLogAction.ban: t("events.moderation.action_ban", loc),
+            discord.AuditLogAction.unban: t("events.moderation.action_unban", loc),
+            discord.AuditLogAction.member_update: t("events.moderation.action_timeout", loc),
+            discord.AuditLogAction.member_role_update: t("events.moderation.action_role", loc)
         }
 
         if entry.action not in actions:
             return
             
-        # member_update içinden timeout izole et
+        # Isolate the timeout case inside member_update
         if entry.action == discord.AuditLogAction.member_update:
             if not hasattr(entry.after, 'communication_disabled_until'):
                 return
@@ -55,10 +84,10 @@ class ModerationEvents(commands.Cog):
             target_str += f" ({target_id})"
             
         admin_id = entry.user.id if entry.user else 0
-        user_str = f"{entry.user.mention} ({admin_id})" if entry.user else "Bilinmiyor"
-        reason = entry.reason or "Sebep belirtilmedi."
+        user_str = f"{entry.user.mention} ({admin_id})" if entry.user else t("events.moderation.unknown_user", loc)
+        reason = entry.reason or t("events.moderation.no_reason", loc)
 
-        # DB Logu (Web UI için Admin/Mod olayı olarak kaydet)
+        # DB log (recorded as an admin/mod event for the web UI)
         db_action_map = {
             discord.AuditLogAction.kick: "mod_kick",
             discord.AuditLogAction.ban: "mod_ban",
@@ -72,26 +101,26 @@ class ModerationEvents(commands.Cog):
             admin_id=admin_id,
             action_type=db_action_map[entry.action],
             target_id=target_id or 0,
-            reason=f"(Manuel: {actions[entry.action]}) {reason}"
+            reason=t("events.moderation.manual_reason", loc, action=actions[entry.action], reason=reason)
         )
 
         log_channel = await self.get_mod_log_channel(entry.guild)
         if log_channel:
             embed = discord.Embed(
-                title="⚠️ Manuel Moderasyon İşlemi (Bot Dışı)",
+                title=t("events.moderation.title", loc),
                 color=discord.Color.orange(),
                 timestamp=discord.utils.utcnow()
             )
-            embed.add_field(name="İşlem", value=actions[entry.action], inline=False)
-            embed.add_field(name="Kullanıcı", value=target_str, inline=True)
-            embed.add_field(name="Yetkili", value=user_str, inline=True)
-            embed.add_field(name="Sebep", value=reason, inline=False)
+            embed.add_field(name=t("events.moderation.field_action", loc), value=actions[entry.action], inline=False)
+            embed.add_field(name=t("events.moderation.field_user", loc), value=target_str, inline=True)
+            embed.add_field(name=t("events.moderation.field_admin", loc), value=user_str, inline=True)
+            embed.add_field(name=t("events.moderation.field_reason", loc), value=reason, inline=False)
 
             try:
                 await log_channel.send(embed=embed)
             except discord.Forbidden as exc:
                 log.warning(
-                    "mod_channel bildirim gonderilemedi (guild_id=%s, channel_id=%s): %s (status=%s)",
+                    "could not send mod_channel notification (guild_id=%s, channel_id=%s): %s (status=%s)",
                     entry.guild.id, log_channel.id, type(exc).__name__, getattr(exc, "status", "-"),
                 )
 
