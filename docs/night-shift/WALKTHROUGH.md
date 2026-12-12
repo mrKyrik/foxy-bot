@@ -560,3 +560,10 @@
 - pm2 restart Kumiho-Bot + Kumiho-API: ikisi de online. Bot logları: Oracle havuz OK; 22 taşma komutu guild kapsamına taşındı (log uyarıları); setup_hook sync 100 komut; on_ready "Global slash sync tamamlandı: 100 komut"; "Guild slash sync tamamlandı" iki guildde de 22 komut; owner DM gönderildi; "Web API komut registry güncellendi". Cog yüklenemedi hatası yok. (private_voice 'channel123' ERROR'ı 2026-08-27'den beri süren eski hata, değişiklikle ilgisiz.)
 - Registry DB doğrulaması (sunucudan SELECT): bot_commands_registry 243 satır; kick/daily/8ball/sync/form_olustur/warn/ping kayıtlı (slash/hybrid dahil).
 - Discord'a komut yazılmadı; canlı slash testi kullanıcıda. web_sessions şema kartına (t_3a3f2d07) dokunulmadı.
+
+
+## [2026-12-12 06:33] web/api get_global_stats print->logger (t_06ced8d3, night/global-stats-logger)
+- Oncesi etki analizi (3 eszamanli read-only sub-agent): logger `web/api/main.py:25` tanimli, `exc_info` deseni ayni dosyada yaygin; "Error fetching guilds_in_db/total_users" metinleri yalniz :920/:928'de, stdout'a bagimli kod yok (capsys 0); string dispatch/getattr/kayit tablosunda get_global_stats referansi yok; tek dashboard tuketicisi LoginPage.jsx:34 {total_guilds,total_users} semasini okuyor; FastAPI route auth'suz + rate-limit muaf (:134-141). Kirilma kaniti yok -> devam.
+- Degisiklik: web/api/main.py:920/:928 print -> logger.error(..., exc_info=True); fallback 0 ve donus semasi ayni. Yalniz yeni tests/test_global_stats_error_logging.py (6 test: guilds-only/total_users-only/both/no-conn/success/None-row; assertLogs+exc_info pinleri, sorgu izolasyonu executed pinli).
+- Komut+sonuc: `python -m py_compile web/api/main.py tests/test_global_stats_error_logging.py` OK; `/c/Python314/python -m pytest tests/test_global_stats_error_logging.py -q` -> 6 passed; `pytest tests/test_api_endpoints.py tests/test_rate_limit.py -q` -> 11 passed; `git diff` main.py yalniz 2 satir.
+- Sonrasi etki analizi: grep ile :920/:928 logger.error dogrulandi, print kalmadi; tuketiciler sema ayni oldugu icin etkilenmiyor.
