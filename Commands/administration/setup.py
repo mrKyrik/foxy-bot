@@ -26,20 +26,29 @@ async def _resolve_loc(bot, interaction) -> str:
 
     Works for both interactions and command contexts (user/author, guild,
     locale attributes are read defensively; DB failures fall through).
+
+    Legacy shim: when the DB cannot answer locale queries at all (no
+    ``get_user_locale`` — pre-i18n DBs / test fakes) and the interaction
+    carries no usable locale, keep the pre-i18n Turkish behavior instead
+    of silently flipping panels to English. A real DB always takes the
+    store chain above; its own fallback is en.
     """
     db = getattr(bot, "db", None) if bot is not None else None
     user_id = getattr(getattr(interaction, "user", None), "id", None)
     if user_id is None:
         user_id = getattr(getattr(interaction, "author", None), "id", None)
     guild_id = getattr(getattr(interaction, "guild", None), "id", None)
-    if db is not None:
+    if db is not None and hasattr(db, "get_user_locale"):
         try:
             return await i18n_store.resolve_locale(
                 db, user_id=user_id, guild_id=guild_id, interaction=interaction
             )
         except Exception:
             pass
-    return normalize_locale(getattr(interaction, "locale", None))
+    raw_locale = getattr(interaction, "locale", None)
+    if isinstance(raw_locale, str) or isinstance(getattr(raw_locale, "value", None), str):
+        return normalize_locale(raw_locale)
+    return "tr"
 
 
 async def _setup_interaction_allowed(interaction: discord.Interaction) -> bool:
