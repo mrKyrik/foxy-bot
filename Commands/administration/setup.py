@@ -5,6 +5,7 @@ from discord.ext import commands
 import logging
 import asyncio
 from core.checks import evaluate_kumiho_permissions, kumiho_check
+from core.i18n import normalize_locale
 
 log = logging.getLogger(__name__)
 
@@ -383,7 +384,7 @@ class LogSetupView(_GuardedSetupView):
             await self.bot.db.execute("DELETE FROM db_log_settings WHERE guild_id=?", guild_id)
             embed = discord.Embed(
                 title="📝 Log Sistemi",
-                description="🗑️ Tüm log ayarları ve veritabanı kayıtları sıfırlandı.",
+                description="🗑️ Tüm log ayarları ve veritabanı kayıtları sıfırlandı. Sunucu dili (guild_preferences) silinmez — ayrı tabloda saklanır.",
                 color=discord.Color.red()
             )
             await it.edit_original_response(embed=embed, view=None)
@@ -1630,6 +1631,145 @@ class GiveawayDetailedSettingsDropdown(discord.ui.Select):
         await interaction.edit_original_response(embed=embed, view=None)
 
 
+async def _fetch_guild_locale(db, guild_id):
+    """Sunucu varsayilan dilini okur; hata/bilinmeyen durumda None (asla raise etmez)."""
+    try:
+        getter = getattr(db, "get_guild_locale", None)
+        if getter is not None:
+            return await getter(str(guild_id))
+    except Exception:
+        pass
+    try:
+        row = await db.fetchone(
+            "SELECT default_locale FROM guild_preferences WHERE guild_id=?",
+            str(guild_id),
+        )
+    except Exception:
+        return None
+    if row is None:
+        return None
+    try:
+        return row["default_locale"]
+    except (KeyError, IndexError, TypeError):
+        try:
+            return row[0]
+        except (IndexError, TypeError):
+            return None
+
+
+LANGUAGE_RESET_NOTE = (
+    "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı "
+    "`guild_preferences` tablosunda saklanır ve resetten etkilenmez. "
+    "Üyeler kendi dillerini `/language` ile seçebilir.\n"
+    "Note: factory reset does not delete the server language; it is stored "
+    "in its own table. Members can pick their own language with `/language`."
+)
+
+LANGUAGE_ENDONYMS = {"tr": "Türkçe", "en": "English"}
+
+
+class LanguageSelect(discord.ui.Select):
+    def __init__(self, parent_view: "LanguageSetupView"):
+        options = [
+            discord.SelectOption(label="English", description="Server default: English", emoji="🇬🇧", value="en"),
+            discord.SelectOption(label="Türkçe", description="Sunucu varsayılanı: Türkçe", emoji="🇹🇷", value="tr"),
+        ]
+        super().__init__(
+            placeholder="🌐 Sunucu dilini seç / Pick the server language",
+            min_values=1, max_values=1, options=options, row=0,
+        )
+        self.parent_view = parent_view
+
+    async def callback(self, interaction: discord.Interaction):
+        await self.parent_view.language_callback(interaction)
+
+
+class LanguageSetupView(_GuardedSetupView):
+    """Sunucu varsayilan dili paneli (kalici, LogToggleView deseni).
+
+    Guvenlik: _GuardedSetupView.interaction_check'e ek olarak callback
+    ikinci yetki denetimini kendisi de yapar (evaluate_kumiho_permissions
+    "setup"/"owner" veya administrator) — panel mesaji herkese acikken
+    tek tirlik yazma yetkisiz tiklamayla gerceklesemez.
+    """
+
+    def __init__(self, bot: commands.Bot, active_locale: str | None = None):
+        super().__init__(timeout=None)
+        self.bot = bot
+        self.active_locale = normalize_locale(active_locale) if active_locale else None
+        self.add_item(LanguageSelect(self))
+
+        back_btn = discord.ui.Button(label="🔙 Ana Menüye Dön", style=discord.ButtonStyle.secondary, row=1)
+        back_btn.callback = self.back_callback
+        self.add_item(back_btn)
+
+    def build_embed(self) -> discord.Embed:
+        active_text = LANGUAGE_ENDONYMS.get(self.active_locale or "en", self.active_locale or "en")
+        if self.active_locale:
+            active_line = f"**Aktif dil / Active language:** {active_text} (`{self.active_locale}`)"
+        else:
+            active_line = (
+                "**Aktif dil / Active language:** Ayarlanmamış — zincir İngilizceye düşer "
+                "/ Not set — the chain falls back to English"
+            )
+        return discord.Embed(
+            title="🌐 Dil / Language",
+            description=(
+                "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; "
+                "tercihi olanlar kendi dilini korur.\n\n"
+                f"{active_line}\n\n{LANGUAGE_RESET_NOTE}"
+            ),
+            color=discord.Color.blurple(),
+        )
+
+    async def language_callback(self, interaction: discord.Interaction):
+        # Ikinci yetki denetimi (interaction_check'e ek, savunma derinligi).
+        if not await _setup_interaction_allowed(interaction):
+            return await interaction.response.send_message(
+                "Bu paneli kullanma yetkiniz yok.", ephemeral=True
+            )
+        await interaction.response.defer()
+        try:
+            value = str(interaction.data["values"][0])
+        except (KeyError, IndexError, TypeError):
+            return await interaction.followup.send(
+                "Geçerli bir dil seçin.", ephemeral=True
+            )
+        if value not in ("en", "tr"):
+            return await interaction.followup.send(
+                "Geçerli bir dil seçin.", ephemeral=True
+            )
+        guild_id = str(interaction.guild.id)
+        old_locale = await _fetch_guild_locale(self.bot.db, guild_id)
+
+        from core import i18n_store
+
+        code = await i18n_store.set_guild_locale(self.bot.db, guild_id, value)
+
+        # Audit: mod log kanalina best-effort (yoksa/hata durumunda sessiz).
+        try:
+            from Commands.administration.language import send_guild_locale_audit
+
+            await send_guild_locale_audit(
+                self.bot, interaction.guild, interaction.user, old_locale, code
+            )
+        except Exception:
+            log.warning("setup dil degisimi audit logu gonderilemedi", exc_info=True)
+
+        new_view = LanguageSetupView(self.bot, active_locale=code)
+        await interaction.edit_original_response(
+            embed=new_view.build_embed(), view=new_view
+        )
+
+    async def back_callback(self, interaction: discord.Interaction):
+        embed = discord.Embed(
+            title="⚙️ Kumiho Sistem Kurulum Menüsü",
+            description="Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.",
+            color=discord.Color.blurple()
+        )
+        await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot))
+
+
 class SetupDropdown(discord.ui.Select):
     def __init__(self, bot: commands.Bot):
         options = [
@@ -1642,6 +1782,7 @@ class SetupDropdown(discord.ui.Select):
             discord.SelectOption(label="Otomoderasyon", description="Küfür, spam, link filtreleri", emoji="🛡️", value="automod"),
             discord.SelectOption(label="Forum Sistemleri", description="Sunucu forumları kurulumu", emoji="💬", value="forum"),
             discord.SelectOption(label="Çekiliş Sistemi", description="Çekiliş yöneticisi ayarları", emoji="🎉", value="giveaway"),
+            discord.SelectOption(label="Dil / Language", description="Sunucu varsayılan dili / Server default language", emoji="🌐", value="language"),
         ]
         super().__init__(placeholder="🛠️ Bir Sistem Seçin...", min_values=1, max_values=1, options=options)
         self.bot = bot
@@ -1720,6 +1861,10 @@ class SetupDropdown(discord.ui.Select):
             )
             from Commands.administration.setup import GiveawaySetupView
             await interaction.response.edit_message(embed=embed, view=GiveawaySetupView(self.bot))
+        elif sys_type == "language":
+            active_locale = await _fetch_guild_locale(self.bot.db, str(interaction.guild.id))
+            view = LanguageSetupView(self.bot, active_locale=active_locale)
+            await interaction.response.edit_message(embed=view.build_embed(), view=view)
         else:
             await interaction.response.send_message(f"Bu modül ({sys_type}) henüz yüklenmedi!", ephemeral=True)
 
