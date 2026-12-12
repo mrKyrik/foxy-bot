@@ -28,7 +28,7 @@ class OfflineForms(commands.Cog):
             for row in rows:
                 await self._publish_form(row)
         except Exception as e:
-            log.error("random_publish_loop hatası: %s", e)
+            log.error("random_publish_loop hatası: %s", e, exc_info=True)
 
     @random_publish_loop.before_loop
     async def before_random_publish_loop(self):
@@ -50,9 +50,10 @@ class OfflineForms(commands.Cog):
                 for row in rows:
                     await self._publish_form(row)
             except Exception as e:
-                log.error("on_presence_update (offline forms) hatası: %s", e)
+                log.error("on_presence_update (offline forms) hatası: %s", e, exc_info=True)
 
     async def _publish_form(self, row):
+        guild_id = channel_id = form_id = None
         try:
             guild_id = row["guild_id"]
             channel_id = row["channel_id"]
@@ -61,11 +62,19 @@ class OfflineForms(commands.Cog):
             
             guild = self.bot.get_guild(int(guild_id))
             if not guild:
+                log.warning(
+                    "Gecikmeli form siliniyor (guild bulunamadı): guild_id=%s channel_id=%s form_id=%s",
+                    guild_id, channel_id, form_id,
+                )
                 await self.bot.db.execute("DELETE FROM pending_offline_forms WHERE id=?", form_id)
                 return
                 
             channel = guild.get_channel(int(channel_id))
             if not channel:
+                log.warning(
+                    "Gecikmeli form siliniyor (kanal bulunamadı): guild_id=%s channel_id=%s form_id=%s",
+                    guild_id, channel_id, form_id,
+                )
                 await self.bot.db.execute("DELETE FROM pending_offline_forms WHERE id=?", form_id)
                 return
                 
@@ -96,7 +105,10 @@ class OfflineForms(commands.Cog):
                 
             log.info("Gecikmeli form başarıyla paylaşıldı: %s", form_id)
         except Exception as e:
-            log.error("Form paylaşımında hata: %s", e)
+            log.error(
+                "Form paylaşımında hata: guild_id=%s channel_id=%s form_id=%s: %s",
+                guild_id, channel_id, form_id, e, exc_info=True,
+            )
 
 async def setup(bot):
     await bot.add_cog(OfflineForms(bot))

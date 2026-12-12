@@ -385,3 +385,5 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+
+- (2026-12-12 03:59, t_bcd7a002, night/offline-forms-log) Events/offline_forms sessiz veri kaybi loglama: guild/kanal yok dallarinda DELETE oncesi log.warning (guild/channel/form id), _publish_form hata loguna ID baglami + exc_info, loop/presence loglarina exc_info; IDler try oncesi init, embed_json loglanmaz, kontrol akisi aynen. Iki kat etki analizi (main.py:573 load_extension, forms.py:391 tek INSERT, tum refs/heads; dogrudan import yok). Yeni tests/test_offline_forms_log.py 7 test (RED 6/7 -> GREEN), komsularla 30 passed, import smoke OK. Push/deploy/SSH/.env/DB sema yok. Detay: WALKTHROUGH 2026-12-12 03:59 kaydi.
