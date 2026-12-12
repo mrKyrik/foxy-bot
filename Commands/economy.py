@@ -15,7 +15,7 @@ Arayüz:
     (docs/slash-migration/PLAN.md F2)
 """
 
-from core.checks import CommandDisabled, CommandNotAllowed, kumiho_check
+from core.checks import kumiho_check
 from core.embeds import economy as economy_embed
 from core.embeds import error, info, neutral, success, warning
 from core.responses import defer, respond
@@ -343,49 +343,20 @@ class Economy(commands.Cog, name="Economy"):
         # kilit sızmasını burada kapat.
         self._release_lock(ctx)
 
-        if isinstance(exc, commands.CommandInvokeError):
-            exc = exc.original
+        # UX-B: merkezî formatlayıcı (TR embed + ❓ Yardım butonu, respond()
+        # üzerinden slash defer durumuna uyumlu). Eski str(exc) dalı gitti;
+        # CommandInvokeError çözümü ve loglama formatlayıcıda.
+        from core.command_errors import build_error_message
 
-        if isinstance(exc, commands.CommandOnCooldown):
-            await respond(
-                ctx,
-                embed=warning(
-                    "Bekleme Süresi",
-                    f"Bu komut için **{exc.retry_after:.1f} saniye** beklemelisiniz.",
-                    command=getattr(ctx.command, "name", None),
-                ),
-                ephemeral=True,
+        embed, view, kind = build_error_message(ctx, exc)
+        if kind in ("unexpected", "db_error"):
+            log.error(
+                "Ekonomi komutu hatası [%s]: %s",
+                getattr(ctx, "command", None),
+                exc,
+                exc_info=(type(exc), exc, exc.__traceback__),
             )
-            return
-
-        if isinstance(exc, (CommandDisabled, CommandNotAllowed)):
-            await respond(
-                ctx,
-                embed=error("Yetki Reddedildi", str(exc)),
-                ephemeral=True,
-            )
-            return
-
-        if isinstance(exc, commands.CheckFailure):
-            await respond(
-                ctx,
-                embed=error(
-                    "Yetki Reddedildi",
-                    "Bu komutu kullanmak için gerekli yetkiye sahip değilsiniz.",
-                ),
-                ephemeral=True,
-            )
-            return
-
-        log.exception("Ekonomi komutu hatası: %s", ctx.command, exc_info=exc)
-        await respond(
-            ctx,
-            embed=error(
-                "Beklenmeyen Hata",
-                "İşlem tamamlanamadı. Lütfen birkaç saniye sonra tekrar deneyin.",
-            ),
-            ephemeral=True,
-        )
+        await respond(ctx, embed=embed, view=view, ephemeral=True)
 
     # ── on_message (master_crown) ─────────────────────────────────────────────
 
