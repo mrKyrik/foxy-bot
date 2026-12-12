@@ -2544,3 +2544,8 @@ VERIFY PASS
 - İçerik: 5 persona × 7 görev = 35 görev (grep doğrulandı: P1-1..P5-7, her görevde Görev/Başarı kriteri/Tuzak notu). Özel görevler dahil: P1 tur+ilk para, P2 log+mod paneli, P3 uyarı+geçmiş+yetki-hata yönlendirmesi, P4 /language+tüm kurulum EN+hata dili, P5 giveaway+özel ses+form+seviye ödül rolü. RUBRIC.md: Tamamlandı/Kısmi/Başarısız puanları + adım sayısı, takılma (alıntılı), yanlış yol, "0 bilgiyle" testi + kayıt formu + persona toplam eşikleri.
 - Sınırlar korundu: yalnız docs/night-shift/ux-sim/ altında 2 dosya + bu walkthrough kaydı; ürün kodu değişmedi, ürün testi koşulmadı (doküman-only kart).
 
+## 2026-12-13 UX-P5 Etkinlik Yöneticisi persona simülasyonu (t_09571047)
+- Komut: önce `git merge main` (yerel; SURFACE + PERSONAS + RUBRIC geldi), sonra yalnız `SURFACE-tr.md` + `PERSONAS.md` P5 bölümü (+RUBRIC puanları için) okunarak 7 P5 görevi adım adım simüle edildi; Commands/, core/, main.py, tests/ açılmadı.
+- Rapor: `docs/night-shift/ux-sim/persona-p5-report.md` — P5-1..P5-4, P5-6 Kısmi (1), P5-5 Kısmi (1), P5-7 Başarısız (0); toplam 6/14. Ana takılmalar: snapshot'ta çalıştırma/sonuç onayı metni hiç yok (başlatıldı/oluşturuldu/kaydedildi grep'te yok, doğrulandı), `form olustur` çelişkisi ("metin kanalı oluşturur" vs "Creates a new custom form."), `leaderboard` üç anlamı (para/XP/ses), panel iç ekranlarının snapshot'ta olmaması, TR yüzeyde İngilizce detay açıklamaları.
+- Doğrulama: rapordaki 24 alıntı SURFACE-tr.md'de birebir bulundu (python kontrol); kod değişikliği yok, yalnız rapor + bu kayıt. Push yok.
+
