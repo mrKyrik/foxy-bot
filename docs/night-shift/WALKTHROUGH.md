@@ -2352,3 +2352,14 @@ Bitis kapisi: `C:/Python314/python.exe -m pytest -q` -> 1401 passed, 7 skipped, 
   en↔de yeniden koşuldu, yeşil. Bitiş kapısı geçti.
 
 
+
+## I18N-DE fun+nsfw+utils (t_5572e547)
+- Adim 1: `git merge night/final5-i18n-integration` yapildi (push yok). Kapsam olculdu: fun 311, nsfw 11, utils 75 = 397 anahtar; locales/de.json yoktu, olusturulacak.
+- Adim 2: Python yardimci scripti (build_de_fun.py, gecici) ile fun/nsfw/utils degerleri dogal Almanca'ya cevrildi; placeholder/format/emoji/markdown/code-span/URL-mention desenleri ve komut adlari (/choose, /etkilesim vb.) korundu (rps secenekleri `rock/paper/scissors` code-span icinde EN birakildi, TR ornegindeki gibi). `Locales/de.json` olusturuldu; yalniz fun+nsfw+utils alanlari icerir.
+- Dogrulama ciktisi (python json.load + script):
+  - (1) de.json gecerli JSON: OK, top-level keys=['fun','nsfw','utils']
+  - (2) fun: en=311 de=311 keys_equal=True; nsfw: en=11 de=11 keys_equal=True; utils: en=75 de=75 keys_equal=True (397 anahtar)
+  - (3) placeholder kumeleri: fun mismatches=0, nsfw mismatches=0, utils mismatches=0; VERIFY PASS
+  - Ek kontrol: EN'de gercek newline iceren 9 anahtarda (choose/eightball/iq/rage.entry/reason_line/rps/trivia x3) degerler de gercek newline tasir; `python -c json.load` OK.
+- Kod dosyasina dokunulmadi (yalniz locales/de.json + bu walkthrough); push yapilmadi.
+
