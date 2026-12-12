@@ -206,5 +206,69 @@
     "help": {
       "help": "Yardım panelini açar."
     }
+  },
+  "events": {
+    "applications": {
+      "accepted_text": "Başvuru Onaylandı\nBaşlık: {title}\nForum: {forum}",
+      "accepted_title": "✅ Başvuru Onaylandı",
+      "body": "**Başvuru Başlığı:** {title}\n**Bağlantı:** {link}\n**Forum:** {forum}\n**Sahibi:** {owner}",
+      "rejected_text": "Başvuru Reddedildi\nBaşlık: {title}\nForum: {forum}",
+      "rejected_title": "❌ Başvuru Reddedildi"
+    },
+    "invites": {
+      "invite_code_field": "Davet Kodu",
+      "invite_created_text": "Davet Oluşturuldu: {code}",
+      "invite_use_text": "Davetle Katıldı\nDavet Eden: {inviter}\nKod: {code}",
+      "inviter_field": "Davet Eden",
+      "inviter_not_found": "Bulunamadı (Vanity URL, Bot Daveti veya Widget olabilir)",
+      "joined_no_invite_text": "Kanala Katıldı (Davet Bulunamadı)",
+      "unknown_user": "Bilinmiyor",
+      "uses_field": "Kullanım Sayısı",
+      "welcome_body": "**Katılan Üye:** {user} (`{user_id}`)\nHoşgeldin!",
+      "welcome_title": "📥 Yeni Üye Katıldı"
+    },
+    "moderation": {
+      "action_ban": "Sağ Tık Ban",
+      "action_kick": "Sağ Tık Kick",
+      "action_role": "Manuel Rol Yönetimi",
+      "action_timeout": "Manuel Timeout / Üye Güncelleme",
+      "action_unban": "Sağ Tık Unban",
+      "field_action": "İşlem",
+      "field_admin": "Yetkili",
+      "field_reason": "Sebep",
+      "field_user": "Kullanıcı",
+      "manual_reason": "(Manuel: {action}) {reason}",
+      "no_reason": "Sebep belirtilmedi.",
+      "title": "⚠️ Manuel Moderasyon İşlemi (Bot Dışı)",
+      "unknown_user": "Bilinmiyor"
+    },
+    "offline_forms": {
+      "confession_button": "İtiraf Et"
+    },
+    "voice": {
+      "camera_off_text": "Kamera kapattı: {channel}",
+      "camera_off_title": "📷 Kamera Kapandı",
+      "camera_on_text": "Kamera açtı: {channel}",
+      "camera_on_title": "📷 Kamera Açıldı",
+      "duration_hm": "{mins}dk {secs}sn",
+      "duration_hms": "{hours}s {mins}d {secs}sn",
+      "duration_unknown": "Bilinmiyor",
+      "joined_body": "**Kullanıcı:** {user} (`{user_id}`)\n**Kanal:** {channel}",
+      "joined_sync_text": "Kanala Katıldı (Senkronizasyon): {channel}",
+      "joined_text": "Kanala Katıldı: {channel}",
+      "joined_title": "🔊 Ses Kanalına Katıldı",
+      "left_body": "**Kullanıcı:** {user} (`{user_id}`)\n**Kanal:** {channel}\n**⏳ Seste Kalma Süresi:** {duration}",
+      "left_text": "Kanaldan Ayrıldı: {channel}\nSüre: {duration}",
+      "left_title": "🔇 Ses Kanalından Ayrıldı",
+      "media_body": "**Kullanıcı:** {user}\n**Kanal:** {channel}",
+      "stream_off_text": "Ekran Paylaşımı kapattı: {channel}",
+      "stream_off_title": "📺 Ekran Paylaşımı Kapandı",
+      "stream_on_text": "Ekran Paylaşımı açtı: {channel}",
+      "stream_on_title": "📺 Ekran Paylaşımı Açıldı",
+      "switch_body": "**Kullanıcı:** {user} (`{user_id}`)\n**Eski Kanal:** {old_channel}\n**Yeni Kanal:** {new_channel}",
+      "switch_join_text": "Kanal Değiştirdi (Katıldı): {channel}",
+      "switch_leave_text": "Kanal Değiştirdi (Ayrıldı): {channel}",
+      "switch_title": "🔀 Ses Kanalı Değiştirildi"
+    }
   }
 }
