@@ -79,6 +79,407 @@
     "usage_command_field": "Komut",
     "usage_footer": "{bot} • Yardım"
   },
+  "fun": {
+    "action": {
+      "bite": "Isır",
+      "blush": "Kızar",
+      "boop": "Boop",
+      "cry": "Ağla",
+      "cuddle": "Kucaklaş",
+      "dance": "Dans Et",
+      "highfive": "Çak Bir Beşlik",
+      "hug": "Sarıl",
+      "kiss": "Öp",
+      "laugh": "Gül",
+      "lick": "Yala",
+      "pat": "Okşa",
+      "poke": "Dürt",
+      "punch": "Yumruk At",
+      "slap": "Tokat",
+      "tickle": "Gıdıkla",
+      "wave": "El Salla",
+      "yeet": "Fırlat"
+    },
+    "cat": {
+      "description": "İşte sana rastgele bir kedi fotoğrafı.",
+      "fetch_failed": "❌ Kedi fotoğrafı getirilemedi.",
+      "powered_by": "thecatapi.com tarafından destekleniyor",
+      "title": "🐱 Sevimli Miyav!"
+    },
+    "choose": {
+      "chosen": "🎯 Seçimim: **{choice}**",
+      "description": "Seçenekler: {options}\n\nSeçimim: **{choice}**",
+      "title": "🎯 Seçim Yapıldı",
+      "too_few": "❌ Lütfen virgülle ayrılmış en az 2 seçenek ver.",
+      "usage": "Usage: `{prefix}choose <opt1>, <opt2>, ...`"
+    },
+    "coinflip": {
+      "description": "Para **{result}** geldi!",
+      "footer_flipped_by": "{name} tarafından atıldı",
+      "heads": "Yazı 🪙",
+      "tails": "Tura 🪙",
+      "title": "🪙 Yazı Tura"
+    },
+    "dog": {
+      "description": "İşte sana rastgele bir köpek fotoğrafı.",
+      "fetch_failed": "❌ Köpek fotoğrafı getirilemedi.",
+      "powered_by": "dog.ceo tarafından destekleniyor",
+      "title": "🐕 Tatlı Hav Hav!"
+    },
+    "eightball": {
+      "answer_label": "Cevap",
+      "description": "**Soru:** {question}\n\n**Cevap:** {answer}",
+      "footer_asked_by": "{name} tarafından soruldu",
+      "question_label": "Soru",
+      "title": "Sihirli 8-Top 🎱",
+      "usage": "Usage: `{prefix}8ball <question>`"
+    },
+    "fact": {
+      "fallback_1": "Kafanı bir saat boyunca duvara vurmak 150 kalori yakar.",
+      "fallback_2": "İsviçre'de sadece tek bir guinea pig sahibi olmak yasa dışıdır.",
+      "fallback_3": "Pteronofobi, tüylerle gıdıklanma korkusudur.",
+      "fallback_4": "Yılanlar 120 km uzaktaki depremleri tahmin etmeye yardımcı olabilir.",
+      "fallback_5": "Karga gruplarına 'cinayet' (murder) denir.",
+      "title": "💡 Rastgele Bilgi"
+    },
+    "footer": "Kumiho • Eğlence",
+    "howaustic": {
+      "description": "**{user}** ne kadar otistik?",
+      "percentage_label": "Oran",
+      "title": "🧩 Otizm Ölçer",
+      "verdict_acoustic": "Hafif bir acoustic dokunuş",
+      "verdict_hyper": "Bugün epey hiperodaklanmışsın!",
+      "verdict_max": "Maksimum otizm seviyesine ulaşıldı!",
+      "verdict_neuro": "Nörotipik... sıkıcı!"
+    },
+    "howgay": {
+      "description": "**{user}** ne kadar eşcinsel?",
+      "percentage_label": "Oran",
+      "title": "🌈 Eşcinsellik Ölçer",
+      "verdict_fruity": "Azıcık meyveli",
+      "verdict_pretty": "Bana sorarsan bayağı bir eşcinselsin!",
+      "verdict_queen": "Tam bir kraliçe!",
+      "verdict_straight": "Cetvel kadar düz... ya da değil misin?"
+    },
+    "iq": {
+      "description": "**{name}** zekası ölçülüyor...\n\nSonuç: **{iq} IQ**\nKarar: *{verdict}*",
+      "result_label": "Sonuç",
+      "slash_description": "**{name}** için zeka ölçümü tamamlandı.",
+      "title": "🧠 IQ Zeka Testi",
+      "verdict_avg": "Tamamen ortalama bir insan vatandaşı.",
+      "verdict_below": "Ortalamanın biraz altında, ama elinden geleni yapıyorsun.",
+      "verdict_genius": "Mutlak dahi! Einstein'ın halefi.",
+      "verdict_low": "Tek haneli beyin hücresi aktivitesi tespit edildi.",
+      "verdict_smart": "Çok zekisin! Potansiyel bir dahi."
+    },
+    "joke": {
+      "fetch_failed": "❌ Şaka servisine ulaşılamadı, biraz sonra tekrar dene.",
+      "title": "😂 Rastgele Şaka"
+    },
+    "love": {
+      "description": "**{user}** ile **{user2}** arasındaki aşk ne kadar?",
+      "marry_note": "-# Belki de evlenmelisiniz~ <:Belfast_Smirk:1510332475220689067>",
+      "note_label": "💡 Not",
+      "percentage_label": "💘 Aşk Oranı",
+      "self_note": "-# Kendini sevmeyi de unutma! <:Enterprise_Heart:1510336292616016003>",
+      "title": "❤️ Aşk Ölçer",
+      "usage": "Usage: `{prefix}love <user> [user2]`",
+      "verdict_inlove": "Siz ikiniz kesinlikle aşıksınız!",
+      "verdict_label": "📝 Karar",
+      "verdict_no": "Eee... hayır.",
+      "verdict_perfect": "Muhteşem bir uyum!",
+      "verdict_spark": "Bir kıvılcım var, denemeye devam!"
+    },
+    "meme": {
+      "default_title": "Reddit Meme",
+      "fetch_failed": "❌ Meme getirilemedi, biraz sonra tekrar dene."
+    },
+    "meter": {
+      "measured_by": "{name} tarafından ölçüldü",
+      "verdict_label": "Karar"
+    },
+    "mock": {
+      "title": "🙃 Alay Modu",
+      "usage": "Usage: `{prefix}mock <mesaj>` ya da yanıtlayarak mock'la"
+    },
+    "modal": {
+      "8ball_question_label": "Sorun",
+      "8ball_question_placeholder": "Evet mi hayır mı...?",
+      "8ball_title": "Sihirli 8-Top 🎱",
+      "dice_min_sides": "❌ Zar en az 2 yüzlü olmalıdır.",
+      "dice_sides_label": "Yüz sayısı (en az 2)",
+      "dice_title": "Zar At 🎲",
+      "owner_only": "❌ Bu modal yalnızca panel sahibine aittir.",
+      "rolling_8ball": "🎱 Top sallanıyor…",
+      "rolling_dice": "🎲 Zar atılıyor…"
+    },
+    "panel": {
+      "action_chosen": "✅ Eylem seçildi: **{action}**. Şimdi bir üye seçin.",
+      "action_placeholder": "Eylem seçin… (örn. Sarıl)",
+      "apply_button": "Uygula",
+      "button8_label": "8-Top",
+      "coinflip_button": "Yazı Tura",
+      "description": "Eylem ve üye seçip **Uygula**'ya basın; ya da 8-Top / Zar / Yazı Tura butonlarını kullanın.",
+      "dice_button": "Zar",
+      "member_chosen": "✅ Üye seçildi: **{name}**. Uygula'ya basın.",
+      "need_action_member": "❌ Önce eylem ve üye seçmelisiniz.",
+      "only_owner": "❌ Bu paneli yalnızca açan kişi kullanabilir.",
+      "title": "🎮 Eğlence Paneli",
+      "user_placeholder": "Kimi seçmek istersin?"
+    },
+    "rage": {
+      "added": "{member} kişisine **{amount}** rage puanı eklendi. Toplam: {total}",
+      "added_short": "{member} kişisine **{amount}** rage puanı eklendi.",
+      "added_title": "😤 Rage Puanı Eklendi",
+      "empty": "Bu sunucuda henüz hiç rage puanı yok!",
+      "empty_slash": "Bu sunucuda henüz hiç rage puanı yok! İlk puanı sen ver.",
+      "entry": "**#{idx}** {name} — `{pts} pts`\n",
+      "leaderboard_guild_title": "😤 {guild} Rage Tablosu",
+      "leaderboard_title": "{guild} Rage Liderlik Tablosu",
+      "leaderboard_title_slash": "😤 Rage Liderlik Tablosu",
+      "no_points_user": "{member} kişisinin hiç rage puanı yok.",
+      "no_record_title": "ℹ️ Kayıt yok",
+      "removed": "{member} kişisinden **{amount}** puan düşüldü. Toplam: {total}",
+      "removed_short": "{member} kişisinden **{amount}** puan düşüldü.",
+      "removed_title": "🗑️ Rage Puanı Düşüldü",
+      "set_msg": "{member} kişisinin rage puanı **{amount}** olarak ayarlandı.",
+      "set_title": "⚙️ Rage Puanı Ayarlandı",
+      "total_label": "Toplam",
+      "unknown_member": "Bilinmeyen ({uid})",
+      "usage_add": "Usage: `{prefix}rage add @user [amount]`",
+      "usage_group": "Usage: `{prefix}rage @user [amount]`",
+      "usage_remove": "Usage: `{prefix}rage remove @user <amount>`",
+      "usage_set": "Usage: `{prefix}rage set @user <amount>`"
+    },
+    "reaction": {
+      "bite": {
+        "other": "**{author}**, **{target}** kişisini ısırdı! Ah! 😬",
+        "self": "**{author}** kendi dilini ısırdı! 😬"
+      },
+      "blush": {
+        "other": "**{author}** **{target}** yüzünden kızardı! 😳",
+        "self": "**{author}** tatlı tatlı kızardı! 😳"
+      },
+      "boop": {
+        "other": "**{author}**, **{target}** kişisinin burnuna boop yaptı! Boop! 👃",
+        "self": "**{author}** kendi burnuna boop yaptı. 👃"
+      },
+      "cry": {
+        "other": "**{author}** **{target}** yüzünden ağlıyor! 😭",
+        "self": "**{author}** köşede ağlıyor... 😭"
+      },
+      "cuddle": {
+        "other": "**{author}**, **{target}** kişisine sımsıkı sarıldı! 🧸",
+        "self": "**{author}** yumuşak bir oyuncak ayıya sarıldı. 🧸"
+      },
+      "dance": {
+        "other": "**{author}** **{target}** ile dans ediyor! 🎶",
+        "self": "**{author}** tek başına dans ediyor ve bayılıyor! 🎶"
+      },
+      "highfive": {
+        "other": "**{author}**, **{target}** kişisiyle çak bir beşlik yaptı! 🖐️",
+        "self": "**{author}** duvarla çak bir beşlik yaptı! 🖐️"
+      },
+      "hug": {
+        "other": "**{author}**, **{target}** kişisine sımsıcak sarıldı! ❤️",
+        "self": "**{author}** kendine sarıldı... 🤗"
+      },
+      "kiss": {
+        "other": "**{author}**, **{target}** kişisini sevgiyle öptü! 💙",
+        "self": "**{author}** aynayı öptü... ne kadar yalnız. 💙"
+      },
+      "laugh": {
+        "other": "**{author}** **{target}** kişisine gülüyor! 😂",
+        "self": "**{author}** kahkahaya boğuldu! 😂"
+      },
+      "lick": {
+        "other": "**{author}**, **{target}** kişisini yaladı! 😛",
+        "self": "**{author}** çilekli dondurmasını yaladı. 🍓"
+      },
+      "pat": {
+        "other": "**{author}**, **{target}** kişisinin kafasını usulca okşadı! ✨",
+        "self": "**{author}** kendi kafasını okşadı. 🥺"
+      },
+      "poke": {
+        "other": "**{author}**, **{target}** kişisini dürtükledi! Dikkat et! 👈",
+        "self": "**{author}** kendi yanağını dürtükledi. 👈"
+      },
+      "prompt_desc": "Lütfen `{action}` eylemini kime uygulamak istediğini aşağıdaki menüden seç.",
+      "prompt_title": "Kimi seçeceksin?",
+      "punch": {
+        "other": "**{author}**, **{target}** kişisine yumruk attı! 👊",
+        "self": "**{author}** heyecanla havaya yumruk attı! 👊"
+      },
+      "reason_line": "\nSebep: *{reason}*",
+      "tickle": {
+        "other": "**{author}**, **{target}** kişisini gıdıkladı! 😂",
+        "self": "**{author}** kendini gıdıklamaya çalıştı... olmadı. 😅"
+      },
+      "wave": {
+        "other": "**{author}**, **{target}** kişisine el salladı! 👋",
+        "self": "**{author}** kalabalığa el salladı! 👋"
+      },
+      "yeet": {
+        "other": "**{author}** **{target}** kişisini yörüngeye fırlattı! 🌍",
+        "self": "**{author}** ödevini uzaya fırlattı! 🌍",
+        "usage": "Usage: `{prefix}yeet @user`"
+      }
+    },
+    "roll": {
+      "description": "**{sides}** yüzlü zar atıldı ve **{result}** geldi!",
+      "footer_rolled_by": "{name} tarafından atıldı",
+      "min_sides": "❌ Zar en az 2 yüzlü olmalı.",
+      "title": "🎲 Zar Atıldı"
+    },
+    "rps": {
+      "description": "**{result}**\n\n**Senin seçimin:** {user}\n**Benim seçimim:** {bot}",
+      "footer_played_with": "{name} ile oynandı",
+      "invalid_choice": "❌ Seç: `rock`, `paper` veya `scissors`.",
+      "lose": "Ben kazandım! 😈",
+      "paper": "Kağıt 📄",
+      "rock": "Taş 🪨",
+      "scissors": "Makas ✂️",
+      "tie": "Berabere! 🤝",
+      "title": "✊ Taş Kağıt Makas",
+      "usage": "Usage: `{prefix}rps <rock|paper|scissors>`",
+      "win": "Kazandın! 🎉"
+    },
+    "say": {
+      "channel_required_body": "Bu komut yalnızca sunucu kanallarında kullanılabilir.",
+      "channel_required_title": "❌ Sunucu kanalı gerekli",
+      "default_channel": "kanal",
+      "sent_body": "Mesaj **#{channel}** kanalına iletildi.",
+      "sent_title": "✅ Mesaj gönderildi",
+      "usage": "Usage: `{prefix}say <message>` veya `{prefix}say @kullanıcı <mesaj>`"
+    },
+    "select": {
+      "only_members": "❌ Sadece sunucudaki üyeleri seçebilirsiniz.",
+      "only_owner": "❌ Bu menüyü sadece komutu yazan kişi kullanabilir.",
+      "placeholder": "Kimi seçmek istersin? (Birini seç)",
+      "unknown_action": "❌ Bilinmeyen eylem: {action}"
+    },
+    "slap": {
+      "msg_1": "**{author}**, **{target}** kişisine dev kokulu ıslak alabalıkla tokat attı! 🐟",
+      "msg_2": "**{author}**, **{target}** kişisine gıcırdayan lastik tavukla tokat attı! 🐔",
+      "msg_3": "**{author}**, **{target}** kişisine öyle sert vurdu ki Madagaskar'a uçtu! 🌍",
+      "msg_4": "**{author}**, **{target}** kişisine efsanevi adalet ters tokadı attı! 🫲",
+      "msg_5": "**{author}**, **{target}** kişisinin suratına kremalı turta fırlattı! 🎂",
+      "prompt_desc": "Lütfen tokatlamak istediğin kişiyi aşağıdaki menüden seç.",
+      "prompt_title": "Kimi tokatlayacaksın?",
+      "title": "👋 Tokat!"
+    },
+    "slash": {
+      "insufficient_options": "Yetersiz seçenek",
+      "missing_param_title": "Eksik parametre",
+      "usage_choose_example": "/choose secenekler:elma, armut, kiraz",
+      "usage_line": "Kullanım: `{usage}`",
+      "usage_reaction": "/etkilesim {action} uye:@kullanıcı",
+      "usage_slap": "/etkilesim slap uye:@kullanıcı [sebep]",
+      "usage_yeet": "/etkilesim yeet uye:@kullanıcı"
+    },
+    "slashdesc": {
+      "bite": "Bir üyeyi şakayla ısırır",
+      "blush": "Kızarır (isteğe bağlı olarak bir üye yüzünden)",
+      "boop": "Bir üyenin burnuna şakayla dokunur",
+      "cat": "Rastgele sevimli bir kedi fotoğrafı gönderir",
+      "choose": "Virgülle ayırdığın seçenekler arasından birini seçer",
+      "coinflip": "Yazı tura atar",
+      "cry": "Ağlar (isteğe bağlı olarak bir üye yüzünden)",
+      "cuddle": "Bir üyeyle kucaklaşır",
+      "dance": "Dans eder (isteğe bağlı olarak bir üyeyle)",
+      "dog": "Rastgele sevimli bir köpek fotoğrafı gönderir",
+      "eightball": "Sihirli 8-topa bir soru sor ve rastgele bir cevap al",
+      "fact": "Rastgele ilginç bir bilgi gönderir",
+      "group_etkilesim": "Sosyal etkileşim eylemleri: tokat, sarılma, dans ve benzeri",
+      "group_olcu": "Şaka ölçüm komutları: gay, otizm, IQ ve aşk oranı ölçer",
+      "group_rage": "Ragebait puanı yönetim komutları",
+      "group_rastgele": "Rastgele içerik komutları: şaka, ilginç bilgi ve alay yazısı",
+      "highfive": "Bir üyeyle çak bir beşlik yapar",
+      "howaustic": "Bir kişinin otizm oranını şakayla ölçer",
+      "howgay": "Bir kişinin eşcinsellik oranını şakayla ölçer",
+      "hug": "Bir üyeye sarılır",
+      "iq": "Bir kişinin IQ değerini günlük olarak şakayla ölçer",
+      "joke": "Rastgele bir şaka getirir",
+      "kiss": "Bir üyeyi öper",
+      "laugh": "Kahkaha atar (isteğe bağlı olarak bir üyeye)",
+      "lick": "Bir üyeyi şakayla yalar",
+      "love": "İki kişi arasındaki aşk oranını ölçer",
+      "meme": "Reddit'ten rastgele bir meme gönderir",
+      "mock": "Yazdığın metni alaycı büyük-küçük harfe çevirir",
+      "param_bite_uye": "Isırılacak üye",
+      "param_blush_uye": "Yüzünden kızarılan üye (isteğe bağlı)",
+      "param_boop_uye": "Burnu dürtüklenecek üye",
+      "param_choose_secenekler": "Virgülle ayrılmış en az 2 seçenek",
+      "param_cry_uye": "Yüzünden ağlanacak üye (isteğe bağlı)",
+      "param_cuddle_uye": "Kucaklaşılacak üye",
+      "param_dance_uye": "Birlikte dans edilecek üye (isteğe bağlı)",
+      "param_eightball_soru": "8-topa soracağın soru",
+      "param_highfive_uye": "Çak bir beşlik yapılacak üye",
+      "param_hug_uye": "Sarılınacak üye",
+      "param_kiss_uye": "Öpülecek üye",
+      "param_laugh_uye": "Kendisine gülünecek üye (isteğe bağlı)",
+      "param_lick_uye": "Yalanacak üye",
+      "param_love_uye": "Aşkı ölçülecek ilk kişi",
+      "param_love_uye2": "İkinci kişi (boş bırakılırsa sen olursun)",
+      "param_member_optional": "Ölçülecek üye (boş bırakılırsa sen)",
+      "param_mock_mesaj": "Alay edilecek metin",
+      "param_pat_uye": "Kafası okşanacak üye",
+      "param_poke_uye": "Dürtüklenecek üye",
+      "param_punch_uye": "Yumruk atılacak üye",
+      "param_rageadd_miktar": "Eklenecek puan, varsayılan 5",
+      "param_rageadd_uye": "Puan eklenecek üye",
+      "param_rageremove_miktar": "Düşürülecek puan",
+      "param_rageremove_uye": "Puanı düşürülecek üye",
+      "param_rageset_miktar": "Yeni puan değeri",
+      "param_rageset_uye": "Puanı ayarlanacak üye",
+      "param_roll_yuz": "Zarın yüz sayısı, en az 2 (varsayılan 6)",
+      "param_rps_secim": "Senin seçimin",
+      "param_say_hedef": "Mesajı bu üyenin adı ve avatarıyla gönderir",
+      "param_say_mesaj": "Gönderilecek mesaj metni",
+      "param_slap_sebep": "İsteğe bağlı sebep",
+      "param_slap_uye": "Tokat atılacak üye",
+      "param_tickle_uye": "Gıdıklanacak üye",
+      "param_wave_uye": "El sallanacak üye",
+      "param_yeet_uye": "Fırlatılacak üye",
+      "pat": "Bir üyenin kafasını okşar",
+      "poke": "Bir üyeyi şakayla dürtükler",
+      "punch": "Bir üyeye şakayla yumruk atar",
+      "rageadd": "Bir üyeye ragebait puanı ekler",
+      "rageboard": "Sunucudaki en yüksek ragebait puanlarını listeler",
+      "rageremove": "Bir üyenin ragebait puanından düşer",
+      "rageset": "Bir üyenin ragebait puanını belirli bir değere ayarlar",
+      "roll": "Seçtiğin yüz sayısına sahip bir zar atar",
+      "rps": "Bota karşı taş-kağıt-makas oyna",
+      "say": "Botun ağzından mesaj gönderir (yalnızca yetkililer kullanabilir)",
+      "slap": "Bir üyeye şakayla tokat atar",
+      "tickle": "Bir üyeyi şakayla gıdıklar",
+      "trivia": "Çoktan seçmeli bir bilgi yarışması sorusu sorar (15 saniye)",
+      "wave": "Bir üyeye el sallar",
+      "yeet": "Bir üyeyi şakayla uzaya fırlatır"
+    },
+    "trivia": {
+      "correct": "🎉 **DOĞRU!**\n\nCevap **{letter}) {answer}** idi.\n**100 coin** kazandın!",
+      "fallback_q1": "Fransa'nın başkenti neresidir?",
+      "fallback_q1_correct": "Paris",
+      "fallback_q1_wrong1": "Londra",
+      "fallback_q1_wrong2": "Berlin",
+      "fallback_q1_wrong3": "Roma",
+      "fallback_q2": "Hangi gezegen Kızıl Gezegen olarak bilinir?",
+      "fallback_q2_correct": "Mars",
+      "fallback_q2_wrong1": "Dünya",
+      "fallback_q2_wrong2": "Jüpiter",
+      "fallback_q2_wrong3": "Venüs",
+      "fallback_q3": "Romeo ve Juliet'i kim yazmıştır?",
+      "fallback_q3_correct": "William Shakespeare",
+      "fallback_q3_wrong1": "Charles Dickens",
+      "fallback_q3_wrong2": "Leo Tolstoy",
+      "fallback_q3_wrong3": "Mark Twain",
+      "footer_hint": "15 saniye içinde A, B, C veya D yaz!",
+      "incorrect": "😡 **YANLIŞ!**\n\nCevap **{letter}) {answer}** idi.\nBir dahaki sefere!",
+      "timeout": "⏱️ **SÜRE DOLDU!**\n\nCevap **{letter}) {answer}** idi.",
+      "title": "🧠 Trivia Sorusu"
+    }
+  },
   "help": {
     "title": "{emoji} Interactive Help Center {emoji}",
     "welcome_body": "Welcome! Use the selection box menu below to seamlessly flip through available toolsets and modules.\n\n**Quick Navigation:**\nSkip this menu entirely at any time using explicitly: `{prefix}help [command]`",
