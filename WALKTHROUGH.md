@@ -399,3 +399,89 @@
 
 - Step 4 (finish gate): compileall (Commands, core, main.py) OK. Full suite `C:/Python314/python.exe -m pytest -q` = 1451 passed, 7 skipped, 0 failed (integration baseline preserved; en/tr parity + placeholder parity green via test_i18n_core). No push/deploy/SSH/DB. Scope kept: Commands/forums.py, Commands/suggestions.py, locales/en.json, locales/tr.json, WALKTHROUGH.md only.
 
+## I18N-D9 (t_9067c5e5) — administration kalanı ingestion
+
+### Adım 0: merge + baseline
+- `git merge night/final5-i18n-integration` temiz (dal mevcuttu).
+- Etki kapısı (öncesi): ilgili test paketi (i18n_core/surfaces, category_permissions,
+  slash_permissions, giveaway_panel/end, ux_automod_whitelist, slash_ozel_ses,
+  command_docstrings, settings_write_api, perm_command_name_abuse,
+  autocomplete_abuse) = 200 passed.
+
+### Adım 1: db_settings.py + settings.py (logsys)
+- Etki analizi (öncesi): `_toggle_db_log`/`_toggle_log`/`DBSettings`/`Settings`
+  testlerde doğrudan çağrılmıyor (grep 0); imza değişikliği (log_name TR string
+  -> label_key) dosya-içi güvenli. `category` stringleri ("Yönetim ve Ayarlar")
+  help katalog eşlemesinin anahtarı olduğu için bilerek sabit bırakıldı.
+- Yeni bölüm `logsys` + `cmd.db/dblog/log.help` (en+tr, alfabetik). Ortak şalter
+  etiketleri iki dosyada paylaşıldı (label_*), kullanım metinleri {cmd} parametreli.
+- DB/komut adları/SQL değişmedi; `_resolve_ctx_loc` fake DB'de legacy "tr" korur.
+- Doğrulama (sonrası): py_compile OK; test_i18n_core 43 passed (en/tr parite).
+
+### Adım 2: permissions.py (perm)
+- Etki analizi (öncesi): parametre adları (komut_adi/rol/hedef/seviye/kategori/
+  gorunum) slash yüzeyine kayıtlı -> DOKUNULMADI. `_validate_category` testte
+  "kategori değil" alt-metnini bekliyor -> `locale="tr"` default ile lokalize
+  edildi (default tr = eski davranış). `CategorySyncConfirmView` testte buton
+  etiketiyle bulunuyor -> `locale` parametresi default "tr", butonlar açık
+  Button() kurulumuna çevrildi (decorator etiketi sabit kalamazdı).
+- Yeni bölüm `perm` (67 anahtar) + `cmd.*.help` (benzersiz komut adları).
+  Çakışan adlar (sync/liste/add/remove/list) cmd anahtarı ALMADI: translator
+  context adından türetir, aynı adlı başka komutların açıklamasını ezerdi;
+  bu yaprakların description literali EN kaynak metne çevrildi. Choice
+  etiketleri locale_str'a çevrildi, value'lar sabit (read/write/ac/kapat).
+  NOT: main KumihoTranslator choice_name bağlamını hiç çevirmediği için
+  locale_str choice etiketleri sync'te anahtar metni olarak görünebilir;
+  translator güncellemesi entegrasyon kartının konusu (bu kart core/main'e
+  dokunamaz).
+- Kategori-izin gövdesindeki orijinal literal `\n` hatası TR'de aynen korundu
+  (yeni metin üretmek kapsam dışı davranış değişikliği olurdu).
+- Doğrulama (sonrası): py_compile OK; i18n_core + category_permissions +
+  slash_permissions + perm_command_name_abuse + slash_final5_g6 = 98 passed.
+
+### Adım 3: automod.py (automod)
+- Etki analizi (öncesi/sonrası): handler'ların ilk satırı `ctx.defer` kalmalı
+  (test_slash_ozel_ses AST) -> locale defer SONRASI çözülüyor. Panel testleri
+  `view.btn_add.callback` desenine bağlı -> decorator butonlar korundu,
+  etiketler __init__ içinde `self.btn_X.label = t(...)` ile yerelleştiriliyor
+  (child.callback'te __name__ yok; item'lar instance başına kopyalanıyor,
+  prob ile doğrulandı). Aynı desen permissions CategorySyncConfirmView'a da
+  uygulandı (ayrı fix commit'i).
+- `t(..., key=...)` param adı t()'nin ilk argümanıyla çakışıyor (TypeError);
+  toggle_usage_line parametresi {filter_key} olarak yeniden adlandırıldı.
+- Listener metinleri: kaynakta zaten EN olan kanal mesajlarının EN karşılıkları
+  orijinal metin, TR karşılıkları gerçek çeviri (testlerde bu metinlere pin yok).
+- Pinned TR description literalleri (automod subs + whitelist subs) korundu;
+  cmd.automod/antilink/antispam/antiprofanity/antizalgo/whitelist.help eklendi.
+  add/remove için cmd anahtarı yok (çakışma).
+- Doğrulama (sonrası): py_compile OK; ux_automod_whitelist_panel +
+  slash_ozel_ses + category_permissions + i18n_core + slash_permissions +
+  perm_command_name_abuse = 109 passed.
+
+### Adım 4: giveaways.py (giveaway)
+- Etki analizi (öncesi): panel testleri `view.btn_X.callback` + modal label
+  kümesi {"Süre","Ödül"} + AST (on_submit/btn_confirm/btn_cancel ilk satırı
+  defer; _open_start_modal'da _panel_can_start < send_modal) pinliyor.
+  Desen: decorator butonlar + __init__'te label mutation (locale default "tr");
+  modal TextInput etiketleri __init__'te t() ile, başlık super().__init__(title=).
+- `format_panel_duration(secs, locale="tr")` geriye uyumlu (testler TR birim
+  bekliyor: "10dk"/"1g 1sa"/"0sn"). `_create_giveaway(..., loc=None)` son
+  parametre; eski çağıranlar etkilenmez. giveaway listesi core.i18n.plural
+  ile: EN _one/_other, TR yalnızca base (test_i18n_core kuralı).
+- FOOTER sabiti legacy uyumluluk için bırakıldı (dosya içinde artık kullanılmıyor).
+- Doğrulama (sonrası): py_compile OK; giveaway_panel + giveaway_end_generic_error
+  + command_docstrings + i18n_core + i18n_surfaces + autocomplete_abuse = 108 passed.
+
+### Bitiş kapısı
+- `python -m compileall` (5 dosya) OK.
+- Tam paket: `pytest -q` = 1451 passed, 7 skipped, 0 failed (yeni failure yok).
+- Kalan TR literaller bilinçli: cog `category` stringleri (help katalog
+  eşleme anahtarı), test_slash_ozel_ses'in pinlediği automod description'ları
+  (translator cmd.*.help üzerinden yerelleştiriliyor), görünürlük girdi
+  tokenları (aç/göster...), giveaways FOOTER legacy sabiti.
+- String-dispatch riski nedeniyle DOKUNULMAYAN tanımlayıcılar: permissions
+  parametre adları (komut_adi/rol/hedef/seviye/kategori/görünüm), DB kolon
+  adları, alias'lar, Choice value'ları.
+- Kapsam: yalnız 5 hedef dosya + locales/en.json + locales/tr.json +
+  WALKTHROUGH.md. Push/deploy/SSH/DB yok.
+
