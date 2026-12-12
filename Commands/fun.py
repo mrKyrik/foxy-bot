@@ -366,11 +366,15 @@ class Fun(commands.Cog):
         if member is None:
             return await ctx.send(f"Usage: `{ctx.prefix}rage @user [amount]`")
 
+        await self._add_rage_points(ctx, member, amount)
+
+    async def _add_rage_points(self, ctx: commands.Context, member: discord.Member, amount: int) -> None:
+        """Add ragebait points to a member (shared by the rage group body and rage add)."""
         g_id, u_id = str(ctx.guild.id), str(member.id)
         row = await self.bot.db.fetchone("SELECT points FROM ragepoints WHERE guild_id=? AND user_id=?", g_id, u_id)
         current = row["points"] if row else 0
         new_total = current + amount
-        
+
         await self.bot.db.execute(
             "INSERT OR REPLACE INTO ragepoints (guild_id, user_id, points) VALUES (?, ?, ?)",
             g_id, u_id, new_total
@@ -380,6 +384,15 @@ class Fun(commands.Cog):
             f"Added **{amount}** rage points to {member.mention}! "
             f"Total: {new_total}"
         )
+
+    @rage_group.command(name="add", aliases=["ver"])
+    async def rage_add(
+        self, ctx: commands.Context, member: discord.Member = None, *, amount: int = 5
+    ) -> None:
+        """Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`"""
+        if member is None:
+            return await ctx.send(f"Usage: `{ctx.prefix}rage add @user [amount]`")
+        await self._add_rage_points(ctx, member, amount)
 
     @rage_group.command(name="list")
     async def rage_list(self, ctx: commands.Context) -> None:
@@ -1046,7 +1059,11 @@ class Fun(commands.Cog):
 
 
     # ──────────────────────────────────────────────────────────────────────
-    # Slash komutları (/eğlence) — prefix komutlar geriye dönük korunur
+    # Slash commands — prefix commands are kept for backwards compatibility.
+    # Grouped under /etkilesim, /olcu, /rastgele and /rage to save global slots (43 -> 19).
+    etkilesim_slash = app_commands.Group(name="etkilesim", description="Sosyal etkileşim eylemleri: tokat, sarılma, dans ve benzeri")
+    olcu_slash = app_commands.Group(name="olcu", description="Şaka ölçüm komutları: gay, otizm, IQ ve aşk oranı ölçer")
+    rastgele_slash = app_commands.Group(name="rastgele", description="Rastgele içerik komutları: şaka, ilginç bilgi ve alay yazısı")
     # ──────────────────────────────────────────────────────────────────────
 
     async def _slash_usage(self, interaction: discord.Interaction, usage: str, title: str = "Eksik parametre") -> None:
@@ -1063,7 +1080,7 @@ class Fun(commands.Cog):
         other_text: str,
     ) -> None:
         if member is None:
-            await self._slash_usage(interaction, f"/{action} uye:@kullanıcı", "Kimi seçeceksin?")
+            await self._slash_usage(interaction, f"/etkilesim {action} uye:@kullanıcı", "Kimi seçeceksin?")
             return
         gif = await self.get_reaction_gif(action)
         if member.id == interaction.user.id:
@@ -1145,7 +1162,7 @@ class Fun(commands.Cog):
         )
         await interaction.followup.send(embed=embed, ephemeral=True)
 
-    @app_commands.command(name="joke", description="Rastgele bir şaka getirir")
+    @rastgele_slash.command(name="joke", description="Rastgele bir şaka getirir")
     @kumiho_app_check("public")
     async def slash_joke(self, interaction: discord.Interaction) -> None:
         """Rastgele şaka slash komutu."""
@@ -1168,7 +1185,7 @@ class Fun(commands.Cog):
         embed = build_fun_embed("😂 Rastgele Şaka", text, discord.Color.gold(), interaction.user)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="mock", description="Yazdığın metni alaycı büyük-küçük harfe çevirir")
+    @rastgele_slash.command(name="mock", description="Yazdığın metni alaycı büyük-küçük harfe çevirir")
     @app_commands.describe(mesaj="Alay edilecek metin")
     @kumiho_app_check("public")
     async def slash_mock(self, interaction: discord.Interaction, mesaj: str) -> None:
@@ -1178,7 +1195,7 @@ class Fun(commands.Cog):
         embed = build_fun_embed("🙃 Alay Modu", mocked, discord.Color.dark_teal(), interaction.user)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="love", description="İki kişi arasındaki aşk oranını ölçer")
+    @olcu_slash.command(name="love", description="İki kişi arasındaki aşk oranını ölçer")
     @app_commands.describe(uye="Aşkı ölçülecek ilk kişi", uye2="İkinci kişi (boş bırakılırsa sen olursun)")
     @kumiho_app_check("public")
     async def slash_love(
@@ -1243,7 +1260,7 @@ class Fun(commands.Cog):
 
     rage_slash = app_commands.Group(name="rage", description="Ragebait puanı yönetim komutları")
 
-    @rage_slash.command(name="ver", description="Bir üyeye ragebait puanı ekler")
+    @rage_slash.command(name="add", description="Bir üyeye ragebait puanı ekler")
     @app_commands.describe(uye="Puan eklenecek üye", miktar="Eklenecek puan, varsayılan 5")
     @app_commands.guild_only()
     @kumiho_app_check("public")
@@ -1274,7 +1291,7 @@ class Fun(commands.Cog):
         embed.add_field(name="Toplam", value=f"`{new_total} pts`", inline=True)
         await interaction.followup.send(embed=embed)
 
-    @rage_slash.command(name="listele", description="Sunucudaki en yüksek ragebait puanlarını listeler")
+    @rage_slash.command(name="list", description="Sunucudaki en yüksek ragebait puanlarını listeler")
     @kumiho_app_check("public")
     @app_commands.guild_only()
     async def slash_rage_list(self, interaction: discord.Interaction) -> None:
@@ -1306,7 +1323,7 @@ class Fun(commands.Cog):
         )
         await interaction.followup.send(embed=embed)
 
-    @rage_slash.command(name="sil", description="Bir üyenin ragebait puanından düşer")
+    @rage_slash.command(name="remove", description="Bir üyenin ragebait puanından düşer")
     @app_commands.describe(uye="Puanı düşürülecek üye", miktar="Düşürülecek puan")
     @app_commands.guild_only()
     @kumiho_app_check("public")
@@ -1346,7 +1363,7 @@ class Fun(commands.Cog):
         embed.add_field(name="Toplam", value=f"`{new_total} pts`", inline=True)
         await interaction.followup.send(embed=embed)
 
-    @rage_slash.command(name="ayarla", description="Bir üyenin ragebait puanını belirli bir değere ayarlar")
+    @rage_slash.command(name="set", description="Bir üyenin ragebait puanını belirli bir değere ayarlar")
     @app_commands.describe(uye="Puanı ayarlanacak üye", miktar="Yeni puan değeri")
     @app_commands.guild_only()
     @kumiho_app_check("public")
@@ -1371,7 +1388,7 @@ class Fun(commands.Cog):
         )
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="howgay", description="Bir kişinin eşcinsellik oranını şakayla ölçer")
+    @olcu_slash.command(name="howgay", description="Bir kişinin eşcinsellik oranını şakayla ölçer")
     @app_commands.describe(uye="Ölçülecek üye (boş bırakılırsa sen)")
     @kumiho_app_check("public")
     async def slash_howgay(
@@ -1397,7 +1414,7 @@ class Fun(commands.Cog):
         embed.add_field(name="Karar", value=verdict, inline=True)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="howaustic", description="Bir kişinin otizm oranını şakayla ölçer")
+    @olcu_slash.command(name="howaustic", description="Bir kişinin otizm oranını şakayla ölçer")
     @app_commands.describe(uye="Ölçülecek üye (boş bırakılırsa sen)")
     @kumiho_app_check("public")
     async def slash_howaustic(
@@ -1423,7 +1440,7 @@ class Fun(commands.Cog):
         embed.add_field(name="Karar", value=verdict, inline=True)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="iq", description="Bir kişinin IQ değerini günlük olarak şakayla ölçer")
+    @olcu_slash.command(name="iq", description="Bir kişinin IQ değerini günlük olarak şakayla ölçer")
     @app_commands.describe(uye="Ölçülecek üye (boş bırakılırsa sen)")
     @kumiho_app_check("public")
     async def slash_iq(
@@ -1616,7 +1633,7 @@ class Fun(commands.Cog):
         )
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="fact", description="Rastgele ilginç bir bilgi gönderir")
+    @rastgele_slash.command(name="fact", description="Rastgele ilginç bir bilgi gönderir")
     @kumiho_app_check("public")
     async def slash_fact(self, interaction: discord.Interaction) -> None:
         """İlginç bilgi slash komutu."""
@@ -1726,7 +1743,7 @@ class Fun(commands.Cog):
 
         await msg.edit(embed=embed)
 
-    @app_commands.command(name="slap", description="Bir üyeye şakayla tokat atar")
+    @etkilesim_slash.command(name="slap", description="Bir üyeye şakayla tokat atar")
     @app_commands.describe(uye="Tokat atılacak üye", sebep="İsteğe bağlı sebep")
     @kumiho_app_check("public")
     async def slash_slap(
@@ -1738,7 +1755,7 @@ class Fun(commands.Cog):
         """Tokat slash komutu."""
         await interaction.response.defer()
         if uye is None:
-            return await self._slash_usage(interaction, "/slap uye:@kullanıcı [sebep]", "Kimi tokatlayacaksın?")
+            return await self._slash_usage(interaction, "/etkilesim slap uye:@kullanıcı [sebep]", "Kimi tokatlayacaksın?")
         msgs = [
             f"**{{author}}**, **{{target}}** kişisine dev kokulu ıslak alabalıkla tokat attı! 🐟",
             f"**{{author}}**, **{{target}}** kişisine gıcırdayan lastik tavukla tokat attı! 🐔",
@@ -1755,7 +1772,7 @@ class Fun(commands.Cog):
         )
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="hug", description="Bir üyeye sarılır")
+    @etkilesim_slash.command(name="hug", description="Bir üyeye sarılır")
     @app_commands.describe(uye="Sarılınacak üye")
     @kumiho_app_check("public")
     async def slash_hug(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1767,7 +1784,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisine sımsıcak sarıldı! ❤️",
         )
 
-    @app_commands.command(name="pat", description="Bir üyenin kafasını okşar")
+    @etkilesim_slash.command(name="pat", description="Bir üyenin kafasını okşar")
     @app_commands.describe(uye="Kafası okşanacak üye")
     @kumiho_app_check("public")
     async def slash_pat(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1779,7 +1796,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisinin kafasını usulca okşadı! ✨",
         )
 
-    @app_commands.command(name="kiss", description="Bir üyeyi öper")
+    @etkilesim_slash.command(name="kiss", description="Bir üyeyi öper")
     @app_commands.describe(uye="Öpülecek üye")
     @kumiho_app_check("public")
     async def slash_kiss(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1791,7 +1808,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisini sevgiyle öptü! 💙",
         )
 
-    @app_commands.command(name="cuddle", description="Bir üyeyle kucaklaşır")
+    @etkilesim_slash.command(name="cuddle", description="Bir üyeyle kucaklaşır")
     @app_commands.describe(uye="Kucaklaşılacak üye")
     @kumiho_app_check("public")
     async def slash_cuddle(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1803,7 +1820,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisine sımsıkı sarıldı! 🧸",
         )
 
-    @app_commands.command(name="bite", description="Bir üyeyi şakayla ısırır")
+    @etkilesim_slash.command(name="bite", description="Bir üyeyi şakayla ısırır")
     @app_commands.describe(uye="Isırılacak üye")
     @kumiho_app_check("public")
     async def slash_bite(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1815,7 +1832,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisini ısırdı! Ah! 😬",
         )
 
-    @app_commands.command(name="punch", description="Bir üyeye şakayla yumruk atar")
+    @etkilesim_slash.command(name="punch", description="Bir üyeye şakayla yumruk atar")
     @app_commands.describe(uye="Yumruk atılacak üye")
     @kumiho_app_check("public")
     async def slash_punch(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1827,7 +1844,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisine yumruk attı! 👊",
         )
 
-    @app_commands.command(name="poke", description="Bir üyeyi şakayla dürtükler")
+    @etkilesim_slash.command(name="poke", description="Bir üyeyi şakayla dürtükler")
     @app_commands.describe(uye="Dürtüklenecek üye")
     @kumiho_app_check("public")
     async def slash_poke(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1839,7 +1856,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisini dürtükledi! Dikkat et! 👈",
         )
 
-    @app_commands.command(name="lick", description="Bir üyeyi şakayla yalar")
+    @etkilesim_slash.command(name="lick", description="Bir üyeyi şakayla yalar")
     @app_commands.describe(uye="Yalanacak üye")
     @kumiho_app_check("public")
     async def slash_lick(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1851,7 +1868,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisini yaladı! 😛",
         )
 
-    @app_commands.command(name="boop", description="Bir üyenin burnuna şakayla dokunur")
+    @etkilesim_slash.command(name="boop", description="Bir üyenin burnuna şakayla dokunur")
     @app_commands.describe(uye="Burnu dürtüklenecek üye")
     @kumiho_app_check("public")
     async def slash_boop(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1863,7 +1880,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisinin burnuna boop yaptı! Boop! 👃",
         )
 
-    @app_commands.command(name="tickle", description="Bir üyeyi şakayla gıdıklar")
+    @etkilesim_slash.command(name="tickle", description="Bir üyeyi şakayla gıdıklar")
     @app_commands.describe(uye="Gıdıklanacak üye")
     @kumiho_app_check("public")
     async def slash_tickle(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1875,7 +1892,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisini gıdıkladı! 😂",
         )
 
-    @app_commands.command(name="wave", description="Bir üyeye el sallar")
+    @etkilesim_slash.command(name="wave", description="Bir üyeye el sallar")
     @app_commands.describe(uye="El sallanacak üye")
     @kumiho_app_check("public")
     async def slash_wave(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1887,7 +1904,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisine el salladı! 👋",
         )
 
-    @app_commands.command(name="highfive", description="Bir üyeyle çak bir beşlik yapar")
+    @etkilesim_slash.command(name="highfive", description="Bir üyeyle çak bir beşlik yapar")
     @app_commands.describe(uye="Çak bir beşlik yapılacak üye")
     @kumiho_app_check("public")
     async def slash_highfive(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1899,7 +1916,7 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisiyle çak bir beşlik yaptı! 🖐️",
         )
 
-    @app_commands.command(name="cry", description="Ağlar (isteğe bağlı olarak bir üye yüzünden)")
+    @etkilesim_slash.command(name="cry", description="Ağlar (isteğe bağlı olarak bir üye yüzünden)")
     @app_commands.describe(uye="Yüzünden ağlanacak üye (isteğe bağlı)")
     @kumiho_app_check("public")
     async def slash_cry(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1913,7 +1930,7 @@ class Fun(commands.Cog):
         embed = build_fun_embed(None, desc, discord.Color.from_rgb(100, 180, 255), interaction.user, image_url=gif)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="laugh", description="Kahkaha atar (isteğe bağlı olarak bir üyeye)")
+    @etkilesim_slash.command(name="laugh", description="Kahkaha atar (isteğe bağlı olarak bir üyeye)")
     @app_commands.describe(uye="Kendisine gülünecek üye (isteğe bağlı)")
     @kumiho_app_check("public")
     async def slash_laugh(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1927,7 +1944,7 @@ class Fun(commands.Cog):
         embed = build_fun_embed(None, desc, discord.Color.from_rgb(255, 230, 100), interaction.user, image_url=gif)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="blush", description="Kızarır (isteğe bağlı olarak bir üye yüzünden)")
+    @etkilesim_slash.command(name="blush", description="Kızarır (isteğe bağlı olarak bir üye yüzünden)")
     @app_commands.describe(uye="Yüzünden kızarılan üye (isteğe bağlı)")
     @kumiho_app_check("public")
     async def slash_blush(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
@@ -1941,14 +1958,14 @@ class Fun(commands.Cog):
         embed = build_fun_embed(None, desc, discord.Color.from_rgb(255, 100, 150), interaction.user, image_url=gif)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="yeet", description="Bir üyeyi şakayla uzaya fırlatır")
+    @etkilesim_slash.command(name="yeet", description="Bir üyeyi şakayla uzaya fırlatır")
     @app_commands.describe(uye="Fırlatılacak üye")
     @kumiho_app_check("public")
     async def slash_yeet(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
         """Yeet slash komutu."""
         await interaction.response.defer()
         if uye is None:
-            return await self._slash_usage(interaction, "/yeet uye:@kullanıcı")
+            return await self._slash_usage(interaction, "/etkilesim yeet uye:@kullanıcı")
         gif = await self.get_reaction_gif("yeet")
         if uye.id == interaction.user.id:
             desc = f"**{interaction.user.display_name}** ödevini uzaya fırlattı! 🌍"
@@ -1957,7 +1974,7 @@ class Fun(commands.Cog):
         embed = build_fun_embed(None, desc, discord.Color.from_rgb(255, 80, 80), interaction.user, image_url=gif)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="dance", description="Dans eder (isteğe bağlı olarak bir üyeyle)")
+    @etkilesim_slash.command(name="dance", description="Dans eder (isteğe bağlı olarak bir üyeyle)")
     @app_commands.describe(uye="Birlikte dans edilecek üye (isteğe bağlı)")
     @kumiho_app_check("public")
     async def slash_dance(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
