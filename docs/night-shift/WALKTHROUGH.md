@@ -2305,3 +2305,15 @@ Bitis kapisi: `C:/Python314/python.exe -m pytest -q` -> 1401 passed, 7 skipped, 
 - DE `forums`: 39 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
 - DE `events`: 52 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
 - DE `owner`: 46 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
+
+### Doğrulama çıktısı (python3 _de_tmp/build_de.py → sonra silindi)
+ticket: OK 88 keys
+giveaway: OK 84 keys
+suggestions: OK 63 keys
+forums: OK 39 keys
+events: OK 52 keys
+owner: OK 46 keys
+de.json valid JSON; scope keys en==de: 372; placeholder sets identical per key
+VERIFY PASS
+- EN ile birebir aynı kalan 25 değerin tamamı usage/sözdizimi satırları ve Almancada da aynı yazılan sözcükler (Server, Status, Forum, Bot, Economy, `{mins}m {secs}s`).
+- Kod dosyasına dokunulmadı; yalnızca `locales/de.json` + bu walkthrough. Push yapılmadı.
