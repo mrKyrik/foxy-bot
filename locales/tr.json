@@ -329,6 +329,7 @@
       },
       "level": {
         "blocked_channels_label": "**🚫 Yasaklı Kanallar:**\n",
+        "detailed_placeholder": "⚙️ Detaylı Ayarlar (Seviye)...",
         "ignore_placeholder": "🚫 XP Kazanılmayacak Kanalları Seç (Opsiyonel)",
         "invalid_positive": "❌ Lütfen geçerli pozitif bir sayı girin.",
         "invalid_positive_mult": "❌ Lütfen geçerli pozitif bir sayı girin (Örn: 1.5).",

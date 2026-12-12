@@ -329,6 +329,7 @@
       },
       "level": {
         "blocked_channels_label": "**🚫 Blocked Channels:**\n",
+        "detailed_placeholder": "⚙️ Detailed Settings (Level)...",
         "ignore_placeholder": "🚫 Select channels that earn no XP (Optional)",
         "invalid_positive": "❌ Please enter a valid positive number.",
         "invalid_positive_mult": "❌ Please enter a valid positive number (e.g. 1.5).",
