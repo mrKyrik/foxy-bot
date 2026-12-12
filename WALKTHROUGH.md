@@ -54,3 +54,38 @@
 - Sonrası etki taraması: `_update_status` çağıranları yine approve/deny/consider (slash+prefix
   hybrid) + ux dalındaki panel yolu (imza aynı, uyumlu); kırılım yok.
 - Kapsam: push/deploy/SSH/.env/şema yok; tek commit `night/suggestions-status-log` dalında.
+
+---
+
+# I18N-D8a — tickets.py tam ingestion (t_ebf7226b)
+
+## 1. Ön etki analizi (kod değişikliği öncesi)
+- `git merge night/final5-i18n-integration`: temiz merge (a9fe566); push yok.
+- Çağıranlar: `TicketOpenView` — `Commands/administration/setup.py:536` (locale'siz) +
+  `main.py:633` persistent kayıt; `TicketCloseView` — `Commands/forms.py:221`
+  (positional ticket_id) + modal `on_submit` + `main.py:634`; `TicketConfirmCloseView`
+  — `main.py:635` + close butonu; `TicketReasonModal` yalnız ticket içi.
+  → View/modal imzalarına geriye uyumlu, sona eklenen opsiyonel `locale=None` parametresi.
+- Persistent view'lar (main.py kaydı) locale'siz kurulur: buton etiketleri yeni
+  panellerde çözümlenen dilde, callback'ler etkileşimden taze çözümleme yapar;
+  eski mesajlardaki etiketler değişmez (kapsam notu).
+- Test kısıtları: `test_discord_ux` modal `on_submit` ilk satır defer ister;
+  `test_error_leak_discord` kanal-hatası metninde "bir hata oluştu" arar (TR
+  fallback şart); transcript testleri `generate_html_transcript(channel, bot)`
+  imzasını ve "Ticket Transcript: ticket-42" çıktısını pinler.
+- Baz: ticket testleri 68 passed (15 dosyalı paket koşuldu).
+- `Tickets.category = "Destek ve İletişim"`: main.py `_HELP_CATEGORY_KEYS`
+  eşlemesinin girdisi (sabit kimlik) — DOKUNULMADI; anahtar yokluğu main.py
+  kapsamında takip notu (aşağıda).
+- Dokunulmayacaklar: custom_id'ler, komut adları/alias, DB anahtarları
+  (`ticket_create_on` vb.), kanal adı `ticket_id`, DB'den gelen panel
+  başlığı/açıklaması (yönetici içerik), kullanıcı sebebi.
+
+## 2. Adım 1 — locale anahtarları (en önce, tr aynen)
+- Yeni `ticket` bölümü: 87 anahtar, alfabetik, dosyaların sonuna CRLF korunarak eklendi.
+- TR değerleri mevcut Türkçe metinlerin aynısı; önceden İngilizce olan transcript
+  başlıkları davranış korunarak iki dilde de aynı bırakıldı.
+- Komut `description`/`describe` metinleri `locale_str("ticket.…")` ile anahtara
+  bağlandı (KumihoTranslator noktalı-anahtar yolu); `cmd.<name>.help` eklenmedi
+  (setup/add/remove jenerik adları başka cog'lara sızabilirdi).
+
