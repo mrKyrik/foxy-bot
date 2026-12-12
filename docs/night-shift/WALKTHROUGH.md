@@ -678,3 +678,11 @@
 - Oneri ozeti (belge: docs/night-shift/slash-grouping/leveling-ses.md): 6 slot -> 4 slot (-2): /leaderboard_xp + /leaderboard_voice tek /leaderboard xp|voice altinda; /rankpanel kaldirildi (8 butonun tamami birincil yola eslendi, yetenek kaybi yok); carpanpanel prefix girisi kaldirma onerisi; channel/xp_rate ara gruplarini duzlestirme (slot etkisi 0, yazim kazanci); /rank SIK dogrudan parametre, /level yapraklari dogrudan parametre (panel yalniz kesif/sonuc), oda aksiyonlari slash'a cikmadan kanal panelinde kalir. Repo toplami 122/122 -> 120/122.
 - Degisen dosyalar: yalniz docs/night-shift/slash-grouping/leveling-ses.md (yeni) + bu WALKTHROUGH kaydi. Urun kodu, test, sema DEGISMEdi; push/deploy yok. Test kosulmadi (doc-only kart; sayimlar AST/grep ciktisiyle dogrulandi).
 - Sonraki adim: oneri uygulanacaksa ayri kod kartlari (liderlik grubu, rankpanel emekliligi + /level uye akisi faz-2, duzlestirme, carpanpanel kaldirma) + test_slash_global_limit 122 sabiti guncellemesiyle.
+
+## 2026-12-12 GRUP-3G leveling nihai plan teyidi (t_6d01d961)
+- Adim 1 (oryantasyon): kanban_show(t_6d01d961) okundu; workspace t_bb603548 worktree'si, dal kumiho/t_bb603548-grup-3-leveling-ozel-ses-slash-gruplama, HEAD 3f4ea78 (GRUP-3 commit'i), git status temiz dogrulandi.
+- Adim 2 (hedef belge): docs/night-shift/slash-grouping/leveling-ses.md tam okundu (260 satir); WALKTHROUGH tail kontrol edildi (son kayit GRUP-3 t_bb603548, satir 674-680).
+- Adim 3 (slot teyidi): grep ile dogrulandi - §3.1 "6 slot -> 4 slot" (satir 123), §5 "Alan toplam ust slot 6 -> 4 (-2)" (satir 242), repo toplam 122/122 -> 120/122 (satir 246). Alan slotu degismedi (6->4) teyidi bu satirlardan; urun kodu bu adimda degistirilmedi.
+- Adim 4 (nihai isaret): belge sonuna (satir 260 sonrasi) "Nihai Plan onayi (GRUP-3G, t_6d01d961, 2026-12-12)" satiri eklendi - belge leveling + ozel ses icin nihai plan isaretli, slot 6->4 aynen, uygulama ayri kod kartlarina ait.
+- Adim 5 (kapsam kontrolu): yalniz doc guncellendi (leveling-ses.md + bu WALKTHROUGH kaydi); Commands/, core/, web/, tests/, main.py'ye dokunulmadi, urun kodu/test/sema DEGISMEdi, push/deploy yok. Test kosulmadi (doc-only kart).
+- Adim 6 (commit): degisiklikler ayni dalda commit'lendi (hash kanban_complete ozetinde); rate-limit 429 olmadigi icin block gerekmedi.

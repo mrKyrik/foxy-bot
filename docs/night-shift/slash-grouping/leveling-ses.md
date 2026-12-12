@@ -258,3 +258,6 @@ Kayıp yollar: `/rankpanel`, `/level channel` çıplak, `/level xp_rate`
 4) `carpanpanel` prefix girişini kaldır (panel akışı setup gövdesi içinden sürsün);
 5) `tests/test_slash_leveling.py` + `tests/test_slash_ozel_ses.py` eşliği +
    global limit testi (122 sabiti 120'ye güncellenir) ile doğrula.
+
+---
+**Nihai Plan onayı (GRUP-3G, t_6d01d961, 2026-12-12):** Bu belge leveling + özel ses alanı için nihai plan olarak işaretlenmiştir; alan üst slash slotu değişmedi (**6 → 4**, §3.1 ve §5). Uygulama ayrı kod kartlarıyla yapılır; bu onay ürün kodunu değiştirmez.
