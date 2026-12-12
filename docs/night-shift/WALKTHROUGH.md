@@ -670,3 +670,15 @@
 - Kullanim taramasi notu: wallet yolunu string olarak tasiyan baska yer yok (repo geneli tarama: yalniz bu 2 dosya). 182 worktree'nin hicbiri detached degil; 44 zip-worktree index'i temizlendi; t_3a3f2d07 (eszamanli running web_sessions) branch'i de rewrite'a dahil oldu - yeni commit'leri yeni tarihe baglanir, commit-map FINAL-4'un.
 - Commit: `night/wallet-history-purge` dalinda (yeni main f165c9f uzerinden) - hash kanban_complete ozetinde. Push/deploy/force-push YOK.
 - Kalan insan isi: Oracle wallet yenileme + DB sifre rotate + sunucuda core/wallet guncelleme + pm2 restart (WALLET-ROTATE.md §2-4), SONRASINDA ayri adim remote rewrite (§5) ve pre-purge yedek aynasinin imhasi (§6).
+
+## 2026-12-12 17:57 watchdog turu
+- Komut: STATE.md okundu (FINALIZE MODU aktif); STOP yok; `hermes kanban --board kumiho-night dispatch` (hepsi 0) + `list`/`stats` + `show t_ec2c8cfc`/`show t_3a3f2d07` + `git log --oneline main -8`.
+- Bulgu: 198 done / 0 ready / 0 running / 0 blocked. FINALIZE sırası tamam (P0-1 t_26a9a717 done, web_sessions t_3a3f2d07 done, FINAL-4 t_ec2c8cfc done; FINAL-4: force-with-lease yalnız main, CI/deploy success, sunucu 193eecf, pm2 online, registry 252 satır — show özetinden). main `e9ef35d`; `--no-merged main` = 4 eski dal (analyze-*, document-gemini-*, feature/db, UX-I kumiho ref artık ana oturum commit'leriyle kapsanmış görünüyor — bu turda dokunulmadı).
+- Etki analizi: yalnız STATE.md + WALKTHROUGH.md append; ürün kodu değişmedi, kullanım taraması gerektiren değişiklik yok; test koşulmadı (kod değişikliği yok).
+- Sonuç: FINALIZE modu (yeni kart AÇMA) gereği yeni kart açılmadı. Kalan insan işleri FINAL-4 özetindeki gibi (rotate teyidi, DBA migration + TOKEN_ENCRYPTION_KEY, canlı test, yedek imhası). Push/deploy/SSH/DB şema/.env yok.
+
+## 2026-12-12 18:14 watchdog turu
+- Komut: STATE.md okundu (FINALIZE MODU aktif); STOP yok; `hermes kanban --board kumiho-night dispatch` (hepsi 0) + `list`/`stats` + `git log main` (main `e9ef35d`).
+- Bulgu: 198 done / 0 ready / 0 running / 0 blocked — 17:57 turuna göre değişiklik yok. FINALIZE sırası tamam (P0-1, t_3a3f2d07, FINAL-4 done).
+- Etki analizi: yalnız STATE.md + WALKTHROUGH.md append; ürün kodu değişmedi, kullanım taraması gerektiren değişiklik yok; test koşulmadı (kod değişikliği yok).
+- Sonuç: FINALIZE modu (yeni kart AÇMA) gereği yeni kart açılmadı, repo analizi tekrarlanmadı. FINALIZE'ın kaldırılıp kaldırılmayacağı ana oturum kararında. Push/deploy/SSH/DB şema/.env yok.

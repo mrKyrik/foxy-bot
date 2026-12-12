@@ -54,34 +54,34 @@ takipli değilse (dal henüz merge edilmediyse) çıktı
   bu durumda çıktı `~/.hermes/state/.../SUPERVISOR.md` altında kalır.
 
 <!-- SUPERVISOR:OTOMATIK:BASLANGIC -->
-### Otomatik durum — 2026-12-11 16:06 Türkiye Standart Saati
+### Otomatik durum — 2026-12-12 18:05 Türkiye Standart Saati
 
-- **Dal / denetim anındaki HEAD:** `night/slash-audit` @ `c51cfc7` · kirli dosya: 1
-- **Envanter:** slash 5 komut + 6 alt komut + 2 grup · prefix 109 komut + 41 alt komut (13 grup)
+- **Dal / denetim anındaki HEAD:** `night/wallet-history-purge` @ `ec321a4` · kirli dosya: 16
+- **Envanter:** slash 43 komut + 14 alt komut + 4 grup · prefix 120 komut + 58 alt komut (18 grup)
 - **Denetim ilerlemesi:** 0/15 madde kapali
 - **Acik maddeler:** P0-1, P0-2, P1-1, P1-2, P1-3, P1-4, P1-5, P2-1, P2-2, P2-3, P2-4, P2-5, P2-6, P2-7, P2-8
-- **Acik bulgu:** 15 (P0:2 P1:5 P2:8)
+- **Acik bulgu:** 9 (P0:0 P1:3 P2:6)
 
 | ID | Öncelik | Durum | Bulgu | Ölçüm |
 |---|---|---|---|---|
 | KIRIK | P0 | ✅ kapalı | Syntax hatasi (komut dosyasi parse edilemiyor) | yok |
-| P0-1 | P0 | ❌ açık | Slash komutlarda prefix check (kumiho_check) — yetki denetimi olu | /yetki ekle, /yetki kaldir, /yetki listele, /komut-kapat, /komut-ac, /panel-yetki ekle (+2) |
-| P0-2 | P0 | ❌ açık | Acilista tree.sync() yok (slash komutlar bayat kalabilir) | main.py setup_hook/on_ready icinde tree.sync() yok; yalniz f.sync |
-| P1-1 | P1 | ❌ açık | defer yok / yanit oncesi ag cagrisi (3 sn riski) | defer yok: 11/11; riskli yol: /form_mesaji_gonder |
-| P1-2 | P1 | ❌ açık | guild_only yok (DM'de hatali davranis) | /yetki ekle, /yetki kaldir, /yetki listele, /komut-kapat, /komut-ac, /panel-yetki ekle (+5) |
-| P1-3 | P1 | ❌ açık | Parametre aciklamasi (app_commands.describe) eksik | /yetki ekle, /yetki kaldir, /yetki listele, /komut-kapat, /komut-ac, /panel-yetki ekle (+5) |
+| P0-1 | P0 | ✅ kapalı | Slash komutlarda prefix check (kumiho_check) — yetki denetimi olu | yok |
+| P0-2 | P0 | ✅ kapalı | Acilista tree.sync() yok (slash komutlar bayat kalabilir) | main.py'de tree.sync() bulundu |
+| P1-1 | P1 | ✅ kapalı | defer yok / yanit oncesi ag cagrisi (3 sn riski) | defer yok: 0/57; riskli yol: /say |
+| P1-2 | P1 | ❌ açık | guild_only yok (DM'de hatali davranis) | /yetki ekle, /yetki kaldir, /yetki listele, /komut-kapat, /komut-ac, /panel-yetki ekle (+39) |
+| P1-3 | P1 | ❌ açık | Parametre aciklamasi (app_commands.describe) eksik | /yetki listele, /panel-yetki listele, /joke, /rage listele, /meme, /cat (+11) |
 | P1-4 | P1 | ❌ açık | Izin anahtari leaf name (qualified_name kullanilmiyor) | core/checks.py interaction.command.name kullaniyor; /yetki ekle ve /panel-yetki ekle cakisir |
-| P1-5 | P1 | ❌ açık | Genel app command hatasinda kullaniciya yanit yok | main.py on_app_command_error yalniz log yaziyor |
-| P2-1 | P2 | ❌ açık | Yanit bicimi tutarsiz (embed / duz metin) | embed: 7 · duz metin: 4 |
-| P2-2 | P2 | ❌ açık | Yonetici mutasyonlari public (ephemeral degil) | /yetki ekle, /yetki kaldir, /komut-kapat, /komut-ac, /panel-yetki ekle, /panel-yetki sil |
-| P2-3 | P2 | ❌ açık | Isim/docstring kurali (hyphen-underscore, {prefix} kullanimi) | hyphen: /komut-kapat, /komut-ac; doc'ta {prefix}: /yetki ekle, /yetki kaldir, /yetki listele, /form_olustur |
-| P2-4 | P2 | ❌ açık | Grup duzeyinde default_permissions yok | 2/2 grup izinsiz |
-| P2-5 | P2 | ❌ açık | Prefix/slash cift bakim riski (envanter farki) | prefix 109+41 · slash 5+6 |
-| P2-6 | P2 | ❌ açık | Slash regresyon testi yok | app_commands gecen test dosyasi: 0 |
-| P2-7 | P2 | ❌ açık | Slash komutlarda cooldown yok | /yetki ekle, /yetki kaldir, /yetki listele, /komut-kapat, /komut-ac, /panel-yetki ekle (+5) |
+| P1-5 | P1 | ✅ kapalı | Genel app command hatasinda kullaniciya yanit yok | generic dal yanitliyor |
+| P2-1 | P2 | ❌ açık | Yanit bicimi tutarsiz (embed / duz metin) | embed: 6 · duz metin: 51 |
+| P2-2 | P2 | ✅ kapalı | Yonetici mutasyonlari public (ephemeral degil) | yok |
+| P2-3 | P2 | ❌ açık | Isim/docstring kurali (hyphen-underscore, {prefix} kullanimi) | hyphen: /komut-kapat, /komut-ac; doc'ta {prefix}: yok |
+| P2-4 | P2 | ❌ açık | Grup duzeyinde default_permissions yok | 4/4 grup izinsiz |
+| P2-5 | P2 | ❌ açık | Prefix/slash cift bakim riski (envanter farki) | prefix 120+58 · slash 43+14 |
+| P2-6 | P2 | ✅ kapalı | Slash regresyon testi yok | app_commands gecen test dosyasi: 4 |
+| P2-7 | P2 | ❌ açık | Slash komutlarda cooldown yok | /yetki ekle, /yetki kaldir, /yetki listele, /komut-kapat, /komut-ac, /panel-yetki ekle (+51) |
 | P2-8 | P2 | ❌ açık | Yerellestirme (locale) yok | name_localizations/description_localizations yok (TR-only) |
 
 - **Değişim (önceki çalışmaya göre):** değişiklik yok
 
-_Son çalışma: 2026-12-11 16:06 Türkiye Standart Saati · supervisor v1.0 · salt-okunur_
+_Son çalışma: 2026-12-12 18:05 Türkiye Standart Saati · supervisor v1.0 · salt-okunur_
 <!-- SUPERVISOR:OTOMATIK:BITIS -->
