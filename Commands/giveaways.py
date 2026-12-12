@@ -216,6 +216,13 @@ class Giveaways(commands.Cog):
             data["history"].append(gw)
             return
         except Exception:
+            log.exception(
+                "_end_giveaway: cekilis mesaji cekilemedi, kayit history'e "
+                "tasiniyor (message_id=%s, prize=%r)",
+                gw.get("message_id"),
+                gw.get("prize"),
+            )
+            data["history"].append(gw)
             return
 
         reaction = discord.utils.get(msg.reactions, emoji="🎉")
