@@ -879,6 +879,54 @@
     },
     "reroll": {
       "help": "Picks a new winner for a finished giveaway."
+    },
+    "bdsm": {
+      "help": "Requests the BDSM category (returns a joke response)"
+    },
+    "botban": {
+      "help": "Bans a user from using the bot (legacy prefix path)."
+    },
+    "botunban": {
+      "help": "Removes a user's bot ban (legacy prefix path)."
+    },
+    "eco-give": {
+      "help": "Adds economy balance to a user."
+    },
+    "eco-take": {
+      "help": "Removes economy balance from a user."
+    },
+    "ecoban": {
+      "help": "Bans a user from the economy system (legacy prefix path)."
+    },
+    "ecounban": {
+      "help": "Removes a user's economy ban (legacy prefix path)."
+    },
+    "feet": {
+      "help": "Requests the feet category (returns a joke response)"
+    },
+    "givemoney": {
+      "help": "Adds economy balance to a user (legacy prefix path)."
+    },
+    "hentai": {
+      "help": "Requests the hentai category (returns a joke response)"
+    },
+    "nsfw": {
+      "help": "Groups the 18+ content commands; all return a joke response"
+    },
+    "owner": {
+      "help": "Bot owner admin commands (economy balance, bans)."
+    },
+    "rule34": {
+      "help": "Searches rule34 (returns a joke response)"
+    },
+    "sync": {
+      "help": "Syncs slash commands to this server."
+    },
+    "sync_roles": {
+      "help": "Syncs user roles with the database (legacy prefix path)."
+    },
+    "takemoney": {
+      "help": "Removes economy balance from a user (legacy prefix path)."
     }
   },
   "setup": {
@@ -2946,5 +2994,83 @@
     "revoked_title": "✅ Permission Removed",
     "visibility_hide": "hide",
     "visibility_show": "show"
+  },
+  "nsfw": {
+    "category_requested": "*Requested category: `{category}`*",
+    "footer": "Kumiho • 18+",
+    "quote_1": "Go to horny jail immediately, you absolute donkey! 🐴",
+    "quote_2": "What the hell are you looking for, you horny ass donkey? 🐴",
+    "quote_3": "Seriously? Go touch some grass, you horny donkey! 🐴",
+    "quote_4": "Get out of here before I kick your horny donkey ass! 🐴",
+    "quote_5": "Stop looking for BDSM and get a job, you horny little donkey! 🐴",
+    "quote_6": "My database is pure, unlike your horny donkey mind! 🐴",
+    "quote_7": "No way, you horny donkey! I am not showing you that. 🐴",
+    "quote_8": "Seek help, you absolute horny donkey! 🐴",
+    "title": "🐴 Horny Jail"
+  },
+  "owner": {
+    "ban": {
+      "action_param": "ban or unban",
+      "banned_bot": "{mention} has been banned from using the bot.",
+      "banned_eco": "{mention} has been banned from the economy system.",
+      "system_bot": "Bot",
+      "system_eco": "Economy",
+      "system_param": "Ban system: eco or bot",
+      "title_banned": "⛔ {system} Ban",
+      "title_unbanned": "✅ {system} Ban Removed",
+      "unbanned_bot": "{mention}'s bot ban has been removed.",
+      "unbanned_eco": "{mention}'s economy ban has been removed.",
+      "usage": "/owner ban target:<user> system:<eco|bot> action:<ban|unban>",
+      "usage_body": "Select the user to ban; system must be `eco`/`bot`, action must be `ban`/`unban`.",
+      "user_not_found_body": "The specified target user could not be resolved."
+    },
+    "eco_give": {
+      "added_body": "**{amount}** coins were added to {mention}'s wallet.",
+      "added_title": "💰 Balance Added",
+      "amount_param": "Amount to add (whole number greater than 0)",
+      "amount_value": "`+{amount}`",
+      "usage": "/owner eco-give target:<user> amount:<amount>",
+      "usage_body": "Enter a valid target user and an amount **greater than 0**."
+    },
+    "eco_take": {
+      "amount_at_most_value": "`-{amount}` (at most)",
+      "amount_param": "Amount to remove (whole number greater than 0)",
+      "deducted_body": "At most **{amount}** coins were deducted from {mention}.",
+      "deducted_title": "💸 Balance Deducted",
+      "usage": "/owner eco-take target:<user> amount:<amount>",
+      "usage_body": "Enter a valid target user and an amount **greater than 0**."
+    },
+    "field_amount": "Amount",
+    "field_authority": "Authorized by",
+    "field_global_commands": "Global Commands",
+    "field_server": "Server",
+    "field_subject_user": "User",
+    "field_synced": "Synced",
+    "field_system": "System",
+    "only_owner_body": "These commands can only be used by the bot owners.",
+    "only_owner_footer": "Kumiho • Owner",
+    "only_owner_title": "No Permission",
+    "param_target": "Target user (pick from the server)",
+    "unresolved_user": "User (ID: {user_id})",
+    "usage_body": "Sub-commands: `eco-give` (add coins), `eco-take` (remove coins), `ban` (system: eco|bot, action: ban|unban).",
+    "user_not_found_body": "The specified target user could not be resolved. Try a mention, ID, or the username on this server.",
+    "user_not_found_title": "User Not Found",
+    "sync": {
+      "error_body": "Slash commands could not be synced. Details were written to the logs.",
+      "error_title": "Sync Error",
+      "success_body": "**{count}** commands are now live on this server.",
+      "success_body_one": "**{count}** command is now live on this server.",
+      "success_body_other": "**{count}** commands are now live on this server.",
+      "success_title": "Slash Commands Synced"
+    }
+  },
+  "role_sync": {
+    "done_body": "Successfully synced **{roles}** roles across **{members}** members. (Web UI bars were created.)",
+    "done_title": "Sync Complete",
+    "footer": "Kumiho • /setup sync-roles",
+    "logs_off_body": "Role logs (mod_role_on) are disabled in the database! Please enable the settings first.",
+    "logs_off_title": "Role Logs Disabled",
+    "progress_body": "Scanning member roles, please wait... (This may take a while depending on server size.)",
+    "progress_title": "Syncing Roles"
   }
 }

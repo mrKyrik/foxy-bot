@@ -485,3 +485,28 @@
 - Kapsam: yalnız 5 hedef dosya + locales/en.json + locales/tr.json +
   WALKTHROUGH.md. Push/deploy/SSH/DB yok.
 
+## I18N-D10 (t_51c0ea46) — owner/nsfw/role_sync ingestion
+- ILK ADIM: `git merge night/final5-i18n-integration` temiz (conflict yok). Etki analizi (oncesi):
+  - owner.py pinleri: test_slash_final5_g6 (footer "Kumiho • /owner eco-give|ban", usage basligi "Kullanım"),
+    test_slash_ozel_ses (slash description literalleri + "Bakiye Eklendi" basligi), test_owner_cog_check (cog_check slash/prefix).
+  - nsfw pinleri: test_slash_eglence (slash description'lari Turkce-gorunumlu + <=100), test_discord_ux (docstring {prefix}).
+  - role_sync pini: test_slash_final5_g6 switch-off basligi "Rol Loglari Kapali" (MagicMock DB).
+  - Cozum: stub/MagicMock DB'de legacy "tr" guard'i (main._resolve_ctx_locale deseni, a4a4c13), gercek DB'de resolve_locale;
+    decorator description literalleri PINLI oldugu icin aynen kalir, yerellesme cmd.<name>.help anahtarlari + Translator turevinden.
+    cmd.ban.help moderation "ban" daliyla cakisir -> eklenmedi (not: owner ban yapragi entegrasyonda carpisma notu).
+  - fmt_num core'da yok (yalniz plan dokumani) -> miktarlar onceden bicimlenip {amount} parametresi olarak verilir.
+
+### I18N-D10 uygulamasi (sonrasi etki analizi)
+- role_sync.py: progress/logs-off/done metinleri + footer anahtarlara; `_resolve_loc` (stub DB -> "tr" guard).
+  Pin dogrulandi: test_slash_final5_g6 switch-off basligi TR kaliyor (MagicMock DB).
+- nsfw.py: 8 troll sozu `nsfw.quote_1..8` anahtarlarina (HORNY_DONKEY_QUOTES kaldirildi; QUOTE_KEYS), title/footer/category satiri
+  anahtarlarda; `kategori` -> `category` yerel rename (guvenli, dosya-ici). build_nsfw_embed'a `loc` parametresi (varsayilan "tr").
+- owner.py: cog_check reddi (owner.only_owner_*), eco-give/eco-take/ban govdeleri + alan adlari, /sync (plural success_body),
+  describe alanlari `locale_str("owner.*")` anahtarlari (Translator dotted-key dali). Kalan TR literaller: category sabitleri
+  (help katalogu esliyor) + decorator description'lari (test pinleri; cmd.<name>.help anahtarlari Translator tureviyle yerellestirir).
+- cmd.ban.help EKLENMEDI: moderation.py'da ayni adli "ban" yapragi var; turev anahtar carpisir. Entegrasyon kartinda
+  owner ban yapragi icin ayrica not dusulmeli (ornegin prefix yardiminda kisa docstring fallback'ine duser).
+- TR plural sozlesmesi: _one/_other yalniz EN'de (test_i18n_core); TR varyantlari kaldirildi.
+- Tanimlayici rename'leri: yalniz `kategori`->`category`; registry/getattr yuzeylerine dokunulmadi.
+- Dogrulama: tam pytest 1451 passed 7 skipped 0 failed; compileall OK; en/tr parite yesil.
+
