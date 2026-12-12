@@ -58,7 +58,10 @@ class Members(commands.Cog):
                             )
                         break
             except Exception:
-                pass
+                log.warning(
+                    "Kick audit-log lookup failed guild_id=%s member_id=%s",
+                    member.guild.id, member.id, exc_info=True,
+                )
                 
 
         roles = [
@@ -125,7 +128,10 @@ class Members(commands.Cog):
                     await member.add_roles(role, reason="Kaydedilmiş roller geri yüklendi")
                     restored_mentions.append(role.mention)
                 except discord.HTTPException:
-                    pass
+                    log.warning(
+                        "Saved role restore failed guild_id=%s member_id=%s role_id=%s; saved_roles row will still be deleted",
+                        member.guild.id, member.id, role_id, exc_info=True,
+                    )
 
         await db.execute("DELETE FROM saved_roles WHERE user_id=? AND guild_id=?", user_id, guild_id)
 
@@ -168,7 +174,10 @@ class Members(commands.Cog):
                         mod_user_str = f"{entry.user.mention} (`{entry.user.id}`)"
                         break
             except Exception:
-                pass
+                log.warning(
+                    "Role-update audit-log lookup failed guild_id=%s member_id=%s",
+                    before.guild.id, after.id, exc_info=True,
+                )
 
         for role in added_roles:
             # DB logu (Şalter kontrolünü log_db_event yapıyor)
@@ -272,7 +281,10 @@ class Members(commands.Cog):
                             )
                         break
             except Exception:
-                pass
+                log.warning(
+                    "Ban audit-log lookup failed guild_id=%s member_id=%s",
+                    guild.id, user.id, exc_info=True,
+                )
 
     @commands.Cog.listener()
     async def on_member_unban(self, guild: discord.Guild, user: discord.abc.User) -> None:
@@ -290,7 +302,10 @@ class Members(commands.Cog):
                             )
                         break
             except Exception:
-                pass
+                log.warning(
+                    "Unban audit-log lookup failed guild_id=%s member_id=%s",
+                    guild.id, user.id, exc_info=True,
+                )
 
 
 async def setup(bot: commands.Bot) -> None:
