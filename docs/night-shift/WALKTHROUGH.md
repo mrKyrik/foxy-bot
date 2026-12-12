@@ -2493,3 +2493,15 @@ VERIFY PASS
 - Merge: `git merge --no-edit night/final5-i18n-integration` -> Fast-forward 4d86e15..b52c7c3, cakisma 0, 66 dosya.
 - Kapilar: pytest 1460 passed / 0 failed / 7 skipped (43.79s); compileall Commands core main.py exit 0; dashboard `npm run build` exit 0; `npm run lint` 0 error / 11 pre-existing warning.
 - DB sema kosulmadi (scripts/i18n_schema.sql DBA isi), .env'e dokunulmadi. Push/deploy adimlari asagida suruyor.
+
+## FINAL (t_7f8f942f) — 2026-12-13 00:40-00:44 — push + canli deploy TAMAM
+- Push: `gh auth status` OK (mrKyrik); `git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main` -> 4d86e15..f05bd25 (f05bd25 = merge b52c7c3 + bu kayitlarin oncesi commit).
+- CI: run 49029177263 CI completed/success (head f05bd25). (Dashboard/docs deploy workflow'lari bu push'ta tetiklenmedi — diff'te web/dashboard yok; canli siteler zaten 200.)
+- HTTP: foxy-bot.duckdns.org 200, kyrik.duckdns.org 200, docs-foxy.duckdns.org 200.
+- Sunucu on kontrol: tracked kirli 0; untracked eski scriptler (Data/banners/, add_blur.py vb, dokunulmadi). Stash: 4 eski kayit (FINAL-3 prepull vb) — tracked agac temiz + pull ff-only oldugu icin stash'lere dokunulmadan ilerlendi; stash listesi yedekte saklandi (deviation notu karta yazildi).
+- Yedek: ~/deploy-backups/20261212-2138 (head.txt=17bd2a1..., git-status, stash-list, pm2-list, wallet-db-ls). core/wallet + kumiho.db varlik teyidi pull oncesi ve sonrasi OK (icerik okunmadi).
+- Deploy: `git pull --ff-only origin main` -> server HEAD f05bd25327577d7398af021ea7e30c106675b9cb. `pm2 restart Kumiho-Bot`; pm2: Kumiho-Bot/Kumiho-API/Kumiho-Dashboard online.
+- Log dogrulama (21:38:50+): Oracle pool OK; _ensure_i18n_tables user_preferences+guild_preferences CREATE (raise YOK); permission-key migration 11 rename; utils cog 'owner' alias cakismasi ERROR -> FINAL5-G6 fallback ile loaded; slash sync 57 komut; Bot hazir (3 sunucu); guild locale backfill 3 guild; registry guncellendi (302 satir, eskisi 252).
+- TEK LIVE BULGU: `Translator atanamadi: property 'translator' of 'CommandTree' object has no setter` (main.py:660) — sunucudaki discord.py surumunde setter yok; hata yakalanip loglaniyor, sync 57 basarili, bot calisiyor. Etki: sync aninda aciklama lokalizasyonu Translator ile uygulanamiyor (runtime i18n store/locale yanitlari etkilenmez). Takip karti acildi; Discord canli testi kullanicida.
+- Pre-existing: private_voice 'channel123' bos-oda hatasi deploy oncesi de ayni (restart oncesi loglarda mevcut), bu deploy'un regresyonu degil.
+- DB sema scripti (scripts/i18n_schema.sql) KOSULMADI (DBA isi); .env'e dokunulmadi; Discord'a komut yazilmadi.
