@@ -250,7 +250,7 @@ class Suggestions(commands.Cog):
     async def suggest(self, ctx: commands.Context, *, text: str = None) -> None:
         """Sunucuya öneri gönderir (prefix) veya kurulum panelini açar.
 
-**Kullanım:** `{prefix}suggest <öneri metni>` • `/suggest gonder metin:<öneri metni>`"""
+**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`"""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
 
@@ -261,7 +261,7 @@ class Suggestions(commands.Cog):
                     title="💡 Öneri Sistemi Kurulumu",
                     description=(
                         "Öneri kanalını tek bir tıkla aşağıdan hızlıca ayarlayabilirsiniz.\n\n"
-                        "Öneri göndermek için: `/suggest gonder metin:<öneriniz>`"
+                        "Öneri göndermek için: `/suggest send metin:<öneriniz>`"
                     ),
                     color=discord.Color.blurple(),
                     thumbnail_url=thumb,
@@ -279,19 +279,19 @@ class Suggestions(commands.Cog):
 
         await self._submit_suggestion(ctx, text)
 
-    @suggest.command(name="gonder", description="Sunucuya yeni bir öneri gönderir")
+    @suggest.command(name="send", aliases=["gonder"], description="Submits a new suggestion to the server")
     @app_commands.describe(metin="Öneri metni")
     async def suggest_gonder(self, ctx: commands.Context, *, metin: str) -> None:
-        """Sunucuya yeni bir öneri gönderir.
+        """Submits a new suggestion to the server.
 
-**Kullanım:** `/suggest gonder metin:<öneriniz>` • `{prefix}suggest <öneriniz>`"""
+**Usage:** `/suggest send metin:<your suggestion>` • `{prefix}suggest <your suggestion>` • `{prefix}suggest gonder <your suggestion>`"""
         await ctx.defer(ephemeral=True)
         await self._submit_suggestion(ctx, metin)
 
     async def _submit_suggestion(self, ctx: commands.Context, text: str) -> None:
         """Öneri kaydını oluşturur, panoya gönderir ve kullanıcıyı bilgilendirir (çağıran defer eder).
 
-**Kullanım:** `/suggest gonder metin:<öneri>` • `{prefix}suggest <öneri>`"""
+**Usage:** `/suggest send metin:<suggestion>` • `{prefix}suggest <suggestion>`"""
         thumb = bot_thumbnail(ctx.bot)
         g_id = str(ctx.guild.id)
 
@@ -336,7 +336,7 @@ class Suggestions(commands.Cog):
             await msg.add_reaction("👍")
             await msg.add_reaction("👎")
         except Exception as e:
-            log.error("Öneri gönderilemedi: %s", e)
+            log.error("Suggestion could not be sent: %s", e)
             return await ctx.send(
                 embed=error_embed(
                     "❌ Öneri Gönderilemedi",
@@ -347,7 +347,7 @@ class Suggestions(commands.Cog):
 
         await self.bot.db.execute("UPDATE suggestions SET message_id=? WHERE suggestion_id=?", str(msg.id), s_id)
 
-        # Prefix yolunda orijinal mesajı temizle (slash'te etkisiz).
+        # On the prefix path, delete the invoking message (no-op on slash).
         if ctx.interaction is None:
             try:
                 await ctx.message.delete()
