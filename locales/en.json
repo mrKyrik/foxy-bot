@@ -1,0 +1,35 @@
+{
+  "common": {
+    "yes": "Yes",
+    "no": "No",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "close": "Close",
+    "back": "Back",
+    "confirm": "Confirm",
+    "retry": "Retry"
+  },
+  "errors": {
+    "command_not_found": "❌ Command not found!",
+    "missing_argument": "❌ Missing argument: `{param}`",
+    "invalid_argument": "❌ Invalid argument. Type `f.help <command>` for usage.",
+    "bot_missing_permissions_title": "❌ Bot Permission Missing",
+    "bot_missing_permissions_body": "This action requires the following permission(s): **{perms}**",
+    "command_disabled_title": "⛔ Command Disabled",
+    "command_disabled_body": "This command has been disabled from the web panel.",
+    "command_disabled_server": "This command has been completely disabled on this server.",
+    "permission_denied_title": "❌ Permission Denied",
+    "permission_denied_body": "You do not have the required role to use this command.",
+    "permission_required": "❌ You do not have permission to use this command.",
+    "missing_permissions": "❌ You must have the following permission(s) to use this command: **{perms}**",
+    "member_not_found_title": "❌ Member Not Found",
+    "member_not_found_body": "The specified user could not be found on this server.",
+    "owner_only": "This command can only be used by the bot owner.",
+    "special_role_required": "You do not have the special role assigned via the Web Panel required to use this command.",
+    "admin_or_special_role_required": "This command can only be used by administrators or specially authorized roles assigned from the panel.",
+    "permission_read_failed": "An error occurred while reading command permissions.",
+    "permission_verify_failed": "An error occurred while verifying permissions; this command is temporarily unavailable.",
+    "dm_fallback_no_send_permission": "❌ I don't have permission to send messages or embeds in the **{channel}** channel of the **{guild}** server, so I couldn't deliver the result there. Please inform a server administrator of this situation.",
+    "unexpected_error": "❌ An unexpected error occurred while running the command. Please try again later."
+  }
+}
