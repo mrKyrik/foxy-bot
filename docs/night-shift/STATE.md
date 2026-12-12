@@ -1,7 +1,7 @@
 # Gece Vardiyası — Durum Dosyası
 
 > Bu dosya her oturumda güncellenir. Yeni başlayan oturum/agent önce bunu okur.
-> Son güncelleme: 2026-12-11 22:2x (FINAL-3 t_49e8e598: 11 slash dalı merge + test + limit düzeltmesi; push+deploy+canlı doğrulama TAMAM)
+> Son güncelleme: 2026-12-12 04:45 (t_0e9a8cec Events/server _send_log HTTPException log.warning, night/events-server-http-log)
 
 ## Kurulum
 - Pano: `kumiho-night` · Proje: `kumiho` · Cron: `kumiho-night-watchdog` (her 15 dk)
@@ -385,3 +385,4 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+- (04:45) t_0e9a8cec: Events/server `_send_log` yalnız `Forbidden` yakalıyordu; `HTTPException` (429/5xx/silinmiş kanal) 10 çağıran listener'a fırlayıp ardıl dalları yarıda kesiyordu. Forbidden dalı aynen korunup (subclass sırası) ikinci dal eklendi: `log.warning` kanal id + `exc.status`. Yeni test `tests/test_server_send_log_http_exception.py` (RED kanıtlı); tam paket 270 passed/7 skipped, py_compile+import smoke OK. Commit `night/events-server-http-log` dalında, push yok.
