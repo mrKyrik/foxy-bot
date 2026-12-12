@@ -54,3 +54,17 @@
 - Sonrası etki taraması: `_update_status` çağıranları yine approve/deny/consider (slash+prefix
   hybrid) + ux dalındaki panel yolu (imza aynı, uyumlu); kırılım yok.
 - Kapsam: push/deploy/SSH/.env/şema yok; tek commit `night/suggestions-status-log` dalında.
+
+---
+
+# I18N-D4: economy.py tam ingestion (t_c236024b)
+
+## 0. Ön etki analizi (kod değişikliği öncesi)
+- `git merge night/final5-i18n-integration` yapıldı (çatışmasız); economy.py 2702→3002 satır, locales/en+tr.json geldi.
+- Desenler (S1/S2 emsalleri): komut gövdesinde `await defer(...)` İLK satır kalmalı (test_slash_economy `_first_statement_is_defer`); `loc` defer SONRASI çözülür. Sahte/MagicMock db'de legacy davranış `tr` (main.py `_resolve_ctx_locale` deseni): gerçek coroutine `get_user_locale` yoksa `tr`.
+- Panel testleri: `test_econ_panel_ux` buton etiketlerini Türkçe bekliyor ve `view.adet`/`modal.adet` kullanıyor → View'larda `loc="tr"` varsayılanı + `adet` korunur; gerçek komutlar çözdüğü loc'u geçer.
+- Slash açıklamaları: Translator köprüsü `cmd.<yaprak>.help` çözer (S2 emsali); decorator `description=` metinleri korunur (test_turkish_descriptions_are_valid son-nokta şartı). Jenerik yaprak adları (use/color/title/profile/status/plant/water/harvest) başka cog'larla çakışır → `cmd.*` anahtarı ACMA, walkthrough'a not.
+- `describe()` parametre metinleri: boot'a Translator dotted-key dalı çevirir; prefix help parametre açıklaması göstermez → katalog anahtarı string'i olarak geçirilir.
+- Korunanlar: parametre adları (miktar/esya/bahis/...; autocomplete testleri bunlara bağlı), `category="Gelişim ve Ekonomi"` (main yardım eşlemesi), komut/dispatc­h adları, DB kolonu/string'leri, Choice value'ları (heads/tails), kullanıcı girdisi token'ları (hit/stand/evet...).
+- `fmt_num` core'da yok (plan önerisi) ve core kapsam dışı → economy.py içinde yerel `_fmt_num(value, locale)` (tr='.', en=',').
+- _fmt_cd/_scratch_roll yalnız dosya içi; imzalarına locale parametresi (scratch geriye uyumlu varsayılanla).
