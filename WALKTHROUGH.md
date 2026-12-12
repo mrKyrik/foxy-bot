@@ -54,3 +54,22 @@
 - Sonrası etki taraması: `_update_status` çağıranları yine approve/deny/consider (slash+prefix
   hybrid) + ux dalındaki panel yolu (imza aynı, uyumlu); kırılım yok.
 - Kapsam: push/deploy/SSH/.env/şema yok; tek commit `night/suggestions-status-log` dalında.
+
+## I18N-D9 (t_9067c5e5) — administration kalanı ingestion
+
+### Adım 0: merge + baseline
+- `git merge night/final5-i18n-integration` temiz (dal mevcuttu).
+- Etki kapısı (öncesi): ilgili test paketi (i18n_core/surfaces, category_permissions,
+  slash_permissions, giveaway_panel/end, ux_automod_whitelist, slash_ozel_ses,
+  command_docstrings, settings_write_api, perm_command_name_abuse,
+  autocomplete_abuse) = 200 passed.
+
+### Adım 1: db_settings.py + settings.py (logsys)
+- Etki analizi (öncesi): `_toggle_db_log`/`_toggle_log`/`DBSettings`/`Settings`
+  testlerde doğrudan çağrılmıyor (grep 0); imza değişikliği (log_name TR string
+  -> label_key) dosya-içi güvenli. `category` stringleri ("Yönetim ve Ayarlar")
+  help katalog eşlemesinin anahtarı olduğu için bilerek sabit bırakıldı.
+- Yeni bölüm `logsys` + `cmd.db/dblog/log.help` (en+tr, alfabetik). Ortak şalter
+  etiketleri iki dosyada paylaşıldı (label_*), kullanım metinleri {cmd} parametreli.
+- DB/komut adları/SQL değişmedi; `_resolve_ctx_loc` fake DB'de legacy "tr" korur.
+- Doğrulama (sonrası): py_compile OK; test_i18n_core 43 passed (en/tr parite).
