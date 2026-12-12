@@ -605,9 +605,9 @@ class FormsCog(commands.Cog):
             thumbnail_url=bot_thumbnail(ctx.bot),
             footer="Kumiho • Başvuru ve Formlar",
             fields=[
-                ("Form Oluştur (slash)", "`/form_olustur`", True),
-                ("Form Sil (slash)", "`/form_sil`", True),
-                ("Form Paneli Gönder (slash)", "`/form_mesaji_gonder`", True),
+                ("Form Oluştur (slash)", "`/form olustur`", True),
+                ("Form Sil (slash)", "`/form sil`", True),
+                ("Form Paneli Gönder (slash)", "`/form mesaj`", True),
             ],
         )
         await ctx.send(embed=embed, view=FormSetupView(self.bot))
@@ -680,9 +680,10 @@ class FormsCog(commands.Cog):
         except Exception as e:
             pass
 
-    @commands.hybrid_command(
-        name="form_olustur",
-        description="Yeni bir özel form oluşturur (log, rol başvurusu veya itiraf formu)",
+    @form_group.command(
+        name="olustur",
+        aliases=["create"],
+        description="Creates a new custom form (log, role application, or confession form)",
     )
     @kumiho_check("owner")
     @app_commands.describe(
@@ -718,9 +719,9 @@ class FormsCog(commands.Cog):
         hedef_roller: str = None,
         yayin_kanali: discord.TextChannel = None,
     ):
-        """Yeni bir özel form oluşturur.
+        """Creates a new custom form.
 
-**Kullanım:** `/form_olustur form_id:<id> baslik:<başlık> form_turu:<tür> soru_1:<soru>` • `{prefix}form_olustur`"""
+**Usage:** `/form olustur form_id:<id> baslik:<title> form_turu:<type> soru_1:<question>` • `{prefix}form olustur` • `{prefix}form_create`"""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         g_id = str(ctx.guild.id)
@@ -744,7 +745,7 @@ class FormsCog(commands.Cog):
         if form_turu.value == 2:
             if not hedef_roller:
                 return await ctx.send(embed=usage_embed(
-                    f"/form_olustur ... hedef_roller:<rol_id,rol_id>",
+                    f"/form olustur ... hedef_roller:<rol_id,rol_id>",
                     description="Rol seçimli form için `hedef_roller` parametresine rol ID'lerini virgülle girmelisiniz.",
                     thumbnail_url=thumb,
                 ))
@@ -764,7 +765,7 @@ class FormsCog(commands.Cog):
             
         if form_turu.value in [1, 2] and not hedef_kanal:
             return await ctx.send(embed=usage_embed(
-                "/form_olustur ... hedef_kanal:#kanal",
+                "/form olustur ... hedef_kanal:#kanal",
                 description="Normal başvuru ve rol formları için bir hedef/log kanalı seçmek zorunludur.",
                 thumbnail_url=thumb,
             ))
@@ -772,7 +773,7 @@ class FormsCog(commands.Cog):
         if form_turu.value == 4:
             if not yayin_kanali:
                 return await ctx.send(embed=usage_embed(
-                    "/form_olustur ... yayin_kanali:#kanal",
+                    "/form olustur ... yayin_kanali:#kanal",
                     description="Otomatik yayın formu için `yayin_kanali` belirtmelisiniz.",
                     thumbnail_url=thumb,
                 ))
@@ -780,22 +781,22 @@ class FormsCog(commands.Cog):
 
         channel_id_str = str(hedef_kanal.id) if hedef_kanal else "0"
 
-        # 1. Forma kayıt ekle
+        # 1. Insert the form record
         await self.bot.db.execute(
             "INSERT INTO custom_forms (form_id, guild_id, title, channel_id, form_type, action_target) VALUES (?, ?, ?, ?, ?, ?)",
             form_id, g_id, baslik[:45], channel_id_str, form_turu.value, action_target
         )
         
-        # 2. Soruları ekle
+        # 2. Insert the questions
         q_data = [(form_id, g_id, q["question_text"]) for q in sorular]
         await self.bot.db.executemany("INSERT INTO form_questions (form_id, guild_id, question_text) VALUES (?, ?, ?)", q_data)
         
-        # 3. Rolleri ekle
+        # 3. Insert the roles
         if form_turu.value == 2 and r_ids:
             r_data = [(form_id, g_id, rid) for rid in r_ids]
             await self.bot.db.executemany("INSERT INTO form_roles (form_id, guild_id, role_id) VALUES (?, ?, ?)", r_data)
         
-        # Arayüze trigger ekle
+        # Register the trigger view
         form_data = {
             "form_id": form_id, "guild_id": g_id, "title": baslik[:45],
             "channel_id": channel_id_str, "form_type": form_turu.value, "action_target": action_target
@@ -806,7 +807,7 @@ class FormsCog(commands.Cog):
         
         await ctx.send(embed=success_embed(
             "✅ Form Oluşturuldu",
-            f"**{baslik}** formu başarıyla oluşturuldu. Formu göndermek için `/form_mesaji_gonder` komutunu kullanın.",
+            f"**{baslik}** formu başarıyla oluşturuldu. Formu göndermek için `/form mesaj` komutunu kullanın.",
             thumbnail_url=thumb,
             footer="Kumiho • Başvuru ve Formlar",
             fields=[
@@ -818,16 +819,17 @@ class FormsCog(commands.Cog):
             ],
         ))
 
-    @commands.hybrid_command(
-        name="form_sil",
-        description="Bir formu ve sorularını veritabanından siler",
+    @form_group.command(
+        name="sil",
+        aliases=["delete"],
+        description="Deletes a form and its questions from the database",
     )
     @kumiho_check("owner")
-    @app_commands.describe(form_id="Silinecek formun ID'si (yazarken öneriler gelir)")
+    @app_commands.describe(form_id="ID of the form to delete (suggestions appear while typing)")
     async def form_sil(self, ctx: commands.Context, form_id: str):
-        """Bir formu veritabanından siler.
+        """Deletes a form from the database.
 
-**Kullanım:** `/form_sil form_id:<id>` • `{prefix}form_sil <id>`"""
+**Usage:** `/form sil form_id:<id>` • `{prefix}form sil <id>` • `{prefix}form_delete <id>`"""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         g_id = str(ctx.guild.id)
@@ -848,16 +850,17 @@ class FormsCog(commands.Cog):
             fields=[("Form", f"`{form_id}` — {mevcut['title']}", False)],
         ))
 
-    @commands.hybrid_command(
-        name="form_mesaji_gonder",
-        description="Kullanıcıların formu doldurması için butonu/menüyü bu kanala gönderir",
+    @form_group.command(
+        name="mesaj",
+        aliases=["send_message"],
+        description="Posts the form button/menu in this channel so users can fill it out",
     )
     @kumiho_check("owner")
-    @app_commands.describe(form_id="Gönderilecek formun ID'si (yazarken öneriler gelir)")
+    @app_commands.describe(form_id="ID of the form to post (suggestions appear while typing)")
     async def form_mesaji_gonder(self, ctx: commands.Context, form_id: str):
-        """Form tetikleyici mesajını kanala gönderir.
+        """Posts the form trigger message to the channel.
 
-**Kullanım:** `/form_mesaji_gonder form_id:<id>` • `{prefix}form_mesaji_gonder <id>`"""
+**Usage:** `/form mesaj form_id:<id>` • `{prefix}form mesaj <id>` • `{prefix}form_send_message <id>`"""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         g_id = str(ctx.guild.id)
@@ -869,7 +872,7 @@ class FormsCog(commands.Cog):
         if not form_data_row:
             return await ctx.send(embed=error_embed(
                 "❌ Form Bulunamadı",
-                "Böyle bir form bulunamadı. Önce `/form_olustur` ile form oluşturun.",
+                "Böyle bir form bulunamadı. Önce `/form olustur` ile form oluşturun.",
                 thumbnail_url=thumb,
             ))
             
@@ -921,6 +924,65 @@ class FormsCog(commands.Cog):
             footer="Kumiho • Başvuru ve Formlar",
             fields=[("Form", form_data["title"], True), ("Kanal", hedef_text, True)],
         ))
+
+
+    # ── Prefix-only shortcuts (never added to slash; same bodies as /form subcommands) ──
+
+    @commands.hybrid_command(
+        name="form_create",
+        aliases=["form_olustur"],
+        with_app_command=False,
+        description="Creates a new custom form (prefix shortcut)",
+    )
+    @kumiho_check("owner")
+    async def form_create(
+        self,
+        ctx: commands.Context,
+        form_id: str,
+        baslik: str,
+        form_turu: app_commands.Choice[int],
+        soru_1: str,
+        hedef_kanal: discord.TextChannel = None,
+        soru_2: str = None,
+        soru_3: str = None,
+        soru_4: str = None,
+        soru_5: str = None,
+        hedef_roller: str = None,
+        yayin_kanali: discord.TextChannel = None,
+    ):
+        """Creates a new custom form (prefix shortcut).
+
+**Usage:** `{prefix}form_create <form_id> <title> <type> <question_1>` • `/form olustur ...`"""
+        await FormsCog.form_olustur.callback(
+            self, ctx, form_id, baslik, form_turu, soru_1,
+            hedef_kanal, soru_2, soru_3, soru_4, soru_5, hedef_roller, yayin_kanali,
+        )
+
+    @commands.hybrid_command(
+        name="form_delete",
+        aliases=["form_sil"],
+        with_app_command=False,
+        description="Deletes a form from the database (prefix shortcut)",
+    )
+    @kumiho_check("owner")
+    async def form_delete(self, ctx: commands.Context, form_id: str):
+        """Deletes a form from the database (prefix shortcut).
+
+**Usage:** `{prefix}form_delete <id>` • `/form sil form_id:<id>`"""
+        await FormsCog.form_sil.callback(self, ctx, form_id)
+
+    @commands.hybrid_command(
+        name="form_send_message",
+        aliases=["form_mesaji_gonder"],
+        with_app_command=False,
+        description="Posts the form trigger message to the channel (prefix shortcut)",
+    )
+    @kumiho_check("owner")
+    async def form_send_message(self, ctx: commands.Context, form_id: str):
+        """Posts the form trigger message to the channel (prefix shortcut).
+
+**Usage:** `{prefix}form_send_message <id>` • `/form mesaj form_id:<id>`"""
+        await FormsCog.form_mesaji_gonder.callback(self, ctx, form_id)
 
 
 # ---------------------------------------------------------------------------
