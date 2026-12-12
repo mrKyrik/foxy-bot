@@ -68,3 +68,15 @@
 - Korunanlar: parametre adları (miktar/esya/bahis/...; autocomplete testleri bunlara bağlı), `category="Gelişim ve Ekonomi"` (main yardım eşlemesi), komut/dispatc­h adları, DB kolonu/string'leri, Choice value'ları (heads/tails), kullanıcı girdisi token'ları (hit/stand/evet...).
 - `fmt_num` core'da yok (plan önerisi) ve core kapsam dışı → economy.py içinde yerel `_fmt_num(value, locale)` (tr='.', en=',').
 - _fmt_cd/_scratch_roll yalnız dosya içi; imzalarına locale parametresi (scratch geriye uyumlu varsayılanla).
+
+## 1. Adım 1 — helper'lar + panel + shop/crop (commit c8bfdfe)
+- `_resolve_locale_for`/`Economy._loc`, `_fmt_num` (yerel fmt_num deseni), `_fmt_cd(locale)`, `_set_child_label`.
+- EconConfirm/SellQtyModal/EconItemSelect/EconPanel: `loc` parametresi (varsayılan "tr" geriye uyum), buton/placeholder/modal metinleri anahtarlarda; `adet` adı korundu (testler pinliyor).
+- SHOP_ITEMS `desc` → `desc_key`; CROP_LABELS → `_crop_label` + `crop_*` anahtarları.
+- Doğrulama: panel probe TR varsayılan etiketler + EN loc etiketleri doğru; test_econ_panel_ux + test_i18n_core yeşil.
+
+## 2. Adım 2 — cog_check, perk, wallet, daily/work, earn, market/inventory/use
+- Ortak başlık/alan anahtarları (title_missing_param, field_wallet...) ile tekrar azaltıldı; tam cümle gövdeler alan bazlı.
+- İş/beg/crown metinleri anahtarlara (work_job_*, beg_*, crown_praise_*); sayılar `_fmt_num`, süreler `_fmt_cd(loc)`.
+- `describe()` metinleri katalog anahtarı string'i oldu (Translator dotted-key dalı çevirir; prefix help parametre açıklaması basmaz).
+- Doğrulama: test_i18n_core + test_slash_economy + test_econ_panel_ux + test_command_docstrings = 80 passed.
