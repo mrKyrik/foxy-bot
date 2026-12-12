@@ -65,3 +65,17 @@
     decorator description literalleri PINLI oldugu icin aynen kalir, yerellesme cmd.<name>.help anahtarlari + Translator turevinden.
     cmd.ban.help moderation "ban" daliyla cakisir -> eklenmedi (not: owner ban yapragi entegrasyonda carpisma notu).
   - fmt_num core'da yok (yalniz plan dokumani) -> miktarlar onceden bicimlenip {amount} parametresi olarak verilir.
+
+### I18N-D10 uygulamasi (sonrasi etki analizi)
+- role_sync.py: progress/logs-off/done metinleri + footer anahtarlara; `_resolve_loc` (stub DB -> "tr" guard).
+  Pin dogrulandi: test_slash_final5_g6 switch-off basligi TR kaliyor (MagicMock DB).
+- nsfw.py: 8 troll sozu `nsfw.quote_1..8` anahtarlarina (HORNY_DONKEY_QUOTES kaldirildi; QUOTE_KEYS), title/footer/category satiri
+  anahtarlarda; `kategori` -> `category` yerel rename (guvenli, dosya-ici). build_nsfw_embed'a `loc` parametresi (varsayilan "tr").
+- owner.py: cog_check reddi (owner.only_owner_*), eco-give/eco-take/ban govdeleri + alan adlari, /sync (plural success_body),
+  describe alanlari `locale_str("owner.*")` anahtarlari (Translator dotted-key dali). Kalan TR literaller: category sabitleri
+  (help katalogu esliyor) + decorator description'lari (test pinleri; cmd.<name>.help anahtarlari Translator tureviyle yerellestirir).
+- cmd.ban.help EKLENMEDI: moderation.py'da ayni adli "ban" yapragi var; turev anahtar carpisir. Entegrasyon kartinda
+  owner ban yapragi icin ayrica not dusulmeli (ornegin prefix yardiminda kisa docstring fallback'ine duser).
+- TR plural sozlesmesi: _one/_other yalniz EN'de (test_i18n_core); TR varyantlari kaldirildi.
+- Tanimlayici rename'leri: yalniz `kategori`->`category`; registry/getattr yuzeylerine dokunulmadi.
+- Dogrulama: tam pytest 1451 passed 7 skipped 0 failed; compileall OK; en/tr parite yesil.
