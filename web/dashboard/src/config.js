@@ -13,6 +13,9 @@ import axios from 'axios';
 // İstek zaman aşımı: takılan backend UI'ı sonsuz loading'de bırakmasın (refresh dahil, singleton defaults)
 axios.defaults.timeout = 10000;
 
+// Refresh token HttpOnly cookie'de: tüm istekler cookie göndersin
+axios.defaults.withCredentials = true;
+
 // FastAPI backend'in base URL'si
 // Dev: http://localhost:3001/api
 // Prod: https://api.kumiho.bot/api
@@ -39,38 +42,36 @@ axios.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
     
-    // 401 hatası aldıysak ve daha önce retry yapmadıysak
-    if (error.response && error.response.status === 401 && !originalRequest._retry) {
+    // 401 hatası aldıysak ve daha önce retry yapmadıysak (refresh isteğinin kendisi hariç)
+    if (error.response && error.response.status === 401 && !originalRequest._retry
+        && !String(originalRequest.url || '').includes('/auth/refresh')) {
       originalRequest._retry = true;
-      const refreshToken = localStorage.getItem('kumiho_refresh_token');
-      
-      if (refreshToken) {
-        try {
-          const res = await axios.post(`${API_BASE_URL}/auth/refresh`, { refresh_token: refreshToken });
-          if (res.data.token) {
-            localStorage.setItem('kumiho_token', res.data.token);
-            if (res.data.refresh_token) {
-              localStorage.setItem('kumiho_refresh_token', res.data.refresh_token);
-            }
-            // Başarılı olursa orjinal isteği yeni token ile tekrar dene
-            originalRequest.headers['Authorization'] = `Bearer ${res.data.token}`;
-            return axios(originalRequest);
-          }
-        } catch (refreshError) {
-          // Refresh de patlarsa her şeyi temizle
-          localStorage.removeItem('kumiho_token');
-          localStorage.removeItem('kumiho_refresh_token');
-          localStorage.removeItem('kumiho_active_guild');
-          window.location.href = '/';
-          return Promise.reject(refreshError);
+
+      try {
+        // Refresh token yalnizca HttpOnly cookie'de; body'de token gonderilmez.
+        // X-Kumiho-Refresh: cookie'li POST icin CSRF derin savunma basligi.
+        const res = await axios.post(`${API_BASE_URL}/auth/refresh`, {}, {
+          headers: { 'X-Kumiho-Refresh': '1' },
+          withCredentials: true,
+        });
+        if (res.data.token) {
+          localStorage.setItem('kumiho_token', res.data.token);
+          // Başarılı olursa orjinal isteği yeni token ile tekrar dene
+          originalRequest.headers['Authorization'] = `Bearer ${res.data.token}`;
+          return axios(originalRequest);
         }
+      } catch (refreshError) {
+        // Refresh de patlarsa her şeyi temizle
+        localStorage.removeItem('kumiho_token');
+        localStorage.removeItem('kumiho_active_guild');
+        window.location.href = '/';
+        return Promise.reject(refreshError);
       }
     }
-    
+
     // Refresh yoksa veya 403 yetkisizlik hatasıysa
     if (error.response && (error.response.status === 401 || error.response.status === 403)) {
       localStorage.removeItem('kumiho_token');
-      localStorage.removeItem('kumiho_refresh_token');
       localStorage.removeItem('kumiho_active_guild');
       window.location.href = '/';
     }
