@@ -2,24 +2,25 @@ from __future__ import annotations
 """
 Commands/administration/moderation.py
 --------------------------------------
-Kapsamlı moderasyon komutları — slash (hibrit) arayüzü.
+Server moderation commands — hybrid (prefix + slash) surface.
 
-Her komut hem `/komut` hem `f.komut` olarak çalışır (``commands.hybrid_command``).
-Yanıtlar ``core.embed`` standardını kullanır: başlık + açıklama + palet rengi +
-bot avatarı (thumbnail) + "Kumiho" footer + UTC zaman damgası. Etkileşimli her
-handler ilk satırda ``ctx.defer(ephemeral=True)`` çağırır; böylece 3 saniyelik
-ilk yanıt penceresi aşılmaz ve prefix yolunda davranış aynı kalır.
+Slash tree (FINAL5-G1 grouping, was 22 top-level slots):
+    Direct:        /kick, /purge, /warn, /modpanel
+    /ban group:    ban, unban, softban
+    /timeout grp:  timeout, untimeout
+    /ses group:    mute, unmute, deafen, undeafen, disconnect, move
+    /kanal group:  olustur, sil, nuke, slowmode
+    /kayit group:  liste, uyarilar, uyari-sil
 
-Tüm eylemler Python logging'e ve ADMIN-EVENTS.db'ye kaydedilir.
+Prefix compatibility: every legacy top-level prefix name (`f.ban`,
+`f.unban`, `f.vmute`, `f.slowmode`, ...) keeps working — either through
+the group callback (ban/timeout), sub-command aliases (`f.ses vmute`),
+or prefix-only shim commands that delegate to the same leaf body, so
+no leaf behaviour was removed or changed.
 
-Komutlar:
-    Üye yönetimi: kick, ban, unban, softban, timeout, untimeout
-    Mesaj:        purge
-    Uyarı:        warn, warns, clearwarn
-    Ses:          vmute, vunmute, vdeafen, vundeafen, vdisconnect, vmove
-    Kanal:        create_channel, delete_channel, nuke
-    Geçmiş:       modlogs (alias: modlog, history)
-    Panel:        modpanel
+All handlers defer first (``ctx.defer(ephemeral=True)``) and answer via
+``core.embed`` helpers. Every action is logged (Python logging +
+ADMIN-EVENTS.db).
 """
 
 from core.checks import kumiho_check, evaluate_kumiho_permissions, CommandNotAllowed
@@ -95,11 +96,10 @@ class Moderation(commands.Cog):
     # İç yardımcı
     # ------------------------------------------------------------------
     async def _can_use_panel(self, interaction: discord.Interaction) -> bool:
-        """Panel adimlarinda her seferinde yetkiyi yeniden degerlendirir.
+        """Re-evaluate permission on every panel step.
 
-        Cog metotlari dogrudan cagrildiginda @kumiho_check dekoratoru
-        calismadigi icin buton/modal/onay adimlari bu yardimciyi kullanir.
-        Hata durumunda fail-closed (izin yok) doner.
+        Cog methods called directly bypass @kumiho_check, so button/modal/
+        confirmation steps use this helper. Fail-closed (deny) on error.
         """
         try:
             return bool(await evaluate_kumiho_permissions(interaction, "modpanel", "owner"))
@@ -107,7 +107,7 @@ class Moderation(commands.Cog):
             return False
 
     async def _panel_ctx(self, interaction: discord.Interaction):
-        """defer SONRASI sahte ctx uretir (get_context defer oncesinde yasak)."""
+        """Build a fake ctx AFTER defer (get_context before defer is forbidden)."""
         ctx = await self.bot.get_context(interaction.message)
         ctx.author = interaction.user
         return ctx
@@ -151,8 +151,8 @@ class Moderation(commands.Cog):
         target_id: int,
         reason: str,
     ) -> None:
-        """Eylemi Python log + ADMIN-EVENTS.db'ye kaydet."""
-        # Master Log Architecture tetikleyici
+        """Log the action to Python logging + ADMIN-EVENTS.db."""
+        # Master Log Architecture trigger
         self.bot.dispatch("mod_action", ctx, action_type.lower(), target_id, reason)
 
         await ctx.bot.db.log_admin_event(
@@ -164,11 +164,11 @@ class Moderation(commands.Cog):
         )
 
     async def can_moderate(self, ctx: commands.Context, user: discord.Member) -> bool:
-        """Hiyerarşi ve bot yetkisi kontrolleri"""
+        """Hierarchy and bot-permission checks."""
         thumb = bot_thumbnail(ctx.bot)
-        # Sunucu sahibi kontrolleri (Owner Bypass)
+        # Server-owner check (owner bypass)
         if ctx.author.id == ctx.guild.owner_id:
-            pass  # Yapan sunucu sahibi ise her zaman geç
+            pass  # Server owner always passes
         elif user.id == ctx.guild.owner_id:
             await ctx.send(embed=error_embed(
                 "⚠️ Hiyerarşi Hatası",
@@ -186,7 +186,7 @@ class Moderation(commands.Cog):
             ), ephemeral=True)
             return False
 
-        # Bot hiyerarşisi kontrolü
+        # Bot hierarchy check
         if ctx.guild.me.top_role.position <= user.top_role.position and user.id != ctx.guild.owner_id:
             await ctx.send(embed=error_embed(
                 "❌ Bot Yetkisi Yetersiz",
@@ -270,7 +270,29 @@ class Moderation(commands.Cog):
         )
         await ctx.send(embed=embed)
 
-    @commands.hybrid_command(
+    @commands.hybrid_group(
+        name="ban",
+        invoke_without_command=True,
+        description="Ban islemlerini yonetir (ban, unban, softban)",
+    )
+    @kumiho_check("owner")
+    async def ban_group(
+        self,
+        ctx: commands.Context,
+        user: typing.Optional[discord.Member] = None,
+        *,
+        reason: str = "Belirtilmedi",
+    ) -> None:
+        """Ban group entry point.
+
+        Slash: pick a sub-command (`/ban ban|unban|softban`). Legacy
+        prefix: bare `f.ban <@member> [reason]` keeps working by
+        delegating to the ban leaf with the same parameters.
+
+        **Usage:** `{prefix}ban <@üye> [sebep]` • `/ban ban user:@uye reason:sebep`"""
+        await self.ban(ctx, user, reason=reason)
+
+    @ban_group.command(
         name="ban",
         description="Bir üyeyi sunucudan kalıcı olarak banlar",
     )
@@ -287,15 +309,16 @@ class Moderation(commands.Cog):
         *,
         reason: str = "Belirtilmedi",
     ) -> None:
-        """Kullanıcıyı sunucudan banlar.
+        """Ban a member from the server.
 
-**Kullanım:** `{prefix}ban <@üye> [sebep]` • `/ban user:@üye reason:sebep`"""
+**Usage:** `{prefix}ban ban <@üye> [sebep]` • `/ban ban user:@üye reason:sebep`
+Legacy prefix `f.ban <@üye> [sebep]` also works (group callback delegates here)."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
-                    "/ban user:@üye reason:sebep",
+                    "/ban ban user:@üye reason:sebep",
                     description="Kimi yasaklayacağınızı seçin: aşağıdaki listeden bir üye seçin.",
                     thumbnail_url=thumb,
                 ),
@@ -308,7 +331,7 @@ class Moderation(commands.Cog):
                 "❌ İşlem Başarısız",
                 "Kendinizi veya botu banlayamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("ban"),
+                footer=_footer("ban ban"),
             ), ephemeral=True)
 
         if not await self.can_moderate(ctx, user):
@@ -338,7 +361,7 @@ class Moderation(commands.Cog):
             f"{user.mention} sunucudan banlandı.\n**Sebep:** {reason}\n"
             "Yanlışlık olduysa aşağıdaki **Geri Al** ile banı kaldırabilirsiniz.",
             thumbnail_url=thumb,
-            footer=_footer("ban"),
+            footer=_footer("ban ban"),
             fields=[
                 ("Hedef Üye", f"{user} (`{user.id}`)", True),
                 ("Yetkili", ctx.author.mention, True),
@@ -348,7 +371,7 @@ class Moderation(commands.Cog):
             self, owner_id=ctx.author.id, on_undo=_undo_ban, cmd_name="unban",
             summary=f"{user.mention} banı geri alındı"))
 
-    @commands.hybrid_command(
+    @ban_group.command(
         name="unban",
         description="Banlı bir kullanıcının sunucu banını kaldırır",
     )
@@ -365,9 +388,10 @@ class Moderation(commands.Cog):
         *,
         reason: str = "Belirtilmedi",
     ) -> None:
-        """Kullanıcının banını kaldırır.
+        """Remove a member's ban.
 
-**Kullanım:** `{prefix}unban <kullanıcı_id> [sebep]` • `/unban user_id:123456789 reason:sebep`"""
+**Usage:** `{prefix}ban unban <kullanıcı_id> [sebep]` • `/ban unban user_id:123456789 reason:sebep`
+Legacy prefix `f.unban` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         try:
@@ -379,7 +403,7 @@ class Moderation(commands.Cog):
                 "✅ Ban Kaldırıldı",
                 f"**{user}** adlı kullanıcının banı kaldırıldı.\n**Sebep:** {reason}",
                 thumbnail_url=thumb,
-                footer=_footer("unban"),
+                footer=_footer("ban unban"),
                 fields=[
                     ("Kullanıcı ID", f"`{user_id}`", True),
                     ("Yetkili", ctx.author.mention, True),
@@ -391,10 +415,10 @@ class Moderation(commands.Cog):
                 "❌ Kullanıcı Bulunamadı",
                 f"`{user_id}` ID'li kullanıcı ban listesinde yok.",
                 thumbnail_url=thumb,
-                footer=_footer("unban"),
+                footer=_footer("ban unban"),
             ))
 
-    @commands.hybrid_command(
+    @ban_group.command(
         name="softban",
         description="Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır",
     )
@@ -413,15 +437,16 @@ class Moderation(commands.Cog):
         *,
         reason: str = "Softban uygulandı (Mesajlar temizlendi)",
     ) -> None:
-        """Kullanıcıyı banlar, son X günlük mesajlarını siler ve anında banını kaldırır.
+        """Ban a member, delete their recent messages, then instantly unban.
 
-**Kullanım:** `{prefix}softban <@üye> [gün] [sebep]` • `/softban user:@üye days:7 reason:sebep`"""
+**Usage:** `{prefix}ban softban <@üye> [gün] [sebep]` • `/ban softban user:@üye days:7 reason:sebep`
+Legacy prefix `f.softban` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
-                    "/softban user:@üye days:7 reason:sebep",
+                    "/ban softban user:@üye days:7 reason:sebep",
                     description="Kime softban uygulayacağınızı seçin: aşağıdaki listeden bir üye seçin.",
                     thumbnail_url=thumb,
                 ),
@@ -434,7 +459,7 @@ class Moderation(commands.Cog):
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota softban uygulayamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("softban"),
+                footer=_footer("ban softban"),
             ))
 
         if not await self.can_moderate(ctx, user):
@@ -466,7 +491,7 @@ class Moderation(commands.Cog):
                 f"{delete_days} günlük mesajları silindi).\n"
                 "⚠️ Silinen mesajlar geri getirilemez.",
                 thumbnail_url=thumb,
-                footer=_footer("softban"),
+                footer=_footer("ban softban"),
                 fields=[
                     ("Hedef Kullanıcı", f"{user} (`{user_id}`)", True),
                     ("Mesaj Temizliği", f"Son **{delete_days}** gün", True),
@@ -480,10 +505,58 @@ class Moderation(commands.Cog):
                 "❌ Softban Başarısız",
                 "Discord API hatası oluştu; işlem tamamlanmadı.",
                 thumbnail_url=thumb,
-                footer=_footer("softban"),
+                footer=_footer("ban softban"),
             ))
 
-    @commands.hybrid_command(
+
+    # Legacy prefix-only shims: same leaf bodies, no slash slot consumed.
+    @commands.command(name="unban", description="Banlı bir kullanıcının sunucu banını kaldırır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(ban_members=True)
+    async def unban_prefix(
+        self, ctx: commands.Context, user_id: int, *, reason: str = "Belirtilmedi"
+    ) -> None:
+        """Legacy prefix alias for `/ban unban` (same leaf body)."""
+        await self.unban(ctx, user_id, reason=reason)
+
+    @commands.command(name="softban", description="Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(ban_members=True)
+    async def softban_prefix(
+        self,
+        ctx: commands.Context,
+        user: typing.Optional[discord.Member] = None,
+        days: typing.Optional[int] = 7,
+        *,
+        reason: str = "Softban uygulandı (Mesajlar temizlendi)",
+    ) -> None:
+        """Legacy prefix alias for `/ban softban` (same leaf body)."""
+        await self.softban(ctx, user, days, reason=reason)
+
+    @commands.hybrid_group(
+        name="timeout",
+        invoke_without_command=True,
+        description="Susturma islemlerini yonetir (timeout, untimeout)",
+    )
+    @kumiho_check("owner")
+    async def timeout_group(
+        self,
+        ctx: commands.Context,
+        user: typing.Optional[discord.Member] = None,
+        minutes: typing.Optional[int] = None,
+        *,
+        reason: str = "Belirtilmedi",
+    ) -> None:
+        """Timeout group entry point.
+
+        Slash: pick a sub-command (`/timeout timeout|untimeout`). Legacy
+        prefix: bare `f.timeout <@member> [minutes] [reason]` keeps
+        working by delegating to the timeout leaf.
+
+        **Usage:** `{prefix}timeout <@üye> [dakika] [sebep]` • `/timeout timeout user:@üye minutes:10 reason:sebep`"""
+        await self.timeout(ctx, user, minutes, reason=reason)
+
+    @timeout_group.command(
         name="timeout",
         description="Bir üyeyi belirtilen süre boyunca susturur",
     )
@@ -502,15 +575,16 @@ class Moderation(commands.Cog):
         *,
         reason: str = "Belirtilmedi",
     ) -> None:
-        """Kullanıcıyı belirtilen süre boyunca susturur.
+        """Timeout a member for the given duration.
 
-**Kullanım:** `{prefix}timeout <@üye> <dakika> [sebep]` • `/timeout user:@üye minutes:10 reason:sebep`"""
+**Usage:** `{prefix}timeout timeout <@üye> <dakika> [sebep]` • `/timeout timeout user:@üye minutes:10 reason:sebep`
+Legacy prefix `f.timeout <@üye> [dakika] [sebep]` also works (group callback)."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
-                    "/timeout user:@üye minutes:10 reason:sebep",
+                    "/timeout timeout user:@üye minutes:10 reason:sebep",
                     description="Kimi susturacağınızı seçin: aşağıdaki listeden bir üye seçin.",
                     thumbnail_url=thumb,
                 ),
@@ -525,7 +599,7 @@ class Moderation(commands.Cog):
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("timeout"),
+                footer=_footer("timeout timeout"),
             ))
 
         if not await self.can_moderate(ctx, user):
@@ -536,7 +610,7 @@ class Moderation(commands.Cog):
                 "❌ Sınır Aşıldı",
                 "Maksimum 28 gün (40320 dakika) susturabilirsiniz.",
                 thumbnail_url=thumb,
-                footer=_footer("timeout"),
+                footer=_footer("timeout timeout"),
             ))
 
         duration = timedelta(minutes=minutes)
@@ -561,7 +635,7 @@ class Moderation(commands.Cog):
             "Yanlışlık olduysa aşağıdaki **Geri Al** ile susturmayı kaldırabilirsiniz.",
             COLOR_WARNING,
             thumbnail_url=thumb,
-            footer=_footer("timeout"),
+            footer=_footer("timeout timeout"),
             fields=[
                 ("Hedef Üye", f"{user} (`{user.id}`)", True),
                 ("Süre", f"**{minutes}** dakika", True),
@@ -572,7 +646,7 @@ class Moderation(commands.Cog):
             self, owner_id=ctx.author.id, on_undo=_undo_timeout, cmd_name="untimeout",
             summary=f"{user.mention} susturması geri alındı"))
 
-    @commands.hybrid_command(
+    @timeout_group.command(
         name="untimeout",
         description="Bir üyenin susturmasını (timeout) kaldırır",
     )
@@ -589,15 +663,16 @@ class Moderation(commands.Cog):
         *,
         reason: str = "Belirtilmedi",
     ) -> None:
-        """Kullanıcının susturmasını kaldırır.
+        """Remove a member's timeout.
 
-**Kullanım:** `{prefix}untimeout <@üye> [sebep]` • `/untimeout user:@üye reason:sebep`"""
+**Usage:** `{prefix}timeout untimeout <@üye> [sebep]` • `/timeout untimeout user:@üye reason:sebep`
+Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             return await ctx.send(
                 embed=usage_embed(
-                    "/untimeout user:@üye reason:sebep",
+                    "/timeout untimeout user:@üye reason:sebep",
                     description="Kimin susturmasını kaldıracağınızı seçin: aşağıdaki listeden bir üye seçin.",
                     thumbnail_url=thumb,
                 ),
@@ -610,7 +685,7 @@ class Moderation(commands.Cog):
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("untimeout"),
+                footer=_footer("timeout untimeout"),
             ))
 
         if not await self.can_moderate(ctx, user):
@@ -623,13 +698,24 @@ class Moderation(commands.Cog):
             "✅ Susturma Kaldırıldı",
             f"{user.mention} artık konuşabilir.\n**Sebep:** {reason}",
             thumbnail_url=thumb,
-            footer=_footer("untimeout"),
+            footer=_footer("timeout untimeout"),
             fields=[
                 ("Hedef Üye", f"{user} (`{user.id}`)", True),
                 ("Yetkili", ctx.author.mention, True),
             ],
         )
         await ctx.send(embed=embed)
+
+
+    # Legacy prefix-only shims: same leaf bodies, no slash slot consumed.
+    @commands.command(name="untimeout", description="Bir üyenin susturmasını (timeout) kaldırır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(moderate_members=True)
+    async def untimeout_prefix(
+        self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, *, reason: str = "Belirtilmedi"
+    ) -> None:
+        """Legacy prefix alias for `/timeout untimeout` (same leaf body)."""
+        await self.untimeout(ctx, user, reason=reason)
 
     # ==================================================================
     # Mesaj komutları
@@ -704,7 +790,28 @@ class Moderation(commands.Cog):
                 footer=_footer("purge"),
             ))
 
-    @commands.hybrid_command(
+    @commands.hybrid_group(
+        name="kanal",
+        invoke_without_command=True,
+        description="Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)",
+    )
+    @kumiho_check("owner")
+    async def kanal_group(self, ctx: commands.Context) -> None:
+        """Channel group entry point: list sub-commands.
+
+        **Usage:** `{prefix}kanal <olustur|sil|nuke|slowmode>` • `/kanal slowmode seconds:10`"""
+        await ctx.defer(ephemeral=True)
+        await ctx.send(embed=standard_embed(
+            "Kanal Komutlari",
+            "Bir alt komut secin: `olustur`, `sil`, `nuke`, `slowmode`.",
+            COLOR_INFO,
+            thumbnail_url=bot_thumbnail(ctx.bot),
+            footer=_footer("kanal"),
+            fields=[("Alt Komutlar", "`/kanal olustur` · `/kanal sil` · `/kanal nuke` · `/kanal slowmode`", False)],
+        ), ephemeral=True)
+
+
+    @kanal_group.command(
         name="slowmode",
         aliases=["yavasmod", "slow"],
         description="Kanalın yavaş mod (slowmode) süresini ayarlar",
@@ -722,9 +829,10 @@ class Moderation(commands.Cog):
         seconds: str = "0",
         channel: typing.Optional[discord.TextChannel] = None,
     ) -> None:
-        """Kanal yavaş mod bekleme süresini ayarlar.
+        """Set the channel slowmode delay.
 
-**Kullanım:** `{prefix}slowmode <saniye/off> [#kanal]` • `/slowmode seconds:10 channel:#kanal`"""
+**Usage:** `{prefix}kanal slowmode <saniye/off> [#kanal]` • `/kanal slowmode seconds:10 channel:#kanal`
+Legacy prefix `f.slowmode` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         target_channel = channel or ctx.channel
@@ -736,7 +844,7 @@ class Moderation(commands.Cog):
         else:
             return await ctx.send(
                 embed=usage_embed(
-                    "/slowmode seconds:10",
+                    "/kanal slowmode seconds:10",
                     description="Geçersiz süre. Örnek: `5`, `60` ya da `off`.",
                     thumbnail_url=thumb,
                 ),
@@ -748,7 +856,7 @@ class Moderation(commands.Cog):
                 "❌ Geçersiz Süre",
                 "Yavaş mod süresi 0 ile 21600 saniye (6 saat) arasında olmalıdır.",
                 thumbnail_url=thumb,
-                footer=_footer("slowmode"),
+                footer=_footer("kanal slowmode"),
             ))
 
         try:
@@ -761,7 +869,7 @@ class Moderation(commands.Cog):
                     "⚡ Yavaş Mod Kapatıldı",
                     f"{target_channel.mention} kanalında yavaş mod devre dışı bırakıldı.",
                     thumbnail_url=thumb,
-                    footer=_footer("slowmode"),
+                    footer=_footer("kanal slowmode"),
                 )
             else:
                 embed = standard_embed(
@@ -769,7 +877,7 @@ class Moderation(commands.Cog):
                     f"{target_channel.mention} kanalında üyeler her **{delay}** saniyede bir mesaj atabilir.",
                     COLOR_INFO,
                     thumbnail_url=thumb,
-                    footer=_footer("slowmode"),
+                    footer=_footer("kanal slowmode"),
                     fields=[
                         ("Kanal", target_channel.mention, True),
                         ("Bekleme", f"**{delay}** saniye", True),
@@ -793,11 +901,41 @@ class Moderation(commands.Cog):
                 "❌ Hata",
                 "Kanal yavaş modu güncellenemedi.",
                 thumbnail_url=thumb,
-                footer=_footer("slowmode"),
+                footer=_footer("kanal slowmode"),
             ))
 
+
+    # Legacy prefix-only shims for channel commands (no slash slot).
+    @commands.command(name="create_channel", description="Sunucuda yeni bir metin kanalı oluşturur (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(manage_channels=True)
+    async def create_channel_prefix(self, ctx: commands.Context, *, channel_name: str) -> None:
+        """Legacy prefix alias for `/kanal olustur` (same leaf body)."""
+        await self.create_channel(ctx, channel_name=channel_name)
+
+    @commands.command(name="delete_channel", description="Belirtilen metin kanalını kalıcı olarak siler (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(manage_channels=True)
+    async def delete_channel_prefix(self, ctx: commands.Context, channel: discord.TextChannel) -> None:
+        """Legacy prefix alias for `/kanal sil` (same leaf body)."""
+        await self.delete_channel(ctx, channel)
+
+    @commands.command(name="nuke", description="Kanalı klonlayıp eski kanalı silerek sıfırlar (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(manage_channels=True)
+    async def nuke_prefix(self, ctx: commands.Context, channel: typing.Optional[discord.TextChannel] = None) -> None:
+        """Legacy prefix alias for `/kanal nuke` (same leaf body)."""
+        await self.nuke(ctx, channel)
+
+    @commands.command(name="slowmode", aliases=["yavasmod", "slow"], description="Kanalın yavaş mod (slowmode) süresini ayarlar (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(manage_channels=True)
+    async def slowmode_prefix(self, ctx: commands.Context, seconds: str = "0", channel: typing.Optional[discord.TextChannel] = None) -> None:
+        """Legacy prefix alias for `/kanal slowmode` (same leaf body)."""
+        await self.slowmode(ctx, seconds, channel)
+
     # ==================================================================
-    # Uyarı sistemi
+    # Warning system (/warn direct; /kayit group below)
     # ==================================================================
 
     @commands.hybrid_command(
@@ -880,7 +1018,7 @@ class Moderation(commands.Cog):
                 f"📋 {user.display_name} — Uyarılar",
                 "Bu kullanıcının uyarısı yok.",
                 COLOR_NEUTRAL,
-                footer="Kumiho • /warns",
+                footer="Kumiho • /kayit uyarilar",
             )
 
         description = ""
@@ -895,12 +1033,32 @@ class Moderation(commands.Cog):
             f"📋 {user.display_name} — Uyarılar ({len(rows)} toplam)",
             description.strip(),
             COLOR_WARNING,
-            footer="Kumiho • /warns",
+            footer="Kumiho • /kayit uyarilar",
         )
 
-    @commands.hybrid_command(
-        name="warns",
-        aliases=["warnlist"],
+    @commands.hybrid_group(
+        name="kayit",
+        invoke_without_command=True,
+        description="Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)",
+    )
+    @kumiho_check("owner")
+    async def kayit_group(self, ctx: commands.Context) -> None:
+        """Records group entry point: list sub-commands.
+
+        **Usage:** `{prefix}kayit <liste|uyarilar|uyari-sil>` • `/kayit liste limit:10`"""
+        await ctx.defer(ephemeral=True)
+        await ctx.send(embed=standard_embed(
+            "Kayit Komutlari",
+            "Bir alt komut secin: `liste` (mod kayitlari), `uyarilar`, `uyari-sil`.",
+            COLOR_INFO,
+            thumbnail_url=bot_thumbnail(ctx.bot),
+            footer=_footer("kayit"),
+            fields=[("Alt Komutlar", "`/kayit liste` · `/kayit uyarilar` · `/kayit uyari-sil`", False)],
+        ), ephemeral=True)
+
+    @kayit_group.command(
+        name="uyarilar",
+        aliases=["warns", "warnlist"],
         description="Bir üyenin uyarı kayıtlarını listeler",
     )
     @kumiho_check("owner")
@@ -912,15 +1070,16 @@ class Moderation(commands.Cog):
         ctx: commands.Context,
         user: typing.Optional[discord.Member] = None,
     ) -> None:
-        """Bir kullanıcının uyarılarını listeler.
+        """List a member's warnings.
 
-**Kullanım:** `{prefix}warns [@üye]` • `/warns user:@üye`"""
+**Usage:** `{prefix}kayit uyarilar [@üye]` • `/kayit uyarilar user:@üye`
+Legacy prefix `f.warns` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             await ctx.send(
                 embed=usage_embed(
-                    "/warns user:@üye",
+                    "/kayit uyarilar user:@üye",
                     description="Kimin uyarılarını görmek istediğinizi seçin: aşağıdaki listeden bir üye seçin.",
                     thumbnail_url=thumb,
                 ),
@@ -930,18 +1089,20 @@ class Moderation(commands.Cog):
             return
         await ctx.send(embed=await self._warns_embed(ctx.guild, user))
 
-    @commands.hybrid_command(
-        name="clearwarn",
+    @kayit_group.command(
+        name="uyari-sil",
+        aliases=["clearwarn"],
         description="Tek bir uyarı kaydını sistemden siler",
     )
     @kumiho_check("owner")
     @app_commands.describe(
-        warn_id="Silinecek uyarının numarası (`/warns` çıktısındaki #ID)",
+        warn_id="Silinecek uyarının numarası (`/kayit uyarilar` çıktısındaki #ID)",
     )
     async def clearwarn(self, ctx: commands.Context, warn_id: int) -> None:
-        """Uyarı kaydını siler.
+        """Delete a warning record.
 
-**Kullanım:** `{prefix}clearwarn <uyarı_id>` • `/clearwarn warn_id:12`"""
+**Usage:** `{prefix}kayit uyari-sil <uyarı_id>` • `/kayit uyari-sil warn_id:12`
+Legacy prefix `f.clearwarn` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         row = await self.bot.db.fetchone(
@@ -954,7 +1115,7 @@ class Moderation(commands.Cog):
                 "❌ Bulunamadı",
                 f"`#{warn_id}` numaralı uyarı bu sunucuda yok.",
                 thumbnail_url=thumb,
-                footer=_footer("clearwarn"),
+                footer=_footer("kayit uyari-sil"),
             ))
 
         if not self._is_confirmed(ctx):
@@ -1011,7 +1172,7 @@ class Moderation(commands.Cog):
             f"`#{warn_id}` numaralı uyarı kaldırıldı.\n"
             "Yanlışlık olduysa aşağıdaki **Geri Al** ile uyarıyı geri yazabilirsiniz.",
             thumbnail_url=thumb,
-            footer=_footer("clearwarn"),
+            footer=_footer("kayit uyari-sil"),
             fields=[("Uyarı ID", f"`#{warn_id}`", True), ("Yetkili", ctx.author.mention, True)],
         )
         await ctx.send(embed=embed, view=ModUndoView(
@@ -1019,11 +1180,33 @@ class Moderation(commands.Cog):
             summary=f"`#{warn_id}` numaralı uyarı geri yazıldı"))
 
     # ==================================================================
-    # Ses komutları
+    # Voice commands (slash group /ses; legacy prefix shims after vmove)
     # ==================================================================
 
-    @commands.hybrid_command(
-        name="vmute",
+    @commands.hybrid_group(
+        name="ses",
+        invoke_without_command=True,
+        description="Ses kanali komutlarini yonetir (mute, deafen, move vb.)",
+    )
+    @kumiho_check("owner")
+    async def ses_group(self, ctx: commands.Context) -> None:
+        """Voice group entry point: list sub-commands.
+
+        **Usage:** `{prefix}ses <mute|unmute|deafen|undeafen|disconnect|move>`
+        • `/ses mute user:@üye reason:sebep`"""
+        await ctx.defer(ephemeral=True)
+        await ctx.send(embed=standard_embed(
+            "Ses Komutlari",
+            "Bir alt komut secin: `mute`, `unmute`, `deafen`, `undeafen`, `disconnect`, `move`.",
+            COLOR_INFO,
+            thumbnail_url=bot_thumbnail(ctx.bot),
+            footer=_footer("ses"),
+            fields=[("Alt Komutlar", "`/ses mute` · `/ses unmute` · `/ses deafen` · `/ses undeafen` · `/ses disconnect` · `/ses move`", False)],
+        ), ephemeral=True)
+
+    @ses_group.command(
+        name="mute",
+        aliases=["vmute"],
         description="Bir üyeyi ses kanalında susturur",
     )
     @kumiho_check("owner")
@@ -1035,9 +1218,10 @@ class Moderation(commands.Cog):
     async def vmute(
         self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
     ) -> None:
-        """Kullanıcıyı ses kanalında susturur.
+        """Mute a member in a voice channel.
 
-**Kullanım:** `{prefix}vmute <@üye> [sebep]` • `/vmute user:@üye reason:sebep`"""
+**Usage:** `{prefix}ses mute <@üye> [sebep]` • `/ses mute user:@üye reason:sebep`
+Legacy prefix `f.vmute` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -1045,7 +1229,7 @@ class Moderation(commands.Cog):
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vmute"),
+                footer=_footer("ses mute"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -1054,7 +1238,7 @@ class Moderation(commands.Cog):
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vmute"),
+                footer=_footer("ses mute"),
             ))
         await user.edit(mute=True, reason=reason)
         await self._log(ctx, "VOICE_MUTE", user.id, reason)
@@ -1063,12 +1247,13 @@ class Moderation(commands.Cog):
             f"{user.mention} ses kanalında susturuldu.\n**Sebep:** {reason}",
             COLOR_WARNING,
             thumbnail_url=thumb,
-            footer=_footer("vmute"),
+            footer=_footer("ses mute"),
             fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="vunmute",
+    @ses_group.command(
+        name="unmute",
+        aliases=["vunmute"],
         description="Bir üyenin ses kanalı susturmasını kaldırır",
     )
     @kumiho_check("owner")
@@ -1080,9 +1265,10 @@ class Moderation(commands.Cog):
     async def vunmute(
         self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
     ) -> None:
-        """Kullanıcının ses susturmasını kaldırır.
+        """Unmute a member in a voice channel.
 
-**Kullanım:** `{prefix}vunmute <@üye> [sebep]` • `/vunmute user:@üye reason:sebep`"""
+**Usage:** `{prefix}ses unmute <@üye> [sebep]` • `/ses unmute user:@üye reason:sebep`
+Legacy prefix `f.vunmute` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -1090,7 +1276,7 @@ class Moderation(commands.Cog):
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vunmute"),
+                footer=_footer("ses unmute"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -1099,7 +1285,7 @@ class Moderation(commands.Cog):
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vunmute"),
+                footer=_footer("ses unmute"),
             ))
         await user.edit(mute=False, reason=reason)
         await self._log(ctx, "VOICE_UNMUTE", user.id, reason)
@@ -1107,12 +1293,13 @@ class Moderation(commands.Cog):
             "🔊 Ses Açıldı",
             f"{user.mention} ses susturması kaldırıldı.\n**Sebep:** {reason}",
             thumbnail_url=thumb,
-            footer=_footer("vunmute"),
+            footer=_footer("ses unmute"),
             fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="vdeafen",
+    @ses_group.command(
+        name="deafen",
+        aliases=["vdeafen"],
         description="Bir üyeyi ses kanalında sağırlaştırır",
     )
     @kumiho_check("owner")
@@ -1124,9 +1311,10 @@ class Moderation(commands.Cog):
     async def vdeafen(
         self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
     ) -> None:
-        """Kullanıcıyı ses kanalında sağırlaştırır.
+        """Deafen a member in a voice channel.
 
-**Kullanım:** `{prefix}vdeafen <@üye> [sebep]` • `/vdeafen user:@üye reason:sebep`"""
+**Usage:** `{prefix}ses deafen <@üye> [sebep]` • `/ses deafen user:@üye reason:sebep`
+Legacy prefix `f.vdeafen` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -1134,7 +1322,7 @@ class Moderation(commands.Cog):
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vdeafen"),
+                footer=_footer("ses deafen"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -1143,7 +1331,7 @@ class Moderation(commands.Cog):
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vdeafen"),
+                footer=_footer("ses deafen"),
             ))
         await user.edit(deafen=True, reason=reason)
         await self._log(ctx, "VOICE_DEAFEN", user.id, reason)
@@ -1152,12 +1340,13 @@ class Moderation(commands.Cog):
             f"{user.mention} ses kanalında sağırlaştırıldı.\n**Sebep:** {reason}",
             COLOR_WARNING,
             thumbnail_url=thumb,
-            footer=_footer("vdeafen"),
+            footer=_footer("ses deafen"),
             fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="vundeafen",
+    @ses_group.command(
+        name="undeafen",
+        aliases=["vundeafen"],
         description="Bir üyenin ses kanalı sağırlaştırmasını kaldırır",
     )
     @kumiho_check("owner")
@@ -1169,9 +1358,10 @@ class Moderation(commands.Cog):
     async def vundeafen(
         self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
     ) -> None:
-        """Kullanıcının sağırlaştırmasını kaldırır.
+        """Undeafen a member in a voice channel.
 
-**Kullanım:** `{prefix}vundeafen <@üye> [sebep]` • `/vundeafen user:@üye reason:sebep`"""
+**Usage:** `{prefix}ses undeafen <@üye> [sebep]` • `/ses undeafen user:@üye reason:sebep`
+Legacy prefix `f.vundeafen` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -1179,7 +1369,7 @@ class Moderation(commands.Cog):
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vundeafen"),
+                footer=_footer("ses undeafen"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -1188,7 +1378,7 @@ class Moderation(commands.Cog):
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vundeafen"),
+                footer=_footer("ses undeafen"),
             ))
         await user.edit(deafen=False, reason=reason)
         await self._log(ctx, "VOICE_UNDEAFEN", user.id, reason)
@@ -1196,12 +1386,13 @@ class Moderation(commands.Cog):
             "🔔 Sağırlaştırma Kaldırıldı",
             f"{user.mention} artık sesi duyabilir.\n**Sebep:** {reason}",
             thumbnail_url=thumb,
-            footer=_footer("vundeafen"),
+            footer=_footer("ses undeafen"),
             fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="vdisconnect",
+    @ses_group.command(
+        name="disconnect",
+        aliases=["vdisconnect"],
         description="Bir üyeyi bulunduğu ses kanalından çıkarır",
     )
     @kumiho_check("owner")
@@ -1213,9 +1404,10 @@ class Moderation(commands.Cog):
     async def vdisconnect(
         self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
     ) -> None:
-        """Kullanıcıyı ses kanalından atar.
+        """Disconnect a member from their voice channel.
 
-**Kullanım:** `{prefix}vdisconnect <@üye> [sebep]` • `/vdisconnect user:@üye reason:sebep`"""
+**Usage:** `{prefix}ses disconnect <@üye> [sebep]` • `/ses disconnect user:@üye reason:sebep`
+Legacy prefix `f.vdisconnect` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -1223,7 +1415,7 @@ class Moderation(commands.Cog):
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vdisconnect"),
+                footer=_footer("ses disconnect"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -1232,14 +1424,14 @@ class Moderation(commands.Cog):
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vdisconnect"),
+                footer=_footer("ses disconnect"),
             ))
         if not user.voice.channel.permissions_for(ctx.author).move_members:
             return await ctx.send(embed=error_embed(
                 "❌ Yetki Hatası",
                 "Kullanıcının bulunduğu ses kanalında üyeleri taşıma yetkiniz yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vdisconnect"),
+                footer=_footer("ses disconnect"),
             ))
         await user.move_to(None, reason=reason)
         await self._log(ctx, "VOICE_DISCONNECT", user.id, reason)
@@ -1247,12 +1439,13 @@ class Moderation(commands.Cog):
             "🚪 Ses Kanalından Atıldı",
             f"{user.mention} ses kanalından çıkarıldı.\n**Sebep:** {reason}",
             thumbnail_url=thumb,
-            footer=_footer("vdisconnect"),
+            footer=_footer("ses disconnect"),
             fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="vmove",
+    @ses_group.command(
+        name="move",
+        aliases=["vmove"],
         description="Bir üyeyi başka bir ses kanalına taşır",
     )
     @kumiho_check("owner")
@@ -1270,9 +1463,10 @@ class Moderation(commands.Cog):
         *,
         reason: str = "Belirtilmedi",
     ) -> None:
-        """Kullanıcıyı başka bir ses kanalına taşır.
+        """Move a member to another voice channel.
 
-**Kullanım:** `{prefix}vmove <@üye> <#ses-kanalı> [sebep]` • `/vmove user:@üye channel:ses reason:sebep`"""
+**Usage:** `{prefix}ses move <@üye> <#ses-kanalı> [sebep]` • `/ses move user:@üye channel:ses reason:sebep`
+Legacy prefix `f.vmove` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -1280,7 +1474,7 @@ class Moderation(commands.Cog):
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vmove"),
+                footer=_footer("ses move"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -1289,21 +1483,21 @@ class Moderation(commands.Cog):
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vmove"),
+                footer=_footer("ses move"),
             ))
         if not user.voice.channel.permissions_for(ctx.author).move_members:
             return await ctx.send(embed=error_embed(
                 "❌ Yetki Hatası",
                 "Kullanıcının bulunduğu ses kanalında üyeleri taşıma yetkiniz yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vmove"),
+                footer=_footer("ses move"),
             ))
         if not channel.permissions_for(ctx.author).connect:
             return await ctx.send(embed=error_embed(
                 "❌ Yetki Hatası",
                 "Hedef ses kanalına bağlanma yetkiniz yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vmove"),
+                footer=_footer("ses move"),
             ))
         await user.move_to(channel, reason=reason)
         await self._log(ctx, "VOICE_MOVE", user.id, f"→ #{channel.name} | {reason}")
@@ -1311,7 +1505,7 @@ class Moderation(commands.Cog):
             "📢 Kullanıcı Taşındı",
             f"{user.mention} → {channel.mention}\n**Sebep:** {reason}",
             thumbnail_url=thumb,
-            footer=_footer("vmove"),
+            footer=_footer("ses move"),
             fields=[
                 ("Hedef Üye", f"{user} (`{user.id}`)", True),
                 ("Yeni Kanal", channel.mention, True),
@@ -1319,12 +1513,57 @@ class Moderation(commands.Cog):
             ],
         ))
 
+
+    # Legacy prefix-only shims for voice commands (no slash slot).
+    @commands.command(name="vmute", description="Bir üyeyi ses kanalında susturur (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(mute_members=True)
+    async def vmute_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses mute` (same leaf body)."""
+        await self.vmute(ctx, user, reason=reason)
+
+    @commands.command(name="vunmute", description="Bir üyenin ses kanalı susturmasını kaldırır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(mute_members=True)
+    async def vunmute_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses unmute` (same leaf body)."""
+        await self.vunmute(ctx, user, reason=reason)
+
+    @commands.command(name="vdeafen", description="Bir üyeyi ses kanalında sağırlaştırır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(deafen_members=True)
+    async def vdeafen_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses deafen` (same leaf body)."""
+        await self.vdeafen(ctx, user, reason=reason)
+
+    @commands.command(name="vundeafen", description="Bir üyenin ses kanalı sağırlaştırmasını kaldırır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(deafen_members=True)
+    async def vundeafen_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses undeafen` (same leaf body)."""
+        await self.vundeafen(ctx, user, reason=reason)
+
+    @commands.command(name="vdisconnect", description="Bir üyeyi bulunduğu ses kanalından çıkarır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(move_members=True)
+    async def vdisconnect_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses disconnect` (same leaf body)."""
+        await self.vdisconnect(ctx, user, reason=reason)
+
+    @commands.command(name="vmove", description="Bir üyeyi başka bir ses kanalına taşır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(move_members=True)
+    async def vmove_prefix(self, ctx: commands.Context, user: discord.Member, channel: discord.VoiceChannel, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses move` (same leaf body)."""
+        await self.vmove(ctx, user, channel, reason=reason)
+
     # ==================================================================
-    # Kanal komutları
+    # Channel commands (slash group /kanal; legacy prefix shims below)
     # ==================================================================
 
-    @commands.hybrid_command(
-        name="create_channel",
+    @kanal_group.command(
+        name="olustur",
+        aliases=["create_channel"],
         description="Sunucuda yeni bir metin kanalı oluşturur",
     )
     @kumiho_check("owner")
@@ -1333,9 +1572,10 @@ class Moderation(commands.Cog):
         channel_name="Oluşturulacak metin kanalının adı",
     )
     async def create_channel(self, ctx: commands.Context, *, channel_name: str) -> None:
-        """Sunucuda yeni bir metin kanalı oluşturur.
+        """Create a new text channel in the server.
 
-**Kullanım:** `{prefix}create_channel <kanal-adı>` • `/create_channel channel_name:duyurular`"""
+**Usage:** `{prefix}kanal olustur <kanal-adı>` • `/kanal olustur channel_name:duyurular`
+Legacy prefix `f.create_channel` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         channel = await ctx.guild.create_text_channel(name=channel_name)
@@ -1344,12 +1584,13 @@ class Moderation(commands.Cog):
             "✅ Kanal Oluşturuldu",
             f"{channel.mention} başarıyla oluşturuldu.",
             thumbnail_url=thumb,
-            footer=_footer("create_channel"),
+            footer=_footer("kanal olustur"),
             fields=[("Kanal", channel.mention, True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="delete_channel",
+    @kanal_group.command(
+        name="sil",
+        aliases=["delete_channel"],
         description="Belirtilen metin kanalını kalıcı olarak siler",
     )
     @kumiho_check("owner")
@@ -1360,9 +1601,10 @@ class Moderation(commands.Cog):
     async def delete_channel(
         self, ctx: commands.Context, channel: discord.TextChannel
     ) -> None:
-        """Bir metin kanalını siler.
+        """Delete a text channel.
 
-**Kullanım:** `{prefix}delete_channel <#kanal>` • `/delete_channel channel:#kanal`"""
+**Usage:** `{prefix}kanal sil <#kanal>` • `/kanal sil channel:#kanal`
+Legacy prefix `f.delete_channel` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if not channel.permissions_for(ctx.author).manage_channels:
@@ -1370,7 +1612,7 @@ class Moderation(commands.Cog):
                 "❌ Yetki Hatası",
                 "Bu kanalı silme yetkiniz yok.",
                 thumbnail_url=thumb,
-                footer=_footer("delete_channel"),
+                footer=_footer("kanal sil"),
             ))
         if not self._is_confirmed(ctx):
             await self._send_command_confirm(
@@ -1386,10 +1628,10 @@ class Moderation(commands.Cog):
             "🗑️ Kanal Silindi",
             f"`#{channel_name}` kanalı silindi.\n⚠️ Kanal ve mesajları geri getirilemez.",
             thumbnail_url=thumb,
-            footer=_footer("delete_channel"),
+            footer=_footer("kanal sil"),
             fields=[("Kanal", f"`#{channel_name}`", True), ("Yetkili", ctx.author.mention, True)],
         )
-        # Kanal silindikten sonra yanıt gönderilemeyeceği için yanıt önce gider.
+        # Reply BEFORE deleting the channel (no followup possible afterwards).
         if getattr(ctx.channel, "id", None) == channel_id:
             await ctx.send(embed=embed, ephemeral=True)
             await channel.delete()
@@ -1398,7 +1640,7 @@ class Moderation(commands.Cog):
             await ctx.send(embed=embed, ephemeral=True)
         await self._log(ctx, "DELETE_CHANNEL", channel_id, channel_name)
 
-    @commands.hybrid_command(
+    @kanal_group.command(
         name="nuke",
         description="Kanalı klonlayıp eski kanalı silerek sıfırlar",
     )
@@ -1410,9 +1652,10 @@ class Moderation(commands.Cog):
     async def nuke(
         self, ctx: commands.Context, channel: typing.Optional[discord.TextChannel] = None
     ) -> None:
-        """Kanalı sıfırlar (klon + eski kanalı sil).
+        """Reset a channel (clone + delete the old channel).
 
-**Kullanım:** `{prefix}nuke [#kanal]` • `/nuke channel:#kanal`"""
+**Usage:** `{prefix}kanal nuke [#kanal]` • `/kanal nuke channel:#kanal`
+Legacy prefix `f.nuke` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         target_channel = channel or ctx.channel
@@ -1421,7 +1664,7 @@ class Moderation(commands.Cog):
                 "❌ Yetki Hatası",
                 "Bu kanalı sıfırlama (nuke) yetkiniz yok.",
                 thumbnail_url=thumb,
-                footer=_footer("nuke"),
+                footer=_footer("kanal nuke"),
             ))
         if not self._is_confirmed(ctx):
             await self._send_command_confirm(
@@ -1435,13 +1678,13 @@ class Moderation(commands.Cog):
         pos = target_channel.position
 
         new_channel = await target_channel.clone(reason=f"Nuke by {ctx.author}")
-        # Eski kanal silinmeden etkileşim yanıtı gönderilir.
+        # Send the interaction reply BEFORE deleting the old channel.
         await ctx.send(embed=success_embed(
             "☢️ Kanal Sıfırlandı",
             f"Kanal **{ctx.author}** tarafından nukelendi; yeni kanal: {new_channel.mention}\n"
             "⚠️ Eski kanaldaki mesajlar geri getirilemez.",
             thumbnail_url=thumb,
-            footer=_footer("nuke"),
+            footer=_footer("kanal nuke"),
             fields=[
                 ("Eski Kanal", f"`#{target_channel.name}`", True),
                 ("Yeni Kanal", new_channel.mention, True),
@@ -1456,18 +1699,32 @@ class Moderation(commands.Cog):
             f"Kanal **{ctx.author}** tarafından nukelendi.",
             COLOR_WARNING,
             thumbnail_url=thumb,
-            footer=_footer("nuke"),
+            footer=_footer("kanal nuke"),
         )
         await new_channel.send(embed=announcement)
         await self._log(ctx, "NUKE", new_channel.id, f"Kanal sıfırlandı: {new_channel.name}")
 
+
+    # Legacy prefix-only shims for record commands (no slash slot).
+    @commands.command(name="warns", aliases=["warnlist"], description="Bir üyenin uyarı kayıtlarını listeler (eski prefix yolu)")
+    @kumiho_check("owner")
+    async def warns_prefix(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None) -> None:
+        """Legacy prefix alias for `/kayit uyarilar` (same leaf body)."""
+        await self.warns(ctx, user)
+
+    @commands.command(name="clearwarn", description="Tek bir uyarı kaydını sistemden siler (eski prefix yolu)")
+    @kumiho_check("owner")
+    async def clearwarn_prefix(self, ctx: commands.Context, warn_id: int) -> None:
+        """Legacy prefix alias for `/kayit uyari-sil` (same leaf body)."""
+        await self.clearwarn(ctx, warn_id)
+
     # ==================================================================
-    # Mod log geçmişi
+    # Mod log history (slash group /kayit, sub-command liste)
     # ==================================================================
 
-    @commands.hybrid_command(
-        name="modlogs",
-        aliases=["history", "modlog"],
+    @kayit_group.command(
+        name="liste",
+        aliases=["modlogs", "history", "modlog"],
         description="Sunucunun moderasyon işlem geçmişini listeler",
     )
     @kumiho_check("owner")
@@ -1481,10 +1738,10 @@ class Moderation(commands.Cog):
         user: typing.Optional[discord.Member] = None,
         limit: int = 10,
     ) -> None:
-        """Sunucunun mod eylem geçmişini gösterir.
+        """Show the server's moderation action history.
 
-**Kullanım:** `{prefix}modlogs [@üye] [limit]` • `/modlogs user:@üye limit:10`
-Aliaslar: `f.modlog`, `f.history`"""
+**Usage:** `{prefix}kayit liste [@üye] [limit]` • `/kayit liste user:@üye limit:10`
+Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         rows = await self.bot.db.fetch_admin_events(
@@ -1499,7 +1756,7 @@ Aliaslar: `f.modlog`, `f.history`"""
                 "Hiçbir kayıt bulunamadı.",
                 COLOR_NEUTRAL,
                 thumbnail_url=thumb,
-                footer=_footer("modlogs"),
+                footer=_footer("kayit liste"),
             ))
 
         title = f"📜 Mod Log{f' — {user.display_name}' if user else ''}"
@@ -1517,9 +1774,16 @@ Aliaslar: `f.modlog`, `f.history`"""
             description.strip(),
             COLOR_INFO,
             thumbnail_url=thumb,
-            footer=f"{_footer('modlogs')} • {len(rows)} kayıt",
+            footer=f"{_footer('kayit liste')} • {len(rows)} kayıt",
         )
         await ctx.send(embed=embed)
+
+
+    @commands.command(name="modlogs", aliases=["history", "modlog"], description="Sunucunun moderasyon işlem geçmişini listeler (eski prefix yolu)")
+    @kumiho_check("owner")
+    async def modlogs_prefix(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, limit: int = 10) -> None:
+        """Legacy prefix alias for `/kayit liste` (same leaf body)."""
+        await self.modlogs(ctx, user, limit)
 
     # ==================================================================
     # Panel
