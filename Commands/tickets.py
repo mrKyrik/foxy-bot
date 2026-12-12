@@ -34,14 +34,14 @@ def _loc(locale=None) -> str:
     return normalize_locale(locale) if locale else "tr"
 
 
-async def _resolve_loc(db, interaction=None, user_id=None, guild_id=None) -> str:
-    """Resolve the effective locale once per handler; fall back to ``tr``.
+async def _resolve_loc(db, interaction=None, user_id=None, guild_id=None, fallback="tr") -> str:
+    """Resolve the effective locale once per handler; fall back on failure.
 
     DBs without the async locale API (legacy/mocked surfaces) skip
     resolution entirely so pre-i18n behavior is preserved.
     """
     if db is None or not inspect.iscoroutinefunction(getattr(db, "get_user_locale", None)):
-        return "tr"
+        return fallback
     try:
         from core.i18n_store import resolve_locale
 
@@ -51,8 +51,8 @@ async def _resolve_loc(db, interaction=None, user_id=None, guild_id=None) -> str
             gid = getattr(getattr(interaction, "guild", None), "id", None) or getattr(interaction, "guild_id", None)
         return await resolve_locale(db, user_id=uid, guild_id=gid, interaction=interaction)
     except Exception as exc:
-        log.warning("ticket locale resolution failed; continuing in tr: %s", exc)
-        return "tr"
+        log.warning("ticket locale resolution failed; continuing in %s: %s", fallback, exc)
+        return fallback
 
 
 def _set_button_labels(view, labels: dict) -> None:
@@ -193,17 +193,21 @@ async def generate_html_transcript(channel, bot, locale=None):
     return html
 
 
-class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
+class TicketReasonModal(discord.ui.Modal):
     reason = discord.ui.TextInput(
-        label='Lütfen iletişime geçme sebebinizi belirtin',
+        label=t("ticket.modal_reason_label", "tr"),
         style=discord.TextStyle.paragraph,
-        placeholder='Örn: Üyeliğim hakkında bir sorun yaşıyorum...',
+        placeholder=t("ticket.modal_reason_placeholder", "tr"),
         required=True,
         max_length=1000
     )
 
-    def __init__(self, cog, guild, category, support_roles, support_users, admin_roles, ticket_counter):
-        super().__init__()
+    def __init__(self, cog, guild, category, support_roles, support_users, admin_roles, ticket_counter, locale=None):
+        loc = _loc(locale)
+        super().__init__(title=t("ticket.modal_title", loc))
+        self.locale = loc
+        self.reason.label = t("ticket.modal_reason_label", loc)
+        self.reason.placeholder = t("ticket.modal_reason_placeholder", loc)
         self.cog = cog
         self.guild = guild
         self.category = category
@@ -214,13 +218,15 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
+        db = getattr(getattr(self.cog, "bot", None), "db", None)
+        loc = await _resolve_loc(db, interaction, fallback=self.locale)
         user = interaction.user
         g_id = str(self.guild.id)
         
         # Check active tickets
         active = await self.cog.bot.db.fetchall("SELECT ticket_id FROM active_tickets WHERE guild_id=? AND owner_id=? AND status='open'", g_id, str(user.id))
         if len(active) >= 3:
-            return await interaction.followup.send("❌ Aynı anda en fazla 3 aktif bilet açabilirsiniz.", ephemeral=True)
+            return await interaction.followup.send(t("ticket.modal_max_active", loc, limit=3), ephemeral=True)
             
         ticket_num = self.ticket_counter + 1
         ticket_id = f"{ticket_num:03d}-{user.name}"
@@ -252,8 +258,8 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
                 reason=f"Ticket opened by {user.name}"
             )
         except Exception as e:
-            log.exception("Ticket kanalı oluşturulamadı (guild=%s, user=%s)", g_id, user.id)
-            return await interaction.followup.send("❌ Kanal oluşturulurken bir hata oluştu. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
+            log.exception("Ticket channel could not be created (guild=%s, user=%s)", g_id, user.id)
+            return await interaction.followup.send(t("ticket.modal_channel_error", loc), ephemeral=True)
 
         await self.cog.bot.db.execute(
             "INSERT INTO active_tickets (ticket_id, guild_id, channel_id, owner_id, reason, status) VALUES (?, ?, ?, ?, ?, ?)",
@@ -268,40 +274,40 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
                 user_id=str(user.id),
                 details={
                     "username": str(user.id),
-                    "text": f"Bilet Açıldı\nKategori: {self.category.name if self.category else 'Yok'}\nSebep: {self.reason.value}"
+                    "text": t("ticket.log_created", loc, category=(self.category.name if self.category else t("ticket.log_none", loc)), reason=self.reason.value)
                 },
                 channel_id=str(ticket_channel.id)
             )
 
-        await interaction.followup.send(f"✅ Biletiniz başarıyla açıldı: {ticket_channel.mention}", ephemeral=True)
+        await interaction.followup.send(t("ticket.modal_created", loc, channel=ticket_channel.mention), ephemeral=True)
 
         mentions = " ".join([r.mention for r in self.support_roles] + [m.mention for m in self.support_users])
         if not mentions:
-            mentions = "Yetkililer"
+            mentions = t("ticket.mentions_fallback", loc)
             
         embed = standard_embed(
-            title=f"🎟️ Destek Talebi: {ticket_id}",
-            description=(
-                f"Merhaba {user.mention}, destek sistemine hoş geldiniz!\n"
-                f"Yetkili ekibimiz ({mentions}) en kısa sürede sizinle ilgilenecektir.\n\n"
-                f"**Belirtilen Sebep:**\n```{self.reason.value}```\n\n"
-                "Talebiniz çözüme ulaştığında aşağıdaki butonu kullanarak kapatabilirsiniz."
-            ),
+            title=t("ticket.opened_title", loc, ticket_id=ticket_id),
+            description=t("ticket.opened_description", loc, user=user.mention, mentions=mentions, reason=self.reason.value),
             color=discord.Color.blue(),
             thumbnail_url=user.display_avatar.url if user.display_avatar else None,
-            footer="Sadece yetkililer ve bilet sahibi bu kanalı görebilir.",
+            footer=t("ticket.opened_footer", loc),
         )
-        close_view = TicketCloseView(self.cog, ticket_id)
+        close_view = TicketCloseView(self.cog, ticket_id, locale=loc)
         await ticket_channel.send(content=f"{user.mention}", embed=embed, view=close_view)
 
 
-# ── UX-D bilet üye yönetimi: buton -> UserSelect -> onay ─────────────────────
+# ── UX-D ticket member management: button -> UserSelect -> confirmation ──────
 
 class TicketMemberConfirmView(discord.ui.View):
-    """Üye ekle/çıkar onayı; onay anında yetki yeniden doğrulanır."""
+    """Add/remove member confirmation; permission is re-verified at confirm time."""
 
-    def __init__(self, cog, owner_id: int, action: str, member_id: int) -> None:
+    def __init__(self, cog, owner_id: int, action: str, member_id: int, locale=None) -> None:
         super().__init__(timeout=120)
+        self.locale = _loc(locale)
+        _set_button_labels(self, {
+            "ticket_member_confirm_btn": t("ticket.member_confirm_button", self.locale),
+            "ticket_member_cancel_btn": t("ticket.member_cancel_button", self.locale),
+        })
         self.cog = cog
         self.owner_id = owner_id
         self.action = action  # "add" | "remove"
@@ -310,7 +316,7 @@ class TicketMemberConfirmView(discord.ui.View):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
-            await interaction.response.send_message("❌ Bu onayı yalnızca işlemi başlatan kişi kullanabilir.", ephemeral=True)
+            await interaction.response.send_message(t("ticket.member_only_initiator", self.locale), ephemeral=True)
             return False
         return True
 
@@ -327,69 +333,80 @@ class TicketMemberConfirmView(discord.ui.View):
     @discord.ui.button(label="Onayla", emoji="✅", style=discord.ButtonStyle.success, custom_id="ticket_member_confirm_btn")
     async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
+        loc = await _resolve_loc(_ticket_view_db(self, interaction), interaction, fallback=self.locale)
         if self._done:
-            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+            return await interaction.followup.send(t("ticket.confirm_already_used", loc), ephemeral=True)
         cog = self.cog or interaction.client.get_cog("Tickets")
         if cog is None or interaction.guild is None or interaction.channel is None:
-            return await interaction.followup.send("❌ Bilet paneli bulunamadı.", ephemeral=True)
+            return await interaction.followup.send(t("ticket.panel_not_found", loc), ephemeral=True)
         if not await cog._can_manage_ticket(interaction.guild, interaction.channel, interaction.user):
-            return await interaction.followup.send("❌ Yetki yok: bilet sahibi veya yetkili olmalısınız.", ephemeral=True)
+            return await interaction.followup.send(t("ticket.no_permission_manage", loc), ephemeral=True)
         member = interaction.guild.get_member(self.member_id)
         if member is None:
-            return await interaction.followup.send("❌ Üye bu sunucuda bulunamadı.", ephemeral=True)
-        # UX-I: yetki dogrulamasindan sonra, yurutmeden ONCE sahiplen; ikinci
-        # eszamanli tiklama (veya Vazgec yarisi) ayni onayi tekrar calistiramaz.
+            return await interaction.followup.send(t("ticket.member_not_found", loc), ephemeral=True)
+        # UX-I: claim the confirmation after re-verification, BEFORE executing;
+        # a second concurrent click (or a Cancel race) cannot replay it.
         if self._done:
-            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+            return await interaction.followup.send(t("ticket.confirm_already_used", loc), ephemeral=True)
         self._done = True
         if self.action == "add":
             await interaction.channel.set_permissions(member, view_channel=True, send_messages=True, read_message_history=True)
-            text = f"✅ {member.mention} bilete eklendi."
+            text = t("ticket.member_added", loc, member=member.mention)
         else:
             await interaction.channel.set_permissions(member, overwrite=None)
-            text = f"✅ {member.mention} biletten çıkarıldı."
+            text = t("ticket.member_removed", loc, member=member.mention)
         await self._finish(interaction, text)
 
     @discord.ui.button(label="Vazgeç", emoji="❌", style=discord.ButtonStyle.danger, custom_id="ticket_member_cancel_btn")
     async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
+        loc = await _resolve_loc(_ticket_view_db(self, interaction), interaction, fallback=self.locale)
         if self._done:
-            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
-        await self._finish(interaction, "↩️ İşlem iptal edildi; hiçbir değişiklik yapılmadı.")
+            return await interaction.followup.send(t("ticket.confirm_already_used", loc), ephemeral=True)
+        await self._finish(interaction, t("ticket.member_cancelled", loc))
 
 
 class TicketMemberSelectView(discord.ui.View):
-    """Eklenecek/çıkarılacak üyeyi UserSelect ile seçtirir."""
+    """Picks the member to add/remove via a UserSelect."""
 
-    def __init__(self, cog, owner_id: int, action: str) -> None:
+    def __init__(self, cog, owner_id: int, action: str, locale=None) -> None:
         super().__init__(timeout=120)
+        self.locale = _loc(locale)
         self.cog = cog
         self.owner_id = owner_id
         self.action = action
-        self.user_select = discord.ui.UserSelect(placeholder="Üye seçin…", min_values=1, max_values=1)
+        self.user_select = discord.ui.UserSelect(placeholder=t("ticket.member_select_placeholder", self.locale), min_values=1, max_values=1)
         self.user_select.callback = self._on_select
         self.add_item(self.user_select)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
-            await interaction.response.send_message("❌ Bu menüyü yalnızca işlemi başlatan kişi kullanabilir.", ephemeral=True)
+            await interaction.response.send_message(t("ticket.member_select_only_initiator", self.locale), ephemeral=True)
             return False
         return True
 
     async def _on_select(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(ephemeral=True)
+        loc = await _resolve_loc(_ticket_view_db(self, interaction), interaction, fallback=self.locale)
         member = self.user_select.values[0]
-        verb = "eklenecek" if self.action == "add" else "çıkarılacak"
-        view = TicketMemberConfirmView(self.cog, self.owner_id, self.action, member.id)
+        prompt_key = "ticket.member_confirm_add_prompt" if self.action == "add" else "ticket.member_confirm_remove_prompt"
+        view = TicketMemberConfirmView(self.cog, self.owner_id, self.action, member.id, locale=loc)
         await interaction.followup.send(
-            f"👤 **{member.display_name}** bilete {verb}. Onaylıyor musunuz?",
+            t(prompt_key, loc, member=member.display_name),
             view=view, ephemeral=True,
         )
 
 
 class TicketCloseView(discord.ui.View):
-    def __init__(self, cog: "Tickets", ticket_id: str = None) -> None:
+    def __init__(self, cog: "Tickets", ticket_id: str = None, locale=None) -> None:
         super().__init__(timeout=None)
+        self.locale = _loc(locale)
+        _set_button_labels(self, {
+            "claim_ticket_btn": t("ticket.claim_button", self.locale),
+            "close_ticket_btn": t("ticket.close_button", self.locale),
+            "add_member_ticket_btn": t("ticket.add_member_button", self.locale),
+            "remove_member_ticket_btn": t("ticket.remove_member_button", self.locale),
+        })
         self.cog = cog
         self.ticket_id = ticket_id
 
@@ -402,6 +419,7 @@ class TicketCloseView(discord.ui.View):
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         await interaction.response.defer()
+        loc = await _resolve_loc(_ticket_view_db(self, interaction), interaction, fallback=self.locale)
         channel = interaction.channel
         guild = interaction.guild
         g_id = str(guild.id)
@@ -409,10 +427,10 @@ class TicketCloseView(discord.ui.View):
         # Check if already claimed
         active = await self.cog.bot.db.fetchone("SELECT * FROM active_tickets WHERE channel_id=?", str(channel.id))
         if not active:
-            return await interaction.followup.send("❌ Bilet veritabanında bulunamadı.", ephemeral=True)
+            return await interaction.followup.send(t("ticket.claim_not_found", loc), ephemeral=True)
         
         if active["claimed_by"]:
-            return await interaction.followup.send(f"❌ Bu bilet zaten <@{active['claimed_by']}> tarafından sahiplenilmiş.", ephemeral=True)
+            return await interaction.followup.send(t("ticket.claim_already", loc, user_id=active['claimed_by']), ephemeral=True)
 
         settings = await self.cog.bot.db.fetchone("SELECT support_role_id, support_user_ids FROM ticket_settings WHERE guild_id=?", g_id)
         
@@ -451,9 +469,9 @@ class TicketCloseView(discord.ui.View):
         is_admin = interaction.user.guild_permissions.administrator
         
         if not (is_support or is_admin):
-            return await interaction.followup.send("❌ Bu bileti sahiplenme yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(t("ticket.claim_no_permission", loc), ephemeral=True)
             
-        # İzinleri güncelle: Destek rollerinin ve kullanıcıların odadaki yetkisini sıfırla
+        # Update permissions: clear support roles/users from the channel
         for r_id in support_roles_list:
             role = guild.get_role(int(r_id))
             if role: await channel.set_permissions(role, overwrite=None)
@@ -463,7 +481,7 @@ class TicketCloseView(discord.ui.View):
             
         await channel.set_permissions(interaction.user, view_channel=True, send_messages=True, read_message_history=True)
         
-        # DB güncelle
+        # Update the DB
         await self.cog.bot.db.execute("UPDATE active_tickets SET claimed_by=? WHERE ticket_id=? AND guild_id=?", str(interaction.user.id), active["ticket_id"], g_id)
         
         if hasattr(self.cog.bot, "db"):
@@ -474,17 +492,17 @@ class TicketCloseView(discord.ui.View):
                 user_id=str(interaction.user.id),
                 details={
                     "username": str(interaction.user.id),
-                    "text": f"Bilet Sahiplenildi\nBilet ID: {active['ticket_id']}\nSahiplenen: {interaction.user.mention}"
+                    "text": t("ticket.log_claimed", loc, ticket_id=active['ticket_id'], user=interaction.user.mention)
                 },
                 channel_id=str(channel.id)
             )
         
         button.disabled = True
         button.style = discord.ButtonStyle.secondary
-        button.label = "Sahiplenildi"
+        button.label = t("ticket.claimed_button_label", loc)
         await interaction.message.edit(view=self)
         
-        await channel.send(f"🛡️ **Bu bilet {interaction.user.mention} tarafından sahiplenildi!**\nArtık sadece bilet sahibi, işlemi üstlenen yetkili ve üst düzey yöneticiler burayı görebilir.")
+        await channel.send(t("ticket.claimed_message", loc, user=interaction.user.mention))
 
     @discord.ui.button(
         label="Ticketi Kapat",
@@ -495,13 +513,14 @@ class TicketCloseView(discord.ui.View):
     async def close_ticket(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
+        loc = await _resolve_loc(_ticket_view_db(self, interaction), interaction, fallback=self.locale)
         if not await ticket_close_authorized(interaction, _ticket_view_db(self, interaction)):
             return await interaction.response.send_message(
-                "❌ Bu bileti kapatma yetkiniz yok.", ephemeral=True
+                t("ticket.close_no_permission", loc), ephemeral=True
             )
-        confirm_view = TicketConfirmCloseView(self.cog)
+        confirm_view = TicketConfirmCloseView(self.cog, locale=loc)
         await interaction.response.send_message(
-            "⚠️ Bu bileti kapatmak istediğinize emin misiniz?",
+            t("ticket.close_confirm_prompt", loc),
             view=confirm_view,
             ephemeral=True,
         )
@@ -509,12 +528,13 @@ class TicketCloseView(discord.ui.View):
 
     async def _open_member_select(self, interaction: discord.Interaction, action: str) -> None:
         cog = self.cog or interaction.client.get_cog("Tickets")
+        loc = await _resolve_loc(_ticket_view_db(self, interaction), interaction, fallback=self.locale)
         if cog is None or interaction.guild is None or interaction.channel is None:
-            return await interaction.response.send_message("❌ Bilet paneli bulunamadı.", ephemeral=True)
+            return await interaction.response.send_message(t("ticket.panel_not_found", loc), ephemeral=True)
         if not await cog._can_manage_ticket(interaction.guild, interaction.channel, interaction.user):
-            return await interaction.response.send_message("❌ Yetki yok: bilet sahibi veya yetkili olmalısınız.", ephemeral=True)
-        view = TicketMemberSelectView(cog, interaction.user.id, action)
-        await interaction.response.send_message("👤 Üye seçin:", view=view, ephemeral=True)
+            return await interaction.response.send_message(t("ticket.no_permission_manage", loc), ephemeral=True)
+        view = TicketMemberSelectView(cog, interaction.user.id, action, locale=loc)
+        await interaction.response.send_message(t("ticket.member_select_prompt", loc), view=view, ephemeral=True)
 
     @discord.ui.button(
         label="Üye Ekle",
@@ -536,8 +556,13 @@ class TicketCloseView(discord.ui.View):
 
 
 class TicketConfirmCloseView(discord.ui.View):
-    def __init__(self, cog: "Tickets") -> None:
+    def __init__(self, cog: "Tickets", locale=None) -> None:
         super().__init__(timeout=None)
+        self.locale = _loc(locale)
+        _set_button_labels(self, {
+            "confirm_close_btn": t("ticket.confirm_close_button", self.locale),
+            "cancel_close_btn": t("ticket.cancel_close_button", self.locale),
+        })
         self.cog = cog
 
     @discord.ui.button(
@@ -548,9 +573,10 @@ class TicketConfirmCloseView(discord.ui.View):
     async def confirm_close(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
+        loc = await _resolve_loc(_ticket_view_db(self, interaction), interaction, fallback=self.locale)
         if not await ticket_close_authorized(interaction, _ticket_view_db(self, interaction)):
             return await interaction.response.send_message(
-                "❌ Bu bileti kapatma yetkiniz yok.", ephemeral=True
+                t("ticket.close_no_permission", loc), ephemeral=True
             )
         await interaction.response.defer()
 
@@ -560,7 +586,7 @@ class TicketConfirmCloseView(discord.ui.View):
         
         active_ticket = await self.cog.bot.db.fetchone("SELECT * FROM active_tickets WHERE channel_id=?", str(channel.id))
         
-        html_content = await generate_html_transcript(channel, self.cog.bot)
+        html_content = await generate_html_transcript(channel, self.cog.bot, locale=loc)
         
         owner_id = None
         ticket_id = channel.name
@@ -576,11 +602,11 @@ class TicketConfirmCloseView(discord.ui.View):
         if owner:
             try:
                 embed_dm = standard_embed(
-                    title="🎫 Bilet Kapatıldı",
-                    description=f"**{guild.name}** sunucusundaki `{ticket_id}` numaralı biletiniz kapatıldı. Görüşme kaydı ektedir.",
+                    title=t("ticket.closed_dm_title", loc),
+                    description=t("ticket.closed_dm_description", loc, guild=guild.name, ticket_id=ticket_id),
                     color=discord.Color.red(),
                     thumbnail_url=guild.icon.url if guild.icon else None,
-                    footer="Kumiho • Destek ve İletişim",
+                    footer=t("ticket.footer_support", loc),
                 )
                 transcript_file = discord.File(
                     io.BytesIO(html_content.encode("utf-8")), 
@@ -588,7 +614,7 @@ class TicketConfirmCloseView(discord.ui.View):
                 )
                 await owner.send(embed=embed_dm, file=transcript_file)
             except Exception:
-                log.warning("Transcript DM gonderimi basarisiz (ticket_id=%s)", ticket_id, exc_info=True)
+                log.warning("Transcript DM send failed (ticket_id=%s)", ticket_id, exc_info=True)
 
         # Log channel
         settings = await self.cog.bot.db.fetchone("SELECT log_channel_id FROM ticket_settings WHERE guild_id=?", g_id)
@@ -597,15 +623,11 @@ class TicketConfirmCloseView(discord.ui.View):
             if log_chan:
                 try:
                     embed_log = standard_embed(
-                        title="📋 Ticket Transkript",
-                        description=(
-                            f"Bilet `{ticket_id}` kapatıldı.\n"
-                            f"Açan Kişi: <@{owner_id}>\n"
-                            f"Kapatan: {interaction.user.mention}"
-                        ),
+                        title=t("ticket.closed_log_title", loc),
+                        description=t("ticket.closed_log_description", loc, ticket_id=ticket_id, owner=f"<@{owner_id}>", closer=interaction.user.mention),
                         color=discord.Color.dark_gray(),
                         thumbnail_url=guild.icon.url if guild.icon else None,
-                        footer="Kumiho • Destek Kayıtları",
+                        footer=t("ticket.footer_records", loc),
                     )
                     transcript_file = discord.File(
                         io.BytesIO(html_content.encode("utf-8")), 
@@ -613,7 +635,7 @@ class TicketConfirmCloseView(discord.ui.View):
                     )
                     await log_chan.send(embed=embed_log, file=transcript_file)
                 except Exception:
-                    log.warning("Transcript log kanalina gonderimi basarisiz (ticket_id=%s log_chan=%s)", ticket_id, getattr(log_chan, "id", log_chan), exc_info=True)
+                    log.warning("Transcript send to log channel failed (ticket_id=%s log_chan=%s)", ticket_id, getattr(log_chan, "id", log_chan), exc_info=True)
 
         # Update DB status
         if active_ticket:
@@ -627,12 +649,12 @@ class TicketConfirmCloseView(discord.ui.View):
                 user_id=str(interaction.user.id),
                 details={
                     "username": str(interaction.user.id),
-                    "text": f"Bilet Kapatıldı\nBilet ID: {ticket_id}\nAçan: <@{owner_id}>" if owner_id else f"Bilet Kapatıldı\nBilet ID: {ticket_id}"
+                    "text": t("ticket.log_closed", loc, ticket_id=ticket_id, owner_id=owner_id) if owner_id else t("ticket.log_closed_no_owner", loc, ticket_id=ticket_id)
                 },
                 channel_id=str(channel.id)
             )
 
-        await channel.send("🔒 Kanal 5 saniye içinde siliniyor...")
+        await channel.send(t("ticket.channel_deleting", loc))
         await asyncio.sleep(5)
         try:
             await channel.delete(reason=f"Ticket closed by {interaction.user.name}")
@@ -647,16 +669,19 @@ class TicketConfirmCloseView(discord.ui.View):
     async def cancel_close(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
+        loc = await _resolve_loc(_ticket_view_db(self, interaction), interaction, fallback=self.locale)
         if not await ticket_close_authorized(interaction, _ticket_view_db(self, interaction)):
             return await interaction.response.send_message(
-                "❌ Bu onayı kullanma yetkiniz yok.", ephemeral=True
+                t("ticket.confirm_no_permission", loc), ephemeral=True
             )
         await interaction.message.delete()
 
 
 class TicketOpenView(discord.ui.View):
-    def __init__(self, cog: "Tickets") -> None:
+    def __init__(self, cog: "Tickets", locale=None) -> None:
         super().__init__(timeout=None)
+        self.locale = _loc(locale)
+        _set_button_labels(self, {"open_ticket_btn": t("ticket.open_button", self.locale)})
         self.cog = cog
 
     @discord.ui.button(
@@ -670,10 +695,11 @@ class TicketOpenView(discord.ui.View):
     ) -> None:
         guild = interaction.guild
         g_id = str(guild.id)
+        loc = await _resolve_loc(_ticket_view_db(self, interaction), interaction, fallback=self.locale)
         
         settings = await self.cog.bot.db.fetchone("SELECT * FROM ticket_settings WHERE guild_id=?", g_id)
         if not settings:
-            return await interaction.response.send_message("❌ Ticket sistemi bu sunucuda henüz ayarlanmamış.", ephemeral=True)
+            return await interaction.response.send_message(t("ticket.open_not_setup", loc), ephemeral=True)
             
         category_id = settings["category_id"]
         category = guild.get_channel(int(category_id)) if category_id else None
@@ -725,7 +751,7 @@ class TicketOpenView(discord.ui.View):
         
         ticket_counter = settings["ticket_counter"] or 0
 
-        modal = TicketReasonModal(self.cog, guild, category, support_roles, support_users, admin_roles, ticket_counter)
+        modal = TicketReasonModal(self.cog, guild, category, support_roles, support_users, admin_roles, ticket_counter, locale=loc)
         await interaction.response.send_modal(modal)
 
 
