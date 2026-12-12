@@ -17,7 +17,6 @@ import asyncio
 import io
 import json
 import logging
-import os
 import base64
 
 import discord
