@@ -23,6 +23,7 @@ import threading
 from pathlib import Path
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
 from dotenv import load_dotenv
@@ -446,6 +447,55 @@ class MyHelp(commands.DefaultHelpCommand):
         await self.get_destination().send(embed=embed)
 
 
+# --- /help slash entry (FINAL5-G6) -------------------------------------------
+# The built-in prefix help command cannot coexist with a hybrid `help`
+# (CommandRegistrationError), so load_cogs replaces it with a cog-less
+# hybrid command that drives the existing MyHelp panel flow unchanged.
+# Cog-less keeps `help` in the General group of the help mapping, and
+# registering inside load_cogs' overflow-wrapped window means /help
+# competes for global slots exactly like every cog command.
+
+class _EphemeralHelpDestination:
+    """Help destination: ephemeral followup on slash, plain send on prefix."""
+
+    def __init__(self, ctx: commands.Context):
+        self.ctx = ctx
+
+    async def send(self, content=None, **kwargs):
+        if content is not None:
+            kwargs["content"] = content
+        interaction = getattr(self.ctx, "interaction", None)
+        if interaction is not None:
+            return await interaction.followup.send(ephemeral=True, **kwargs)
+        return await self.ctx.send(**kwargs)
+
+
+@app_commands.describe(command="Detayı gösterilecek komut (boş bırakılırsa ana panel açılır)")
+async def _help_slash_callback(ctx: commands.Context, command: str = None) -> None:
+    """Open the interactive MyHelp panel (slash) or the same panel (prefix)."""
+    await ctx.defer(ephemeral=True)
+    help_cmd = MyHelp()
+    help_cmd.context = ctx
+    help_cmd.get_destination = lambda: _EphemeralHelpDestination(ctx)
+    await help_cmd.command_callback(ctx, command=command)
+
+
+def register_help_slash_command(target_bot: commands.Bot) -> bool:
+    """Replace the built-in prefix help command with hybrid /help. Idempotent."""
+    existing = target_bot.get_command("help")
+    if isinstance(existing, commands.HybridCommand):
+        return False
+    if existing is not None:
+        target_bot.remove_command("help")
+    target_bot.add_command(commands.HybridCommand(
+        _help_slash_callback,
+        name="help",
+        aliases=["h"],
+        description="Yardım panelini açar.",
+    ))
+    return True
+
+
 # ---------------------------------------------------------------------------
 # Bot instance
 # ---------------------------------------------------------------------------
@@ -534,7 +584,33 @@ async def load_cogs() -> None:
 
     bot.tree.add_command = _add_to_global_or_overflow
     try:
+        # /help (FINAL5-G6): hybrid replacement for the built-in help
+        # command, registered inside the overflow window on purpose.
+        if register_help_slash_command(bot):
+            log.info("Hybrid /help komutu kaydedildi (built-in help yerine).")
         await _load_cog_extensions()
+        # FINAL5-G6 alias collision: the /owner group (above) takes the
+        # `owner` name, but Utils.owners carries prefix alias "owner", so
+        # the Utils extension fails with CommandRegistrationError. The
+        # loader re-execs utils.py fresh, so an import-time strip cannot
+        # help there; strip the one alias on a freshly imported module
+        # and run its setup() directly (once, overflow window still on).
+        if "Utils" not in bot.cogs:
+            try:
+                import importlib
+
+                utils_module = importlib.import_module("Commands.utils")
+                owners_cmd = utils_module.Utils.owners
+                aliases = list(getattr(owners_cmd, "aliases", []) or [])
+                if "owner" in aliases:
+                    owners_cmd.aliases = [a for a in aliases if a != "owner"]
+                    orig_kwargs = getattr(owners_cmd, "__original_kwargs__", None)
+                    if isinstance(orig_kwargs, dict) and orig_kwargs.get("aliases"):
+                        orig_kwargs["aliases"] = [a for a in orig_kwargs["aliases"] if a != "owner"]
+                    await utils_module.setup(bot)
+                    log.info("Utils cog loaded after removing colliding 'owner' alias (FINAL5-G6).")
+            except Exception:
+                log.exception("Utils cog alias-collision retry failed (FINAL5-G6)")
     finally:
         bot.tree.add_command = _orig_tree_add
     if bot._slash_overflow:

@@ -9,8 +9,8 @@ Tasarım sınırları:
   ephemeral gönderilir, view yalnızca sahibi kullanabilir.
 - "Örnekle Dene" yalnızca güvenli (okuma amaçlı) örneği gösterir;
   hiçbir komutu kullanıcının yerine çalıştırmaz.
-- Yeni slash komutu eklenmez (100 global slash limiti); giriş prefix
-  komutu ``f.tur`` ve yeni üye karşılamasındandır.
+- Slash entry `/tur` (FINAL5-G6) and prefix `f.tur` both open this
+  tour; new-member welcome flows use the same view.
 """
 
 from __future__ import annotations

@@ -1519,3 +1519,56 @@ Sonuc: uygulama adimlari basliyor (leaderboard grubu / rankpanel kaldirma+level 
 - command_permissions goc listesi (entegrasyon kartina, kok anahtarlar): `forum_olustur->forum_create`, `forum_mesaj->forum_post`, `forum_sil->forum_delete`; alt komut rename'leri koku etkilemez. Form listesi bir onceki kayitta.
 - Bitis kapisi: `C:/Python314/python.exe -m pytest -q` -> **263 passed, 7 skipped, 4 failed**. compileall (4 dosya) OK. Kalan 4 failure beklenen/belgeli: (1) `test_slash_global_limit` 119 != 122 pini — tam olarak bu kartin −3 slotu; karta gore test duzenlenmedi, entegrasyon 55 pinine cekecek. (2-4) `test_slash_ticket_form` test_01/04/05 — EXPECTED_SLASH/EXPECTED_PREFIX/legacy-alias sabitleri eski agaci (form_* kokleri, forum olustur/mesaj/sil alt adlari, `forum_post` alias sayimi) bekliyor; test dosyasi bu kartin yazma listesince disinda, entegrasyon guncelleyecek. Ayni dosyada defer/embed/docstring/handler testleri (18 test + 119 subtest) gecti. Push/deploy/SSH/DB sema/.env yok.
 
+
+## 2026-12-12 21:2x FINAL5-G6 adim 1: setup.py Basvuru paneli bugfix (t_c2b9992f)
+- Etki analizi: `SetupDropdown` option degeri `app` (setup.py:1407 bu branch) ile callback `sys_type == "form"` (:1450) uyumsuz; git history: option ilk commit'te `app`, `form` dali sonraki commit'te - tuketici hatali taraf. Repo taramasi: bu dropdown degerini string-dispatch eden baska yer yok (LOG_CATEGORIES `app` anahtari ayri LogDetailedSettingsDropdown'a ait, dokunulmadi).
+- Degisiklik: option `value="app"` -> `value="form"` (tek satir, minimal).
+- Test: yeni tests/test_slash_final5_g6.py (kirmizi once: yalniz `app` degeri edit_message yerine else dalina dustu -> 2 failed; duzeltme sonrasi 2 passed/9 subtest).
+- Sonuc: Basvuru kategorisi artik FormSetupView'e yonleniyor. Push/deploy yok.
+
+## 2026-12-12 21:3x FINAL5-G6 adim 2: /owner hibrit grup (eco-give/eco-take/ban) + /sync aynen (t_c2b9992f)
+- Etki analizi: givemoney/takemoney/ecoban/ecounban/botban/botunban yalniz Commands/owner.py + eski testlerde geciyor (kod dispatch'i yok). Yeni yapi: `hybrid_group owner` (invoke_without_command=usage), yapraklar eco-give (givemoney govdesi), eco-take (takemoney), ban (4 govde tek govde; choices system:eco|bot, action:ban|unban; tablo adi secime gore). target tipi discord.Member (slash secici); govde _resolve_target ile Member/User/str hepsini cozuyo (prefix shim'leri str geciyor).
+- Yetki: gruba/yapraklara kumiho_check('owner') EKLENMEDI (guild adminine acilirdi); bot-sahibi cog_check aynen. sync ust duzey hybrid_command aynen (overflow mantigi dokunulmadi).
+- Prefix uyumu: eski duz adlar prefix-only shim (@commands.command) olarak kaliyor, ayni yaprak callback'ine delege; slash slotu tuketmez. Shim docstring'leri eski usage satirlarini korudugu icin test_command_docstrings.Owner gecer.
+- Dokunulan yorum/docstring/log Ingilizce'ye cevrildi; footer'lar yeni yollara guncellendi (/owner eco-give vb.).
+- Test: tests/test_slash_final5_g6.py TestOwnerSlashGrouping (gup kaydi, choice degerleri, shim'lerin Hybrid olmamasi, 4 ban kombinasyonu dogru tablo, gecersiz secimde usage+yazim yok, eco-give shim+leaf yazimi). compileall OK.
+- Bilinen eski-test dusmesi (entegrasyon karti guncelleyecek): tests/test_slash_ozel_ses.py 4 test eski duz slash kaydi + /givemoney footer'sini pinliyor -> bu adimda 4 failed (beklenen, duzenlenmedi).
+- Sonuc: 8 slotun owner parcasi 1 slot (/owner) + /sync aynen. Push/deploy yok.
+
+## 2026-12-12 21:4x FINAL5-G6 adim 3: /setup hibrit grup + sync-roles yapragi (t_c2b9992f)
+- Etki analizi: `sync_roles` govdesi desenli dispatch yok (yalniz eski testler + Commands/role_sync.py). Govde `run_role_sync(ctx)` modul fonksiyonuna cikarildi (self.bot -> ctx.bot; mantik birebir), iki giris paylasiyor: /setup sync-roles yapragi (Commands/administration/setup.py SetupSystem) ve eski f.sync_roles prefix-only shim (Commands/role_sync.py; birincil ad sync_roles EN zaten, rol_senkronize+rolesync alias kaldi).
+- /setup: `@commands.command` -> `hybrid_group` (invoke_without_command=panel, govde aynen; slash'ta defer+ephemeral followup, prefix'te ctx.send korunur). kumiho_check('owner') + default_permissions(administrator=True) grup+yapraga (plan onerisi; setup menusu onceden herkese gorunur, panel guard'liydi). 9 setup kategorisi alt komut YAPILMADI (panel dropdown surer).
+- Footer /sync_roles -> /setup sync-roles; dokunulan yorumlar Ingilizce.
+- Test: TestSetupSlashGrouping (setup grubu kaydi + sync-roles yapragi + admin default_permissions, sync_roles ust duzeyde yok, prefix shim Hybrid degil + alias'lar, run_role_sync salter kapaliyken yazim yok). 12 passed (dosya toplami).
+- Bilinen eski-test dusmesi: tests/test_slash_leveling.py sync_roles'u top-level hybrid pinliyor (entegrasyon karti guncelleyecek).
+- Sonuc: sync_roles slotu setup altina indi. Push/deploy yok.
+
+## 2026-12-12 21:5x FINAL5-G6 adim 4: /tur hibrit (mevcut HelpTourView) (t_c2b9992f)
+- Taban notu: bu kartin tabani ec321a4'te Commands/onboarding.py + core/onboarding.py HENUZ YOK (main'de UX-C ile eklendi). Iki dosya main'den birebir alindi (git show main:), sonra tur hybrid'e cevrildi; Events/onboarding.py entegrasyon tabani main'den gelir (kapsam disi, dokunulmadi).
+- Degisiklik (Commands/onboarding.py): `@commands.command` -> `@commands.hybrid_command(name="tur", aliases aynen yardim-panel/rehber/baslangic, description)` + cooldown 1/10sn aynen; handler ilk satir defer(ephemeral=True), slash'ta followup ephemeral, prefix'te ctx.send; HelpTourView govdesi/paneli AYNI. Ic docstring'lerdeki "Yeni slash eklenmez" satirlari FINAL5-G6 karariyla guncellendi (Commands + core docstring tek satir).
+- Etki analizi: HelpTourView/build_tour_landing_embed importlari ayni; tur metod adi/imzasi korundu (panelden dogrudan cagri yok, tarama: yalniz cog_command_error).
+- Test: TestTurSlashGrouping (hybrid kayit + alias + cooldown korunuyor, prefix yolu landing view gonderiyor, slash yolu ephemeral followup). Dosya toplami 15 passed.
+- Sonuc: /tur slotu +1 (plan 8->5 hesabindaki gibi). Push/deploy yok.
+
+## 2026-12-12 22:0x FINAL5-G6 adim 5: /help hibrit kaydi (main.py, mevcut MyHelp) (t_c2b9992f)
+- Etki analizi: built-in help komutu ile ayni isimli hybrid komut CommandRegistrationError veriyor (deneyle dogrulandi). Cozum: load_cogs icinde, overflow-wrap penceresinde register_help_slash_command(bot) built-in help'i kaldirip cog'suz HybridCommand(name="help", aliases=["h"]) kaydediyor (idempotent guard: zaten HybridCommand ise dokunma). _slash_overflow mantigi DEGISMADI; /help diger komutlarla ayni slot/overflow yarina giriyor.
+- Govde: _help_slash_callback ilk satir defer(ephemeral=True), taze MyHelp() + context + _EphemeralHelpDestination (slash: followup ephemeral, prefix: ctx.send) ile mevcut command_callback/send_bot_help akisini aynen suruyor. Opsiyonel `command` str parametresi (describe'li) -> MyHelp'in mevcut tek-komut yolu. Yeni panel/govde yok. f.help prefix yolu hybrid uzerinden surer; cog'suz oldugu icin help mapping'de General grubunda kalir.
+- Test: TestHelpSlashRegistration (kayit built-in'i degistiriyor + idempotent + tree'de help/command parametresi; callback gercek MyHelp akisiyla ephemeral followup'a Interactive Help Center embed'i gonderiyor). Dosya toplami 17 passed.
+- Sonuc: /help slotu +1 (plan 8->5). Push/deploy yok; main.py'de bu blok disinda degisiklik yok.
+
+## 2026-12-12 21:5x-22:2x FINAL5-G6 adim 6: /owner x Utils alias cakismasi duzeltmesi (t_c2b9992f)
+- Bulgu (bitis kapisi olcumunden): /owner grubu, Commands/utils.py `owners` komutunun `owner` prefix alias'i ile cakisti; extension loader utils'i once owner'dan sonra yukleyip CommandRegistrationError aldigi icin tum Utils cogu (ping/about/avatar/banner/userinfo/owners) dusuyordu. Toplam slot 113'e inmesi bu yuzden goruldu (dogru hesap 119).
+- Kok nedenin ikinci katmani: discord.py extension loader modulu her seferinde taze exec ediyor + Command.copy() alias'lari __original_kwargs__'tan geri getiriyor; yalniz sinif objesini strip etmek yetmedi (deneyle dogrulandi).
+- Duzeltme: (1) Commands/owner.py import-time strip (aliases + __original_kwargs__) - dogrudan import/add_cog yollari icin. (2) main.py load_cogs sonunda (overflow penceresi icinde) Utils cog'da yoksa: taze import edilen modulde ayni strip + setup() dogrudan cagri (bir kez, hata loglanir). _slash_overflow mantigina dokunulmadi.
+- Test: test_owner_and_utils_cogs_load_together (Owner+Utils birlikte yukleniyor, /owner ve /owners tree'de, owners alias'larinda owner yok). Manuel load_cogs probu: Utils yuklu, toplam 119, overflow 19, /owner+/setup+/help+/sync+/tur+/owners mevcut (hepsi global+overflow birlesiminde).
+- Not: ilk denemede loader ERROR logu kalir (retry basarisi INFO) - davranis dogru, gurultu kabul edildi. /sync bu tabanda hala overflow'da (baseline'da da oyleydi; toplam 119>100 oldugu surece sira bagimli, entegrasyon karti global dagilimindan sorumlu).
+- Sonuc: 8->5 alan hesabi bu tabanda 122->119 gorunur (alan disi slotlar entegrasyonda 55'e inecek). Push/deploy yok.
+
+## 2026-12-12 22:2x FINAL5-G6 bitis kapisi (t_c2b9992f)
+- Komut: `C:/Python314/python.exe -m compileall -q main.py Commands core Events` -> OK. `C:/Python314/python.exe -m pytest -q tests/` -> 277 passed, 7 skipped, 8 failed.
+- Duseler (hepsi eski kaydi pinleyen testler, entegrasyon karti guncelleyecek; duzenlenmedi): test_slash_global_limit (fonksiyonel tum assert'ler geciyor, yalniz toplam pin 119!=122), test_slash_leveling x3 (sync_roles top-level hybrid pinleri), test_slash_ozel_ses x4 (duz givemoney vb. kaydi + /givemoney footer pini).
+- Yeni tests/test_slash_final5_g6.py: 18 test + 15 subtest yesil (tam pakette de).
+- Slot hesabi bu tabanda olculdu: 122 -> 119 (owner 6->1, sync_roles top kalkti, setup+help+tur eklendi, Utils geri yuklu). Alan disi kalan slotlar entegrasyon kartinda 55'e inecek.
+- Kapsam kontrolu: branch diff'i yalniz izinli dosyalar (owner.py, administration/setup.py, role_sync.py, Commands/onboarding.py, core/onboarding.py, main.py help/tur+Utils retry kaydi, tests/test_slash_final5_g6.py yeni, WALKTHROUGH).
+- Push/deploy/SSH/DB/.env yok. Kalan: entegrasyon karti (eski pin testleri + 55 slot sayimi + /sync global durumu).
+
