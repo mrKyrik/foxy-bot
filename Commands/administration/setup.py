@@ -969,7 +969,8 @@ class FormQuestionsModal(discord.ui.Modal, title="Soruları Belirle (Max 5)"):
         
         self.state.questions = questions
         roles_json = json.dumps(self.state.roles)
-        
+        await interaction.response.defer(ephemeral=True)
+
         try:
             # Form ana ayarları
             await self.bot.db.execute(
@@ -1000,10 +1001,10 @@ class FormQuestionsModal(discord.ui.Modal, title="Soruları Belirle (Max 5)"):
                 description=f"**{self.state.title}** (`{self.state.form_id}`) başarıyla sisteme kaydedildi.\nWeb Panelinden formu yönetebilir veya aşağıdaki menüden formu bir kanala gönderebilirsiniz (Summon).",
                 color=discord.Color.green()
             )
-            await interaction.response.edit_message(embed=embed, view=FormSummonView(self.state.form_id, self.state.title, self.bot))
+            await interaction.edit_original_response(embed=embed, view=FormSummonView(self.state.form_id, self.state.title, self.bot))
         except Exception:
             log.exception("Form kaydi sirasinda hata")
-            await interaction.response.send_message("❌ Kayıt sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
+            await interaction.followup.send("❌ Kayıt sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
 
 class FormSummonView(_GuardedSetupView):
     def __init__(self, form_id: str, title: str, bot: commands.Bot):
