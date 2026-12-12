@@ -670,3 +670,9 @@
 - Kullanim taramasi notu: wallet yolunu string olarak tasiyan baska yer yok (repo geneli tarama: yalniz bu 2 dosya). 182 worktree'nin hicbiri detached degil; 44 zip-worktree index'i temizlendi; t_3a3f2d07 (eszamanli running web_sessions) branch'i de rewrite'a dahil oldu - yeni commit'leri yeni tarihe baglanir, commit-map FINAL-4'un.
 - Commit: `night/wallet-history-purge` dalinda (yeni main f165c9f uzerinden) - hash kanban_complete ozetinde. Push/deploy/force-push YOK.
 - Kalan insan isi: Oracle wallet yenileme + DB sifre rotate + sunucuda core/wallet guncelleme + pm2 restart (WALLET-ROTATE.md §2-4), SONRASINDA ayri adim remote rewrite (§5) ve pre-purge yedek aynasinin imhasi (§6).
+
+## 2026-12-12 I18N-3 kullanici deneyimi - dil secimi akisi arastirmasi (t_21377804)
+- Komut: docs/night-shift/i18n-research/03-ux-dil-secimi.md yazildi (doc-only arastirma; urun kodu degismedi, test kosulmadi, push/deploy YOK).
+- Kapsam: (a) ilk slash'ta interaction.locale tek tiklik onerisi (sessiz kaydetme yerine onay onerisi - locale != tercih riski), (b) f.tur kapisi (GRUP-6G planindaki onboarding; bu tabanda henuz yok, bagimlilik notu belgede), (c) /language butonlu tasarim + sifirla + admin sunucu varsayilani onay adimi, (d) yanlis secimde iki dilli teyit + geri-al butonu + cooldown'suz /language, (e) Ingilizce komut adini ogretme (description_localizations/autocomplete, tur gloss ciftleri, fuzzy oneri; Turkce alias onerilmedi).
+- Dayanaklar: main.py:70-246 HelpPagesView deseni, SUPERVISOR.md P2-8 (locale altyapisi yok), moderation.py:1429 onay deseni, gercek EN komut adlari (economy.py:582,754,2341; leveling.py:753).
+- Degisen dosyalar: docs/night-shift/i18n-research/03-ux-dil-secimi.md (yeni) + bu walkthrough kaydi. Sentez akis ve sahibe 4 acik soru belgenin §7'sinde.
