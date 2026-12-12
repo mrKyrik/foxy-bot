@@ -2,21 +2,26 @@ from __future__ import annotations
 """
 Commands/owner.py
 -----------------
-Premium developer / sunucu sahibi komut paketi.
+Bot-owner command suite.
 
-Ban sistemi artık JSON dosyaları yerine SQL tablosu kullanıyor:
-  • bot_bans   → global bot yasakları
-  • eco_bans   → ekonomi yasakları
+Ban state lives in SQL tables instead of JSON files:
+  * bot_bans   -> global bot bans
+  * eco_bans   -> economy bans
 
-Economy coin işlemleri Economy cog'u üzerinden yapılıyor.
+Economy coin operations go through the Economy cog when available.
 
-Slash göçü: tüm komutlar `hybrid_command` olarak kayıtlıdır; aynı gövde hem
-`f.<komut>` hem `/<komut>` yolundan çalışır. Prefix adları ve alias'lar
-değiştirilmedi (geriye dönük uyumluluk).
+Slash grouping (FINAL5-G6): the `/givemoney`, `/takemoney`, `/ecoban`,
+`/ecounban`, `/botban` and `/botunban` top-level slots merge into one
+hybrid group `/owner` with leaves `eco-give`, `eco-take` and `ban`
+(choices: system eco|bot, action ban|unban). `/sync` stays top-level
+on purpose. No guild-admin permission check is added here: the bot-owner
+`cog_check` below remains the only gate. Legacy flat prefix names
+keep working via prefix-only shims (no slash slot consumed).
 """
 
 import logging
 import os
+import typing
 
 import discord
 from discord import app_commands
@@ -28,6 +33,39 @@ log = logging.getLogger(__name__)
 
 _EXTRA_ADMINS = os.getenv("EXTRA_ADMIN_IDS", "")
 _ALLOWED_IDS: frozenset[int] = frozenset(int(i.strip()) for i in _EXTRA_ADMINS.split(",") if i.strip().isdigit())
+
+
+def _drop_utils_owner_alias() -> None:
+    """Remove the `owner` prefix alias from Utils' `owners` command.
+
+    FINAL5-G6: the `/owner` group takes the `owner` name. Utils loads
+    after this cog and its `owners` command carries aliases=["owner"],
+    which would raise CommandRegistrationError and take the whole Utils
+    cog (ping/about/avatar/banner/userinfo/owners) down with it. Dropping
+    that single alias keeps `f.owners` and `/owners` untouched; bare
+    `f.owner` now opens the owner group instead.
+
+    Note: the extension loader re-execs utils.py fresh, so this strip
+    covers direct import/add_cog paths; main.load_cogs retries the
+    Utils extension the same way for the loader path.
+    """
+    try:
+        from Commands.utils import Utils as _UtilsCog
+
+        owners_cmd = _UtilsCog.owners
+        aliases = list(getattr(owners_cmd, "aliases", []) or [])
+        if "owner" in aliases:
+            owners_cmd.aliases = [a for a in aliases if a != "owner"]
+            # Command.copy() rebuilds from __original_kwargs__, so clean both.
+            orig_kwargs = getattr(owners_cmd, "__original_kwargs__", None)
+            if isinstance(orig_kwargs, dict) and orig_kwargs.get("aliases"):
+                orig_kwargs["aliases"] = [a for a in orig_kwargs["aliases"] if a != "owner"]
+            log.info("Removed colliding 'owner' alias from Utils.owners (superseded by /owner group).")
+    except Exception:
+        log.warning("Could not pre-clean Utils.owners alias; Utils cog load may fail.", exc_info=True)
+
+
+_drop_utils_owner_alias()
 
 
 async def _send(ctx: commands.Context, ephemeral: bool = True, **kwargs):
@@ -71,7 +109,7 @@ class Owner(commands.Cog):
         except Exception:
             log.exception("Owner cog_check: is_owner() kontrolu basarisiz, yetki reddedildi")
 
-        # Slash yolunda yetki reddi ephemeral embed olarak döner (kanal kirlenmez).
+        # On the slash path, report the denial as an ephemeral embed (keeps the channel clean).
         if getattr(ctx, "interaction", None) is not None:
             await ctx.interaction.response.send_message(
                 embed=error_embed(
@@ -105,37 +143,79 @@ class Owner(commands.Cog):
                     return str(m.id), m.mention
         return None, ""
 
+    async def _resolve_target(
+        self, ctx: commands.Context, target: typing.Any
+    ) -> tuple[str | None, str]:
+        """Resolve a slash-picked Member/User or a legacy prefix string."""
+        if isinstance(target, (discord.Member, discord.User)):
+            return str(target.id), target.mention
+        return await self._resolve_user(ctx, str(target) if target is not None else "")
+
     async def _eco_upsert(self, user_id: str, guild_id: str) -> None:
         await self.db.execute(
             "INSERT OR IGNORE INTO economy (user_id, guild_id) VALUES (?, ?)",
             user_id, guild_id,
         )
 
-    # ── Economy Admin Commands ────────────────────────────────────────────────
+    # ── Owner group and economy admin leaves ────────────────────────────────
 
-    @commands.hybrid_command(name="givemoney", aliases=["ecogive", "mint"], description="Bir kullanıcıya ekonomi bakiyesi ekler.")
+    @commands.hybrid_group(
+        name="owner",
+        invoke_without_command=True,
+        description="Bot sahibi yonetim komutlari (eko bakiye, yasaklar).",
+    )
+    @commands.guild_only()
+    async def owner_group(self, ctx: commands.Context) -> None:
+        """Owner group entry point.
+
+        Slash: pick a sub-command (`/owner eco-give|eco-take|ban`).
+        Bare invocation shows the available sub-commands.
+
+        **Usage:** `{prefix}owner` • `/owner eco-give|eco-take|ban`
+        Legacy flat prefix names (`f.givemoney`, `f.ecoban`, ...) keep
+        working via the prefix-only shims below."""
+        await ctx.defer(ephemeral=True)
+        await _send(ctx, embed=usage_embed(
+            "/owner eco-give|eco-take|ban",
+            description=(
+                "Sub-commands: `eco-give` (add coins), `eco-take` "
+                "(remove coins), `ban` (system: eco|bot, action: ban|unban)."
+            ),
+        ))
+
+    @owner_group.command(
+        name="eco-give",
+        aliases=["ecogive", "mint"],
+        description="Bir kullanıcıya ekonomi bakiyesi ekler.",
+    )
     @commands.guild_only()
     @app_commands.describe(
-        target="Hedef kullanıcı: etiket, ID veya kullanıcı adı",
+        target="Hedef kullanıcı (sunucudan seçin)",
         amount="Eklenecek miktar (0'dan büyük tam sayı)",
     )
-    async def givemoney(self, ctx: commands.Context, target: str = None, amount: int = None) -> None:
-        """Bir kullanıcıya ekonomi bakiyesi ekler.
+    async def eco_give(
+        self,
+        ctx: commands.Context,
+        target: typing.Optional[discord.Member] = None,
+        amount: typing.Optional[int] = None,
+    ) -> None:
+        """Add economy balance to a user.
 
-**Kullanım:** `{prefix}givemoney <@user/ID/username> <amount>` • `/givemoney target:<kullanıcı> amount:<miktar>`"""
+**Usage:** `{prefix}owner eco-give <@user> <amount>` • `/owner eco-give target:<user> amount:<amount>`
+Legacy prefix `f.givemoney` also works (prefix-only shim below)."""
         await ctx.defer(ephemeral=True)
         if not target or amount is None or amount <= 0:
             return await _send(ctx, embed=usage_embed(
-                "/givemoney target:<kullanıcı> amount:<miktar>",
+                "/owner eco-give target:<kullanıcı> amount:<miktar>",
                 description="Geçerli bir hedef kullanıcı ve **0'dan büyük** bir miktar girin.",
             ))
 
-        user_id, mention = await self._resolve_user(ctx, target)
+        user_id, mention = await self._resolve_target(ctx, target)
         if not user_id:
             return await _send(ctx, embed=error_embed(
                 "Kullanıcı Bulunamadı",
                 "Belirtilen hedef kullanıcı çözümlenemedi. Etiket, ID veya sunucudaki kullanıcı adını deneyin.",
-                footer="Kumiho • /givemoney",
+                footer="Kumiho • /owner eco-give",
             ))
 
         eco_cog = self.bot.get_cog("Economy")
@@ -148,12 +228,12 @@ class Owner(commands.Cog):
                 amount, user_id, str(ctx.guild.id),
             )
 
-        log.info("givemoney: %s coins → user %s by %s", amount, user_id, ctx.author.id)
+        log.info("owner eco-give: %s coins -> user %s by %s", amount, user_id, ctx.author.id)
         await _send(ctx, embed=standard_embed(
             "💰 Bakiye Eklendi",
             f"{mention} kullanıcısının cüzdanına **{amount:,} coin** eklendi.",
             discord.Color.green(),
-            footer="Kumiho • /givemoney",
+            footer="Kumiho • /owner eco-give",
             fields=[
                 ("Kullanıcı", mention, True),
                 ("Miktar", f"`+{amount:,}`", True),
@@ -161,29 +241,39 @@ class Owner(commands.Cog):
             ],
         ))
 
-    @commands.hybrid_command(name="takemoney", aliases=["ecotake"], description="Bir kullanıcıdan ekonomi bakiyesi düşer.")
+    @owner_group.command(
+        name="eco-take",
+        aliases=["ecotake"],
+        description="Bir kullanıcıdan ekonomi bakiyesi düşer.",
+    )
     @commands.guild_only()
     @app_commands.describe(
-        target="Hedef kullanıcı: etiket, ID veya kullanıcı adı",
+        target="Hedef kullanıcı (sunucudan seçin)",
         amount="Düşülecek miktar (0'dan büyük tam sayı)",
     )
-    async def takemoney(self, ctx: commands.Context, target: str = None, amount: int = None) -> None:
-        """Bir kullanıcıdan ekonomi bakiyesi düşer.
+    async def eco_take(
+        self,
+        ctx: commands.Context,
+        target: typing.Optional[discord.Member] = None,
+        amount: typing.Optional[int] = None,
+    ) -> None:
+        """Remove economy balance from a user.
 
-**Kullanım:** `{prefix}takemoney <@user/ID/username> <amount>` • `/takemoney target:<kullanıcı> amount:<miktar>`"""
+**Usage:** `{prefix}owner eco-take <@user> <amount>` • `/owner eco-take target:<user> amount:<amount>`
+Legacy prefix `f.takemoney` also works (prefix-only shim below)."""
         await ctx.defer(ephemeral=True)
         if not target or amount is None or amount <= 0:
             return await _send(ctx, embed=usage_embed(
-                "/takemoney target:<kullanıcı> amount:<miktar>",
+                "/owner eco-take target:<kullanıcı> amount:<miktar>",
                 description="Geçerli bir hedef kullanıcı ve **0'dan büyük** bir miktar girin.",
             ))
 
-        user_id, mention = await self._resolve_user(ctx, target)
+        user_id, mention = await self._resolve_target(ctx, target)
         if not user_id:
             return await _send(ctx, embed=error_embed(
                 "Kullanıcı Bulunamadı",
                 "Belirtilen hedef kullanıcı çözümlenemedi. Etiket, ID veya sunucudaki kullanıcı adını deneyin.",
-                footer="Kumiho • /takemoney",
+                footer="Kumiho • /owner eco-take",
             ))
 
         await self._eco_upsert(user_id, str(ctx.guild.id))
@@ -191,12 +281,12 @@ class Owner(commands.Cog):
             "UPDATE economy SET wallet=MAX(0, wallet-?) WHERE user_id=? AND guild_id=?",
             amount, user_id, str(ctx.guild.id),
         )
-        log.info("takemoney: %s coins ← user %s by %s", amount, user_id, ctx.author.id)
+        log.info("owner eco-take: %s coins <- user %s by %s", amount, user_id, ctx.author.id)
         await _send(ctx, embed=standard_embed(
             "💸 Bakiye Düşüldü",
             f"{mention} kullanıcısından en fazla **{amount:,} coin** düşüldü.",
             discord.Color.orange(),
-            footer="Kumiho • /takemoney",
+            footer="Kumiho • /owner eco-take",
             fields=[
                 ("Kullanıcı", mention, True),
                 ("Miktar", f"`-{amount:,}` (en fazla)", True),
@@ -204,151 +294,166 @@ class Owner(commands.Cog):
             ],
         ))
 
-    # ── Bot-wide Ban Commands (SQL) ───────────────────────────────────────────
+    # ── Bot-wide ban leaves (merged: eco/bot x ban/unban) ───────────────────
 
-    @commands.hybrid_command(name="ecoban", aliases=["economyban"], description="Kullanıcıyı ekonomi sisteminden yasaklar.")
+    @owner_group.command(
+        name="ban",
+        description="Kullanıcıyı ekonomi veya bot sisteminden yasaklar / yasağı kaldırır.",
+    )
     @commands.guild_only()
-    @app_commands.describe(target="Yasaklanacak kullanıcı: etiket, ID veya kullanıcı adı")
+    @app_commands.describe(
+        target="Hedef kullanıcı (sunucudan seçin)",
+        system="Yasak sistemi: eco veya bot",
+        action="ban veya unban",
+    )
+    @app_commands.choices(
+        system=[
+            app_commands.Choice(name="eco", value="eco"),
+            app_commands.Choice(name="bot", value="bot"),
+        ],
+        action=[
+            app_commands.Choice(name="ban", value="ban"),
+            app_commands.Choice(name="unban", value="unban"),
+        ],
+    )
+    async def owner_ban(
+        self,
+        ctx: commands.Context,
+        target: typing.Optional[discord.Member] = None,
+        system: str = "eco",
+        action: str = "ban",
+    ) -> None:
+        """Ban or unban a user in the eco or bot system.
+
+**Usage:** `{prefix}owner ban <@user> [eco|bot] [ban|unban]` • `/owner ban target:<user> system:<eco|bot> action:<ban|unban>`
+Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (shims below)."""
+        await ctx.defer(ephemeral=True)
+        if not target or system not in ("eco", "bot") or action not in ("ban", "unban"):
+            return await _send(ctx, embed=usage_embed(
+                "/owner ban target:<kullanıcı> system:<eco|bot> action:<ban|unban>",
+                description="Yasaklanacak kullanıcıyı seçin; system `eco`/`bot`, action `ban`/`unban` olmalı.",
+            ))
+        user_id, mention = await self._resolve_target(ctx, target)
+        if not user_id:
+            return await _send(ctx, embed=error_embed(
+                "Kullanıcı Bulunamadı",
+                "Belirtilen hedef kullanıcı çözümlenemedi.",
+                footer="Kumiho • /owner ban",
+            ))
+
+        await self._ensure_ban_tables()
+        table = "eco_bans" if system == "eco" else "bot_bans"
+        system_label = "Ekonomi" if system == "eco" else "Bot"
+        if action == "ban":
+            await self.db.execute(
+                f"INSERT OR IGNORE INTO {table} (user_id) VALUES (?)", user_id
+            )
+            title = f"⛔ {system_label} Yasağı"
+            description = (
+                f"{mention} kullanıcısı ekonomi sisteminden yasaklandı."
+                if system == "eco"
+                else f"{mention} kullanıcısı botu kullanamaz duruma getirildi."
+            )
+            color = discord.Color.red()
+        else:
+            await self.db.execute(f"DELETE FROM {table} WHERE user_id=?", user_id)
+            title = f"✅ {system_label} Yasağı Kaldırıldı"
+            description = (
+                f"{mention} kullanıcısının ekonomi yasağı kaldırıldı."
+                if system == "eco"
+                else f"{mention} kullanıcısının bot yasağı kaldırıldı."
+            )
+            color = discord.Color.green()
+        log.info("owner ban: system=%s action=%s user %s by %s", system, action, user_id, ctx.author.id)
+        await _send(ctx, embed=standard_embed(
+            title,
+            description,
+            color,
+            footer="Kumiho • /owner ban",
+            fields=[
+                ("Kullanıcı", mention, True),
+                ("Sistem", f"`{system}`", True),
+                ("Yetkili", ctx.author.mention, True),
+            ],
+        ))
+
+    # ── Legacy prefix-only shims (no slash slot consumed) ───────────────────
+
+    @commands.command(
+        name="givemoney",
+        aliases=["ecogive", "mint"],
+        description="Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).",
+    )
+    @commands.guild_only()
+    async def givemoney(
+        self, ctx: commands.Context, target: str = None, amount: int = None
+    ) -> None:
+        """Add economy balance to a user (legacy prefix path).
+
+**Usage:** `{prefix}givemoney <@user/ID/username> <amount>` • `/owner eco-give target:<user> amount:<amount>`"""
+        await self.eco_give.callback(self, ctx, target, amount)
+
+    @commands.command(
+        name="takemoney",
+        aliases=["ecotake"],
+        description="Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).",
+    )
+    @commands.guild_only()
+    async def takemoney(
+        self, ctx: commands.Context, target: str = None, amount: int = None
+    ) -> None:
+        """Remove economy balance from a user (legacy prefix path).
+
+**Usage:** `{prefix}takemoney <@user/ID/username> <amount>` • `/owner eco-take target:<user> amount:<amount>`"""
+        await self.eco_take.callback(self, ctx, target, amount)
+
+    @commands.command(
+        name="ecoban",
+        aliases=["economyban"],
+        description="Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).",
+    )
+    @commands.guild_only()
     async def ecoban(self, ctx: commands.Context, target: str = None) -> None:
-        """Kullanıcıyı ekonomi sisteminden yasaklar.
+        """Ban a user from the economy system (legacy prefix path).
 
-**Kullanım:** `{prefix}ecoban <@user/ID/username>` • `/ecoban target:<kullanıcı>`"""
-        await ctx.defer(ephemeral=True)
-        if not target:
-            return await _send(ctx, embed=usage_embed(
-                "/ecoban target:<kullanıcı>",
-                description="Yasaklanacak kullanıcıyı etiket, ID veya kullanıcı adıyla belirtin.",
-            ))
-        user_id, mention = await self._resolve_user(ctx, target)
-        if not user_id:
-            return await _send(ctx, embed=error_embed(
-                "Kullanıcı Bulunamadı",
-                "Belirtilen hedef kullanıcı çözümlenemedi.",
-                footer="Kumiho • /ecoban",
-            ))
+**Usage:** `{prefix}ecoban <@user/ID/username>` • `/owner ban target:<user> system:eco action:ban`"""
+        await self.owner_ban.callback(self, ctx, target, "eco", "ban")
 
-        await self._ensure_ban_tables()
-        await self.db.execute(
-            "INSERT OR IGNORE INTO eco_bans (user_id) VALUES (?)", user_id
-        )
-        log.info("ecoban: user %s banned by %s", user_id, ctx.author.id)
-        await _send(ctx, embed=standard_embed(
-            "⛔ Ekonomi Yasağı",
-            f"{mention} kullanıcısı ekonomi sisteminden yasaklandı.",
-            discord.Color.red(),
-            footer="Kumiho • /ecoban",
-            fields=[
-                ("Kullanıcı", mention, True),
-                ("Yetkili", ctx.author.mention, True),
-            ],
-        ))
-
-    @commands.hybrid_command(name="ecounban", aliases=["economyunban"], description="Kullanıcının ekonomi yasağını kaldırır.")
+    @commands.command(
+        name="ecounban",
+        aliases=["economyunban"],
+        description="Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).",
+    )
     @commands.guild_only()
-    @app_commands.describe(target="Yasağı kaldırılacak kullanıcı: etiket, ID veya kullanıcı adı")
     async def ecounban(self, ctx: commands.Context, target: str = None) -> None:
-        """Kullanıcının ekonomi yasağını kaldırır.
+        """Remove a user's economy ban (legacy prefix path).
 
-**Kullanım:** `{prefix}ecounban <@user/ID/username>` • `/ecounban target:<kullanıcı>`"""
-        await ctx.defer(ephemeral=True)
-        if not target:
-            return await _send(ctx, embed=usage_embed(
-                "/ecounban target:<kullanıcı>",
-                description="Yasağı kaldırılacak kullanıcıyı etiket, ID veya kullanıcı adıyla belirtin.",
-            ))
-        user_id, mention = await self._resolve_user(ctx, target)
-        if not user_id:
-            return await _send(ctx, embed=error_embed(
-                "Kullanıcı Bulunamadı",
-                "Belirtilen hedef kullanıcı çözümlenemedi.",
-                footer="Kumiho • /ecounban",
-            ))
+**Usage:** `{prefix}ecounban <@user/ID/username>` • `/owner ban target:<user> system:eco action:unban`"""
+        await self.owner_ban.callback(self, ctx, target, "eco", "unban")
 
-        await self._ensure_ban_tables()
-        await self.db.execute("DELETE FROM eco_bans WHERE user_id=?", user_id)
-        log.info("ecounban: user %s unbanned by %s", user_id, ctx.author.id)
-        await _send(ctx, embed=standard_embed(
-            "✅ Ekonomi Yasağı Kaldırıldı",
-            f"{mention} kullanıcısının ekonomi yasağı kaldırıldı.",
-            discord.Color.green(),
-            footer="Kumiho • /ecounban",
-            fields=[
-                ("Kullanıcı", mention, True),
-                ("Yetkili", ctx.author.mention, True),
-            ],
-        ))
-
-    @commands.hybrid_command(name="botban", aliases=["banbot"], description="Kullanıcıyı botu kullanmaktan yasaklar.")
+    @commands.command(
+        name="botban",
+        aliases=["banbot"],
+        description="Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).",
+    )
     @commands.guild_only()
-    @app_commands.describe(target="Yasaklanacak kullanıcı: etiket, ID veya kullanıcı adı")
     async def botban(self, ctx: commands.Context, target: str = None) -> None:
-        """Kullanıcıyı botu kullanmaktan yasaklar.
+        """Ban a user from using the bot (legacy prefix path).
 
-**Kullanım:** `{prefix}botban <@user/ID/username>` • `/botban target:<kullanıcı>`"""
-        await ctx.defer(ephemeral=True)
-        if not target:
-            return await _send(ctx, embed=usage_embed(
-                "/botban target:<kullanıcı>",
-                description="Yasaklanacak kullanıcıyı etiket, ID veya kullanıcı adıyla belirtin.",
-            ))
-        user_id, mention = await self._resolve_user(ctx, target)
-        if not user_id:
-            return await _send(ctx, embed=error_embed(
-                "Kullanıcı Bulunamadı",
-                "Belirtilen hedef kullanıcı çözümlenemedi.",
-                footer="Kumiho • /botban",
-            ))
+**Usage:** `{prefix}botban <@user/ID/username>` • `/owner ban target:<user> system:bot action:ban`"""
+        await self.owner_ban.callback(self, ctx, target, "bot", "ban")
 
-        await self._ensure_ban_tables()
-        await self.db.execute(
-            "INSERT OR IGNORE INTO bot_bans (user_id) VALUES (?)", user_id
-        )
-        log.info("botban: user %s banned by %s", user_id, ctx.author.id)
-        await _send(ctx, embed=standard_embed(
-            "⛔ Bot Yasağı",
-            f"{mention} kullanıcısı botu kullanamaz duruma getirildi.",
-            discord.Color.red(),
-            footer="Kumiho • /botban",
-            fields=[
-                ("Kullanıcı", mention, True),
-                ("Yetkili", ctx.author.mention, True),
-            ],
-        ))
-
-    @commands.hybrid_command(name="botunban", aliases=["unbanbot"], description="Kullanıcının bot yasağını kaldırır.")
+    @commands.command(
+        name="botunban",
+        aliases=["unbanbot"],
+        description="Kullanıcının bot yasağını kaldırır (eski prefix yolu).",
+    )
     @commands.guild_only()
-    @app_commands.describe(target="Yasağı kaldırılacak kullanıcı: etiket, ID veya kullanıcı adı")
     async def botunban(self, ctx: commands.Context, target: str = None) -> None:
-        """Kullanıcının bot yasağını kaldırır.
+        """Remove a user's bot ban (legacy prefix path).
 
-**Kullanım:** `{prefix}botunban <@user/ID/username>` • `/botunban target:<kullanıcı>`"""
-        await ctx.defer(ephemeral=True)
-        if not target:
-            return await _send(ctx, embed=usage_embed(
-                "/botunban target:<kullanıcı>",
-                description="Yasağı kaldırılacak kullanıcıyı etiket, ID veya kullanıcı adıyla belirtin.",
-            ))
-        user_id, mention = await self._resolve_user(ctx, target)
-        if not user_id:
-            return await _send(ctx, embed=error_embed(
-                "Kullanıcı Bulunamadı",
-                "Belirtilen hedef kullanıcı çözümlenemedi.",
-                footer="Kumiho • /botunban",
-            ))
-
-        await self._ensure_ban_tables()
-        await self.db.execute("DELETE FROM bot_bans WHERE user_id=?", user_id)
-        log.info("botunban: user %s unbanned by %s", user_id, ctx.author.id)
-        await _send(ctx, embed=standard_embed(
-            "✅ Bot Yasağı Kaldırıldı",
-            f"{mention} kullanıcısının bot yasağı kaldırıldı.",
-            discord.Color.green(),
-            footer="Kumiho • /botunban",
-            fields=[
-                ("Kullanıcı", mention, True),
-                ("Yetkili", ctx.author.mention, True),
-            ],
-        ))
+**Usage:** `{prefix}botunban <@user/ID/username>` • `/owner ban target:<user> system:bot action:unban`"""
+        await self.owner_ban.callback(self, ctx, target, "bot", "unban")
 
     # ── Slash sync ────────────────────────────────────────────────────────────
 

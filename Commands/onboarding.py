@@ -1,12 +1,12 @@
 """Commands/onboarding.py
 ------------------------
-Butonlu yardım turu giriş komutu: ``f.tur``.
+Entry command for the button help tour: `f.tur` and `/tur`.
 
-Yeni slash komutu eklenmez (100 global slash limiti, FINAL-3 overflow
-mekanizması); panel butonları interaction olduğu için yanıtlar yine
-ephemeral (yalnız komutu yazan kişiye görünür) verilir. Ayrıntılı
-komut listesi için mevcut ``f.help`` aynen durur; bu komut başlangıç
-seviyesindeki üyeye güvenli bir tur sunar.
+FINAL5-G6 adds the `/tur` slash counterpart (one deliberate slot) on
+top of the existing HelpTourView panel; the `f.tur` prefix path and
+its 1/10s user cooldown stay. Panel responses are ephemeral (visible
+only to the caller) either way. For the full command list use
+`f.help` / `/help`.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 
 
 class Onboarding(commands.Cog):
-    """Butonlu yardım turu (f.tur)."""
+    """Button help tour (f.tur / /tur)."""
 
     category = "Genel Araçlar"
     category_emoji = "🧭"
@@ -30,20 +30,28 @@ class Onboarding(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    @commands.command(
+    @commands.hybrid_command(
         name="tur",
         aliases=["yardim-panel", "rehber", "baslangic"],
+        description="Yeni üyeler için butonlu hızlı yardım turunu açar.",
     )
     @commands.cooldown(1, 10.0, commands.BucketType.user)
     async def tur(self, ctx: commands.Context) -> None:
-        """Yeni üyeler için butonlu hızlı tur: kategori seç, örnekle dene.
+        """Button help tour for new members: pick a category, try an example.
 
-**Usage:** `{prefix}tur`
+**Usage:** `{prefix}tur` • `/tur`
 
-Yanıtlar yalnızca sana görünür; yanlış buton hiçbir şeyi bozmaz.
-Ayrıntılı liste için `{prefix}help` kullanabilirsin."""
+Responses are visible only to you; a wrong button breaks nothing.
+For the full list use `{prefix}help` or `/help`."""
+        await ctx.defer(ephemeral=True)
         view = HelpTourView(ctx.author.id, bot=self.bot)
-        view.message = await ctx.send(embed=build_tour_landing_embed(), view=view)
+        interaction = getattr(ctx, "interaction", None)
+        if interaction is not None:
+            view.message = await interaction.followup.send(
+                embed=build_tour_landing_embed(), view=view, ephemeral=True
+            )
+        else:
+            view.message = await ctx.send(embed=build_tour_landing_embed(), view=view)
 
     async def cog_command_error(self, ctx, error) -> None:
         if isinstance(error, commands.CommandOnCooldown):
@@ -53,7 +61,7 @@ Ayrıntılı liste için `{prefix}help` kullanabilirsin."""
                 "butonlarından devam edebilirsin."
             )
             return
-        log.exception("Onboarding tur komutu hatasi (%s)", ctx.command, exc_info=error)
+        log.exception("Onboarding tour command error (%s)", ctx.command, exc_info=error)
         await ctx.send("❌ Tur açılırken bir hata oldu, birazdan tekrar dene.")
 
 
