@@ -100,7 +100,7 @@ BET_SUGGESTIONS = ("all", "half", "100", "500", "1000", "2500")
 EPHEMERAL_COMMANDS = {
     "perk", "perk color", "perk title",
     "balance", "deposit", "withdraw", "inventory", "use", "buy", "sell",
-    "pay", "profile", "cooldowns",
+    "pay", "profile", "cooldowns", "econpanel",
     "farm", "farm plant", "farm water", "farm status", "farm harvest",
 }
 
@@ -195,6 +195,178 @@ def _fmt_cd(seconds: float) -> str:
         parts.append(f"{m}dk")
     parts.append(f"{s}sn")
     return " ".join(parts)
+
+
+# ── UX-D ekonomi paneli: Select → (modal) → onay ─────────────────────────────
+
+class EconConfirmView(discord.ui.View):
+    """Tek kullanımlık onay: ✅ çalıştırır, ❌ vazgeçer. Yalnızca panel sahibi."""
+
+    def __init__(self, cog, owner_id: int, action: str, item_key: str, adet: str = "1") -> None:
+        super().__init__(timeout=120)
+        self.cog = cog
+        self.owner_id = owner_id
+        self.action = action  # "buy" | "sell"
+        self.item_key = item_key
+        self.adet = str(adet)
+        self._done = False
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message("❌ Bu onayı yalnızca panel sahibi kullanabilir.", ephemeral=True)
+            return False
+        return True
+
+    async def _finish(self, interaction, text: str) -> None:
+        self._done = True
+        for child in self.children:
+            child.disabled = True
+        try:
+            await interaction.message.edit(view=self)
+        except discord.HTTPException:
+            pass
+        await interaction.followup.send(text, ephemeral=True)
+
+    @discord.ui.button(label="Onayla", emoji="✅", style=discord.ButtonStyle.success)
+    async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if self._done:
+            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+        if interaction.guild is None:
+            return await interaction.followup.send("❌ Bu işlem yalnızca sunucuda yapılabilir.", ephemeral=True)
+        if self.action == "buy":
+            code, data = await self.cog.execute_buy(interaction.guild.id, self.owner_id, self.item_key)
+            if code == "ok":
+                text = f"✅ **{data['item']['name']}** satın alındı. Ödenen: `{data['price']:,}` coin."
+            elif code == "owned":
+                text = f"⚠️ **{data['item']['name']}** eşyasına zaten sahipsiniz."
+            elif code == "insufficient":
+                text = f"❌ Yetersiz bakiye: `{data['price']:,}` coin gerekli, cüzdanda `{data['wallet']:,}` coin var."
+            else:
+                text = "❌ Geçersiz eşya."
+        else:
+            code, data = await self.cog.execute_sell(interaction.guild.id, self.owner_id, self.item_key, self.adet)
+            if code == "ok":
+                text = f"✅ **{data['quantity']}x {data['item']['name']}** satıldı. Kazanç: `{data['earnings']:,}` coin."
+            elif code in ("not_owned", "insufficient_qty"):
+                text = f"❌ **{data['item']['name']}** için yeterli miktara sahip değilsiniz."
+            elif code == "bad_qty":
+                text = f"❌ Geçersiz adet. Sahip olduğunuz: **{data.get('owned', 0)}**."
+            else:
+                text = "❌ Geçersiz eşya."
+        await self._finish(interaction, text)
+
+    @discord.ui.button(label="Vazgeç", emoji="❌", style=discord.ButtonStyle.danger)
+    async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if self._done:
+            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+        await self._finish(interaction, "↩️ İşlem iptal edildi; hiçbir değişiklik yapılmadı.")
+
+
+class SellQtyModal(discord.ui.Modal, title="Satış Adedi"):
+    adet = discord.ui.TextInput(label="Adet (sayı veya all)", required=True, default="1", max_length=10)
+
+    def __init__(self, cog, owner_id: int, item_key: str) -> None:
+        super().__init__()
+        self.cog = cog
+        self.owner_id = owner_id
+        self.item_key = item_key
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if interaction.user.id != self.owner_id or interaction.guild is None:
+            return await interaction.followup.send("❌ Bu modal yalnızca panel sahibine aittir.", ephemeral=True)
+        inv = await self.cog.get_inventory(interaction.guild.id, self.owner_id)
+        owned = inv.get(self.item_key, 0)
+        qty = self.cog._parse_amount(self.adet.value.strip(), owned)
+        if qty is None or qty <= 0 or qty > owned:
+            return await interaction.followup.send(f"❌ Geçersiz adet. Sahip olduğunuz: **{owned}**.", ephemeral=True)
+        item = SELLABLE_ITEMS[self.item_key]
+        earnings = item["value"] * qty
+        view = EconConfirmView(self.cog, self.owner_id, "sell", self.item_key, str(qty))
+        await interaction.followup.send(
+            embed=info("Satış Onayı", f"**{qty}x {item['name']}** satılacak. Kazanç: `{earnings:,}` coin.\nOnaylıyor musunuz?", command="sell"),
+            view=view, ephemeral=True,
+        )
+
+
+class EconItemSelectView(discord.ui.View):
+    """Mağaza (buy) veya envanter (sell) seçim menüsü."""
+
+    def __init__(self, cog, owner_id: int, guild_id: int, mode: str, options: list[discord.SelectOption]) -> None:
+        super().__init__(timeout=120)
+        self.cog, self.owner_id, self.guild_id, self.mode = cog, owner_id, guild_id, mode
+        self.select_menu = discord.ui.Select(
+            placeholder="Eşya seçin…", min_values=1, max_values=1, options=options,
+        )
+        self.select_menu.callback = self._on_select
+        self.add_item(self.select_menu)
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message("❌ Bu menüyü yalnızca panel sahibi kullanabilir.", ephemeral=True)
+            return False
+        return True
+
+    async def _on_select(self, interaction: discord.Interaction) -> None:
+        key = self.select_menu.values[0]
+        if self.mode == "sell":
+            # Modal ilk yanıt olmak zorunda: defer yok, doğrudan modal.
+            await interaction.response.send_modal(SellQtyModal(self.cog, self.owner_id, key))
+            return
+        item = SHOP_ITEMS[key]
+        view = EconConfirmView(self.cog, self.owner_id, "buy", key)
+        await interaction.response.send_message(
+            embed=info("Satın Alma Onayı", f"**{item['name']}** — `{item['price']:,}` coin karşılığında alınacak.\nOnaylıyor musunuz?", command="shop"),
+            view=view, ephemeral=True,
+        )
+
+
+class EconPanelView(discord.ui.View):
+    def __init__(self, cog, owner_id: int, guild_id: int) -> None:
+        super().__init__(timeout=180)
+        self.cog, self.owner_id, self.guild_id = cog, owner_id, guild_id
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return False
+        return True
+
+    @discord.ui.button(label="Satın Al", emoji="🛒", style=discord.ButtonStyle.primary)
+    async def btn_buy(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        options = [
+            discord.SelectOption(label=f"{it['name'][:100]}", description=f"{it['price']:,} coin", value=k)
+            for k, it in SHOP_ITEMS.items()
+        ][:25]
+        await interaction.followup.send("🛒 Mağazadan bir eşya seçin:", view=EconItemSelectView(self.cog, self.owner_id, self.guild_id, "buy", options), ephemeral=True)
+
+    @discord.ui.button(label="Eşya Sat", emoji="🪙", style=discord.ButtonStyle.secondary)
+    async def btn_sell(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        inv = await self.cog.get_inventory(self.guild_id, self.owner_id)
+        options = [
+            discord.SelectOption(label=f"{SELLABLE_ITEMS[k]['name'][:80]}", description=f"x{q} · {SELLABLE_ITEMS[k]['value']:,} coin", value=k)
+            for k, q in inv.items() if k in SELLABLE_ITEMS
+        ][:25]
+        if not options:
+            return await interaction.followup.send("🎒 Envanteriniz boş; satılacak eşya yok.", ephemeral=True)
+        await interaction.followup.send("🪙 Satılacak eşyayı seçin:", view=EconItemSelectView(self.cog, self.owner_id, self.guild_id, "sell", options), ephemeral=True)
+
+    @discord.ui.button(label="Bakiye", emoji="💰", style=discord.ButtonStyle.secondary)
+    async def btn_balance(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        eco = await self.cog.get_economy(self.guild_id, self.owner_id)
+        await interaction.followup.send(embed=info("Bakiyeniz", f"Cüzdan: `{eco['wallet']:,}` · Banka: `{eco['bank']:,}` coin", command="balance", author=interaction.user), ephemeral=True)
+
+    @discord.ui.button(label="Envanter", emoji="🎒", style=discord.ButtonStyle.secondary)
+    async def btn_inventory(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        inv = await self.cog.get_inventory(self.guild_id, self.owner_id)
+        lines = [f"• **{SELLABLE_ITEMS[k]['name']}** — `{q}` adet" for k, q in inv.items() if k in SELLABLE_ITEMS]
+        await interaction.followup.send(embed=neutral("Envanteriniz", "\n".join(lines) or "Çanta boş. `/shop` üzerinden eşya alabilirsiniz.", command="inventory", author=interaction.user), ephemeral=True)
 
 
 class Economy(commands.Cog, name="Economy"):
@@ -305,6 +477,52 @@ class Economy(commands.Cog, name="Economy"):
             "UPDATE economy SET wallet = wallet + ? WHERE user_id=? AND guild_id=?",
             amount, str(user_id), str(guild_id),
         )
+
+    # ── Buy/Sell ortak yardımcıları (komut + panel aynı SQL yolunu kullanır) ──
+
+    async def execute_buy(self, guild_id: int, user_id: int, esya: str) -> tuple[str, dict]:
+        """Satın alma SQL'i. Dönüş: (kod, veri); kod: ok|invalid|owned|insufficient."""
+        if not esya or esya not in SHOP_ITEMS:
+            return "invalid", {}
+        eco = await self.get_economy(guild_id, user_id)
+        item = SHOP_ITEMS[esya]
+        price = item["price"]
+        inv = await self.get_inventory(guild_id, user_id)
+        if esya in NON_STACKABLE and inv.get(esya, 0) > 0:
+            return "owned", {"item": item, "price": price}
+        res = await self.db.execute(
+            "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=? AND wallet >= ?",
+            price, str(user_id), str(guild_id), price,
+        )
+        if res.rowcount == 0:
+            return "insufficient", {"item": item, "price": price, "wallet": eco["wallet"]}
+        if esya in NON_STACKABLE:
+            await self.set_inventory_item(guild_id, user_id, esya, 1)
+        else:
+            await self.add_inventory_item(guild_id, user_id, esya, 1)
+        return "ok", {"item": item, "price": price, "wallet_before": eco["wallet"]}
+
+    async def execute_sell(self, guild_id: int, user_id: int, esya: str, adet: str = "1") -> tuple[str, dict]:
+        """Satış SQL'i. Dönüş: (kod, veri); kod: ok|invalid|not_owned|bad_qty|insufficient_qty."""
+        if not esya or esya not in SELLABLE_ITEMS:
+            return "invalid", {}
+        inv = await self.get_inventory(guild_id, user_id)
+        owned = inv.get(esya, 0)
+        item = SELLABLE_ITEMS[esya]
+        if owned <= 0:
+            return "not_owned", {"item": item, "owned": owned}
+        quantity = self._parse_amount(str(adet), owned)
+        if quantity is None or quantity <= 0 or quantity > owned:
+            return "bad_qty", {"item": item, "owned": owned}
+        earnings = item["value"] * quantity
+        res = await self.db.execute(
+            "UPDATE inventory SET quantity=quantity-? WHERE user_id=? AND guild_id=? AND item_id=? AND quantity >= ?",
+            quantity, str(user_id), str(guild_id), esya, quantity,
+        )
+        if res.rowcount == 0:
+            return "insufficient_qty", {"item": item, "owned": owned}
+        await self.add_wallet(guild_id, user_id, earnings)
+        return "ok", {"item": item, "quantity": quantity, "earnings": earnings}
 
     # ── Ban / Error handling ──────────────────────────────────────────────────
 
@@ -1037,6 +1255,27 @@ class Economy(commands.Cog, name="Economy"):
             ),
         )
 
+    @commands.command(name="econpanel", aliases=["marketpanel", "pazar"], description="Butonlu ekonomi panelini açar (eşya al/sat).")
+    @commands.guild_only()
+    @kumiho_check("public")
+    async def econpanel(self, ctx: commands.Context) -> None:
+        """Butonlu ekonomi panelini açar (eşya al/sat).
+
+        Prefix-only: 100 global slash limiti nedeniyle yeni hybrid düğüm eklenmez.
+        """
+        view = EconPanelView(self, ctx.author.id, ctx.guild.id)
+        await respond(
+            ctx,
+            embed=info(
+                "Ekonomi Paneli",
+                "Eşya almak için **Satın Al**, satmak için **Eşya Sat** butonuna basın; eşya seçimi, adedi ve onay adımı panelden yapılır.",
+                command="econpanel",
+                author=ctx.author,
+            ),
+            view=view,
+            ephemeral=True,
+        )
+
     @commands.hybrid_command(name="buy", description="Mağazadan bir eşya satın alır.")
     @app_commands.describe(esya="Satın alınacak eşya")
     @app_commands.autocomplete(esya=_ac_shop_item)
@@ -1056,39 +1295,38 @@ class Economy(commands.Cog, name="Economy"):
             )
             return
 
-        eco = await self.get_economy(ctx.guild.id, ctx.author.id)
-        item = SHOP_ITEMS[esya]
-        price = item["price"]
-
-        inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
-        if esya in NON_STACKABLE and inv.get(esya, 0) > 0:
+        code, data = await self.execute_buy(ctx.guild.id, ctx.author.id, esya)
+        if code == "invalid":
+            await respond(
+                ctx,
+                embed=error(
+                    "Geçersiz Eşya",
+                    "Eşya kimliği geçersiz. `/shop` listesine bakın veya autocomplete kullanın.",
+                    command="buy",
+                ),
+                ephemeral=True,
+            )
+            return
+        item, price = data["item"], data["price"]
+        if code == "owned":
             await respond(
                 ctx,
                 embed=warning("Zaten Sahipsiniz", f"**{item['name']}** eşyasına zaten sahipsiniz.", command="buy"),
                 ephemeral=True,
             )
             return
-
-        res = await self.db.execute(
-            "UPDATE economy SET wallet=wallet-? WHERE user_id=? AND guild_id=? AND wallet >= ?",
-            price, str(ctx.author.id), str(ctx.guild.id), price,
-        )
-        if res.rowcount == 0:
+        if code == "insufficient":
             await respond(
                 ctx,
                 embed=error(
                     "Yetersiz Bakiye",
-                    f"Cüzdanınızda **{price:,} coin** yok. Mevcut: `{eco['wallet']:,}` coin.",
+                    f"Cüzdanınızda **{price:,} coin** yok. Mevcut: `{data['wallet']:,}` coin.",
                     command="buy",
                 ),
                 ephemeral=True,
             )
             return
-
-        if esya in NON_STACKABLE:
-            await self.set_inventory_item(ctx.guild.id, ctx.author.id, esya, 1)
-        else:
-            await self.add_inventory_item(ctx.guild.id, ctx.author.id, esya, 1)
+        eco_wallet = data["wallet_before"]
 
         await respond(
             ctx,
@@ -1097,7 +1335,7 @@ class Economy(commands.Cog, name="Economy"):
                 f"**{item['name']}** satın alındı.",
                 fields=[
                     ("Ödenen", f"`{price:,}` coin", True),
-                    ("Kalan", f"`{eco['wallet'] - price:,}` coin", True),
+                    ("Kalan", f"`{eco_wallet - price:,}` coin", True),
                 ],
                 author=ctx.author,
                 command="buy",
@@ -1124,20 +1362,27 @@ class Economy(commands.Cog, name="Economy"):
             )
             return
 
-        inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
-        owned = inv.get(esya, 0)
-        item = SELLABLE_ITEMS[esya]
-
-        if owned <= 0:
+        code, data = await self.execute_sell(ctx.guild.id, ctx.author.id, esya, adet)
+        if code == "invalid":
+            await respond(
+                ctx,
+                embed=error(
+                    "Geçersiz Eşya",
+                    "Satılabilir bir eşya seçin. Envanterinizi `/inventory` ile görüntüleyin.",
+                    command="sell",
+                ),
+                ephemeral=True,
+            )
+            return
+        item, owned = data["item"], data.get("owned", 0)
+        if code == "not_owned":
             await respond(
                 ctx,
                 embed=error("Envanterde Yok", f"Envanterinizde **{item['name']}** bulunmuyor.", command="sell"),
                 ephemeral=True,
             )
             return
-
-        quantity = self._parse_amount(adet, owned)
-        if quantity is None or quantity <= 0 or quantity > owned:
+        if code == "bad_qty":
             await respond(
                 ctx,
                 embed=error(
@@ -1148,13 +1393,7 @@ class Economy(commands.Cog, name="Economy"):
                 ephemeral=True,
             )
             return
-
-        earnings = item["value"] * quantity
-        res = await self.db.execute(
-            "UPDATE inventory SET quantity=quantity-? WHERE user_id=? AND guild_id=? AND item_id=? AND quantity >= ?",
-            quantity, str(ctx.author.id), str(ctx.guild.id), esya, quantity,
-        )
-        if res.rowcount == 0:
+        if code == "insufficient_qty":
             await respond(
                 ctx,
                 embed=error(
@@ -1165,8 +1404,7 @@ class Economy(commands.Cog, name="Economy"):
                 ephemeral=True,
             )
             return
-
-        await self.add_wallet(ctx.guild.id, ctx.author.id, earnings)
+        quantity, earnings = data["quantity"], data["earnings"]
         await respond(
             ctx,
             embed=success(

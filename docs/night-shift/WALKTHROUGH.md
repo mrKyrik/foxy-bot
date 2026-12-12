@@ -655,3 +655,23 @@
 - Adim 4 `tests/test_onboarding.py` (3edda61): 16 test — kategori verisi benzersiz/dolu, bilinmeyen kategori None, kategori/demo/back ephemeral, sahip disi ret, ping demo 42ms alani, kanal secimi (sistem onceligi/yazilamazlik/atlama), DM acik -> kanal yazilmaz, DM kapali -> kanal fallback (mention+view), bot uye atlama, kapatma anahtari, f.tur panel+owner, yeni slash yok. Ilk kosu 15 passed/1 failed (test mock Forbidden response'unda reason/text eksik — test duzeltildi, urun kodu degismedi), sonra 16 passed.
 - Sonrasi etki analizi: `git diff --stat` yalniz 4 YENI dosya (urun: Commands/onboarding.py, Events/onboarding.py, core/onboarding.py; test: tests/test_onboarding.py) + bu kayit; main.py/core/database/.env/sema mevcut yardim (f.help dropdown) aynen durur, 0 satir degisiklik. Cog smoke: sahte botla setup() x2 -> add_cog 2 cagri (Onboarding, OnboardingEvents), load_cogs otomatik yukleme deseniyle uyumlu.
 - Test (once/sonra): baseline 267 passed/7 skipped -> sonra `pytest tests/ -q` 283 passed/7 skipped (fark tam olarak yeni 16 test). Push/deploy/SSH yok; branch: kumiho/t_eab14ab8-ux-c-onboarding-ve-butonlu-yardim-turu.
+## [2026-12-11 23:4x] UX-D t_70768248 — envanter (alt adim 1)
+- AST: 299 dugum, 90 zorunlu yazi; hybrid 78, slash-only 43, prefix-only 178. Rapor: docs/night-shift/ux-d-inventory-2026-12-11.md
+- wait_for 5 nokta (economy 3, fun 2) oyun akisi, birakildi. Karar: yeni paneller prefix-only (100 slash limiti).
+- Uygulanacak: ekonomi buy/sell, ticket add/remove, funpanel. Taban test: 267 passed.
+
+## [2026-12-11 23:5x] UX-D alt adim 2 — ekonomi paneli
+- Commands/economy.py: buy/sell SQL ortak execute_buy/execute_sell helperina cekildi (komut embedleri ayni); f.econpanel (prefix-only, slash limiti): Satin Al Select->onay, Esya Sat Select->adet modali->onay, Bakiye/Envanter butonlari. interaction_check yalniz sahip.
+- Test: tests/test_econ_panel_ux.py (13) + test_slash_economy guncelleme (36 hybrid + econpanel prefix istisnasi).
+
+## [2026-12-12 00:0x] UX-D alt adim 3 — ticket paneli
+- Commands/tickets.py: _ticket_owner/_can_manage_ticket helperlari (ticket add/remove komutlari ayni yolu kullanir); TicketCloseView a Uye Ekle/Cikar butonlari -> UserSelect -> TicketMemberConfirmView (onay aninda yetki tekrar kontrolu, tek kullanim).
+- Test: tests/test_ticket_panel_ux.py (9) + test_slash_ticket_form — 30 passed.
+
+## [2026-12-12 00:1x] UX-D alt adim 4 — fun paneli
+- Commands/fun.py: f.funpanel (prefix-only) FunPanelView: eylem Select (18 tepki) + UserSelect + Uygula (mevcut callback ler, slap reason=None). 8ball/Zar butonlari modal (soru/yuz sayisi), Yazı Tura dogrudan callback. interaction_check yalniz sahip.
+- Test: tests/test_fun_panel_ux.py (10) + test_slash_eglence FUN_PREFIX guncelleme.
+
+## [2026-12-12 00:2x] UX-D alt adim 5 (kapanis) — etki analizi + tam test
+- Envanter raporuna §6 sonrasi eklendi: 25 komut yuzeyi yazisiz erisilebilir (buy/sell, ticket add/remove, 18 tepki + 8ball/roll/coinflip); yeni hybrid dugum 0 (slash limiti korundu); eski yollar uyumlu.
+- Tam test: C:/Python314/python.exe -m pytest tests/ -q -> 299 passed, 7 skipped (taban 267 idi, +32 yeni panel testi). py_compile OK. Push/deploy yok.
