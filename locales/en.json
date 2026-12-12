@@ -68,7 +68,10 @@
     "duration_minutes_seconds": "**{minutes} minutes {seconds} seconds**",
     "duration_minutes": "**{minutes} minutes**",
     "generic_permissions": "the required permission(s)",
-    "generic_argument": "an argument"
+    "generic_argument": "an argument",
+    "suggestion_title": "🤔 Did you mean this?",
+    "suggestion_body": "No command named `{typed}`.\nDid you mean `{prefix}{suggestion}`?",
+    "suggestion_footer": "For the command list: {prefix}help"
   },
   "embed": {
     "usage_title": "ℹ️ Usage",
@@ -100,7 +103,6 @@
     "group_footer": "Type f.help <command> [subcommand] for detailed parameter instructions.",
     "syntax_format": "Syntax Format",
     "command_footer": "Parameters Notation: <required_argument> | [optional_argument]",
-    "category_other": "Other",
     "category_general": "General",
     "category_genel_araclar": "General Tools",
     "category_yonetim_ayarlar": "Management & Settings",
@@ -109,7 +111,8 @@
     "category_gelisim_ekonomi": "Growth & Economy",
     "category_basvuru_formlar": "Applications & Forms",
     "category_eglence_araclar": "Fun & Tools",
-    "category_ozel_ses": "Private Voice Rooms"
+    "category_ozel_ses": "Private Voice Rooms",
+    "category_misc": "Other"
   },
   "tour": {
     "gate_title": "👋 Welcome to Kumiho! / 👋 Kumiho'ya hoş geldin!",
@@ -191,8 +194,14 @@
     "declined_en": "Okay, I'll keep the current language. You can change it anytime with /language.\nTamam, mevcut dili koruyorum. /language ile istediğin an değiştirebilirsin."
   },
   "cmd": {
-    "help_help": "Opens the help panel.",
-    "ping_help": "Measures the bot's response latency.",
-    "tur_help": "Opens the button help tour for new members."
+    "ping": {
+      "help": "Measures the bot's response latency."
+    },
+    "tur": {
+      "help": "Opens the button help tour for new members."
+    },
+    "help": {
+      "help": "Opens the help panel."
+    }
   }
 }
