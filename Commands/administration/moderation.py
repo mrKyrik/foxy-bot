@@ -22,7 +22,7 @@ Komutlar:
     Panel:        modpanel
 """
 
-from core.checks import kumiho_check, kumiho_app_check, evaluate_kumiho_permissions, CommandNotAllowed
+from core.checks import kumiho_check, evaluate_kumiho_permissions, CommandNotAllowed
 import logging
 import typing
 import re

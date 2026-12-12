@@ -5,7 +5,7 @@ Commands/tickets.py
 Sunucu bazlı, veritabanı entegreli ve modal tabanlı modern destek bileti (ticket) sistemi.
 """
 
-from core.checks import kumiho_check, kumiho_app_check
+from core.checks import kumiho_check
 from core.embed import (
     bot_thumbnail,
     error_embed,
@@ -18,7 +18,6 @@ import io
 import json
 import logging
 import os
-import datetime
 import base64
 
 import discord

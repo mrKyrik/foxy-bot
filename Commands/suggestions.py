@@ -18,7 +18,6 @@ from core.embed import (
     success_embed,
     usage_embed,
 )
-import asyncio
 import logging
 
 import discord
