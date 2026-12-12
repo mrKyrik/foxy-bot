@@ -94,3 +94,22 @@
   (yeni metin üretmek kapsam dışı davranış değişikliği olurdu).
 - Doğrulama (sonrası): py_compile OK; i18n_core + category_permissions +
   slash_permissions + perm_command_name_abuse + slash_final5_g6 = 98 passed.
+
+### Adım 3: automod.py (automod)
+- Etki analizi (öncesi/sonrası): handler'ların ilk satırı `ctx.defer` kalmalı
+  (test_slash_ozel_ses AST) -> locale defer SONRASI çözülüyor. Panel testleri
+  `view.btn_add.callback` desenine bağlı -> decorator butonlar korundu,
+  etiketler __init__ içinde `self.btn_X.label = t(...)` ile yerelleştiriliyor
+  (child.callback'te __name__ yok; item'lar instance başına kopyalanıyor,
+  prob ile doğrulandı). Aynı desen permissions CategorySyncConfirmView'a da
+  uygulandı (ayrı fix commit'i).
+- `t(..., key=...)` param adı t()'nin ilk argümanıyla çakışıyor (TypeError);
+  toggle_usage_line parametresi {filter_key} olarak yeniden adlandırıldı.
+- Listener metinleri: kaynakta zaten EN olan kanal mesajlarının EN karşılıkları
+  orijinal metin, TR karşılıkları gerçek çeviri (testlerde bu metinlere pin yok).
+- Pinned TR description literalleri (automod subs + whitelist subs) korundu;
+  cmd.automod/antilink/antispam/antiprofanity/antizalgo/whitelist.help eklendi.
+  add/remove için cmd anahtarı yok (çakışma).
+- Doğrulama (sonrası): py_compile OK; ux_automod_whitelist_panel +
+  slash_ozel_ses + category_permissions + i18n_core + slash_permissions +
+  perm_command_name_abuse = 109 passed.
