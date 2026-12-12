@@ -2557,3 +2557,8 @@ VERIFY PASS
 - Puanlar (RUBRIC): P4-1 Kismi (1), P4-2 Basarisiz (0), P4-3 Kismi (1), P4-4 Tamamlandi (2), P4-5 Kismi (1), P4-6 Kismi (1), P4-7 Tamamlandi (2) — toplam 8/14.
 
 
+## 2026-12-13 UX-P5 Etkinlik Yöneticisi persona simülasyonu (t_09571047)
+- Komut: önce `git merge main` (yerel; SURFACE + PERSONAS + RUBRIC geldi), sonra yalnız `SURFACE-tr.md` + `PERSONAS.md` P5 bölümü (+RUBRIC puanları için) okunarak 7 P5 görevi adım adım simüle edildi; Commands/, core/, main.py, tests/ açılmadı.
+- Rapor: `docs/night-shift/ux-sim/persona-p5-report.md` — P5-1..P5-4, P5-6 Kısmi (1), P5-5 Kısmi (1), P5-7 Başarısız (0); toplam 6/14. Ana takılmalar: snapshot'ta çalıştırma/sonuç onayı metni hiç yok (başlatıldı/oluşturuldu/kaydedildi grep'te yok, doğrulandı), `form olustur` çelişkisi ("metin kanalı oluşturur" vs "Creates a new custom form."), `leaderboard` üç anlamı (para/XP/ses), panel iç ekranlarının snapshot'ta olmaması, TR yüzeyde İngilizce detay açıklamaları.
+- Doğrulama: rapordaki 24 alıntı SURFACE-tr.md'de birebir bulundu (python kontrol); kod değişikliği yok, yalnız rapor + bu kayıt. Push yok.
+
