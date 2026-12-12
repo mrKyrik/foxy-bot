@@ -1240,8 +1240,8 @@ async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
                     (guild_id,)
                 )
             channels = await c.fetchall()
-        except Exception as e:
-            print("Kanallar okunamadı:", e)
+        except Exception:
+            logger.exception("Kanallar okunamadı guild_id=%s", guild_id)
         finally:
             await user_conn.close()
     return {"guild_id": guild_id, "channels": channels}
