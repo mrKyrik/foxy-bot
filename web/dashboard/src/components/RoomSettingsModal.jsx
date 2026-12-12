@@ -5,7 +5,11 @@ import { Settings, X, Save, Lock, Unlock, Eye, EyeOff, Users, Headphones } from 
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
-import { getRequestError } from '../utils/apiError';
+import { getApiError, getRequestError } from '../utils/apiError';
+
+// Backend GET /voice_settings/{userId} ilk kullanımda (kayıt yoksa) HTTP 200 ile
+// {error: "Ayarlar bulunamadı."} döner; bu gerçek boş durumdur, hata değildir.
+const NO_SETTINGS_ERROR = 'Ayarlar bulunamadı.';
 
 const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
   const { activeGuildId } = React.useContext(GuildContext);
@@ -17,11 +21,13 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
     is_hidden: false
   });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   const fetchSettings = async () => {
     setError("");
+    setLoadError("");
     setLoading(true);
     try {
       const res = await axios.get(`${API_BASE_URL}/voice_settings/${userId}`);
@@ -33,8 +39,8 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
           is_locked: res.data.is_locked || false,
           is_hidden: res.data.is_hidden || false
         });
-      } else {
-        // Varsayılan değerler
+      } else if (res.data?.error === NO_SETTINGS_ERROR) {
+        // Gerçek ilk kullanım: kayıt yok, varsayılanlarla oda oluşturulabilir.
         setSettings({
           room_name: `${userName}'in Odası`,
           user_limit: 0,
@@ -42,10 +48,15 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
           is_locked: false,
           is_hidden: false
         });
+      } else {
+        // Gerçek hata (yetkisiz, DB vb.): uydurma varsayılan gösterme ve yazma
+        // akışını kilitle; bilinmeyen gerçek ayarlar varsayılanlarla ezilmesin.
+        const message = getApiError(res.data, 'Oda ayarları çekilemedi. Lütfen tekrar deneyin.');
+        setLoadError(message === 'DB_CONNECTION_FAILED' ? 'Oda ayarları çekilemedi. Lütfen tekrar deneyin.' : message);
       }
     } catch (err) {
       console.error("Error fetching room settings", err);
-      setError(getRequestError(err, 'Oda ayarları çekilemedi. Lütfen tekrar deneyin.'));
+      setLoadError(getRequestError(err, 'Oda ayarları çekilemedi. Lütfen tekrar deneyin.'));
     }
     setLoading(false);
   };
@@ -66,6 +77,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
   }, [isOpen, onClose]);
 
   const handleSave = async () => {
+    if (loadError) return;
     setError("");
     setSaving(true);
     try {
@@ -123,6 +135,19 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
 
           {loading ? (
             <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-secondary)' }}>Yükleniyor...</div>
+          ) : loadError ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem' }}>{loadError}</div>
+              <button
+                onClick={fetchSettings}
+                style={{
+                  width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.3)', cursor: 'pointer',
+                  background: 'transparent', color: 'var(--accent-red)', fontWeight: 600
+                }}
+              >
+                Tekrar Dene
+              </button>
+            </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               
@@ -202,7 +227,7 @@ const RoomSettingsModal = ({ isOpen, onClose, userId, userName }) => {
               {/* Save Button */}
               <button
                 onClick={handleSave}
-                disabled={saving}
+                disabled={saving || !!loadError}
                 style={{
                   width: '100%', padding: '12px', borderRadius: '8px', border: 'none', cursor: 'pointer',
                   background: 'var(--color-cyan)', color: '#000', fontWeight: 600,
