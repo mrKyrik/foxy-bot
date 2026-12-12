@@ -264,3 +264,5 @@ Yöntem: `Commands/economy.py` + `Commands/giveaways.py` AST taraması
 (hybrid_command/hybrid_group/subcommand dekoratörleri), cooldown
 değerleri decorator + DB UPDATE satırlarından, registry şeması
 `main.py`'den. Kod değişikliği yok.
+
+**Nihai Plan onayı (GRUP-2G, t_b85ade3f, 2026-12-12):** Bu belge nihai plan olarak işaretlendi; alan slotu değişmedi (31 → 12, −19 slot).
