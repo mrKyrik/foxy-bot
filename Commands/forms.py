@@ -1,5 +1,5 @@
 from __future__ import annotations
-from core.checks import kumiho_check, kumiho_app_check
+from core.checks import kumiho_check, kumiho_app_check, evaluate_kumiho_permissions
 from core.embed import (
     bot_thumbnail,
     error_embed,
@@ -569,6 +569,209 @@ class FormTriggerViewButton(discord.ui.View):
         self.add_item(DynamicFormTriggerButton(str(form_data['form_id']), form_data, questions, bot))
 
 # ---------------------------------------------------------
+# Form silme paneli (UX-M): prefix-only f.formpanel girişi.
+# Akış: panel butonu -> form Select -> onay View -> mevcut DELETE.
+# Yeni hybrid/slash düğümü yok; şema/DB değişikliği yok.
+# ---------------------------------------------------------
+
+async def _can_delete_form(interaction: discord.Interaction) -> bool:
+    """Onay anında `form_sil` ile aynı owner yetkisini yeniden denetler."""
+    if not getattr(interaction, "guild", None):
+        return False
+    try:
+        return bool(await evaluate_kumiho_permissions(interaction, "form_sil", "owner"))
+    except Exception:
+        return False
+
+
+def _form_row_value(row, key):
+    try:
+        return row[key]
+    except Exception:
+        return getattr(row, key, None)
+
+
+class FormDeleteConfirmView(discord.ui.View):
+    """Seçilen formu silme onayı. Sahip-dışı etkileşim reddedilir."""
+
+    def __init__(self, bot, owner_id: int, guild_id: str, form_id: str, title: str = ""):
+        super().__init__(timeout=180)
+        self.bot = bot
+        self.owner_id = owner_id
+        self.guild_id = str(guild_id)
+        self.form_id = form_id
+        self.title = title
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+    def _disable_all(self):
+        for child in self.children:
+            child.disabled = True
+
+    async def _finish(self, interaction: discord.Interaction):
+        self._disable_all()
+        message = getattr(interaction, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except Exception:
+                pass
+        self.stop()
+
+    @discord.ui.button(label="Evet, Sil", emoji="🗑️", style=discord.ButtonStyle.danger, row=0)
+    async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        thumb = bot_thumbnail(self.bot)
+        if not await _can_delete_form(interaction):
+            await interaction.followup.send(embed=error_embed(
+                "❌ Yetkisiz",
+                "Bu formu silme yetkiniz yok.",
+                thumbnail_url=thumb,
+            ), ephemeral=True)
+            await self._finish(interaction)
+            return
+        mevcut = await self.bot.db.fetchone(
+            "SELECT form_id, title FROM custom_forms WHERE form_id=? AND guild_id=?",
+            self.form_id, self.guild_id,
+        )
+        if not mevcut:
+            await interaction.followup.send(embed=error_embed(
+                "❌ Form Bulunamadı",
+                f"`{self.form_id}` ID'li bir form bu sunucuda kayıtlı değil.",
+                thumbnail_url=thumb,
+            ), ephemeral=True)
+            await self._finish(interaction)
+            return
+        # form_sil ile aynı DELETE yolu (yalnızca custom_forms satırı).
+        await self.bot.db.execute("DELETE FROM custom_forms WHERE form_id=? AND guild_id=?", self.form_id, self.guild_id)
+        await interaction.followup.send(embed=success_embed(
+            "🗑️ Form Silindi",
+            f"`{self.form_id}` ID'li form veritabanından kaldırıldı.",
+            thumbnail_url=thumb,
+            footer="Kumiho • Başvuru ve Formlar",
+            fields=[("Form", f"`{self.form_id}` — {_form_row_value(mevcut, 'title')}", False)],
+        ), ephemeral=True)
+        await self._finish(interaction)
+
+    @discord.ui.button(label="Vazgeç", emoji="↩️", style=discord.ButtonStyle.secondary, row=0)
+    async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        await interaction.followup.send(embed=standard_embed(
+            title="↩️ Silme İptal Edildi",
+            description=f"`{self.form_id}` ID'li form silinmedi.",
+            color=discord.Color.greyple(),
+            thumbnail_url=bot_thumbnail(self.bot),
+            footer="Kumiho • Başvuru ve Formlar",
+        ), ephemeral=True)
+        await self._finish(interaction)
+
+
+class _FormDeleteSelect(discord.ui.Select):
+    def __init__(self, bot, owner_id: int, guild_id: str, rows):
+        self.bot = bot
+        self.owner_id = owner_id
+        self.guild_id = str(guild_id)
+        self._titles = {}
+        options = []
+        for row in rows[:25]:
+            form_id = str(_form_row_value(row, "form_id") or "")
+            title = str(_form_row_value(row, "title") or form_id)
+            if not form_id:
+                continue
+            self._titles[form_id] = title
+            options.append(discord.SelectOption(
+                label=f"{form_id} - {title}"[:100],
+                value=form_id[:100],
+                description=title[:100],
+            ))
+        super().__init__(
+            placeholder="Silinecek formu seçin…",
+            min_values=1,
+            max_values=1,
+            options=options or [discord.SelectOption(label="Form yok", value="__none__")],
+        )
+
+    async def callback(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
+        form_id = self.values[0] if self.values else None
+        if not form_id or form_id == "__none__" or form_id not in self._titles:
+            await interaction.followup.send(embed=error_embed(
+                "❌ Form Seçilmedi",
+                "Silmek için bir form seçmelisiniz.",
+                thumbnail_url=bot_thumbnail(self.bot),
+            ), ephemeral=True)
+            return
+        title = self._titles[form_id]
+        view = self.view
+        await interaction.followup.send(embed=standard_embed(
+            title="🗑️ Form Silme Onayı",
+            description=f"`{form_id}` — **{title}**\n\nBu form veritabanından silinecek. Emin misiniz?",
+            color=discord.Color.red(),
+            thumbnail_url=bot_thumbnail(self.bot),
+            footer="Kumiho • Başvuru ve Formlar",
+        ), ephemeral=True, view=FormDeleteConfirmView(self.bot, self.owner_id, self.guild_id, form_id, title))
+        if view is not None:
+            view.stop()
+
+
+class FormDeleteSelectView(discord.ui.View):
+    """Kayıtlı formları Select ile seçtirir (ID yazma yok)."""
+
+    def __init__(self, bot, owner_id: int, guild_id: str, rows):
+        super().__init__(timeout=180)
+        self.bot = bot
+        self.owner_id = owner_id
+        self.guild_id = str(guild_id)
+        self.add_item(_FormDeleteSelect(bot, owner_id, guild_id, rows))
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+
+class FormDeletePanelView(discord.ui.View):
+    """`f.formpanel` giriş paneli: buton -> Select -> onay -> sil."""
+
+    def __init__(self, bot, owner_id: int):
+        super().__init__(timeout=180)
+        self.bot = bot
+        self.owner_id = owner_id
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+    @discord.ui.button(label="Form Sil", emoji="🗑️", style=discord.ButtonStyle.danger, row=0)
+    async def btn_delete_form(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        thumb = bot_thumbnail(self.bot)
+        if not interaction.guild:
+            await interaction.followup.send(embed=error_embed(
+                "❌ Sunucuda Kullanılmalı",
+                "Form silme paneli yalnızca sunucularda kullanılabilir.",
+                thumbnail_url=thumb,
+            ), ephemeral=True)
+            return
+        rows = await self.bot.db.fetchall(
+            "SELECT form_id, title FROM custom_forms WHERE guild_id=? ORDER BY form_id",
+            str(interaction.guild.id),
+        )
+        if not rows:
+            await interaction.followup.send(embed=error_embed(
+                "❌ Form Bulunamadı",
+                "Bu sunucuda silinecek kayıtlı form yok.",
+                thumbnail_url=thumb,
+            ), ephemeral=True)
+            return
+        await interaction.followup.send(embed=standard_embed(
+            title="🗑️ Form Seç",
+            description="Silmek istediğiniz formu listeden seçin. ID yazmanız gerekmez.",
+            color=discord.Color.red(),
+            thumbnail_url=thumb,
+            footer="Kumiho • Başvuru ve Formlar",
+        ), ephemeral=True, view=FormDeleteSelectView(self.bot, self.owner_id, str(interaction.guild.id), rows))
+
+
+# ---------------------------------------------------------
 # COG
 # ---------------------------------------------------------
 
@@ -847,6 +1050,28 @@ class FormsCog(commands.Cog):
             footer="Kumiho • Başvuru ve Formlar",
             fields=[("Form", f"`{form_id}` — {mevcut['title']}", False)],
         ))
+
+    @commands.command(name="formpanel", aliases=["form_panel"])
+    @kumiho_check("owner")
+    async def form_panel(self, ctx: commands.Context):
+        """Form silme panelini açar (ID yazmadan Select ile seçim).
+
+**Kullanım:** `{prefix}formpanel`"""
+        await ctx.defer(ephemeral=True)
+        thumb = bot_thumbnail(ctx.bot)
+        if not ctx.guild:
+            return await ctx.send(embed=error_embed(
+                "❌ Sunucuda Kullanılmalı",
+                "Form silme paneli yalnızca sunucularda kullanılabilir.",
+                thumbnail_url=thumb,
+            ), ephemeral=True)
+        await ctx.send(embed=standard_embed(
+            title="🗑️ Form Silme Paneli",
+            description="Silmek istediğiniz formu seçmek için aşağıdaki butona tıklayın. Form ID yazmanız gerekmez.",
+            color=discord.Color.red(),
+            thumbnail_url=thumb,
+            footer="Kumiho • Başvuru ve Formlar",
+        ), view=FormDeletePanelView(self.bot, ctx.author.id), ephemeral=True)
 
     @commands.hybrid_command(
         name="form_mesaji_gonder",
