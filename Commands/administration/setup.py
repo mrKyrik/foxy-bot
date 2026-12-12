@@ -1353,9 +1353,9 @@ class FormStep3View(_GuardedSetupView):
 
             btn_label = t("setup.form.autoapprove_on" if self.state.auto_approve else "setup.form.autoapprove_off", loc)
             btn_style = discord.ButtonStyle.success if self.state.auto_approve else discord.ButtonStyle.danger
-            oto_btn = discord.ui.Button(label=btn_label, style=btn_style, row=3)
-            oto_btn.callback = self.toggle_auto_approve
-            self.add_item(oto_btn)
+            auto_btn = discord.ui.Button(label=btn_label, style=btn_style, row=3)
+            auto_btn.callback = self.toggle_auto_approve
+            self.add_item(auto_btn)
 
         elif self.state.form_type == 2:
             role_select = discord.ui.RoleSelect(
@@ -1367,9 +1367,9 @@ class FormStep3View(_GuardedSetupView):
 
             btn_label = t("setup.form.autorole_on" if self.state.auto_approve else "setup.form.autorole_off", loc)
             btn_style = discord.ButtonStyle.success if self.state.auto_approve else discord.ButtonStyle.danger
-            oto_btn = discord.ui.Button(label=btn_label, style=btn_style, row=3)
-            oto_btn.callback = self.toggle_auto_approve
-            self.add_item(oto_btn)
+            auto_btn = discord.ui.Button(label=btn_label, style=btn_style, row=3)
+            auto_btn.callback = self.toggle_auto_approve
+            self.add_item(auto_btn)
 
         next_btn = discord.ui.Button(label=t("setup.form.next_btn", loc), style=discord.ButtonStyle.primary, row=4)
         next_btn.callback = self.next_step
