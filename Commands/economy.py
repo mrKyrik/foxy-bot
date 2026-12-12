@@ -18,9 +18,14 @@ Interface:
 from core.checks import kumiho_check
 from core.embeds import economy as economy_embed
 from core.embeds import error, info, neutral, success, warning
+from core.i18n import normalize_locale
+from core.i18n import plural as _plural
+from core.i18n import t
+from core.i18n_store import resolve_locale as _store_resolve_locale
 from core.responses import defer, respond
 
 import asyncio
+import inspect
 import logging
 import random
 import time
@@ -31,24 +36,78 @@ from discord.ext import commands
 
 log = logging.getLogger(__name__)
 
+
+def _fmt_num(value, locale=None) -> str:
+    """Format a number with a localized thousands separator (tr='.', en=',')."""
+    loc = normalize_locale(locale)
+    sep = "." if loc == "tr" else ","
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return str(value)
+    return f"{number:,}".replace(",", sep)
+
+
+async def _resolve_locale_for(obj, bot=None) -> str:
+    """Resolve locale user > guild > en; absent/fake DB keeps legacy 'tr'."""
+    interaction = obj if isinstance(obj, discord.Interaction) else getattr(obj, "interaction", None)
+    bot_obj = (
+        getattr(obj, "bot", None)
+        or getattr(obj, "client", None)
+        or (getattr(interaction, "client", None) if interaction is not None else None)
+        or bot
+    )
+    db = getattr(bot_obj, "db", None) if bot_obj is not None else None
+    if db is None:
+        return "tr"
+    getter = getattr(db, "get_user_locale", None)
+    if getter is None or not inspect.iscoroutinefunction(getter):
+        return "tr"
+    user = getattr(obj, "user", None) or getattr(obj, "author", None)
+    if interaction is not None:
+        user = getattr(interaction, "user", None) or user
+    guild = getattr(obj, "guild", None)
+    if interaction is not None:
+        guild = getattr(interaction, "guild", None) or guild
+    try:
+        return await _store_resolve_locale(
+            db,
+            user_id=getattr(user, "id", None),
+            guild_id=getattr(guild, "id", None) if guild is not None else None,
+            interaction=interaction,
+        )
+    except Exception:
+        log.exception("economy: locale resolution failed; falling back to 'tr'")
+        return "tr"
+
+
+def _set_child_label(view, callback_name: str, label: str) -> None:
+    """Override a decorated button's label for the panel locale."""
+    for child in view.children:
+        cb = getattr(child, "callback", None)
+        inner = getattr(cb, "callback", cb)
+        if getattr(inner, "__name__", None) == callback_name:
+            child.label = label
+            return
+
 # ── Product Lists ─────────────────────────────────────────────────────────────
 
 SHOP_ITEMS: dict[str, dict] = {
-    "fishing_rod":   {"name": "Fishing Rod 🎣",        "price": 500,    "desc": "`/earn fish` ile balık tutmanızı sağlar."},
-    "hunting_rifle": {"name": "Hunting Rifle 🎯",       "price": 1000,   "desc": "`/earn hunt` ile avlanmanızı sağlar."},
-    "pickaxe":       {"name": "Steel Pickaxe ⛏️",      "price": 2000,   "desc": "`/earn mine` ile maden kazmanızı sağlar."},
-    "lucky_gem":     {"name": "Lucky Gem 💎",           "price": 2500,   "desc": "`/work` ve kumar kazançlarını %25 artırır."},
-    "padlock":       {"name": "Shield Padlock 🔒",      "price": 1500,   "desc": "Cüzdanınıza yapılacak ilk soygunu engeller."},
-    "bank_card":     {"name": "Gold Bank Card 💳",      "price": 3000,   "desc": "`/work` kazancını %15 artırır."},
-    "clover":        {"name": "Four-Leaf Clover 🍀",    "price": 800,    "desc": "`/gamble slots` kazancını %10 artırır."},
-    "scratch_card":  {"name": "Scratch Card 🎟️",       "price": 200,    "desc": "5.000 coin'e kadar kazanç şansı verir."},
-    "wheat_seeds":   {"name": "Wheat Seeds 🌾",         "price": 50,     "desc": "`/farm plant` ile tarlaya ekilir."},
-    "carrot_seeds":  {"name": "Carrot Seeds 🥕",        "price": 100,    "desc": "`/farm plant` ile tarlaya ekilir."},
-    "melon_seeds":   {"name": "Melon Seeds 🍈",         "price": 200,    "desc": "`/farm plant` ile tarlaya ekilir."},
-    "ring":          {"name": "Engagement Ring 💍",     "price": 50000,  "desc": "`/social marry` ile evlenme teklifi etmenizi sağlar."},
-    "chat_color":    {"name": "Custom Color Perk 🎨",   "price": 50000,  "desc": "`/perk color` ile en üst rolünüzü renklendirir."},
-    "custom_title":  {"name": "Custom Title Perk 🏷️",  "price": 100000, "desc": "`/perk title` ile bakiye başlığınızı değiştirir."},
-    "master_crown":  {"name": "Master's Crown 👑",      "price": 250000, "desc": "3+ saat sessizlikten sonra bot sizi över."},
+    "fishing_rod":   {"name": "Fishing Rod 🎣",        "price": 500,    "desc_key": "economy.shop_desc_fishing_rod"},
+    "hunting_rifle": {"name": "Hunting Rifle 🎯",       "price": 1000,   "desc_key": "economy.shop_desc_hunting_rifle"},
+    "pickaxe":       {"name": "Steel Pickaxe ⛏️",      "price": 2000,   "desc_key": "economy.shop_desc_pickaxe"},
+    "lucky_gem":     {"name": "Lucky Gem 💎",           "price": 2500,   "desc_key": "economy.shop_desc_lucky_gem"},
+    "padlock":       {"name": "Shield Padlock 🔒",      "price": 1500,   "desc_key": "economy.shop_desc_padlock"},
+    "bank_card":     {"name": "Gold Bank Card 💳",      "price": 3000,   "desc_key": "economy.shop_desc_bank_card"},
+    "clover":        {"name": "Four-Leaf Clover 🍀",    "price": 800,    "desc_key": "economy.shop_desc_clover"},
+    "scratch_card":  {"name": "Scratch Card 🎟️",       "price": 200,    "desc_key": "economy.shop_desc_scratch_card"},
+    "wheat_seeds":   {"name": "Wheat Seeds 🌾",         "price": 50,     "desc_key": "economy.shop_desc_wheat_seeds"},
+    "carrot_seeds":  {"name": "Carrot Seeds 🥕",        "price": 100,    "desc_key": "economy.shop_desc_carrot_seeds"},
+    "melon_seeds":   {"name": "Melon Seeds 🍈",         "price": 200,    "desc_key": "economy.shop_desc_melon_seeds"},
+    "ring":          {"name": "Engagement Ring 💍",     "price": 50000,  "desc_key": "economy.shop_desc_ring"},
+    "chat_color":    {"name": "Custom Color Perk 🎨",   "price": 50000,  "desc_key": "economy.shop_desc_chat_color"},
+    "custom_title":  {"name": "Custom Title Perk 🏷️",  "price": 100000, "desc_key": "economy.shop_desc_custom_title"},
+    "master_crown":  {"name": "Master's Crown 👑",      "price": 250000, "desc_key": "economy.shop_desc_master_crown"},
 }
 
 NON_STACKABLE = {
@@ -91,7 +150,11 @@ SELLABLE_ITEMS: dict[str, dict] = {
 }
 
 CROP_GROW_TIMES = {"wheat": 300, "carrot": 600, "melon": 1200}
-CROP_LABELS = {"wheat": "Buğday", "carrot": "Havuç", "melon": "Kavun"}
+CROP_KEYS = ("wheat", "carrot", "melon")
+
+
+def _crop_label(crop: str, locale=None) -> str:
+    return t(f"economy.crop_{crop}", locale)
 
 AMOUNT_SUGGESTIONS = ("all", "half", "100", "500", "1000", "5000")
 BET_SUGGESTIONS = ("all", "half", "100", "500", "1000", "2500")
@@ -130,13 +193,14 @@ async def _ac_bet(interaction: discord.Interaction, current: str):
 
 
 async def _ac_shop_item(interaction: discord.Interaction, current: str):
+    loc = await _resolve_locale_for(interaction)
     current = (current or "").lower()
     matches = []
     for key, item in SHOP_ITEMS.items():
         if current in key.lower() or current in item["name"].lower():
             matches.append(
                 app_commands.Choice(
-                    name=f"{item['name']} — {item['price']:,} coin", value=key
+                    name=t("economy.shop_choice_price", loc, name=item["name"], price=_fmt_num(item["price"], loc)), value=key
                 )
             )
     return matches[:25]
@@ -171,11 +235,12 @@ async def _ac_usable_item(interaction: discord.Interaction, current: str):
 
 
 async def _ac_crop(interaction: discord.Interaction, current: str):
+    loc = await _resolve_locale_for(interaction)
     current = (current or "").lower()
     return [
-        app_commands.Choice(name=label, value=key)
-        for key, label in CROP_LABELS.items()
-        if current in key.lower() or current in label.lower()
+        app_commands.Choice(name=_crop_label(key, loc), value=key)
+        for key in CROP_KEYS
+        if current in key.lower() or current in _crop_label(key, loc).lower()
     ]
 
 
@@ -189,35 +254,47 @@ async def _ac_roulette(interaction: discord.Interaction, current: str):
     ][:25]
 
 
-def _fmt_cd(seconds: float) -> str:
+def _fmt_cd(seconds: float, locale=None) -> str:
+    loc = normalize_locale(locale)
     h, rem = divmod(int(seconds), 3600)
     m, s = divmod(rem, 60)
     parts = []
-    if h:
-        parts.append(f"{h}s")
-    if m or h:
-        parts.append(f"{m}dk")
-    parts.append(f"{s}sn")
+    if loc == "tr":
+        if h:
+            parts.append(f"{h}s")
+        if m or h:
+            parts.append(f"{m}dk")
+        parts.append(f"{s}sn")
+    else:
+        if h:
+            parts.append(f"{h}h")
+        if m or h:
+            parts.append(f"{m}m")
+        parts.append(f"{s}s")
     return " ".join(parts)
 
 
-# ── UX-D ekonomi paneli: Select → (modal) → onay ─────────────────────────────
+# ── Economy panel (UX-D): Select -> (modal) -> confirmation ──────────────────
 
 class EconConfirmView(discord.ui.View):
-    """Tek kullanımlık onay: ✅ çalıştırır, ❌ vazgeçer. Yalnızca panel sahibi."""
+    """One-shot confirmation: ✅ executes, ❌ cancels. Panel owner only."""
 
-    def __init__(self, cog, owner_id: int, action: str, item_key: str, adet: str = "1") -> None:
+    def __init__(self, cog, owner_id: int, action: str, item_key: str, adet: str = "1", loc: str = "tr") -> None:
         super().__init__(timeout=120)
         self.cog = cog
         self.owner_id = owner_id
         self.action = action  # "buy" | "sell"
         self.item_key = item_key
+        # `adet` name kept: tests and callers pin it; do not rename.
         self.adet = str(adet)
+        self.locale = normalize_locale(loc)
         self._done = False
+        _set_child_label(self, "confirm", t("common.confirm", self.locale))
+        _set_child_label(self, "cancel", t("economy.panel_cancel_button", self.locale))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
-            await interaction.response.send_message("❌ Bu onayı yalnızca panel sahibi kullanabilir.", ephemeral=True)
+            await interaction.response.send_message(t("economy.panel_only_owner_confirm", self.locale), ephemeral=True)
             return False
         return True
 
@@ -235,48 +312,50 @@ class EconConfirmView(discord.ui.View):
     async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         if self._done:
-            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+            return await interaction.followup.send(t("economy.panel_already_used", self.locale), ephemeral=True)
         if interaction.guild is None:
-            return await interaction.followup.send("❌ Bu işlem yalnızca sunucuda yapılabilir.", ephemeral=True)
-        # UX-I: onayı yurutmeden ONCE sahiplen (claim). _finish'te set etmek
-        # eszamanli cift tiklamada islemin iki kez calismasina yol aciyordu
-        # (ModUndoView'daki dogru desenle ayni).
+            return await interaction.followup.send(t("economy.panel_guild_only", self.locale), ephemeral=True)
+        # UX-I: claim the confirmation BEFORE executing it. Setting the
+        # flag in _finish let a simultaneous double-click run the action
+        # twice (same pattern as ModUndoView).
         self._done = True
         if self.action == "buy":
             code, data = await self.cog.execute_buy(interaction.guild.id, self.owner_id, self.item_key)
             if code == "ok":
-                text = f"✅ **{data['item']['name']}** satın alındı. Ödenen: `{data['price']:,}` coin."
+                text = t("economy.panel_buy_ok", self.locale, item=data["item"]["name"], price=_fmt_num(data["price"], self.locale))
             elif code == "owned":
-                text = f"⚠️ **{data['item']['name']}** eşyasına zaten sahipsiniz."
+                text = t("economy.panel_buy_owned", self.locale, item=data["item"]["name"])
             elif code == "insufficient":
-                text = f"❌ Yetersiz bakiye: `{data['price']:,}` coin gerekli, cüzdanda `{data['wallet']:,}` coin var."
+                text = t("economy.panel_buy_insufficient", self.locale, price=_fmt_num(data["price"], self.locale), wallet=_fmt_num(data["wallet"], self.locale))
             else:
-                text = "❌ Geçersiz eşya."
+                text = t("economy.panel_invalid_item", self.locale)
         else:
             code, data = await self.cog.execute_sell(interaction.guild.id, self.owner_id, self.item_key, self.adet)
             if code == "ok":
-                text = f"✅ **{data['quantity']}x {data['item']['name']}** satıldı. Kazanç: `{data['earnings']:,}` coin."
+                text = t("economy.panel_sell_ok", self.locale, quantity=data["quantity"], item=data["item"]["name"], earnings=_fmt_num(data["earnings"], self.locale))
             elif code in ("not_owned", "insufficient_qty"):
-                text = f"❌ **{data['item']['name']}** için yeterli miktara sahip değilsiniz."
+                text = t("economy.panel_sell_not_enough", self.locale, item=data["item"]["name"])
             elif code == "bad_qty":
-                text = f"❌ Geçersiz adet. Sahip olduğunuz: **{data.get('owned', 0)}**."
+                text = t("economy.panel_sell_bad_qty", self.locale, owned=data.get("owned", 0))
             else:
-                text = "❌ Geçersiz eşya."
+                text = t("economy.panel_invalid_item", self.locale)
         await self._finish(interaction, text)
 
     @discord.ui.button(label="Vazgeç", emoji="❌", style=discord.ButtonStyle.danger)
     async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         if self._done:
-            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
-        await self._finish(interaction, "↩️ İşlem iptal edildi; hiçbir değişiklik yapılmadı.")
+            return await interaction.followup.send(t("economy.panel_already_used", self.locale), ephemeral=True)
+        await self._finish(interaction, t("economy.panel_sell_cancelled", self.locale))
 
 
 class SellQtyModal(discord.ui.Modal, title="Satış Adedi"):
     adet = discord.ui.TextInput(label="Adet (sayı veya all)", required=True, default="1", max_length=10)
 
-    def __init__(self, cog, owner_id: int, item_key: str) -> None:
-        super().__init__()
+    def __init__(self, cog, owner_id: int, item_key: str, loc: str = "tr") -> None:
+        self.locale = normalize_locale(loc)
+        super().__init__(title=t("economy.panel_sell_qty_title", self.locale))
+        self.adet.label = t("economy.panel_sell_qty_label", self.locale)
         self.cog = cog
         self.owner_id = owner_id
         self.item_key = item_key
@@ -284,61 +363,67 @@ class SellQtyModal(discord.ui.Modal, title="Satış Adedi"):
     async def on_submit(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(ephemeral=True)
         if interaction.user.id != self.owner_id or interaction.guild is None:
-            return await interaction.followup.send("❌ Bu modal yalnızca panel sahibine aittir.", ephemeral=True)
+            return await interaction.followup.send(t("economy.panel_only_owner_modal", self.locale), ephemeral=True)
         inv = await self.cog.get_inventory(interaction.guild.id, self.owner_id)
         owned = inv.get(self.item_key, 0)
         qty = self.cog._parse_amount(self.adet.value.strip(), owned)
         if qty is None or qty <= 0 or qty > owned:
-            return await interaction.followup.send(f"❌ Geçersiz adet. Sahip olduğunuz: **{owned}**.", ephemeral=True)
+            return await interaction.followup.send(t("economy.panel_sell_bad_qty", self.locale, owned=owned), ephemeral=True)
         item = SELLABLE_ITEMS[self.item_key]
         earnings = item["value"] * qty
-        view = EconConfirmView(self.cog, self.owner_id, "sell", self.item_key, str(qty))
+        view = EconConfirmView(self.cog, self.owner_id, "sell", self.item_key, str(qty), loc=self.locale)
         await interaction.followup.send(
-            embed=info("Satış Onayı", f"**{qty}x {item['name']}** satılacak. Kazanç: `{earnings:,}` coin.\nOnaylıyor musunuz?", command="sell"),
+            embed=info(t("economy.panel_sell_confirm_title", self.locale), t("economy.panel_sell_confirm_body", self.locale, qty=qty, item=item["name"], earnings=_fmt_num(earnings, self.locale)), command="sell"),
             view=view, ephemeral=True,
         )
 
 
 class EconItemSelectView(discord.ui.View):
-    """Mağaza (buy) veya envanter (sell) seçim menüsü."""
+    """Shop (buy) or inventory (sell) selection menu."""
 
-    def __init__(self, cog, owner_id: int, guild_id: int, mode: str, options: list[discord.SelectOption]) -> None:
+    def __init__(self, cog, owner_id: int, guild_id: int, mode: str, options: list[discord.SelectOption], loc: str = "tr") -> None:
         super().__init__(timeout=120)
         self.cog, self.owner_id, self.guild_id, self.mode = cog, owner_id, guild_id, mode
+        self.locale = normalize_locale(loc)
         self.select_menu = discord.ui.Select(
-            placeholder="Eşya seçin…", min_values=1, max_values=1, options=options,
+            placeholder=t("economy.panel_select_placeholder", self.locale), min_values=1, max_values=1, options=options,
         )
         self.select_menu.callback = self._on_select
         self.add_item(self.select_menu)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
-            await interaction.response.send_message("❌ Bu menüyü yalnızca panel sahibi kullanabilir.", ephemeral=True)
+            await interaction.response.send_message(t("economy.panel_only_owner_menu", self.locale), ephemeral=True)
             return False
         return True
 
     async def _on_select(self, interaction: discord.Interaction) -> None:
         key = self.select_menu.values[0]
         if self.mode == "sell":
-            # Modal ilk yanıt olmak zorunda: defer yok, doğrudan modal.
-            await interaction.response.send_modal(SellQtyModal(self.cog, self.owner_id, key))
+            # The modal must be the first response: no defer, open it directly.
+            await interaction.response.send_modal(SellQtyModal(self.cog, self.owner_id, key, loc=self.locale))
             return
         item = SHOP_ITEMS[key]
-        view = EconConfirmView(self.cog, self.owner_id, "buy", key)
+        view = EconConfirmView(self.cog, self.owner_id, "buy", key, loc=self.locale)
         await interaction.response.send_message(
-            embed=info("Satın Alma Onayı", f"**{item['name']}** — `{item['price']:,}` coin karşılığında alınacak.\nOnaylıyor musunuz?", command="shop"),
+            embed=info(t("economy.panel_buy_confirm_title", self.locale), t("economy.panel_buy_confirm_body", self.locale, item=item["name"], price=_fmt_num(item["price"], self.locale)), command="shop"),
             view=view, ephemeral=True,
         )
 
 
 class EconPanelView(discord.ui.View):
-    def __init__(self, cog, owner_id: int, guild_id: int) -> None:
+    def __init__(self, cog, owner_id: int, guild_id: int, loc: str = "tr") -> None:
         super().__init__(timeout=180)
         self.cog, self.owner_id, self.guild_id = cog, owner_id, guild_id
+        self.locale = normalize_locale(loc)
+        _set_child_label(self, "btn_buy", t("economy.panel_buy_button", self.locale))
+        _set_child_label(self, "btn_sell", t("economy.panel_sell_button", self.locale))
+        _set_child_label(self, "btn_balance", t("economy.panel_balance_button", self.locale))
+        _set_child_label(self, "btn_inventory", t("economy.panel_inventory_button", self.locale))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
-            await interaction.response.send_message("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            await interaction.response.send_message(t("economy.panel_only_owner_panel", self.locale), ephemeral=True)
             return False
         return True
 
@@ -346,39 +431,39 @@ class EconPanelView(discord.ui.View):
     async def btn_buy(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         options = [
-            discord.SelectOption(label=f"{it['name'][:100]}", description=f"{it['price']:,} coin", value=k)
+            discord.SelectOption(label=f"{it['name'][:100]}", description=t("economy.shop_price_only", self.locale, price=_fmt_num(it["price"], self.locale)), value=k)
             for k, it in SHOP_ITEMS.items()
         ][:25]
-        await interaction.followup.send("🛒 Mağazadan bir eşya seçin:", view=EconItemSelectView(self.cog, self.owner_id, self.guild_id, "buy", options), ephemeral=True)
+        await interaction.followup.send(t("economy.panel_shop_choose", self.locale), view=EconItemSelectView(self.cog, self.owner_id, self.guild_id, "buy", options, loc=self.locale), ephemeral=True)
 
     @discord.ui.button(label="Eşya Sat", emoji="🪙", style=discord.ButtonStyle.secondary)
     async def btn_sell(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         inv = await self.cog.get_inventory(self.guild_id, self.owner_id)
         options = [
-            discord.SelectOption(label=f"{SELLABLE_ITEMS[k]['name'][:80]}", description=f"x{q} · {SELLABLE_ITEMS[k]['value']:,} coin", value=k)
+            discord.SelectOption(label=f"{SELLABLE_ITEMS[k]['name'][:80]}", description=t("economy.panel_sell_option_desc", self.locale, qty=q, value=_fmt_num(SELLABLE_ITEMS[k]["value"], self.locale)), value=k)
             for k, q in inv.items() if k in SELLABLE_ITEMS
         ][:25]
         if not options:
-            return await interaction.followup.send("🎒 Envanteriniz boş; satılacak eşya yok.", ephemeral=True)
-        await interaction.followup.send("🪙 Satılacak eşyayı seçin:", view=EconItemSelectView(self.cog, self.owner_id, self.guild_id, "sell", options), ephemeral=True)
+            return await interaction.followup.send(t("economy.panel_inventory_empty", self.locale), ephemeral=True)
+        await interaction.followup.send(t("economy.panel_sell_choose", self.locale), view=EconItemSelectView(self.cog, self.owner_id, self.guild_id, "sell", options, loc=self.locale), ephemeral=True)
 
     @discord.ui.button(label="Bakiye", emoji="💰", style=discord.ButtonStyle.secondary)
     async def btn_balance(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         eco = await self.cog.get_economy(self.guild_id, self.owner_id)
-        await interaction.followup.send(embed=info("Bakiyeniz", f"Cüzdan: `{eco['wallet']:,}` · Banka: `{eco['bank']:,}` coin", command="balance", author=interaction.user), ephemeral=True)
+        await interaction.followup.send(embed=info(t("economy.panel_balance_title", self.locale), t("economy.panel_balance_body", self.locale, wallet=_fmt_num(eco["wallet"], self.locale), bank=_fmt_num(eco["bank"], self.locale)), command="balance", author=interaction.user), ephemeral=True)
 
     @discord.ui.button(label="Envanter", emoji="🎒", style=discord.ButtonStyle.secondary)
     async def btn_inventory(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         inv = await self.cog.get_inventory(self.guild_id, self.owner_id)
-        lines = [f"• **{SELLABLE_ITEMS[k]['name']}** — `{q}` adet" for k, q in inv.items() if k in SELLABLE_ITEMS]
-        await interaction.followup.send(embed=neutral("Envanteriniz", "\n".join(lines) or "Çanta boş. `/shop` üzerinden eşya alabilirsiniz.", command="inventory", author=interaction.user), ephemeral=True)
+        lines = [t("economy.panel_inventory_line", self.locale, item=SELLABLE_ITEMS[k]["name"], qty=q) for k, q in inv.items() if k in SELLABLE_ITEMS]
+        await interaction.followup.send(embed=neutral(t("economy.panel_inventory_title", self.locale), "\n".join(lines) or t("economy.panel_inventory_empty_body", self.locale), command="inventory", author=interaction.user), ephemeral=True)
 
 
 class Economy(commands.Cog, name="Economy"):
-    """Kalıcı ekonomi oyunu: cüzdan, banka, envanter, kumar, çiftlik ve ayrıcalıklar."""
+    """Persistent economy game: wallet, bank, inventory, gambling, farm and perks."""
 
     category = "Gelişim ve Ekonomi"
     category_emoji = "💰"
@@ -387,13 +472,17 @@ class Economy(commands.Cog, name="Economy"):
         self.bot = bot
         self._locks: dict[int, asyncio.Lock] = {}
 
+    async def _loc(self, obj) -> str:
+        """Resolve the effective locale for a ctx/interaction/message."""
+        return await _resolve_locale_for(obj, bot=self.bot)
+
     def _get_lock(self, user_id: int) -> asyncio.Lock:
         if user_id not in self._locks:
             self._locks[user_id] = asyncio.Lock()
         return self._locks[user_id]
 
     def _release_lock(self, ctx: commands.Context) -> None:
-        """Kilidi yalnızca bu bağlam gerçekten aldıysa bırakır (idempotent)."""
+        """Release the lock only if this context actually acquired it (idempotent)."""
         if not getattr(ctx, "_economy_lock_acquired", False):
             return
         ctx._economy_lock_acquired = False
@@ -418,10 +507,10 @@ class Economy(commands.Cog, name="Economy"):
     def db(self):
         return self.bot.db
 
-    # ── SQL helper layer ──────────────────────────────────────────────────────
+    # -- SQL helper layer -------------------------------------------------------
 
     async def _ensure_economy(self, guild_id: int, user_id: int) -> None:
-        """Varsayılan ekonomi satırını yoksa oluşturur."""
+        """Create the default economy row if it does not exist."""
         await self.db.execute(
             "INSERT OR IGNORE INTO economy (user_id, guild_id) VALUES (?, ?)",
             str(user_id), str(guild_id),
@@ -479,17 +568,17 @@ class Economy(commands.Cog, name="Economy"):
         )
 
     async def add_wallet(self, guild_id: int, user_id: int, amount: int) -> None:
-        """Diğer cog'ların (ör. Fun.trivia) coin ödüllendirmesi için ortak yardımcı."""
+        """Shared helper so other cogs (e.g. Fun.trivia) can award coins."""
         await self._ensure_economy(guild_id, user_id)
         await self.db.execute(
             "UPDATE economy SET wallet = wallet + ? WHERE user_id=? AND guild_id=?",
             amount, str(user_id), str(guild_id),
         )
 
-    # ── Buy/Sell ortak yardımcıları (komut + panel aynı SQL yolunu kullanır) ──
+    # -- Shared buy/sell helpers (command + panel use the same SQL path) ---------
 
     async def execute_buy(self, guild_id: int, user_id: int, esya: str) -> tuple[str, dict]:
-        """Satın alma SQL'i. Dönüş: (kod, veri); kod: ok|invalid|owned|insufficient."""
+        """Buy SQL. Returns (code, data); code: ok|invalid|owned|insufficient."""
         if not esya or esya not in SHOP_ITEMS:
             return "invalid", {}
         eco = await self.get_economy(guild_id, user_id)
@@ -511,7 +600,7 @@ class Economy(commands.Cog, name="Economy"):
         return "ok", {"item": item, "price": price, "wallet_before": eco["wallet"]}
 
     async def execute_sell(self, guild_id: int, user_id: int, esya: str, adet: str = "1") -> tuple[str, dict]:
-        """Satış SQL'i. Dönüş: (kod, veri); kod: ok|invalid|not_owned|bad_qty|insufficient_qty."""
+        """Sell SQL. Returns (code, data); code: ok|invalid|not_owned|bad_qty|insufficient_qty."""
         if not esya or esya not in SELLABLE_ITEMS:
             return "invalid", {}
         inv = await self.get_inventory(guild_id, user_id)
@@ -532,7 +621,7 @@ class Economy(commands.Cog, name="Economy"):
         await self.add_wallet(guild_id, user_id, earnings)
         return "ok", {"item": item, "quantity": quantity, "earnings": earnings}
 
-    # ── Ban / Error handling ──────────────────────────────────────────────────
+    # -- Ban / error handling ----------------------------------------------------
 
     async def cog_check(self, ctx: commands.Context) -> bool:
         if ctx.guild is None:
@@ -569,15 +658,15 @@ class Economy(commands.Cog, name="Economy"):
         # close the lock leak here.
         self._release_lock(ctx)
 
-        # UX-B: merkezî formatlayıcı (TR embed + ❓ Yardım butonu, respond()
-        # üzerinden slash defer durumuna uyumlu). Eski str(exc) dalı gitti;
-        # CommandInvokeError çözümü ve loglama formatlayıcıda.
+        # UX-B: central formatter (localized embed + help button, slash
+        # defer-aware via respond()). The old str(exc) branch is gone;
+        # CommandInvokeError unwrapping and logging live in the formatter.
         from core.command_errors import build_error_message
 
         embed, view, kind = build_error_message(ctx, exc)
         if kind in ("unexpected", "db_error"):
             log.error(
-                "Ekonomi komutu hatası [%s]: %s",
+                "economy command error [%s]: %s",
                 getattr(ctx, "command", None),
                 exc,
                 exc_info=(type(exc), exc, exc.__traceback__),
@@ -585,7 +674,7 @@ class Economy(commands.Cog, name="Economy"):
         await respond(ctx, embed=embed, view=view, ephemeral=True)
 
 
-    # ── on_message (master_crown) ─────────────────────────────────────────────
+    # -- on_message (master_crown) -----------------------------------------------
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:
