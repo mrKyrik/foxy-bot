@@ -130,6 +130,11 @@ class TestAuthCallbackHappyPath(unittest.IsolatedAsyncioTestCase):
                 patch.object(api_main, "resolve_allowed_guilds", resolve_mock), \
                 patch.object(api_main, "_issue_refresh_token", refresh_mock):
             result = await api_main.discord_callback(_FakeRequest(request_payload))
+        # FINAL-4: callback JSONResponse doner (refresh yalnizca HttpOnly cookie).
+        self._last_response = result
+        if hasattr(result, "body"):
+            import json as _json
+            result = _json.loads(result.body)
         return result, resolve_mock, refresh_mock, manager, before
 
     async def test_happy_path_call_order_bearer_and_code_verifier(self):
@@ -181,16 +186,20 @@ class TestAuthCallbackHappyPath(unittest.IsolatedAsyncioTestCase):
             [c[0] for c in manager.mock_calls],
             ["resolve_allowed_guilds", "_issue_refresh_token"],
         )
-        refresh_mock.assert_called_once_with(USER_INFO["id"], DISCORD_ACCESS_TOKEN)
-        # Body varligina siki bagimlilik yok (bkz. modul docstring):
-        # alan varsa sentinel olmali, yoksa da cagri pini yeterli.
-        if "refresh_token" in result:
-            self.assertIs(result["refresh_token"], REFRESH_SENTINEL)
+        # FINAL-4: _issue_refresh_token(user_id, sid=..., exp=...) — Discord
+        # access tokeni artik arguman olarak gecmez (web_sessions kasasinda).
+        refresh_mock.assert_called_once()
+        self.assertEqual(refresh_mock.call_args.args[0], USER_INFO["id"])
+        self.assertIn("sid", refresh_mock.call_args.kwargs)
+        self.assertIn("exp", refresh_mock.call_args.kwargs)
+        # Refresh token body'de yok; sentinel HttpOnly Set-Cookie'de.
+        self.assertNotIn("refresh_token", result)
+        self.assertIn(REFRESH_SENTINEL,
+                      self._last_response.headers.get("set-cookie", ""))
 
         # --- donus sozlesmesi ----------------------------------------------
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["user"], USER_INFO)
-        self.assertIs(result["user"], USER_INFO)
         self.assertIn("token", result)
 
     async def test_happy_path_access_jwt_claims(self):

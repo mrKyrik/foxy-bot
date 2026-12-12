@@ -329,7 +329,7 @@ class PrivateVoiceView(discord.ui.View):
             if getattr(e, 'status', None) == 429:
                 err_msg = "❌ Discord API limitine takıldınız. Lütfen biraz bekleyin."
             else:
-                err_msg = "❌ İşlem tamamlanamadı. Lütfen biraz bekleyip tekrar deneyin."
+                err_msg = "❌ İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin."
             if not interaction.response.is_done():
                 await interaction.response.send_message(err_msg, ephemeral=True)
             else:
@@ -365,7 +365,7 @@ class PrivateVoiceView(discord.ui.View):
             if getattr(e, 'status', None) == 429:
                 err_msg = "❌ Discord API limitine takıldınız. Lütfen biraz bekleyin."
             else:
-                err_msg = "❌ İşlem tamamlanamadı. Lütfen biraz bekleyip tekrar deneyin."
+                err_msg = "❌ İşlem sırasında bir hata oluştu. Lütfen tekrar deneyin."
             if not interaction.response.is_done():
                 await interaction.response.send_message(err_msg, ephemeral=True)
             else:

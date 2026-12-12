@@ -1,5 +1,9 @@
 """Auth refresh happy-path testleri (t_0fdd9b0d).
 
+FINAL-4 guncellemesi: endpoint cookie-only (web_sessions) sozlesmesine
+uyarlandi — refresh token HttpOnly cookie + X-Kumiho-Refresh: 1 header
+ile gelir, body'de refresh_token DONMEZ (rotasyon Set-Cookie ile).
+
 `web/api/main.py:853-905` `refresh_token_endpoint` daha once yalniz hata
 dallarinda cagrildi (test_webapi_error_leak.py:107-134); basarili cagri hic
 pinlenmedi. Burada gercek `_issue_refresh_token` (sid kasasi) + sahte
@@ -8,6 +12,7 @@ ile endpoint'in basari sozlesmesi ve ucuz 401 dallari pinlenir.
 
 Callback happy-path (:766-848) bu kapsamda degildir.
 """
+import json
 import os
 import sys
 import time
@@ -23,6 +28,7 @@ if PROJECT_ROOT not in sys.path:
 
 import jwt as pyjwt
 from fastapi import HTTPException
+from starlette.requests import Request
 
 from web.api import main as api_main
 
@@ -32,6 +38,27 @@ GUILDS_JSON = [{"id": "g1", "name": "Sunucu Bir"}, {"id": "g2", "name": "Sunucu 
 ALLOWED = ["g1"]
 OWNED = ["g1"]
 FORMATTED = [{"id": "g1", "name": "Sunucu Bir", "icon": None}]
+
+
+
+def _fake_request(token):
+    """Cookie-only refresh: kumiho_refresh cookie + CSRF header'li Request."""
+    headers = [
+        (b"x-kumiho-refresh", b"1"),
+        (b"cookie", ("kumiho_refresh=" + token).encode()),
+    ]
+    return Request({"type": "http", "headers": headers})
+
+
+def _seed_memory_session(user_id="user-1"):
+    """Gercek _issue_refresh_token + bellek-fallback kasasiyla oturum acar."""
+    incoming = api_main._issue_refresh_token(user_id)
+    payload = pyjwt.decode(incoming, api_main.JWT_SECRET, algorithms=["HS256"])
+    now = datetime.now(timezone.utc)
+    api_main._memory_put(
+        payload["sid"], user_id, FAKE_DISCORD_TOKEN, "fake-discord-refresh-token",
+        now + timedelta(hours=1), now + timedelta(days=7))
+    return incoming, payload
 
 
 class _FakeResp:
@@ -90,21 +117,21 @@ def _make_fake_session(me_status, guilds_status, calls):
 class TestRefreshHappyPath(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         api_main._discord_token_store.clear()
+        api_main._memory_sessions.clear()
         self.calls = []
 
     async def _call(self, me_status=200, guilds_status=200):
-        # Gercek kasa: sid'li refresh JWT + kasada Discord tokeni.
-        incoming = api_main._issue_refresh_token("user-1", FAKE_DISCORD_TOKEN)
-        incoming_payload = pyjwt.decode(
-            incoming, api_main.JWT_SECRET, algorithms=["HS256"])
+        # Gercek kasa: sid'li refresh JWT (cookie) + bellek kasasinda Discord tokeni.
+        incoming, incoming_payload = _seed_memory_session()
         fake_session_cls = _make_fake_session(me_status, guilds_status, self.calls)
         resolve_mock = AsyncMock(return_value=(ALLOWED, OWNED, FORMATTED))
         before = datetime.now(timezone.utc)
         with patch.object(api_main.aiohttp, "ClientSession", fake_session_cls), \
              patch.object(api_main, "resolve_allowed_guilds", resolve_mock):
-            result = await api_main.refresh_token_endpoint(
-                api_main.RefreshRequest(refresh_token=incoming))
+            response = await api_main.refresh_token_endpoint(_fake_request(incoming))
         after = datetime.now(timezone.utc)
+        self.last_response = response
+        result = json.loads(response.body)
         return result, incoming_payload, resolve_mock, before, after
 
     async def test_success_payload_and_access_jwt(self):
@@ -114,7 +141,8 @@ class TestRefreshHappyPath(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["user"], USER_INFO)
         self.assertTrue(result["token"])
-        self.assertTrue(result["refresh_token"])
+        # Cookie-only gecis: refresh token body'de DONMEZ, Set-Cookie ile gelir.
+        self.assertNotIn("refresh_token", result)
 
         # Access JWT claim'leri (:885-893)
         access = pyjwt.decode(
@@ -152,27 +180,28 @@ class TestRefreshHappyPath(unittest.IsolatedAsyncioTestCase):
     async def test_rotation_preserves_sid(self):
         result, incoming_payload, _mock, _b, _a = await self._call()
 
+        set_cookie = self.last_response.headers.get("set-cookie", "")
+        rotated_token = set_cookie.split("kumiho_refresh=")[1].split(";")[0]
         rotated = pyjwt.decode(
-            result["refresh_token"], api_main.JWT_SECRET, algorithms=["HS256"])
+            rotated_token, api_main.JWT_SECRET, algorithms=["HS256"])
         # Rotasyonda ayni sid korunur (:898)
         self.assertEqual(rotated["sid"], incoming_payload["sid"])
         self.assertEqual(rotated["type"], "refresh")
         self.assertEqual(rotated["user_id"], "user-1")
         self.assertNotIn("discord_access_token", rotated)
-        # Kasa hala ayni Discord tokenini cozer
-        resolved, sid = api_main._resolve_discord_token(rotated)
-        self.assertEqual(resolved, FAKE_DISCORD_TOKEN)
-        self.assertEqual(sid, incoming_payload["sid"])
+        # Bellek kasasi hala ayni Discord tokenini tutar
+        sess = api_main._memory_sessions.get(incoming_payload["sid"])
+        self.assertIsNotNone(sess)
+        self.assertEqual(sess["access_token"], FAKE_DISCORD_TOKEN)
 
     async def test_me_non_200_returns_401(self):
-        incoming = api_main._issue_refresh_token("user-1", FAKE_DISCORD_TOKEN)
+        incoming, _payload = _seed_memory_session()
         fake_session_cls = _make_fake_session(401, 200, self.calls)
         resolve_mock = AsyncMock(return_value=(ALLOWED, OWNED, FORMATTED))
         with patch.object(api_main.aiohttp, "ClientSession", fake_session_cls), \
              patch.object(api_main, "resolve_allowed_guilds", resolve_mock):
             with self.assertRaises(HTTPException) as cm:
-                await api_main.refresh_token_endpoint(
-                    api_main.RefreshRequest(refresh_token=incoming))
+                await api_main.refresh_token_endpoint(_fake_request(incoming))
         self.assertEqual(cm.exception.status_code, 401)
         self.assertEqual(cm.exception.detail, "Discord oturumu düşmüş.")
         # @me dusunce guilds'a hic gidilmez, resolve cagrilmaz (:872-73)
@@ -180,14 +209,13 @@ class TestRefreshHappyPath(unittest.IsolatedAsyncioTestCase):
         resolve_mock.assert_not_awaited()
 
     async def test_guilds_non_200_returns_401(self):
-        incoming = api_main._issue_refresh_token("user-1", FAKE_DISCORD_TOKEN)
+        incoming, _payload = _seed_memory_session()
         fake_session_cls = _make_fake_session(200, 503, self.calls)
         resolve_mock = AsyncMock(return_value=(ALLOWED, OWNED, FORMATTED))
         with patch.object(api_main.aiohttp, "ClientSession", fake_session_cls), \
              patch.object(api_main, "resolve_allowed_guilds", resolve_mock):
             with self.assertRaises(HTTPException) as cm:
-                await api_main.refresh_token_endpoint(
-                    api_main.RefreshRequest(refresh_token=incoming))
+                await api_main.refresh_token_endpoint(_fake_request(incoming))
         self.assertEqual(cm.exception.status_code, 401)
         self.assertEqual(cm.exception.detail, "Discord sunucuları alınamadı.")
         # @me basarili, guilds dusuk -> resolve cagrilmaz (:878-79)
