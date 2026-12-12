@@ -54,3 +54,36 @@
 - Sonrası etki taraması: `_update_status` çağıranları yine approve/deny/consider (slash+prefix
   hybrid) + ux dalındaki panel yolu (imza aynı, uyumlu); kırılım yok.
 - Kapsam: push/deploy/SSH/.env/şema yok; tek commit `night/suggestions-status-log` dalında.
+
+---
+
+## I18N-D7b: Commands/utils.py tam ingestion (t_8bf2035d)
+
+### Ön etki analizi
+- Başlangıç: `git merge night/final5-i18n-integration` temiz (a9fe566); baseline temiz kabulüyle yalnız hedef testler koşuldu.
+- Dosya taraması: `build_utils_embed`/`UTILS_FOOTER` yalnız dosya içinde kullanılıyor (repo grep); dış çağıran yok. `Utils` cog'u testlerde `SimpleNamespace()` bot ile kuruluyor (db yok).
+- Mevcut test sözleşmeleri (korunacaklar):
+  - `test_cog_error_handlers.test_utils_permissions_turkish`: db'siz botta hata embed'i Türkçe + `manage_messages` içermeli → locale helper DB yoksa / `get_user_locale` coroutine değilse legacy `"tr"` döner (main._resolve_ctx_locale deseni).
+  - `test_slash_eglence.test_smoke_utils_ping_defers_and_sends_embed`: footer `Kumiho • Araçlar` → FakeDB'de locale getter yok, fallback `tr` bunu korur.
+  - `test_slash_eglence.test_descriptions_turkish_and_bounded`: slash açıklaması ham metinde "Türkçe görünmeli" (Türkçe karakter VEYA >=2 kelime ve EN stopword yok) + 1-100 karakter. Nokta-anahtarlı açıklamalar (örn. `cmd.ping.help`) bu kontrolden geçer; `about` segmentli anahtar stopword'e takılır → about açıklaması `utils.botinfo.description` anahtarıyla verilir.
+  - `test_slash_eglence.test_defer_is_first_statement`: her slash callback'inde ilk çalıştırılabilir satır `defer` kalmalı → locale çözümü defer SONRASI.
+  - `test_command_docstrings.TestUtilsDocstringUsages`: prefix docstring'lerinde `{prefix}banner [@user]` vb. usage satırları aynen korunacak.
+- Slash açıklama/describe deseni: `KumihoTranslator` (main.py) nokta-anahtarlı string'i katalogdan çevirir (`cmd.<name>.help` help-panel özetiyle aynı anahtar); grup açıklamaları da dotted-key. Parametre adı `uye` Discord'da görünen API adıdır (kullanıcı arayüzü) — değiştirilmez, walkthrough notu.
+- Kapsam: yalnız `Commands/utils.py` + `locales/en.json` + `locales/tr.json`. `category` ("Genel Araçlar") sabit kategori adı kapsam dışı (help.category_* eşlemesi main'de mevcut).
+
+### Uygulama adımları
+1. `locales/en.json` + `locales/tr.json`: yeni `utils` bölümü (alan-bazlı, alfabetik) + `cmd.about/avatar/banner/owners/userinfo.help`. EN önce yazıldı, TR mevcut Türkçe yüzeylerin aynısı (prefix-only EN yüzeylerde TR çevirisi slash karşılığından alındı). `cmd` bölümü alfabetik bütünlük için yeniden sıralandı. Parity: `test_i18n_core` yeşil.
+2. `Commands/utils.py` prefix komutları (ping/owners/banner/avatar/about/userinfo): her komutta `loc` bir kez çözülür, tüm metinler `t("utils.…", loc, **params)`.
+3. Slash komutları: `defer` ilk satır korundu, locale defer sonrası çözülür. Açıklama/describe metinleri dotted-key (`cmd.<name>.help`, `utils.*.param_member`, grup açıklamaları `utils.profil_group/bot_group.description`); `KumihoTranslator` bunları sync'te çevirir. About açıklaması `utils.botinfo.description` anahtarıyla verildi (`about` segmenti mevcut testin EN stopword taramasına takılıyordu).
+4. `cog_command_error`: çözümlenen `loc` artık `build_error_message(..., locale=loc)` ile geçiliyor (MissingPermissions vb. hata metinleri locale'a göre).
+5. Türkçe yorum/docstring/log → İngilizce (build_utils_embed docstring, slash docstring'leri, psutil/guild_only yorumları, log satırları).
+
+### Tanımlayıcı notları
+- Yerel güvenli renameler (EN): `dAvatar→display_avatar`, `globalUrl→global_url`, `embeded→embed`, `statusEmojis→status_map`, `rolesText→roles_text`.
+- DOKUNULMADI: slash parametre adı `uye` (Discord API'de görünen ad; yeniden adlandırma kırıcı olur), `category="Genel Araçlar"` (sabit kategori adı, kapsam dışı; help eşlemesi main'de `help.category_genel_araclar`), komut adları/alias'lar.
+- `UTILS_FOOTER` sabiti kaldırıldı (repo grep: dış çağıran yok; footer artık `utils.footer` anahtarından `locale` parametresiyle üretiliyor, `build_utils_embed(..., locale=loc)` keyword-only ve geriye uyumlu).
+
+### Doğrulama
+- `py_compile Commands/utils.py` OK; hedef testler: `test_i18n_core + test_i18n_surfaces + test_cog_error_handlers + test_command_docstrings + test_slash_eglence + test_slash_final5_g6` → 115 passed.
+- İki-locale probu (stub DB `get_user_locale` en/tr): slash ping + avatar + prefix ping + `cog_command_error(MissingPermissions)` her iki locale'de doğru metinlerle üretildi (ilk probda i18n_store kullanıcı cache'i nedeniyle TR koşusu EN çıktı; `invalidate_user_locale` sonrası TR doğru — kod hatası değil, prob artefaktı).
+- Sonrası etki taraması: dosyada kalan tek Türkçe string `category` sabitleri; kalan kullanıcıya giden literaller dil-nötr formatlar (CPU/RAM birim satırı, istatistik satırı, mention•ID açıklaması, `N/A`).

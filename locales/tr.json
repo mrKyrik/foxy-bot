@@ -204,6 +204,7 @@
       "host_ram": "Host RAM Kullanımı",
       "library": "Kütüphane",
       "member_value": "`{count}`",
+      "ping_latency": "Gecikme",
       "platform": "Platform",
       "prefix_title": "🤖 **Bot Bilgisi ve Sistem İstatistikleri**",
       "python": "Python",
