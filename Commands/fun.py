@@ -1326,13 +1326,14 @@ class Fun(commands.Cog):
     # ──────────────────────────────────────────────────────────────────────
     # Slash commands — prefix commands are kept for backwards compatibility.
     # Grouped under /etkilesim, /olcu, /rastgele and /rage to save global slots (43 -> 19).
-    etkilesim_slash = app_commands.Group(name="etkilesim", description="Sosyal etkileşim eylemleri: tokat, sarılma, dans ve benzeri")
-    olcu_slash = app_commands.Group(name="olcu", description="Şaka ölçüm komutları: gay, otizm, IQ ve aşk oranı ölçer")
-    rastgele_slash = app_commands.Group(name="rastgele", description="Rastgele içerik komutları: şaka, ilginç bilgi ve alay yazısı")
+    etkilesim_slash = app_commands.Group(name="etkilesim", description="fun.slashdesc.group_etkilesim")
+    olcu_slash = app_commands.Group(name="olcu", description="fun.slashdesc.group_olcu")
+    rastgele_slash = app_commands.Group(name="rastgele", description="fun.slashdesc.group_rastgele")
     # ──────────────────────────────────────────────────────────────────────
 
-    async def _slash_usage(self, interaction: discord.Interaction, usage: str, title: str = "Eksik parametre") -> None:
-        embed = build_fun_embed(title, f"Kullanım: `{usage}`", discord.Color.orange(), interaction.user)
+    async def _slash_usage(self, interaction: discord.Interaction, usage: str, title_key: str = "fun.slash.missing_param_title") -> None:
+        loc = await self._loc_interaction(interaction)
+        embed = build_fun_embed(_t(title_key, loc), _t("fun.slash.usage_line", loc, usage=usage), discord.Color.orange(), interaction.user, loc=loc)
         await interaction.followup.send(embed=embed, ephemeral=True)
 
     async def _slash_reaction(
@@ -1341,41 +1342,39 @@ class Fun(commands.Cog):
         action: str,
         member: discord.Member | None,
         color: tuple[int, int, int],
-        self_text: str,
-        other_text: str,
+        self_key: str,
+        other_key: str,
     ) -> None:
+        loc = await self._loc_interaction(interaction)
         if member is None:
-            await self._slash_usage(interaction, f"/etkilesim {action} uye:@kullanıcı", "Kimi seçeceksin?")
+            await self._slash_usage(interaction, _t("fun.slash.usage_reaction", loc, action=action), title_key="fun.reaction.prompt_title")
             return
         gif = await self.get_reaction_gif(action)
-        if member.id == interaction.user.id:
-            desc = self_text
-        else:
-            desc = other_text.format(
-                author=interaction.user.display_name, target=member.mention
-            )
+        desc_key = self_key if member.id == interaction.user.id else other_key
+        desc = _t(desc_key, loc, author=interaction.user.display_name, target=member.mention)
         embed = build_fun_embed(
-            None, desc, discord.Color.from_rgb(*color), interaction.user, image_url=gif
+            None, desc, discord.Color.from_rgb(*color), interaction.user, image_url=gif, loc=loc
         )
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="8ball", description="Sihirli 8-topa bir soru sor ve rastgele bir cevap al")
-    @app_commands.describe(soru="8-topa soracağın soru")
+    @app_commands.command(name="8ball", description="fun.slashdesc.eightball")
+    @app_commands.describe(soru="fun.slashdesc.param_eightball_soru")
     @kumiho_app_check("public")
     async def slash_8ball(self, interaction: discord.Interaction, soru: str) -> None:
-        """Sihirli 8-top slash komutu."""
+        """Magic 8-ball slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         answer = random.choice(self.answers)
         embed = build_fun_embed(
-            "🎱 Sihirli 8-Top",
-            f"**Soru:** {soru}\n\n**Cevap:** {answer}",
+            _t("fun.eightball.title", loc),
+            _t("fun.eightball.description", loc, question=soru, answer=answer),
             discord.Color.blurple(),
             interaction.user,
-        )
+        loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="say", description="Botun ağzından mesaj gönderir (yalnızca yetkililer kullanabilir)")
-    @app_commands.describe(mesaj="Gönderilecek mesaj metni", hedef="Mesajı bu üyenin adı ve avatarıyla gönderir")
+    @app_commands.command(name="say", description="fun.slashdesc.say")
+    @app_commands.describe(mesaj="fun.slashdesc.param_say_mesaj", hedef="fun.slashdesc.param_say_hedef")
     @kumiho_app_check("owner")
     async def slash_say(
         self,
@@ -1383,16 +1382,17 @@ class Fun(commands.Cog):
         mesaj: str,
         hedef: discord.Member | None = None,
     ) -> None:
-        """Yetkili say slash komutu."""
+        """Authorized say slash command."""
         await interaction.response.defer(ephemeral=True)
+        loc = await self._loc_interaction(interaction)
         channel = interaction.channel
         if channel is None:
             embed = build_fun_embed(
-                "❌ Sunucu kanalı gerekli",
-                "Bu komut yalnızca sunucu kanallarında kullanılabilir.",
+                _t("fun.say.channel_required_title", loc),
+                _t("fun.say.channel_required_body", loc),
                 discord.Color.red(),
                 interaction.user,
-            )
+            loc=loc)
             return await interaction.followup.send(embed=embed, ephemeral=True)
 
         if hedef is not None:
@@ -1400,7 +1400,7 @@ class Fun(commands.Cog):
             try:
                 avatar_bytes = await hedef.display_avatar.replace(format="png", size=256).read()
             except Exception as e:
-                log.warning("Slash say: avatar okunamadı: %s", e)
+                log.warning("Slash say: avatar could not be read: %s", e)
             try:
                 webhook = await channel.create_webhook(
                     name=hedef.display_name,
@@ -1414,24 +1414,25 @@ class Fun(commands.Cog):
             except discord.Forbidden:
                 await channel.send(f"**{hedef.display_name}**: {mesaj}")
             except Exception as e:
-                log.error("Slash say webhook hatası: %s", e)
+                log.error("Slash say webhook failed: %s", e)
                 await channel.send(f"**{hedef.display_name}**: {mesaj}")
         else:
             await channel.send(mesaj)
 
         embed = build_fun_embed(
-            "✅ Mesaj gönderildi",
-            f"Mesaj **#{getattr(channel, 'name', 'kanal')}** kanalına iletildi.",
+            _t("fun.say.sent_title", loc),
+            _t("fun.say.sent_body", loc, channel=getattr(channel, "name", None) or _t("fun.say.default_channel", loc)),
             discord.Color.green(),
             interaction.user,
-        )
+        loc=loc)
         await interaction.followup.send(embed=embed, ephemeral=True)
 
-    @rastgele_slash.command(name="joke", description="Rastgele bir şaka getirir")
+    @rastgele_slash.command(name="joke", description="fun.slashdesc.joke")
     @kumiho_app_check("public")
     async def slash_joke(self, interaction: discord.Interaction) -> None:
-        """Rastgele şaka slash komutu."""
+        """Random joke slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         url = "https://v2.jokeapi.dev/joke/Any?safe-mode"
         try:
             async with aiohttp.ClientSession() as session:
@@ -1445,23 +1446,24 @@ class Fun(commands.Cog):
         except Exception:
             log.exception("Slash joke fetch failed")
             return await interaction.followup.send(
-                "❌ Şaka servisine ulaşılamadı, biraz sonra tekrar dene.", ephemeral=True
+                _t("fun.joke.fetch_failed", loc), ephemeral=True
             )
-        embed = build_fun_embed("😂 Rastgele Şaka", text, discord.Color.gold(), interaction.user)
+        embed = build_fun_embed(_t("fun.joke.title", loc), text, discord.Color.gold(), interaction.user, loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @rastgele_slash.command(name="mock", description="Yazdığın metni alaycı büyük-küçük harfe çevirir")
-    @app_commands.describe(mesaj="Alay edilecek metin")
+    @rastgele_slash.command(name="mock", description="fun.slashdesc.mock")
+    @app_commands.describe(mesaj="fun.slashdesc.param_mock_mesaj")
     @kumiho_app_check("public")
     async def slash_mock(self, interaction: discord.Interaction, mesaj: str) -> None:
-        """Metni alaycı biçime çeviren slash komutu."""
+        """Mock-text slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         mocked = "".join(c.upper() if i % 2 == 0 else c.lower() for i, c in enumerate(mesaj))
-        embed = build_fun_embed("🙃 Alay Modu", mocked, discord.Color.dark_teal(), interaction.user)
+        embed = build_fun_embed(_t("fun.mock.title", loc), mocked, discord.Color.dark_teal(), interaction.user, loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @olcu_slash.command(name="love", description="İki kişi arasındaki aşk oranını ölçer")
-    @app_commands.describe(uye="Aşkı ölçülecek ilk kişi", uye2="İkinci kişi (boş bırakılırsa sen olursun)")
+    @olcu_slash.command(name="love", description="fun.slashdesc.love")
+    @app_commands.describe(uye="fun.slashdesc.param_love_uye", uye2="fun.slashdesc.param_love_uye2")
     @kumiho_app_check("public")
     async def slash_love(
         self,
@@ -1469,8 +1471,9 @@ class Fun(commands.Cog):
         uye: discord.Member,
         uye2: discord.Member | None = None,
     ) -> None:
-        """Aşk ölçer slash komutu."""
+        """Love meter slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         user2 = uye2 or interaction.user
         lovers: dict[int, int | tuple] = {
             1323079941964959825: (797045576218837022, 1510308477472346262),
@@ -1499,34 +1502,34 @@ class Fun(commands.Cog):
 
         pct = 100 if (uye.id == user2.id or is_lover_match) else random.randint(0, 100)
         if pct >= 90:
-            color, verdict = discord.Color.dark_red(), "Muhteşem bir uyum!"
+            color, verdict_key = discord.Color.dark_red(), "fun.love.verdict_perfect"
         elif pct >= 60:
-            color, verdict = discord.Color.red(), "Siz ikiniz kesinlikle aşıksınız!"
+            color, verdict_key = discord.Color.red(), "fun.love.verdict_inlove"
         elif pct >= 30:
-            color, verdict = discord.Color.orange(), "Bir kıvılcım var, denemeye devam!"
+            color, verdict_key = discord.Color.orange(), "fun.love.verdict_spark"
         else:
-            color, verdict = discord.Color.dark_gray(), "Eee... hayır."
+            color, verdict_key = discord.Color.dark_gray(), "fun.love.verdict_no"
 
         builder = (
             EmbedBuilder(
-                title="❤️ Aşk Ölçer",
-                description=f"**{uye.mention}** ile **{user2.mention}** arasındaki aşk ne kadar?",
+                title=_t("fun.love.title", loc),
+                description=_t("fun.love.description", loc, user=uye.mention, user2=user2.mention),
                 color=color,
             )
-            .add_field(name="💘 Aşk Oranı", value=f"**{pct}%**", inline=True)
-            .add_field(name="📝 Karar", value=verdict, inline=True)
+            .add_field(name=_t("fun.love.percentage_label", loc), value=f"**{pct}%**", inline=True)
+            .add_field(name=_t("fun.love.verdict_label", loc), value=_t(verdict_key, loc), inline=True)
         )
         if uye.id == user2.id:
-            builder.add_field(name="💡 Not", value="Kendini sevmeyi de unutma!", inline=False)
+            builder.add_field(name=_t("fun.love.note_label", loc), value=_t("fun.love.self_note", loc), inline=False)
         elif pct == 100:
-            builder.add_field(name="💡 Not", value="Belki de evlenmelisiniz~", inline=False)
-        embed = builder.set_footer(f"{FUN_FOOTER} • {interaction.user.display_name}").set_timestamp().build()
+            builder.add_field(name=_t("fun.love.note_label", loc), value=_t("fun.love.marry_note", loc), inline=False)
+        embed = builder.set_footer(f"{_t('fun.footer', loc)} • {interaction.user.display_name}").set_timestamp().build()
         await interaction.followup.send(embed=embed)
 
-    rage_slash = app_commands.Group(name="rage", description="Ragebait puanı yönetim komutları")
+    rage_slash = app_commands.Group(name="rage", description="fun.slashdesc.group_rage")
 
-    @rage_slash.command(name="add", description="Bir üyeye ragebait puanı ekler")
-    @app_commands.describe(uye="Puan eklenecek üye", miktar="Eklenecek puan, varsayılan 5")
+    @rage_slash.command(name="add", description="fun.slashdesc.rageadd")
+    @app_commands.describe(uye="fun.slashdesc.param_rageadd_uye", miktar="fun.slashdesc.param_rageadd_miktar")
     @app_commands.guild_only()
     @kumiho_app_check("public")
     async def slash_rage_ver(
@@ -1535,8 +1538,9 @@ class Fun(commands.Cog):
         uye: discord.Member,
         miktar: app_commands.Range[int, 1, 100000] = 5,
     ) -> None:
-        """Rage puanı ekleme slash komutu."""
+        """Rage points add slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         g_id, u_id = str(interaction.guild.id), str(uye.id)
         row = await self.bot.db.fetchone(
             "SELECT points FROM ragepoints WHERE guild_id=? AND user_id=?", g_id, u_id
@@ -1548,20 +1552,21 @@ class Fun(commands.Cog):
             g_id, u_id, new_total,
         )
         embed = build_fun_embed(
-            "😤 Rage Puanı Eklendi",
-            f"{uye.mention} kişisine **{miktar}** rage puanı eklendi.",
+            _t("fun.rage.added_title", loc),
+            _t("fun.rage.added_short", loc, member=uye.mention, amount=miktar),
             discord.Color.red(),
             interaction.user,
-        )
-        embed.add_field(name="Toplam", value=f"`{new_total} pts`", inline=True)
+        loc=loc)
+        embed.add_field(name=_t("fun.rage.total_label", loc), value=f"`{new_total} pts`", inline=True)
         await interaction.followup.send(embed=embed)
 
-    @rage_slash.command(name="list", description="Sunucudaki en yüksek ragebait puanlarını listeler")
+    @rage_slash.command(name="list", description="fun.slashdesc.rageboard")
     @kumiho_app_check("public")
     @app_commands.guild_only()
     async def slash_rage_list(self, interaction: discord.Interaction) -> None:
-        """Rage liderlik tablosu slash komutu."""
+        """Rage leaderboard slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         g_id = str(interaction.guild.id)
         rows = await self.bot.db.fetchall(
             "SELECT user_id, points FROM ragepoints WHERE guild_id=? ORDER BY points DESC LIMIT 10",
@@ -1570,26 +1575,26 @@ class Fun(commands.Cog):
         if not rows:
             return await interaction.followup.send(
                 embed=build_fun_embed(
-                    "😤 Rage Liderlik Tablosu",
-                    "Bu sunucuda henüz hiç rage puanı yok! İlk puanı sen ver.",
+                    _t("fun.rage.leaderboard_title_slash", loc),
+                    _t("fun.rage.empty_slash", loc),
                     discord.Color.red(),
                     interaction.user,
-                )
+                loc=loc)
             )
         desc = ""
         for idx, row in enumerate(rows, 1):
             uid = str(row["user_id"])
             pts = row["points"]
             m = interaction.guild.get_member(int(uid))
-            name = m.mention if m else f"Bilinmeyen ({uid})"
-            desc += f"**#{idx}** {name} — `{pts} pts`\n"
+            name = m.mention if m else _t("fun.rage.unknown_member", loc, uid=uid)
+            desc += _t("fun.rage.entry", loc, idx=idx, name=name, pts=pts)
         embed = build_fun_embed(
-            f"😤 {interaction.guild.name} Rage Tablosu", desc, discord.Color.red(), interaction.user
-        )
+            _t("fun.rage.leaderboard_guild_title", loc, guild=interaction.guild.name), desc, discord.Color.red(), interaction.user,
+        loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @rage_slash.command(name="remove", description="Bir üyenin ragebait puanından düşer")
-    @app_commands.describe(uye="Puanı düşürülecek üye", miktar="Düşürülecek puan")
+    @rage_slash.command(name="remove", description="fun.slashdesc.rageremove")
+    @app_commands.describe(uye="fun.slashdesc.param_rageremove_uye", miktar="fun.slashdesc.param_rageremove_miktar")
     @app_commands.guild_only()
     @kumiho_app_check("public")
     async def slash_rage_remove(
@@ -1598,8 +1603,9 @@ class Fun(commands.Cog):
         uye: discord.Member,
         miktar: app_commands.Range[int, 1, 100000],
     ) -> None:
-        """Rage puanı silme slash komutu."""
+        """Rage points remove slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         g_id, u_id = str(interaction.guild.id), str(uye.id)
         row = await self.bot.db.fetchone(
             "SELECT points FROM ragepoints WHERE guild_id=? AND user_id=?", g_id, u_id
@@ -1607,11 +1613,11 @@ class Fun(commands.Cog):
         if not row:
             return await interaction.followup.send(
                 embed=build_fun_embed(
-                    "ℹ️ Kayıt yok",
-                    f"{uye.mention} kişisinin hiç rage puanı yok.",
+                    _t("fun.rage.no_record_title", loc),
+                    _t("fun.rage.no_points_user", loc, member=uye.mention),
                     discord.Color.orange(),
                     interaction.user,
-                ),
+                loc=loc),
                 ephemeral=True,
             )
         new_total = max(0, row["points"] - miktar)
@@ -1620,16 +1626,16 @@ class Fun(commands.Cog):
             new_total, g_id, u_id,
         )
         embed = build_fun_embed(
-            "🗑️ Rage Puanı Düşüldü",
-            f"{uye.mention} kişisinden **{miktar}** puan düşüldü.",
+            _t("fun.rage.removed_title", loc),
+            _t("fun.rage.removed_short", loc, member=uye.mention, amount=miktar),
             discord.Color.orange(),
             interaction.user,
-        )
-        embed.add_field(name="Toplam", value=f"`{new_total} pts`", inline=True)
+        loc=loc)
+        embed.add_field(name=_t("fun.rage.total_label", loc), value=f"`{new_total} pts`", inline=True)
         await interaction.followup.send(embed=embed)
 
-    @rage_slash.command(name="set", description="Bir üyenin ragebait puanını belirli bir değere ayarlar")
-    @app_commands.describe(uye="Puanı ayarlanacak üye", miktar="Yeni puan değeri")
+    @rage_slash.command(name="set", description="fun.slashdesc.rageset")
+    @app_commands.describe(uye="fun.slashdesc.param_rageset_uye", miktar="fun.slashdesc.param_rageset_miktar")
     @app_commands.guild_only()
     @kumiho_app_check("public")
     async def slash_rage_set(
@@ -1638,136 +1644,145 @@ class Fun(commands.Cog):
         uye: discord.Member,
         miktar: app_commands.Range[int, 0, 100000],
     ) -> None:
-        """Rage puanı ayarlama slash komutu."""
+        """Rage points set slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         g_id, u_id = str(interaction.guild.id), str(uye.id)
         await self.bot.db.execute(
             "INSERT OR REPLACE INTO ragepoints (guild_id, user_id, points) VALUES (?, ?, ?)",
             g_id, u_id, miktar,
         )
         embed = build_fun_embed(
-            "⚙️ Rage Puanı Ayarlandı",
-            f"{uye.mention} kişisinin rage puanı **{miktar}** olarak ayarlandı.",
+            _t("fun.rage.set_title", loc),
+            _t("fun.rage.set_msg", loc, member=uye.mention, amount=miktar),
             discord.Color.blurple(),
             interaction.user,
-        )
+        loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @olcu_slash.command(name="howgay", description="Bir kişinin eşcinsellik oranını şakayla ölçer")
-    @app_commands.describe(uye="Ölçülecek üye (boş bırakılırsa sen)")
+    @olcu_slash.command(name="howgay", description="fun.slashdesc.howgay")
+    @app_commands.describe(uye="fun.slashdesc.param_member_optional")
     @kumiho_app_check("public")
     async def slash_howgay(
         self, interaction: discord.Interaction, uye: discord.Member | None = None
     ) -> None:
-        """Eğlence ölçer slash komutu."""
+        """Gay meter slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         user = uye or interaction.user
         pct = random.randint(0, 100)
-        verdict = (
-            "Tam bir kraliçe!" if pct >= 90
-            else "Bana sorarsan bayağı bir eşcinselsin!" if pct >= 60
-            else "Azıcık meyveli" if pct >= 30
-            else "Cetvel kadar düz... ya da değil misin?"
+        verdict = _t(
+            "fun.howgay.verdict_queen" if pct >= 90
+            else "fun.howgay.verdict_pretty" if pct >= 60
+            else "fun.howgay.verdict_fruity" if pct >= 30
+            else "fun.howgay.verdict_straight",
+            loc,
         )
         embed = build_fun_embed(
-            "🌈 Eşcinsellik Ölçer",
-            f"**{getattr(user, 'mention', user)}** ne kadar eşcinsel?",
+            _t("fun.howgay.title", loc),
+            _t("fun.howgay.description", loc, user=getattr(user, "mention", user)),
             discord.Color.from_rgb(random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)),
             interaction.user,
-        )
-        embed.add_field(name="Oran", value=f"**{pct}%**", inline=True)
-        embed.add_field(name="Karar", value=verdict, inline=True)
+        loc=loc)
+        embed.add_field(name=_t("fun.howgay.percentage_label", loc), value=f"**{pct}%**", inline=True)
+        embed.add_field(name=_t("fun.meter.verdict_label", loc), value=verdict, inline=True)
         await interaction.followup.send(embed=embed)
 
-    @olcu_slash.command(name="howaustic", description="Bir kişinin otizm oranını şakayla ölçer")
-    @app_commands.describe(uye="Ölçülecek üye (boş bırakılırsa sen)")
+    @olcu_slash.command(name="howaustic", description="fun.slashdesc.howaustic")
+    @app_commands.describe(uye="fun.slashdesc.param_member_optional")
     @kumiho_app_check("public")
     async def slash_howaustic(
         self, interaction: discord.Interaction, uye: discord.Member | None = None
     ) -> None:
-        """Eğlence ölçer slash komutu."""
+        """Autism meter slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         user = uye or interaction.user
         pct = random.randint(0, 100)
-        verdict = (
-            "Maksimum otizm seviyesine ulaşıldı!" if pct >= 90
-            else "Bugün epey hiperodaklanmışsın!" if pct >= 60
-            else "Hafif bir acoustic dokunuş" if pct >= 30
-            else "Nörotipik... sıkıcı!"
+        verdict = _t(
+            "fun.howaustic.verdict_max" if pct >= 90
+            else "fun.howaustic.verdict_hyper" if pct >= 60
+            else "fun.howaustic.verdict_acoustic" if pct >= 30
+            else "fun.howaustic.verdict_neuro",
+            loc,
         )
         embed = build_fun_embed(
-            "🧩 Otizm Ölçer",
-            f"**{getattr(user, 'mention', user)}** ne kadar otistik?",
+            _t("fun.howaustic.title", loc),
+            _t("fun.howaustic.description", loc, user=getattr(user, "mention", user)),
             discord.Color.from_rgb(random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)),
             interaction.user,
-        )
-        embed.add_field(name="Oran", value=f"**{pct}%**", inline=True)
-        embed.add_field(name="Karar", value=verdict, inline=True)
+        loc=loc)
+        embed.add_field(name=_t("fun.howaustic.percentage_label", loc), value=f"**{pct}%**", inline=True)
+        embed.add_field(name=_t("fun.meter.verdict_label", loc), value=verdict, inline=True)
         await interaction.followup.send(embed=embed)
 
-    @olcu_slash.command(name="iq", description="Bir kişinin IQ değerini günlük olarak şakayla ölçer")
-    @app_commands.describe(uye="Ölçülecek üye (boş bırakılırsa sen)")
+    @olcu_slash.command(name="iq", description="fun.slashdesc.iq")
+    @app_commands.describe(uye="fun.slashdesc.param_member_optional")
     @kumiho_app_check("public")
     async def slash_iq(
         self, interaction: discord.Interaction, uye: discord.Member | None = None
     ) -> None:
-        """IQ ölçer slash komutu."""
+        """IQ meter slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         member = uye or interaction.user
         random.seed(member.id + int(time.time() // 86400))
         iq_val = random.randint(50, 150)
         random.seed()
-        verdict = (
-            "Tek haneli beyin hücresi aktivitesi tespit edildi." if iq_val < 80
-            else "Ortalamanın biraz altında, ama elinden geleni yapıyorsun." if iq_val < 100
-            else "Tamamen ortalama bir insan vatandaşı." if iq_val < 120
-            else "Çok zekisin! Potansiyel bir dahi." if iq_val < 135
-            else "Mutlak dahi! Einstein'ın halefi."
+        verdict = _t(
+            "fun.iq.verdict_low" if iq_val < 80
+            else "fun.iq.verdict_below" if iq_val < 100
+            else "fun.iq.verdict_avg" if iq_val < 120
+            else "fun.iq.verdict_smart" if iq_val < 135
+            else "fun.iq.verdict_genius",
+            loc,
         )
         embed = build_fun_embed(
-            "🧠 IQ Zeka Testi",
-            f"**{member.display_name}** için zeka ölçümü tamamlandı.",
+            _t("fun.iq.title", loc),
+            _t("fun.iq.slash_description", loc, name=member.display_name),
             discord.Color.from_rgb(150, 0, 255),
             interaction.user,
-        )
-        embed.add_field(name="Sonuç", value=f"**{iq_val} IQ**", inline=True)
-        embed.add_field(name="Karar", value=verdict, inline=False)
+        loc=loc)
+        embed.add_field(name=_t("fun.iq.result_label", loc), value=f"**{iq_val} IQ**", inline=True)
+        embed.add_field(name=_t("fun.meter.verdict_label", loc), value=verdict, inline=False)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="meme", description="Reddit'ten rastgele bir meme gönderir")
+    @app_commands.command(name="meme", description="fun.slashdesc.meme")
     @kumiho_app_check("public")
     async def slash_meme(self, interaction: discord.Interaction) -> None:
-        """Meme slash komutu."""
+        """Meme slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get("https://meme-api.com/gimme", timeout=aiohttp.ClientTimeout(total=5)) as resp:
                     if resp.status != 200:
                         return await interaction.followup.send(
-                            "❌ Meme getirilemedi, biraz sonra tekrar dene.", ephemeral=True
+                            _t("fun.meme.fetch_failed", loc), ephemeral=True
                         )
                     data = await resp.json()
             embed = EmbedBuilder(
-                title=data.get("title", "Reddit Meme"),
+                title=data.get("title", _t("fun.meme.default_title", loc)),
                 color=discord.Color.from_rgb(random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)),
             ).set_image(data.get("url"))
             if data.get("postLink"):
                 embed.embed.url = data.get("postLink")
             built = (
-                embed.set_footer(f"{FUN_FOOTER} • 👍 {data.get('ups', 0)} | r/{data.get('subreddit')}")
+                embed.set_footer(f"{_t('fun.footer', loc)} • 👍 {data.get('ups', 0)} | r/{data.get('subreddit')}")
                 .set_timestamp()
                 .build()
             )
             await interaction.followup.send(embed=built)
         except Exception:
             log.exception("Slash meme fetch failed")
-            await interaction.followup.send("❌ Meme getirilemedi, biraz sonra tekrar dene.", ephemeral=True)
+            await interaction.followup.send(_t("fun.meme.fetch_failed", loc), ephemeral=True)
 
-    @app_commands.command(name="cat", description="Rastgele sevimli bir kedi fotoğrafı gönderir")
+    @app_commands.command(name="cat", description="fun.slashdesc.cat")
     @kumiho_app_check("public")
     async def slash_cat(self, interaction: discord.Interaction) -> None:
-        """Kedi fotoğrafı slash komutu."""
+        """Cat photo slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -1775,25 +1790,26 @@ class Fun(commands.Cog):
                     timeout=aiohttp.ClientTimeout(total=5),
                 ) as resp:
                     if resp.status != 200:
-                        return await interaction.followup.send("❌ Kedi fotoğrafı getirilemedi.", ephemeral=True)
+                        return await interaction.followup.send(_t("fun.cat.fetch_failed", loc), ephemeral=True)
                     data = await resp.json()
             embed = build_fun_embed(
-                "🐱 Sevimli Miyav!",
-                "İşte sana rastgele bir kedi fotoğrafı.",
+                _t("fun.cat.title", loc),
+                _t("fun.cat.description", loc),
                 discord.Color.from_rgb(random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)),
                 interaction.user,
                 image_url=data[0]["url"],
-            )
+            loc=loc)
             await interaction.followup.send(embed=embed)
         except Exception:
             log.exception("Slash cat fetch failed")
-            await interaction.followup.send("❌ Kedi fotoğrafı getirilemedi.", ephemeral=True)
+            await interaction.followup.send(_t("fun.cat.fetch_failed", loc), ephemeral=True)
 
-    @app_commands.command(name="dog", description="Rastgele sevimli bir köpek fotoğrafı gönderir")
+    @app_commands.command(name="dog", description="fun.slashdesc.dog")
     @kumiho_app_check("public")
     async def slash_dog(self, interaction: discord.Interaction) -> None:
-        """Köpek fotoğrafı slash komutu."""
+        """Dog photo slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get(
@@ -1801,52 +1817,54 @@ class Fun(commands.Cog):
                     timeout=aiohttp.ClientTimeout(total=5),
                 ) as resp:
                     if resp.status != 200:
-                        return await interaction.followup.send("❌ Köpek fotoğrafı getirilemedi.", ephemeral=True)
+                        return await interaction.followup.send(_t("fun.dog.fetch_failed", loc), ephemeral=True)
                     data = await resp.json()
             embed = build_fun_embed(
-                "🐕 Tatlı Hav Hav!",
-                "İşte sana rastgele bir köpek fotoğrafı.",
+                _t("fun.dog.title", loc),
+                _t("fun.dog.description", loc),
                 discord.Color.from_rgb(random.randint(0, 255), random.randint(0, 255), random.randint(0, 255)),
                 interaction.user,
                 image_url=data["message"],
-            )
+            loc=loc)
             await interaction.followup.send(embed=embed)
         except Exception:
             log.exception("Slash dog fetch failed")
-            await interaction.followup.send("❌ Köpek fotoğrafı getirilemedi.", ephemeral=True)
+            await interaction.followup.send(_t("fun.dog.fetch_failed", loc), ephemeral=True)
 
-    @app_commands.command(name="coinflip", description="Yazı tura atar")
+    @app_commands.command(name="coinflip", description="fun.slashdesc.coinflip")
     @kumiho_app_check("public")
     async def slash_coinflip(self, interaction: discord.Interaction) -> None:
-        """Yazı tura slash komutu."""
+        """Coin flip slash command."""
         await interaction.response.defer()
-        result = random.choice(["Yazı 🪙", "Tura 🪙"])
+        loc = await self._loc_interaction(interaction)
+        result = _t(random.choice(["fun.coinflip.heads", "fun.coinflip.tails"]), loc)
         embed = build_fun_embed(
-            "🪙 Yazı Tura", f"Para **{result}** geldi!", discord.Color.gold(), interaction.user
-        )
+            _t("fun.coinflip.title", loc), _t("fun.coinflip.description", loc, result=result), discord.Color.gold(), interaction.user,
+        loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="roll", description="Seçtiğin yüz sayısına sahip bir zar atar")
-    @app_commands.describe(yuz="Zarın yüz sayısı, en az 2 (varsayılan 6)")
+    @app_commands.command(name="roll", description="fun.slashdesc.roll")
+    @app_commands.describe(yuz="fun.slashdesc.param_roll_yuz")
     @kumiho_app_check("public")
     async def slash_roll(
         self,
         interaction: discord.Interaction,
         yuz: app_commands.Range[int, 2, 1000] = 6,
     ) -> None:
-        """Zar atma slash komutu."""
+        """Dice roll slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         result = random.randint(1, yuz)
         embed = build_fun_embed(
-            "🎲 Zar Atıldı",
-            f"**{yuz}** yüzlü zar atıldı ve **{result}** geldi!",
+            _t("fun.roll.title", loc),
+            _t("fun.roll.description", loc, sides=yuz, result=result),
             discord.Color.from_rgb(0, 200, 255),
             interaction.user,
-        )
+        loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="rps", description="Bota karşı taş-kağıt-makas oyna")
-    @app_commands.describe(secim="Senin seçimin")
+    @app_commands.command(name="rps", description="fun.slashdesc.rps")
+    @app_commands.describe(secim="fun.slashdesc.param_rps_secim")
     @app_commands.choices(secim=[
         app_commands.Choice(name="Taş 🪨", value="rock"),
         app_commands.Choice(name="Kağıt 📄", value="paper"),
@@ -1856,59 +1874,62 @@ class Fun(commands.Cog):
     async def slash_rps(
         self, interaction: discord.Interaction, secim: app_commands.Choice[str]
     ) -> None:
-        """Taş-kağıt-makas slash komutu."""
+        """Rock paper scissors slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         options = ["rock", "paper", "scissors"]
         user_choice = secim.value
         bot_choice = random.choice(options)
-        emoji_map = {"rock": "Taş 🪨", "paper": "Kağıt 📄", "scissors": "Makas ✂️"}
+        emoji_map = {"rock": _t("fun.rps.rock", loc), "paper": _t("fun.rps.paper", loc), "scissors": _t("fun.rps.scissors", loc)}
         if user_choice == bot_choice:
-            result, color = "Berabere! 🤝", discord.Color.orange()
+            result_key, color = "fun.rps.tie", discord.Color.orange()
         elif (user_choice == "rock" and bot_choice == "scissors") or \
              (user_choice == "paper" and bot_choice == "rock") or \
              (user_choice == "scissors" and bot_choice == "paper"):
-            result, color = "Kazandın! 🎉", discord.Color.green()
+            result_key, color = "fun.rps.win", discord.Color.green()
         else:
-            result, color = "Ben kazandım! 😈", discord.Color.red()
+            result_key, color = "fun.rps.lose", discord.Color.red()
         embed = build_fun_embed(
-            "✊ Taş Kağıt Makas",
-            f"**{result}**\n\n**Senin seçimin:** {emoji_map[user_choice]}\n**Benim seçimim:** {emoji_map[bot_choice]}",
+            _t("fun.rps.title", loc),
+            _t("fun.rps.description", loc, result=_t(result_key, loc), user=emoji_map[user_choice], bot=emoji_map[bot_choice]),
             color,
             interaction.user,
-        )
+        loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="choose", description="Virgülle ayırdığın seçenekler arasından birini seçer")
-    @app_commands.describe(secenekler="Virgülle ayrılmış en az 2 seçenek")
+    @app_commands.command(name="choose", description="fun.slashdesc.choose")
+    @app_commands.describe(secenekler="fun.slashdesc.param_choose_secenekler")
     @kumiho_app_check("public")
     async def slash_choose(self, interaction: discord.Interaction, secenekler: str) -> None:
-        """Seçim yapma slash komutu."""
+        """Choice slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         options = [c.strip() for c in secenekler.split(",") if c.strip()]
         if len(options) < 2:
             return await self._slash_usage(
-                interaction, "/choose secenekler:elma, armut, kiraz", "Yetersiz seçenek"
+                interaction, _t("fun.slash.usage_choose_example", loc), title_key="fun.slash.insufficient_options"
             )
         chosen = random.choice(options)
         embed = build_fun_embed(
-            "🎯 Seçim Yapıldı",
-            f"Seçenekler: {', '.join(options)}\n\nSeçimim: **{chosen}**",
+            _t("fun.choose.title", loc),
+            _t("fun.choose.description", loc, options=", ".join(options), choice=chosen),
             discord.Color.teal(),
             interaction.user,
-        )
+        loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @rastgele_slash.command(name="fact", description="Rastgele ilginç bir bilgi gönderir")
+    @rastgele_slash.command(name="fact", description="fun.slashdesc.fact")
     @kumiho_app_check("public")
     async def slash_fact(self, interaction: discord.Interaction) -> None:
-        """İlginç bilgi slash komutu."""
+        """Random fact slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         fallbacks = [
-            "Kafanı bir saat boyunca duvara vurmak 150 kalori yakar.",
-            "İsviçre'de sadece tek bir guinea pig sahibi olmak yasa dışıdır.",
-            "Pteronofobi, tüylerle gıdıklanma korkusudur.",
-            "Yılanlar 120 km uzaktaki depremleri tahmin etmeye yardımcı olabilir.",
-            "Karga gruplarına 'cinayet' (murder) denir.",
+            _t("fun.fact.fallback_1", loc),
+            _t("fun.fact.fallback_2", loc),
+            _t("fun.fact.fallback_3", loc),
+            _t("fun.fact.fallback_4", loc),
+            _t("fun.fact.fallback_5", loc),
         ]
         fact_text = None
         try:
@@ -1925,23 +1946,24 @@ class Fun(commands.Cog):
         if not fact_text:
             fact_text = random.choice(fallbacks)
         embed = build_fun_embed(
-            "💡 Rastgele Bilgi", fact_text, discord.Color.from_rgb(0, 200, 255), interaction.user
-        )
+            _t("fun.fact.title", loc), fact_text, discord.Color.from_rgb(0, 200, 255), interaction.user,
+        loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @app_commands.command(name="trivia", description="Çoktan seçmeli bir bilgi yarışması sorusu sorar (15 saniye)")
+    @app_commands.command(name="trivia", description="fun.slashdesc.trivia")
     @kumiho_app_check("public")
     @app_commands.guild_only()
     async def slash_trivia(self, interaction: discord.Interaction) -> None:
-        """Trivia slash komutu."""
+        """Trivia slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         fallback_questions = [
-            {"question": "Fransa'nın başkenti neresidir?", "correct_answer": "Paris",
-             "incorrect_answers": ["Londra", "Berlin", "Roma"]},
-            {"question": "Hangi gezegen Kızıl Gezegen olarak bilinir?", "correct_answer": "Mars",
-             "incorrect_answers": ["Dünya", "Jüpiter", "Venüs"]},
-            {"question": "Romeo ve Juliet'i kim yazmıştır?", "correct_answer": "William Shakespeare",
-             "incorrect_answers": ["Charles Dickens", "Leo Tolstoy", "Mark Twain"]},
+            {"question": _t("fun.trivia.fallback_q1", loc), "correct_answer": _t("fun.trivia.fallback_q1_correct", loc),
+             "incorrect_answers": [_t("fun.trivia.fallback_q1_wrong1", loc), _t("fun.trivia.fallback_q1_wrong2", loc), _t("fun.trivia.fallback_q1_wrong3", loc)]},
+            {"question": _t("fun.trivia.fallback_q2", loc), "correct_answer": _t("fun.trivia.fallback_q2_correct", loc),
+             "incorrect_answers": [_t("fun.trivia.fallback_q2_wrong1", loc), _t("fun.trivia.fallback_q2_wrong2", loc), _t("fun.trivia.fallback_q2_wrong3", loc)]},
+            {"question": _t("fun.trivia.fallback_q3", loc), "correct_answer": _t("fun.trivia.fallback_q3_correct", loc),
+             "incorrect_answers": [_t("fun.trivia.fallback_q3_wrong1", loc), _t("fun.trivia.fallback_q3_wrong2", loc), _t("fun.trivia.fallback_q3_wrong3", loc)]},
         ]
 
         q_data = None
@@ -1972,8 +1994,8 @@ class Fun(commands.Cog):
         for idx, opt in enumerate(options):
             desc += f"**{'ABCD'[idx]}** — {opt}\n"
 
-        embed = build_fun_embed("🧠 Trivia Sorusu", desc, discord.Color.blue(), interaction.user)
-        embed.set_footer(text="15 saniye içinde A, B, C veya D yaz!")
+        embed = build_fun_embed(_t("fun.trivia.title", loc), desc, discord.Color.blue(), interaction.user, loc=loc)
+        embed.set_footer(text=_t("fun.trivia.footer_hint", loc))
         msg = await interaction.followup.send(embed=embed, wait=True)
 
         def check(m: discord.Message) -> bool:
@@ -1994,22 +2016,24 @@ class Fun(commands.Cog):
                     except Exception as exc:
                         log.warning("Trivia coin award failed: %s", exc)
                 embed.color = discord.Color.green()
-                embed.description = (
-                    f"🎉 **DOĞRU!**\n\nCevap **{correct_letter}) {correct}** idi.\n**100 coin** kazandın!"
+                embed.description = _t(
+                    "fun.trivia.correct", loc, letter=correct_letter, answer=correct
                 )
             else:
                 embed.color = discord.Color.red()
-                embed.description = (
-                    f"😡 **YANLIŞ!**\n\nCevap **{correct_letter}) {correct}** idi.\nBir dahaki sefere!"
+                embed.description = _t(
+                    "fun.trivia.incorrect", loc, letter=correct_letter, answer=correct
                 )
         except asyncio.TimeoutError:
             embed.color = discord.Color.red()
-            embed.description = f"⏱️ **SÜRE DOLDU!**\n\nCevap **{correct_letter}) {correct}** idi."
+            embed.description = _t(
+                "fun.trivia.timeout", loc, letter=correct_letter, answer=correct
+            )
 
         await msg.edit(embed=embed)
 
-    @etkilesim_slash.command(name="slap", description="Bir üyeye şakayla tokat atar")
-    @app_commands.describe(uye="Tokat atılacak üye", sebep="İsteğe bağlı sebep")
+    @etkilesim_slash.command(name="slap", description="fun.slashdesc.slap")
+    @app_commands.describe(uye="fun.slashdesc.param_slap_uye", sebep="fun.slashdesc.param_slap_sebep")
     @kumiho_app_check("public")
     async def slash_slap(
         self,
@@ -2017,10 +2041,13 @@ class Fun(commands.Cog):
         uye: discord.Member | None = None,
         sebep: str | None = None,
     ) -> None:
-        """Tokat slash komutu."""
+        """Slap slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         if uye is None:
-            return await self._slash_usage(interaction, "/etkilesim slap uye:@kullanıcı [sebep]", "Kimi tokatlayacaksın?")
+            return await self._slash_usage(interaction, _t("fun.slash.usage_slap", loc), title_key="fun.slap.prompt_title")
+        # Plain-string TR templates stay (F541 pin in test_slash_slap_output);
+        # non-TR locales override through the catalog, placeholders passed through.
         msgs = [
             "**{author}**, **{target}** kişisine dev kokulu ıslak alabalıkla tokat attı! 🐟",
             "**{author}**, **{target}** kişisine gıcırdayan lastik tavukla tokat attı! 🐔",
@@ -2028,229 +2055,242 @@ class Fun(commands.Cog):
             "**{author}**, **{target}** kişisine efsanevi adalet ters tokadı attı! 🫲",
             "**{author}**, **{target}** kişisinin suratına kremalı turta fırlattı! 🎂",
         ]
+        if loc != "tr":
+            msgs = [
+                _t("fun.slap.msg_1", loc, author="{author}", target="{target}"),
+                _t("fun.slap.msg_2", loc, author="{author}", target="{target}"),
+                _t("fun.slap.msg_3", loc, author="{author}", target="{target}"),
+                _t("fun.slap.msg_4", loc, author="{author}", target="{target}"),
+                _t("fun.slap.msg_5", loc, author="{author}", target="{target}"),
+            ]
         gif = await self.get_reaction_gif("slap")
         desc = random.choice(msgs).format(author=interaction.user.display_name, target=uye.mention)
         if sebep:
-            desc += f"\nSebep: *{sebep}*"
+            desc += _t("fun.reaction.reason_line", loc, reason=sebep)
         embed = build_fun_embed(
-            "👋 Tokat!", desc, discord.Color.from_rgb(255, 100, 0), interaction.user, image_url=gif
-        )
+            _t("fun.slap.title", loc), desc, discord.Color.from_rgb(255, 100, 0), interaction.user, image_url=gif,
+        loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @etkilesim_slash.command(name="hug", description="Bir üyeye sarılır")
-    @app_commands.describe(uye="Sarılınacak üye")
+    @etkilesim_slash.command(name="hug", description="fun.slashdesc.hug")
+    @app_commands.describe(uye="fun.slashdesc.param_hug_uye")
     @kumiho_app_check("public")
     async def slash_hug(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Sarılma slash komutu."""
+        """Hug slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "hug", uye, (255, 100, 203),
-            f"**{interaction.user.display_name}** kendine sarıldı... 🤗",
-            "**{author}**, **{target}** kişisine sımsıcak sarıldı! ❤️",
+            "fun.reaction.hug.self",
+            "fun.reaction.hug.other",
         )
 
-    @etkilesim_slash.command(name="pat", description="Bir üyenin kafasını okşar")
-    @app_commands.describe(uye="Kafası okşanacak üye")
+    @etkilesim_slash.command(name="pat", description="fun.slashdesc.pat")
+    @app_commands.describe(uye="fun.slashdesc.param_pat_uye")
     @kumiho_app_check("public")
     async def slash_pat(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Kafa okşama slash komutu."""
+        """Pat slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "pat", uye, (255, 203, 100),
-            f"**{interaction.user.display_name}** kendi kafasını okşadı. 🥺",
-            "**{author}**, **{target}** kişisinin kafasını usulca okşadı! ✨",
+            "fun.reaction.pat.self",
+            "fun.reaction.pat.other",
         )
 
-    @etkilesim_slash.command(name="kiss", description="Bir üyeyi öper")
-    @app_commands.describe(uye="Öpülecek üye")
+    @etkilesim_slash.command(name="kiss", description="fun.slashdesc.kiss")
+    @app_commands.describe(uye="fun.slashdesc.param_kiss_uye")
     @kumiho_app_check("public")
     async def slash_kiss(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Öpücük slash komutu."""
+        """Kiss slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "kiss", uye, (255, 100, 203),
-            f"**{interaction.user.display_name}** aynayı öptü... ne kadar yalnız. 💙",
-            "**{author}**, **{target}** kişisini sevgiyle öptü! 💙",
+            "fun.reaction.kiss.self",
+            "fun.reaction.kiss.other",
         )
 
-    @etkilesim_slash.command(name="cuddle", description="Bir üyeyle kucaklaşır")
-    @app_commands.describe(uye="Kucaklaşılacak üye")
+    @etkilesim_slash.command(name="cuddle", description="fun.slashdesc.cuddle")
+    @app_commands.describe(uye="fun.slashdesc.param_cuddle_uye")
     @kumiho_app_check("public")
     async def slash_cuddle(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Kucaklaşma slash komutu."""
+        """Cuddle slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "cuddle", uye, (255, 150, 150),
-            f"**{interaction.user.display_name}** yumuşak bir oyuncak ayıya sarıldı. 🧸",
-            "**{author}**, **{target}** kişisine sımsıkı sarıldı! 🧸",
+            "fun.reaction.cuddle.self",
+            "fun.reaction.cuddle.other",
         )
 
-    @etkilesim_slash.command(name="bite", description="Bir üyeyi şakayla ısırır")
-    @app_commands.describe(uye="Isırılacak üye")
+    @etkilesim_slash.command(name="bite", description="fun.slashdesc.bite")
+    @app_commands.describe(uye="fun.slashdesc.param_bite_uye")
     @kumiho_app_check("public")
     async def slash_bite(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Isırma slash komutu."""
+        """Bite slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "bite", uye, (200, 50, 50),
-            f"**{interaction.user.display_name}** kendi dilini ısırdı! 😬",
-            "**{author}**, **{target}** kişisini ısırdı! Ah! 😬",
+            "fun.reaction.bite.self",
+            "fun.reaction.bite.other",
         )
 
-    @etkilesim_slash.command(name="punch", description="Bir üyeye şakayla yumruk atar")
-    @app_commands.describe(uye="Yumruk atılacak üye")
+    @etkilesim_slash.command(name="punch", description="fun.slashdesc.punch")
+    @app_commands.describe(uye="fun.slashdesc.param_punch_uye")
     @kumiho_app_check("public")
     async def slash_punch(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Yumruk slash komutu."""
+        """Punch slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "punch", uye, (180, 50, 50),
-            f"**{interaction.user.display_name}** heyecanla havaya yumruk attı! 👊",
-            "**{author}**, **{target}** kişisine yumruk attı! 👊",
+            "fun.reaction.punch.self",
+            "fun.reaction.punch.other",
         )
 
-    @etkilesim_slash.command(name="poke", description="Bir üyeyi şakayla dürtükler")
-    @app_commands.describe(uye="Dürtüklenecek üye")
+    @etkilesim_slash.command(name="poke", description="fun.slashdesc.poke")
+    @app_commands.describe(uye="fun.slashdesc.param_poke_uye")
     @kumiho_app_check("public")
     async def slash_poke(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Dürtme slash komutu."""
+        """Poke slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "poke", uye, (150, 200, 255),
-            f"**{interaction.user.display_name}** kendi yanağını dürtükledi. 👈",
-            "**{author}**, **{target}** kişisini dürtükledi! Dikkat et! 👈",
+            "fun.reaction.poke.self",
+            "fun.reaction.poke.other",
         )
 
-    @etkilesim_slash.command(name="lick", description="Bir üyeyi şakayla yalar")
-    @app_commands.describe(uye="Yalanacak üye")
+    @etkilesim_slash.command(name="lick", description="fun.slashdesc.lick")
+    @app_commands.describe(uye="fun.slashdesc.param_lick_uye")
     @kumiho_app_check("public")
     async def slash_lick(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Yalama slash komutu."""
+        """Lick slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "lick", uye, (255, 100, 150),
-            f"**{interaction.user.display_name}** çilekli dondurmasını yaladı. 🍓",
-            "**{author}**, **{target}** kişisini yaladı! 😛",
+            "fun.reaction.lick.self",
+            "fun.reaction.lick.other",
         )
 
-    @etkilesim_slash.command(name="boop", description="Bir üyenin burnuna şakayla dokunur")
-    @app_commands.describe(uye="Burnu dürtüklenecek üye")
+    @etkilesim_slash.command(name="boop", description="fun.slashdesc.boop")
+    @app_commands.describe(uye="fun.slashdesc.param_boop_uye")
     @kumiho_app_check("public")
     async def slash_boop(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Boop slash komutu."""
+        """Boop slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "boop", uye, (255, 180, 180),
-            f"**{interaction.user.display_name}** kendi burnuna boop yaptı. 👃",
-            "**{author}**, **{target}** kişisinin burnuna boop yaptı! Boop! 👃",
+            "fun.reaction.boop.self",
+            "fun.reaction.boop.other",
         )
 
-    @etkilesim_slash.command(name="tickle", description="Bir üyeyi şakayla gıdıklar")
-    @app_commands.describe(uye="Gıdıklanacak üye")
+    @etkilesim_slash.command(name="tickle", description="fun.slashdesc.tickle")
+    @app_commands.describe(uye="fun.slashdesc.param_tickle_uye")
     @kumiho_app_check("public")
     async def slash_tickle(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Gıdıklama slash komutu."""
+        """Tickle slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "tickle", uye, (255, 220, 100),
-            f"**{interaction.user.display_name}** kendini gıdıklamaya çalıştı... olmadı. 😅",
-            "**{author}**, **{target}** kişisini gıdıkladı! 😂",
+            "fun.reaction.tickle.self",
+            "fun.reaction.tickle.other",
         )
 
-    @etkilesim_slash.command(name="wave", description="Bir üyeye el sallar")
-    @app_commands.describe(uye="El sallanacak üye")
+    @etkilesim_slash.command(name="wave", description="fun.slashdesc.wave")
+    @app_commands.describe(uye="fun.slashdesc.param_wave_uye")
     @kumiho_app_check("public")
     async def slash_wave(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """El sallama slash komutu."""
+        """Wave slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "wave", uye, (100, 255, 150),
-            f"**{interaction.user.display_name}** kalabalığa el salladı! 👋",
-            "**{author}**, **{target}** kişisine el salladı! 👋",
+            "fun.reaction.wave.self",
+            "fun.reaction.wave.other",
         )
 
-    @etkilesim_slash.command(name="highfive", description="Bir üyeyle çak bir beşlik yapar")
-    @app_commands.describe(uye="Çak bir beşlik yapılacak üye")
+    @etkilesim_slash.command(name="highfive", description="fun.slashdesc.highfive")
+    @app_commands.describe(uye="fun.slashdesc.param_highfive_uye")
     @kumiho_app_check("public")
     async def slash_highfive(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Çak bir beşlik slash komutu."""
+        """High-five slash command."""
         await interaction.response.defer()
         await self._slash_reaction(
             interaction, "highfive", uye, (255, 200, 100),
-            f"**{interaction.user.display_name}** duvarla çak bir beşlik yaptı! 🖐️",
-            "**{author}**, **{target}** kişisiyle çak bir beşlik yaptı! 🖐️",
+            "fun.reaction.highfive.self",
+            "fun.reaction.highfive.other",
         )
 
-    @etkilesim_slash.command(name="cry", description="Ağlar (isteğe bağlı olarak bir üye yüzünden)")
-    @app_commands.describe(uye="Yüzünden ağlanacak üye (isteğe bağlı)")
+    @etkilesim_slash.command(name="cry", description="fun.slashdesc.cry")
+    @app_commands.describe(uye="fun.slashdesc.param_cry_uye")
     @kumiho_app_check("public")
     async def slash_cry(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Ağlama slash komutu."""
+        """Cry slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         gif = await self.get_reaction_gif("cry")
         if uye is None or uye.id == interaction.user.id:
-            desc = f"**{interaction.user.display_name}** köşede ağlıyor... 😭"
+            desc = _t("fun.reaction.cry.self", loc, author=interaction.user.display_name, target="")
         else:
-            desc = f"**{interaction.user.display_name}** **{uye.mention}** yüzünden ağlıyor! 😭"
-        embed = build_fun_embed(None, desc, discord.Color.from_rgb(100, 180, 255), interaction.user, image_url=gif)
+            desc = _t("fun.reaction.cry.other", loc, author=interaction.user.display_name, target=uye.mention)
+        embed = build_fun_embed(None, desc, discord.Color.from_rgb(100, 180, 255), interaction.user, image_url=gif, loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @etkilesim_slash.command(name="laugh", description="Kahkaha atar (isteğe bağlı olarak bir üyeye)")
-    @app_commands.describe(uye="Kendisine gülünecek üye (isteğe bağlı)")
+    @etkilesim_slash.command(name="laugh", description="fun.slashdesc.laugh")
+    @app_commands.describe(uye="fun.slashdesc.param_laugh_uye")
     @kumiho_app_check("public")
     async def slash_laugh(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Kahkaha slash komutu."""
+        """Laugh slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         gif = await self.get_reaction_gif("laugh")
         if uye is None or uye.id == interaction.user.id:
-            desc = f"**{interaction.user.display_name}** kahkahaya boğuldu! 😂"
+            desc = _t("fun.reaction.laugh.self", loc, author=interaction.user.display_name, target="")
         else:
-            desc = f"**{interaction.user.display_name}** **{uye.mention}** kişisine gülüyor! 😂"
-        embed = build_fun_embed(None, desc, discord.Color.from_rgb(255, 230, 100), interaction.user, image_url=gif)
+            desc = _t("fun.reaction.laugh.other", loc, author=interaction.user.display_name, target=uye.mention)
+        embed = build_fun_embed(None, desc, discord.Color.from_rgb(255, 230, 100), interaction.user, image_url=gif, loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @etkilesim_slash.command(name="blush", description="Kızarır (isteğe bağlı olarak bir üye yüzünden)")
-    @app_commands.describe(uye="Yüzünden kızarılan üye (isteğe bağlı)")
+    @etkilesim_slash.command(name="blush", description="fun.slashdesc.blush")
+    @app_commands.describe(uye="fun.slashdesc.param_blush_uye")
     @kumiho_app_check("public")
     async def slash_blush(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Kızarma slash komutu."""
+        """Blush slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         gif = await self.get_reaction_gif("blush")
         if uye is None or uye.id == interaction.user.id:
-            desc = f"**{interaction.user.display_name}** tatlı tatlı kızardı! 😳"
+            desc = _t("fun.reaction.blush.self", loc, author=interaction.user.display_name, target="")
         else:
-            desc = f"**{interaction.user.display_name}** **{uye.mention}** yüzünden kızardı! 😳"
-        embed = build_fun_embed(None, desc, discord.Color.from_rgb(255, 100, 150), interaction.user, image_url=gif)
+            desc = _t("fun.reaction.blush.other", loc, author=interaction.user.display_name, target=uye.mention)
+        embed = build_fun_embed(None, desc, discord.Color.from_rgb(255, 100, 150), interaction.user, image_url=gif, loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @etkilesim_slash.command(name="yeet", description="Bir üyeyi şakayla uzaya fırlatır")
-    @app_commands.describe(uye="Fırlatılacak üye")
+    @etkilesim_slash.command(name="yeet", description="fun.slashdesc.yeet")
+    @app_commands.describe(uye="fun.slashdesc.param_yeet_uye")
     @kumiho_app_check("public")
     async def slash_yeet(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Yeet slash komutu."""
+        """Yeet slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         if uye is None:
-            return await self._slash_usage(interaction, "/etkilesim yeet uye:@kullanıcı")
+            return await self._slash_usage(interaction, _t("fun.slash.usage_yeet", loc))
         gif = await self.get_reaction_gif("yeet")
         if uye.id == interaction.user.id:
-            desc = f"**{interaction.user.display_name}** ödevini uzaya fırlattı! 🌍"
+            desc = _t("fun.reaction.yeet.self", loc, author=interaction.user.display_name, target=uye.mention)
         else:
-            desc = f"**{interaction.user.display_name}** **{uye.mention}** kişisini yörüngeye fırlattı! 🌍"
-        embed = build_fun_embed(None, desc, discord.Color.from_rgb(255, 80, 80), interaction.user, image_url=gif)
+            desc = _t("fun.reaction.yeet.other", loc, author=interaction.user.display_name, target=uye.mention)
+        embed = build_fun_embed(None, desc, discord.Color.from_rgb(255, 80, 80), interaction.user, image_url=gif, loc=loc)
         await interaction.followup.send(embed=embed)
 
-    @etkilesim_slash.command(name="dance", description="Dans eder (isteğe bağlı olarak bir üyeyle)")
-    @app_commands.describe(uye="Birlikte dans edilecek üye (isteğe bağlı)")
+    @etkilesim_slash.command(name="dance", description="fun.slashdesc.dance")
+    @app_commands.describe(uye="fun.slashdesc.param_dance_uye")
     @kumiho_app_check("public")
     async def slash_dance(self, interaction: discord.Interaction, uye: discord.Member | None = None) -> None:
-        """Dans slash komutu."""
+        """Dance slash command."""
         await interaction.response.defer()
+        loc = await self._loc_interaction(interaction)
         gif = await self.get_reaction_gif("dance")
         if uye is None or uye.id == interaction.user.id:
-            desc = f"**{interaction.user.display_name}** tek başına dans ediyor ve bayılıyor! 🎶"
+            desc = _t("fun.reaction.dance.self", loc, author=interaction.user.display_name, target="")
         else:
-            desc = f"**{interaction.user.display_name}** **{uye.mention}** ile dans ediyor! 🎶"
-        embed = build_fun_embed(None, desc, discord.Color.from_rgb(200, 100, 255), interaction.user, image_url=gif)
+            desc = _t("fun.reaction.dance.other", loc, author=interaction.user.display_name, target=uye.mention)
+        embed = build_fun_embed(None, desc, discord.Color.from_rgb(200, 100, 255), interaction.user, image_url=gif, loc=loc)
         await interaction.followup.send(embed=embed)
 
 
