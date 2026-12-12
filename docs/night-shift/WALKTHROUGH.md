@@ -551,6 +551,8 @@
 - Değişen dosyalar: main.py, Commands/owner.py (/sync taşma koruması), Commands/fun.py (OSError fallback),
   tests/test_slash_permissions.py (regex), tests/test_slash_global_limit.py (yeni), bu kayıt + STATE.
 
+- (2026-12-12) t_fc9a6dc4 night(riskli-alan): Events/voice.py (5 nokta: ses_join/ses_leave/ses_switch/ses_stream/ses_camera) + Events/applications.py (2 nokta: app_accept/app_reject) 'except discord.Forbidden: pass' -> 'except discord.Forbidden as exc: log.warning(guild/kanal baglami + exc)'; oncesi/sonrasi etki: iki dosyada da log zaten mevcut (voice.py:7, applications.py:6), dis importor yok (main.py dinamik load_extension), DB logu send oncesi aynen, retry yok; RED 7/7 (warning yok) -> GREEN tests/test_events_forbidden_log.py 7 test + ilgili 13 test = 20 passed, 'Forbidden: pass' 0. Degisen dosyalar: Events/voice.py, Events/applications.py, tests/test_events_forbidden_log.py (yeni), bu kayit.
+
 - (22:25) Watchdog: STOP yok. dispatch spawned 0 (reclaimed/crashed/timed-out/stale/auto-blocked/promoted 0); list/stats 107 done / 1 running (t_49e8e598 FINAL-3) / 1 blocked (t_3a3f2d07 şema), main 7b89f41. Çalışan kart varken kural 4 gereği yeni kart açılmadı, repo analizi tekrarlanmadı; STATE güncellendi. Değişen dosyalar: docs/night-shift/STATE.md, WALKTHROUGH.md (kod yok, test çalıştırılmadı). Push/deploy/SSH yok (watchdog tarafında).
 
 ## [2026-12-11 22:3x] FINAL-3 push + deploy + canlı doğrulama (t_49e8e598)
