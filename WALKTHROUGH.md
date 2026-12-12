@@ -312,4 +312,77 @@
 - `py_compile Commands/utils.py` OK; hedef testler: `test_i18n_core + test_i18n_surfaces + test_cog_error_handlers + test_command_docstrings + test_slash_eglence + test_slash_final5_g6` → 115 passed.
 - İki-locale probu (stub DB `get_user_locale` en/tr): slash ping + avatar + prefix ping + `cog_command_error(MissingPermissions)` her iki locale'de doğru metinlerle üretildi (ilk probda i18n_store kullanıcı cache'i nedeniyle TR koşusu EN çıktı; `invalidate_user_locale` sonrası TR doğru — kod hatası değil, prob artefaktı).
 - Sonrası etki taraması: dosyada kalan tek Türkçe string `category` sabitleri; kalan kullanıcıya giden literaller dil-nötr formatlar (CPU/RAM birim satırı, istatistik satırı, mention•ID açıklaması, `N/A`).
+---
+
+# I18N-D8a — tickets.py tam ingestion (t_ebf7226b)
+
+## 1. Ön etki analizi (kod değişikliği öncesi)
+- `git merge night/final5-i18n-integration`: temiz merge (a9fe566); push yok.
+- Çağıranlar: `TicketOpenView` — `Commands/administration/setup.py:536` (locale'siz) +
+  `main.py:633` persistent kayıt; `TicketCloseView` — `Commands/forms.py:221`
+  (positional ticket_id) + modal `on_submit` + `main.py:634`; `TicketConfirmCloseView`
+  — `main.py:635` + close butonu; `TicketReasonModal` yalnız ticket içi.
+  → View/modal imzalarına geriye uyumlu, sona eklenen opsiyonel `locale=None` parametresi.
+- Persistent view'lar (main.py kaydı) locale'siz kurulur: buton etiketleri yeni
+  panellerde çözümlenen dilde, callback'ler etkileşimden taze çözümleme yapar;
+  eski mesajlardaki etiketler değişmez (kapsam notu).
+- Test kısıtları: `test_discord_ux` modal `on_submit` ilk satır defer ister;
+  `test_error_leak_discord` kanal-hatası metninde "bir hata oluştu" arar (TR
+  fallback şart); transcript testleri `generate_html_transcript(channel, bot)`
+  imzasını ve "Ticket Transcript: ticket-42" çıktısını pinler.
+- Baz: ticket testleri 68 passed (15 dosyalı paket koşuldu).
+- `Tickets.category = "Destek ve İletişim"`: main.py `_HELP_CATEGORY_KEYS`
+  eşlemesinin girdisi (sabit kimlik) — DOKUNULMADI; anahtar yokluğu main.py
+  kapsamında takip notu (aşağıda).
+- Dokunulmayacaklar: custom_id'ler, komut adları/alias, DB anahtarları
+  (`ticket_create_on` vb.), kanal adı `ticket_id`, DB'den gelen panel
+  başlığı/açıklaması (yönetici içerik), kullanıcı sebebi.
+
+## 2. Adım 1 — locale anahtarları (en önce, tr aynen)
+- Yeni `ticket` bölümü: 87 anahtar, alfabetik, dosyaların sonuna CRLF korunarak eklendi.
+- TR değerleri mevcut Türkçe metinlerin aynısı; önceden İngilizce olan transcript
+  başlıkları davranış korunarak iki dilde de aynı bırakıldı.
+- Komut `description`/`describe` metinleri `locale_str("ticket.…")` ile anahtara
+  bağlandı (KumihoTranslator noktalı-anahtar yolu); `cmd.<name>.help` eklenmedi
+  (setup/add/remove jenerik adları başka cog'lara sızabilirdi).
+
+## 3. Adım 2-4 — tickets.py dönüşümü
+- Yardımcılar: `_loc()` (normalize + legacy "tr"), `_resolve_loc()` — her handler
+  başında bir kez; async `get_user_locale` API'si olmayan DB'lerde (legacy/mock)
+  çözüme hiç girmeden fallback dil; view'lar `fallback=self.locale` geçer.
+- Transcript: `generate_html_transcript(channel, bot, locale=None)`; başlık/ek
+  metinleri anahtarlarda (TR başlıklar mevcut EN davranış korunarak aynı).
+- Modal: başlık/etiket/yer tutucu `__init__`'te locale ile; gövde metinleri,
+  log-detay metni, açılış embed'i anahtarlarda; ilk satır defer korundu.
+- View'lar (MemberConfirm/Select, Close, ConfirmClose, Open): `locale=None`
+  opsiyonel parametre (mevcut çağıranlar uyumlu), etiketler `__init__`'te
+  custom_id ile; callback'ler etkileşimden taze çözümleme yapar (persistent
+  view'lar dahil). Decorator etiketleri `t(key, "tr")` fallback'i.
+- Cog: cleanup yorum/log EN; `ticket/setup/add/remove` gövdeleri anahtarlarda,
+  `description`/`describe` → `locale_str`, usage → `usage_embed(..., locale=loc)`.
+  DB panel başlığı/açıklaması yönetici içeriği olarak dokunulmadı.
+- Tanımlayıcı rename'i yapılmadı: adlar zaten EN; `get_cog("Tickets")`,
+  custom_id'ler ve kategori sabiti string-dispatch/lookup girdisi — dokunulmadı.
+
+## 4. Doğrulama (adım sonrası)
+- Hedef paket: test_ticket_panel_ux + transcript x2 + interaction_ownership +
+  slash_ticket_form + error_leak_discord + discord_ux + i18n_core → 126 passed.
+- Türkçe tarama: dosyada kalan tek Türkçe, main.py `_HELP_CATEGORY_KEYS` girdisi
+  olan sabit `category = "Destek ve İletişim"` kimliği (bilinçli).
+
+## 5. Bitiş kapısı
+- `C:/Python314/python.exe -m pytest -q` (tamamı): **1451 passed, 7 skipped, 0 fail**.
+- `compileall Commands/tickets.py core/i18n.py`: OK.
+- Anahtar paritesi: en/tr 276/276 eşit; kodda kullanılan 86 `ticket.*` anahtarının
+  tamamı katalogda (2 prompt anahtarı değişken üzerinden kullanılıyor).
+- Takip notları (kapsam dışı dosyalar): (1) main.py `_HELP_CATEGORY_KEYS`'e
+  "Destek ve İletişim" → `help.category_destek` eşlemesi eklenirse help kategorisi
+  de yerelleşir; (2) setup.py/forms.py panelleri view'ları locale'siz kurar —
+  buton etiketleri TR kalır, callback yanıtları taze çözümlemeyle yerelleşir;
+  (3) `TextInput.label` ataması yeni discord.py'de deprecation uyarısı verir
+  (mevcut sınıf-deseniyle aynı; Label bileşenine geçiş ayrı iş).
+- Kapsam: push/deploy/SSH/DB yok; yazılan dosyalar yalnız Commands/tickets.py,
+  locales/en.json, locales/tr.json, WALKTHROUGH.md.
+
+
 
