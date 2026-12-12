@@ -76,3 +76,7 @@
 ### Adım 3: Events/members.py
 - Rol hafıza embed'leri (kaydedildi/geri yüklendi), rol ekle/al embed+db_text+admin metinleri, manuel işlem sebep varsayılanı (`events.members.manual_action_reason`) ve audit restore sebebi anahtarlara taşındı; `loc` hedef üye zinciriyle bir kez çözülüyor. Sebep varsayılanı yalnız `entry.reason` boşsa çözülür (davranış değişikliği yok).
 - Yorum/docstring/logger metinleri İngilizce. Doğrulama: TR karakter taraması temiz, py_compile OK, test_members_logging 5 passed.
+
+### Adım 4: Events/messages.py
+- Silme (üye/staff), düzenleme ve toplu silme embed'leri `events.messages.*` anahtarlarına taşındı; toplu silme gövdesi `plural()` ile (EN `_one/_other`, TR tek form, guild zinciri — toplu silmede tek hedef yazar yok). `loc` silme/düzenlemede mesaj yazarını hedef alır. Boş içerik `no_content` anahtarı.
+- Yorum/docstring/logger metinleri İngilizce (Forbidden uyarıları `%s` argümanlı forma çevrildi). Doğrulama: TR karakter taraması temiz, py_compile OK, anahtar render örnekleri (tr/en + çoğul) placeholder'sız.
