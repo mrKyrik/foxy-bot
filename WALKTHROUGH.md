@@ -65,3 +65,26 @@
 - Dokunulmadi (gerekce walkthrough'da): kategori string'i (main.py help.category_* esleme anahtari), slash parametre adlari (soru/hedef/mesaj/uye/miktar/yuz/secim/secenekler/sebep - Discord parametre adi + describe eslemesi, rename kirici), RPS Choice adlari (Translator choice_name'i aynen dondurur; value'lar zaten haric), slash_slap msgs TR sablon listesi (test_slash_slap_output F541/AST pinleri; EN locale'lerde katalogdan {author}/{target} passthrough ile override), API'den gelen dis metinler (joke/meme/fact/trivia sorulari), Data/answers.json.
 - Cogaltma: sayilabilir cogul cumle yok ("pts" kisaltmasi iki dilde de ayni); plural()/fmt_num gerekmedi.
 - Dogrulama: alt kume 145 passed; tam suite 1451 passed, 7 skipped; compileall OK; EN/TR smoke (slash 8ball+coinflip, panel EN etiketleri, modal basligi) iki dilde dogrulandi.
+## I18N-D3: leveling.py tam ingestion (t_dcfb47f8)
+
+### Adim 0 — Merge + etki analizi (oncesi)
+- `git merge night/final5-i18n-integration` temiz merge (dal mevcut, push yok).
+- Etki analizi: (a) `test_slash_leveling` komut `description`/`describe` metinlerini ve `test_command_docstrings` usage satirlarini pinliyor -> dekorator metinleri + docstring usage satirlari aynen kalacak (usage satirlari TR parametre adlariyla), docstring duzyazisi EN'e cevrilecek. (b) Tum handler'larda ilk ifade `await ctx.defer(...)` olmali (AST testi) -> locale cozumu defer SONRASI. (c) Stub DB'ler (`_StubDB`/`_FakeDB`) `get_user_locale` icermiyor; `resolve_locale` bunlarda EN dondurur ve TR-pin'li testler kirilir -> leveling-ozel cozum helperi, i18n-store metodu olmayan (legacy/test) DB'de TR'a duser, gercek DB'de zinciri (`core.i18n_store.resolve_locale`) kullanir. (d) View'lari dogrudan kuran testler (RankPanelView/MultiplierRemovePanelView) TR buton etiketleri bekliyor -> view `loc` parametresi varsayilan TR, uretim cagiranlari cozulu loc'u geciyor; etiketler `__init__`'te `t()` ile yaziliyor. (e) `_xp_embed` alan adlari (Level/Rank/XP Progress) test-pinli EN -> anahtarlar iki dilde de ayni degeri tasir (mevcut davranis korunur). (f) Kategori adi (`Gelişim ve Ekonomi`) sabit birakildi (kapsam disi: kategori adlari).
+
+### Adim 1 — locales anahtarlari
+- `leveling.*` bolumu iki dosyaya da eklendi (15 alt bolum, 166 anahtar): card, channel, ignore, leaderboard, levelup, modal, multiplier, panel, rank, rank_bg, rank_color, remove_panel, reward, xp_add, xp_rate. EN once yazildi, TR mevcut Turkcenin aynisi (daha once EN olan iki karisik metin: panel `no_profiles` ve `_xp_embed` alan adlari davranis korumasina gore islendi — alan adlari iki dilde de test-pinli EN degerleri tasiyor). Kisa alan adlari kullanildi (Seviye/Level, Sira/Rank). Dogrulama: 0 eksik anahtar, 0 kullanilmayan anahtar, en/tr paritesi tam, placeholder paritesi tam (script ile dogrulandi).
+
+### Adim 2 — leveling.py ingestion
+- Yorum/docstring/log metinleri EN'e cevrildi (usage satirlari test-pinli oldugu icin aynen korundu). Degisken renames: `mevcut` -> `existing` (dosya-ici guvenli).
+- Tum kullanici metinleri `t("leveling.…", loc, **params)` desenine tasindi; `loc` her handler'da defer sonrasi bir kez cozulluyor (`Leveling._ctx_loc` -> `core.i18n_store.resolve_locale`, interaction ile auto-record dahil). Legacy/test DB'lerde (get_user_locale yok) TR fallback'i test pinlerini koruyor.
+- Sayi bicimi dosya-ici `_fmt_num` helper'ina baglandi (core'da fmt_num henuz yok; core'a dokunulamaz kapsam disi).
+- Kartlar: `_generate_levelup_card_sync`/`_generate_leaderboard_image_sync`/`_render_rank_card_sync` `loc` parametresi aliyor (varsayilan "tr", direkt cagri uyumu). LeaderboardView/RankPanelView/confirm+remove view'lari `loc` parametreli, buton etiketleri `__init__`'te `t()` ile yaziliyor; modallar input'lari `__init__`'te kuruyor (baslik/etiket yerellesti).
+- DISARIDA birakilanlar (bilincli): kategori adi "Gelisim ve Ekonomi" (sabit kategori adi), slash `description`/`app_commands.describe` metinleri (dekorasyon-aninda sabit + test-pinli; yerellestirme app translator gerektirir — ayri is), docstring usage parametre adlari (test pinli), Choice/alias/DB anahtarlari.
+
+### Adim 3 — Dogrulama (sonrasi etki analizi dahil)
+- Hedefli: test_i18n_core + test_slash_leveling + test_rank_panel + test_multiplier_remove_panel + test_rank_bg_dm_privacy + test_command_docstrings + test_level_reward_role_log + test_interaction_ownership = 127 passed.
+- Tam suite: `C:/Python314/python.exe -m pytest -q` -> 1451 passed, 7 skipped, 0 fail.
+- compileall OK; anahtar taramasi: kullanilan 166 anahtarin tamami en.json'da, kullanilmayan leveling anahtari yok, en/tr paritesi + placeholder paritesi tam.
+- EN render probu: RankPanelView(loc="en") etiketleri EN, `_fmt_num` en/tr dogru.
+- Sinirlar: yalniz Commands/leveling.py + locales/en.json + locales/tr.json + WALKTHROUGH.md yazildi; push yok.
+
