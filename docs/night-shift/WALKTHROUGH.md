@@ -2549,3 +2549,6 @@ VERIFY PASS
 - Rapor: `docs/night-shift/ux-sim/persona-p1-report.md` — kaynak kod açılmadı; yalnız SURFACE-tr.md + PERSONAS.md P1 bölümü kullanıldı. Sonuç: 1 tamamlandı (P1-6 yardım), 6 kısmi, 0 başarısız. Tekrar eden takılmalar: turda sonraki/bitir+tamam mesajı yokluğu, komut detaylarının İngilizce olması, kazanç/bakiye/seviye kartı/ürün listesi/gönderme onayı sonuç ekranlarının metinlerde bulunmaması, dükkân-bakiye için çok ad.
 - Sınırlar: kod değişikliği yok; yalnız rapor + bu walkthrough satırı. Önce `git merge main` (STATE.md çakışması iki taraf korunarak çözüldü).
 
+## 2026-12-13 UX-P3 moderatör persona simulasyonu (t_bdc25238)
+- Rapor: docs/night-shift/ux-sim/persona-p3-report.md yazıldı (kod yok, kaynak okunmadı; yalnız SURFACE-tr.md + PERSONAS.md P3 bölümü). 7 görev: 2 tamamlandı (P3-3 yetki hatası, P3-4 paneli açma), 4 kısmi (P3-2, P3-5, P3-6, P3-7), 1 başarısız (P3-1 uyarı: panelde uyarı butonu yok, warn kullanım sayfası boş).
+- Sınırlar: yalnız rapor + bu walkthrough satırı; ürün kodu/test değişmedi.
