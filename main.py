@@ -15,6 +15,7 @@ Anti-crash:
 """
 
 import asyncio
+import difflib
 import logging
 import os
 import sys
@@ -742,8 +743,220 @@ async def on_guild_channel_update(before: discord.abc.GuildChannel, after: disco
 
 
 
+def _find_command_suggestion(typed, candidates, *, cutoff=0.6):
+    """Yazım hatası için en yakın üst-düzey komut adını dondurur (UX-A).
+
+    Saf fonksiyon: `typed` bos/tek harfliyse veya `cutoff` esigini gecen
+    aday yoksa None doner. Eslesme harf-duyarsizdir; donus adayi kayitli
+    yazimiyla (or. `help`) dondurur.
+    """
+    if not typed or len(str(typed).strip()) < 2:
+        return None
+    typed_l = str(typed).strip().lower()
+    mapping = {}
+    for cand in candidates or []:
+        if cand:
+            mapping.setdefault(str(cand).lower(), cand)
+    if not mapping:
+        return None
+    matches = difflib.get_close_matches(typed_l, list(mapping), n=1, cutoff=cutoff)
+    return mapping[matches[0]] if matches else None
+
+
+def _command_suggestion_candidates(bot_obj):
+    """Oneri adaylari: gorunur ust-duzey komut adlari + aliaslari + help."""
+    candidates = []
+    seen = set()
+    top_commands = list(getattr(bot_obj, "commands", None) or [])
+    help_cmd = getattr(bot_obj, "help_command", None)
+    if help_cmd is not None and all(cmd is not help_cmd for cmd in top_commands):
+        top_commands.append(help_cmd)
+    for cmd in top_commands:
+        if getattr(cmd, "hidden", False):
+            continue
+        for name in [getattr(cmd, "name", None), *(getattr(cmd, "aliases", None) or [])]:
+            if name and str(name).lower() not in seen:
+                seen.add(str(name).lower())
+                candidates.append(name)
+    return candidates
+
+
+async def _is_bot_banned(bot_obj, author_id) -> bool:
+    """Bot-ban kontrolu (fail-open: DB erisilemezse False).
+
+    on_message'daki kontrol buraya tasindi; Dene butonu da ayni kontrolden
+    gecmek zorunda (t12). Davranis on_message icin aynen korunur.
+    """
+    db = getattr(bot_obj, "db", None)
+    if not db or not getattr(db, "user_db", None):
+        return False
+    try:
+        row = await db.fetchone(
+            "SELECT 1 FROM bot_bans WHERE user_id=?",
+            str(author_id),
+        )
+        return bool(row)
+    except Exception:
+        return False
+
+
+class CommandSuggestionView(discord.ui.View):
+    """`Bunu mu demek istediniz?` onerisi + tek kullanimlik Dene butonu (UX-A).
+
+    Sahiplik: yalnizca yazim hatasini yapan kullanici (author_id) butonu
+    kullanabilir; digerleri ephemeral mesajla reddedilir (HelpPagesView
+    deseni). Dene, kullanicinin kendi mesajini temsil eder: mesaj icerigi
+    gecici olarak duzeltilip `process_commands`'e verilir; boylece
+    check/cooldown/hata akisi gercek mesaj gibi calisir. Icerik finally'de
+    geri alinir; `clean_content` cache'i (slot) tazelensin diye silinir.
+    """
+
+    def __init__(self, bot_obj, message, author_id, corrected_content, suggestion=None):
+        super().__init__(timeout=30)
+        self._bot = bot_obj
+        self._message = message
+        self.author_id = author_id
+        self.corrected_content = corrected_content
+        self.suggestion = suggestion
+        self.message = None  # oneri (bot) mesaji; gonderen tarafindan set edilir
+        self._used = False
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message(
+                "Bu öneriyi yalnızca komutu yazan kişi kullanabilir.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    @discord.ui.button(label="Dene", style=discord.ButtonStyle.success, emoji="▶️")
+    async def try_again(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if self._used:
+            await interaction.response.send_message(
+                "Bu öneri zaten kullanıldı.",
+                ephemeral=True,
+            )
+            return
+        self._used = True
+        button.disabled = True
+        self.stop()
+        # 3 sn kurali: agir is oncesi hemen defer (ephemeral yanit)
+        await interaction.response.defer(ephemeral=True)
+
+        suggestion_msg = self.message or getattr(interaction, "message", None)
+        if suggestion_msg is not None:
+            try:
+                await suggestion_msg.delete()
+            except discord.HTTPException:
+                pass
+
+        if self._message is None:
+            await interaction.followup.send(
+                "❌ Özgün mesaj bulunamadı; komutu yeniden yazmayı deneyin.",
+                ephemeral=True,
+            )
+            return
+
+        if await _is_bot_banned(self._bot, self.author_id):
+            await interaction.followup.send(
+                "❌ Bu komutu kullanamazsınız.",
+                ephemeral=True,
+            )
+            return
+
+        original_content = self._message.content
+        try:
+            self._message.content = self.corrected_content
+            try:
+                del self._message._cs_clean_content
+            except AttributeError:
+                pass
+            await self._bot.process_commands(self._message)
+        except Exception:
+            log.exception("Önerilen komut çalıştırılamadı")
+            try:
+                await interaction.followup.send(
+                    "❌ Önerilen komut çalıştırılamadı. Komutu yeniden yazmayı deneyin.",
+                    ephemeral=True,
+                )
+            except Exception:
+                pass
+        finally:
+            self._message.content = original_content
+            try:
+                del self._message._cs_clean_content
+            except AttributeError:
+                pass
+
+    async def on_timeout(self):
+        if self.message:
+            try:
+                await self.message.delete()
+            except discord.HTTPException:
+                pass
+
+
+async def _send_command_suggestion(ctx) -> bool:
+    """CommandNotFound icin oneri embed'i gonderir; oneri yoksa False.
+
+    NOT (ephemeral kisiti): saf prefix ctx'de `ephemeral=True` discord.py
+    tarafindan yok sayilir; mesaj bu yuzden view timeout'unda (30 sn)
+    silinir. Buton yanitlari gercekten ephemeral'dir.
+    """
+    message = getattr(ctx, "message", None)
+    content = getattr(message, "content", "") or ""
+    prefix = getattr(ctx, "prefix", None) or "f."
+    typed = (getattr(ctx, "invoked_with", None) or "").strip()
+    if not typed and content.startswith(prefix):
+        rest = content[len(prefix):].strip()
+        typed = rest.split()[0] if rest else ""
+    if not typed:
+        return False
+
+    suggestion = _find_command_suggestion(
+        typed, _command_suggestion_candidates(ctx.bot)
+    )
+    if not suggestion:
+        return False
+
+    remainder = ""
+    if content.startswith(prefix):
+        after_prefix = content[len(prefix):].lstrip()
+        if after_prefix.lower().startswith(typed.lower()):
+            remainder = after_prefix[len(typed):].strip()
+    corrected_content = f"{prefix}{suggestion}"
+    if remainder:
+        corrected_content += f" {remainder}"
+
+    from core.embed import EmbedBuilder
+
+    embed = EmbedBuilder(
+        title="🤔 Bunu mu demek istediniz?",
+        description=(
+            f"`{prefix}{typed}` adında bir komut bulunamadı.\n"
+            f"`{prefix}{suggestion}` mi demek istediniz?"
+        ),
+        color=discord.Color.blurple(),
+    ).set_footer(f"Komut listesi için: {prefix}help").build()
+
+    view = CommandSuggestionView(
+        ctx.bot, message, ctx.author.id, corrected_content, suggestion
+    )
+    sent = await ctx.send(embed=embed, view=view)
+    view.message = sent
+    return True
+
+
 async def _handle_command_error(ctx, error):
     if isinstance(error, commands.CommandNotFound):
+        try:
+            if await _send_command_suggestion(ctx):
+                return
+        except discord.Forbidden:
+            raise
+        except Exception:
+            log.exception("Komut önerisi gönderilemedi")
         await ctx.send("❌ Komut bulunamadı!")
         return
     if isinstance(error, commands.NotOwner):
@@ -858,17 +1071,9 @@ async def on_message(message):
     if message.author.bot:
         return
 
-    # Bot ban kontrolü — SQL
-    if bot.db and bot.db.user_db:
-        try:
-            row = await bot.db.fetchone(
-                "SELECT 1 FROM bot_bans WHERE user_id=?",
-                str(message.author.id),
-            )
-            if row:
-                return  # Banlı kullanıcıyı tamamen yoksay
-        except Exception:
-            pass
+    # Bot ban kontrolü — SQL (fail-open: _is_bot_banned, UX-A)
+    if await _is_bot_banned(bot, message.author.id):
+        return  # Banlı kullanıcıyı tamamen yoksay
 
     await bot.process_commands(message)
 
