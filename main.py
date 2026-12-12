@@ -49,6 +49,7 @@ AUTO_SYNC_SLASH_COMMANDS = os.getenv("AUTO_SYNC_SLASH_COMMANDS", "1").strip().lo
 # ---------------------------------------------------------------------------
 from core.logger import setup_logging
 from core.database import Database
+from core.onboarding import INVITE_URL
 
 setup_logging()
 log = logging.getLogger(__name__)
@@ -135,6 +136,14 @@ class HelpPagesView(discord.ui.View):
         self.add_item(self.prev_btn)
         self.add_item(self.page_btn)
         self.add_item(self.next_btn)
+        self.add_item(
+            discord.ui.Button(
+                label="Sunucuna Ekle",
+                emoji="🤖",
+                style=discord.ButtonStyle.link,
+                url=INVITE_URL,
+            )
+        )
 
     def update_buttons(self):
         total_pages = len(self.current_embeds)
