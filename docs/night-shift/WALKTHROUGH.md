@@ -2485,3 +2485,11 @@ VERIFY PASS
   (3) her anahtarda placeholder kumeleri ayni.
 - Kod dosyasina dokunulmadi; yalniz `locales/de.json` + bu kayit. Push yapilmadi.
 
+
+## FINAL (t_7f8f942f) — 2026-12-13 00:34 — merge + kapilar
+- Kok repo: tracked kirli 0 (yalniz untracked). `git fetch origin` OK.
+- Local main = origin/main (0/0). Entegrasyon dali 167 ileri / 0 geri (origin/main'e gore) -> ayrisma yok, on-merge gerekmedi.
+- `main` baska worktree'de (scratch/final4/wt, temiz) kilitli oldugu icin merge orada yapildi (ayni repo ref'i).
+- Merge: `git merge --no-edit night/final5-i18n-integration` -> Fast-forward 4d86e15..b52c7c3, cakisma 0, 66 dosya.
+- Kapilar: pytest 1460 passed / 0 failed / 7 skipped (43.79s); compileall Commands core main.py exit 0; dashboard `npm run build` exit 0; `npm run lint` 0 error / 11 pre-existing warning.
+- DB sema kosulmadi (scripts/i18n_schema.sql DBA isi), .env'e dokunulmadi. Push/deploy adimlari asagida suruyor.
