@@ -1,0 +1,515 @@
+{
+  "fun": {
+    "action": {
+      "bite": "Beißen",
+      "blush": "Erröten",
+      "boop": "Boop",
+      "cry": "Weinen",
+      "cuddle": "Kuscheln",
+      "dance": "Tanzen",
+      "highfive": "Abklatschen",
+      "hug": "Umarmen",
+      "kiss": "Küssen",
+      "laugh": "Lachen",
+      "lick": "Lecken",
+      "pat": "Streicheln",
+      "poke": "Stupsen",
+      "punch": "Schlagen",
+      "slap": "Ohrfeigen",
+      "tickle": "Kitzeln",
+      "wave": "Winken",
+      "yeet": "Yeeten"
+    },
+    "cat": {
+      "description": "Hier ist ein zufälliges Katzenfoto für dich.",
+      "fetch_failed": "❌ Katzenbild konnte nicht abgerufen werden.",
+      "powered_by": "Bereitgestellt von thecatapi.com",
+      "title": "🐱 Niedliches Miezen!"
+    },
+    "choose": {
+      "chosen": "🎯 Ich wähle: **{choice}**",
+      "description": "Optionen: {options}\n\nMeine Wahl: **{choice}**",
+      "title": "🎯 Wahl getroffen",
+      "too_few": "❌ Bitte gib mindestens 2 durch Kommas getrennte Optionen an.",
+      "usage": "Verwendung: `{prefix}choose <opt1>, <opt2>, ...`"
+    },
+    "coinflip": {
+      "description": "Die Münze landete auf: **{result}**",
+      "footer_flipped_by": "Geworfen von {name}",
+      "heads": "Kopf 🪙",
+      "tails": "Zahl 🪙",
+      "title": "Münzwurf"
+    },
+    "dog": {
+      "description": "Hier ist ein zufälliges Hundefoto für dich.",
+      "fetch_failed": "❌ Hundebild konnte nicht abgerufen werden.",
+      "powered_by": "Bereitgestellt von dog.ceo",
+      "title": "🐕 Ein niedliches Wuff!"
+    },
+    "eightball": {
+      "answer_label": "Antwort",
+      "description": "**Frage:** {question}\n\n**Antwort:** {answer}",
+      "footer_asked_by": "Gefragt von {name}",
+      "question_label": "Frage",
+      "title": "Magische 8-Ball 🎱",
+      "usage": "Verwendung: `{prefix}8ball <question>`"
+    },
+    "fact": {
+      "fallback_1": "Wer eine Stunde mit dem Kopf gegen die Wand schlägt, verbrennt 150 Kalorien.",
+      "fallback_2": "In der Schweiz ist es illegal, nur ein einziges Meerschweinchen zu halten.",
+      "fallback_3": "Pteronophobie ist die Angst, von Federn gekitzelt zu werden.",
+      "fallback_4": "Schlangen können Erdbeben bis zu 120 Kilometer entfernt vorhersagen helfen.",
+      "fallback_5": "Eine Gruppe von Krähen nennt man eine Mordversammlung.",
+      "title": "💡 Zufälliger Fakt"
+    },
+    "footer": "Kumiho • Spaß",
+    "howaustic": {
+      "description": "Wie autistisch ist **{user}**?",
+      "percentage_label": "**Autismus-Prozentsatz**",
+      "title": "🧩 **Autismus-Quote!**",
+      "verdict_acoustic": "Ein Hauch von akustisch",
+      "verdict_hyper": "Heute sehr hyperfokussiert!",
+      "verdict_max": "Maximale Autismus-Stufe erreicht!",
+      "verdict_neuro": "Neurotypisch ... langweilig!"
+    },
+    "howgay": {
+      "description": "Wie schwul ist **{user}**?",
+      "percentage_label": "**Schwulen-Prozentsatz**",
+      "title": "🌈 **Schwulen-Quote!**",
+      "verdict_fruity": "Ein bisschen fruchtig",
+      "verdict_pretty": "Ziemlich schwul, wenn du mich fragst!",
+      "verdict_queen": "Absolute Queen!",
+      "verdict_straight": "So gerade wie ein Lineal ... oder doch nicht?"
+    },
+    "iq": {
+      "description": "Ich messe **{name}**s Intelligenz ...\n\nErgebnis: **{iq} IQ**\nFazit: *{verdict}*",
+      "result_label": "Ergebnis",
+      "slash_description": "**{name}**s Intelligenz wurde gemessen.",
+      "title": "🧠 IQ-Intelligenztest",
+      "verdict_avg": "Ein ganz durchschnittlicher Bürger.",
+      "verdict_below": "Leicht unterdurchschnittlich, aber du gibst dir Mühe.",
+      "verdict_genius": "Ein absolutes Genie! Einsteins Nachfolger.",
+      "verdict_low": "Einstellige Gehirnaktivität entdeckt.",
+      "verdict_smart": "Sehr schlau! Ein potenzielles Mastermind."
+    },
+    "joke": {
+      "fetch_failed": "❌ Der Witze-Service war nicht erreichbar, versuch es gleich nochmal.",
+      "title": "😂 Zufälliger Witz"
+    },
+    "love": {
+      "description": "Wie sehr liebt **{user}** **{user2}**?",
+      "marry_note": "-# Vielleicht solltet ihr zwei heiraten~ <:Belfast_Smirk:1510332475220689067>",
+      "note_label": "💡 Hinweis",
+      "percentage_label": "**Liebes-Prozentsatz**",
+      "self_note": "-# Du solltest dich selbst lieben, egal was passiert! <:Enterprise_Heart:1510336292616016003>",
+      "title": "**Liebes-Messung!**",
+      "usage": "Verwendung: `{prefix}love <user> [user2]`",
+      "verdict_inlove": "Ihr zwei seid total ineinander verliebt!",
+      "verdict_label": "**Fazit**",
+      "verdict_no": "Ja ... nein",
+      "verdict_perfect": "Was für ein perfektes Match!",
+      "verdict_spark": "Da ist ein Funken! Bleib dran!"
+    },
+    "meme": {
+      "default_title": "Reddit-Meme",
+      "fetch_failed": "❌ Meme konnte nicht abgerufen werden."
+    },
+    "meter": {
+      "measured_by": "Gemessen von {name}",
+      "verdict_label": "**Fazit**"
+    },
+    "mock": {
+      "title": "🙃 Mock-Modus",
+      "usage": "Verwendung: `{prefix}mock <message>` oder antworte, um zu mockieren"
+    },
+    "modal": {
+      "8ball_question_label": "Deine Frage",
+      "8ball_question_placeholder": "Ja oder nein ...?",
+      "8ball_title": "Magische 8-Ball 🎱",
+      "dice_min_sides": "❌ Ein Würfel muss mindestens 2 Seiten haben.",
+      "dice_sides_label": "Anzahl der Seiten (mindestens 2)",
+      "dice_title": "Würfel werfen 🎲",
+      "owner_only": "❌ Dieses Modal gehört nur dem Panel-Besitzer.",
+      "rolling_8ball": "🎱 Kugel wird geschüttelt …",
+      "rolling_dice": "🎲 Würfel wird geworfen …"
+    },
+    "panel": {
+      "action_chosen": "✅ Aktion ausgewählt: **{action}**. Wähle jetzt ein Mitglied.",
+      "action_placeholder": "Wähle eine Aktion … (z. B. Umarmen)",
+      "apply_button": "Anwenden",
+      "button8_label": "8-Ball",
+      "coinflip_button": "Münzwurf",
+      "description": "Wähle eine Aktion und ein Mitglied und drücke **Anwenden**; oder nutze die Buttons für 8-Ball / Würfel / Münzwurf.",
+      "dice_button": "Würfel",
+      "member_chosen": "✅ Mitglied ausgewählt: **{name}**. Drücke Anwenden.",
+      "need_action_member": "❌ Wähle zuerst eine Aktion und ein Mitglied.",
+      "only_owner": "❌ Nur die Person, die dieses Panel geöffnet hat, kann es nutzen.",
+      "title": "🎮 Spaß-Panel",
+      "user_placeholder": "Wen möchtest du auswählen?"
+    },
+    "rage": {
+      "added": "**{amount}** Wutpunkte zu {member} hinzugefügt! Gesamt: {total}",
+      "added_short": "{member} erhielt **{amount}** Wutpunkte.",
+      "added_title": "😤 Wutpunkte hinzugefügt",
+      "empty": "Noch keine Wutpunkte auf diesem Server!",
+      "empty_slash": "Noch keine Wutpunkte auf diesem Server! Sei der Erste und vergebe einen.",
+      "entry": "**#{idx}** {name} — `{pts} pts`\n",
+      "leaderboard_guild_title": "😤 {guild} Wut-Tabelle",
+      "leaderboard_title": "{guild} Ragebait-Bestenliste",
+      "leaderboard_title_slash": "😤 Wut-Bestenliste",
+      "no_points_user": "{member} hat keine Punkte.",
+      "no_record_title": "ℹ️ Kein Eintrag",
+      "removed": "**{amount}** Wutpunkte von {member} entfernt. Gesamt: {total}",
+      "removed_short": "**{amount}** Punkte wurden von {member} entfernt.",
+      "removed_title": "🗑️ Wutpunkte entfernt",
+      "set_msg": "{member}s Wutpunkte auf **{amount}** gesetzt.",
+      "set_title": "⚙️ Wutpunkte gesetzt",
+      "total_label": "Gesamt",
+      "unknown_member": "Unbekannt ({uid})",
+      "usage_add": "Verwendung: `{prefix}rage add @user [amount]`",
+      "usage_group": "Verwendung: `{prefix}rage @user [amount]`",
+      "usage_remove": "Verwendung: `{prefix}rage remove @user <amount>`",
+      "usage_set": "Verwendung: `{prefix}rage set @user <amount>`"
+    },
+    "reaction": {
+      "bite": {
+        "other": "**{author}** hat **{target}** gebissen! Au! 😬",
+        "self": "**{author}** hat sich in die eigene Zunge gebissen! 😬"
+      },
+      "blush": {
+        "other": "**{author}** ist wegen **{target}** errötet! 😳",
+        "self": "**{author}** ist warm errötet! 😳"
+      },
+      "boop": {
+        "other": "**{author}** hat **{target}**s Nase geboopt! Boop! 👃",
+        "self": "**{author}** hat sich selbst an der Nase geboopt. 👃"
+      },
+      "cry": {
+        "other": "**{author}** weint wegen **{target}**! 😭",
+        "self": "**{author}** weint in der Ecke ... 😭"
+      },
+      "cuddle": {
+        "other": "**{author}** kuschelt fest mit **{target}**! 🧸",
+        "self": "**{author}** kuschelt mit einem weichen Teddybären. 🧸"
+      },
+      "dance": {
+        "other": "**{author}** tanzt mit **{target}**! 🎶",
+        "self": "**{author}** tanzt solo und liebt es! 🎶"
+      },
+      "highfive": {
+        "other": "**{author}** hat **{target}** abgeklatscht! 🖐️",
+        "self": "**{author}** hat die Wand abgeklatscht! 🖐️"
+      },
+      "hug": {
+        "other": "**{author}** hat **{target}** ganz herzlich umarmt! ❤️",
+        "self": "**{author}** hat sich selbst umarmt ... 🤗"
+      },
+      "kiss": {
+        "other": "**{author}** hat **{target}** liebevoll geküsst! 💙",
+        "self": "**{author}** hat in den Spiegel geküsst ... wie einsam. 💙"
+      },
+      "laugh": {
+        "other": "**{author}** lacht über **{target}**! 😂",
+        "self": "**{author}** ist in Gelächter ausgebrochen! 😂"
+      },
+      "lick": {
+        "other": "**{author}** hat **{target}** geleckt! 😛",
+        "self": "**{author}** leckt an einem Erdbeereis. 🍓"
+      },
+      "pat": {
+        "other": "**{author}** hat **{target}** sanft gestreichelt! ✨",
+        "self": "**{author}** hat sich selbst über den Kopf gestreichelt. 🥺"
+      },
+      "poke": {
+        "other": "**{author}** hat **{target}** gestupst! Aufgepasst! 👈",
+        "self": "**{author}** hat sich in die eigene Wange gestupst. 👈"
+      },
+      "prompt_desc": "Wähle unten aus dem Menü, auf wen du die Aktion `{action}` anwenden möchtest.",
+      "prompt_title": "Wen wählst du aus?",
+      "punch": {
+        "other": "**{author}** hat **{target}** geschlagen! 👊",
+        "self": "**{author}** hat vor Aufregung in die Luft geschlagen! 👊"
+      },
+      "reason_line": "\nGrund: *{reason}*",
+      "tickle": {
+        "other": "**{author}** hat **{target}** gekitzelt! 😂",
+        "self": "**{author}** hat versucht, sich selbst zu kitzeln ... nein. 😅"
+      },
+      "wave": {
+        "other": "**{author}** hat **{target}** zugewinkt! 👋",
+        "self": "**{author}** hat der Menge zugewinkt! 👋"
+      },
+      "yeet": {
+        "other": "**{author}** hat **{target}** in die Umlaufbahn geworfen! 🌍",
+        "self": "**{author}** hat die Hausaufgaben weggeworfen! 🌍",
+        "usage": "Verwendung: `{prefix}yeet @user`"
+      }
+    },
+    "roll": {
+      "description": "Du hast einen **{sides}**-seitigen Würfel geworfen und bekamst: **{result}**",
+      "footer_rolled_by": "Geworfen von {name}",
+      "min_sides": "❌ Ein Würfel muss mindestens 2 Seiten haben.",
+      "title": "Würfelwurf 🎲"
+    },
+    "rps": {
+      "description": "**{result}**\n\n**Du hast gewählt:** {user}\n**Ich habe gewählt:** {bot}",
+      "footer_played_with": "Gespielt mit {name}",
+      "invalid_choice": "❌ Wähle: `rock`, `paper` oder `scissors`.",
+      "lose": "Ich gewinne! 😈",
+      "paper": "Papier 📄",
+      "rock": "Stein 🪨",
+      "scissors": "Schere ✂️",
+      "tie": "Unentschieden! 🤝",
+      "title": "Stein Papier Schere",
+      "usage": "Verwendung: `{prefix}rps <rock|paper|scissors>`",
+      "win": "Du gewinnst! 🎉"
+    },
+    "say": {
+      "channel_required_body": "Dieser Befehl kann nur in Server-Kanälen verwendet werden.",
+      "channel_required_title": "❌ Ein Server-Kanal ist erforderlich",
+      "default_channel": "Kanal",
+      "sent_body": "Nachricht wurde an den Kanal **#{channel}** gesendet.",
+      "sent_title": "✅ Nachricht gesendet",
+      "usage": "Verwendung: `{prefix}say <message>` oder `{prefix}say @user <message>`"
+    },
+    "select": {
+      "only_members": "❌ Du kannst nur Mitglieder dieses Servers auswählen.",
+      "only_owner": "❌ Nur die Person, die den Befehl ausgeführt hat, kann dieses Menü nutzen.",
+      "placeholder": "Wen möchtest du auswählen? (Wähle eins aus)",
+      "unknown_action": "❌ Unbekannte Aktion: {action}"
+    },
+    "slap": {
+      "msg_1": "**{author}** hat {target} mit einer riesigen stinkenden nassen Forelle geohrfeigt! 🐟",
+      "msg_2": "**{author}** hat {target} mit einem quietschenden Gummihuhn geohrfeigt! 🐔",
+      "msg_3": "**{author}** hat {target} so hart geohrfeigt, dass er nach Madagaskar geflogen ist! 🌍",
+      "msg_4": "**{author}** hat {target} eine legendäre Ohrfeige der Gerechtigkeit verpasst! 🫃",
+      "msg_5": "**{author}** hat {target} eine Sahnetorte ins Gesicht geworfen! 🎂",
+      "prompt_desc": "Wähle unten aus dem Menü die Person aus, die du ohrfeigen möchtest.",
+      "prompt_title": "Wen ohrfeigst du?",
+      "title": "👋 Ohrfeige!"
+    },
+    "slash": {
+      "insufficient_options": "Nicht genug Optionen",
+      "missing_param_title": "Parameter fehlt",
+      "usage_choose_example": "/choose secenekler:Apfel, Birne, Kirsche",
+      "usage_line": "Verwendung: `{usage}`",
+      "usage_reaction": "/etkilesim {action} uye:@user",
+      "usage_slap": "/etkilesim slap uye:@user [reason]",
+      "usage_yeet": "/etkilesim yeet uye:@user"
+    },
+    "slashdesc": {
+      "bite": "Beißt scherzhaft ein Mitglied",
+      "blush": "Errötet (optional wegen eines Mitglieds)",
+      "boop": "Boopt scherzhaft die Nase eines Mitglieds",
+      "cat": "Sendet ein zufälliges niedliches Katzenfoto",
+      "choose": "Wählt eine deiner durch Kommas getrennten Optionen",
+      "coinflip": "Wirft eine Münze",
+      "cry": "Weint (optional wegen eines Mitglieds)",
+      "cuddle": "Kuschelt mit einem Mitglied",
+      "dance": "Tanzt (optional mit einem Mitglied)",
+      "dog": "Sendet ein zufälliges niedliches Hundefoto",
+      "eightball": "Stellt der magischen 8-Ball eine Frage und bekommt eine zufällige Antwort",
+      "fact": "Sendet einen zufälligen interessanten Fakt",
+      "group_etkilesim": "Soziale Interaktionsaktionen: Ohrfeige, Umarmen, Tanzen und mehr",
+      "group_olcu": "Spaß-Messbefehle: Schwulen-, Autismus-, IQ- und Liebes-Quote",
+      "group_rage": "Befehle zur Verwaltung von Ragebait-Punkten",
+      "group_rastgele": "Zufällige Inhalte: Witz, interessanter Fakt und Mock-Text",
+      "highfive": "Klatscht mit einem Mitglied ab",
+      "howaustic": "Misst scherzhaft die Autismus-Quote einer Person",
+      "howgay": "Misst scherzhaft die Schwulen-Quote einer Person",
+      "hug": "Umarmt ein Mitglied",
+      "iq": "Misst scherzhaft täglich den IQ einer Person",
+      "joke": "Ruft einen zufälligen Witz ab",
+      "kiss": "Küsst ein Mitglied",
+      "laugh": "Lacht (optional über ein Mitglied)",
+      "lick": "Leckt scherzhaft ein Mitglied ab",
+      "love": "Misst die Liebe zwischen zwei Personen",
+      "meme": "Sendet ein zufälliges Meme von Reddit",
+      "mock": "Verwandelt deinen Text in spöttische Wechselschreibung",
+      "param_bite_uye": "Mitglied, das gebissen wird",
+      "param_blush_uye": "Mitglied, wegen dem errötet wird (optional)",
+      "param_boop_uye": "Mitglied, dessen Nase geboopt wird",
+      "param_choose_secenekler": "Mindestens 2 durch Kommas getrennte Optionen",
+      "param_cry_uye": "Mitglied, wegen dem geweint wird (optional)",
+      "param_cuddle_uye": "Mitglied, mit dem gekuschelt wird",
+      "param_dance_uye": "Mitglied, mit dem getanzt wird (optional)",
+      "param_eightball_soru": "Die Frage an die 8-Ball",
+      "param_highfive_uye": "Mitglied, mit dem abgeklatscht wird",
+      "param_hug_uye": "Mitglied, das umarmt wird",
+      "param_kiss_uye": "Mitglied, das geküsst wird",
+      "param_laugh_uye": "Mitglied, über das gelacht wird (optional)",
+      "param_lick_uye": "Mitglied, das abgeleckt wird",
+      "param_love_uye": "Erste Person, deren Liebe gemessen wird",
+      "param_love_uye2": "Zweite Person (du, wenn leer gelassen)",
+      "param_member_optional": "Mitglied, das gemessen wird (du, wenn leer gelassen)",
+      "param_mock_mesaj": "Der Text, der gemockt wird",
+      "param_pat_uye": "Mitglied, dessen Kopf gestreichelt wird",
+      "param_poke_uye": "Mitglied, das gestupst wird",
+      "param_punch_uye": "Mitglied, das geschlagen wird",
+      "param_rageadd_miktar": "Punkte, die hinzugefügt werden, Standard 5",
+      "param_rageadd_uye": "Mitglied, das Punkte erhält",
+      "param_rageremove_miktar": "Punkte, die entfernt werden",
+      "param_rageremove_uye": "Mitglied, das Punkte verliert",
+      "param_rageset_miktar": "Der neue Punktewert",
+      "param_rageset_uye": "Mitglied, dessen Punkte gesetzt werden",
+      "param_roll_yuz": "Anzahl der Würfelseiten, mindestens 2 (Standard 6)",
+      "param_rps_secim": "Deine Wahl",
+      "param_say_hedef": "Sendet die Nachricht mit Name und Avatar dieses Mitglieds",
+      "param_say_mesaj": "Der Nachrichtentext, der gesendet wird",
+      "param_slap_sebep": "Optionaler Grund",
+      "param_slap_uye": "Mitglied, das geohrfeigt wird",
+      "param_tickle_uye": "Mitglied, das gekitzelt wird",
+      "param_wave_uye": "Mitglied, dem zugewinkt wird",
+      "param_yeet_uye": "Mitglied, das weggeworfen wird",
+      "pat": "Streichelt den Kopf eines Mitglieds",
+      "poke": "Stupst scherzhaft ein Mitglied",
+      "punch": "Schlägt scherzhaft ein Mitglied",
+      "rageadd": "Fügt einem Mitglied Ragebait-Punkte hinzu",
+      "rageboard": "Listet die höchsten Ragebait-Punkte auf dem Server auf",
+      "rageremove": "Entfernt Punkte aus dem Ragebait-Score eines Mitglieds",
+      "rageset": "Setzt die Ragebait-Punkte eines Mitglieds auf einen Wert",
+      "roll": "Wirft einen Würfel mit der von dir gewählten Seitenanzahl",
+      "rps": "Spiele Stein Papier Schere gegen den Bot",
+      "say": "Sendet eine Nachricht als Bot (nur für berechtigte Benutzer)",
+      "slap": "Ohrfeigt scherzhaft ein Mitglied",
+      "tickle": "Kitzelt scherzhaft ein Mitglied",
+      "trivia": "Stellt eine Multiple-Choice-Trivia-Frage (15 Sekunden)",
+      "wave": "Winkt einem Mitglied zu",
+      "yeet": "Wirft scherzhaft ein Mitglied in den Weltraum"
+    },
+    "trivia": {
+      "correct": "🎉 **RICHTIG!**\n\nDie Antwort war **{letter}) {answer}**.\nDu hast **100 Münzen** gewonnen!",
+      "fallback_q1": "Was ist die Hauptstadt von Frankreich?",
+      "fallback_q1_correct": "Paris",
+      "fallback_q1_wrong1": "London",
+      "fallback_q1_wrong2": "Berlin",
+      "fallback_q1_wrong3": "Rom",
+      "fallback_q2": "Welcher Planet ist als Roter Planet bekannt?",
+      "fallback_q2_correct": "Mars",
+      "fallback_q2_wrong1": "Erde",
+      "fallback_q2_wrong2": "Jupiter",
+      "fallback_q2_wrong3": "Venus",
+      "fallback_q3": "Wer hat Romeo und Julia geschrieben?",
+      "fallback_q3_correct": "William Shakespeare",
+      "fallback_q3_wrong1": "Charles Dickens",
+      "fallback_q3_wrong2": "Leo Tolstoi",
+      "fallback_q3_wrong3": "Mark Twain",
+      "footer_hint": "Tippe A, B, C oder D innerhalb von 15 Sekunden!",
+      "incorrect": "😡 **FALSCH!**\n\nDie Antwort war **{letter}) {answer}**.\nViel Glück beim nächsten Mal!",
+      "timeout": "⏱️ **ZEIT UM!**\n\nDie Antwort war **{letter}) {answer}**.",
+      "title": "🧠 Trivia-Frage"
+    }
+  },
+  "nsfw": {
+    "category_requested": "*Angeforderte Kategorie: `{category}`*",
+    "footer": "Kumiho • 18+",
+    "quote_1": "Sofort ab in den Horny Jail, du absoluter Esel! 🐴",
+    "quote_2": "Was zum Teufel suchst du hier, du geiler Esel? 🐴",
+    "quote_3": "Im Ernst? Geh raus an die frische Luft, du geiler Esel! 🐴",
+    "quote_4": "Verschwinde hier, bevor ich dir den Arsch versohle, du geiler Esel! 🐴",
+    "quote_5": "Hör auf, nach BDSM zu suchen, und such dir einen Job, du kleiner geiler Esel! 🐴",
+    "quote_6": "Meine Datenbank ist rein, im Gegensatz zu deinem geilen Eselkopf! 🐴",
+    "quote_7": "Auf keinen Fall, du geiler Esel! Das zeige ich dir nicht. 🐴",
+    "quote_8": "Such dir Hilfe, du absoluter geiler Esel! 🐴",
+    "title": "🐴 Horny Jail"
+  },
+  "utils": {
+    "about": {
+      "apps_usage": "Kumiho Apps-Nutzung (PM2)",
+      "description": "Kumiho bringt Community-Verwaltung und Spaßbefehle in einem einzigen Bot zusammen.",
+      "host_cpu": "Host-CPU-Auslastung",
+      "host_ram": "Host-RAM-Auslastung",
+      "library": "Bibliothek",
+      "member_value": "`{count} Mitglieder`",
+      "ping_latency": "Ping / Latenz",
+      "platform": "Betriebssystem-Plattform",
+      "prefix_title": "🤖 **Bot-Info & Systemstatistik**",
+      "python": "Python-Version",
+      "server_value": "`{count} Server`",
+      "servers": "Anzahl der Server",
+      "system": "System",
+      "system_unavailable": "Systeminfo nicht verfügbar",
+      "title": "🤖 Kumiho — Bot-Info",
+      "total_users": "Benutzer gesamt",
+      "uptime": "Laufzeit",
+      "uptime_format": "{days}T {hours}Std. {minutes}Min. {seconds}Sek."
+    },
+    "avatar": {
+      "links": "[Avatar anzeigen]({display_url}) | [Globaler Avatar]({global_url})",
+      "links_label": "Links",
+      "param_member": "Mitglied, dessen Avatar angezeigt wird (leer lassen für dich selbst)",
+      "prefix_title": "Avatar von {name}",
+      "title": "🖼️ {name} — Avatar"
+    },
+    "banner": {
+      "error_body": "Die Benutzerinfo konnte nicht von Discord abgerufen werden; versuch es gleich nochmal.",
+      "error_title": "❌ Banner konnte nicht abgerufen werden",
+      "link": "[Banner-Link]({url})",
+      "none_body": "**{name}** hat kein eigenes Banner festgelegt.",
+      "none_title": "🖼️ Kein Banner",
+      "param_member": "Mitglied, dessen Banner angezeigt wird (leer lassen für dich selbst)",
+      "prefix_none": "Kein Banner gefunden.",
+      "prefix_title": "Banner von {name}",
+      "title": "🖼️ {name} — Banner"
+    },
+    "bot_group": {
+      "description": "Bot-Info: über den Bot und seine Besitzer auflisten"
+    },
+    "botinfo": {
+      "description": "Zeigt Version, Latenz und Systemauslastung des Bots."
+    },
+    "footer": "Kumiho • Tools",
+    "latency_unmeasured": "nicht gemessen",
+    "owners": {
+      "list_prefix": "Die Besitzer dieses Bots sind: {names}",
+      "no_owners": "Keine Besitzer gefunden.",
+      "title": "👑 Bot-Besitzer",
+      "unknown_user": "Unbekannter Benutzer ({user_id})"
+    },
+    "perm": {
+      "administrator": "👑 Administrator",
+      "ban_members": "🔨 Mitglieder bannen",
+      "kick_members": "👢 Mitglieder kicken",
+      "manage_channels": "📁 Kanäle verwalten",
+      "manage_guild": "⚙️ Server verwalten",
+      "manage_roles": "🛡️ Rollen verwalten"
+    },
+    "ping": {
+      "latency_label": "Latenz",
+      "online": "🟢 Online",
+      "prefix_description": "Latenz: **{ms}ms**",
+      "slash_description": "WebSocket-Latenz: **{latency}**",
+      "status_label": "Status",
+      "title": "🏓 Pong!"
+    },
+    "profil_group": {
+      "description": "Profilbilder: Avatar und Banner"
+    },
+    "status": {
+      "dnd": "🔴 Nicht stören",
+      "idle": "🌙 Abwesend",
+      "offline": "⚪ Offline",
+      "online": "🟢 Online"
+    },
+    "userinfo": {
+      "activity": "Aktivität",
+      "created": "📅 Konto erstellt",
+      "guild_context_body": "Dieser Befehl kann nur auf einem Server verwendet werden.",
+      "guild_context_title": "❌ Server-Kontext erforderlich",
+      "id_label": "ID",
+      "joined": "📥 Dem Server beigetreten",
+      "key_permissions": "🔑 Wichtige Berechtigungen",
+      "no_activity": "Keine",
+      "no_roles": "Keine Rollen",
+      "param_member": "Mitglied, dessen Info angezeigt wird (leer lassen für dich selbst)",
+      "prefix_roles_none": "N/A",
+      "prefix_title": "Benutzerinfo | {name}",
+      "roles": "🎭 Rollen ({count})",
+      "standard_member": "Standardmitglied",
+      "status": "Status",
+      "status_activity": "Status | Aktivität",
+      "title": "👤 {name}",
+      "username": "Benutzername"
+    }
+  }
+}
