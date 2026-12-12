@@ -670,3 +670,11 @@
 - Kullanim taramasi notu: wallet yolunu string olarak tasiyan baska yer yok (repo geneli tarama: yalniz bu 2 dosya). 182 worktree'nin hicbiri detached degil; 44 zip-worktree index'i temizlendi; t_3a3f2d07 (eszamanli running web_sessions) branch'i de rewrite'a dahil oldu - yeni commit'leri yeni tarihe baglanir, commit-map FINAL-4'un.
 - Commit: `night/wallet-history-purge` dalinda (yeni main f165c9f uzerinden) - hash kanban_complete ozetinde. Push/deploy/force-push YOK.
 - Kalan insan isi: Oracle wallet yenileme + DB sifre rotate + sunucuda core/wallet guncelleme + pm2 restart (WALLET-ROTATE.md §2-4), SONRASINDA ayri adim remote rewrite (§5) ve pre-purge yedek aynasinin imhasi (§6).
+
+## 2026-12-12 GRUP-6 owner+setup+rol slash gruplama onerisi (t_015f907a)
+- Komut: kanban_show(t_015f907a) + `git show main:<dosya>` ile 4 dosya scratch'e alindi (worktree HEAD ec321a4 FINAL-4 oncesi; kapsamdaki komut adlari main ile birebir, dekorator diff'i bos) + AST/dekorator sayimi (scratch/slash6/inventory.py) + yetki/cooldown/web-panel grep'leri + core/checks.py ve web SettingsPage/commands_list.json okumasi.
+- Envanter (main uzerinden): kanonik 10 giris = owner 7 hybrid (givemoney,takemoney,ecoban,ecounban,botban,botunban,sync) + sync_roles hybrid + setup prefix-only + help (MyHelp, main.py:250) prefix-only; ust-duzey slash slotu 8, alt komut 0, alias 10. Setup panelinde 9 kategori (komut degil, panel yuzeyi).
+- Bulgu: setup.py:1592 secenek degeri `app`, callback :1635 `sys_type == "form"` bekliyor -> Basvuru kategorisi panel yerine "henuz yuklenmedi"ye dusuyor (kod degistirilmedi, oneri dokumaninda not).
+- Kanit: DB'de komut kullanim sayaci yok (bot_commands_registry yalniz kayit; admin_events owner/setup komutlarini yazmiyor, owner log.info dusuyor); cooldown kapsamda 0; web'de owner komutlarina eylem ucu yok (statik commands_list.json); setup log salterleri + level/form/forum/giveaway detaylari web'e delege.
+- Oneri ozeti: /owner (eco-give, eco-take, ban[eco|bot x ban|unban]) + /sync dokunulmaz + /setup panel (sync-roles alt komutu); slot 8 -> 3 (-5). SINIF: SIK yok (kitle bot sahibi / kurulum-bakim niteligi), money=ORTA, banlar+sync_roles+setup=NADIR.
+- Degisen dosyalar: yalniz docs/night-shift/slash-grouping/owner-setup-rol.md + bu walkthrough kaydi. Urun kodu yok, test kosulmadi (doc-only kart), push/deploy yok.
