@@ -1874,7 +1874,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
                 private_voice = {"hub_id": pv_row["hub_id"], "category_id": pv_row["category_id"]}
 
         except Exception as e:
-            print("Settings okuma hatası:", e)
+            logger.error("Settings okuma hatası: %s", e, exc_info=True)
             
         try:
             # 4) Ticket Settings
@@ -1884,7 +1884,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
             if ticket_row:
                 ticket_settings = dict(ticket_row)
         except Exception as e:
-            print("Ticket Settings okuma hatası:", e)
+            logger.error("Ticket Settings okuma hatası: %s", e, exc_info=True)
             ticket_settings = {}
             
         finally:
