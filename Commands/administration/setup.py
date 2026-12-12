@@ -29,6 +29,47 @@ async def _setup_interaction_allowed(interaction: discord.Interaction) -> bool:
         return False
 
 
+async def _grant_admin_visibility(guild, category):
+    """@everyone kapatildiktan sonra bot uyeligi + admin rollere category ac.
+
+    Grants ``view_channel=True`` on ``category`` to the bot's own member
+    (``guild.me``) and to every role whose permissions include
+    ``administrator``. The @everyone role itself is never granted (it was
+    just closed). Channels under the category inherit these overwrites,
+    so no per-channel overwrite is needed. Returns the list of targets
+    granted (deduplicated by id when ids exist), in grant order.
+    """
+    targets = []
+    seen = set()
+
+    def _add(target):
+        if target is None:
+            return
+        key = getattr(target, "id", None)
+        dedupe_key = ("id", key) if key is not None else ("obj", id(target))
+        if dedupe_key in seen:
+            return
+        seen.add(dedupe_key)
+        targets.append(target)
+
+    _add(getattr(guild, "me", None))
+    default_role = getattr(guild, "default_role", None)
+    for role in getattr(guild, "roles", None) or []:
+        if default_role is not None and (
+            role is default_role or getattr(role, "id", None) == getattr(default_role, "id", None)
+        ):
+            continue
+        perms = getattr(role, "permissions", None)
+        if perms is not None and getattr(perms, "administrator", False):
+            _add(role)
+
+    granted = []
+    for target in targets:
+        await category.set_permissions(target, view_channel=True)
+        granted.append(target)
+    return granted
+
+
 class _GuardedSetupView(discord.ui.View):
     """Tum setup gorunumleri icin ortak yetki bekcisi. Paneller public mesajlarda
     durdugundan (ctx.send, timeout=None) komut kapisi yetmez; her tiklama
@@ -276,8 +317,11 @@ class LogSetupView(_GuardedSetupView):
         
         # Kategoriyi kur
         category = await guild.create_category("Kumiho Loglar", reason="Log Hızlı Kurulum")
-        # Kategoriyi sadece yöneticilere aç
+        # Kategoriyi sadece yöneticilere aç: önce @everyone kapat, sonra
+        # bot üyeliği + administrators izinli tüm rollere görünürlüğü aç.
+        # (Kanallar bu overwrite'ları kategoriden miras alır.)
         await category.set_permissions(guild.default_role, view_channel=False)
+        await _grant_admin_visibility(guild, category)
         
         # Kanal İsimleri (Enojili)
         channel_data = {
@@ -438,7 +482,10 @@ class TicketSetupView(_GuardedSetupView):
         guild = interaction.guild
         
         category = await guild.create_category("🎫 Ticket Sistemi", reason="Ticket Hızlı Kurulum")
+        # Log kategorisi deseni: önce @everyone kapat, sonra bot üyeliği +
+        # administrators izinli tüm rollere görünürlüğü aç (kanallar miras alır).
         await category.set_permissions(guild.default_role, view_channel=False)
+        await _grant_admin_visibility(guild, category)
         log_channel = await guild.create_text_channel(name="📁・ticket-log", category=category)
         
         await self.bot.db.execute("INSERT OR IGNORE INTO ticket_settings (guild_id) VALUES (?)", str(guild.id))
