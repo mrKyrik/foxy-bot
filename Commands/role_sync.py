@@ -8,19 +8,48 @@ kept) and the `/setup sync-roles` slash leaf in
 """
 
 from __future__ import annotations
+import inspect
 import logging
 import discord
 from discord.ext import commands
 from core.checks import kumiho_check
 from core.embed import EmbedBuilder
+from core.i18n import t
 
 log = logging.getLogger(__name__)
 
 
-def _sync_embed(emoji: str, color: discord.Color, title: str, description: str) -> discord.Embed:
+async def _resolve_loc(ctx: commands.Context) -> str:
+    """Resolve the display locale for ``ctx``.
+
+    Legacy behaviour is preserved for fake/stub DB objects (no async
+    ``get_user_locale``): those keep returning ``"tr"`` instead of
+    falling through to the ``en`` default.
+    """
+    db = getattr(getattr(ctx, "bot", None), "db", None)
+    if db is None:
+        return "tr"
+    getter = getattr(db, "get_user_locale", None)
+    if getter is None or not inspect.iscoroutinefunction(getter):
+        return "tr"
+    try:
+        from core.i18n_store import resolve_locale
+
+        return await resolve_locale(
+            db,
+            user_id=getattr(getattr(ctx, "author", None), "id", None),
+            guild_id=getattr(getattr(ctx, "guild", None), "id", None) if getattr(ctx, "guild", None) else None,
+            interaction=getattr(ctx, "interaction", None),
+        )
+    except Exception:
+        log.exception("role_sync: locale resolution failed; continuing in tr")
+        return "tr"
+
+
+def _sync_embed(emoji: str, color: discord.Color, title: str, description: str, loc: str = "tr") -> discord.Embed:
     return (
         EmbedBuilder(title=f"{emoji} {title}", description=description, color=color)
-        .set_footer("Kumiho • /setup sync-roles")
+        .set_footer(t("role_sync.footer", loc))
         .set_timestamp()
         .build()
     )
@@ -29,6 +58,7 @@ def _sync_embed(emoji: str, color: discord.Color, title: str, description: str) 
 async def run_role_sync(ctx: commands.Context) -> None:
     """Sync member roles into the DB cache (shared leaf body)."""
     await ctx.defer(ephemeral=True)
+    loc = await _resolve_loc(ctx)
 
     interaction = getattr(ctx, "interaction", None)
     progress_msg = None
@@ -43,8 +73,9 @@ async def run_role_sync(ctx: commands.Context) -> None:
             await progress_msg.edit(embed=embed)
 
     await _show(_sync_embed(
-        "🔄", discord.Color.blurple(), "Roller Senkronize Ediliyor",
-        "Üye rolleri taranıyor, lütfen bekleyin... (Bu işlem sunucu büyüklüğüne göre sürebilir.)",
+        "🔄", discord.Color.blurple(), t("role_sync.progress_title", loc),
+        t("role_sync.progress_body", loc),
+        loc,
     ))
 
     events = []
@@ -58,8 +89,9 @@ async def run_role_sync(ctx: commands.Context) -> None:
         # When the switch is off we do not log, so stop here.
         if db_row and dict(db_row).get("mod_role_on") == 0:
             await _show(_sync_embed(
-                "❌", discord.Color.red(), "Rol Logları Kapalı",
-                "Rol logları (mod_role_on) veritabanında kapalı! Lütfen önce ayarları açın.",
+                "❌", discord.Color.red(), t("role_sync.logs_off_title", loc),
+                t("role_sync.logs_off_body", loc),
+                loc,
             ))
             return
 
@@ -90,8 +122,9 @@ async def run_role_sync(ctx: commands.Context) -> None:
         await ctx.bot.db.sync_user_roles_bulk(str(guild.id), events)
 
     await _show(_sync_embed(
-        "✅", discord.Color.green(), "Senkronizasyon Tamamlandı",
-        f"Başarıyla **{member_count}** üyede toplam **{role_count}** rol senkronize edildi. (Web UI barları oluşturuldu.)",
+        "✅", discord.Color.green(), t("role_sync.done_title", loc),
+        t("role_sync.done_body", loc, members=member_count, roles=role_count),
+        loc,
     ))
 
 
