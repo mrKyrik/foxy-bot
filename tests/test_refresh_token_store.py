@@ -23,11 +23,14 @@ import jwt as pyjwt
 from web.api.main import (
     JWT_SECRET,
     _decrypt_token,
+    REFRESH_TOKEN_TTL,
     _discord_token_store,
     _encrypt_token,
     _get_discord_token,
     _issue_refresh_token,
     _memory_sessions,
+    _prune_discord_token_store,
+    _resolve_discord_token,
     _store_discord_token,
 )
 
@@ -88,6 +91,60 @@ class TestTokenEncryption(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("TOKEN_ENCRYPTION_KEY", None)
             self.assertIsNone(_encrypt_token(FAKE_DISCORD_TOKEN))
+class TestPruneDiscordTokenStore(unittest.TestCase):
+    """_prune_discord_token_store (web/api/main.py:243-247) dogrudan testleri."""
+
+    NOW = datetime(2026, 12, 11, 12, 0, 0, tzinfo=timezone.utc)
+
+    def setUp(self):
+        _discord_token_store.clear()
+
+    def test_empty_store_is_noop(self):
+        self.assertIsNone(_prune_discord_token_store(self.NOW))
+        self.assertEqual(_discord_token_store, {})
+
+    def test_past_exp_removed_future_exp_kept(self):
+        _discord_token_store["gecmis"] = (FAKE_DISCORD_TOKEN, self.NOW - timedelta(seconds=1))
+        _discord_token_store["gelecek"] = (FAKE_DISCORD_TOKEN, self.NOW + timedelta(seconds=1))
+        _prune_discord_token_store(self.NOW)
+        self.assertNotIn("gecmis", _discord_token_store)
+        self.assertEqual(
+            _discord_token_store["gelecek"],
+            (FAKE_DISCORD_TOKEN, self.NOW + timedelta(seconds=1)),
+        )
+
+    def test_boundary_exp_equal_now_is_removed(self):
+        # Kosul exp <= now: tam sinirdaki kayit da silinir.
+        _discord_token_store["sinir"] = (FAKE_DISCORD_TOKEN, self.NOW)
+        _prune_discord_token_store(self.NOW)
+        self.assertNotIn("sinir", _discord_token_store)
+
+    def test_now_none_uses_real_now(self):
+        gercek_simdi = datetime.now(timezone.utc)
+        _discord_token_store["gecmis"] = (
+            FAKE_DISCORD_TOKEN,
+            gercek_simdi - timedelta(seconds=1),
+        )
+        _discord_token_store["gelecek"] = (
+            FAKE_DISCORD_TOKEN,
+            gercek_simdi + timedelta(hours=1),
+        )
+        _prune_discord_token_store()
+        self.assertNotIn("gecmis", _discord_token_store)
+        self.assertIn("gelecek", _discord_token_store)
+
+    def test_store_prunes_old_entries_before_writing(self):
+        # _store_discord_token, yazmadan once expires_at - REFRESH_TOKEN_TTL
+        # anina gore budar; yeni kaydini o andan sonra yazar.
+        _discord_token_store["eski"] = (FAKE_DISCORD_TOKEN, self.NOW)
+        gelecek_exp = self.NOW + timedelta(days=1)
+        _discord_token_store["gelecek"] = (FAKE_DISCORD_TOKEN, gelecek_exp)
+        yeni_exp = self.NOW + REFRESH_TOKEN_TTL
+        _store_discord_token("yeni", FAKE_DISCORD_TOKEN, yeni_exp)
+        # eski'nin exp'i budama anina (yeni_exp - TTL == NOW) esit: <= ile silinir.
+        self.assertNotIn("eski", _discord_token_store)
+        self.assertEqual(_discord_token_store["gelecek"], (FAKE_DISCORD_TOKEN, gelecek_exp))
+        self.assertEqual(_discord_token_store["yeni"], (FAKE_DISCORD_TOKEN, yeni_exp))
 
 
 if __name__ == "__main__":
