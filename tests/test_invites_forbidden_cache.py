@@ -54,7 +54,7 @@ def test_on_member_join_forbidden_preserves_cache_and_warns(caplog):
         asyncio.run(cog.on_member_join(_member(guild)))
 
     assert cog.invites == before
-    assert "davetler alinamadi" in caplog.text
+    assert "could not fetch invites" in caplog.text
 
 
 def test_update_invites_cache_forbidden_preserves_cache_and_warns(caplog):
@@ -67,7 +67,7 @@ def test_update_invites_cache_forbidden_preserves_cache_and_warns(caplog):
         asyncio.run(cog.update_invites_cache(guild))
 
     assert cog.invites == before
-    assert "davetler alinamadi" in caplog.text
+    assert "could not fetch invites" in caplog.text
 
 
 def test_on_member_join_success_updates_cache():
