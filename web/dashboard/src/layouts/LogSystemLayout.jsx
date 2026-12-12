@@ -22,12 +22,14 @@ import SettingsPage from '../pages/SettingsPage';
 
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
+import { getRequestError } from '../utils/apiError';
 
 const LogSystemLayout = () => {
   const { activeGuildId } = useContext(GuildContext);
   const location = useLocation();
   const isSettings = location.pathname.includes('/settings');
   const [logs, setLogs] = useState([]);
+  const [loadError, setLoadError] = useState('');
   
   // User Look Panel State
   const [selectedUserForLook, setSelectedUserForLook] = useState(null);
@@ -60,6 +62,7 @@ const LogSystemLayout = () => {
 
       const url = `${API_BASE_URL}/logs/${activeGuildId}?start_time=${currentStart}&end_time=${currentEnd}`;
       const logRes = await axios.get(url);
+      setLoadError('');
       const allLogs = logRes.data.logs || []; 
       
       const newSig = allLogs.length > 0 ? `${allLogs.length}-${allLogs[0].id}-${allLogs[allLogs.length-1].id}` : 'empty';
@@ -114,6 +117,7 @@ const LogSystemLayout = () => {
 
     } catch (error) {
       console.error("Veri çekme hatası:", error);
+      setLoadError(prev => prev || getRequestError(error, 'Loglar yüklenemedi. Lütfen tekrar deneyin.'));
     }
   };
 
@@ -180,7 +184,13 @@ const LogSystemLayout = () => {
               <GlobalTimePicker fetchRange={fetchRange} setFetchRange={setFetchRange} />
             </header>
           )}
-          
+
+          {!isSettings && loadError && (
+            <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px', flexShrink: 0 }}>
+              {loadError}
+            </div>
+          )}
+
           <div style={{ flex: 1, minHeight: 0, minWidth: 0, overflow: 'hidden' }}>
             <Routes>
               <Route index element={<Navigate to="ses" replace />} />
