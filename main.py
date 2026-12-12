@@ -614,6 +614,58 @@ class KumihoTranslator(app_commands.Translator):
         return None
 
 
+async def _attach_translator(tree, translator):
+    """Translator'i surum-uyumlu yoldan baglar ve baglanan nesneyi doner.
+
+    discord.py >= 2.0 (yerel + sunucu: 2.7.1): ``CommandTree.translator``
+    salt-okunur bir property'dir (setter yok); dogru API
+    ``await tree.set_translator(...)``'dir. Eski/diger tree yuzeylerinde
+    sirayla: ``add_translator`` (varsa), duz attribute atamasi (setter'li
+    property / plain alan), son care olarak private ``_state._translator``
+    (2.7 duzeni) ya da ``_translator`` alani denenir. Hicbiri tutmazsa
+    hata firlatilir; cagiran bunu gercek basarisizlik olarak loglar.
+    """
+    import inspect as _inspect
+
+    async def _maybe_await(result):
+        if _inspect.isawaitable(result):
+            await result
+
+    setter = getattr(tree, "set_translator", None)
+    if callable(setter):
+        try:
+            await _maybe_await(setter(translator))
+            return translator
+        except (AttributeError, TypeError):
+            pass  # surum imzasi uymadiysa asagidaki yedeklere dus
+
+    adder = getattr(tree, "add_translator", None)
+    if callable(adder):
+        try:
+            await _maybe_await(adder(translator))
+            return translator
+        except (AttributeError, TypeError):
+            pass
+
+    try:
+        tree.translator = translator
+        return translator
+    except (AttributeError, TypeError):
+        pass
+
+    state = getattr(tree, "_state", None)
+    if state is not None and hasattr(state, "_translator"):
+        state._translator = translator
+        return translator
+    if hasattr(tree, "_translator"):
+        tree._translator = translator
+        return translator
+    raise AttributeError(
+        "translator baglanamadi: set_translator/add_translator yok, "
+        "translator salt-okunur ve private alan bulunamadi"
+    )
+
+
 # ---------------------------------------------------------------------------
 # Bot instance
 # ---------------------------------------------------------------------------
@@ -655,9 +707,14 @@ class KumihoBot(commands.Bot):
             log.error("Failed to register form views: %s", e)
 
         # I18N-S2: Translator sync ONCESI atanir (aciklamalar lokalize sync'lenir;
-        # komut adlari Translator'da asla cevrilmez).
+        # komut adlari Translator'da asla cevrilmez). discord.py'de translator
+        # property'sinin setter'i yok; _attach_translator surum-uyumlu yolu
+        # (set_translator vb.) kullanir. Basari logu yalniz baglama gercekten
+        # tamamlaninca yazilir; hata gercek basarisizlikta loglanir ve sync
+        # translator'siz (eski davranis) devam eder.
         try:
-            self.tree.translator = KumihoTranslator()
+            await _attach_translator(self.tree, KumihoTranslator())
+            log.info("Translator baglandi (tree.set_translator).")
         except Exception as e:
             log.error("Translator atanamadi: %s", e)
 
