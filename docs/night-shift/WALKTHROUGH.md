@@ -2326,4 +2326,29 @@ Bitis kapisi: `C:/Python314/python.exe -m pytest -q` -> 1401 passed, 7 skipped, 
 - Doğrulama: hedefli 4 dosya (i18n_core/store/surfaces/language_cog) 140 passed;
   tam suite `pytest -q` → 1460 passed, 7 skipped, 0 failed (entegrasyon baseline'ı
   1451 + bu kartın +9 testi). Push yok.
+## I18N-DE-economy (t_d94dd9df) — Almanca çeviri: economy
+
+- İlk adım: `git merge night/final5-i18n-integration` çalıştırıldı (yerel dal, push yok).
+- Kapsam: `locales/en.json` içindeki `economy` top-level alanı (396 anahtar, düz string). Değerler
+  doğal Almancaya çevrildi, `locales/de.json` oluşturuldu (yalnız `economy` alanı; başka alana
+  ve hiçbir kod dosyasına dokunulmadı).
+- Korunanlar: `{param}` yer tutucuları ve formatları, emoji, markdown, komut adları (`/gamble`,
+  `/market` vb.), code-span içindeki komut/anahtar desenleri (`heads`/`tails`, `wheat` vb. ve
+  usage örneklerindeki parametre adları), `\n` literal'ları. Eşya özel adları en/tr'deki gibi
+  İngilizce bırakıldı (`Fishing Rod`, `Hunting Rifle`, `Steel Pickaxe`, `Shield Padlock`,
+  `Engagement Ring`); para birimi "Münzen" olarak çevrildi (`coin` → `Münzen`).
+- Yardımcı script (`translate_de_economy.py`, commit dışı geçici): DE sözlüğünü en sırası/anahtar
+  sırasıyla üretip de.json'a yazdı ve doğruladı. Çıktı:
+  ```
+  de.json valid JSON: OK
+  economy keys en=396 de=396 parity=OK
+  placeholder parity: OK (396 keys)
+  unchanged-from-en keys: ['farm_status_field', 'field_bank', 'field_dealer', 'field_single', 'gamble_blackjack_field', 'gamble_roulette_field', 'gamble_slots_field', 'roulette_title']
+  de.json top-level keys: ['economy']
+  ```
+  (Değişmeyen 8 anahtar Almancada da birebir aynı yazılan sözcüklerdir: Status, Bank, Dealer,
+  Single, Blackjack, Roulette, Slots.)
+- Ek doğrulama: `python -c` ile de.json load + anahtar kümesi ve placeholder kümesi paritesi
+  en↔de yeniden koşuldu, yeşil. Bitiş kapısı geçti.
+
 
