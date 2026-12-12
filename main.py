@@ -109,12 +109,12 @@ class HelpPagesView(discord.ui.View):
                     self.category_mapping[cat_name].append(cmd)
 
         options = []
-        for cat_name, commands in self.category_mapping.items():
+        for cat_name, cmd_list in self.category_mapping.items():
             emoji = self.emoji_mapping.get(cat_name, "📜")
             options.append(
                 discord.SelectOption(
                     label=cat_name,
-                    description=f"{len(commands)} commands in {cat_name}.",
+                    description=f"{len(cmd_list)} commands in {cat_name}.",
                     value=cat_name,
                     emoji=emoji,
                 )
