@@ -605,6 +605,7 @@ class TestHandlerRuntime(unittest.TestCase):
         db = _FakeDB()
         cog = self._cog(db)
         ctx = _FakeCtx(cog.bot)
+        ctx._kumiho_confirmed = True  # UX-E: dogrudan komut onay kapisi atlandi (yurutme testi)
         asyncio.run(cog.purge.callback(cog, ctx, 5))
 
         embed = ctx.sent[-1]["embed"]
@@ -681,6 +682,7 @@ class TestHandlerRuntime(unittest.TestCase):
             return None
 
         member.kick = _kick
+        ctx._kumiho_confirmed = True  # UX-E: dogrudan komut onay kapisi atlandi (yurutme testi)
         asyncio.run(cog.kick.callback(cog, ctx, member, reason="spam"))
 
         embed = ctx.sent[-1]["embed"]
