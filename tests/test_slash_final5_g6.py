@@ -182,7 +182,9 @@ class TestOwnerSlashGrouping(unittest.TestCase):
             self.assertNotIn("owner", bot.get_command("owners").aliases)
             tree = {c.name: c for c in bot.tree.get_commands()}
             self.assertIn("owner", tree)
-            self.assertIn("owners", tree)
+            # FINAL5-G4 sonrasi utils owners slash'i /bot grubundadir.
+            self.assertIn("bot", tree)
+            self.assertIn("owners", {c.name for c in tree["bot"].commands})
         finally:
             asyncio.run(bot.close())
 
