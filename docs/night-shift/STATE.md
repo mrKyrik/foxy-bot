@@ -385,3 +385,4 @@
 
 
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
+- (03:5x, t_57508ba2) Lifespan pinleri: yalnız yeni tests/test_lifespan_pins.py (10 test, ürün kodu yok, dal night/lifespan-tests, push yok) — init/ALTER/yield/close sırası, ALTER+get_db_connection+init hatalarının yutulması (init hatasında ALTER denenmez ama yield+close yine olur), close hatasının yutulması, gövde exception propagation. Etki: tests/web/api grep + 82 unmerged dal taraması çakışmasız (pyflakes-webapi-2 lifespan dışı). Kırılma kanıtı mutasyonla alındı, restore edildi. Test: 10 passed, komşularla 51 passed, py_compile/import smoke OK.
