@@ -98,6 +98,140 @@ class FunMemberSelectView(discord.ui.View):
                 await interaction.channel.send(f"❌ Bilinmeyen eylem: {self.action}")
 
 
+# ── UX-D eğlence paneli: eylem+üye seçimi, 8ball/zar modalı ──────────────────
+
+REACTION_ACTIONS = (
+    "hug", "pat", "kiss", "cuddle", "bite", "punch", "poke", "lick",
+    "boop", "tickle", "wave", "highfive", "slap", "cry", "laugh",
+    "blush", "yeet", "dance",
+)
+
+
+class EightBallModal(discord.ui.Modal, title="Sihirli 8-Top 🎱"):
+    question = discord.ui.TextInput(label="Sorun", required=True, max_length=500, placeholder="Evet mi hayır mı...?")
+
+    def __init__(self, cog, ctx: commands.Context) -> None:
+        super().__init__()
+        self.cog = cog
+        self.ctx = ctx
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if interaction.user.id != self.ctx.author.id:
+            return await interaction.followup.send("❌ Bu modal yalnızca panel sahibine aittir.", ephemeral=True)
+        await interaction.followup.send("🎱 Top sallanıyor…", ephemeral=True)
+        await self.cog._8ball.callback(self.cog, self.ctx, question=self.question.value.strip())
+
+
+class DiceModal(discord.ui.Modal, title="Zar At 🎲"):
+    sides = discord.ui.TextInput(label="Yüz sayısı (en az 2)", required=True, default="6", max_length=6)
+
+    def __init__(self, cog, ctx: commands.Context) -> None:
+        super().__init__()
+        self.cog = cog
+        self.ctx = ctx
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if interaction.user.id != self.ctx.author.id:
+            return await interaction.followup.send("❌ Bu modal yalnızca panel sahibine aittir.", ephemeral=True)
+        try:
+            sides = int(self.sides.value.strip())
+        except ValueError:
+            sides = 0
+        if sides < 2:
+            return await interaction.followup.send("❌ Zar en az 2 yüzlü olmalıdır.", ephemeral=True)
+        await interaction.followup.send("🎲 Zar atılıyor…", ephemeral=True)
+        await self.cog.roll.callback(self.cog, self.ctx, sides=sides)
+
+
+class FunPanelView(discord.ui.View):
+    """Tepki eylemi + üye seçimi tek panelde; Uygula mevcut komut callback'ini çağırır."""
+
+    def __init__(self, cog, ctx: commands.Context) -> None:
+        super().__init__(timeout=180)
+        self.cog = cog
+        self.ctx = ctx
+        self.owner_id = ctx.author.id
+        self.action: str | None = None
+        self.member = None
+        self.message = None
+
+        self.action_select = discord.ui.Select(
+            placeholder="Eylem seçin… (örn. Sarıl)",
+            min_values=1, max_values=1,
+            options=[
+                discord.SelectOption(label=a.title(), value=a) for a in REACTION_ACTIONS
+            ],
+        )
+        self.action_select.callback = self._on_action
+        self.add_item(self.action_select)
+
+        self.user_select = discord.ui.UserSelect(placeholder="Kimi seçmek istersin?", min_values=1, max_values=1)
+        self.user_select.callback = self._on_user
+        self.add_item(self.user_select)
+
+    async def on_timeout(self) -> None:
+        for child in self.children:
+            child.disabled = True
+        if self.message is not None:
+            try:
+                await self.message.edit(view=self)
+            except discord.HTTPException:
+                pass
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return False
+        return True
+
+    async def _on_action(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
+        self.action = self.action_select.values[0]
+        await interaction.followup.send(f"✅ Eylem seçildi: **{self.action}**. Şimdi bir üye seçin.", ephemeral=True)
+
+    async def _on_user(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
+        user = self.user_select.values[0]
+        if not isinstance(user, discord.Member):
+            user = interaction.guild.get_member(user.id) if interaction.guild else None
+        if user is None:
+            return await interaction.followup.send("❌ Sadece sunucudaki üyeleri seçebilirsiniz.", ephemeral=True)
+        self.member = user
+        await interaction.followup.send(f"✅ Üye seçildi: **{user.display_name}**. Uygula'ya basın.", ephemeral=True)
+
+    @discord.ui.button(label="Uygula", emoji="🚀", style=discord.ButtonStyle.success)
+    async def btn_apply(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if not self.action or self.member is None:
+            return await interaction.followup.send("❌ Önce eylem ve üye seçmelisiniz.", ephemeral=True)
+        try:
+            await interaction.message.delete()
+        except discord.HTTPException:
+            pass
+        if self.action == "slap":
+            await self.cog.slap.callback(self.cog, self.ctx, member=self.member, reason=None)
+        else:
+            method = getattr(self.cog, self.action, None)
+            if method is None:
+                return await interaction.followup.send(f"❌ Bilinmeyen eylem: {self.action}", ephemeral=True)
+            await method.callback(self.cog, self.ctx, member=self.member)
+
+    @discord.ui.button(label="8-Top", emoji="🎱", style=discord.ButtonStyle.primary)
+    async def btn_8ball(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.send_modal(EightBallModal(self.cog, self.ctx))
+
+    @discord.ui.button(label="Zar", emoji="🎲", style=discord.ButtonStyle.secondary)
+    async def btn_dice(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.send_modal(DiceModal(self.cog, self.ctx))
+
+    @discord.ui.button(label="Yazı Tura", emoji="🪙", style=discord.ButtonStyle.secondary)
+    async def btn_coinflip(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        await self.cog.coinflip.callback(self.cog, self.ctx)
+
+
 class Fun(commands.Cog):
     category = "Eğlence ve Araçlar"
     category_emoji = "🎮"
@@ -806,6 +940,22 @@ class Fun(commands.Cog):
             )
 
         await msg.edit(embed=embed)
+
+    @commands.command(name="funpanel", aliases=["eglencepanel"])
+    @kumiho_check("public")
+    @commands.cooldown(1, 5.0, commands.BucketType.user)
+    async def funpanel(self, ctx: commands.Context) -> None:
+        """Eğlence panelini açar: eylem+üye seçimi, 8-top ve zar modalı (UX-D).
+
+        Prefix-only: 100 global slash limiti nedeniyle yeni hybrid düğüm eklenmez.
+        """
+        view = FunPanelView(self, ctx)
+        embed = discord.Embed(
+            title="🎮 Eğlence Paneli",
+            description="Eylem ve üye seçip **Uygula**'ya basın; ya da 8-Top / Zar / Yazı Tura butonlarını kullanın.",
+            color=discord.Color.from_rgb(255, 150, 0),
+        )
+        view.message = await ctx.send(embed=embed, view=view)
 
     # ── Reaction GIF Commands ─────────────────────────────────────────────
 

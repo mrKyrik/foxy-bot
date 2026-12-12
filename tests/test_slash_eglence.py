@@ -40,6 +40,7 @@ FUN_PREFIX = {
     "meme", "cat", "dog", "coinflip", "roll", "rps", "choose", "fact", "trivia",
     "slap", "hug", "pat", "kiss", "cuddle", "bite", "punch", "poke", "lick",
     "boop", "tickle", "wave", "highfive", "cry", "laugh", "blush", "yeet", "dance",
+    "funpanel",  # UX-D (t_70768248): prefix-only eğlence paneli
 }
 # "ver" prefix tarafında grubun kendisi (invoke_without_command) olarak çalışır.
 FUN_RAGE_PREFIX = {"list", "remove", "set"}
