@@ -115,7 +115,11 @@ class InviteEvents(commands.Cog):
 
         if discord_on:
             try: await log_channel.send(embed=embed)
-            except discord.Forbidden: pass
+            except discord.Forbidden as exc:
+                log.warning(
+                    "davet logu gonderilemedi (guild=%s, kanal=%s, uye=%s): %s",
+                    member.guild.id, log_channel.id, member.id, exc, exc_info=True,
+                )
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(InviteEvents(bot))
