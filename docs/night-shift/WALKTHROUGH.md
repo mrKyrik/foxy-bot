@@ -670,3 +670,9 @@
 - Kullanim taramasi notu: wallet yolunu string olarak tasiyan baska yer yok (repo geneli tarama: yalniz bu 2 dosya). 182 worktree'nin hicbiri detached degil; 44 zip-worktree index'i temizlendi; t_3a3f2d07 (eszamanli running web_sessions) branch'i de rewrite'a dahil oldu - yeni commit'leri yeni tarihe baglanir, commit-map FINAL-4'un.
 - Commit: `night/wallet-history-purge` dalinda (yeni main f165c9f uzerinden) - hash kanban_complete ozetinde. Push/deploy/force-push YOK.
 - Kalan insan isi: Oracle wallet yenileme + DB sifre rotate + sunucuda core/wallet guncelleme + pm2 restart (WALLET-ROTATE.md §2-4), SONRASINDA ayri adim remote rewrite (§5) ve pre-purge yedek aynasinin imhasi (§6).
+
+## 2026-12-12 GRUP-4 fun+nsfw+utils slash gruplama onerisi (t_6f745e79)
+- Komut: kanban_show + kumiho-slash-migration skill + AST envanteri (`Commands/fun.py` 1976, `nsfw.py` 159, `utils.py` 554 satir) + panel/DB proxy taramasi (`web/dashboard/src`, `usage_stats/command_usage` yok; `bot_commands_registry` metadata only, sayim degil) + music taramasi (`Commands/`+`main.py` 0 eslesme, cog yok).
+- Bulgu: prefix 50 kayit (fun 39=35 tekil+rage grup+3 alt, nsfw 5=grup+4 alt, utils 6); slash 49 yaprak / 43 ust-duzey slot (fun 36=35+rage Group, nsfw 1, utils 6). Repo geneli AST ~125 ust slot (100 limiti asilmis, main.py FINAL-3 guild overflow).
+- Sonuc: docs/night-shift/slash-grouping/fun-nsfw-utils.md yazildi: SIK 12 dogrudan / ORTA 31 / NADIR 6 siniflandirma; gruplar /etkilesim(18) /olcu(4) /rastgele(3) /profil(2) /bot(2) + mevcut /rage /nsfw korunur -> 43->19 slot (-24), yaprak 49 sabit. Her grup dogrudan parametre+autocomplete (panel yok); /bot alt komutlarindan embed doner, interaktif panel acilmaz. Kod degisikligi/push/deploy YOK.
+- Degisen dosyalar: docs/night-shift/slash-grouping/fun-nsfw-utils.md, WALKTHROUGH.md (yalniz bu kayit). Urun testi kosulmadi (doc-only kart).
