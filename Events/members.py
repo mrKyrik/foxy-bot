@@ -2,7 +2,7 @@ from __future__ import annotations
 """
 Events/members.py
 -----------------
-Üye giriş/çıkış olaylarını yönetir ve rol loglarını (rol_channel) tutar.
+Handles member leave/join events and keeps role logs (rol_channel).
 """
 
 import logging
@@ -10,11 +10,23 @@ import logging
 import discord
 from discord.ext import commands
 
+from core.i18n import t
+from core.i18n_store import resolve_locale
+
 log = logging.getLogger(__name__)
 
 
+async def _resolve_loc(db, user_id=None, guild_id=None) -> str:
+    """Resolve the target-user locale for a system log message."""
+    try:
+        return await resolve_locale(db, user_id=user_id, guild_id=guild_id)
+    except Exception:
+        log.warning("locale resolution failed (user=%s, guild=%s); falling back to en", user_id, guild_id, exc_info=True)
+        return "en"
+
+
 class Members(commands.Cog):
-    """Üye giriş/çıkış olayları ve rol yönetimi."""
+    """Member leave/join events and role management."""
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -42,19 +54,23 @@ class Members(commands.Cog):
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member) -> None:
-        # Denetim kaydını kontrol et (Manuel Kick tespiti)
+        # Check the audit log (manual kick detection)
         if member.guild.me.guild_permissions.view_audit_log:
             try:
                 async for entry in member.guild.audit_logs(action=discord.AuditLogAction.kick, limit=5):
                     if entry.target.id == member.id:
-                        # Eğer botumuz yapmamışsa (Manuel yapılmışsa)
+                        # If our bot did not do it (done manually)
                         if entry.user.id != self.bot.user.id:
+                            reason = entry.reason
+                            if not reason:
+                                _loc = await _resolve_loc(self.bot.db, user_id=member.id, guild_id=member.guild.id)
+                                reason = t("events.members.manual_action_reason", _loc)
                             await self.bot.db.log_admin_event(
                                 str(member.guild.id),
                                 str(entry.user.id),
                                 "KICK",
                                 str(member.id),
-                                entry.reason or "Sebep belirtilmedi (Discord UI Manuel İşlem)"
+                                reason
                             )
                         break
             except Exception:
@@ -88,19 +104,20 @@ class Members(commands.Cog):
         log_channel = await self.get_log_channel(member.guild)
         if log_channel:
             role_mentions = ", ".join([f"<@&{r_id}>" for r_id in roles])
+            loc = await _resolve_loc(self.bot.db, user_id=member.id, guild_id=member.guild.id)
             embed = discord.Embed(
-                title="💾 Roller Hafızaya Kaydedildi",
+                title=t("events.members.roles_saved_title", loc),
                 color=discord.Color.dark_grey(),
                 timestamp=discord.utils.utcnow()
             )
-            embed.description = f"**Kullanıcı:** {member.mention} ({member.id})\n**Ayrılma Sebebi:** Sunucudan ayrıldı."
-            embed.add_field(name="Kaydedilen Roller", value=role_mentions[:1024], inline=False)
-            embed.add_field(name="Kaydedilen Rol Sayısı", value=str(len(roles)), inline=True)
+            embed.description = t("events.members.roles_saved_body", loc, user=member.mention, user_id=member.id)
+            embed.add_field(name=t("events.members.roles_saved_field", loc), value=role_mentions[:1024], inline=False)
+            embed.add_field(name=t("events.members.roles_saved_count_field", loc), value=str(len(roles)), inline=True)
             try:
                 await log_channel.send(embed=embed)
             except discord.Forbidden as exc:
                 log.warning(
-                    "ayrilan uye rol logu gonderilemedi (guild=%s, kanal=%s, uye=%s): %s",
+                    "could not send departed-member role log (guild=%s, channel=%s, member=%s): %s",
                     member.guild.id, log_channel.id, member.id, exc, exc_info=True,
                 )
 
@@ -123,12 +140,13 @@ class Members(commands.Cog):
             if str(row["role_id"]).isdigit():
                 role_ids.append(int(row["role_id"]))
 
+        loc = await _resolve_loc(self.bot.db, user_id=member.id, guild_id=member.guild.id)
         restored_mentions = []
         for role_id in role_ids:
             role = member.guild.get_role(role_id)
             if role:
                 try:
-                    await member.add_roles(role, reason="Kaydedilmiş roller geri yüklendi")
+                    await member.add_roles(role, reason=t("events.members.restore_reason", loc))
                     restored_mentions.append(role.mention)
                 except discord.HTTPException:
                     log.warning(
@@ -142,16 +160,16 @@ class Members(commands.Cog):
         if log_channel and restored_mentions:
             mentions_str = ", ".join(restored_mentions)
             embed = discord.Embed(
-                title="💾 Roller Hafızadan Geri Yüklendi",
+                title=t("events.members.roles_restored_title", loc),
                 color=discord.Color.green(),
                 timestamp=discord.utils.utcnow()
             )
-            embed.description = f"**Kullanıcı:** {member.mention} ({member.id}) sunucuya geri döndü. Rol hafızası durumu:\n\n✅ **Geri Yüklenen Roller**\n{mentions_str[:1000]}"
+            embed.description = t("events.members.roles_restored_body", loc, user=member.mention, user_id=member.id, roles=mentions_str[:1000])
             try:
                 await log_channel.send(embed=embed)
             except discord.Forbidden as exc:
                 log.warning(
-                    "geri yuklenen roller logu gonderilemedi (guild=%s, kanal=%s, uye=%s): %s",
+                    "could not send restored-roles log (guild=%s, channel=%s, member=%s): %s",
                     member.guild.id, log_channel.id, member.id, exc, exc_info=True,
                 )
 
@@ -169,8 +187,9 @@ class Members(commands.Cog):
         if not added_roles and not removed_roles:
             return
 
-        # Denetim kaydını (Audit Log) kontrol et
-        mod_user_str = "Bilinmiyor / Kendi Seçimi"
+        # Check the audit log
+        loc = await _resolve_loc(self.bot.db, user_id=after.id, guild_id=before.guild.id)
+        mod_user_str = t("events.members.unknown_or_self_actor", loc)
         mod_user_obj = None
         if before.guild.me.guild_permissions.view_audit_log:
             try:
@@ -186,7 +205,7 @@ class Members(commands.Cog):
                 )
 
         for role in added_roles:
-            # DB logu (Şalter kontrolünü log_db_event yapıyor)
+            # DB log (log_db_event handles the switch check)
             await self.bot.db.log_db_event(
                 guild_id=before.guild.id,
                 event_type="role_add",
@@ -197,43 +216,43 @@ class Members(commands.Cog):
                     "avatar_url": after.display_avatar.url if after.display_avatar else None,
                     "role_id": str(role.id),
                     "role_name": role.name,
-                    "text": f"Rol Eklendi: {role.name}"
+                    "text": t("events.members.role_added_db_text", loc, role=role.name)
                 },
             )
             
-            # Eğer işlemi yapan bot değilse, bunu Mod Log'a (ADMIN-EVENTS) da kaydet
+            # Also record to the mod log (ADMIN-EVENTS) when a non-bot actor did it
             if mod_user_obj and mod_user_obj.id != self.bot.user.id:
                 await self.bot.db.log_admin_event(
                     str(before.guild.id),
                     str(mod_user_obj.id),
                     "ROLE_ADD",
                     str(after.id),
-                    f"{role.name} rolü eklendi."
+                    t("events.members.role_added_admin_text", loc, role=role.name)
                 )
             
-            # Anlık rol tablosunu güncelle
+            # Update the live role table
             if hasattr(self.bot, "db"):
                 await self.bot.db.add_user_role(str(before.guild.id), str(after.id), str(role.id), role.name)
 
-            # Discord embed logu
+            # Discord embed log
             if discord_on:
                 embed = discord.Embed(
-                    title="➕ Rol Eklendi",
+                    title=t("events.members.role_added_title", loc),
                     color=discord.Color.blue(),
                     timestamp=discord.utils.utcnow()
                 )
-                embed.add_field(name="Üye", value=f"{after.mention} ({after.id})", inline=True)
-                embed.add_field(name="Yetkili", value=mod_user_str, inline=True)
-                embed.add_field(name="Eklenen Rol", value=role.mention, inline=False)
+                embed.add_field(name=t("events.members.role_member_field", loc), value=f"{after.mention} ({after.id})", inline=True)
+                embed.add_field(name=t("events.members.role_actor_field", loc), value=mod_user_str, inline=True)
+                embed.add_field(name=t("events.members.role_added_field", loc), value=role.mention, inline=False)
                 try: await log_channel.send(embed=embed)
                 except discord.Forbidden as exc:
                     log.warning(
-                        "rol eklendi logu gonderilemedi (guild=%s, kanal=%s, uye=%s, rol=%s): %s",
+                        "could not send role-added log (guild=%s, channel=%s, member=%s, role=%s): %s",
                         before.guild.id, log_channel.id, after.id, role.id, exc, exc_info=True,
                     )
 
         for role in removed_roles:
-            # DB logu
+            # DB log
             await self.bot.db.log_db_event(
                 guild_id=before.guild.id,
                 event_type="role_remove",
@@ -244,38 +263,38 @@ class Members(commands.Cog):
                     "avatar_url": after.display_avatar.url if after.display_avatar else None,
                     "role_id": str(role.id),
                     "role_name": role.name,
-                    "text": f"Rol Alındı: {role.name}"
+                    "text": t("events.members.role_removed_db_text", loc, role=role.name)
                 },
             )
             
-            # Eğer işlemi yapan bot değilse, bunu Mod Log'a (ADMIN-EVENTS) da kaydet
+            # Also record to the mod log (ADMIN-EVENTS) when a non-bot actor did it
             if mod_user_obj and mod_user_obj.id != self.bot.user.id:
                 await self.bot.db.log_admin_event(
                     str(before.guild.id),
                     str(mod_user_obj.id),
                     "ROLE_REMOVE",
                     str(after.id),
-                    f"{role.name} rolü alındı."
+                    t("events.members.role_removed_admin_text", loc, role=role.name)
                 )
             
-            # Anlık rol tablosunu güncelle
+            # Update the live role table
             if hasattr(self.bot, "db"):
                 await self.bot.db.remove_user_role(str(before.guild.id), str(after.id), str(role.id))
 
-            # Discord embed logu
+            # Discord embed log
             if discord_on:
                 embed = discord.Embed(
-                    title="➖ Rol Alındı",
+                    title=t("events.members.role_removed_title", loc),
                     color=discord.Color.red(),
                     timestamp=discord.utils.utcnow()
                 )
-                embed.add_field(name="Üye", value=f"{after.mention} ({after.id})", inline=True)
-                embed.add_field(name="Yetkili", value=mod_user_str, inline=True)
-                embed.add_field(name="Alınan Rol", value=role.mention, inline=False)
+                embed.add_field(name=t("events.members.role_member_field", loc), value=f"{after.mention} ({after.id})", inline=True)
+                embed.add_field(name=t("events.members.role_actor_field", loc), value=mod_user_str, inline=True)
+                embed.add_field(name=t("events.members.role_removed_field", loc), value=role.mention, inline=False)
                 try: await log_channel.send(embed=embed)
                 except discord.Forbidden as exc:
                     log.warning(
-                        "rol alindi logu gonderilemedi (guild=%s, kanal=%s, uye=%s, rol=%s): %s",
+                        "could not send role-removed log (guild=%s, channel=%s, member=%s, role=%s): %s",
                         before.guild.id, log_channel.id, after.id, role.id, exc, exc_info=True,
                     )
 
@@ -286,12 +305,16 @@ class Members(commands.Cog):
                 async for entry in guild.audit_logs(action=discord.AuditLogAction.ban, limit=5):
                     if entry.target.id == user.id:
                         if entry.user.id != self.bot.user.id:
+                            reason = entry.reason
+                            if not reason:
+                                _loc = await _resolve_loc(self.bot.db, user_id=user.id, guild_id=guild.id)
+                                reason = t("events.members.manual_action_reason", _loc)
                             await self.bot.db.log_admin_event(
                                 str(guild.id),
                                 str(entry.user.id),
                                 "BAN",
                                 str(user.id),
-                                entry.reason or "Sebep belirtilmedi (Discord UI Manuel İşlem)"
+                                reason
                             )
                         break
             except Exception:
@@ -307,12 +330,16 @@ class Members(commands.Cog):
                 async for entry in guild.audit_logs(action=discord.AuditLogAction.unban, limit=5):
                     if entry.target.id == user.id:
                         if entry.user.id != self.bot.user.id:
+                            reason = entry.reason
+                            if not reason:
+                                _loc = await _resolve_loc(self.bot.db, user_id=user.id, guild_id=guild.id)
+                                reason = t("events.members.manual_action_reason", _loc)
                             await self.bot.db.log_admin_event(
                                 str(guild.id),
                                 str(entry.user.id),
                                 "UNBAN",
                                 str(user.id),
-                                entry.reason or "Sebep belirtilmedi (Discord UI Manuel İşlem)"
+                                reason
                             )
                         break
             except Exception:
