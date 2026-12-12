@@ -113,3 +113,17 @@
 - Doğrulama (sonrası): py_compile OK; ux_automod_whitelist_panel +
   slash_ozel_ses + category_permissions + i18n_core + slash_permissions +
   perm_command_name_abuse = 109 passed.
+
+### Adım 4: giveaways.py (giveaway)
+- Etki analizi (öncesi): panel testleri `view.btn_X.callback` + modal label
+  kümesi {"Süre","Ödül"} + AST (on_submit/btn_confirm/btn_cancel ilk satırı
+  defer; _open_start_modal'da _panel_can_start < send_modal) pinliyor.
+  Desen: decorator butonlar + __init__'te label mutation (locale default "tr");
+  modal TextInput etiketleri __init__'te t() ile, başlık super().__init__(title=).
+- `format_panel_duration(secs, locale="tr")` geriye uyumlu (testler TR birim
+  bekliyor: "10dk"/"1g 1sa"/"0sn"). `_create_giveaway(..., loc=None)` son
+  parametre; eski çağıranlar etkilenmez. giveaway listesi core.i18n.plural
+  ile: EN _one/_other, TR yalnızca base (test_i18n_core kuralı).
+- FOOTER sabiti legacy uyumluluk için bırakıldı (dosya içinde artık kullanılmıyor).
+- Doğrulama (sonrası): py_compile OK; giveaway_panel + giveaway_end_generic_error
+  + command_docstrings + i18n_core + i18n_surfaces + autocomplete_abuse = 108 passed.
