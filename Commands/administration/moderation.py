@@ -24,6 +24,7 @@ ADMIN-EVENTS.db).
 """
 
 from core.checks import kumiho_check, evaluate_kumiho_permissions, CommandNotAllowed
+import inspect
 import logging
 import typing
 import re
@@ -43,8 +44,71 @@ from core.embed import (
 
 log = logging.getLogger(__name__)
 
+from core import i18n_store  # noqa: E402
+from core.i18n import SUPPORTED_LOCALES  # noqa: E402
+from core.i18n import plural as _plural  # noqa: E402
+from core.i18n import t as _t  # noqa: E402
+
+
 # ---------------------------------------------------------------------------
-# Görsel standart — docs/slash-migration/PLAN.md §3.3 renk paleti
+# Locale helpers (I18N-D5): resolve once per handler, then t("mod.*", loc).
+# DB-less / non-coroutine DBs (unit-test fakes) keep the legacy "tr" surface,
+# matching main._resolve_ctx_locale; real DBs use the user > guild > en chain.
+# ---------------------------------------------------------------------------
+
+async def _resolve_loc(bot, *, user_id=None, guild_id=None, interaction=None) -> str:
+    """Resolve the effective locale for a moderation surface."""
+    db = getattr(bot, "db", None)
+    if db is None:
+        return "tr"
+    getter = getattr(db, "get_user_locale", None)
+    if getter is None or not inspect.iscoroutinefunction(getter):
+        return "tr"
+    try:
+        loc = await i18n_store.resolve_locale(
+            db, user_id=user_id, guild_id=guild_id, interaction=interaction
+        )
+    except Exception:
+        log.exception("moderation: locale resolution failed; falling back to tr")
+        return "tr"
+    return loc if loc in SUPPORTED_LOCALES else "tr"
+
+
+async def _resolve_loc_for_ctx(ctx) -> str:
+    """Resolve locale from a commands.Context (prefix or hybrid)."""
+    guild = getattr(ctx, "guild", None)
+    return await _resolve_loc(
+        getattr(ctx, "bot", None),
+        user_id=getattr(getattr(ctx, "author", None), "id", None),
+        guild_id=getattr(guild, "id", None) if guild is not None else None,
+        interaction=getattr(ctx, "interaction", None),
+    )
+
+
+async def _resolve_loc_for_interaction(bot, interaction) -> str:
+    """Resolve locale from a discord.Interaction (panel/view/modal paths)."""
+    guild = getattr(interaction, "guild", None)
+    return await _resolve_loc(
+        bot,
+        user_id=getattr(getattr(interaction, "user", None), "id", None),
+        guild_id=getattr(guild, "id", None) if guild is not None else None,
+        interaction=interaction,
+    )
+
+
+async def _cog_interaction_loc(moderation_cog, interaction) -> str:
+    """Resolve locale via the cog helper; mock cogs degrade to legacy "tr"."""
+    fn = getattr(moderation_cog, "_interaction_loc", None)
+    if fn is None:
+        return "tr"
+    try:
+        loc = await fn(interaction)
+    except Exception:
+        return "tr"
+    return loc if loc in SUPPORTED_LOCALES else "tr"
+
+# ---------------------------------------------------------------------------
+# Visual standard — docs/slash-migration/PLAN.md §3.3 colour palette
 # ---------------------------------------------------------------------------
 COLOR_SUCCESS = discord.Color.from_str("#2ECC71")
 COLOR_ERROR = discord.Color.from_str("#E74C3C")
@@ -54,27 +118,33 @@ COLOR_NEUTRAL = discord.Color.from_str("#95A5A6")
 
 
 def _footer(command: str) -> str:
-    """Embed footer metni: ``Kumiho • /<komut>``."""
+    """Embed footer text: ``Kumiho • /<command>``."""
     return f"Kumiho • /{command}"
 
 
+# Labels are catalog keys (mod.slowmode_choice_*), resolved per interaction
+# locale in slowmode_seconds_autocomplete; values stay fixed choice values.
 SLOWMODE_CHOICES: tuple[tuple[str, str], ...] = (
-    ("Kapalı", "off"),
-    ("5 saniye", "5"),
-    ("10 saniye", "10"),
-    ("30 saniye", "30"),
-    ("1 dakika", "60"),
-    ("5 dakika", "300"),
+    ("mod.slowmode_choice_off", "off"),
+    ("mod.slowmode_choice_5s", "5"),
+    ("mod.slowmode_choice_10s", "10"),
+    ("mod.slowmode_choice_30s", "30"),
+    ("mod.slowmode_choice_60s", "60"),
+    ("mod.slowmode_choice_300s", "300"),
 )
 
 
 async def slowmode_seconds_autocomplete(
     interaction: discord.Interaction, current: str
 ) -> list[app_commands.Choice[str]]:
-    """``slowmode`` komutunun ``seconds`` seçeneği için hazır süre önerileri."""
+    """Preset duration suggestions for the ``slowmode`` ``seconds`` option."""
+    loc = await _resolve_loc_for_interaction(
+        getattr(interaction, "client", None), interaction
+    )
     needle = (current or "").strip().lower()
     choices: list[app_commands.Choice[str]] = []
-    for label, value in SLOWMODE_CHOICES:
+    for label_key, value in SLOWMODE_CHOICES:
+        label = _t(label_key, loc)
         if needle and needle not in label.lower() and needle not in value:
             continue
         choices.append(app_commands.Choice(name=label, value=value))
@@ -106,6 +176,10 @@ class Moderation(commands.Cog):
         except Exception:
             return False
 
+    async def _interaction_loc(self, interaction: discord.Interaction) -> str:
+        """Resolve the effective locale for a panel interaction."""
+        return await _resolve_loc_for_interaction(getattr(self, "bot", None), interaction)
+
     async def _panel_ctx(self, interaction: discord.Interaction):
         """Build a fake ctx AFTER defer (get_context before defer is forbidden)."""
         ctx = await self.bot.get_context(interaction.message)
@@ -132,15 +206,16 @@ class Moderation(commands.Cog):
     async def _send_command_confirm(self, ctx, action, payload, summary,
                                     preview: typing.Optional[str] = None,
                                     irreversible: typing.Optional[bool] = None):
-        """Dogrudan (panel disi) komut icin onay gorunumunu ctx.send ile gosterir."""
+        """Show the confirmation view for a direct (non-panel) command via ctx.send."""
+        loc = await _resolve_loc_for_ctx(ctx)
         embed = standard_embed(
-            "⚠️ İşlem Onayı",
-            _confirm_embed_text(summary, preview, irreversible),
+            _t("mod.confirm_title", loc),
+            _confirm_embed_text(summary, preview, irreversible, loc),
             COLOR_WARNING,
             footer=_footer(action),
         )
         view = ModConfirmView(self, owner_id=ctx.author.id, action=action,
-                              payload=payload, summary=summary, cmd_name=action)
+                              payload=payload, summary=summary, cmd_name=action, loc=loc)
         await ctx.send(embed=embed, view=view, ephemeral=True)
         return view
 
@@ -165,22 +240,23 @@ class Moderation(commands.Cog):
 
     async def can_moderate(self, ctx: commands.Context, user: discord.Member) -> bool:
         """Hierarchy and bot-permission checks."""
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         # Server-owner check (owner bypass)
         if ctx.author.id == ctx.guild.owner_id:
             pass  # Server owner always passes
         elif user.id == ctx.guild.owner_id:
             await ctx.send(embed=error_embed(
-                "⚠️ Hiyerarşi Hatası",
-                "Sunucu sahibine işlem yapamazsınız.",
+                _t("mod.err_hierarchy_title", loc),
+                _t("mod.err_hierarchy_owner", loc),
                 thumbnail_url=thumb,
                 footer=_footer("modpanel"),
             ), ephemeral=True)
             return False
         elif user.top_role.position >= ctx.author.top_role.position:
             await ctx.send(embed=error_embed(
-                "⚠️ Hiyerarşi Hatası",
-                "Bu kullanıcının rolü sizinkiyle eşit ya da daha yüksek.",
+                _t("mod.err_hierarchy_title", loc),
+                _t("mod.err_hierarchy_equal", loc),
                 thumbnail_url=thumb,
                 footer=_footer("modpanel"),
             ), ephemeral=True)
@@ -189,8 +265,8 @@ class Moderation(commands.Cog):
         # Bot hierarchy check
         if ctx.guild.me.top_role.position <= user.top_role.position and user.id != ctx.guild.owner_id:
             await ctx.send(embed=error_embed(
-                "❌ Bot Yetkisi Yetersiz",
-                "Benim rolüm bu kullanıcıdan daha düşük veya eşit olduğu için işlem yapamam.",
+                _t("mod.err_bot_hierarchy_title", loc),
+                _t("mod.err_bot_hierarchy", loc),
                 thumbnail_url=thumb,
                 footer=_footer("modpanel"),
             ), ephemeral=True)
@@ -1867,28 +1943,24 @@ def purge_preview_counts(messages, now=None) -> dict:
     return {"found": found, "pinned": pinned, "older_than_14d": older}
 
 
-def format_purge_preview(amount: int, counts: typing.Optional[dict]) -> str:
-    """Kullaniciya onay oncesi gosterilecek purge onizleme metni (Turkce)."""
+def format_purge_preview(amount: int, counts: typing.Optional[dict],
+                         loc: str = "tr") -> str:
+    """Purge preview text shown to the user before confirmation."""
     if not counts:
-        return (
-            f"Silinmesi istenen mesaj: en fazla **{amount}**. "
-            "(Kanal gecmisi onizleme icin okunamadi; kesin sayi silme sonrasi ozette verilir.)"
-        )
+        return _t("mod.purge_preview_fallback", loc, amount=amount)
     lines = [
-        f"Son **{amount}** mesajda **{counts['found']}** mesaj bulundu.",
+        _t("mod.purge_preview_found", loc, amount=amount, found=counts["found"]),
     ]
     if counts["older_than_14d"]:
         lines.append(
-            f"Bunlarin **{counts['older_than_14d']}** tanesi 14 gunden eski "
-            "(tek tek silinir, biraz daha yavas olabilir)."
+            _plural("mod.purge_preview_old", counts["older_than_14d"], loc)
         )
     if counts["pinned"]:
         lines.append(
-            f"**{counts['pinned']}** sabitlenmis mesaj var; "
-            "sabitlenmis mesajlar toplu silme disinda kalabilir."
+            _plural("mod.purge_preview_pinned", counts["pinned"], loc)
         )
     if counts["found"] < amount:
-        lines.append("Kanalda daha fazla mesaj yok; gercekte bulunanlar silinecek.")
+        lines.append(_t("mod.purge_preview_none_left", loc))
     return "\n".join(lines)
 
 
@@ -1916,59 +1988,66 @@ async def channel_purge_preview(channel, amount: int) -> typing.Optional[dict]:
 
 
 def _confirm_embed_text(summary, preview: typing.Optional[str] = None,
-                        irreversible: typing.Optional[bool] = None) -> str:
-    """Onay embed'i aciklama metni (panel ve dogrudan komut ortak yolu)."""
+                        irreversible: typing.Optional[bool] = None,
+                        loc: str = "tr") -> str:
+    """Confirmation embed body text (shared panel + direct-command path)."""
     parts = [f"**{summary}**"]
     if preview:
         parts.append(preview)
     if irreversible is True:
-        parts.append("⚠️ Bu işlem **geri alınamaz**. Emin değilseniz Vazgeç'e basın.")
+        parts.append(_t("mod.confirm_irreversible", loc))
     elif irreversible is False:
-        parts.append("Onaylarsanız işlem sonrası **Geri Al** seçeneği sunulacak.")
+        parts.append(_t("mod.confirm_reversible", loc))
     else:
-        parts.append("Bu işlem geri alınamayabilir. Onaylıyor musunuz?")
+        parts.append(_t("mod.confirm_generic", loc))
     return "\n\n".join(parts)
 
 
 async def _show_confirm(interaction, moderation_cog, action, payload, summary,
                         preview: typing.Optional[str] = None,
                         irreversible: typing.Optional[bool] = None):
-    """Onay gorunumunu gosterir; cagiran onceden defer() yapmis olmali.
+    """Show the confirmation view; the caller must have deferred first.
 
-    `preview`: onay oncesi ozet satirlari (orn. purge sayimlari).
-    `irreversible`: True ise ozete acik "geri alinamaz" uyarisi eklenir;
-    False ise geri-alinabilirlik belirtilir; None ise genel uyarı kalır.
+    `preview`: pre-confirmation summary lines (e.g. purge counts).
+    `irreversible`: True adds an explicit "cannot be undone" warning;
+    False notes undoability; None keeps the generic warning.
     """
+    loc = await _cog_interaction_loc(moderation_cog, interaction)
     embed = standard_embed(
-        "⚠️ İşlem Onayı",
-        _confirm_embed_text(summary, preview, irreversible),
+        _t("mod.confirm_title", loc),
+        _confirm_embed_text(summary, preview, irreversible, loc),
         COLOR_WARNING,
         footer=_footer("modpanel"),
     )
     view = ModConfirmView(moderation_cog, owner_id=interaction.user.id,
-                          action=action, payload=payload, summary=summary)
+                          action=action, payload=payload, summary=summary, loc=loc)
     await interaction.followup.send(embed=embed, view=view, ephemeral=True)
     return view
 
 
 class ModConfirmView(discord.ui.View):
-    """Yikici mod islemleri icin tek onay gorunumu (purge/kick/ban/...).
+    """Single confirmation view for destructive mod actions (purge/kick/ban/...).
 
-    Onaylanmadan hicbir yikici islem calismaz; sahibi disindaki kullanici
-    butonlari kullanamaz ve yetki onay aninda yeniden degerlendirilir.
+    Nothing destructive runs before confirmation; non-owners cannot use the
+    buttons, and permission is re-evaluated at confirmation time.
     """
 
-    def __init__(self, moderation_cog, owner_id=None, action="", payload=None, summary="", cmd_name=None):
+    def __init__(self, moderation_cog, owner_id=None, action="", payload=None, summary="", cmd_name=None, loc="tr"):
         super().__init__(timeout=120)
         self.moderation_cog = moderation_cog
         self.owner_id = owner_id
         self.action = action
         self.payload = payload or {}
         self.summary = summary
-        # Dogrudan komuttan acilan onaylarda komuta ozgu yeniden yetki denetimi;
-        # panelden acilanlarda None kalir ve _can_use_panel kullanilir.
+        # Direct-command confirmations re-check the specific command's
+        # permission; panel-opened ones keep None and use _can_use_panel.
         self.cmd_name = cmd_name
         self.done = False
+        self.btn_confirm.label = _t("mod.btn_confirm", loc)
+        self.btn_cancel.label = _t("mod.btn_cancel", loc)
+
+    async def _loc(self, interaction) -> str:
+        return await _cog_interaction_loc(self.moderation_cog, interaction)
 
     async def _reauthorized(self, interaction) -> bool:
         if self.cmd_name:
@@ -1983,20 +2062,21 @@ class ModConfirmView(discord.ui.View):
     async def _execute(self, ctx):
         cog = self.moderation_cog
         a, pl = self.action, self.payload
+        default_reason = _t("mod.reason_not_specified", await _resolve_loc_for_ctx(ctx))
         if a == "purge":
             await cog.purge(ctx, pl["amount"])
         elif a == "kick":
-            await cog.kick(ctx, pl["member"], reason=pl.get("reason", "Belirtilmedi"))
+            await cog.kick(ctx, pl["member"], reason=pl.get("reason") or default_reason)
         elif a == "ban":
-            await cog.ban(ctx, pl["member"], reason=pl.get("reason", "Belirtilmedi"))
+            await cog.ban(ctx, pl["member"], reason=pl.get("reason") or default_reason)
         elif a == "softban":
-            await cog.softban(ctx, pl["member"], days=pl.get("days", 7), reason=pl.get("reason", "Belirtilmedi"))
+            await cog.softban(ctx, pl["member"], days=pl.get("days", 7), reason=pl.get("reason") or default_reason)
         elif a == "timeout":
-            await cog.timeout(ctx, pl["member"], pl["minutes"], reason=pl.get("reason", "Belirtilmedi"))
+            await cog.timeout(ctx, pl["member"], pl["minutes"], reason=pl.get("reason") or default_reason)
         elif a == "untimeout":
-            await cog.untimeout(ctx, pl["member"], reason=pl.get("reason", "Belirtilmedi"))
+            await cog.untimeout(ctx, pl["member"], reason=pl.get("reason") or default_reason)
         elif a == "unban":
-            await cog.unban(ctx, pl["user_id"], reason=pl.get("reason", "Belirtilmedi"))
+            await cog.unban(ctx, pl["user_id"], reason=pl.get("reason") or default_reason)
         elif a == "nuke":
             await cog.nuke(ctx, pl["channel"])
         elif a == "delete_channel":
@@ -2004,17 +2084,18 @@ class ModConfirmView(discord.ui.View):
         elif a == "clearwarn":
             await cog.clearwarn(ctx, pl["warn_id"])
         else:
-            raise ValueError(f"Bilinmeyen onay aksiyonu: {a!r}")
+            raise ValueError(f"Unknown confirmation action: {a!r}")
 
-    @discord.ui.button(label="✅ Onayla", style=discord.ButtonStyle.success, emoji="✅")
+    @discord.ui.button(label="✅ Confirm", style=discord.ButtonStyle.success, emoji="✅")
     async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await self._loc(interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu onayı yalnızca işlemi başlatan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_confirm", loc), ephemeral=True)
         if self.done:
-            return await interaction.followup.send("ℹ️ Bu işlem için onay zaten kullanıldı.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.confirm_already_used", loc), ephemeral=True)
         if not await self._reauthorized(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True
@@ -2024,33 +2105,33 @@ class ModConfirmView(discord.ui.View):
         try:
             await self._execute(ctx)
         except Exception:
-            log.exception("ModPanel onayli islem basarisiz: %s", self.action)
-            # UX-I: ham hata metni kullaniciya gitmez (UX-B kurali); detay logda.
-            return await interaction.followup.send("❌ İşlem uygulanamadı. Durumu kontrol edip gerekirse manuel düzeltin.", ephemeral=True)
-        await interaction.followup.send(f"✅ İşlem uygulandı: {self.summary}", ephemeral=True)
+            log.exception("ModPanel confirmed action failed: %s", self.action)
+            # UX-I: raw error text never reaches the user (UX-B rule); detail stays in logs.
+            return await interaction.followup.send(_t("mod.confirm_failed", loc), ephemeral=True)
+        await interaction.followup.send(_t("mod.confirm_done", loc, summary=self.summary), ephemeral=True)
 
-    @discord.ui.button(label="❌ Vazgeç", style=discord.ButtonStyle.secondary, emoji="❌")
+    @discord.ui.button(label="❌ Cancel", style=discord.ButtonStyle.secondary, emoji="❌")
     async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await self._loc(interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu onayı yalnızca işlemi başlatan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_confirm", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True
-        await interaction.followup.send(f"↩️ İşlem iptal edildi: {self.summary}", ephemeral=True)
+        await interaction.followup.send(_t("mod.confirm_cancelled", loc, summary=self.summary), ephemeral=True)
 
 
 class ModUndoView(discord.ui.View):
-    """Islem sonrasi tek kullanimlik "Geri Al" gorunumu.
+    """Single-use post-action "Undo" view.
 
-    `on_undo(interaction)` geri alma islemini yapar ve sonuc metnini doner.
-    Sahibi disindaki kullanici butonu kullanamaz; yetki geri alma aninda
-    yeniden degerlendirilir (panel deseniyle ayni). Geri alma basarisiz
-    olursa kullaniciya acikca "manuel duzeltmeniz gerekebilir" denir —
-    sessizce yutulmaz.
+    `on_undo(interaction)` performs the undo and returns the result text.
+    Non-owners cannot use the button; permission is re-evaluated at undo
+    time (same pattern as the panel). A failed undo tells the user plainly
+    that manual fixing may be needed — never swallowed silently.
     """
 
-    def __init__(self, moderation_cog, owner_id=None, on_undo=None, summary="", timeout=180, cmd_name=None):
+    def __init__(self, moderation_cog, owner_id=None, on_undo=None, summary="", timeout=180, cmd_name=None, loc="tr"):
         super().__init__(timeout=timeout)
         self.moderation_cog = moderation_cog
         self.owner_id = owner_id
@@ -2058,6 +2139,11 @@ class ModUndoView(discord.ui.View):
         self.summary = summary
         self.cmd_name = cmd_name
         self.done = False
+        self.btn_undo.label = _t("mod.btn_undo", loc)
+        self.btn_dismiss.label = _t("common.close", loc)
+
+    async def _loc(self, interaction) -> str:
+        return await _cog_interaction_loc(self.moderation_cog, interaction)
 
     async def _reauthorized(self, interaction) -> bool:
         if self.cmd_name:
@@ -2069,209 +2155,236 @@ class ModUndoView(discord.ui.View):
         # tamami owner gonderiyor, varsayilan kapali olmali.
         return interaction.user.id == self.owner_id
 
-    @discord.ui.button(label="↩️ Geri Al", style=discord.ButtonStyle.primary, emoji="↩️")
+    @discord.ui.button(label="↩️ Undo", style=discord.ButtonStyle.primary, emoji="↩️")
     async def btn_undo(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await self._loc(interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu geri almayı yalnızca işlemi yapan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_undo", loc), ephemeral=True)
         if self.done:
-            return await interaction.followup.send("ℹ️ Bu geri alma zaten kullanıldı.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.undo_already_used", loc), ephemeral=True)
         if not await self._reauthorized(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         if self.on_undo is None:
-            return await interaction.followup.send("ℹ️ Bu işlem için geri alma tanımlı değil.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.undo_not_defined", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True
         try:
             result = await self.on_undo(interaction)
         except Exception:
-            log.exception("ModPanel geri alma basarisiz: %s", self.summary)
-            # UX-I: ham hata metni kullaniciya gitmez (UX-B kurali); detay logda.
+            log.exception("ModPanel undo failed: %s", self.summary)
+            # UX-I: raw error text never reaches the user (UX-B rule); detail stays in logs.
             return await interaction.followup.send(
-                "❌ Geri alma uygulanamadı.\nDurumu manuel düzeltmeniz gerekebilir.", ephemeral=True)
-        await interaction.followup.send(f"↩️ Geri alındı: {result or self.summary}", ephemeral=True)
+                _t("mod.undo_failed", loc), ephemeral=True)
+        await interaction.followup.send(_t("mod.undo_result", loc, result=result or self.summary), ephemeral=True)
 
-    @discord.ui.button(label="Kapat", style=discord.ButtonStyle.secondary, emoji="✖️")
+    @discord.ui.button(label="Close", style=discord.ButtonStyle.secondary, emoji="✖️")
     async def btn_dismiss(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await self._loc(interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu görünümü yalnızca işlemi yapan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_view", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True
-        await interaction.followup.send("ℹ️ Geri alma kapatıldı; işlem aynen kaldı.", ephemeral=True)
+        await interaction.followup.send(_t("mod.undo_dismissed", loc), ephemeral=True)
 
 
-class ReasonModal(discord.ui.Modal, title='İşlem Sebebi'):
+class ReasonModal(discord.ui.Modal, title='Reason'):
     reason = discord.ui.TextInput(
-        label='Sebep',
+        label='Reason',
         style=discord.TextStyle.paragraph,
-        placeholder='Neden bu işlemi yapıyorsunuz? (İsteğe bağlı)',
+        placeholder='Why are you taking this action? (Optional)',
         required=False,
         max_length=300
     )
 
-    def __init__(self, action: str, member: discord.Member, moderation_cog):
+    def __init__(self, action: str, member: discord.Member, moderation_cog, loc="tr"):
         super().__init__()
         self.action = action
         self.member = member
         self.moderation_cog = moderation_cog
-        self.title = f"{action.capitalize()} - {member.display_name}"
+        self.title = _t("mod.modal_reason_title", loc, action=action.capitalize(), member=member.display_name)
+        self.reason.label = _t("mod.modal_reason_label", loc)
+        self.reason.placeholder = _t("mod.modal_reason_placeholder", loc)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
-        reason_val = self.reason.value or "Belirtilmedi"
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        reason_val = self.reason.value or _t("mod.reason_not_specified", loc)
         if self.action not in ("kick", "ban", "softban"):
-            return await interaction.followup.send("❌ Geçersiz işlem.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.modal_invalid_action", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
-        summary = f"{self.member.mention} için `{self.action}` işlemi (Sebep: {reason_val})"
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+        summary = _t("mod.summary_action_reason", loc, mention=self.member.mention, action=self.action, reason=reason_val)
         await _show_confirm(interaction, self.moderation_cog, self.action,
                             {"member": self.member, "reason": reason_val}, summary,
                             irreversible=(self.action != "ban"))
 
 
-class TimeoutModal(discord.ui.Modal, title='Susturma (Mute)'):
+class TimeoutModal(discord.ui.Modal, title='Timeout'):
     duration = discord.ui.TextInput(
-        label='Süre (w-d-h-m)',
+        label='Duration (w-d-h-m)',
         style=discord.TextStyle.short,
-        placeholder='Örn: 1d 2h 30m',
+        placeholder='E.g. 1d 2h 30m',
         required=True,
         max_length=50
     )
     reason = discord.ui.TextInput(
-        label='Sebep',
+        label='Reason',
         style=discord.TextStyle.paragraph,
-        placeholder='Neden susturuyorsunuz? (İsteğe bağlı)',
+        placeholder='Why are you muting? (Optional)',
         required=False,
         max_length=300
     )
 
-    def __init__(self, member: discord.Member, moderation_cog):
+    def __init__(self, member: discord.Member, moderation_cog, loc="tr"):
         super().__init__()
         self.member = member
         self.moderation_cog = moderation_cog
+        self.title = _t("mod.modal_timeout_title", loc)
+        self.duration.label = _t("mod.modal_timeout_duration_label", loc)
+        self.duration.placeholder = _t("mod.modal_timeout_duration_placeholder", loc)
+        self.reason.label = _t("mod.modal_reason_label", loc)
+        self.reason.placeholder = _t("mod.modal_timeout_reason_placeholder", loc)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
-        reason_val = self.reason.value or "Belirtilmedi"
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        reason_val = self.reason.value or _t("mod.reason_not_specified", loc)
         minutes = parse_timeout_duration(self.duration.value)
         if minutes <= 0:
-            return await interaction.followup.send("❌ Geçersiz süre formatı! Lütfen '1d 2h' gibi bir format kullanın.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.timeout_invalid_format", loc), ephemeral=True)
         if minutes > 40320:
-            return await interaction.followup.send("❌ Maksimum 28 gün (40320 dakika) susturabilirsiniz.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.timeout_too_long", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
-        summary = f"{self.member.mention} {minutes} dakika susturulacak (Sebep: {reason_val})"
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+        summary = _t("mod.summary_timeout", loc, mention=self.member.mention, minutes=minutes, reason=reason_val)
         await _show_confirm(interaction, self.moderation_cog, "timeout",
                             {"member": self.member, "minutes": minutes, "reason": reason_val}, summary,
                             irreversible=False)
 
 
-class PurgeModal(discord.ui.Modal, title='Mesajları Temizle'):
+class PurgeModal(discord.ui.Modal, title='Clear Messages'):
     amount = discord.ui.TextInput(
-        label='Silinecek Mesaj Sayısı',
+        label='Number of Messages to Delete',
         style=discord.TextStyle.short,
-        placeholder='1-500 arası bir sayı',
+        placeholder='A number between 1-500',
         required=True,
         max_length=4
     )
 
-    def __init__(self, moderation_cog):
+    def __init__(self, moderation_cog, loc="tr"):
         super().__init__()
         self.moderation_cog = moderation_cog
+        self.title = _t("mod.modal_purge_title", loc)
+        self.amount.label = _t("mod.modal_purge_label", loc)
+        self.amount.placeholder = _t("mod.modal_purge_placeholder", loc)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         amt = parse_purge_amount(self.amount.value)
         if amt is None:
-            return await interaction.followup.send("❌ Lütfen 1-500 arasında geçerli bir sayı girin.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.purge_invalid_number", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         channel = interaction.channel
-        ch_name = getattr(channel, "mention", None) or getattr(channel, "name", "bu kanal")
-        summary = f"{ch_name} kanalından {amt} mesaj toplu silinecek"
-        preview = format_purge_preview(amt, await channel_purge_preview(channel, amt))
+        ch_name = getattr(channel, "mention", None) or getattr(channel, "name", None) or _t("mod.this_channel", loc)
+        summary = _t("mod.summary_purge", loc, channel=ch_name, amount=amt)
+        preview = format_purge_preview(amt, await channel_purge_preview(channel, amt), loc)
         await _show_confirm(interaction, self.moderation_cog, "purge", {"amount": amt}, summary,
                             preview=preview, irreversible=True)
 
 
-class UnbanModal(discord.ui.Modal, title='Ban Kaldır (Unban)'):
+class UnbanModal(discord.ui.Modal, title='Remove Ban (Unban)'):
     user_id_input = discord.ui.TextInput(
-        label='Kullanıcı ID',
+        label='User ID',
         style=discord.TextStyle.short,
-        placeholder='Banı kaldırılacak kullanıcının IDsi',
+        placeholder='ID of the user whose ban will be removed',
         required=True,
         max_length=20
     )
     reason = discord.ui.TextInput(
-        label='Sebep',
+        label='Reason',
         style=discord.TextStyle.paragraph,
-        placeholder='Neden banı kaldırıyorsunuz? (İsteğe bağlı)',
+        placeholder='Why are you removing the ban? (Optional)',
         required=False,
         max_length=300
     )
 
-    def __init__(self, moderation_cog):
+    def __init__(self, moderation_cog, loc="tr"):
         super().__init__()
         self.moderation_cog = moderation_cog
+        self.title = _t("mod.modal_unban_title", loc)
+        self.user_id_input.label = _t("mod.field_user_id", loc)
+        self.user_id_input.placeholder = _t("mod.modal_unban_id_placeholder", loc)
+        self.reason.label = _t("mod.modal_reason_label", loc)
+        self.reason.placeholder = _t("mod.modal_unban_reason_placeholder", loc)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         raw = (self.user_id_input.value or "").strip()
         if not raw.isdigit():
-            return await interaction.followup.send("❌ Geçerli bir kullanıcı ID girin (sadece rakam).", ephemeral=True)
+            return await interaction.followup.send(_t("mod.unban_invalid_id", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
-        reason_val = self.reason.value or "Belirtilmedi"
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+        reason_val = self.reason.value or _t("mod.reason_not_specified", loc)
         user_id = int(raw)
-        summary = f"<@{user_id}> kullanıcısının banı kaldırılacak (Sebep: {reason_val})"
+        summary = _t("mod.summary_unban", loc, user_id=user_id, reason=reason_val)
         await _show_confirm(interaction, self.moderation_cog, "unban",
                             {"user_id": user_id, "reason": reason_val}, summary)
 
 
-class SlowmodeModal(discord.ui.Modal, title='Kanal Yavaş Modu'):
+class SlowmodeModal(discord.ui.Modal, title='Channel Slowmode'):
     seconds = discord.ui.TextInput(
-        label='Bekleme Süresi (Saniye veya "off")',
+        label='Delay (Seconds or "off")',
         style=discord.TextStyle.short,
-        placeholder='Örn: 5, 10, 60 veya off',
+        placeholder='E.g. 5, 10, 60 or off',
         required=True,
         max_length=10
     )
 
-    def __init__(self, moderation_cog):
+    def __init__(self, moderation_cog, loc="tr"):
         super().__init__()
         self.moderation_cog = moderation_cog
+        self.title = _t("mod.modal_slowmode_title", loc)
+        self.seconds.label = _t("mod.modal_slowmode_label", loc)
+        self.seconds.placeholder = _t("mod.modal_slowmode_placeholder", loc)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         ctx = await self.moderation_cog._panel_ctx(interaction)
         await self.moderation_cog.slowmode(ctx, seconds=self.seconds.value.strip(), channel=interaction.channel)
-        await interaction.followup.send("✅ Yavaş mod güncellendi.", ephemeral=True)
+        await interaction.followup.send(_t("mod.slowmode_updated", loc), ephemeral=True)
 
 
 class MemberSelect(discord.ui.UserSelect):
-    def __init__(self, action: str, moderation_cog, owner_id=None):
-        super().__init__(placeholder="İşlem yapılacak üyeyi seçin...", min_values=1, max_values=1)
+    def __init__(self, action: str, moderation_cog, owner_id=None, loc="tr"):
+        super().__init__(placeholder=_t("mod.member_select_placeholder", loc), min_values=1, max_values=1)
         self.action_type = action
         self.moderation_cog = moderation_cog
         self.owner_id = owner_id
 
     async def callback(self, interaction: discord.Interaction):
         member = self.values[0]
-        # Modal acma yolu defer edemez (modal ilk yanittir); yetki once kontrol edilir.
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        # The modal-opening path cannot defer (the modal is the first
+        # response); permission is checked first.
         if interaction.user.id != self.owner_id:
-            return await interaction.response.send_message("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.response.send_message(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.response.send_message("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.response.send_message(_t("mod.no_permission_panel", loc), ephemeral=True)
         if not isinstance(member, discord.Member):
-            return await interaction.response.send_message("❌ Sadece sunucudaki üyeleri seçebilirsiniz.", ephemeral=True)
+            return await interaction.response.send_message(_t("mod.member_select_only_members", loc), ephemeral=True)
 
         if self.action_type in ["kick", "ban", "softban"]:
-            modal = ReasonModal(self.action_type, member, self.moderation_cog)
+            modal = ReasonModal(self.action_type, member, self.moderation_cog, loc=loc)
             await interaction.response.send_modal(modal)
         elif self.action_type == "warns":
             await interaction.response.defer(ephemeral=True)
@@ -2280,22 +2393,22 @@ class MemberSelect(discord.ui.UserSelect):
         elif self.action_type == "timeout":
             if member.is_timed_out():
                 await interaction.response.defer(ephemeral=True)
-                summary = f"{member.mention} kullanıcısının susturması kaldırılacak"
+                summary = _t("mod.summary_untimeout_panel", loc, mention=member.mention)
                 await _show_confirm(interaction, self.moderation_cog, "untimeout",
-                                    {"member": member, "reason": "ModPanel üzerinden kaldırıldı"}, summary)
+                                    {"member": member, "reason": _t("mod.reason_panel_untimeout_removed", loc)}, summary)
             else:
-                modal = TimeoutModal(member, self.moderation_cog)
+                modal = TimeoutModal(member, self.moderation_cog, loc=loc)
                 await interaction.response.send_modal(modal)
 
 
 class MemberSelectView(discord.ui.View):
-    def __init__(self, action: str, moderation_cog, owner_id=None):
+    def __init__(self, action: str, moderation_cog, owner_id=None, loc="tr"):
         super().__init__(timeout=120)
-        self.add_item(MemberSelect(action, moderation_cog, owner_id=owner_id))
+        self.add_item(MemberSelect(action, moderation_cog, owner_id=owner_id, loc=loc))
 
 
 class ModPanelView(discord.ui.View):
-    """Tek giris noktasi `f.modpanel`: buton -> (uye secimi/modal) -> onay -> islem."""
+    """Single entry point `f.modpanel`: button -> (member select/modal) -> confirm -> action."""
 
     def __init__(self, moderation_cog, owner_id=None):
         super().__init__(timeout=None)
@@ -2309,64 +2422,75 @@ class ModPanelView(discord.ui.View):
 
     async def _open_member_select(self, interaction, action, prompt):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
-        await interaction.followup.send(prompt, view=MemberSelectView(action, self.moderation_cog, owner_id=self.owner_id), ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+        await interaction.followup.send(prompt, view=MemberSelectView(action, self.moderation_cog, owner_id=self.owner_id, loc=loc), ephemeral=True)
 
     async def _open_modal_checked(self, interaction, modal):
-        # Modal ilk yanit olmak zorunda; defer edilemez, yetki modal oncesi kontrol edilir.
+        # The modal must be the first response; it cannot be deferred, so
+        # permission is checked before opening it.
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.response.send_message("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.response.send_message(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.response.send_message("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.response.send_message(_t("mod.no_permission_panel", loc), ephemeral=True)
         await interaction.response.send_modal(modal)
 
     @discord.ui.button(label="Kick", style=discord.ButtonStyle.danger, emoji="👢", row=0)
     async def btn_kick(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_member_select(interaction, "kick", "Kimi sunucudan atacaksınız?")
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_member_select(interaction, "kick", _t("mod.panel_prompt_kick", loc))
 
     @discord.ui.button(label="Ban", style=discord.ButtonStyle.danger, emoji="🔨", row=0)
     async def btn_ban(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_member_select(interaction, "ban", "Kimi yasaklayacaksınız?")
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_member_select(interaction, "ban", _t("mod.panel_prompt_ban", loc))
 
     @discord.ui.button(label="Softban", style=discord.ButtonStyle.danger, emoji="🧹", row=0)
     async def btn_softban(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_member_select(interaction, "softban", "Kime softban uygulayacaksınız (Mesajları silinip atılacak)?")
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_member_select(interaction, "softban", _t("mod.panel_prompt_softban", loc))
 
     @discord.ui.button(label="Mute/Unmute", style=discord.ButtonStyle.secondary, emoji="⏱️", row=0)
     async def btn_mute(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_member_select(interaction, "timeout", "Kimi susturacaksınız (veya susturmasını kaldıracaksınız)?")
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_member_select(interaction, "timeout", _t("mod.panel_prompt_timeout", loc))
 
     @discord.ui.button(label="Unban", style=discord.ButtonStyle.primary, emoji="✅", row=0)
     async def btn_unban(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_modal_checked(interaction, UnbanModal(self.moderation_cog))
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_modal_checked(interaction, UnbanModal(self.moderation_cog, loc=loc))
 
     @discord.ui.button(label="Purge", style=discord.ButtonStyle.primary, emoji="🧹", row=1)
     async def btn_purge(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_modal_checked(interaction, PurgeModal(self.moderation_cog))
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_modal_checked(interaction, PurgeModal(self.moderation_cog, loc=loc))
 
     @discord.ui.button(label="Nuke", style=discord.ButtonStyle.danger, emoji="☢️", row=1)
     async def btn_nuke(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         channel = interaction.channel
-        ch_name = getattr(channel, "mention", None) or getattr(channel, "name", "bu kanal")
+        ch_name = getattr(channel, "mention", None) or getattr(channel, "name", None) or _t("mod.this_channel", loc)
         await _show_confirm(interaction, self.moderation_cog, "nuke",
-                            {"channel": channel}, f"{ch_name} kanalı sıfırlanacak (nuke)",
+                            {"channel": channel}, _t("mod.summary_nuke_panel", loc, channel=ch_name),
                             irreversible=True)
 
     @discord.ui.button(label="Lock / Unlock", style=discord.ButtonStyle.secondary, emoji="🔒", row=1)
     async def btn_lock(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         if interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send("❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True)
+            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
         ctx = await self.moderation_cog._panel_ctx(interaction)
         channel = interaction.channel
         perms = channel.overwrites_for(ctx.guild.default_role)
@@ -2374,15 +2498,16 @@ class ModPanelView(discord.ui.View):
         if perms.send_messages is False:
             perms.send_messages = None
             await channel.set_permissions(ctx.guild.default_role, overwrite=perms, reason="ModPanel: Unlock")
-            await interaction.followup.send("✅ Kanal kilidi açıldı.", ephemeral=True)
+            await interaction.followup.send(_t("mod.channel_unlocked", loc), ephemeral=True)
         else:
             perms.send_messages = False
             await channel.set_permissions(ctx.guild.default_role, overwrite=perms, reason="ModPanel: Lock")
-            await interaction.followup.send("✅ Kanal kilitlendi.", ephemeral=True)
+            await interaction.followup.send(_t("mod.channel_locked", loc), ephemeral=True)
 
     @discord.ui.button(label="Slowmode", style=discord.ButtonStyle.secondary, emoji="⏳", row=1)
     async def btn_slowmode(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await self._open_modal_checked(interaction, SlowmodeModal(self.moderation_cog))
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_modal_checked(interaction, SlowmodeModal(self.moderation_cog, loc=loc))
 
 
 async def setup(bot: commands.Bot) -> None:

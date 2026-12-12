@@ -54,3 +54,23 @@
 - Sonrası etki taraması: `_update_status` çağıranları yine approve/deny/consider (slash+prefix
   hybrid) + ux dalındaki panel yolu (imza aynı, uyumlu); kırılım yok.
 - Kapsam: push/deploy/SSH/.env/şema yok; tek commit `night/suggestions-status-log` dalında.
+
+## I18N-D5: moderation.py tam ingestion (t_fd078110)
+
+### 0. Baslangic / etki analizi (degisiklik oncesi)
+- `git merge night/final5-i18n-integration` calisti (calisma agaci temiz, dal mevcut).
+- Dosya: `Commands/administration/moderation.py` 2389 satir (FINAL5 sonrasi).
+- Etki: baska cog/core bu modulu import etmiyor (yalniz testler); `format_purge_preview`
+  imzasi testlerce cagriliyor (`test_trust_confirm_undo`) -> `loc="tr"` varsayilani ile uyumlu eklenecek.
+- Baseline: moderation+i18n test paketi (10 dosya) degisiklik oncesi **173 passed**.
+- Desen: `loc` bir kez cozulur (`i18n_store.resolve_locale`), metin `t("mod.*", loc, **params)`.
+  DB'de coroutine `get_user_locale` yoksa / cozum cokerse legacy `"tr"` fallback
+  (`main._resolve_ctx_locale` + onboarding deseni; sahte-DB testleri TR bekliyor).
+- Slash `description=`/`describe()`: `app_commands.locale_str("cmd.<ad>.help" / "mod.param_*")`
+  (Translator yalniz locale_str'i cevirir; `cmd.description` str olarak doner, mevcut
+  `test_02_every_slash_command_has_turkish_description` uzunkuk/no-empty kontrolleri korunur).
+  Prefix-only shim `description=`'lari duz EN literal (prefix yardimi `cmd.*.help` anahtarindan).
+- `category = "Moderasyon"` DOKUNULMADI: main.py `_HELP_CATEGORY_KEYS` lookup anahtari
+  (string-dispatch riski); lokalizasyon zaten `help.category_moderasyon` uzerinden.
+- Tanmlayicilar (fonksiyon/degisken adlari) cogunlukla zaten EN; TR olanlar
+  (`kayit_group` callback vb.) registry/dispatch riski nedeniyle degistirilmedi.
