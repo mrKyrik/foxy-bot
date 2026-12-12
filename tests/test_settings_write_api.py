@@ -1,0 +1,656 @@
+"""Settings-yazma API testleri: GET/POST /api/settings/{guild}, tickets, channel-setting.
+
+Kapsam (web/api/main.py):
+- GET  /api/settings/{guild}        (:1520, verify_guild_access — read yeterli)
+- POST /api/settings/tickets/{guild}(:1587, verify_write_access — None alanlar atlanır)
+- POST /api/settings/{guild}        (:1667, verify_write_access — TOGGLE_COLUMNS dışı -> 400,
+                                     on/off çift tabloya yazılır: db_log_settings + log_settings)
+- POST /api/channel-setting/{guild} (:1704, verify_write_access — CHANNEL_COLUMNS dışı -> 400,
+                                     channel_id=None kanalı temizler)
+- no-DB (get_db_connection -> None): üç POST da 500 "Veritabanına bağlanılamadı";
+  GET ise tanımsız ``private_voice``/``ticket_settings`` değişkeni nedeniyle NameError fırlatıp
+  500 döner (main.py:1575'teki mevcut davranış pinlenir, ürün kodu bu kartta değişmez).
+
+Dışarıda bırakıldı: oda-kurulum POST/DELETE (:592/:639) canlı Discord çağrısı yapar.
+
+Desen: tests/test_panel_auth_api.py (gerçek JWT + fake DB get_db_connection patch).
+Ancak settings handler'ları panel_auth'tan farklı olarak ``async with`` kullanmaz;
+``user_conn = await get_db_connection()`` deyip doğrudan ``cursor()/commit()/close()``
+çağırır (main.py:1589,1673,1713). Fake DB bu yüzden hem async-context-manager
+(non-owner üye doğrulaması için) hem de doğrudan bağlantı nesnesi olarak çalışır.
+Canlı DB'ye dokunulmaz.
+"""
+
+import os
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+import httpx
+import jwt
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+from web.api import main as api_main  # noqa: E402
+from web.api.main import CHANNEL_COLUMNS, JWT_SECRET, TOGGLE_COLUMNS, app  # noqa: E402
+
+GUILD_ID = "999888777666555444"
+USER_ID = "111222333444555666"
+CHANNEL_ID = "333444555666777888"
+
+WRITE_REQUIRED_DETAIL = "Bu işlemi yapmak için düzenleme (yazma) yetkiniz yok."
+GUILD_FORBIDDEN_DETAIL = "Bu sunucuyu yönetme yetkiniz yok."
+NO_DB_DETAIL = "Veritabanına bağlanılamadı"
+
+
+def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
+    payload = {
+        "type": "access",
+        "user_id": USER_ID,
+        "allowed_guilds": list(allowed_guilds),
+        "owned_guilds": list(owned_guilds),
+        "exp": datetime.now(timezone.utc) + timedelta(hours=1),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+
+
+def _owner_headers() -> dict:
+    token = _make_token(allowed_guilds=[GUILD_ID], owned_guilds=[GUILD_ID])
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _member_headers(*, allowed_guilds=(GUILD_ID,)) -> dict:
+    """Owner olmayan üye; permission_level claim değildir, fake DB belirler."""
+    token = _make_token(allowed_guilds=list(allowed_guilds), owned_guilds=[])
+    return {"Authorization": f"Bearer {token}"}
+
+
+class _FakeCursor:
+    """verify_guild_access + settings/tickets/channel sorgularını SQL'e göre yanıtlar."""
+
+    def __init__(self, db):
+        self._db = db
+        self._kind = None
+        self.rowcount = 1
+
+    async def execute(self, sql, params=None):
+        self._db.executed.append((sql, params))
+        lowered = " ".join(str(sql).lower().split())
+        if "from panel_access_controls" in lowered and "target_type = 'user'" in lowered:
+            self._kind = "user_perm"  # verify_guild_access'in 1. sorgusu (main.py:319)
+        elif "from user_current_roles" in lowered:
+            self._kind = "roles"  # verify_guild_access'in 2. sorgusu (main.py:323)
+        elif "from panel_access_controls" in lowered and "target_type = 'role'" in lowered:
+            self._kind = "role_perms"
+        elif "from db_log_settings" in lowered:
+            self._kind = "db_settings"  # GET şalter satırı (main.py:1535)
+        elif "from private_voice_hubs" in lowered:
+            self._kind = "pv_hub"  # GET private voice (main.py:1552)
+        elif "from ticket_settings" in lowered:
+            self._kind = "ticket_row"  # GET (1563) / POST varoluş kontrolü (1601)
+        elif "from log_settings" in lowered:
+            self._kind = "log_settings"  # GET kanal satırı (main.py:1546)
+        else:
+            self._kind = "write"  # INSERT/UPDATE/ALTER/DELETE
+
+    async def fetchone(self):
+        if self._kind == "user_perm" and self._db.user_permission is not None:
+            return {"permission_level": self._db.user_permission}
+        if self._kind == "db_settings":
+            return self._db.db_settings_row
+        if self._kind == "log_settings":
+            return self._db.log_settings_row
+        if self._kind == "pv_hub":
+            return self._db.pv_row
+        if self._kind == "ticket_row":
+            return self._db.ticket_row
+        return None
+
+    async def fetchall(self):
+        if self._kind == "roles":
+            return [{"role_id": role_id} for role_id in self._db.user_roles]
+        if self._kind == "role_perms":
+            return [{"permission_level": p} for p in self._db.role_permissions]
+        return []
+
+
+class _FakeDb:
+    """Bağlantı nesnesi + async context manager (``async with await get_db_connection()``).
+
+    Handler'lar ``await get_db_connection()`` sonucunu doğrudan kullanır;
+    verify_guild_access ise ``async with ... as conn`` kullanır (main.py:313).
+    İkisi de aynı nesneyle karşılanır.
+    """
+
+    def __init__(self, *, conn=True, user_permission=None, user_roles=(),
+                 role_permissions=(), db_settings_row=None, log_settings_row=None,
+                 pv_row=None, ticket_row=None):
+        self.conn = object() if conn else None
+        self.user_permission = user_permission
+        self.user_roles = tuple(user_roles)
+        self.role_permissions = tuple(role_permissions)
+        self.db_settings_row = db_settings_row
+        self.log_settings_row = log_settings_row
+        self.pv_row = pv_row
+        self.ticket_row = ticket_row
+        self.executed = []
+        self.committed = False
+        self.closed = False
+
+    def cursor(self):
+        return _FakeCursor(self)
+
+    async def commit(self):
+        self.committed = True
+
+    async def close(self):
+        self.closed = True
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *a):
+        await self.close()
+        return False
+
+
+class _FakeRaiseDb(_FakeDb):
+    """Her execute'ta hata fırlatan cursor (DB hatası -> handler 500 dalları)."""
+
+    def cursor(self):
+        db = self
+
+        class _RaisingCursor(_FakeCursor):
+            async def execute(self, sql, params=None):
+                db.executed.append((sql, params))
+                raise RuntimeError("SECRET_DB_DOWN")
+
+        return _RaisingCursor(db)
+
+
+def _fake_connection_factory(db, calls):
+    """``await get_db_connection()`` -> db nesnesini döndüren fabrika."""
+
+    async def _get_db_connection(*a, **kw):
+        calls.append(1)
+        return db
+
+    return _get_db_connection
+
+
+async def _none_connection_factory(*a, **kw):
+    """Bağlantı kurulamadığında ``if not user_conn`` dallarına düşürür."""
+    return None
+
+
+def _norm(sql) -> str:
+    return " ".join(str(sql).lower().split())
+
+
+class TestSettingsWriteAPI(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        api_main.ip_request_counts.clear()
+        self.transport = httpx.ASGITransport(app=app)
+        self.client = httpx.AsyncClient(
+            transport=self.transport, base_url="http://test")
+
+    async def asyncTearDown(self):
+        await self.client.aclose()
+
+    def _patch_db(self, db):
+        calls = []
+        return patch.object(api_main, "get_db_connection",
+                            _fake_connection_factory(db, calls)), calls
+
+    async def _call_all_endpoints(self, headers):
+        return {
+            "GET settings": await self.client.get(
+                f"/api/settings/{GUILD_ID}", headers=headers),
+            "POST settings": await self.client.post(
+                f"/api/settings/{GUILD_ID}",
+                json={"setting_name": "msg_delete_on", "state": "on"},
+                headers=headers),
+            "POST tickets": await self.client.post(
+                f"/api/settings/tickets/{GUILD_ID}",
+                json={"category_id": CHANNEL_ID}, headers=headers),
+            "POST channel": await self.client.post(
+                f"/api/channel-setting/{GUILD_ID}",
+                json={"column": "msg_channel", "channel_id": CHANNEL_ID},
+                headers=headers),
+        }
+
+    # ------------------------------------------------------------------ 401
+
+    async def test_missing_token_returns_401_on_all_endpoints(self):
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            responses = await self._call_all_endpoints(headers={})
+        for name, res in responses.items():
+            with self.subTest(endpoint=name):
+                self.assertEqual(res.status_code, 401)
+        self.assertEqual(calls, [])
+
+    # ------------------------------------------------------------------ 403
+
+    async def test_token_without_guild_returns_403(self):
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.get(
+                f"/api/settings/{GUILD_ID}",
+                headers=_member_headers(allowed_guilds=["000111222333444555"]))
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(res.json().get("detail"), GUILD_FORBIDDEN_DETAIL)
+
+    async def test_read_member_can_get_but_writes_forbidden(self):
+        """verify_guild_access read verir (main.py:1521); verify_write_access 403 atar (:1588/:1668/:1705)."""
+        db = _FakeDb(user_permission="read")
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            responses = await self._call_all_endpoints(headers=_member_headers())
+        self.assertEqual(responses["GET settings"].status_code, 200)
+        for name in ("POST settings", "POST tickets", "POST channel"):
+            with self.subTest(endpoint=name):
+                self.assertEqual(responses[name].status_code, 403)
+                self.assertEqual(responses[name].json().get("detail"),
+                                 WRITE_REQUIRED_DETAIL)
+        # İzin çözümü panel_access_controls'ta (guild, user) satırını sorar.
+        user_perm_params = [
+            params for sql, params in db.executed
+            if "target_type = 'user'" in _norm(sql)
+        ]
+        self.assertTrue(user_perm_params)
+        self.assertEqual(user_perm_params[0], (GUILD_ID, USER_ID))
+        self.assertFalse(any(
+            _norm(sql).startswith(("insert", "update"))
+            for sql, _ in db.executed))
+        self.assertFalse(db.committed)
+
+    async def test_write_member_can_post_toggle(self):
+        db = _FakeDb(user_permission="write")
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/settings/{GUILD_ID}",
+                json={"setting_name": "msg_delete_on", "state": "off"},
+                headers=_member_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["state"], "off")
+        self.assertTrue(db.committed)
+
+    # ------------------------------------------------------------------ GET
+
+    async def test_get_defaults_when_no_rows(self):
+        """Satır yoksa: tüm şalterler 'on', kanallar None, pv/ticket boş (main.py:1541-1570)."""
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.get(
+                f"/api/settings/{GUILD_ID}", headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["guild_id"], GUILD_ID)
+        self.assertEqual(body["settings"], {tk: "on" for tk in TOGGLE_COLUMNS})
+        self.assertEqual(body["channels"], {ck: None for ck in CHANNEL_COLUMNS})
+        self.assertEqual(body["private_voice"], {})
+        self.assertEqual(body["ticket_settings"], {})
+        selects = [_norm(sql) for sql, _ in db.executed]
+        self.assertTrue(any("from db_log_settings" in s for s in selects))
+        self.assertTrue(any("from log_settings" in s for s in selects))
+        self.assertTrue(any("from private_voice_hubs" in s for s in selects))
+        self.assertTrue(any("from ticket_settings" in s for s in selects))
+
+    async def test_get_maps_toggle_values_channels_and_rows(self):
+        """0 -> 'off'; 1/None/eksik -> 'on' (main.py:1539-1540); kanal/pv/ticket aynen döner."""
+        db_row: dict = {tk: 1 for tk in TOGGLE_COLUMNS}
+        db_row["msg_delete_on"] = 0
+        db_row["ses_join_on"] = None  # None != 0 -> 'on'
+        del db_row["mod_role_on"]     # eksik kolon .get -> None -> 'on'
+        db = _FakeDb(
+            db_settings_row=db_row,
+            log_settings_row={"msg_channel": CHANNEL_ID, "oda_channel": None},
+            pv_row={"hub_id": "444555666777888999", "category_id": CHANNEL_ID},
+            ticket_row={"guild_id": GUILD_ID, "category_id": CHANNEL_ID,
+                        "panel_title": "Destek"},
+        )
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.get(
+                f"/api/settings/{GUILD_ID}", headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        body = res.json()
+        self.assertEqual(body["settings"]["msg_delete_on"], "off")
+        self.assertEqual(body["settings"]["ses_join_on"], "on")
+        self.assertEqual(body["settings"]["mod_role_on"], "on")
+        self.assertEqual(set(body["settings"]), set(TOGGLE_COLUMNS))
+        self.assertEqual(body["channels"]["msg_channel"], CHANNEL_ID)
+        self.assertIsNone(body["channels"]["oda_channel"])
+        self.assertEqual(set(body["channels"]), set(CHANNEL_COLUMNS))
+        self.assertEqual(body["private_voice"],
+                         {"hub_id": "444555666777888999",
+                          "category_id": CHANNEL_ID})
+        self.assertEqual(body["ticket_settings"]["panel_title"], "Destek")
+
+    async def test_get_without_db_connection_returns_500(self):
+        """Conn None ise private_voice/ticket_settings tanımsız kalır -> NameError -> 500
+        (main.py:1554/1575; mevcut davranış pinlenir)."""
+        transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+        client = httpx.AsyncClient(transport=transport, base_url="http://test")
+        try:
+            with patch.object(api_main, "get_db_connection",
+                              _none_connection_factory):
+                res = await client.get(
+                    f"/api/settings/{GUILD_ID}", headers=_owner_headers())
+        finally:
+            await client.aclose()
+        self.assertEqual(res.status_code, 500)
+
+    # ------------------------------------------------------- POST /settings
+
+    async def test_post_toggle_invalid_column_returns_400_before_db(self):
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        for bad in ("guild_id", "msg_delete_on = 1"):
+            with self.subTest(setting_name=bad), ctx:
+                res = await self.client.post(
+                    f"/api/settings/{GUILD_ID}",
+                    json={"setting_name": bad, "state": "on"},
+                    headers=_owner_headers())
+                self.assertEqual(res.status_code, 400)
+                self.assertEqual(res.json().get("detail"), "Geçersiz ayar sütunu")
+        # Whitelist kontrolü DB bağlantısından önce çalışır (main.py:1670-1673).
+        self.assertEqual(calls, [])
+
+    async def test_post_toggle_on_writes_both_tables_and_commits(self):
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/settings/{GUILD_ID}",
+                json={"setting_name": "ses_join_on", "state": "on"},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"status": "success",
+                                      "setting": "ses_join_on", "state": "on"})
+        self.assertTrue(db.committed)
+        self.assertTrue(db.closed)  # finally: user_conn.close() (main.py:1701)
+        executed = [(_norm(sql), params) for sql, params in db.executed]
+        self.assertEqual([s for s, _ in executed], [
+            "insert or ignore into db_log_settings (guild_id) values (?)",
+            "update db_log_settings set ses_join_on = ? where guild_id = ?",
+            "insert or ignore into log_settings (guild_id) values (?)",
+            "update log_settings set ses_join_on = ? where guild_id = ?",
+        ])
+        self.assertEqual([p for _, p in executed],
+                         [(GUILD_ID,), (1, GUILD_ID), (GUILD_ID,), (1, GUILD_ID)])
+
+    async def test_post_toggle_off_writes_zero(self):
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/settings/{GUILD_ID}",
+                json={"setting_name": "msg_delete_on", "state": "off"},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["state"], "off")
+        updates = [params for sql, params in db.executed
+                   if _norm(sql).startswith("update")]
+        self.assertEqual(updates, [(0, GUILD_ID), (0, GUILD_ID)])
+
+    async def test_post_toggle_state_is_case_insensitive_for_on(self):
+        """val = 1 if state.lower() == 'on' else 0 (main.py:1679); yanıt ham state'i döner."""
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/settings/{GUILD_ID}",
+                json={"setting_name": "msg_delete_on", "state": "ON"},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["state"], "ON")
+        updates = [params for sql, params in db.executed
+                   if _norm(sql).startswith("update")]
+        self.assertEqual(updates, [(1, GUILD_ID), (1, GUILD_ID)])
+
+    async def test_post_toggle_non_on_state_writes_zero(self):
+        """'on' dışındaki her değer (doğrulama yok) 0 yazar; mevcut davranış pinlenir."""
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/settings/{GUILD_ID}",
+                json={"setting_name": "msg_delete_on", "state": "banana"},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        updates = [params for sql, params in db.executed
+                   if _norm(sql).startswith("update")]
+        self.assertEqual(updates, [(0, GUILD_ID), (0, GUILD_ID)])
+
+    async def test_post_toggle_without_db_returns_500(self):
+        with patch.object(api_main, "get_db_connection",
+                          _none_connection_factory):
+            res = await self.client.post(
+                f"/api/settings/{GUILD_ID}",
+                json={"setting_name": "msg_delete_on", "state": "on"},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 500)
+        self.assertEqual(res.json().get("detail"), NO_DB_DETAIL)
+
+    async def test_post_toggle_db_error_returns_500(self):
+        db = _FakeRaiseDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/settings/{GUILD_ID}",
+                json={"setting_name": "msg_delete_on", "state": "on"},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 500)
+        self.assertEqual(res.json().get("detail"), "Ayar kaydedilemedi")
+        self.assertFalse(db.committed)
+        self.assertTrue(db.closed)
+
+    # ------------------------------------------------- POST /channel-setting
+
+    async def test_post_channel_invalid_column_returns_400_before_db(self):
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/channel-setting/{GUILD_ID}",
+                json={"column": "msg_delete_on", "channel_id": CHANNEL_ID},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json().get("detail"), "Geçersiz kanal kolonu")
+        self.assertEqual(calls, [])  # whitelist DB'den önce (main.py:1710-1713)
+
+    async def test_post_channel_success_upserts_and_commits(self):
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/channel-setting/{GUILD_ID}",
+                json={"column": "ticket_channel", "channel_id": CHANNEL_ID},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"status": "success",
+                                      "column": "ticket_channel",
+                                      "channel_id": CHANNEL_ID})
+        self.assertTrue(db.committed)
+        executed = [(_norm(sql), params) for sql, params in db.executed]
+        self.assertEqual([s for s, _ in executed], [
+            "insert or ignore into log_settings (guild_id) values (?)",
+            "update log_settings set ticket_channel = ? where guild_id = ?",
+        ])
+        self.assertEqual([p for _, p in executed],
+                         [(GUILD_ID,), (CHANNEL_ID, GUILD_ID)])
+
+    async def test_post_channel_none_clears_channel(self):
+        """channel_id=None -> UPDATE parametresi None (temizle) (main.py:1717,1722)."""
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/channel-setting/{GUILD_ID}",
+                json={"column": "msg_channel", "channel_id": None},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertIsNone(res.json()["channel_id"])
+        updates = [params for sql, params in db.executed
+                   if _norm(sql).startswith("update")]
+        self.assertEqual(updates, [(None, GUILD_ID)])
+
+    async def test_post_channel_missing_channel_id_defaults_to_clear(self):
+        """Alan hiç gönderilmezse Optional varsayılanı None -> temizleme (main.py:1517)."""
+        db = _FakeDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/channel-setting/{GUILD_ID}",
+                json={"column": "ses_channel"},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertIsNone(res.json()["channel_id"])
+        updates = [params for sql, params in db.executed
+                   if _norm(sql).startswith("update")]
+        self.assertEqual(updates, [(None, GUILD_ID)])
+
+    async def test_post_channel_without_db_returns_500(self):
+        with patch.object(api_main, "get_db_connection",
+                          _none_connection_factory):
+            res = await self.client.post(
+                f"/api/channel-setting/{GUILD_ID}",
+                json={"column": "msg_channel", "channel_id": CHANNEL_ID},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 500)
+        self.assertEqual(res.json().get("detail"), NO_DB_DETAIL)
+
+    async def test_post_channel_db_error_returns_500(self):
+        db = _FakeRaiseDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/channel-setting/{GUILD_ID}",
+                json={"column": "msg_channel", "channel_id": CHANNEL_ID},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 500)
+        self.assertEqual(res.json().get("detail"), "Kanal kaydedilemedi")
+        self.assertFalse(db.committed)
+
+    # ------------------------------------------------------ POST /tickets
+
+    def _ticket_updates(self, db):
+        return [(_norm(sql), params) for sql, params in db.executed
+                if _norm(sql).startswith("update ticket_settings")]
+
+    async def test_post_tickets_all_none_skips_all_updates(self):
+        """Boş gövde: ALTER + SELECT çalışır, hiçbir UPDATE yok, commit atılır (main.py:1605-1622)."""
+        db = _FakeDb(ticket_row={"guild_id": GUILD_ID})
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/settings/tickets/{GUILD_ID}", json={},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"status": "ok"})
+        self.assertTrue(db.committed)
+        self.assertEqual(self._ticket_updates(db), [])
+        self.assertTrue(any(_norm(sql).startswith("alter table ticket_settings")
+                            for sql, _ in db.executed))
+        self.assertFalse(any(
+            _norm(sql).startswith("insert into ticket_settings")
+            for sql, _ in db.executed))
+
+    async def test_post_tickets_only_non_none_fields_are_updated(self):
+        db = _FakeDb(ticket_row={"guild_id": GUILD_ID})
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/settings/tickets/{GUILD_ID}",
+                json={"category_id": CHANNEL_ID, "panel_title": "Destek",
+                      "support_role_id": None},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(self._ticket_updates(db), [
+            ("update ticket_settings set category_id = ? where guild_id = ?",
+             (CHANNEL_ID, GUILD_ID)),
+            ("update ticket_settings set panel_title = ? where guild_id = ?",
+             ("Destek", GUILD_ID)),
+        ])
+
+    async def test_post_tickets_all_fields_are_updated(self):
+        body = {
+            "category_id": "1", "support_role_id": "2",
+            "support_user_ids": '["u1"]', "admin_role_id": "3",
+            "log_channel_id": "4", "panel_title": "T", "panel_desc": "D",
+            "panel_channel_id": "5",
+        }
+        db = _FakeDb(ticket_row={"guild_id": GUILD_ID})
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/settings/tickets/{GUILD_ID}", json=body,
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        updates = self._ticket_updates(db)
+        self.assertEqual(len(updates), 8)
+        updated_columns = {
+            sql.split(" set ", 1)[1].split(" = ")[0] for sql, _ in updates
+        }
+        self.assertEqual(updated_columns, set(body))
+        for sql, params in updates:
+            self.assertEqual(params[1], GUILD_ID)
+
+    async def test_post_tickets_inserts_row_when_missing(self):
+        """SELECT None dönerse önce INSERT (guild_id), sonra UPDATE (main.py:1601-1603)."""
+        db = _FakeDb(ticket_row=None)
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/settings/tickets/{GUILD_ID}",
+                json={"category_id": CHANNEL_ID},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 200)
+        executed = [_norm(sql) for sql, _ in db.executed]
+        insert_idx = next(i for i, s in enumerate(executed)
+                          if s.startswith("insert into ticket_settings"))
+        update_idx = next(i for i, s in enumerate(executed)
+                          if s.startswith("update ticket_settings"))
+        self.assertLess(insert_idx, update_idx)
+        insert_params = db.executed[insert_idx][1]
+        self.assertEqual(insert_params, (GUILD_ID,))
+
+    async def test_post_tickets_without_db_returns_500(self):
+        with patch.object(api_main, "get_db_connection",
+                          _none_connection_factory):
+            res = await self.client.post(
+                f"/api/settings/tickets/{GUILD_ID}",
+                json={"category_id": CHANNEL_ID},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 500)
+        self.assertEqual(res.json().get("detail"), NO_DB_DETAIL)
+
+    async def test_post_tickets_db_error_returns_500(self):
+        """ALTER hatası içte yutulur (main.py:1596-1599); SELECT hatası dış 500'ü üretir."""
+        db = _FakeRaiseDb()
+        ctx, calls = self._patch_db(db)
+        with ctx:
+            res = await self.client.post(
+                f"/api/settings/tickets/{GUILD_ID}",
+                json={"category_id": CHANNEL_ID},
+                headers=_owner_headers())
+        self.assertEqual(res.status_code, 500)
+        self.assertEqual(res.json().get("detail"),
+                         "Ticket ayarları güncellenemedi")
+        self.assertFalse(db.committed)
+        self.assertTrue(db.closed)
+
+
+if __name__ == "__main__":
+    unittest.main()
