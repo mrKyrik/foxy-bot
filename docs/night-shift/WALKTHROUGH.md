@@ -676,3 +676,12 @@
 - Degisiklik: option `value="app"` -> `value="form"` (tek satir, minimal).
 - Test: yeni tests/test_slash_final5_g6.py (kirmizi once: yalniz `app` degeri edit_message yerine else dalina dustu -> 2 failed; duzeltme sonrasi 2 passed/9 subtest).
 - Sonuc: Basvuru kategorisi artik FormSetupView'e yonleniyor. Push/deploy yok.
+
+## 2026-12-12 21:3x FINAL5-G6 adim 2: /owner hibrit grup (eco-give/eco-take/ban) + /sync aynen (t_c2b9992f)
+- Etki analizi: givemoney/takemoney/ecoban/ecounban/botban/botunban yalniz Commands/owner.py + eski testlerde geciyor (kod dispatch'i yok). Yeni yapi: `hybrid_group owner` (invoke_without_command=usage), yapraklar eco-give (givemoney govdesi), eco-take (takemoney), ban (4 govde tek govde; choices system:eco|bot, action:ban|unban; tablo adi secime gore). target tipi discord.Member (slash secici); govde _resolve_target ile Member/User/str hepsini cozuyo (prefix shim'leri str geciyor).
+- Yetki: gruba/yapraklara kumiho_check('owner') EKLENMEDI (guild adminine acilirdi); bot-sahibi cog_check aynen. sync ust duzey hybrid_command aynen (overflow mantigi dokunulmadi).
+- Prefix uyumu: eski duz adlar prefix-only shim (@commands.command) olarak kaliyor, ayni yaprak callback'ine delege; slash slotu tuketmez. Shim docstring'leri eski usage satirlarini korudugu icin test_command_docstrings.Owner gecer.
+- Dokunulan yorum/docstring/log Ingilizce'ye cevrildi; footer'lar yeni yollara guncellendi (/owner eco-give vb.).
+- Test: tests/test_slash_final5_g6.py TestOwnerSlashGrouping (gup kaydi, choice degerleri, shim'lerin Hybrid olmamasi, 4 ban kombinasyonu dogru tablo, gecersiz secimde usage+yazim yok, eco-give shim+leaf yazimi). compileall OK.
+- Bilinen eski-test dusmesi (entegrasyon karti guncelleyecek): tests/test_slash_ozel_ses.py 4 test eski duz slash kaydi + /givemoney footer'sini pinliyor -> bu adimda 4 failed (beklenen, duzenlenmedi).
+- Sonuc: 8 slotun owner parcasi 1 slot (/owner) + /sync aynen. Push/deploy yok.
