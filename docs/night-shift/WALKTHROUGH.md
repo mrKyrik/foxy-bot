@@ -2304,3 +2304,4 @@ Bitis kapisi: `C:/Python314/python.exe -m pytest -q` -> 1401 passed, 7 skipped, 
 - DE `suggestions`: 63 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
 - DE `forums`: 39 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
 - DE `events`: 52 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
+- DE `owner`: 46 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
