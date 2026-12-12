@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../config';
+import { getRequestError } from '../utils/apiError';
 import { motion } from 'framer-motion';
 import DitherFox from '../components/DitherFox';
 import './Login.css';
@@ -61,7 +62,7 @@ const LoginPage = () => {
       window.location.href = DISCORD_OAUTH_URL;
     } catch (err) {
       console.error("Login error:", err);
-      alert("Giriş başlatılamadı: " + err.message);
+      alert(getRequestError(err, 'Giriş başlatılamadı. Lütfen tekrar deneyin.'));
     }
   };
 
