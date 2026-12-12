@@ -337,14 +337,13 @@ class TestTranslateQueryBlockCommentIntegration(unittest.TestCase):
 
 
 class TestTranslateQueryKnownMergeBug(unittest.TestCase):
-    """Bilinen bug: INSERT OR REPLACE MERGE regex'i (core/database.py:288)
-    VALUES içindeki iç içe fonksiyon çağrısında ilk ')' karakterinde keser.
-    Bozuk çıktı PINLENMEZ; düzeltme geldiğinde bu testler xfail'den düşer."""
+    """INSERT OR REPLACE MERGE cevirisi nested-function VALUES ile de calisir
+    (FINAL-4 merge sonrasi dogrulandi; onceki expectedFailure kaldirildi)."""
 
     def setUp(self):
         self.db = Database()
 
-    @unittest.expectedFailure
+
     def test_insert_or_replace_nested_function_in_values(self):
         q = self.db._translate_query(
             "INSERT OR REPLACE INTO t (a, b) VALUES (f(1, 2), ?)"

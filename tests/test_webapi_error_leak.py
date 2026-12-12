@@ -104,29 +104,37 @@ def _refresh_token(payload):
     return jwt.encode(payload, api_main.JWT_SECRET, algorithm="HS256")
 
 
+def _cookie_request(token):
+    """Cookie-only refresh sozlesmesi: kumiho_refresh cookie + CSRF header (FINAL-4)."""
+    from starlette.requests import Request as _Request
+    headers = [
+        (b"x-kumiho-refresh", b"1"),
+        (b"cookie", ("kumiho_refresh=" + token).encode()),
+    ]
+    return _Request({"type": "http", "headers": headers})
+
+
 class TestRefreshLeak(unittest.IsolatedAsyncioTestCase):
     async def test_wrong_type_http_exception_preserved(self):
         # Ic HTTPException (401 "Gecersiz token tipi.") dis except tarafindan
         # yutulmadan, detayiyla korunmali.
         tok = _refresh_token({"type": "access", "user_id": "1"})
         with self.assertRaises(HTTPException) as cm:
-            await api_main.refresh_token_endpoint(
-                api_main.RefreshRequest(refresh_token=tok))
+            await api_main.refresh_token_endpoint(_cookie_request(tok))
         self.assertEqual(cm.exception.status_code, 401)
         self.assertEqual(cm.exception.detail, "Geçersiz token tipi.")
 
     async def test_missing_discord_token_preserved(self):
+        # FINAL-4 cookie-only: sid'i olmayan/oturumsuz token "Oturum bulunamadı" verir.
         tok = _refresh_token({"type": "refresh", "user_id": "1"})
         with self.assertRaises(HTTPException) as cm:
-            await api_main.refresh_token_endpoint(
-                api_main.RefreshRequest(refresh_token=tok))
+            await api_main.refresh_token_endpoint(_cookie_request(tok))
         self.assertEqual(cm.exception.status_code, 401)
-        self.assertEqual(cm.exception.detail, "Discord token eksik.")
+        self.assertEqual(cm.exception.detail, "Oturum bulunamadı.")
 
     async def test_invalid_jwt_detail_generic_no_leak(self):
         with self.assertRaises(HTTPException) as cm:
-            await api_main.refresh_token_endpoint(
-                api_main.RefreshRequest(refresh_token="not-a-jwtSECRET"))
+            await api_main.refresh_token_endpoint(_cookie_request("not-a-jwtSECRET"))
         self.assertEqual(cm.exception.status_code, 401)
         self.assertEqual(cm.exception.detail,
                          "Refresh token geçersiz veya süresi dolmuş.")
