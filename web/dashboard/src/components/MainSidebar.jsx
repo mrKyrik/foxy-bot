@@ -29,7 +29,7 @@ const MainSidebar = ({ setAuthToken }) => {
         headers: { 'X-Kumiho-Refresh': '1' },
         withCredentials: true,
       });
-    } catch (e) {
+    } catch {
       // Sunucu oturumu zaten dusmus olabilir; yerel temizlik yine yapilir.
     } finally {
       localStorage.removeItem('kumiho_token');
