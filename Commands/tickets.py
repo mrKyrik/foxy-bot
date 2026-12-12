@@ -404,7 +404,7 @@ class TicketConfirmCloseView(discord.ui.View):
                     )
                     await log_chan.send(embed=embed_log, file=transcript_file)
                 except Exception:
-                    pass
+                    log.warning("Transcript log kanalina gonderimi basarisiz (ticket_id=%s log_chan=%s)", ticket_id, getattr(log_chan, "id", log_chan), exc_info=True)
 
         # Update DB status
         if active_ticket:
