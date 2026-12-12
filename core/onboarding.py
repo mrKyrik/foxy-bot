@@ -16,8 +16,15 @@ Tasarım sınırları:
 from __future__ import annotations
 
 import math
+import os
 
 import discord
+
+INVITE_URL = (
+    "https://discord.com/oauth2/authorize"
+    f"?client_id={os.getenv('DISCORD_CLIENT_ID', '1514724443824328744')}"
+    "&permissions=8&scope=bot%20applications.commands"
+)
 
 # Kategori verisi: her girdi repodaki gerçek komut adlarından doğrulandı.
 # usage: kullanıcıya gösterilen örnek yazım (slash veya prefix).
@@ -321,6 +328,15 @@ class HelpTourView(_OwnerOnlyView):
             )
             btn.callback = self._make_category_callback(cat["key"])
             self.add_item(btn)
+        self.add_item(
+            discord.ui.Button(
+                label="Sunucuna Ekle",
+                emoji="🤖",
+                style=discord.ButtonStyle.link,
+                url=INVITE_URL,
+                row=2,
+            )
+        )
 
     def _make_category_callback(self, key: str):
         async def _callback(interaction: discord.Interaction) -> None:
