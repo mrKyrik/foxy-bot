@@ -1632,3 +1632,10 @@ Sonuc: uygulama adimlari basliyor (leaderboard grubu / rankpanel kaldirma+level 
 - Sinir notu: sync, kategori overwrite'larini kanallara `set_permissions(overwrite=kopya)` ile uygular (karttaki tarifin birebir karsiligi); kategoride OLMAYAN hedeflerin kanaldaki eski overwrite'lari silinmez.
 
 
+
+## INT-2 triyaj (t_c429d9df) - 2026-12-12 23:09 +03
+- Komut: `git merge night/final5-i18n-integration --no-edit` -> temiz merge (conflict yok).
+- Komut: `C:/Python314/python.exe -m pytest -q` -> 1375 passed, 26 failed, 7 skipped (72.81s). Liste INT goreviyle ayni 26.
+- Main-baseline kaniti: `git worktree add --detach <scratch>/main-baseline main` (4d86e15; main baska worktree'de kilitli oldugu icin detach). Ayni 12 test dosyasi main'de: 149 passed, 0 failed. Yani bu 26 failure'in hicbiri main'de mevcut haliyle fail degil -> pre-existing (b) sinifi simdilik BOS; hepsi entegrasyon/FINAL5 kaynakli (a) adayi. test_slash_final5_g6.py main'de yok (yeni dosya).
+- Siniflandirma kaniti (INT-2 on analiz): walkthrough:1452 (G1 moderasyon/permissions/warns pinleri INT'e birakildi), :1474 (G2 economy 6 pin), :1489 (G3 leveling rank/docstring 2 pin), :1504 (G4 eglence 3 pin), :1511 (G5 form), :1630 (CATPERM global 56=55+category-permissions). Ampirik proplar: moderation agaci (kanal slowmode seconds autocomplete var), economy 40 dugum + autocomplete haritasi, fun/utils agaci (etkilesim/olcu/rastgele/profil/bot gruplari, rage add/list/remove/set), leveling (leaderboard xp/voice, rankpanel yok), permissions (yetki hybrid grup 8 yaprak, her yaprak checks=1; discord.py HybridCommand._check_can_run wrapped commands-check'lerini slash yolunda da kosar -> @kumiho_check hibritlerde gecerli).
+- INT-2 adim 1 (moderation+warns+global): test_slash_global_limit pin 55->56 (CATPERM /category-permissions +1, walkthrough:1630); test_slash_moderation EXPECTED_SLASH 9 koklu gruplu agaca (ban/timeout/kanal/kayit/ses gruplari; kanal slowmode seconds autocomplete prob ile dogrulandi; runtime usage `/kanal slowmode`); test_warns_panel_modlog_alias: liste yapragi + modlogs_prefix shim pinleri. Dogrulama: 35 passed.
