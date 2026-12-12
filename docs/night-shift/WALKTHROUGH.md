@@ -670,3 +670,10 @@
 - Kullanim taramasi notu: wallet yolunu string olarak tasiyan baska yer yok (repo geneli tarama: yalniz bu 2 dosya). 182 worktree'nin hicbiri detached degil; 44 zip-worktree index'i temizlendi; t_3a3f2d07 (eszamanli running web_sessions) branch'i de rewrite'a dahil oldu - yeni commit'leri yeni tarihe baglanir, commit-map FINAL-4'un.
 - Commit: `night/wallet-history-purge` dalinda (yeni main f165c9f uzerinden) - hash kanban_complete ozetinde. Push/deploy/force-push YOK.
 - Kalan insan isi: Oracle wallet yenileme + DB sifre rotate + sunucuda core/wallet guncelleme + pm2 restart (WALLET-ROTATE.md §2-4), SONRASINDA ayri adim remote rewrite (§5) ve pre-purge yedek aynasinin imhasi (§6).
+
+## 2026-12-12 20:12 I18N-4 admin sunucu dili arastirmasi (t_847504b5)
+- Komut: kanban_show + repo taramasi (locale/language kullanımı 0; setup.py panel desenleri, core/checks.py yetki zinciri, core/database.py TABLE_PRIMARY_KEYS + idempotent ensure, web/api settings endpointleri + verify_write_access, SettingsPage.jsx) + kardes I18N dallarinda commitli belge kontrolu (henuz yok).
+- Bulgu: genel guild ayar tablosu yok; log_settings/db_log_settings ikili senkron + DELETE reset deseni dil icin uygun degil -> ayri `guild_settings(guild_id, language)` tablosu onerildi. Setup kapisi kumiho_check("owner") fiilen admin+owner+rol; callback'ler yeniden denetlemiyor (yeni gorunumde ikinci denetim onerildi). Web yazma verify_write_access ile yapilabilir, whitelist deseni hazir.
+- Ziyaretci karari: bire bir yuzeylerde kullanici tercihi > guild > EN; paylasilan yuzeylerde (panel/log/duyuru) guild dili (tek payload) - yuzey kurali onerisi.
+- Gecis karari: varsayilan EN'e sessiz dusus yerine mevcut guild'lere tek seferlik idempotent `tr` backfill + cift dilli duyuru taslagi; sakli icerik (kanal adlari, panel metinleri) cevrilmez uyarisi.
+- Cikti: docs/night-shift/i18n-research/04-admin-sunucu-dili.md (arastirma, §8'de 6 owner karari, §9'da uygulama taslagi). Urun kodu degismedi, test kosulmadi (doc-only). Push/deploy yok.
