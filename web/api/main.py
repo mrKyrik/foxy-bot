@@ -1231,7 +1231,7 @@ async def get_global_stats():
             row = await cursor.fetchone()
             guilds_in_db = row["c"] if row else 0
         except Exception as e:
-            print(f"Error fetching guilds_in_db: {e}")
+            logger.error(f"Error fetching guilds_in_db: {e}", exc_info=True)
             guilds_in_db = 0
         
         try:
@@ -1239,7 +1239,7 @@ async def get_global_stats():
             row = await cursor.fetchone()
             total_users = row["c"] if row else 0
         except Exception as e:
-            print(f"Error fetching total_users: {e}")
+            logger.error(f"Error fetching total_users: {e}", exc_info=True)
             total_users = 0
             
         return {"total_guilds": guilds_in_db, "total_users": total_users}
