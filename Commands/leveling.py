@@ -64,7 +64,7 @@ def _neutral(title: str, description: str, command: str) -> discord.Embed:
 
 
 async def _level_send(ctx: commands.Context, ephemeral: bool = False, **kwargs):
-    """Slash'te followup (defer sonrası), prefix'te ctx.send. ephemeral prefix'te düşer."""
+    """Send after defer: followup on the slash path, ctx.send on the prefix path. `ephemeral` is dropped on the prefix path."""
     interaction = getattr(ctx, "interaction", None)
     if interaction is not None:
         return await interaction.followup.send(ephemeral=ephemeral, **kwargs)

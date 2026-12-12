@@ -3,7 +3,8 @@ import discord
 from discord.ext import commands, tasks
 import logging
 import asyncio
-from core.checks import kumiho_check
+from discord import app_commands
+from core.checks import kumiho_app_check, kumiho_check
 from core.embed import bot_thumbnail, standard_embed
 
 log = logging.getLogger("Commands.private_voice")
@@ -457,30 +458,49 @@ class PrivateVoice(commands.Cog):
     async def before_cleanup(self):
         await self.bot.wait_until_ready()
 
-    @commands.hybrid_command(name="oda-kurulum", aliases=["oda"], description="Özel ses odası sistemini kurar.")
-    @commands.guild_only()
-    @kumiho_check(default_access="owner")
-    async def oda_kurulum(self, ctx: commands.Context) -> None:
-        """Özel ses odası sistemini kurar.
-
-Hızlı kurulum ile kategori ve hub kanalını oluşturur; mevcut bir ses kanalını da ayarlayabilirsiniz.
-
-**Kullanım:** `{prefix}oda` • `/oda-kurulum`"""
-        await ctx.defer(ephemeral=True)
+    async def _open_room_setup_panel(self, bot, send_coro) -> None:
+        """Open the VoiceSetupView panel (shared by the prefix and slash entry points)."""
         from Commands.administration.setup import VoiceSetupView
         embed = standard_embed(
             "🎙️ Özel Ses Odası Kurulumu",
             "**Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz.\n"
             "Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.",
             _PRIVATE_VOICE_COLOR,
-            thumbnail_url=bot_thumbnail(ctx.bot),
+            thumbnail_url=bot_thumbnail(bot),
             footer="Kumiho • /oda-kurulum",
             fields=[
                 ("Hızlı Kurulum", "Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur.", False),
                 ("Mevcut Kanal", "Hazır bir ses kanalını hub olarak seçebilirsiniz.", False),
             ],
         )
-        await _send(ctx, embed=embed, view=VoiceSetupView(self.bot))
+        await send_coro(embed=embed, view=VoiceSetupView(bot))
+
+    @commands.command(name="room-setup", aliases=["oda", "oda-kurulum"], description="Özel ses odası sistemini kurar.")
+    @commands.guild_only()
+    @kumiho_check(default_access="owner")
+    async def oda_kurulum(self, ctx: commands.Context) -> None:
+        """Set up the private voice room system.
+
+Quick setup creates the category and hub channel; an existing voice channel can be configured too.
+
+**Usage:** `{prefix}room-setup` • `/oda-kurulum`"""
+        await ctx.defer(ephemeral=True)
+        await self._open_room_setup_panel(ctx.bot, lambda **kw: _send(ctx, **kw))
+
+    @app_commands.command(name="oda-kurulum", description="Özel ses odası sistemini kurar.")
+    @app_commands.guild_only()
+    @kumiho_app_check(default_access="owner")
+    async def oda_kurulum_slash(self, interaction: discord.Interaction) -> None:
+        """Set up the private voice room system.
+
+Quick setup creates the category and hub channel; an existing voice channel can be configured too.
+
+**Usage:** `{prefix}room-setup` • `/oda-kurulum`"""
+        await interaction.response.defer(ephemeral=True)
+        await self._open_room_setup_panel(
+            interaction.client,
+            lambda **kw: interaction.followup.send(ephemeral=True, **kw),
+        )
 
     async def update_live_data(self, channel_id: int):
         channel = self.bot.get_channel(channel_id)
