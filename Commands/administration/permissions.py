@@ -256,18 +256,8 @@ class CategorySyncConfirmView(discord.ui.View):
         self.confirmed = False
         self._done = False
         self.locale = normalize_locale(locale)
-        confirm_btn = discord.ui.Button(
-            label=t("perm.cat_confirm_button", self.locale),
-            style=discord.ButtonStyle.danger,
-        )
-        confirm_btn.callback = self.btn_confirm
-        cancel_btn = discord.ui.Button(
-            label=t("perm.cat_cancel_button", self.locale),
-            style=discord.ButtonStyle.secondary,
-        )
-        cancel_btn.callback = self.btn_cancel
-        self.add_item(confirm_btn)
-        self.add_item(cancel_btn)
+        self.btn_confirm.label = t("perm.cat_confirm_button", self.locale)
+        self.btn_cancel.label = t("perm.cat_cancel_button", self.locale)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
@@ -280,6 +270,7 @@ class CategorySyncConfirmView(discord.ui.View):
         for child in self.children:
             child.disabled = True
 
+    @discord.ui.button(label="✅ Yes, sync now", style=discord.ButtonStyle.danger)
     async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button = None) -> None:
         await interaction.response.defer(ephemeral=True)
         if self._done:
@@ -291,6 +282,7 @@ class CategorySyncConfirmView(discord.ui.View):
         if self.on_confirm is not None:
             await self.on_confirm(interaction)
 
+    @discord.ui.button(label="❌ Cancel", style=discord.ButtonStyle.secondary)
     async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button = None) -> None:
         await interaction.response.defer(ephemeral=True)
         if self._done:
