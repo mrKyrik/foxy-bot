@@ -670,3 +670,9 @@
 - Kullanim taramasi notu: wallet yolunu string olarak tasiyan baska yer yok (repo geneli tarama: yalniz bu 2 dosya). 182 worktree'nin hicbiri detached degil; 44 zip-worktree index'i temizlendi; t_3a3f2d07 (eszamanli running web_sessions) branch'i de rewrite'a dahil oldu - yeni commit'leri yeni tarihe baglanir, commit-map FINAL-4'un.
 - Commit: `night/wallet-history-purge` dalinda (yeni main f165c9f uzerinden) - hash kanban_complete ozetinde. Push/deploy/force-push YOK.
 - Kalan insan isi: Oracle wallet yenileme + DB sifre rotate + sunucuda core/wallet guncelleme + pm2 restart (WALLET-ROTATE.md §2-4), SONRASINDA ayri adim remote rewrite (§5) ve pre-purge yedek aynasinin imhasi (§6).
+
+## 2026-12-12 21:2x FINAL5-G6 adim 1: setup.py Basvuru paneli bugfix (t_c2b9992f)
+- Etki analizi: `SetupDropdown` option degeri `app` (setup.py:1407 bu branch) ile callback `sys_type == "form"` (:1450) uyumsuz; git history: option ilk commit'te `app`, `form` dali sonraki commit'te - tuketici hatali taraf. Repo taramasi: bu dropdown degerini string-dispatch eden baska yer yok (LOG_CATEGORIES `app` anahtari ayri LogDetailedSettingsDropdown'a ait, dokunulmadi).
+- Degisiklik: option `value="app"` -> `value="form"` (tek satir, minimal).
+- Test: yeni tests/test_slash_final5_g6.py (kirmizi once: yalniz `app` degeri edit_message yerine else dalina dustu -> 2 failed; duzeltme sonrasi 2 passed/9 subtest).
+- Sonuc: Basvuru kategorisi artik FormSetupView'e yonleniyor. Push/deploy yok.
