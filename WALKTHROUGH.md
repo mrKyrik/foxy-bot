@@ -54,3 +54,14 @@
 - Sonrası etki taraması: `_update_status` çağıranları yine approve/deny/consider (slash+prefix
   hybrid) + ux dalındaki panel yolu (imza aynı, uyumlu); kırılım yok.
 - Kapsam: push/deploy/SSH/.env/şema yok; tek commit `night/suggestions-status-log` dalında.
+
+## I18N-D2 fun.py tam ingestion (2026-12-12)
+- Ilk adim: `git merge night/final5-i18n-integration` fast-forward (ec321a4..a9fe566), push yok.
+- Etki analizi (oncesi): build_fun_embed/FUN_FOOTER yalniz fun.py icinde; FunPanelView/EightBallModal/DiceModal/FunMemberSelectView testleri (test_fun_panel_ux, test_interaction_ownership) positional argumanlarla kuruyor -> yeni `loc` parametresi opsiyonel ve varsayilani "tr" olmali.
+- test_slash_slap_output AST ile slash_slap `msgs` listesinin duz str Constant + {author}/{target} olmasini pinliyor; test_slash_eglence slash aciklamalarinin Turkce gorunmesini pinliyor (Translator koprusu: description anahtar string'i ise katalogdan cevrilir). Kategori string'i ("Eğlence ve Araçlar") main.py'deki help.category_* eslemesinin anahtari -> dokunulmadi.
+- Cozum deseni: onboarding/main ile ayni - gercek async DB yoksa legacy "tr", varsa core.i18n_store.resolve_locale (kullanici > guild > en; slash'ta interaction auto-kayit).
+- Degisiklik: `_resolve_fun_locale` (main/onboarding deseni: gercek async DB yoksa "tr", varsa i18n_store zinciri; slash'ta interaction ile auto-kayit). `build_fun_embed(..., loc)` footer'i fun.footer'dan; FunPanelView/FunMemberSelectView/modallar `loc` parametresi alir (varsayilan "tr" -> mevcut testler aynen gecer), buton etiketleri custom_id ile yerellestirilir.
+- Kapsam: prefix + slash tum kullanici metinleri `fun.*` anahtarlarina (311 anahtar, en/tr paritesi + placeholder paritesi dogrulandi); cog_command_error zaten merkezî formatlayiciyi kullaniyordu, yalniz yorumu/logu EN yapildi. Slash aciklama/describe metinleri dotted-key string'i olarak yazildi (KumihoTranslator koprusu cevirir; test_descriptions_turkish anahtar segmentlerinde Ingilizce stopword olmadigi icin gecer). TR yorum/docstring/log metinleri EN'a cevrildi.
+- Dokunulmadi (gerekce walkthrough'da): kategori string'i (main.py help.category_* esleme anahtari), slash parametre adlari (soru/hedef/mesaj/uye/miktar/yuz/secim/secenekler/sebep - Discord parametre adi + describe eslemesi, rename kirici), RPS Choice adlari (Translator choice_name'i aynen dondurur; value'lar zaten haric), slash_slap msgs TR sablon listesi (test_slash_slap_output F541/AST pinleri; EN locale'lerde katalogdan {author}/{target} passthrough ile override), API'den gelen dis metinler (joke/meme/fact/trivia sorulari), Data/answers.json.
+- Cogaltma: sayilabilir cogul cumle yok ("pts" kisaltmasi iki dilde de ayni); plural()/fmt_num gerekmedi.
+- Dogrulama: alt kume 145 passed; tam suite 1451 passed, 7 skipped; compileall OK; EN/TR smoke (slash 8ball+coinflip, panel EN etiketleri, modal basligi) iki dilde dogrulandi.
