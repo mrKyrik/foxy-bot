@@ -1486,7 +1486,7 @@ class ModConfirmView(discord.ui.View):
             await self._execute(ctx)
         except Exception as e:
             log.exception("ModPanel onayli islem basarisiz: %s", self.action)
-            return await interaction.followup.send(f"❌ İşlem uygulanamadı: `{e}`", ephemeral=True)
+            return await interaction.followup.send("❌ İşlem uygulanamadı. Lütfen tekrar deneyin.", ephemeral=True)
         await interaction.followup.send(f"✅ İşlem uygulandı: {self.summary}", ephemeral=True)
 
     @discord.ui.button(label="❌ Vazgeç", style=discord.ButtonStyle.secondary, emoji="❌")

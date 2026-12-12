@@ -172,7 +172,9 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
                 reason=f"Ticket opened by {user.name}"
             )
         except Exception as e:
-            return await interaction.followup.send(f"❌ Kanal oluşturulurken hata oluştu: {e}", ephemeral=True)
+            # UX-B: ham hata kullanıcıya gitmez, yalnızca loga.
+            log.exception("Bilet kanalı oluşturulamadı (kullanıcı=%s)", user.id)
+            return await interaction.followup.send("❌ Bilet kanalı oluşturulamadı. Lütfen biraz sonra tekrar deneyin.", ephemeral=True)
 
         await self.cog.bot.db.execute(
             "INSERT INTO active_tickets (ticket_id, guild_id, channel_id, owner_id, reason, status) VALUES (?, ?, ?, ?, ?, ?)",

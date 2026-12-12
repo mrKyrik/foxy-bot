@@ -607,3 +607,35 @@
 - Etki (sonrası) taraması: yeni semboller yalnızca `main.py` (`_send_command_suggestion`:954, `on_message`:1075)
   ve yeni test dosyasında; başka çağıran yok. Değişen dosya: `main.py`, `tests/test_command_suggestion.py`,
   bu walkthrough kaydı. Slash/`on_app_command_error` ve help koduna dokunulmadı.
+## [UX-B t_63b90bd6] 1) TARAMA + merkezî formatlayıcı (core/command_errors.py)
+- ETKI ANALIZI oncesi (grep, Commands/+main.py+core/+Events/): ham sızıntı noktaları main.py:750 (NotOwner str(error)), main.py:829/833 (slash f"❌ {error}"), economy.py str(exc), fun/nsfw/utils İngilizce jenerik+cooldown, private_voice:260/292 `{type(e).__name__} - {str(e)}`, moderation.py:1489 `{e}`, tickets.py:175 `{e}`. Ek olarak main._handle_command_error: CommandOnCooldown YOK (sessiz), CheckFailure sessiz log-only, fallthrough log-only (kullanıcıya mesaj yok) + `exc_info=error` yanlış kullanımı. Handler envanteri: main on_command_error + tree.error, cog: economy/fun/nsfw/utils (leveling/owner/private_voice/role_sync'da handler yok -> globale düşer).
+- Yeni core/command_errors.py: unwrap_error (CommandInvokeError zinciri), classify_error (not_found/disabled/not_allowed/not_owner/cooldown/missing+botissing/member_not_found/missing_argument/bad_argument/forbidden/db_error/check_failure/unexpected), build_error_message -> (embed TR + HelpButtonView ❓ Yardım), usage_example (prefix f.kick <member> [reason] / slash /kick ...), is_db_error (modül adı oracledb/sqlite3/... veya DatabaseError tipi; mesaja bakılmaz), format_retry_after TR süre. Ham str(error) hiçbir dalda kullanılmaz.
+- Test: tests/test_command_errors.py 12 test/17 subtest (her türde sentinel ham metin sızıntı-yok, cooldown, eksik argüman örnek kullanımı, unwrap, DB türü, Yardım butonu). Kos: pytest tests/test_command_errors.py -q -> 12 passed.
+
+## [UX-B t_63b90bd6] 2) main.py işleyicileri merkezî yardımcıya bağlandı
+- _handle_command_error: eski dal-dal kod silindi; build_error_message + kind'a göre loglama (unexpected/db_error -> log.error tam exc_info tuple ile [eski exc_info=error hatası düzeltildi]; check_failure -> warning; beklenen kullanıcı hataları loglanmaz) + ctx.send(embed, view). Kazanımlar: cooldown artık mesaj gönderiyor (eskiden yoktu), CheckFailure artık kullanıcıya ulaşıyor (eskiden sessiz), NotOwner ham str(error) gitti, DB hatası ayrı "🛠️ Veritabanına ulaşılamıyor" mesajı, her embed'de örnek kullanım + ❓ Yardım butonu.
+- on_app_command_error: CommandDisabled/NotAllowed `f"❌ {error}"` ham dalları ve ayrı CheckFailure dalı silindi; aynı formatlayıcı, ephemeral embed+view; yanıt önceden gittiyse followup (eskiden sessizce düşüyordu). Kullanılmayan CommandDisabled/CommandNotAllowed import'u kaldırıldı.
+- core/command_errors _help_hint slash metni düzeltildi (/help slash komutu yok; menü açıklaması deniyor).
+- ETKI: on_command_error Forbidden DM fallback'i aynen korundu (wrapper değişmedi). Komut kaydı/dispatch değişmedi; yalnızca hata anındaki mesaj.
+- Test: tests/test_command_error_main.py (8 test) + helper testleri -> 20 passed.
+
+## [UX-B t_63b90bd6] 3) Cog işleyicileri merkezî yardımcıda (fun/nsfw/utils/economy)
+- fun.py + nsfw.py: İngilizce "Cooldown active!"/"An error occurred" gitti; yanlış `log.exception(..., exc_info=error)` doğru tuple ile değiştirildi; ctx.send(embed, view).
+- utils.py: İngilizce MissingPermissions/BotMissingPermissions/cooldown metinleri gitti; aynı desen.
+- economy.py: _release_lock korundu; cooldown/CheckFailure dalları ve CommandDisabled/NotAllowed'daki `str(exc)` gitti; artık tek respond(ctx, embed, view, ephemeral=True) — slash defer durumu core/responses üzerinden aynen korunuyor. Kullanılmayan CommandDisabled/CommandNotAllowed import'u kaldırıldı.
+- ETKI: bu 4 cog'da komut hata yolu artık globale düşmeden cog içinde aynı Türkçe mesajı üretiyor; komut kayıtları değişmedi. Diğer cogs (leveling/owner/...) zaten globale düşüyordu, global artık mesaj gönderdiği için onlar da düzeldi (ayrı handler eklemeye gerek kalmadı).
+- Test: tests/test_cog_error_handlers.py (6 test) + test_slash_economy -> 24 passed.
+
+## [UX-B t_63b90bd6] 4) Kalan ham sızıntılar (private_voice/moderation/tickets) + kaynak tarama testi
+- private_voice.py kilit/gizle callback'leri (x2): `{type(e).__name__} - {str(e)}` gitti -> log.warning + jenerik TR mesaj; 429 özel mesajı korundu.
+- moderation.py ModPanel onayi: `` `{e}` `` gitti -> "❌ İşlem uygulanamadı. Lütfen tekrar deneyin." (log.exception zaten vardı).
+- tickets.py kanal oluşturma: `: {e}` gitti -> log.exception + "❌ Bilet kanalı oluşturulamadı..."
+- utils.py yorumundaki eski İngilizce ifade de temizlendi (tarama testi kendi yorumuna takılıyordu).
+- ETKI ANALIZI sonrasi (aynı grep): kullanıcıya giden satırlarda {e}/{error}/str(e)/type(e) kalmadı (log satırları hariç, bilinçli). Öncesi 8 bulgu -> sonrası 0.
+- Test: TestNoRawLeakSourceScan (kullanıcıya-giden satır taraması + bilinen sızıntı dizeleri yokluğu); ilgili testler (ozel_ses/ticket_form/discord_ux) yeşil.
+
+## [UX-B t_63b90bd6] 5) Tam paket + etki analizi sonrasi + eski test uyarlamalari
+- Ilk tam kosu: 292 passed / 3 failed. Ikisi yapisal test (test_slash_permissions: handler govdesinde literal CommandDisabled/CheckFailure dali + on_ready sonlandirma cizgisi olarak `from core.checks import`) — delegasyon sonrasi testler yeni yapi icin guncellendi (dallar core/command_errors.py'da araniyor, on_ready blogu on_guild_join'e kadar). Ucuncusu test_on_ready_guard import-sirasi kirilganligi: yeni test_command_error_main.py, main'i OWNER_ID set edilmeden once import edince test_on_ready_guard'in owner DM beklentisi bozuluyordu; ayni env degeri (123456789) dosyada basta set edildi.
+- Sonrasi tam kosu: `C:/Python314/python.exe -m pytest -q` -> 295 passed, 7 skipped (EXIT=0).
+- ETKI ANALIZI sonrasi (oncesi/sonrasi ayni grep): urun kodunda kullaniciya giden satirlarda ham hata deseni 0 (oncesi 8 nokta). Davranis degisiklikleri: (1) cooldown/CheckFailure/genel hatalar artik kullaniciya embed+❓ Yardim butonu gonderiyor (eskiden sessiz), (2) NotOwner/slash disabled/not-allowed/economy str(exc)/pv/moderation/tickets ham metinleri gitti, (3) DB hatalari ayri kibar mesaj, (4) fun/nsfw/utils Ingilizce metinler TR oldu. Komut kaydi, dispatch, yetki mantigi (core/checks) ve respond/defer sozlesmesi degismedi.
+- Yeni test dosyalari: test_command_errors.py (12), test_command_error_main.py (8), test_cog_error_handlers.py (8) + mevcut test_slash_permissions uyarlamasi. Push/deploy YOK (gorev talimati).
