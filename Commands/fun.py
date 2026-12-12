@@ -2,13 +2,18 @@ from __future__ import annotations
 """
 Commands/fun.py
 ---------------
-Eğlence komutları: tepki GIF'leri, oyunlar, istatistikler, anket vs.
+Fun commands: reaction GIFs, games, stats, polls, etc.
 
-Trivia ödülü ekonomi sistemine SQL üzerinden bağlanır.
+The trivia reward is wired into the economy system over SQL.
+All user-visible text goes through core.i18n catalogs (locales/*.json);
+Turkish source strings are kept only as catalog values, never inline
+(except the deliberate plain-string template list in slash_slap, which
+is format-pinned by tests/test_slash_slap_output.py).
 """
 
 from core.checks import kumiho_check, kumiho_app_check
 import asyncio
+import inspect
 import html
 import logging
 import os
@@ -23,6 +28,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.embed import EmbedBuilder
+from core.i18n import t as _t
 
 log = logging.getLogger(__name__)
 
@@ -31,8 +37,8 @@ log = logging.getLogger(__name__)
 ANSWERS_FILE = Path("Data/answers.json")
 RAGE_FILE = Path("Data/ragepoints.json")
 
-# Slash yanıtlarında kullanılan ortak embed standardı (başlık/renk/footer/timestamp).
-FUN_FOOTER = "Kumiho • Eğlence"
+# Shared embed standard for slash responses (title/color/footer/timestamp).
+# Footer text lives in the catalog: fun.footer ("Kumiho • Fun" / "Kumiho • Eğlence").
 
 
 def build_fun_embed(
@@ -41,23 +47,54 @@ def build_fun_embed(
     color: discord.Color,
     user: discord.abc.User | None = None,
     image_url: str | None = None,
+    loc: str = "tr",
 ) -> discord.Embed:
-    """Eğlence slash komutları için standart embed üretir."""
+    """Build the standard embed for fun slash commands."""
     builder = EmbedBuilder(title=title, description=description, color=color)
     if image_url:
         builder.set_image(image_url)
-    footer = FUN_FOOTER if user is None else f"{FUN_FOOTER} • {user.display_name}"
+    footer_text = _t("fun.footer", loc)
+    footer = footer_text if user is None else f"{footer_text} • {user.display_name}"
     return builder.set_footer(footer).set_timestamp().build()
 
 
+async def _resolve_fun_locale(bot, *, user_id=None, guild_id=None, interaction=None) -> str:
+    """Resolve the effective locale for a fun surface.
+
+    Mirrors main._resolve_ctx_locale / onboarding: without a real async
+    DB (unit-test fakes, bot not up yet) the legacy behaviour is kept
+    ("tr"); with a real DB the chain lives in core.i18n_store
+    (user > guild > en; slash passes the interaction for auto-record).
+    """
+    db = getattr(bot, "db", None) if bot is not None else None
+    if db is None:
+        return "tr"
+    getter = getattr(db, "get_user_locale", None)
+    if getter is None or not inspect.iscoroutinefunction(getter):
+        return "tr"
+    try:
+        from core.i18n_store import resolve_locale
+
+        return await resolve_locale(
+            db, user_id=user_id, guild_id=guild_id, interaction=interaction
+        )
+    except Exception:
+        log.exception("fun: locale resolution failed; falling back to tr")
+        return "tr"
+
+
 class FunMemberSelectView(discord.ui.View):
-    def __init__(self, action: str, cog: commands.Cog, ctx: commands.Context, reason: str = None):
+    def __init__(self, action: str, cog: commands.Cog, ctx: commands.Context, reason: str = None, loc: str = "tr"):
         super().__init__(timeout=60)
         self.action = action
         self.cog = cog
         self.ctx = ctx
         self.reason = reason
+        self.loc = loc
         self.message = None
+        for child in self.children:
+            if isinstance(child, discord.ui.UserSelect):
+                child.placeholder = _t("fun.select.placeholder", loc)
 
     async def on_timeout(self):
         for child in self.children:
@@ -70,20 +107,19 @@ class FunMemberSelectView(discord.ui.View):
 
     @discord.ui.select(
         cls=discord.ui.UserSelect,
-        placeholder="Kimi seçmek istersin? (Birini seç)",
         min_values=1,
         max_values=1,
     )
     async def select_user(self, interaction: discord.Interaction, select: discord.ui.UserSelect):
         await interaction.response.defer(ephemeral=True)
         if interaction.user.id != self.ctx.author.id:
-            return await interaction.followup.send("❌ Bu menüyü sadece komutu yazan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(_t("fun.select.only_owner", self.loc), ephemeral=True)
             
         user = select.values[0]
         if not isinstance(user, discord.Member):
             user = self.ctx.guild.get_member(user.id)
             if not user:
-                return await interaction.followup.send("❌ Sadece sunucudaki üyeleri seçebilirsiniz.", ephemeral=True)
+                return await interaction.followup.send(_t("fun.select.only_members", self.loc), ephemeral=True)
 
         await interaction.message.delete()
         
@@ -94,10 +130,10 @@ class FunMemberSelectView(discord.ui.View):
             if method:
                 await method.callback(self.cog, self.ctx, member=user)
             else:
-                await interaction.channel.send(f"❌ Bilinmeyen eylem: {self.action}")
+                await interaction.channel.send(_t("fun.select.unknown_action", self.loc, action=self.action))
 
 
-# ── UX-D eğlence paneli: eylem+üye seçimi, 8ball/zar modalı ──────────────────
+# ── UX-D fun panel: action+member select, 8ball/dice modals ──────────────────
 
 REACTION_ACTIONS = (
     "hug", "pat", "kiss", "cuddle", "bite", "punch", "poke", "lick",
@@ -106,69 +142,94 @@ REACTION_ACTIONS = (
 )
 
 
-class EightBallModal(discord.ui.Modal, title="Sihirli 8-Top 🎱"):
-    question = discord.ui.TextInput(label="Sorun", required=True, max_length=500, placeholder="Evet mi hayır mı...?")
-
-    def __init__(self, cog, ctx: commands.Context) -> None:
-        super().__init__()
+class EightBallModal(discord.ui.Modal):
+    def __init__(self, cog, ctx: commands.Context, loc: str = "tr") -> None:
+        super().__init__(title=_t("fun.modal.8ball_title", loc))
         self.cog = cog
         self.ctx = ctx
+        self.loc = loc
+        self.question = discord.ui.TextInput(
+            label=_t("fun.modal.8ball_question_label", loc),
+            required=True,
+            max_length=500,
+            placeholder=_t("fun.modal.8ball_question_placeholder", loc),
+        )
+        self.add_item(self.question)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(ephemeral=True)
         if interaction.user.id != self.ctx.author.id:
-            return await interaction.followup.send("❌ Bu modal yalnızca panel sahibine aittir.", ephemeral=True)
-        await interaction.followup.send("🎱 Top sallanıyor…", ephemeral=True)
+            return await interaction.followup.send(_t("fun.modal.owner_only", self.loc), ephemeral=True)
+        await interaction.followup.send(_t("fun.modal.rolling_8ball", self.loc), ephemeral=True)
         await self.cog._8ball.callback(self.cog, self.ctx, question=self.question.value.strip())
 
 
-class DiceModal(discord.ui.Modal, title="Zar At 🎲"):
-    sides = discord.ui.TextInput(label="Yüz sayısı (en az 2)", required=True, default="6", max_length=6)
-
-    def __init__(self, cog, ctx: commands.Context) -> None:
-        super().__init__()
+class DiceModal(discord.ui.Modal):
+    def __init__(self, cog, ctx: commands.Context, loc: str = "tr") -> None:
+        super().__init__(title=_t("fun.modal.dice_title", loc))
         self.cog = cog
         self.ctx = ctx
+        self.loc = loc
+        self.sides = discord.ui.TextInput(
+            label=_t("fun.modal.dice_sides_label", loc),
+            required=True,
+            default="6",
+            max_length=6,
+        )
+        self.add_item(self.sides)
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(ephemeral=True)
         if interaction.user.id != self.ctx.author.id:
-            return await interaction.followup.send("❌ Bu modal yalnızca panel sahibine aittir.", ephemeral=True)
+            return await interaction.followup.send(_t("fun.modal.owner_only", self.loc), ephemeral=True)
         try:
             sides = int(self.sides.value.strip())
         except ValueError:
             sides = 0
         if sides < 2:
-            return await interaction.followup.send("❌ Zar en az 2 yüzlü olmalıdır.", ephemeral=True)
-        await interaction.followup.send("🎲 Zar atılıyor…", ephemeral=True)
+            return await interaction.followup.send(_t("fun.modal.dice_min_sides", self.loc), ephemeral=True)
+        await interaction.followup.send(_t("fun.modal.rolling_dice", self.loc), ephemeral=True)
         await self.cog.roll.callback(self.cog, self.ctx, sides=sides)
 
 
 class FunPanelView(discord.ui.View):
-    """Tepki eylemi + üye seçimi tek panelde; Uygula mevcut komut callback'ini çağırır."""
+    """Reaction action + member select in one panel; Apply calls the existing command callback."""
 
-    def __init__(self, cog, ctx: commands.Context) -> None:
+    def __init__(self, cog, ctx: commands.Context, loc: str = "tr") -> None:
         super().__init__(timeout=180)
         self.cog = cog
         self.ctx = ctx
+        self.loc = loc
         self.owner_id = ctx.author.id
         self.action: str | None = None
         self.member = None
         self.message = None
 
         self.action_select = discord.ui.Select(
-            placeholder="Eylem seçin… (örn. Sarıl)",
+            placeholder=_t("fun.panel.action_placeholder", loc),
             min_values=1, max_values=1,
             options=[
-                discord.SelectOption(label=a.title(), value=a) for a in REACTION_ACTIONS
+                discord.SelectOption(label=_t(f"fun.action.{a}", loc), value=a) for a in REACTION_ACTIONS
             ],
         )
         self.action_select.callback = self._on_action
         self.add_item(self.action_select)
 
-        self.user_select = discord.ui.UserSelect(placeholder="Kimi seçmek istersin?", min_values=1, max_values=1)
+        self.user_select = discord.ui.UserSelect(
+            placeholder=_t("fun.panel.user_placeholder", loc), min_values=1, max_values=1
+        )
         self.user_select.callback = self._on_user
         self.add_item(self.user_select)
+        # Localize decorator-button labels (custom_id-keyed, order-independent).
+        _labels = {
+            "fun_apply": "fun.panel.apply_button",
+            "fun_8ball": "fun.panel.button8_label",
+            "fun_dice": "fun.panel.dice_button",
+            "fun_coinflip": "fun.panel.coinflip_button",
+        }
+        for child in self.children:
+            if isinstance(child, discord.ui.Button) and child.custom_id in _labels:
+                child.label = _t(_labels[child.custom_id], loc)
 
     async def on_timeout(self) -> None:
         for child in self.children:
@@ -181,14 +242,14 @@ class FunPanelView(discord.ui.View):
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
-            await interaction.response.send_message("❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True)
+            await interaction.response.send_message(_t("fun.panel.only_owner", self.loc), ephemeral=True)
             return False
         return True
 
     async def _on_action(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(ephemeral=True)
         self.action = self.action_select.values[0]
-        await interaction.followup.send(f"✅ Eylem seçildi: **{self.action}**. Şimdi bir üye seçin.", ephemeral=True)
+        await interaction.followup.send(_t("fun.panel.action_chosen", self.loc, action=self.action), ephemeral=True)
 
     async def _on_user(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(ephemeral=True)
@@ -196,15 +257,15 @@ class FunPanelView(discord.ui.View):
         if not isinstance(user, discord.Member):
             user = interaction.guild.get_member(user.id) if interaction.guild else None
         if user is None:
-            return await interaction.followup.send("❌ Sadece sunucudaki üyeleri seçebilirsiniz.", ephemeral=True)
+            return await interaction.followup.send(_t("fun.select.only_members", self.loc), ephemeral=True)
         self.member = user
-        await interaction.followup.send(f"✅ Üye seçildi: **{user.display_name}**. Uygula'ya basın.", ephemeral=True)
+        await interaction.followup.send(_t("fun.panel.member_chosen", self.loc, name=user.display_name), ephemeral=True)
 
-    @discord.ui.button(label="Uygula", emoji="🚀", style=discord.ButtonStyle.success)
+    @discord.ui.button(label="Apply", emoji="🚀", style=discord.ButtonStyle.success, custom_id="fun_apply")
     async def btn_apply(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         if not self.action or self.member is None:
-            return await interaction.followup.send("❌ Önce eylem ve üye seçmelisiniz.", ephemeral=True)
+            return await interaction.followup.send(_t("fun.panel.need_action_member", self.loc), ephemeral=True)
         try:
             await interaction.message.delete()
         except discord.HTTPException:
@@ -214,18 +275,18 @@ class FunPanelView(discord.ui.View):
         else:
             method = getattr(self.cog, self.action, None)
             if method is None:
-                return await interaction.followup.send(f"❌ Bilinmeyen eylem: {self.action}", ephemeral=True)
+                return await interaction.followup.send(_t("fun.select.unknown_action", self.loc, action=self.action), ephemeral=True)
             await method.callback(self.cog, self.ctx, member=self.member)
 
-    @discord.ui.button(label="8-Top", emoji="🎱", style=discord.ButtonStyle.primary)
+    @discord.ui.button(label="8-Ball", emoji="🎱", style=discord.ButtonStyle.primary, custom_id="fun_8ball")
     async def btn_8ball(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
-        await interaction.response.send_modal(EightBallModal(self.cog, self.ctx))
+        await interaction.response.send_modal(EightBallModal(self.cog, self.ctx, loc=self.loc))
 
-    @discord.ui.button(label="Zar", emoji="🎲", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Dice", emoji="🎲", style=discord.ButtonStyle.secondary, custom_id="fun_dice")
     async def btn_dice(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
-        await interaction.response.send_modal(DiceModal(self.cog, self.ctx))
+        await interaction.response.send_modal(DiceModal(self.cog, self.ctx, loc=self.loc))
 
-    @discord.ui.button(label="Yazı Tura", emoji="🪙", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Coin Flip", emoji="🪙", style=discord.ButtonStyle.secondary, custom_id="fun_coinflip")
     async def btn_coinflip(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         await self.cog.coinflip.callback(self.cog, self.ctx)
@@ -248,16 +309,34 @@ class Fun(commands.Cog):
                 self.answers: list[str] = load(f)
         except (FileNotFoundError, OSError) as exc:
             self.answers = ["Yes", "No", "Maybe", "Ask again later"]
-            log.warning("answers.json okunamadi (%s), varsayilan 8ball yanitlari kullaniliyor.", exc)
+            log.warning("answers.json could not be read (%s); using default 8ball answers.", exc)
+
+    async def _loc_ctx(self, ctx: commands.Context) -> str:
+        """Resolve the locale for a prefix-command surface."""
+        return await _resolve_fun_locale(
+            self.bot,
+            user_id=getattr(ctx.author, "id", None),
+            guild_id=getattr(ctx.guild, "id", None) if getattr(ctx, "guild", None) else None,
+        )
+
+    async def _loc_interaction(self, interaction: discord.Interaction) -> str:
+        """Resolve the locale for a slash surface (enables auto-record)."""
+        guild = getattr(interaction, "guild", None)
+        return await _resolve_fun_locale(
+            self.bot,
+            user_id=getattr(getattr(interaction, "user", None), "id", None),
+            guild_id=getattr(guild, "id", None) if guild is not None else None,
+            interaction=interaction,
+        )
 
     async def cog_command_error(self, ctx: commands.Context, error: Exception) -> None:
-        # UX-B: merkezî formatlayıcı (TR embed + ❓ Yardım); ham hata loga gider.
+        # UX-B: central formatter (localized embed + ❓ Help button); raw error goes to the log only.
         from core.command_errors import build_error_message
 
         embed, view, kind = build_error_message(ctx, error)
         if kind in ("unexpected", "db_error"):
             log.error(
-                "Fun komut hatası [%s]: %s",
+                "Fun command error [%s]: %s",
                 getattr(ctx, "command", None),
                 error,
                 exc_info=(type(error), error, error.__traceback__),
@@ -328,21 +407,23 @@ class Fun(commands.Cog):
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def _8ball(self, ctx: commands.Context, *, question: str = None) -> None:
         """Ask the magic 8ball a question.\n\n**Usage:** `{prefix}8ball`"""
+        loc = await self._loc_ctx(ctx)
         if question is None:
-            return await ctx.send(f"Usage: `{ctx.prefix}8ball <question>`")
+            return await ctx.send(_t("fun.eightball.usage", loc, prefix=ctx.prefix))
         answer = random.choice(self.answers)
-        embed = discord.Embed(title="Magic 8-Ball 🎱", color=discord.Color.blurple())
-        embed.add_field(name="Question", value=question, inline=False)
-        embed.add_field(name="Answer", value=answer, inline=False)
-        embed.set_footer(text=f"Asked by {ctx.author.display_name}")
+        embed = discord.Embed(title=_t("fun.eightball.title", loc), color=discord.Color.blurple())
+        embed.add_field(name=_t("fun.eightball.question_label", loc), value=question, inline=False)
+        embed.add_field(name=_t("fun.eightball.answer_label", loc), value=answer, inline=False)
+        embed.set_footer(text=_t("fun.eightball.footer_asked_by", loc, name=ctx.author.display_name))
         await ctx.send(embed=embed)
     @commands.command()
     @kumiho_check("owner")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def say(self, ctx: commands.Context, target: str = None, *, message: str = None) -> None:
         """Make the bot say something.\n\n**Usage:** `{prefix}say <message>` or `{prefix}say @user <message>`"""
+        loc = await self._loc_ctx(ctx)
         if target is None:
-            return await ctx.send(f"Usage: `{ctx.prefix}say <message>` veya `{ctx.prefix}say @kullanıcı <mesaj>`")
+            return await ctx.send(_t("fun.say.usage", loc, prefix=ctx.prefix))
 
         user = None
         try:
