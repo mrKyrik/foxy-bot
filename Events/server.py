@@ -247,6 +247,8 @@ class ServerEvents(commands.Cog):
             await channel.send(embed=embed)
         except discord.Forbidden:
             log.warning(f"Sunucu log kanalına mesaj atılamadı: {channel.id}")
+        except discord.HTTPException as exc:
+            log.warning("Sunucu log kanalına mesaj atılamadı (kanal=%s, status=%s): %s", channel.id, exc.status, exc)
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(ServerEvents(bot))
