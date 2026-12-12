@@ -1404,7 +1404,7 @@ class SetupDropdown(discord.ui.Select):
             discord.SelectOption(label="Ticket Sistemi", description="Destek talebi sistemi ayarları", emoji="🎫", value="ticket"),
             discord.SelectOption(label="Özel Ses Odaları", description="Kullanıcı ses odası oluşturma sistemi", emoji="🎙️", value="voice"),
             discord.SelectOption(label="Seviye Sistemi", description="XP ve rol ödül sistemi", emoji="📈", value="level"),
-            discord.SelectOption(label="Başvuru Sistemi", description="Form ve yetkili başvuru sistemi", emoji="📋", value="app"),
+            discord.SelectOption(label="Başvuru Sistemi", description="Form ve yetkili başvuru sistemi", emoji="📋", value="form"),
             discord.SelectOption(label="Öneri Sistemi", description="Öneri alma ve oylama sistemi", emoji="💡", value="suggestion"),
             discord.SelectOption(label="Otomoderasyon", description="Küfür, spam, link filtreleri", emoji="🛡️", value="automod"),
             discord.SelectOption(label="Forum Sistemleri", description="Sunucu forumları kurulumu", emoji="💬", value="forum"),
