@@ -37,6 +37,8 @@ from discord.ext import commands
 
 from core.checks import kumiho_check
 from core.embed import EmbedBuilder
+from core.i18n import normalize_locale, t
+from discord.app_commands import locale_str
 
 log = logging.getLogger(__name__)
 
@@ -65,7 +67,35 @@ def _display_command_name(komut_adi):
     return cleaned[:100]
 
 
-_PANEL_LEVELS = {"read": "Okuma (Read)", "write": "Yazma/Düzenleme (Write)"}
+_PANEL_LEVELS = {"read": "perm.level_read", "write": "perm.level_write"}
+
+
+async def _resolve_ctx_loc(ctx, bot=None) -> str:
+    """Resolve the effective locale for a command context.
+
+    Fake/legacy DBs without a coroutine ``get_user_locale`` keep the
+    legacy ``tr`` surface (same rule as main._resolve_ctx_locale).
+    """
+    bot = bot if bot is not None else getattr(ctx, "bot", None)
+    db = getattr(bot, "db", None) if bot is not None else None
+    if db is None:
+        return "tr"
+    getter = getattr(db, "get_user_locale", None)
+    if getter is None or not inspect.iscoroutinefunction(getter):
+        return "tr"
+    try:
+        from core.i18n_store import resolve_locale
+
+        interaction = getattr(ctx, "interaction", None)
+        return await resolve_locale(
+            db,
+            user_id=getattr(getattr(ctx, "author", None), "id", None),
+            guild_id=getattr(getattr(ctx, "guild", None), "id", None),
+            interaction=interaction,
+        )
+    except Exception:
+        log.exception("locale resolution failed; falling back to 'tr'")
+        return "tr"
 
 
 async def _send(ctx: commands.Context, ephemeral: bool = True, **kwargs):
@@ -101,12 +131,12 @@ def _is_category_channel(channel) -> bool:
     return isinstance(getattr(channel, "channels", None), (list, tuple))
 
 
-def _validate_category(channel):
-    """Return a Turkish error message when `channel` is not a category, else None."""
+def _validate_category(channel, locale="tr"):
+    """Return a localized error message when `channel` is not a category, else None."""
     if channel is None:
-        return "Bir kategori seçmelisiniz."
+        return t("perm.category_required", locale)
     if not _is_category_channel(channel):
-        return "Seçtiğiniz kanal bir kategori değil. Lütfen bir kategori seçin."
+        return t("perm.not_a_category", locale)
     return None
 
 
@@ -218,18 +248,31 @@ class CategorySyncConfirmView(discord.ui.View):
     cannot run the sync twice.
     """
 
-    def __init__(self, owner_id, category, on_confirm=None, timeout=120) -> None:
+    def __init__(self, owner_id, category, on_confirm=None, timeout=120, locale="tr") -> None:
         super().__init__(timeout=timeout)
         self.owner_id = owner_id
         self.category = category
         self.on_confirm = on_confirm
         self.confirmed = False
         self._done = False
+        self.locale = normalize_locale(locale)
+        confirm_btn = discord.ui.Button(
+            label=t("perm.cat_confirm_button", self.locale),
+            style=discord.ButtonStyle.danger,
+        )
+        confirm_btn.callback = self.btn_confirm
+        cancel_btn = discord.ui.Button(
+            label=t("perm.cat_cancel_button", self.locale),
+            style=discord.ButtonStyle.secondary,
+        )
+        cancel_btn.callback = self.btn_cancel
+        self.add_item(confirm_btn)
+        self.add_item(cancel_btn)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
             await interaction.response.send_message(
-                "❌ Bu onayı yalnızca komutu çalıştıran kişi kullanabilir.", ephemeral=True)
+                t("perm.cat_owner_only", self.locale), ephemeral=True)
             return False
         return True
 
@@ -237,11 +280,10 @@ class CategorySyncConfirmView(discord.ui.View):
         for child in self.children:
             child.disabled = True
 
-    @discord.ui.button(label="✅ Evet, senkronize et", style=discord.ButtonStyle.danger)
-    async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button = None) -> None:
         await interaction.response.defer(ephemeral=True)
         if self._done:
-            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+            return await interaction.followup.send(t("perm.cat_already_used", self.locale), ephemeral=True)
         self._done = True
         self.confirmed = True
         self.stop()
@@ -249,11 +291,10 @@ class CategorySyncConfirmView(discord.ui.View):
         if self.on_confirm is not None:
             await self.on_confirm(interaction)
 
-    @discord.ui.button(label="❌ Vazgeç", style=discord.ButtonStyle.secondary)
-    async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+    async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button = None) -> None:
         await interaction.response.defer(ephemeral=True)
         if self._done:
-            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+            return await interaction.followup.send(t("perm.cat_already_used", self.locale), ephemeral=True)
         self._done = True
         self.confirmed = False
         self.stop()
@@ -262,7 +303,7 @@ class CategorySyncConfirmView(discord.ui.View):
             message = getattr(interaction, "message", None)
             if message is not None:
                 await message.edit(
-                    content="↩️ Senkronizasyon iptal edildi; hiçbir kanalda değişiklik yapılmadı.",
+                    content=t("perm.cat_cancelled", self.locale),
                     view=None,
                 )
         except discord.HTTPException:
@@ -294,11 +335,12 @@ class Permissions(commands.Cog):
 
     async def _panel_grant(self, ctx: commands.Context, hedef, level_value: str) -> None:
         """Shared body for the panel-permission grant leaves (slash + prefix)."""
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         level_value = (level_value or "").lower()
         if level_value not in _PANEL_LEVELS:
             return await _send(ctx, embed=EmbedBuilder(
-                title="❌ Hata",
-                description="Geçersiz seviye. `read` veya `write` kullanın.",
+                title=t("perm.error_title", loc),
+                description=t("perm.panel_invalid_level", loc),
                 color=discord.Color.red(),
             ).build())
         hedef_id = str(hedef.id)
@@ -311,8 +353,8 @@ class Permissions(commands.Cog):
                   str(ctx.guild.id), hedef_id, hedef_type, level_value)
 
         embed = EmbedBuilder(
-            title="🛡️ Panel Yetkisi Verildi",
-            description=f"{hedef.mention} için web paneli yetkisi tanımlandı.\n**Seviye:** `{_PANEL_LEVELS[level_value]}`",
+            title=t("perm.panel_granted_title", loc),
+            description=t("perm.panel_granted_body", loc, target=hedef.mention, level=t(_PANEL_LEVELS[level_value], loc)),
             color=discord.Color.green(),
         ).build()
         await _send(ctx, embed=embed)
@@ -321,7 +363,7 @@ class Permissions(commands.Cog):
         name="yetki",
         aliases=["permission"],
         invoke_without_command=True,
-        description="Komut ve panel yetkilerini yönetin",
+        description="Manage command and panel permissions",
     )
     @kumiho_check("owner")
     async def yetki_group(self, ctx: commands.Context) -> None:
@@ -330,15 +372,10 @@ class Permissions(commands.Cog):
         **Usage:** `{prefix}permission add <komut> <@rol>` • `/yetki rol-ekle komut_adi:<komut> rol:<rol>`
         Legacy Turkish prefix names (`f.yetki ekle ...`) stay as aliases."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         embed = EmbedBuilder(
-            title="🛡️ Yetki Yönetimi",
-            description=(
-                "Komut yetkileri: `/yetki rol-ekle`, `/yetki rol-kaldir`, `/yetki liste`, "
-                "`/yetki komut-kapat`, `/yetki komut-ac`\n"
-                "Panel yetkileri: `/yetki panel-ekle`, `/yetki panel-sil`, `/yetki panel-liste`\n"
-                "Prefix (EN): `f.permission add|remove|list`, `f.command-disable|enable`, "
-                "`f.panel-permission add|remove|list`"
-            ),
+            title=t("perm.group_title", loc),
+            description=t("perm.group_body", loc),
             color=discord.Color.blue(),
         ).build()
         await _send(ctx, embed=embed)
@@ -346,13 +383,13 @@ class Permissions(commands.Cog):
     @yetki_group.command(
         name="rol-ekle",
         aliases=["add", "ekle"],
-        description="Bir komutu kullanabilmesi için belirli bir role yetki verir",
+        description="Grant a role permission to use a command",
     )
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(
-        komut_adi="Yetki verilecek komutun adı",
-        rol="Yetki verilecek rol",
+        komut_adi=locale_str("perm.param_command_grant"),
+        rol=locale_str("perm.param_role_grant"),
     )
     async def yetki_ekle(self, ctx: commands.Context, komut_adi: str, rol: discord.Role):
         """Grant a role permission to use a command.
@@ -360,9 +397,10 @@ class Permissions(commands.Cog):
         **Usage:** `{prefix}permission add <komut> <@rol>` • `/yetki rol-ekle komut_adi:<komut> rol:<rol>`
         Legacy prefix `f.yetki ekle ...` kept as alias."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         canonical = _canonical_command_name(self.bot, komut_adi)
         if canonical is None:
-            return await _send(ctx, embed=EmbedBuilder(title="❌ Hata", description=f"`{_display_command_name(komut_adi)}` adında bir komut bulunamadı.", color=discord.Color.red()).build())
+            return await _send(ctx, embed=EmbedBuilder(title=t("perm.error_title", loc), description=t("perm.command_not_found", loc, command=_display_command_name(komut_adi)), color=discord.Color.red()).build())
         komut_adi = canonical
 
         row = await self.bot.db.fetchone("SELECT allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", str(ctx.guild.id), komut_adi)
@@ -386,18 +424,18 @@ class Permissions(commands.Cog):
                             DO UPDATE SET allowed_roles=excluded.allowed_roles''',
                          str(ctx.guild.id), komut_adi, roles_json)
 
-        await _send(ctx, embed=EmbedBuilder(title="✅ Yetki Verildi", description=f"`{komut_adi}` komutu artık {rol.mention} rolü tarafından kullanılabilir.", color=discord.Color.green()).build())
+        await _send(ctx, embed=EmbedBuilder(title=t("perm.granted_title", loc), description=t("perm.granted_body", loc, command=komut_adi, role=rol.mention), color=discord.Color.green()).build())
 
     @yetki_group.command(
         name="rol-kaldir",
         aliases=["remove", "kaldir"],
-        description="Bir komutun yetkisini belirli bir rolden alır",
+        description="Remove a role's permission for a command",
     )
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(
-        komut_adi="Yetkisi kaldırılacak komutun adı",
-        rol="Yetkisi kaldırılacak rol",
+        komut_adi=locale_str("perm.param_command_remove"),
+        rol=locale_str("perm.param_role_remove"),
     )
     async def yetki_kaldir(self, ctx: commands.Context, komut_adi: str, rol: discord.Role):
         """Remove a role's permission for a command.
@@ -405,6 +443,7 @@ class Permissions(commands.Cog):
         **Usage:** `{prefix}permission remove <komut> <@rol>` • `/yetki rol-kaldir komut_adi:<komut> rol:<rol>`
         Legacy prefix `f.yetki kaldir ...` kept as alias."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         # No existence check: fall back to the raw input when no canonical
         # root exists (legacy qualified-name rows still findable).
         komut_adi = _canonical_command_name(self.bot, komut_adi) or komut_adi
@@ -412,7 +451,7 @@ class Permissions(commands.Cog):
 
 
         if not row or not row[0]:
-            return await _send(ctx, embed=EmbedBuilder(title="❌ Hata", description="Bu komut için atanmış özel bir rol bulunamadı.", color=discord.Color.red()).build())
+            return await _send(ctx, embed=EmbedBuilder(title=t("perm.error_title", loc), description=t("perm.no_special_role", loc), color=discord.Color.red()).build())
 
         try:
             allowed_roles = json.loads(row[0])
@@ -428,12 +467,12 @@ class Permissions(commands.Cog):
         await self.bot.db.execute("UPDATE command_permissions SET allowed_roles = ? WHERE guild_id = ? AND command_name = ?",
                          roles_json, str(ctx.guild.id), komut_adi)
 
-        await _send(ctx, embed=EmbedBuilder(title="✅ Yetki Kaldırıldı", description=f"`{komut_adi}` komutu için {rol.mention} yetkisi kaldırıldı.", color=discord.Color.green()).build())
+        await _send(ctx, embed=EmbedBuilder(title=t("perm.revoked_title", loc), description=t("perm.revoked_body", loc, command=komut_adi, role=rol.mention), color=discord.Color.green()).build())
 
     @yetki_group.command(
         name="liste",
         aliases=["list", "listele"],
-        description="Sunucudaki özelleştirilmiş komut yetkilerini listeler",
+        description="List this server's custom command permissions",
     )
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
@@ -443,12 +482,13 @@ class Permissions(commands.Cog):
         **Usage:** `{prefix}permission list` • `/yetki liste`
         Legacy prefix `f.yetki listele` kept as alias."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         rows = await self.bot.db.fetchall("SELECT command_name, allowed_roles FROM command_permissions WHERE guild_id = ?", str(ctx.guild.id))
 
         if not rows:
-            return await _send(ctx, content="ℹ️ Bu sunucu için ayarlanmış özel bir komut yetkisi bulunmuyor.")
+            return await _send(ctx, content=t("perm.list_empty", loc))
 
-        embed = EmbedBuilder(title="🛡️ Özel Komut Yetkileri", color=discord.Color.blue()).build()
+        embed = EmbedBuilder(title=t("perm.list_title", loc), color=discord.Color.blue()).build()
         for row in rows:
             cmd_name, roles_str = row["command_name"], row["allowed_roles"]
             if not roles_str or roles_str == '[]':
@@ -461,27 +501,28 @@ class Permissions(commands.Cog):
                 log.warning("Corrupt allowed_roles JSON (permission list), skipping row: %s", e)
 
         if not embed.fields:
-            return await _send(ctx, content="ℹ️ Bu sunucu için ayarlanmış özel bir komut yetkisi bulunmuyor.")
+            return await _send(ctx, content=t("perm.list_empty", loc))
 
         await _send(ctx, embed=embed)
 
     @yetki_group.command(
         name="komut-kapat",
         aliases=["command-disable"],
-        description="Belirtilen komutu sunucu genelinde kapatır.",
+        description="Disable a command server-wide.",
     )
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(komut_adi="Kapatılacak komutun adı")
+    @app_commands.describe(komut_adi=locale_str("perm.param_command_disable"))
     async def komut_kapat(self, ctx: commands.Context, komut_adi: str):
         """Disable a command server-wide.
 
         **Usage:** `{prefix}command-disable <komut>` • `/yetki komut-kapat komut_adi:<komut>`
         Legacy prefix `f.komut-kapat` kept as alias (top-level shim below)."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         canonical = _canonical_command_name(self.bot, komut_adi)
         if canonical is None:
-            return await _send(ctx, content=f"❌ `{_display_command_name(komut_adi)}` adında bir komut bulunamadı.")
+            return await _send(ctx, content=t("perm.command_not_found_x", loc, command=_display_command_name(komut_adi)))
         komut_adi = canonical
 
 
@@ -491,28 +532,29 @@ class Permissions(commands.Cog):
                             DO UPDATE SET is_enabled=0''', str(ctx.guild.id), komut_adi)
 
         await _send(ctx, embed=EmbedBuilder(
-            title="🚫 Komut Kapatıldı",
-            description=f"`{komut_adi}` komutu sunucu genelinde tamamen devre dışı bırakıldı.",
+            title=t("perm.disabled_title", loc),
+            description=t("perm.disabled_body", loc, command=komut_adi),
             color=discord.Color.red(),
         ).build())
 
     @yetki_group.command(
         name="komut-ac",
         aliases=["command-enable"],
-        description="Kapatılmış bir komutu sunucu genelinde tekrar aktif eder.",
+        description="Re-enable a disabled command server-wide.",
     )
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(komut_adi="Açılacak komutun adı")
+    @app_commands.describe(komut_adi=locale_str("perm.param_command_enable"))
     async def komut_ac(self, ctx: commands.Context, komut_adi: str):
         """Re-enable a command server-wide.
 
         **Usage:** `{prefix}command-enable <komut>` • `/yetki komut-ac komut_adi:<komut>`
         Legacy prefix `f.komut-ac` kept as alias (top-level shim below)."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         canonical = _canonical_command_name(self.bot, komut_adi)
         if canonical is None:
-            return await _send(ctx, content=f"❌ `{_display_command_name(komut_adi)}` adında bir komut bulunamadı.")
+            return await _send(ctx, content=t("perm.command_not_found_x", loc, command=_display_command_name(komut_adi)))
         komut_adi = canonical
 
 
@@ -522,24 +564,24 @@ class Permissions(commands.Cog):
                             DO UPDATE SET is_enabled=1''', str(ctx.guild.id), komut_adi)
 
         await _send(ctx, embed=EmbedBuilder(
-            title="✅ Komut Açıldı",
-            description=f"`{komut_adi}` komutu sunucu genelinde tekrar aktif edildi.",
+            title=t("perm.enabled_title", loc),
+            description=t("perm.enabled_body", loc, command=komut_adi),
             color=discord.Color.green(),
         ).build())
 
     @yetki_group.command(
         name="panel-ekle",
-        description="Belirli bir role veya üyeye web panel yetkisi tanımlar.",
+        description="Grant web panel access to a role or member.",
     )
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.choices(seviye=[
-        app_commands.Choice(name="Okuma (Read)", value="read"),
-        app_commands.Choice(name="Yazma/Düzenleme (Write)", value="write"),
+        app_commands.Choice(name=locale_str("perm.level_read"), value="read"),
+        app_commands.Choice(name=locale_str("perm.level_write"), value="write"),
     ])
     @app_commands.describe(
-        hedef="Panel yetkisi verilecek rol veya üye",
-        seviye="Panel erişim seviyesi: Okuma veya Yazma/Düzenleme",
+        hedef=locale_str("perm.param_target_grant"),
+        seviye=locale_str("perm.param_level"),
     )
     async def panel_yetki_ekle(self, ctx: commands.Context, hedef: discord.Role | discord.Member | discord.User, seviye: app_commands.Choice[str]):
         """Grant a role/member web-panel access.
@@ -550,29 +592,30 @@ class Permissions(commands.Cog):
 
     @yetki_group.command(
         name="panel-sil",
-        description="Belirli bir rolün veya üyenin web panel yetkisini kaldırır.",
+        description="Remove a role or member's web panel access.",
     )
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(hedef="Panel yetkisi kaldırılacak rol veya üye")
+    @app_commands.describe(hedef=locale_str("perm.param_target_remove"))
     async def panel_yetki_sil(self, ctx: commands.Context, hedef: discord.Role | discord.Member | discord.User):
         """Remove a role/member's web-panel access.
 
         **Usage:** `{prefix}panel-permission remove <hedef>` • `/yetki panel-sil hedef:<hedef>`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         await self.bot.db.execute("DELETE FROM panel_access_controls WHERE guild_id = ? AND target_id = ?",
                                   str(ctx.guild.id), str(hedef.id))
 
         embed = EmbedBuilder(
-            title="🗑️ Panel Yetkisi Kaldırıldı",
-            description=f"{hedef.mention} için web paneli yetkisi başarıyla silindi.",
+            title=t("perm.panel_removed_title", loc),
+            description=t("perm.panel_removed_body", loc, target=hedef.mention),
             color=discord.Color.red(),
         ).build()
         await _send(ctx, embed=embed)
 
     @yetki_group.command(
         name="panel-liste",
-        description="Web panel yetkisi olan kişi ve rolleri listeler.",
+        description="List people and roles with web panel access.",
     )
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
@@ -581,19 +624,20 @@ class Permissions(commands.Cog):
 
         **Usage:** `{prefix}panel-permission list` • `/yetki panel-liste`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         rows = await self.bot.db.fetchall("SELECT target_id, target_type, permission_level FROM panel_access_controls WHERE guild_id = ?", str(ctx.guild.id))
         if not rows:
             return await _send(ctx, embed=EmbedBuilder(
-                title="🛡️ Panel Yetkileri",
-                description="ℹ️ Bu sunucu için ayarlanmış özel bir web paneli yetkisi bulunmuyor.",
+                title=t("perm.panel_list_title", loc),
+                description=t("perm.panel_none", loc),
                 color=discord.Color.blue(),
             ).build())
 
-        embed = EmbedBuilder(title="🛡️ Web Paneli Yetkileri", color=discord.Color.blue()).build()
+        embed = EmbedBuilder(title=t("perm.panel_list_title_full", loc), color=discord.Color.blue()).build()
         for row in rows:
             target_id, target_type, perm_level = row["target_id"], row["target_type"], row["permission_level"]
             mention = f"<@&{target_id}>" if target_type == "role" else f"<@{target_id}>"
-            embed.add_field(name=f"Yetki: {perm_level.capitalize()}", value=mention, inline=False)
+            embed.add_field(name=t("perm.panel_level_field", loc, level=perm_level.capitalize()), value=mention, inline=False)
 
         await _send(ctx, embed=embed)
 
@@ -615,15 +659,10 @@ class Permissions(commands.Cog):
         TR alias: `f.kategori-izinleri senkronize <kategori>` •
         `f.kategori-izinleri rol-ayarla <kategori> <@rol> ac`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         embed = EmbedBuilder(
-            title="🛡️ Kategori İzinleri",
-            description=(
-                "`/category-permissions sync <kategori>`: kategorinin izinlerini altındaki "
-                "tüm kanallara kopyalar (onaylı).\\n"
-                "`/category-permissions set-role <kategori> <rol> ac|kapat`: rolün "
-                "görünürlüğünü kategoriye ve alt kanalların hepsine uygular.\\n"
-                "TR alias: `/kategori-izinleri senkronize|rol-ayarla` (prefix)."
-            ),
+            title=t("perm.cat_group_title", loc),
+            description=t("perm.cat_group_body", loc),
             color=discord.Color.blue(),
         ).build()
         await _send(ctx, embed=embed)
@@ -631,11 +670,11 @@ class Permissions(commands.Cog):
     @category_permissions_group.command(
         name="sync",
         aliases=["senkronize", "senkron"],
-        description="Kategorinin izin overwrite'larını altındaki tüm kanallara kopyalar (onaylı)",
+        description="Copy a category's permission overwrites to all channels under it (confirmed)",
     )
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(kategori="İzinleri kopyalanacak kategori")
+    @app_commands.describe(kategori=locale_str("perm.param_category_sync"))
     async def category_sync(self, ctx: commands.Context, kategori: discord.CategoryChannel):
         """Copy a category's permission overwrites to all channels under it.
 
@@ -644,15 +683,16 @@ class Permissions(commands.Cog):
         TR alias: `f.kategori-izinleri senkronize <kategori>`. Nothing changes
         until the ephemeral confirmation is approved."""
         await ctx.defer(ephemeral=True)
-        error = _validate_category(kategori)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
+        error = _validate_category(kategori, loc)
         if error:
             return await _send(ctx, embed=EmbedBuilder(
-                title="❌ Hata", description=error, color=discord.Color.red()).build())
+                title=t("perm.error_title", loc), description=error, color=discord.Color.red()).build())
         channels = _category_channels(kategori)
         if not channels:
             return await _send(ctx, embed=EmbedBuilder(
-                title="ℹ️ Bilgi",
-                description=f"{_channel_label(kategori)} kategorisinin altında kanal bulunmuyor; senkronize edilecek bir şey yok.",
+                title=t("perm.info_title", loc),
+                description=t("perm.cat_no_channels", loc, category=_channel_label(kategori)),
                 color=discord.Color.blue()).build())
 
         async def _run_sync(interaction):
@@ -662,7 +702,7 @@ class Permissions(commands.Cog):
                 if message is not None:
                     try:
                         await message.edit(
-                            content=f"⏳ Kategori izinleri senkronize ediliyor... **{done}/{total}** kanal işlendi.",
+                            content=t("perm.cat_progress", loc, done=done, total=total),
                             view=None,
                         )
                     except discord.HTTPException:
@@ -670,10 +710,10 @@ class Permissions(commands.Cog):
 
             applied, failures = await _apply_overwrites_to_channels(
                 kategori, on_progress=_progress)
-            lines = [f"✅ **{applied}/{len(channels)}** kanal senkronize edildi."]
+            lines = [t("perm.cat_done_line", loc, applied=applied, total=len(channels))]
             if failures:
-                lines.append("\\n⚠️ Şu kanallara uygulanamadı:")
-                lines.extend(f"• {label} — `{err}`" for label, err in failures)
+                lines.append(t("perm.cat_failures_header", loc))
+                lines.extend(t("perm.failure_line", loc, label=label, error=err) for label, err in failures)
             if message is not None:
                 try:
                     await message.edit(content="\\n".join(lines), view=None)
@@ -682,28 +722,28 @@ class Permissions(commands.Cog):
                     pass
             await interaction.followup.send("\\n".join(lines), ephemeral=True)
 
-        view = CategorySyncConfirmView(ctx.author.id, kategori, on_confirm=_run_sync)
-        await _send(ctx, content=(
-            f"⚠️ **#{getattr(kategori, 'name', 'kategori')}** kategorisinin izinleri altındaki "
-            f"**{len(channels)} kanala** kopyalanacak. Kanala özel izinler kategorininkilerle "
-            f"değişecek. Emin misiniz?"
+        view = CategorySyncConfirmView(ctx.author.id, kategori, on_confirm=_run_sync, locale=loc)
+        await _send(ctx, content=t(
+            "perm.cat_confirm_content", loc,
+            category=getattr(kategori, 'name', t("perm.cat_fallback_name", loc)),
+            count=len(channels),
         ), view=view)
 
     @category_permissions_group.command(
         name="set-role",
         aliases=["rol-ayarla", "set_role"],
-        description="Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular",
+        description="Apply a role's visibility overwrite to the category and all channels under it",
     )
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.choices(gorunum=[
-        app_commands.Choice(name="aç", value="ac"),
-        app_commands.Choice(name="kapat", value="kapat"),
+        app_commands.Choice(name=locale_str("perm.visibility_show"), value="ac"),
+        app_commands.Choice(name=locale_str("perm.visibility_hide"), value="kapat"),
     ])
     @app_commands.describe(
-        kategori="Görünürlüğün uygulanacağı kategori",
-        rol="Görünürlüğü ayarlanacak rol",
-        gorunum="ac (True) veya kapat (False)",
+        kategori=locale_str("perm.param_category_set"),
+        rol=locale_str("perm.param_role_set"),
+        gorunum=locale_str("perm.param_visibility"),
     )
     async def category_set_role(
         self,
@@ -718,38 +758,38 @@ class Permissions(commands.Cog):
         `/category-permissions set-role kategori:<kategori> rol:<rol> gorunum:ac`
         TR alias: `f.kategori-izinleri rol-ayarla <kategori> <@rol> kapat`."""
         await ctx.defer(ephemeral=True)
-        error = _validate_category(kategori)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
+        error = _validate_category(kategori, loc)
         if error:
             return await _send(ctx, embed=EmbedBuilder(
-                title="❌ Hata", description=error, color=discord.Color.red()).build())
+                title=t("perm.error_title", loc), description=error, color=discord.Color.red()).build())
         view_value = _parse_visibility(gorunum)
         if view_value is None:
             return await _send(ctx, embed=EmbedBuilder(
-                title="❌ Hata",
-                description="Geçersiz görünüm. `ac` (True) veya `kapat` (False) kullanın.",
+                title=t("perm.error_title", loc),
+                description=t("perm.cat_invalid_visibility", loc),
                 color=discord.Color.red()).build())
 
         channels = _category_channels(kategori)
         total = 1 + len(channels)
-        message = await _send(ctx, content=f"⏳ Kategoriye ve {len(channels)} kanala uygulanıyor...")
+        message = await _send(ctx, content=t("perm.cat_set_progress_initial", loc, count=len(channels)))
 
         async def _progress(done, _total, _target):
             if message is not None:
                 try:
-                    await message.edit(content=f"⏳ Uygulanıyor... **{done}/{total}** işlendi.")
+                    await message.edit(content=t("perm.cat_set_progress", loc, done=done, total=total))
                 except discord.HTTPException:
                     pass
 
         applied, failures = await _apply_role_visibility(
             kategori, rol, view_value, on_progress=_progress)
-        state = "açıldı" if view_value else "kapatıldı"
+        state = t("perm.cat_state_on", loc) if view_value else t("perm.cat_state_off", loc)
         lines = [
-            f"✅ {rol.mention} rolü için görünürlük **{state}** "
-            f"({applied}/{total} hedef: kategori + {len(channels)} kanal)."
+            t("perm.cat_set_done_line", loc, role=rol.mention, state=state, applied=applied, total=total, count=len(channels))
         ]
         if failures:
-            lines.append("\\n⚠️ Şu hedeflere uygulanamadı:")
-            lines.extend(f"• {label} — `{err}`" for label, err in failures)
+            lines.append(t("perm.cat_set_failures_header", loc))
+            lines.extend(t("perm.failure_line", loc, label=label, error=err) for label, err in failures)
         text = "\\n".join(lines)
         if message is not None:
             try:
@@ -764,7 +804,7 @@ class Permissions(commands.Cog):
     @commands.command(
         name="command-disable",
         aliases=["komut-kapat"],
-        description="Belirtilen komutu sunucu genelinde kapatır. (prefix)",
+        description="Disable a command server-wide. (prefix)",
     )
     @kumiho_check("owner")
     async def command_disable_prefix(self, ctx: commands.Context, komut_adi: str):
@@ -774,7 +814,7 @@ class Permissions(commands.Cog):
     @commands.command(
         name="command-enable",
         aliases=["komut-ac"],
-        description="Kapatılmış bir komutu sunucu genelinde tekrar aktif eder. (prefix)",
+        description="Re-enable a disabled command server-wide. (prefix)",
     )
     @kumiho_check("owner")
     async def command_enable_prefix(self, ctx: commands.Context, komut_adi: str):
@@ -785,7 +825,7 @@ class Permissions(commands.Cog):
         name="panel-permission",
         aliases=["panel-yetki"],
         invoke_without_command=True,
-        description="Web paneli erişim yetkilerini yönetin (prefix)",
+        description="Manage web panel access permissions (prefix)",
     )
     @kumiho_check("owner")
     async def panel_permission_group(self, ctx: commands.Context):
@@ -793,13 +833,14 @@ class Permissions(commands.Cog):
 
         **Usage:** `{prefix}panel-permission add|remove|list ...`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         await _send(ctx, embed=EmbedBuilder(
-            title="🛡️ Panel Yetkileri",
-            description="Alt komutlar: `add`, `remove`, `list` (örn. `f.panel-permission add @rol read`).",
+            title=t("perm.panel_list_title", loc),
+            description=t("perm.panel_prefix_body", loc),
             color=discord.Color.blue(),
         ).build())
 
-    @panel_permission_group.command(name="add", aliases=["ekle"], description="Belirli bir role veya üyeye web panel yetkisi tanımlar. (prefix)")
+    @panel_permission_group.command(name="add", aliases=["ekle"], description="Grant web panel access to a role or member. (prefix)")
     @kumiho_check("owner")
     async def panel_permission_add_prefix(
         self,
@@ -810,7 +851,7 @@ class Permissions(commands.Cog):
         """Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept."""
         await self._panel_grant(ctx, hedef, seviye)
 
-    @panel_permission_group.command(name="remove", aliases=["sil"], description="Belirli bir rolün veya üyenin web panel yetkisini kaldırır. (prefix)")
+    @panel_permission_group.command(name="remove", aliases=["sil"], description="Remove a role or member's web panel access. (prefix)")
     @kumiho_check("owner")
     async def panel_permission_remove_prefix(
         self,
@@ -820,7 +861,7 @@ class Permissions(commands.Cog):
         """Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept."""
         await self.panel_yetki_sil(ctx, hedef)
 
-    @panel_permission_group.command(name="list", aliases=["listele"], description="Web panel yetkisi olan kişi ve rolleri listeler. (prefix)")
+    @panel_permission_group.command(name="list", aliases=["listele"], description="List people and roles with web panel access. (prefix)")
     @kumiho_check("owner")
     async def panel_permission_list_prefix(self, ctx: commands.Context):
         """Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept."""

@@ -73,3 +73,24 @@
   etiketleri iki dosyada paylaşıldı (label_*), kullanım metinleri {cmd} parametreli.
 - DB/komut adları/SQL değişmedi; `_resolve_ctx_loc` fake DB'de legacy "tr" korur.
 - Doğrulama (sonrası): py_compile OK; test_i18n_core 43 passed (en/tr parite).
+
+### Adım 2: permissions.py (perm)
+- Etki analizi (öncesi): parametre adları (komut_adi/rol/hedef/seviye/kategori/
+  gorunum) slash yüzeyine kayıtlı -> DOKUNULMADI. `_validate_category` testte
+  "kategori değil" alt-metnini bekliyor -> `locale="tr"` default ile lokalize
+  edildi (default tr = eski davranış). `CategorySyncConfirmView` testte buton
+  etiketiyle bulunuyor -> `locale` parametresi default "tr", butonlar açık
+  Button() kurulumuna çevrildi (decorator etiketi sabit kalamazdı).
+- Yeni bölüm `perm` (67 anahtar) + `cmd.*.help` (benzersiz komut adları).
+  Çakışan adlar (sync/liste/add/remove/list) cmd anahtarı ALMADI: translator
+  context adından türetir, aynı adlı başka komutların açıklamasını ezerdi;
+  bu yaprakların description literali EN kaynak metne çevrildi. Choice
+  etiketleri locale_str'a çevrildi, value'lar sabit (read/write/ac/kapat).
+  NOT: main KumihoTranslator choice_name bağlamını hiç çevirmediği için
+  locale_str choice etiketleri sync'te anahtar metni olarak görünebilir;
+  translator güncellemesi entegrasyon kartının konusu (bu kart core/main'e
+  dokunamaz).
+- Kategori-izin gövdesindeki orijinal literal `\n` hatası TR'de aynen korundu
+  (yeni metin üretmek kapsam dışı davranış değişikliği olurdu).
+- Doğrulama (sonrası): py_compile OK; i18n_core + category_permissions +
+  slash_permissions + perm_command_name_abuse + slash_final5_g6 = 98 passed.
