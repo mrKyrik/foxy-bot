@@ -282,6 +282,7 @@
     "panel_default_title": "🎟️ Destek Merkezi",
     "panel_how_body": "1️⃣ **Ticket Aç** butonuna tıklayın\n2️⃣ Açılan formda talebinizin sebebini yazın\n3️⃣ Size özel bir destek kanalı açılır",
     "panel_how_title": "Nasıl çalışır?",
+    "panel_not_found": "❌ Bilet paneli bulunamadı.",
     "panel_sent_description": "Panel {channel} kanalına gönderildi. Kullanıcılar artık buton üzerinden bilet açabilir.",
     "panel_sent_title": "✅ Destek Paneli Gönderildi",
     "remove_member_button": "Üye Çıkar",

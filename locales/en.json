@@ -282,6 +282,7 @@
     "panel_default_title": "🎟️ Support Center",
     "panel_how_body": "1️⃣ Click the **Open Ticket** button\n2️⃣ Enter the reason for your request in the form that opens\n3️⃣ A private support channel is created for you",
     "panel_how_title": "How does it work?",
+    "panel_not_found": "❌ Ticket panel not found.",
     "panel_sent_description": "The panel was sent to the {channel} channel. Users can now open tickets via the button.",
     "panel_sent_title": "✅ Support Panel Sent",
     "remove_member_button": "Remove Member",
