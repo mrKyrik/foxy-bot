@@ -204,6 +204,7 @@
       "host_ram": "Host RAM Usage",
       "library": "Library",
       "member_value": "`{count} members`",
+      "ping_latency": "Ping / Latency",
       "platform": "OS Platform",
       "prefix_title": "🤖 **Bot Information & System Stats**",
       "python": "Python Version",
