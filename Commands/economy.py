@@ -1666,18 +1666,19 @@ class Economy(commands.Cog, name="Economy"):
     async def gamble_group(self, ctx: commands.Context) -> None:
         """Betting games: slots, roulette, blackjack and more."""
         await defer(ctx, ephemeral=True)
+        loc = await self._loc(ctx)
         await respond(
             ctx,
             embed=info(
-                "Kumar Oyunları",
-                "Oynamak için bir oyun seçin.",
+                t("economy.gamble_title", loc),
+                t("economy.gamble_body", loc),
                 fields=[
-                    ("🎰 Slot", "`/gamble slots` — Slot makinesi.", False),
-                    ("🪙 Yazı Tura", "`/gamble gamble` — Yazı tura bahsi.", False),
-                    ("🎡 Rulet", "`/gamble roulette` — Rulet çarkı.", False),
-                    ("🃏 Blackjack", "`/gamble blackjack` — 21'e en yakın olun.", False),
-                    ("🔼🔽 Yüksek/Düşük", "`/gamble highlow` — Kart yüksek mi düşük mü tahmin edin.", False),
-                    ("🎟️ Kazı Kazan", "`/gamble scratch` — Kazı kazan kartı açın.", False),
+                    (t("economy.gamble_slots_field", loc), t("economy.gamble_slots_value", loc), False),
+                    (t("economy.gamble_coinflip_field", loc), t("economy.gamble_coinflip_value", loc), False),
+                    (t("economy.gamble_roulette_field", loc), t("economy.gamble_roulette_value", loc), False),
+                    (t("economy.gamble_blackjack_field", loc), t("economy.gamble_blackjack_value", loc), False),
+                    (t("economy.gamble_highlow_field", loc), t("economy.gamble_highlow_value", loc), False),
+                    (t("economy.gamble_scratch_field", loc), t("economy.gamble_scratch_value", loc), False),
                 ],
                 command="gamble",
             ),
@@ -1685,17 +1686,18 @@ class Economy(commands.Cog, name="Economy"):
         )
 
     @gamble_group.command(name="slots", description="Slot makinesinde bahis oynar.")
-    @app_commands.describe(bahis="Bahis miktarı: sayı, all veya half")
+    @app_commands.describe(bahis="economy.param_bet_amount")
     @app_commands.autocomplete(bahis=_ac_bet)
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def slots(self, ctx: commands.Context, bahis: str = None) -> None:
         """Plays the slot machine with a bet."""
         await defer(ctx)
+        loc = await self._loc(ctx)
         if not bahis:
             await respond(
                 ctx,
-                embed=error("Eksik Parametre", "Kullanım: `/gamble slots bahis:<miktar | all | half>`", command="gamble slots"),
+                embed=error(t("economy.title_missing_param", loc), t("economy.slots_missing_usage", loc), command="gamble slots"),
                 ephemeral=True,
             )
             return
@@ -1706,7 +1708,7 @@ class Economy(commands.Cog, name="Economy"):
         if bet_amount is None or bet_amount <= 0:
             await respond(
                 ctx,
-                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="gamble slots"),
+                embed=error(t("economy.title_invalid_bet", loc), t("economy.invalid_bet_body", loc), command="gamble slots"),
                 ephemeral=True,
             )
             return
@@ -1719,8 +1721,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=error(
-                    "Yetersiz Bakiye",
-                    f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
+                    t("economy.title_insufficient_balance", loc),
+                    t("economy.deposit_insufficient_body", loc, wallet=_fmt_num(wallet, loc)),
                     command="gamble slots",
                 ),
                 ephemeral=True,
@@ -1728,8 +1730,8 @@ class Economy(commands.Cog, name="Economy"):
             return
 
         embed = info(
-            "Slot Makinesi",
-            "```\n[ 🔄 | 🔄 | 🔄 ]\n```\n*Dönüyor…*",
+            t("economy.slots_title", loc),
+            t("economy.slots_spinning", loc),
             command="gamble slots",
         )
         msg = await respond(ctx, embed=embed)
@@ -1744,8 +1746,8 @@ class Economy(commands.Cog, name="Economy"):
         s1, s2, s3 = random.choice(choices), random.choice(choices), random.choice(choices)
 
         for step, state in [
-            (f"[ {s1} | 🔄 | 🔄 ]", "*Makara 1 durdu…*"),
-            (f"[ {s1} | {s2} | 🔄 ]", "*Makara 2 durdu…*"),
+            (f"[ {s1} | 🔄 | 🔄 ]", t("economy.slots_reel_1", loc)),
+            (f"[ {s1} | {s2} | 🔄 ]", t("economy.slots_reel_2", loc)),
         ]:
             embed.description = f"```\n{step}\n```\n{state}"
             await msg.edit(embed=embed)
@@ -1770,22 +1772,22 @@ class Economy(commands.Cog, name="Economy"):
         spin = f"```\n[ {s1} | {s2} | {s3} ]\n```"
         if winnings > 0:
             embed = success(
-                "Kazandınız!",
-                f"{spin}\n**{winnings:,} coin** kazandınız!",
+                t("economy.title_won", loc),
+                t("economy.slots_won_body", loc, spin=spin, amount=_fmt_num(winnings, loc)),
                 command="gamble slots",
             )
         else:
             embed = error(
-                "Kaybettiniz",
-                f"{spin}\n**{bet_amount:,} coin** kaybettiniz. Bir sonraki denemede şansınız yaver gider.",
+                t("economy.title_lost", loc),
+                t("economy.slots_lost_body", loc, spin=spin, amount=_fmt_num(bet_amount, loc)),
                 command="gamble slots",
             )
         await msg.edit(embed=embed)
 
     @gamble_group.command(name="gamble", aliases=["cfg"], description="Yazı tura ile bahis oynar.")
     @app_commands.describe(
-        secim="Tahmininiz: heads (yazı) veya tails (tura)",
-        bahis="Bahis miktarı: sayı, all veya half",
+        secim="economy.param_coinflip_choice",
+        bahis="economy.param_bet_amount",
     )
     @app_commands.choices(
         secim=[
@@ -1799,12 +1801,13 @@ class Economy(commands.Cog, name="Economy"):
     async def gamble(self, ctx: commands.Context, secim: str = None, bahis: str = None) -> None:
         """Plays heads-or-tails with a bet."""
         await defer(ctx)
+        loc = await self._loc(ctx)
         if not secim or not bahis:
             await respond(
                 ctx,
                 embed=error(
-                    "Eksik Parametre",
-                    "Kullanım: `/gamble gamble secim:<heads | tails> bahis:<miktar | all | half>`",
+                    t("economy.title_missing_param", loc),
+                    t("economy.coinflip_missing_usage", loc),
                     command="gamble gamble",
                 ),
                 ephemeral=True,
@@ -1814,7 +1817,7 @@ class Economy(commands.Cog, name="Economy"):
         if user_choice not in ("heads", "tails"):
             await respond(
                 ctx,
-                embed=error("Geçersiz Seçim", "`heads` veya `tails` seçin.", command="gamble gamble"),
+                embed=error(t("economy.coinflip_invalid_choice_title", loc), t("economy.coinflip_invalid_choice_body", loc), command="gamble gamble"),
                 ephemeral=True,
             )
             return
@@ -1825,7 +1828,7 @@ class Economy(commands.Cog, name="Economy"):
         if bet_amount is None or bet_amount <= 0:
             await respond(
                 ctx,
-                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="gamble gamble"),
+                embed=error(t("economy.title_invalid_bet", loc), t("economy.invalid_bet_body", loc), command="gamble gamble"),
                 ephemeral=True,
             )
             return
@@ -1838,15 +1841,15 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=error(
-                    "Yetersiz Bakiye",
-                    f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
+                    t("economy.title_insufficient_balance", loc),
+                    t("economy.deposit_insufficient_body", loc, wallet=_fmt_num(wallet, loc)),
                     command="gamble gamble",
                 ),
                 ephemeral=True,
             )
             return
 
-        embed = info("Yazı Tura", "*Para havada dönüyor…* 🔄", command="gamble gamble")
+        embed = info(t("economy.coinflip_title", loc), t("economy.coinflip_spinning", loc), command="gamble gamble")
         msg = await respond(ctx, embed=embed)
         await asyncio.sleep(1.0)
 
@@ -1858,22 +1861,22 @@ class Economy(commands.Cog, name="Economy"):
                 winnings, str(ctx.author.id), str(ctx.guild.id),
             )
             embed = success(
-                "Kazandınız!",
-                f"Para **{flipped}** geldi. **{winnings:,} coin** kazandınız!",
+                t("economy.title_won", loc),
+                t("economy.coinflip_won_body", loc, result=flipped, amount=_fmt_num(winnings, loc)),
                 command="gamble gamble",
             )
         else:
             embed = error(
-                "Kaybettiniz",
-                f"Para **{flipped}** geldi. **{bet_amount:,} coin** kaybettiniz.",
+                t("economy.title_lost", loc),
+                t("economy.coinflip_lost_body", loc, result=flipped, amount=_fmt_num(bet_amount, loc)),
                 command="gamble gamble",
             )
         await msg.edit(embed=embed)
 
     @gamble_group.command(name="roulette", description="Rulet oynar.")
     @app_commands.describe(
-        tahmin="Tahmin: red, black, green veya 0-36 arası sayı",
-        bahis="Bahis miktarı: sayı, all veya half",
+        tahmin="economy.param_roulette_guess",
+        bahis="economy.param_bet_amount",
     )
     @app_commands.autocomplete(tahmin=_ac_roulette, bahis=_ac_bet)
     @kumiho_check("public")
@@ -1881,12 +1884,13 @@ class Economy(commands.Cog, name="Economy"):
     async def roulette(self, ctx: commands.Context, tahmin: str = None, bahis: str = None) -> None:
         """Plays roulette."""
         await defer(ctx)
+        loc = await self._loc(ctx)
         if not tahmin or not bahis:
             await respond(
                 ctx,
                 embed=error(
-                    "Eksik Parametre",
-                    "Kullanım: `/gamble roulette tahmin:<red | black | green | 0-36> bahis:<miktar>`",
+                    t("economy.title_missing_param", loc),
+                    t("economy.roulette_missing_usage", loc),
                     command="gamble roulette",
                 ),
                 ephemeral=True,
@@ -1899,7 +1903,7 @@ class Economy(commands.Cog, name="Economy"):
         if bet_amount is None or bet_amount <= 0:
             await respond(
                 ctx,
-                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="gamble roulette"),
+                embed=error(t("economy.title_invalid_bet", loc), t("economy.invalid_bet_body", loc), command="gamble roulette"),
                 ephemeral=True,
             )
             return
@@ -1912,15 +1916,15 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=error(
-                    "Yetersiz Bakiye",
-                    f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
+                    t("economy.title_insufficient_balance", loc),
+                    t("economy.deposit_insufficient_body", loc, wallet=_fmt_num(wallet, loc)),
                     command="gamble roulette",
                 ),
                 ephemeral=True,
             )
             return
 
-        embed = info("Rulet", "*Çark dönüyor…* 🔄", command="gamble roulette")
+        embed = info(t("economy.roulette_title", loc), t("economy.roulette_spinning", loc), command="gamble roulette")
         msg = await respond(ctx, embed=embed)
         await asyncio.sleep(1.0)
 
@@ -1941,32 +1945,33 @@ class Economy(commands.Cog, name="Economy"):
                 winnings, str(ctx.author.id), str(ctx.guild.id),
             )
             embed = success(
-                "Kazandınız!",
-                f"Top **{roll_color.upper()} {roll}** üzerinde durdu. **{winnings:,} coin** kazandınız!",
+                t("economy.title_won", loc),
+                t("economy.roulette_won_body", loc, color=roll_color.upper(), number=roll, amount=_fmt_num(winnings, loc)),
                 command="gamble roulette",
             )
         else:
             embed = error(
-                "Kaybettiniz",
-                f"Top **{roll_color.upper()} {roll}** üzerinde durdu. **{bet_amount:,} coin** kaybettiniz.",
+                t("economy.title_lost", loc),
+                t("economy.roulette_lost_body", loc, color=roll_color.upper(), number=roll, amount=_fmt_num(bet_amount, loc)),
                 command="gamble roulette",
             )
         await msg.edit(embed=embed)
 
     @gamble_group.command(name="blackjack", aliases=["bj"], description="Blackjack oynar.")
-    @app_commands.describe(bahis="Bahis miktarı: sayı, all veya half")
+    @app_commands.describe(bahis="economy.param_bet_amount")
     @app_commands.autocomplete(bahis=_ac_bet)
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def blackjack(self, ctx: commands.Context, bahis: str = None) -> None:
         """Plays blackjack."""
         await defer(ctx)
+        loc = await self._loc(ctx)
         if not bahis:
             await respond(
                 ctx,
                 embed=error(
-                    "Eksik Parametre",
-                    "Kullanım: `/gamble blackjack bahis:<miktar | all | half>`",
+                    t("economy.title_missing_param", loc),
+                    t("economy.blackjack_missing_usage", loc),
                     command="gamble blackjack",
                 ),
                 ephemeral=True,
@@ -1979,7 +1984,7 @@ class Economy(commands.Cog, name="Economy"):
         if bet_amount is None or bet_amount <= 0:
             await respond(
                 ctx,
-                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="gamble blackjack"),
+                embed=error(t("economy.title_invalid_bet", loc), t("economy.invalid_bet_body", loc), command="gamble blackjack"),
                 ephemeral=True,
             )
             return
@@ -1992,8 +1997,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=error(
-                    "Yetersiz Bakiye",
-                    f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
+                    t("economy.title_insufficient_balance", loc),
+                    t("economy.deposit_insufficient_body", loc, wallet=_fmt_num(wallet, loc)),
                     command="gamble blackjack",
                 ),
                 ephemeral=True,
@@ -2037,8 +2042,8 @@ class Economy(commands.Cog, name="Economy"):
                 await respond(
                     ctx,
                     embed=warning(
-                        "Berabere",
-                        f"İkiniz de blackjack yaptınız. **{bet_amount:,} coin** iade edildi.",
+                        t("economy.blackjack_draw_title", loc),
+                        t("economy.blackjack_both_body", loc, amount=_fmt_num(bet_amount, loc)),
                         command="gamble blackjack",
                     ),
                 )
@@ -2047,18 +2052,18 @@ class Economy(commands.Cog, name="Economy"):
             await self.add_wallet(ctx.guild.id, ctx.author.id, winnings)
             await respond(
                 ctx,
-                embed=success("Blackjack!", f"**{winnings:,} coin** kazandınız!", command="gamble blackjack"),
+                embed=success("Blackjack!", t("economy.blackjack_natural_body", loc, amount=_fmt_num(winnings, loc)), command="gamble blackjack"),
             )
             return
 
         embed = info(
-            "Blackjack Masası",
+            t("economy.blackjack_table_title", loc),
             fields=[
-                ("🃏 Eliniz", f"{fmt(player_hand)} (Değer: {get_value(player_hand)})", False),
-                ("🎩 Krupiye", fmt(dealer_hand, True), False),
+                (t("economy.field_your_hand", loc), t("economy.blackjack_hand_value", loc, hand=fmt(player_hand), value=get_value(player_hand)), False),
+                (t("economy.field_dealer", loc), fmt(dealer_hand, True), False),
             ],
             command="gamble blackjack",
-            footer="Kumiho • /blackjack — hit/h veya stand/s yazın",
+            footer=t("economy.blackjack_footer", loc),
         )
         msg = await respond(ctx, embed=embed)
 
@@ -2081,11 +2086,11 @@ class Economy(commands.Cog, name="Economy"):
                     player_value = get_value(player_hand)
                     if player_value > 21:
                         embed = error(
-                            "Battınız!",
-                            "21'i aştınız.",
+                            t("economy.blackjack_bust_title", loc),
+                            t("economy.blackjack_bust_body", loc),
                             fields=[
-                                ("🃏 Eliniz", f"{fmt(player_hand)} (Değer: {player_value})", False),
-                                ("🎩 Krupiye", f"{fmt(dealer_hand)} (Değer: {get_value(dealer_hand)})", False),
+                                (t("economy.field_your_hand", loc), t("economy.blackjack_hand_value", loc, hand=fmt(player_hand), value=player_value), False),
+                                (t("economy.field_dealer", loc), t("economy.blackjack_hand_value", loc, hand=fmt(dealer_hand), value=get_value(dealer_hand)), False),
                             ],
                             command="gamble blackjack",
                         )
@@ -2093,8 +2098,8 @@ class Economy(commands.Cog, name="Economy"):
                         return
                     embed.set_field_at(
                         0,
-                        name="🃏 Eliniz",
-                        value=f"{fmt(player_hand)} (Değer: {player_value})",
+                        name=t("economy.field_your_hand", loc),
+                        value=t("economy.blackjack_hand_value", loc, hand=fmt(player_hand), value=player_value),
                         inline=False,
                     )
                     await msg.edit(embed=embed)
@@ -2105,8 +2110,8 @@ class Economy(commands.Cog, name="Economy"):
                 await respond(
                     ctx,
                     embed=warning(
-                        "Süre Doldu",
-                        "Otomatik olarak stand yapıldı.",
+                        t("economy.title_timeout", loc),
+                        t("economy.blackjack_timeout_body", loc),
                         command="gamble blackjack",
                     ),
                     ephemeral=True,
@@ -2124,39 +2129,40 @@ class Economy(commands.Cog, name="Economy"):
         if dealer_value > 21:
             winnings = bet_amount * 2
             await self.add_wallet(ctx.guild.id, ctx.author.id, winnings)
-            result = success("Krupiye Battı", f"**{winnings:,} coin** kazandınız!", command="gamble blackjack")
+            result = success(t("economy.blackjack_dealer_bust_title", loc), t("economy.blackjack_natural_body", loc, amount=_fmt_num(winnings, loc)), command="gamble blackjack")
         elif player_value > dealer_value:
             winnings = bet_amount * 2
             await self.add_wallet(ctx.guild.id, ctx.author.id, winnings)
-            result = success("Kazandınız!", f"**{winnings:,} coin** kazandınız!", command="gamble blackjack")
+            result = success(t("economy.title_won", loc), t("economy.blackjack_natural_body", loc, amount=_fmt_num(winnings, loc)), command="gamble blackjack")
         elif player_value < dealer_value:
             result = error(
-                "Krupiye Kazandı",
-                f"**{bet_amount:,} coin** kaybettiniz.",
+                t("economy.blackjack_dealer_won_title", loc),
+                t("economy.blackjack_lost_body", loc, amount=_fmt_num(bet_amount, loc)),
                 command="gamble blackjack",
             )
         else:
             await self.add_wallet(ctx.guild.id, ctx.author.id, bet_amount)
-            result = warning("Berabere", "Bahsiniz iade edildi.", command="gamble blackjack")
+            result = warning(t("economy.blackjack_draw_title", loc), t("economy.blackjack_tie_body", loc), command="gamble blackjack")
 
-        result.add_field(name="🃏 Eliniz", value=f"{fmt(player_hand)} (Değer: {player_value})", inline=False)
-        result.add_field(name="🎩 Krupiye", value=f"{fmt(dealer_hand)} (Değer: {dealer_value})", inline=False)
+        result.add_field(name=t("economy.field_your_hand", loc), value=t("economy.blackjack_hand_value", loc, hand=fmt(player_hand), value=player_value), inline=False)
+        result.add_field(name=t("economy.field_dealer", loc), value=t("economy.blackjack_hand_value", loc, hand=fmt(dealer_hand), value=dealer_value), inline=False)
         await msg.edit(embed=result)
 
     @gamble_group.command(name="highlow", aliases=["hl"], description="Yüksek-düşük kart oyunu oynar.")
-    @app_commands.describe(bahis="Bahis miktarı: sayı, all veya half")
+    @app_commands.describe(bahis="economy.param_bet_amount")
     @app_commands.autocomplete(bahis=_ac_bet)
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def highlow(self, ctx: commands.Context, bahis: str = None) -> None:
         """Plays the high-low card game."""
         await defer(ctx)
+        loc = await self._loc(ctx)
         if not bahis:
             await respond(
                 ctx,
                 embed=error(
-                    "Eksik Parametre",
-                    "Kullanım: `/gamble highlow bahis:<miktar | all | half>`",
+                    t("economy.title_missing_param", loc),
+                    t("economy.highlow_missing_usage", loc),
                     command="gamble highlow",
                 ),
                 ephemeral=True,
@@ -2170,8 +2176,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=error(
-                    "Geçersiz Bahis",
-                    "Geçerli bir bahis girin ve bakiyenizin yeterli olduğundan emin olun.",
+                    t("economy.title_invalid_bet", loc),
+                    t("economy.highlow_invalid_body", loc),
                     command="gamble highlow",
                 ),
                 ephemeral=True,
@@ -2185,9 +2191,8 @@ class Economy(commands.Cog, name="Economy"):
 
         start = random.randint(10, 90)
         embed = info(
-            "Yüksek-Düşük Tahmini",
-            f"Güncel sayı: **{start}**\n\nSıradaki sayı **daha yüksek** mi yoksa **daha düşük** mü?\n"
-            "`higher`/`h` veya `lower`/`l` yazın!",
+            t("economy.highlow_title", loc),
+            t("economy.highlow_body", loc, number=start),
             command="gamble highlow",
         )
         msg = await respond(ctx, embed=embed)
@@ -2214,21 +2219,21 @@ class Economy(commands.Cog, name="Economy"):
                 winnings = bet_amount * 2
                 await self.add_wallet(ctx.guild.id, ctx.author.id, winnings)
                 embed = success(
-                    "Doğru Tahmin!",
-                    f"Sayı **{next_number}** geldi. **{winnings:,} coin** kazandınız!",
+                    t("economy.highlow_won_title", loc),
+                    t("economy.highlow_won_body", loc, number=next_number, amount=_fmt_num(winnings, loc)),
                     command="gamble highlow",
                 )
             else:
                 embed = error(
-                    "Yanlış Tahmin",
-                    f"Sayı **{next_number}** geldi. **{bet_amount:,} coin** kaybettiniz.",
+                    t("economy.highlow_lost_title", loc),
+                    t("economy.highlow_lost_body", loc, number=next_number, amount=_fmt_num(bet_amount, loc)),
                     command="gamble highlow",
                 )
         except asyncio.TimeoutError:
             await self.add_wallet(ctx.guild.id, ctx.author.id, bet_amount)
             embed = warning(
-                "Süre Doldu",
-                f"Tahmin süresi doldu; **{bet_amount:,} coin** bahsiniz iade edildi.",
+                t("economy.title_timeout", loc),
+                t("economy.highlow_timeout_body", loc, amount=_fmt_num(bet_amount, loc)),
                 command="gamble highlow",
             )
 
@@ -2240,13 +2245,15 @@ class Economy(commands.Cog, name="Economy"):
     async def crime(self, ctx: commands.Context) -> None:
         """Commits a risky crime to earn money."""
         await defer(ctx)
+        loc = await self._loc(ctx)
         crimes = [
-            ("yerel bir fırını soydunuz", 400, 700),
-            ("küçük bir sunucuyu hacklediniz", 500, 800),
-            ("kaçak anime figürleri kaçırdınız", 600, 1000),
-            ("banka vergi iadelerini zimmete geçirdiniz", 700, 1200),
+            ("economy.crime_name_1", 400, 700),
+            ("economy.crime_name_2", 500, 800),
+            ("economy.crime_name_3", 600, 1000),
+            ("economy.crime_name_4", 700, 1200),
         ]
-        name, mn, mx = random.choice(crimes)
+        crime_key, mn, mx = random.choice(crimes)
+        name = t(crime_key, loc)
 
         if random.random() < 0.60:
             payout = random.randint(mn, mx)
@@ -2259,8 +2266,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=success(
-                    "Suç Başarılı",
-                    f"**{name}** ve **{payout:,} coin** kazandınız!",
+                    t("economy.crime_success_title", loc),
+                    t("economy.crime_success_body", loc, crime=name, amount=_fmt_num(payout, loc)),
                     author=ctx.author,
                     command="earn crime",
                 ),
@@ -2275,8 +2282,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=error(
-                    "Suç Başarısız",
-                    f"Yakalandınız ve **{fine:,} coin** ceza ödediniz!",
+                    t("economy.crime_fail_title", loc),
+                    t("economy.crime_fail_body", loc, amount=_fmt_num(fine, loc)),
                     command="earn crime",
                 ),
             )
@@ -2287,6 +2294,7 @@ class Economy(commands.Cog, name="Economy"):
     async def scratch(self, ctx: commands.Context) -> None:
         """Opens a scratch card."""
         await defer(ctx)
+        loc = await self._loc(ctx)
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("scratch_card", 0) <= 0:
             res = await self.db.execute(
@@ -2297,20 +2305,20 @@ class Economy(commands.Cog, name="Economy"):
                 await respond(
                     ctx,
                     embed=error(
-                        "Eşya Gerekli",
-                        "Kazı kazan kartına veya **200 coin**'e ihtiyacınız var.",
+                        t("economy.title_item_required", loc),
+                        t("economy.scratch_item_required_body", loc),
                         command="gamble scratch",
                     ),
                     ephemeral=True,
                 )
                 return
 
-        payout, message = self._scratch_roll()
+        payout, message = self._scratch_roll(loc)
         await self.add_wallet(ctx.guild.id, ctx.author.id, payout)
         if payout:
-            embed = success("Kazı Kazan", message, command="gamble scratch")
+            embed = success(t("economy.scratch_title", loc), message, command="gamble scratch")
         else:
-            embed = warning("Kazı Kazan", message, command="gamble scratch")
+            embed = warning(t("economy.scratch_title", loc), message, command="gamble scratch")
         await respond(ctx, embed=embed)
 
     # ── Rob / Pay ─────────────────────────────────────────────────────────────
@@ -2324,15 +2332,16 @@ class Economy(commands.Cog, name="Economy"):
     async def social_group(self, ctx: commands.Context) -> None:
         """Social economy commands: robbery and marriage."""
         await defer(ctx, ephemeral=True)
+        loc = await self._loc(ctx)
         await respond(
             ctx,
             embed=info(
-                "Sosyal Komutlar",
-                "Diğer üyelerle etkileşim kurun.",
+                t("economy.social_title", loc),
+                t("economy.social_body", loc),
                 fields=[
-                    ("🥷 Soygun", "`/social rob` — Bir üyeyi soymayı deneyin.", False),
-                    ("💍 Evlilik", "`/social marry` — Bir üyeye evlenme teklifi edin.", False),
-                    ("💔 Boşanma", "`/social divorce` — Evliliğinizi sonlandırın.", False),
+                    (t("economy.social_rob_field", loc), t("economy.social_rob_value", loc), False),
+                    (t("economy.social_marry_field", loc), t("economy.social_marry_value", loc), False),
+                    (t("economy.social_divorce_field", loc), t("economy.social_divorce_value", loc), False),
                 ],
                 command="social",
             ),
@@ -2340,30 +2349,31 @@ class Economy(commands.Cog, name="Economy"):
         )
 
     @social_group.command(name="rob", aliases=["steal"], description="Başka bir üyeyi soymaya çalışır.")
-    @app_commands.describe(kullanici="Soyulacak üye")
+    @app_commands.describe(kullanici="economy.param_rob_user")
     @kumiho_check("public")
     @commands.cooldown(1, 10.0, commands.BucketType.user)
     async def rob(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
         """Attempts to rob another member."""
         await defer(ctx)
+        loc = await self._loc(ctx)
         if not kullanici:
             await respond(
                 ctx,
-                embed=error("Eksik Parametre", "Kullanım: `/social rob kullanici:@üye`", command="social rob"),
+                embed=error(t("economy.title_missing_param", loc), t("economy.rob_missing_usage", loc), command="social rob"),
                 ephemeral=True,
             )
             return
         if kullanici.id == ctx.author.id:
             await respond(
                 ctx,
-                embed=error("Geçersiz Hedef", "Kendinizi soyamazsınız.", command="social rob"),
+                embed=error(t("economy.title_invalid_target", loc), t("economy.rob_invalid_self_body", loc), command="social rob"),
                 ephemeral=True,
             )
             return
         if kullanici.bot:
             await respond(
                 ctx,
-                embed=error("Geçersiz Hedef", "Botları soyamazsınız.", command="social rob"),
+                embed=error(t("economy.title_invalid_target", loc), t("economy.rob_invalid_bot_body", loc), command="social rob"),
                 ephemeral=True,
             )
             return
@@ -2376,8 +2386,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=warning(
-                    "Bekleme Süresi",
-                    f"Tekrar soymak için **{_fmt_cd(author_eco['rob_cooldown'] - now)}** bekleyin.",
+                    t("economy.title_cooldown", loc),
+                    t("economy.rob_cooldown_body", loc, time=_fmt_cd(author_eco["rob_cooldown"] - now, loc)),
                     command="social rob",
                 ),
                 ephemeral=True,
@@ -2386,7 +2396,7 @@ class Economy(commands.Cog, name="Economy"):
         if author_eco["wallet"] < 100:
             await respond(
                 ctx,
-                embed=error("Yetersiz Bakiye", "Soygun için en az **100 coin** gerekli.", command="social rob"),
+                embed=error(t("economy.title_insufficient_balance", loc), t("economy.rob_insufficient_body", loc), command="social rob"),
                 ephemeral=True,
             )
             return
@@ -2394,8 +2404,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=error(
-                    "Geçersiz Hedef",
-                    f"{kullanici.mention} soyulacak kadar coin taşımıyor.",
+                    t("economy.title_invalid_target", loc),
+                    t("economy.rob_poor_target_body", loc, target=kullanici.mention),
                     command="social rob",
                 ),
                 ephemeral=True,
@@ -2422,8 +2432,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=warning(
-                    "Soygun Engellendi",
-                    f"{kullanici.mention} bir **Shield Padlock** kullandı. **{fine:,} coin** ceza ödediniz.",
+                    t("economy.rob_blocked_title", loc),
+                    t("economy.rob_blocked_body", loc, target=kullanici.mention, amount=_fmt_num(fine, loc)),
                     command="social rob",
                 ),
             )
@@ -2441,8 +2451,8 @@ class Economy(commands.Cog, name="Economy"):
                 await respond(
                     ctx,
                     embed=success(
-                        "Soygun Başarılı",
-                        f"{kullanici.mention} soyuldu ve **{stolen:,} coin** çaldınız!",
+                        t("economy.rob_success_title", loc),
+                        t("economy.rob_success_body", loc, target=kullanici.mention, amount=_fmt_num(stolen, loc)),
                         command="social rob",
                     ),
                 )
@@ -2450,8 +2460,8 @@ class Economy(commands.Cog, name="Economy"):
                 await respond(
                     ctx,
                     embed=neutral(
-                        "Soygun Boşa Gitti",
-                        f"{kullanici.mention} soyulmaya çalışıldı ama cüzdanı boştu.",
+                        t("economy.rob_empty_title", loc),
+                        t("economy.rob_empty_body", loc, target=kullanici.mention),
                         command="social rob",
                     ),
                 )
@@ -2466,25 +2476,26 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=error(
-                    "Yakalandınız",
-                    f"**{fine:,} coin** ceza ödediniz; para {kullanici.mention} üyesine gitti.",
+                    t("economy.rob_caught_title", loc),
+                    t("economy.rob_caught_body", loc, amount=_fmt_num(fine, loc), target=kullanici.mention),
                     command="social rob",
                 ),
             )
 
     @commands.hybrid_command(name="pay", aliases=["give"], description="Başka bir üyeye para gönderir.")
-    @app_commands.describe(kullanici="Para gönderilecek üye", miktar="Gönderilecek coin miktarı")
+    @app_commands.describe(kullanici="economy.param_pay_user", miktar="economy.param_pay_amount")
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def pay(self, ctx: commands.Context, kullanici: discord.Member = None, miktar: int = None) -> None:
-        """Başka bir üyeye para gönderir."""
+        """Sends money to another member."""
         await defer(ctx, ephemeral=True)
+        loc = await self._loc(ctx)
         if not kullanici or miktar is None or miktar <= 0:
             await respond(
                 ctx,
                 embed=error(
-                    "Eksik Parametre",
-                    "Kullanım: `/pay kullanici:@üye miktar:<sayı>`",
+                    t("economy.title_missing_param", loc),
+                    t("economy.pay_missing_usage", loc),
                     command="pay",
                 ),
                 ephemeral=True,
@@ -2493,14 +2504,14 @@ class Economy(commands.Cog, name="Economy"):
         if kullanici.id == ctx.author.id:
             await respond(
                 ctx,
-                embed=error("Geçersiz Hedef", "Kendinize para gönderemezsiniz.", command="pay"),
+                embed=error(t("economy.title_invalid_target", loc), t("economy.pay_invalid_self_body", loc), command="pay"),
                 ephemeral=True,
             )
             return
         if kullanici.bot:
             await respond(
                 ctx,
-                embed=error("Geçersiz Hedef", "Botlara para gönderemezsiniz.", command="pay"),
+                embed=error(t("economy.title_invalid_target", loc), t("economy.pay_invalid_bot_body", loc), command="pay"),
                 ephemeral=True,
             )
             return
@@ -2514,8 +2525,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=error(
-                    "Yetersiz Bakiye",
-                    f"Cüzdanınızda **{miktar:,} coin** yok. Mevcut: `{eco['wallet']:,}` coin.",
+                    t("economy.title_insufficient_balance", loc),
+                    t("economy.pay_insufficient_body", loc, amount=_fmt_num(miktar, loc), wallet=_fmt_num(eco["wallet"], loc)),
                     command="pay",
                 ),
                 ephemeral=True,
@@ -2526,9 +2537,9 @@ class Economy(commands.Cog, name="Economy"):
         await respond(
             ctx,
             embed=success(
-                "Para Gönderildi",
-                f"{kullanici.mention} üyesine **{miktar:,} coin** gönderdiniz.",
-                fields=[("Kalan", f"`{eco['wallet'] - miktar:,}` coin", True)],
+                t("economy.pay_success_title", loc),
+                t("economy.pay_success_body", loc, target=kullanici.mention, amount=_fmt_num(miktar, loc)),
+                fields=[(t("economy.field_remaining", loc), f"`{_fmt_num(eco['wallet'] - miktar, loc)}` coin", True)],
                 author=ctx.author,
                 command="pay",
             ),
@@ -2538,22 +2549,23 @@ class Economy(commands.Cog, name="Economy"):
     # ── Marriage ──────────────────────────────────────────────────────────────
 
     @social_group.command(name="marry", description="Bir üyeye evlenme teklifi eder.")
-    @app_commands.describe(kullanici="Evlenme teklifi edilecek üye")
+    @app_commands.describe(kullanici="economy.param_marry_user")
     @kumiho_check("public")
     async def marry(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
         """Proposes marriage to a member."""
         await defer(ctx)
+        loc = await self._loc(ctx)
         if not kullanici:
             await respond(
                 ctx,
-                embed=error("Eksik Parametre", "Kullanım: `/social marry kullanici:@üye`", command="social marry"),
+                embed=error(t("economy.title_missing_param", loc), t("economy.marry_missing_usage", loc), command="social marry"),
                 ephemeral=True,
             )
             return
         if kullanici.id == ctx.author.id or kullanici.bot:
             await respond(
                 ctx,
-                embed=error("Geçersiz Hedef", "Kendinize veya bir bota teklif edemezsiniz.", command="social marry"),
+                embed=error(t("economy.title_invalid_target", loc), t("economy.marry_invalid_target_body", loc), command="social marry"),
                 ephemeral=True,
             )
             return
@@ -2565,8 +2577,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=warning(
-                    "Zaten Evlisiniz",
-                    "Önce `/social divorce` ile mevcut evliliğinizi sonlandırın.",
+                    t("economy.marry_already_title", loc),
+                    t("economy.marry_already_body", loc),
                     command="social marry",
                 ),
                 ephemeral=True,
@@ -2575,7 +2587,7 @@ class Economy(commands.Cog, name="Economy"):
         if target_extras["married_to"]:
             await respond(
                 ctx,
-                embed=warning("Zaten Evli", f"{kullanici.mention} zaten evli.", command="social marry"),
+                embed=warning(t("economy.marry_target_married_title", loc), t("economy.marry_target_married_body", loc, target=kullanici.mention), command="social marry"),
                 ephemeral=True,
             )
             return
@@ -2585,8 +2597,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=error(
-                    "Yüzük Gerekli",
-                    "Evlenme teklifi için **Engagement Ring 💍** gerekli. `/market` üzerinden alabilirsiniz.",
+                    t("economy.marry_ring_title", loc),
+                    t("economy.marry_ring_body", loc),
                     command="social marry",
                 ),
                 ephemeral=True,
@@ -2596,11 +2608,10 @@ class Economy(commands.Cog, name="Economy"):
         await respond(
             ctx,
             embed=info(
-                "Evlenme Teklifi",
-                f"{ctx.author.mention}, {kullanici.mention} üyesine evlenme teklifi etti! 💍\n\n"
-                f"{kullanici.mention}, kabul ediyor musunuz? `evet` veya `hayır` yazın.",
+                t("economy.marry_proposal_title", loc),
+                t("economy.marry_proposal_body", loc, author=ctx.author.mention, target=kullanici.mention),
                 command="social marry",
-                footer="Kumiho • /marry — 30 saniye içinde yanıtlayın",
+                footer=t("economy.marry_proposal_footer", loc),
             ),
         )
 
@@ -2626,8 +2637,8 @@ class Economy(commands.Cog, name="Economy"):
                 await respond(
                     ctx,
                     embed=success(
-                        "Tebrikler!",
-                        f"{ctx.author.mention} ve {kullanici.mention} artık evli! 💍❤️",
+                        t("economy.marry_accepted_title", loc),
+                        t("economy.marry_accepted_body", loc, author=ctx.author.mention, target=kullanici.mention),
                         command="social marry",
                     ),
                 )
@@ -2635,15 +2646,15 @@ class Economy(commands.Cog, name="Economy"):
                 await respond(
                     ctx,
                     embed=neutral(
-                        "Teklif Reddedildi",
-                        f"{kullanici.mention} teklifi reddetti. 💔",
+                        t("economy.marry_rejected_title", loc),
+                        t("economy.marry_rejected_body", loc, target=kullanici.mention),
                         command="social marry",
                     ),
                 )
         except asyncio.TimeoutError:
             await respond(
                 ctx,
-                embed=warning("Teklif Süresi Doldu", "30 saniye içinde yanıt gelmedi.", command="social marry"),
+                embed=warning(t("economy.marry_timeout_title", loc), t("economy.marry_timeout_body", loc), command="social marry"),
             )
 
     @social_group.command(name="divorce", description="Evliliğinizi sonlandırır.")
@@ -2651,12 +2662,13 @@ class Economy(commands.Cog, name="Economy"):
     async def divorce(self, ctx: commands.Context) -> None:
         """Ends your marriage."""
         await defer(ctx)
+        loc = await self._loc(ctx)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         partner_id = extras["married_to"]
         if not partner_id:
             await respond(
                 ctx,
-                embed=error("Evlilik Yok", "Şu anda evli değilsiniz.", command="social divorce"),
+                embed=error(t("economy.divorce_no_marriage_title", loc), t("economy.divorce_no_marriage_body", loc), command="social divorce"),
                 ephemeral=True,
             )
             return
@@ -2674,8 +2686,8 @@ class Economy(commands.Cog, name="Economy"):
         await respond(
             ctx,
             embed=neutral(
-                "Evlilik Sona Erdi",
-                f"{partner_text} ile evliliğiniz sona erdi. Artık bekarsınız.",
+                t("economy.divorce_success_title", loc),
+                t("economy.divorce_success_body", loc, partner=partner_text),
                 command="social divorce",
             ),
         )
@@ -2683,42 +2695,43 @@ class Economy(commands.Cog, name="Economy"):
     # ── Profile / Leaderboard / Cooldowns ─────────────────────────────────────
 
     @wallet_group.command(name="profile", aliases=["prof"], description="Ekonomi profilinizi gösterir.")
-    @app_commands.describe(kullanici="Profili görüntülenecek üye (boş bırakılırsa siz)")
+    @app_commands.describe(kullanici="economy.param_profile_user")
     @kumiho_check("public")
     async def profile(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
         """Shows your economy profile."""
         await defer(ctx, ephemeral=True)
+        loc = await self._loc(ctx)
         kullanici = kullanici or ctx.author
         eco = await self.get_economy(ctx.guild.id, kullanici.id)
         extras = await self.get_extras(ctx.guild.id, kullanici.id)
         inv = await self.get_inventory(ctx.guild.id, kullanici.id)
 
-        title = extras["custom_title_text"] or f"{kullanici.display_name} Profili"
+        title = extras["custom_title_text"] or t("economy.profile_title", loc, name=kullanici.display_name)
         fields = [
-            ("🪙 Cüzdan", f"`{eco['wallet']:,}`", True),
-            ("🏦 Banka", f"`{eco['bank']:,}`", True),
-            ("💰 Net Değer", f"`{eco['wallet'] + eco['bank']:,}` coin", False),
+            (t("economy.field_wallet", loc), f"`{_fmt_num(eco['wallet'], loc)}`", True),
+            (t("economy.field_bank", loc), f"`{_fmt_num(eco['bank'], loc)}`", True),
+            (t("economy.field_net_worth", loc), f"`{_fmt_num(eco['wallet'] + eco['bank'], loc)}` coin", False),
         ]
         if extras["married_to"]:
             partner = ctx.guild.get_member(int(extras["married_to"]))
-            fields.append(("💍 Eş", partner.mention if partner else extras["married_to"], True))
+            fields.append((t("economy.field_spouse", loc), partner.mention if partner else extras["married_to"], True))
         else:
-            fields.append(("💔 İlişki", "Bekar", True))
+            fields.append((t("economy.field_relationship", loc), t("economy.field_single", loc), True))
 
-        fields.append(("🔒 Kalkan", "Aktif" if eco["padlock_active"] else "Yok", True))
+        fields.append((t("economy.field_shield", loc), t("economy.field_active", loc) if eco["padlock_active"] else t("economy.field_none", loc), True))
 
         inventory_lines = [
             f"• {SELLABLE_ITEMS[key]['name']} x`{quantity}`"
             for key, quantity in inv.items()
             if quantity > 0 and key in SELLABLE_ITEMS
         ]
-        fields.append(("🎒 Çanta", "\n".join(inventory_lines) or "Boş", False))
+        fields.append((t("economy.field_bag", loc), "\n".join(inventory_lines) or t("economy.field_empty", loc), False))
 
         await respond(
             ctx,
             embed=economy_embed(
                 title,
-                f"{kullanici.mention} için oyuncu profili.",
+                t("economy.profile_body", loc, mention=kullanici.mention),
                 fields=fields,
                 thumbnail=kullanici.display_avatar.url,
                 author=kullanici,
@@ -2737,6 +2750,7 @@ class Economy(commands.Cog, name="Economy"):
     async def leaderboard(self, ctx: commands.Context) -> None:
         """Lists the richest members of the server."""
         await defer(ctx)
+        loc = await self._loc(ctx)
         rows = await self.db.fetchall(
             "SELECT user_id, wallet, bank FROM economy WHERE guild_id=? ORDER BY (wallet+bank) DESC LIMIT 10",
             str(ctx.guild.id),
@@ -2745,8 +2759,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=neutral(
-                    "Liderlik Tablosu Boş",
-                    "Bu sunucuda henüz ekonomi profili yok. `/daily` ile başlayın.",
+                    t("economy.leaderboard_empty_title", loc),
+                        t("economy.leaderboard_empty_body", loc),
                     command="wallet leaderboard",
                 ),
             )
@@ -2757,12 +2771,12 @@ class Economy(commands.Cog, name="Economy"):
             member = ctx.guild.get_member(int(row["user_id"]))
             name = member.mention if member else f"ID: {row['user_id']}"
             net = row["wallet"] + row["bank"]
-            lines.append(f"**#{index}** {name} — `{net:,}` coin")
+            lines.append(t("economy.leaderboard_line", loc, index=index, name=name, amount=_fmt_num(net, loc)))
 
         await respond(
             ctx,
             embed=economy_embed(
-                "Sunucu Zenginlik Sıralaması",
+                t("economy.leaderboard_title", loc),
                 "\n".join(lines),
                 command="wallet leaderboard",
                 thumbnail=ctx.guild.icon.url if ctx.guild.icon else None,
@@ -2779,27 +2793,37 @@ class Economy(commands.Cog, name="Economy"):
     async def cooldowns(self, ctx: commands.Context) -> None:
         """Shows your economy cooldowns."""
         await defer(ctx, ephemeral=True)
+        loc = await self._loc(ctx)
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         now = time.time()
-        timers = {
-            "🎁 Günlük Ödül": eco["daily_cooldown"] or 0.0,
-            "💼 İş Vardiyası": eco["work_cooldown"] or 0.0,
-            "🎣 Balık Tutma": eco["fish_cooldown"] or 0.0,
-            "🎯 Avlanma": eco["hunt_cooldown"] or 0.0,
-            "⛏️ Madencilik": eco["mine_cooldown"] or 0.0,
-            "🥷 Soygun": eco["rob_cooldown"] or 0.0,
-        }
+        timer_keys = [
+            "economy.cooldown_label_daily",
+            "economy.cooldown_label_work",
+            "economy.cooldown_label_fish",
+            "economy.cooldown_label_hunt",
+            "economy.cooldown_label_mine",
+            "economy.cooldown_label_rob",
+        ]
+        cooldown_values = [
+            eco["daily_cooldown"] or 0.0,
+            eco["work_cooldown"] or 0.0,
+            eco["fish_cooldown"] or 0.0,
+            eco["hunt_cooldown"] or 0.0,
+            eco["mine_cooldown"] or 0.0,
+            eco["rob_cooldown"] or 0.0,
+        ]
         lines = []
-        for label, cooldown in timers.items():
+        for label_key, cooldown in zip(timer_keys, cooldown_values):
+            label = t(label_key, loc)
             if cooldown > now:
-                lines.append(f"• **{label}** — `{_fmt_cd(cooldown - now)}` kaldı")
+                lines.append(t("economy.cooldown_line_remaining", loc, label=label, time=_fmt_cd(cooldown - now, loc)))
             else:
-                lines.append(f"• **{label}** — `Hazır!`")
+                lines.append(t("economy.cooldown_line_ready", loc, label=label))
 
         await respond(
             ctx,
             embed=neutral(
-                "Ekonomi Bekleme Süreleri",
+                t("economy.cooldowns_title", loc),
                 "\n".join(lines),
                 thumbnail=ctx.author.display_avatar.url,
                 author=ctx.author,
@@ -2819,16 +2843,17 @@ class Economy(commands.Cog, name="Economy"):
     async def farm_group(self, ctx: commands.Context) -> None:
         """Manages your virtual farm."""
         await defer(ctx, ephemeral=True)
+        loc = await self._loc(ctx)
         await respond(
             ctx,
             embed=info(
-                "Sanal Tarla",
-                "Tarlanızı ekin, sulayın ve hasat edin.",
+                t("economy.farm_title", loc),
+                t("economy.farm_body", loc),
                 fields=[
-                    ("🌱 Ek", "`/farm plant` — Tohum eker", False),
-                    ("💧 Sula", "`/farm water` — Büyümeyi %50 hızlandırır", False),
-                    ("📊 Durum", "`/farm status` — Büyüme süresini gösterir", False),
-                    ("🌻 Hasat", "`/farm harvest` — Olgun ürünleri toplar", False),
+                    (t("economy.farm_plant_field", loc), t("economy.farm_plant_value", loc), False),
+                    (t("economy.farm_water_field", loc), t("economy.farm_water_value", loc), False),
+                    (t("economy.farm_status_field", loc), t("economy.farm_status_value", loc), False),
+                    (t("economy.farm_harvest_field", loc), t("economy.farm_harvest_value", loc), False),
                 ],
                 command="farm",
             ),
@@ -2836,7 +2861,7 @@ class Economy(commands.Cog, name="Economy"):
         )
 
     @farm_group.command(name="plant", description="Tarlaya tohum eker.")
-    @app_commands.describe(urun="Ekilacak ürün: wheat, carrot veya melon")
+    @app_commands.describe(urun="economy.param_farm_crop")
     @app_commands.autocomplete(urun=_ac_crop)
     @kumiho_check("public")
     async def farm_plant(self, ctx: commands.Context, urun: str = None) -> None:
@@ -2845,12 +2870,13 @@ class Economy(commands.Cog, name="Economy"):
         Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
         """
         await defer(ctx, ephemeral=True)
+        loc = await self._loc(ctx)
         if not urun or urun.lower() not in CROP_GROW_TIMES:
             await respond(
                 ctx,
                 embed=error(
-                    "Geçersiz Ürün",
-                    "Geçerli ürünler: `wheat`, `carrot`, `melon`.",
+                    t("economy.farm_invalid_title", loc),
+                    t("economy.farm_invalid_body", loc),
                     command="farm plant",
                 ),
                 ephemeral=True,
@@ -2863,8 +2889,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=warning(
-                    "Tarla Dolu",
-                    "Zaten büyüyen bir ürününüz var. Önce hasat edin.",
+                    t("economy.farm_full_title", loc),
+                    t("economy.farm_full_body", loc),
                     command="farm plant",
                 ),
                 ephemeral=True,
@@ -2877,8 +2903,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=error(
-                    "Tohum Yok",
-                    f"**{CROP_LABELS[urun]} Tohumu** yok. `/market` üzerinden satın alın.",
+                    t("economy.farm_no_seed_title", loc),
+                    t("economy.farm_no_seed_body", loc, crop=_crop_label(urun, loc)),
                     command="farm plant",
                 ),
                 ephemeral=True,
@@ -2895,8 +2921,8 @@ class Economy(commands.Cog, name="Economy"):
         await respond(
             ctx,
             embed=success(
-                "Tohum Ekildi",
-                f"**{CROP_LABELS[urun]}** ekildi. Durumu `/farm status` ile kontrol edin.",
+                t("economy.farm_plant_success_title", loc),
+                t("economy.farm_plant_success_body", loc, crop=_crop_label(urun, loc)),
                 command="farm plant",
             ),
             ephemeral=True,
@@ -2910,11 +2936,12 @@ class Economy(commands.Cog, name="Economy"):
         Usage: `/farm water` (prefix: `{prefix}farm water`)
         """
         await defer(ctx, ephemeral=True)
+        loc = await self._loc(ctx)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         if not extras["farm_crop"]:
             await respond(
                 ctx,
-                embed=error("Tarla Boş", "Tarlanızda büyüyen ürün yok.", command="farm water"),
+                embed=error(t("economy.farm_empty_title", loc), t("economy.farm_water_empty_body", loc), command="farm water"),
                 ephemeral=True,
             )
             return
@@ -2922,8 +2949,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=warning(
-                    "Zaten Sulandı",
-                    "Bu büyüme döngüsünde tarlanızı zaten suladınız.",
+                    t("economy.farm_watered_title", loc),
+                    t("economy.farm_watered_body", loc),
                     command="farm water",
                 ),
                 ephemeral=True,
@@ -2939,8 +2966,8 @@ class Economy(commands.Cog, name="Economy"):
         await respond(
             ctx,
             embed=success(
-                "Tarla Sulandı",
-                "Kalan büyüme süresi **%50** kısaldı.",
+                t("economy.farm_water_success_title", loc),
+                t("economy.farm_water_success_body", loc),
                 command="farm water",
             ),
             ephemeral=True,
@@ -2954,13 +2981,14 @@ class Economy(commands.Cog, name="Economy"):
         Usage: `/farm status` (prefix: `{prefix}farm status`)
         """
         await defer(ctx, ephemeral=True)
+        loc = await self._loc(ctx)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         if not extras["farm_crop"]:
             await respond(
                 ctx,
                 embed=neutral(
-                    "Tarla Boş",
-                    "Tarlanızda ürün yok. `/farm plant` ile tohum ekin.",
+                    t("economy.farm_empty_title", loc),
+                    t("economy.farm_status_empty_body", loc),
                     command="farm status",
                 ),
                 ephemeral=True,
@@ -2973,18 +3001,16 @@ class Economy(commands.Cog, name="Economy"):
 
         if elapsed >= grow_needed:
             embed = success(
-                "Tarla Durumu",
-                f"Ürün: **{CROP_LABELS[crop]}**\nDurum: **🌻 Tamamen büyüdü!**\n`/farm harvest` ile hasat edin.",
+                t("economy.farm_status_title", loc),
+                t("economy.farm_status_ready_body", loc, crop=_crop_label(crop, loc)),
                 command="farm status",
             )
         else:
             remaining = grow_needed - elapsed
-            minutes, seconds = divmod(int(remaining), 60)
-            water = "Sulandı 💧" if extras["farm_watered"] else "Kuru 🏜️"
+            water = t("economy.farm_watered_state", loc) if extras["farm_watered"] else t("economy.farm_dry_state", loc)
             embed = info(
-                "Tarla Durumu",
-                f"Ürün: **{CROP_LABELS[crop]}**\nDurum: **Büyüyor ({water})**\n"
-                f"Kalan süre: `{minutes}dk {seconds}sn`",
+                t("economy.farm_status_title", loc),
+                t("economy.farm_status_growing_body", loc, crop=_crop_label(crop, loc), water=water, time=_fmt_cd(remaining, loc)),
                 command="farm status",
             )
 
@@ -2998,11 +3024,12 @@ class Economy(commands.Cog, name="Economy"):
         Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
         """
         await defer(ctx, ephemeral=True)
+        loc = await self._loc(ctx)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         if not extras["farm_crop"]:
             await respond(
                 ctx,
-                embed=error("Tarla Boş", "Hasat edilecek ürün yok.", command="farm harvest"),
+                embed=error(t("economy.farm_empty_title", loc), t("economy.farm_harvest_empty_body", loc), command="farm harvest"),
                 ephemeral=True,
             )
             return
@@ -3015,8 +3042,8 @@ class Economy(commands.Cog, name="Economy"):
             await respond(
                 ctx,
                 embed=warning(
-                    "Ürün Olgunlaşmadı",
-                    f"**{CROP_LABELS[crop]}** henüz hazır değil. Kalan: `{minutes}dk {seconds}sn`.",
+                    t("economy.farm_not_ripe_title", loc),
+                    t("economy.farm_not_ripe_body", loc, crop=_crop_label(crop, loc), time=_fmt_cd(remaining, loc)),
                     command="farm harvest",
                 ),
                 ephemeral=True,
@@ -3034,14 +3061,14 @@ class Economy(commands.Cog, name="Economy"):
         await respond(
             ctx,
             embed=success(
-                "Hasat Tamamlandı",
-                f"**1x {CROP_LABELS[crop]}** hasat edildi. `/market sell {crop}` ile satabilirsiniz.",
+                t("economy.farm_harvest_success_title", loc),
+                t("economy.farm_harvest_success_body", loc, crop=_crop_label(crop, loc), crop_key=crop),
                 command="farm harvest",
             ),
             ephemeral=True,
         )
 
-    # ── Static helpers ────────────────────────────────────────────────────────
+    # -- Static helpers ────────────────────────────────────────────────────────
 
     @staticmethod
     def _parse_int(value: str) -> int | None:
@@ -3052,7 +3079,7 @@ class Economy(commands.Cog, name="Economy"):
 
     @staticmethod
     def _parse_amount(value: str, available: int) -> int | None:
-        """``all``, ``half``, ``1k`` ve düz sayıları çözer (PLAN §1.5)."""
+        """Parse ``all``, ``half``, ``1k`` and plain numbers (PLAN section 1.5)."""
         if value is None:
             return None
         text = str(value).strip().lower()
@@ -3081,17 +3108,17 @@ class Economy(commands.Cog, name="Economy"):
         return key, name
 
     @staticmethod
-    def _scratch_roll() -> tuple[int, str]:
+    def _scratch_roll(locale="tr") -> tuple[int, str]:
         roll = random.random()
         if roll < 0.30:
-            return 0, "Maalesef boş çıktı. Bir sonraki kartta şansınızı deneyin."
+            return 0, t("economy.scratch_roll_empty", locale)
         if roll < 0.70:
             payout = random.randint(100, 500)
-            return payout, f"**{payout:,} coin** kazandınız!"
+            return payout, t("economy.scratch_roll_win", locale, amount=_fmt_num(payout, locale))
         if roll < 0.95:
             payout = random.randint(800, 2000)
-            return payout, f"💎 Nadir eşleşme! **{payout:,} coin** kazandınız!"
-        return 5000, "👑 **JACKPOT!** Üç taç buldunuz ve **5.000 coin** kazandınız!"
+            return payout, t("economy.scratch_roll_rare", locale, amount=_fmt_num(payout, locale))
+        return 5000, t("economy.scratch_roll_jackpot", locale, amount=_fmt_num(5000, locale))
 
 
 async def setup(bot: commands.Bot) -> None:

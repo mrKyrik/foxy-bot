@@ -80,3 +80,10 @@
 - İş/beg/crown metinleri anahtarlara (work_job_*, beg_*, crown_praise_*); sayılar `_fmt_num`, süreler `_fmt_cd(loc)`.
 - `describe()` metinleri katalog anahtarı string'i oldu (Translator dotted-key dalı çevirir; prefix help parametre açıklaması basmaz).
 - Doğrulama: test_i18n_core + test_slash_economy + test_econ_panel_ux + test_command_docstrings = 80 passed.
+
+## 3. Adım 3 — gamble, sosyal, profil, farm
+- slots/coinflip/roulette/blackjack/highlow/crime/scratch + social/rob/pay/marry/divorce/profile/leaderboard/cooldowns + farm dörtlüsü anahtarlara tam cümle disipliniyle taşındı.
+- `_scratch_roll(locale="tr")`: iç çağıranlar loc geçer, dış/legacy çağıran için TR varsayılan korundu.
+- `plural()` kullanımı gerekmedi: EN şablonlar sayı-çoğuluna duyarlı tekil/çoğul ayrımı içermiyor (örn. "pcs", "won!"); gerekirse kayıt notu.
+- Kalan Türkçe karakterli satırlar bilinçli: decorator varsayılan buton etiketleri (runtime'da loc ile ezilir), `description=` (Translator cmd anahtarları, sonraki adım), `category` (main yardım eşlemesi), Choice adı (köprü adları çevirmez), girdi token'ları (evet/hayır, tümü/yarısı).
+- Doğrulama: i18n_core + slash_economy + econ_panel + docstrings + cog_error_handlers = 88 passed. Katalogda 396 economy anahtarı; kod referanslarının tamamı her iki dilde mevcut (dinamik beg/crown/work/crime anahtarları dahil).
