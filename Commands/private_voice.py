@@ -13,6 +13,27 @@ import time
 # {channel_id: [timestamp1, timestamp2]} - rename cooldown tracker
 _rename_history: dict[int, list[float]] = {}
 
+# Buton spam koruması: ayni kullanicinin ayni kanaldaki panel aksiyonlari
+# (lock/hide/bitrate) arasinda en az bu kadar sure olmali. Cift tiklama
+# toggle'i iki kez cevirip Discord API kotasini eritiyordu.
+_PV_ACTION_COOLDOWN = 2.0
+_pv_action_ts: dict[tuple[int, int], float] = {}
+
+
+def _pv_action_on_cooldown(channel_id: int, user_id: int) -> bool:
+    """True donerse aksiyon simdi engellenmeli (ve zaman damgasi guncellenmez)."""
+    now = time.monotonic()
+    key = (channel_id, user_id)
+    last = _pv_action_ts.get(key)
+    if last is not None and now - last < _PV_ACTION_COOLDOWN:
+        return True
+    _pv_action_ts[key] = now
+    if len(_pv_action_ts) > 512:  # bellek siniri: suresi dolanlari at
+        for k in [k for k, t in _pv_action_ts.items()
+                  if now - t >= _PV_ACTION_COOLDOWN]:
+            del _pv_action_ts[k]
+    return False
+
 _PRIVATE_VOICE_COLOR = discord.Color(0x009688)
 
 
@@ -269,6 +290,8 @@ class PrivateVoiceView(discord.ui.View):
     @discord.ui.button(label="Odayı Kilitle", style=discord.ButtonStyle.danger, emoji="🔒", row=0, custom_id="pv_lock")
     async def lock_room(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer()
+        if _pv_action_on_cooldown(interaction.channel.id, interaction.user.id):
+            return await interaction.followup.send("❌ Çok hızlı tıklıyorsun, biraz bekleyip tekrar dene.", ephemeral=True)
         role = interaction.guild.default_role
         perms = interaction.channel.overwrites_for(role)
         try:
@@ -290,8 +313,7 @@ class PrivateVoiceView(discord.ui.View):
             cog = interaction.client.get_cog("PrivateVoice")
             if cog: await cog.log_oda_update(interaction, "Oda kilitlendi" if perms.connect == False else "Oda kilidi açıldı")
         except Exception as e:
-            # UX-B: ham hata (tip/metin) kullanıcıya gitmez, yalnizca loga.
-            log.warning("[PrivateVoice] oda işlemi hatası: %s", e)
+            log.exception("Oda kilidi değiştirilemedi (kanal %s)", getattr(interaction.channel, "id", None))
             if getattr(e, 'status', None) == 429:
                 err_msg = "❌ Discord API limitine takıldınız. Lütfen biraz bekleyin."
             else:
@@ -304,6 +326,8 @@ class PrivateVoiceView(discord.ui.View):
     @discord.ui.button(label="Odayı Gizle", style=discord.ButtonStyle.secondary, emoji="👻", row=0, custom_id="pv_hide")
     async def hide_room(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer()
+        if _pv_action_on_cooldown(interaction.channel.id, interaction.user.id):
+            return await interaction.followup.send("❌ Çok hızlı tıklıyorsun, biraz bekleyip tekrar dene.", ephemeral=True)
         role = interaction.guild.default_role
         perms = interaction.channel.overwrites_for(role)
         try:
@@ -325,8 +349,7 @@ class PrivateVoiceView(discord.ui.View):
             cog = interaction.client.get_cog("PrivateVoice")
             if cog: await cog.log_oda_update(interaction, "Oda gizlendi" if perms.view_channel == False else "Oda görünür yapıldı")
         except Exception as e:
-            # UX-B: ham hata (tip/metin) kullanıcıya gitmez, yalnizca loga.
-            log.warning("[PrivateVoice] oda işlemi hatası: %s", e)
+            log.exception("Oda gizliliği değiştirilemedi (kanal %s)", getattr(interaction.channel, "id", None))
             if getattr(e, 'status', None) == 429:
                 err_msg = "❌ Discord API limitine takıldınız. Lütfen biraz bekleyin."
             else:
@@ -347,6 +370,8 @@ class PrivateVoiceView(discord.ui.View):
     @discord.ui.button(label="Ses Kalitesi (64kbps)", style=discord.ButtonStyle.secondary, emoji="📊", row=1, custom_id="pv_bitrate")
     async def bitrate_room(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer()
+        if _pv_action_on_cooldown(interaction.channel.id, interaction.user.id):
+            return await interaction.followup.send("❌ Çok hızlı tıklıyorsun, biraz bekleyip tekrar dene.", ephemeral=True)
         current_bitrate = interaction.channel.bitrate
         max_bitrate = interaction.guild.bitrate_limit
         next_bitrate = current_bitrate + 32000

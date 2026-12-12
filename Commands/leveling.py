@@ -1170,7 +1170,19 @@ class Leveling(commands.Cog):
                 "/level rank_bg",
             ))
         except discord.Forbidden:
-            await _level_send(ctx, ephemeral=True, content=ctx.author.mention, embed=embed, view=view, delete_after=60)
+            # DM kapalı: tek kullanımlık upload linkini ASLA kanala düşürme.
+            # Prefix çağrısında ephemeral düştüğü için link herkese görünür
+            # olurdu (60 sn'lik delete_after da token'ı geri almaz). Slash'te
+            # followup ephemeral'dır; yalnızca kullanıcı kendisi görür.
+            if getattr(ctx, "interaction", None) is not None:
+                await _level_send(ctx, ephemeral=True, embed=embed, view=view)
+            else:
+                await _level_send(ctx, ephemeral=True, embed=_err(
+                    "DM Gönderilemedi",
+                    "Upload linkin DM ile gönderilemedi çünkü DM'lerin kapalı. "
+                    "DM'lerini açıp komutu tekrar dene; link yalnızca sana özel DM'de gösterilir.",
+                    "/level rank_bg",
+                ))
 
     @level_group.command(name="rank_color", description="Rank kartı tema rengini değiştirir.")
     @kumiho_check("public")
