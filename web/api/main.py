@@ -1978,8 +1978,8 @@ async def search_roles(guild_id: str, q: Optional[str] = "", _: dict = Depends(v
                         "color": r.get("color", 0)
                     })
                 return {"roles": filtered[:50]}
-        except Exception as e:
-            print(f"Discord API roller alınamadı: {e}")
+        except Exception:
+            logger.error("Discord API roller alınamadı", exc_info=True)
 
     # 2. Discord API yanıt vermezse DB tablosuna fallback yap
     async with await get_db_connection() as conn:
@@ -2003,8 +2003,8 @@ async def search_roles(guild_id: str, q: Optional[str] = "", _: dict = Depends(v
                 "name": row["role_name"],
                 "color": 0
             } for row in rows]
-        except Exception as e:
-            print(f"DB roles fetch error: {e}")
+        except Exception:
+            logger.error("DB roles fetch error", exc_info=True)
             roles = []
         return {"roles": roles}
 
