@@ -8,6 +8,7 @@ import './Login.css';
 
 const LoginPage = () => {
   const [stats, setStats] = useState({ total_guilds: 0, total_users: 0 });
+  const [statsError, setStatsError] = useState(false);
 
   // PKCE için code verifier ve challenge üret
   const generateCodeVerifier = () => {
@@ -34,8 +35,10 @@ const LoginPage = () => {
       try {
         const res = await axios.get(`${API_BASE_URL}/global_stats`);
         setStats(res.data);
+        setStatsError(false);
       } catch (err) {
         console.error("Global stats fetch error:", err);
+        setStatsError(true);
       }
     };
     fetchStats();
@@ -102,13 +105,16 @@ const LoginPage = () => {
         <div className="login-ledger" aria-label="Toplam değerler">
           <div className="login-ledger-row">
             <span className="login-ledger-label">Toplam Sunucu</span>
-            <span className="login-ledger-value">{stats.total_guilds || 0}</span>
+            <span className="login-ledger-value">{statsError ? '—' : (stats.total_guilds || 0)}</span>
           </div>
           <div className="login-ledger-row">
             <span className="login-ledger-label">Toplam Kullanıcı</span>
-            <span className="login-ledger-value">{stats.total_users || 0}</span>
+            <span className="login-ledger-value">{statsError ? '—' : (stats.total_users || 0)}</span>
           </div>
         </div>
+        {statsError && (
+          <p className="terms-text">İstatistikler şu an yüklenemiyor.</p>
+        )}
 
         <p className="terms-text">
           Giriş yaparak <a href="https://discord.com/terms" target="_blank" rel="noopener noreferrer" className="terms-link">Discord Hizmet Şartları</a> ve{' '}
