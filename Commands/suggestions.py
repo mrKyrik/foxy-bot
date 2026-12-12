@@ -2,13 +2,20 @@ from __future__ import annotations
 """
 Commands/suggestions.py
 ------------------------
-Sunucu bazlı öneri kartı, oylama ve inceleme sistemi.
+Server-scoped suggestion cards, voting and review system.
 
-Veri depolama: SQLite USER-DB.db (suggestions, suggestion_config)
+Storage: SQLite USER-DB.db (suggestions, suggestion_config)
 
-Komutlar hem slash (`/suggest ...`) hem prefix (`f.suggest ...`) olarak çalışır;
-prefix biçimi geriye dönük uyumluluk için korunmuştur.
+Commands work both as slash (`/suggest ...`) and prefix (`f.suggest ...`);
+the prefix form is kept for backward compatibility.
 """
+
+import inspect
+import logging
+
+import discord
+from discord import app_commands
+from discord.ext import commands
 
 from core.checks import evaluate_kumiho_permissions, kumiho_check
 from core.embed import (
@@ -18,13 +25,51 @@ from core.embed import (
     success_embed,
     usage_embed,
 )
-import logging
-
-import discord
-from discord import app_commands
-from discord.ext import commands
+from core.i18n import normalize_locale, t
 
 log = logging.getLogger(__name__)
+
+# Resolve the effective locale once per command/panel entry point. The
+# persisted store is only consulted when the bot DB actually exposes async
+# locale getters (real DB); test doubles / partial stubs without them keep
+# the legacy "tr" behaviour (same convention as onboarding.py and the
+# usage_embed default).
+_LEGACY_DEFAULT_LOCALE = "tr"
+
+
+async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> str:
+    db = getattr(bot, "db", None) if bot is not None else None
+    getter = getattr(db, "get_user_locale", None) or getattr(db, "get_guild_locale", None)
+    if getter is None or not inspect.iscoroutinefunction(getter):
+        return _LEGACY_DEFAULT_LOCALE
+    try:
+        from core.i18n_store import resolve_locale
+
+        return await resolve_locale(
+            db, user_id=user_id, guild_id=guild_id, interaction=interaction
+        )
+    except Exception:
+        log.exception("suggest: locale resolution failed; continuing in tr")
+        return _LEGACY_DEFAULT_LOCALE
+
+
+async def _loc_for_ctx(ctx) -> str:
+    preset = getattr(ctx, "locale", None)
+    if isinstance(preset, str) and preset:
+        return normalize_locale(preset)
+    return await _resolve_loc(
+        getattr(ctx, "bot", None),
+        user_id=getattr(getattr(ctx, "author", None), "id", None),
+        guild_id=getattr(getattr(ctx, "guild", None), "id", None),
+        interaction=getattr(ctx, "interaction", None),
+    )
+
+
+def _localize_buttons(view, loc: str, labels: dict[str, str]) -> None:
+    """Set button labels by custom_id (decorator labels stay as TR defaults)."""
+    for child in view.children:
+        if isinstance(child, discord.ui.Button) and child.custom_id in labels:
+            child.label = t(labels[child.custom_id], loc)
 
 
 def _suggestion_embed(
@@ -32,19 +77,25 @@ def _suggestion_embed(
     text: str,
     author: discord.abc.User | None,
     *,
-    status_text: str = "🕐 İnceleme Bekliyor",
+    status_text: str | None = None,
     reason: str = "",
     color: discord.Color | None = None,
-    footer: str = "Kumiho • Öneri Sistemi",
+    footer: str | None = None,
+    locale: str | None = None,
 ) -> discord.Embed:
-    """Öneri kartı embed'i (pano ve durum güncellemeleri için ortak)."""
-    fields = [("Durum", status_text, False)]
+    """Suggestion card embed (shared by board and status updates)."""
+    loc = normalize_locale(locale) if locale else _LEGACY_DEFAULT_LOCALE
+    if status_text is None:
+        status_text = t("suggestions.status_pending", loc)
+    if footer is None:
+        footer = t("suggestions.footer", loc)
+    fields = [(t("suggestions.field_status", loc), status_text, False)]
     if reason:
-        fields.append(("Yetkili Notu", reason, False))
-    fields.append(("Oylama", "👍 destekliyorum • 👎 desteklemiyorum", False))
+        fields.append((t("suggestions.field_staff_note", loc), reason, False))
+    fields.append((t("suggestions.field_vote", loc), t("suggestions.card_vote_line", loc), False))
 
     embed = standard_embed(
-        title=f"💡 Öneri #{suggestion_id}",
+        title=t("suggestions.card_title", loc, id=suggestion_id),
         description=text,
         color=color or discord.Color.yellow(),
         thumbnail_url=author.display_avatar.url if author and author.display_avatar else None,
@@ -56,103 +107,116 @@ def _suggestion_embed(
     return embed
 
 
-# Panel aksiyonu -> _update_status (status, renk, durum metni) eşlemesi.
-# suggest_approve / suggest_deny / suggest_consider ile birebir aynı değerler.
+# Panel action -> _update_status (status, color, status locale key) mapping.
+# Same values as suggest_approve / suggest_deny / suggest_consider.
 _SUGGESTION_STATUS_ACTIONS = {
-    "approve": ("approved", discord.Color.green(), "✅ Onaylandı"),
-    "deny": ("denied", discord.Color.red(), "❌ Reddedildi"),
-    "consider": ("considered", discord.Color.blue(), "🔵 Değerlendiriliyor"),
+    "approve": ("approved", discord.Color.green(), "suggestions.status_approved"),
+    "deny": ("denied", discord.Color.red(), "suggestions.status_denied"),
+    "consider": ("considered", discord.Color.blue(), "suggestions.status_considered"),
+}
+
+# DB status -> display status locale key (used when rewriting the card).
+_SUGGESTION_STATUS_KEYS = {
+    "approved": "suggestions.status_approved",
+    "denied": "suggestions.status_denied",
+    "considered": "suggestions.status_considered",
+    "pending": "suggestions.status_pending",
 }
 
 
 class SuggestionReasonModal(discord.ui.Modal, title="Öneri Notu"):
-    """Panel butonundan açılan opsiyonel yetkili-notu modalı."""
+    """Optional staff-note modal opened from a panel button."""
 
-    reason = discord.ui.TextInput(
-        label="Yetkili notu (opsiyonel)",
-        style=discord.TextStyle.paragraph,
-        placeholder="Öneri sahibine gösterilecek not (boş bırakabilirsiniz)",
-        required=False,
-        max_length=300,
-    )
-
-    def __init__(self, panel: "SuggestionReviewPanel", action: str, panel_message=None):
+    def __init__(self, panel: "SuggestionReviewPanel", action: str, panel_message=None, locale: str | None = None):
+        loc = normalize_locale(locale) if locale else getattr(panel, "locale", _LEGACY_DEFAULT_LOCALE)
+        self.locale = loc
         titles = {
-            "approve": "Öneriyi Onayla",
-            "deny": "Öneriyi Reddet",
-            "consider": "Öneriyi Değerlendirmeye Al",
+            "approve": "suggestions.modal_title_approve",
+            "deny": "suggestions.modal_title_deny",
+            "consider": "suggestions.modal_title_consider",
         }
-        super().__init__(title=titles.get(action, "Öneri İnceleme"))
+        super().__init__(title=t(titles.get(action, "suggestions.modal_title"), loc))
+        self.reason = discord.ui.TextInput(
+            label=t("suggestions.modal_reason_label", loc),
+            style=discord.TextStyle.paragraph,
+            placeholder=t("suggestions.modal_placeholder", loc),
+            required=False,
+            max_length=300,
+        )
+        self.add_item(self.reason)
         self.panel = panel
         self.action = action
         self.panel_message = panel_message
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        loc = self.locale
         await interaction.response.defer(ephemeral=True)
         panel = self.panel
         if interaction.user.id != panel.owner_id:
             return await interaction.followup.send(
-                "❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True
+                t("suggestions.panel_owner_only", loc), ephemeral=True
             )
         if not await panel.cog._can_use_suggest_panel(interaction):
             return await interaction.followup.send(
-                "❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True
+                t("suggestions.panel_permission_denied", loc), ephemeral=True
             )
         mapping = _SUGGESTION_STATUS_ACTIONS.get(self.action)
         if mapping is None or panel.selected_id is None:
             return await interaction.followup.send(
-                "❌ Önce panelden bir öneri seçin.", ephemeral=True
+                t("suggestions.panel_select_first", loc), ephemeral=True
             )
         message = self.panel_message or interaction.message
         if message is None:
             return await interaction.followup.send(
-                "❌ Panel mesajı bulunamadı; lütfen paneli yeniden açın.",
+                t("suggestions.modal_missing_panel", loc),
                 ephemeral=True,
             )
         reason = (self.reason.value or "").strip()
-        status, color, status_text = mapping
+        status, color, status_key = mapping
         ctx = await panel.cog._panel_ctx(interaction, message)
+        ctx.locale = loc
         await panel.cog._update_status(
-            ctx, panel.selected_id, status, color, status_text, reason
+            ctx, panel.selected_id, status, color, t(status_key, loc), reason
         )
         for item in panel.children:
             item.disabled = True
         panel.stop()
         try:
             await interaction.edit_original_response(view=panel)
-        except Exception as exc:  # panel mesajı silinmiş olabilir
-            log.debug("Öneri paneli kapatılamadı: %s", exc)
+        except Exception as exc:  # panel message may have been deleted
+            log.debug("Suggestion panel could not be closed: %s", exc)
 
 
 class SuggestionReviewSelect(discord.ui.Select):
-    """Bekleyen önerileri gerçek suggestion_id değeriyle listeler."""
+    """Lists pending suggestions by their real suggestion_id value."""
 
     def __init__(self, panel: "SuggestionReviewPanel", rows):
         self.panel = panel
         options = []
         for row in list(rows)[:25]:
             sid = int(row["suggestion_id"])
-            metin = str(row["text"]).replace("\n", " ")
+            text = str(row["text"]).replace("\n", " ")
             options.append(
                 discord.SelectOption(
-                    label=f"#{sid} • {metin}"[:100], value=str(sid)
+                    label=f"#{sid} • {text}"[:100], value=str(sid)
                 )
             )
         super().__init__(
-            placeholder="İncelenecek öneriyi seçin",
+            placeholder=t("suggestions.panel_select_placeholder", panel.locale),
             options=options,
             custom_id="suggest_review_select",
         )
 
     async def callback(self, interaction: discord.Interaction) -> None:
+        loc = self.panel.locale
         panel = self.panel
         if interaction.user.id != panel.owner_id:
             return await interaction.response.send_message(
-                "❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True
+                t("suggestions.panel_owner_only", loc), ephemeral=True
             )
         if not await panel.cog._can_use_suggest_panel(interaction):
             return await interaction.response.send_message(
-                "❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True
+                t("suggestions.panel_permission_denied", loc), ephemeral=True
             )
         await interaction.response.defer(ephemeral=True)
         panel.selected_id = int(self.values[0])
@@ -164,20 +228,26 @@ class SuggestionReviewSelect(discord.ui.Select):
 
 
 class SuggestionReviewPanel(discord.ui.View):
-    """ID yazmadan öneri onay/red/değerlendirme paneli (f.oneripanel)."""
+    """Review panel for pending suggestions without typing an ID (f.oneripanel)."""
 
-    def __init__(self, cog, owner_id: int, rows):
+    def __init__(self, cog, owner_id: int, rows, locale: str | None = None):
         super().__init__(timeout=180)
         self.cog = cog
         self.owner_id = owner_id
+        self.locale = normalize_locale(locale) if locale else _LEGACY_DEFAULT_LOCALE
         self.selected_id: int | None = None
         self.panel_message = None
         self.add_item(SuggestionReviewSelect(self, rows))
+        _localize_buttons(self, self.locale, {
+            "suggest_approve_btn": "suggestions.button_approve",
+            "suggest_deny_btn": "suggestions.button_deny",
+            "suggest_consider_btn": "suggestions.button_consider",
+        })
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
             await interaction.response.send_message(
-                "❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True
+                t("suggestions.panel_owner_only", self.locale), ephemeral=True
             )
             return False
         return True
@@ -185,25 +255,27 @@ class SuggestionReviewPanel(discord.ui.View):
     async def _open_reason_modal(
         self, interaction: discord.Interaction, action: str
     ) -> None:
-        # Modal ilk yanıt olmak zorunda: yetki ve seçim kontrolleri send_modal ÖNCESİ.
+        # The modal must be the first response: permission and selection
+        # checks run BEFORE send_modal.
+        loc = self.locale
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(
-                "❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True
+                t("suggestions.panel_owner_only", loc), ephemeral=True
             )
         if self.selected_id is None:
             return await interaction.response.send_message(
-                "❌ Önce yukarıdan bir öneri seçin.", ephemeral=True
+                t("suggestions.panel_select_first_above", loc), ephemeral=True
             )
         if not await self.cog._can_use_suggest_panel(interaction):
             return await interaction.response.send_message(
-                "❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True
+                t("suggestions.panel_permission_denied", loc), ephemeral=True
             )
         await interaction.response.send_modal(
-            SuggestionReasonModal(self, action, panel_message=interaction.message)
+            SuggestionReasonModal(self, action, panel_message=interaction.message, locale=loc)
         )
 
     @discord.ui.button(
-        label="✅ Onayla", style=discord.ButtonStyle.success, disabled=True
+        label="✅ Onayla", custom_id="suggest_approve_btn", style=discord.ButtonStyle.success, disabled=True
     )
     async def btn_approve(
         self, interaction: discord.Interaction, button: discord.ui.Button
@@ -211,7 +283,7 @@ class SuggestionReviewPanel(discord.ui.View):
         await self._open_reason_modal(interaction, "approve")
 
     @discord.ui.button(
-        label="❌ Reddet", style=discord.ButtonStyle.danger, disabled=True
+        label="❌ Reddet", custom_id="suggest_deny_btn", style=discord.ButtonStyle.danger, disabled=True
     )
     async def btn_deny(
         self, interaction: discord.Interaction, button: discord.ui.Button
@@ -219,7 +291,7 @@ class SuggestionReviewPanel(discord.ui.View):
         await self._open_reason_modal(interaction, "deny")
 
     @discord.ui.button(
-        label="🔵 Değerlendir", style=discord.ButtonStyle.primary, disabled=True
+        label="🔵 Değerlendir", custom_id="suggest_consider_btn", style=discord.ButtonStyle.primary, disabled=True
     )
     async def btn_consider(
         self, interaction: discord.Interaction, button: discord.ui.Button
@@ -248,32 +320,31 @@ class Suggestions(commands.Cog):
     )
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def suggest(self, ctx: commands.Context, *, text: str = None) -> None:
-        """Sunucuya öneri gönderir (prefix) veya kurulum panelini açar.
+        """Submits a suggestion to the server (prefix) or opens the setup panel.
 
 **Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`"""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
+        loc = await _loc_for_ctx(ctx)
 
         if not text:
             if ctx.author.guild_permissions.manage_guild:
                 from Commands.administration.setup import SuggestionSetupView
                 embed = standard_embed(
-                    title="💡 Öneri Sistemi Kurulumu",
-                    description=(
-                        "Öneri kanalını tek bir tıkla aşağıdan hızlıca ayarlayabilirsiniz.\n\n"
-                        "Öneri göndermek için: `/suggest send metin:<öneriniz>`"
-                    ),
+                    title=t("suggestions.setup_title", loc),
+                    description=t("suggestions.setup_body", loc),
                     color=discord.Color.blurple(),
                     thumbnail_url=thumb,
-                    footer="Kumiho • Öneri Sistemi",
+                    footer=t("suggestions.footer", loc),
                 )
                 return await ctx.send(embed=embed, view=SuggestionSetupView(self.bot))
             await ctx.defer(ephemeral=True)
             return await ctx.send(
                 embed=usage_embed(
-                    f"{ctx.prefix}suggest <öneriniz>",
-                    description="Öneri göndermek için metni komutla birlikte yazın.",
+                    t("suggestions.usage_send", loc, prefix=ctx.prefix),
+                    description=t("suggestions.usage_send_description", loc),
                     thumbnail_url=thumb,
+                    locale=loc,
                 )
             )
 
@@ -289,19 +360,19 @@ class Suggestions(commands.Cog):
         await self._submit_suggestion(ctx, metin)
 
     async def _submit_suggestion(self, ctx: commands.Context, text: str) -> None:
-        """Öneri kaydını oluşturur, panoya gönderir ve kullanıcıyı bilgilendirir (çağıran defer eder).
+        """Creates the suggestion record, posts it to the board and notifies the user (caller defers).
 
 **Usage:** `/suggest send metin:<suggestion>` • `{prefix}suggest <suggestion>`"""
         thumb = bot_thumbnail(ctx.bot)
+        loc = await _loc_for_ctx(ctx)
         g_id = str(ctx.guild.id)
 
         row = await self.bot.db.fetchone("SELECT channel_id FROM suggestion_config WHERE guild_id=?", g_id)
         if not row or not row["channel_id"]:
             return await ctx.send(
                 embed=error_embed(
-                    "❌ Öneri Kanalı Ayarlanmamış",
-                    "Bu sunucuda öneri kanalı tanımlı değil. Bir yönetici "
-                    f"`{ctx.prefix}suggest channel #kanal` komutunu kullanmalı.",
+                    t("suggestions.channel_not_set_title", loc),
+                    t("suggestions.channel_not_set_body", loc, prefix=ctx.prefix),
                     thumbnail_url=thumb,
                 )
             )
@@ -311,8 +382,8 @@ class Suggestions(commands.Cog):
         if not chan:
             return await ctx.send(
                 embed=error_embed(
-                    "❌ Kanal Bulunamadı",
-                    "Ayarlı öneri kanalı sunucuda bulunamadı. Lütfen yeniden ayarlayın.",
+                    t("suggestions.channel_not_found_title", loc),
+                    t("suggestions.channel_not_found_body", loc),
                     thumbnail_url=thumb,
                 )
             )
@@ -328,8 +399,8 @@ class Suggestions(commands.Cog):
         )
         s_id = s_id_row["suggestion_id"]
 
-        embed = _suggestion_embed(s_id, text, ctx.author)
-        embed.set_footer(text="Kumiho • Öneri Sistemi | 👍 / 👎 ile oylayın")
+        embed = _suggestion_embed(s_id, text, ctx.author, locale=loc)
+        embed.set_footer(text=t("suggestions.card_footer", loc))
 
         try:
             msg = await chan.send(embed=embed)
@@ -339,8 +410,8 @@ class Suggestions(commands.Cog):
             log.error("Suggestion could not be sent: %s", e)
             return await ctx.send(
                 embed=error_embed(
-                    "❌ Öneri Gönderilemedi",
-                    "Öneri kanala yazılamadı. Lütfen daha sonra tekrar deneyin.",
+                    t("suggestions.send_failed_title", loc),
+                    t("suggestions.send_failed_body", loc),
                     thumbnail_url=thumb,
                 )
             )
@@ -356,14 +427,14 @@ class Suggestions(commands.Cog):
 
         await ctx.send(
             embed=success_embed(
-                "✅ Öneriniz Gönderildi",
-                f"Öneri #{s_id} {chan.mention} kanalında yayınlandı. 👍 / 👎 ile oylayabilirsiniz.",
+                t("suggestions.submit_success_title", loc),
+                t("suggestions.submit_success_body", loc, id=s_id, mention=chan.mention),
                 thumbnail_url=thumb,
-                footer="Kumiho • Öneri Sistemi",
+                footer=t("suggestions.footer", loc),
                 fields=[
-                    ("Öneri No", f"#{s_id}", True),
-                    ("Kanal", chan.mention, True),
-                    ("Durum", "🕐 İnceleme Bekliyor", True),
+                    (t("suggestions.field_suggestion_no", loc), f"#{s_id}", True),
+                    (t("suggestions.field_channel", loc), chan.mention, True),
+                    (t("suggestions.field_status", loc), t("suggestions.status_pending", loc), True),
                 ],
             )
         )
@@ -374,15 +445,16 @@ class Suggestions(commands.Cog):
     async def suggest_channel(
         self, ctx: commands.Context, channel: discord.TextChannel = None
     ) -> None:
-        """Sunucunun öneri kanalını ayarlar.
+        """Sets the server's suggestion channel.
 
-**Kullanım:** `{prefix}suggest channel <#kanal>` • `/suggest channel channel:#kanal`"""
+**Usage:** `{prefix}suggest channel <#kanal>` • `/suggest channel channel:#kanal`"""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
+        loc = await _loc_for_ctx(ctx)
         if not channel:
             return await ctx.send(
                 embed=usage_embed(
-                    f"{ctx.prefix}suggest channel <#kanal>", thumbnail_url=thumb
+                    t("suggestions.usage_channel", loc, prefix=ctx.prefix), thumbnail_url=thumb, locale=loc
                 )
             )
 
@@ -392,11 +464,11 @@ class Suggestions(commands.Cog):
         )
         await ctx.send(
             embed=success_embed(
-                "✅ Öneri Kanalı Ayarlandı",
-                f"Öneri panosu artık {channel.mention} kanalı.",
+                t("suggestions.channel_set_title", loc),
+                t("suggestions.channel_set_body", loc, mention=channel.mention),
                 thumbnail_url=thumb,
-                footer="Kumiho • Öneri Sistemi",
-                fields=[("Kanal", channel.mention, True), ("Sunucu", ctx.guild.name, True)],
+                footer=t("suggestions.footer", loc),
+                fields=[(t("suggestions.field_channel", loc), channel.mention, True), (t("suggestions.field_server", loc), ctx.guild.name, True)],
             )
         )
 
@@ -409,18 +481,21 @@ class Suggestions(commands.Cog):
         status_text: str,
         reason: str,
     ) -> None:
-        """Öneri durumunu günceller, panodaki kartı yeniden yazar ve bilgilendirir.
+        """Updates the suggestion status, rewrites the board card and notifies.
 
-**Kullanım:** `/suggest approve|deny|consider suggestion_id:<id>` • `{prefix}suggest approve <id>`"""
+**Usage:** `/suggest approve|deny|consider suggestion_id:<id>` • `{prefix}suggest approve <id>`"""
         thumb = bot_thumbnail(ctx.bot)
+        loc = await _loc_for_ctx(ctx)
+        status_key = _SUGGESTION_STATUS_KEYS.get(status)
+        display_status = t(status_key, loc) if status_key else status_text
         g_id = str(ctx.guild.id)
 
         sg = await self.bot.db.fetchone("SELECT * FROM suggestions WHERE guild_id=? AND suggestion_id=?", g_id, suggestion_id)
         if not sg:
             return await ctx.send(
                 embed=error_embed(
-                    "❌ Öneri Bulunamadı",
-                    f"#{suggestion_id} numaralı öneri veritabanında yok.",
+                    t("suggestions.not_found_title", loc),
+                    t("suggestions.not_found_body", loc, id=suggestion_id),
                     thumbnail_url=thumb,
                 )
             )
@@ -431,8 +506,8 @@ class Suggestions(commands.Cog):
         if not chan:
             return await ctx.send(
                 embed=error_embed(
-                    "❌ Öneri Kanalı Bulunamadı",
-                    "Öneri panosu kanalı bulunamadı. Lütfen yeniden ayarlayın.",
+                    t("suggestions.board_channel_not_found_title", loc),
+                    t("suggestions.board_channel_not_found_body", loc),
                     thumbnail_url=thumb,
                 )
             )
@@ -440,11 +515,11 @@ class Suggestions(commands.Cog):
         try:
             msg = await chan.fetch_message(int(sg["message_id"]))
         except Exception:
-            log.exception("Öneri mesajı çekilemedi (suggestion_id=%s)", suggestion_id)
+            log.exception("Suggestion message could not be fetched (suggestion_id=%s)", suggestion_id)
             return await ctx.send(
                 embed=error_embed(
-                    "❌ Öneri Mesajına Ulaşılamadı",
-                    "Önerinin mesajına ulaşılamadı. Lütfen daha sonra tekrar deneyin.",
+                    t("suggestions.message_unreachable_title", loc),
+                    t("suggestions.message_unreachable_body", loc),
                     thumbnail_url=thumb,
                 )
             )
@@ -458,24 +533,25 @@ class Suggestions(commands.Cog):
             suggestion_id,
             sg["text"],
             author,
-            status_text=status_text,
+            status_text=display_status,
             reason=reason,
             color=color,
+            locale=loc,
         )
-        embed.set_footer(text="Kumiho • Öneri Sistemi | 👍 / 👎 ile oylayın")
+        embed.set_footer(text=t("suggestions.card_footer", loc))
         await msg.edit(embed=embed)
 
         await ctx.send(
             embed=success_embed(
-                "✅ Öneri Durumu Güncellendi",
-                f"Öneri #{suggestion_id} artık **{status_text}** olarak işaretli.",
+                t("suggestions.update_success_title", loc),
+                t("suggestions.update_success_body", loc, id=suggestion_id, status=display_status),
                 thumbnail_url=thumb,
-                footer="Kumiho • Öneri Sistemi",
+                footer=t("suggestions.footer", loc),
                 fields=[
-                    ("Öneri No", f"#{suggestion_id}", True),
-                    ("Kanal", chan.mention, True),
-                    ("Yetkili", ctx.author.mention, True),
-                    ("Not", reason or "—", False),
+                    (t("suggestions.field_suggestion_no", loc), f"#{suggestion_id}", True),
+                    (t("suggestions.field_channel", loc), chan.mention, True),
+                    (t("suggestions.field_staff", loc), ctx.author.mention, True),
+                    (t("suggestions.field_note", loc), reason or "—", False),
                 ],
             )
         )
@@ -489,19 +565,21 @@ class Suggestions(commands.Cog):
     async def suggest_approve(
         self, ctx: commands.Context, suggestion_id: int = None, *, reason: str = ""
     ) -> None:
-        """Bir öneriyi onaylar.
+        """Approves a suggestion.
 
-**Kullanım:** `{prefix}suggest approve <id> [sebep]` • `/suggest approve suggestion_id:<id> reason:<not>`"""
+**Usage:** `{prefix}suggest approve <id> [reason]` • `/suggest approve suggestion_id:<id> reason:<note>`"""
         await ctx.defer(ephemeral=True)
+        loc = await _loc_for_ctx(ctx)
         if suggestion_id is None:
             return await ctx.send(
                 embed=usage_embed(
-                    f"{ctx.prefix}suggest approve <id> [sebep]",
+                    t("suggestions.usage_approve", loc, prefix=ctx.prefix),
                     thumbnail_url=bot_thumbnail(ctx.bot),
+                    locale=loc,
                 )
             )
         await self._update_status(
-            ctx, suggestion_id, "approved", discord.Color.green(), "✅ Onaylandı", reason
+            ctx, suggestion_id, "approved", discord.Color.green(), t("suggestions.status_approved", loc), reason
         )
 
     @suggest.command(name="deny", description="Bir öneriyi reddeder")
@@ -513,19 +591,21 @@ class Suggestions(commands.Cog):
     async def suggest_deny(
         self, ctx: commands.Context, suggestion_id: int = None, *, reason: str = ""
     ) -> None:
-        """Bir öneriyi reddeder.
+        """Rejects a suggestion.
 
-**Kullanım:** `{prefix}suggest deny <id> [sebep]` • `/suggest deny suggestion_id:<id> reason:<not>`"""
+**Usage:** `{prefix}suggest deny <id> [reason]` • `/suggest deny suggestion_id:<id> reason:<note>`"""
         await ctx.defer(ephemeral=True)
+        loc = await _loc_for_ctx(ctx)
         if suggestion_id is None:
             return await ctx.send(
                 embed=usage_embed(
-                    f"{ctx.prefix}suggest deny <id> [sebep]",
+                    t("suggestions.usage_deny", loc, prefix=ctx.prefix),
                     thumbnail_url=bot_thumbnail(ctx.bot),
+                    locale=loc,
                 )
             )
         await self._update_status(
-            ctx, suggestion_id, "denied", discord.Color.red(), "❌ Reddedildi", reason
+            ctx, suggestion_id, "denied", discord.Color.red(), t("suggestions.status_denied", loc), reason
         )
 
     @suggest.command(name="consider", description="Bir öneriyi değerlendirmeye alır")
@@ -537,15 +617,17 @@ class Suggestions(commands.Cog):
     async def suggest_consider(
         self, ctx: commands.Context, suggestion_id: int = None, *, reason: str = ""
     ) -> None:
-        """Öneriyi değerlendirme altına alır.
+        """Takes a suggestion under consideration.
 
-**Kullanım:** `{prefix}suggest consider <id> [sebep]` • `/suggest consider suggestion_id:<id> reason:<not>`"""
+**Usage:** `{prefix}suggest consider <id> [reason]` • `/suggest consider suggestion_id:<id> reason:<note>`"""
         await ctx.defer(ephemeral=True)
+        loc = await _loc_for_ctx(ctx)
         if suggestion_id is None:
             return await ctx.send(
                 embed=usage_embed(
-                    f"{ctx.prefix}suggest consider <id> [sebep]",
+                    t("suggestions.usage_consider", loc, prefix=ctx.prefix),
                     thumbnail_url=bot_thumbnail(ctx.bot),
+                    locale=loc,
                 )
             )
         await self._update_status(
@@ -553,16 +635,16 @@ class Suggestions(commands.Cog):
             suggestion_id,
             "considered",
             discord.Color.blue(),
-            "🔵 Değerlendiriliyor",
+            t("suggestions.status_considered", loc),
             reason,
         )
 
     async def _can_use_suggest_panel(self, interaction: discord.Interaction) -> bool:
-        """Panel adımlarında yetkiyi her seferinde yeniden değerlendirir.
+        """Re-evaluates permission at every panel step.
 
-        Cog metotları doğrudan çağrıldığında @kumiho_check
-        çalışmadığı için select/buton/modal adımları bu yardımcıyı
-        kullanır. Hata durumunda fail-closed (izin yok) döner.
+        Cog methods called directly do not run @kumiho_check, so the
+        select/button/modal steps use this helper; it fails closed
+        (no permission) on error.
         """
         try:
             return bool(
@@ -572,7 +654,7 @@ class Suggestions(commands.Cog):
             return False
 
     async def _panel_ctx(self, interaction: discord.Interaction, message=None):
-        """defer SONRASI sahte ctx üretir (get_context defer öncesinde yasak)."""
+        """Builds a fake ctx AFTER defer (get_context before defer is forbidden)."""
         ctx = await self.bot.get_context(message or interaction.message)
         ctx.author = interaction.user
         return ctx
@@ -585,16 +667,17 @@ class Suggestions(commands.Cog):
     @kumiho_check("owner")
     @commands.cooldown(1, 10.0, commands.BucketType.user)
     async def oneripanel(self, ctx: commands.Context) -> None:
-        """Bekleyen (kararsız) öneriler için inceleme paneli açar (ID yazmak yok).
+        """Opens the review panel for pending (undecided) suggestions (no ID typing).
 
-**Kullanım:** `{prefix}oneripanel` — öneriyi listeden seç, Onayla/Reddet/Değerlendir'e bas."""
+**Usage:** `{prefix}oneripanel` — pick a suggestion from the list, press Approve/Reject/Consider."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
+        loc = await _loc_for_ctx(ctx)
         if ctx.guild is None:
             return await ctx.send(
                 embed=error_embed(
-                    "❌ Sunucu Gerekli",
-                    "Öneri paneli yalnızca bir sunucuda kullanılabilir.",
+                    t("suggestions.panel_guild_required_title", loc),
+                    t("suggestions.panel_guild_required_body", loc),
                     thumbnail_url=thumb,
                 )
             )
@@ -607,28 +690,21 @@ class Suggestions(commands.Cog):
         if not rows:
             return await ctx.send(
                 embed=standard_embed(
-                    title="💡 Bekleyen Öneri Yok",
-                    description=(
-                        "İncelenecek (kararsız) öneri bulunmuyor. "
-                        "Yeni öneriler geldikçe bu panelden inceleyebilirsiniz."
-                    ),
+                    title=t("suggestions.panel_no_pending_title", loc),
+                    description=t("suggestions.panel_no_pending_body", loc),
                     color=discord.Color.blurple(),
                     thumbnail_url=thumb,
-                    footer="Kumiho • Öneri Sistemi",
+                    footer=t("suggestions.footer", loc),
                 )
             )
-        view = SuggestionReviewPanel(self, owner_id=ctx.author.id, rows=rows)
+        view = SuggestionReviewPanel(self, owner_id=ctx.author.id, rows=rows, locale=loc)
         await ctx.send(
             embed=standard_embed(
-                title="💡 Öneri İnceleme Paneli",
-                description=(
-                    "Aşağıdaki listeden bir öneri seçin, ardından "
-                    "**Onayla**, **Reddet** veya **Değerlendir** butonuna basın. "
-                    "İsterseniz yetkili notunuzu modalda belirtebilirsiniz."
-                ),
+                title=t("suggestions.panel_title", loc),
+                description=t("suggestions.panel_description", loc),
                 color=discord.Color.blurple(),
                 thumbnail_url=thumb,
-                footer="Kumiho • Öneri Sistemi",
+                footer=t("suggestions.footer", loc),
             ),
             view=view,
         )
@@ -637,7 +713,7 @@ class Suggestions(commands.Cog):
 async def _suggestion_id_autocomplete(
     interaction: discord.Interaction, current: str
 ) -> list[app_commands.Choice[int]]:
-    """Öneri numarası parametresi için sunucudaki önerileri öner."""
+    """Suggests the guild's suggestions for the suggestion-id parameter."""
     if not interaction.guild_id:
         return []
     rows = await interaction.client.db.fetchall(
@@ -647,8 +723,8 @@ async def _suggestion_id_autocomplete(
     choices: list[app_commands.Choice[int]] = []
     for row in rows:
         s_id = int(row["suggestion_id"])
-        metin = str(row["text"]).replace("\n", " ").replace("\r", " ")
-        label = f"#{s_id} • {row['status']} • {metin[:60]}"
+        text = str(row["text"]).replace("\n", " ").replace("\r", " ")
+        label = f"#{s_id} • {row['status']} • {text[:60]}"
         if current.lower() in label.lower():
             choices.append(app_commands.Choice(name=label[:100], value=s_id))
     return choices[:25]
