@@ -2430,3 +2430,28 @@ RESULT: PASS
   Almancada da aynı yazılan terimlerdir.
 - Çıktı: `PLACEHOLDER+KEY PARITY: PASS`, exit 0.
 
+
+## I18N-DE ticket+giveaway+suggestions+forums+events+owner (t_d243bc1d)
+- İlk adım: `git merge night/final5-i18n-integration` çalıştırıldı (yerel dal, push yok).
+- Kapsam: ticket (88) + giveaway (84) + suggestions (63) + forums (39) + events (52) + owner (46) = 372 anahtar.
+- `locales/de.json` yoktu; yalnızca bu 6 top-level alan Almanca doğal çeviriyle oluşturuldu.
+  Placeholder/format-spec, emoji, markdown, code-span, URL/mention ve komut adları korundu.
+- DE `ticket`: 88 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
+- DE `giveaway`: 84 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
+- DE `suggestions`: 63 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
+- DE `forums`: 39 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
+- DE `events`: 52 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
+- DE `owner`: 46 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
+
+### Doğrulama çıktısı (python3 _de_tmp/build_de.py → sonra silindi)
+ticket: OK 88 keys
+giveaway: OK 84 keys
+suggestions: OK 63 keys
+forums: OK 39 keys
+events: OK 52 keys
+owner: OK 46 keys
+de.json valid JSON; scope keys en==de: 372; placeholder sets identical per key
+VERIFY PASS
+- EN ile birebir aynı kalan 25 değerin tamamı usage/sözdizimi satırları ve Almancada da aynı yazılan sözcükler (Server, Status, Forum, Bot, Economy, `{mins}m {secs}s`).
+- Kod dosyasına dokunulmadı; yalnızca `locales/de.json` + bu walkthrough. Push yapılmadı.
+
