@@ -1,5 +1,6 @@
 from __future__ import annotations
 import discord
+from discord import app_commands
 from discord.ext import commands
 import logging
 import asyncio
@@ -1508,17 +1509,44 @@ class SetupSystem(commands.Cog):
         self.bot = bot
 
 
-    @commands.command(name="setup")
+    @commands.hybrid_group(
+        name="setup",
+        invoke_without_command=True,
+        description="Sunucu kurulum ve yonetim panelini acar.",
+    )
     @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
     async def setup_cmd(self, ctx: commands.Context) -> None:
-        """Kumiho Bot Sistem Kurulum ve Yönetim Paneli"""
+        """Open the server setup and management panel.
+
+**Usage:** `{prefix}setup` • `/setup`"""
+        await ctx.defer(ephemeral=True)
         embed = discord.Embed(
             title="⚙️ Kumiho Sistem Kurulum Menüsü",
             description="Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.",
             color=discord.Color.blurple()
         )
         view = SetupMainView(self.bot)
-        await ctx.send(embed=embed, view=view)
+        interaction = getattr(ctx, "interaction", None)
+        if interaction is not None:
+            await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+        else:
+            await ctx.send(embed=embed, view=view)
+
+    @setup_cmd.command(
+        name="sync-roles",
+        description="Kullanici rollerini veritabaniyla senkronize eder.",
+    )
+    @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    async def sync_roles(self, ctx: commands.Context) -> None:
+        """Sync member roles with the database.
+
+**Usage:** `{prefix}setup sync-roles` • `/setup sync-roles`
+Legacy prefix `f.sync_roles` also works (prefix-only shim in Commands/role_sync.py)."""
+        from Commands.role_sync import run_role_sync
+
+        await run_role_sync(ctx)
 
 
 async def setup(bot: commands.Bot) -> None:
