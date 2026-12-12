@@ -319,8 +319,6 @@
       "error_body": "Slash komutları senkronize edilemedi. Ayrıntılar loglara yazıldı.",
       "error_title": "Senkronizasyon Hatası",
       "success_body": "**{count}** komut bu sunucuda anında geçerli.",
-      "success_body_one": "**{count}** komut bu sunucuda anında geçerli.",
-      "success_body_other": "**{count}** komut bu sunucuda anında geçerli.",
       "success_title": "Slash Komutları Senkronize Edildi"
     }
   },

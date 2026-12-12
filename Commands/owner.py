@@ -19,17 +19,47 @@ on purpose. No guild-admin permission check is added here: the bot-owner
 keep working via prefix-only shims (no slash slot consumed).
 """
 
+import inspect
 import logging
 import os
 import typing
 
 import discord
 from discord import app_commands
+from discord.app_commands import locale_str
 from discord.ext import commands
 
 from core.embed import error_embed, standard_embed, success_embed, usage_embed
+from core.i18n import plural, t
 
 log = logging.getLogger(__name__)
+
+
+async def _resolve_loc(ctx: commands.Context) -> str:
+    """Resolve the display locale for ``ctx``.
+
+    Legacy behaviour is preserved for fake/stub DB objects (no async
+    ``get_user_locale``): those keep returning ``"tr"`` instead of
+    falling through to the ``en`` default.
+    """
+    db = getattr(getattr(ctx, "bot", None), "db", None)
+    if db is None:
+        return "tr"
+    getter = getattr(db, "get_user_locale", None)
+    if getter is None or not inspect.iscoroutinefunction(getter):
+        return "tr"
+    try:
+        from core.i18n_store import resolve_locale
+
+        return await resolve_locale(
+            db,
+            user_id=getattr(getattr(ctx, "author", None), "id", None),
+            guild_id=getattr(getattr(ctx, "guild", None), "id", None) if getattr(ctx, "guild", None) else None,
+            interaction=getattr(ctx, "interaction", None),
+        )
+    except Exception:
+        log.exception("owner: locale resolution failed; continuing in tr")
+        return "tr"
 
 _EXTRA_ADMINS = os.getenv("EXTRA_ADMIN_IDS", "")
 _ALLOWED_IDS: frozenset[int] = frozenset(int(i.strip()) for i in _EXTRA_ADMINS.split(",") if i.strip().isdigit())
@@ -69,7 +99,7 @@ _drop_utils_owner_alias()
 
 
 async def _send(ctx: commands.Context, ephemeral: bool = True, **kwargs):
-    """Defer sonrası yanıt: slash'te followup (görünürlük korunur), prefix'te ctx.send."""
+    """Send after defer: followup on slash (visibility preserved), ctx.send on prefix."""
     interaction = getattr(ctx, "interaction", None)
     if interaction is not None:
         return await interaction.followup.send(ephemeral=ephemeral, **kwargs)
@@ -107,25 +137,26 @@ class Owner(commands.Cog):
             if await self.bot.is_owner(ctx.author):
                 return True
         except Exception:
-            log.exception("Owner cog_check: is_owner() kontrolu basarisiz, yetki reddedildi")
+            log.exception("Owner cog_check: is_owner() check failed, access denied")
 
+        loc = await _resolve_loc(ctx)
         # On the slash path, report the denial as an ephemeral embed (keeps the channel clean).
         if getattr(ctx, "interaction", None) is not None:
             await ctx.interaction.response.send_message(
                 embed=error_embed(
-                    "Yetki Yok",
-                    "Bu komutlar yalnızca bot sahipleri tarafından kullanılabilir.",
-                    footer="Kumiho • Sahip",
+                    t("owner.only_owner_title", loc),
+                    t("owner.only_owner_body", loc),
+                    footer=t("owner.only_owner_footer", loc),
                 ),
                 ephemeral=True,
             )
             return False
 
-        raise commands.NotOwner("❌ Bu komutlar yalnızca bot sahipleri tarafından kullanılabilir.")
+        raise commands.NotOwner(t("owner.only_owner_body", loc))
 
     # ── User resolver ─────────────────────────────────────────────────────────
 
-    async def _resolve_user(self, ctx: commands.Context, target: str) -> tuple[str | None, str]:
+    async def _resolve_user(self, ctx: commands.Context, target: str, loc: str = "tr") -> tuple[str | None, str]:
         """Resolves mention, ID or username to (user_id_str, display_str)."""
         if not target:
             return None, ""
@@ -135,7 +166,7 @@ class Owner(commands.Cog):
                 u = await self.bot.fetch_user(int(cleaned))
                 return cleaned, u.mention
             except Exception:
-                return cleaned, f"User (ID: {cleaned})"
+                return cleaned, t("owner.unresolved_user", loc, user_id=cleaned)
         if ctx.guild:
             t_lower = target.lower()
             for m in ctx.guild.members:
@@ -144,12 +175,12 @@ class Owner(commands.Cog):
         return None, ""
 
     async def _resolve_target(
-        self, ctx: commands.Context, target: typing.Any
+        self, ctx: commands.Context, target: typing.Any, loc: str = "tr"
     ) -> tuple[str | None, str]:
         """Resolve a slash-picked Member/User or a legacy prefix string."""
         if isinstance(target, (discord.Member, discord.User)):
             return str(target.id), target.mention
-        return await self._resolve_user(ctx, str(target) if target is not None else "")
+        return await self._resolve_user(ctx, str(target) if target is not None else "", loc)
 
     async def _eco_upsert(self, user_id: str, guild_id: str) -> None:
         await self.db.execute(
@@ -175,12 +206,11 @@ class Owner(commands.Cog):
         Legacy flat prefix names (`f.givemoney`, `f.ecoban`, ...) keep
         working via the prefix-only shims below."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(ctx)
         await _send(ctx, embed=usage_embed(
             "/owner eco-give|eco-take|ban",
-            description=(
-                "Sub-commands: `eco-give` (add coins), `eco-take` "
-                "(remove coins), `ban` (system: eco|bot, action: ban|unban)."
-            ),
+            description=t("owner.usage_body", loc),
+            locale=loc,
         ))
 
     @owner_group.command(
@@ -190,8 +220,8 @@ class Owner(commands.Cog):
     )
     @commands.guild_only()
     @app_commands.describe(
-        target="Hedef kullanıcı (sunucudan seçin)",
-        amount="Eklenecek miktar (0'dan büyük tam sayı)",
+        target=locale_str("owner.param_target"),
+        amount=locale_str("owner.eco_give.amount_param"),
     )
     async def eco_give(
         self,
@@ -204,17 +234,19 @@ class Owner(commands.Cog):
 **Usage:** `{prefix}owner eco-give <@user> <amount>` • `/owner eco-give target:<user> amount:<amount>`
 Legacy prefix `f.givemoney` also works (prefix-only shim below)."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(ctx)
         if not target or amount is None or amount <= 0:
             return await _send(ctx, embed=usage_embed(
-                "/owner eco-give target:<kullanıcı> amount:<miktar>",
-                description="Geçerli bir hedef kullanıcı ve **0'dan büyük** bir miktar girin.",
+                t("owner.eco_give.usage", loc),
+                description=t("owner.eco_give.usage_body", loc),
+                locale=loc,
             ))
 
-        user_id, mention = await self._resolve_target(ctx, target)
+        user_id, mention = await self._resolve_target(ctx, target, loc)
         if not user_id:
             return await _send(ctx, embed=error_embed(
-                "Kullanıcı Bulunamadı",
-                "Belirtilen hedef kullanıcı çözümlenemedi. Etiket, ID veya sunucudaki kullanıcı adını deneyin.",
+                t("owner.user_not_found_title", loc),
+                t("owner.user_not_found_body", loc),
                 footer="Kumiho • /owner eco-give",
             ))
 
@@ -230,14 +262,14 @@ Legacy prefix `f.givemoney` also works (prefix-only shim below)."""
 
         log.info("owner eco-give: %s coins -> user %s by %s", amount, user_id, ctx.author.id)
         await _send(ctx, embed=standard_embed(
-            "💰 Bakiye Eklendi",
-            f"{mention} kullanıcısının cüzdanına **{amount:,} coin** eklendi.",
+            t("owner.eco_give.added_title", loc),
+            t("owner.eco_give.added_body", loc, mention=mention, amount=f"{amount:,}"),
             discord.Color.green(),
             footer="Kumiho • /owner eco-give",
             fields=[
-                ("Kullanıcı", mention, True),
-                ("Miktar", f"`+{amount:,}`", True),
-                ("Yetkili", ctx.author.mention, True),
+                (t("owner.field_subject_user", loc), mention, True),
+                (t("owner.field_amount", loc), t("owner.eco_give.amount_value", loc, amount=f"{amount:,}"), True),
+                (t("owner.field_authority", loc), ctx.author.mention, True),
             ],
         ))
 
@@ -248,8 +280,8 @@ Legacy prefix `f.givemoney` also works (prefix-only shim below)."""
     )
     @commands.guild_only()
     @app_commands.describe(
-        target="Hedef kullanıcı (sunucudan seçin)",
-        amount="Düşülecek miktar (0'dan büyük tam sayı)",
+        target=locale_str("owner.param_target"),
+        amount=locale_str("owner.eco_take.amount_param"),
     )
     async def eco_take(
         self,
@@ -262,17 +294,19 @@ Legacy prefix `f.givemoney` also works (prefix-only shim below)."""
 **Usage:** `{prefix}owner eco-take <@user> <amount>` • `/owner eco-take target:<user> amount:<amount>`
 Legacy prefix `f.takemoney` also works (prefix-only shim below)."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(ctx)
         if not target or amount is None or amount <= 0:
             return await _send(ctx, embed=usage_embed(
-                "/owner eco-take target:<kullanıcı> amount:<miktar>",
-                description="Geçerli bir hedef kullanıcı ve **0'dan büyük** bir miktar girin.",
+                t("owner.eco_take.usage", loc),
+                description=t("owner.eco_take.usage_body", loc),
+                locale=loc,
             ))
 
-        user_id, mention = await self._resolve_target(ctx, target)
+        user_id, mention = await self._resolve_target(ctx, target, loc)
         if not user_id:
             return await _send(ctx, embed=error_embed(
-                "Kullanıcı Bulunamadı",
-                "Belirtilen hedef kullanıcı çözümlenemedi. Etiket, ID veya sunucudaki kullanıcı adını deneyin.",
+                t("owner.user_not_found_title", loc),
+                t("owner.user_not_found_body", loc),
                 footer="Kumiho • /owner eco-take",
             ))
 
@@ -283,14 +317,14 @@ Legacy prefix `f.takemoney` also works (prefix-only shim below)."""
         )
         log.info("owner eco-take: %s coins <- user %s by %s", amount, user_id, ctx.author.id)
         await _send(ctx, embed=standard_embed(
-            "💸 Bakiye Düşüldü",
-            f"{mention} kullanıcısından en fazla **{amount:,} coin** düşüldü.",
+            t("owner.eco_take.deducted_title", loc),
+            t("owner.eco_take.deducted_body", loc, mention=mention, amount=f"{amount:,}"),
             discord.Color.orange(),
             footer="Kumiho • /owner eco-take",
             fields=[
-                ("Kullanıcı", mention, True),
-                ("Miktar", f"`-{amount:,}` (en fazla)", True),
-                ("Yetkili", ctx.author.mention, True),
+                (t("owner.field_subject_user", loc), mention, True),
+                (t("owner.field_amount", loc), t("owner.eco_take.amount_at_most_value", loc, amount=f"{amount:,}"), True),
+                (t("owner.field_authority", loc), ctx.author.mention, True),
             ],
         ))
 
@@ -302,9 +336,9 @@ Legacy prefix `f.takemoney` also works (prefix-only shim below)."""
     )
     @commands.guild_only()
     @app_commands.describe(
-        target="Hedef kullanıcı (sunucudan seçin)",
-        system="Yasak sistemi: eco veya bot",
-        action="ban veya unban",
+        target=locale_str("owner.param_target"),
+        system=locale_str("owner.ban.system_param"),
+        action=locale_str("owner.ban.action_param"),
     )
     @app_commands.choices(
         system=[
@@ -328,40 +362,40 @@ Legacy prefix `f.takemoney` also works (prefix-only shim below)."""
 **Usage:** `{prefix}owner ban <@user> [eco|bot] [ban|unban]` • `/owner ban target:<user> system:<eco|bot> action:<ban|unban>`
 Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (shims below)."""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(ctx)
         if not target or system not in ("eco", "bot") or action not in ("ban", "unban"):
             return await _send(ctx, embed=usage_embed(
-                "/owner ban target:<kullanıcı> system:<eco|bot> action:<ban|unban>",
-                description="Yasaklanacak kullanıcıyı seçin; system `eco`/`bot`, action `ban`/`unban` olmalı.",
+                t("owner.ban.usage", loc),
+                description=t("owner.ban.usage_body", loc),
+                locale=loc,
             ))
-        user_id, mention = await self._resolve_target(ctx, target)
+        user_id, mention = await self._resolve_target(ctx, target, loc)
         if not user_id:
             return await _send(ctx, embed=error_embed(
-                "Kullanıcı Bulunamadı",
-                "Belirtilen hedef kullanıcı çözümlenemedi.",
+                t("owner.user_not_found_title", loc),
+                t("owner.ban.user_not_found_body", loc),
                 footer="Kumiho • /owner ban",
             ))
 
         await self._ensure_ban_tables()
         table = "eco_bans" if system == "eco" else "bot_bans"
-        system_label = "Ekonomi" if system == "eco" else "Bot"
+        system_label = t("owner.ban.system_eco", loc) if system == "eco" else t("owner.ban.system_bot", loc)
         if action == "ban":
             await self.db.execute(
                 f"INSERT OR IGNORE INTO {table} (user_id) VALUES (?)", user_id
             )
-            title = f"⛔ {system_label} Yasağı"
-            description = (
-                f"{mention} kullanıcısı ekonomi sisteminden yasaklandı."
-                if system == "eco"
-                else f"{mention} kullanıcısı botu kullanamaz duruma getirildi."
+            title = t("owner.ban.title_banned", loc, system=system_label)
+            description = t(
+                "owner.ban.banned_eco" if system == "eco" else "owner.ban.banned_bot",
+                loc, mention=mention,
             )
             color = discord.Color.red()
         else:
             await self.db.execute(f"DELETE FROM {table} WHERE user_id=?", user_id)
-            title = f"✅ {system_label} Yasağı Kaldırıldı"
-            description = (
-                f"{mention} kullanıcısının ekonomi yasağı kaldırıldı."
-                if system == "eco"
-                else f"{mention} kullanıcısının bot yasağı kaldırıldı."
+            title = t("owner.ban.title_unbanned", loc, system=system_label)
+            description = t(
+                "owner.ban.unbanned_eco" if system == "eco" else "owner.ban.unbanned_bot",
+                loc, mention=mention,
             )
             color = discord.Color.green()
         log.info("owner ban: system=%s action=%s user %s by %s", system, action, user_id, ctx.author.id)
@@ -371,9 +405,9 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
             color,
             footer="Kumiho • /owner ban",
             fields=[
-                ("Kullanıcı", mention, True),
-                ("Sistem", f"`{system}`", True),
-                ("Yetkili", ctx.author.mention, True),
+                (t("owner.field_subject_user", loc), mention, True),
+                (t("owner.field_system", loc), f"`{system}`", True),
+                (t("owner.field_authority", loc), ctx.author.mention, True),
             ],
         ))
 
@@ -461,15 +495,17 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
     @commands.is_owner()
     @commands.guild_only()
     async def sync_tree(self, ctx: commands.Context) -> None:
-        """Slash komutlarını bu sunucuya senkronize eder.
+        """Syncs slash commands to this server.
 
-**Kullanım:** `{prefix}sync` • `/sync`"""
+**Usage:** `{prefix}sync` • `/sync`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc(ctx)
         try:
-            # Sadece bu sunucuya anında senkronize et (hemen çalışması için)
+            # Sync to this guild only, immediately (so it takes effect right away)
             before = len(ctx.bot.tree.get_commands())
-            # FINAL-3: global 100 limiti nedeniyle guild kapsamındaki taşma
-            # komutları copy_global_to öncesi kaldırılır, sonrası geri eklenir.
+            # FINAL-3: due to the global 100-command limit, guild-scoped
+            # overflow commands are removed before copy_global_to and
+            # re-added afterwards.
             _overflow = list(getattr(ctx.bot, "_slash_overflow", []) or [])
             for _cmd in _overflow:
                 try:
@@ -481,24 +517,24 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
                 try:
                     ctx.bot.tree.add_command(_cmd, guilds=[discord.Object(id=ctx.guild.id)], override=True)
                 except Exception:
-                    log.exception("Guild taşma komutu geri eklenemedi: /%s", _cmd.name)
+                    log.exception("Guild overflow command could not be re-added: /%s", _cmd.name)
             synced = await ctx.bot.tree.sync(guild=ctx.guild)
         except Exception:
             log.exception("Sync failed")
             return await _send(ctx, embed=error_embed(
-                "Senkronizasyon Hatası",
-                "Slash komutları senkronize edilemedi. Ayrıntılar loglara yazıldı.",
+                t("owner.sync.error_title", loc),
+                t("owner.sync.error_body", loc),
                 footer="Kumiho • /sync",
             ))
 
         await _send(ctx, embed=success_embed(
-            "Slash Komutları Senkronize Edildi",
-            f"**{len(synced)}** komut bu sunucuda anında geçerli.",
+            t("owner.sync.success_title", loc),
+            plural("owner.sync.success_body", len(synced), loc),
             footer="Kumiho • /sync",
             fields=[
-                ("Sunucu", f"`{ctx.guild.name}`", True),
-                ("Küresel Komut", f"`{before}`", True),
-                ("Senkronize", f"`{len(synced)}`", True),
+                (t("owner.field_server", loc), f"`{ctx.guild.name}`", True),
+                (t("owner.field_global_commands", loc), f"`{before}`", True),
+                (t("owner.field_synced", loc), f"`{len(synced)}`", True),
             ],
         ))
 
