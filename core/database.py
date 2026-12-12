@@ -9,7 +9,7 @@ class DBRow(dict):
         self.vals = vals
         lower_cols = [c.lower() if isinstance(c, str) else c for c in cols]
         super().__init__(zip(lower_cols, vals))
-        
+
     def __getitem__(self, key):
         if isinstance(key, int):
             return self.vals[key]
@@ -71,6 +71,8 @@ TABLE_PRIMARY_KEYS = {
     "eco_bans": ["user_id", "guild_id"],
     "level_ignores": ["guild_id", "channel_id"],
     "user_current_roles": ["guild_id", "user_id", "role_id"],
+    "user_preferences": ["user_id"],
+    "guild_preferences": ["guild_id"],
 }
 
 def _split_sql_segments(query: str):
@@ -211,7 +213,7 @@ class Database:
     @property
     def user_db(self):
         return self
-        
+
     @property
     def admin_db(self):
         return self
@@ -230,14 +232,14 @@ class Database:
         # Kapalı bir havuz nesnesi kalıntısı varsa temizle (DPY-1002'yi önler)
         self.pool = None
         self._pool_open = False
-        
+
         load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
         load_dotenv()
-        
+
         user = os.getenv("DB_USER")
         password = os.getenv("DB_PASSWORD")
         dsn = os.getenv("DB_DSN")
-        
+
         # Sadece thin mode ile bağlan
         try:
             self.pool = oracledb.create_pool_async(
@@ -255,6 +257,7 @@ class Database:
             self._pool_open = True
             if ensure_schema:
                 await self._ensure_channel_cache_columns()
+                await self._ensure_i18n_tables()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -276,6 +279,108 @@ class Database:
                 pass
             else:
                 log.error(f"channel_cache.deleted_at eklenemedi: {e}")
+
+    async def _ensure_i18n_tables(self) -> None:
+        """Create the i18n preference tables when missing. Idempotent.
+
+        Copies the ``_ensure_channel_cache_columns`` pattern: attempt the
+        CREATE TABLE, swallow ORA-00955 ("name is already used"), log any
+        other error, and never raise -- a missing i18n table must not block
+        bot startup (locale resolution falls back to ``en``). Oracle has no
+        ``IF NOT EXISTS`` for CREATE TABLE, so the error is the guard.
+        """
+        ddl_statements = (
+            (
+                "user_preferences",
+                "CREATE TABLE user_preferences "
+                "(user_id VARCHAR2(20) PRIMARY KEY, locale VARCHAR2(10) NOT NULL, "
+                "locale_source VARCHAR2(10) DEFAULT 'explicit' NOT NULL, "
+                "locale_prompt_seen_at TIMESTAMP NULL, "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)",
+            ),
+            (
+                "guild_preferences",
+                "CREATE TABLE guild_preferences "
+                "(guild_id VARCHAR2(20) PRIMARY KEY, "
+                "default_locale VARCHAR2(10) DEFAULT 'en', "
+                "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)",
+            ),
+        )
+        for table, ddl in ddl_statements:
+            try:
+                await self.execute(ddl)
+                log.info("%s table created by _ensure_i18n_tables.", table)
+            except Exception as e:
+                msg = str(e)
+                if "00955" in msg or "already exists" in msg.lower():
+                    pass
+                else:
+                    log.error("%s table could not be created: %s", table, e)
+
+    # ------------------------------------------------------------------
+    # Locale preference accessors (i18n_store is the caching layer above)
+    # ------------------------------------------------------------------
+
+    async def get_user_locale(self, user_id) -> tuple[str, str] | None:
+        """Return ``(locale, locale_source)`` for a user, or None if unset."""
+        row = await self.fetchone(
+            "SELECT locale, locale_source FROM user_preferences WHERE user_id = ?",
+            str(user_id),
+        )
+        if row is None:
+            return None
+        try:
+            locale = row["locale"]
+            source = row["locale_source"]
+        except (KeyError, IndexError, TypeError):
+            locale = row[0]
+            source = row[1]
+        if locale is None:
+            return None
+        return str(locale), str(source) if source else "explicit"
+
+    async def set_user_locale(self, user_id, locale: str, source: str = "explicit") -> None:
+        """Upsert a user's locale preference (INSERT OR REPLACE -> MERGE).
+
+        ``locale_prompt_seen_at`` is deliberately not listed: MERGE only
+        updates listed non-PK columns, so an upsert preserves the flag.
+        """
+        await self.execute(
+            "INSERT OR REPLACE INTO user_preferences "
+            "(user_id, locale, locale_source, updated_at) "
+            "VALUES (?, ?, ?, SYSTIMESTAMP)",
+            str(user_id), str(locale), str(source),
+        )
+
+    async def mark_locale_prompt_seen(self, user_id) -> None:
+        """Stamp ``locale_prompt_seen_at`` for a user (no-op without a row)."""
+        await self.execute(
+            "UPDATE user_preferences SET locale_prompt_seen_at = SYSTIMESTAMP, "
+            "updated_at = SYSTIMESTAMP WHERE user_id = ?",
+            str(user_id),
+        )
+
+    async def get_guild_locale(self, guild_id) -> str | None:
+        """Return a guild's default locale, or None if unset."""
+        row = await self.fetchone(
+            "SELECT default_locale FROM guild_preferences WHERE guild_id = ?",
+            str(guild_id),
+        )
+        if row is None:
+            return None
+        try:
+            value = row["default_locale"]
+        except (KeyError, IndexError, TypeError):
+            value = row[0]
+        return str(value) if value is not None else None
+
+    async def set_guild_locale(self, guild_id, locale: str) -> None:
+        """Upsert a guild's default locale (INSERT OR REPLACE -> MERGE)."""
+        await self.execute(
+            "INSERT OR REPLACE INTO guild_preferences "
+            "(guild_id, default_locale, updated_at) VALUES (?, ?, SYSTIMESTAMP)",
+            str(guild_id), str(locale),
+        )
 
     async def close(self) -> None:
         """Bot kapanırken havuzu temizle.
@@ -351,16 +456,16 @@ class Database:
             if table is not None and cols_inner is not None and vals_inner is not None:
                 cols = [c.strip() for c in _split_top_level_commas(cols_inner)]
                 vals = [v.strip() for v in _split_top_level_commas(vals_inner)]
-                
+
                 pk_cols = TABLE_PRIMARY_KEYS.get(table.lower(), [cols[0]])
                 upd_cols = [c for c in cols if c.lower() not in [pk.lower() for pk in pk_cols]]
-                
+
                 using_cols = [f"{v} as {c}" for c, v in zip(cols, vals)]
                 using_str = "SELECT " + ", ".join(using_cols) + " FROM DUAL"
-                
+
                 on_cond = " AND ".join(f"t.{pk} = s.{pk}" for pk in pk_cols)
                 matched_clause = f"WHEN MATCHED THEN UPDATE SET {', '.join(f't.{c} = s.{c}' for c in upd_cols)}" if upd_cols else ""
-                
+
                 query = f"""
                 MERGE INTO {table} t
                 USING ({using_str}) s
@@ -382,15 +487,15 @@ class Database:
                 vals = [v.strip() for v in _split_top_level_commas(match.group(3))]
                 conflicts = [c.strip() for c in _split_top_level_commas(match.group(4))]
                 updates = match.group(5)
-                
+
                 using_cols = []
                 for i, (col, val) in enumerate(zip(cols, vals)):
                     using_cols.append(f"{val} as {col}")
                 using_str = "SELECT " + ", ".join(using_cols) + " FROM DUAL"
-                
+
                 on_cond = " AND ".join(f"t.{c} = s.{c}" for c in conflicts)
                 upd_str = _apply_outside_literals(updates, lambda seg: seg.replace("excluded.", "s."))
-                
+
                 query = (
                     f"MERGE INTO {table} t "
                     f"USING ({using_str}) s "
@@ -430,10 +535,10 @@ class Database:
             conn.autocommit = False
             async with conn.cursor() as cursor:
                 await cursor.execute(query, args)
-                
+
                 columns = [col[0].lower() for col in cursor.description] if cursor.description else []
                 cursor.rowfactory = lambda *vals: DBRow(columns, vals)
-                
+
                 return await cursor.fetchone()
 
     async def fetchall(self, query: str, *args) -> list[dict]:
@@ -442,10 +547,10 @@ class Database:
         async with self.pool.acquire() as conn:
             async with conn.cursor() as cursor:
                 await cursor.execute(query, args)
-                
+
                 columns = [col[0].lower() for col in cursor.description] if cursor.description else []
                 cursor.rowfactory = lambda *vals: DBRow(columns, vals)
-                
+
                 return await cursor.fetchall()
 
     async def executemany(self, query: str, data: list) -> None:
@@ -546,7 +651,7 @@ class Database:
                 except Exception as e:
                     log.warning("log_db_events_bulk kanal adı snapshot hatası: %s", e)
             details_str = json.dumps(details, ensure_ascii=False) if isinstance(details, dict) else str(details)
-            
+
             insert_data.append((
                 str(guild_id),
                 event_type,
@@ -554,7 +659,7 @@ class Database:
                 details_str,
                 str(channel_id) if channel_id else None
             ))
-            
+
         try:
             await self.executemany(
                 """
@@ -572,9 +677,9 @@ class Database:
             MERGE INTO user_cache t
             USING (SELECT :1 as user_id, :2 as username, :3 as avatar_url FROM DUAL) s
             ON (t.user_id = s.user_id)
-            WHEN MATCHED THEN 
+            WHEN MATCHED THEN
                 UPDATE SET t.username = s.username, t.avatar_url = s.avatar_url, t.updated_at = SYSTIMESTAMP
-            WHEN NOT MATCHED THEN 
+            WHEN NOT MATCHED THEN
                 INSERT (user_id, username, avatar_url) VALUES (s.user_id, s.username, s.avatar_url)
             """
             async with self.pool.acquire() as conn:
@@ -590,9 +695,9 @@ class Database:
             MERGE INTO channel_cache t
             USING (SELECT :1 as channel_id, :2 as guild_id, :3 as channel_name FROM DUAL) s
             ON (t.channel_id = s.channel_id)
-            WHEN MATCHED THEN 
+            WHEN MATCHED THEN
                 UPDATE SET t.guild_id = s.guild_id, t.channel_name = s.channel_name, t.updated_at = SYSTIMESTAMP, t.deleted_at = NULL
-            WHEN NOT MATCHED THEN 
+            WHEN NOT MATCHED THEN
                 INSERT (channel_id, guild_id, channel_name) VALUES (s.channel_id, s.guild_id, s.channel_name)
             """
             async with self.pool.acquire() as conn:
