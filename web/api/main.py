@@ -1621,7 +1621,7 @@ async def update_ticket_settings(guild_id: str, update: TicketSettingsUpdate, _:
             
         await user_conn.commit()
     except Exception as e:
-        print("Ticket settings update error:", e)
+        logger.error("Ticket settings update error: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Ticket ayarları güncellenemedi")
     finally:
         await user_conn.close()
@@ -1695,7 +1695,7 @@ async def update_log_setting(guild_id: str, update: LogSettingsUpdate, _: dict =
         await user_conn.commit()
         return {"status": "success", "setting": update.setting_name, "state": update.state}
     except Exception as e:
-        print("Settings yazma hatası:", e)
+        logger.error("Settings yazma hatası: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Ayar kaydedilemedi")
     finally:
         await user_conn.close()
@@ -1725,7 +1725,7 @@ async def update_channel_setting(guild_id: str, update: ChannelSettingUpdate, _:
         await user_conn.commit()
         return {"status": "success", "column": update.column, "channel_id": update.channel_id}
     except Exception as e:
-        print("Kanal yazma hatası:", e)
+        logger.error("Kanal yazma hatası: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Kanal kaydedilemedi")
     finally:
         await user_conn.close()
