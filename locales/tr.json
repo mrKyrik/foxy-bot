@@ -783,6 +783,21 @@
     },
     "oda-kurulum": {
       "help": "Özel ses odası sistemini kurar."
+    },
+    "about": {
+      "help": "Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir"
+    },
+    "avatar": {
+      "help": "Bir kullanıcının avatarını gösterir"
+    },
+    "banner": {
+      "help": "Bir kullanıcının profil banner görselini gösterir"
+    },
+    "owners": {
+      "help": "Botun sahiplerini listeler"
+    },
+    "userinfo": {
+      "help": "Bir kullanıcı hakkında ayrıntılı bilgi gösterir"
     }
   },
   "setup": {
@@ -2225,5 +2240,104 @@
     "whitelist_failed": "❌ İzinler güncellenemedi. Lütfen tekrar deneyin.",
     "whitelist_placeholder": "✅ İzin Verilenleri (Whitelist) Seç",
     "whitelist_success": "✅ {count} kullanıcıya odaya giriş izni verildi."
+  },
+  "utils": {
+    "about": {
+      "apps_usage": "Kumiho Uygulama Kullanımı (PM2)",
+      "description": "Kumiho, topluluk yönetimi ve eğlence komutlarını tek botta toplar.",
+      "host_cpu": "Host CPU Kullanımı",
+      "host_ram": "Host RAM Kullanımı",
+      "library": "Kütüphane",
+      "member_value": "`{count}`",
+      "ping_latency": "Gecikme",
+      "platform": "Platform",
+      "prefix_title": "🤖 **Bot Bilgisi ve Sistem İstatistikleri**",
+      "python": "Python",
+      "server_value": "`{count}`",
+      "servers": "Sunucu",
+      "system": "Sistem",
+      "system_unavailable": "Sistem bilgisi okunamadı",
+      "title": "🤖 Kumiho — Bot Bilgisi",
+      "total_users": "Toplam Üye",
+      "uptime": "Çalışma Süresi",
+      "uptime_format": "{days}g {hours}s {minutes}d {seconds}sn"
+    },
+    "avatar": {
+      "links": "[Görünen avatar]({display_url}) | [Global avatar]({global_url})",
+      "links_label": "Bağlantılar",
+      "param_member": "Avatarı görüntülenecek üye (boş bırakılırsa sen)",
+      "prefix_title": "{name} — Avatar",
+      "title": "🖼️ {name} — Avatar"
+    },
+    "banner": {
+      "error_body": "Kullanıcı bilgisi Discord'dan çekilemedi, biraz sonra tekrar dene.",
+      "error_title": "❌ Banner alınamadı",
+      "link": "[Banner bağlantısı]({url})",
+      "none_body": "**{name}** için özel bir banner ayarlanmamış.",
+      "none_title": "🖼️ Banner yok",
+      "param_member": "Banner'ı görüntülenecek üye (boş bırakılırsa sen)",
+      "prefix_none": "Banner bulunamadı.",
+      "prefix_title": "{name} — Banner",
+      "title": "🖼️ {name} — Banner"
+    },
+    "bot_group": {
+      "description": "Bot bilgisi: hakkında ve sahiplerini listeleme"
+    },
+    "botinfo": {
+      "description": "Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir"
+    },
+    "footer": "Kumiho • Araçlar",
+    "latency_unmeasured": "ölçülemiyor",
+    "owners": {
+      "list_prefix": "Botun sahipleri: {names}",
+      "no_owners": "Kayıtlı bot sahibi yok.",
+      "title": "👑 Bot Sahipleri",
+      "unknown_user": "Bilinmeyen kullanıcı ({user_id})"
+    },
+    "perm": {
+      "administrator": "👑 Yönetici",
+      "ban_members": "🔨 Üye Yasaklama",
+      "kick_members": "👢 Üye Atma",
+      "manage_channels": "📁 Kanal Yönetimi",
+      "manage_guild": "⚙️ Sunucu Yönetimi",
+      "manage_roles": "🛡️ Rol Yönetimi"
+    },
+    "ping": {
+      "latency_label": "Gecikme",
+      "online": "🟢 Çevrimiçi",
+      "prefix_description": "Gecikme: **{ms}ms**",
+      "slash_description": "WebSocket gecikmesi: **{latency}**",
+      "status_label": "Durum",
+      "title": "🏓 Pong!"
+    },
+    "profil_group": {
+      "description": "Profil görselleri: avatar ve banner resmi"
+    },
+    "status": {
+      "dnd": "🔴 Rahatsız Etme",
+      "idle": "🌙 Boşta",
+      "offline": "⚪ Çevrimdışı",
+      "online": "🟢 Çevrimiçi"
+    },
+    "userinfo": {
+      "activity": "Aktivite",
+      "created": "📅 Hesap Açılışı",
+      "guild_context_body": "Bu komut yalnızca sunucu içinde kullanılabilir.",
+      "guild_context_title": "❌ Sunucu bağlamı gerekli",
+      "id_label": "ID",
+      "joined": "📥 Sunucuya Katılım",
+      "key_permissions": "🔑 Önemli Yetkiler",
+      "no_activity": "Yok",
+      "no_roles": "Rol yok",
+      "param_member": "Bilgisi görüntülenecek üye (boş bırakılırsa sen)",
+      "prefix_roles_none": "N/A",
+      "prefix_title": "Kullanıcı Bilgisi | {name}",
+      "roles": "🎭 Roller ({count})",
+      "standard_member": "Standart üye",
+      "status": "Durum",
+      "status_activity": "Durum | Aktivite",
+      "title": "👤 {name}",
+      "username": "Kullanıcı Adı"
+    }
   }
 }
