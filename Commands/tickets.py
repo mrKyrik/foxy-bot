@@ -149,7 +149,7 @@ async def generate_html_transcript(channel, bot):
             </div>
             """
     except Exception:
-        pass
+        log.exception("Transcript kanal gecmisi alinamadi (kanal=%s)", getattr(channel, "id", "?"))
 
     html += "</body></html>"
     return html
@@ -550,7 +550,7 @@ class TicketConfirmCloseView(discord.ui.View):
                 )
                 await owner.send(embed=embed_dm, file=transcript_file)
             except Exception:
-                pass
+                log.warning("Transcript DM gonderimi basarisiz (ticket_id=%s)", ticket_id, exc_info=True)
 
         # Log channel
         settings = await self.cog.bot.db.fetchone("SELECT log_channel_id FROM ticket_settings WHERE guild_id=?", g_id)
