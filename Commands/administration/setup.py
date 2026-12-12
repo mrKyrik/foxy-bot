@@ -770,8 +770,9 @@ class VoiceSetupView(_GuardedSetupView):
 
 class LevelNotificationSelect(discord.ui.ChannelSelect):
     def __init__(self, parent_view: 'LevelSetupView'):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
         super().__init__(
-            placeholder="📢 Seviye Atlama Bildirim Kanalını Seç",
+            placeholder=t("setup.level.notif_placeholder", loc),
             channel_types=[discord.ChannelType.text],
             min_values=1, max_values=1, row=0
         )
@@ -784,8 +785,9 @@ class LevelNotificationSelect(discord.ui.ChannelSelect):
 
 class LevelIgnoreSelect(discord.ui.ChannelSelect):
     def __init__(self, parent_view: 'LevelSetupView'):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
         super().__init__(
-            placeholder="🚫 XP Kazanılmayacak Kanalları Seç (Opsiyonel)",
+            placeholder=t("setup.level.ignore_placeholder", loc),
             channel_types=[discord.ChannelType.text, discord.ChannelType.category],
             min_values=1, max_values=10, row=1
         )
@@ -796,15 +798,15 @@ class LevelIgnoreSelect(discord.ui.ChannelSelect):
         await self.parent_view.update_save_button(interaction)
 
 
-
-
 class LevelRewardModal(discord.ui.Modal):
-    def __init__(self, bot, role: discord.Role):
-        super().__init__(title="🎁 Ödül Eklenecek Seviye")
+    def __init__(self, bot, role: discord.Role, loc=None):
+        loc = _initial_loc(loc)
+        super().__init__(title=t("setup.level.reward_modal_title", loc))
         self.bot = bot
         self.role = role
+        self.loc = loc
         self.level_input = discord.ui.TextInput(
-            label="Seviye (Örn: 10)",
+            label=t("setup.level.reward_level_label", loc),
             style=discord.TextStyle.short,
             placeholder="10",
             required=True
@@ -812,12 +814,13 @@ class LevelRewardModal(discord.ui.Modal):
         self.add_item(self.level_input)
 
     async def on_submit(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         try:
             level = int(self.level_input.value)
             if level <= 0:
                 raise ValueError
         except ValueError:
-            return await interaction.response.send_message("❌ Lütfen geçerli pozitif bir sayı girin.", ephemeral=True)
+            return await interaction.response.send_message(t("setup.level.invalid_positive", loc), ephemeral=True)
 
         await interaction.response.defer(ephemeral=True)
         try:
@@ -826,38 +829,50 @@ class LevelRewardModal(discord.ui.Modal):
                 str(interaction.guild.id), level, str(self.role.id)
             )
         except Exception:
-            log.exception("LevelRewardModal: level_rewards yazimi basarisiz")
-            return await interaction.followup.send("❌ İşlem sırasında bir hata oluştu, lütfen tekrar deneyin.", ephemeral=True)
-        await interaction.followup.send(f"✅ Seviye {level} ödülü olarak {self.role.mention} ayarlandı!", ephemeral=True)
+            log.exception("LevelRewardModal: level_rewards write failed")
+            return await interaction.followup.send(t("setup.level.op_error", loc), ephemeral=True)
+        await interaction.followup.send(t("setup.level.reward_set", loc, role=self.role.mention, level=level), ephemeral=True)
 
 
 class RewardRoleSelect(discord.ui.RoleSelect):
-    def __init__(self, bot):
-        super().__init__(placeholder="🎁 Ödül olarak verilecek Rolü Seçin", min_values=1, max_values=1, row=0)
+    def __init__(self, bot, loc=None):
+        super().__init__(placeholder=t("setup.level.reward_role_placeholder", _initial_loc(loc)), min_values=1, max_values=1, row=0)
         self.bot = bot
 
     async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         role = self.values[0]
-        await interaction.response.send_modal(LevelRewardModal(self.bot, role))
+        await interaction.response.send_modal(LevelRewardModal(self.bot, role, loc=loc))
 
 
 class RewardRoleSelectView(_GuardedSetupView):
-    def __init__(self, bot, parent_view):
+    def __init__(self, bot, parent_view, loc=None):
         super().__init__(timeout=None)
-        self.add_item(RewardRoleSelect(bot))
+        self.bot = bot
+        self.loc = _initial_loc(loc)
+        self.add_item(RewardRoleSelect(bot, loc=self.loc))
         self.parent_view = parent_view
-        
-    @discord.ui.button(label="Geri Dön", style=discord.ButtonStyle.secondary, row=1)
-    async def back(self, interaction: discord.Interaction, button: discord.ui.Button):
+
+        self._back_button = discord.ui.Button(
+            label=t("setup.common.back", self.loc),
+            style=discord.ButtonStyle.secondary, row=1,
+        )
+        self._back_button.callback = self.back
+        self.add_item(self._back_button)
+
+    async def back(self, interaction: discord.Interaction):
         await interaction.response.edit_message(view=self.parent_view)
 
+
 class LevelMultiplierModal(discord.ui.Modal):
-    def __init__(self, bot, role: discord.Role):
-        super().__init__(title="⚡ XP Çarpanı Ekle")
+    def __init__(self, bot, role: discord.Role, loc=None):
+        loc = _initial_loc(loc)
+        super().__init__(title=t("setup.level.mult_modal_title", loc))
         self.bot = bot
         self.role = role
+        self.loc = loc
         self.mult_input = discord.ui.TextInput(
-            label="Çarpan Oranı (Örn: 1.5 veya 2.0)",
+            label=t("setup.level.mult_label", loc),
             style=discord.TextStyle.short,
             placeholder="1.5",
             required=True
@@ -865,12 +880,13 @@ class LevelMultiplierModal(discord.ui.Modal):
         self.add_item(self.mult_input)
 
     async def on_submit(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         try:
             mult = float(self.mult_input.value.replace(",", "."))
             if mult <= 0.0:
                 raise ValueError
         except ValueError:
-            return await interaction.response.send_message("❌ Lütfen geçerli pozitif bir sayı girin (Örn: 1.5).", ephemeral=True)
+            return await interaction.response.send_message(t("setup.level.invalid_positive_mult", loc), ephemeral=True)
 
         await interaction.response.defer(ephemeral=True)
         try:
@@ -879,46 +895,62 @@ class LevelMultiplierModal(discord.ui.Modal):
                 str(interaction.guild.id), str(self.role.id), mult
             )
         except Exception:
-            log.exception("LevelMultiplierModal: level_multipliers yazimi basarisiz")
-            return await interaction.followup.send("❌ İşlem sırasında bir hata oluştu, lütfen tekrar deneyin.", ephemeral=True)
-        await interaction.followup.send(f"✅ {self.role.mention} rolüne {mult}x XP çarpanı eklendi!", ephemeral=True)
+            log.exception("LevelMultiplierModal: level_multipliers write failed")
+            return await interaction.followup.send(t("setup.level.op_error", loc), ephemeral=True)
+        await interaction.followup.send(t("setup.level.mult_set", loc, role=self.role.mention, mult=mult), ephemeral=True)
 
 
 class MultiplierRoleSelect(discord.ui.RoleSelect):
-    def __init__(self, bot):
-        super().__init__(placeholder="⚡ Çarpan eklenecek Rolü Seçin", min_values=1, max_values=1, row=0)
+    def __init__(self, bot, loc=None):
+        super().__init__(placeholder=t("setup.level.mult_role_placeholder", _initial_loc(loc)), min_values=1, max_values=1, row=0)
         self.bot = bot
 
     async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         role = self.values[0]
-        await interaction.response.send_modal(LevelMultiplierModal(self.bot, role))
+        await interaction.response.send_modal(LevelMultiplierModal(self.bot, role, loc=loc))
 
 
 class MultiplierRoleSelectView(_GuardedSetupView):
-    def __init__(self, bot, parent_view):
+    def __init__(self, bot, parent_view, loc=None):
         super().__init__(timeout=None)
-        self.add_item(MultiplierRoleSelect(bot))
+        self.bot = bot
+        self.loc = _initial_loc(loc)
+        self.add_item(MultiplierRoleSelect(bot, loc=self.loc))
         self.parent_view = parent_view
-        
-    @discord.ui.button(label="Geri Dön", style=discord.ButtonStyle.secondary, row=1)
-    async def back(self, interaction: discord.Interaction, button: discord.ui.Button):
+
+        self._back_button = discord.ui.Button(
+            label=t("setup.common.back", self.loc),
+            style=discord.ButtonStyle.secondary, row=1,
+        )
+        self._back_button.callback = self.back
+        self.add_item(self._back_button)
+
+    async def back(self, interaction: discord.Interaction):
         await interaction.response.edit_message(view=self.parent_view)
 
-class XPManageModal(discord.ui.Modal, title="XP Yönetimi"):
-    def __init__(self, bot, target_user: discord.Member):
-        super().__init__()
+
+class XPManageModal(discord.ui.Modal):
+    # Operation tokens accepted in both languages (checked in on_submit).
+    _ADD_TOKENS = {"ekle", "add"}
+    _REMOVE_TOKENS = {"cikar", "çıkar", "sil", "remove", "delete"}
+
+    def __init__(self, bot, target_user: discord.Member, loc=None):
+        loc = _initial_loc(loc)
+        super().__init__(title=t("setup.level.xp_modal_title", loc))
         self.bot = bot
         self.target_user = target_user
-        
+        self.loc = loc
+
         self.amount = discord.ui.TextInput(
-            label="Miktar",
-            placeholder="Örn: 500",
+            label=t("setup.level.xp_amount_label", loc),
+            placeholder=t("setup.level.xp_amount_placeholder", loc),
             required=True,
             max_length=10
         )
         self.operation = discord.ui.TextInput(
-            label="İşlem (ekle / cikar)",
-            placeholder="ekle veya cikar yazın",
+            label=t("setup.level.xp_op_label", loc),
+            placeholder=t("setup.level.xp_op_placeholder", loc),
             required=True,
             max_length=10
         )
@@ -926,15 +958,16 @@ class XPManageModal(discord.ui.Modal, title="XP Yönetimi"):
         self.add_item(self.operation)
 
     async def on_submit(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         amount_str = self.amount.value.strip()
         op_str = self.operation.value.strip().lower()
-        
+
         if not amount_str.isdigit() or int(amount_str) <= 0:
-            return await interaction.response.send_message("❌ Lütfen geçerli, pozitif bir miktar girin.", ephemeral=True)
-            
-        if op_str not in ["ekle", "cikar", "çıkar", "sil"]:
-            return await interaction.response.send_message("❌ İşlem tipi olarak 'ekle' veya 'cikar' yazmalısınız.", ephemeral=True)
-            
+            return await interaction.response.send_message(t("setup.level.xp_invalid_amount", loc), ephemeral=True)
+
+        if op_str not in self._ADD_TOKENS and op_str not in self._REMOVE_TOKENS:
+            return await interaction.response.send_message(t("setup.level.xp_invalid_op", loc), ephemeral=True)
+
         amount = int(amount_str)
         user_id = str(self.target_user.id)
         guild_id = str(interaction.guild.id)
@@ -949,13 +982,13 @@ class XPManageModal(discord.ui.Modal, title="XP Yönetimi"):
             current_xp = profile["xp"]
             current_level = profile["level"]
 
-            if op_str == "ekle":
+            if op_str in self._ADD_TOKENS:
                 new_xp = current_xp + amount
                 while new_xp >= _get_xp_needed(current_level):
                     new_xp -= _get_xp_needed(current_level)
                     current_level += 1
                 await self.bot.db.execute("UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?", new_xp, current_level, user_id, guild_id)
-                success_message = f"✅ {self.target_user.mention} kullanıcısına başarıyla **{amount} XP** eklendi! (Yeni Seviye: {current_level}, XP: {new_xp}/{_get_xp_needed(current_level)})"
+                success_message = t("setup.level.xp_added", loc, mention=self.target_user.mention, amount=amount, level=current_level, xp=new_xp, needed=_get_xp_needed(current_level))
             else:
                 new_xp = current_xp - amount
                 while new_xp < 0:
@@ -965,44 +998,88 @@ class XPManageModal(discord.ui.Modal, title="XP Yönetimi"):
                     current_level -= 1
                     new_xp += _get_xp_needed(current_level)
                 await self.bot.db.execute("UPDATE levels SET xp = ?, level = ? WHERE user_id = ? AND guild_id = ?", new_xp, current_level, user_id, guild_id)
-                success_message = f"✅ {self.target_user.mention} kullanıcısından **{amount} XP** silindi! (Yeni Seviye: {current_level}, XP: {new_xp}/{_get_xp_needed(current_level)})"
+                success_message = t("setup.level.xp_removed", loc, mention=self.target_user.mention, amount=amount, level=current_level, xp=new_xp, needed=_get_xp_needed(current_level))
         except Exception:
-            log.exception("XPManageModal: levels guncellemesi basarisiz")
-            return await interaction.followup.send("❌ İşlem sırasında bir hata oluştu, lütfen tekrar deneyin.", ephemeral=True)
+            log.exception("XPManageModal: levels update failed")
+            return await interaction.followup.send(t("setup.level.op_error", loc), ephemeral=True)
         await interaction.followup.send(success_message, ephemeral=True)
 
+
 class XPUserSelect(discord.ui.UserSelect):
-    def __init__(self, bot):
-        super().__init__(placeholder="🧑 XP Eklemek/Silmek için üye seçin...", min_values=1, max_values=1, row=4)
+    def __init__(self, bot, loc=None):
+        super().__init__(placeholder=t("setup.level.xp_user_placeholder", _initial_loc(loc)), min_values=1, max_values=1, row=4)
         self.bot = bot
-        
+
     async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         user = self.values[0]
         if isinstance(user, discord.Member):
-            await interaction.response.send_modal(XPManageModal(self.bot, user))
+            await interaction.response.send_modal(XPManageModal(self.bot, user, loc=loc))
         else:
-            await interaction.response.send_message("❌ Sadece sunucudaki üyeleri seçebilirsiniz.", ephemeral=True)
+            await interaction.response.send_message(t("setup.level.xp_only_members", loc), ephemeral=True)
+
 
 class LevelSetupView(_GuardedSetupView):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
+        self.loc = _initial_loc(loc)
         self.channel_id: str | None = None
         self.ignored_channels: list[str] = []
-        
+
         self.add_item(LevelNotificationSelect(self))
         self.add_item(LevelIgnoreSelect(self))
-        self.add_item(XPUserSelect(self.bot))
+        self.add_item(XPUserSelect(self.bot, loc=self.loc))
+
+        self._save_button = discord.ui.Button(
+            label=t("setup.common.save", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="💾", row=2, disabled=True,
+        )
+        self._save_button.callback = self.save_setup
+        self.add_item(self._save_button)
+
+        self._quick_button = discord.ui.Button(
+            label=t("setup.common.quick_setup", self.loc),
+            style=discord.ButtonStyle.primary, emoji="✨", row=2,
+        )
+        self._quick_button.callback = self.quick_setup
+        self.add_item(self._quick_button)
+
+        self.reset_setup = discord.ui.Button(
+            label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=2,
+        )
+        self.reset_setup.callback = self._reset_setup_impl
+        self.add_item(self.reset_setup)
+
+        self._reward_button = discord.ui.Button(
+            label=t("setup.level.reward_btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="🎁", row=3,
+        )
+        self._reward_button.callback = self.btn_reward
+        self.add_item(self._reward_button)
+
+        self._mult_button = discord.ui.Button(
+            label=t("setup.level.mult_btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="⚡", row=3,
+        )
+        self._mult_button.callback = self.btn_mult
+        self.add_item(self._mult_button)
+
+        self._view_button = discord.ui.Button(
+            label=t("setup.level.view_btn", self.loc),
+            style=discord.ButtonStyle.primary, emoji="📊", row=3,
+        )
+        self._view_button.callback = self.btn_view_settings
+        self.add_item(self._view_button)
 
     async def update_save_button(self, interaction: discord.Interaction):
-        save_btn = [c for c in self.children if isinstance(c, discord.ui.Button) and c.label == "💾 Kaydet"][0]
         if self.channel_id:
-            save_btn.disabled = False
-            save_btn.style = discord.ButtonStyle.success
+            self._save_button.disabled = False
+            self._save_button.style = discord.ButtonStyle.success
         await interaction.response.edit_message(view=self)
 
-    @discord.ui.button(label="💾 Kaydet", style=discord.ButtonStyle.secondary, emoji="💾", row=2, disabled=True)
-    async def save_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def save_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         await self.bot.db.execute(
             "INSERT INTO level_settings (guild_id, level_channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET level_channel_id=excluded.level_channel_id",
@@ -1012,102 +1089,103 @@ class LevelSetupView(_GuardedSetupView):
             await self.bot.db.execute("DELETE FROM level_ignores WHERE guild_id=?", str(interaction.guild.id))
             for c_id in self.ignored_channels:
                 await self.bot.db.execute("INSERT OR IGNORE INTO level_ignores (guild_id, channel_id) VALUES (?, ?)", str(interaction.guild.id), c_id)
-        
+
         embed = discord.Embed(
-            title="📈 Seviye (Leveling) Sistemi",
-            description=f"✅ Özel kurulum tamamlandı!\n\n**Bildirim Kanalı:** <#{self.channel_id}>\n**Engellenen Kanal Sayısı:** {len(self.ignored_channels)}\n*(Rol ödüllerini yönetmek için Web Panelini ziyaret edebilirsiniz)*",
+            title=t("setup.level.saved_title", loc),
+            description=t("setup.level.saved_body", loc, channel=self.channel_id, count=len(self.ignored_channels)),
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="✨ Hızlı Kurulum", style=discord.ButtonStyle.primary, emoji="✨", row=2)
-    async def quick_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def quick_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         guild = interaction.guild
-        
-        level_channel = await guild.create_text_channel(name="🎉・seviye-atlama", reason="Seviye Hızlı Kurulum")
-        
+
+        level_channel = await guild.create_text_channel(name="🎉・seviye-atlama", reason="Level quick setup")
+
         await self.bot.db.execute(
             "INSERT INTO level_settings (guild_id, level_channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET level_channel_id=excluded.level_channel_id",
             str(guild.id), str(level_channel.id)
         )
-                                  
+
         embed = discord.Embed(
-            title="📈 Seviye (Leveling) Sistemi",
-            description="✅ Hızlı kurulum tamamlandı!\n\nSeviye atlama bildirim kanalı oluşturuldu. Kullanıcılar mesaj yazdıkça veya seste durdukça XP kazanacaklar.",
+            title=t("setup.level.saved_title", loc),
+            description=t("setup.level.quick_done_body", loc),
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=2)
-    async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def _reset_setup_impl(self, interaction: discord.Interaction):
         guild_id = str(interaction.guild.id)
 
         async def _do_reset(it):
+            loc = await _resolve_loc(self.bot, it)
             await self.bot.db.execute("DELETE FROM level_settings WHERE guild_id=?", guild_id)
             await self.bot.db.execute("DELETE FROM level_rewards WHERE guild_id=?", guild_id)
             await self.bot.db.execute("DELETE FROM level_ignores WHERE guild_id=?", guild_id)
             embed = discord.Embed(
-                title="🗑️ Seviye Sistemi Sıfırlandı",
-                description="Seviye genel ayarları, rol ödülleri ve engellenen kanallar veritabanından tamamen silindi. (Üyelerin kazandığı mevcut XP'ler silinmez).",
+                title=t("setup.level.reset_done_title", loc),
+                description=t("setup.level.reset_done_body", loc),
                 color=discord.Color.red()
             )
             await it.edit_original_response(embed=embed, view=None)
 
         await _ask_reset_confirm(
             interaction, self, _do_reset,
-            "🗑️ Seviye Sistemi Sıfırlansın mı?",
-            "Seviye genel ayarları, rol ödülleri ve engellenen kanallar silinecek. "
-            "Üyelerin mevcut XP'leri silinmeyecek.")
+            "setup.level.reset_confirm_title",
+            "setup.level.reset_confirm_body")
 
+    async def btn_reward(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        await interaction.response.edit_message(view=RewardRoleSelectView(self.bot, self, loc=loc))
 
+    async def btn_mult(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        await interaction.response.edit_message(view=MultiplierRoleSelectView(self.bot, self, loc=loc))
 
-    @discord.ui.button(label="🎁 Ödül Ekle", style=discord.ButtonStyle.secondary, emoji="🎁", row=3)
-    async def btn_reward(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.edit_message(view=RewardRoleSelectView(self.bot, self))
-        
-    @discord.ui.button(label="⚡ Çarpan Ekle", style=discord.ButtonStyle.secondary, emoji="⚡", row=3)
-    async def btn_mult(self, interaction: discord.Interaction, button: discord.ui.Button):
-        await interaction.response.edit_message(view=MultiplierRoleSelectView(self.bot, self))
-
-    @discord.ui.button(label="📊 Ayarları Görüntüle", style=discord.ButtonStyle.primary, emoji="📊", row=3)
-    async def btn_view_settings(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def btn_view_settings(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         ignores = await self.bot.db.fetchall("SELECT channel_id FROM level_ignores WHERE guild_id=?", str(interaction.guild.id))
         rewards = await self.bot.db.fetchall("SELECT level, role_id FROM level_rewards WHERE guild_id=? ORDER BY level ASC", str(interaction.guild.id))
         mults = await self.bot.db.fetchall("SELECT role_id, multiplier FROM level_multipliers WHERE guild_id=?", str(interaction.guild.id))
-        
-        desc = "**🚫 Yasaklı Kanallar:**\n"
-        desc += ", ".join([f"<#{r['channel_id']}>" for r in ignores]) if ignores else "Yok"
-        
-        desc += "\n\n**🎁 Rol Ödülleri:**\n"
+
+        desc = t("setup.level.blocked_channels_label", loc)
+        desc += ", ".join([f"<#{r['channel_id']}>" for r in ignores]) if ignores else t("setup.level.none_word", loc)
+
+        desc += "\n\n" + t("setup.level.rewards_label", loc)
         if rewards:
-            desc += "\n".join([f"Seviye {r['level']} -> <@&{r['role_id']}>" for r in rewards])
+            desc += "\n".join([t("setup.level.reward_line", loc, level=r['level'], role_id=r['role_id']) for r in rewards])
         else:
-            desc += "Yok"
-            
-        desc += "\n\n**⚡ XP Çarpanları:**\n"
+            desc += t("setup.level.none_word", loc)
+
+        desc += "\n\n" + t("setup.level.mults_label", loc)
         if mults:
-            desc += "\n".join([f"<@&{r['role_id']}> -> {r['multiplier']}x" for r in mults])
+            desc += "\n".join([t("setup.level.mult_line", loc, role_id=r['role_id'], mult=r['multiplier']) for r in mults])
         else:
-            desc += "Yok"
-            
-        embed = discord.Embed(title="📊 Sunucu Seviye Ayarları", description=desc, color=discord.Color.blue())
+            desc += t("setup.level.none_word", loc)
+
+        embed = discord.Embed(title=t("setup.level.settings_title", loc), description=desc, color=discord.Color.blue())
         await interaction.followup.send(embed=embed, ephemeral=True)
 
+
 class LevelDetailedSettingsDropdown(discord.ui.Select):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
+        loc = _initial_loc(loc)
         options = [
-            discord.SelectOption(label="Web Dashboard Ayarları", description="Gelişmiş ayarlar web panelindedir", emoji="🌐", value="web"),
+            discord.SelectOption(label=t("setup.common.web_dashboard_option_label", loc), description=t("setup.common.web_dashboard_option_desc", loc), emoji="🌐", value="web"),
         ]
-        super().__init__(placeholder="⚙️ Detaylı Ayarlar (Seviye)...", min_values=1, max_values=1, options=options, row=2)
+        super().__init__(placeholder=t("setup.level.detailed_placeholder", loc), min_values=1, max_values=1, options=options, row=2)
         self.bot = bot
+        self.loc = loc
 
     async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         embed = discord.Embed(
-            title="🌐 Web Dashboard",
-            description="Özel rol çarpanları (XP boost), kazanım oranları ve rol ödüllerini Web Dashboard üzerinden detaylıca yapılandırabilirsiniz.",
+            title=t("setup.common.web_dashboard_title", loc),
+            description=t("setup.level.web_desc", loc),
             color=discord.Color.blurple()
         )
         await interaction.edit_original_response(embed=embed, view=None)
