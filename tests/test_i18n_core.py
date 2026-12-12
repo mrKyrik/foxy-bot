@@ -57,7 +57,7 @@ def _base_key(key):
 
 
 def test_supported_locales_and_defaults():
-    assert SUPPORTED_LOCALES == ("en", "tr")
+    assert SUPPORTED_LOCALES == ("en", "tr", "de")
     assert DEFAULT_LOCALE == "en"
     assert PLACEHOLDER.pattern == r"\{(\w+)\}"
 
@@ -72,8 +72,10 @@ def test_supported_locales_and_defaults():
         ("tr-TR", "tr"),
         ("tr", "tr"),
         ("TR-TR", "tr"),
-        ("de", "en"),
-        ("de-DE", "en"),
+        ("de", "de"),
+        ("de-DE", "de"),
+        ("de_DE", "de"),
+        ("DE-DE", "de"),
         ("fr-FR", "en"),
         (None, "en"),
         ("", "en"),
@@ -86,6 +88,7 @@ def test_normalize_locale_from_string(raw, expected):
 def test_normalize_locale_from_discord_locale():
     discord = pytest.importorskip("discord")
     assert normalize_locale(discord.Locale.turkish) == "tr"
+    assert normalize_locale(discord.Locale.german) == "de"
     assert normalize_locale(discord.Locale.british_english) == "en"
     assert normalize_locale(discord.Locale.french) == "en"
 
@@ -175,8 +178,69 @@ def test_t_ignores_extra_params():
 def test_t_never_raises_on_bad_input():
     assert t("", "en") == ""
     assert t("common.yes", "xx-YY") == "Yes"
-    # Unsupported locale falls back to en; the missing param stays in place.
+    # de is supported but its catalog is still empty: falls back to en.
     assert "{perms}" in t("errors.missing_permissions", "de")
+
+
+# ---------------------------------------------------------------------------
+# German (de): supported locale, empty skeleton catalog (transition period)
+# ---------------------------------------------------------------------------
+
+
+def test_de_missing_key_falls_back_to_english():
+    # de catalog is {} today, so every key resolves de -> en.
+    assert t("errors.command_not_found", "de") == "❌ Command not found!"
+    assert t("errors.command_not_found", "de-DE") == "❌ Command not found!"
+    assert t("common.yes", "de") == t("common.yes", "en")
+
+
+def test_de_fallback_to_english_does_not_warn(caplog):
+    with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
+        assert t("errors.command_not_found", "de") == "❌ Command not found!"
+    assert not [r for r in caplog.records if r.levelno == logging.WARNING]
+
+
+def test_de_missing_key_everywhere_returns_key_itself():
+    assert t("errors.no_such_key", "de") == "errors.no_such_key"
+
+
+def test_de_value_present_returns_german_text(monkeypatch):
+    monkeypatch.setitem(
+        i18n._LOCALES["de"], "errors.command_not_found", "❌ Befehl nicht gefunden!"
+    )
+    assert t("errors.command_not_found", "de") == "❌ Befehl nicht gefunden!"
+    assert t("errors.command_not_found", "de-DE") == "❌ Befehl nicht gefunden!"
+    # Other locales are unaffected by the injected de entry.
+    assert t("errors.command_not_found", "en") == "❌ Command not found!"
+    assert t("errors.command_not_found", "tr") == "❌ Komut bulunamadı!"
+
+
+def test_de_value_interpolates_placeholders(monkeypatch):
+    monkeypatch.setitem(
+        i18n._LOCALES["de"], "errors.missing_argument", "❌ Fehlendes Argument: `{param}`"
+    )
+    assert t("errors.missing_argument", "de", param="amount") == "❌ Fehlendes Argument: `amount`"
+
+
+def test_de_has_key_checks_exact_locale(monkeypatch):
+    assert has_key("errors.command_not_found", "de") is False
+    monkeypatch.setitem(i18n._LOCALES["de"], "errors.command_not_found", "❌ Befehl nicht gefunden!")
+    assert has_key("errors.command_not_found", "de") is True
+    assert has_key("errors.command_not_found", "de-DE") is True
+
+
+def test_de_plural_prefers_german_then_falls_back_to_english(monkeypatch):
+    monkeypatch.setitem(i18n._LOCALES["en"], "test.points_one", "You gained {amount} point!")
+    monkeypatch.setitem(i18n._LOCALES["en"], "test.points_other", "You gained {amount} points!")
+    # No de entry yet: de uses the en one/other forms (de -> en chain).
+    assert plural("test.points", 1, "de", amount=1) == "You gained 1 point!"
+    assert plural("test.points", 5, "de", amount=5) == "You gained 5 points!"
+    monkeypatch.setitem(i18n._LOCALES["de"], "test.points_one", "Du hast {amount} Punkt erhalten!")
+    monkeypatch.setitem(
+        i18n._LOCALES["de"], "test.points_other", "Du hast {amount} Punkte erhalten!"
+    )
+    assert plural("test.points", 1, "de", amount=1) == "Du hast 1 Punkt erhalten!"
+    assert plural("test.points", 5, "de", amount=5) == "Du hast 5 Punkte erhalten!"
 
 
 # ---------------------------------------------------------------------------
@@ -250,10 +314,14 @@ def test_reload_locales_rereads_files(tmp_path, monkeypatch):
     (tmp_path / "tr.json").write_text(
         json.dumps({"common": {"yes": "Olumlu"}}), encoding="utf-8"
     )
+    (tmp_path / "de.json").write_text(
+        json.dumps({"common": {"yes": "Ja"}}), encoding="utf-8"
+    )
     monkeypatch.setattr(i18n, "_LOCALES_DIR", tmp_path)
     reload_locales()
     assert t("common.yes", "en") == "Affirmative"
     assert t("common.yes", "tr") == "Olumlu"
+    assert t("common.yes", "de") == "Ja"
 
 
 def test_reload_locales_clears_missing_key_warnings(caplog):
@@ -311,7 +379,10 @@ def test_module_catalog_matches_locale_files():
 
 
 def test_seeded_error_and_common_keys_present():
-    for locale in SUPPORTED_LOCALES:
+    # de is an empty skeleton during the transition period (no parity yet),
+    # so the seeded-key check applies to en/tr only; de is covered by the
+    # fallback tests above.
+    for locale in ("en", "tr"):
         catalog = _raw_catalog(locale)
         assert "errors.command_not_found" in catalog
         assert "errors.missing_argument" in catalog
