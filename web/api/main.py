@@ -1257,17 +1257,21 @@ def get_discord_channels_live(guild_id: str, _: dict = Depends(verify_guild_acce
     
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
     import requests
-    res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/channels", headers=headers, timeout=5)
-    
-    if res.status_code != 200:
-        return {"error": f"Discord API Error: {res.status_code}"}
-        
-    channels = res.json()
-    # Türleri ayrıştır: Type 4 = Kategori, Type 2 = Voice, Type 0 = Text vs.
-    categories = [{"id": c["id"], "name": c["name"]} for c in channels if c["type"] == 4]
-    voice_channels = [{"id": c["id"], "name": c["name"], "parent_id": c.get("parent_id")} for c in channels if c["type"] == 2]
-    text_channels = [{"channel_id": c["id"], "channel_name": c["name"], "parent_id": c.get("parent_id")} for c in channels if c["type"] == 0 or c["type"] == 5]
-    
+    try:
+        res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/channels", headers=headers, timeout=5)
+
+        if res.status_code != 200:
+            return {"error": f"Discord API Error: {res.status_code}"}
+
+        channels = res.json()
+        # Türleri ayrıştır: Type 4 = Kategori, Type 2 = Voice, Type 0 = Text vs.
+        categories = [{"id": c["id"], "name": c["name"]} for c in channels if c["type"] == 4]
+        voice_channels = [{"id": c["id"], "name": c["name"], "parent_id": c.get("parent_id")} for c in channels if c["type"] == 2]
+        text_channels = [{"channel_id": c["id"], "channel_name": c["name"], "parent_id": c.get("parent_id")} for c in channels if c["type"] == 0 or c["type"] == 5]
+    except Exception:
+        logger.exception("Discord kanallari alinamadi guild_id=%s", guild_id)
+        return {"error": "Kanallar alınamadı. Lütfen daha sonra tekrar deneyin."}
+
     return {
         "guild_id": guild_id,
         "categories": categories,
