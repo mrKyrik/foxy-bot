@@ -10,7 +10,7 @@ Komutlar hem slash (`/suggest ...`) hem prefix (`f.suggest ...`) olarak çalış
 prefix biçimi geriye dönük uyumluluk için korunmuştur.
 """
 
-from core.checks import kumiho_check
+from core.checks import evaluate_kumiho_permissions, kumiho_check
 from core.embed import (
     bot_thumbnail,
     error_embed,
@@ -55,6 +55,177 @@ def _suggestion_embed(
     if author is not None:
         embed.set_author(name=author.name, icon_url=author.display_avatar.url if author.display_avatar else None)
     return embed
+
+
+# Panel aksiyonu -> _update_status (status, renk, durum metni) eşlemesi.
+# suggest_approve / suggest_deny / suggest_consider ile birebir aynı değerler.
+_SUGGESTION_STATUS_ACTIONS = {
+    "approve": ("approved", discord.Color.green(), "✅ Onaylandı"),
+    "deny": ("denied", discord.Color.red(), "❌ Reddedildi"),
+    "consider": ("considered", discord.Color.blue(), "🔵 Değerlendiriliyor"),
+}
+
+
+class SuggestionReasonModal(discord.ui.Modal, title="Öneri Notu"):
+    """Panel butonundan açılan opsiyonel yetkili-notu modalı."""
+
+    reason = discord.ui.TextInput(
+        label="Yetkili notu (opsiyonel)",
+        style=discord.TextStyle.paragraph,
+        placeholder="Öneri sahibine gösterilecek not (boş bırakabilirsiniz)",
+        required=False,
+        max_length=300,
+    )
+
+    def __init__(self, panel: "SuggestionReviewPanel", action: str, panel_message=None):
+        titles = {
+            "approve": "Öneriyi Onayla",
+            "deny": "Öneriyi Reddet",
+            "consider": "Öneriyi Değerlendirmeye Al",
+        }
+        super().__init__(title=titles.get(action, "Öneri İnceleme"))
+        self.panel = panel
+        self.action = action
+        self.panel_message = panel_message
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
+        panel = self.panel
+        if interaction.user.id != panel.owner_id:
+            return await interaction.followup.send(
+                "❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True
+            )
+        if not await panel.cog._can_use_suggest_panel(interaction):
+            return await interaction.followup.send(
+                "❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True
+            )
+        mapping = _SUGGESTION_STATUS_ACTIONS.get(self.action)
+        if mapping is None or panel.selected_id is None:
+            return await interaction.followup.send(
+                "❌ Önce panelden bir öneri seçin.", ephemeral=True
+            )
+        message = self.panel_message or interaction.message
+        if message is None:
+            return await interaction.followup.send(
+                "❌ Panel mesajı bulunamadı; lütfen paneli yeniden açın.",
+                ephemeral=True,
+            )
+        reason = (self.reason.value or "").strip()
+        status, color, status_text = mapping
+        ctx = await panel.cog._panel_ctx(interaction, message)
+        await panel.cog._update_status(
+            ctx, panel.selected_id, status, color, status_text, reason
+        )
+        for item in panel.children:
+            item.disabled = True
+        panel.stop()
+        try:
+            await interaction.edit_original_response(view=panel)
+        except Exception as exc:  # panel mesajı silinmiş olabilir
+            log.debug("Öneri paneli kapatılamadı: %s", exc)
+
+
+class SuggestionReviewSelect(discord.ui.Select):
+    """Bekleyen önerileri gerçek suggestion_id değeriyle listeler."""
+
+    def __init__(self, panel: "SuggestionReviewPanel", rows):
+        self.panel = panel
+        options = []
+        for row in list(rows)[:25]:
+            sid = int(row["suggestion_id"])
+            metin = str(row["text"]).replace("\n", " ")
+            options.append(
+                discord.SelectOption(
+                    label=f"#{sid} • {metin}"[:100], value=str(sid)
+                )
+            )
+        super().__init__(
+            placeholder="İncelenecek öneriyi seçin",
+            options=options,
+            custom_id="suggest_review_select",
+        )
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        panel = self.panel
+        if interaction.user.id != panel.owner_id:
+            return await interaction.response.send_message(
+                "❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True
+            )
+        if not await panel.cog._can_use_suggest_panel(interaction):
+            return await interaction.response.send_message(
+                "❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True
+            )
+        await interaction.response.defer(ephemeral=True)
+        panel.selected_id = int(self.values[0])
+        panel.panel_message = interaction.message
+        for item in panel.children:
+            if isinstance(item, discord.ui.Button):
+                item.disabled = False
+        await interaction.edit_original_response(view=panel)
+
+
+class SuggestionReviewPanel(discord.ui.View):
+    """ID yazmadan öneri onay/red/değerlendirme paneli (f.oneripanel)."""
+
+    def __init__(self, cog, owner_id: int, rows):
+        super().__init__(timeout=180)
+        self.cog = cog
+        self.owner_id = owner_id
+        self.selected_id: int | None = None
+        self.panel_message = None
+        self.add_item(SuggestionReviewSelect(self, rows))
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True
+            )
+            return False
+        return True
+
+    async def _open_reason_modal(
+        self, interaction: discord.Interaction, action: str
+    ) -> None:
+        # Modal ilk yanıt olmak zorunda: yetki ve seçim kontrolleri send_modal ÖNCESİ.
+        if interaction.user.id != self.owner_id:
+            return await interaction.response.send_message(
+                "❌ Bu paneli yalnızca açan kişi kullanabilir.", ephemeral=True
+            )
+        if self.selected_id is None:
+            return await interaction.response.send_message(
+                "❌ Önce yukarıdan bir öneri seçin.", ephemeral=True
+            )
+        if not await self.cog._can_use_suggest_panel(interaction):
+            return await interaction.response.send_message(
+                "❌ Bu paneli kullanma yetkiniz yok.", ephemeral=True
+            )
+        await interaction.response.send_modal(
+            SuggestionReasonModal(self, action, panel_message=interaction.message)
+        )
+
+    @discord.ui.button(
+        label="✅ Onayla", style=discord.ButtonStyle.success, disabled=True
+    )
+    async def btn_approve(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        await self._open_reason_modal(interaction, "approve")
+
+    @discord.ui.button(
+        label="❌ Reddet", style=discord.ButtonStyle.danger, disabled=True
+    )
+    async def btn_deny(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        await self._open_reason_modal(interaction, "deny")
+
+    @discord.ui.button(
+        label="🔵 Değerlendir", style=discord.ButtonStyle.primary, disabled=True
+    )
+    async def btn_consider(
+        self, interaction: discord.Interaction, button: discord.ui.Button
+    ) -> None:
+        await self._open_reason_modal(interaction, "consider")
 
 
 class Suggestions(commands.Cog):
@@ -384,6 +555,82 @@ class Suggestions(commands.Cog):
             discord.Color.blue(),
             "🔵 Değerlendiriliyor",
             reason,
+        )
+
+    async def _can_use_suggest_panel(self, interaction: discord.Interaction) -> bool:
+        """Panel adımlarında yetkiyi her seferinde yeniden değerlendirir.
+
+        Cog metotları doğrudan çağrıldığında @kumiho_check
+        çalışmadığı için select/buton/modal adımları bu yardımcıyı
+        kullanır. Hata durumunda fail-closed (izin yok) döner.
+        """
+        try:
+            return bool(
+                await evaluate_kumiho_permissions(interaction, "oneripanel", "owner")
+            )
+        except Exception:
+            return False
+
+    async def _panel_ctx(self, interaction: discord.Interaction, message=None):
+        """defer SONRASI sahte ctx üretir (get_context defer öncesinde yasak)."""
+        ctx = await self.bot.get_context(message or interaction.message)
+        ctx.author = interaction.user
+        return ctx
+
+    @commands.command(
+        name="oneripanel",
+        aliases=["suggestpanel"],
+        help="Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar",
+    )
+    @kumiho_check("owner")
+    @commands.cooldown(1, 10.0, commands.BucketType.user)
+    async def oneripanel(self, ctx: commands.Context) -> None:
+        """Bekleyen (kararsız) öneriler için inceleme paneli açar (ID yazmak yok).
+
+**Kullanım:** `{prefix}oneripanel` — öneriyi listeden seç, Onayla/Reddet/Değerlendir'e bas."""
+        await ctx.defer(ephemeral=True)
+        thumb = bot_thumbnail(ctx.bot)
+        if ctx.guild is None:
+            return await ctx.send(
+                embed=error_embed(
+                    "❌ Sunucu Gerekli",
+                    "Öneri paneli yalnızca bir sunucuda kullanılabilir.",
+                    thumbnail_url=thumb,
+                )
+            )
+        rows = await self.bot.db.fetchall(
+            "SELECT suggestion_id, text FROM suggestions "
+            "WHERE guild_id=? AND status='pending' "
+            "ORDER BY suggestion_id DESC LIMIT 25",
+            str(ctx.guild.id),
+        )
+        if not rows:
+            return await ctx.send(
+                embed=standard_embed(
+                    title="💡 Bekleyen Öneri Yok",
+                    description=(
+                        "İncelenecek (kararsız) öneri bulunmuyor. "
+                        "Yeni öneriler geldikçe bu panelden inceleyebilirsiniz."
+                    ),
+                    color=discord.Color.blurple(),
+                    thumbnail_url=thumb,
+                    footer="Kumiho • Öneri Sistemi",
+                )
+            )
+        view = SuggestionReviewPanel(self, owner_id=ctx.author.id, rows=rows)
+        await ctx.send(
+            embed=standard_embed(
+                title="💡 Öneri İnceleme Paneli",
+                description=(
+                    "Aşağıdaki listeden bir öneri seçin, ardından "
+                    "**Onayla**, **Reddet** veya **Değerlendir** butonuna basın. "
+                    "İsterseniz yetkili notunuzu modalda belirtebilirsiniz."
+                ),
+                color=discord.Color.blurple(),
+                thumbnail_url=thumb,
+                footer="Kumiho • Öneri Sistemi",
+            ),
+            view=view,
         )
 
 
