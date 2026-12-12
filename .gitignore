@@ -72,9 +72,14 @@ core/wallet/
 # Aşağıdaki ikili bu deliği kapatır (sıra önemli: istisnadan sonra gelmeli).
 __pycache__/
 *.py[cod]
-# Kök temizliği (2026-12-11): izlenen arşiv artefaktları — GEÇMİŞ YENİDEN YAZILMADI,
-# untrack edildiler; rotate/purge insan onayı gerektirir.
+# Kök temizliği (2026-12-11): izlenen arşiv artefaktları — 2026-12-12 P0-1 ile
+# YEREL tarih filter-repo ile kalıcı temizlendi. UZAK (remote) tarih, kullanici
+# wallet+DB sifre rotate onayindan SONRA ayri adimla yeniden yazilacak.
+# Bkz. docs/night-shift/WALLET-ROTATE.md — rotate yapilmadan uzak tarih guvenli sayilmaz.
 Wallet_kumihodb.zip
+*wallet*.zip
+*Wallet*.zip
+Wallet_*
 kumiho.db
 pyarmor.bug.log
 
