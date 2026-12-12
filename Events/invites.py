@@ -24,8 +24,8 @@ class InviteEvents(commands.Cog):
         try:
             guild_invites = await guild.invites()
             self.invites[guild.id] = {invite.code: invite.uses for invite in guild_invites}
-        except discord.Forbidden:
-            pass
+        except discord.Forbidden as exc:
+            log.warning("davetler alinamadi (guild=%s): %s", guild.id, exc)
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -57,10 +57,13 @@ class InviteEvents(commands.Cog):
 
         # Eski davet cache'i ile yeni davetleri karşılaştır
         old_invites = self.invites.get(member.guild.id, {})
+        invites_ok = True
         try:
             new_invites = await member.guild.invites()
-        except discord.Forbidden:
+        except discord.Forbidden as exc:
+            invites_ok = False
             new_invites = []
+            log.warning("davetler alinamadi (guild=%s): %s", member.guild.id, exc)
 
         used_invite = None
         for invite in new_invites:
@@ -69,8 +72,9 @@ class InviteEvents(commands.Cog):
                 used_invite = invite
                 break
 
-        # Cache'i güncelle
-        self.invites[member.guild.id] = {invite.code: invite.uses for invite in new_invites}
+        # Cache'i güncelle (Forbidden'da eski cache korunur)
+        if invites_ok:
+            self.invites[member.guild.id] = {invite.code: invite.uses for invite in new_invites}
 
         embed = discord.Embed(
             title="📥 Yeni Üye Katıldı",
