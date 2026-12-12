@@ -70,10 +70,13 @@ class TestGlobalSlashLimitOverflow(unittest.TestCase):
         for name, present in result["prefix"].items():
             self.assertTrue(present, f"prefix komutu kayıp: {name}")
         self.assertLessEqual(result["global_top"], 100)
-        self.assertGreater(len(result["overflow"]), 0)
-        self.assertEqual(result["guild_count"], len(result["overflow"]))
+        # FINAL5 grouping landed at exactly 55 top-level slots (INDEX), so
+        # nothing overflows to guild scope any more; /sync stays global
+        # (asserted via the total below: global == 55 with empty overflow).
+        self.assertEqual(result["overflow"], [])
+        self.assertEqual(result["guild_count"], 0)
         # Toplam üst-düzey slash = global + taşma (kayıp komut yok)
-        self.assertEqual(result["global_top"] + len(result["overflow"]), 122)
+        self.assertEqual(result["global_top"] + len(result["overflow"]), 55)
 
 
 if __name__ == "__main__":
