@@ -54,3 +54,14 @@
 - Sonrası etki taraması: `_update_status` çağıranları yine approve/deny/consider (slash+prefix
   hybrid) + ux dalındaki panel yolu (imza aynı, uyumlu); kırılım yok.
 - Kapsam: push/deploy/SSH/.env/şema yok; tek commit `night/suggestions-status-log` dalında.
+
+## I18N-D10 (t_51c0ea46) — owner/nsfw/role_sync ingestion
+- ILK ADIM: `git merge night/final5-i18n-integration` temiz (conflict yok). Etki analizi (oncesi):
+  - owner.py pinleri: test_slash_final5_g6 (footer "Kumiho • /owner eco-give|ban", usage basligi "Kullanım"),
+    test_slash_ozel_ses (slash description literalleri + "Bakiye Eklendi" basligi), test_owner_cog_check (cog_check slash/prefix).
+  - nsfw pinleri: test_slash_eglence (slash description'lari Turkce-gorunumlu + <=100), test_discord_ux (docstring {prefix}).
+  - role_sync pini: test_slash_final5_g6 switch-off basligi "Rol Loglari Kapali" (MagicMock DB).
+  - Cozum: stub/MagicMock DB'de legacy "tr" guard'i (main._resolve_ctx_locale deseni, a4a4c13), gercek DB'de resolve_locale;
+    decorator description literalleri PINLI oldugu icin aynen kalir, yerellesme cmd.<name>.help anahtarlari + Translator turevinden.
+    cmd.ban.help moderation "ban" daliyla cakisir -> eklenmedi (not: owner ban yapragi entegrasyonda carpisma notu).
+  - fmt_num core'da yok (yalniz plan dokumani) -> miktarlar onceden bicimlenip {amount} parametresi olarak verilir.
