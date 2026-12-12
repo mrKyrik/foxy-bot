@@ -87,3 +87,7 @@
 - `plural()` kullanımı gerekmedi: EN şablonlar sayı-çoğuluna duyarlı tekil/çoğul ayrımı içermiyor (örn. "pcs", "won!"); gerekirse kayıt notu.
 - Kalan Türkçe karakterli satırlar bilinçli: decorator varsayılan buton etiketleri (runtime'da loc ile ezilir), `description=` (Translator cmd anahtarları, sonraki adım), `category` (main yardım eşlemesi), Choice adı (köprü adları çevirmez), girdi token'ları (evet/hayır, tümü/yarısı).
 - Doğrulama: i18n_core + slash_economy + econ_panel + docstrings + cog_error_handlers = 88 passed. Katalogda 396 economy anahtarı; kod referanslarının tamamı her iki dilde mevcut (dinamik beg/crown/work/crime anahtarları dahil).
+
+## 4. Adım 4 — cmd.*.help anahtarları + bitiş kapısı
+- Translator köprüsü için 31 benzersiz yaprak adına `cmd.<yaprak>.help` (EN çeviri + TR mevcut decorator açıklaması). COLLATE: jenerik adlar (color/title/profile/use/plant/water/status/harvest) anahtarsız bırakıldı; köprü yaprak adıyla arar, bu adlar başka cog'larda da var. Slash açıklamaları köprü destekleyene dek kayıtlı TR metin kalır.
+- İlk tam koşum: 1450 passed, 1 failed (test_highlow_timeout_refunds_bet): test, highlow timeout dalının kaynak segmentinde "iade|refunded" arıyor; metin anahtara gidince kanıt JSON'a taşındı. Dala davranışsal İngilizce yorum eklendi (bet refunded via add_wallet) ve test yeşile döndü.

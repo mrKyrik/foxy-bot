@@ -595,14 +595,107 @@
     "declined_en": "Okay, I'll keep the current language. You can change it anytime with /language.\nTamam, mevcut dili koruyorum. /language ile istediğin an değiştirebilirsin."
   },
   "cmd": {
+    "beg": {
+      "help": "Dilenerek az miktarda para kazanır."
+    },
+    "blackjack": {
+      "help": "Blackjack oynar."
+    },
+    "buy": {
+      "help": "Mağazadan bir eşya satın alır."
+    },
+    "cooldowns": {
+      "help": "Ekonomi bekleme sürelerinizi gösterir."
+    },
+    "crime": {
+      "help": "Yüksek riskli bir suç işleyerek para kazanır."
+    },
+    "daily": {
+      "help": "Günlük ödülünüzü alır."
+    },
+    "deposit": {
+      "help": "Parayı cüzdandan bankaya yatırır."
+    },
+    "divorce": {
+      "help": "Evliliğinizi sonlandırır."
+    },
+    "earn": {
+      "help": "Küçük işler ve toplama ile coin kazanma komutları."
+    },
+    "econpanel": {
+      "help": "Butonlu ekonomi panelini açar (eşya al/sat)."
+    },
+    "farm": {
+      "help": "Sanal tarlanızı yönetir."
+    },
+    "fish": {
+      "help": "Balık tutarak envantere ürün ekler."
+    },
+    "gamble": {
+      "help": "Yazı tura ile bahis oynar."
+    },
+    "help": {
+      "help": "Yardım panelini açar."
+    },
+    "highlow": {
+      "help": "Yüksek-düşük kart oyunu oynar."
+    },
+    "hunt": {
+      "help": "Avlanarak envantere ürün ekler."
+    },
+    "inventory": {
+      "help": "Envanterinizi gösterir."
+    },
+    "leaderboard": {
+      "help": "Sunucunun en zengin üyelerini listeler."
+    },
+    "market": {
+      "help": "Ekonomi mağazasındaki eşyaları listeler."
+    },
+    "marry": {
+      "help": "Bir üyeye evlenme teklifi eder."
+    },
+    "mine": {
+      "help": "Madencilik yaparak envantere maden ekler."
+    },
+    "pay": {
+      "help": "Başka bir üyeye para gönderir."
+    },
+    "perk": {
+      "help": "Satın alınan ekonomik ayrıcalıkları yönetir."
+    },
     "ping": {
       "help": "Botun yanıt gecikmesini ölçer."
+    },
+    "rob": {
+      "help": "Başka bir üyeyi soymaya çalışır."
+    },
+    "roulette": {
+      "help": "Rulet oynar."
+    },
+    "scratch": {
+      "help": "Kazı kazan kartı açar."
+    },
+    "sell": {
+      "help": "Envanterdeki bir eşyayı satar."
+    },
+    "slots": {
+      "help": "Slot makinesinde bahis oynar."
+    },
+    "social": {
+      "help": "Sosyal ekonomi komutları: soygun ve evlilik."
     },
     "tur": {
       "help": "Yeni üyeler için butonlu hızlı yardım turunu açar."
     },
-    "help": {
-      "help": "Yardım panelini açar."
+    "wallet": {
+      "help": "Cüzdan ve banka bakiyesini gösterir."
+    },
+    "withdraw": {
+      "help": "Parayı bankadan cüzdana çeker."
+    },
+    "work": {
+      "help": "Çalışarak para kazanır."
     }
   }
 }

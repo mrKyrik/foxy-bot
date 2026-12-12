@@ -595,14 +595,107 @@
     "declined_en": "Okay, I'll keep the current language. You can change it anytime with /language.\nTamam, mevcut dili koruyorum. /language ile istediğin an değiştirebilirsin."
   },
   "cmd": {
+    "beg": {
+      "help": "Earns a small amount of money by begging."
+    },
+    "blackjack": {
+      "help": "Plays blackjack."
+    },
+    "buy": {
+      "help": "Buys an item from the shop."
+    },
+    "cooldowns": {
+      "help": "Shows your economy cooldowns."
+    },
+    "crime": {
+      "help": "Earns money by committing a high-risk crime."
+    },
+    "daily": {
+      "help": "Claims your daily reward."
+    },
+    "deposit": {
+      "help": "Deposits money from your wallet to your bank."
+    },
+    "divorce": {
+      "help": "Ends your marriage."
+    },
+    "earn": {
+      "help": "Commands to earn coins with small jobs and gathering."
+    },
+    "econpanel": {
+      "help": "Opens the button economy panel (buy/sell items)."
+    },
+    "farm": {
+      "help": "Manages your virtual farm."
+    },
+    "fish": {
+      "help": "Catches fish and adds them to your inventory."
+    },
+    "gamble": {
+      "help": "Plays heads-or-tails with a bet."
+    },
+    "help": {
+      "help": "Opens the help panel."
+    },
+    "highlow": {
+      "help": "Plays the high-low card game."
+    },
+    "hunt": {
+      "help": "Hunts and adds game to your inventory."
+    },
+    "inventory": {
+      "help": "Shows your inventory."
+    },
+    "leaderboard": {
+      "help": "Lists the richest members of the server."
+    },
+    "market": {
+      "help": "Lists the items in the economy shop."
+    },
+    "marry": {
+      "help": "Proposes marriage to a member."
+    },
+    "mine": {
+      "help": "Mines and adds ore to your inventory."
+    },
+    "pay": {
+      "help": "Sends money to another member."
+    },
+    "perk": {
+      "help": "Manages your purchased economy perks."
+    },
     "ping": {
       "help": "Measures the bot's response latency."
+    },
+    "rob": {
+      "help": "Attempts to rob another member."
+    },
+    "roulette": {
+      "help": "Plays roulette."
+    },
+    "scratch": {
+      "help": "Opens a scratch card."
+    },
+    "sell": {
+      "help": "Sells an item from your inventory."
+    },
+    "slots": {
+      "help": "Plays the slot machine with a bet."
+    },
+    "social": {
+      "help": "Social economy commands: robbery and marriage."
     },
     "tur": {
       "help": "Opens the button help tour for new members."
     },
-    "help": {
-      "help": "Opens the help panel."
+    "wallet": {
+      "help": "Shows your wallet and bank balance."
+    },
+    "withdraw": {
+      "help": "Withdraws money from your bank to your wallet."
+    },
+    "work": {
+      "help": "Earns money by working."
     }
   }
 }
