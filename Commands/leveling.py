@@ -669,7 +669,10 @@ class Leveling(commands.Cog):
                     try:
                         await member.add_roles(role, reason="Level role reward")
                     except Exception:
-                        pass
+                        log.warning(
+                            "level reward role failed: guild_id=%s member_id=%s role_id=%s",
+                            guild_id_str, user_id_str, role_id, exc_info=True,
+                        )
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:
