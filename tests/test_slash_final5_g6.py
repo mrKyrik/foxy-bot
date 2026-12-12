@@ -17,6 +17,7 @@ import discord  # noqa: E402
 from discord.ext import commands  # noqa: E402
 
 from Commands.administration.setup import SetupDropdown, SetupSystem  # noqa: E402
+from Commands.onboarding import Onboarding  # noqa: E402
 from Commands.owner import Owner  # noqa: E402
 from Commands.role_sync import RoleSync, run_role_sync  # noqa: E402
 
@@ -262,6 +263,68 @@ def _build_setup_bot():
         return bot
 
     return asyncio.run(_inner())
+
+
+class TestTurSlashGrouping(unittest.TestCase):
+    def setUp(self):
+        async def _inner():
+            bot = commands.Bot(command_prefix="f.", intents=discord.Intents.all())
+            bot.db = _StubDB()
+            await bot.add_cog(Onboarding(bot))
+            return bot
+
+        self.bot = asyncio.run(_inner())
+
+    def tearDown(self):
+        asyncio.run(self.bot.close())
+
+    def test_tur_registered_as_hybrid_with_prefix_aliases(self) -> None:
+        tree = {c.name: c for c in self.bot.tree.get_commands()}
+        self.assertIn("tur", tree)
+        cmd = self.bot.get_command("tur")
+        self.assertIsInstance(cmd, commands.HybridCommand)
+        self.assertEqual(set(cmd.aliases), {"yardim-panel", "rehber", "baslangic"})
+        self.assertTrue(cmd.cooldown is not None)  # 1/10s user cooldown kept
+
+    def test_tur_prefix_path_sends_landing_view(self) -> None:
+        sent: list[dict] = []
+
+        async def send(*args, **kwargs):
+            sent.append(kwargs)
+            return SimpleNamespace(id=99)
+
+        async def defer(*args, **kwargs):
+            return None
+
+        ctx = SimpleNamespace(
+            author=SimpleNamespace(id=111),
+            interaction=None,
+            send=send,
+            defer=defer,
+        )
+        cog = self.bot.get_cog("Onboarding")
+        asyncio.run(Onboarding.tur.callback(cog, ctx))
+        self.assertEqual(len(sent), 1)
+        self.assertIn("view", sent[0])
+        self.assertEqual(sent[0]["view"].message.id, 99)
+
+    def test_tur_slash_path_sends_ephemeral_followup(self) -> None:
+        followup = MagicMock()
+        followup.send = AsyncMock(return_value=SimpleNamespace(id=100))
+
+        async def defer(*args, **kwargs):
+            return None
+
+        ctx = SimpleNamespace(
+            author=SimpleNamespace(id=111),
+            interaction=SimpleNamespace(followup=followup),
+            send=AsyncMock(),
+            defer=defer,
+        )
+        cog = self.bot.get_cog("Onboarding")
+        asyncio.run(Onboarding.tur.callback(cog, ctx))
+        followup.send.assert_awaited_once()
+        self.assertTrue(followup.send.await_args.kwargs["ephemeral"])
 
 
 if __name__ == "__main__":
