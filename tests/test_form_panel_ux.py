@@ -120,8 +120,10 @@ class TestFormPanelRegistry(unittest.TestCase):
         self.assertIn("formpanel", names)
         cmd = next(c for c in cog.__cog_commands__ if c.name == "formpanel")
         self.assertNotIsInstance(cmd, discord_commands.HybridCommand)
-        # Mevcut form_sil hibrit olarak kayıtlı kalmalı (regresyon yok).
-        sil = next(c for c in cog.__cog_commands__ if c.name == "form_sil")
+        # FINAL5-G5: form_sil artik /form sil yapragi (hibrit); form_delete
+        # prefix-only shim'i ayni govdeye delege eder.
+        form_group = next(c for c in cog.__cog_commands__ if c.name == "form")
+        sil = next(c for c in form_group.commands if c.name == "sil")
         self.assertIsInstance(sil, discord_commands.HybridCommand)
 
 

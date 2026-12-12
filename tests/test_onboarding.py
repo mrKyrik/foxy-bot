@@ -204,6 +204,11 @@ class TestTurCommand(unittest.IsolatedAsyncioTestCase):
         ctx.author.id = 777
         sent = MagicMock()
         ctx.send = AsyncMock(return_value=sent)
+        # G6: tur hibrit komut; handler once ctx.defer cagirir, slash yolunda
+        # interaction.followup.send kullanir. Prefix yolu test ediliyor:
+        # defer awaitable + interaction None olmali.
+        ctx.defer = AsyncMock()
+        ctx.interaction = None
         await cmd_ob.Onboarding.tur.callback(cog, ctx)
         ctx.send.assert_awaited_once()
         kwargs = ctx.send.call_args.kwargs
