@@ -670,3 +670,7 @@
 - Kullanim taramasi notu: wallet yolunu string olarak tasiyan baska yer yok (repo geneli tarama: yalniz bu 2 dosya). 182 worktree'nin hicbiri detached degil; 44 zip-worktree index'i temizlendi; t_3a3f2d07 (eszamanli running web_sessions) branch'i de rewrite'a dahil oldu - yeni commit'leri yeni tarihe baglanir, commit-map FINAL-4'un.
 - Commit: `night/wallet-history-purge` dalinda (yeni main f165c9f uzerinden) - hash kanban_complete ozetinde. Push/deploy/force-push YOK.
 - Kalan insan isi: Oracle wallet yenileme + DB sifre rotate + sunucuda core/wallet guncelleme + pm2 restart (WALLET-ROTATE.md §2-4), SONRASINDA ayri adim remote rewrite (§5) ve pre-purge yedek aynasinin imhasi (§6).
+
+## 2026-12-12 21:10 FINAL5-G1 adim 1: /ban + /timeout gruplari (t_188c2691)
+- Komut: etki taramasi (panel `_execute` cog.ban/timeout/... cagirir; dis string-dispatch yok) + probe (hybrid_group callback parametresi slash'e sizmaz, prefix-only shim panel-tarzi cagri calisir) + donusum scripti; `py_compile` OK.
+- Sonuc: `moderation.py`'de `/ban` (ban, unban, softban) ve `/timeout` (timeout, untimeout) hybrid gruplari; eski `f.ban`/`f.timeout` grup callback'i leaf'e delege eder, `f.unban`/`f.softban`/`f.untimeout` prefix-only shim'lerle korundu (slash slotu yemez). Fake-bot probe: top-level ban/timeout Group, alt komutlar + tum eski prefix adlari cozulluyor. Python fonksiyon adlari (cog.ban vb.) panel uyumu icin aynen kaldi. Dokunulan docstring/yorumlar INGILIZCE; embed/footer `/ban ban`, `/timeout timeout` olarak guncellendi.
