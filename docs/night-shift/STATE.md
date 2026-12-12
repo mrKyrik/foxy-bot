@@ -1,7 +1,7 @@
 # Gece Vardiyası — Durum Dosyası
 
 > Bu dosya her oturumda güncellenir. Yeni başlayan oturum/agent önce bunu okur.
-> Son güncelleme: 2026-12-11 22:2x (FINAL-3 t_49e8e598: 11 slash dalı merge + test + limit düzeltmesi; push+deploy+canlı doğrulama TAMAM)
+> Son güncelleme: 2026-12-12 00:07 (UX-K t_936220af: forum silme paneli f.forumpanel, branch night/ux-forum-delete-panel)
 
 ## Kurulum
 - Pano: `kumiho-night` · Proje: `kumiho` · Cron: `kumiho-night-watchdog` (her 15 dk)
@@ -387,3 +387,4 @@
 - (22:3x) FINAL-3 tamamlandı: push c0e0f10 (CI success 48858306251, canlı 200), sunucu pull + pm2 restart (Bot/API online), global sync 100 + 2 guildde 22'şer taşma guild sync tamam, registry 243 satır doğrulandı. Canlı slash komut testi kullanıcıda. Kalan insan işleri: P0-1 wallet rotate, t_3a3f2d07 şema kararı.
 
 - (00:55) UX-M (t_6b62781c, night/ux-form-delete-panel): Commands/forms.py'ye prefix-only f.formpanel eklendi — FormDeletePanelView butonu -> custom_forms Select (ID yazma yok) -> FormDeleteConfirmView onayı -> mevcut DELETE; interaction_check panel sahibi şartı + onay anında evaluate_kumiho_permissions("form_sil","owner") yeniden denetimi; yeni hybrid/slash yok, şema yok, autocomplete/F541 bölgelerine dokunulmadı. Yeni tests/test_form_panel_ux.py 10 test + test_slash_ticket_form ile 31 OK, docstrings 6 OK, py_compile/import smoke OK (slash_global_limit oracledb ortam hatasıyla önceden düşüyor, değişiklik dışı). Push yok.
+- (2026-12-12 00:07) UX-K t_936220af: Commands/forums.py'ye prefix-only f.forumpanel (ChannelSelect yalniz forum -> kanal adiyla onay -> mevcut _delete_forum) eklendi; yetki acilis/secim/onayda fail-closed tekrar, forum-disi/baska-guild secimi reddedilir, onay oncesi silme yok, yeni hybrid dugum 0. tests/test_forum_panel_ux.py 17 test OK (+slash_ticket_form/docstring/discord_ux 33 OK); eski f.forum sil akisi regresyon testiyle korundu. setup.py ForumSetupView'a dokunulmadi. Push/deploy yok, commit bu branch'te.
