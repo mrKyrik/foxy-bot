@@ -694,7 +694,28 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 footer=_footer("purge"),
             ))
 
-    @commands.hybrid_command(
+    @commands.hybrid_group(
+        name="kanal",
+        invoke_without_command=True,
+        description="Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)",
+    )
+    @kumiho_check("owner")
+    async def kanal_group(self, ctx: commands.Context) -> None:
+        """Channel group entry point: list sub-commands.
+
+        **Usage:** `{prefix}kanal <olustur|sil|nuke|slowmode>` • `/kanal slowmode seconds:10`"""
+        await ctx.defer(ephemeral=True)
+        await ctx.send(embed=standard_embed(
+            "Kanal Komutlari",
+            "Bir alt komut secin: `olustur`, `sil`, `nuke`, `slowmode`.",
+            COLOR_INFO,
+            thumbnail_url=bot_thumbnail(ctx.bot),
+            footer=_footer("kanal"),
+            fields=[("Alt Komutlar", "`/kanal olustur` · `/kanal sil` · `/kanal nuke` · `/kanal slowmode`", False)],
+        ), ephemeral=True)
+
+
+    @kanal_group.command(
         name="slowmode",
         aliases=["yavasmod", "slow"],
         description="Kanalın yavaş mod (slowmode) süresini ayarlar",
@@ -712,9 +733,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         seconds: str = "0",
         channel: typing.Optional[discord.TextChannel] = None,
     ) -> None:
-        """Kanal yavaş mod bekleme süresini ayarlar.
+        """Set the channel slowmode delay.
 
-**Kullanım:** `{prefix}slowmode <saniye/off> [#kanal]` • `/slowmode seconds:10 channel:#kanal`"""
+**Usage:** `{prefix}kanal slowmode <saniye/off> [#kanal]` • `/kanal slowmode seconds:10 channel:#kanal`
+Legacy prefix `f.slowmode` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         target_channel = channel or ctx.channel
@@ -726,7 +748,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         else:
             return await ctx.send(
                 embed=usage_embed(
-                    "/slowmode seconds:10",
+                    "/kanal slowmode seconds:10",
                     description="Geçersiz süre. Örnek: `5`, `60` ya da `off`.",
                     thumbnail_url=thumb,
                 ),
@@ -738,7 +760,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ Geçersiz Süre",
                 "Yavaş mod süresi 0 ile 21600 saniye (6 saat) arasında olmalıdır.",
                 thumbnail_url=thumb,
-                footer=_footer("slowmode"),
+                footer=_footer("kanal slowmode"),
             ))
 
         try:
@@ -750,7 +772,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                     "⚡ Yavaş Mod Kapatıldı",
                     f"{target_channel.mention} kanalında yavaş mod devre dışı bırakıldı.",
                     thumbnail_url=thumb,
-                    footer=_footer("slowmode"),
+                    footer=_footer("kanal slowmode"),
                 )
             else:
                 embed = standard_embed(
@@ -758,7 +780,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                     f"{target_channel.mention} kanalında üyeler her **{delay}** saniyede bir mesaj atabilir.",
                     COLOR_INFO,
                     thumbnail_url=thumb,
-                    footer=_footer("slowmode"),
+                    footer=_footer("kanal slowmode"),
                     fields=[
                         ("Kanal", target_channel.mention, True),
                         ("Bekleme", f"**{delay}** saniye", True),
@@ -773,11 +795,41 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ Hata",
                 "Kanal yavaş modu güncellenemedi.",
                 thumbnail_url=thumb,
-                footer=_footer("slowmode"),
+                footer=_footer("kanal slowmode"),
             ))
 
+
+    # Legacy prefix-only shims for channel commands (no slash slot).
+    @commands.command(name="create_channel", description="Sunucuda yeni bir metin kanalı oluşturur (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(manage_channels=True)
+    async def create_channel_prefix(self, ctx: commands.Context, *, channel_name: str) -> None:
+        """Legacy prefix alias for `/kanal olustur` (same leaf body)."""
+        await self.create_channel(ctx, channel_name=channel_name)
+
+    @commands.command(name="delete_channel", description="Belirtilen metin kanalını kalıcı olarak siler (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(manage_channels=True)
+    async def delete_channel_prefix(self, ctx: commands.Context, channel: discord.TextChannel) -> None:
+        """Legacy prefix alias for `/kanal sil` (same leaf body)."""
+        await self.delete_channel(ctx, channel)
+
+    @commands.command(name="nuke", description="Kanalı klonlayıp eski kanalı silerek sıfırlar (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(manage_channels=True)
+    async def nuke_prefix(self, ctx: commands.Context, channel: typing.Optional[discord.TextChannel] = None) -> None:
+        """Legacy prefix alias for `/kanal nuke` (same leaf body)."""
+        await self.nuke(ctx, channel)
+
+    @commands.command(name="slowmode", aliases=["yavasmod", "slow"], description="Kanalın yavaş mod (slowmode) süresini ayarlar (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(manage_channels=True)
+    async def slowmode_prefix(self, ctx: commands.Context, seconds: str = "0", channel: typing.Optional[discord.TextChannel] = None) -> None:
+        """Legacy prefix alias for `/kanal slowmode` (same leaf body)."""
+        await self.slowmode(ctx, seconds, channel)
+
     # ==================================================================
-    # Uyarı sistemi
+    # Warning system (/warn direct; /kayit group below)
     # ==================================================================
 
     @commands.hybrid_command(
@@ -860,7 +912,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 f"📋 {user.display_name} — Uyarılar",
                 "Bu kullanıcının uyarısı yok.",
                 COLOR_NEUTRAL,
-                footer="Kumiho • /warns",
+                footer="Kumiho • /kayit uyarilar",
             )
 
         description = ""
@@ -875,12 +927,32 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             f"📋 {user.display_name} — Uyarılar ({len(rows)} toplam)",
             description.strip(),
             COLOR_WARNING,
-            footer="Kumiho • /warns",
+            footer="Kumiho • /kayit uyarilar",
         )
 
-    @commands.hybrid_command(
-        name="warns",
-        aliases=["warnlist"],
+    @commands.hybrid_group(
+        name="kayit",
+        invoke_without_command=True,
+        description="Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)",
+    )
+    @kumiho_check("owner")
+    async def kayit_group(self, ctx: commands.Context) -> None:
+        """Records group entry point: list sub-commands.
+
+        **Usage:** `{prefix}kayit <liste|uyarilar|uyari-sil>` • `/kayit liste limit:10`"""
+        await ctx.defer(ephemeral=True)
+        await ctx.send(embed=standard_embed(
+            "Kayit Komutlari",
+            "Bir alt komut secin: `liste` (mod kayitlari), `uyarilar`, `uyari-sil`.",
+            COLOR_INFO,
+            thumbnail_url=bot_thumbnail(ctx.bot),
+            footer=_footer("kayit"),
+            fields=[("Alt Komutlar", "`/kayit liste` · `/kayit uyarilar` · `/kayit uyari-sil`", False)],
+        ), ephemeral=True)
+
+    @kayit_group.command(
+        name="uyarilar",
+        aliases=["warns", "warnlist"],
         description="Bir üyenin uyarı kayıtlarını listeler",
     )
     @kumiho_check("owner")
@@ -892,15 +964,16 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         ctx: commands.Context,
         user: typing.Optional[discord.Member] = None,
     ) -> None:
-        """Bir kullanıcının uyarılarını listeler.
+        """List a member's warnings.
 
-**Kullanım:** `{prefix}warns [@üye]` • `/warns user:@üye`"""
+**Usage:** `{prefix}kayit uyarilar [@üye]` • `/kayit uyarilar user:@üye`
+Legacy prefix `f.warns` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user is None:
             await ctx.send(
                 embed=usage_embed(
-                    "/warns user:@üye",
+                    "/kayit uyarilar user:@üye",
                     description="Kimin uyarılarını görmek istediğinizi seçin: aşağıdaki listeden bir üye seçin.",
                     thumbnail_url=thumb,
                 ),
@@ -910,18 +983,20 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             return
         await ctx.send(embed=await self._warns_embed(ctx.guild, user))
 
-    @commands.hybrid_command(
-        name="clearwarn",
+    @kayit_group.command(
+        name="uyari-sil",
+        aliases=["clearwarn"],
         description="Tek bir uyarı kaydını sistemden siler",
     )
     @kumiho_check("owner")
     @app_commands.describe(
-        warn_id="Silinecek uyarının numarası (`/warns` çıktısındaki #ID)",
+        warn_id="Silinecek uyarının numarası (`/kayit uyarilar` çıktısındaki #ID)",
     )
     async def clearwarn(self, ctx: commands.Context, warn_id: int) -> None:
-        """Uyarı kaydını siler.
+        """Delete a warning record.
 
-**Kullanım:** `{prefix}clearwarn <uyarı_id>` • `/clearwarn warn_id:12`"""
+**Usage:** `{prefix}kayit uyari-sil <uyarı_id>` • `/kayit uyari-sil warn_id:12`
+Legacy prefix `f.clearwarn` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         row = await self.bot.db.fetchone(
@@ -934,7 +1009,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ Bulunamadı",
                 f"`#{warn_id}` numaralı uyarı bu sunucuda yok.",
                 thumbnail_url=thumb,
-                footer=_footer("clearwarn"),
+                footer=_footer("kayit uyari-sil"),
             ))
 
         await self.bot.db.execute(
@@ -948,17 +1023,39 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             "✅ Uyarı Silindi",
             f"`#{warn_id}` numaralı uyarı kaldırıldı.",
             thumbnail_url=thumb,
-            footer=_footer("clearwarn"),
+            footer=_footer("kayit uyari-sil"),
             fields=[("Uyarı ID", f"`#{warn_id}`", True), ("Yetkili", ctx.author.mention, True)],
         )
         await ctx.send(embed=embed)
 
     # ==================================================================
-    # Ses komutları
+    # Voice commands (slash group /ses; legacy prefix shims after vmove)
     # ==================================================================
 
-    @commands.hybrid_command(
-        name="vmute",
+    @commands.hybrid_group(
+        name="ses",
+        invoke_without_command=True,
+        description="Ses kanali komutlarini yonetir (mute, deafen, move vb.)",
+    )
+    @kumiho_check("owner")
+    async def ses_group(self, ctx: commands.Context) -> None:
+        """Voice group entry point: list sub-commands.
+
+        **Usage:** `{prefix}ses <mute|unmute|deafen|undeafen|disconnect|move>`
+        • `/ses mute user:@üye reason:sebep`"""
+        await ctx.defer(ephemeral=True)
+        await ctx.send(embed=standard_embed(
+            "Ses Komutlari",
+            "Bir alt komut secin: `mute`, `unmute`, `deafen`, `undeafen`, `disconnect`, `move`.",
+            COLOR_INFO,
+            thumbnail_url=bot_thumbnail(ctx.bot),
+            footer=_footer("ses"),
+            fields=[("Alt Komutlar", "`/ses mute` · `/ses unmute` · `/ses deafen` · `/ses undeafen` · `/ses disconnect` · `/ses move`", False)],
+        ), ephemeral=True)
+
+    @ses_group.command(
+        name="mute",
+        aliases=["vmute"],
         description="Bir üyeyi ses kanalında susturur",
     )
     @kumiho_check("owner")
@@ -970,9 +1067,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
     async def vmute(
         self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
     ) -> None:
-        """Kullanıcıyı ses kanalında susturur.
+        """Mute a member in a voice channel.
 
-**Kullanım:** `{prefix}vmute <@üye> [sebep]` • `/vmute user:@üye reason:sebep`"""
+**Usage:** `{prefix}ses mute <@üye> [sebep]` • `/ses mute user:@üye reason:sebep`
+Legacy prefix `f.vmute` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -980,7 +1078,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vmute"),
+                footer=_footer("ses mute"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -989,7 +1087,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vmute"),
+                footer=_footer("ses mute"),
             ))
         await user.edit(mute=True, reason=reason)
         await self._log(ctx, "VOICE_MUTE", user.id, reason)
@@ -998,12 +1096,13 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             f"{user.mention} ses kanalında susturuldu.\n**Sebep:** {reason}",
             COLOR_WARNING,
             thumbnail_url=thumb,
-            footer=_footer("vmute"),
+            footer=_footer("ses mute"),
             fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="vunmute",
+    @ses_group.command(
+        name="unmute",
+        aliases=["vunmute"],
         description="Bir üyenin ses kanalı susturmasını kaldırır",
     )
     @kumiho_check("owner")
@@ -1015,9 +1114,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
     async def vunmute(
         self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
     ) -> None:
-        """Kullanıcının ses susturmasını kaldırır.
+        """Unmute a member in a voice channel.
 
-**Kullanım:** `{prefix}vunmute <@üye> [sebep]` • `/vunmute user:@üye reason:sebep`"""
+**Usage:** `{prefix}ses unmute <@üye> [sebep]` • `/ses unmute user:@üye reason:sebep`
+Legacy prefix `f.vunmute` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -1025,7 +1125,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vunmute"),
+                footer=_footer("ses unmute"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -1034,7 +1134,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vunmute"),
+                footer=_footer("ses unmute"),
             ))
         await user.edit(mute=False, reason=reason)
         await self._log(ctx, "VOICE_UNMUTE", user.id, reason)
@@ -1042,12 +1142,13 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             "🔊 Ses Açıldı",
             f"{user.mention} ses susturması kaldırıldı.\n**Sebep:** {reason}",
             thumbnail_url=thumb,
-            footer=_footer("vunmute"),
+            footer=_footer("ses unmute"),
             fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="vdeafen",
+    @ses_group.command(
+        name="deafen",
+        aliases=["vdeafen"],
         description="Bir üyeyi ses kanalında sağırlaştırır",
     )
     @kumiho_check("owner")
@@ -1059,9 +1160,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
     async def vdeafen(
         self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
     ) -> None:
-        """Kullanıcıyı ses kanalında sağırlaştırır.
+        """Deafen a member in a voice channel.
 
-**Kullanım:** `{prefix}vdeafen <@üye> [sebep]` • `/vdeafen user:@üye reason:sebep`"""
+**Usage:** `{prefix}ses deafen <@üye> [sebep]` • `/ses deafen user:@üye reason:sebep`
+Legacy prefix `f.vdeafen` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -1069,7 +1171,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vdeafen"),
+                footer=_footer("ses deafen"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -1078,7 +1180,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vdeafen"),
+                footer=_footer("ses deafen"),
             ))
         await user.edit(deafen=True, reason=reason)
         await self._log(ctx, "VOICE_DEAFEN", user.id, reason)
@@ -1087,12 +1189,13 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             f"{user.mention} ses kanalında sağırlaştırıldı.\n**Sebep:** {reason}",
             COLOR_WARNING,
             thumbnail_url=thumb,
-            footer=_footer("vdeafen"),
+            footer=_footer("ses deafen"),
             fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="vundeafen",
+    @ses_group.command(
+        name="undeafen",
+        aliases=["vundeafen"],
         description="Bir üyenin ses kanalı sağırlaştırmasını kaldırır",
     )
     @kumiho_check("owner")
@@ -1104,9 +1207,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
     async def vundeafen(
         self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
     ) -> None:
-        """Kullanıcının sağırlaştırmasını kaldırır.
+        """Undeafen a member in a voice channel.
 
-**Kullanım:** `{prefix}vundeafen <@üye> [sebep]` • `/vundeafen user:@üye reason:sebep`"""
+**Usage:** `{prefix}ses undeafen <@üye> [sebep]` • `/ses undeafen user:@üye reason:sebep`
+Legacy prefix `f.vundeafen` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -1114,7 +1218,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vundeafen"),
+                footer=_footer("ses undeafen"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -1123,7 +1227,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vundeafen"),
+                footer=_footer("ses undeafen"),
             ))
         await user.edit(deafen=False, reason=reason)
         await self._log(ctx, "VOICE_UNDEAFEN", user.id, reason)
@@ -1131,12 +1235,13 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             "🔔 Sağırlaştırma Kaldırıldı",
             f"{user.mention} artık sesi duyabilir.\n**Sebep:** {reason}",
             thumbnail_url=thumb,
-            footer=_footer("vundeafen"),
+            footer=_footer("ses undeafen"),
             fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="vdisconnect",
+    @ses_group.command(
+        name="disconnect",
+        aliases=["vdisconnect"],
         description="Bir üyeyi bulunduğu ses kanalından çıkarır",
     )
     @kumiho_check("owner")
@@ -1148,9 +1253,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
     async def vdisconnect(
         self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi"
     ) -> None:
-        """Kullanıcıyı ses kanalından atar.
+        """Disconnect a member from their voice channel.
 
-**Kullanım:** `{prefix}vdisconnect <@üye> [sebep]` • `/vdisconnect user:@üye reason:sebep`"""
+**Usage:** `{prefix}ses disconnect <@üye> [sebep]` • `/ses disconnect user:@üye reason:sebep`
+Legacy prefix `f.vdisconnect` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -1158,7 +1264,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vdisconnect"),
+                footer=_footer("ses disconnect"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -1167,14 +1273,14 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vdisconnect"),
+                footer=_footer("ses disconnect"),
             ))
         if not user.voice.channel.permissions_for(ctx.author).move_members:
             return await ctx.send(embed=error_embed(
                 "❌ Yetki Hatası",
                 "Kullanıcının bulunduğu ses kanalında üyeleri taşıma yetkiniz yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vdisconnect"),
+                footer=_footer("ses disconnect"),
             ))
         await user.move_to(None, reason=reason)
         await self._log(ctx, "VOICE_DISCONNECT", user.id, reason)
@@ -1182,12 +1288,13 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             "🚪 Ses Kanalından Atıldı",
             f"{user.mention} ses kanalından çıkarıldı.\n**Sebep:** {reason}",
             thumbnail_url=thumb,
-            footer=_footer("vdisconnect"),
+            footer=_footer("ses disconnect"),
             fields=[("Hedef Üye", f"{user} (`{user.id}`)", True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="vmove",
+    @ses_group.command(
+        name="move",
+        aliases=["vmove"],
         description="Bir üyeyi başka bir ses kanalına taşır",
     )
     @kumiho_check("owner")
@@ -1205,9 +1312,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         *,
         reason: str = "Belirtilmedi",
     ) -> None:
-        """Kullanıcıyı başka bir ses kanalına taşır.
+        """Move a member to another voice channel.
 
-**Kullanım:** `{prefix}vmove <@üye> <#ses-kanalı> [sebep]` • `/vmove user:@üye channel:ses reason:sebep`"""
+**Usage:** `{prefix}ses move <@üye> <#ses-kanalı> [sebep]` • `/ses move user:@üye channel:ses reason:sebep`
+Legacy prefix `f.vmove` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if user == ctx.author or user == self.bot.user:
@@ -1215,7 +1323,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ İşlem Başarısız",
                 "Kendinize veya bota işlem yapamazsınız.",
                 thumbnail_url=thumb,
-                footer=_footer("vmove"),
+                footer=_footer("ses move"),
             ))
         if not await self.can_moderate(ctx, user):
             return
@@ -1224,21 +1332,21 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ Ses Kanalında Değil",
                 "Kullanıcı bir ses kanalında yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vmove"),
+                footer=_footer("ses move"),
             ))
         if not user.voice.channel.permissions_for(ctx.author).move_members:
             return await ctx.send(embed=error_embed(
                 "❌ Yetki Hatası",
                 "Kullanıcının bulunduğu ses kanalında üyeleri taşıma yetkiniz yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vmove"),
+                footer=_footer("ses move"),
             ))
         if not channel.permissions_for(ctx.author).connect:
             return await ctx.send(embed=error_embed(
                 "❌ Yetki Hatası",
                 "Hedef ses kanalına bağlanma yetkiniz yok.",
                 thumbnail_url=thumb,
-                footer=_footer("vmove"),
+                footer=_footer("ses move"),
             ))
         await user.move_to(channel, reason=reason)
         await self._log(ctx, "VOICE_MOVE", user.id, f"→ #{channel.name} | {reason}")
@@ -1246,7 +1354,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             "📢 Kullanıcı Taşındı",
             f"{user.mention} → {channel.mention}\n**Sebep:** {reason}",
             thumbnail_url=thumb,
-            footer=_footer("vmove"),
+            footer=_footer("ses move"),
             fields=[
                 ("Hedef Üye", f"{user} (`{user.id}`)", True),
                 ("Yeni Kanal", channel.mention, True),
@@ -1254,12 +1362,57 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             ],
         ))
 
+
+    # Legacy prefix-only shims for voice commands (no slash slot).
+    @commands.command(name="vmute", description="Bir üyeyi ses kanalında susturur (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(mute_members=True)
+    async def vmute_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses mute` (same leaf body)."""
+        await self.vmute(ctx, user, reason=reason)
+
+    @commands.command(name="vunmute", description="Bir üyenin ses kanalı susturmasını kaldırır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(mute_members=True)
+    async def vunmute_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses unmute` (same leaf body)."""
+        await self.vunmute(ctx, user, reason=reason)
+
+    @commands.command(name="vdeafen", description="Bir üyeyi ses kanalında sağırlaştırır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(deafen_members=True)
+    async def vdeafen_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses deafen` (same leaf body)."""
+        await self.vdeafen(ctx, user, reason=reason)
+
+    @commands.command(name="vundeafen", description="Bir üyenin ses kanalı sağırlaştırmasını kaldırır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(deafen_members=True)
+    async def vundeafen_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses undeafen` (same leaf body)."""
+        await self.vundeafen(ctx, user, reason=reason)
+
+    @commands.command(name="vdisconnect", description="Bir üyeyi bulunduğu ses kanalından çıkarır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(move_members=True)
+    async def vdisconnect_prefix(self, ctx: commands.Context, user: discord.Member, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses disconnect` (same leaf body)."""
+        await self.vdisconnect(ctx, user, reason=reason)
+
+    @commands.command(name="vmove", description="Bir üyeyi başka bir ses kanalına taşır (eski prefix yolu)")
+    @kumiho_check("owner")
+    @commands.bot_has_permissions(move_members=True)
+    async def vmove_prefix(self, ctx: commands.Context, user: discord.Member, channel: discord.VoiceChannel, *, reason: str = "Belirtilmedi") -> None:
+        """Legacy prefix alias for `/ses move` (same leaf body)."""
+        await self.vmove(ctx, user, channel, reason=reason)
+
     # ==================================================================
-    # Kanal komutları
+    # Channel commands (slash group /kanal; legacy prefix shims below)
     # ==================================================================
 
-    @commands.hybrid_command(
-        name="create_channel",
+    @kanal_group.command(
+        name="olustur",
+        aliases=["create_channel"],
         description="Sunucuda yeni bir metin kanalı oluşturur",
     )
     @kumiho_check("owner")
@@ -1268,9 +1421,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         channel_name="Oluşturulacak metin kanalının adı",
     )
     async def create_channel(self, ctx: commands.Context, *, channel_name: str) -> None:
-        """Sunucuda yeni bir metin kanalı oluşturur.
+        """Create a new text channel in the server.
 
-**Kullanım:** `{prefix}create_channel <kanal-adı>` • `/create_channel channel_name:duyurular`"""
+**Usage:** `{prefix}kanal olustur <kanal-adı>` • `/kanal olustur channel_name:duyurular`
+Legacy prefix `f.create_channel` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         channel = await ctx.guild.create_text_channel(name=channel_name)
@@ -1279,12 +1433,13 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             "✅ Kanal Oluşturuldu",
             f"{channel.mention} başarıyla oluşturuldu.",
             thumbnail_url=thumb,
-            footer=_footer("create_channel"),
+            footer=_footer("kanal olustur"),
             fields=[("Kanal", channel.mention, True), ("Yetkili", ctx.author.mention, True)],
         ))
 
-    @commands.hybrid_command(
-        name="delete_channel",
+    @kanal_group.command(
+        name="sil",
+        aliases=["delete_channel"],
         description="Belirtilen metin kanalını kalıcı olarak siler",
     )
     @kumiho_check("owner")
@@ -1295,9 +1450,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
     async def delete_channel(
         self, ctx: commands.Context, channel: discord.TextChannel
     ) -> None:
-        """Bir metin kanalını siler.
+        """Delete a text channel.
 
-**Kullanım:** `{prefix}delete_channel <#kanal>` • `/delete_channel channel:#kanal`"""
+**Usage:** `{prefix}kanal sil <#kanal>` • `/kanal sil channel:#kanal`
+Legacy prefix `f.delete_channel` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         if not channel.permissions_for(ctx.author).manage_channels:
@@ -1305,7 +1461,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ Yetki Hatası",
                 "Bu kanalı silme yetkiniz yok.",
                 thumbnail_url=thumb,
-                footer=_footer("delete_channel"),
+                footer=_footer("kanal sil"),
             ))
         channel_id = channel.id
         channel_name = channel.name
@@ -1313,10 +1469,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             "🗑️ Kanal Silindi",
             f"`#{channel_name}` kanalı silindi.",
             thumbnail_url=thumb,
-            footer=_footer("delete_channel"),
+            footer=_footer("kanal sil"),
             fields=[("Kanal", f"`#{channel_name}`", True), ("Yetkili", ctx.author.mention, True)],
         )
-        # Kanal silindikten sonra yanıt gönderilemeyeceği için yanıt önce gider.
+        # Reply BEFORE deleting the channel (no followup possible afterwards).
         if getattr(ctx.channel, "id", None) == channel_id:
             await ctx.send(embed=embed, ephemeral=True)
             await channel.delete()
@@ -1325,7 +1481,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             await ctx.send(embed=embed, ephemeral=True)
         await self._log(ctx, "DELETE_CHANNEL", channel_id, channel_name)
 
-    @commands.hybrid_command(
+    @kanal_group.command(
         name="nuke",
         description="Kanalı klonlayıp eski kanalı silerek sıfırlar",
     )
@@ -1337,9 +1493,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
     async def nuke(
         self, ctx: commands.Context, channel: typing.Optional[discord.TextChannel] = None
     ) -> None:
-        """Kanalı sıfırlar (klon + eski kanalı sil).
+        """Reset a channel (clone + delete the old channel).
 
-**Kullanım:** `{prefix}nuke [#kanal]` • `/nuke channel:#kanal`"""
+**Usage:** `{prefix}kanal nuke [#kanal]` • `/kanal nuke channel:#kanal`
+Legacy prefix `f.nuke` kept via prefix-only shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         target_channel = channel or ctx.channel
@@ -1348,17 +1505,17 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                 "❌ Yetki Hatası",
                 "Bu kanalı sıfırlama (nuke) yetkiniz yok.",
                 thumbnail_url=thumb,
-                footer=_footer("nuke"),
+                footer=_footer("kanal nuke"),
             ))
         pos = target_channel.position
 
         new_channel = await target_channel.clone(reason=f"Nuke by {ctx.author}")
-        # Eski kanal silinmeden etkileşim yanıtı gönderilir.
+        # Send the interaction reply BEFORE deleting the old channel.
         await ctx.send(embed=success_embed(
             "☢️ Kanal Sıfırlandı",
             f"Kanal **{ctx.author}** tarafından nukelendi; yeni kanal: {new_channel.mention}",
             thumbnail_url=thumb,
-            footer=_footer("nuke"),
+            footer=_footer("kanal nuke"),
             fields=[
                 ("Eski Kanal", f"`#{target_channel.name}`", True),
                 ("Yeni Kanal", new_channel.mention, True),
@@ -1373,18 +1530,32 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
             f"Kanal **{ctx.author}** tarafından nukelendi.",
             COLOR_WARNING,
             thumbnail_url=thumb,
-            footer=_footer("nuke"),
+            footer=_footer("kanal nuke"),
         )
         await new_channel.send(embed=announcement)
         await self._log(ctx, "NUKE", new_channel.id, f"Kanal sıfırlandı: {new_channel.name}")
 
+
+    # Legacy prefix-only shims for record commands (no slash slot).
+    @commands.command(name="warns", aliases=["warnlist"], description="Bir üyenin uyarı kayıtlarını listeler (eski prefix yolu)")
+    @kumiho_check("owner")
+    async def warns_prefix(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None) -> None:
+        """Legacy prefix alias for `/kayit uyarilar` (same leaf body)."""
+        await self.warns(ctx, user)
+
+    @commands.command(name="clearwarn", description="Tek bir uyarı kaydını sistemden siler (eski prefix yolu)")
+    @kumiho_check("owner")
+    async def clearwarn_prefix(self, ctx: commands.Context, warn_id: int) -> None:
+        """Legacy prefix alias for `/kayit uyari-sil` (same leaf body)."""
+        await self.clearwarn(ctx, warn_id)
+
     # ==================================================================
-    # Mod log geçmişi
+    # Mod log history (slash group /kayit, sub-command liste)
     # ==================================================================
 
-    @commands.hybrid_command(
-        name="modlogs",
-        aliases=["history", "modlog"],
+    @kayit_group.command(
+        name="liste",
+        aliases=["modlogs", "history", "modlog"],
         description="Sunucunun moderasyon işlem geçmişini listeler",
     )
     @kumiho_check("owner")
@@ -1398,10 +1569,10 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         user: typing.Optional[discord.Member] = None,
         limit: int = 10,
     ) -> None:
-        """Sunucunun mod eylem geçmişini gösterir.
+        """Show the server's moderation action history.
 
-**Kullanım:** `{prefix}modlogs [@üye] [limit]` • `/modlogs user:@üye limit:10`
-Aliaslar: `f.modlog`, `f.history`"""
+**Usage:** `{prefix}kayit liste [@üye] [limit]` • `/kayit liste user:@üye limit:10`
+Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below."""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         rows = await self.bot.db.fetch_admin_events(
@@ -1416,7 +1587,7 @@ Aliaslar: `f.modlog`, `f.history`"""
                 "Hiçbir kayıt bulunamadı.",
                 COLOR_NEUTRAL,
                 thumbnail_url=thumb,
-                footer=_footer("modlogs"),
+                footer=_footer("kayit liste"),
             ))
 
         title = f"📜 Mod Log{f' — {user.display_name}' if user else ''}"
@@ -1434,9 +1605,16 @@ Aliaslar: `f.modlog`, `f.history`"""
             description.strip(),
             COLOR_INFO,
             thumbnail_url=thumb,
-            footer=f"{_footer('modlogs')} • {len(rows)} kayıt",
+            footer=f"{_footer('kayit liste')} • {len(rows)} kayıt",
         )
         await ctx.send(embed=embed)
+
+
+    @commands.command(name="modlogs", aliases=["history", "modlog"], description="Sunucunun moderasyon işlem geçmişini listeler (eski prefix yolu)")
+    @kumiho_check("owner")
+    async def modlogs_prefix(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, limit: int = 10) -> None:
+        """Legacy prefix alias for `/kayit liste` (same leaf body)."""
+        await self.modlogs(ctx, user, limit)
 
     # ==================================================================
     # Panel
