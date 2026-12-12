@@ -670,3 +670,9 @@
 - Kullanim taramasi notu: wallet yolunu string olarak tasiyan baska yer yok (repo geneli tarama: yalniz bu 2 dosya). 182 worktree'nin hicbiri detached degil; 44 zip-worktree index'i temizlendi; t_3a3f2d07 (eszamanli running web_sessions) branch'i de rewrite'a dahil oldu - yeni commit'leri yeni tarihe baglanir, commit-map FINAL-4'un.
 - Commit: `night/wallet-history-purge` dalinda (yeni main f165c9f uzerinden) - hash kanban_complete ozetinde. Push/deploy/force-push YOK.
 - Kalan insan isi: Oracle wallet yenileme + DB sifre rotate + sunucuda core/wallet guncelleme + pm2 restart (WALLET-ROTATE.md §2-4), SONRASINDA ayri adim remote rewrite (§5) ve pre-purge yedek aynasinin imhasi (§6).
+
+## 2026-12-12 20:12 I18N-2 prefix komutlari ingilizce yapma arastirmasi (t_c17ec5d9)
+- Komut: `Commands/**/*.py` AST envanteri (299 tanim) + elle TR siniflama; `core/checks.py` _permission_key, `main.py` registry/MyHelp, hardcoded kullanim metinleri grep ile dogrulandi. Urun kodu/test/DB degisikligi YOK (doc-only).
+- Bulgu: birincil adi Turkce 23 tanim (+2 slash grup adi): hybrid 8, prefix-only 3, slash-only 12; ayrica 12 Turkce alias (10 tanim). Onerilen EN harita + fazlar + alias suresi (prefix alias = suresiz/gozden gecirme 12 ay; slash'te alias olmadigi icin tek-sefer tasima onerisi) belgede.
+- Kritik risk: kok rename `command_permissions.command_name` (kok qualified_name) satirlarini yetim birakir; idempotent old->new tasima + `komut_adi` kanoniklestirme sarti §4'te. Registry acilista kendini yeniler (`main.py` DELETE+walk_commands).
+- Cikti: `docs/night-shift/i18n-research/02-prefix-ingilizce.md` (kendi branch'inde commit'li, push/deploy YOK).
