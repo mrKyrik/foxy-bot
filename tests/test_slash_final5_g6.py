@@ -13,6 +13,8 @@ PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+os.environ.setdefault("TOKEN", "dummy-token-for-test")  # main.py import requires it
+
 import discord  # noqa: E402
 from discord.ext import commands  # noqa: E402
 
@@ -325,6 +327,86 @@ class TestTurSlashGrouping(unittest.TestCase):
         asyncio.run(Onboarding.tur.callback(cog, ctx))
         followup.send.assert_awaited_once()
         self.assertTrue(followup.send.await_args.kwargs["ephemeral"])
+
+
+class TestHelpSlashRegistration(unittest.TestCase):
+    def test_register_replaces_builtin_help_idempotently(self) -> None:
+        import main as main_module
+
+        async def _inner():
+            bot = commands.Bot(
+                command_prefix="f.",
+                intents=discord.Intents.all(),
+                help_command=main_module.MyHelp(),
+            )
+            await bot.add_cog(Owner(bot))
+            return bot
+
+        bot = asyncio.run(_inner())
+        try:
+            self.assertTrue(main_module.register_help_slash_command(bot))
+            cmd = bot.get_command("help")
+            self.assertIsInstance(cmd, commands.HybridCommand)
+            self.assertIn("h", cmd.aliases)
+            tree = {c.name: c for c in bot.tree.get_commands()}
+            self.assertIn("help", tree)
+            self.assertEqual([p.name for p in tree["help"].parameters], ["command"])
+            # Second registration is a no-op (load_cogs may run again).
+            self.assertFalse(main_module.register_help_slash_command(bot))
+        finally:
+            asyncio.run(bot.close())
+
+    def test_help_callback_sends_panel_ephemerally_on_slash(self) -> None:
+        import main as main_module
+
+        async def _inner():
+            bot = commands.Bot(
+                command_prefix="f.",
+                intents=discord.Intents.all(),
+                help_command=main_module.MyHelp(),
+            )
+            bot.is_owner = AsyncMock(return_value=False)
+            await bot.add_cog(Owner(bot))
+            return bot
+
+        bot = asyncio.run(_inner())
+        try:
+            main_module.register_help_slash_command(bot)
+            followup = MagicMock()
+            followup.send = AsyncMock(return_value=SimpleNamespace(id=55))
+
+            async def defer(*args, **kwargs):
+                return None
+
+            ctx = SimpleNamespace(
+                bot=bot,
+                guild=SimpleNamespace(owner_id=999),
+                author=SimpleNamespace(
+                    id=7,
+                    mention="<@7>",
+                    guild_permissions=SimpleNamespace(administrator=True),
+                ),
+                channel=MagicMock(),
+                command=bot.get_command("help"),
+                interaction=SimpleNamespace(
+                    followup=followup,
+                    client=bot,
+                    guild=SimpleNamespace(owner_id=999),
+                    user=SimpleNamespace(id=7),
+                    response=SimpleNamespace(send_message=AsyncMock()),
+                ),
+                send=AsyncMock(),
+                defer=defer,
+                clean_prefix="f.",
+            )
+            ctx.interaction._baton = ctx  # hybrid can_run reads the baton ctx
+            asyncio.run(main_module._help_slash_callback(ctx))
+            followup.send.assert_awaited_once()
+            kwargs = followup.send.await_args.kwargs
+            self.assertTrue(kwargs["ephemeral"])
+            self.assertIn("Interactive Help Center", kwargs["embed"].title)
+        finally:
+            asyncio.run(bot.close())
 
 
 if __name__ == "__main__":

@@ -700,3 +700,9 @@
 - Etki analizi: HelpTourView/build_tour_landing_embed importlari ayni; tur metod adi/imzasi korundu (panelden dogrudan cagri yok, tarama: yalniz cog_command_error).
 - Test: TestTurSlashGrouping (hybrid kayit + alias + cooldown korunuyor, prefix yolu landing view gonderiyor, slash yolu ephemeral followup). Dosya toplami 15 passed.
 - Sonuc: /tur slotu +1 (plan 8->5 hesabindaki gibi). Push/deploy yok.
+
+## 2026-12-12 22:0x FINAL5-G6 adim 5: /help hibrit kaydi (main.py, mevcut MyHelp) (t_c2b9992f)
+- Etki analizi: built-in help komutu ile ayni isimli hybrid komut CommandRegistrationError veriyor (deneyle dogrulandi). Cozum: load_cogs icinde, overflow-wrap penceresinde register_help_slash_command(bot) built-in help'i kaldirip cog'suz HybridCommand(name="help", aliases=["h"]) kaydediyor (idempotent guard: zaten HybridCommand ise dokunma). _slash_overflow mantigi DEGISMADI; /help diger komutlarla ayni slot/overflow yarina giriyor.
+- Govde: _help_slash_callback ilk satir defer(ephemeral=True), taze MyHelp() + context + _EphemeralHelpDestination (slash: followup ephemeral, prefix: ctx.send) ile mevcut command_callback/send_bot_help akisini aynen suruyor. Opsiyonel `command` str parametresi (describe'li) -> MyHelp'in mevcut tek-komut yolu. Yeni panel/govde yok. f.help prefix yolu hybrid uzerinden surer; cog'suz oldugu icin help mapping'de General grubunda kalir.
+- Test: TestHelpSlashRegistration (kayit built-in'i degistiriyor + idempotent + tree'de help/command parametresi; callback gercek MyHelp akisiyla ephemeral followup'a Interactive Help Center embed'i gonderiyor). Dosya toplami 17 passed.
+- Sonuc: /help slotu +1 (plan 8->5). Push/deploy yok; main.py'de bu blok disinda degisiklik yok.
