@@ -560,3 +560,9 @@
 - pm2 restart Kumiho-Bot + Kumiho-API: ikisi de online. Bot logları: Oracle havuz OK; 22 taşma komutu guild kapsamına taşındı (log uyarıları); setup_hook sync 100 komut; on_ready "Global slash sync tamamlandı: 100 komut"; "Guild slash sync tamamlandı" iki guildde de 22 komut; owner DM gönderildi; "Web API komut registry güncellendi". Cog yüklenemedi hatası yok. (private_voice 'channel123' ERROR'ı 2026-08-27'den beri süren eski hata, değişiklikle ilgisiz.)
 - Registry DB doğrulaması (sunucudan SELECT): bot_commands_registry 243 satır; kick/daily/8ball/sync/form_olustur/warn/ping kayıtlı (slash/hybrid dahil).
 - Discord'a komut yazılmadı; canlı slash testi kullanıcıda. web_sessions şema kartına (t_3a3f2d07) dokunulmadı.
+
+## [2026-12-12 06:5x] core/embeds _build testleri (t_396bf49e)
+- Etki analizi (öncesi/sonrası): ürün kodu yok, yalnız yeni test dosyası. `git grep "from core.embeds import"` → Commands/economy.py:19-20 (economy_embed alias + error/info/neutral/success/warning) ve tests/test_slash_economy.py:29,173. String dispatch/getattr ile embeds çağrısı yok (web/api/dashboard'daki "success"/"error" isabetleri JSON status alanları, embeds fabrikasıyla ilgisiz). Değişiklik sonrası aynı tarama: yalnız yeni test dosyası eklendi, kırılma yok.
+- Yeni dosya: tests/test_embeds.py (29 test) — fields 2/3 elemanlı + inline varsayılan False, author display_name/display_avatar + str() fallback + avatar-yok/url-yok, thumbnail/image (boş string dahil), footer/command varsayılanları (boş footer → command fallback), her yardımcının emoji+renk sabitleri, timestamp/footer varsayılanı, _build doğrudan.
+- Dogrulama: C:/Python314/python.exe -m pytest tests/test_embeds.py tests/test_slash_economy.py -q → 48 passed (+6 subtest). py_compile OK; import smoke Commands.economy + core.embeds OK. `git diff -- core/embeds.py` boş (0 satır) — ürün kodu değişmedi.
+- Sinirlar: push/deploy/SSH/DB/.env yok. Dal: night/embeds-tests.
