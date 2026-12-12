@@ -5,6 +5,7 @@ import 'cropperjs/dist/cropper.css';
 import { Upload, Check, AlertCircle, RefreshCw, Settings2, Sliders, Sparkles } from 'lucide-react';
 
 import { API_BASE_URL } from '../config';
+import { getApiError } from '../utils/apiError';
 
 const CARD_W = 900;
 const CARD_H = 250;
@@ -277,7 +278,7 @@ const BannerUpload = () => {
         const res  = await fetch(`${API_BASE_URL}/upload-banner`, { method: 'POST', body: fd, signal: AbortSignal.timeout(30000) });
         const data = await res.json();
         if (res.ok) setStatus({ type: 'success', message: data.message ?? 'Rank kartı güncellendi!' });
-        else        setStatus({ type: 'error',   message: data.detail  ?? 'Bir hata oluştu.' });
+        else        setStatus({ type: 'error',   message: getApiError(data, 'Bir hata oluştu.') });
       } catch {
         setStatus({ type: 'error', message: 'Sunucuya bağlanılamadı.' });
       } finally {
