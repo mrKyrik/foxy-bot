@@ -1212,39 +1212,42 @@ class FormWizardState:
         self.roles = []
         self.questions = []
 
-class FormQuestionsModal(discord.ui.Modal, title="Soruları Belirle (Max 5)"):
-    def __init__(self, state: FormWizardState, bot: commands.Bot):
-        super().__init__()
+class FormQuestionsModal(discord.ui.Modal):
+    def __init__(self, state: FormWizardState, bot: commands.Bot, loc=None):
+        loc = _initial_loc(loc)
+        super().__init__(title=t("setup.form.questions_title", loc))
         self.state = state
         self.bot = bot
+        self.loc = loc
 
-        self.q1 = discord.ui.TextInput(label="1. Soru (Zorunlu)", required=True, placeholder="Örn: Yaşınız kaç?", max_length=100)
+        self.q1 = discord.ui.TextInput(label=t("setup.form.question_required_label", loc, n=1), required=True, placeholder=t("setup.form.question_placeholder", loc), max_length=100)
         self.add_item(self.q1)
-        self.q2 = discord.ui.TextInput(label="2. Soru (İsteğe Bağlı)", required=False, max_length=100)
+        self.q2 = discord.ui.TextInput(label=t("setup.form.question_optional_label", loc, n=2), required=False, max_length=100)
         self.add_item(self.q2)
-        self.q3 = discord.ui.TextInput(label="3. Soru (İsteğe Bağlı)", required=False, max_length=100)
+        self.q3 = discord.ui.TextInput(label=t("setup.form.question_optional_label", loc, n=3), required=False, max_length=100)
         self.add_item(self.q3)
-        self.q4 = discord.ui.TextInput(label="4. Soru (İsteğe Bağlı)", required=False, max_length=100)
+        self.q4 = discord.ui.TextInput(label=t("setup.form.question_optional_label", loc, n=4), required=False, max_length=100)
         self.add_item(self.q4)
-        self.q5 = discord.ui.TextInput(label="5. Soru (İsteğe Bağlı)", required=False, max_length=100)
+        self.q5 = discord.ui.TextInput(label=t("setup.form.question_optional_label", loc, n=5), required=False, max_length=100)
         self.add_item(self.q5)
 
     async def on_submit(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         import json
         questions = [self.q1.value]
         if self.q2.value: questions.append(self.q2.value)
         if self.q3.value: questions.append(self.q3.value)
         if self.q4.value: questions.append(self.q4.value)
         if self.q5.value: questions.append(self.q5.value)
-        
+
         self.state.questions = questions
         roles_json = json.dumps(self.state.roles)
         await interaction.response.defer(ephemeral=True)
 
         try:
-            # Form ana ayarları
+            # Main form settings
             await self.bot.db.execute(
-                """INSERT INTO custom_forms 
+                """INSERT INTO custom_forms
                 (form_id, guild_id, title, form_type, channel_id, action_target, auto_approve)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(form_id, guild_id) DO UPDATE SET
@@ -1253,116 +1256,121 @@ class FormQuestionsModal(discord.ui.Modal, title="Soruları Belirle (Max 5)"):
                 self.state.form_id, self.state.guild_id, self.state.title, self.state.form_type,
                 self.state.channel_id, self.state.action_target, self.state.auto_approve
             )
-            
-            # Mevcut soruları temizle ve yenilerini ekle
+
+            # Clear existing questions and add the new ones
             await self.bot.db.execute("DELETE FROM form_questions WHERE guild_id=? AND form_id=?", self.state.guild_id, self.state.form_id)
             for q in self.state.questions:
                 await self.bot.db.execute("INSERT INTO form_questions (guild_id, form_id, question_text) VALUES (?, ?, ?)", self.state.guild_id, self.state.form_id, q)
-                
-            # Eğer rol formuysa, form_roles içine kaydetmeli (ama şuan json array string olarak başka bir yöntemle de yönetiliyor olabilir)
-            # Kumiho'nun form_roles yapısı yok gibi, rolleri form_type=2 ise action_target içine json olarak kaydedebiliriz veya ayrı tablo yok.
-            # Web panel API tarafını incelediğimde, roller genellikle 'roles' adında ek bir tabloda tutulmaz, form json içinde döner.
-            # Ancak API payload'ına bakarsak roles form'a bağlanıyor. Şimdilik action_target'e json string olarak kaydedeceğiz.
+
+            # Role forms: roles are stored as a JSON string in action_target
+            # (there is no separate form_roles table; the web panel API reads
+            # roles from the form JSON as well).
             if self.state.form_type == 2:
                 await self.bot.db.execute("UPDATE custom_forms SET action_target=? WHERE guild_id=? AND form_id=?", roles_json, self.state.guild_id, self.state.form_id)
-            
+
             embed = discord.Embed(
-                title="✅ Form Başarıyla Oluşturuldu!",
-                description=f"**{self.state.title}** (`{self.state.form_id}`) başarıyla sisteme kaydedildi.\nWeb Panelinden formu yönetebilir veya aşağıdaki menüden formu bir kanala gönderebilirsiniz (Summon).",
+                title=t("setup.form.created_title", loc),
+                description=t("setup.form.created_body", loc, title=self.state.title, form_id=self.state.form_id),
                 color=discord.Color.green()
             )
-            await interaction.edit_original_response(embed=embed, view=FormSummonView(self.state.form_id, self.state.title, self.bot))
+            await interaction.edit_original_response(embed=embed, view=FormSummonView(self.state.form_id, self.state.title, self.bot, loc=loc))
         except Exception:
-            log.exception("Form kaydi sirasinda hata")
-            await interaction.followup.send("❌ Kayıt sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
+            log.exception("FormQuestionsModal: form save failed")
+            await interaction.followup.send(t("setup.form.save_error", loc), ephemeral=True)
+
 
 class FormSummonView(_GuardedSetupView):
-    def __init__(self, form_id: str, title: str, bot: commands.Bot):
+    def __init__(self, form_id: str, title: str, bot: commands.Bot, loc=None):
         super().__init__(timeout=120)
         self.form_id = form_id
         self.title_text = title
         self.bot = bot
-        
+        self.loc = _initial_loc(loc)
+
         select = discord.ui.ChannelSelect(
             channel_types=[discord.ChannelType.text],
-            placeholder="Formun Gönderileceği (Summon) Kanalı Seçin",
+            placeholder=t("setup.form.summon_placeholder", self.loc),
             min_values=1, max_values=1
         )
         select.callback = self.summon_callback
         self.add_item(select)
 
     async def summon_callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         target_channel_id = str(interaction.data["values"][0])
         await interaction.response.defer()
-        
+
         import json
         import uuid
         action_id = str(uuid.uuid4())
         payload = json.dumps({"form_id": self.form_id, "target_channel_id": target_channel_id})
-        
+
         try:
             await self.bot.db.execute(
                 "INSERT INTO web_actions (action_id, guild_id, action_type, payload, status) VALUES (?, ?, ?, ?, ?)",
                 action_id, str(interaction.guild.id), "summon_form", payload, "pending"
             )
             embed = discord.Embed(
-                title="📤 Form Gönderiliyor",
-                description=f"**{self.title_text}** formu <#{target_channel_id}> kanalına gönderilmesi için sıraya eklendi.\n\nForm mesajı birkaç saniye içinde o kanalda belirecektir!",
+                title=t("setup.form.sending_title", loc),
+                description=t("setup.form.sending_body", loc, title=self.title_text, channel=target_channel_id),
                 color=discord.Color.green()
             )
             await interaction.edit_original_response(embed=embed, view=None)
         except Exception:
-            log.exception("Form summon sirasinda hata")
-            await interaction.edit_original_response(content="❌ Hata oluştu. Lütfen daha sonra tekrar deneyin.", view=None)
+            log.exception("FormSummonView: summon failed")
+            await interaction.edit_original_response(content=t("setup.form.send_error", loc), view=None)
+
 
 class FormStep3View(_GuardedSetupView):
-    def __init__(self, state: FormWizardState, bot: commands.Bot):
+    def __init__(self, state: FormWizardState, bot: commands.Bot, loc=None):
         super().__init__(timeout=300)
         self.state = state
         self.bot = bot
+        self.loc = _initial_loc(loc)
         self.update_components()
 
     def update_components(self):
         self.clear_items()
-        
+        loc = self.loc
+
         log_select = discord.ui.ChannelSelect(
             channel_types=[discord.ChannelType.text],
-            placeholder="Sonuçların/Logların Düşeceği Kanalı Seçin...",
+            placeholder=t("setup.form.log_placeholder", loc),
             min_values=1, max_values=1, row=0
         )
         log_select.callback = self.log_channel_callback
         self.add_item(log_select)
-        
+
         if self.state.form_type == 4:
             pub_select = discord.ui.ChannelSelect(
                 channel_types=[discord.ChannelType.text],
-                placeholder="İtirafların/Gönderilerin Yayınlanacağı Kanal...",
+                placeholder=t("setup.form.pub_placeholder", loc),
                 min_values=1, max_values=1, row=1
             )
             pub_select.callback = self.pub_channel_callback
             self.add_item(pub_select)
-            
-            btn_label = "✅ Oto-Onay Açık" if self.state.auto_approve else "❌ Oto-Onay Kapalı"
+
+            btn_label = t("setup.form.autoapprove_on" if self.state.auto_approve else "setup.form.autoapprove_off", loc)
             btn_style = discord.ButtonStyle.success if self.state.auto_approve else discord.ButtonStyle.danger
             oto_btn = discord.ui.Button(label=btn_label, style=btn_style, row=3)
             oto_btn.callback = self.toggle_auto_approve
             self.add_item(oto_btn)
-            
+
         elif self.state.form_type == 2:
             role_select = discord.ui.RoleSelect(
-                placeholder="Verilecek Rolleri Seçin (Max 25)",
+                placeholder=t("setup.form.roles_placeholder", loc),
                 min_values=1, max_values=25, row=1
             )
             role_select.callback = self.role_callback
             self.add_item(role_select)
-            
-            btn_label = "✅ Oto-Rol Açık" if self.state.auto_approve else "❌ Oto-Rol Kapalı"
+
+            btn_label = t("setup.form.autorole_on" if self.state.auto_approve else "setup.form.autorole_off", loc)
             btn_style = discord.ButtonStyle.success if self.state.auto_approve else discord.ButtonStyle.danger
             oto_btn = discord.ui.Button(label=btn_label, style=btn_style, row=3)
             oto_btn.callback = self.toggle_auto_approve
             self.add_item(oto_btn)
-            
-        next_btn = discord.ui.Button(label="➡️ Devam: Soruları Belirle", style=discord.ButtonStyle.primary, row=4)
+
+        next_btn = discord.ui.Button(label=t("setup.form.next_btn", loc), style=discord.ButtonStyle.primary, row=4)
         next_btn.callback = self.next_step
         self.add_item(next_btn)
 
@@ -1373,138 +1381,173 @@ class FormStep3View(_GuardedSetupView):
     async def pub_channel_callback(self, interaction: discord.Interaction):
         self.state.action_target = str(interaction.data["values"][0])
         await interaction.response.defer()
-        
+
     async def role_callback(self, interaction: discord.Interaction):
         self.state.roles = [str(r) for r in interaction.data["values"]]
         await interaction.response.defer()
-        
+
     async def toggle_auto_approve(self, interaction: discord.Interaction):
         self.state.auto_approve = 0 if self.state.auto_approve == 1 else 1
         self.update_components()
         await interaction.response.edit_message(view=self)
 
     async def next_step(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         if not self.state.channel_id:
-            return await interaction.response.send_message("❌ Lütfen Sonuç/Log kanalını seçin!", ephemeral=True)
+            return await interaction.response.send_message(t("setup.form.need_log_channel", loc), ephemeral=True)
         if self.state.form_type == 4 and not self.state.action_target:
-            return await interaction.response.send_message("❌ Lütfen yayın kanalını seçin!", ephemeral=True)
+            return await interaction.response.send_message(t("setup.form.need_pub_channel", loc), ephemeral=True)
         if self.state.form_type == 2 and not self.state.roles:
-            return await interaction.response.send_message("❌ Lütfen en az bir rol seçin!", ephemeral=True)
-            
-        modal = FormQuestionsModal(self.state, self.bot)
+            return await interaction.response.send_message(t("setup.form.need_role", loc), ephemeral=True)
+
+        modal = FormQuestionsModal(self.state, self.bot, loc=loc)
         await interaction.response.send_modal(modal)
 
+
 class FormTypeSelectView(_GuardedSetupView):
-    def __init__(self, state: FormWizardState, bot: commands.Bot):
+    def __init__(self, state: FormWizardState, bot: commands.Bot, loc=None):
         super().__init__(timeout=300)
         self.state = state
         self.bot = bot
-        
+        loc = _initial_loc(loc)
+        self.loc = loc
+
         options = [
-            discord.SelectOption(label="Normal Başvuru Formu", description="Loglanır, onay/ret edilebilir.", emoji="📝", value="1"),
-            discord.SelectOption(label="Rol Seçimli Form", description="Başvurana seçili rolleri verir.", emoji="🎭", value="2"),
-            discord.SelectOption(label="Otomatik Yayın Formu", description="İtiraf sistemi vb.", emoji="📢", value="4"),
+            discord.SelectOption(label=t("setup.form.type_opt_standard_label", loc), description=t("setup.form.type_opt_standard_desc", loc), emoji="📝", value="1"),
+            discord.SelectOption(label=t("setup.form.type_opt_role_label", loc), description=t("setup.form.type_opt_role_desc", loc), emoji="🎭", value="2"),
+            discord.SelectOption(label=t("setup.form.type_opt_auto_label", loc), description=t("setup.form.type_opt_auto_desc", loc), emoji="📢", value="4"),
         ]
-        select = discord.ui.Select(placeholder="Form Tipini Seçin...", min_values=1, max_values=1, options=options)
+        select = discord.ui.Select(placeholder=t("setup.form.type_placeholder", loc), min_values=1, max_values=1, options=options)
         select.callback = self.select_callback
         self.add_item(select)
-        
+
     async def select_callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         self.state.form_type = int(interaction.data["values"][0])
-        
+
         embed = discord.Embed(
-            title="⚙️ Adım 3: Kanallar ve Ayarlar",
-            description="Sonuç log kanalını ve form tipine özel diğer ayarları seçin.",
+            title=t("setup.form.step3_title", loc),
+            description=t("setup.form.step3_desc", loc),
             color=discord.Color.gold()
         )
-        await interaction.response.edit_message(embed=embed, view=FormStep3View(self.state, self.bot))
+        await interaction.response.edit_message(embed=embed, view=FormStep3View(self.state, self.bot, loc=loc))
 
-class FormInitModal(discord.ui.Modal, title="Adım 1: Temel Bilgiler"):
-    def __init__(self, bot: commands.Bot):
-        super().__init__()
+
+class FormInitModal(discord.ui.Modal):
+    def __init__(self, bot: commands.Bot, loc=None):
+        loc = _initial_loc(loc)
+        super().__init__(title=t("setup.form.step1_title", loc))
         self.bot = bot
-        self.form_id = discord.ui.TextInput(label="Form ID (Örn: mod-1)", placeholder="Benzersiz ID girin (boşluksuz)", max_length=50)
+        self.loc = loc
+        self.form_id = discord.ui.TextInput(label=t("setup.form.form_id_label", loc), placeholder=t("setup.form.form_id_placeholder", loc), max_length=50)
         self.add_item(self.form_id)
-        
-        self.title_input = discord.ui.TextInput(label="Form Başlığı", placeholder="Örn: Moderatör Alım Formu", max_length=100)
+
+        self.title_input = discord.ui.TextInput(label=t("setup.form.form_title_label", loc), placeholder=t("setup.form.form_title_placeholder", loc), max_length=100)
         self.add_item(self.title_input)
-        
+
     async def on_submit(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         state = FormWizardState(str(interaction.guild.id))
         state.form_id = self.form_id.value.replace(" ", "-").lower()
         state.title = self.title_input.value
-        
+
         embed = discord.Embed(
-            title="⚙️ Adım 2: Form Tipi",
-            description=f"Form ID: `{state.form_id}`\nBaşlık: **{state.title}**\n\nOluşturmak istediğiniz formun türünü seçin.",
+            title=t("setup.form.step2_title", loc),
+            description=t("setup.form.step2_body", loc, form_id=state.form_id, title=state.title),
             color=discord.Color.gold()
         )
-        await interaction.response.send_message(embed=embed, view=FormTypeSelectView(state, self.bot), ephemeral=True)
+        await interaction.response.send_message(embed=embed, view=FormTypeSelectView(state, self.bot, loc=loc), ephemeral=True)
+
 
 class FormSetupView(_GuardedSetupView):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
-        self.add_item(FormDetailedSettingsDropdown(bot))
+        self.loc = _initial_loc(loc)
+        self.add_item(FormDetailedSettingsDropdown(bot, loc=self.loc))
 
-    @discord.ui.button(label="✨ Hızlı Kurulum", style=discord.ButtonStyle.success, emoji="✨", row=1)
-    async def quick_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self._quick_button = discord.ui.Button(
+            label=t("setup.common.quick_setup", self.loc),
+            style=discord.ButtonStyle.success, emoji="✨", row=1,
+        )
+        self._quick_button.callback = self.quick_setup
+        self.add_item(self._quick_button)
+
+        self._custom_button = discord.ui.Button(
+            label=t("setup.form.custom_btn", self.loc),
+            style=discord.ButtonStyle.primary, emoji="🛠️", row=1,
+        )
+        self._custom_button.callback = self.custom_form_setup
+        self.add_item(self._custom_button)
+
+        self.reset_setup = discord.ui.Button(
+            label=t("setup.form.factory_btn", self.loc),
+            style=discord.ButtonStyle.danger, emoji="🗑️", row=1,
+        )
+        self.reset_setup.callback = self._reset_setup_impl
+        self.add_item(self.reset_setup)
+
+    async def quick_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         guild = interaction.guild
-        
-        category = await guild.create_category("📋 Başvurular", reason="Form Hızlı Kurulum")
+
+        category = await guild.create_category("📋 Başvurular", reason="Form quick setup")
         log_channel = await guild.create_text_channel(name="gizli-başvuru-log", category=category)
-        
+
         form_id = "yetkili-alim-1"
         await self.bot.db.execute(
             "INSERT OR REPLACE INTO custom_forms (form_id, guild_id, title, channel_id, form_type, auto_approve) VALUES (?, ?, ?, ?, ?, ?)",
             form_id, str(guild.id), "Yetkili Alım Formu", str(log_channel.id), 1, 1
         )
-        
+
         embed = discord.Embed(
-            title="📋 Başvuru (Form) Sistemi",
-            description=f"✅ Hızlı kurulum tamamlandı!\n\nBaşvuruların düşeceği log kanalı: {log_channel.mention}. Yetkili başvuru formu aktif edildi.",
+            title=t("setup.form.quick_done_title", loc),
+            description=t("setup.form.quick_done_body", loc, mention=log_channel.mention),
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="🛠️ Özel Form Oluştur", style=discord.ButtonStyle.primary, emoji="🛠️", row=1)
-    async def custom_form_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
-        modal = FormInitModal(self.bot)
+    async def custom_form_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        modal = FormInitModal(self.bot, loc=loc)
         await interaction.response.send_modal(modal)
 
-    @discord.ui.button(label="🗑️ Fabrika Ayarlarına Dön", style=discord.ButtonStyle.danger, emoji="🗑️", row=1)
-    async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def _reset_setup_impl(self, interaction: discord.Interaction):
         guild_id = str(interaction.guild.id)
 
         async def _do_reset(it):
+            loc = await _resolve_loc(self.bot, it)
             await self.bot.db.execute("DELETE FROM custom_forms WHERE guild_id=?", guild_id)
             embed = discord.Embed(
-                title="🗑️ Form Sistemi Sıfırlandı",
-                description="Tüm başvuru formları (yetkili alım, kayıt vb.) veritabanından silindi.",
+                title=t("setup.form.reset_done_title", loc),
+                description=t("setup.form.reset_done_body", loc),
                 color=discord.Color.red()
             )
             await it.edit_original_response(embed=embed, view=None)
 
         await _ask_reset_confirm(
             interaction, self, _do_reset,
-            "🗑️ Form Sistemi Sıfırlansın mı?",
-            "Tüm başvuru formları (yetkili alım, kayıt vb.) veritabanından silinecek.")
+            "setup.form.reset_confirm_title",
+            "setup.form.reset_confirm_body")
 
 
 class FormDetailedSettingsDropdown(discord.ui.Select):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
+        loc = _initial_loc(loc)
         options = [
-            discord.SelectOption(label="Web Dashboard Ayarları", description="Gelişmiş ayarlar web panelindedir", emoji="🌐", value="web"),
+            discord.SelectOption(label=t("setup.common.web_dashboard_option_label", loc), description=t("setup.common.web_dashboard_option_desc", loc), emoji="🌐", value="web"),
         ]
-        super().__init__(placeholder="⚙️ Detaylı Ayarlar (Form)...", min_values=1, max_values=1, options=options, row=2)
+        super().__init__(placeholder=t("setup.form.detailed_placeholder", loc), min_values=1, max_values=1, options=options, row=2)
         self.bot = bot
+        self.loc = loc
 
     async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         embed = discord.Embed(
-            title="🌐 Web Dashboard",
-            description="Form sorularını özelleştirme ve çoklu form panelleri oluşturma gibi detaylı ayarları Web Dashboard üzerinden yapabilirsiniz.",
+            title=t("setup.common.web_dashboard_title", loc),
+            description=t("setup.form.web_desc", loc),
             color=discord.Color.blurple()
         )
         await interaction.edit_original_response(embed=embed, view=None)
