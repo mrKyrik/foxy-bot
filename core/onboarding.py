@@ -18,7 +18,34 @@ from __future__ import annotations
 import math
 import os
 
+import logging
+import re
+
 import discord
+
+from core.i18n import has_key, normalize_locale
+from core.i18n import t as _t
+
+log = logging.getLogger(__name__)
+
+
+def _loc(locale) -> str:
+    # Legacy default: existing callers/tests that pass no locale keep TR.
+    return normalize_locale(locale) if locale else "tr"
+
+
+def _cat_label(cat: dict, loc: str) -> str:
+    key = f"tour.category_{cat['key']}_label"
+    return _t(key, loc) if (has_key(key, "en") or has_key(key, "tr")) else cat["label"]
+
+
+def _entry_slug(usage: str) -> str:
+    token = usage.strip()
+    if token.startswith("f."):
+        token = token[2:]
+    token = token.lstrip("/")
+    return re.sub(r"[^0-9A-Za-z_]+", "_", token).strip("_").lower()
+
 
 INVITE_URL = (
     "https://discord.com/oauth2/authorize"
@@ -128,67 +155,80 @@ def get_category(key: str) -> dict | None:
     return _CATEGORY_BY_KEY.get(key)
 
 
-def build_landing_embed(title: str, description: str) -> discord.Embed:
+def build_landing_embed(title: str, description: str, locale=None) -> discord.Embed:
     embed = discord.Embed(
         title=title,
         description=description,
         color=discord.Color.blurple(),
     )
-    embed.set_footer(text="Yanıtlar yalnızca sana görünür • Kumiho Turu")
+    embed.set_footer(text=_t("tour.footer_private", _loc(locale)))
     return embed
 
 
-def build_tour_landing_embed() -> discord.Embed:
+def build_tour_landing_embed(locale=None) -> discord.Embed:
+    loc = _loc(locale)
     return build_landing_embed(
-        "🧭 Kumiho'ya Hoş Geldin — Hızlı Tur",
-        "Korkmana gerek yok: aşağıdaki butonlardan bir kategori seç, "
-        "komutların ne işe yaradığını gör, sonra **Örnekle Dene** ile "
-        "güvenli bir örneğe bak.\n\n"
-        "🔒 Bu paneldeki tüm yanıtlar **yalnızca sana** görünür (ephemeral). "
-        "Yanlış butona bassan bile bir şey bozulmaz; istediğin an "
-        "**↩️ Kategoriler** ile geri dönebilirsin.\n\n"
-        "Daha ayrıntılı liste istersen `f.help` komutu da duruyor.",
+        _t("tour.landing_title", loc),
+        _t("tour.landing_body", loc),
+        locale=loc,
     )
 
 
-def build_welcome_embed(member_name: str, guild_name: str) -> discord.Embed:
+def build_welcome_embed(member_name: str, guild_name: str, locale=None) -> discord.Embed:
+    loc = _loc(locale)
     embed = build_landing_embed(
-        f"🎉 {guild_name} sunucusuna hoş geldin, {member_name}!",
-        "Ben **Kumiho** 🤖 Topluluğu yönetmek, eğlenmek ve seviye atlamak "
-        "için buradayım.\n\n"
-        "👇 **Bir kategori seç** — sana uygun komutları göstereyim. "
-        "Sonra **Örnekle Dene** butonuyla güvenli bir örneğe bakabilirsin.\n\n"
-        "🔒 Merak etme: butonlara bastığında verdiğim yanıtları "
-        "**yalnızca sen** görürsün, kanala bir şey yazılmaz.\n\n"
-        "İpucu: `/` yazıp komut adını seçmen yeterli; uzun yazı yazmana gerek yok.",
+        _t("tour.welcome_title", loc, guild=guild_name, member=member_name),
+        _t("tour.welcome_body", loc),
+        locale=loc,
     )
     return embed
 
 
-def build_category_embed(key: str) -> discord.Embed | None:
+def build_language_gate_embed() -> discord.Embed:
+    # Bilingual fixed gate: labels are endonyms, body carries both languages.
+    embed = discord.Embed(
+        title=_t("tour.gate_title", "tr"),
+        description=_t("tour.gate_body", "tr"),
+        color=discord.Color.blurple(),
+    )
+    embed.set_footer(text=_t("tour.footer_private", "tr"))
+    return embed
+
+
+def build_category_embed(key: str, locale=None) -> discord.Embed | None:
+    loc = _loc(locale)
     cat = get_category(key)
     if cat is None:
         return None
+    intro_key = f"tour.category_{key}_intro"
     embed = discord.Embed(
-        title=f"{cat['emoji']} {cat['label']} Komutları",
-        description=cat["intro"],
+        title=_t("tour.category_title", loc, emoji=cat["emoji"], label=_cat_label(cat, loc)),
+        description=_t(intro_key, loc) if has_key(intro_key, loc) else cat["intro"],
         color=discord.Color.blue(),
     )
     for usage, desc in cat["entries"]:
-        embed.add_field(name=f"`{usage}`", value=desc, inline=False)
-    embed.set_footer(text="Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu")
+        ekey = f"tour.entry_{_entry_slug(usage)}"
+        embed.add_field(
+            name=f"`{usage}`",
+            value=_t(ekey, loc) if (has_key(ekey, "en") or has_key(ekey, "tr")) else desc,
+            inline=False,
+        )
+    embed.set_footer(text=_t("tour.category_footer", loc))
     return embed
 
 
-def build_demo_embed(key: str, bot=None) -> discord.Embed | None:
+def build_demo_embed(key: str, bot=None, locale=None) -> discord.Embed | None:
+    loc = _loc(locale)
     cat = get_category(key)
     if cat is None:
         return None
+    note_key = f"tour.demo_note_{key}"
+    note = _t(note_key, loc) if has_key(note_key, loc) else cat["demo_note"]
     embed = discord.Embed(
-        title=f"▶️ Örnekle Dene: {cat['emoji']} {cat['label']}",
+        title=_t("tour.demo_title", loc, emoji=cat["emoji"], label=_cat_label(cat, loc)),
         description=(
-            f"Şöyle yazabilirsin:\n```\n{cat['demo_usage']}\n```\n"
-            f"{cat['demo_note']}"
+            f"{_t('tour.demo_intro', loc)}\n```\n{cat['demo_usage']}\n```\n"
+            f"{note}"
         ),
         color=discord.Color.green(),
     )
@@ -198,15 +238,15 @@ def build_demo_embed(key: str, bot=None) -> discord.Embed | None:
             # discord.py heartbeat kurulmadan float('inf') dondurur;
             # round(inf) OverflowError verir -> non-finite 'olculemiyor'.
             latency_text = (
-                "ölçülemiyor"
+                _t("tour.demo_latency_unmeasured", loc)
                 if not math.isfinite(raw)
                 else f"{round(raw * 1000)} ms"
             )
         except (TypeError, ValueError, OverflowError):
-            latency_text = "ölçülemiyor"
-        embed.add_field(name="🏓 Bot gecikmesi (canlı)", value=f"`{latency_text}`", inline=True)
-        embed.add_field(name="Durum", value="🟢 Çevrimiçi", inline=True)
-    embed.set_footer(text="Bu önizleme yalnızca sana görünür • Kumiho Turu")
+            latency_text = _t("tour.demo_latency_unmeasured", loc)
+        embed.add_field(name=_t("tour.demo_latency_label", loc), value=f"`{latency_text}`", inline=True)
+        embed.add_field(name=_t("tour.demo_status_label", loc), value=_t("tour.demo_status_online", loc), inline=True)
+    embed.set_footer(text=_t("tour.demo_footer", loc))
     return embed
 
 
@@ -243,17 +283,17 @@ def pick_welcome_channel(guild) -> discord.abc.GuildChannel | None:
 class _OwnerOnlyView(discord.ui.View):
     """Yalnızca paneli açan üye etkileşebilir; diğerleri ephemeral ret alır."""
 
-    def __init__(self, owner_id: int, bot=None, timeout: float = 300):
+    def __init__(self, owner_id: int, bot=None, timeout: float = 300, locale=None):
         super().__init__(timeout=timeout)
         self.owner_id = owner_id
         self.tour_bot = bot
+        self.locale = _loc(locale)
         self.message = None
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
             await interaction.response.send_message(
-                "🔒 Bu tur yalnızca paneli açan kişiye özeldir. "
-                "Kendi turunu açmak için `f.tur` yazabilirsin.",
+                _t("tour.owner_only", self.locale),
                 ephemeral=True,
             )
             return False
@@ -272,26 +312,26 @@ class _OwnerOnlyView(discord.ui.View):
 class CategoryActionView(_OwnerOnlyView):
     """Kategori seçildikten sonra: Örnekle Dene / Kategorilere Dön."""
 
-    def __init__(self, owner_id: int, category_key: str, bot=None):
-        super().__init__(owner_id, bot=bot)
+    def __init__(self, owner_id: int, category_key: str, bot=None, locale=None):
+        super().__init__(owner_id, bot=bot, locale=locale)
         self.category_key = category_key
 
         try_btn = discord.ui.Button(
-            label="Örnekle Dene", style=discord.ButtonStyle.success, emoji="▶️"
+            label=_t("tour.try_button", self.locale), style=discord.ButtonStyle.success, emoji="▶️"
         )
         try_btn.callback = self._try_demo
         back_btn = discord.ui.Button(
-            label="Kategorilere Dön", style=discord.ButtonStyle.secondary, emoji="↩️"
+            label=_t("tour.back_button", self.locale), style=discord.ButtonStyle.secondary, emoji="↩️"
         )
         back_btn.callback = self._back
         self.add_item(try_btn)
         self.add_item(back_btn)
 
     async def _try_demo(self, interaction: discord.Interaction) -> None:
-        embed = build_demo_embed(self.category_key, bot=self.tour_bot)
+        embed = build_demo_embed(self.category_key, bot=self.tour_bot, locale=self.locale)
         if embed is None:
             await interaction.response.send_message(
-                "Bu kategori bulunamadı, `↩️ Kategorilere Dön` ile tekrar seç.",
+                _t("tour.category_not_found_retry", self.locale),
                 ephemeral=True,
             )
             return
@@ -299,8 +339,8 @@ class CategoryActionView(_OwnerOnlyView):
 
     async def _back(self, interaction: discord.Interaction) -> None:
         await interaction.response.send_message(
-            embed=build_tour_landing_embed(),
-            view=HelpTourView(self.owner_id, bot=self.tour_bot),
+            embed=build_tour_landing_embed(self.locale),
+            view=HelpTourView(self.owner_id, bot=self.tour_bot, locale=self.locale),
             ephemeral=True,
         )
         # Yeni landing acildi: eski kategori paneli oldurulur (UX-H),
@@ -317,11 +357,11 @@ class CategoryActionView(_OwnerOnlyView):
 class HelpTourView(_OwnerOnlyView):
     """Kategori butonları içeren tur giriş paneli."""
 
-    def __init__(self, owner_id: int, bot=None):
-        super().__init__(owner_id, bot=bot)
+    def __init__(self, owner_id: int, bot=None, locale=None):
+        super().__init__(owner_id, bot=bot, locale=locale)
         for idx, cat in enumerate(CATEGORIES):
             btn = discord.ui.Button(
-                label=cat["label"],
+                label=_cat_label(cat, self.locale),
                 emoji=cat["emoji"],
                 style=discord.ButtonStyle.primary,
                 row=idx // 5,
@@ -330,7 +370,7 @@ class HelpTourView(_OwnerOnlyView):
             self.add_item(btn)
         self.add_item(
             discord.ui.Button(
-                label="Sunucuna Ekle",
+                label=_t("tour.invite_button", self.locale),
                 emoji="🤖",
                 style=discord.ButtonStyle.link,
                 url=INVITE_URL,
@@ -340,16 +380,83 @@ class HelpTourView(_OwnerOnlyView):
 
     def _make_category_callback(self, key: str):
         async def _callback(interaction: discord.Interaction) -> None:
-            embed = build_category_embed(key)
+            embed = build_category_embed(key, locale=self.locale)
             if embed is None:
                 await interaction.response.send_message(
-                    "Bu kategori bulunamadı.", ephemeral=True
+                    _t("tour.category_not_found", self.locale), ephemeral=True
                 )
                 return
             await interaction.response.send_message(
                 embed=embed,
-                view=CategoryActionView(self.owner_id, key, bot=self.tour_bot),
+                view=CategoryActionView(self.owner_id, key, bot=self.tour_bot, locale=self.locale),
                 ephemeral=True,
             )
 
         return _callback
+
+
+async def needs_language_gate(db, user_id) -> bool:
+    """True when the user has no stored locale preference (tour gate condition).
+
+    DB yoksa/erisim basarisizsa False: kapisiz eski akis surer.
+    """
+    if db is None:
+        return False
+    try:
+        entry = await db.get_user_locale(user_id)
+    except Exception as exc:
+        log.warning("needs_language_gate: user locale lookup failed: %s", exc)
+        return False
+    return entry is None
+
+
+class LanguageGateView(_OwnerOnlyView):
+    """Tur kapisi: [Türkçe] [English] [Geç/Skip].
+
+    Secim source='tour' ile kaydedilir ve tur o dilde surer. Gec/skip
+    hicbir kayit yapmaz; tur cozumlenmis dilde surer.
+    """
+
+    def __init__(self, owner_id: int, bot=None, resolved_locale=None):
+        super().__init__(owner_id, bot=bot, locale="tr")
+        self.resolved_locale = _loc(resolved_locale)
+        for code, label_key, style in (
+            ("tr", "tour.gate_turkce", discord.ButtonStyle.primary),
+            ("en", "tour.gate_english", discord.ButtonStyle.primary),
+        ):
+            btn = discord.ui.Button(label=_t(label_key, "tr"), style=style)
+            btn.callback = self._make_pick_callback(code)
+            self.add_item(btn)
+        skip_btn = discord.ui.Button(
+            label=_t("tour.gate_skip", "tr"), style=discord.ButtonStyle.secondary
+        )
+        skip_btn.callback = self._skip
+        self.add_item(skip_btn)
+
+    def _make_pick_callback(self, code: str):
+        async def _callback(interaction: discord.Interaction) -> None:
+            db = getattr(self.tour_bot, "db", None) if self.tour_bot is not None else None
+            if db is not None:
+                try:
+                    from core.i18n_store import set_user_locale as _store_set
+
+                    await _store_set(db, self.owner_id, code, "tour")
+                except Exception as exc:
+                    log.warning("language gate: locale save failed: %s", exc)
+            await interaction.response.send_message(
+                embed=build_tour_landing_embed(code),
+                view=HelpTourView(self.owner_id, bot=self.tour_bot, locale=code),
+                ephemeral=True,
+            )
+            self.stop()
+
+        return _callback
+
+    async def _skip(self, interaction: discord.Interaction) -> None:
+        # Gec kayit yapmaz; tur cozumlenmis dilde surer.
+        await interaction.response.send_message(
+            embed=build_tour_landing_embed(self.resolved_locale),
+            view=HelpTourView(self.owner_id, bot=self.tour_bot, locale=self.resolved_locale),
+            ephemeral=True,
+        )
+        self.stop()
