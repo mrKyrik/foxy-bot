@@ -76,3 +76,8 @@ python -m unittest discover -s tests
 
 # canlı DB'ye erişim yoksa: API testleri geçer, Oracle testleri skip edilir
 ```
+
+
+## 2026-12-12 — voice print->logger (t_532631cf)
+
+web/api/main.py delete/kick voice handlerlarindaki 3 print logger.exception oldu (donusler ayni); yeni tests/test_voice_error_logging.py; 17 ilgili test gecti. Bkz. docs/night-shift/WALKTHROUGH.md 2026-12-12 06:34 bolumu.
