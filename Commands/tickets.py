@@ -2,10 +2,11 @@ from __future__ import annotations
 """
 Commands/tickets.py
 --------------------
-Sunucu bazlı, veritabanı entegreli ve modal tabanlı modern destek bileti (ticket) sistemi.
+Server-scoped, database-backed, modal-based modern support ticket system.
 """
 
 from core.checks import kumiho_check
+from core.i18n import normalize_locale, t
 from core.embed import (
     bot_thumbnail,
     error_embed,
@@ -14,6 +15,7 @@ from core.embed import (
     usage_embed,
 )
 import asyncio
+import inspect
 import io
 import json
 import logging
@@ -21,13 +23,48 @@ import base64
 
 import discord
 from discord import app_commands
+from discord.app_commands.translator import locale_str
 from discord.ext import commands, tasks
 
 log = logging.getLogger(__name__)
 
 
+def _loc(locale=None) -> str:
+    """Normalize an explicit locale; unset preserves the legacy Turkish default."""
+    return normalize_locale(locale) if locale else "tr"
+
+
+async def _resolve_loc(db, interaction=None, user_id=None, guild_id=None) -> str:
+    """Resolve the effective locale once per handler; fall back to ``tr``.
+
+    DBs without the async locale API (legacy/mocked surfaces) skip
+    resolution entirely so pre-i18n behavior is preserved.
+    """
+    if db is None or not inspect.iscoroutinefunction(getattr(db, "get_user_locale", None)):
+        return "tr"
+    try:
+        from core.i18n_store import resolve_locale
+
+        uid = user_id if user_id is not None else getattr(getattr(interaction, "user", None), "id", None)
+        gid = guild_id
+        if gid is None and interaction is not None:
+            gid = getattr(getattr(interaction, "guild", None), "id", None) or getattr(interaction, "guild_id", None)
+        return await resolve_locale(db, user_id=uid, guild_id=gid, interaction=interaction)
+    except Exception as exc:
+        log.warning("ticket locale resolution failed; continuing in tr: %s", exc)
+        return "tr"
+
+
+def _set_button_labels(view, labels: dict) -> None:
+    """Apply localized button labels by custom_id (labels are fixed at build time)."""
+    for child in view.children:
+        label = labels.get(getattr(child, "custom_id", None))
+        if label is not None:
+            child.label = label
+
+
 def _col(row, name, default=None):
-    """Row benzeri nesneden kolonu güvenle oku (kolon yoksa default)."""
+    """Safely read a column from a row-like object (default when missing)."""
     if row is None:
         return default
     try:
@@ -37,7 +74,7 @@ def _col(row, name, default=None):
 
 
 def _parse_id_list(raw) -> list[str]:
-    """DB'de JSON listesi ya da tek ID olarak tutulan alanı ID listesine çevir."""
+    """Convert a field stored as a JSON list or a single ID into an ID list."""
     if not raw:
         return []
     try:
@@ -50,8 +87,8 @@ def _parse_id_list(raw) -> list[str]:
 
 
 async def ticket_close_authorized(interaction, db) -> bool:
-    """Ticket kapatma yetkisi: bilet sahibi, sahiplenen yetkili, destek
-    rol/kullanıcıları veya yöneticiler. DB hatasında fail-closed (False)."""
+    """Ticket close authorization: ticket owner, claiming staff, support
+    role/users, or administrators. Fail-closed (False) on DB errors."""
     user = getattr(interaction, "user", None)
     guild = getattr(interaction, "guild", None)
     channel = getattr(interaction, "channel", None)
@@ -79,7 +116,7 @@ async def ticket_close_authorized(interaction, db) -> bool:
             user_roles = {str(r.id) for r in (getattr(user, "roles", None) or [])}
             return bool(support_roles & user_roles)
     except Exception:
-        log.warning("ticket_close_authorized sorgusu basarisiz; erisim reddedildi", exc_info=True)
+        log.warning("ticket_close_authorized query failed; access denied", exc_info=True)
         return False
     return False
 
@@ -93,14 +130,15 @@ def _ticket_view_db(view, interaction):
     return db
 
 
-async def generate_html_transcript(channel, bot):
+async def generate_html_transcript(channel, bot, locale=None):
+    loc = _loc(locale)
     # A simple but clean HTML template
     html = f"""
     <!DOCTYPE html>
     <html lang="en">
     <head>
         <meta charset="UTF-8">
-        <title>Transcript: {channel.name}</title>
+        <title>{t("ticket.transcript_doc_title", loc, channel=channel.name)}</title>
         <style>
             body {{ background-color: #36393f; color: #dcddde; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; }}
             .message {{ display: flex; margin-bottom: 20px; }}
@@ -114,7 +152,7 @@ async def generate_html_transcript(channel, bot):
         </style>
     </head>
     <body>
-        <h2>Ticket Transcript: {channel.name}</h2>
+        <h2>{t("ticket.transcript_heading", loc, channel=channel.name)}</h2>
         <hr style="border: 1px solid #42464D; margin-bottom: 20px;">
     """
     
@@ -132,9 +170,9 @@ async def generate_html_transcript(channel, bot):
                         b64 = base64.b64encode(img_bytes).decode('utf-8')
                         attachments_html += f'<br><img src="data:{a.content_type};base64,{b64}" class="attachment">'
                     except Exception:
-                        attachments_html += f'<br><a href="{a.url}" style="color: #00aff4;">[Resim İndirilemedi]</a>'
+                        attachments_html += f'<br><a href="{a.url}" style="color: #00aff4;">[{t("ticket.transcript_image_failed", loc)}]</a>'
                 else:
-                    attachments_html += f'<br><a href="{a.url}" style="color: #00aff4;">[Attachment: {a.filename}]</a>'
+                    attachments_html += f'<br><a href="{a.url}" style="color: #00aff4;">{t("ticket.transcript_attachment", loc, filename=a.filename)}</a>'
             
             html += f"""
             <div class="message">
@@ -149,7 +187,7 @@ async def generate_html_transcript(channel, bot):
             </div>
             """
     except Exception:
-        log.exception("Transcript kanal gecmisi alinamadi (kanal=%s)", getattr(channel, "id", "?"))
+        log.exception("Could not read transcript channel history (channel=%s)", getattr(channel, "id", "?"))
 
     html += "</body></html>"
     return html
