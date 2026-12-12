@@ -6,17 +6,50 @@ Sunucu bazlı, veritabanı entegreli ve modal tabanlı modern destek bileti (tic
 """
 
 from core.checks import kumiho_check, kumiho_app_check
+from core.embed import (
+    bot_thumbnail,
+    error_embed,
+    standard_embed,
+    success_embed,
+    usage_embed,
+)
 import asyncio
 import io
+import json
 import logging
 import os
 import datetime
 import base64
 
 import discord
-from discord.ext import commands
+from discord import app_commands
+from discord.ext import commands, tasks
 
 log = logging.getLogger(__name__)
+
+
+def _col(row, name, default=None):
+    """Row benzeri nesneden kolonu güvenle oku (kolon yoksa default)."""
+    if row is None:
+        return default
+    try:
+        return row[name]
+    except (KeyError, IndexError, TypeError):
+        return default
+
+
+def _parse_id_list(raw) -> list[str]:
+    """DB'de JSON listesi ya da tek ID olarak tutulan alanı ID listesine çevir."""
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        parsed = raw
+    if isinstance(parsed, list):
+        return [str(item) for item in parsed]
+    return [str(parsed)]
+
 
 async def generate_html_transcript(channel, bot):
     # A simple but clean HTML template
@@ -100,13 +133,14 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
         self.ticket_counter = ticket_counter
 
     async def on_submit(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
         user = interaction.user
         g_id = str(self.guild.id)
         
         # Check active tickets
         active = await self.cog.bot.db.fetchall("SELECT ticket_id FROM active_tickets WHERE guild_id=? AND owner_id=? AND status='open'", g_id, str(user.id))
         if len(active) >= 3:
-            return await interaction.response.send_message("❌ Aynı anda en fazla 3 aktif bilet açabilirsiniz.", ephemeral=True)
+            return await interaction.followup.send("❌ Aynı anda en fazla 3 aktif bilet açabilirsiniz.", ephemeral=True)
             
         ticket_num = self.ticket_counter + 1
         ticket_id = f"{ticket_num:03d}-{user.name}"
@@ -138,7 +172,7 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
                 reason=f"Ticket opened by {user.name}"
             )
         except Exception as e:
-            return await interaction.response.send_message(f"❌ Kanal oluşturulurken hata oluştu: {e}", ephemeral=True)
+            return await interaction.followup.send(f"❌ Kanal oluşturulurken hata oluştu: {e}", ephemeral=True)
 
         await self.cog.bot.db.execute(
             "INSERT INTO active_tickets (ticket_id, guild_id, channel_id, owner_id, reason, status) VALUES (?, ?, ?, ?, ?, ?)",
@@ -158,13 +192,13 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
                 channel_id=str(ticket_channel.id)
             )
 
-        await interaction.response.send_message(f"✅ Biletiniz başarıyla açıldı: {ticket_channel.mention}", ephemeral=True)
+        await interaction.followup.send(f"✅ Biletiniz başarıyla açıldı: {ticket_channel.mention}", ephemeral=True)
 
         mentions = " ".join([r.mention for r in self.support_roles] + [m.mention for m in self.support_users])
         if not mentions:
             mentions = "Yetkililer"
             
-        embed = discord.Embed(
+        embed = standard_embed(
             title=f"🎟️ Destek Talebi: {ticket_id}",
             description=(
                 f"Merhaba {user.mention}, destek sistemine hoş geldiniz!\n"
@@ -173,8 +207,9 @@ class TicketReasonModal(discord.ui.Modal, title='Destek Talebi Aç'):
                 "Talebiniz çözüme ulaştığında aşağıdaki butonu kullanarak kapatabilirsiniz."
             ),
             color=discord.Color.blue(),
+            thumbnail_url=user.display_avatar.url if user.display_avatar else None,
+            footer="Sadece yetkililer ve bilet sahibi bu kanalı görebilir.",
         )
-        embed.set_footer(text="Sadece yetkililer ve bilet sahibi bu kanalı görebilir.")
         close_view = TicketCloseView(self.cog, ticket_id)
         await ticket_channel.send(content=f"{user.mention}", embed=embed, view=close_view)
 
@@ -331,10 +366,12 @@ class TicketConfirmCloseView(discord.ui.View):
         # DM Owner
         if owner:
             try:
-                embed_dm = discord.Embed(
+                embed_dm = standard_embed(
                     title="🎫 Bilet Kapatıldı",
                     description=f"**{guild.name}** sunucusundaki `{ticket_id}` numaralı biletiniz kapatıldı. Görüşme kaydı ektedir.",
                     color=discord.Color.red(),
+                    thumbnail_url=guild.icon.url if guild.icon else None,
+                    footer="Kumiho • Destek ve İletişim",
                 )
                 transcript_file = discord.File(
                     io.BytesIO(html_content.encode("utf-8")), 
@@ -350,7 +387,7 @@ class TicketConfirmCloseView(discord.ui.View):
             log_chan = guild.get_channel(int(settings["log_channel_id"]))
             if log_chan:
                 try:
-                    embed_log = discord.Embed(
+                    embed_log = standard_embed(
                         title="📋 Ticket Transkript",
                         description=(
                             f"Bilet `{ticket_id}` kapatıldı.\n"
@@ -358,6 +395,8 @@ class TicketConfirmCloseView(discord.ui.View):
                             f"Kapatan: {interaction.user.mention}"
                         ),
                         color=discord.Color.dark_gray(),
+                        thumbnail_url=guild.icon.url if guild.icon else None,
+                        footer="Kumiho • Destek Kayıtları",
                     )
                     transcript_file = discord.File(
                         io.BytesIO(html_content.encode("utf-8")), 
@@ -496,7 +535,7 @@ class Tickets(commands.Cog):
     def cog_unload(self) -> None:
         self.cleanup_task.cancel()
 
-    @discord.ext.tasks.loop(minutes=30)
+    @tasks.loop(minutes=30)
     async def cleanup_task(self):
         # Hayalet odaları temizle
         try:
@@ -544,137 +583,232 @@ class Tickets(commands.Cog):
     async def before_cleanup(self):
         await self.bot.wait_until_ready()
 
-    @commands.group(name="ticket", invoke_without_command=True)
+    # ── Slash + prefix (hibrit) komutlar ─────────────────────────────────
+    # Tek implementasyon hem `/ticket ...` hem `f.ticket ...` yolunu besler;
+    # prefix kullanımı geriye dönük uyumluluk için korunmuştur.
+
+    async def _member_is_staff(self, guild, member) -> bool:
+        """Üye bilet ekibi (yönetici / destek rolü / destek kullanıcısı) mi?"""
+        perms = member.guild_permissions
+        if perms.administrator or perms.manage_channels:
+            return True
+        settings = await self.bot.db.fetchone(
+            "SELECT support_role_id, support_user_ids FROM ticket_settings WHERE guild_id=?",
+            str(guild.id),
+        )
+        if not settings:
+            return False
+        if str(member.id) in _parse_id_list(_col(settings, "support_user_ids")):
+            return True
+        member_roles = {str(r.id) for r in member.roles}
+        return any(rid in member_roles for rid in _parse_id_list(_col(settings, "support_role_id")))
+
+    @commands.hybrid_group(
+        name="ticket",
+        aliases=["bilet"],
+        invoke_without_command=True,
+        description="Destek bileti sistemini kurar ve yönetir",
+    )
     @kumiho_check("owner")
     async def ticket_group(self, ctx: commands.Context) -> None:
-        """Setup the ticket system.\n\n**Usage:** `{prefix}ticket`"""
+        """Destek bileti kurulum panelini açar.
+
+**Kullanım:** `{prefix}ticket` • `/ticket`"""
+        await ctx.defer(ephemeral=True)
         from Commands.administration.setup import TicketSetupView
-        embed = discord.Embed(
+        embed = standard_embed(
             title="🎫 Ticket Sistemi Kurulumu",
-            description="**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\n**(Not: Kategori ve yetkili ayarları Web Dashboard veya detaylı ayarlar üzerinden yapılandırılır.)**",
-            color=discord.Color.blurple()
+            description=(
+                "**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek "
+                "talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\n"
+                "Kategori, yetkili rolleri ve log kanalı **Web Dashboard** üzerinden "
+                "yapılandırılır."
+            ),
+            color=discord.Color.blurple(),
+            thumbnail_url=bot_thumbnail(ctx.bot),
+            footer="Kumiho • Destek ve İletişim",
+            fields=[
+                ("Kurulum Paneli", "`/ticket` • `f.ticket`", True),
+                ("Destek Paneli Gönder", "`/ticket setup` • `f.ticket setup`", True),
+                ("Bilete Üye Ekle / Çıkar", "`/ticket add|remove`", True),
+            ],
         )
         await ctx.send(embed=embed, view=TicketSetupView(self.bot))
 
-    @ticket_group.command(name="setup")
+    @ticket_group.command(
+        name="setup",
+        description="Destek panelini (Ticket Aç butonlu mesajı) bu kanala gönderir",
+    )
     @kumiho_check("owner")
     async def ticket_setup(self, ctx: commands.Context) -> None:
-        """Run the setup process.\n\n**Usage:** `{prefix}setup`"""
+        """Destek panelini mevcut kanala gönderir.
+
+**Kullanım:** `{prefix}ticket setup` • `/ticket setup`"""
+        await ctx.defer(ephemeral=True)
+        thumb = bot_thumbnail(ctx.bot)
         g_id = str(ctx.guild.id)
-        settings = await self.bot.db.fetchone("SELECT panel_title, panel_desc FROM ticket_settings WHERE guild_id=?", g_id)
-        
-        title = settings["panel_title"] if settings and settings["panel_title"] else "🎟️ Destek Merkezi"
-        desc = settings["panel_desc"] if settings and settings["panel_desc"] else "Sorunuz mu var? Destek ekibimizle iletişime geçmek için butona tıklayın."
-        
-        embed = discord.Embed(
+        settings = await self.bot.db.fetchone(
+            "SELECT panel_title, panel_desc FROM ticket_settings WHERE guild_id=?", g_id
+        )
+
+        title = _col(settings, "panel_title") or "🎟️ Destek Merkezi"
+        desc = _col(settings, "panel_desc") or (
+            "Sorunuz mu var? Destek ekibimizle iletişime geçmek için aşağıdaki "
+            "**Ticket Aç** butonuna tıklayın."
+        )
+
+        panel = standard_embed(
             title=title,
             description=desc,
             color=discord.Color.blurple(),
+            thumbnail_url=thumb,
+            footer="Kumiho • Destek Merkezi",
+            fields=[
+                (
+                    "Nasıl çalışır?",
+                    "1️⃣ **Ticket Aç** butonuna tıklayın\n"
+                    "2️⃣ Açılan formda talebinizin sebebini yazın\n"
+                    "3️⃣ Size özel bir destek kanalı açılır",
+                    False,
+                )
+            ],
         )
-        view = TicketOpenView(self)
-        await ctx.send(embed=embed, view=view)
+        await ctx.channel.send(embed=panel, view=TicketOpenView(self))
+        await ctx.send(
+            embed=success_embed(
+                "✅ Destek Paneli Gönderildi",
+                f"Panel {ctx.channel.mention} kanalına gönderildi. Kullanıcılar artık "
+                "buton üzerinden bilet açabilir.",
+                thumbnail_url=thumb,
+                footer="Kumiho • Destek ve İletişim",
+            )
+        )
 
-    @ticket_group.command(name="add")
+    @ticket_group.command(
+        name="add",
+        description="Bir üyeyi mevcut destek biletine ekler",
+    )
     @kumiho_check("owner")
+    @app_commands.describe(member="Bilete eklenecek sunucu üyesi")
     async def ticket_add(
         self, ctx: commands.Context, member: discord.Member = None
     ) -> None:
-        """Adds a member to an existing ticket. Usage: `f.ticket add <@user>`"""
-        if not member:
-            return await ctx.send(f"Kullanım: `{ctx.prefix}ticket add <@user>`")
-        if not ctx.channel.name.startswith("ticket-"):
-            return await ctx.send("❌ Bu komut sadece ticket kanallarında kullanılabilir!")
-            
-        active_ticket = await self.bot.db.fetchone("SELECT owner_id FROM active_tickets WHERE channel_id=?", str(ctx.channel.id))
-        owner_id = int(active_ticket["owner_id"]) if active_ticket else (int(ctx.channel.topic) if ctx.channel.topic and ctx.channel.topic.isdigit() else 0)
-        
+        """Bilete üye ekler.
+
+**Kullanım:** `{prefix}ticket add <@üye>` • `/ticket add member:@üye`"""
+        await ctx.defer(ephemeral=True)
+        thumb = bot_thumbnail(ctx.bot)
+        if member is None:
+            return await ctx.send(
+                embed=usage_embed(f"{ctx.prefix}ticket add <@üye>", thumbnail_url=thumb)
+            )
+
+        active_ticket = await self.bot.db.fetchone(
+            "SELECT owner_id FROM active_tickets WHERE channel_id=?", str(ctx.channel.id)
+        )
+        if active_ticket is None and not (ctx.channel.name or "").startswith("ticket-"):
+            return await ctx.send(
+                embed=error_embed(
+                    "❌ Bilet Kanalı Değil",
+                    "Bu komut sadece destek bilet kanallarında kullanılabilir.",
+                    thumbnail_url=thumb,
+                )
+            )
+
+        owner_id = 0
+        if active_ticket is not None:
+            owner_id = int(_col(active_ticket, "owner_id") or 0)
+        elif ctx.channel.topic and ctx.channel.topic.isdigit():
+            owner_id = int(ctx.channel.topic)
+
         is_owner = ctx.author.id == owner_id
-        is_admin = ctx.author.guild_permissions.administrator or ctx.author.guild_permissions.manage_channels
-        
-        settings = await self.bot.db.fetchone("SELECT support_role_id, support_user_ids FROM ticket_settings WHERE guild_id=?", str(ctx.guild.id))
-        is_support = False
-        if settings:
-            if "support_user_ids" in settings.keys() and settings["support_user_ids"]:
-                try:
-                    import json
-                    parsed_u = json.loads(settings["support_user_ids"])
-                    if isinstance(parsed_u, list) and str(ctx.author.id) in parsed_u:
-                        is_support = True
-                except Exception: pass
-            if not is_support and "support_role_id" in settings.keys() and settings["support_role_id"]:
-                try:
-                    import json
-                    parsed_r = json.loads(settings["support_role_id"])
-                    if isinstance(parsed_r, list):
-                        for r_id in parsed_r:
-                            role = ctx.guild.get_role(int(r_id))
-                            if role and role in ctx.author.roles:
-                                is_support = True
-                                break
-                    else:
-                        role = ctx.guild.get_role(int(settings["support_role_id"]))
-                        if role and role in ctx.author.roles: is_support = True
-                except Exception:
-                    role = ctx.guild.get_role(int(settings["support_role_id"]))
-                    if role and role in ctx.author.roles: is_support = True
-                
-        if not (is_owner or is_admin or is_support):
-            return await ctx.send("❌ Bu işlemi yapabilmek için bilet sahibi veya yetkili olmalısınız.")
-            
+        if not (is_owner or await self._member_is_staff(ctx.guild, ctx.author)):
+            return await ctx.send(
+                embed=error_embed(
+                    "❌ Yetki Yok",
+                    "Bu işlemi yapabilmek için bilet sahibi veya yetkili olmalısınız.",
+                    thumbnail_url=thumb,
+                )
+            )
+
         await ctx.channel.set_permissions(
             member, view_channel=True, send_messages=True, read_message_history=True
         )
-        await ctx.send(f"✅ {member.mention} bu bilete eklendi.")
+        await ctx.send(
+            embed=success_embed(
+                "✅ Üye Bilete Eklendi",
+                f"{member.mention} artık bu bileti görüntüleyebilir ve yazabilir.",
+                thumbnail_url=member.display_avatar.url if member.display_avatar else thumb,
+                footer="Kumiho • Destek ve İletişim",
+                fields=[
+                    ("Bilet Kanalı", ctx.channel.mention, True),
+                    ("Ekleyen", ctx.author.mention, True),
+                ],
+            )
+        )
 
-    @ticket_group.command(name="remove")
+    @ticket_group.command(
+        name="remove",
+        description="Bir üyeyi mevcut destek biletinden çıkarır",
+    )
     @kumiho_check("owner")
+    @app_commands.describe(member="Biletten çıkarılacak sunucu üyesi")
     async def ticket_remove(
         self, ctx: commands.Context, member: discord.Member = None
     ) -> None:
-        """Removes a member from a ticket channel. Usage: `f.ticket remove <@user>`"""
-        if not member:
-            return await ctx.send(f"Kullanım: `{ctx.prefix}ticket remove <@user>`")
-        if not ctx.channel.name.startswith("ticket-"):
-            return await ctx.send("❌ Bu komut sadece ticket kanallarında kullanılabilir!")
-            
-        active_ticket = await self.bot.db.fetchone("SELECT owner_id FROM active_tickets WHERE channel_id=?", str(ctx.channel.id))
-        owner_id = int(active_ticket["owner_id"]) if active_ticket else (int(ctx.channel.topic) if ctx.channel.topic and ctx.channel.topic.isdigit() else 0)
-        
+        """Biletten üye çıkarır.
+
+**Kullanım:** `{prefix}ticket remove <@üye>` • `/ticket remove member:@üye`"""
+        await ctx.defer(ephemeral=True)
+        thumb = bot_thumbnail(ctx.bot)
+        if member is None:
+            return await ctx.send(
+                embed=usage_embed(
+                    f"{ctx.prefix}ticket remove <@üye>", thumbnail_url=thumb
+                )
+            )
+
+        active_ticket = await self.bot.db.fetchone(
+            "SELECT owner_id FROM active_tickets WHERE channel_id=?", str(ctx.channel.id)
+        )
+        if active_ticket is None and not (ctx.channel.name or "").startswith("ticket-"):
+            return await ctx.send(
+                embed=error_embed(
+                    "❌ Bilet Kanalı Değil",
+                    "Bu komut sadece destek bilet kanallarında kullanılabilir.",
+                    thumbnail_url=thumb,
+                )
+            )
+
+        owner_id = 0
+        if active_ticket is not None:
+            owner_id = int(_col(active_ticket, "owner_id") or 0)
+        elif ctx.channel.topic and ctx.channel.topic.isdigit():
+            owner_id = int(ctx.channel.topic)
+
         is_owner = ctx.author.id == owner_id
-        is_admin = ctx.author.guild_permissions.administrator or ctx.author.guild_permissions.manage_channels
-        
-        settings = await self.bot.db.fetchone("SELECT support_role_id, support_user_ids FROM ticket_settings WHERE guild_id=?", str(ctx.guild.id))
-        is_support = False
-        if settings:
-            if "support_user_ids" in settings.keys() and settings["support_user_ids"]:
-                try:
-                    import json
-                    parsed_u = json.loads(settings["support_user_ids"])
-                    if isinstance(parsed_u, list) and str(ctx.author.id) in parsed_u:
-                        is_support = True
-                except Exception: pass
-            if not is_support and "support_role_id" in settings.keys() and settings["support_role_id"]:
-                try:
-                    import json
-                    parsed_r = json.loads(settings["support_role_id"])
-                    if isinstance(parsed_r, list):
-                        for r_id in parsed_r:
-                            role = ctx.guild.get_role(int(r_id))
-                            if role and role in ctx.author.roles:
-                                is_support = True
-                                break
-                    else:
-                        role = ctx.guild.get_role(int(settings["support_role_id"]))
-                        if role and role in ctx.author.roles: is_support = True
-                except Exception:
-                    role = ctx.guild.get_role(int(settings["support_role_id"]))
-                    if role and role in ctx.author.roles: is_support = True
-                
-        if not (is_owner or is_admin or is_support):
-            return await ctx.send("❌ Bu işlemi yapabilmek için bilet sahibi veya yetkili olmalısınız.")
-            
+        if not (is_owner or await self._member_is_staff(ctx.guild, ctx.author)):
+            return await ctx.send(
+                embed=error_embed(
+                    "❌ Yetki Yok",
+                    "Bu işlemi yapabilmek için bilet sahibi veya yetkili olmalısınız.",
+                    thumbnail_url=thumb,
+                )
+            )
+
         await ctx.channel.set_permissions(member, overwrite=None)
-        await ctx.send(f"✅ {member.mention} bu biletten çıkarıldı.")
+        await ctx.send(
+            embed=success_embed(
+                "✅ Üye Biletten Çıkarıldı",
+                f"{member.mention} artık bu bilet kanalını göremeyecek.",
+                thumbnail_url=member.display_avatar.url if member.display_avatar else thumb,
+                footer="Kumiho • Destek ve İletişim",
+                fields=[
+                    ("Bilet Kanalı", ctx.channel.mention, True),
+                    ("Çıkaran", ctx.author.mention, True),
+                ],
+            )
+        )
 
 
 async def setup(bot: commands.Bot) -> None:

@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      # Secretsiz: fake JWT_SECRET tests/conftest.py'de setdefault edilir;
+      # canli Oracle'a baglanan testler tests/dbtools.py ile skip olur.
+      - name: Run tests
+        run: pytest tests/ -q
+
+  dashboard:
+    name: Dashboard (build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web/dashboard/package-lock.json
+
+      - name: Install dependencies
+        working-directory: ./web/dashboard
+        run: npm ci
+
+      - name: Build project
+        working-directory: ./web/dashboard
+        run: npm run build
+
+      # Report-only (ilk dilim): mevcut 34 warning baseline'i nedeniyle
+      # non-blocking; ileride ayri bir dilimde gating'e cevrilecek.
+      - name: Lint (report-only)
+        working-directory: ./web/dashboard
+        run: npm run lint
+        continue-on-error: true

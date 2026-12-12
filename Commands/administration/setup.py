@@ -58,7 +58,8 @@ class LogToggleView(discord.ui.View):
         await self.bot.db.execute(f"UPDATE log_settings SET {channel_col}=? WHERE guild_id=?", selected_channel_id, str(interaction.guild.id))
         try:
             await self.bot.db.execute(f"UPDATE db_log_settings SET {channel_col}=? WHERE guild_id=?", selected_channel_id, str(interaction.guild.id))
-        except: pass
+        except Exception as e:
+            log.warning("db_log_settings kanal senkronu basarisiz: %s", e)
 
         row_db = await self.bot.db.fetchone("SELECT * FROM log_settings WHERE guild_id=?", str(interaction.guild.id))
         new_view = LogToggleView(self.bot, self.category_key, dict(row_db) if row_db else {})
@@ -79,7 +80,8 @@ class LogToggleView(discord.ui.View):
             await self.bot.db.execute(f"UPDATE log_settings SET {col_name}=? WHERE guild_id=?", new_state, str(interaction.guild.id))
             try:
                 await self.bot.db.execute(f"UPDATE db_log_settings SET {col_name}=? WHERE guild_id=?", new_state, str(interaction.guild.id))
-            except: pass
+            except Exception as e:
+                log.warning("db_log_settings toggle senkronu basarisiz: %s", e)
             
             row_db = await self.bot.db.fetchone("SELECT * FROM log_settings WHERE guild_id=?", str(interaction.guild.id))
             new_view = LogToggleView(self.bot, self.category_key, dict(row_db) if row_db else {})
@@ -192,7 +194,8 @@ class LogSetupView(discord.ui.View):
             try:
                 await self.bot.db.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(guild.id))
                 await self.bot.db.execute(f"UPDATE db_log_settings SET {toggle}=1 WHERE guild_id=?", str(guild.id))
-            except: pass
+            except Exception as e:
+                log.warning("db_log_settings hizli kurulum senkronu basarisiz: %s", e)
             
         embed = discord.Embed(
             title="📝 Log Sistemi",
@@ -831,8 +834,9 @@ class FormQuestionsModal(discord.ui.Modal, title="Soruları Belirle (Max 5)"):
                 color=discord.Color.green()
             )
             await interaction.response.edit_message(embed=embed, view=FormSummonView(self.state.form_id, self.state.title, self.bot))
-        except Exception as e:
-            await interaction.response.send_message(f"❌ Kayıt sırasında bir hata oluştu: {e}", ephemeral=True)
+        except Exception:
+            log.exception("Form kaydi sirasinda hata")
+            await interaction.response.send_message("❌ Kayıt sırasında bir hata oluştu. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
 
 class FormSummonView(discord.ui.View):
     def __init__(self, form_id: str, title: str, bot: commands.Bot):
@@ -869,8 +873,9 @@ class FormSummonView(discord.ui.View):
                 color=discord.Color.green()
             )
             await interaction.edit_original_response(embed=embed, view=None)
-        except Exception as e:
-            await interaction.edit_original_response(content=f"❌ Hata oluştu: {e}", view=None)
+        except Exception:
+            log.exception("Form summon sirasinda hata")
+            await interaction.edit_original_response(content="❌ Hata oluştu. Lütfen daha sonra tekrar deneyin.", view=None)
 
 class FormStep3View(discord.ui.View):
     def __init__(self, state: FormWizardState, bot: commands.Bot):

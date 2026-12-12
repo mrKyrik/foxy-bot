@@ -10,12 +10,15 @@ export const useLogFilter = (logs, {
 }) => {
     // Keep function references stable so zoom/pan re-renders don't re-trigger heavy filtering
     const typeFilterRef = useRef(typeFilter);
+    // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
     typeFilterRef.current = typeFilter;
 
     const eventMatcherRef = useRef(eventMatcher);
+    // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
     eventMatcherRef.current = eventMatcher;
 
     const reducerRef = useRef(reducer);
+    // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
     reducerRef.current = reducer;
 
     const eventsKey = Array.isArray(selectedEvents) ? selectedEvents.join(',') : '';
@@ -30,6 +33,7 @@ export const useLogFilter = (logs, {
 
         const filteredLogs = [];
 
+        // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
         sortedLogs.forEach(log => {
             const type = log.event_type;
 
@@ -62,6 +66,7 @@ export const useLogFilter = (logs, {
         });
 
         // 4. Reduce to categories or nested objects
+        // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
         const parsed = reducerRef.current ? reducerRef.current(filteredLogs) : filteredLogs;
 
         return { parsed, earliest, latest, filteredLogs };

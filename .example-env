@@ -2,3 +2,4 @@ DISCORD_TOKEN= <discornd token>
 OWNER_ID= <ovner id>
 STATUS= <status of the bot>
 MY_TWITCH_ACCOUNT= <twitch/youtube account link>
+# CORS_ORIGINS= https://kyrik.duckdns.org   (virgul-ayrik; prod'da localhost'u kapatmak icin setle, bos/set'siz ise varsayilan liste gecerli)

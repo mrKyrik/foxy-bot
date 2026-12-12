@@ -98,7 +98,7 @@ async def check_command_access(ctx: commands.Context) -> bool:
     if not row:
         return True # Özel kural yoksa varsayılan olarak izin ver
 
-    is_enabled, roles_json = row
+    is_enabled, roles_json = row["is_enabled"], row["allowed_roles"]
     if is_enabled == 0:
         await ctx.send("❌ Bu komut sunucu genelinde devre dışı bırakılmıştır.")
         return False

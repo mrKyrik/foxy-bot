@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import UserAvatar from './UserAvatar';
 import { parseTimestamp } from '../utils/time';
 
 /** EVENT_OPTIONS ({value,label,color}) → kind config (Bklit-shaped). */
+// eslint-disable-next-line react-refresh/only-export-components -- Fast Refresh ipucu; context/sabitler bilerek ayni dosyada
 export const configFromOptions = (options = []) =>
   Object.fromEntries(
     options.map((o, i) => [
@@ -13,6 +14,7 @@ export const configFromOptions = (options = []) =>
   );
 
 /** Point-event segment: a short pill bar anchored at the event time. */
+// eslint-disable-next-line react-refresh/only-export-components -- Fast Refresh ipucu; context/sabitler bilerek ayni dosyada
 export const pointSegment = (ts, kind, event, spanMs) => {
   const start = new Date(typeof ts === 'string' ? parseTimestamp(ts) : ts);
   const dur = Math.max((spanMs || 0) / 120, 60 * 1000);
@@ -89,6 +91,10 @@ const hatch = {
  *  links: [{ sourceRowId, sourceStart, targetRowId, targetStart }] — segment-level
  *         arrows (e.g. voice channel switches), same elbow style as Bklit.
  *  config, title, labelWidth, viewWindow, deadline, renderTooltip, bodyHeight
+ *  bodyHeight: opt-in fixed max-height with its own scroll region. Default
+ *  (null) renders rows at natural height so the page scroller is the only
+ *  scroll container — nested gantt scrollers trap the wheel and hide rows
+ *  below the fold inside cards.
  */
 const LogGanttChart = ({
   rows = [],
@@ -99,20 +105,28 @@ const LogGanttChart = ({
   deadline,
   links = [],
   renderTooltip,
-  bodyHeight = 440,
+  bodyHeight = null,
 }) => {
   const wrapRef = useRef(null);
-  const [plotW, setPlotW] = useState(0);
+  const [wrapW, setWrapW] = useState(0);
   const [hover, setHover] = useState(null); // {rowIdx, seg, x, y}
 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setPlotW(Math.max(0, el.clientWidth - labelWidth)));
+    const ro = new ResizeObserver(() => setWrapW(el.clientWidth));
     ro.observe(el);
-    setPlotW(Math.max(0, el.clientWidth - labelWidth));
+    setWrapW(el.clientWidth);
     return () => ro.disconnect();
-  }, [labelWidth]);
+  }, []);
+
+  // On narrow screens the fixed 200px label column would leave almost no
+  // room for the plot; shrink it proportionally (min 108px) below 640px.
+  const effLabelWidth =
+    wrapW > 0 && wrapW < 640
+      ? Math.min(labelWidth, Math.max(108, Math.round(wrapW * 0.36)))
+      : labelWidth;
+  const plotW = Math.max(0, wrapW - effLabelWidth);
 
   const prepared = useMemo(() => {
     const [winMin, winMax] = viewWindow || [null, null];
@@ -215,8 +229,8 @@ const LogGanttChart = ({
         const sSeg = findSeg(l.sourceRowId, l.sourceStart);
         const tSeg = findSeg(l.targetRowId, l.targetStart);
         if (!sRow || !tRow || !sSeg || !tSeg) return null;
-        const x1 = labelWidth + pct(sSeg.end);
-        const x2 = labelWidth + pct(tSeg.start);
+        const x1 = effLabelWidth + pct(sSeg.end);
+        const x2 = effLabelWidth + pct(tSeg.start);
         const y1 = (rowY.get(sRow.id) ?? 0) + ROW_H / 2;
         const y2 = (rowY.get(tRow.id) ?? 0) + ROW_H / 2;
         const stub = 10;
@@ -227,12 +241,13 @@ const LogGanttChart = ({
         return { path, key: `${l.sourceRowId}:${l.sourceStart}->${l.targetRowId}:${l.targetStart}`, x2, y2 };
       })
       .filter(Boolean);
-  }, [links, data, flat, domain, plotW, labelWidth]);
+  }, [links, data, flat, domain, plotW, effLabelWidth]);
 
   if (!domain || data.length === 0) return null;
   const [d0, d1] = domain;
   const span = d1 - d0;
   const pctOf = (t) => `${(((t - d0) / span) * 100).toFixed(4)}%`;
+  // eslint-disable-next-line react-hooks/purity -- render'da 'bugun' isareti icin anlik saat gerekli
   const now = Date.now();
   const showToday = now >= d0 && now <= d1;
   const freezeMs = deadline ? (deadline instanceof Date ? deadline.getTime() : new Date(deadline).getTime()) : null;
@@ -254,17 +269,17 @@ const LogGanttChart = ({
     const wr = wrap.getBoundingClientRect();
     const x = e.clientX - wr.left;
     const y = e.clientY - wr.top - HEADER_H;
-    const plotX = x - labelWidth;
+    const plotX = x - effLabelWidth;
     if (plotX < 0 || plotX > plotW) { setHover(null); return; }
     const t = d0 + (plotX / Math.max(plotW, 1)) * span;
     // Find row by stored y within the scroll body.
     const bodyEl = wrap.querySelector('[data-gantt-body]');
     const scrollTop = bodyEl ? bodyEl.scrollTop : 0;
     const yy = y + scrollTop;
-    let acc = 0, found = null, foundIdx = -1;
-    flat.forEach((it, i) => {
+    let acc = 0, found = null;
+    flat.forEach((it) => {
       const h = it.type === 'group' ? GROUP_H : ROW_H;
-      if (it.type === 'row' && yy >= acc && yy < acc + h) { found = it.row; foundIdx = i; }
+      if (it.type === 'row' && yy >= acc && yy < acc + h) { found = it.row; }
       acc += h;
     });
     if (!found) { setHover(null); return; }
@@ -299,7 +314,7 @@ const LogGanttChart = ({
     </div>
   );
 
-  const plotLayers = (row) => (
+  const plotLayers = () => (
     <>
       {weekends.map((t) => (
         <div key={`w${t}`} style={{ ...hatch, position: 'absolute', top: 0, bottom: 0, left: pctOf(t), width: pctOf(t + DAY) === '0%' ? 0 : `calc(${pctOf(t + DAY)} - ${pctOf(t)})` }} />
@@ -321,25 +336,25 @@ const LogGanttChart = ({
       ref={wrapRef}
       onPointerMove={onPointerMove}
       onPointerLeave={() => setHover(null)}
-      style={{ position: 'relative', border: '1px solid var(--panel-border)', borderRadius: 2, background: 'var(--panel-bg)', fontFamily: 'var(--font-body)' }}
+      style={{ position: 'relative', minWidth: 0, maxWidth: '100%', border: '1px solid var(--panel-border)', borderRadius: 2, background: 'var(--panel-bg)', fontFamily: 'var(--font-body)' }}
     >
       {/* Top axis */}
       <div style={{ display: 'flex', height: HEADER_H, borderBottom: '1px solid var(--panel-border)' }}>
-        <div style={{ width: labelWidth, minWidth: labelWidth, padding: '0 20px', display: 'flex', alignItems: 'center', fontSize: 12, color: 'var(--chart-label)', borderRight: '1px solid var(--panel-border)' }}>
+        <div style={{ width: effLabelWidth, minWidth: effLabelWidth, flexShrink: 0, padding: '0 20px', display: 'flex', alignItems: 'center', fontSize: 12, color: 'var(--chart-label)', borderRight: '1px solid var(--panel-border)' }}>
           {title}
         </div>
         {renderTickRow(ticks.top, (t) => fmtTop(t, span))}
         {showToday && (
-          <span style={{ position: 'absolute', left: labelWidth + (plotW * (now - d0)) / span, top: 6, transform: 'translateX(-50%)', background: 'var(--chart-foreground)', color: '#fff', fontSize: 11, fontWeight: 600, padding: '2px 10px', borderRadius: 999, whiteSpace: 'nowrap', zIndex: 30 }}>
+          <span style={{ position: 'absolute', left: effLabelWidth + (plotW * (now - d0)) / span, top: 6, transform: 'translateX(-50%)', background: 'var(--chart-foreground)', color: '#fff', fontSize: 11, fontWeight: 600, padding: '2px 10px', borderRadius: 999, whiteSpace: 'nowrap', zIndex: 30 }}>
             › Today · {fmtDay.format(now)}
           </span>
         )}
       </div>
 
       {/* Body */}
-      <div data-gantt-body style={{ maxHeight: bodyHeight, overflowY: 'auto', overflowX: 'hidden', position: 'relative' }}>
+      <div data-gantt-body style={bodyHeight ? { maxHeight: bodyHeight, overflowY: 'auto', overflowX: 'hidden', scrollbarGutter: 'stable', position: 'relative' } : { position: 'relative' }}>
         <div style={{ position: 'relative', height: totalBodyH }}>
-          {flat.map((it, idx) => {
+          {flat.map((it) => {
             if (it.type === 'group') {
               return (
                 <div key={it.key} style={{ height: GROUP_H, display: 'flex', alignItems: 'center', padding: '0 12px', gap: 8, background: 'var(--panel-bg-hover)', borderBottom: '1px solid var(--panel-border)', fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)', position: 'relative', zIndex: 6 }}>
@@ -358,7 +373,7 @@ const LogGanttChart = ({
                   onClick={row.onLabelClick}
                   title={row.onLabelClick ? `${row.name} (Detaylar için tıkla)` : undefined}
                   style={{
-                    width: labelWidth, minWidth: labelWidth, padding: '0 12px 0 8px', display: 'flex', alignItems: 'center', gap: 8,
+                    width: effLabelWidth, minWidth: effLabelWidth, flexShrink: 0, padding: '0 12px 0 8px', display: 'flex', alignItems: 'center', gap: 8,
                     borderRight: '1px solid var(--panel-border)', cursor: row.onLabelClick ? 'pointer' : 'default',
                     position: 'relative', zIndex: 7, background: 'var(--panel-bg)',
                   }}
@@ -411,12 +426,13 @@ const LogGanttChart = ({
 
       {/* Bottom axis */}
       <div style={{ display: 'flex', height: FOOTER_H, borderTop: '1px solid var(--panel-border)' }}>
-        <div style={{ width: labelWidth, minWidth: labelWidth, borderRight: '1px solid var(--panel-border)' }} />
+        <div style={{ width: effLabelWidth, minWidth: effLabelWidth, flexShrink: 0, borderRight: '1px solid var(--panel-border)' }} />
         {renderTickRow(ticks.fine, (t) => fmtBottom(t, span))}
       </div>
 
       {/* Tooltip */}
       {hover && hover.seg && renderTooltip && (
+        // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
         <div style={{ position: 'absolute', zIndex: 50, pointerEvents: 'none', ...tooltipStyle() }}>
           <div style={{ background: 'var(--chart-tooltip-background)', border: '1px solid var(--panel-border)', borderRadius: 12, boxShadow: '0 12px 32px rgba(17,21,8,0.18)', overflow: 'hidden' }}>
             {renderTooltip({ event: hover.seg.event, row: hover.row, segment: { ...hover.seg, start: new Date(hover.seg.start), end: hover.seg.end != null ? new Date(hover.seg.end) : null }, date: new Date(hover.t) })}
@@ -424,6 +440,7 @@ const LogGanttChart = ({
         </div>
       )}
       {hover && hover.seg && !renderTooltip && (
+        // eslint-disable-next-line react-hooks/refs -- latest-ref deseni bilincli (yorumlara bakin)
         <div style={{ position: 'absolute', zIndex: 50, pointerEvents: 'none', ...tooltipStyle() }}>
           <div style={{ background: 'var(--chart-tooltip-background)', border: '1px solid var(--panel-border)', borderRadius: 12, boxShadow: '0 12px 32px rgba(17,21,8,0.18)', overflow: 'hidden', minWidth: 200 }}>
             <TooltipHeader>{hover.seg.event?.username || hover.row.name}</TooltipHeader>

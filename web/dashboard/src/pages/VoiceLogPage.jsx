@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Mic } from 'lucide-react';
 import LogPageLayout from '../components/LogPageLayout';
 import LogGanttChart, { configFromOptions } from '../components/LogGanttChart';
 import { TooltipHeader } from '@/components/charts/tooltip/tooltip-content';
 import { useLogFilter } from '../hooks/useLogFilter';
 import { formatTime } from '../utils/time';
+import { resolveChannelName, channelDisplayLabel } from '../utils/channelLabel';
 
 const EVENT_OPTIONS = [
   { value: 'ses_join', label: 'Kanala Katıldı', color: 'var(--color-cyan)' },
@@ -14,12 +15,7 @@ const EVENT_OPTIONS = [
   { value: 'ses_stream', label: 'Ekran Paylaşımı', color: 'var(--accent-purple)' }
 ];
 
-const channelLabel = (channel) =>
-  channel.name !== channel.id
-    ? channel.name
-    : channel.id === 'Bilinmeyen Kanal'
-      ? channel.id
-      : `Silinmiş kanal · ${channel.id}`;
+const channelLabel = (channel) => channelDisplayLabel(channel);
 
 const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTags, onUserClick }) => {
   const [selectedEvents, setSelectedEvents] = useState(['ses_join', 'ses_leave', 'ses_move', 'ses_camera', 'ses_stream']);
@@ -43,12 +39,14 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
       filteredLogs.forEach(log => {
         const type = log.event_type;
         const cId = log.channel_id || "Bilinmeyen Kanal";
-        const cName = log.channel_name || cId;
+        const cName = resolveChannelName(log) || cId;
         const uId = log.user_id;
         const uname = log.username || (log.details_obj && log.details_obj.username) || uId;
         const uav = log.avatar_url || (log.details_obj && log.details_obj.avatar_url) || null;
 
-        if (!channels[cId]) channels[cId] = { id: cId, name: cName, users: {} };
+        if (!channels[cId]) channels[cId] = { id: cId, name: cName, deleted: !!log.channel_deleted, users: {} };
+        if (channels[cId].name === cId && cName !== cId) channels[cId].name = cName;
+        if (log.channel_deleted) channels[cId].deleted = true;
         if (!channels[cId].users[uId]) {
           channels[cId].users[uId] = { id: uId, username: uname, avatar_url: uav, sessions: [] };
         }
@@ -59,7 +57,6 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
         if (type === 'ses_join' || type === 'ses_switch_join') {
           if (!activeSession) {
             userObj.sessions.push({ join: log.ts, leave: null, streams: [], cameras: [] });
-            activeSession = userObj.sessions[userObj.sessions.length - 1];
           }
           if (type === 'ses_switch_join') {
             portalList.push({ type: 'join', uId, cId, ts: log.ts });
@@ -94,7 +91,7 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
   });
 
   const hasAnyData = Object.keys(parsed.channels).length > 0;
-  const nowTS = Date.now();
+  const [nowTS] = useState(() => Date.now());
 
   // Birleşik grafik: tek eksen, kanal grupları içinde (kanal, kullanıcı) satırları.
   const rows = [];
@@ -114,7 +111,7 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
           const portals = parsed.portals.filter(
             (p) => p.uId === user.id && p.cId === channel.id && (Math.abs(p.ts - session.join) < 2000 || (session.leave && Math.abs(p.ts - session.leave) < 2000))
           );
-          const meta = { user, session, portals, channelName: channel.name };
+          const meta = { user, session, portals, channelName: channelLabel(channel) };
           const segs = [
             {
               start: new Date(session.join),
@@ -200,7 +197,6 @@ const VoiceLogPage = ({ logs, viewWindow, setViewWindow, globalRange, selectedTa
         config={configFromOptions(EVENT_OPTIONS)}
         viewWindow={viewWindow}
         links={links}
-        bodyHeight={520}
         renderTooltip={({ event: meta, segment }) => {
           if (!meta) return null;
           const { user, session } = meta;

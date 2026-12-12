@@ -5,9 +5,16 @@ Commands/nsfw.py
 Premium "yetişkin içerik" modülü — hepsi troll yanıtları verir.
 """
 
+import logging
 import random
 import discord
+from discord import app_commands
 from discord.ext import commands
+
+from core.checks import kumiho_app_check
+from core.embed import EmbedBuilder
+
+log = logging.getLogger(__name__)
 
 
 HORNY_DONKEY_QUOTES = [
@@ -20,6 +27,24 @@ HORNY_DONKEY_QUOTES = [
     "No way, you horny donkey! I am not showing you that. 🐴",
     "Seek help, you absolute horny donkey! 🐴",
 ]
+
+NSFW_FOOTER = "Kumiho • 18+"
+
+
+def build_nsfw_embed(
+    title: str,
+    description: str,
+    color: discord.Color,
+    user: discord.User | discord.Member | None = None,
+) -> discord.Embed:
+    """NSFW slash komutları için standart embed üretir."""
+    footer = NSFW_FOOTER if user is None else f"{NSFW_FOOTER} • {user.display_name}"
+    return (
+        EmbedBuilder(title=title, description=description, color=color)
+        .set_footer(footer)
+        .set_timestamp()
+        .build()
+    )
 
 
 class Nsfw(commands.Cog):
@@ -39,7 +64,8 @@ class Nsfw(commands.Cog):
         if isinstance(error, commands.CommandOnCooldown):
             await ctx.send(f"❌ Cooldown active! Please wait **{error.retry_after:.1f}s**.")
         else:
-            await ctx.send(f"An error occurred: {error}")
+            log.exception("Nsfw command error in %s", ctx.command, exc_info=error)
+            await ctx.send("❌ An error occurred. Please try again later.")
 
     @commands.group(name="nsfw", invoke_without_command=True)
     @commands.cooldown(1, 5.0, commands.BucketType.user)
@@ -60,20 +86,73 @@ class Nsfw(commands.Cog):
     @nsfw_group.command(name="hentai")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def nsfw_hentai(self, ctx: commands.Context) -> None:
-        """Get a random hentai image.\n\n**Usage:** `{prefix}hentai`"""
+        """Get a random hentai image.\n\n**Usage:** `{prefix}nsfw hentai`"""
         await ctx.send(random.choice(HORNY_DONKEY_QUOTES))
 
     @nsfw_group.command(name="feet")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def nsfw_feet(self, ctx: commands.Context) -> None:
-        """Get a random feet image.\n\n**Usage:** `{prefix}feet`"""
+        """Get a random feet image.\n\n**Usage:** `{prefix}nsfw feet`"""
         await ctx.send(random.choice(HORNY_DONKEY_QUOTES))
 
     @nsfw_group.command(name="rule34")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def nsfw_rule34(self, ctx: commands.Context) -> None:
-        """Search for rule34 images.\n\n**Usage:** `{prefix}rule34`"""
+        """Search for rule34 images.\n\n**Usage:** `{prefix}nsfw rule34`"""
         await ctx.send(random.choice(HORNY_DONKEY_QUOTES))
+
+    # ──────────────────────────────────────────────────────────────────────
+    # Slash komutları (/nsfw, /nsfw bdsm|hentai|feet|rule34)
+    # Prefix grubu geriye dönük uyumluluk için yukarıda korunur.
+    # ──────────────────────────────────────────────────────────────────────
+
+    nsfw_slash = app_commands.Group(
+        name="nsfw",
+        description="18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir",
+        nsfw=True,
+    )
+
+    async def _slash_troll(self, interaction: discord.Interaction, kategori: str) -> None:
+        """Ortak şaka yanıtı: defer çağrısı çağıran komutta yapılır; burada yalnız embed gönderilir."""
+        embed = build_nsfw_embed(
+            "🐴 Horny Jail",
+            f"{random.choice(HORNY_DONKEY_QUOTES)}\n\n*İstenen kategori: `{kategori}`*",
+            discord.Color.dark_red(),
+            interaction.user,
+        )
+        await interaction.followup.send(embed=embed, ephemeral=True)
+
+    @nsfw_slash.command(name="bdsm", description="BDSM kategorisini ister (şaka yanıtı döner)", nsfw=True)
+    @app_commands.guild_only()
+    @kumiho_app_check("public")
+    async def slash_nsfw_bdsm(self, interaction: discord.Interaction) -> None:
+        """NSFW bdsm slash komutu."""
+        await interaction.response.defer(ephemeral=True)
+        await self._slash_troll(interaction, "bdsm")
+
+    @nsfw_slash.command(name="hentai", description="Hentai kategorisini ister (şaka yanıtı döner)", nsfw=True)
+    @app_commands.guild_only()
+    @kumiho_app_check("public")
+    async def slash_nsfw_hentai(self, interaction: discord.Interaction) -> None:
+        """NSFW hentai slash komutu."""
+        await interaction.response.defer(ephemeral=True)
+        await self._slash_troll(interaction, "hentai")
+
+    @nsfw_slash.command(name="feet", description="Ayak kategorisini ister (şaka yanıtı döner)", nsfw=True)
+    @app_commands.guild_only()
+    @kumiho_app_check("public")
+    async def slash_nsfw_feet(self, interaction: discord.Interaction) -> None:
+        """NSFW feet slash komutu."""
+        await interaction.response.defer(ephemeral=True)
+        await self._slash_troll(interaction, "feet")
+
+    @nsfw_slash.command(name="rule34", description="Rule34 araması yapar (şaka yanıtı döner)", nsfw=True)
+    @app_commands.guild_only()
+    @kumiho_app_check("public")
+    async def slash_nsfw_rule34(self, interaction: discord.Interaction) -> None:
+        """NSFW rule34 slash komutu."""
+        await interaction.response.defer(ephemeral=True)
+        await self._slash_troll(interaction, "rule34")
 
 
 async def setup(bot: commands.Bot) -> None:

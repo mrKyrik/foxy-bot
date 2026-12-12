@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 const TimelineZoomArea = ({ children, viewWindow, setViewWindow, globalRange }) => {
   const containerRef = useRef(null);
@@ -27,7 +27,7 @@ const TimelineZoomArea = ({ children, viewWindow, setViewWindow, globalRange }) 
     setDragCurrent(x);
   };
 
-  const handleMouseUp = (e) => {
+  const handleMouseUp = () => {
     if (!isDragging) return;
     setIsDragging(false);
     
@@ -48,7 +48,7 @@ const TimelineZoomArea = ({ children, viewWindow, setViewWindow, globalRange }) 
     setViewWindow([newZ0, newZ1]);
   };
 
-  const handleDoubleClick = (e) => {
+  const handleDoubleClick = () => {
       if (globalRange) {
           setViewWindow(globalRange);
       }

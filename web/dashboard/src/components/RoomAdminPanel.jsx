@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Settings, Users, Activity, Loader, Trash2, UserMinus } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Users, Activity, Loader, Trash2, UserMinus } from 'lucide-react';
 import UserAvatar from './UserAvatar';
+import { API_BASE_URL } from '../config';
+import { getApiError } from '../utils/apiError';
 
-const RoomAdminPanel = ({ channelId, guildId }) => {
+const RoomAdminPanel = ({ channelId }) => {
   const [liveData, setLiveData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -12,16 +14,18 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10000)
+       });
       const data = await res.json();
-      if (data.error) {
-        setError(data.error);
+      // Hata alanı varsa (string olsun olmasın) hata say; mesajı shared desen çözer
+      if (data?.error ?? data?.detail) {
+        setError(getApiError(data, 'Bağlantı hatası: Veri çekilemedi.'));
       } else {
         setLiveData(data);
       }
-    } catch (err) {
+    } catch {
       setError("Bağlantı hatası: Veri çekilemedi.");
     } finally {
       setLoading(false);
@@ -29,24 +33,26 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     fetchLiveData();
   }, [channelId]);
 
   const handleDeleteRoom = async () => {
     if (!window.confirm("Bu odayı zorla silmek istediğinize emin misiniz?")) return;
     try {
-      const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}`, {
+      const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10000)
       });
       const data = await res.json();
       if (data.success) {
         setError("Oda başarıyla silindi.");
         setLiveData(null);
       } else {
-        alert("Hata: " + data.error);
+        alert("Hata: " + getApiError(data, "Bilinmeyen hata"));
       }
-    } catch (err) {
+    } catch {
       alert("Silme işlemi başarısız.");
     }
   };
@@ -54,18 +60,19 @@ const RoomAdminPanel = ({ channelId, guildId }) => {
   const handleKickUser = async (userId, userName) => {
     if (!window.confirm(`${userName} adlı kullanıcıyı odadan atmak istiyor musunuz?`)) return;
     try {
-      const res = await fetch(`http://localhost:8000/api/voice_rooms/${channelId}/kick/${userId}`, {
+      const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}/kick/${userId}`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10000)
       });
       const data = await res.json();
       if (data.success) {
         alert("Kullanıcı atıldı.");
         fetchLiveData(); // Yenile
       } else {
-        alert("Hata: " + data.error);
+        alert("Hata: " + getApiError(data, "Bilinmeyen hata"));
       }
-    } catch (err) {
+    } catch {
       alert("Atma işlemi başarısız.");
     }
   };
