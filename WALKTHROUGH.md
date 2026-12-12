@@ -91,3 +91,9 @@
 ## 4. Adım 4 — cmd.*.help anahtarları + bitiş kapısı
 - Translator köprüsü için 31 benzersiz yaprak adına `cmd.<yaprak>.help` (EN çeviri + TR mevcut decorator açıklaması). COLLATE: jenerik adlar (color/title/profile/use/plant/water/status/harvest) anahtarsız bırakıldı; köprü yaprak adıyla arar, bu adlar başka cog'larda da var. Slash açıklamaları köprü destekleyene dek kayıtlı TR metin kalır.
 - İlk tam koşum: 1450 passed, 1 failed (test_highlow_timeout_refunds_bet): test, highlow timeout dalının kaynak segmentinde "iade|refunded" arıyor; metin anahtara gidince kanıt JSON'a taşındı. Dala davranışsal İngilizce yorum eklendi (bet refunded via add_wallet) ve test yeşile döndü.
+
+## 5. Bitiş kapısı (son)
+- `C:/Python314/python.exe -m pytest -q` → 1451 passed, 7 skipped, 0 failed.
+- `compileall Commands/economy.py` OK; en/tr anahtar paritesi test_i18n_core içinde yeşil.
+- Değişen dosyalar: yalnızca Commands/economy.py, locales/en.json, locales/tr.json, WALKTHROUGH.md. Push/deploy yok.
+- Dokunulmayanlar (gerekçe adım 3'te): parametre adları (miktar/esya/bahis/kullanici/urun/tahmin/secim/renk/baslik — slash parametre adı + autocomplete testleri), `adet` (testler pinliyor), `category` değeri (main yardım eşlemesi), decorator `description=` metinleri (Translator cmd anahtarlarıyla; test son-nokta şartı), Choice adları/değerleri, girdi token'ları, DB string'leri, kanal/rol adları.
