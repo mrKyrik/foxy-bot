@@ -2363,3 +2363,40 @@ Bitis kapisi: `C:/Python314/python.exe -m pytest -q` -> 1401 passed, 7 skipped, 
   - Ek kontrol: EN'de gercek newline iceren 9 anahtarda (choose/eightball/iq/rage.entry/reason_line/rps/trivia x3) degerler de gercek newline tasir; `python -c json.load` OK.
 - Kod dosyasina dokunulmadi (yalniz locales/de.json + bu walkthrough); push yapilmadi.
 
+---
+
+## I18N-DE-setup+tour+help (t_226cee76) — Almanca çeviri: setup + tour + help
+
+### Adımlar
+- `git merge night/final5-i18n-integration` çalıştırıldı (yerel dal, push yapılmadı); merge temiz
+  tamamlandı, `locales/en.json` + `tr.json` geldi (de.json henüz yoktu).
+- Kapsam doğrulandı: `setup` 285, `tour` 70, `help` 33 yaprak anahtar (toplam 388), hepsi string;
+  plural `_one/_other` anahtarı bu kapsamda yok.
+- Yardımcı builder script (scratch, repo dışı) ile en.json yapısı birebir korunarak DE değerleri
+  `locales/de.json`'a yazıldı. Korunanlar: `{param}` yer tutucuları ve formatları, emoji, markdown,
+  code-span içerikleri (`f.giveaway`, `f.tur`, `f.help`, `{prefix}help [command]`, kanal adı
+  `➕ Oda Oluştur`), URL/mention desenleri (`<#{channel}>`, `<@&{role}>`), komut adları (`/language`)
+  ve parser'ın beklediği literal `add`/`remove` değerleri. EN/TR karışık iki dilli metinler
+  (`setup.language.*`, `tour.gate_*`, `setup.main.opt_language_*`) Almancaya çevrildi.
+- Kod dosyasına dokunulmadı; yalnızca `locales/de.json` oluşturuldu (+ bu walkthrough kaydı).
+- Commit düzeni: `night(i18n-de): setup`, `night(i18n-de): tour`, `night(i18n-de): help` (push yok).
+
+### Doğrulama çıktısı (verify script)
+```
+(1) de.json valid JSON: OK
+de.json top-level keys: ['help', 'setup', 'tour']
+(2) setup: en=285 de=285 keysets_equal=True
+(3) setup: placeholder mismatches=0 []
+    empty values: 0
+(2) tour: en=70 de=70 keysets_equal=True
+(3) tour: placeholder mismatches=0 []
+    empty values: 0
+(2) help: en=33 de=33 keysets_equal=True
+(3) help: placeholder mismatches=0 []
+    empty values: 0
+RESULT: PASS
+```
+- Bitirme kapısı: `python -c json.load` (en+de) OK.
+
+
+
