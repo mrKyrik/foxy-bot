@@ -1199,7 +1199,7 @@ class Leveling(commands.Cog):
     # ── XP Leaderboard ────────────────────────────────────────────────────────
 
     def _leaderboard_view(self, ctx: commands.Context, rows, lb_type: str) -> "LeaderboardView":
-        """Prefix yolunda ctx.send, slash yolunda followup kullanan görünüm."""
+        """Build the leaderboard view: followup on the slash path, ctx.send on the prefix path."""
         interaction = getattr(ctx, "interaction", None)
         if interaction is not None:
             return LeaderboardView(
@@ -1209,13 +1209,26 @@ class Leveling(commands.Cog):
             )
         return LeaderboardView(ctx, rows, lb_type=lb_type)
 
-    @commands.hybrid_command(name="leaderboard_xp", aliases=["lb_xp", "xplb", "ranktop", "toprank"], description="XP sıralamasını gösterir.")
+    @commands.hybrid_group(name="leaderboard", invoke_without_command=True, description="Liderlik tablosunu gösterir.")
+    @commands.guild_only()
+    async def leaderboard_group(self, ctx: commands.Context) -> None:
+        """Show usage for the leaderboard subcommands.
+
+**Usage:** `{prefix}leaderboard xp` • `{prefix}leaderboard voice` • `/leaderboard xp` • `/leaderboard voice`"""
+        await ctx.defer(ephemeral=True)
+        await _level_send(ctx, ephemeral=True, embed=_info(
+            "Liderlik Tablosu",
+            "Kullanım: `/leaderboard xp` veya `/leaderboard voice`",
+            "/leaderboard",
+        ))
+
+    @leaderboard_group.command(name="xp", description="XP sıralamasını gösterir.")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def lb_xp(self, ctx: commands.Context) -> None:
-        """XP sıralamasını gösterir.
+        """Show the XP leaderboard.
 
-**Kullanım:** `{prefix}leaderboard_xp` • `/leaderboard_xp`"""
+**Usage:** `{prefix}leaderboard xp` • `/leaderboard xp`"""
         await ctx.defer(ephemeral=False)
         rows = await self.db.fetchall(
             """SELECT l.user_id, l.level, l.xp, p.name_color, COALESCE(p.bar_color, p.color_hex) AS bar_color
@@ -1229,19 +1242,19 @@ class Leveling(commands.Cog):
             return await _level_send(ctx, ephemeral=False, embed=_neutral(
                 "Sıralama Boş",
                 "Bu sunucuda henüz XP profili yok. Mesaj yazarak XP kazanmaya başla!",
-                "/leaderboard_xp",
+                "/leaderboard xp",
             ))
 
         view = self._leaderboard_view(ctx, rows, lb_type="xp")
         await view.start()
 
-    @commands.hybrid_command(name="leaderboard_voice", aliases=["lb_vc", "lbvc", "sestop", "ses_top", "ses_rank"], description="Ses süresi sıralamasını gösterir.")
+    @leaderboard_group.command(name="voice", description="Ses süresi sıralamasını gösterir.")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def lb_vc(self, ctx: commands.Context) -> None:
-        """Ses süresi sıralamasını gösterir.
+        """Show the voice-time leaderboard.
 
-**Kullanım:** `{prefix}leaderboard_voice` • `/leaderboard_voice`"""
+**Usage:** `{prefix}leaderboard voice` • `/leaderboard voice`"""
         await ctx.defer(ephemeral=False)
         rows = await self.db.fetchall(
             """SELECT l.user_id, l.voice_time, p.name_color, COALESCE(p.bar_color, p.color_hex) AS bar_color
@@ -1255,7 +1268,7 @@ class Leveling(commands.Cog):
             return await _level_send(ctx, ephemeral=False, embed=_neutral(
                 "Ses Sıralaması Boş",
                 "Bu sunucuda henüz kaydedilmiş ses süresi yok.",
-                "/leaderboard_voice",
+                "/leaderboard voice",
             ))
 
         view = self._leaderboard_view(ctx, rows, lb_type="voice")
