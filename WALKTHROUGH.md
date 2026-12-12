@@ -54,3 +54,38 @@
 - Sonrası etki taraması: `_update_status` çağıranları yine approve/deny/consider (slash+prefix
   hybrid) + ux dalındaki panel yolu (imza aynı, uyumlu); kırılım yok.
 - Kapsam: push/deploy/SSH/.env/şema yok; tek commit `night/suggestions-status-log` dalında.
+
+## I18N-D7a: private_voice.py tam ingestion (t_3c0c2af5)
+
+### Etki analizi (öncesi)
+- `git merge night/final5-i18n-integration` yapıldı (temiz, conflict yok); locales/ + WALKTHROUGH.md bu merge ile geldi.
+- Dosya: `Commands/private_voice.py` (893 satır). Views/modals/selects + cog listener + setup paneli + log-embed metinleri kullanıcıya görünür.
+- Pin taraması:
+  - `tests/test_error_leak_discord.py`: "hata oluştu" + "Discord API limitine" TR pinleri (MagicMock db) → sahte-db guard'ı ile korundu (a4a4c13 deseni: async `get_user_locale` yoksa legacy `tr`).
+  - `tests/test_pv_button_cooldown.py`: "Çok hızlı" pini → aynı guard.
+  - `tests/test_interaction_ownership.py`: sıfır-argüman kurulumlar (`PrivateVoiceView()`, `RenameModal()`, `LimitModal()`, `MemberKickSelect([...])`, `AdminActionView(3131)`) → locale parametreleri opsiyonel, varsayılan TR etiketler korunur; modal input'ları sonradan atanıyor (uyumlu).
+  - `tests/test_discord_ux.py`: AST — `force_delete`/`bitrate_room` ilk statement defer olmalı → defer'lar callback ilk satırında korundu.
+  - `main.py:86`: `cog.category="Özel Ses Odaları"` help anahtar eşlemesine bağlı → dokunulmadı. `main.py:641` persistent view kaydı sıfır-argüman kurulum ister → korundu.
+  - `log_oda_update` başka dosyadan çağrılmıyor (dosya-içi) ama imza korunur; isim değişikliği yapılmadı (risk notu).
+- Dokunulmayacaklar: oda adları (kullanıcı içeriği; yalnız varsayılan "{name}'in Odası" şablonu anahtara gider), `room-setup`/`oda-kurulum` komut adları+alias'lar, hub kanal adı (`➕ Oda Oluştur` sabit isim olarak metin içinde kalır), DB anahtarları (`oda_update` vb. event adları), `category`/`category_emoji`.
+- Baseline: `test_error_leak_discord + test_pv_button_cooldown` → 14 passed (merge sonrası).
+
+### Tasarım
+- Anahtar öneki: `voice.*`, yeni top-level bölüm `cmd` sonrasına, alfabetik sıra ile (paralel kart merge kolaylığı).
+- Çözümleme: dosya-içi `_pv_loc()` yardımcısı — db yoksa / async `get_user_locale` yoksa (MagicMock guard) `tr`; aksi halde `core.i18n_store.resolve_locale(db, user_id, guild_id)` (interaction geçilmez: buton tıklamalarında auto-record yazılmaz). Hata → `tr` fallback + warning log.
+- Decorator etiketleri (discord.py sınıf-seviyesi) TR varsayılan kalır; gerçek etiketler kurulum noktalarından (`locale=` parametresi) ve callback'lerde `t()` ile yazılır.
+- Çoğul gereken whitelist/banlist başarı metinleri `core.i18n.plural` ile.
+
+### Yapılanlar
+- `locales/en.json` + `locales/tr.json`: yeni `voice` bölümü (109 EN / 106 TR anahtar; whitelist/banlist başarıları EN `_one/_other`, TR tekil) + slash açıklaması için `cmd.oda-kurulum.help` (KumihoTranslator bu anahtarı çözer; decorator'daki TR açıklama fallback olarak kaldı).
+- `Commands/private_voice.py`: tüm kullanıcı metinleri `t("voice.*", loc, **params)`; yorum/docstring/logger metinleri İngilizce; `_pv_loc`/`_pv_loc_for_interaction`/`_pv_relabel` yardımcıları.
+- Modallar sınıf-seviyesi TextInput yerine `__init__(locale)` ile kurulur (başlık/etiket/placeholder yerelleştirildi); select placeholder'ları ve view buton etiketleri `locale=` parametresiyle yerelleştirilir; callback'ler açılışta tek kez `loc` çözer, toggle etiketleri `t()` ile yazılır.
+- Dokunulmadı: dekoratör etiketleri (TR varsayılan; persistent view kaydı + sıfır-argüman test kurulumlarıyla uyum için sınıf seviyesinde zorunlu, çalışma anında `locale=` ile ezilir), `category`/`category_emoji` (main.py:86 help eşlemesine bağlı), komut adları/alias'lar, hub kanal sabit adı, DB event anahtarları (`oda_update` vb.), kullanıcı oda adları.
+- İsimlendirme notu: `log_oda_update`/`oda_kurulum` fonksiyon adları korundu (dışarıdan çağrı/getattr riski + slash kaydı); dosya-içi yerel değişkenlerde yalnızca çakışan `t` (timestamp) → `t_` yapıldı.
+
+### Etki analizi (sonrası)
+- TR parite taraması: dosyada kalan Türkçe yalnız dekoratör varsayılan etiketleri, `category` sabitleri ve komut `description`'ları (Translator fallback deseni).
+- Anahtar kapsam taraması: kodda kullanılan 105 `voice.*` anahtarının tamamı en/tr'de mevcut (çoğul _one/_other hariç baz anahtar EN'de yok, `plural()` fallback zinciri bunu kapsar); en/tr parite farkı yok.
+- Testler: önce whitelist/banlist defer-sırası AST testi (`test_discord_ux`) takıldı → defer ilk statement'a alındı, düzeltildi.
+- Bitiş kapısı: tam suite `1451 passed, 7 skipped` (0 fail); `compileall Commands/private_voice.py` OK; `test_i18n_core` paritesi dahil yeşil.
+- Kapsam: yalnız `Commands/private_voice.py` + `locales/en.json` + `locales/tr.json` + bu dosya; push/deploy/SSH/DB yok.
