@@ -16,8 +16,9 @@ if PROJECT_ROOT not in sys.path:
 import discord  # noqa: E402
 from discord.ext import commands  # noqa: E402
 
-from Commands.administration.setup import SetupDropdown  # noqa: E402
+from Commands.administration.setup import SetupDropdown, SetupSystem  # noqa: E402
 from Commands.owner import Owner  # noqa: E402
+from Commands.role_sync import RoleSync, run_role_sync  # noqa: E402
 
 
 def _mock_interaction() -> MagicMock:
@@ -194,6 +195,73 @@ class TestOwnerSlashGrouping(unittest.TestCase):
             cog, ctx, target="123456789012345678", system="bogus", action="ban"))
         self.assertIn("Kullanım", sent[0]["embed"].title)
         self.assertEqual(self.bot.db.executed, [])
+
+
+class TestSetupSlashGrouping(unittest.TestCase):
+    def setUp(self):
+        self.bot = _build_setup_bot()
+
+    def tearDown(self):
+        asyncio.run(self.bot.close())
+
+    def test_setup_group_and_sync_roles_leaf_registered(self) -> None:
+        tree = {c.name: c for c in self.bot.tree.get_commands()}
+        self.assertIn("setup", tree)
+        self.assertNotIn("sync_roles", tree)  # merged under /setup
+        subs = {c.name: c for c in tree["setup"].commands}
+        self.assertEqual(set(subs), {"sync-roles"})
+        self.assertTrue(tree["setup"].default_permissions.administrator)
+        self.assertTrue(subs["sync-roles"].default_permissions.administrator)
+
+    def test_legacy_sync_roles_prefix_shim_keeps_aliases(self) -> None:
+        cmd = self.bot.get_command("sync_roles")
+        self.assertIsNotNone(cmd)
+        self.assertNotIsInstance(cmd, commands.HybridCommand)
+        self.assertEqual(set(cmd.aliases), {"rol_senkronize", "rolesync"})
+        self.assertIsNotNone(self.bot.get_command("setup sync-roles"))
+
+    def test_run_role_sync_switch_off_stops_without_writes(self) -> None:
+        sent: list[dict] = []
+
+        async def send(*args, **kwargs):
+            sent.append(kwargs)
+
+            async def _edit(*a, **kw):
+                sent.append(kw)
+
+            return SimpleNamespace(edit=_edit)
+
+        async def defer(*args, **kwargs):
+            return None
+
+        db = MagicMock()
+        db.fetchone = AsyncMock(return_value={"mod_role_on": 0})
+        guild = SimpleNamespace(
+            id=42,
+            members=[SimpleNamespace(bot=False, id=1, name="u", display_avatar=SimpleNamespace(url=""), roles=[])],
+        )
+        ctx = SimpleNamespace(
+            bot=SimpleNamespace(db=db),
+            guild=guild,
+            interaction=None,
+            send=send,
+            defer=defer,
+        )
+        asyncio.run(run_role_sync(ctx))
+        embed = sent[-1]["embed"]
+        self.assertIn("Rol Logları Kapalı", embed.title)
+        db.update_user_cache.assert_not_called()
+
+
+def _build_setup_bot():
+    async def _inner():
+        bot = commands.Bot(command_prefix="f.", intents=discord.Intents.all())
+        bot.db = _StubDB()
+        await bot.add_cog(SetupSystem(bot))
+        await bot.add_cog(RoleSync(bot))
+        return bot
+
+    return asyncio.run(_inner())
 
 
 if __name__ == "__main__":

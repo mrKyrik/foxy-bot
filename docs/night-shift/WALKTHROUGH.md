@@ -685,3 +685,11 @@
 - Test: tests/test_slash_final5_g6.py TestOwnerSlashGrouping (gup kaydi, choice degerleri, shim'lerin Hybrid olmamasi, 4 ban kombinasyonu dogru tablo, gecersiz secimde usage+yazim yok, eco-give shim+leaf yazimi). compileall OK.
 - Bilinen eski-test dusmesi (entegrasyon karti guncelleyecek): tests/test_slash_ozel_ses.py 4 test eski duz slash kaydi + /givemoney footer'sini pinliyor -> bu adimda 4 failed (beklenen, duzenlenmedi).
 - Sonuc: 8 slotun owner parcasi 1 slot (/owner) + /sync aynen. Push/deploy yok.
+
+## 2026-12-12 21:4x FINAL5-G6 adim 3: /setup hibrit grup + sync-roles yapragi (t_c2b9992f)
+- Etki analizi: `sync_roles` govdesi desenli dispatch yok (yalniz eski testler + Commands/role_sync.py). Govde `run_role_sync(ctx)` modul fonksiyonuna cikarildi (self.bot -> ctx.bot; mantik birebir), iki giris paylasiyor: /setup sync-roles yapragi (Commands/administration/setup.py SetupSystem) ve eski f.sync_roles prefix-only shim (Commands/role_sync.py; birincil ad sync_roles EN zaten, rol_senkronize+rolesync alias kaldi).
+- /setup: `@commands.command` -> `hybrid_group` (invoke_without_command=panel, govde aynen; slash'ta defer+ephemeral followup, prefix'te ctx.send korunur). kumiho_check('owner') + default_permissions(administrator=True) grup+yapraga (plan onerisi; setup menusu onceden herkese gorunur, panel guard'liydi). 9 setup kategorisi alt komut YAPILMADI (panel dropdown surer).
+- Footer /sync_roles -> /setup sync-roles; dokunulan yorumlar Ingilizce.
+- Test: TestSetupSlashGrouping (setup grubu kaydi + sync-roles yapragi + admin default_permissions, sync_roles ust duzeyde yok, prefix shim Hybrid degil + alias'lar, run_role_sync salter kapaliyken yazim yok). 12 passed (dosya toplami).
+- Bilinen eski-test dusmesi: tests/test_slash_leveling.py sync_roles'u top-level hybrid pinliyor (entegrasyon karti guncelleyecek).
+- Sonuc: sync_roles slotu setup altina indi. Push/deploy yok.
