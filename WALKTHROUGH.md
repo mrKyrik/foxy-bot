@@ -127,3 +127,16 @@
 - FOOTER sabiti legacy uyumluluk için bırakıldı (dosya içinde artık kullanılmıyor).
 - Doğrulama (sonrası): py_compile OK; giveaway_panel + giveaway_end_generic_error
   + command_docstrings + i18n_core + i18n_surfaces + autocomplete_abuse = 108 passed.
+
+### Bitiş kapısı
+- `python -m compileall` (5 dosya) OK.
+- Tam paket: `pytest -q` = 1451 passed, 7 skipped, 0 failed (yeni failure yok).
+- Kalan TR literaller bilinçli: cog `category` stringleri (help katalog
+  eşleme anahtarı), test_slash_ozel_ses'in pinlediği automod description'ları
+  (translator cmd.*.help üzerinden yerelleştiriliyor), görünürlük girdi
+  tokenları (aç/göster...), giveaways FOOTER legacy sabiti.
+- String-dispatch riski nedeniyle DOKUNULMAYAN tanımlayıcılar: permissions
+  parametre adları (komut_adi/rol/hedef/seviye/kategori/görünüm), DB kolon
+  adları, alias'lar, Choice value'ları.
+- Kapsam: yalnız 5 hedef dosya + locales/en.json + locales/tr.json +
+  WALKTHROUGH.md. Push/deploy/SSH/DB yok.
