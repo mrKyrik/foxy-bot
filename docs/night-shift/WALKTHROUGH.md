@@ -714,3 +714,11 @@
 - Test: test_owner_and_utils_cogs_load_together (Owner+Utils birlikte yukleniyor, /owner ve /owners tree'de, owners alias'larinda owner yok). Manuel load_cogs probu: Utils yuklu, toplam 119, overflow 19, /owner+/setup+/help+/sync+/tur+/owners mevcut (hepsi global+overflow birlesiminde).
 - Not: ilk denemede loader ERROR logu kalir (retry basarisi INFO) - davranis dogru, gurultu kabul edildi. /sync bu tabanda hala overflow'da (baseline'da da oyleydi; toplam 119>100 oldugu surece sira bagimli, entegrasyon karti global dagilimindan sorumlu).
 - Sonuc: 8->5 alan hesabi bu tabanda 122->119 gorunur (alan disi slotlar entegrasyonda 55'e inecek). Push/deploy yok.
+
+## 2026-12-12 22:2x FINAL5-G6 bitis kapisi (t_c2b9992f)
+- Komut: `C:/Python314/python.exe -m compileall -q main.py Commands core Events` -> OK. `C:/Python314/python.exe -m pytest -q tests/` -> 277 passed, 7 skipped, 8 failed.
+- Duseler (hepsi eski kaydi pinleyen testler, entegrasyon karti guncelleyecek; duzenlenmedi): test_slash_global_limit (fonksiyonel tum assert'ler geciyor, yalniz toplam pin 119!=122), test_slash_leveling x3 (sync_roles top-level hybrid pinleri), test_slash_ozel_ses x4 (duz givemoney vb. kaydi + /givemoney footer pini).
+- Yeni tests/test_slash_final5_g6.py: 18 test + 15 subtest yesil (tam pakette de).
+- Slot hesabi bu tabanda olculdu: 122 -> 119 (owner 6->1, sync_roles top kalkti, setup+help+tur eklendi, Utils geri yuklu). Alan disi kalan slotlar entegrasyon kartinda 55'e inecek.
+- Kapsam kontrolu: branch diff'i yalniz izinli dosyalar (owner.py, administration/setup.py, role_sync.py, Commands/onboarding.py, core/onboarding.py, main.py help/tur+Utils retry kaydi, tests/test_slash_final5_g6.py yeni, WALKTHROUGH).
+- Push/deploy/SSH/DB/.env yok. Kalan: entegrasyon karti (eski pin testleri + 55 slot sayimi + /sync global durumu).
