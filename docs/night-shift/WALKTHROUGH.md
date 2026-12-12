@@ -2293,3 +2293,10 @@ Bitis kapisi: `C:/Python314/python.exe -m pytest -q` -> 1401 passed, 7 skipped, 
 - Doğrulama: hedefli paket 125 passed; tam suite `pytest -q` → 1451 passed, 7 skipped, 0 failed;
   `compileall` temiz; en/tr anahtar paritesi 240=240 (`test_i18n_core` yeşil).
 
+
+## I18N-DE ticket+giveaway+suggestions+forums+events+owner (t_d243bc1d)
+- İlk adım: `git merge night/final5-i18n-integration` çalıştırıldı (yerel dal, push yok).
+- Kapsam: ticket (88) + giveaway (84) + suggestions (63) + forums (39) + events (52) + owner (46) = 372 anahtar.
+- `locales/de.json` yoktu; yalnızca bu 6 top-level alan Almanca doğal çeviriyle oluşturuldu.
+  Placeholder/format-spec, emoji, markdown, code-span, URL/mention ve komut adları korundu.
+- DE `ticket`: 88 anahtar yazıldı, en<->de küme + placeholder paritesi doğrulandı.
