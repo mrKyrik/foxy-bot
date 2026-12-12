@@ -6,6 +6,7 @@ import logging
 import urllib.request
 import urllib.error
 import urllib.parse
+import base64
 import jwt
 import oracledb
 import re
@@ -13,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Depends, UploadFile, File, Form
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import aiohttp
 from fastapi.middleware.cors import CORSMiddleware
@@ -230,14 +232,81 @@ if not JWT_SECRET:
 
 REFRESH_TOKEN_TTL = timedelta(days=7)
 
-# Sunucu tarafi Discord token kasasi (semasiz gecis adimi, P1-6):
-# Discord access token refresh JWT payload'ina gomulmez; burada sid anahtariyla
-# sunucu bellekte tutulur. Kisitlar: process restart'ta kaybolur (kullanici yeniden
-# giris yapar) ve tek-process calisir. Kalici cozum (DB oturum tablosu) ayri kart.
-# NOT: Eski (claim'li) refresh tokenlar gecis icin _resolve_discord_token'da okunur
-# ama yeni tokenlara claim bir daha yazilmaz; legacy okuma en gec 7 gun sonra
-# (son eski tokenin exp'i) kaldirilmalidir.
-_discord_token_store: Dict[str, tuple] = {}  # sid -> (discord_access_token, expires_at)
+# --- Kalici web_sessions oturum deposu (P1-6 takip, sema onayli) ---
+# Discord access/refresh tokenlari web_sessions tablosunda AES-256-GCM ile
+# sifreli saklanir (anahtar: env TOKEN_ENCRYPTION_KEY, base64 32 bayt; HKDF yok).
+# Tablo yoksa / anahtar yoksa / DB baglantisi yoksa bellek kasasina DUSULUR
+# (fallback): canli kirilma yasak, restart/IP degisimi oturumu dusurur ama
+# giris akisi calismaya devam eder. Legacy claim okumasi KALDIRILDI (keskin
+# cookie-only gecis): eski claim'li refresh tokenlar 401 alir, yeniden giris.
+REFRESH_COOKIE_NAME = "kumiho_refresh"
+REFRESH_COOKIE_PATH = "/api/auth"
+REFRESH_CSRF_HEADER = "X-Kumiho-Refresh"
+
+try:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.exceptions import InvalidTag
+except ImportError:  # requirements'a eklendi; yoksa da bellek fallback calisir
+    AESGCM = None
+    InvalidTag = Exception
+
+_enc_key_warned = False
+
+
+def _get_encryption_key():
+    global _enc_key_warned
+    if AESGCM is None:
+        return None
+    raw = os.getenv("TOKEN_ENCRYPTION_KEY")
+    if not raw:
+        return None
+    try:
+        key = base64.b64decode(raw, validate=True)
+    except Exception:
+        key = b""
+    if len(key) != 32:
+        if not _enc_key_warned:
+            _enc_key_warned = True
+            logger.warning("TOKEN_ENCRYPTION_KEY gecersiz (base64 32 bayt bekleniyor); web_sessions bellek fallback'te.")
+        return None
+    return key
+
+
+def _encrypt_token(plain):
+    key = _get_encryption_key()
+    if key is None or plain is None:
+        return None
+    nonce = os.urandom(12)
+    ct = AESGCM(key).encrypt(nonce, plain.encode("utf-8"), None)
+    return "v1:" + base64.b64encode(nonce + ct).decode("ascii")
+
+
+def _decrypt_token(enc):
+    key = _get_encryption_key()
+    if key is None or not enc or not str(enc).startswith("v1:"):
+        return None
+    try:
+        raw = base64.b64decode(str(enc)[3:], validate=True)
+        return AESGCM(key).decrypt(raw[:12], raw[12:], None).decode("utf-8")
+    except Exception:
+        logger.warning("web_sessions token sifresi cozulemedi (yanlis anahtar/bozuk kayit).")
+        return None
+
+
+def _as_aware(dt):
+    if dt is None:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _oracle_ts(dt):
+    # Oracle TIMESTAMP naive bekler; UTC olarak yaz, naive oku (as_aware geri sarar).
+    return _as_aware(dt).replace(tzinfo=None)
+
+
+# Bellek fallback kasasi (tablo/anahtar yokken P1-6 davranisi).
+_discord_token_store: Dict[str, tuple] = {}  # sid -> (discord_access_token, session_exp)
+_memory_sessions: Dict[str, dict] = {}  # sid -> {user_id, access_token, discord_refresh_token, access_expires_at, expires_at}
 
 
 def _prune_discord_token_store(now=None):
@@ -263,26 +332,198 @@ def _get_discord_token(sid):
     return token
 
 
-def _issue_refresh_token(user_id, discord_token, sid=None):
-    """Discord tokenini payload'a yazmadan refresh JWT uretir; tokeni kasaya atar."""
+def _memory_put(sid, user_id, access_token, discord_refresh_token, access_expires_at, session_expires_at):
+    _store_discord_token(sid, access_token, session_expires_at)
+    _memory_sessions[sid] = {
+        "user_id": user_id,
+        "access_token": access_token,
+        "discord_refresh_token": discord_refresh_token,
+        "access_expires_at": _as_aware(access_expires_at),
+        "expires_at": _as_aware(session_expires_at),
+    }
+
+
+def _memory_forget(sid):
+    _discord_token_store.pop(sid, None)
+    _memory_sessions.pop(sid, None)
+
+
+def _memory_load(sid):
+    sess = _memory_sessions.get(sid)
+    if not sess:
+        return None
+    if sess["expires_at"] <= datetime.now(timezone.utc):
+        _memory_forget(sid)
+        return None
+    return {**sess, "source": "memory", "refresh_token_enc": None}
+
+
+async def _persist_web_session(sid, user_id, access_token, discord_refresh_token, access_expires_at, session_expires_at):
+    """Oturumu yazar: DB (sifreli MERGE) mumkunse, degilse bellek fallback. True=DB."""
+    key_available = _get_encryption_key() is not None
+    if key_available:
+        try:
+            async with await get_db_connection() as conn:
+                if conn and conn.conn:
+                    c = conn.cursor()
+                    await c.execute(
+                        "INSERT INTO web_sessions (sid, user_id, access_token_enc, refresh_token_enc, "
+                        "access_expires_at, expires_at, last_refreshed_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                        "ON CONFLICT (sid) DO UPDATE SET user_id = excluded.user_id, "
+                        "access_token_enc = excluded.access_token_enc, "
+                        "refresh_token_enc = excluded.refresh_token_enc, "
+                        "access_expires_at = excluded.access_expires_at, "
+                        "expires_at = excluded.expires_at, last_refreshed_at = excluded.last_refreshed_at",
+                        (sid, str(user_id), _encrypt_token(access_token),
+                         _encrypt_token(discord_refresh_token) if discord_refresh_token else None,
+                         _oracle_ts(access_expires_at), _oracle_ts(session_expires_at), _oracle_ts(session_expires_at)),
+                    )
+                    await conn.commit()
+                    await c.close()
+                    return True
+        except Exception as e:
+            logger.warning("web_sessions yazilamadi (tablo yok?), bellek fallback: %s", e)
+    _memory_put(sid, user_id, access_token, discord_refresh_token, access_expires_at, session_expires_at)
+    return False
+
+
+async def _load_web_session(sid):
+    """sid oturumunu dondurur {user_id, access_token, discord_refresh_token,
+    access_expires_at, expires_at, source, refresh_token_enc} veya None."""
+    if not sid:
+        return None
+    if _get_encryption_key() is not None:
+        try:
+            async with await get_db_connection() as conn:
+                if conn and conn.conn:
+                    row = await conn.fetchone(
+                        "SELECT sid, user_id, access_token_enc, refresh_token_enc, "
+                        "access_expires_at, expires_at FROM web_sessions WHERE sid = ?",
+                        (sid,),
+                    )
+                    if row:
+                        expires_at = _as_aware(row["expires_at"])
+                        if expires_at and expires_at <= datetime.now(timezone.utc):
+                            return None
+                        return {
+                            "user_id": str(row["user_id"]),
+                            "access_token": _decrypt_token(row["access_token_enc"]),
+                            "discord_refresh_token": _decrypt_token(row["refresh_token_enc"]),
+                            "access_expires_at": _as_aware(row["access_expires_at"]),
+                            "expires_at": expires_at,
+                            "source": "db",
+                            "refresh_token_enc": row["refresh_token_enc"],
+                        }
+        except Exception as e:
+            logger.warning("web_sessions okunamadi, bellek fallback deneniyor: %s", e)
+    return _memory_load(sid)
+
+
+async def _update_web_session_tokens(sid, sess, access_token, discord_refresh_token, access_expires_at, session_expires_at):
+    """Discord refresh sonrasi tokenlari yazar. DB'de kosullu UPDATE (rotation
+    yarisi korumasi): satir degismisse False doner, cagiran yeniden okur."""
+    if sess and sess.get("source") == "db":
+        try:
+            async with await get_db_connection() as conn:
+                if conn and conn.conn:
+                    c = conn.cursor()
+                    await c.execute(
+                        "UPDATE web_sessions SET access_token_enc = ?, refresh_token_enc = ?, "
+                        "access_expires_at = ?, expires_at = ?, last_refreshed_at = ? "
+                        "WHERE sid = ? AND refresh_token_enc = ?",
+                        (_encrypt_token(access_token),
+                         _encrypt_token(discord_refresh_token) if discord_refresh_token else None,
+                         _oracle_ts(access_expires_at), _oracle_ts(session_expires_at),
+                         _oracle_ts(session_expires_at), sid, sess.get("refresh_token_enc")),
+                    )
+                    updated = c.rowcount
+                    await conn.commit()
+                    await c.close()
+                    return updated > 0
+        except Exception as e:
+            logger.warning("web_sessions kosullu guncelleme basarisiz, bellek fallback: %s", e)
+    if sid in _memory_sessions:
+        _memory_put(sid, _memory_sessions[sid]["user_id"], access_token,
+                    discord_refresh_token, access_expires_at, session_expires_at)
+        return True
+    return False
+
+
+async def _touch_web_session(sid, sess, session_expires_at):
+    """Basarili refresh'te oturum suresini uzat (expires_at = yeni JWT exp)."""
+    now = datetime.now(timezone.utc)
+    if sess and sess.get("source") == "db":
+        try:
+            async with await get_db_connection() as conn:
+                if conn and conn.conn:
+                    c = conn.cursor()
+                    await c.execute(
+                        "UPDATE web_sessions SET expires_at = ?, last_refreshed_at = ? WHERE sid = ?",
+                        (_oracle_ts(session_expires_at), _oracle_ts(now), sid),
+                    )
+                    await conn.commit()
+                    await c.close()
+                    return
+        except Exception as e:
+            logger.warning("web_sessions sure uzatma basarisiz: %s", e)
+    if sid in _memory_sessions:
+        _memory_sessions[sid]["expires_at"] = _as_aware(session_expires_at)
+        _store_discord_token(sid, _memory_sessions[sid]["access_token"], session_expires_at)
+
+
+async def _delete_web_session(sid):
+    _memory_forget(sid)
+    if not sid or _get_encryption_key() is None:
+        return
+    try:
+        async with await get_db_connection() as conn:
+            if conn and conn.conn:
+                c = conn.cursor()
+                await c.execute("DELETE FROM web_sessions WHERE sid = ?", (sid,))
+                await conn.commit()
+                await c.close()
+    except Exception as e:
+        logger.warning("web_sessions silinemedi: %s", e)
+
+
+def _issue_refresh_token(user_id, sid=None, exp=None):
+    """Discord tokeni payload'a yazmayan refresh JWT uretir (yalnizca sid tasir)."""
     sid = sid or uuid.uuid4().hex
-    exp = datetime.now(timezone.utc) + REFRESH_TOKEN_TTL
-    _store_discord_token(sid, discord_token, exp)
+    exp = exp or (datetime.now(timezone.utc) + REFRESH_TOKEN_TTL)
     payload = {"type": "refresh", "user_id": user_id, "sid": sid, "exp": exp}
     return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
 
-def _resolve_discord_token(payload):
-    """(token, sid) dondurur: once sunucu kasasi (sid), yoksa legacy claim (gecis)."""
-    sid = payload.get("sid")
-    if sid:
-        token = _get_discord_token(sid)
-        if token:
-            return token, sid
-    legacy = payload.get("discord_access_token")
-    if legacy:
-        return legacy, sid
-    return None, sid
+def _set_refresh_cookie(response, refresh_jwt, max_age=604800):
+    response.set_cookie(
+        REFRESH_COOKIE_NAME, refresh_jwt, httponly=True, secure=True,
+        samesite="lax", path=REFRESH_COOKIE_PATH, max_age=max_age,
+    )
+
+
+def _clear_refresh_cookie(response):
+    response.set_cookie(
+        REFRESH_COOKIE_NAME, "", httponly=True, secure=True,
+        samesite="lax", path=REFRESH_COOKIE_PATH, max_age=0,
+    )
+
+
+def _require_refresh_csrf_header(request: Request):
+    if request.headers.get(REFRESH_CSRF_HEADER) != "1":
+        raise HTTPException(status_code=403, detail="CSRF basligi eksik.")
+
+
+def _decode_refresh_cookie(request: Request):
+    token = request.cookies.get(REFRESH_COOKIE_NAME)
+    if not token:
+        raise HTTPException(status_code=401, detail="Oturum bulunamadı.")
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
+    except Exception:
+        raise HTTPException(status_code=401, detail="Refresh token geçersiz veya süresi dolmuş.")
+    if payload.get("type") != "refresh":
+        raise HTTPException(status_code=401, detail="Geçersiz token tipi.")
+    return payload
 
 
 security = HTTPBearer()
@@ -843,44 +1084,105 @@ async def discord_callback(request: Request):
             "exp": datetime.now(timezone.utc) + timedelta(minutes=15)
         }
         local_token = jwt.encode(access_payload, JWT_SECRET, algorithm="HS256")
-        local_refresh = _issue_refresh_token(user_info["id"], access_token)
-        
-        return {"status": "success", "token": local_token, "refresh_token": local_refresh, "user": user_info}
+        # Discord refresh_token/expires_in saklanir (web_sessions, sifreli; yoksa bellek fallback).
+        now = datetime.now(timezone.utc)
+        sid = uuid.uuid4().hex
+        session_exp = now + REFRESH_TOKEN_TTL
+        access_exp = now + timedelta(seconds=int(auth_response.get("expires_in") or 604800))
+        await _persist_web_session(
+            sid, user_info["id"], access_token,
+            auth_response.get("refresh_token"), access_exp, session_exp,
+        )
+        local_refresh = _issue_refresh_token(user_info["id"], sid=sid, exp=session_exp)
 
-class RefreshRequest(BaseModel):
-    refresh_token: str
+        response = JSONResponse({"status": "success", "token": local_token, "user": user_info})
+        _set_refresh_cookie(response, local_refresh)
+        return response
+
+async def _discord_refresh_grant(discord_refresh_token):
+    """Discord refresh_token grant'i -> (access, refresh, expires_in) veya None."""
+    token_data = {
+        "client_id": DISCORD_CLIENT_ID,
+        "client_secret": DISCORD_CLIENT_SECRET,
+        "grant_type": "refresh_token",
+        "refresh_token": discord_refresh_token,
+    }
+    headers = {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": "DiscordBot (https://github.com/kumiho, 1.0)"
+    }
+    async with aiohttp.ClientSession() as session:
+        async with session.post("https://discord.com/api/oauth2/token", data=token_data, headers=headers, timeout=10) as res:
+            if res.status != 200:
+                logger.warning("Discord refresh grant reddedildi status=%s", res.status)
+                return None
+            data = await res.json()
+    if not data.get("access_token"):
+        return None
+    return data["access_token"], data.get("refresh_token"), int(data.get("expires_in") or 604800)
+
 
 @app.post("/api/auth/refresh")
-async def refresh_token_endpoint(req: RefreshRequest):
+async def refresh_token_endpoint(request: Request):
+    _require_refresh_csrf_header(request)
+    payload = _decode_refresh_cookie(request)
+    sid = payload.get("sid")
     try:
-        payload = jwt.decode(req.refresh_token, JWT_SECRET, algorithms=["HS256"])
-        if payload.get("type") != "refresh":
-            raise HTTPException(status_code=401, detail="Geçersiz token tipi.")
-            
-        discord_token, sid = _resolve_discord_token(payload)
+        sess = await _load_web_session(sid)
+        if not sess or str(sess.get("user_id")) != str(payload.get("user_id")):
+            raise HTTPException(status_code=401, detail="Oturum bulunamadı.")
+        discord_token = sess.get("access_token")
+        now = datetime.now(timezone.utc)
+        access_exp = sess.get("access_expires_at")
+        if access_exp is None or access_exp <= now + timedelta(seconds=60):
+            # Access token doldu/yaklasiyor: sakli Discord refresh_token ile yenile.
+            if not sess.get("discord_refresh_token"):
+                raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+            granted = await _discord_refresh_grant(sess["discord_refresh_token"])
+            if not granted:
+                raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+            new_access, new_refresh, expires_in = granted
+            new_access_exp = now + timedelta(seconds=expires_in)
+            updated = await _update_web_session_tokens(
+                sid, sess, new_access, new_refresh or sess["discord_refresh_token"],
+                new_access_exp, now + REFRESH_TOKEN_TTL,
+            )
+            if not updated:
+                # Rotation yarisini baska istek kazandi: guncel satiri yeniden oku.
+                sess = await _load_web_session(sid)
+                if not sess or not sess.get("access_token"):
+                    raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+                discord_token = sess["access_token"]
+                if sess.get("access_expires_at") and sess["access_expires_at"] <= now + timedelta(seconds=60):
+                    raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+            else:
+                discord_token = new_access
+                sess = {**sess, "access_token": new_access,
+                        "discord_refresh_token": new_refresh or sess["discord_refresh_token"],
+                        "access_expires_at": new_access_exp}
         if not discord_token:
             raise HTTPException(status_code=401, detail="Discord token eksik.")
-            
+
         headers_auth = {
             "Authorization": f"Bearer {discord_token}",
             "User-Agent": "DiscordBot (https://github.com/kumiho, 1.0)"
         }
-        
+
         async with aiohttp.ClientSession() as session:
             # Kullanıcı Bilgisi
             async with session.get("https://discord.com/api/v10/users/@me", headers=headers_auth, timeout=10) as res_user:
                 if res_user.status != 200:
                     raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
                 user_info = await res_user.json()
-                
+
             # Sunucu Bilgisi
             async with session.get("https://discord.com/api/v10/users/@me/guilds", headers=headers_auth, timeout=10) as res_guilds:
                 if res_guilds.status != 200:
                     raise HTTPException(status_code=401, detail="Discord sunucuları alınamadı.")
                 guilds_data = await res_guilds.json()
-                
+
             allowed_guilds, owned_guilds, formatted_guilds = await resolve_allowed_guilds(session, user_info, guilds_data)
-                    
+
         # Yeni tokenlar
         access_payload = {
             "type": "access",
@@ -891,18 +1193,35 @@ async def refresh_token_endpoint(req: RefreshRequest):
             "guilds_data": formatted_guilds,
             "exp": datetime.now(timezone.utc) + timedelta(minutes=15)
         }
-        
-        # Refresh tokenı yenileyerek süresini uzatıyoruz (sid ayni kalir, Discord
-        # tokeni kasada guncellenen exp ile tutulur; payload'a token yazilmaz)
+
+        # Refresh JWT ayni sid ile yenilenir (suresi uzar); Discord tokeni
+        # payload'a yazilmaz, yalnizca HttpOnly cookie ile doner.
         local_token = jwt.encode(access_payload, JWT_SECRET, algorithm="HS256")
-        local_refresh = _issue_refresh_token(user_info["id"], discord_token, sid=sid)
-        
-        return {"status": "success", "token": local_token, "refresh_token": local_refresh, "user": user_info}
+        session_exp = datetime.now(timezone.utc) + REFRESH_TOKEN_TTL
+        local_refresh = _issue_refresh_token(user_info["id"], sid=sid, exp=session_exp)
+        await _touch_web_session(sid, sess, session_exp)
+
+        response = JSONResponse({"status": "success", "token": local_token, "user": user_info})
+        _set_refresh_cookie(response, local_refresh)
+        return response
     except HTTPException:
         raise
     except Exception:
         logger.exception("Refresh token dogrulama hatasi")
         raise HTTPException(status_code=401, detail="Refresh token geçersiz veya süresi dolmuş.")
+
+
+@app.post("/api/auth/logout")
+async def logout_endpoint(request: Request):
+    _require_refresh_csrf_header(request)
+    try:
+        payload = _decode_refresh_cookie(request)
+        await _delete_web_session(payload.get("sid"))
+    except HTTPException:
+        pass  # Cookie bozuk/yoksa da temizle; logout idempotent.
+    response = JSONResponse({"status": "success"})
+    _clear_refresh_cookie(response)
+    return response
 
 
 @app.get("/api/global_stats")

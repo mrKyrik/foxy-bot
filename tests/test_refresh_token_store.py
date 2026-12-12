@@ -1,15 +1,18 @@
-"""P1-6: refresh JWT'sinde Discord access tokeni bulunmamali.
+"""P1-6 takip: refresh JWT'sinde Discord tokeni yok; oturum web_sessions'ta.
 
-Discord tokeni sunucu tarafi kasada (sid ile) tutulur. Eski (claim'li) tokenlar
-gecis icin okunur ama yeni tokenlara claim yazilmaz. DB/ag erimez: sadece
-_issue_refresh_token / _resolve_discord_token helper'lari test edilir.
+DB/ag erimez: sadece _issue_refresh_token + sifreleme + bellek fallback
+helper'lari test edilir. Endpoint/DB testleri tests/test_web_sessions.py'de.
+Legacy claim okumasi KALDIRILDI (keskin cookie-only gecis).
 """
+import base64
 import os
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
+from unittest import mock
 
 os.environ.setdefault("JWT_SECRET", "p1-6-unit-test-secret")
+os.environ.setdefault("TOKEN_ENCRYPTION_KEY", base64.b64encode(b"\x01" * 32).decode())
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
@@ -19,22 +22,26 @@ import jwt as pyjwt
 
 from web.api.main import (
     JWT_SECRET,
+    _decrypt_token,
     _discord_token_store,
+    _encrypt_token,
     _get_discord_token,
     _issue_refresh_token,
-    _resolve_discord_token,
+    _memory_sessions,
     _store_discord_token,
 )
 
 FAKE_DISCORD_TOKEN = "fake-discord-access-token-for-test"
+OTHER_KEY = base64.b64encode(b"\x02" * 32).decode()
 
 
 class TestRefreshTokenPayload(unittest.TestCase):
     def setUp(self):
         _discord_token_store.clear()
+        _memory_sessions.clear()
 
     def test_new_refresh_jwt_has_no_discord_token_claim(self):
-        token = _issue_refresh_token("user-1", FAKE_DISCORD_TOKEN)
+        token = _issue_refresh_token("user-1")
         payload = pyjwt.decode(token, JWT_SECRET, algorithms=["HS256"])
         self.assertNotIn("discord_access_token", payload)
         self.assertEqual(payload["type"], "refresh")
@@ -42,53 +49,45 @@ class TestRefreshTokenPayload(unittest.TestCase):
         self.assertIn("sid", payload)
         self.assertNotIn(FAKE_DISCORD_TOKEN, token)
 
-    def test_discord_token_resolved_from_server_store_via_sid(self):
-        token = _issue_refresh_token("user-1", FAKE_DISCORD_TOKEN)
-        payload = pyjwt.decode(token, JWT_SECRET, algorithms=["HS256"])
-        resolved, sid = _resolve_discord_token(payload)
-        self.assertEqual(resolved, FAKE_DISCORD_TOKEN)
-        self.assertEqual(sid, payload["sid"])
-
-    def test_rotation_keeps_sid_and_still_resolves(self):
-        token1 = _issue_refresh_token("user-1", FAKE_DISCORD_TOKEN)
+    def test_rotation_keeps_sid(self):
+        token1 = _issue_refresh_token("user-1")
         payload1 = pyjwt.decode(token1, JWT_SECRET, algorithms=["HS256"])
-        token2 = _issue_refresh_token("user-1", FAKE_DISCORD_TOKEN, sid=payload1["sid"])
+        token2 = _issue_refresh_token("user-1", sid=payload1["sid"])
         payload2 = pyjwt.decode(token2, JWT_SECRET, algorithms=["HS256"])
         self.assertEqual(payload2["sid"], payload1["sid"])
         self.assertNotIn("discord_access_token", payload2)
-        resolved, _ = _resolve_discord_token(payload2)
-        self.assertEqual(resolved, FAKE_DISCORD_TOKEN)
-
-    def test_legacy_claim_token_still_resolves_for_migration(self):
-        legacy = pyjwt.encode(
-            {
-                "type": "refresh",
-                "user_id": "user-1",
-                "discord_access_token": FAKE_DISCORD_TOKEN,
-                "exp": datetime.now(timezone.utc) + timedelta(days=7),
-            },
-            JWT_SECRET,
-            algorithm="HS256",
-        )
-        payload = pyjwt.decode(legacy, JWT_SECRET, algorithms=["HS256"])
-        resolved, sid = _resolve_discord_token(payload)
-        self.assertEqual(resolved, FAKE_DISCORD_TOKEN)
-        # Migrasyon: legacy tokenla yenilenen refresh'te claim artik olmamali.
-        new_token = _issue_refresh_token(payload["user_id"], resolved, sid=sid)
-        new_payload = pyjwt.decode(new_token, JWT_SECRET, algorithms=["HS256"])
-        self.assertNotIn("discord_access_token", new_payload)
-
-    def test_unknown_sid_without_legacy_claim_resolves_to_none(self):
-        payload = {"type": "refresh", "user_id": "user-1", "sid": "yok-boyle-bir-sid"}
-        resolved, sid = _resolve_discord_token(payload)
-        self.assertIsNone(resolved)
-        self.assertEqual(sid, "yok-boyle-bir-sid")
 
     def test_expired_store_entry_is_not_returned(self):
         sid = "expiring-sid"
         _store_discord_token(sid, FAKE_DISCORD_TOKEN, datetime.now(timezone.utc) - timedelta(seconds=1))
         self.assertIsNone(_get_discord_token(sid))
         self.assertNotIn(sid, _discord_token_store)
+
+
+class TestTokenEncryption(unittest.TestCase):
+    def test_roundtrip(self):
+        enc = _encrypt_token(FAKE_DISCORD_TOKEN)
+        self.assertTrue(enc.startswith("v1:"))
+        self.assertNotIn(FAKE_DISCORD_TOKEN, enc)
+        self.assertEqual(_decrypt_token(enc), FAKE_DISCORD_TOKEN)
+
+    def test_same_plaintext_encrypts_differently(self):
+        self.assertNotEqual(_encrypt_token(FAKE_DISCORD_TOKEN), _encrypt_token(FAKE_DISCORD_TOKEN))
+
+    def test_wrong_key_rejected(self):
+        enc = _encrypt_token(FAKE_DISCORD_TOKEN)
+        with mock.patch.dict(os.environ, {"TOKEN_ENCRYPTION_KEY": OTHER_KEY}):
+            self.assertIsNone(_decrypt_token(enc))
+
+    def test_bad_prefix_and_garbage_rejected(self):
+        self.assertIsNone(_decrypt_token("v0:abc"))
+        self.assertIsNone(_decrypt_token("v1:not-base64!!"))
+        self.assertIsNone(_decrypt_token(None))
+
+    def test_missing_key_disables_encryption(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("TOKEN_ENCRYPTION_KEY", None)
+            self.assertIsNone(_encrypt_token(FAKE_DISCORD_TOKEN))
 
 
 if __name__ == "__main__":

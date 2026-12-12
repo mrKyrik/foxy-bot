@@ -1,5 +1,7 @@
 import { useContext } from 'react';
+import axios from 'axios';
 import { NavLink } from 'react-router-dom';
+import { API_BASE_URL } from '../config';
 import { LayoutDashboard, Terminal, LogOut, Activity, Server, Shield, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { GuildContext } from '../GuildContext';
@@ -20,9 +22,19 @@ const MainSidebar = ({ setAuthToken }) => {
     navItems.splice(2, 0, { to: "/auth", icon: <Shield size={18} />, label: "Yetkilendirme" });
   }
 
-  const handleLogout = () => {
-    localStorage.removeItem('kumiho_token');
-    setAuthToken(null);
+  const handleLogout = async () => {
+    // Sunucudaki oturumu sil + HttpOnly cookie'yi temizle (best-effort).
+    try {
+      await axios.post(`${API_BASE_URL}/auth/logout`, {}, {
+        headers: { 'X-Kumiho-Refresh': '1' },
+        withCredentials: true,
+      });
+    } catch (e) {
+      // Sunucu oturumu zaten dusmus olabilir; yerel temizlik yine yapilir.
+    } finally {
+      localStorage.removeItem('kumiho_token');
+      setAuthToken(null);
+    }
   };
 
   return (

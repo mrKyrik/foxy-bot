@@ -32,18 +32,16 @@ const CallbackPage = () => {
     const exchangeCode = async () => {
       try {
         const redirectUri = `${window.location.protocol}//${window.location.host}/auth/callback`;
-        const res = await axios.post(`${API_BASE_URL}/auth/discord/callback`, { 
+        const res = await axios.post(`${API_BASE_URL}/auth/discord/callback`, {
           code,
           redirect_uri: redirectUri,
           code_verifier: codeVerifier
-        });
+        }, { withCredentials: true });
         if (res.data.token) {
           sessionStorage.removeItem('pkce_verifier');
           sessionStorage.removeItem('oauth_state');
           localStorage.setItem('kumiho_token', res.data.token);
-          if (res.data.refresh_token) {
-            localStorage.setItem('kumiho_refresh_token', res.data.refresh_token);
-          }
+          // Refresh token yalnizca HttpOnly cookie'de (sunucu Set-Cookie doner); localStorage'a yazilmaz.
           // Reload to initialize contexts with new token
           window.location.href = '/'; 
         }
