@@ -344,5 +344,61 @@
       "switch_leave_text": "Kanal gewechselt (verlassen): {channel}",
       "switch_title": "🔀 Sprachkanal gewechselt"
     }
+  },
+  "owner": {
+    "ban": {
+      "action_param": "ban oder unban",
+      "banned_bot": "{mention} wurde von der Nutzung des Bots gesperrt.",
+      "banned_eco": "{mention} wurde vom Economy-System gesperrt.",
+      "system_bot": "Bot",
+      "system_eco": "Economy",
+      "system_param": "Ban-System: eco oder bot",
+      "title_banned": "⛔ {system}-Bann",
+      "title_unbanned": "✅ {system}-Bann aufgehoben",
+      "unbanned_bot": "Der Bot-Bann von {mention} wurde aufgehoben.",
+      "unbanned_eco": "Der Economy-Bann von {mention} wurde aufgehoben.",
+      "usage": "/owner ban target:<user> system:<eco|bot> action:<ban|unban>",
+      "usage_body": "Wähle den zu sperrenden Benutzer; System muss `eco`/`bot` sein, Aktion muss `ban`/`unban` sein.",
+      "user_not_found_body": "Der angegebene Zielbenutzer konnte nicht aufgelöst werden."
+    },
+    "eco_give": {
+      "added_body": "**{amount}** Münzen wurden dem Wallet von {mention} hinzugefügt.",
+      "added_title": "💰 Guthaben hinzugefügt",
+      "amount_param": "Hinzuzufügender Betrag (ganze Zahl größer als 0)",
+      "amount_value": "`+{amount}`",
+      "usage": "/owner eco-give target:<user> amount:<amount>",
+      "usage_body": "Gib einen gültigen Zielbenutzer und einen Betrag **größer als 0** ein."
+    },
+    "eco_take": {
+      "amount_at_most_value": "`-{amount}` (höchstens)",
+      "amount_param": "Zu entfernender Betrag (ganze Zahl größer als 0)",
+      "deducted_body": "Höchstens **{amount}** Münzen wurden von {mention} abgezogen.",
+      "deducted_title": "💸 Guthaben abgezogen",
+      "usage": "/owner eco-take target:<user> amount:<amount>",
+      "usage_body": "Gib einen gültigen Zielbenutzer und einen Betrag **größer als 0** ein."
+    },
+    "field_amount": "Betrag",
+    "field_authority": "Autorisiert von",
+    "field_global_commands": "Globale Befehle",
+    "field_server": "Server",
+    "field_subject_user": "Benutzer",
+    "field_synced": "Synchronisiert",
+    "field_system": "System",
+    "only_owner_body": "Diese Befehle können nur von den Bot-Besitzern verwendet werden.",
+    "only_owner_footer": "Kumiho • Besitzer",
+    "only_owner_title": "Keine Berechtigung",
+    "param_target": "Zielbenutzer (vom Server auswählen)",
+    "unresolved_user": "Benutzer (ID: {user_id})",
+    "usage_body": "Unterbefehle: `eco-give` (Münzen hinzufügen), `eco-take` (Münzen entfernen), `ban` (System: eco|bot, Aktion: ban|unban).",
+    "user_not_found_body": "Der angegebene Zielbenutzer konnte nicht aufgelöst werden. Versuche eine Erwähnung, eine ID oder den Benutzernamen auf diesem Server.",
+    "user_not_found_title": "Benutzer nicht gefunden",
+    "sync": {
+      "error_body": "Slash-Befehle konnten nicht synchronisiert werden. Details wurden in die Logs geschrieben.",
+      "error_title": "Synchronisierungsfehler",
+      "success_body": "**{count}** Befehle sind jetzt auf diesem Server aktiv.",
+      "success_body_one": "**{count}** Befehl ist jetzt auf diesem Server aktiv.",
+      "success_body_other": "**{count}** Befehle sind jetzt auf diesem Server aktiv.",
+      "success_title": "Slash-Befehle synchronisiert"
+    }
   }
 }
