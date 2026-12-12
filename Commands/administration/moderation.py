@@ -1991,7 +1991,7 @@ class SlowmodeModal(discord.ui.Modal, title='Kanal Yavaş Modu'):
 
 class MemberSelect(discord.ui.UserSelect):
     def __init__(self, action: str, moderation_cog, owner_id=None):
-        super().__init__(placeholder=f"İşlem yapılacak üyeyi seçin...", min_values=1, max_values=1)
+        super().__init__(placeholder="İşlem yapılacak üyeyi seçin...", min_values=1, max_values=1)
         self.action_type = action
         self.moderation_cog = moderation_cog
         self.owner_id = owner_id

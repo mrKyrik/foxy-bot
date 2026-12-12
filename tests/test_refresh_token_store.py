@@ -30,7 +30,6 @@ from web.api.main import (
     _issue_refresh_token,
     _memory_sessions,
     _prune_discord_token_store,
-    _resolve_discord_token,
     _store_discord_token,
 )
 

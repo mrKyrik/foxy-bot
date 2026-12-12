@@ -947,7 +947,7 @@ class FormsCog(commands.Cog):
         if form_turu.value == 2:
             if not hedef_roller:
                 return await ctx.send(embed=usage_embed(
-                    f"/form_olustur ... hedef_roller:<rol_id,rol_id>",
+                    "/form_olustur ... hedef_roller:<rol_id,rol_id>",
                     description="Rol seçimli form için `hedef_roller` parametresine rol ID'lerini virgülle girmelisiniz.",
                     thumbnail_url=thumb,
                 ))
