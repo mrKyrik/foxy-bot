@@ -72,5 +72,11 @@
     "suggestion_title": "🤔 Meintest du das?",
     "suggestion_body": "Kein Befehl mit dem Namen `{typed}`.\nMeintest du `{prefix}{suggestion}`?",
     "suggestion_footer": "Für die Befehlsliste: {prefix}help"
+  },
+  "embed": {
+    "usage_title": "ℹ️ Verwendung",
+    "usage_body": "Verwende den Befehl so:",
+    "usage_command_field": "Befehl",
+    "usage_footer": "{bot} • Hilfe"
   }
 }
