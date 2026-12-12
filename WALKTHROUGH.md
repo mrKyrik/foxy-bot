@@ -80,3 +80,9 @@
 ### Adım 4: Events/messages.py
 - Silme (üye/staff), düzenleme ve toplu silme embed'leri `events.messages.*` anahtarlarına taşındı; toplu silme gövdesi `plural()` ile (EN `_one/_other`, TR tek form, guild zinciri — toplu silmede tek hedef yazar yok). `loc` silme/düzenlemede mesaj yazarını hedef alır. Boş içerik `no_content` anahtarı.
 - Yorum/docstring/logger metinleri İngilizce (Forbidden uyarıları `%s` argümanlı forma çevrildi). Doğrulama: TR karakter taraması temiz, py_compile OK, anahtar render örnekleri (tr/en + çoğul) placeholder'sız.
+
+### Bitiş kapısı
+- `C:/Python314/python.exe -m pytest -q` → **1451 passed, 7 skipped, 0 failed** (entegrasyon baseline'iyle birebir; yeni failure yok).
+- `compileall` (3 Events dosyası + core/i18n.py) OK; `test_i18n_core` parite/placeholder testleri dahil tam süitte yeşil.
+- Kapsam denetimi: yalnız `Events/server.py`, `Events/members.py`, `Events/messages.py`, `locales/en.json`, `locales/tr.json`, `WALKTHROUGH.md` değişti. DB kolon/anahtar adları (`sunucu_channel`, `rol_channel` vb.), `type(channel).__name__` gibi sınıf adları ve kullanıcı içerikleri (kanal/rol adları, mesaj içerikleri) bilinçli olarak anahtar dışı bırakıldı. Tanımlayıcı rename yapılmadı (string-dispatch riski taşıyan `_get_audit_user` imzası geriye uyumlu `loc="en"` varsayılanıyla genişletildi).
+- Commitler: acbf595 (locale anahtarları), bbe656f (server), f496313 (members), f790a41 (messages) + bu kapanış kaydı. Push/deploy yapılmadı.
