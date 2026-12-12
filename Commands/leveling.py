@@ -1033,26 +1033,14 @@ class Leveling(commands.Cog):
         ))
 
     # CHANNEL & XP RATE SETTINGS
-    @level_group.group(name="channel", invoke_without_command=True, description="Seviye atlama duyuru kanalını yönetir.")
-    async def level_channel_group(self, ctx: commands.Context):
-        """Seviye atlama duyuru kanalını yönetir.
-
-**Kullanım:** `{prefix}level channel set <#kanal>` • `{prefix}level channel remove` • `/level channel`"""
-        await ctx.defer(ephemeral=True)
-        await _level_send(ctx, ephemeral=True, embed=_info(
-            "Seviye Duyuru Kanalı",
-            "Kullanım: `/level channel set kanal:<#kanal>` veya `/level channel remove`",
-            "/level channel",
-        ))
-
-    @level_channel_group.command(name="set", description="Seviye atlama duyuruları için kanal ayarlar.")
+    @level_group.command(name="channel_set", description="Seviye atlama duyuruları için kanal ayarlar.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(channel="Seviye atlama mesajlarının gönderileceği kanal")
     async def level_channel_set(self, ctx: commands.Context, channel: discord.TextChannel):
-        """Seviye atlama duyuruları için kanal ayarlar.
+        """Set the level-up announcement channel.
 
-**Kullanım:** `{prefix}level channel set <#kanal>` • `/level channel set kanal:<#kanal>`"""
+**Usage:** `{prefix}level channel_set <#kanal>` • `/level channel_set kanal:<#kanal>`"""
         await ctx.defer(ephemeral=True)
         await self.db.execute(
             "INSERT INTO level_settings (guild_id, level_channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET level_channel_id=excluded.level_channel_id",
@@ -1062,16 +1050,16 @@ class Leveling(commands.Cog):
         await _level_send(ctx, ephemeral=True, embed=_ok(
             "Duyuru Kanalı Ayarlandı",
             f"Seviye atlama mesajları artık {channel.mention} kanalına gönderilecek.",
-            "/level channel set",
+            "/level channel_set",
         ))
 
-    @level_channel_group.command(name="remove", description="Seviye atlama duyurularını kapatır.")
+    @level_group.command(name="channel_remove", description="Seviye atlama duyurularını kapatır.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     async def level_channel_remove(self, ctx: commands.Context):
-        """Seviye atlama duyurularını kapatır.
+        """Disable the level-up announcement channel.
 
-**Kullanım:** `{prefix}level channel remove` • `/level channel remove`"""
+**Usage:** `{prefix}level channel_remove` • `/level channel_remove`"""
         await ctx.defer(ephemeral=True)
         await self.db.execute(
             "UPDATE level_settings SET level_channel_id = NULL WHERE guild_id = ?",
@@ -1081,35 +1069,23 @@ class Leveling(commands.Cog):
         await _level_send(ctx, ephemeral=True, embed=_ok(
             "Duyuru Kanalı Kaldırıldı",
             "Özel seviye kanalı kaldırıldı. Mesajlar kazanıldığı kanala gönderilecek.",
-            "/level channel remove",
+            "/level channel_remove",
         ))
 
-    @level_group.group(name="xp_rate", invoke_without_command=True, description="Sunucu XP oranını yönetir.")
-    async def level_xp_rate_group(self, ctx: commands.Context):
-        """Sunucu XP oranını yönetir.
-
-**Kullanım:** `{prefix}level xp_rate set <min> <max>` • `/level xp_rate`"""
-        await ctx.defer(ephemeral=True)
-        await _level_send(ctx, ephemeral=True, embed=_info(
-            "Sunucu XP Oranı",
-            "Kullanım: `/level xp_rate set min_xp:<min> max_xp:<max>`",
-            "/level xp_rate",
-        ))
-
-    @level_xp_rate_group.command(name="set", description="Sunucunun mesaj başına XP aralığını ayarlar.")
+    @level_group.command(name="xp_rate_set", description="Sunucunun mesaj başına XP aralığını ayarlar.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(min_xp="Mesaj başına en az kazanılacak XP", max_xp="Mesaj başına en çok kazanılacak XP")
     async def level_xp_rate_set(self, ctx: commands.Context, min_xp: int, max_xp: int):
-        """Sunucunun mesaj başına XP aralığını ayarlar.
+        """Set the per-message XP range for the server.
 
-**Kullanım:** `{prefix}level xp_rate set <min> <max>` • `/level xp_rate set min_xp:<min> max_xp:<max>`"""
+**Usage:** `{prefix}level xp_rate_set <min> <max>` • `/level xp_rate_set min_xp:<min> max_xp:<max>`"""
         await ctx.defer(ephemeral=True)
         if min_xp < 0 or max_xp < min_xp:
             return await _level_send(ctx, ephemeral=True, embed=_err(
                 "Geçersiz XP Değerleri",
                 "min_xp 0 veya daha büyük, max_xp ise min_xp'den küçük olmamalı.",
-                "/level xp_rate set",
+                "/level xp_rate_set",
             ))
 
         await self.db.execute(
@@ -1120,7 +1096,7 @@ class Leveling(commands.Cog):
         await _level_send(ctx, ephemeral=True, embed=_ok(
             "XP Aralığı Güncellendi",
             f"Bu sunucu için mesaj başına kazanılacak XP limiti **{min_xp} - {max_xp}** olarak güncellendi.",
-            "/level xp_rate set",
+            "/level xp_rate_set",
         ))
 
     # GLOBAL PROFILES (BANNERS & COLORS)
