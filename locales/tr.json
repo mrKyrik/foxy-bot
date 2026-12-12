@@ -1,0 +1,35 @@
+{
+  "common": {
+    "yes": "Evet",
+    "no": "Hayır",
+    "cancel": "İptal",
+    "loading": "Yükleniyor…",
+    "close": "Kapat",
+    "back": "Geri",
+    "confirm": "Onayla",
+    "retry": "Tekrar Dene"
+  },
+  "errors": {
+    "command_not_found": "❌ Komut bulunamadı!",
+    "missing_argument": "❌ Eksik argüman: `{param}`",
+    "invalid_argument": "❌ Geçersiz argüman. Kullanım için `f.help <komut>` yaz.",
+    "bot_missing_permissions_title": "❌ Bot Yetkisi Eksik",
+    "bot_missing_permissions_body": "Bu işlem için şu yetki(ler) gerekiyor: **{perms}**",
+    "command_disabled_title": "⛔ Komut Devre Dışı",
+    "command_disabled_body": "Bu komut web panelinden kapatılmıştır.",
+    "command_disabled_server": "Bu komut bu sunucuda tamamen devre dışı bırakılmıştır.",
+    "permission_denied_title": "❌ Yetki Reddedildi",
+    "permission_denied_body": "Bu komutu kullanmak için gerekli role sahip değilsiniz.",
+    "permission_required": "❌ Bu komutu kullanmak için yetkiniz yok.",
+    "missing_permissions": "❌ Bu komutu kullanabilmek için şu yetkilere sahip olmalısınız: **{perms}**",
+    "member_not_found_title": "❌ Üye Bulunamadı",
+    "member_not_found_body": "Belirtilen kullanıcı bu sunucuda bulunamadı.",
+    "owner_only": "Bu komut sadece bot sahibi tarafından kullanılabilir.",
+    "special_role_required": "Bu komutu kullanmak için Web Panel üzerinden atanan özel role sahip değilsiniz.",
+    "admin_or_special_role_required": "Bu komut sadece yöneticiler veya panelden atanmış özel yetkili roller tarafından kullanılabilir.",
+    "permission_read_failed": "Komut yetkileri okunurken hata oluştu.",
+    "permission_verify_failed": "Komut yetkileri doğrulanırken hata oluştu; komut geçici olarak kullanılamıyor.",
+    "dm_fallback_no_send_permission": "❌ **{guild}** sunucusundaki `{channel}` kanalında mesaj gönderme veya embed yollama yetkim olmadığı için işlem sonucunu kanala iletemedim. Lütfen sunucu yöneticisine durumu bildirin.",
+    "unexpected_error": "❌ Komut çalıştırılırken beklenmedik bir hata oluştu. Lütfen daha sonra tekrar deneyin."
+  }
+}
