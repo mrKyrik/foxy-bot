@@ -44,6 +44,8 @@ const CallbackPage = () => {
           // Refresh token yalnizca HttpOnly cookie'de (sunucu Set-Cookie doner); localStorage'a yazilmaz.
           // Reload to initialize contexts with new token
           window.location.href = '/'; 
+        } else {
+          setError('Giriş yapılamadı. Sunucudan geçerli bir token alınamadı. Lütfen tekrar deneyin.');
         }
       } catch (err) {
         console.error(err);
