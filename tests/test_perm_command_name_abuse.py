@@ -60,6 +60,12 @@ def _interaction():
     itx.response.defer = AsyncMock()
     itx.response.send_message = AsyncMock()
     itx.followup.send = AsyncMock()
+    # G1 hibrit handler'lar ilk satırda `await ctx.defer(ephemeral=True)` yapar;
+    # callback'lere ctx olarak gecen mock'un defer'i awaitable olmali.
+    itx.defer = AsyncMock()
+    # _send() ctx.interaction.followup.send kullanir (ctx.followup degil);
+    # ayni AsyncMock'u her iki yola da bagla.
+    itx.interaction = SimpleNamespace(followup=SimpleNamespace(send=itx.followup.send))
     itx.guild.id = 111
     return itx
 
@@ -117,7 +123,7 @@ class TestPermCommandsNormalize(unittest.IsolatedAsyncioTestCase):
         evil = "@everyone`kapat\nherkesi"
         await Permissions.komut_kapat.callback(cog, itx, evil)
         itx.followup.send.assert_called_once()
-        text = itx.followup.send.call_args.args[0]
+        text = itx.followup.send.call_args.kwargs["content"]
         self.assertNotIn("\nherkesi", text)  # satır enjeksiyonu yok
         self.assertEqual(text.count("`"), 2)  # yalnızca sarmalayan çift backtick
         bot.db.execute.assert_not_called()
