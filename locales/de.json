@@ -280,5 +280,69 @@
     "setup_field_delete": "Forum löschen",
     "setup_field_post": "Im Forum posten",
     "setup_title": "💬 Einrichtung des Forum-Systems"
+  },
+  "events": {
+    "applications": {
+      "accepted_text": "Bewerbung genehmigt\nTitel: {title}\nForum: {forum}",
+      "accepted_title": "✅ Bewerbung genehmigt",
+      "body": "**Bewerbungstitel:** {title}\n**Link:** {link}\n**Forum:** {forum}\n**Besitzer:** {owner}",
+      "rejected_text": "Bewerbung abgelehnt\nTitel: {title}\nForum: {forum}",
+      "rejected_title": "❌ Bewerbung abgelehnt"
+    },
+    "invites": {
+      "invite_code_field": "Einladungscode",
+      "invite_created_text": "Einladung erstellt: {code}",
+      "invite_use_text": "Über Einladung beigetreten\nEingeladen von: {inviter}\nCode: {code}",
+      "inviter_field": "Eingeladen von",
+      "inviter_not_found": "Nicht gefunden (möglicherweise eine Vanity-URL, Bot-Einladung oder ein Widget)",
+      "joined_no_invite_text": "Kanal beigetreten (Einladung nicht gefunden)",
+      "unknown_user": "Unbekannt",
+      "uses_field": "Verwendungen",
+      "welcome_body": "**Beigetretenes Mitglied:** {user} (`{user_id}`)\nWillkommen!",
+      "welcome_title": "📥 Neues Mitglied beigetreten"
+    },
+    "moderation": {
+      "action_ban": "Manueller Bann",
+      "action_kick": "Manueller Kick",
+      "action_role": "Manuelle Rollenverwaltung",
+      "action_timeout": "Manueller Timeout / Mitglieds-Update",
+      "action_unban": "Manuelle Aufhebung des Banns",
+      "field_action": "Aktion",
+      "field_admin": "Admin",
+      "field_reason": "Grund",
+      "field_user": "Benutzer",
+      "manual_reason": "(Manuell: {action}) {reason}",
+      "no_reason": "Kein Grund angegeben.",
+      "title": "⚠️ Manuelle Moderationsaktion (außerhalb des Bots)",
+      "unknown_user": "Unbekannt"
+    },
+    "offline_forms": {
+      "confession_button": "Beichten"
+    },
+    "voice": {
+      "camera_off_text": "Kamera ausgeschaltet: {channel}",
+      "camera_off_title": "📷 Kamera aus",
+      "camera_on_text": "Kamera eingeschaltet: {channel}",
+      "camera_on_title": "📷 Kamera ein",
+      "duration_hm": "{mins}m {secs}s",
+      "duration_hms": "{hours}h {mins}m {secs}s",
+      "duration_unknown": "Unbekannt",
+      "joined_body": "**Benutzer:** {user} (`{user_id}`)\n**Kanal:** {channel}",
+      "joined_sync_text": "Kanal beigetreten (Synchronisierung): {channel}",
+      "joined_text": "Kanal beigetreten: {channel}",
+      "joined_title": "🔊 Sprachkanal beigetreten",
+      "left_body": "**Benutzer:** {user} (`{user_id}`)\n**Kanal:** {channel}\n**⏳ Zeit im Sprachchat:** {duration}",
+      "left_text": "Kanal verlassen: {channel}\nDauer: {duration}",
+      "left_title": "🔇 Sprachkanal verlassen",
+      "media_body": "**Benutzer:** {user}\n**Kanal:** {channel}",
+      "stream_off_text": "Bildschirmfreigabe gestoppt: {channel}",
+      "stream_off_title": "📺 Bildschirmfreigabe gestoppt",
+      "stream_on_text": "Bildschirmfreigabe gestartet: {channel}",
+      "stream_on_title": "📺 Bildschirmfreigabe gestartet",
+      "switch_body": "**Benutzer:** {user} (`{user_id}`)\n**Alter Kanal:** {old_channel}\n**Neuer Kanal:** {new_channel}",
+      "switch_join_text": "Kanal gewechselt (beigetreten): {channel}",
+      "switch_leave_text": "Kanal gewechselt (verlassen): {channel}",
+      "switch_title": "🔀 Sprachkanal gewechselt"
+    }
   }
 }
