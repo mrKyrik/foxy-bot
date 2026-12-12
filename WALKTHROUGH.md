@@ -89,3 +89,42 @@
   bağlandı (KumihoTranslator noktalı-anahtar yolu); `cmd.<name>.help` eklenmedi
   (setup/add/remove jenerik adları başka cog'lara sızabilirdi).
 
+## 3. Adım 2-4 — tickets.py dönüşümü
+- Yardımcılar: `_loc()` (normalize + legacy "tr"), `_resolve_loc()` — her handler
+  başında bir kez; async `get_user_locale` API'si olmayan DB'lerde (legacy/mock)
+  çözüme hiç girmeden fallback dil; view'lar `fallback=self.locale` geçer.
+- Transcript: `generate_html_transcript(channel, bot, locale=None)`; başlık/ek
+  metinleri anahtarlarda (TR başlıklar mevcut EN davranış korunarak aynı).
+- Modal: başlık/etiket/yer tutucu `__init__`'te locale ile; gövde metinleri,
+  log-detay metni, açılış embed'i anahtarlarda; ilk satır defer korundu.
+- View'lar (MemberConfirm/Select, Close, ConfirmClose, Open): `locale=None`
+  opsiyonel parametre (mevcut çağıranlar uyumlu), etiketler `__init__`'te
+  custom_id ile; callback'ler etkileşimden taze çözümleme yapar (persistent
+  view'lar dahil). Decorator etiketleri `t(key, "tr")` fallback'i.
+- Cog: cleanup yorum/log EN; `ticket/setup/add/remove` gövdeleri anahtarlarda,
+  `description`/`describe` → `locale_str`, usage → `usage_embed(..., locale=loc)`.
+  DB panel başlığı/açıklaması yönetici içeriği olarak dokunulmadı.
+- Tanımlayıcı rename'i yapılmadı: adlar zaten EN; `get_cog("Tickets")`,
+  custom_id'ler ve kategori sabiti string-dispatch/lookup girdisi — dokunulmadı.
+
+## 4. Doğrulama (adım sonrası)
+- Hedef paket: test_ticket_panel_ux + transcript x2 + interaction_ownership +
+  slash_ticket_form + error_leak_discord + discord_ux + i18n_core → 126 passed.
+- Türkçe tarama: dosyada kalan tek Türkçe, main.py `_HELP_CATEGORY_KEYS` girdisi
+  olan sabit `category = "Destek ve İletişim"` kimliği (bilinçli).
+
+## 5. Bitiş kapısı
+- `C:/Python314/python.exe -m pytest -q` (tamamı): **1451 passed, 7 skipped, 0 fail**.
+- `compileall Commands/tickets.py core/i18n.py`: OK.
+- Anahtar paritesi: en/tr 276/276 eşit; kodda kullanılan 86 `ticket.*` anahtarının
+  tamamı katalogda (2 prompt anahtarı değişken üzerinden kullanılıyor).
+- Takip notları (kapsam dışı dosyalar): (1) main.py `_HELP_CATEGORY_KEYS`'e
+  "Destek ve İletişim" → `help.category_destek` eşlemesi eklenirse help kategorisi
+  de yerelleşir; (2) setup.py/forms.py panelleri view'ları locale'siz kurar —
+  buton etiketleri TR kalır, callback yanıtları taze çözümlemeyle yerelleşir;
+  (3) `TextInput.label` ataması yeni discord.py'de deprecation uyarısı verir
+  (mevcut sınıf-deseniyle aynı; Label bileşenine geçiş ayrı iş).
+- Kapsam: push/deploy/SSH/DB yok; yazılan dosyalar yalnız Commands/tickets.py,
+  locales/en.json, locales/tr.json, WALKTHROUGH.md.
+
+
