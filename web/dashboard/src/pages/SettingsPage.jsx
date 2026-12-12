@@ -172,6 +172,7 @@ const SettingsPage = () => {
   const [channelSettings, setChannelSettings] = useState({});
   const [availableChannels, setAvailableChannels] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [channelLoading, setChannelLoading] = useState(false);
   const [privateVoice, setPrivateVoice] = useState(null);
   const [pvLoading, setPvLoading] = useState(false);
@@ -189,6 +190,7 @@ const SettingsPage = () => {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
+    setLoadError("");
 
     if (!activeGuildId) { setLoading(false); return; }
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
@@ -201,28 +203,30 @@ const SettingsPage = () => {
           setSelectedCat(res.data.private_voice.category_id || "");
           setSelectedVoice(res.data.private_voice.hub_id || "");
         }
-      });
+      })
+      .catch(err => setLoadError(getRequestError(err, 'Ayarlar yüklenemedi. Lütfen tekrar deneyin.')));
 
     const fetchChannels = axios.get(`${API_BASE_URL}/channels/${activeGuildId}`)
-      .then(res => setAvailableChannels(res.data.channels || []));
+      .then(res => setAvailableChannels(res.data.channels || []))
+      .catch(err => setLoadError(getRequestError(err, 'Kanal listesi yüklenemedi. Lütfen tekrar deneyin.')));
 
     const fetchDiscordChannels = axios.get(`${API_BASE_URL}/discord-channels/${activeGuildId}`)
       .then(res => {
         if(res.data.categories) setDiscordCats(res.data.categories);
         if(res.data.voice_channels) setDiscordVoices(res.data.voice_channels);
       })
-      .catch(err => console.error("Discord kanalları çekilemedi:", err));
+      .catch(err => setLoadError(getRequestError(err, 'Discord kanalları yüklenemedi. Lütfen tekrar deneyin.')));
 
     const fetchRoles = axios.get(`${API_BASE_URL}/discord-roles/${activeGuildId}`)
       .then(res => setDiscordRoles(Array.isArray(res.data) ? res.data : (res.data?.roles || [])))
-      .catch(err => console.error("Roller çekilemedi:", err));
+      .catch(err => setLoadError(getRequestError(err, 'Roller yüklenemedi. Lütfen tekrar deneyin.')));
 
     const fetchMembers = axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`)
       .then(res => setDiscordMembers(res.data || []))
-      .catch(err => console.error("Üyeler çekilemedi:", err));
+      .catch(err => setLoadError(getRequestError(err, 'Üyeler yüklenemedi. Lütfen tekrar deneyin.')));
 
     Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers])
-      .catch(err => console.error('Ayarlar yüklenemedi:', err))
+      .catch(err => setLoadError(getRequestError(err, 'Ayarlar yüklenemedi. Lütfen tekrar deneyin.')))
       .finally(() => setLoading(false));
   }, [activeGuildId]);
 
@@ -345,6 +349,12 @@ const SettingsPage = () => {
         </h1>
         <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>Botun genel ayarlarını ve loglama kurallarını yönetin.</p>
       </header>
+
+      {loadError && (
+        <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
+          {loadError}
+        </div>
+      )}
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden', gap: '24px' }}>
         {/* Sol Menü (Kategoriler) */}
