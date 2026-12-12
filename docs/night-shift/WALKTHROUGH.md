@@ -670,3 +670,13 @@
 - Kullanim taramasi notu: wallet yolunu string olarak tasiyan baska yer yok (repo geneli tarama: yalniz bu 2 dosya). 182 worktree'nin hicbiri detached degil; 44 zip-worktree index'i temizlendi; t_3a3f2d07 (eszamanli running web_sessions) branch'i de rewrite'a dahil oldu - yeni commit'leri yeni tarihe baglanir, commit-map FINAL-4'un.
 - Commit: `night/wallet-history-purge` dalinda (yeni main f165c9f uzerinden) - hash kanban_complete ozetinde. Push/deploy/force-push YOK.
 - Kalan insan isi: Oracle wallet yenileme + DB sifre rotate + sunucuda core/wallet guncelleme + pm2 restart (WALLET-ROTATE.md §2-4), SONRASINDA ayri adim remote rewrite (§5) ve pre-purge yedek aynasinin imhasi (§6).
+
+## 2026-12-12 GRUP-5 slash gruplama onerisi: ticket+form+forum+oneri (t_19494f49)
+- Komut: `kanban_show` + `kumiho-slash-migration` skill yuklendi; 4 dosya (`Commands/tickets.py`, `forms.py`, `forums.py`, `suggestions.py`) AST ile tarandi (tum `hybrid_group`/`hybrid_command`/`.command(` dekoratorleri, cooldown/check/autocomplete/`with_app_command` kanitlariyla).
+- Sayim sonu: 21 kayit (4+4+7+6), 7 ust slash slotu (`/ticket`, `/form`, `/form_olustur`, `/form_sil`, `/form_mesaji_gonder`, `/forum`, `/suggest`), 11 alt komut, 3 prefix-only (`f.forum_*`, `with_app_command=False`), 10 alias string; slash gorunur dugum 18. Duz `@commands.command` yok.
+- Runtime dogrulama: 4 cog sahte `commands.Bot`'a yuklendi -> ust kokler ayni 7, `walk_commands()` prefix girisi 21 (help haric). AST ve runtime birebir uyumlu.
+- DB kontrolu: komut bazli usage sayaci yok (`bot_commands_registry` statik liste, `main.py` acilista silip yeniden dolduruyor); siniflandirma proxy'lerle yapildi (yetki, tek cooldown `/suggest` 1/5sn, panel/web alternatifleri, buton/modal akislarinin slash disi olmasi). Siniflar: SIK 3, ORTA 7, NADIR 8 (slash gorunur 18 dugum).
+- Oneri: tek gercek fazlalik form'un 3 bagimsiz ust slash'i; `/form olustur|sil|mesaj` altina indirme (7 -> 4 slot, -3), prefix uyumu icin forum desenindeki `with_app_command=False` kisayollar. Diger 3 kok zaten gruplu; alt komut birlestirme slot kazandirmadigi, tek kok alternatifi yetki/kesfedilebilirlik bozdugu icin reddedildi (belgede gerekceli).
+- Panel kaniti: grup callback'leri `Commands/administration/setup.py` icindeki SetupView'lari aciyor (Ticket 271, Form 1006, Forum 1322, Suggestion 1083); `/form` paneli ozel form modalini da iceriyor.
+- Cikti: `docs/night-shift/slash-grouping/ticket-form-forum-oneri.md` (envanter + siniflandirma + gruplama + grup bazli karar + sonuc tablosu 7->4 + uygulama notlari). Urun kodu DEGISMEDI, test kosulmadi (yalniz doc), push/deploy yok.
+- Duzeltme notu: ilk taslakta toplam satir 2440 yazildi, `wc -l` ile 2439 dogrulandi ve duzeltildi.
