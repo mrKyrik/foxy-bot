@@ -1638,8 +1638,8 @@ def get_discord_roles(guild_id: str, _: dict = Depends(verify_guild_access)):
         if res.status_code == 200:
             roles = res.json()
             return {"roles": [{"id": str(r["id"]), "name": r["name"], "color": r.get("color", 0)} for r in roles if r["name"] != "@everyone"]}
-    except Exception as e:
-        print("Roles fetch error:", e)
+    except Exception:
+        logger.error("Roles fetch error", exc_info=True)
     return {"roles": []}
 
 @app.get("/api/discord-members/{guild_id}")
@@ -1659,8 +1659,8 @@ def get_discord_members(guild_id: str, _: dict = Depends(verify_guild_access)):
                 "username": m["user"]["username"], 
                 "avatar": m["user"].get("avatar")
             } for m in members]
-    except Exception as e:
-        print("Members fetch error:", e)
+    except Exception:
+        logger.error("Members fetch error", exc_info=True)
     return []
 
 
