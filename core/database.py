@@ -501,8 +501,8 @@ class Database:
                 else:
                     try:
                         await self.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(guild_id))
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        log.warning("db_log_settings INSERT OR IGNORE hatası: %s", e)
             except Exception as e:
                 log.error("log_db_event ayar kontrol hatası: %s", e)
 
@@ -513,8 +513,8 @@ class Database:
                 _row = await self.fetchone("SELECT channel_name FROM channel_cache WHERE channel_id = ?", str(channel_id))
                 if _row and _row[0]:
                     details = {**details, "channel_name": _row[0]}
-            except Exception:
-                pass
+            except Exception as e:
+                log.warning("log_db_event kanal adı snapshot hatası: %s", e)
         details_str = json.dumps(details, ensure_ascii=False) if isinstance(details, dict) else str(details)
 
         try:
@@ -543,8 +543,8 @@ class Database:
                     _row = await self.fetchone("SELECT channel_name FROM channel_cache WHERE channel_id = ?", str(channel_id))
                     if _row and _row[0]:
                         details = {**details, "channel_name": _row[0]}
-                except Exception:
-                    pass
+                except Exception as e:
+                    log.warning("log_db_events_bulk kanal adı snapshot hatası: %s", e)
             details_str = json.dumps(details, ensure_ascii=False) if isinstance(details, dict) else str(details)
             
             insert_data.append((
