@@ -1259,7 +1259,7 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
 
     conn = await get_db_connection()
     if not conn or not getattr(conn, "conn", None):
-        print("stats: Oracle bağlantısı yok")
+        logger.warning("stats: Oracle bağlantısı yok")
         return {
             "total_logs": 0,
             "total_warns": 0,
@@ -1341,7 +1341,7 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
             recent_logs.append(r_dict)
 
     except Exception as e:
-        print(f"Error in get_guild_stats: {e}")
+        logger.error(f"Error in get_guild_stats: {e}", exc_info=True)
     finally:
         try:
             await conn.close()
