@@ -54,3 +54,16 @@
 - Sonrası etki taraması: `_update_status` çağıranları yine approve/deny/consider (slash+prefix
   hybrid) + ux dalındaki panel yolu (imza aynı, uyumlu); kırılım yok.
 - Kapsam: push/deploy/SSH/.env/şema yok; tek commit `night/suggestions-status-log` dalında.
+
+## I18N-D11: Events-A ingestion (server+members+messages) — 2026-12-12
+
+### Ön analiz / etki kapısı (değişiklik öncesi)
+- `git merge night/final5-i18n-integration` fast-forward (ec321a4..a9fe566); dal mevcuttu, push yapılmadı.
+- Kapsam envanteri: server.py 24 kullanıcı metni (embed başlık/gövde/footer + `log_db_event` db_text'leri + "Bilinmiyor"), members.py 19 metin (rol hafıza embed'leri, rol ekle/al embed+db+admin metinleri, manuel sebep varsayılanı, audit restore sebebi), messages.py 14 metin (silme/düzenleme/toplu silme embed'leri). DB `details.text` web/api panelinde görüntülendiği için (web/api/main.py:1337,1455) db_text'ler de anahtara alındı; olay anındaki locale ile yazılır (kayıtlı metin sonradan yeniden çevrilemez — mevcut mimari sınırı, not edildi).
+- Çağıran taraması: `_get_audit_user` yalnız server.py içinde kullanılıyor (imza değişimi güvenli); `get_log_settings/get_log_channel` her cog'da kendi tanımına sahip, dış çağıran yok. Testler bu üç dosyada Türkçe metin pinlemiyor (yalnız log bağlamı/güvenli davranış assert'leri).
+- Locale deseni: `core.i18n_store.resolve_locale(db, user_id=hedef, guild_id=guild)` (01-mimari §3 sistem mesajı kuralı: hedef kullanıcı > guild > en). Audit "bilinmiyor" metni için `_get_audit_user(..., loc)` parametresi eklendi.
+- Baseline: hedef testler (server channel-delete, server send-log, members logging, test_i18n_core) değişiklik öncesi 53 passed.
+
+### Adım 1: locale anahtarları
+- `locales/en.json` + `locales/tr.json` sonuna yeni `events` bölümü (common/members/messages/server, alfabetik): EN önce yazıldı, TR mevcut metinlerin aynısı. Toplu silme EN `_one/_other` çoğul formu (`plural()`), TR tek form.
+- Parite: baz anahtar kümeleri eşit (EN 254 / TR 253 ham anahtar, fark yalnız çoğul çifti), placeholder paritesi temiz. `test_i18n_core` 43 passed.
