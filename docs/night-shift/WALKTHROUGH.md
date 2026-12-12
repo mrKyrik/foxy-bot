@@ -1643,3 +1643,26 @@ Sonuc: uygulama adimlari basliyor (leaderboard grubu / rankpanel kaldirma+level 
 - INT-2 adim 3 (economy+ux_h): test_slash_economy 40 dugum/qualified yol pinleri (wallet/earn/market/gamble/social gruplari), autocomplete haritasi prob ile dogrulandi, docstring==description esitligi G2 EN-docstring karariyla kaldirildi (TR description gecerliligi korundu), lifecycle wallet profile/gamble slots. test_ux_h: isim kumesi aliases'leri de kapsar + core/onboarding.py tur girdileri yeni adlara cekildi (/wallet, /leaderboard, /level; S2 hotspot kanban yorumu birakildi). Dogrulama: economy+ux_h yesil (onboarding tur mock adim 5'te).
 - INT-2 adim 4 (eglence+g6): test_slash_eglence G4 gruplu agaca cekildi (etkilesim 18 yaprak incl./olcu/rastgele/rage add-list-remove-set; utils profil/bot gruplari; toplam 56 dugum prob ile sayildi; guild_only qualified adlari rage/profil). test_slash_final5_g6: owners artik /bot owners yapragi. Dogrulama: 32 passed.
 - INT-2 adim 5 (leveling/form/onboarding): test_command_docstrings G3 duz yaprak usage'lari (level channel_set/channel_remove/xp_rate_set); test_rank_panel /leaderboard xp|voice grubu + rankpanel kalktı pini; test_form_panel_ux /form sil yapragi hibrit pini (G5); test_onboarding tur mock defer AsyncMock + interaction=None (G6 hibrit). Dogrulama: 49 passed.
+
+## INT-2 kapanis siniflandirma tablosu (t_c429d9df) - 2026-12-12 23:3x +03
+Ilk adim: `git merge night/final5-i18n-integration` temiz merge. Baz: tam paket 1375 passed/26 failed/7 skipped.
+Main-baseline kaniti: `git worktree add --detach <scratch>/main-baseline main` (4d86e15; main baska worktree'de kilitli) -> ayni 12 test dosyasi main'de 149 passed, 0 failed. Dolayisiyla (b) pre-existing sinifi BOS: 26 failure'in tamami (a) FINAL5 gruplama/entegrasyon kaynakli; kok neden her grupta giderildi (asagida). test_slash_final5_g6.py main'de bulunmaz (yeni dosya).
+
+| Grup | Failure sayisi | Sinif | Kok neden + kanit |
+|---|---|---|---|
+| test_slash_global_limit | 1 | (a) | INT probu 55 slot; CATPERM sonrasi /category-permissions +1 -> 56 (walkthrough:1630). Overflow bos, Moderation yukleniyor, global<=100 test icinde dogrulandi; pin 56. |
+| test_slash_final5_g6 owners | 1 | (a) | G4 utils yeniden yapisi: owners artik /bot owners yapragi (prob: tree bot grubu). |
+| test_slash_moderation | 3 | (a) | G1: /ban grubu, /kanal slowmode (seconds autocomplete prob ile var), runtime usage `/kanal slowmode seconds:10`. |
+| test_slash_permissions | 3 | (a) | G1 slash-only -> hibrit /yetki. discord.py HybridCommand._check_can_run wrapped commands-check'lerini slash yolunda da kosar (kaynak probu); 8 yaprak + category-permissions yapraklari runtime checks dolu (prob). |
+| test_slash_economy | 6 | (a) | G2: 37->40 dugum, wallet/earn/market/gamble/social gruplari; docstring EN + description TR karari (walkthrough:1474); lifecycle yollar wallet profile/gamble slots (EPHEMERAL_COMMANDS probu). |
+| test_slash_eglence | 3 | (a) | G4: etkilesim/olcu/rastgele gruplari, rage add/list/remove/set, utils profil/bot gruplari (prob: 56 dugum). |
+| test_onboarding tur + test_perm_command_name_abuse | 4 | (a) | G1/G6 defer-first hibrit handler'lari: test mock'lari AsyncMock defer + ctx.interaction.followup yoluna cekildi; urun kodu degismedi. |
+| test_command_docstrings + test_rank_panel | 2 | (a) | G3: level channel/xp_rate duz yapraklar, /leaderboard xp|voice grubu, rankpanel kalkti (walkthrough:1483-1489). |
+| test_form_panel_ux | 1 | (a) | G5: form_sil -> /form sil yapragi (walkthrough:1511). |
+| test_ux_h_independent | 1 | (a) | G2/G3 rename sonrasi tur verisi bayat: core/onboarding.py girdileri /wallet, /leaderboard, /level'e cekildi (S2 hotspot kanban yorumu #48). |
+| test_warns_panel_modlog_alias | 1 | (a) | G1: modlogs -> /kayit liste yapragi + modlogs_prefix shim'i alias'lari tasir. |
+
+Toplam: 1+1+3+3+6+3+4+2+1+1+1 = 26. (b) pre-existing: 0 (main-baseline kaniti yukarida).
+Degisen dosyalar yalniz testler + core/onboarding.py (4 veri satiri); setup.py/language/onboarding kodlarina dokunulmadi.
+Commitler: 720811d, c8479c7, 187b82c, 8bbb825, fa54b74 (+ bu kayit). PUSH/DEPLOY/SSH/gercek-DB YOK.
+Bitis kapisi: `C:/Python314/python.exe -m pytest -q` -> 1401 passed, 7 skipped, 0 failed (42.40s). `compileall Commands core main.py` -> OK.
