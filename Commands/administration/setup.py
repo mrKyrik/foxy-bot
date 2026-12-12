@@ -5,15 +5,47 @@ from discord.ext import commands
 import logging
 import asyncio
 from core.checks import evaluate_kumiho_permissions, kumiho_check
-from core.i18n import normalize_locale
+from core import i18n_store
+from core.i18n import normalize_locale, t
 
 log = logging.getLogger(__name__)
 
 
+def _initial_loc(loc) -> str:
+    """Locale for a view/modal built in __init__ (no await possible there).
+
+    Callers that have a live interaction resolve the real locale first and
+    pass it in; direct constructions (other cogs, tests) fall back to en,
+    the DEFAULT_LOCALE.
+    """
+    return normalize_locale(loc) if loc else "en"
+
+
+async def _resolve_loc(bot, interaction) -> str:
+    """Resolve the acting user's locale once (store chain, EN fallback).
+
+    Works for both interactions and command contexts (user/author, guild,
+    locale attributes are read defensively; DB failures fall through).
+    """
+    db = getattr(bot, "db", None) if bot is not None else None
+    user_id = getattr(getattr(interaction, "user", None), "id", None)
+    if user_id is None:
+        user_id = getattr(getattr(interaction, "author", None), "id", None)
+    guild_id = getattr(getattr(interaction, "guild", None), "id", None)
+    if db is not None:
+        try:
+            return await i18n_store.resolve_locale(
+                db, user_id=user_id, guild_id=guild_id, interaction=interaction
+            )
+        except Exception:
+            pass
+    return normalize_locale(getattr(interaction, "locale", None))
+
+
 async def _setup_interaction_allowed(interaction: discord.Interaction) -> bool:
-    """Setup panellerinde interaksiyon yetkisi: yonetici/sunucu sahibi dogrudan;
-    degilse `setup` komutunun DB rol kontrolu (evaluate_kumiho_permissions).
-    Hata durumunda fail-closed (False)."""
+    """Interaction permission for setup panels: administrators/guild
+    owners pass directly; otherwise the `setup` command DB role check
+    (evaluate_kumiho_permissions). Fail-closed (False) on error."""
     user = getattr(interaction, "user", None)
     guild = getattr(interaction, "guild", None)
     if user is None or guild is None:
@@ -26,12 +58,12 @@ async def _setup_interaction_allowed(interaction: discord.Interaction) -> bool:
     try:
         return bool(await evaluate_kumiho_permissions(interaction, "setup", "owner"))
     except Exception:
-        log.warning("setup panel yetki kontrolu basarisiz; erisim reddedildi", exc_info=True)
+        log.warning("setup panel permission check failed; access denied", exc_info=True)
         return False
 
 
 async def _grant_admin_visibility(guild, category):
-    """@everyone kapatildiktan sonra bot uyeligi + admin rollere category ac.
+    """Grant admin visibility on ``category`` after closing it to @everyone.
 
     Grants ``view_channel=True`` on ``category`` to the bot's own member
     (``guild.me``) and to every role whose permissions include
@@ -72,85 +104,100 @@ async def _grant_admin_visibility(guild, category):
 
 
 class _GuardedSetupView(discord.ui.View):
-    """Tum setup gorunumleri icin ortak yetki bekcisi. Paneller public mesajlarda
-    durdugundan (ctx.send, timeout=None) komut kapisi yetmez; her tiklama
-    interaction aninda yeniden dogrulanir."""
+    """Shared permission guard for every setup view. Panels live on
+    public messages (ctx.send, timeout=None), so the command gate is not
+    enough; every click is re-verified at interaction time."""
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if await _setup_interaction_allowed(interaction):
             return True
         try:
+            loc = await _resolve_loc(getattr(self, "bot", None), interaction)
             await interaction.response.send_message(
-                "Bu paneli kullanma yetkiniz yok.", ephemeral=True
+                t("setup.common.access_denied", loc), ephemeral=True
             )
         except discord.HTTPException:
-            log.debug("setup panel ret mesaji gonderilemedi (yanit verilmis olabilir)")
+            log.debug("setup panel denial message could not be sent (response may already exist)")
         return False
 
 
 LOG_CATEGORIES = {
-    "text": {"title": "📝 Mesaj Log Ayarları", "channel_col": "msg_channel", "toggles": {"msg_delete_on": "Silinen Mesaj", "msg_edit_on": "Düzenlenen Mesaj"}},
-    "voice": {"title": "🎙️ Ses Log Ayarları", "channel_col": "ses_channel", "toggles": {"ses_join_on": "Sese Katıl/Çık", "ses_switch_on": "Kanal Değiş", "ses_stream_on": "Kamera/Yayın"}},
-    "mod": {"title": "🛡️ Moderatör Log Ayarları", "channel_col": "mod_channel", "toggles": {"mod_role_on": "Rol Verme/Alma", "mod_channel_on": "Kanal İşlemleri", "mod_msg_on": "Mesaj Silme"}},
-    "server": {"title": "⚙️ Sunucu Log Ayarları", "channel_col": "sunucu_channel", "toggles": {"srv_update_on": "Sunucu Ayar", "srv_emoji_on": "Emoji Ekle/Çıkar", "srv_role_on": "Toplu Rol", "srv_perm_on": "İzinler"}},
-    "warn": {"title": "⚠️ Uyarı Log Ayarları", "channel_col": "uyari_channel", "toggles": {"warn_add_on": "Uyarı Ekleme", "warn_remove_on": "Uyarı Silme"}},
-    "ticket": {"title": "🎫 Ticket Log Ayarları", "channel_col": "ticket_channel", "toggles": {"ticket_create_on": "Ticket Açma", "ticket_close_on": "Ticket Kapatma"}},
-    "app": {"title": "📋 Başvuru Log Ayarları", "channel_col": "basvuru_channel", "toggles": {"app_create_on": "Başvuru Yapma", "app_accept_on": "Başvuru Kabul", "app_reject_on": "Başvuru Red"}},
-    "invite": {"title": "💌 Davet Log Ayarları", "channel_col": "davet_channel", "toggles": {"invite_create_on": "Davet Oluşturma", "invite_use_on": "Davet Kullanma"}},
-    "role": {"title": "🎭 Rol Log Ayarları", "channel_col": "rol_channel", "toggles": {"role_add_on": "Rol Verme", "role_remove_on": "Rol Alma"}}
+    "text": {"title": "setup.log.cat_text_title", "channel_col": "msg_channel", "toggles": {"msg_delete_on": "setup.log.toggle_msg_delete_on", "msg_edit_on": "setup.log.toggle_msg_edit_on"}},
+    "voice": {"title": "setup.log.cat_voice_title", "channel_col": "ses_channel", "toggles": {"ses_join_on": "setup.log.toggle_ses_join_on", "ses_switch_on": "setup.log.toggle_ses_switch_on", "ses_stream_on": "setup.log.toggle_ses_stream_on"}},
+    "mod": {"title": "setup.log.cat_mod_title", "channel_col": "mod_channel", "toggles": {"mod_role_on": "setup.log.toggle_mod_role_on", "mod_channel_on": "setup.log.toggle_mod_channel_on", "mod_msg_on": "setup.log.toggle_mod_msg_on"}},
+    "server": {"title": "setup.log.cat_server_title", "channel_col": "sunucu_channel", "toggles": {"srv_update_on": "setup.log.toggle_srv_update_on", "srv_emoji_on": "setup.log.toggle_srv_emoji_on", "srv_role_on": "setup.log.toggle_srv_role_on", "srv_perm_on": "setup.log.toggle_srv_perm_on"}},
+    "warn": {"title": "setup.log.cat_warn_title", "channel_col": "uyari_channel", "toggles": {"warn_add_on": "setup.log.toggle_warn_add_on", "warn_remove_on": "setup.log.toggle_warn_remove_on"}},
+    "ticket": {"title": "setup.log.cat_ticket_title", "channel_col": "ticket_channel", "toggles": {"ticket_create_on": "setup.log.toggle_ticket_create_on", "ticket_close_on": "setup.log.toggle_ticket_close_on"}},
+    "app": {"title": "setup.log.cat_app_title", "channel_col": "basvuru_channel", "toggles": {"app_create_on": "setup.log.toggle_app_create_on", "app_accept_on": "setup.log.toggle_app_accept_on", "app_reject_on": "setup.log.toggle_app_reject_on"}},
+    "invite": {"title": "setup.log.cat_invite_title", "channel_col": "davet_channel", "toggles": {"invite_create_on": "setup.log.toggle_invite_create_on", "invite_use_on": "setup.log.toggle_invite_use_on"}},
+    "role": {"title": "setup.log.cat_role_title", "channel_col": "rol_channel", "toggles": {"role_add_on": "setup.log.toggle_role_add_on", "role_remove_on": "setup.log.toggle_role_remove_on"}}
 }
 
 class ResetConfirmView(discord.ui.View):
-    """Fabrika ayarlari (reset) icin tek onay gorunumu.
+    """Single confirmation view for the factory reset.
 
-    Onaylanmadan hicbir reset calismaz; sahibi disindaki kullanici
-    butonlari kullanamaz ve gorunum tek kullanimliktir. Iptal edilirse
-    setup paneli (varsa) geri yuklenir; onaylanirsa `on_confirm`
-    calisir ve sonuc embed'ini kendi yazar.
+    Nothing resets without confirmation; only the owner can use the
+    buttons and the view is single-use. On cancel the setup panel (if
+    any) is restored; on confirm ``on_confirm`` runs and writes its
+    own result embed.
     """
 
-    def __init__(self, bot, owner_id, on_confirm, parent_view=None, timeout=120):
+    def __init__(self, bot, owner_id, on_confirm, parent_view=None, timeout=120, loc=None):
         super().__init__(timeout=timeout)
         self.bot = bot
         self.owner_id = owner_id
         self.on_confirm = on_confirm
         self.parent_view = parent_view
         self.done = False
+        self.loc = _initial_loc(loc)
+
+        self.btn_confirm = discord.ui.Button(
+            label=t("setup.reset.confirm_btn", self.loc),
+            style=discord.ButtonStyle.danger, emoji="🗑️",
+        )
+        self.btn_confirm.callback = self._confirm_callback
+        self.add_item(self.btn_confirm)
+
+        self.btn_cancel = discord.ui.Button(
+            label=t("setup.reset.cancel_btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="↩️",
+        )
+        self.btn_cancel.callback = self._cancel_callback
+        self.add_item(self.btn_cancel)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if self.owner_id is None:
             return True
         return interaction.user.id == self.owner_id
 
-    @discord.ui.button(label="✅ Evet, sıfırla", style=discord.ButtonStyle.danger, emoji="🗑️")
-    async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def _confirm_callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         if self.owner_id is not None and interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu onayı yalnızca paneli açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(t("setup.reset.only_opener", loc), ephemeral=True)
         if self.done:
-            return await interaction.followup.send("ℹ️ Bu onay zaten kullanıldı.", ephemeral=True)
+            return await interaction.followup.send(t("setup.reset.already_used", loc), ephemeral=True)
         self.done = True
         self.stop()
         try:
             await self.on_confirm(interaction)
         except Exception:
-            log.exception("Reset onayi sonrasi sifirlama basarisiz")
+            log.exception("Reset failed after confirmation")
             embed = discord.Embed(
-                title="❌ Sıfırlama Tamamlanamadı",
-                description="Bir hata oluştu; silme işlemi yarıda kalmış olabilir. "
-                            "Ayarları kontrol edip gerekirse kurulumu tekrar çalıştırın.",
+                title=t("setup.reset.failed_title", loc),
+                description=t("setup.reset.failed_body", loc),
                 color=discord.Color.red(),
             )
             await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="❌ Vazgeç", style=discord.ButtonStyle.secondary, emoji="↩️")
-    async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def _cancel_callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         if self.owner_id is not None and interaction.user.id != self.owner_id:
-            return await interaction.followup.send("❌ Bu onayı yalnızca paneli açan kişi kullanabilir.", ephemeral=True)
+            return await interaction.followup.send(t("setup.reset.only_opener", loc), ephemeral=True)
         self.done = True
         self.stop()
-        # Panel geri yuklenebiliyorsa eski haline don; degilse acik iptal mesaji birak.
+        # Restore the previous panel when possible; otherwise leave a clear cancel message.
         original_embed = None
         message = getattr(interaction, "message", None)
         embeds = getattr(message, "embeds", None) or []
@@ -160,20 +207,24 @@ class ResetConfirmView(discord.ui.View):
             await interaction.edit_original_response(embed=original_embed, view=self.parent_view)
         else:
             embed = discord.Embed(
-                title="↩️ Sıfırlama İptal Edildi",
-                description="Hiçbir ayar silinmedi. Paneli tekrar açmak için kurulum komutunu yeniden çalıştırın.",
+                title=t("setup.reset.cancelled_title", loc),
+                description=t("setup.reset.cancelled_body", loc),
                 color=discord.Color.orange(),
             )
             await interaction.edit_original_response(embed=embed, view=None)
 
 
 async def _ask_reset_confirm(interaction, parent_view, on_confirm, title, description):
-    """Reset oncesi onay embed'i + ResetConfirmView gosterir (onceki defer yok)."""
+    """Show the pre-reset confirmation embed + ResetConfirmView (no prior defer).
+
+    ``title``/``description`` are i18n keys; plain literals pass through
+    unchanged because t() returns the key itself when missing.
+    """
+    loc = await _resolve_loc(getattr(parent_view, "bot", None), interaction)
     embed = discord.Embed(
-        title=title,
-        description=(f"{description}\n\n"
-                     "⚠️ Bu işlem **geri alınamaz** (ayarları sonra yeniden kurabilirsiniz). "
-                     "Onaylıyor musunuz?"),
+        title=t(title, loc),
+        description=(f"{t(description, loc)}\n\n"
+                     + t("setup.reset.confirm_body_suffix", loc)),
         color=discord.Color.orange(),
     )
     view = ResetConfirmView(
@@ -181,6 +232,7 @@ async def _ask_reset_confirm(interaction, parent_view, on_confirm, title, descri
         owner_id=interaction.user.id,
         on_confirm=on_confirm,
         parent_view=parent_view,
+        loc=loc,
     )
     await interaction.response.defer()
     await interaction.edit_original_response(embed=embed, view=view)
@@ -188,33 +240,34 @@ async def _ask_reset_confirm(interaction, parent_view, on_confirm, title, descri
 
 
 class LogToggleView(_GuardedSetupView):
-    def __init__(self, bot: commands.Bot, category_key: str, current_row: dict):
+    def __init__(self, bot: commands.Bot, category_key: str, current_row: dict, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
         self.category_key = category_key
         self.current_row = current_row
-        
+        self.loc = _initial_loc(loc)
+
         channel_select = discord.ui.ChannelSelect(
             channel_types=[discord.ChannelType.text],
-            placeholder="Bu kategori için log kanalını seçin...",
+            placeholder=t("setup.log.channel_placeholder", self.loc),
             min_values=1, max_values=1, row=0
         )
         channel_select.callback = self.channel_callback
         self.add_item(channel_select)
-        
+
         cat_data = LOG_CATEGORIES[category_key]["toggles"]
-        for col_name, label in cat_data.items():
+        for col_name, toggle_key in cat_data.items():
             state = current_row.get(col_name, 0)
             btn = discord.ui.Button(
-                label=f"{label} ({'AÇIK' if state else 'KAPALI'})", 
+                label=t("setup.log.toggle_label", self.loc, label=t(toggle_key, self.loc), state=t("setup.log.state_on" if state else "setup.log.state_off", self.loc)),
                 style=discord.ButtonStyle.success if state else discord.ButtonStyle.danger,
                 custom_id=col_name,
                 row=1
             )
             btn.callback = self.make_callback(btn, col_name, state)
             self.add_item(btn)
-            
-        back_btn = discord.ui.Button(label="🔙 Log Paneline Dön", style=discord.ButtonStyle.secondary, row=4)
+
+        back_btn = discord.ui.Button(label=t("setup.log.back_btn", self.loc), style=discord.ButtonStyle.secondary, row=4)
         back_btn.callback = self.back_callback
         self.add_item(back_btn)
 
@@ -227,18 +280,18 @@ class LogToggleView(_GuardedSetupView):
         try:
             await self.bot.db.execute(f"UPDATE db_log_settings SET {channel_col}=? WHERE guild_id=?", selected_channel_id, str(interaction.guild.id))
         except Exception as e:
-            log.warning("db_log_settings kanal senkronu basarisiz: %s", e)
+            log.warning("db_log_settings channel sync failed: %s", e)
 
         row_db = await self.bot.db.fetchone("SELECT * FROM log_settings WHERE guild_id=?", str(interaction.guild.id))
-        new_view = LogToggleView(self.bot, self.category_key, dict(row_db) if row_db else {})
-        
-        embed = interaction.message.embeds[0]
-        if "Aktif Kanal" in embed.description:
-            lines = embed.description.split("\n")
-            embed.description = "\n".join([l for l in lines if not l.startswith("**Aktif Kanal:**")]) + f"\n**Aktif Kanal:** <#{selected_channel_id}>"
-        else:
-            embed.description += f"\n\n**Aktif Kanal:** <#{selected_channel_id}>"
-            
+        loc = await _resolve_loc(self.bot, interaction)
+        new_view = LogToggleView(self.bot, self.category_key, dict(row_db) if row_db else {}, loc=loc)
+
+        embed = discord.Embed(
+            title=t(LOG_CATEGORIES[self.category_key]["title"], loc),
+            description=t("setup.log.instruction", loc) + "\n\n" + t("setup.log.active_channel_line_set", loc, channel=selected_channel_id),
+            color=discord.Color.blurple()
+        )
+
         await interaction.edit_original_response(embed=embed, view=new_view)
 
     def make_callback(self, button, col_name, state):
@@ -249,56 +302,64 @@ class LogToggleView(_GuardedSetupView):
             try:
                 await self.bot.db.execute(f"UPDATE db_log_settings SET {col_name}=? WHERE guild_id=?", new_state, str(interaction.guild.id))
             except Exception as e:
-                log.warning("db_log_settings toggle senkronu basarisiz: %s", e)
+                log.warning("db_log_settings toggle sync failed: %s", e)
             
             row_db = await self.bot.db.fetchone("SELECT * FROM log_settings WHERE guild_id=?", str(interaction.guild.id))
-            new_view = LogToggleView(self.bot, self.category_key, dict(row_db) if row_db else {})
+            loc = await _resolve_loc(self.bot, interaction)
+            new_view = LogToggleView(self.bot, self.category_key, dict(row_db) if row_db else {}, loc=loc)
             await interaction.edit_original_response(view=new_view)
         return callback
         
     async def back_callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         embed = discord.Embed(
-            title="📝 Log Sistemi Kurulumu",
-            description="**Hızlı Kurulum** ile tüm kanalları otomatik açabilir veya **Detaylı Ayarlar** menüsünden tekli şalterleri yönetebilirsiniz.",
+            title=t("setup.log.panel_title", loc),
+            description=t("setup.log.panel_desc", loc),
             color=discord.Color.blurple()
         )
-        await interaction.response.edit_message(embed=embed, view=LogSetupView(self.bot))
+        await interaction.response.edit_message(embed=embed, view=LogSetupView(self.bot, loc=loc))
 
 
 class LogDetailedSettingsDropdown(discord.ui.Select):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
+        loc = _initial_loc(loc)
         options = [
-            discord.SelectOption(label="Mesaj Log", description="Silinen ve düzenlenen mesaj logları", emoji="📝", value="text"),
-            discord.SelectOption(label="Ses Log", description="Odaya giriş, çıkış ve yayın logları", emoji="🎙️", value="voice"),
-            discord.SelectOption(label="Moderasyon Log", description="Yetkili işlemleri logları", emoji="🛡️", value="mod"),
-            discord.SelectOption(label="Sunucu Log", description="Rol, izin ve sunucu ayar logları", emoji="⚙️", value="server"),
-            discord.SelectOption(label="Uyarı Log", description="Uyarı ekleme/kaldırma logları", emoji="⚠️", value="warn"),
-            discord.SelectOption(label="Ticket Log", description="Destek talebi açma/kapatma logları", emoji="🎫", value="ticket"),
-            discord.SelectOption(label="Başvuru Log", description="Form onaylama/reddetme logları", emoji="📋", value="app"),
-            discord.SelectOption(label="Davet Log", description="Davet oluşturma/kullanma logları", emoji="💌", value="invite"),
-            discord.SelectOption(label="Rol Log", description="Kullanıcı rol alma/verme logları", emoji="🎭", value="role"),
+            discord.SelectOption(label=t("setup.log.opt_text_label", loc), description=t("setup.log.opt_text_desc", loc), emoji="📝", value="text"),
+            discord.SelectOption(label=t("setup.log.opt_voice_label", loc), description=t("setup.log.opt_voice_desc", loc), emoji="🎙️", value="voice"),
+            discord.SelectOption(label=t("setup.log.opt_mod_label", loc), description=t("setup.log.opt_mod_desc", loc), emoji="🛡️", value="mod"),
+            discord.SelectOption(label=t("setup.log.opt_server_label", loc), description=t("setup.log.opt_server_desc", loc), emoji="⚙️", value="server"),
+            discord.SelectOption(label=t("setup.log.opt_warn_label", loc), description=t("setup.log.opt_warn_desc", loc), emoji="⚠️", value="warn"),
+            discord.SelectOption(label=t("setup.log.opt_ticket_label", loc), description=t("setup.log.opt_ticket_desc", loc), emoji="🎫", value="ticket"),
+            discord.SelectOption(label=t("setup.log.opt_app_label", loc), description=t("setup.log.opt_app_desc", loc), emoji="📋", value="app"),
+            discord.SelectOption(label=t("setup.log.opt_invite_label", loc), description=t("setup.log.opt_invite_desc", loc), emoji="💌", value="invite"),
+            discord.SelectOption(label=t("setup.log.opt_role_label", loc), description=t("setup.log.opt_role_desc", loc), emoji="🎭", value="role"),
         ]
-        super().__init__(placeholder="⚙️ Hangi log şalterini yönetmek istersiniz?", min_values=1, max_values=1, options=options)
+        super().__init__(placeholder=t("setup.log.select_placeholder", loc), min_values=1, max_values=1, options=options)
         self.bot = bot
+        self.loc = loc
 
     async def callback(self, interaction: discord.Interaction):
         val = self.values[0]
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
-        
+
         row_db = await self.bot.db.fetchone("SELECT * FROM log_settings WHERE guild_id=?", str(interaction.guild.id))
         if not row_db:
             await self.bot.db.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", str(interaction.guild.id))
             row_db = {}
-            
-        view = LogToggleView(self.bot, val, dict(row_db) if row_db else {})
-        
+
+        view = LogToggleView(self.bot, val, dict(row_db) if row_db else {}, loc=loc)
+
         channel_col = LOG_CATEGORIES[val]["channel_col"]
         active_channel_id = row_db.get(channel_col, None) if row_db else None
-        active_channel_text = f"\n\n**Aktif Kanal:** <#{active_channel_id}>" if active_channel_id else "\n\n**Aktif Kanal:** Ayarlanmamış"
+        if active_channel_id:
+            active_channel_text = "\n\n" + t("setup.log.active_channel_line_set", loc, channel=active_channel_id)
+        else:
+            active_channel_text = "\n\n" + t("setup.log.active_channel_line_unset", loc)
 
         embed = discord.Embed(
-            title=LOG_CATEGORIES[val]["title"],
-            description="Aşağıdaki menüden kanalı seçebilir veya butonlara tıklayarak ilgili logları açıp kapatabilirsiniz." + active_channel_text,
+            title=t(LOG_CATEGORIES[val]["title"], loc),
+            description=t("setup.log.instruction", loc) + active_channel_text,
             color=discord.Color.blurple()
         )
         await interaction.edit_original_response(embed=embed, view=view)
@@ -306,25 +367,47 @@ class LogDetailedSettingsDropdown(discord.ui.Select):
 
 
 class LogSetupView(_GuardedSetupView):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
-        self.add_item(LogDetailedSettingsDropdown(bot))
+        self.loc = _initial_loc(loc)
+        self.add_item(LogDetailedSettingsDropdown(bot, loc=self.loc))
 
-    @discord.ui.button(label="✨ Hızlı Kurulum", style=discord.ButtonStyle.success, emoji="✨", row=1)
-    async def quick_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+        self.quick_setup_button = discord.ui.Button(
+            label=t("setup.common.quick_setup", self.loc),
+            style=discord.ButtonStyle.success, emoji="✨", row=1,
+        )
+        self.quick_setup_button.callback = self.quick_setup
+        self.add_item(self.quick_setup_button)
+
+        self.reset_button = discord.ui.Button(
+            label=t("setup.log.factory_btn", self.loc),
+            style=discord.ButtonStyle.danger, emoji="🗑️", row=1,
+        )
+        self.reset_button.callback = self.reset_settings
+        self.add_item(self.reset_button)
+
+        self.back_main_button = discord.ui.Button(
+            label=t("setup.common.back_main", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="🔙", row=1,
+        )
+        self.back_main_button.callback = self.back_button
+        self.add_item(self.back_main_button)
+
+    async def quick_setup(self, interaction: discord.Interaction):
         await interaction.response.defer()
+        guild = interaction.guild
         guild = interaction.guild
         
         # Kategoriyi kur
-        category = await guild.create_category("Kumiho Loglar", reason="Log Hızlı Kurulum")
-        # Kategoriyi sadece yöneticilere aç: önce @everyone kapat, sonra
-        # bot üyeliği + administrators izinli tüm rollere görünürlüğü aç.
-        # (Kanallar bu overwrite'ları kategoriden miras alır.)
+        category = await guild.create_category("Kumiho Loglar", reason="Log quick setup")
+        # Open the category only for admins: first close @everyone, then
+        # grant visibility to the bot membership + all administrator roles.
+        # (Channels inherit these overwrites from the category.)
         await category.set_permissions(guild.default_role, view_channel=False)
         await _grant_admin_visibility(guild, category)
         
-        # Kanal İsimleri (Enojili)
+        # Channel names (with emoji)
         channel_data = {
             "msg_channel": ("📝-mesaj-log", "Mesaj silme/düzenleme"),
             "ses_channel": ("🎙️-ses-log", "Sese giriş/çıkış"),
@@ -341,15 +424,15 @@ class LogSetupView(_GuardedSetupView):
         for db_col, (ch_name, topic) in channel_data.items():
             ch = await guild.create_text_channel(name=ch_name, category=category, topic=topic)
             created_channels[db_col] = str(ch.id)
-            await asyncio.sleep(0.5)  # Rate limit koruması
+            await asyncio.sleep(0.5)  # Rate-limit guard
             
-        # Veritabanına kaydet
+        # Save to the database
         await self.bot.db.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", str(guild.id))
         
         for col, ch_id in created_channels.items():
             await self.bot.db.execute(f"UPDATE log_settings SET {col}=? WHERE guild_id=?", ch_id, str(guild.id))
             
-        # Tüm şalterleri aç
+        # Turn on every toggle
         toggles = [
             "msg_delete_on", "msg_edit_on", "ses_join_on", "ses_switch_on", "ses_stream_on",
             "mod_role_on", "mod_channel_on", "mod_msg_on", "srv_update_on", "srv_emoji_on",
@@ -361,47 +444,46 @@ class LogSetupView(_GuardedSetupView):
         for toggle in toggles:
             await self.bot.db.execute(f"UPDATE log_settings SET {toggle}=1 WHERE guild_id=?", str(guild.id))
             
-            # Dashboard logları senkronizasyonu
+            # Dashboard log sync
             try:
                 await self.bot.db.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(guild.id))
                 await self.bot.db.execute(f"UPDATE db_log_settings SET {toggle}=1 WHERE guild_id=?", str(guild.id))
             except Exception as e:
-                log.warning("db_log_settings hizli kurulum senkronu basarisiz: %s", e)
+                log.warning("db_log_settings quick-setup sync failed: %s", e)
             
+        loc = await _resolve_loc(self.bot, interaction)
         embed = discord.Embed(
-            title="📝 Log Sistemi",
-            description="✅ Hızlı kurulum tamamlandı! Tüm emojili log kanalları başarıyla oluşturuldu ve tüm log şalterleri açıldı.",
+            title=t("setup.log.quick_done_title", loc),
+            description=t("setup.log.quick_done_body", loc),
             color=discord.Color.green()
         )
-        await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="🗑️ Fabrika Ayarları", style=discord.ButtonStyle.danger, emoji="🗑️", row=1)
-    async def reset_settings(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def reset_settings(self, interaction: discord.Interaction):
         guild_id = str(interaction.guild.id)
 
         async def _do_reset(it):
+            loc = await _resolve_loc(self.bot, it)
             await self.bot.db.execute("DELETE FROM log_settings WHERE guild_id=?", guild_id)
             await self.bot.db.execute("DELETE FROM db_log_settings WHERE guild_id=?", guild_id)
             embed = discord.Embed(
-                title="📝 Log Sistemi",
-                description="🗑️ Tüm log ayarları ve veritabanı kayıtları sıfırlandı. Sunucu dili (guild_preferences) silinmez — ayrı tabloda saklanır.",
+                title=t("setup.log.quick_done_title", loc),
+                description=t("setup.log.reset_done_body", loc),
                 color=discord.Color.red()
             )
             await it.edit_original_response(embed=embed, view=None)
 
         await _ask_reset_confirm(
             interaction, self, _do_reset,
-            "🗑️ Log Sistemi Sıfırlansın mı?",
-            "Tüm log ayarları ve veritabanı kayıtları silinecek.")
-
-    @discord.ui.button(label="🔙 Ana Menüye Dön", style=discord.ButtonStyle.secondary, emoji="🔙", row=1)
-    async def back_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+            "setup.log.reset_confirm_title",
+            "setup.log.reset_confirm_body")
+    async def back_button(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         embed = discord.Embed(
-            title="⚙️ Kumiho Sistem Kurulum Menüsü",
-            description="Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.",
+            title=t("setup.common.main_title", loc),
+            description=t("setup.common.main_desc", loc),
             color=discord.Color.blurple()
         )
-        await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot))
+        await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
 
 
 class TicketCategorySelect(discord.ui.ChannelSelect):
