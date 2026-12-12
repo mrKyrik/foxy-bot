@@ -206,5 +206,163 @@
     "help": {
       "help": "Opens the help panel."
     }
+  },
+  "forms": {
+    "audit_role_approved_reason": "Form approved",
+    "audit_role_auto_approved_reason": "Form auto-approved",
+    "confess_button": "Confess",
+    "confession_published_description": "📢 **A confession via {title}!**\n\n{content}",
+    "cooldown_wait_one": "⏳ You're submitting too fast! Please wait **{count} second** before submitting a new form.",
+    "cooldown_wait_other": "⏳ You're submitting too fast! Please wait **{count} seconds** before submitting a new form.",
+    "field_form": "Form",
+    "field_form_id": "Form ID",
+    "field_question_count": "Question Count",
+    "footer": "Kumiho • Applications and Forms",
+    "role_grant_failed_body": "The role could not be granted. Please try again later.",
+    "admin_settings": {
+      "role_granted_content": "✅ Form reviewer permission granted to the {role} role. Members with this role can now approve and reject forms.",
+      "select_role_placeholder": "Select the Form Reviewer Role"
+    },
+    "confession": {
+      "auto_approved_body": "Your confession was auto-approved and published!",
+      "auto_approved_title": "Kumiho Auto-Approve - Your Response Was Received and Published",
+      "log_auto_approved": "✅ Auto-approved form log (Mode: {mode}):",
+      "received_offline_title": "Kumiho - Your Confession Was Received (Waiting to Go Offline)",
+      "received_random_title": "Kumiho - Your Confession Was Received (Waiting for a Random Time)",
+      "saved_offline_body": "Your confession was saved. It will be shared automatically when you go offline on Discord.",
+      "saved_random_body": "Your confession was saved. It will be shared at a random time within the next hour."
+    },
+    "create": {
+      "already_exists_body": "A form with the ID `{form_id}` already exists. Please choose a different ID.",
+      "already_exists_title": "❌ Form Already Exists",
+      "field_form_type": "Form Type",
+      "field_publish_channel": "Publish Channel",
+      "field_target_channel": "Target Channel",
+      "invalid_role_id_body": "No valid role ID was found. Please enter numeric IDs.",
+      "invalid_role_id_title": "❌ Invalid Role ID",
+      "publish_channel_required_body": "You must specify a `yayin_kanali` for an auto-publish form.",
+      "roles_required_body": "For a role-selection form, enter the role IDs in the `hedef_roller` parameter, separated by commas.",
+      "success_body": "The form **{title}** was created successfully. Use `/form mesaj` to post the form.",
+      "success_title": "✅ Form Created",
+      "target_channel_required_body": "A target/log channel is required for normal application and role forms.",
+      "too_many_roles_body": "You can specify at most 5 role IDs.",
+      "too_many_roles_title": "❌ Too Many Roles"
+    },
+    "delete": {
+      "cancel_button": "Cancel",
+      "cancelled_body": "The form with ID `{form_id}` was not deleted.",
+      "cancelled_title": "↩️ Deletion Cancelled",
+      "confirm_body": "`{form_id}` — **{title}**\n\nThis form will be deleted from the database. Are you sure?",
+      "confirm_button": "Yes, Delete",
+      "confirm_title": "🗑️ Confirm Form Deletion",
+      "deleted_body": "The form with ID `{form_id}` was removed from the database.",
+      "deleted_title": "🗑️ Form Deleted",
+      "guild_only_body": "The form deletion panel can only be used on servers.",
+      "guild_only_title": "❌ Server Only",
+      "no_forms_body": "There are no registered forms to delete on this server.",
+      "no_forms_option": "No forms",
+      "no_selection_body": "You must select a form to delete.",
+      "no_selection_title": "❌ No Form Selected",
+      "not_found_body": "No form with the ID `{form_id}` is registered on this server.",
+      "not_found_title": "❌ Form Not Found",
+      "panel_body": "Click the button below to select the form you want to delete. You don't need to type a form ID.",
+      "panel_button": "Delete Form",
+      "panel_title": "🗑️ Form Deletion Panel",
+      "select_body": "Select the form you want to delete from the list. You don't need to type an ID.",
+      "select_placeholder": "Select a form to delete…",
+      "select_title": "🗑️ Select a Form",
+      "unauthorized_body": "You don't have permission to delete this form.",
+      "unauthorized_title": "❌ Unauthorized"
+    },
+    "publish_mode": {
+      "now_button": "Share Now",
+      "offline_button": "When I'm Offline",
+      "random_button": "Random Within 1 Hour"
+    },
+    "reason_modal": {
+      "approve_title": "Reason for Approval",
+      "approved": "✅ Approved • {user}",
+      "decision_field": "Decision",
+      "dm_approved_title": "🎉 Your form application was approved: {title}",
+      "dm_rejected_title": "😔 Your form application was rejected: {title}",
+      "not_specified": "Not specified",
+      "publish_failed_body": "Publishing failed. Please try again later.",
+      "published_in_channel_body": "The content was published in the {channel} channel.",
+      "reason_field": "Reason",
+      "reason_label": "Reason (optional)",
+      "reason_placeholder": "Write a reason here if you'd like...",
+      "rejected": "❌ Rejected • {user}",
+      "reject_title": "Reason for Rejection",
+      "role_granted_body": "The {role} role was granted.",
+      "system_error_field": "System Error",
+      "system_field": "System"
+    },
+    "review": {
+      "admin_only_body": "Only server administrators can change these settings.",
+      "approve_button": "Approve",
+      "category_create_failed_body": "The category could not be created. Please try again later.",
+      "channel_open_failed_body": "❌ The channel could not be opened. Please try again later.",
+      "form_not_found_body": "The form was not found in the database.",
+      "no_permission_body": "You don't have permission to do this.",
+      "reject_button": "Reject",
+      "select_role_prompt": "Please select the role authorized to handle forms (approve, reject, open ticket):",
+      "settings_button": "⚙️ Settings",
+      "submitter_gone_body": "The applicant is no longer on this server.",
+      "ticket_button": "🎫 Open Ticket",
+      "ticket_channel_intro": "{submitter} | {reviewer}\nDiscussion channel about this form application:",
+      "ticket_opened_body": "✅ Ticket channel opened: {channel}"
+    },
+    "role_auto": {
+      "approved_body": "Your application was auto-approved and your role was granted!",
+      "approved_title": "Kumiho - Your Role Application Was Approved",
+      "grant_error_body": "Your application was received, but an error occurred while granting the role. Please try again later.",
+      "grant_error_title": "Kumiho - Error While Granting the Role",
+      "granted_field_body": "The {role} role was granted successfully (Auto-Approve).",
+      "granted_user_body": "The {role} role was assigned to your account.",
+      "log_approved": "✅ Auto-approved role form log:",
+      "log_grant_error": "❌ Role grant error during auto-approval:",
+      "log_role_not_found": "❌ Auto-approval failed: Role not found.",
+      "no_role_selected_body": "Your application was received, but no role was selected.",
+      "role_not_found_body": "Your application was received, but the selected role was not found on this server."
+    },
+    "role_select": {
+      "option_description": "Select to apply for this role",
+      "placeholder": "Select the Role to Apply For..."
+    },
+    "send": {
+      "field_channel": "Channel",
+      "not_found_body": "No such form was found. Create one first with `/form olustur`.",
+      "not_found_title": "❌ Form Not Found",
+      "role_not_found_body": "The roles specified in the form were not found on this server. Check the panel.",
+      "role_not_found_title": "❌ Role Not Found",
+      "success_body": "The button for the form with ID `{form_id}` was sent to the {target} channel.",
+      "success_title": "✅ Form Message Sent"
+    },
+    "setup": {
+      "body": "Create custom forms for your server and collect applications easily.\n\nClick the **Create Custom Form** button to start the wizard.",
+      "field_create": "Create Form (slash)",
+      "field_delete": "Delete Form (slash)",
+      "field_send": "Post Form Panel (slash)",
+      "title": "📝 Custom Form System"
+    },
+    "submission": {
+      "description": "**From:** {user} ({user_id})\n**Form:** {title}",
+      "log_name_application": "Application Submitted",
+      "log_name_confession": "Confession Submitted",
+      "log_name_role_application": "Role Application Submitted",
+      "log_text": "{emoji} {name}\n**Form:** {title}\n{answers}",
+      "received_pending_body": "Form submitted successfully! It will be processed after admin approval.",
+      "received_pending_title": "Your Response Was Received - Awaiting Admin Approval",
+      "selected_role_line": "\n**Selected Role:** {role}",
+      "title_new_response": "New Form Response"
+    },
+    "trigger": {
+      "confession_when_prompt": "When should your confession be shared? Pick an option, then your confession form will open.",
+      "fill_button": "Fill Out the Form",
+      "intro_body": "Please use the interface below to start your form/application."
+    },
+    "web_action": {
+      "roles_missing_warning": "⚠️ **System Warning**: The form `{title}` could not be created because its selected roles were not found on this server. Please check the panel."
+    }
   }
 }
