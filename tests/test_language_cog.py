@@ -122,3 +122,351 @@ def test_backfill_invalidates_negative_guild_cache():
     assert run(i18n_store.resolve_locale(db, guild_id="9")) == "en"  # negative-cached
     run(i18n_store.backfill_guild_locales(db, ["9"]))
     assert run(i18n_store.resolve_locale(db, guild_id="9")) == "tr"
+
+
+# ---------------------------------------------------------------------------
+# Fake Discord objects for panel tests
+# ---------------------------------------------------------------------------
+
+
+def _perms(manage=False, admin=False):
+    return SimpleNamespace(manage_guild=manage, administrator=admin)
+
+
+def _fake_user(user_id=1, manage=False, admin=False):
+    return SimpleNamespace(
+        id=user_id, guild_permissions=_perms(manage, admin), roles=[]
+    )
+
+
+def _fake_channel(cid=555, fail=False):
+    channel = SimpleNamespace(id=cid)
+    if fail:
+        channel.send = AsyncMock(side_effect=RuntimeError("missing access"))
+    else:
+        channel.send = AsyncMock()
+    return channel
+
+
+def _fake_guild(guild_id=9, owner_id=999, channel=None):
+    guild = SimpleNamespace(id=guild_id, owner_id=owner_id)
+    guild.get_channel = lambda cid: channel if channel is not None and cid == channel.id else None
+    guild.fetch_channel = AsyncMock(return_value=channel)
+    return guild
+
+
+class FakeInteraction:
+    def __init__(self, user, guild, bot=None):
+        self.user = user
+        self.author = user
+        self.guild = guild
+        self.bot = bot
+        self.client = bot
+        self.response = SimpleNamespace(
+            defer=AsyncMock(),
+            edit_message=AsyncMock(),
+            send_message=AsyncMock(),
+        )
+        self.followup = SimpleNamespace(send=AsyncMock())
+        self.edit_original_response = AsyncMock()
+        self.message = SimpleNamespace(embeds=[])
+        self.data = {"values": []}
+
+    def last_embed(self):
+        call = (
+            self.response.edit_message.call_args
+            or self.edit_original_response.call_args
+        )
+        return call.kwargs.get("embed") if call else None
+
+
+def _button(view, custom_id):
+    return next(c for c in view.children if getattr(c, "custom_id", None) == custom_id)
+
+
+def _panel(db, user, guild, **kwargs):
+    from Commands.administration.language import LanguagePanelView
+
+    bot = SimpleNamespace(db=db)
+    return LanguagePanelView(
+        bot,
+        owner_id=user.id,
+        active_locale=kwargs.pop("active_locale", "en"),
+        guild_id=guild.id if guild else None,
+        **kwargs,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Language panel: selection / reset / timeout / undo
+# ---------------------------------------------------------------------------
+
+
+def test_active_language_button_disabled_with_check():
+    db = FakeDB()
+    user = _fake_user()
+    guild = _fake_guild()
+    view = _panel(db, user, guild, active_locale="tr", user_locale="tr", guild_locale="en")
+    tr_btn = _button(view, "lang_tr")
+    en_btn = _button(view, "lang_en")
+    assert tr_btn.disabled is True
+    assert "✅" in tr_btn.label and "Türkçe" in tr_btn.label
+    assert en_btn.disabled is False
+    # Summary line shows active + guild default.
+    desc = view.build_embed().description
+    assert "Şu an: **Türkçe**" in desc
+    assert "Sunucu varsayılanı" in desc and "English" in desc
+
+
+def test_select_language_writes_explicit_and_confirms_bilingual():
+    db = FakeDB()
+    db.users["1"] = ("tr", "explicit")
+    db.guilds["9"] = "en"
+    user = _fake_user()
+    guild = _fake_guild()
+    view = _panel(
+        db, user, guild, active_locale="tr", user_locale="tr", guild_locale="en"
+    )
+    ix = FakeInteraction(user, guild, bot=view.bot)
+    run(_button(view, "lang_en").callback(ix))
+    assert db.users["1"] == ("en", "explicit")
+    embed = ix.last_embed()
+    # New language first, old language one line after.
+    assert "✅ Language set to English." in embed.description
+    assert "✅ Dil Türkçe olarak ayarlandı." in embed.description
+    assert embed.description.index("Language set") < embed.description.index("Dil Türkçe")
+    # English button now the disabled/active one; undo appears.
+    assert _button(view, "lang_en").disabled is True
+    undo = _button(view, "lang_undo")
+    assert "Önceki dile dön" in undo.label
+    # Cache was refreshed by the store write: resolve sees English.
+    assert run(i18n_store.resolve_locale(db, user_id="1", guild_id="9")) == "en"
+
+
+def test_undo_button_restores_previous_language():
+    db = FakeDB()
+    db.users["1"] = ("tr", "explicit")
+    user = _fake_user()
+    guild = _fake_guild()
+    view = _panel(db, user, guild, active_locale="tr", user_locale="tr")
+    ix = FakeInteraction(user, guild, bot=view.bot)
+    run(_button(view, "lang_en").callback(ix))
+    run(_button(view, "lang_undo").callback(ix))
+    assert db.users["1"] == ("tr", "explicit")
+    assert all(getattr(c, "custom_id", None) != "lang_undo" for c in view.children)
+
+
+def test_reset_deletes_preference_and_names_guild_default():
+    db = FakeDB()
+    db.users["1"] = ("tr", "explicit")
+    db.guilds["9"] = "en"
+    user = _fake_user()
+    guild = _fake_guild()
+    view = _panel(
+        db, user, guild, active_locale="tr", user_locale="tr", guild_locale="en"
+    )
+    ix = FakeInteraction(user, guild, bot=view.bot)
+    run(_button(view, "lang_reset").callback(ix))
+    assert db.users == {}
+    desc = ix.last_embed().description
+    assert "Tercihin silindi; artık sunucu varsayılanı geçerli" in desc
+    assert "English" in desc
+    # Active language fell back to the guild default; reset now disabled.
+    assert _button(view, "lang_en").disabled is True
+    assert _button(view, "lang_reset").disabled is True
+
+
+def test_panel_timeout_disables_buttons_but_keeps_message():
+    db = FakeDB()
+    user = _fake_user()
+    guild = _fake_guild()
+    view = _panel(db, user, guild, active_locale="en", user_locale="en")
+    fake_message = SimpleNamespace(edit=AsyncMock(), delete=AsyncMock())
+    view.message = fake_message
+    run(view.on_timeout())
+    assert all(c.disabled for c in view.children)
+    fake_message.edit.assert_awaited_once()
+    fake_message.delete.assert_not_awaited()
+
+
+def test_panel_rejects_other_users():
+    db = FakeDB()
+    user = _fake_user(1)
+    other = _fake_user(2)
+    guild = _fake_guild()
+    view = _panel(db, user, guild, active_locale="en")
+    ix = FakeInteraction(other, guild, bot=view.bot)
+    assert run(view.interaction_check(ix)) is False
+    ix.response.send_message.assert_awaited()
+    assert ix.response.send_message.call_args.kwargs.get("ephemeral") is True
+
+
+def test_no_cooldown_attribute_on_command():
+    from Commands.administration.language import Language
+
+    cmd = Language.language_cmd
+    assert getattr(cmd, "cooldowns", None) in (None, []) or not getattr(cmd, "cooldowns", None)
+    assert "dil" in (cmd.aliases or [])
+    assert cmd.name == "language"
+
+
+# ---------------------------------------------------------------------------
+# Guild default row: visibility + confirmed change + audit best-effort
+# ---------------------------------------------------------------------------
+
+
+def test_guild_row_hidden_without_manage_guild():
+    db = FakeDB()
+    user = _fake_user(manage=False)
+    guild = _fake_guild()
+    view = _panel(
+        db, user, guild, active_locale="en", guild_locale="en", can_manage=False
+    )
+    assert not any(str(getattr(c, "custom_id", "")).startswith("guild_") for c in view.children)
+
+
+def test_guild_row_visible_with_manage_guild():
+    db = FakeDB()
+    user = _fake_user(manage=True)
+    guild = _fake_guild()
+    view = _panel(
+        db, user, guild, active_locale="en", guild_locale="en", can_manage=True
+    )
+    en_btn = _button(view, "guild_en")
+    tr_btn = _button(view, "guild_tr")
+    assert en_btn.disabled is True and "✅" in en_btn.label  # current default
+    assert tr_btn.disabled is False
+
+
+def _open_guild_confirm(db, user, guild, target="tr"):
+    view = _panel(
+        db, user, guild, active_locale="en", guild_locale="en", can_manage=True
+    )
+    ix = FakeInteraction(user, guild, bot=view.bot)
+    run(view.open_guild_confirm(ix, target))
+    call = ix.response.edit_message.call_args
+    return view, ix, call.kwargs["view"]
+
+
+def test_guild_locale_change_requires_confirm_and_audits():
+    db = FakeDB()
+    db.guilds["9"] = "en"
+    channel = _fake_channel()
+    db.log_row = {"mod_channel": "555"}
+    user = _fake_user(manage=True)
+    guild = _fake_guild(channel=channel)
+    view, ix, confirm = _open_guild_confirm(db, user, guild, "tr")
+    # Nothing written before confirmation.
+    assert db.guilds["9"] == "en"
+    run(_button(confirm, "guild_locale_confirm").callback(ix))
+    assert db.guilds["9"] == "tr"
+    channel.send.assert_awaited_once()
+    audit_embed = channel.send.call_args.kwargs["embed"]
+    assert "Türkçe" in audit_embed.description
+    # Panel restored as the edited message's view.
+    assert ix.edit_original_response.call_args.kwargs["view"] is view
+
+
+def test_guild_locale_cancel_writes_nothing():
+    db = FakeDB()
+    db.guilds["9"] = "en"
+    user = _fake_user(manage=True)
+    guild = _fake_guild()
+    view, ix, confirm = _open_guild_confirm(db, user, guild, "tr")
+    run(_button(confirm, "guild_locale_cancel").callback(ix))
+    assert db.guilds["9"] == "en"
+    assert ix.edit_original_response.call_args.kwargs["view"] is view
+
+
+def test_guild_locale_confirm_rechecks_permission():
+    db = FakeDB()
+    db.guilds["9"] = "en"
+    user = _fake_user(manage=True)
+    guild = _fake_guild()
+    view, ix, confirm = _open_guild_confirm(db, user, guild, "tr")
+    # Yetki onay aninda kaldirildi: yazma olmamali.
+    user.guild_permissions = _perms(manage=False, admin=False)
+    run(_button(confirm, "guild_locale_confirm").callback(ix))
+    assert db.guilds["9"] == "en"
+    ix.followup.send.assert_awaited()
+
+
+def test_guild_locale_audit_failure_is_best_effort():
+    db = FakeDB()
+    db.guilds["9"] = "en"
+    channel = _fake_channel(fail=True)
+    db.log_row = {"mod_channel": "555"}
+    user = _fake_user(manage=True)
+    guild = _fake_guild(channel=channel)
+    view, ix, confirm = _open_guild_confirm(db, user, guild, "tr")
+    run(_button(confirm, "guild_locale_confirm").callback(ix))  # must not raise
+    assert db.guilds["9"] == "tr"
+
+
+# ---------------------------------------------------------------------------
+# Command entry point + on_ready backfill (once per process)
+# ---------------------------------------------------------------------------
+
+
+def _fake_ctx(db, user, guild):
+    ctx = SimpleNamespace(
+        author=user,
+        guild=guild,
+        interaction=None,
+        bot=SimpleNamespace(db=db, guilds=[guild] if guild else []),
+    )
+    ctx.send = AsyncMock(return_value=SimpleNamespace(edit=AsyncMock()))
+    return ctx
+
+
+def test_language_command_opens_ephemeral_panel_with_guild_row_for_manager():
+    from Commands.administration.language import Language
+
+    db = FakeDB()
+    db.users["1"] = ("tr", "explicit")
+    db.guilds["9"] = "en"
+    user = _fake_user(manage=True)
+    guild = _fake_guild()
+    cog = Language.__new__(Language)
+    cog.bot = SimpleNamespace(db=db, guilds=[guild])
+    cog._backfill_done = False
+    ctx = _fake_ctx(db, user, guild)
+    run(Language.language_cmd.callback(cog, ctx))
+    ctx.send.assert_awaited_once()
+    kwargs = ctx.send.call_args.kwargs
+    view = kwargs["view"]
+    assert any(str(getattr(c, "custom_id", "")).startswith("guild_") for c in view.children)
+    assert _button(view, "lang_tr").disabled is True
+
+
+def test_language_command_hides_guild_row_from_non_manager():
+    from Commands.administration.language import Language
+
+    db = FakeDB()
+    db.guilds["9"] = "en"
+    user = _fake_user(manage=False)
+    guild = _fake_guild()
+    cog = Language.__new__(Language)
+    cog.bot = SimpleNamespace(db=db, guilds=[guild])
+    cog._backfill_done = False
+    ctx = _fake_ctx(db, user, guild)
+    run(Language.language_cmd.callback(cog, ctx))
+    view = ctx.send.call_args.kwargs["view"]
+    assert not any(str(getattr(c, "custom_id", "")).startswith("guild_") for c in view.children)
+
+
+def test_on_ready_backfill_runs_once_per_process():
+    from Commands.administration.language import Language
+
+    db = FakeDB()
+    db.guilds["9"] = "en"  # existing row: never overwritten by backfill
+    g9 = SimpleNamespace(id=9)
+    g10 = SimpleNamespace(id=10)
+    bot = SimpleNamespace(db=db, guilds=[g9, g10])
+    cog = Language(bot)
+    run(cog.on_ready())
+    assert db.guilds == {"9": "en", "10": "tr"}
+    executed_after_first = len(db.executed)
+    run(cog.on_ready())  # second on_ready: flag blocks re-sweep
+    assert len(db.executed) == executed_after_first
+    assert db.guilds == {"9": "en", "10": "tr"}
