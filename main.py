@@ -558,6 +558,13 @@ async def _resolve_ctx_locale(ctx_or_interaction) -> str:
     db = getattr(bot_obj, "db", None) if bot_obj is not None else None
     if db is None:
         return "tr"
+    # Sahte/MagicMock db nesneleri (auto-attr) gercek DB gibi davranmaz;
+    # async get_user_locale yoksa legacy "tr" korunur.
+    import inspect as _inspect
+
+    getter = getattr(db, "get_user_locale", None)
+    if getter is None or not _inspect.iscoroutinefunction(getter):
+        return "tr"
     user = getattr(obj, "user", None) or getattr(obj, "author", None)
     if interaction is not None:
         user = getattr(interaction, "user", None) or user
