@@ -2533,3 +2533,14 @@ VERIFY PASS
 - TR hizli kontrol (uyari, fail degil): SURFACE-en.md'de bilinen ozel adlar (kanal/rol adlari, cift dilli dil paneli satirlari) haric 188 satir Turkce kaldi. Kategoriler: (a) Turkce komut adlari/takaslar (kanal, yetki, kategori-izinleri, panel-yetki vb. — kimlik olarak mesru ama EN kullaniciya Turkce komut adi gorunuyor), (b) yerellestirme anahtari olmayan "Destek ve İletişim" kategorisi EN'de Turkce basiyor, (c) az sayida Turkce cumle aciklama (oneripanel, "Yeni üye karşılama olayları." cog aciklamasi). Liste test warning'inde; persona kosularindan once elden gecmeli.
 - Test (yeni tests/test_ux_surface_snapshot.py, 6 test): generator subprocess ile calisir, 3 dosya + 6 bolum/locale + cekirdek render isaretleri, ic ad/.py sizintisi yok, "render edilemedi" yer tutucusu yok, TR tarama uyari olarak raporlanir.
 - Kapilar: hedefli `pytest -q tests/test_ux_surface_snapshot.py` 6 passed (1 TR warning); tam suite 1478 passed / 7 skipped / 0 failed (yeni fail yok).
+## 2026-12-12 18:14 watchdog turu
+- Komut: STATE.md okundu (FINALIZE MODU aktif); STOP yok; `hermes kanban --board kumiho-night dispatch` (hepsi 0) + `list`/`stats` + `git log main` (main `e9ef35d`).
+- Bulgu: 198 done / 0 ready / 0 running / 0 blocked — 17:57 turuna göre değişiklik yok. FINALIZE sırası tamam (P0-1, t_3a3f2d07, FINAL-4 done).
+- Etki analizi: yalnız STATE.md + WALKTHROUGH.md append; ürün kodu değişmedi, kullanım taraması gerektiren değişiklik yok; test koşulmadı (kod değişikliği yok).
+- Sonuç: FINALIZE modu (yeni kart AÇMA) gereği yeni kart açılmadı, repo analizi tekrarlanmadı. FINALIZE'ın kaldırılıp kaldırılmayacağı ana oturum kararında. Push/deploy/SSH/DB şema/.env yok.
+
+## 2026-12-13 UX-SIM2 persona görev setleri + rubrik (t_0f91500f)
+- Komut: `docs/night-shift/ux-sim/PERSONAS.md` + `RUBRIC.md` yazıldı (kod yok). Ürün kodu incelenmedi; görevler yalnız kullanıcı yüzeyi (önceki UX dokümanlarındaki yüzey sözlüğü: tur, setup, help, language, mod paneli, rank, form, giveaway, private voice) üzerinden çıkarılan ölçülebilir kriterlerle çerçevelendi.
+- İçerik: 5 persona × 7 görev = 35 görev (grep doğrulandı: P1-1..P5-7, her görevde Görev/Başarı kriteri/Tuzak notu). Özel görevler dahil: P1 tur+ilk para, P2 log+mod paneli, P3 uyarı+geçmiş+yetki-hata yönlendirmesi, P4 /language+tüm kurulum EN+hata dili, P5 giveaway+özel ses+form+seviye ödül rolü. RUBRIC.md: Tamamlandı/Kısmi/Başarısız puanları + adım sayısı, takılma (alıntılı), yanlış yol, "0 bilgiyle" testi + kayıt formu + persona toplam eşikleri.
+- Sınırlar korundu: yalnız docs/night-shift/ux-sim/ altında 2 dosya + bu walkthrough kaydı; ürün kodu değişmedi, ürün testi koşulmadı (doküman-only kart).
+
