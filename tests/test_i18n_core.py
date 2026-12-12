@@ -187,14 +187,18 @@ def test_t_never_raises_on_bad_input():
 # ---------------------------------------------------------------------------
 
 
-def test_de_missing_key_falls_back_to_english():
-    # de catalog is {} today, so every key resolves de -> en.
+def test_de_missing_key_falls_back_to_english(monkeypatch):
+    # de catalog is complete now; simulate a missing de key and verify
+    # the de -> en fallback chain.
+    monkeypatch.delitem(i18n._LOCALES["de"], "errors.command_not_found", raising=False)
     assert t("errors.command_not_found", "de") == "❌ Command not found!"
     assert t("errors.command_not_found", "de-DE") == "❌ Command not found!"
+    monkeypatch.delitem(i18n._LOCALES["de"], "common.yes", raising=False)
     assert t("common.yes", "de") == t("common.yes", "en")
 
 
-def test_de_fallback_to_english_does_not_warn(caplog):
+def test_de_fallback_to_english_does_not_warn(caplog, monkeypatch):
+    monkeypatch.delitem(i18n._LOCALES["de"], "errors.command_not_found", raising=False)
     with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
         assert t("errors.command_not_found", "de") == "❌ Command not found!"
     assert not [r for r in caplog.records if r.levelno == logging.WARNING]
@@ -223,6 +227,8 @@ def test_de_value_interpolates_placeholders(monkeypatch):
 
 
 def test_de_has_key_checks_exact_locale(monkeypatch):
+    # Catalog is complete; remove the key to exercise the exact-locale check.
+    monkeypatch.delitem(i18n._LOCALES["de"], "errors.command_not_found", raising=False)
     assert has_key("errors.command_not_found", "de") is False
     monkeypatch.setitem(i18n._LOCALES["de"], "errors.command_not_found", "❌ Befehl nicht gefunden!")
     assert has_key("errors.command_not_found", "de") is True
