@@ -67,3 +67,8 @@
 ### Adım 1: locale anahtarları
 - `locales/en.json` + `locales/tr.json` sonuna yeni `events` bölümü (common/members/messages/server, alfabetik): EN önce yazıldı, TR mevcut metinlerin aynısı. Toplu silme EN `_one/_other` çoğul formu (`plural()`), TR tek form.
 - Parite: baz anahtar kümeleri eşit (EN 254 / TR 253 ham anahtar, fark yalnız çoğul çifti), placeholder paritesi temiz. `test_i18n_core` 43 passed.
+
+### Adım 2: Events/server.py
+- Tüm embed başlık/gövde/footer metinleri + `log_db_event` db_text'leri `events.server.*` anahtarlarına taşındı; `_get_audit_user(..., loc)` "Bilinmiyor" için `events.common.unknown_actor` kullanıyor (yalnız dosya-içi çağıranları var, etki taraması temiz).
+- Handler başına bir kez `loc = await _resolve_loc(self.bot.db, guild_id=...)` (sunucu olaylarında hedef kullanıcı yok; guild zinciri). Yorum/docstring/logger metinleri İngilizce; DB kolon adları (`sunucu_channel` vb.) DB anahtarı olduğu için korundu.
+- Doğrulama: TR karakter taraması temiz, py_compile OK, server testleri 5 passed.

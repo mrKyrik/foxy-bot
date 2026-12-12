@@ -3,10 +3,22 @@ import logging
 import discord
 from discord.ext import commands
 
+from core.i18n import t
+from core.i18n_store import resolve_locale
+
 log = logging.getLogger(__name__)
 
+
+async def _resolve_loc(db, guild_id=None) -> str:
+    """Resolve the guild-chain locale for a system log message."""
+    try:
+        return await resolve_locale(db, guild_id=guild_id)
+    except Exception:
+        log.warning("locale resolution failed (guild=%s); falling back to en", guild_id, exc_info=True)
+        return "en"
+
 class ServerEvents(commands.Cog):
-    """Sunucu ve Moderatör olaylarını yakalayıp ilgili log kanallarına iletir."""
+    """Captures server and moderator events and forwards them to log channels."""
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
@@ -26,26 +38,27 @@ class ServerEvents(commands.Cog):
             try:
                 mod_channel = guild.get_channel(int(row["mod_channel"])) or await guild.fetch_channel(int(row["mod_channel"]))
             except (ValueError, TypeError, discord.NotFound, discord.Forbidden, discord.HTTPException, discord.InvalidData) as exc:
-                log.warning("mod_channel cozulemedi (guild=%s, kanal=%s): %s", guild.id, row["mod_channel"], exc)
+                log.warning("could not resolve mod_channel (guild=%s, channel=%s): %s", guild.id, row["mod_channel"], exc)
             
         if row["sunucu_channel"]:
             try:
                 sunucu_channel = guild.get_channel(int(row["sunucu_channel"])) or await guild.fetch_channel(int(row["sunucu_channel"]))
             except (ValueError, TypeError, discord.NotFound, discord.Forbidden, discord.HTTPException, discord.InvalidData) as exc:
-                log.warning("sunucu_channel cozulemedi (guild=%s, kanal=%s): %s", guild.id, row["sunucu_channel"], exc)
+                log.warning("could not resolve sunucu_channel (guild=%s, channel=%s): %s", guild.id, row["sunucu_channel"], exc)
 
         return mod_channel, sunucu_channel, dict(row) if row else {}
 
-    async def _get_audit_user(self, guild, action, target_id):
+    async def _get_audit_user(self, guild, action, target_id, loc: str = "en"):
+        unknown = t("events.common.unknown_actor", loc)
         if not guild.me.guild_permissions.view_audit_log:
-            return "Bilinmiyor"
+            return unknown
         try:
             async for entry in guild.audit_logs(action=action, limit=5):
                 if entry.target.id == target_id:
                     return f"{entry.user.mention} (`{entry.user.id}`)"
         except (discord.Forbidden, discord.HTTPException, AttributeError) as exc:
-            log.warning("audit kaydi okunamadi (guild=%s, action=%s, target=%s): %s", guild.id, action, target_id, exc)
-        return "Bilinmiyor"
+            log.warning("could not read audit log entry (guild=%s, action=%s, target=%s): %s", guild.id, action, target_id, exc)
+        return unknown
 
     @commands.Cog.listener()
     async def on_guild_channel_create(self, channel: discord.abc.GuildChannel) -> None:
@@ -56,28 +69,29 @@ class ServerEvents(commands.Cog):
         
         if not db_on and not discord_on: return
         
-        mod_user = await self._get_audit_user(channel.guild, discord.AuditLogAction.channel_create, channel.id)
+        loc = await _resolve_loc(self.bot.db, guild_id=channel.guild.id)
+        mod_user = await self._get_audit_user(channel.guild, discord.AuditLogAction.channel_create, channel.id, loc)
 
         if db_on:
-            await self.bot.db.log_db_event(channel.guild.id, "mod_channel", "mod_channel_on", None, f"Kanal Oluşturuldu: <#{channel.id}>\nYetkili: {mod_user}")
+            await self.bot.db.log_db_event(channel.guild.id, "mod_channel", "mod_channel_on", None, t("events.server.channel_created_db_text", loc, channel_id=channel.id, actor=mod_user))
 
         if discord_on:
             embed = discord.Embed(
-                title="➕ Kanal Oluşturuldu",
-                description=f"**Kanal:** {channel.mention}\n**Kanal Tipi:** {type(channel).__name__}\n**Oluşturan Yetkili:** {mod_user}",
+                title=t("events.server.channel_created_title", loc),
+                description=t("events.server.channel_created_body", loc, channel=channel.mention, type=type(channel).__name__, actor=mod_user),
                 color=discord.Color.green(),
                 timestamp=discord.utils.utcnow()
             )
-            embed.set_footer(text=f"Kanal ID: {channel.id}")
+            embed.set_footer(text=t("events.server.channel_id_footer", loc, id=channel.id))
             await self._send_log(mod_channel, embed)
 
     @commands.Cog.listener()
     async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel) -> None:
-        # İsim geçmişi korunsun diye satır silinmez, soft-delete işaretlenir.
+        # Keep the row (soft-delete) so name history is preserved.
         try:
             await self.bot.db.mark_channel_deleted(str(channel.id))
         except Exception as exc:
-            log.warning("kanal soft-delete isaretlenemedi (kanal=%s): %s", channel.id, exc)
+            log.warning("could not mark channel as soft-deleted (channel=%s): %s", channel.id, exc)
         mod_channel, _, settings = await self.get_log_settings(channel.guild)
         db_row = await self.bot.db.fetchone("SELECT mod_channel_on FROM db_log_settings WHERE guild_id=?", str(channel.guild.id))
         db_on = bool(db_row and db_row[0] == 1)
@@ -85,42 +99,44 @@ class ServerEvents(commands.Cog):
         
         if not db_on and not discord_on: return
         
-        mod_user = await self._get_audit_user(channel.guild, discord.AuditLogAction.channel_delete, channel.id)
+        loc = await _resolve_loc(self.bot.db, guild_id=channel.guild.id)
+        mod_user = await self._get_audit_user(channel.guild, discord.AuditLogAction.channel_delete, channel.id, loc)
 
         if db_on:
-            await self.bot.db.log_db_event(channel.guild.id, "mod_channel", "mod_channel_on", None, f"Kanal Silindi: {channel.name}\nYetkili: {mod_user}")
+            await self.bot.db.log_db_event(channel.guild.id, "mod_channel", "mod_channel_on", None, t("events.server.channel_deleted_db_text", loc, name=channel.name, actor=mod_user))
 
         if discord_on:
             embed = discord.Embed(
-                title="➖ Kanal Silindi",
-                description=f"**Kanal Adı:** {channel.name}\n**Kanal Tipi:** {type(channel).__name__}\n**Silen Yetkili:** {mod_user}",
+                title=t("events.server.channel_deleted_title", loc),
+                description=t("events.server.channel_deleted_body", loc, name=channel.name, type=type(channel).__name__, actor=mod_user),
                 color=discord.Color.red(),
                 timestamp=discord.utils.utcnow()
             )
-            embed.set_footer(text=f"Kanal ID: {channel.id}")
+            embed.set_footer(text=t("events.server.channel_id_footer", loc, id=channel.id))
             await self._send_log(mod_channel, embed)
 
     @commands.Cog.listener()
     async def on_guild_channel_update(self, before: discord.abc.GuildChannel, after: discord.abc.GuildChannel) -> None:
         mod_channel, sunucu_channel, settings = await self.get_log_settings(before.guild)
+        loc = await _resolve_loc(self.bot.db, guild_id=before.guild.id)
         
-        # İsmi Değişti -> mod_channel
+        # Name changed -> mod_channel
         if before.name != after.name:
-            mod_user = await self._get_audit_user(before.guild, discord.AuditLogAction.channel_update, after.id)
-            await self.bot.db.log_db_event(before.guild.id, "mod_channel", "mod_channel_on", None, f"Kanal İsmi Güncellendi: <#{after.id}>\nEski: {before.name}\nYeni: {after.name}\nYetkili: {mod_user}")
+            mod_user = await self._get_audit_user(before.guild, discord.AuditLogAction.channel_update, after.id, loc)
+            await self.bot.db.log_db_event(before.guild.id, "mod_channel", "mod_channel_on", None, t("events.server.channel_name_updated_db_text", loc, channel_id=after.id, old=before.name, new=after.name, actor=mod_user))
             if mod_channel and settings.get("mod_channel_on", 1):
                 embed = discord.Embed(
-                    title="✏️ Kanal İsmi Güncellendi",
-                    description=f"**Kanal:** {after.mention}\n**Eski İsim:** {before.name}\n**Yeni İsim:** {after.name}\n**Düzenleyen Yetkili:** {mod_user}",
+                    title=t("events.server.channel_name_updated_title", loc),
+                    description=t("events.server.channel_name_updated_body", loc, channel=after.mention, old=before.name, new=after.name, actor=mod_user),
                     color=discord.Color.gold(),
                     timestamp=discord.utils.utcnow()
                 )
-                embed.set_footer(text=f"Kanal ID: {after.id}")
+                embed.set_footer(text=t("events.server.channel_id_footer", loc, id=after.id))
                 await self._send_log(mod_channel, embed)
 
-        # İzinleri Değişti -> sunucu_channel
+        # Permissions changed -> sunucu_channel
         if before.overwrites != after.overwrites:
-            mod_user = "Bilinmiyor"
+            mod_user = t("events.common.unknown_actor", loc)
             if before.guild.me.guild_permissions.view_audit_log:
                 try:
                     async for entry in before.guild.audit_logs(limit=5):
@@ -129,78 +145,81 @@ class ServerEvents(commands.Cog):
                                 mod_user = f"{entry.user.mention} (`{entry.user.id}`)"
                                 break
                 except (discord.Forbidden, discord.HTTPException, AttributeError) as exc:
-                    log.warning("izin audit kaydi okunamadi (guild=%s, kanal=%s): %s", before.guild.id, after.id, exc)
+                    log.warning("could not read permission audit log (guild=%s, channel=%s): %s", before.guild.id, after.id, exc)
             
-            await self.bot.db.log_db_event(before.guild.id, "srv_perm", "srv_perm_on", None, f"Kanal İzinleri Güncellendi: <#{after.id}>\nYetkili: {mod_user}")
+            await self.bot.db.log_db_event(before.guild.id, "srv_perm", "srv_perm_on", None, t("events.server.channel_perms_updated_db_text", loc, channel_id=after.id, actor=mod_user))
 
             if sunucu_channel and settings.get("srv_perm_on", 1):
                 embed = discord.Embed(
-                    title="🔐 Kanal İzinleri Güncellendi",
-                    description=f"**Kanal:** {after.mention}\n**Düzenleyen Yetkili:** {mod_user}",
+                    title=t("events.server.channel_perms_updated_title", loc),
+                    description=t("events.server.channel_perms_updated_body", loc, channel=after.mention, actor=mod_user),
                     color=discord.Color.dark_theme(),
                     timestamp=discord.utils.utcnow()
                 )
-                embed.set_footer(text=f"Kanal ID: {after.id}")
+                embed.set_footer(text=t("events.server.channel_id_footer", loc, id=after.id))
                 await self._send_log(sunucu_channel, embed)
 
     @commands.Cog.listener()
     async def on_guild_role_create(self, role: discord.Role) -> None:
         _, sunucu_channel, settings = await self.get_log_settings(role.guild)
-        mod_user = await self._get_audit_user(role.guild, discord.AuditLogAction.role_create, role.id)
+        loc = await _resolve_loc(self.bot.db, guild_id=role.guild.id)
+        mod_user = await self._get_audit_user(role.guild, discord.AuditLogAction.role_create, role.id, loc)
         
         await self.bot.db.update_role_cache(str(role.guild.id), str(role.id), role.name)
-        await self.bot.db.log_db_event(role.guild.id, "srv_role", "srv_role_on", None, f"Rol Oluşturuldu: {role.name}\nYetkili: {mod_user}")
+        await self.bot.db.log_db_event(role.guild.id, "srv_role", "srv_role_on", None, t("events.server.role_created_db_text", loc, name=role.name, actor=mod_user))
         
         if sunucu_channel and settings.get("srv_role_on", 1):
             embed = discord.Embed(
-                title="➕ Yeni Rol Oluşturuldu",
-                description=f"**Rol:** {role.mention}\n**Rol Rengi:** {role.color}\n**Oluşturan Yetkili:** {mod_user}",
+                title=t("events.server.role_created_title", loc),
+                description=t("events.server.role_created_body", loc, role=role.mention, color=role.color, actor=mod_user),
                 color=discord.Color.green(),
                 timestamp=discord.utils.utcnow()
             )
-            embed.set_footer(text=f"Rol ID: {role.id}")
+            embed.set_footer(text=t("events.server.role_id_footer", loc, id=role.id))
             await self._send_log(sunucu_channel, embed)
 
     @commands.Cog.listener()
     async def on_guild_role_delete(self, role: discord.Role) -> None:
         _, sunucu_channel, settings = await self.get_log_settings(role.guild)
-        mod_user = await self._get_audit_user(role.guild, discord.AuditLogAction.role_delete, role.id)
+        loc = await _resolve_loc(self.bot.db, guild_id=role.guild.id)
+        mod_user = await self._get_audit_user(role.guild, discord.AuditLogAction.role_delete, role.id, loc)
         
-        await self.bot.db.log_db_event(role.guild.id, "srv_role", "srv_role_on", None, f"Rol Silindi: {role.name}\nYetkili: {mod_user}")
+        await self.bot.db.log_db_event(role.guild.id, "srv_role", "srv_role_on", None, t("events.server.role_deleted_db_text", loc, name=role.name, actor=mod_user))
 
         if sunucu_channel and settings.get("srv_role_on", 1):
             embed = discord.Embed(
-                title="➖ Rol Silindi",
-                description=f"**Rol Adı:** {role.name}\n**Silen Yetkili:** {mod_user}",
+                title=t("events.server.role_deleted_title", loc),
+                description=t("events.server.role_deleted_body", loc, name=role.name, actor=mod_user),
                 color=discord.Color.red(),
                 timestamp=discord.utils.utcnow()
             )
-            embed.set_footer(text=f"Rol ID: {role.id}")
+            embed.set_footer(text=t("events.server.role_id_footer", loc, id=role.id))
             await self._send_log(sunucu_channel, embed)
 
     @commands.Cog.listener()
     async def on_guild_update(self, before: discord.Guild, after: discord.Guild) -> None:
         _, sunucu_channel, settings = await self.get_log_settings(before)
+        loc = await _resolve_loc(self.bot.db, guild_id=before.id)
 
         if before.name != after.name:
-            mod_user = await self._get_audit_user(before, discord.AuditLogAction.guild_update, before.id)
-            await self.bot.db.log_db_event(before.id, "srv_update", "srv_update_on", None, f"Sunucu İsmi Güncellendi\nEski: {before.name}\nYeni: {after.name}\nYetkili: {mod_user}")
+            mod_user = await self._get_audit_user(before, discord.AuditLogAction.guild_update, before.id, loc)
+            await self.bot.db.log_db_event(before.id, "srv_update", "srv_update_on", None, t("events.server.guild_name_updated_db_text", loc, old=before.name, new=after.name, actor=mod_user))
             if sunucu_channel and settings.get("srv_update_on", 1):
                 embed = discord.Embed(
-                    title="⚙️ Sunucu İsmi Güncellendi",
-                    description=f"**Eski İsim:** {before.name}\n**Yeni İsim:** {after.name}\n**Düzenleyen Yetkili:** {mod_user}",
+                    title=t("events.server.guild_name_updated_title", loc),
+                    description=t("events.server.guild_name_updated_body", loc, old=before.name, new=after.name, actor=mod_user),
                     color=discord.Color.gold(),
                     timestamp=discord.utils.utcnow()
                 )
                 await self._send_log(sunucu_channel, embed)
             
         if before.icon != after.icon:
-            mod_user = await self._get_audit_user(before, discord.AuditLogAction.guild_update, before.id)
-            await self.bot.db.log_db_event(before.id, "srv_update", "srv_update_on", None, f"Sunucu İkonu Güncellendi\nYetkili: {mod_user}")
+            mod_user = await self._get_audit_user(before, discord.AuditLogAction.guild_update, before.id, loc)
+            await self.bot.db.log_db_event(before.id, "srv_update", "srv_update_on", None, t("events.server.guild_icon_updated_db_text", loc, actor=mod_user))
             if sunucu_channel and settings.get("srv_update_on", 1):
                 embed = discord.Embed(
-                    title="🖼️ Sunucu İkonu Güncellendi",
-                    description=f"**Düzenleyen Yetkili:** {mod_user}",
+                    title=t("events.server.guild_icon_updated_title", loc),
+                    description=t("events.server.guild_icon_updated_body", loc, actor=mod_user),
                     color=discord.Color.gold(),
                     timestamp=discord.utils.utcnow()
                 )
@@ -210,18 +229,19 @@ class ServerEvents(commands.Cog):
     @commands.Cog.listener()
     async def on_guild_emojis_update(self, guild: discord.Guild, before, after) -> None:
         _, sunucu_channel, settings = await self.get_log_settings(guild)
+        loc = await _resolve_loc(self.bot.db, guild_id=guild.id)
 
         added_emojis = [e for e in after if e not in before]
         removed_emojis = [e for e in before if e not in after]
 
         if added_emojis:
-            mod_user = await self._get_audit_user(guild, discord.AuditLogAction.emoji_create, added_emojis[0].id)
+            mod_user = await self._get_audit_user(guild, discord.AuditLogAction.emoji_create, added_emojis[0].id, loc)
             for emoji in added_emojis:
-                await self.bot.db.log_db_event(guild.id, "srv_emoji", "srv_emoji_on", None, f"Emoji Eklendi: {emoji.name}\nYetkili: {mod_user}")
+                await self.bot.db.log_db_event(guild.id, "srv_emoji", "srv_emoji_on", None, t("events.server.emoji_added_db_text", loc, name=emoji.name, actor=mod_user))
                 if sunucu_channel and settings.get("srv_emoji_on", 1):
                     embed = discord.Embed(
-                        title="😀 Emoji Eklendi",
-                        description=f"**Emoji:** {emoji} (`{emoji.name}`)\n**Ekleyen Yetkili:** {mod_user}",
+                        title=t("events.server.emoji_added_title", loc),
+                        description=t("events.server.emoji_added_body", loc, emoji=emoji, name=emoji.name, actor=mod_user),
                         color=discord.Color.green(),
                         timestamp=discord.utils.utcnow()
                     )
@@ -229,13 +249,13 @@ class ServerEvents(commands.Cog):
                     await self._send_log(sunucu_channel, embed)
 
         if removed_emojis:
-            mod_user = await self._get_audit_user(guild, discord.AuditLogAction.emoji_delete, removed_emojis[0].id)
+            mod_user = await self._get_audit_user(guild, discord.AuditLogAction.emoji_delete, removed_emojis[0].id, loc)
             for emoji in removed_emojis:
-                await self.bot.db.log_db_event(guild.id, "srv_emoji", "srv_emoji_on", None, f"Emoji Silindi: {emoji.name}\nYetkili: {mod_user}")
+                await self.bot.db.log_db_event(guild.id, "srv_emoji", "srv_emoji_on", None, t("events.server.emoji_deleted_db_text", loc, name=emoji.name, actor=mod_user))
                 if sunucu_channel and settings.get("srv_emoji_on", 1):
                     embed = discord.Embed(
-                        title="😢 Emoji Silindi",
-                        description=f"**Emoji Adı:** `{emoji.name}`\n**Silen Yetkili:** {mod_user}",
+                        title=t("events.server.emoji_deleted_title", loc),
+                        description=t("events.server.emoji_deleted_body", loc, name=emoji.name, actor=mod_user),
                         color=discord.Color.red(),
                         timestamp=discord.utils.utcnow()
                     )
@@ -246,9 +266,9 @@ class ServerEvents(commands.Cog):
         try:
             await channel.send(embed=embed)
         except discord.Forbidden:
-            log.warning(f"Sunucu log kanalına mesaj atılamadı: {channel.id}")
+            log.warning("could not send message to server log channel: %s", channel.id)
         except discord.HTTPException as exc:
-            log.warning("Sunucu log kanalına mesaj atılamadı (kanal=%s, status=%s): %s", channel.id, exc.status, exc)
+            log.warning("could not send message to server log channel (channel=%s, status=%s): %s", channel.id, exc.status, exc)
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(ServerEvents(bot))
