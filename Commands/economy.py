@@ -2,17 +2,17 @@ from __future__ import annotations
 """
 Commands/economy.py
 -------------------
-Kapsamlı Discord Economy sistemi — tamamen SQLite/Oracle destekli.
+Comprehensive Discord economy system — fully SQLite/Oracle backed.
 
-Veri katmanı:
-  • economy        tablosu → cüzdan, banka, cooldown'lar, padlock
-  • inventory      tablosu → envanter kalemleri
-  • economy_extras tablosu → evlilik, çiftçilik, özel başlık, master_crown timer
+Data layer:
+  • economy        table -> wallet, bank, cooldowns, padlock
+  • inventory      table -> inventory items
+  • economy_extras table -> marriage, farming, custom title, master_crown timer
 
-Arayüz:
-  • Birincil: slash komutları (hybrid) — Türkçe açıklama, embed, defer, autocomplete
-  • Geriye dönük: aynı komutlar `f.` prefix'i ve eski takma adlarla çalışır
-    (docs/slash-migration/PLAN.md F2)
+Interface:
+  • Primary: grouped slash commands (hybrid) — descriptions, embed, defer, autocomplete
+  • Backward compatible: the same leaves stay reachable via the `f.` prefix
+    under their group paths, with old aliases carried over
 """
 
 from core.checks import kumiho_check
@@ -31,21 +31,21 @@ from discord.ext import commands
 
 log = logging.getLogger(__name__)
 
-# ── Ürün Listeleri ─────────────────────────────────────────────────────────────
+# ── Product Lists ─────────────────────────────────────────────────────────────
 
 SHOP_ITEMS: dict[str, dict] = {
-    "fishing_rod":   {"name": "Fishing Rod 🎣",        "price": 500,    "desc": "`/fish` ile balık tutmanızı sağlar."},
-    "hunting_rifle": {"name": "Hunting Rifle 🎯",       "price": 1000,   "desc": "`/hunt` ile avlanmanızı sağlar."},
-    "pickaxe":       {"name": "Steel Pickaxe ⛏️",      "price": 2000,   "desc": "`/mine` ile maden kazmanızı sağlar."},
+    "fishing_rod":   {"name": "Fishing Rod 🎣",        "price": 500,    "desc": "`/earn fish` ile balık tutmanızı sağlar."},
+    "hunting_rifle": {"name": "Hunting Rifle 🎯",       "price": 1000,   "desc": "`/earn hunt` ile avlanmanızı sağlar."},
+    "pickaxe":       {"name": "Steel Pickaxe ⛏️",      "price": 2000,   "desc": "`/earn mine` ile maden kazmanızı sağlar."},
     "lucky_gem":     {"name": "Lucky Gem 💎",           "price": 2500,   "desc": "`/work` ve kumar kazançlarını %25 artırır."},
     "padlock":       {"name": "Shield Padlock 🔒",      "price": 1500,   "desc": "Cüzdanınıza yapılacak ilk soygunu engeller."},
     "bank_card":     {"name": "Gold Bank Card 💳",      "price": 3000,   "desc": "`/work` kazancını %15 artırır."},
-    "clover":        {"name": "Four-Leaf Clover 🍀",    "price": 800,    "desc": "`/slots` kazancını %10 artırır."},
+    "clover":        {"name": "Four-Leaf Clover 🍀",    "price": 800,    "desc": "`/gamble slots` kazancını %10 artırır."},
     "scratch_card":  {"name": "Scratch Card 🎟️",       "price": 200,    "desc": "5.000 coin'e kadar kazanç şansı verir."},
     "wheat_seeds":   {"name": "Wheat Seeds 🌾",         "price": 50,     "desc": "`/farm plant` ile tarlaya ekilir."},
     "carrot_seeds":  {"name": "Carrot Seeds 🥕",        "price": 100,    "desc": "`/farm plant` ile tarlaya ekilir."},
     "melon_seeds":   {"name": "Melon Seeds 🍈",         "price": 200,    "desc": "`/farm plant` ile tarlaya ekilir."},
-    "ring":          {"name": "Engagement Ring 💍",     "price": 50000,  "desc": "`/marry` ile evlenme teklifi etmenizi sağlar."},
+    "ring":          {"name": "Engagement Ring 💍",     "price": 50000,  "desc": "`/social marry` ile evlenme teklifi etmenizi sağlar."},
     "chat_color":    {"name": "Custom Color Perk 🎨",   "price": 50000,  "desc": "`/perk color` ile en üst rolünüzü renklendirir."},
     "custom_title":  {"name": "Custom Title Perk 🏷️",  "price": 100000, "desc": "`/perk title` ile bakiye başlığınızı değiştirir."},
     "master_crown":  {"name": "Master's Crown 👑",      "price": 250000, "desc": "3+ saat sessizlikten sonra bot sizi över."},
@@ -96,16 +96,20 @@ CROP_LABELS = {"wheat": "Buğday", "carrot": "Havuç", "melon": "Kavun"}
 AMOUNT_SUGGESTIONS = ("all", "half", "100", "500", "1000", "5000")
 BET_SUGGESTIONS = ("all", "half", "100", "500", "1000", "2500")
 
-# Kişisel veri / panel yanıtları gizli; oyun ve kazanç duyuruları kanalda kalır.
+# Personal data / panel responses stay hidden; game and earnings announcements stay public.
 EPHEMERAL_COMMANDS = {
     "perk", "perk color", "perk title",
-    "balance", "deposit", "withdraw", "inventory", "use", "buy", "sell",
-    "pay", "profile", "cooldowns", "econpanel",
+    "wallet", "wallet deposit", "wallet withdraw", "wallet profile", "wallet cooldowns",
+    "market buy", "market sell",
+    "inventory", "inventory use",
+    "earn", "gamble", "social",
+    "pay",
+
     "farm", "farm plant", "farm water", "farm status", "farm harvest",
 }
 
 
-# ── Autocomplete geri çağrıları ────────────────────────────────────────────────
+# ── Autocomplete callbacks ────────────────────────────────────────────────
 
 async def _ac_amount(interaction: discord.Interaction, current: str):
     current = (current or "").lower()
@@ -398,8 +402,8 @@ class Economy(commands.Cog, name="Economy"):
             lock.release()
 
     async def cog_before_invoke(self, ctx: commands.Context) -> None:
-        # Defer, kilit bekleyişinden ÖNCE yapılır: uzun süren bir oyun kilidi
-        # yüzünden etkileşim 3 saniyelik yanıt penceresini kaçırmasın.
+        # Defer BEFORE waiting on the lock: a long-running game lock
+        # must not make the interaction miss its 3-second reply window.
         if ctx.interaction is not None:
             path = getattr(ctx.command, "qualified_name", "")
             await defer(ctx, ephemeral=path in EPHEMERAL_COMMANDS)
@@ -561,8 +565,8 @@ class Economy(commands.Cog, name="Economy"):
         return True
 
     async def cog_command_error(self, ctx: commands.Context, exc: Exception) -> None:
-        # Slash hybrid çağrısında callback hata verirse after_invoke çalışmaz;
-        # kilit sızmasını burada kapat.
+        # If the callback raises on a slash hybrid call, after_invoke does not run;
+        # close the lock leak here.
         self._release_lock(ctx)
 
         # UX-B: merkezî formatlayıcı (TR embed + ❓ Yardım butonu, respond()
@@ -579,6 +583,7 @@ class Economy(commands.Cog, name="Economy"):
                 exc_info=(type(exc), exc, exc.__traceback__),
             )
         await respond(ctx, embed=embed, view=view, ephemeral=True)
+
 
     # ── on_message (master_crown) ─────────────────────────────────────────────
 
@@ -624,7 +629,7 @@ class Economy(commands.Cog, name="Economy"):
     )
     @kumiho_check("public")
     async def perk_group(self, ctx: commands.Context) -> None:
-        """Satın alınan ekonomik ayrıcalıkları yönetir."""
+        """Manages purchased economy perks."""
         await defer(ctx, ephemeral=True)
         await respond(
             ctx,
@@ -644,9 +649,9 @@ class Economy(commands.Cog, name="Economy"):
     @app_commands.describe(renk="Yeni renk, örnek: #ff0000")
     @kumiho_check("public")
     async def perk_color(self, ctx: commands.Context, renk: str = None) -> None:
-        """En üst rolünüzün rengini değiştirir.
+        """Changes the color of your top role.
 
-        Kullanım: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
+        Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
         """
         await defer(ctx, ephemeral=True)
         if not renk:
@@ -663,7 +668,7 @@ class Economy(commands.Cog, name="Economy"):
                 ctx,
                 embed=error(
                     "Perk Gerekli",
-                    "Custom Color Perk'e sahip değilsiniz. `/shop` üzerinden satın alabilirsiniz.",
+                    "Custom Color Perk'e sahip değilsiniz. `/market` üzerinden satın alabilirsiniz.",
                     command="perk color",
                 ),
                 ephemeral=True,
@@ -722,9 +727,9 @@ class Economy(commands.Cog, name="Economy"):
     @app_commands.describe(baslik="Bakiye embed'inde görünecek başlık (en fazla 50 karakter)")
     @kumiho_check("public")
     async def perk_title(self, ctx: commands.Context, *, baslik: str = None) -> None:
-        """Bakiye başlığınızı özelleştirir.
+        """Customizes your balance title.
 
-        Kullanım: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
+        Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
         """
         await defer(ctx, ephemeral=True)
         if not baslik:
@@ -741,7 +746,7 @@ class Economy(commands.Cog, name="Economy"):
                 ctx,
                 embed=error(
                     "Perk Gerekli",
-                    "Custom Title Perk'e sahip değilsiniz. `/shop` üzerinden satın alabilirsiniz.",
+                    "Custom Title Perk'e sahip değilsiniz. `/market` üzerinden satın alabilirsiniz.",
                     command="perk title",
                 ),
                 ephemeral=True,
@@ -765,15 +770,16 @@ class Economy(commands.Cog, name="Economy"):
 
     # ── Balance / Deposit / Withdraw ──────────────────────────────────────────
 
-    @commands.hybrid_command(
-        name="balance",
-        aliases=["bal", "wallet"],
+    @commands.hybrid_group(
+        name="wallet",
+        aliases=["balance", "bal"],
+        invoke_without_command=True,
         description="Cüzdan ve banka bakiyesini gösterir.",
     )
     @app_commands.describe(kullanici="Bakiyesi görüntülenecek üye (boş bırakılırsa siz)")
     @kumiho_check("public")
-    async def balance(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
-        """Cüzdan ve banka bakiyesini gösterir."""
+    async def wallet_group(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
+        """Shows wallet and bank balance."""
         await defer(ctx, ephemeral=True)
         kullanici = kullanici or ctx.author
         eco = await self.get_economy(ctx.guild.id, kullanici.id)
@@ -799,12 +805,12 @@ class Economy(commands.Cog, name="Economy"):
                 ],
                 thumbnail=kullanici.display_avatar.url,
                 author=kullanici,
-                command="balance",
+                command="wallet",
             ),
             ephemeral=True,
         )
 
-    @commands.hybrid_command(
+    @wallet_group.command(
         name="deposit",
         aliases=["dep"],
         description="Parayı cüzdandan bankaya yatırır.",
@@ -813,12 +819,12 @@ class Economy(commands.Cog, name="Economy"):
     @app_commands.autocomplete(miktar=_ac_amount)
     @kumiho_check("public")
     async def deposit(self, ctx: commands.Context, miktar: str = None) -> None:
-        """Parayı cüzdandan bankaya yatırır."""
+        """Deposits money from wallet to bank."""
         await defer(ctx, ephemeral=True)
         if not miktar:
             await respond(
                 ctx,
-                embed=error("Eksik Parametre", "Kullanım: `/deposit miktar:<miktar | all | half>`", command="deposit"),
+                embed=error("Eksik Parametre", "Kullanım: `/wallet deposit miktar:<miktar | all | half>`", command="wallet deposit"),
                 ephemeral=True,
             )
             return
@@ -830,14 +836,14 @@ class Economy(commands.Cog, name="Economy"):
         if amount is None:
             await respond(
                 ctx,
-                embed=error("Geçersiz Miktar", "Bir sayı, `all` veya `half` girin.", command="deposit"),
+                embed=error("Geçersiz Miktar", "Bir sayı, `all` veya `half` girin.", command="wallet deposit"),
                 ephemeral=True,
             )
             return
         if amount <= 0:
             await respond(
                 ctx,
-                embed=error("Geçersiz Miktar", "Yatırılacak miktar sıfırdan büyük olmalı.", command="deposit"),
+                embed=error("Geçersiz Miktar", "Yatırılacak miktar sıfırdan büyük olmalı.", command="wallet deposit"),
                 ephemeral=True,
             )
             return
@@ -852,7 +858,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Yetersiz Bakiye",
                     f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
-                    command="deposit",
+                    command="wallet deposit",
                 ),
                 ephemeral=True,
             )
@@ -867,12 +873,12 @@ class Economy(commands.Cog, name="Economy"):
                     ("🏦 Banka", f"`{eco['bank'] + amount:,}` coin", True),
                     ("🪙 Cüzdan", f"`{wallet - amount:,}` coin", True),
                 ],
-                command="deposit",
+                command="wallet deposit",
             ),
             ephemeral=True,
         )
 
-    @commands.hybrid_command(
+    @wallet_group.command(
         name="withdraw",
         aliases=["with"],
         description="Parayı bankadan cüzdana çeker.",
@@ -881,12 +887,12 @@ class Economy(commands.Cog, name="Economy"):
     @app_commands.autocomplete(miktar=_ac_amount)
     @kumiho_check("public")
     async def withdraw(self, ctx: commands.Context, miktar: str = None) -> None:
-        """Parayı bankadan cüzdana çeker."""
+        """Withdraws money from bank to wallet."""
         await defer(ctx, ephemeral=True)
         if not miktar:
             await respond(
                 ctx,
-                embed=error("Eksik Parametre", "Kullanım: `/withdraw miktar:<miktar | all | half>`", command="withdraw"),
+                embed=error("Eksik Parametre", "Kullanım: `/wallet withdraw miktar:<miktar | all | half>`", command="wallet withdraw"),
                 ephemeral=True,
             )
             return
@@ -898,14 +904,14 @@ class Economy(commands.Cog, name="Economy"):
         if amount is None:
             await respond(
                 ctx,
-                embed=error("Geçersiz Miktar", "Bir sayı, `all` veya `half` girin.", command="withdraw"),
+                embed=error("Geçersiz Miktar", "Bir sayı, `all` veya `half` girin.", command="wallet withdraw"),
                 ephemeral=True,
             )
             return
         if amount <= 0:
             await respond(
                 ctx,
-                embed=error("Geçersiz Miktar", "Çekilecek miktar sıfırdan büyük olmalı.", command="withdraw"),
+                embed=error("Geçersiz Miktar", "Çekilecek miktar sıfırdan büyük olmalı.", command="wallet withdraw"),
                 ephemeral=True,
             )
             return
@@ -920,7 +926,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Yetersiz Bakiye",
                     f"Bankanızda yeterli coin yok. Mevcut: `{bank:,}` coin.",
-                    command="withdraw",
+                    command="wallet withdraw",
                 ),
                 ephemeral=True,
             )
@@ -935,7 +941,7 @@ class Economy(commands.Cog, name="Economy"):
                     ("🪙 Cüzdan", f"`{eco['wallet'] + amount:,}` coin", True),
                     ("🏦 Banka", f"`{bank - amount:,}` coin", True),
                 ],
-                command="withdraw",
+                command="wallet withdraw",
             ),
             ephemeral=True,
         )
@@ -1036,11 +1042,37 @@ class Economy(commands.Cog, name="Economy"):
             ),
         )
 
-    @commands.hybrid_command(name="beg", description="Dilenerek az miktarda para kazanır.")
+    @commands.hybrid_group(
+        name="earn",
+        invoke_without_command=True,
+        description="Küçük işler ve toplama ile coin kazanma komutları.",
+    )
+    @kumiho_check("public")
+    async def earn_group(self, ctx: commands.Context) -> None:
+        """Earns coins with small jobs and gathering."""
+        await defer(ctx, ephemeral=True)
+        await respond(
+            ctx,
+            embed=info(
+                "Kazanç Komutları",
+                "Coin kazanmak için bir yol seçin.",
+                fields=[
+                    ("🪙 Dilencilik", "`/earn beg` — Küçük miktarda coin dilenirsiniz.", False),
+                    ("🥷 Suç", "`/earn crime` — Riskli ama kazançlı bir suç işlersiniz.", False),
+                    ("🎣 Balık", "`/earn fish` — Balık tutarsınız.", False),
+                    ("🎯 Avcılık", "`/earn hunt` — Avlanırsınız.", False),
+                    ("⛏️ Madencilik", "`/earn mine` — Maden kazarsınız.", False),
+                ],
+                command="earn",
+            ),
+            ephemeral=True,
+        )
+
+    @earn_group.command(name="beg", description="Dilenerek az miktarda para kazanır.")
     @kumiho_check("public")
     @commands.cooldown(1, 30.0, commands.BucketType.user)
     async def beg(self, ctx: commands.Context) -> None:
-        """Dilenerek az miktarda para kazanır."""
+        """Earns a small amount by begging."""
         await defer(ctx)
         if random.random() < 0.60:
             coins = random.randint(15, 80)
@@ -1051,7 +1083,7 @@ class Economy(commands.Cog, name="Economy"):
                 f"İyi kalpli bir yabancı size **{coins:,} coin** uzattı! 🪙",
                 f"Yerde **{coins:,} coin** buldunuz! 🎉",
             ]
-            await respond(ctx, embed=success("Dilenme Başarılı", random.choice(responses), command="beg"))
+            await respond(ctx, embed=success("Dilenme Başarılı", random.choice(responses), command="earn beg"))
         else:
             responses = [
                 "Rico size hırladı. Coin yok! ❌",
@@ -1059,14 +1091,14 @@ class Economy(commands.Cog, name="Economy"):
                 "Bir yabancı sizi görmezden geldi. ❌",
                 "Gidip bir iş bulun! ❌",
             ]
-            await respond(ctx, embed=warning("Dilenme Başarısız", random.choice(responses), command="beg"))
+            await respond(ctx, embed=warning("Dilenme Başarısız", random.choice(responses), command="earn beg"))
 
     # ── Gathering ─────────────────────────────────────────────────────────────
 
-    @commands.hybrid_command(name="fish", description="Balık tutarak envantere ürün ekler.")
+    @earn_group.command(name="fish", description="Balık tutarak envantere ürün ekler.")
     @kumiho_check("public")
     async def fish(self, ctx: commands.Context) -> None:
-        """Balık tutarak envantere ürün ekler."""
+        """Goes fishing and adds the catch to inventory."""
         await defer(ctx)
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("fishing_rod", 0) <= 0:
@@ -1074,8 +1106,8 @@ class Economy(commands.Cog, name="Economy"):
                 ctx,
                 embed=error(
                     "Eşya Gerekli",
-                    "Balık tutmak için **Fishing Rod** gerekli. `/shop` üzerinden satın alın.",
-                    command="fish",
+                    "Balık tutmak için **Fishing Rod** gerekli. `/market` üzerinden satın alın.",
+                    command="earn fish",
                 ),
                 ephemeral=True,
             )
@@ -1089,7 +1121,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=warning(
                     "Bekleme Süresi",
                     f"Tekrar balık tutmak için **{_fmt_cd(eco['fish_cooldown'] - now)}** bekleyin.",
-                    command="fish",
+                    command="earn fish",
                 ),
                 ephemeral=True,
             )
@@ -1112,16 +1144,16 @@ class Economy(commands.Cog, name="Economy"):
             ctx,
             embed=success(
                 "Balık Tutuldu",
-                f"**{name}** yakaladınız!\n`/sell {key}` ile satabilirsiniz.",
+                f"**{name}** yakaladınız!\n`/market sell {key}` ile satabilirsiniz.",
                 author=ctx.author,
-                command="fish",
+                command="earn fish",
             ),
         )
 
-    @commands.hybrid_command(name="hunt", description="Avlanarak envantere ürün ekler.")
+    @earn_group.command(name="hunt", description="Avlanarak envantere ürün ekler.")
     @kumiho_check("public")
     async def hunt(self, ctx: commands.Context) -> None:
-        """Avlanarak envantere ürün ekler."""
+        """Hunts and adds game to inventory."""
         await defer(ctx)
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("hunting_rifle", 0) <= 0:
@@ -1129,8 +1161,8 @@ class Economy(commands.Cog, name="Economy"):
                 ctx,
                 embed=error(
                     "Eşya Gerekli",
-                    "Avlanmak için **Hunting Rifle** gerekli. `/shop` üzerinden satın alın.",
-                    command="hunt",
+                    "Avlanmak için **Hunting Rifle** gerekli. `/market` üzerinden satın alın.",
+                    command="earn hunt",
                 ),
                 ephemeral=True,
             )
@@ -1144,7 +1176,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=warning(
                     "Bekleme Süresi",
                     f"Tekrar avlanmak için **{_fmt_cd(eco['hunt_cooldown'] - now)}** bekleyin.",
-                    command="hunt",
+                    command="earn hunt",
                 ),
                 ephemeral=True,
             )
@@ -1167,16 +1199,16 @@ class Economy(commands.Cog, name="Economy"):
             ctx,
             embed=success(
                 "Av Başarılı",
-                f"**{name}** avladınız!\n`/sell {key}` ile satabilirsiniz.",
+                f"**{name}** avladınız!\n`/market sell {key}` ile satabilirsiniz.",
                 author=ctx.author,
-                command="hunt",
+                command="earn hunt",
             ),
         )
 
-    @commands.hybrid_command(name="mine", description="Madencilik yaparak envantere maden ekler.")
+    @earn_group.command(name="mine", description="Madencilik yaparak envantere maden ekler.")
     @kumiho_check("public")
     async def mine(self, ctx: commands.Context) -> None:
-        """Madencilik yaparak envantere maden ekler."""
+        """Mines and adds ore to inventory."""
         await defer(ctx)
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("pickaxe", 0) <= 0:
@@ -1184,8 +1216,8 @@ class Economy(commands.Cog, name="Economy"):
                 ctx,
                 embed=error(
                     "Eşya Gerekli",
-                    "Madencilik için **Steel Pickaxe** gerekli. `/shop` üzerinden satın alın.",
-                    command="mine",
+                    "Madencilik için **Steel Pickaxe** gerekli. `/market` üzerinden satın alın.",
+                    command="earn mine",
                 ),
                 ephemeral=True,
             )
@@ -1199,7 +1231,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=warning(
                     "Bekleme Süresi",
                     f"Tekrar madencilik için **{_fmt_cd(eco['mine_cooldown'] - now)}** bekleyin.",
-                    command="mine",
+                    command="earn mine",
                 ),
                 ephemeral=True,
             )
@@ -1223,22 +1255,23 @@ class Economy(commands.Cog, name="Economy"):
             ctx,
             embed=success(
                 "Madencilik Başarılı",
-                f"**{name}** çıkardınız!\n`/sell {key}` ile satabilirsiniz.",
+                f"**{name}** çıkardınız!\n`/market sell {key}` ile satabilirsiniz.",
                 author=ctx.author,
-                command="mine",
+                command="earn mine",
             ),
         )
 
     # ── Shop / Inventory ──────────────────────────────────────────────────────
 
-    @commands.hybrid_command(
-        name="shop",
-        aliases=["store"],
+    @commands.hybrid_group(
+        name="market",
+        aliases=["shop", "store"],
+        invoke_without_command=True,
         description="Ekonomi mağazasındaki eşyaları listeler.",
     )
     @kumiho_check("public")
-    async def shop(self, ctx: commands.Context) -> None:
-        """Ekonomi mağazasındaki eşyaları listeler."""
+    async def market_group(self, ctx: commands.Context) -> None:
+        """Lists items in the economy shop."""
         await defer(ctx)
         fields = [
             (
@@ -1254,8 +1287,8 @@ class Economy(commands.Cog, name="Economy"):
                 "Sunucu Mağazası",
                 "Ekipman, kalkan, ayrıcalık ve daha fazlasını satın alın.",
                 fields=fields,
-                command="shop",
-                footer="Kumiho • /shop — Satın almak için /buy",
+                command="market",
+                footer="Kumiho • /market — Satın almak için /market buy",
             ),
         )
 
@@ -1280,20 +1313,21 @@ class Economy(commands.Cog, name="Economy"):
             ephemeral=True,
         )
 
-    @commands.hybrid_command(name="buy", description="Mağazadan bir eşya satın alır.")
+    @market_group.command(name="buy", description="Mağazadan bir eşya satın alır.")
+
     @app_commands.describe(esya="Satın alınacak eşya")
     @app_commands.autocomplete(esya=_ac_shop_item)
     @kumiho_check("public")
     async def buy(self, ctx: commands.Context, esya: str = None) -> None:
-        """Mağazadan bir eşya satın alır."""
+        """Buys an item from the shop."""
         await defer(ctx, ephemeral=True)
         if not esya or esya not in SHOP_ITEMS:
             await respond(
                 ctx,
                 embed=error(
                     "Geçersiz Eşya",
-                    "Eşya kimliği geçersiz. `/shop` listesine bakın veya autocomplete kullanın.",
-                    command="buy",
+                    "Eşya kimliği geçersiz. `/market` listesine bakın veya autocomplete kullanın.",
+                    command="market buy",
                 ),
                 ephemeral=True,
             )
@@ -1315,7 +1349,7 @@ class Economy(commands.Cog, name="Economy"):
         if code == "owned":
             await respond(
                 ctx,
-                embed=warning("Zaten Sahipsiniz", f"**{item['name']}** eşyasına zaten sahipsiniz.", command="buy"),
+                embed=warning("Zaten Sahipsiniz", f"**{item['name']}** eşyasına zaten sahipsiniz.", command="market buy"),
                 ephemeral=True,
             )
             return
@@ -1325,7 +1359,8 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Yetersiz Bakiye",
                     f"Cüzdanınızda **{price:,} coin** yok. Mevcut: `{data['wallet']:,}` coin.",
-                    command="buy",
+                    command="market buy",
+
                 ),
                 ephemeral=True,
             )
@@ -1342,17 +1377,17 @@ class Economy(commands.Cog, name="Economy"):
                     ("Kalan", f"`{eco_wallet - price:,}` coin", True),
                 ],
                 author=ctx.author,
-                command="buy",
+                command="market buy",
             ),
             ephemeral=True,
         )
 
-    @commands.hybrid_command(name="sell", description="Envanterdeki bir eşyayı satar.")
+    @market_group.command(name="sell", description="Envanterdeki bir eşyayı satar.")
     @app_commands.describe(esya="Satılacak eşya", adet="Satılacak adet: sayı veya all")
     @app_commands.autocomplete(esya=_ac_sell_item)
     @kumiho_check("public")
     async def sell(self, ctx: commands.Context, esya: str = None, adet: str = "1") -> None:
-        """Envanterdeki bir eşyayı satar."""
+        """Sells an item from inventory."""
         await defer(ctx, ephemeral=True)
         if not esya or esya not in SELLABLE_ITEMS:
             await respond(
@@ -1360,7 +1395,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Geçersiz Eşya",
                     "Satılabilir bir eşya seçin. Envanterinizi `/inventory` ile görüntüleyin.",
-                    command="sell",
+                    command="market sell",
                 ),
                 ephemeral=True,
             )
@@ -1382,7 +1417,7 @@ class Economy(commands.Cog, name="Economy"):
         if code == "not_owned":
             await respond(
                 ctx,
-                embed=error("Envanterde Yok", f"Envanterinizde **{item['name']}** bulunmuyor.", command="sell"),
+                embed=error("Envanterde Yok", f"Envanterinizde **{item['name']}** bulunmuyor.", command="market sell"),
                 ephemeral=True,
             )
             return
@@ -1392,7 +1427,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Geçersiz Adet",
                     f"Geçerli bir adet girin. Sahip olduğunuz: **{owned}**.",
-                    command="sell",
+                    command="market sell",
                 ),
                 ephemeral=True,
             )
@@ -1403,7 +1438,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Yetersiz Miktar",
                     f"O kadar **{item['name']}** eşyasına sahip değilsiniz.",
-                    command="sell",
+                    command="market sell",
                 ),
                 ephemeral=True,
             )
@@ -1416,20 +1451,21 @@ class Economy(commands.Cog, name="Economy"):
                 f"**{quantity}x {item['name']}** satıldı.",
                 fields=[("Kazanç", f"`{earnings:,}` coin", True)],
                 author=ctx.author,
-                command="sell",
+                command="market sell",
             ),
             ephemeral=True,
         )
 
-    @commands.hybrid_command(
+    @commands.hybrid_group(
         name="inventory",
         aliases=["inv"],
+        invoke_without_command=True,
         description="Envanterinizi gösterir.",
     )
     @app_commands.describe(kullanici="Envanteri görüntülenecek üye (boş bırakılırsa siz)")
     @kumiho_check("public")
-    async def inventory(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
-        """Envanterinizi gösterir."""
+    async def inventory_group(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
+        """Shows your inventory."""
         await defer(ctx, ephemeral=True)
         kullanici = kullanici or ctx.author
         inv = await self.get_inventory(ctx.guild.id, kullanici.id)
@@ -1439,7 +1475,7 @@ class Economy(commands.Cog, name="Economy"):
             item = SELLABLE_ITEMS.get(key)
             if item and quantity > 0:
                 lines.append(f"• **{item['name']}** — `{quantity}` adet")
-        description = "\n".join(lines) or "Çanta boş. `/shop` üzerinden eşya alabilirsiniz."
+        description = "\n".join(lines) or "Çanta boş. `/market` üzerinden eşya alabilirsiniz."
 
         await respond(
             ctx,
@@ -1453,17 +1489,17 @@ class Economy(commands.Cog, name="Economy"):
             ephemeral=True,
         )
 
-    @commands.hybrid_command(name="use", description="Envanterdeki kullanılabilir bir eşyayı kullanır.")
+    @inventory_group.command(name="use", description="Envanterdeki kullanılabilir bir eşyayı kullanır.")
     @app_commands.describe(esya="Kullanılacak eşya: padlock veya scratch_card")
     @app_commands.autocomplete(esya=_ac_usable_item)
     @kumiho_check("public")
     async def use(self, ctx: commands.Context, esya: str = None) -> None:
-        """Envanterdeki kullanılabilir bir eşyayı kullanır."""
+        """Uses a usable item from inventory."""
         await defer(ctx, ephemeral=True)
         if not esya:
             await respond(
                 ctx,
-                embed=error("Eksik Parametre", "Kullanım: `/use esya:<padlock | scratch_card>`", command="use"),
+                embed=error("Eksik Parametre", "Kullanım: `/inventory use esya:<padlock | scratch_card>`", command="inventory use"),
                 ephemeral=True,
             )
             return
@@ -1472,7 +1508,7 @@ class Economy(commands.Cog, name="Economy"):
         if inv.get(esya, 0) <= 0:
             await respond(
                 ctx,
-                embed=error("Envanterde Yok", f"Envanterinizde `{esya}` bulunmuyor.", command="use"),
+                embed=error("Envanterde Yok", f"Envanterinizde `{esya}` bulunmuyor.", command="inventory use"),
                 ephemeral=True,
             )
             return
@@ -1482,7 +1518,7 @@ class Economy(commands.Cog, name="Economy"):
             if eco["padlock_active"]:
                 await respond(
                     ctx,
-                    embed=warning("Kalkan Zaten Aktif", "Aktif bir Shield Padlock'unuz var.", command="use"),
+                    embed=warning("Kalkan Zaten Aktif", "Aktif bir Shield Padlock'unuz var.", command="inventory use"),
                     ephemeral=True,
                 )
                 return
@@ -1496,7 +1532,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=success(
                     "Kalkan Etkinleştirildi",
                     "**Shield Padlock** aktif. Bir sonraki soygun girişimi engellenecek.",
-                    command="use",
+                    command="inventory use",
                 ),
                 ephemeral=True,
             )
@@ -1507,9 +1543,9 @@ class Economy(commands.Cog, name="Economy"):
             payout, message = self._scratch_roll()
             await self.add_wallet(ctx.guild.id, ctx.author.id, payout)
             if payout:
-                embed = success("Kazı Kazan", message, command="use")
+                embed = success("Kazı Kazan", message, command="inventory use")
             else:
-                embed = warning("Kazı Kazan", message, command="use")
+                embed = warning("Kazı Kazan", message, command="inventory use")
             await respond(ctx, embed=embed, ephemeral=True)
             return
 
@@ -1518,25 +1554,52 @@ class Economy(commands.Cog, name="Economy"):
             embed=error(
                 "Kullanılamaz Eşya",
                 f"`{esya}` doğrudan kullanılamaz. `padlock` veya `scratch_card` deneyin.",
-                command="use",
+                command="inventory use",
             ),
             ephemeral=True,
         )
 
     # ── Gambling ──────────────────────────────────────────────────────────────
 
-    @commands.hybrid_command(name="slots", description="Slot makinesinde bahis oynar.")
+    @commands.hybrid_group(
+        name="gamble",
+        invoke_without_command=True,
+        description="Bahis oyunları: slot, rulet, blackjack ve daha fazlası.",
+    )
+    @kumiho_check("public")
+    async def gamble_group(self, ctx: commands.Context) -> None:
+        """Betting games: slots, roulette, blackjack and more."""
+        await defer(ctx, ephemeral=True)
+        await respond(
+            ctx,
+            embed=info(
+                "Kumar Oyunları",
+                "Oynamak için bir oyun seçin.",
+                fields=[
+                    ("🎰 Slot", "`/gamble slots` — Slot makinesi.", False),
+                    ("🪙 Yazı Tura", "`/gamble gamble` — Yazı tura bahsi.", False),
+                    ("🎡 Rulet", "`/gamble roulette` — Rulet çarkı.", False),
+                    ("🃏 Blackjack", "`/gamble blackjack` — 21'e en yakın olun.", False),
+                    ("🔼🔽 Yüksek/Düşük", "`/gamble highlow` — Kart yüksek mi düşük mü tahmin edin.", False),
+                    ("🎟️ Kazı Kazan", "`/gamble scratch` — Kazı kazan kartı açın.", False),
+                ],
+                command="gamble",
+            ),
+            ephemeral=True,
+        )
+
+    @gamble_group.command(name="slots", description="Slot makinesinde bahis oynar.")
     @app_commands.describe(bahis="Bahis miktarı: sayı, all veya half")
     @app_commands.autocomplete(bahis=_ac_bet)
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def slots(self, ctx: commands.Context, bahis: str = None) -> None:
-        """Slot makinesinde bahis oynar."""
+        """Plays the slot machine with a bet."""
         await defer(ctx)
         if not bahis:
             await respond(
                 ctx,
-                embed=error("Eksik Parametre", "Kullanım: `/slots bahis:<miktar | all | half>`", command="slots"),
+                embed=error("Eksik Parametre", "Kullanım: `/gamble slots bahis:<miktar | all | half>`", command="gamble slots"),
                 ephemeral=True,
             )
             return
@@ -1547,7 +1610,7 @@ class Economy(commands.Cog, name="Economy"):
         if bet_amount is None or bet_amount <= 0:
             await respond(
                 ctx,
-                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="slots"),
+                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="gamble slots"),
                 ephemeral=True,
             )
             return
@@ -1562,7 +1625,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Yetersiz Bakiye",
                     f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
-                    command="slots",
+                    command="gamble slots",
                 ),
                 ephemeral=True,
             )
@@ -1571,7 +1634,7 @@ class Economy(commands.Cog, name="Economy"):
         embed = info(
             "Slot Makinesi",
             "```\n[ 🔄 | 🔄 | 🔄 ]\n```\n*Dönüyor…*",
-            command="slots",
+            command="gamble slots",
         )
         msg = await respond(ctx, embed=embed)
         await asyncio.sleep(0.7)
@@ -1613,17 +1676,17 @@ class Economy(commands.Cog, name="Economy"):
             embed = success(
                 "Kazandınız!",
                 f"{spin}\n**{winnings:,} coin** kazandınız!",
-                command="slots",
+                command="gamble slots",
             )
         else:
             embed = error(
                 "Kaybettiniz",
                 f"{spin}\n**{bet_amount:,} coin** kaybettiniz. Bir sonraki denemede şansınız yaver gider.",
-                command="slots",
+                command="gamble slots",
             )
         await msg.edit(embed=embed)
 
-    @commands.hybrid_command(name="gamble", aliases=["cfg"], description="Yazı tura ile bahis oynar.")
+    @gamble_group.command(name="gamble", aliases=["cfg"], description="Yazı tura ile bahis oynar.")
     @app_commands.describe(
         secim="Tahmininiz: heads (yazı) veya tails (tura)",
         bahis="Bahis miktarı: sayı, all veya half",
@@ -1638,15 +1701,15 @@ class Economy(commands.Cog, name="Economy"):
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def gamble(self, ctx: commands.Context, secim: str = None, bahis: str = None) -> None:
-        """Yazı tura ile bahis oynar."""
+        """Plays heads-or-tails with a bet."""
         await defer(ctx)
         if not secim or not bahis:
             await respond(
                 ctx,
                 embed=error(
                     "Eksik Parametre",
-                    "Kullanım: `/gamble secim:<heads | tails> bahis:<miktar | all | half>`",
-                    command="gamble",
+                    "Kullanım: `/gamble gamble secim:<heads | tails> bahis:<miktar | all | half>`",
+                    command="gamble gamble",
                 ),
                 ephemeral=True,
             )
@@ -1655,7 +1718,7 @@ class Economy(commands.Cog, name="Economy"):
         if user_choice not in ("heads", "tails"):
             await respond(
                 ctx,
-                embed=error("Geçersiz Seçim", "`heads` veya `tails` seçin.", command="gamble"),
+                embed=error("Geçersiz Seçim", "`heads` veya `tails` seçin.", command="gamble gamble"),
                 ephemeral=True,
             )
             return
@@ -1666,7 +1729,7 @@ class Economy(commands.Cog, name="Economy"):
         if bet_amount is None or bet_amount <= 0:
             await respond(
                 ctx,
-                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="gamble"),
+                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="gamble gamble"),
                 ephemeral=True,
             )
             return
@@ -1681,13 +1744,13 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Yetersiz Bakiye",
                     f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
-                    command="gamble",
+                    command="gamble gamble",
                 ),
                 ephemeral=True,
             )
             return
 
-        embed = info("Yazı Tura", "*Para havada dönüyor…* 🔄", command="gamble")
+        embed = info("Yazı Tura", "*Para havada dönüyor…* 🔄", command="gamble gamble")
         msg = await respond(ctx, embed=embed)
         await asyncio.sleep(1.0)
 
@@ -1701,17 +1764,17 @@ class Economy(commands.Cog, name="Economy"):
             embed = success(
                 "Kazandınız!",
                 f"Para **{flipped}** geldi. **{winnings:,} coin** kazandınız!",
-                command="gamble",
+                command="gamble gamble",
             )
         else:
             embed = error(
                 "Kaybettiniz",
                 f"Para **{flipped}** geldi. **{bet_amount:,} coin** kaybettiniz.",
-                command="gamble",
+                command="gamble gamble",
             )
         await msg.edit(embed=embed)
 
-    @commands.hybrid_command(name="roulette", description="Rulet oynar.")
+    @gamble_group.command(name="roulette", description="Rulet oynar.")
     @app_commands.describe(
         tahmin="Tahmin: red, black, green veya 0-36 arası sayı",
         bahis="Bahis miktarı: sayı, all veya half",
@@ -1720,15 +1783,15 @@ class Economy(commands.Cog, name="Economy"):
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def roulette(self, ctx: commands.Context, tahmin: str = None, bahis: str = None) -> None:
-        """Rulet oynar."""
+        """Plays roulette."""
         await defer(ctx)
         if not tahmin or not bahis:
             await respond(
                 ctx,
                 embed=error(
                     "Eksik Parametre",
-                    "Kullanım: `/roulette tahmin:<red | black | green | 0-36> bahis:<miktar>`",
-                    command="roulette",
+                    "Kullanım: `/gamble roulette tahmin:<red | black | green | 0-36> bahis:<miktar>`",
+                    command="gamble roulette",
                 ),
                 ephemeral=True,
             )
@@ -1740,7 +1803,7 @@ class Economy(commands.Cog, name="Economy"):
         if bet_amount is None or bet_amount <= 0:
             await respond(
                 ctx,
-                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="roulette"),
+                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="gamble roulette"),
                 ephemeral=True,
             )
             return
@@ -1755,13 +1818,13 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Yetersiz Bakiye",
                     f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
-                    command="roulette",
+                    command="gamble roulette",
                 ),
                 ephemeral=True,
             )
             return
 
-        embed = info("Rulet", "*Çark dönüyor…* 🔄", command="roulette")
+        embed = info("Rulet", "*Çark dönüyor…* 🔄", command="gamble roulette")
         msg = await respond(ctx, embed=embed)
         await asyncio.sleep(1.0)
 
@@ -1784,31 +1847,31 @@ class Economy(commands.Cog, name="Economy"):
             embed = success(
                 "Kazandınız!",
                 f"Top **{roll_color.upper()} {roll}** üzerinde durdu. **{winnings:,} coin** kazandınız!",
-                command="roulette",
+                command="gamble roulette",
             )
         else:
             embed = error(
                 "Kaybettiniz",
                 f"Top **{roll_color.upper()} {roll}** üzerinde durdu. **{bet_amount:,} coin** kaybettiniz.",
-                command="roulette",
+                command="gamble roulette",
             )
         await msg.edit(embed=embed)
 
-    @commands.hybrid_command(name="blackjack", aliases=["bj"], description="Blackjack oynar.")
+    @gamble_group.command(name="blackjack", aliases=["bj"], description="Blackjack oynar.")
     @app_commands.describe(bahis="Bahis miktarı: sayı, all veya half")
     @app_commands.autocomplete(bahis=_ac_bet)
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def blackjack(self, ctx: commands.Context, bahis: str = None) -> None:
-        """Blackjack oynar."""
+        """Plays blackjack."""
         await defer(ctx)
         if not bahis:
             await respond(
                 ctx,
                 embed=error(
                     "Eksik Parametre",
-                    "Kullanım: `/blackjack bahis:<miktar | all | half>`",
-                    command="blackjack",
+                    "Kullanım: `/gamble blackjack bahis:<miktar | all | half>`",
+                    command="gamble blackjack",
                 ),
                 ephemeral=True,
             )
@@ -1820,7 +1883,7 @@ class Economy(commands.Cog, name="Economy"):
         if bet_amount is None or bet_amount <= 0:
             await respond(
                 ctx,
-                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="blackjack"),
+                embed=error("Geçersiz Bahis", "Geçerli bir bahis miktarı girin.", command="gamble blackjack"),
                 ephemeral=True,
             )
             return
@@ -1835,7 +1898,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Yetersiz Bakiye",
                     f"Cüzdanınızda yeterli coin yok. Mevcut: `{wallet:,}` coin.",
-                    command="blackjack",
+                    command="gamble blackjack",
                 ),
                 ephemeral=True,
             )
@@ -1880,7 +1943,7 @@ class Economy(commands.Cog, name="Economy"):
                     embed=warning(
                         "Berabere",
                         f"İkiniz de blackjack yaptınız. **{bet_amount:,} coin** iade edildi.",
-                        command="blackjack",
+                        command="gamble blackjack",
                     ),
                 )
                 return
@@ -1888,7 +1951,7 @@ class Economy(commands.Cog, name="Economy"):
             await self.add_wallet(ctx.guild.id, ctx.author.id, winnings)
             await respond(
                 ctx,
-                embed=success("Blackjack!", f"**{winnings:,} coin** kazandınız!", command="blackjack"),
+                embed=success("Blackjack!", f"**{winnings:,} coin** kazandınız!", command="gamble blackjack"),
             )
             return
 
@@ -1898,7 +1961,7 @@ class Economy(commands.Cog, name="Economy"):
                 ("🃏 Eliniz", f"{fmt(player_hand)} (Değer: {get_value(player_hand)})", False),
                 ("🎩 Krupiye", fmt(dealer_hand, True), False),
             ],
-            command="blackjack",
+            command="gamble blackjack",
             footer="Kumiho • /blackjack — hit/h veya stand/s yazın",
         )
         msg = await respond(ctx, embed=embed)
@@ -1928,7 +1991,7 @@ class Economy(commands.Cog, name="Economy"):
                                 ("🃏 Eliniz", f"{fmt(player_hand)} (Değer: {player_value})", False),
                                 ("🎩 Krupiye", f"{fmt(dealer_hand)} (Değer: {get_value(dealer_hand)})", False),
                             ],
-                            command="blackjack",
+                            command="gamble blackjack",
                         )
                         await msg.edit(embed=embed)
                         return
@@ -1948,7 +2011,7 @@ class Economy(commands.Cog, name="Economy"):
                     embed=warning(
                         "Süre Doldu",
                         "Otomatik olarak stand yapıldı.",
-                        command="blackjack",
+                        command="gamble blackjack",
                     ),
                     ephemeral=True,
                 )
@@ -1965,40 +2028,40 @@ class Economy(commands.Cog, name="Economy"):
         if dealer_value > 21:
             winnings = bet_amount * 2
             await self.add_wallet(ctx.guild.id, ctx.author.id, winnings)
-            result = success("Krupiye Battı", f"**{winnings:,} coin** kazandınız!", command="blackjack")
+            result = success("Krupiye Battı", f"**{winnings:,} coin** kazandınız!", command="gamble blackjack")
         elif player_value > dealer_value:
             winnings = bet_amount * 2
             await self.add_wallet(ctx.guild.id, ctx.author.id, winnings)
-            result = success("Kazandınız!", f"**{winnings:,} coin** kazandınız!", command="blackjack")
+            result = success("Kazandınız!", f"**{winnings:,} coin** kazandınız!", command="gamble blackjack")
         elif player_value < dealer_value:
             result = error(
                 "Krupiye Kazandı",
                 f"**{bet_amount:,} coin** kaybettiniz.",
-                command="blackjack",
+                command="gamble blackjack",
             )
         else:
             await self.add_wallet(ctx.guild.id, ctx.author.id, bet_amount)
-            result = warning("Berabere", "Bahsiniz iade edildi.", command="blackjack")
+            result = warning("Berabere", "Bahsiniz iade edildi.", command="gamble blackjack")
 
         result.add_field(name="🃏 Eliniz", value=f"{fmt(player_hand)} (Değer: {player_value})", inline=False)
         result.add_field(name="🎩 Krupiye", value=f"{fmt(dealer_hand)} (Değer: {dealer_value})", inline=False)
         await msg.edit(embed=result)
 
-    @commands.hybrid_command(name="highlow", aliases=["hl"], description="Yüksek-düşük kart oyunu oynar.")
+    @gamble_group.command(name="highlow", aliases=["hl"], description="Yüksek-düşük kart oyunu oynar.")
     @app_commands.describe(bahis="Bahis miktarı: sayı, all veya half")
     @app_commands.autocomplete(bahis=_ac_bet)
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def highlow(self, ctx: commands.Context, bahis: str = None) -> None:
-        """Yüksek-düşük kart oyunu oynar."""
+        """Plays the high-low card game."""
         await defer(ctx)
         if not bahis:
             await respond(
                 ctx,
                 embed=error(
                     "Eksik Parametre",
-                    "Kullanım: `/highlow bahis:<miktar | all | half>`",
-                    command="highlow",
+                    "Kullanım: `/gamble highlow bahis:<miktar | all | half>`",
+                    command="gamble highlow",
                 ),
                 ephemeral=True,
             )
@@ -2013,7 +2076,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Geçersiz Bahis",
                     "Geçerli bir bahis girin ve bakiyenizin yeterli olduğundan emin olun.",
-                    command="highlow",
+                    command="gamble highlow",
                 ),
                 ephemeral=True,
             )
@@ -2029,7 +2092,7 @@ class Economy(commands.Cog, name="Economy"):
             "Yüksek-Düşük Tahmini",
             f"Güncel sayı: **{start}**\n\nSıradaki sayı **daha yüksek** mi yoksa **daha düşük** mü?\n"
             "`higher`/`h` veya `lower`/`l` yazın!",
-            command="highlow",
+            command="gamble highlow",
         )
         msg = await respond(ctx, embed=embed)
 
@@ -2057,29 +2120,29 @@ class Economy(commands.Cog, name="Economy"):
                 embed = success(
                     "Doğru Tahmin!",
                     f"Sayı **{next_number}** geldi. **{winnings:,} coin** kazandınız!",
-                    command="highlow",
+                    command="gamble highlow",
                 )
             else:
                 embed = error(
                     "Yanlış Tahmin",
                     f"Sayı **{next_number}** geldi. **{bet_amount:,} coin** kaybettiniz.",
-                    command="highlow",
+                    command="gamble highlow",
                 )
         except asyncio.TimeoutError:
             await self.add_wallet(ctx.guild.id, ctx.author.id, bet_amount)
             embed = warning(
                 "Süre Doldu",
                 f"Tahmin süresi doldu; **{bet_amount:,} coin** bahsiniz iade edildi.",
-                command="highlow",
+                command="gamble highlow",
             )
 
         await msg.edit(embed=embed)
 
-    @commands.hybrid_command(name="crime", description="Yüksek riskli bir suç işleyerek para kazanır.")
+    @earn_group.command(name="crime", description="Yüksek riskli bir suç işleyerek para kazanır.")
     @kumiho_check("public")
     @commands.cooldown(1, 2700, commands.BucketType.user)
     async def crime(self, ctx: commands.Context) -> None:
-        """Yüksek riskli bir suç işleyerek para kazanır."""
+        """Commits a risky crime to earn money."""
         await defer(ctx)
         crimes = [
             ("yerel bir fırını soydunuz", 400, 700),
@@ -2103,7 +2166,7 @@ class Economy(commands.Cog, name="Economy"):
                     "Suç Başarılı",
                     f"**{name}** ve **{payout:,} coin** kazandınız!",
                     author=ctx.author,
-                    command="crime",
+                    command="earn crime",
                 ),
             )
         else:
@@ -2118,15 +2181,15 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Suç Başarısız",
                     f"Yakalandınız ve **{fine:,} coin** ceza ödediniz!",
-                    command="crime",
+                    command="earn crime",
                 ),
             )
 
-    @commands.hybrid_command(name="scratch", description="Kazı kazan kartı açar.")
+    @gamble_group.command(name="scratch", description="Kazı kazan kartı açar.")
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def scratch(self, ctx: commands.Context) -> None:
-        """Kazı kazan kartı açar."""
+        """Opens a scratch card."""
         await defer(ctx)
         inv = await self.get_inventory(ctx.guild.id, ctx.author.id)
         if inv.get("scratch_card", 0) <= 0:
@@ -2140,7 +2203,7 @@ class Economy(commands.Cog, name="Economy"):
                     embed=error(
                         "Eşya Gerekli",
                         "Kazı kazan kartına veya **200 coin**'e ihtiyacınız var.",
-                        command="scratch",
+                        command="gamble scratch",
                     ),
                     ephemeral=True,
                 )
@@ -2149,38 +2212,62 @@ class Economy(commands.Cog, name="Economy"):
         payout, message = self._scratch_roll()
         await self.add_wallet(ctx.guild.id, ctx.author.id, payout)
         if payout:
-            embed = success("Kazı Kazan", message, command="scratch")
+            embed = success("Kazı Kazan", message, command="gamble scratch")
         else:
-            embed = warning("Kazı Kazan", message, command="scratch")
+            embed = warning("Kazı Kazan", message, command="gamble scratch")
         await respond(ctx, embed=embed)
 
     # ── Rob / Pay ─────────────────────────────────────────────────────────────
 
-    @commands.hybrid_command(name="rob", aliases=["steal"], description="Başka bir üyeyi soymaya çalışır.")
+    @commands.hybrid_group(
+        name="social",
+        invoke_without_command=True,
+        description="Sosyal ekonomi komutları: soygun ve evlilik.",
+    )
+    @kumiho_check("public")
+    async def social_group(self, ctx: commands.Context) -> None:
+        """Social economy commands: robbery and marriage."""
+        await defer(ctx, ephemeral=True)
+        await respond(
+            ctx,
+            embed=info(
+                "Sosyal Komutlar",
+                "Diğer üyelerle etkileşim kurun.",
+                fields=[
+                    ("🥷 Soygun", "`/social rob` — Bir üyeyi soymayı deneyin.", False),
+                    ("💍 Evlilik", "`/social marry` — Bir üyeye evlenme teklifi edin.", False),
+                    ("💔 Boşanma", "`/social divorce` — Evliliğinizi sonlandırın.", False),
+                ],
+                command="social",
+            ),
+            ephemeral=True,
+        )
+
+    @social_group.command(name="rob", aliases=["steal"], description="Başka bir üyeyi soymaya çalışır.")
     @app_commands.describe(kullanici="Soyulacak üye")
     @kumiho_check("public")
     @commands.cooldown(1, 10.0, commands.BucketType.user)
     async def rob(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
-        """Başka bir üyeyi soymaya çalışır."""
+        """Attempts to rob another member."""
         await defer(ctx)
         if not kullanici:
             await respond(
                 ctx,
-                embed=error("Eksik Parametre", "Kullanım: `/rob kullanici:@üye`", command="rob"),
+                embed=error("Eksik Parametre", "Kullanım: `/social rob kullanici:@üye`", command="social rob"),
                 ephemeral=True,
             )
             return
         if kullanici.id == ctx.author.id:
             await respond(
                 ctx,
-                embed=error("Geçersiz Hedef", "Kendinizi soyamazsınız.", command="rob"),
+                embed=error("Geçersiz Hedef", "Kendinizi soyamazsınız.", command="social rob"),
                 ephemeral=True,
             )
             return
         if kullanici.bot:
             await respond(
                 ctx,
-                embed=error("Geçersiz Hedef", "Botları soyamazsınız.", command="rob"),
+                embed=error("Geçersiz Hedef", "Botları soyamazsınız.", command="social rob"),
                 ephemeral=True,
             )
             return
@@ -2195,7 +2282,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=warning(
                     "Bekleme Süresi",
                     f"Tekrar soymak için **{_fmt_cd(author_eco['rob_cooldown'] - now)}** bekleyin.",
-                    command="rob",
+                    command="social rob",
                 ),
                 ephemeral=True,
             )
@@ -2203,7 +2290,7 @@ class Economy(commands.Cog, name="Economy"):
         if author_eco["wallet"] < 100:
             await respond(
                 ctx,
-                embed=error("Yetersiz Bakiye", "Soygun için en az **100 coin** gerekli.", command="rob"),
+                embed=error("Yetersiz Bakiye", "Soygun için en az **100 coin** gerekli.", command="social rob"),
                 ephemeral=True,
             )
             return
@@ -2213,7 +2300,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Geçersiz Hedef",
                     f"{kullanici.mention} soyulacak kadar coin taşımıyor.",
-                    command="rob",
+                    command="social rob",
                 ),
                 ephemeral=True,
             )
@@ -2241,7 +2328,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=warning(
                     "Soygun Engellendi",
                     f"{kullanici.mention} bir **Shield Padlock** kullandı. **{fine:,} coin** ceza ödediniz.",
-                    command="rob",
+                    command="social rob",
                 ),
             )
             return
@@ -2260,7 +2347,7 @@ class Economy(commands.Cog, name="Economy"):
                     embed=success(
                         "Soygun Başarılı",
                         f"{kullanici.mention} soyuldu ve **{stolen:,} coin** çaldınız!",
-                        command="rob",
+                        command="social rob",
                     ),
                 )
             else:
@@ -2269,7 +2356,7 @@ class Economy(commands.Cog, name="Economy"):
                     embed=neutral(
                         "Soygun Boşa Gitti",
                         f"{kullanici.mention} soyulmaya çalışıldı ama cüzdanı boştu.",
-                        command="rob",
+                        command="social rob",
                     ),
                 )
         else:
@@ -2285,7 +2372,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=error(
                     "Yakalandınız",
                     f"**{fine:,} coin** ceza ödediniz; para {kullanici.mention} üyesine gitti.",
-                    command="rob",
+                    command="social rob",
                 ),
             )
 
@@ -2354,23 +2441,23 @@ class Economy(commands.Cog, name="Economy"):
 
     # ── Marriage ──────────────────────────────────────────────────────────────
 
-    @commands.hybrid_command(name="marry", description="Bir üyeye evlenme teklifi eder.")
+    @social_group.command(name="marry", description="Bir üyeye evlenme teklifi eder.")
     @app_commands.describe(kullanici="Evlenme teklifi edilecek üye")
     @kumiho_check("public")
     async def marry(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
-        """Bir üyeye evlenme teklifi eder."""
+        """Proposes marriage to a member."""
         await defer(ctx)
         if not kullanici:
             await respond(
                 ctx,
-                embed=error("Eksik Parametre", "Kullanım: `/marry kullanici:@üye`", command="marry"),
+                embed=error("Eksik Parametre", "Kullanım: `/social marry kullanici:@üye`", command="social marry"),
                 ephemeral=True,
             )
             return
         if kullanici.id == ctx.author.id or kullanici.bot:
             await respond(
                 ctx,
-                embed=error("Geçersiz Hedef", "Kendinize veya bir bota teklif edemezsiniz.", command="marry"),
+                embed=error("Geçersiz Hedef", "Kendinize veya bir bota teklif edemezsiniz.", command="social marry"),
                 ephemeral=True,
             )
             return
@@ -2383,8 +2470,8 @@ class Economy(commands.Cog, name="Economy"):
                 ctx,
                 embed=warning(
                     "Zaten Evlisiniz",
-                    "Önce `/divorce` ile mevcut evliliğinizi sonlandırın.",
-                    command="marry",
+                    "Önce `/social divorce` ile mevcut evliliğinizi sonlandırın.",
+                    command="social marry",
                 ),
                 ephemeral=True,
             )
@@ -2392,7 +2479,7 @@ class Economy(commands.Cog, name="Economy"):
         if target_extras["married_to"]:
             await respond(
                 ctx,
-                embed=warning("Zaten Evli", f"{kullanici.mention} zaten evli.", command="marry"),
+                embed=warning("Zaten Evli", f"{kullanici.mention} zaten evli.", command="social marry"),
                 ephemeral=True,
             )
             return
@@ -2403,8 +2490,8 @@ class Economy(commands.Cog, name="Economy"):
                 ctx,
                 embed=error(
                     "Yüzük Gerekli",
-                    "Evlenme teklifi için **Engagement Ring 💍** gerekli. `/shop` üzerinden alabilirsiniz.",
-                    command="marry",
+                    "Evlenme teklifi için **Engagement Ring 💍** gerekli. `/market` üzerinden alabilirsiniz.",
+                    command="social marry",
                 ),
                 ephemeral=True,
             )
@@ -2416,7 +2503,7 @@ class Economy(commands.Cog, name="Economy"):
                 "Evlenme Teklifi",
                 f"{ctx.author.mention}, {kullanici.mention} üyesine evlenme teklifi etti! 💍\n\n"
                 f"{kullanici.mention}, kabul ediyor musunuz? `evet` veya `hayır` yazın.",
-                command="marry",
+                command="social marry",
                 footer="Kumiho • /marry — 30 saniye içinde yanıtlayın",
             ),
         )
@@ -2445,7 +2532,7 @@ class Economy(commands.Cog, name="Economy"):
                     embed=success(
                         "Tebrikler!",
                         f"{ctx.author.mention} ve {kullanici.mention} artık evli! 💍❤️",
-                        command="marry",
+                        command="social marry",
                     ),
                 )
             else:
@@ -2454,26 +2541,26 @@ class Economy(commands.Cog, name="Economy"):
                     embed=neutral(
                         "Teklif Reddedildi",
                         f"{kullanici.mention} teklifi reddetti. 💔",
-                        command="marry",
+                        command="social marry",
                     ),
                 )
         except asyncio.TimeoutError:
             await respond(
                 ctx,
-                embed=warning("Teklif Süresi Doldu", "30 saniye içinde yanıt gelmedi.", command="marry"),
+                embed=warning("Teklif Süresi Doldu", "30 saniye içinde yanıt gelmedi.", command="social marry"),
             )
 
-    @commands.hybrid_command(name="divorce", description="Evliliğinizi sonlandırır.")
+    @social_group.command(name="divorce", description="Evliliğinizi sonlandırır.")
     @kumiho_check("public")
     async def divorce(self, ctx: commands.Context) -> None:
-        """Evliliğinizi sonlandırır."""
+        """Ends your marriage."""
         await defer(ctx)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
         partner_id = extras["married_to"]
         if not partner_id:
             await respond(
                 ctx,
-                embed=error("Evlilik Yok", "Şu anda evli değilsiniz.", command="divorce"),
+                embed=error("Evlilik Yok", "Şu anda evli değilsiniz.", command="social divorce"),
                 ephemeral=True,
             )
             return
@@ -2493,17 +2580,17 @@ class Economy(commands.Cog, name="Economy"):
             embed=neutral(
                 "Evlilik Sona Erdi",
                 f"{partner_text} ile evliliğiniz sona erdi. Artık bekarsınız.",
-                command="divorce",
+                command="social divorce",
             ),
         )
 
     # ── Profile / Leaderboard / Cooldowns ─────────────────────────────────────
 
-    @commands.hybrid_command(name="profile", aliases=["prof"], description="Ekonomi profilinizi gösterir.")
+    @wallet_group.command(name="profile", aliases=["prof"], description="Ekonomi profilinizi gösterir.")
     @app_commands.describe(kullanici="Profili görüntülenecek üye (boş bırakılırsa siz)")
     @kumiho_check("public")
     async def profile(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
-        """Ekonomi profilinizi gösterir."""
+        """Shows your economy profile."""
         await defer(ctx, ephemeral=True)
         kullanici = kullanici or ctx.author
         eco = await self.get_economy(ctx.guild.id, kullanici.id)
@@ -2539,12 +2626,12 @@ class Economy(commands.Cog, name="Economy"):
                 fields=fields,
                 thumbnail=kullanici.display_avatar.url,
                 author=kullanici,
-                command="profile",
+                command="wallet profile",
             ),
             ephemeral=True,
         )
 
-    @commands.hybrid_command(
+    @wallet_group.command(
         name="leaderboard",
         aliases=["lb", "richest"],
         description="Sunucunun en zengin üyelerini listeler.",
@@ -2552,7 +2639,7 @@ class Economy(commands.Cog, name="Economy"):
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def leaderboard(self, ctx: commands.Context) -> None:
-        """Sunucunun en zengin üyelerini listeler."""
+        """Lists the richest members of the server."""
         await defer(ctx)
         rows = await self.db.fetchall(
             "SELECT user_id, wallet, bank FROM economy WHERE guild_id=? ORDER BY (wallet+bank) DESC LIMIT 10",
@@ -2564,7 +2651,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=neutral(
                     "Liderlik Tablosu Boş",
                     "Bu sunucuda henüz ekonomi profili yok. `/daily` ile başlayın.",
-                    command="leaderboard",
+                    command="wallet leaderboard",
                 ),
             )
             return
@@ -2581,12 +2668,12 @@ class Economy(commands.Cog, name="Economy"):
             embed=economy_embed(
                 "Sunucu Zenginlik Sıralaması",
                 "\n".join(lines),
-                command="leaderboard",
+                command="wallet leaderboard",
                 thumbnail=ctx.guild.icon.url if ctx.guild.icon else None,
             ),
         )
 
-    @commands.hybrid_command(
+    @wallet_group.command(
         name="cooldowns",
         aliases=["cd"],
         description="Ekonomi bekleme sürelerinizi gösterir.",
@@ -2594,7 +2681,7 @@ class Economy(commands.Cog, name="Economy"):
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def cooldowns(self, ctx: commands.Context) -> None:
-        """Ekonomi bekleme sürelerinizi gösterir."""
+        """Shows your economy cooldowns."""
         await defer(ctx, ephemeral=True)
         eco = await self.get_economy(ctx.guild.id, ctx.author.id)
         now = time.time()
@@ -2620,7 +2707,7 @@ class Economy(commands.Cog, name="Economy"):
                 "\n".join(lines),
                 thumbnail=ctx.author.display_avatar.url,
                 author=ctx.author,
-                command="cooldowns",
+                command="wallet cooldowns",
             ),
             ephemeral=True,
         )
@@ -2634,7 +2721,7 @@ class Economy(commands.Cog, name="Economy"):
     )
     @kumiho_check("public")
     async def farm_group(self, ctx: commands.Context) -> None:
-        """Sanal tarlanızı yönetir."""
+        """Manages your virtual farm."""
         await defer(ctx, ephemeral=True)
         await respond(
             ctx,
@@ -2657,9 +2744,9 @@ class Economy(commands.Cog, name="Economy"):
     @app_commands.autocomplete(urun=_ac_crop)
     @kumiho_check("public")
     async def farm_plant(self, ctx: commands.Context, urun: str = None) -> None:
-        """Tarlaya tohum eker.
+        """Plants seeds in your farm.
 
-        Kullanım: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
+        Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
         """
         await defer(ctx, ephemeral=True)
         if not urun or urun.lower() not in CROP_GROW_TIMES:
@@ -2695,7 +2782,7 @@ class Economy(commands.Cog, name="Economy"):
                 ctx,
                 embed=error(
                     "Tohum Yok",
-                    f"**{CROP_LABELS[urun]} Tohumu** yok. `/shop` üzerinden satın alın.",
+                    f"**{CROP_LABELS[urun]} Tohumu** yok. `/market` üzerinden satın alın.",
                     command="farm plant",
                 ),
                 ephemeral=True,
@@ -2722,9 +2809,9 @@ class Economy(commands.Cog, name="Economy"):
     @farm_group.command(name="water", description="Tarlanızı sular.")
     @kumiho_check("public")
     async def farm_water(self, ctx: commands.Context) -> None:
-        """Tarlanızı sular.
+        """Waters your farm.
 
-        Kullanım: `/farm water` (prefix: `{prefix}farm water`)
+        Usage: `/farm water` (prefix: `{prefix}farm water`)
         """
         await defer(ctx, ephemeral=True)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
@@ -2766,9 +2853,9 @@ class Economy(commands.Cog, name="Economy"):
     @farm_group.command(name="status", description="Tarlanızın durumunu gösterir.")
     @kumiho_check("public")
     async def farm_status(self, ctx: commands.Context) -> None:
-        """Tarlanızın durumunu gösterir.
+        """Shows your farm status.
 
-        Kullanım: `/farm status` (prefix: `{prefix}farm status`)
+        Usage: `/farm status` (prefix: `{prefix}farm status`)
         """
         await defer(ctx, ephemeral=True)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
@@ -2810,9 +2897,9 @@ class Economy(commands.Cog, name="Economy"):
     @farm_group.command(name="harvest", description="Olgunlaşan ürünleri hasat eder.")
     @kumiho_check("public")
     async def farm_harvest(self, ctx: commands.Context) -> None:
-        """Olgunlaşan ürünleri hasat eder.
+        """Harvests ripe crops.
 
-        Kullanım: `/farm harvest` (prefix: `{prefix}farm harvest`)
+        Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
         """
         await defer(ctx, ephemeral=True)
         extras = await self.get_extras(ctx.guild.id, ctx.author.id)
@@ -2852,7 +2939,7 @@ class Economy(commands.Cog, name="Economy"):
             ctx,
             embed=success(
                 "Hasat Tamamlandı",
-                f"**1x {CROP_LABELS[crop]}** hasat edildi. `/sell {crop}` ile satabilirsiniz.",
+                f"**1x {CROP_LABELS[crop]}** hasat edildi. `/market sell {crop}` ile satabilirsiniz.",
                 command="farm harvest",
             ),
             ephemeral=True,
