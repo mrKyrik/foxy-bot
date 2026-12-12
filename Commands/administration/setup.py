@@ -488,8 +488,9 @@ class LogSetupView(_GuardedSetupView):
 
 class TicketCategorySelect(discord.ui.ChannelSelect):
     def __init__(self, parent_view: 'TicketSetupView'):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
         super().__init__(
-            placeholder="📁 Biletlerin Açılacağı Kategoriyi Seç",
+            placeholder=t("setup.ticket.cat_placeholder", loc),
             channel_types=[discord.ChannelType.category],
             min_values=1, max_values=1, row=0
         )
@@ -502,8 +503,9 @@ class TicketCategorySelect(discord.ui.ChannelSelect):
 
 class TicketLogSelect(discord.ui.ChannelSelect):
     def __init__(self, parent_view: 'TicketSetupView'):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
         super().__init__(
-            placeholder="📝 Ticket Log Kanalını Seç",
+            placeholder=t("setup.ticket.log_placeholder", loc),
             channel_types=[discord.ChannelType.text],
             min_values=1, max_values=1, row=1
         )
@@ -516,8 +518,9 @@ class TicketLogSelect(discord.ui.ChannelSelect):
 
 class TicketSupportRoleSelect(discord.ui.RoleSelect):
     def __init__(self, parent_view: 'TicketSetupView'):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
         super().__init__(
-            placeholder="🛡️ Yetkili (Destek) Rolünü Seç",
+            placeholder=t("setup.ticket.role_placeholder", loc),
             min_values=1, max_values=1, row=2
         )
         self.parent_view = parent_view
@@ -528,86 +531,113 @@ class TicketSupportRoleSelect(discord.ui.RoleSelect):
 
 
 class TicketSetupView(_GuardedSetupView):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
+        self.loc = _initial_loc(loc)
         self.category_id: str | None = None
         self.log_channel_id: str | None = None
         self.support_role_id: str | None = None
-        
+
         self.add_item(TicketCategorySelect(self))
         self.add_item(TicketLogSelect(self))
         self.add_item(TicketSupportRoleSelect(self))
 
+        self._save_button = discord.ui.Button(
+            label=t("setup.common.save", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="💾", row=3, disabled=True,
+        )
+        self._save_button.callback = self.save_setup
+        self.add_item(self._save_button)
+
+        self._quick_button = discord.ui.Button(
+            label=t("setup.common.quick_setup", self.loc),
+            style=discord.ButtonStyle.primary, emoji="✨", row=3,
+        )
+        self._quick_button.callback = self.quick_setup
+        self.add_item(self._quick_button)
+
+        self.reset_setup = discord.ui.Button(
+            label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=3,
+        )
+        self.reset_setup.callback = self._reset_setup_impl
+        self.add_item(self.reset_setup)
+
+        self._send_panel_button = discord.ui.Button(
+            label=t("setup.ticket.send_panel_btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="📩", row=4,
+        )
+        self._send_panel_button.callback = self.send_panel
+        self.add_item(self._send_panel_button)
+
     async def update_save_button(self, interaction: discord.Interaction):
-        save_btn = [c for c in self.children if isinstance(c, discord.ui.Button) and c.label == "💾 Kaydet"][0]
         if self.category_id and self.log_channel_id and self.support_role_id:
-            save_btn.disabled = False
-            save_btn.style = discord.ButtonStyle.success
+            self._save_button.disabled = False
+            self._save_button.style = discord.ButtonStyle.success
         await interaction.response.edit_message(view=self)
 
-    @discord.ui.button(label="💾 Kaydet", style=discord.ButtonStyle.secondary, emoji="💾", row=3, disabled=True)
-    async def save_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def save_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         await self.bot.db.execute("INSERT OR IGNORE INTO ticket_settings (guild_id) VALUES (?)", str(interaction.guild.id))
-        await self.bot.db.execute("UPDATE ticket_settings SET category_id=?, log_channel_id=?, support_role_id=? WHERE guild_id=?", 
+        await self.bot.db.execute("UPDATE ticket_settings SET category_id=?, log_channel_id=?, support_role_id=? WHERE guild_id=?",
                                   self.category_id, self.log_channel_id, self.support_role_id, str(interaction.guild.id))
         embed = discord.Embed(
-            title="🎫 Ticket Sistemi",
-            description=f"✅ Özel kurulum tamamlandı!\n\n**Kategori:** <#{self.category_id}>\n**Log Kanalı:** <#{self.log_channel_id}>\n**Yetkili Rolü:** <@&{self.support_role_id}>",
+            title=t("setup.ticket.saved_title", loc),
+            description=t("setup.ticket.saved_body", loc, category=self.category_id, log_channel=self.log_channel_id, role=self.support_role_id),
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="✨ Hızlı Kurulum", style=discord.ButtonStyle.primary, emoji="✨", row=3)
-    async def quick_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def quick_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         guild = interaction.guild
-        
-        category = await guild.create_category("🎫 Ticket Sistemi", reason="Ticket Hızlı Kurulum")
-        # Log kategorisi deseni: önce @everyone kapat, sonra bot üyeliği +
-        # administrators izinli tüm rollere görünürlüğü aç (kanallar miras alır).
+
+        category = await guild.create_category("🎫 Ticket Sistemi", reason="Ticket quick setup")
+        # Log-category pattern: close @everyone first, then grant visibility
+        # to the bot membership + all administrator roles (channels inherit).
         await category.set_permissions(guild.default_role, view_channel=False)
         await _grant_admin_visibility(guild, category)
         log_channel = await guild.create_text_channel(name="📁・ticket-log", category=category)
-        
+
         await self.bot.db.execute("INSERT OR IGNORE INTO ticket_settings (guild_id) VALUES (?)", str(guild.id))
-        await self.bot.db.execute("UPDATE ticket_settings SET category_id=?, log_channel_id=? WHERE guild_id=?", 
+        await self.bot.db.execute("UPDATE ticket_settings SET category_id=?, log_channel_id=? WHERE guild_id=?",
                                   str(category.id), str(log_channel.id), str(guild.id))
-                                  
+
         embed = discord.Embed(
-            title="🎫 Ticket Sistemi",
-            description="✅ Hızlı kurulum tamamlandı!\n\nTicket kategorisi ve log kanalı oluşturuldu.",
+            title=t("setup.ticket.saved_title", loc),
+            description=t("setup.ticket.quick_done_body", loc),
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=3)
-    async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def _reset_setup_impl(self, interaction: discord.Interaction):
         guild_id = str(interaction.guild.id)
 
         async def _do_reset(it):
+            loc = await _resolve_loc(self.bot, it)
             await self.bot.db.execute("DELETE FROM ticket_settings WHERE guild_id=?", guild_id)
             embed = discord.Embed(
-                title="🗑️ Ticket Sistemi Sıfırlandı",
-                description="Tüm ticket ayarları veritabanından silindi. (Discord kanalları silinmedi, gerekirse manuel silebilirsiniz.)",
+                title=t("setup.ticket.reset_done_title", loc),
+                description=t("setup.ticket.reset_done_body", loc),
                 color=discord.Color.red()
             )
             await it.edit_original_response(embed=embed, view=None)
 
         await _ask_reset_confirm(
             interaction, self, _do_reset,
-            "🗑️ Ticket Sistemi Sıfırlansın mı?",
-            "Tüm ticket ayarları veritabanından silinecek. Discord kanalları silinmeyecek.")
+            "setup.ticket.reset_confirm_title",
+            "setup.ticket.reset_confirm_body")
 
-    @discord.ui.button(label="📩 Destek Paneli Gönder", style=discord.ButtonStyle.secondary, emoji="📩", row=4)
-    async def send_panel(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def send_panel(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         from Commands.tickets import TicketOpenView
         settings = await self.bot.db.fetchone("SELECT panel_title, panel_desc FROM ticket_settings WHERE guild_id=?", str(interaction.guild.id))
-        title = settings["panel_title"] if settings and settings["panel_title"] else "🎟️ Destek Merkezi"
-        desc = settings["panel_desc"] if settings and settings["panel_desc"] else "Sorunuz mu var? Destek ekibimizle iletişime geçmek için butona tıklayın."
-        
+        title = settings["panel_title"] if settings and settings["panel_title"] else t("setup.ticket.default_panel_title", loc)
+        desc = settings["panel_desc"] if settings and settings["panel_desc"] else t("setup.ticket.default_panel_desc", loc)
+
         embed = discord.Embed(
             title=title,
             description=desc,
@@ -617,15 +647,16 @@ class TicketSetupView(_GuardedSetupView):
         if tickets_cog:
             view = TicketOpenView(tickets_cog)
             await interaction.channel.send(embed=embed, view=view)
-            await interaction.edit_original_response(content="✅ Ticket paneli bu kanala gönderildi!", embed=None, view=None)
+            await interaction.edit_original_response(content=t("setup.ticket.panel_sent", loc), embed=None, view=None)
         else:
-            await interaction.edit_original_response(content="❌ Tickets modülü yüklenmemiş!", embed=None, view=None)
+            await interaction.edit_original_response(content=t("setup.ticket.module_missing", loc), embed=None, view=None)
 
 
 class VoiceHubSelect(discord.ui.ChannelSelect):
     def __init__(self, parent_view: 'VoiceSetupView'):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
         super().__init__(
-            placeholder="🎙️ Oda Oluşturma (Hub) Kanalı Seç",
+            placeholder=t("setup.voice.hub_placeholder", loc),
             channel_types=[discord.ChannelType.voice],
             min_values=1, max_values=1, row=0
         )
@@ -638,8 +669,9 @@ class VoiceHubSelect(discord.ui.ChannelSelect):
 
 class VoiceCategorySelect(discord.ui.ChannelSelect):
     def __init__(self, parent_view: 'VoiceSetupView'):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
         super().__init__(
-            placeholder="📁 Odaların Açılacağı Kategoriyi Seç",
+            placeholder=t("setup.voice.cat_placeholder", loc),
             channel_types=[discord.ChannelType.category],
             min_values=1, max_values=1, row=1
         )
@@ -651,69 +683,89 @@ class VoiceCategorySelect(discord.ui.ChannelSelect):
 
 
 class VoiceSetupView(_GuardedSetupView):
-    def __init__(self, bot: commands.Bot):
+    def __init__(self, bot: commands.Bot, loc=None):
         super().__init__(timeout=None)
         self.bot = bot
+        self.loc = _initial_loc(loc)
         self.hub_id: str | None = None
         self.category_id: str | None = None
-        
+
         self.add_item(VoiceHubSelect(self))
         self.add_item(VoiceCategorySelect(self))
 
+        self._save_button = discord.ui.Button(
+            label=t("setup.common.save", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="💾", row=2, disabled=True,
+        )
+        self._save_button.callback = self.save_setup
+        self.add_item(self._save_button)
+
+        self._quick_button = discord.ui.Button(
+            label=t("setup.common.quick_setup", self.loc),
+            style=discord.ButtonStyle.primary, emoji="✨", row=2,
+        )
+        self._quick_button.callback = self.quick_setup
+        self.add_item(self._quick_button)
+
+        self.reset_setup = discord.ui.Button(
+            label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=2,
+        )
+        self.reset_setup.callback = self._reset_setup_impl
+        self.add_item(self.reset_setup)
+
     async def update_save_button(self, interaction: discord.Interaction):
-        save_btn = [c for c in self.children if isinstance(c, discord.ui.Button) and c.label == "💾 Kaydet"][0]
         if self.hub_id and self.category_id:
-            save_btn.disabled = False
-            save_btn.style = discord.ButtonStyle.success
+            self._save_button.disabled = False
+            self._save_button.style = discord.ButtonStyle.success
         await interaction.response.edit_message(view=self)
 
-    @discord.ui.button(label="💾 Kaydet", style=discord.ButtonStyle.secondary, emoji="💾", row=2, disabled=True)
-    async def save_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def save_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
-        await self.bot.db.execute("INSERT OR REPLACE INTO private_voice_hubs (guild_id, hub_id, category_id) VALUES (?, ?, ?)", 
+        await self.bot.db.execute("INSERT OR REPLACE INTO private_voice_hubs (guild_id, hub_id, category_id) VALUES (?, ?, ?)",
                                   str(interaction.guild.id), self.hub_id, self.category_id)
         embed = discord.Embed(
-            title="🎙️ Özel Ses Odaları",
-            description=f"✅ Özel kurulum tamamlandı!\n\n**Hub Kanalı:** <#{self.hub_id}>\n**Kategori:** <#{self.category_id}>",
+            title=t("setup.voice.saved_title", loc),
+            description=t("setup.voice.saved_body", loc, hub=self.hub_id, category=self.category_id),
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="✨ Hızlı Kurulum", style=discord.ButtonStyle.primary, emoji="✨", row=2)
-    async def quick_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def quick_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         guild = interaction.guild
-        
-        category = await guild.create_category("🎙️ Özel Odalar", reason="Özel Ses Hızlı Kurulum")
+
+        category = await guild.create_category("🎙️ Özel Odalar", reason="Private voice quick setup")
         hub_channel = await guild.create_voice_channel(name="➕ Oda Oluştur", category=category)
-        
-        await self.bot.db.execute("INSERT OR REPLACE INTO private_voice_hubs (guild_id, hub_id, category_id) VALUES (?, ?, ?)", 
+
+        await self.bot.db.execute("INSERT OR REPLACE INTO private_voice_hubs (guild_id, hub_id, category_id) VALUES (?, ?, ?)",
                                   str(guild.id), str(hub_channel.id), str(category.id))
-                                  
+
         embed = discord.Embed(
-            title="🎙️ Özel Ses Odaları",
-            description="✅ Hızlı kurulum tamamlandı!\n\nKullanıcılar `➕ Oda Oluştur` kanalına katıldığında otomatik olarak kendilerine ait yönetilebilir odalar açılacaktır.",
+            title=t("setup.voice.saved_title", loc),
+            description=t("setup.voice.quick_done_body", loc),
             color=discord.Color.green()
         )
         await interaction.edit_original_response(embed=embed, view=None)
 
-    @discord.ui.button(label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=2)
-    async def reset_setup(self, interaction: discord.Interaction, button: discord.ui.Button):
+    async def _reset_setup_impl(self, interaction: discord.Interaction):
         guild_id = str(interaction.guild.id)
 
         async def _do_reset(it):
+            loc = await _resolve_loc(self.bot, it)
             await self.bot.db.execute("DELETE FROM private_voice_hubs WHERE guild_id=?", guild_id)
             embed = discord.Embed(
-                title="🗑️ Özel Ses Sistemi Sıfırlandı",
-                description="Özel ses odası (hub) bağlantısı veritabanından silindi.",
+                title=t("setup.voice.reset_done_title", loc),
+                description=t("setup.voice.reset_done_body", loc),
                 color=discord.Color.red()
             )
             await it.edit_original_response(embed=embed, view=None)
 
         await _ask_reset_confirm(
             interaction, self, _do_reset,
-            "🗑️ Özel Ses Sistemi Sıfırlansın mı?",
-            "Özel ses odası (hub) bağlantısı veritabanından silinecek.")
+            "setup.voice.reset_confirm_title",
+            "setup.voice.reset_confirm_body")
 
 
 class LevelNotificationSelect(discord.ui.ChannelSelect):
