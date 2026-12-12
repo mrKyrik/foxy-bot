@@ -2293,3 +2293,12 @@ Bitis kapisi: `C:/Python314/python.exe -m pytest -q` -> 1401 passed, 7 skipped, 
 - Doğrulama: hedefli paket 125 passed; tam suite `pytest -q` → 1451 passed, 7 skipped, 0 failed;
   `compileall` temiz; en/tr anahtar paritesi 240=240 (`test_i18n_core` yeşil).
 
+
+## I18N-DE t_88ea0782 — mod + automod + perm (DE)
+- `git merge night/final5-i18n-integration` calistirildi (temiz, push yok).
+- Kapsam: en.json `mod`=268, `automod`=81, `perm`=67 anahtar; de.json yoktu, yalniz bu uc top-level alanla olusturuldu.
+- Ceviri: 4 paralel parca (mod 0-133, mod 134-267, automod, perm) dogal Almanca; placeholder/format-spec/emoji/markdown/code-span/URL-mention/komut adlari korundu.
+- Dogrulama (python, scratch script): (1) de.json gecerli JSON; (2) en<->de anahtar kumesi birebir (missing/extra yok); (3) placeholder kumesi her anahtarda ayni (0 mismatch).
+  - mod: 268/268, automod: 81/81, perm: 67/67.
+  - EN ile birebir ayni kalanlar (13+15+2): komut syntax'i (usage_*), code-span icerigi (`Active`, whitelist komutlari) ve Almancada da ayni sozcukler (Moderator, Filter, Server, Status, Domain).
+- Kod dosyasina dokunulmadi; yalnizca locales/de.json.
