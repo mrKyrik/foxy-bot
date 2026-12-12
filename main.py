@@ -1193,6 +1193,18 @@ async def main():
     bot.db = Database()
     await bot.db.init()
 
+    # FINAL5 permission-key migration: rename legacy command_permissions
+    # root keys (old Turkish -> new) once, idempotently. The helper never
+    # raises; the guard here keeps startup unblocked even if the import
+    # or call itself fails.
+    try:
+        from core.checks import migrate_permission_keys
+
+        _migrated = await migrate_permission_keys(bot.db)
+        log.info("Permission-key migration done (%d rename pairs applied).", _migrated)
+    except Exception:
+        log.exception("Permission-key migration failed; startup continues")
+
     async with bot:
         try:
             await load_cogs()
