@@ -13,6 +13,9 @@ Surfaces (FINAL5-G1 grouping):
 - Prefix (English primary names): `f.permission add|remove|list`,
   `f.command-disable`, `f.command-enable`,
   `f.panel-permission add|remove|list`.
+- Category permissions (CATPERM): hybrid group `category-permissions`
+  (TR alias `kategori-izinleri`) with `sync` (alias senkronize) and
+  `set-role` (alias rol-ayarla); slash `/category-permissions sync|set-role`.
 - Legacy Turkish names stay forever as aliases: `f.yetki ekle|kaldir|
   listele`, `f.komut-kapat`, `f.komut-ac`, `f.panel-yetki ekle|sil|
   listele`, plus `f.permission command-disable` style paths.
@@ -23,6 +26,8 @@ the new roots is the integration card's job (old->new list recorded in
 docs/night-shift/WALKTHROUGH.md).
 """
 
+import asyncio
+import inspect
 import json
 import logging
 
@@ -69,6 +74,199 @@ async def _send(ctx: commands.Context, ephemeral: bool = True, **kwargs):
     if interaction is not None:
         return await interaction.followup.send(ephemeral=ephemeral, **kwargs)
     return await ctx.send(**kwargs)
+
+
+# --- Category permissions (CATPERM): sync + role visibility ----------------
+
+_VISIBILITY_TRUE = {"ac", "aç", "true", "1", "view", "open", "goster", "göster"}
+_VISIBILITY_FALSE = {"kapat", "false", "0", "hide", "close", "gizle"}
+
+
+def _parse_visibility(value):
+    """Map a visibility token (ac/kapat, also EN synonyms) to True/False/None."""
+    if isinstance(value, bool):
+        return value
+    token = str(getattr(value, "value", value) or "").strip().lower()
+    if token in _VISIBILITY_TRUE:
+        return True
+    if token in _VISIBILITY_FALSE:
+        return False
+    return None
+
+
+def _is_category_channel(channel) -> bool:
+    """True for a real CategoryChannel (structural fallback for test fakes)."""
+    if isinstance(channel, discord.CategoryChannel):
+        return True
+    return isinstance(getattr(channel, "channels", None), (list, tuple))
+
+
+def _validate_category(channel):
+    """Return a Turkish error message when `channel` is not a category, else None."""
+    if channel is None:
+        return "Bir kategori seçmelisiniz."
+    if not _is_category_channel(channel):
+        return "Seçtiğiniz kanal bir kategori değil. Lütfen bir kategori seçin."
+    return None
+
+
+def _category_channels(category):
+    """Channels under a category as a list ([] when absent/empty)."""
+    return list(getattr(category, "channels", None) or [])
+
+
+def _category_overwrites(category):
+    """Category permission overwrites as a {target: overwrite} dict copy."""
+    overwrites = getattr(category, "overwrites", None) or {}
+    try:
+        return dict(overwrites)
+    except (TypeError, ValueError):
+        return {}
+
+
+def _copy_overwrite(overwrite):
+    """Copy a PermissionOverwrite (True/False/None per flag preserved).
+
+    This discord.py version has no ``to_dict()`` on PermissionOverwrite, so
+    rebuild from ``Permissions.VALID_FLAGS``. Dict / duck-typed inputs are
+    tolerated for test fakes.
+    """
+    if isinstance(overwrite, dict):
+        values = {k: v for k, v in overwrite.items() if k in discord.Permissions.VALID_FLAGS}
+        return discord.PermissionOverwrite(**values)
+    values = {}
+    for flag in discord.Permissions.VALID_FLAGS:
+        if hasattr(overwrite, flag):
+            values[flag] = getattr(overwrite, flag)
+    if isinstance(overwrite, discord.PermissionOverwrite) or values:
+        return discord.PermissionOverwrite(**values)
+    return overwrite
+
+
+def _channel_label(channel) -> str:
+    name = getattr(channel, "name", None)
+    if name:
+        return f"#{name}"
+    ch_id = getattr(channel, "id", None)
+    return f"<#{ch_id}>" if ch_id is not None else str(channel)
+
+
+async def _maybe_await(result):
+    if inspect.isawaitable(result):
+        return await result
+    return result
+
+
+async def _apply_overwrites_to_channels(category, *, delay: float = 0.5,
+                                        on_progress=None, sleep=None):
+    """Copy the category's overwrites onto every channel under it.
+
+    Pure application logic (no command/context): per channel, per target,
+    ``channel.set_permissions(target, overwrite=<copy>)``. Waits ``delay``
+    seconds BETWEEN channels. A failing channel is collected and iteration
+    continues. ``on_progress(done, total, channel)`` is awaited/called after
+    each channel when given. Returns ``(applied_count, failures)`` where
+    failures is a list of ``(label, error)`` tuples.
+    """
+    sleep = sleep or asyncio.sleep
+    overwrites = list(_category_overwrites(category).items())
+    channels = _category_channels(category)
+    total = len(channels)
+    applied = 0
+    failures = []
+    for index, channel in enumerate(channels):
+        if index > 0:
+            await sleep(delay)
+        try:
+            for target, overwrite in overwrites:
+                await channel.set_permissions(target, overwrite=_copy_overwrite(overwrite))
+            applied += 1
+        except Exception as exc:  # per-channel: collect, never abort the run
+            failures.append((_channel_label(channel), str(exc)))
+        if on_progress is not None:
+            await _maybe_await(on_progress(index + 1, total, channel))
+    return applied, failures
+
+
+async def _apply_role_visibility(category, role, view, *, delay: float = 0.5,
+                                 on_progress=None, sleep=None):
+    """Set ``view_channel=view`` for ``role`` on category + all its channels."""
+    sleep = sleep or asyncio.sleep
+    targets = [category, *_category_channels(category)]
+    total = len(targets)
+    applied = 0
+    failures = []
+    for index, target in enumerate(targets):
+        if index > 0:
+            await sleep(delay)
+        try:
+            await target.set_permissions(role, view_channel=view)
+            applied += 1
+        except Exception as exc:  # per-target: collect, never abort the run
+            failures.append((_channel_label(target), str(exc)))
+        if on_progress is not None:
+            await _maybe_await(on_progress(index + 1, total, target))
+    return applied, failures
+
+
+class CategorySyncConfirmView(discord.ui.View):
+    """One-shot owner-only confirmation for category-permissions sync.
+
+    Nothing is changed until the confirm button runs ``on_confirm``; cancel
+    (or timeout) leaves every channel untouched. The first click claims the
+    view (``_done`` set before awaiting ``on_confirm``) so a double-click
+    cannot run the sync twice.
+    """
+
+    def __init__(self, owner_id, category, on_confirm=None, timeout=120) -> None:
+        super().__init__(timeout=timeout)
+        self.owner_id = owner_id
+        self.category = category
+        self.on_confirm = on_confirm
+        self.confirmed = False
+        self._done = False
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
+            await interaction.response.send_message(
+                "❌ Bu onayı yalnızca komutu çalıştıran kişi kullanabilir.", ephemeral=True)
+            return False
+        return True
+
+    def _disable_children(self) -> None:
+        for child in self.children:
+            child.disabled = True
+
+    @discord.ui.button(label="✅ Evet, senkronize et", style=discord.ButtonStyle.danger)
+    async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if self._done:
+            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+        self._done = True
+        self.confirmed = True
+        self.stop()
+        self._disable_children()
+        if self.on_confirm is not None:
+            await self.on_confirm(interaction)
+
+    @discord.ui.button(label="❌ Vazgeç", style=discord.ButtonStyle.secondary)
+    async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if self._done:
+            return await interaction.followup.send("Bu onay zaten kullanıldı.", ephemeral=True)
+        self._done = True
+        self.confirmed = False
+        self.stop()
+        self._disable_children()
+        try:
+            message = getattr(interaction, "message", None)
+            if message is not None:
+                await message.edit(
+                    content="↩️ Senkronizasyon iptal edildi; hiçbir kanalda değişiklik yapılmadı.",
+                    view=None,
+                )
+        except discord.HTTPException:
+            pass
 
 
 
@@ -398,6 +596,168 @@ class Permissions(commands.Cog):
             embed.add_field(name=f"Yetki: {perm_level.capitalize()}", value=mention, inline=False)
 
         await _send(ctx, embed=embed)
+
+    # --- Category permissions (CATPERM) ------------------------------------
+
+    @commands.hybrid_group(
+        name="category-permissions",
+        aliases=["kategori-izinleri"],
+        invoke_without_command=True,
+        description="Sync a category's permission overwrites to its channels / set a role's visibility",
+    )
+    @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    async def category_permissions_group(self, ctx: commands.Context) -> None:
+        """Category permission management entry point: list the sub-commands.
+
+        **Usage:** `{prefix}category-permissions sync <kategori>` •
+        `{prefix}category-permissions set-role <kategori> <@rol> ac|kapat`
+        TR alias: `f.kategori-izinleri senkronize <kategori>` •
+        `f.kategori-izinleri rol-ayarla <kategori> <@rol> ac`"""
+        await ctx.defer(ephemeral=True)
+        embed = EmbedBuilder(
+            title="🛡️ Kategori İzinleri",
+            description=(
+                "`/category-permissions sync <kategori>`: kategorinin izinlerini altındaki "
+                "tüm kanallara kopyalar (onaylı).\\n"
+                "`/category-permissions set-role <kategori> <rol> ac|kapat`: rolün "
+                "görünürlüğünü kategoriye ve alt kanalların hepsine uygular.\\n"
+                "TR alias: `/kategori-izinleri senkronize|rol-ayarla` (prefix)."
+            ),
+            color=discord.Color.blue(),
+        ).build()
+        await _send(ctx, embed=embed)
+
+    @category_permissions_group.command(
+        name="sync",
+        aliases=["senkronize", "senkron"],
+        description="Kategorinin izin overwrite'larını altındaki tüm kanallara kopyalar (onaylı)",
+    )
+    @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.describe(kategori="İzinleri kopyalanacak kategori")
+    async def category_sync(self, ctx: commands.Context, kategori: discord.CategoryChannel):
+        """Copy a category's permission overwrites to all channels under it.
+
+        **Usage:** `{prefix}category-permissions sync <kategori>` •
+        `/category-permissions sync kategori:<kategori>`
+        TR alias: `f.kategori-izinleri senkronize <kategori>`. Nothing changes
+        until the ephemeral confirmation is approved."""
+        await ctx.defer(ephemeral=True)
+        error = _validate_category(kategori)
+        if error:
+            return await _send(ctx, embed=EmbedBuilder(
+                title="❌ Hata", description=error, color=discord.Color.red()).build())
+        channels = _category_channels(kategori)
+        if not channels:
+            return await _send(ctx, embed=EmbedBuilder(
+                title="ℹ️ Bilgi",
+                description=f"{_channel_label(kategori)} kategorisinin altında kanal bulunmuyor; senkronize edilecek bir şey yok.",
+                color=discord.Color.blue()).build())
+
+        async def _run_sync(interaction):
+            message = getattr(interaction, "message", None)
+
+            async def _progress(done, total, _channel):
+                if message is not None:
+                    try:
+                        await message.edit(
+                            content=f"⏳ Kategori izinleri senkronize ediliyor... **{done}/{total}** kanal işlendi.",
+                            view=None,
+                        )
+                    except discord.HTTPException:
+                        pass
+
+            applied, failures = await _apply_overwrites_to_channels(
+                kategori, on_progress=_progress)
+            lines = [f"✅ **{applied}/{len(channels)}** kanal senkronize edildi."]
+            if failures:
+                lines.append("\\n⚠️ Şu kanallara uygulanamadı:")
+                lines.extend(f"• {label} — `{err}`" for label, err in failures)
+            if message is not None:
+                try:
+                    await message.edit(content="\\n".join(lines), view=None)
+                    return
+                except discord.HTTPException:
+                    pass
+            await interaction.followup.send("\\n".join(lines), ephemeral=True)
+
+        view = CategorySyncConfirmView(ctx.author.id, kategori, on_confirm=_run_sync)
+        await _send(ctx, content=(
+            f"⚠️ **#{getattr(kategori, 'name', 'kategori')}** kategorisinin izinleri altındaki "
+            f"**{len(channels)} kanala** kopyalanacak. Kanala özel izinler kategorininkilerle "
+            f"değişecek. Emin misiniz?"
+        ), view=view)
+
+    @category_permissions_group.command(
+        name="set-role",
+        aliases=["rol-ayarla", "set_role"],
+        description="Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular",
+    )
+    @kumiho_check("owner")
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.choices(gorunum=[
+        app_commands.Choice(name="aç", value="ac"),
+        app_commands.Choice(name="kapat", value="kapat"),
+    ])
+    @app_commands.describe(
+        kategori="Görünürlüğün uygulanacağı kategori",
+        rol="Görünürlüğü ayarlanacak rol",
+        gorunum="ac (True) veya kapat (False)",
+    )
+    async def category_set_role(
+        self,
+        ctx: commands.Context,
+        kategori: discord.CategoryChannel,
+        rol: discord.Role,
+        gorunum: app_commands.Choice[str],
+    ):
+        """Set a role's view_channel overwrite on a category and all its channels.
+
+        **Usage:** `{prefix}category-permissions set-role <kategori> <@rol> ac|kapat` •
+        `/category-permissions set-role kategori:<kategori> rol:<rol> gorunum:ac`
+        TR alias: `f.kategori-izinleri rol-ayarla <kategori> <@rol> kapat`."""
+        await ctx.defer(ephemeral=True)
+        error = _validate_category(kategori)
+        if error:
+            return await _send(ctx, embed=EmbedBuilder(
+                title="❌ Hata", description=error, color=discord.Color.red()).build())
+        view_value = _parse_visibility(gorunum)
+        if view_value is None:
+            return await _send(ctx, embed=EmbedBuilder(
+                title="❌ Hata",
+                description="Geçersiz görünüm. `ac` (True) veya `kapat` (False) kullanın.",
+                color=discord.Color.red()).build())
+
+        channels = _category_channels(kategori)
+        total = 1 + len(channels)
+        message = await _send(ctx, content=f"⏳ Kategoriye ve {len(channels)} kanala uygulanıyor...")
+
+        async def _progress(done, _total, _target):
+            if message is not None:
+                try:
+                    await message.edit(content=f"⏳ Uygulanıyor... **{done}/{total}** işlendi.")
+                except discord.HTTPException:
+                    pass
+
+        applied, failures = await _apply_role_visibility(
+            kategori, rol, view_value, on_progress=_progress)
+        state = "açıldı" if view_value else "kapatıldı"
+        lines = [
+            f"✅ {rol.mention} rolü için görünürlük **{state}** "
+            f"({applied}/{total} hedef: kategori + {len(channels)} kanal)."
+        ]
+        if failures:
+            lines.append("\\n⚠️ Şu hedeflere uygulanamadı:")
+            lines.extend(f"• {label} — `{err}`" for label, err in failures)
+        text = "\\n".join(lines)
+        if message is not None:
+            try:
+                await message.edit(content=text)
+                return
+            except discord.HTTPException:
+                pass
+        await _send(ctx, content=text)
 
     # --- Prefix-only EN shims (no slash slot; same leaf bodies) ---
 
