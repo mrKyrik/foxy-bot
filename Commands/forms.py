@@ -116,7 +116,7 @@ class ReasonModal(discord.ui.Modal):
             try:
                 await dm_user.send(embed=dm_embed)
             except discord.Forbidden:
-                pass
+                log.warning("Form DM'i gonderilemedi, DM kapali olabilir (submitter_id=%s)", self.submitter_id)
 
 
 class FormAdminSettingsView(discord.ui.View):
