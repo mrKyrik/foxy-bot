@@ -35,6 +35,39 @@ _EXTRA_ADMINS = os.getenv("EXTRA_ADMIN_IDS", "")
 _ALLOWED_IDS: frozenset[int] = frozenset(int(i.strip()) for i in _EXTRA_ADMINS.split(",") if i.strip().isdigit())
 
 
+def _drop_utils_owner_alias() -> None:
+    """Remove the `owner` prefix alias from Utils' `owners` command.
+
+    FINAL5-G6: the `/owner` group takes the `owner` name. Utils loads
+    after this cog and its `owners` command carries aliases=["owner"],
+    which would raise CommandRegistrationError and take the whole Utils
+    cog (ping/about/avatar/banner/userinfo/owners) down with it. Dropping
+    that single alias keeps `f.owners` and `/owners` untouched; bare
+    `f.owner` now opens the owner group instead.
+
+    Note: the extension loader re-execs utils.py fresh, so this strip
+    covers direct import/add_cog paths; main.load_cogs retries the
+    Utils extension the same way for the loader path.
+    """
+    try:
+        from Commands.utils import Utils as _UtilsCog
+
+        owners_cmd = _UtilsCog.owners
+        aliases = list(getattr(owners_cmd, "aliases", []) or [])
+        if "owner" in aliases:
+            owners_cmd.aliases = [a for a in aliases if a != "owner"]
+            # Command.copy() rebuilds from __original_kwargs__, so clean both.
+            orig_kwargs = getattr(owners_cmd, "__original_kwargs__", None)
+            if isinstance(orig_kwargs, dict) and orig_kwargs.get("aliases"):
+                orig_kwargs["aliases"] = [a for a in orig_kwargs["aliases"] if a != "owner"]
+            log.info("Removed colliding 'owner' alias from Utils.owners (superseded by /owner group).")
+    except Exception:
+        log.warning("Could not pre-clean Utils.owners alias; Utils cog load may fail.", exc_info=True)
+
+
+_drop_utils_owner_alias()
+
+
 async def _send(ctx: commands.Context, ephemeral: bool = True, **kwargs):
     """Defer sonrası yanıt: slash'te followup (görünürlük korunur), prefix'te ctx.send."""
     interaction = getattr(ctx, "interaction", None)

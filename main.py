@@ -579,6 +579,28 @@ async def load_cogs() -> None:
         if register_help_slash_command(bot):
             log.info("Hybrid /help komutu kaydedildi (built-in help yerine).")
         await _load_cog_extensions()
+        # FINAL5-G6 alias collision: the /owner group (above) takes the
+        # `owner` name, but Utils.owners carries prefix alias "owner", so
+        # the Utils extension fails with CommandRegistrationError. The
+        # loader re-execs utils.py fresh, so an import-time strip cannot
+        # help there; strip the one alias on a freshly imported module
+        # and run its setup() directly (once, overflow window still on).
+        if "Utils" not in bot.cogs:
+            try:
+                import importlib
+
+                utils_module = importlib.import_module("Commands.utils")
+                owners_cmd = utils_module.Utils.owners
+                aliases = list(getattr(owners_cmd, "aliases", []) or [])
+                if "owner" in aliases:
+                    owners_cmd.aliases = [a for a in aliases if a != "owner"]
+                    orig_kwargs = getattr(owners_cmd, "__original_kwargs__", None)
+                    if isinstance(orig_kwargs, dict) and orig_kwargs.get("aliases"):
+                        orig_kwargs["aliases"] = [a for a in orig_kwargs["aliases"] if a != "owner"]
+                    await utils_module.setup(bot)
+                    log.info("Utils cog loaded after removing colliding 'owner' alias (FINAL5-G6).")
+            except Exception:
+                log.exception("Utils cog alias-collision retry failed (FINAL5-G6)")
     finally:
         bot.tree.add_command = _orig_tree_add
     if bot._slash_overflow:
