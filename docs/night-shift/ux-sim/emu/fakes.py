@@ -10,6 +10,15 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
+# FIX-R2-B4: outputs list of the act currently being dispatched.
+# Set by FakeInteraction (button/select/modal acts) and
+# InboundMessage (message acts) at act start; the engine runs acts
+# sequentially on one loop. The Dene retry re-dispatches the original
+# inbound message, whose own ``outputs`` still points at the earlier
+# message act's list — EmuContext capture must land on the *current*
+# act's list instead.
+_ACTIVE_OUTPUTS = None
+
 
 class FakeMessage:
     """Stand-in for the bot message a view lives on (interaction.message).
@@ -23,6 +32,7 @@ class FakeMessage:
         self.id = message_id
         self.state_message_id = state_message_id
         self.outputs = outputs
+        self.deleted = False
 
     async def edit(self, content=None, embed=None, view=None, **kwargs):
         self.outputs.append(
@@ -31,6 +41,16 @@ class FakeMessage:
              "ephemeral": bool(kwargs.get("ephemeral"))}
         )
         return self
+
+    async def delete(self, **kwargs):
+        # FIX-R2-B4 (R2-07): the suggestion "Dene" retry deletes the
+        # suggestion message (main.py try_again, catching only
+        # discord.HTTPException). Record the deletion on the fake
+        # itself; like InboundMessage.delete below, no output is
+        # appended (the engine would render it as a spurious empty
+        # bot message and the STATE row removal is engine scope).
+        self.deleted = True
+        return None
 
 
 class _Response:
@@ -87,6 +107,8 @@ class FakeInteraction:
         self.guild_locale = locale
         self.data = dict(data or {})
         self.outputs = outputs if outputs is not None else []
+        global _ACTIVE_OUTPUTS
+        _ACTIVE_OUTPUTS = self.outputs
         self.deferred = False
         self._ephemeral_response = False
         self.response = _Response(self)
@@ -182,6 +204,8 @@ class InboundMessage:
         self.channel = channel
         self.guild = guild
         self.outputs = outputs if outputs is not None else []
+        global _ACTIVE_OUTPUTS
+        _ACTIVE_OUTPUTS = self.outputs
         self.reference = reference
         self._state = SimpleNamespace(
             http=SimpleNamespace(), allowed_mentions=None)
@@ -243,7 +267,12 @@ try:
         """
 
         def _capture(self, content, kwargs):
-            outputs = getattr(self.message, "outputs", None)
+            # FIX-R2-B4: prefer the current act's outputs (see
+            # _ACTIVE_OUTPUTS) — a re-dispatched original message
+            # still carries the earlier act's list.
+            outputs = _ACTIVE_OUTPUTS
+            if outputs is None:
+                outputs = getattr(self.message, "outputs", None)
             if outputs is None:
                 outputs = []
                 self.message.outputs = outputs
@@ -260,10 +289,28 @@ try:
             )
             return FakeMessage(outputs)
 
+        def _patched_channel_send(self):
+            # FIX-R2-B4: the Dene retry re-dispatches the *original*
+            # inbound message (whose ``outputs`` list belongs to the
+            # earlier message act) via ``bot.process_commands``. When
+            # the engine has patched ``channel.send`` for the current
+            # act, delegate to it so the retry renders in this act;
+            # otherwise fall back to the message-outputs capture.
+            ch = getattr(self, "channel", None)
+            if ch is not None and "send" in getattr(ch, "__dict__", {}):
+                return ch.__dict__["send"]
+            return None
+
         async def send(self, content=None, **kwargs):
+            patched = self._patched_channel_send()
+            if patched is not None:
+                return await patched(content, **kwargs)
             return self._capture(content, kwargs)
 
         async def reply(self, content=None, *args, **kwargs):
+            patched = self._patched_channel_send()
+            if patched is not None:
+                return await patched(content, *args, **kwargs)
             return self._capture(content, kwargs)
 
         def typing(self, *args, **kwargs):
