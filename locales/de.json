@@ -3561,6 +3561,237 @@
     },
     "start": {
       "help": "Startet ein Gewinnspiel im aktuellen Kanal."
+    },
+    "8ball": {
+      "help": "Fragt die magische 8-Kugel."
+    },
+    "automod-whitelist-add": {
+      "help": "Fügt eine Domain zur Whitelist hinzu."
+    },
+    "automod-whitelist-remove": {
+      "help": "Entfernt eine Domain von der Whitelist."
+    },
+    "bite": {
+      "help": "Beißt jemanden."
+    },
+    "blush": {
+      "help": "Errötet."
+    },
+    "boop": {
+      "help": "Tippt jemandem auf die Nase."
+    },
+    "carpanpanel": {
+      "help": "Öffnet das Panel zum Entfernen des XP-Multiplikators (Select statt Rolle tippen)."
+    },
+    "cat": {
+      "help": "Holt ein zufälliges Katzenbild."
+    },
+    "choose": {
+      "help": "Lässt den Bot zwischen Optionen wählen."
+    },
+    "clearwarn": {
+      "help": "Legacy-Prefix-Alias für `/kayit uyari-sil` (gleiche Funktion)."
+    },
+    "coinflip": {
+      "help": "Wirft eine Münze."
+    },
+    "create_channel": {
+      "help": "Legacy-Prefix-Alias für `/kanal olustur` (gleiche Funktion)."
+    },
+    "cry": {
+      "help": "Weint."
+    },
+    "cuddle": {
+      "help": "Kuschelt mit jemandem."
+    },
+    "dance": {
+      "help": "Tanzt."
+    },
+    "delete_channel": {
+      "help": "Legacy-Prefix-Alias für `/kanal sil` (gleiche Funktion)."
+    },
+    "dog": {
+      "help": "Holt ein zufälliges Hundebild."
+    },
+    "fact": {
+      "help": "Zeigt einen zufälligen interessanten Fakt."
+    },
+    "farm-harvest": {
+      "help": "Erntet reife Pflanzen."
+    },
+    "farm-plant": {
+      "help": "Pflanzt Samen auf deiner Farm."
+    },
+    "farm-status": {
+      "help": "Zeigt den Status deiner Farm."
+    },
+    "farm-water": {
+      "help": "Bewässert deine Farm."
+    },
+    "formpanel": {
+      "help": "Öffnet das Panel zum Löschen von Formularen (Auswahl per Select, ohne ID-Eingabe)."
+    },
+    "forum-create": {
+      "help": "Erstellt einen neuen Forum-Kanal."
+    },
+    "forum-delete": {
+      "help": "Löscht einen Forum-Kanal."
+    },
+    "forum-post": {
+      "help": "Öffnet einen neuen Beitrag in einem Forum-Kanal."
+    },
+    "forum_create": {
+      "help": "Erstellt einen neuen Forum-Kanal (Prefix-Verknüpfung)."
+    },
+    "forum_delete": {
+      "help": "Löscht einen Forum-Kanal (Prefix-Verknüpfung)."
+    },
+    "forum_post": {
+      "help": "Öffnet einen neuen Beitrag in einem Forum-Kanal (Prefix-Verknüpfung)."
+    },
+    "forumpanel": {
+      "help": "Öffnet das Panel zum Löschen von Foren: Kanal wählen, per Name bestätigen, löschen."
+    },
+    "funpanel": {
+      "help": "Öffnet das Spaß-Panel: Aktion+Mitglied-Auswahl, 8-Ball- und Würfel-Modals."
+    },
+    "highfive": {
+      "help": "Gibt jemandem ein High Five."
+    },
+    "howaustic": {
+      "help": "Misst, wie autistisch jemand ist."
+    },
+    "howgay": {
+      "help": "Misst, wie schwul jemand ist."
+    },
+    "hug": {
+      "help": "Umarms jemanden."
+    },
+    "inventory-use": {
+      "help": "Verwendet einen nutzbaren Gegenstand aus dem Inventar."
+    },
+    "iq": {
+      "help": "Misst den IQ von jemandem."
+    },
+    "joke": {
+      "help": "Erzählt einen zufälligen Witz."
+    },
+    "kiss": {
+      "help": "Küsst jemanden."
+    },
+    "laugh": {
+      "help": "Lacht."
+    },
+    "lick": {
+      "help": "Leckt jemanden ab."
+    },
+    "love": {
+      "help": "Misst die Liebe zwischen zwei Nutzern."
+    },
+    "meme": {
+      "help": "Holt ein zufälliges Meme von Reddit."
+    },
+    "mock": {
+      "help": "Macht sich über eine Nachricht lustig."
+    },
+    "modlogs": {
+      "help": "Legacy-Prefix-Alias für `/kayit liste` (gleiche Funktion)."
+    },
+    "owner-ban": {
+      "help": "Bant oder entbannt einen Nutzer im Economy- oder Bot-System."
+    },
+    "panel-permission-add": {
+      "help": "Englischer Prefix-Alias für `/yetki panel-ekle`; altes `f.panel-yetki ekle` bleibt."
+    },
+    "panel-permission-list": {
+      "help": "Englischer Prefix-Alias für `/yetki panel-liste`; altes `f.panel-yetki listele` bleibt."
+    },
+    "panel-permission-remove": {
+      "help": "Englischer Prefix-Alias für `/yetki panel-sil`; altes `f.panel-yetki sil` bleibt."
+    },
+    "pat": {
+      "help": "Tätschelt jemanden."
+    },
+    "perk-color": {
+      "help": "Ändert die Farbe deiner obersten Rolle."
+    },
+    "perk-title": {
+      "help": "Passt deinen Kontotitel an."
+    },
+    "poke": {
+      "help": "Stupst jemanden an."
+    },
+    "punch": {
+      "help": "Schlägt jemanden."
+    },
+    "rage": {
+      "help": "Gibt einem Nutzer Ragebait-Punkte."
+    },
+    "rage-add": {
+      "help": "Fügt einem Nutzer Ragebait-Punkte hinzu."
+    },
+    "rage-list": {
+      "help": "Listet die konfigurierten Elemente auf."
+    },
+    "rage-remove": {
+      "help": "Entfernt Ragebait-Punkte von einem Nutzer."
+    },
+    "roll": {
+      "help": "Würfelt."
+    },
+    "rps": {
+      "help": "Spielt Schere-Stein-Papier."
+    },
+    "say": {
+      "help": "Lässt den Bot etwas sagen."
+    },
+    "slap": {
+      "help": "Ohrfeigt jemanden."
+    },
+    "ticket": {
+      "help": "Öffnet das Panel zur Einrichtung von Support-Tickets."
+    },
+    "ticket-add": {
+      "help": "Fügt ein Mitglied zum Ticket hinzu."
+    },
+    "ticket-remove": {
+      "help": "Entfernt ein Mitglied aus dem Ticket."
+    },
+    "tickle": {
+      "help": "Kitzelt jemanden."
+    },
+    "trivia": {
+      "help": "Stellt eine Quizfrage."
+    },
+    "vdeafen": {
+      "help": "Legacy-Prefix-Alias für `/ses deafen` (gleiche Funktion)."
+    },
+    "vdisconnect": {
+      "help": "Legacy-Prefix-Alias für `/ses disconnect` (gleiche Funktion)."
+    },
+    "vmove": {
+      "help": "Legacy-Prefix-Alias für `/ses move` (gleiche Funktion)."
+    },
+    "vmute": {
+      "help": "Legacy-Prefix-Alias für `/ses mute` (gleiche Funktion)."
+    },
+    "vundeafen": {
+      "help": "Legacy-Prefix-Alias für `/ses undeafen` (gleiche Funktion)."
+    },
+    "vunmute": {
+      "help": "Legacy-Prefix-Alias für `/ses unmute` (gleiche Funktion)."
+    },
+    "warns": {
+      "help": "Legacy-Prefix-Alias für `/kayit uyarilar` (gleiche Funktion)."
+    },
+    "wave": {
+      "help": "Winkt jemandem."
+    },
+    "whitelistpanel": {
+      "help": "Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select)."
+    },
+    "yeet": {
+      "help": "Wirft jemanden."
     }
   },
   "logsys": {
