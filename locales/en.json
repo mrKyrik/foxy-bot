@@ -1630,9 +1630,11 @@
       "setup_title": "🎫 Ticket System Setup"
     },
     "voice": {
+      "category_name": "🎙️ Private Rooms",
       "cat_placeholder": "📁 Select the category rooms will open in",
+      "hub_channel_name": "➕ Create Room",
       "hub_placeholder": "🎙️ Select the Room Hub Channel",
-      "quick_done_body": "✅ Quick setup complete!\n\nWhen users join the `➕ Oda Oluştur` channel, manageable rooms of their own will open automatically.",
+      "quick_done_body": "✅ Quick setup complete!\n\nWhen users join the `➕ Create Room` channel, manageable rooms of their own will open automatically.",
       "reset_confirm_body": "The private voice room (hub) link will be deleted from the database.",
       "reset_confirm_title": "🗑️ Reset the Private Voice System?",
       "reset_done_body": "The private voice room (hub) link was deleted from the database.",
@@ -2813,7 +2815,7 @@
     "setup_existing_field_value": "You can select a ready voice channel as the hub.",
     "setup_footer": "Kumiho • /oda-kurulum",
     "setup_quick_field_name": "Quick Setup",
-    "setup_quick_field_value": "The category and the `➕ Oda Oluştur` hub channel are created automatically.",
+    "setup_quick_field_value": "The category and the `➕ Create Room` hub channel are created automatically.",
     "setup_title": "🎙️ Private Voice Room Setup",
     "show_button": "Show Room",
     "tl_camera_off": "📵 turned off their camera.",
