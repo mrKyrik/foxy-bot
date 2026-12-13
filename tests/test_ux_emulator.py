@@ -241,9 +241,9 @@ def test_rank_reaches_real_callback_not_stub(emu):
     assert embed["title"] != "rank"
     assert "Bir şeyler ters gitti" not in embed["title"]
     # Pillow'lu ortamda kart PNG dosyasi olarak gider (embed basligi bos);
-    # emulator eki "[dosya eklentisi: ...]" olarak isaretler. Embed
+    # emulator eki "[attachment: ...]" olarak isaretler. Embed
     # fallback'inde ise baslikta "Seviye" olur. Ikisi de gercek karttir.
-    assert "Seviye" in embed["title"] or "dosya eklentisi" in embed["description"]
+    assert "Seviye" in embed["title"] or "attachment:" in embed["description"]
     md = emu.transcript(s)
     assert "gercek dispatch" in md and "STUB" not in md
 
