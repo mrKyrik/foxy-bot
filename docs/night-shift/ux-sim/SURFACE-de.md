@@ -89,7 +89,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **Befehlsliste:**
 - `f.kayit `: Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
 - `f.kick [user] [reason]`: Wirft ein Mitglied vom Server
-- `f.[modlogs|history|modlog] [user] [limit=10]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
 - `f.[modpanel|mod_panel] `: Öffnet das Moderator-Steuerungspanel mit Schaltflächen
 - `f.nuke [channel]`: Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
 - `f.purge [amount]`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
@@ -426,7 +426,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 - `f.kanal `: Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
 - `f.kayit `: Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
 - `f.kick [user] [reason]`: Wirft ein Mitglied vom Server
-- `f.[modlogs|history|modlog] [user] [limit=10]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
 - `f.[modpanel|mod_panel] `: Öffnet das Moderator-Steuerungspanel mit Schaltflächen
 - `f.nuke [channel]`: Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
 - `f.purge [amount]`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
@@ -690,7 +690,7 @@ f.leaderboard ```
 Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.
 - Basissignatur der Gruppe: ```json
 f.level ```
-- Verfügbare Unterbefehle: `level add` - Manually adds XP to a member.
+- Verfügbare Unterbefehle: `level add` - Fügt einem Mitglied manuell XP hinzu.
 `level channel_remove` - Deaktiviert den Kanal für Level-Up-Ankündigungen.
 `level channel_set` - Legt den Kanal für Level-Up-Ankündigungen fest.
 `level ignore_add` - Nimmt einen Kanal von XP-Gewinn aus.
@@ -700,7 +700,7 @@ f.level ```
 `level multiplier_remove` - Entfernt den XP-Multiplikator einer Rolle.
 `level rank_bg` - Erstellt einen temporären Link, um den Hintergrund deiner Rang-Karte auf der Website zu ändern.
 `level rank_color` - Ändert die Themenfarbe deiner Rang-Karte.
-`level remove` - Manually removes XP from a member.
+`level remove` - Entfernt manuell XP von einem Mitglied.
 `level reward_add` - Definiert eine Rollen-Belohnung für ein Level.
 `level reward_list` - Listet die definierten Rollen-Belohnungen für Level auf.
 `level reward_remove` - Entfernt die Rollen-Belohnung eines Levels.
@@ -1179,7 +1179,7 @@ f.ban [user] [reason]```
 `ban unban` - Hebt die Sperre eines gebannten Benutzers auf
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
-- Slash-Verwendung: `/ban`
+- Slash-Verwendung: `/ban [user] [reason]` (leer → Panel/Verwendung öffnet sich)
 - **Beispielergebnis (statische Fixture):**
   - **🔨 Mitglied gebannt**
   - - alex wurde vom Server gebannt. Grund: Beispielgrund
@@ -1472,8 +1472,8 @@ f.daily ```
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/daily`
 - **Beispielergebnis (statische Fixture):**
-  - **🎁 Tagesbonus**
-  - - **+500** Münzen gutgeschrieben. Kommen Sie morgen wieder!
+  - **🎁 Tagesbelohnung abgeholt**
+  - - **500 Münzen** verdient! Komm morgen für deine nächste Belohnung wieder.
 
 #### `f.dance`
 **🎮 dance 🎮**
@@ -1513,15 +1513,15 @@ f.db ```
 Datenbank-Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
 - Basissignatur der Gruppe: ```json
 f.db app ```
-- Verfügbare Unterbefehle: `db app accept` - Bewerbung angenommen: Schalter ein-/ausschalten.
-`db app create` - Bewerbung erstellt: Schalter ein-/ausschalten.
-`db app reject` - Bewerbung abgelehnt: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `db app accept` - Bewerbung angenommen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db app create` - Bewerbung erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db app reject` - Bewerbung abgelehnt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db app accept`
 **⚙️ db app accept ⚙️**
-Bewerbung angenommen: Schalter ein-/ausschalten.
+Bewerbung angenommen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db app accept <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1529,7 +1529,7 @@ f.db app accept <state>```
 
 #### `f.db app create`
 **⚙️ db app create ⚙️**
-Bewerbung erstellt: Schalter ein-/ausschalten.
+Bewerbung erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db app create <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1537,7 +1537,7 @@ f.db app create <state>```
 
 #### `f.db app reject`
 **⚙️ db app reject ⚙️**
-Bewerbung abgelehnt: Schalter ein-/ausschalten.
+Bewerbung abgelehnt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db app reject <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1548,14 +1548,14 @@ f.db app reject <state>```
 Datenbank-Schalter für Einladungs-Logs (Unterbefehle: create/use).
 - Basissignatur der Gruppe: ```json
 f.db invite ```
-- Verfügbare Unterbefehle: `db invite create` - Einladung erstellt: Schalter ein-/ausschalten.
-`db invite use` - Einladung verwendet: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `db invite create` - Einladung erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db invite use` - Einladung verwendet: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db invite create`
 **⚙️ db invite create ⚙️**
-Einladung erstellt: Schalter ein-/ausschalten.
+Einladung erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db invite create <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1563,7 +1563,7 @@ f.db invite create <state>```
 
 #### `f.db invite use`
 **⚙️ db invite use ⚙️**
-Einladung verwendet: Schalter ein-/ausschalten.
+Einladung verwendet: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db invite use <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1574,15 +1574,15 @@ f.db invite use <state>```
 Datenbank-Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
 - Basissignatur der Gruppe: ```json
 f.db mod ```
-- Verfügbare Unterbefehle: `db mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
-`db mod msg` - Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
-`db mod role` - Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `db mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db mod msg` - Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db mod role` - Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db mod channel`
 **⚙️ db mod channel ⚙️**
-Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
+Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db mod channel <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1590,7 +1590,7 @@ f.db mod channel <state>```
 
 #### `f.db mod msg`
 **⚙️ db mod msg ⚙️**
-Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
+Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db mod msg <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1598,7 +1598,7 @@ f.db mod msg <state>```
 
 #### `f.db mod role`
 **⚙️ db mod role ⚙️**
-Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
+Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db mod role <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1609,14 +1609,14 @@ f.db mod role <state>```
 Datenbank-Schalter für Rollen-Logs (Unterbefehle: add/remove).
 - Basissignatur der Gruppe: ```json
 f.db role ```
-- Verfügbare Unterbefehle: `db role add` - Rolle vergeben: Schalter ein-/ausschalten.
-`db role remove` - Rolle entfernt: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `db role add` - Rolle vergeben: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db role remove` - Rolle entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db role add`
 **⚙️ db role add ⚙️**
-Rolle vergeben: Schalter ein-/ausschalten.
+Rolle vergeben: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db role add <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1624,7 +1624,7 @@ f.db role add <state>```
 
 #### `f.db role remove`
 **⚙️ db role remove ⚙️**
-Rolle entfernt: Schalter ein-/ausschalten.
+Rolle entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db role remove <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1635,16 +1635,16 @@ f.db role remove <state>```
 Datenbank-Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update).
 - Basissignatur der Gruppe: ```json
 f.db server ```
-- Verfügbare Unterbefehle: `db server emoji` - Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
-`db server perm` - Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
-`db server role` - Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
-`db server update` - Server-Einstellungen: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `db server emoji` - Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db server perm` - Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db server role` - Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db server update` - Server-Einstellungen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db server emoji`
 **⚙️ db server emoji ⚙️**
-Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
+Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db server emoji <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1652,7 +1652,7 @@ f.db server emoji <state>```
 
 #### `f.db server perm`
 **⚙️ db server perm ⚙️**
-Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
+Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db server perm <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1660,7 +1660,7 @@ f.db server perm <state>```
 
 #### `f.db server role`
 **⚙️ db server role ⚙️**
-Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
+Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db server role <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1668,7 +1668,7 @@ f.db server role <state>```
 
 #### `f.db server update`
 **⚙️ db server update ⚙️**
-Server-Einstellungen: Schalter ein-/ausschalten.
+Server-Einstellungen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db server update <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1679,14 +1679,14 @@ f.db server update <state>```
 Datenbank-Schalter für Nachrichten-Logs (Unterbefehle: delete/edit).
 - Basissignatur der Gruppe: ```json
 f.db text ```
-- Verfügbare Unterbefehle: `db text delete` - Gelöschte Nachricht: Schalter ein-/ausschalten.
-`db text edit` - Bearbeitete Nachricht: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `db text delete` - Gelöschte Nachricht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db text edit` - Bearbeitete Nachricht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db text delete`
 **⚙️ db text delete ⚙️**
-Gelöschte Nachricht: Schalter ein-/ausschalten.
+Gelöschte Nachricht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db text delete <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1694,7 +1694,7 @@ f.db text delete <state>```
 
 #### `f.db text edit`
 **⚙️ db text edit ⚙️**
-Bearbeitete Nachricht: Schalter ein-/ausschalten.
+Bearbeitete Nachricht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db text edit <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1705,14 +1705,14 @@ f.db text edit <state>```
 Datenbank-Schalter für Ticket-Logs (Unterbefehle: close/create).
 - Basissignatur der Gruppe: ```json
 f.db ticket ```
-- Verfügbare Unterbefehle: `db ticket close` - Ticket geschlossen: Schalter ein-/ausschalten.
-`db ticket create` - Ticket erstellt: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `db ticket close` - Ticket geschlossen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db ticket create` - Ticket erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db ticket close`
 **⚙️ db ticket close ⚙️**
-Ticket geschlossen: Schalter ein-/ausschalten.
+Ticket geschlossen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db ticket close <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1720,7 +1720,7 @@ f.db ticket close <state>```
 
 #### `f.db ticket create`
 **⚙️ db ticket create ⚙️**
-Ticket erstellt: Schalter ein-/ausschalten.
+Ticket erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db ticket create <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1731,15 +1731,15 @@ f.db ticket create <state>```
 Datenbank-Schalter für Voice-Logs (Unterbefehle: join/stream/switch).
 - Basissignatur der Gruppe: ```json
 f.db voice ```
-- Verfügbare Unterbefehle: `db voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
-`db voice stream` - Kamera/Stream: Schalter ein-/ausschalten.
-`db voice switch` - Kanal gewechselt: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `db voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db voice stream` - Kamera/Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db voice switch` - Kanal gewechselt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db voice join`
 **⚙️ db voice join ⚙️**
-Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
+Sprachkanal betreten/verlassen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db voice join <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1747,7 +1747,7 @@ f.db voice join <state>```
 
 #### `f.db voice stream`
 **⚙️ db voice stream ⚙️**
-Kamera/Stream: Schalter ein-/ausschalten.
+Kamera/Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db voice stream <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1755,7 +1755,7 @@ f.db voice stream <state>```
 
 #### `f.db voice switch`
 **⚙️ db voice switch ⚙️**
-Kanal gewechselt: Schalter ein-/ausschalten.
+Kanal gewechselt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db voice switch <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1766,14 +1766,14 @@ f.db voice switch <state>```
 Datenbank-Schalter für Verwarnungs-Logs (Unterbefehle: add/remove).
 - Basissignatur der Gruppe: ```json
 f.db warn ```
-- Verfügbare Unterbefehle: `db warn add` - Verwarnung hinzugefügt: Schalter ein-/ausschalten.
-`db warn remove` - Verwarnung entfernt: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `db warn add` - Verwarnung hinzugefügt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`db warn remove` - Verwarnung entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db warn add`
 **⚙️ db warn add ⚙️**
-Verwarnung hinzugefügt: Schalter ein-/ausschalten.
+Verwarnung hinzugefügt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db warn add <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1781,7 +1781,7 @@ f.db warn add <state>```
 
 #### `f.db warn remove`
 **⚙️ db warn remove ⚙️**
-Verwarnung entfernt: Schalter ein-/ausschalten.
+Verwarnung entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.db warn remove <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2521,7 +2521,7 @@ f.[inventory|inv] [kullanici]```
 
 - Kurzform-Aliase: `inv`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
-- Slash-Verwendung: `/inventory`
+- Slash-Verwendung: `/inventory [kullanici]` (leer → Panel/Verwendung öffnet sich)
 - **Beispielergebnis (statische Fixture):**
   - **🎒 Inventar**
   - - 🗡️ Eisenschwert x1
@@ -2641,13 +2641,14 @@ f.kayit ```
 **🔨 kayit liste 🔨**
 Listet den Verlauf der Moderationsaktionen des Servers.
 - Syntaxformat: ```
-f.kayit [liste|modlogs|history|modlog] [user] [limit=10]```
+f.kayit [liste|modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `modlogs` `history` `modlog`
 *Parameter-Notation: <required_argument> | [optional_argument]*
-- Slash-Verwendung: `/kayit liste [user] [limit]` (leer → Panel/Verwendung öffnet sich)
+- Slash-Verwendung: `/kayit liste [user] [limit] [donem: 7g|30g|hepsi]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Nur Einträge dieses Mitglieds anzeigen
   - `limit`: Anzahl der anzuzeigenden Einträge (höchstens 25)
+  - `donem`: Zeitraumfilter: 7g, 30g oder hepsi (alle)
 - **Beispielergebnis (statische Fixture):**
   - **📜 Mod-Log — alex**
   - - **warn** • 2026-12-01 12:00
@@ -2778,7 +2779,7 @@ f.leaderboard xp ```
 Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.
 - Basissignatur der Gruppe: ```json
 f.level ```
-- Verfügbare Unterbefehle: `level add` - Manually adds XP to a member.
+- Verfügbare Unterbefehle: `level add` - Fügt einem Mitglied manuell XP hinzu.
 `level channel_remove` - Deaktiviert den Kanal für Level-Up-Ankündigungen.
 `level channel_set` - Legt den Kanal für Level-Up-Ankündigungen fest.
 `level ignore_add` - Nimmt einen Kanal von XP-Gewinn aus.
@@ -2788,7 +2789,7 @@ f.level ```
 `level multiplier_remove` - Entfernt den XP-Multiplikator einer Rolle.
 `level rank_bg` - Erstellt einen temporären Link, um den Hintergrund deiner Rang-Karte auf der Website zu ändern.
 `level rank_color` - Ändert die Themenfarbe deiner Rang-Karte.
-`level remove` - Manually removes XP from a member.
+`level remove` - Entfernt manuell XP von einem Mitglied.
 `level reward_add` - Definiert eine Rollen-Belohnung für ein Level.
 `level reward_list` - Listet die definierten Rollen-Belohnungen für Level auf.
 `level reward_remove` - Entfernt die Rollen-Belohnung eines Levels.
@@ -2802,16 +2803,14 @@ f.level ```
 
 #### `f.level add`
 **⭐ level add ⭐**
-Manually adds XP to a member.
-
-**Usage:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`
+Fügt einem Mitglied manuell XP hinzu.
 - Syntaxformat: ```
 f.level add <member> <amount>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level add <member> <amount>`
-  - `member`: XP eklenecek üye
-  - `amount`: Eklenecek XP miktarı (0'dan büyük)
+  - `member`: Mitglied, dem XP hinzugefügt wird
+  - `amount`: Hinzuzufügende XP-Menge (größer als 0)
 
 #### `f.level channel_remove`
 **⭐ level channel_remove ⭐**
@@ -2830,7 +2829,7 @@ f.level channel_set <channel>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level channel_set <channel>`
-  - `channel`: Seviye atlama mesajlarının gönderileceği kanal
+  - `channel`: Kanal, in dem Level-up-Nachrichten gesendet werden
 
 #### `f.level ignore_add`
 **⭐ level ignore_add ⭐**
@@ -2841,7 +2840,7 @@ f.level [ignore_add|ignore] [channel]```
 - Kurzform-Aliase: `ignore`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level ignore_add [channel]` (leer → Panel/Verwendung öffnet sich)
-  - `channel`: XP kazanımından muaf tutulacak kanal (boşsa bu kanal)
+  - `channel`: Kanal, der vom XP-Gewinn ausgenommen wird (leer = dieser Kanal)
 
 #### `f.level ignore_remove`
 **⭐ level ignore_remove ⭐**
@@ -2852,7 +2851,7 @@ f.level [ignore_remove|unignore] [channel]```
 - Kurzform-Aliase: `unignore`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level ignore_remove [channel]` (leer → Panel/Verwendung öffnet sich)
-  - `channel`: XP muafiyeti kaldırılacak kanal (boşsa bu kanal)
+  - `channel`: Kanal, dessen XP-Ausnahme entfernt wird (leer = dieser Kanal)
 
 #### `f.level multiplier_add`
 **⭐ level multiplier_add ⭐**
@@ -2901,20 +2900,18 @@ f.level rank_color <hex_code>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level rank_color <hex_code>`
-  - `hex_code`: Tema rengi HEX kodu (örn. #FF5733 veya #F53)
+  - `hex_code`: HEX-Code der Themenfarbe (z. B. #FF5733 oder #F53)
 
 #### `f.level remove`
 **⭐ level remove ⭐**
-Manually removes XP from a member.
-
-**Usage:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`
+Entfernt manuell XP von einem Mitglied.
 - Syntaxformat: ```
 f.level remove <member> <amount>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level remove <member> <amount>`
-  - `member`: XP silinecek üye
-  - `amount`: Silinecek XP miktarı (0'dan büyük)
+  - `member`: Mitglied, von dem XP entfernt wird
+  - `amount`: Zu entfernende XP-Menge (größer als 0)
 
 #### `f.level reward_add`
 **⭐ level reward_add ⭐**
@@ -2967,8 +2964,8 @@ f.level xp_rate_set <min_xp> <max_xp>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level xp_rate_set <min_xp> <max_xp>`
-  - `min_xp`: Mesaj başına en az kazanılacak XP
-  - `max_xp`: Mesaj başına en çok kazanılacak XP
+  - `min_xp`: Mindest-XP pro Nachricht
+  - `max_xp`: Maximal-XP pro Nachricht
 
 #### `f.lick`
 **🎮 lick 🎮**
@@ -3009,15 +3006,15 @@ f.log ```
 Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
 - Basissignatur der Gruppe: ```json
 f.log app ```
-- Verfügbare Unterbefehle: `log app accept` - Bewerbung angenommen: Schalter ein-/ausschalten.
-`log app create` - Bewerbung erstellt: Schalter ein-/ausschalten.
-`log app reject` - Bewerbung abgelehnt: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `log app accept` - Bewerbung angenommen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log app create` - Bewerbung erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log app reject` - Bewerbung abgelehnt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log app accept`
 **⚙️ log app accept ⚙️**
-Bewerbung angenommen: Schalter ein-/ausschalten.
+Bewerbung angenommen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log app accept <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3025,7 +3022,7 @@ f.log app accept <state>```
 
 #### `f.log app create`
 **⚙️ log app create ⚙️**
-Bewerbung erstellt: Schalter ein-/ausschalten.
+Bewerbung erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log app create <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3033,7 +3030,7 @@ f.log app create <state>```
 
 #### `f.log app reject`
 **⚙️ log app reject ⚙️**
-Bewerbung abgelehnt: Schalter ein-/ausschalten.
+Bewerbung abgelehnt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log app reject <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3044,14 +3041,14 @@ f.log app reject <state>```
 Schalter für Einladungs-Logs (Unterbefehle: create/use).
 - Basissignatur der Gruppe: ```json
 f.log invite ```
-- Verfügbare Unterbefehle: `log invite create` - Einladung erstellt: Schalter ein-/ausschalten.
-`log invite use` - Einladung verwendet: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `log invite create` - Einladung erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log invite use` - Einladung verwendet: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log invite create`
 **⚙️ log invite create ⚙️**
-Einladung erstellt: Schalter ein-/ausschalten.
+Einladung erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log invite create <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3059,7 +3056,7 @@ f.log invite create <state>```
 
 #### `f.log invite use`
 **⚙️ log invite use ⚙️**
-Einladung verwendet: Schalter ein-/ausschalten.
+Einladung verwendet: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log invite use <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3070,15 +3067,15 @@ f.log invite use <state>```
 Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
 - Basissignatur der Gruppe: ```json
 f.log mod ```
-- Verfügbare Unterbefehle: `log mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
-`log mod msg` - Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
-`log mod role` - Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `log mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log mod msg` - Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log mod role` - Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log mod channel`
 **⚙️ log mod channel ⚙️**
-Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
+Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log mod channel <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3086,7 +3083,7 @@ f.log mod channel <state>```
 
 #### `f.log mod msg`
 **⚙️ log mod msg ⚙️**
-Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
+Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log mod msg <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3094,7 +3091,7 @@ f.log mod msg <state>```
 
 #### `f.log mod role`
 **⚙️ log mod role ⚙️**
-Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
+Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log mod role <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3105,14 +3102,14 @@ f.log mod role <state>```
 Schalter für Rollen-Logs (Unterbefehle: add/remove).
 - Basissignatur der Gruppe: ```json
 f.log role ```
-- Verfügbare Unterbefehle: `log role add` - Rolle vergeben: Schalter ein-/ausschalten.
-`log role remove` - Rolle entfernt: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `log role add` - Rolle vergeben: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log role remove` - Rolle entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log role add`
 **⚙️ log role add ⚙️**
-Rolle vergeben: Schalter ein-/ausschalten.
+Rolle vergeben: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log role add <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3120,7 +3117,7 @@ f.log role add <state>```
 
 #### `f.log role remove`
 **⚙️ log role remove ⚙️**
-Rolle entfernt: Schalter ein-/ausschalten.
+Rolle entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log role remove <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3131,16 +3128,16 @@ f.log role remove <state>```
 Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update).
 - Basissignatur der Gruppe: ```json
 f.log server ```
-- Verfügbare Unterbefehle: `log server emoji` - Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
-`log server perm` - Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
-`log server role` - Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
-`log server update` - Server-Einstellungen: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `log server emoji` - Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log server perm` - Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log server role` - Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log server update` - Server-Einstellungen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log server emoji`
 **⚙️ log server emoji ⚙️**
-Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
+Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log server emoji <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3148,7 +3145,7 @@ f.log server emoji <state>```
 
 #### `f.log server perm`
 **⚙️ log server perm ⚙️**
-Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
+Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log server perm <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3156,7 +3153,7 @@ f.log server perm <state>```
 
 #### `f.log server role`
 **⚙️ log server role ⚙️**
-Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
+Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log server role <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3164,7 +3161,7 @@ f.log server role <state>```
 
 #### `f.log server update`
 **⚙️ log server update ⚙️**
-Server-Einstellungen: Schalter ein-/ausschalten.
+Server-Einstellungen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log server update <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3186,14 +3183,14 @@ f.log set <log_type> <channel>```
 Schalter für Nachrichten-Logs (Unterbefehle: delete/edit).
 - Basissignatur der Gruppe: ```json
 f.log text ```
-- Verfügbare Unterbefehle: `log text delete` - Gelöschte Nachricht: Schalter ein-/ausschalten.
-`log text edit` - Bearbeitete Nachricht: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `log text delete` - Gelöschte Nachricht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log text edit` - Bearbeitete Nachricht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log text delete`
 **⚙️ log text delete ⚙️**
-Gelöschte Nachricht: Schalter ein-/ausschalten.
+Gelöschte Nachricht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log text delete <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3201,7 +3198,7 @@ f.log text delete <state>```
 
 #### `f.log text edit`
 **⚙️ log text edit ⚙️**
-Bearbeitete Nachricht: Schalter ein-/ausschalten.
+Bearbeitete Nachricht: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log text edit <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3212,14 +3209,14 @@ f.log text edit <state>```
 Schalter für Ticket-Logs (Unterbefehle: close/create).
 - Basissignatur der Gruppe: ```json
 f.log ticket ```
-- Verfügbare Unterbefehle: `log ticket close` - Ticket geschlossen: Schalter ein-/ausschalten.
-`log ticket create` - Ticket erstellt: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `log ticket close` - Ticket geschlossen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log ticket create` - Ticket erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log ticket close`
 **⚙️ log ticket close ⚙️**
-Ticket geschlossen: Schalter ein-/ausschalten.
+Ticket geschlossen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log ticket close <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3227,7 +3224,7 @@ f.log ticket close <state>```
 
 #### `f.log ticket create`
 **⚙️ log ticket create ⚙️**
-Ticket erstellt: Schalter ein-/ausschalten.
+Ticket erstellt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log ticket create <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3238,15 +3235,15 @@ f.log ticket create <state>```
 Schalter für Voice-Logs (Unterbefehle: join/stream/switch).
 - Basissignatur der Gruppe: ```json
 f.log voice ```
-- Verfügbare Unterbefehle: `log voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
-`log voice stream` - Kamera/Stream: Schalter ein-/ausschalten.
-`log voice switch` - Kanal gewechselt: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `log voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log voice stream` - Kamera/Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log voice switch` - Kanal gewechselt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log voice join`
 **⚙️ log voice join ⚙️**
-Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
+Sprachkanal betreten/verlassen: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log voice join <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3254,7 +3251,7 @@ f.log voice join <state>```
 
 #### `f.log voice stream`
 **⚙️ log voice stream ⚙️**
-Kamera/Stream: Schalter ein-/ausschalten.
+Kamera/Stream: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log voice stream <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3262,7 +3259,7 @@ f.log voice stream <state>```
 
 #### `f.log voice switch`
 **⚙️ log voice switch ⚙️**
-Kanal gewechselt: Schalter ein-/ausschalten.
+Kanal gewechselt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log voice switch <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3273,14 +3270,14 @@ f.log voice switch <state>```
 Schalter für Verwarnungs-Logs (Unterbefehle: add/remove).
 - Basissignatur der Gruppe: ```json
 f.log warn ```
-- Verfügbare Unterbefehle: `log warn add` - Verwarnung hinzugefügt: Schalter ein-/ausschalten.
-`log warn remove` - Verwarnung entfernt: Schalter ein-/ausschalten.
+- Verfügbare Unterbefehle: `log warn add` - Verwarnung hinzugefügt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
+`log warn remove` - Verwarnung entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log warn add`
 **⚙️ log warn add ⚙️**
-Verwarnung hinzugefügt: Schalter ein-/ausschalten.
+Verwarnung hinzugefügt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log warn add <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3288,7 +3285,7 @@ f.log warn add <state>```
 
 #### `f.log warn remove`
 **⚙️ log warn remove ⚙️**
-Verwarnung entfernt: Schalter ein-/ausschalten.
+Verwarnung entfernt: Schalter ein-/ausschalten. Akzeptierte Werte: `on`/`off`.
 - Syntaxformat: ```
 f.log warn remove <state>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3380,7 +3377,7 @@ f.mock [message]```
 **🔨 modlogs 🔨**
 Legacy prefix alias for `/kayit liste` (same leaf body).
 - Syntaxformat: ```
-f.[modlogs|history|modlog] [user] [limit=10]```
+f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `history` `modlog`
 *Parameter-Notation: <required_argument> | [optional_argument]*
@@ -3705,7 +3702,7 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 
 - Kurzform-Aliase: `ragebait` `rb`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
-- Slash-Verwendung: `/rage`
+- Slash-Verwendung: `/rage [member] [amount]` (leer → Panel/Verwendung öffnet sich)
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
   - - `rage` wurde ausgeführt; das Ergebnis wurde gezeigt.
@@ -3797,8 +3794,9 @@ f.[room-setup|oda|oda-kurulum] ```
   - **🎙️ Einrichtung privater Voice-Räume**
   - - Verwende **Schnelleinrichtung**, um die erforderliche Kategorie und den Kanal sofort zu erstellen.
   - - Um einen vorhandenen Voice-Kanal zu konfigurieren, verwende die Schaltfläche **Vorhandenen Kanal setzen**.
-  - - Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Oda Oluştur` werden automatisch erstellt.
+  - - Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Raum erstellen` werden automatisch erstellt.
   - - Vorhandener Kanal: Du kannst einen fertigen Voice-Kanal als Hub auswählen.
+  - - ✅ Benutzerdefinierte Einrichtung abgeschlossen!
 
 #### `f.rps`
 **🎮 rps 🎮**
@@ -4038,7 +4036,7 @@ f.[suggest|oneri] [text]```
 
 - Kurzform-Aliase: `oneri`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
-- Slash-Verwendung: `/suggest`
+- Slash-Verwendung: `/suggest [text]` (leer → Panel/Verwendung öffnet sich)
 - **Beispielergebnis (statische Fixture):**
   - **💡 Vorschlag**
   - - Ihr Vorschlag wurde im Vorschlagskanal gepostet.
@@ -4053,6 +4051,9 @@ f.suggest approve [suggestion_id] [reason]```
 - Slash-Verwendung: `/suggest approve [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)
   - `reason`: Öneri sahibine gösterilecek yetkili notu (opsiyonel)
+- **Beispielergebnis (statische Fixture):**
+  - ✅ **Vorschlagsstatus aktualisiert**
+  - - Vorschlag #1 ist jetzt als **✅ Genehmigt** markiert.
 
 #### `f.suggest channel`
 **💡 suggest channel 💡**
@@ -4078,6 +4079,9 @@ f.suggest consider [suggestion_id] [reason]```
 - Slash-Verwendung: `/suggest consider [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `suggestion_id`: Değerlendirmeye alınacak önerinin numarası
   - `reason`: Öneri sahibine gösterilecek not (opsiyonel)
+- **Beispielergebnis (statische Fixture):**
+  - ✅ **Vorschlagsstatus aktualisiert**
+  - - Vorschlag #1 ist jetzt als **🔵 Wird erwogen** markiert.
 
 #### `f.suggest deny`
 **💡 suggest deny 💡**
@@ -4089,6 +4093,9 @@ f.suggest deny [suggestion_id] [reason]```
 - Slash-Verwendung: `/suggest deny [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `suggestion_id`: Reddedilecek önerinin numarası (yazarken öneriler gelir)
   - `reason`: Öneri sahibine gösterilecek ret sebebi (opsiyonel)
+- **Beispielergebnis (statische Fixture):**
+  - ✅ **Vorschlagsstatus aktualisiert**
+  - - Vorschlag #1 ist jetzt als **❌ Abgelehnt** markiert.
 
 #### `f.suggest send`
 **💡 suggest send 💡**
@@ -4100,6 +4107,9 @@ f.suggest [send|gonder] <metin>```
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest send <metin>`
   - `metin`: Öneri metni
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Dein Vorschlag wurde gesendet**
+  - - Vorschlag #1 wurde im Kanal <#2001> veröffentlicht. Du kannst mit 👍 / 👎 abstimmen.
 
 #### `f.sync`
 **⚙️ sync ⚙️**
@@ -4210,7 +4220,7 @@ f.timeout [user] [minutes] [reason]```
 `timeout untimeout` - Hebt die Auszeit eines Mitglieds auf
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
-- Slash-Verwendung: `/timeout`
+- Slash-Verwendung: `/timeout [user] [minutes] [reason]` (leer → Panel/Verwendung öffnet sich)
 - **Beispielergebnis (statische Fixture):**
   - **⏱️ Mitglied stummgeschaltet**
   - - alex wurde für 10 Minuten stummgeschaltet. Grund: Beispielgrund
@@ -4386,7 +4396,7 @@ f.[wallet|balance|bal] [kullanici]```
 
 - Kurzform-Aliase: `balance` `bal`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
-- Slash-Verwendung: `/wallet`
+- Slash-Verwendung: `/wallet [kullanici]` (leer → Panel/Verwendung öffnet sich)
 - **Beispielergebnis (statische Fixture):**
   - **💰 Guthaben von alex**
   - - 🪙 Brieftasche: `1.250` Münzen
@@ -4696,8 +4706,9 @@ f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
   - **Beispielergebnis (statische Fixture):** **🎙️ Einrichtung privater Voice-Räume**
   - **Beispielergebnis (statische Fixture):** - Verwende **Schnelleinrichtung**, um die erforderliche Kategorie und den Kanal sofort zu erstellen.
   - **Beispielergebnis (statische Fixture):** - Um einen vorhandenen Voice-Kanal zu konfigurieren, verwende die Schaltfläche **Vorhandenen Kanal setzen**.
-  - **Beispielergebnis (statische Fixture):** - Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Oda Oluştur` werden automatisch erstellt.
+  - **Beispielergebnis (statische Fixture):** - Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Raum erstellen` werden automatisch erstellt.
   - **Beispielergebnis (statische Fixture):** - Vorhandener Kanal: Du kannst einen fertigen Voice-Kanal als Hub auswählen.
+  - **Beispielergebnis (statische Fixture):** - ✅ Benutzerdefinierte Einrichtung abgeschlossen!
 - `/olcu` — Spaß-Messbefehle: Schwulen-, Autismus-, IQ- und Liebes-Quote
   - **Beispielergebnis (statische Fixture):** **✅ Ergebnis**
   - **Beispielergebnis (statische Fixture):** - `olcu` wurde ausgeführt; das Ergebnis wurde gezeigt.
@@ -4731,7 +4742,7 @@ f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
 ### Einstieg zum Moderationspanel
 **🛡️ Moderator-Steuerungspanel**
 Bitte wähle unten die gewünschte Aktion aus. Zerstörerische Aktionen durchlaufen einen Bestätigungsschritt.
-- Mitgliederaktionen: Kicken • Sperren • Softban • Stumm/Stumm aufheben • Sperre aufheben • Verwarnen
+- Mitgliederaktionen: Kicken • Sperren • Softban • Stumm/Stumm aufheben • Sperre aufheben • Verwarnen • Verlauf
 - Kanalaktionen: Bereinigen • Nuke • Sperren/Entsperren • Slowmode
 *Kumiho • /modpanel*
 **Steuerung:**
@@ -4745,6 +4756,7 @@ Bitte wähle unten die gewünschte Aktion aus. Zerstörerische Aktionen durchlau
 - 🔒 Sperren/Entsperren
 - ⏳ Slowmode
 - ⚠️ Verwarnen
+- 📜 Verlauf
 
 #### Innere Abläufe des Moderationspanels (Mitgliederauswahl, Formulare, Bestätigung)
 **kick**
@@ -4845,6 +4857,13 @@ Diese Aktion kann möglicherweise nicht rückgängig gemacht werden. Bestätigst
 <@1003> wurde vom Server gesperrt.
 **Grund:** Beispielgrund
 Falls dies ein Fehler war, kannst du die Sperre unten mit **Rückgängig** aufheben.
+- ↩️ Rückgängig
+- ✖️ Schließen
+**timeout undo**
+**⏱️ Benutzer stumm geschaltet**
+<@1003> wurde für **10 Minuten** stumm geschaltet.
+**Grund:** Beispielgrund
+Falls das ein Fehler war, kannst du die Stummschaltung unten mit **Rückgängig** entfernen.
 - ↩️ Rückgängig
 - ✖️ Schließen
 
@@ -5066,6 +5085,23 @@ Tipp: Du kannst member-, guild- und mention-Platzhalter in geschweiften Klammern
 **Beispiel nach dem Speichern**
 **Begrüßung gespeichert**
 ✅ Begrüßungseinstellung gespeichert.
+**Statusübersicht — nach dem Speichern**
+**⚙️ Kumiho System-Einrichtungsmenü**
+Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
+
+📊 Systemstatus
+
+- Log-System: ✅ Installiert
+- Ticket-System: ✅ Installiert
+- Private Voice-Räume: ✅ Installiert
+- Level-System: ✅ Installiert
+- Bewerbungssystem: ✅ Installiert
+- Vorschlagssystem: ✅ Installiert
+- AutoMod: ✅ Installiert
+- Forum-Systeme: ✅ Installiert
+- Giveaway-System: ✅ Installiert
+- Sprache: ✅ Installiert
+- Begrüßung: ✅ Installiert
 
 ### Einstieg zum Wirtschaftspanel
 **ℹ️ Wirtschafts-Panel**
@@ -5076,6 +5112,29 @@ Drücke auf **Kaufen**, um einen Gegenstand zu kaufen, und auf **Gegenstand verk
 - 🪙 Gegenstand verkaufen
 - 💰 Guthaben
 - 🎒 Inventar
+
+#### Innere Abläufe des Wirtschaftspanels (Kaufliste, Bestätigung)
+🛒 Wähle einen Gegenstand aus dem Shop:
+- Wähle einen Gegenstand…
+  - Fishing Rod 🎣 — 500 Münzen
+  - Hunting Rifle 🎯 — 1,000 Münzen
+  - Steel Pickaxe ⛏️ — 2,000 Münzen
+  - Lucky Gem 💎 — 2,500 Münzen
+  - Shield Padlock 🔒 — 1,500 Münzen
+  - Gold Bank Card 💳 — 3,000 Münzen
+  - Four-Leaf Clover 🍀 — 800 Münzen
+  - Scratch Card 🎟️ — 200 Münzen
+  - Wheat Seeds 🌾 — 50 Münzen
+  - Carrot Seeds 🥕 — 100 Münzen
+  - Melon Seeds 🍈 — 200 Münzen
+  - Engagement Ring 💍 — 50,000 Münzen
+  - Custom Color Perk 🎨 — 50,000 Münzen
+  - Custom Title Perk 🏷️ — 100,000 Münzen
+  - Master's Crown 👑 — 250,000 Münzen
+**Kaufbestätigung**
+**Fishing Rod 🎣** wird für `500` Münzen gekauft.\nBestätigen?
+- ✅ Bestätigen
+- ❌ Abbrechen
 
 ### Einstieg zum Verlosungspanel
 **🎉 Verlosung starten**
@@ -5169,14 +5228,14 @@ Gib `f.help warn` für die richtige Verwendung ein.
 
 ### Wenn zu oft verwendet (Wartezeit)
 **⏳ Bitte einen Moment warten**
-Du musst **37 Sekunden** warten, bevor du diesen Befehl erneut verwenden kannst.
+Du musst **720 Minuten** warten, bevor du diesen Befehl erneut verwenden kannst.
 Gib `f.help daily` für die richtige Verwendung ein.
 **Steuerung:**
 - ❓ Hilfe
 
 ### Wenn die Rolle auf oder über dem Bot liegt (Belohnung kann nicht gespeichert werden)
 **❌ Rolle über dem Bot**
-<@&4003> ist auf oder über meiner höchsten Rolle; ich kann sie nicht vergeben, daher wurde die Belohnung nicht gespeichert. Wähle eine niedrigere Rolle.
+<@&4004> ist auf oder über meiner höchsten Rolle; ich kann sie nicht vergeben, daher wurde die Belohnung nicht gespeichert. Wähle eine niedrigere Rolle.
 *Kumiho • /level reward_add*
 
 

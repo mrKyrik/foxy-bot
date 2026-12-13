@@ -89,7 +89,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 **Komut Listesi:**
 - `f.kayit `: Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)
 - `f.kick [user] [reason]`: Bir üyeyi sunucudan atar (kick)
-- `f.[modlogs|history|modlog] [user] [limit=10]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
 - `f.[modpanel|mod_panel] `: Butonlu moderatör kontrol panelini açar
 - `f.nuke [channel]`: Kanalı klonlayıp eski kanalı silerek sıfırlar
 - `f.purge [amount]`: Kanaldan belirtilen sayıda mesajı toplu olarak siler
@@ -426,7 +426,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.kanal `: Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)
 - `f.kayit `: Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)
 - `f.kick [user] [reason]`: Bir üyeyi sunucudan atar (kick)
-- `f.[modlogs|history|modlog] [user] [limit=10]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
 - `f.[modpanel|mod_panel] `: Butonlu moderatör kontrol panelini açar
 - `f.nuke [channel]`: Kanalı klonlayıp eski kanalı silerek sıfırlar
 - `f.purge [amount]`: Kanaldan belirtilen sayıda mesajı toplu olarak siler
@@ -690,7 +690,7 @@ f.leaderboard ```
 Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar.
 - Grup Temel İmzası: ```json
 f.level ```
-- Kullanılabilir Alt Komutlar: `level add` - Manually adds XP to a member.
+- Kullanılabilir Alt Komutlar: `level add` - Bir üyeye manuel XP ekler.
 `level channel_remove` - Seviye atlama duyurularını kapatır.
 `level channel_set` - Seviye atlama duyuruları için kanal ayarlar.
 `level ignore_add` - Bir kanalı XP kazanımından muaf tutar.
@@ -700,7 +700,7 @@ f.level ```
 `level multiplier_remove` - Bir rolün XP çarpanını kaldırır.
 `level rank_bg` - Rank kartı arka planını web üzerinden değiştirmek için geçici bağlantı oluşturur.
 `level rank_color` - Rank kartı tema rengini değiştirir.
-`level remove` - Manually removes XP from a member.
+`level remove` - Bir üyeden manuel XP siler.
 `level reward_add` - Bir seviye için rol ödülü tanımlar.
 `level reward_list` - Tanımlı seviye rol ödüllerini listeler.
 `level reward_remove` - Bir seviyenin rol ödülünü kaldırır.
@@ -1179,7 +1179,7 @@ f.ban [user] [reason]```
 `ban unban` - Banlı bir kullanıcının sunucu banını kaldırır
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- Eğik çizgili kullanım: `/ban`
+- Eğik çizgili kullanım: `/ban [user] [reason]` (boş → panel/kullanım açılır)
 - **Örnek sonuç (statik fixture):**
   - **🔨 Üye yasaklandı**
   - - alex sunucudan yasaklandı. Sebep: örnek sebep
@@ -1472,8 +1472,8 @@ f.daily ```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/daily`
 - **Örnek sonuç (statik fixture):**
-  - **🎁 Günlük ödül**
-  - - **+500** coin hesabınıza eklendi. Yarın tekrar gelin!
+  - **🎁 Günlük Ödül Alındı**
+  - - **500 coin** kazandınız! Bir sonraki ödül için yarın tekrar uğrayın.
 
 #### `f.dance`
 **🎮 dance 🎮**
@@ -1513,15 +1513,15 @@ f.db ```
 Veritabanı kaydı için başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
 - Grup Temel İmzası: ```json
 f.db app ```
-- Kullanılabilir Alt Komutlar: `db app accept` - Başvuru kabul şalterini aç/kapat.
-`db app create` - Başvuru oluşturma şalterini aç/kapat.
-`db app reject` - Başvuru red şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `db app accept` - Başvuru kabul şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db app create` - Başvuru oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db app reject` - Başvuru red şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.db app accept`
 **⚙️ db app accept ⚙️**
-Başvuru kabul şalterini aç/kapat.
+Başvuru kabul şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db app accept <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1529,7 +1529,7 @@ f.db app accept <state>```
 
 #### `f.db app create`
 **⚙️ db app create ⚙️**
-Başvuru oluşturma şalterini aç/kapat.
+Başvuru oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db app create <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1537,7 +1537,7 @@ f.db app create <state>```
 
 #### `f.db app reject`
 **⚙️ db app reject ⚙️**
-Başvuru red şalterini aç/kapat.
+Başvuru red şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db app reject <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1548,14 +1548,14 @@ f.db app reject <state>```
 Veritabanı kaydı için davet logları şalterlerini aç/kapat (alt komutlar: create/use).
 - Grup Temel İmzası: ```json
 f.db invite ```
-- Kullanılabilir Alt Komutlar: `db invite create` - Davet oluşturma şalterini aç/kapat.
-`db invite use` - Davet kullanma şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `db invite create` - Davet oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db invite use` - Davet kullanma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.db invite create`
 **⚙️ db invite create ⚙️**
-Davet oluşturma şalterini aç/kapat.
+Davet oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db invite create <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1563,7 +1563,7 @@ f.db invite create <state>```
 
 #### `f.db invite use`
 **⚙️ db invite use ⚙️**
-Davet kullanma şalterini aç/kapat.
+Davet kullanma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db invite use <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1574,15 +1574,15 @@ f.db invite use <state>```
 Veritabanı kaydı için moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
 - Grup Temel İmzası: ```json
 f.db mod ```
-- Kullanılabilir Alt Komutlar: `db mod channel` - Yetkili kanal oluşturma/silme şalterini aç/kapat.
-`db mod msg` - Yetkili başkasının mesajını silme şalterini aç/kapat.
-`db mod role` - Yetkili rol verme/alma şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `db mod channel` - Yetkili kanal oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db mod msg` - Yetkili başkasının mesajını silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db mod role` - Yetkili rol verme/alma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.db mod channel`
 **⚙️ db mod channel ⚙️**
-Yetkili kanal oluşturma/silme şalterini aç/kapat.
+Yetkili kanal oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db mod channel <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1590,7 +1590,7 @@ f.db mod channel <state>```
 
 #### `f.db mod msg`
 **⚙️ db mod msg ⚙️**
-Yetkili başkasının mesajını silme şalterini aç/kapat.
+Yetkili başkasının mesajını silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db mod msg <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1598,7 +1598,7 @@ f.db mod msg <state>```
 
 #### `f.db mod role`
 **⚙️ db mod role ⚙️**
-Yetkili rol verme/alma şalterini aç/kapat.
+Yetkili rol verme/alma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db mod role <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1609,14 +1609,14 @@ f.db mod role <state>```
 Veritabanı kaydı için rol logları şalterlerini aç/kapat (alt komutlar: add/remove).
 - Grup Temel İmzası: ```json
 f.db role ```
-- Kullanılabilir Alt Komutlar: `db role add` - Rol verilme şalterini aç/kapat.
-`db role remove` - Rol alınma şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `db role add` - Rol verilme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db role remove` - Rol alınma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.db role add`
 **⚙️ db role add ⚙️**
-Rol verilme şalterini aç/kapat.
+Rol verilme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db role add <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1624,7 +1624,7 @@ f.db role add <state>```
 
 #### `f.db role remove`
 **⚙️ db role remove ⚙️**
-Rol alınma şalterini aç/kapat.
+Rol alınma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db role remove <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1635,16 +1635,16 @@ f.db role remove <state>```
 Veritabanı kaydı için sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update).
 - Grup Temel İmzası: ```json
 f.db server ```
-- Kullanılabilir Alt Komutlar: `db server emoji` - Emoji ekleme/çıkarma şalterini aç/kapat.
-`db server perm` - Kanal izinleri güncelleme şalterini aç/kapat.
-`db server role` - Sunucuda yeni rol oluşturma/silme şalterini aç/kapat.
-`db server update` - Sunucu ayar şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `db server emoji` - Emoji ekleme/çıkarma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db server perm` - Kanal izinleri güncelleme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db server role` - Sunucuda yeni rol oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db server update` - Sunucu ayar şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.db server emoji`
 **⚙️ db server emoji ⚙️**
-Emoji ekleme/çıkarma şalterini aç/kapat.
+Emoji ekleme/çıkarma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db server emoji <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1652,7 +1652,7 @@ f.db server emoji <state>```
 
 #### `f.db server perm`
 **⚙️ db server perm ⚙️**
-Kanal izinleri güncelleme şalterini aç/kapat.
+Kanal izinleri güncelleme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db server perm <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1660,7 +1660,7 @@ f.db server perm <state>```
 
 #### `f.db server role`
 **⚙️ db server role ⚙️**
-Sunucuda yeni rol oluşturma/silme şalterini aç/kapat.
+Sunucuda yeni rol oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db server role <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1668,7 +1668,7 @@ f.db server role <state>```
 
 #### `f.db server update`
 **⚙️ db server update ⚙️**
-Sunucu ayar şalterini aç/kapat.
+Sunucu ayar şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db server update <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1679,14 +1679,14 @@ f.db server update <state>```
 Veritabanı kaydı için mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit).
 - Grup Temel İmzası: ```json
 f.db text ```
-- Kullanılabilir Alt Komutlar: `db text delete` - Silinen mesaj şalterini aç/kapat.
-`db text edit` - Düzenlenen mesaj şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `db text delete` - Silinen mesaj şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db text edit` - Düzenlenen mesaj şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.db text delete`
 **⚙️ db text delete ⚙️**
-Silinen mesaj şalterini aç/kapat.
+Silinen mesaj şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db text delete <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1694,7 +1694,7 @@ f.db text delete <state>```
 
 #### `f.db text edit`
 **⚙️ db text edit ⚙️**
-Düzenlenen mesaj şalterini aç/kapat.
+Düzenlenen mesaj şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db text edit <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1705,14 +1705,14 @@ f.db text edit <state>```
 Veritabanı kaydı için ticket logları şalterlerini aç/kapat (alt komutlar: close/create).
 - Grup Temel İmzası: ```json
 f.db ticket ```
-- Kullanılabilir Alt Komutlar: `db ticket close` - Ticket kapatma şalterini aç/kapat.
-`db ticket create` - Ticket oluşturma şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `db ticket close` - Ticket kapatma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db ticket create` - Ticket oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.db ticket close`
 **⚙️ db ticket close ⚙️**
-Ticket kapatma şalterini aç/kapat.
+Ticket kapatma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db ticket close <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1720,7 +1720,7 @@ f.db ticket close <state>```
 
 #### `f.db ticket create`
 **⚙️ db ticket create ⚙️**
-Ticket oluşturma şalterini aç/kapat.
+Ticket oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db ticket create <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1731,15 +1731,15 @@ f.db ticket create <state>```
 Veritabanı kaydı için ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
 - Grup Temel İmzası: ```json
 f.db voice ```
-- Kullanılabilir Alt Komutlar: `db voice join` - Sese giriş/çıkış şalterini aç/kapat.
-`db voice stream` - Kamera/Yayın şalterini aç/kapat.
-`db voice switch` - Kanal değiştirme şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `db voice join` - Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db voice stream` - Kamera/Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db voice switch` - Kanal değiştirme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.db voice join`
 **⚙️ db voice join ⚙️**
-Sese giriş/çıkış şalterini aç/kapat.
+Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db voice join <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1747,7 +1747,7 @@ f.db voice join <state>```
 
 #### `f.db voice stream`
 **⚙️ db voice stream ⚙️**
-Kamera/Yayın şalterini aç/kapat.
+Kamera/Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db voice stream <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1755,7 +1755,7 @@ f.db voice stream <state>```
 
 #### `f.db voice switch`
 **⚙️ db voice switch ⚙️**
-Kanal değiştirme şalterini aç/kapat.
+Kanal değiştirme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db voice switch <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1766,14 +1766,14 @@ f.db voice switch <state>```
 Veritabanı kaydı için uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove).
 - Grup Temel İmzası: ```json
 f.db warn ```
-- Kullanılabilir Alt Komutlar: `db warn add` - Uyarı ekleme şalterini aç/kapat.
-`db warn remove` - Uyarı silme şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `db warn add` - Uyarı ekleme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`db warn remove` - Uyarı silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.db warn add`
 **⚙️ db warn add ⚙️**
-Uyarı ekleme şalterini aç/kapat.
+Uyarı ekleme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db warn add <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1781,7 +1781,7 @@ f.db warn add <state>```
 
 #### `f.db warn remove`
 **⚙️ db warn remove ⚙️**
-Uyarı silme şalterini aç/kapat.
+Uyarı silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.db warn remove <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2521,7 +2521,7 @@ f.[inventory|inv] [kullanici]```
 
 - Kısayol Takma Adları: `inv`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- Eğik çizgili kullanım: `/inventory`
+- Eğik çizgili kullanım: `/inventory [kullanici]` (boş → panel/kullanım açılır)
 - **Örnek sonuç (statik fixture):**
   - **🎒 Envanter**
   - - 🗡️ Demir Kılıç x1
@@ -2641,13 +2641,14 @@ f.kayit ```
 **🔨 kayit liste 🔨**
 Sunucunun moderasyon işlem geçmişini listeler.
 - Sözdizimi Biçimi: ```
-f.kayit [liste|modlogs|history|modlog] [user] [limit=10]```
+f.kayit [liste|modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 - Kısayol Takma Adları: `modlogs` `history` `modlog`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/kayit liste [user] [limit]` (boş → panel/kullanım açılır)
+- Eğik çizgili kullanım: `/kayit liste [user] [limit] [donem: 7g|30g|hepsi]` (boş → panel/kullanım açılır)
   - `user`: Yalnızca bu üyeye ait kayıtları göster
   - `limit`: Gösterilecek kayıt sayısı (en fazla 25)
+  - `donem`: Dönem filtresi: 7g, 30g veya hepsi
 - **Örnek sonuç (statik fixture):**
   - **📜 Mod Log — alex**
   - - **warn** • 2026-12-01 12:00
@@ -2778,7 +2779,7 @@ f.leaderboard xp ```
 Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar.
 - Grup Temel İmzası: ```json
 f.level ```
-- Kullanılabilir Alt Komutlar: `level add` - Manually adds XP to a member.
+- Kullanılabilir Alt Komutlar: `level add` - Bir üyeye manuel XP ekler.
 `level channel_remove` - Seviye atlama duyurularını kapatır.
 `level channel_set` - Seviye atlama duyuruları için kanal ayarlar.
 `level ignore_add` - Bir kanalı XP kazanımından muaf tutar.
@@ -2788,7 +2789,7 @@ f.level ```
 `level multiplier_remove` - Bir rolün XP çarpanını kaldırır.
 `level rank_bg` - Rank kartı arka planını web üzerinden değiştirmek için geçici bağlantı oluşturur.
 `level rank_color` - Rank kartı tema rengini değiştirir.
-`level remove` - Manually removes XP from a member.
+`level remove` - Bir üyeden manuel XP siler.
 `level reward_add` - Bir seviye için rol ödülü tanımlar.
 `level reward_list` - Tanımlı seviye rol ödüllerini listeler.
 `level reward_remove` - Bir seviyenin rol ödülünü kaldırır.
@@ -2802,9 +2803,7 @@ f.level ```
 
 #### `f.level add`
 **⭐ level add ⭐**
-Manually adds XP to a member.
-
-**Usage:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`
+Bir üyeye manuel XP ekler.
 - Sözdizimi Biçimi: ```
 f.level add <member> <amount>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2905,9 +2904,7 @@ f.level rank_color <hex_code>```
 
 #### `f.level remove`
 **⭐ level remove ⭐**
-Manually removes XP from a member.
-
-**Usage:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`
+Bir üyeden manuel XP siler.
 - Sözdizimi Biçimi: ```
 f.level remove <member> <amount>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3009,15 +3006,15 @@ f.log ```
 Başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
 - Grup Temel İmzası: ```json
 f.log app ```
-- Kullanılabilir Alt Komutlar: `log app accept` - Başvuru kabul şalterini aç/kapat.
-`log app create` - Başvuru oluşturma şalterini aç/kapat.
-`log app reject` - Başvuru red şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `log app accept` - Başvuru kabul şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log app create` - Başvuru oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log app reject` - Başvuru red şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.log app accept`
 **⚙️ log app accept ⚙️**
-Başvuru kabul şalterini aç/kapat.
+Başvuru kabul şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log app accept <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3025,7 +3022,7 @@ f.log app accept <state>```
 
 #### `f.log app create`
 **⚙️ log app create ⚙️**
-Başvuru oluşturma şalterini aç/kapat.
+Başvuru oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log app create <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3033,7 +3030,7 @@ f.log app create <state>```
 
 #### `f.log app reject`
 **⚙️ log app reject ⚙️**
-Başvuru red şalterini aç/kapat.
+Başvuru red şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log app reject <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3044,14 +3041,14 @@ f.log app reject <state>```
 Davet logları şalterlerini aç/kapat (alt komutlar: create/use).
 - Grup Temel İmzası: ```json
 f.log invite ```
-- Kullanılabilir Alt Komutlar: `log invite create` - Davet oluşturma şalterini aç/kapat.
-`log invite use` - Davet kullanma şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `log invite create` - Davet oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log invite use` - Davet kullanma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.log invite create`
 **⚙️ log invite create ⚙️**
-Davet oluşturma şalterini aç/kapat.
+Davet oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log invite create <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3059,7 +3056,7 @@ f.log invite create <state>```
 
 #### `f.log invite use`
 **⚙️ log invite use ⚙️**
-Davet kullanma şalterini aç/kapat.
+Davet kullanma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log invite use <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3070,15 +3067,15 @@ f.log invite use <state>```
 Moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
 - Grup Temel İmzası: ```json
 f.log mod ```
-- Kullanılabilir Alt Komutlar: `log mod channel` - Yetkili kanal oluşturma/silme şalterini aç/kapat.
-`log mod msg` - Yetkili başkasının mesajını silme şalterini aç/kapat.
-`log mod role` - Yetkili rol verme/alma şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `log mod channel` - Yetkili kanal oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log mod msg` - Yetkili başkasının mesajını silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log mod role` - Yetkili rol verme/alma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.log mod channel`
 **⚙️ log mod channel ⚙️**
-Yetkili kanal oluşturma/silme şalterini aç/kapat.
+Yetkili kanal oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log mod channel <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3086,7 +3083,7 @@ f.log mod channel <state>```
 
 #### `f.log mod msg`
 **⚙️ log mod msg ⚙️**
-Yetkili başkasının mesajını silme şalterini aç/kapat.
+Yetkili başkasının mesajını silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log mod msg <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3094,7 +3091,7 @@ f.log mod msg <state>```
 
 #### `f.log mod role`
 **⚙️ log mod role ⚙️**
-Yetkili rol verme/alma şalterini aç/kapat.
+Yetkili rol verme/alma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log mod role <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3105,14 +3102,14 @@ f.log mod role <state>```
 Rol logları şalterlerini aç/kapat (alt komutlar: add/remove).
 - Grup Temel İmzası: ```json
 f.log role ```
-- Kullanılabilir Alt Komutlar: `log role add` - Rol verilme şalterini aç/kapat.
-`log role remove` - Rol alınma şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `log role add` - Rol verilme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log role remove` - Rol alınma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.log role add`
 **⚙️ log role add ⚙️**
-Rol verilme şalterini aç/kapat.
+Rol verilme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log role add <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3120,7 +3117,7 @@ f.log role add <state>```
 
 #### `f.log role remove`
 **⚙️ log role remove ⚙️**
-Rol alınma şalterini aç/kapat.
+Rol alınma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log role remove <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3131,16 +3128,16 @@ f.log role remove <state>```
 Sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update).
 - Grup Temel İmzası: ```json
 f.log server ```
-- Kullanılabilir Alt Komutlar: `log server emoji` - Emoji ekleme/çıkarma şalterini aç/kapat.
-`log server perm` - Kanal izinleri güncelleme şalterini aç/kapat.
-`log server role` - Sunucuda yeni rol oluşturma/silme şalterini aç/kapat.
-`log server update` - Sunucu ayar şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `log server emoji` - Emoji ekleme/çıkarma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log server perm` - Kanal izinleri güncelleme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log server role` - Sunucuda yeni rol oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log server update` - Sunucu ayar şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.log server emoji`
 **⚙️ log server emoji ⚙️**
-Emoji ekleme/çıkarma şalterini aç/kapat.
+Emoji ekleme/çıkarma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log server emoji <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3148,7 +3145,7 @@ f.log server emoji <state>```
 
 #### `f.log server perm`
 **⚙️ log server perm ⚙️**
-Kanal izinleri güncelleme şalterini aç/kapat.
+Kanal izinleri güncelleme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log server perm <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3156,7 +3153,7 @@ f.log server perm <state>```
 
 #### `f.log server role`
 **⚙️ log server role ⚙️**
-Sunucuda yeni rol oluşturma/silme şalterini aç/kapat.
+Sunucuda yeni rol oluşturma/silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log server role <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3164,7 +3161,7 @@ f.log server role <state>```
 
 #### `f.log server update`
 **⚙️ log server update ⚙️**
-Sunucu ayar şalterini aç/kapat.
+Sunucu ayar şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log server update <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3186,14 +3183,14 @@ f.log set <log_type> <channel>```
 Mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit).
 - Grup Temel İmzası: ```json
 f.log text ```
-- Kullanılabilir Alt Komutlar: `log text delete` - Silinen mesaj şalterini aç/kapat.
-`log text edit` - Düzenlenen mesaj şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `log text delete` - Silinen mesaj şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log text edit` - Düzenlenen mesaj şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.log text delete`
 **⚙️ log text delete ⚙️**
-Silinen mesaj şalterini aç/kapat.
+Silinen mesaj şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log text delete <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3201,7 +3198,7 @@ f.log text delete <state>```
 
 #### `f.log text edit`
 **⚙️ log text edit ⚙️**
-Düzenlenen mesaj şalterini aç/kapat.
+Düzenlenen mesaj şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log text edit <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3212,14 +3209,14 @@ f.log text edit <state>```
 Ticket logları şalterlerini aç/kapat (alt komutlar: close/create).
 - Grup Temel İmzası: ```json
 f.log ticket ```
-- Kullanılabilir Alt Komutlar: `log ticket close` - Ticket kapatma şalterini aç/kapat.
-`log ticket create` - Ticket oluşturma şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `log ticket close` - Ticket kapatma şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log ticket create` - Ticket oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.log ticket close`
 **⚙️ log ticket close ⚙️**
-Ticket kapatma şalterini aç/kapat.
+Ticket kapatma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log ticket close <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3227,7 +3224,7 @@ f.log ticket close <state>```
 
 #### `f.log ticket create`
 **⚙️ log ticket create ⚙️**
-Ticket oluşturma şalterini aç/kapat.
+Ticket oluşturma şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log ticket create <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3238,15 +3235,15 @@ f.log ticket create <state>```
 Ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
 - Grup Temel İmzası: ```json
 f.log voice ```
-- Kullanılabilir Alt Komutlar: `log voice join` - Sese giriş/çıkış şalterini aç/kapat.
-`log voice stream` - Kamera/Yayın şalterini aç/kapat.
-`log voice switch` - Kanal değiştirme şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `log voice join` - Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log voice stream` - Kamera/Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log voice switch` - Kanal değiştirme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.log voice join`
 **⚙️ log voice join ⚙️**
-Sese giriş/çıkış şalterini aç/kapat.
+Sese giriş/çıkış şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log voice join <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3254,7 +3251,7 @@ f.log voice join <state>```
 
 #### `f.log voice stream`
 **⚙️ log voice stream ⚙️**
-Kamera/Yayın şalterini aç/kapat.
+Kamera/Yayın şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log voice stream <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3262,7 +3259,7 @@ f.log voice stream <state>```
 
 #### `f.log voice switch`
 **⚙️ log voice switch ⚙️**
-Kanal değiştirme şalterini aç/kapat.
+Kanal değiştirme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log voice switch <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3273,14 +3270,14 @@ f.log voice switch <state>```
 Uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove).
 - Grup Temel İmzası: ```json
 f.log warn ```
-- Kullanılabilir Alt Komutlar: `log warn add` - Uyarı ekleme şalterini aç/kapat.
-`log warn remove` - Uyarı silme şalterini aç/kapat.
+- Kullanılabilir Alt Komutlar: `log warn add` - Uyarı ekleme şalterini aç/kapat. Kabul değeri: `on`/`off`.
+`log warn remove` - Uyarı silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.log warn add`
 **⚙️ log warn add ⚙️**
-Uyarı ekleme şalterini aç/kapat.
+Uyarı ekleme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log warn add <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3288,7 +3285,7 @@ f.log warn add <state>```
 
 #### `f.log warn remove`
 **⚙️ log warn remove ⚙️**
-Uyarı silme şalterini aç/kapat.
+Uyarı silme şalterini aç/kapat. Kabul değeri: `on`/`off`.
 - Sözdizimi Biçimi: ```
 f.log warn remove <state>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3380,7 +3377,7 @@ f.mock [message]```
 **🔨 modlogs 🔨**
 Legacy prefix alias for `/kayit liste` (same leaf body).
 - Sözdizimi Biçimi: ```
-f.[modlogs|history|modlog] [user] [limit=10]```
+f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 - Kısayol Takma Adları: `history` `modlog`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
@@ -3705,7 +3702,7 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 
 - Kısayol Takma Adları: `ragebait` `rb`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- Eğik çizgili kullanım: `/rage`
+- Eğik çizgili kullanım: `/rage [member] [amount]` (boş → panel/kullanım açılır)
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `rage` çalıştırıldı; sonuç gösterildi.
@@ -3799,6 +3796,7 @@ f.[room-setup|oda|oda-kurulum] ```
   - - Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.
   - - Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur.
   - - Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz.
+  - - ✅ Özel kurulum tamamlandı!
 
 #### `f.rps`
 **🎮 rps 🎮**
@@ -4038,7 +4036,7 @@ f.[suggest|oneri] [text]```
 
 - Kısayol Takma Adları: `oneri`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- Eğik çizgili kullanım: `/suggest`
+- Eğik çizgili kullanım: `/suggest [text]` (boş → panel/kullanım açılır)
 - **Örnek sonuç (statik fixture):**
   - **💡 Öneri**
   - - Öneriniz öneri kanalında paylaşıldı.
@@ -4053,6 +4051,9 @@ f.suggest approve [suggestion_id] [reason]```
 - Eğik çizgili kullanım: `/suggest approve [suggestion_id] [reason]` (boş → panel/kullanım açılır)
   - `suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)
   - `reason`: Öneri sahibine gösterilecek yetkili notu (opsiyonel)
+- **Örnek sonuç (statik fixture):**
+  - ✅ **Öneri Durumu Güncellendi**
+  - - Öneri #1 artık **✅ Onaylandı** olarak işaretli.
 
 #### `f.suggest channel`
 **💡 suggest channel 💡**
@@ -4078,6 +4079,9 @@ f.suggest consider [suggestion_id] [reason]```
 - Eğik çizgili kullanım: `/suggest consider [suggestion_id] [reason]` (boş → panel/kullanım açılır)
   - `suggestion_id`: Değerlendirmeye alınacak önerinin numarası
   - `reason`: Öneri sahibine gösterilecek not (opsiyonel)
+- **Örnek sonuç (statik fixture):**
+  - ✅ **Öneri Durumu Güncellendi**
+  - - Öneri #1 artık **🔵 Değerlendiriliyor** olarak işaretli.
 
 #### `f.suggest deny`
 **💡 suggest deny 💡**
@@ -4089,6 +4093,9 @@ f.suggest deny [suggestion_id] [reason]```
 - Eğik çizgili kullanım: `/suggest deny [suggestion_id] [reason]` (boş → panel/kullanım açılır)
   - `suggestion_id`: Reddedilecek önerinin numarası (yazarken öneriler gelir)
   - `reason`: Öneri sahibine gösterilecek ret sebebi (opsiyonel)
+- **Örnek sonuç (statik fixture):**
+  - ✅ **Öneri Durumu Güncellendi**
+  - - Öneri #1 artık **❌ Reddedildi** olarak işaretli.
 
 #### `f.suggest send`
 **💡 suggest send 💡**
@@ -4100,6 +4107,9 @@ f.suggest [send|gonder] <metin>```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest send <metin>`
   - `metin`: Öneri metni
+- **Örnek sonuç (statik fixture):**
+  - **✅ Öneriniz Gönderildi**
+  - - Öneri #1 <#2001> kanalında yayınlandı. 👍 / 👎 ile oylayabilirsiniz.
 
 #### `f.sync`
 **⚙️ sync ⚙️**
@@ -4210,7 +4220,7 @@ f.timeout [user] [minutes] [reason]```
 `timeout untimeout` - Bir üyenin susturmasını (timeout) kaldırır
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- Eğik çizgili kullanım: `/timeout`
+- Eğik çizgili kullanım: `/timeout [user] [minutes] [reason]` (boş → panel/kullanım açılır)
 - **Örnek sonuç (statik fixture):**
   - **⏱️ Üyeye zaman aşımı uygulandı**
   - - alex 10 dakika susturuldu. Sebep: örnek sebep
@@ -4386,7 +4396,7 @@ f.[wallet|balance|bal] [kullanici]```
 
 - Kısayol Takma Adları: `balance` `bal`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- Eğik çizgili kullanım: `/wallet`
+- Eğik çizgili kullanım: `/wallet [kullanici]` (boş → panel/kullanım açılır)
 - **Örnek sonuç (statik fixture):**
   - **💰 alex Bakiyesi**
   - - 🪙 Cüzdan: `1.250` coin
@@ -4698,6 +4708,7 @@ f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
   - **Örnek sonuç (statik fixture):** - Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.
   - **Örnek sonuç (statik fixture):** - Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur.
   - **Örnek sonuç (statik fixture):** - Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz.
+  - **Örnek sonuç (statik fixture):** - ✅ Özel kurulum tamamlandı!
 - `/olcu` — Şaka ölçüm komutları: gay, otizm, IQ ve aşk oranı ölçer
   - **Örnek sonuç (statik fixture):** **✅ Sonuç**
   - **Örnek sonuç (statik fixture):** - `olcu` çalıştırıldı; sonuç gösterildi.
@@ -4731,7 +4742,7 @@ f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
 ### Moderasyon paneli girişi
 **🛡️ Moderatör Kontrol Paneli**
 Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. Yıkıcı işlemler onay aşamasından geçer.
-- Üye İşlemleri: At • Yasakla • Softban • Sustur/Susturmayı Kaldır • Yasağı Kaldır • Uyar
+- Üye İşlemleri: At • Yasakla • Softban • Sustur/Susturmayı Kaldır • Yasağı Kaldır • Uyar • Geçmiş
 - Kanal İşlemleri: Temizle • Nuke • Kilitle/Kilidi Aç • Yavaş Mod
 *Kumiho • /modpanel*
 **Kontroller:**
@@ -4745,6 +4756,7 @@ Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. Yıkıcı i
 - 🔒 Kilitle/Kilidi Aç
 - ⏳ Yavaş Mod
 - ⚠️ Uyar
+- 📜 Geçmiş
 
 #### Moderasyon paneli iç akışları (üye seçimi, formlar, onay)
 **kick**
@@ -4845,6 +4857,13 @@ Bu işlem geri alınamayabilir. Onaylıyor musunuz?
 <@1003> sunucudan banlandı.
 **Sebep:** örnek sebep
 Yanlışlık olduysa aşağıdaki **Geri Al** ile banı kaldırabilirsiniz.
+- ↩️ Geri Al
+- ✖️ Kapat
+**timeout undo**
+**⏱️ Kullanıcı Susturuldu**
+<@1003> **10 dakika** susturuldu.
+**Sebep:** örnek sebep
+Yanlışlık olduysa aşağıdaki **Geri Al** ile susturmayı kaldırabilirsiniz.
 - ↩️ Geri Al
 - ✖️ Kapat
 
@@ -5066,6 +5085,23 @@ Metin: **Varsayılan** sabit karşılama metni
 **Kayıt sonrası örnek**
 **Karşılama Kaydedildi**
 ✅ Karşılama ayarı kaydedildi.
+**Durum özeti — kayıt sonrası hâli**
+**⚙️ Kumiho Sistem Kurulum Menüsü**
+Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
+
+📊 Sistem Durumu
+
+- Log Sistemi: ✅ Kurulu
+- Ticket Sistemi: ✅ Kurulu
+- Özel Ses Odaları: ✅ Kurulu
+- Seviye Sistemi: ✅ Kurulu
+- Başvuru Sistemi: ✅ Kurulu
+- Öneri Sistemi: ✅ Kurulu
+- Otomoderasyon: ✅ Kurulu
+- Forum Sistemleri: ✅ Kurulu
+- Çekiliş Sistemi: ✅ Kurulu
+- Dil: ✅ Kurulu
+- Karşılama: ✅ Kurulu
 
 ### Ekonomi paneli girişi
 **ℹ️ Ekonomi Paneli**
@@ -5076,6 +5112,30 @@ Eşya almak için **Satın Al**, satmak için **Eşya Sat** butonuna basın; eş
 - 🪙 Eşya Sat
 - 💰 Bakiye
 - 🎒 Envanter
+
+#### Ekonomi paneli iç akışları (Satın Al ürün listesi, onay)
+🛒 Mağazadan bir eşya seçin:
+- Eşya seçin…
+  - Fishing Rod 🎣 — 500 coin
+  - Hunting Rifle 🎯 — 1.000 coin
+  - Steel Pickaxe ⛏️ — 2.000 coin
+  - Lucky Gem 💎 — 2.500 coin
+  - Shield Padlock 🔒 — 1.500 coin
+  - Gold Bank Card 💳 — 3.000 coin
+  - Four-Leaf Clover 🍀 — 800 coin
+  - Scratch Card 🎟️ — 200 coin
+  - Wheat Seeds 🌾 — 50 coin
+  - Carrot Seeds 🥕 — 100 coin
+  - Melon Seeds 🍈 — 200 coin
+  - Engagement Ring 💍 — 50.000 coin
+  - Custom Color Perk 🎨 — 50.000 coin
+  - Custom Title Perk 🏷️ — 100.000 coin
+  - Master's Crown 👑 — 250.000 coin
+**Satın Alma Onayı**
+**Fishing Rod 🎣** — `500` coin karşılığında alınacak.
+Onaylıyor musunuz?
+- ✅ Onayla
+- ❌ Vazgeç
 
 ### Çekiliş paneli girişi
 **🎉 Çekiliş Başlat**
@@ -5169,14 +5229,14 @@ Doğru kullanım için `f.help warn` yazabilirsiniz.
 
 ### Çok sık kullanıldığında (bekleme süresi)
 **⏳ Biraz bekleyin**
-Bu komutu tekrar kullanabilmek için **37 saniye** beklemelisiniz.
+Bu komutu tekrar kullanabilmek için **720 dakika** beklemelisiniz.
 Doğru kullanım için `f.help daily` yazabilirsiniz.
 **Kontroller:**
 - ❓ Yardım
 
 ### Rol botun üstündeyken (ödül kaydedilemezken)
 **❌ Rol Botun Üstünde**
-<@&4003> rolü botun en üst rolünün üstünde (veya aynı seviyede); bot bu rolü veremediği için ödül kaydedilmedi. Daha alçak bir rol seç.
+<@&4004> rolü botun en üst rolünün üstünde (veya aynı seviyede); bot bu rolü veremediği için ödül kaydedilmedi. Daha alçak bir rol seç.
 *Kumiho • /level reward_add*
 
 
