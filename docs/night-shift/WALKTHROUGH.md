@@ -2936,3 +2936,11 @@ VERIFY PASS
 - Adim 3 (dogrulama, yardimci script): (1) gecerli JSON OK; (2) en<->fr anahtar kumesi birebir ayni ve sira ayni (396=396, identical order True); (3) placeholder kumesi her anahtarda ayni (mismatches []). Ek kontrol: emoji dizileri birebir ayni; EN ile birebir ayni kalan degerler yalniz bilesik ozel adlar (Melon, Blackjack, Roulette, Total, Crime, Divorce).
 - BITIS: `python -c json.load` + yukaridaki dogrulama gecti. Kod dosyasina dokunulmadi (core/i18n.py FR-CORE kartinda); yalniz locales/fr.json + bu kayit. Push yok. Commit: night(i18n-fr): economy.
 
+## 2026-12-13 I18N-FR fun+nsfw+utils (t_f0e20018)
+- `git merge main` yapildi (merge 601d444; STATE.md cakismasi iki taraf korunarak cozuldu). Push yok.
+- locales/fr.json olusturuldu: yalniz `fun` (311 anahtar) + `nsfw` (11) + `utils` (75) = 397 anahtar, en.json ile birebir ayni yapi/sira. Kod dosyasina dokunulmadi (yalniz locales/fr.json).
+- Korunanlar: {param} yer tutuculari ve formatlari, emoji, markdown, code-span komut desenleri (`{prefix}...`, `rock/paper/scissors`), URL/mention desenleri, komut adlari. DE emsaliyle ayni: slash.usage_reaction/slap/yeet literalleri ve rage.entry aynen korundu; choose ornegi cevrilir (pomme, poire, cerise); trivia cevaplari cevrilir (Terre, Vénus, Londres...).
+- Dogrulama (yardimci script): (1) gecerli JSON OK, (2) en<->fr anahtar kumeleri fun/nsfw/utils'ta birebir ayni (311/11/75), (3) placeholder kumesi her anahtarda ayni (fun.rage.added_short'ta sira farki var, kume ayni). Cikti: VALIDATION OK. `python -c json.load` OK.
+- Ozdes kalan 22 degerin tamami mesru: Question/Verdict/Total/Avatar (FR'de ayni yazilis), ozel adlar (Paris, Mars, Shakespeare...), korunan komut literalleri, ID/N/A.
+- BITIS: dogrulama gecti. Push yok.
+
