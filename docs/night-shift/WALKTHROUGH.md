@@ -2845,3 +2845,7 @@ VERIFY PASS
 
 
 - UX-EVAL-R4 (t_3dbe458c): EVALUATION-R4.md — R3 regresyon F1/F3(urun)/F4 DUZELDI, F2+Harness KISMEN. Erken bitis YOK: A sev1=0, A sev2=2 (E4-1 form sil bare cmd.sil.help, E4-2 leveling describe TR hardcoded). P3 Geri Al celiskisi C (snapshot confirm bayraklari ters), hiyerarsi/reward_remove C (urun metni var). FIXLIST-R4: F1-R4 form anahtarlari, F2-R4 leveling describe, F3-R4 metin demeti, F4-R4 durum satiri, F5-R4 hub adi, Harness-v5. Kod degisikligi yok, push yok.
+
+## 2026-12-13 UX-HARNESS5 snapshot v5 (t_9bf9c259)
+- On hazirlik: `git merge main` (merge bc88127, STATE.md union). EVALUATION-R4.md dosyasi satir 75'te yarim kesik ("...[truncated]" artefakti anahtaki dosyada da var); spec gorev govdesinden (E4-19..22) ve urun kodundan dogrulandi. Baseline: `tests/test_ux_surface_snapshot.py` 17 passed. Etki oncesi: RESULT_EXAMPLES/result_example/errors_section/_confirm_embed_text tuketicileri yalniz snapshot.py + bu test dosyasi; urun kodu/locale dokunulmuyor.
+- Adim 1 (E4-19 hiyerarsi hata dali, snapshot.py): `errors_section`'a leveling `leveling.reward.above_bot_title/body` hata yolu eklendi — metin gercek urun yardimcilariyla (`Commands.leveling._err` + `core.i18n.t`, ornek rol fixture Uye rolu <@&4003>) uretiliyor; yeni STRINGS etiketi `err_role_hierarchy` tr/en/de. Generator dogruladi: SURFACE-tr:5151 "Rol Botun Üstünde ... ödül kaydedilmedi", en/de ayni dal; SURFACE commit'e alinmadi (geri alindi). py_compile OK.
