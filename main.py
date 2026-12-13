@@ -124,6 +124,19 @@ def _cmd_grandparent_name(command):
     return getattr(grandparent, "name", None) or None
 
 
+def _qualified_cmd_name(command):
+    """Tam nitelikli komut yolu (`log mod channel`); sahte nesnede parent zincirinden turetilir."""
+    qualified = getattr(command, "qualified_name", None)
+    if qualified:
+        return qualified
+    parts = []
+    node = command
+    while node is not None and getattr(node, "name", None):
+        parts.append(node.name)
+        node = getattr(node, "parent", None)
+    return " ".join(reversed(parts))
+
+
 def _cmd_help_key_candidates(name, parent_name=None, grandparent_name=None):
     """Ogul once: cmd.{grandparent}-{parent}-{name}.help, sonra parent'li
     (cmd.{parent}.{name}.help / cmd.{parent}-{name}.help), en son bare.
@@ -358,7 +371,13 @@ class MyHelp(commands.DefaultHelpCommand):
     """Interactive dropdown help menüsü."""
 
     def __init__(self):
+        # UX-R3FIX1 (F1-R3/E3-1): show_parameter_descriptions acikken
+        # DefaultHelpCommand.get_command_signature yalniz clean_prefix +
+        # command.name doner; parent zinciri + parametreler duser
+        # (`f.log mod channel` -> `f.channel`). False'da HelpCommand'in
+        # imzasi kullanilir: tam parent zinciri + command.signature.
         super().__init__(
+            show_parameter_descriptions=False,
             command_attrs={
                 "help": "Shows the main command interface or detailed info on a single command.",
                 "aliases": ["h"],
@@ -490,7 +509,7 @@ class MyHelp(commands.DefaultHelpCommand):
 
         emoji = getattr(group.cog, 'category_emoji', "📜") if group.cog else "📜"
         embed = discord.Embed(
-            title=f"{emoji} {group.name.upper()} {emoji}",
+            title=f"{emoji} {_qualified_cmd_name(group).upper()} {emoji}",
             description=description,
             color=discord.Color.orange(),
         )
@@ -503,7 +522,7 @@ class MyHelp(commands.DefaultHelpCommand):
         if filtered:
             subcommand_list = ""
             for sub_cmd in filtered:
-                subcommand_list += f"`{group.name} {sub_cmd.name}` - {_cmd_help_summary(sub_cmd, _loc)}\n"
+                subcommand_list += f"`{_qualified_cmd_name(sub_cmd)}` - {_cmd_help_summary(sub_cmd, _loc)}\n"
 
             embed.add_field(
                 name=_t("help.available_subcommands", _loc),
@@ -533,7 +552,7 @@ class MyHelp(commands.DefaultHelpCommand):
 
         emoji = getattr(command.cog, 'category_emoji', "📜") if command.cog else "📜"
         embed = discord.Embed(
-            title=f"{emoji} {command.name} {emoji}",
+            title=f"{emoji} {_qualified_cmd_name(command)} {emoji}",
             description=description,
             color=discord.Color.green(),
         )
