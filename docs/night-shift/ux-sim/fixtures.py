@@ -257,6 +257,9 @@ def unpin_fake_latency(bot):
 # (forms.send.success_*); prefix kisayollari form_create/form_delete/
 # form_send_message ayni govdeleri calistirdigi icin kanonik fixture'i
 # paylasir (jenerik cog sablonu basilmaz).
+# Harness v6 (E5-C1/C5): daily kapanislari urun metniyle
+# (economy.daily_success_*), room-setup kapanisi (setup.voice.saved_*)
+# ve EN/DE hub literali urun degeriyle (setup.voice.hub_channel_name).
 # ---------------------------------------------------------------------------
 
 RESULT_EXAMPLES = {
@@ -280,7 +283,7 @@ RESULT_EXAMPLES = {
         "setup": ["**⚙️ Kumiho Sistem Kurulum Menüsü**", "- Bir sistem seçip ayarlarına geçebilirsiniz."],
         "language": ["**🌐 Dil**", "- Dil tercihiniz kaydedildi."],
         "tur": ["**🧭 Tur**", "- Adım adım tur başlatıldı."],
-        "daily": ["**🎁 Günlük ödül**", "- **+500** coin hesabınıza eklendi. Yarın tekrar gelin!"],
+        "daily": ["**🎁 Günlük Ödül Alındı**", "- **500 coin** kazandınız! Bir sonraki ödül için yarın tekrar uğrayın."],
         "wallet": ["**💰 alex Bakiyesi**", "- 🪙 Cüzdan: `1.250` coin", "- 🏦 Banka: `750` coin", "- 💰 Toplam: `2.000` coin"],
         "inventory": ["**🎒 Envanter**", "- 🗡️ Demir Kılıç x1"],
         "market": ["**🛒 Sunucu Mağazası**", "- Ekipman, kalkan, ayrıcalık ve daha fazlasını satın alın.", "- Fishing Rod 🎣 — 500 coin (`ID: fishing_rod`)", "- Steel Pickaxe ⛏️ — 2.000 coin (`ID: pickaxe`)", "- Gold Bank Card 💳 — 3.000 coin (`ID: bank_card`)"],
@@ -331,7 +334,7 @@ RESULT_EXAMPLES = {
         "wallet deposit": ["**💰 Para Yatırıldı**", "- **500 coin** bankanıza yatırıldı.", "- 🏦 Banka: `1.250` coin", "- 🪙 Cüzdan: `750` coin"],
         "market buy": ["**🛒 Satın Alma Tamamlandı**", "- **Fishing Rod 🎣** satın alındı.", "- 🪙 Cüzdan: `750` coin"],
         "giveawaypanel": ["**🎉 Çekiliş Başlat**", "- Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın. Komut veya süre biçimi yazmanız gerekmez.", "- Kanal: <#2001>"],
-        "room-setup": ["**🎙️ Özel Ses Odası Kurulumu**", "- **Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz.", "- Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.", "- Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur.", "- Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz."],
+        "room-setup": ["**🎙️ Özel Ses Odası Kurulumu**", "- **Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz.", "- Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.", "- Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur.", "- Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz.", "- ✅ Özel kurulum tamamlandı!"],
     },
     "en": {
         "ping": ["**🏓 Pong!**", "- Bot latency: `42 ms`"],
@@ -353,7 +356,7 @@ RESULT_EXAMPLES = {
         "setup": ["**⚙️ Kumiho System Setup Menu**", "- Pick a system to open its settings."],
         "language": ["**🌐 Language**", "- Your language preference was saved."],
         "tour": ["**🧭 Tour**", "- The step-by-step tour started."],
-        "daily": ["**🎁 Daily reward**", "- **+500** coins added to your account. Come back tomorrow!"],
+        "daily": ["**🎁 Daily Reward Claimed**", "- **500 coin** earned! Come back tomorrow for your next reward."],
         "wallet": ["**💰 alex Balance**", "- 🪙 Wallet: `1,250` coins", "- 🏦 Bank: `750` coins", "- 💰 Total: `2,000` coins"],
         "inventory": ["**🎒 Inventory**", "- 🗡️ Iron Sword x1"],
         "market": ["**🛒 Server Shop**", "- Buy gear, shields, perks and more.", "- Fishing Rod 🎣 — 500 coins (`ID: fishing_rod`)", "- Steel Pickaxe ⛏️ — 2,000 coins (`ID: pickaxe`)", "- Gold Bank Card 💳 — 3.000 coins (`ID: bank_card`)"],
@@ -404,7 +407,7 @@ RESULT_EXAMPLES = {
         "wallet deposit": ["**💰 Money Deposited**", "- **500 coins** was deposited into your bank.", "- 🏦 Bank: `1,250` coins", "- 🪙 Wallet: `750` coins"],
         "market buy": ["**🛒 Purchase Complete**", "- **Fishing Rod 🎣** purchased.", "- 🪙 Wallet: `750` coins"],
         "giveawaypanel": ["**🎉 Start Giveaway**", "- Click the button below, enter the duration and prize in the form, confirm, and the giveaway starts. You don't need to type a command or duration format.", "- Channel: <#2001>"],
-        "room-setup": ["**🎙️ Private Voice Room Setup**", "- Use **Quick Setup** to create the required category and channel instantly.", "- To configure an existing voice channel, use the **Set Existing Channel** button.", "- Quick Setup: The category and the `➕ Oda Oluştur` hub channel are created automatically.", "- Existing Channel: You can select a ready voice channel as the hub."],
+        "room-setup": ["**🎙️ Private Voice Room Setup**", "- Use **Quick Setup** to create the required category and channel instantly.", "- To configure an existing voice channel, use the **Set Existing Channel** button.", "- Quick Setup: The category and the `➕ Create Room` hub channel are created automatically.", "- Existing Channel: You can select a ready voice channel as the hub.", "- ✅ Custom setup complete!"],
     },
     "de": {
         "ping": ["**🏓 Pong!**", "- Bot-Latenz: `42 ms`"],
@@ -426,7 +429,7 @@ RESULT_EXAMPLES = {
         "setup": ["**⚙️ Kumiho System-Einrichtungsmenü**", "- Wählen Sie ein System, um seine Einstellungen zu öffnen."],
         "language": ["**🌐 Sprache**", "- Ihre Spracheinstellung wurde gespeichert."],
         "tour": ["**🧭 Tour**", "- Die Schritt-für-Schritt-Tour wurde gestartet."],
-        "daily": ["**🎁 Tagesbonus**", "- **+500** Münzen gutgeschrieben. Kommen Sie morgen wieder!"],
+        "daily": ["**🎁 Tagesbelohnung abgeholt**", "- **500 Münzen** verdient! Komm morgen für deine nächste Belohnung wieder."],
         "wallet": ["**💰 Guthaben von alex**", "- 🪙 Brieftasche: `1.250` Münzen", "- 🏦 Bank: `750` Münzen", "- 💰 Gesamt: `2.000` Münzen"],
         "inventory": ["**🎒 Inventar**", "- 🗡️ Eisenschwert x1"],
         "market": ["**🛒 Server-Shop**", "- Kaufe Ausrüstung, Schilde, Perks und mehr.", "- Fishing Rod 🎣 — 500 Münzen (`ID: fishing_rod`)", "- Steel Pickaxe ⛏️ — 2.000 Münzen (`ID: pickaxe`)", "- Gold Bank Card 💳 — 3.000 Münzen (`ID: bank_card`)"],
@@ -477,7 +480,7 @@ RESULT_EXAMPLES = {
         "wallet deposit": ["**💰 Geld eingezahlt**", "- **500 Münzen** wurden auf deine Bank eingezahlt.", "- 🏦 Bank: `1.250` Münzen", "- 🪙 Brieftasche: `750` Münzen"],
         "market buy": ["**🛒 Kauf abgeschlossen**", "- **Fishing Rod 🎣** gekauft.", "- 🪙 Brieftasche: `750` Münzen"],
         "giveawaypanel": ["**🎉 Verlosung starten**", "- Klicke auf die Schaltfläche unten, gib Dauer und Gewinn im Formular ein, bestätige, und die Verlosung startet. Du musst keinen Befehl oder ein Dauerformat eingeben.", "- Kanal: <#2001>"],
-        "room-setup": ["**🎙️ Einrichtung privater Voice-Räume**", "- Verwende **Schnelleinrichtung**, um die erforderliche Kategorie und den Kanal sofort zu erstellen.", "- Um einen vorhandenen Voice-Kanal zu konfigurieren, verwende die Schaltfläche **Vorhandenen Kanal setzen**.", "- Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Oda Oluştur` werden automatisch erstellt.", "- Vorhandener Kanal: Du kannst einen fertigen Voice-Kanal als Hub auswählen."],
+        "room-setup": ["**🎙️ Einrichtung privater Voice-Räume**", "- Verwende **Schnelleinrichtung**, um die erforderliche Kategorie und den Kanal sofort zu erstellen.", "- Um einen vorhandenen Voice-Kanal zu konfigurieren, verwende die Schaltfläche **Vorhandenen Kanal setzen**.", "- Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Raum erstellen` werden automatisch erstellt.", "- Vorhandener Kanal: Du kannst einen fertigen Voice-Kanal als Hub auswählen.", "- ✅ Benutzerdefinierte Einrichtung abgeschlossen!"],
     },
 }
 
