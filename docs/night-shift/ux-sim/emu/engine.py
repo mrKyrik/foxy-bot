@@ -34,6 +34,8 @@ from fakes import FakeDMChannel, FakeInteraction, FakeMessage, EmuContext, Inbou
 
 SUPPORTED_LOCALES = ("tr", "en", "de", "fr")
 BOT_NAME = "Kumiho"
+BOT_MEMBER_ID = fx.BOT_MEMBER_ID
+BOT_MENTION = f"<@{BOT_MEMBER_ID}>"
 DM_CHANNEL_ID = "dm"
 DM_CHANNEL_NAME = "DM — Kumiho"
 
@@ -103,7 +105,13 @@ class Session:
         return {
             "session_id": self.session_id,
             "guild": self.guild_dict,
+            "bot": {"id": str(BOT_MEMBER_ID), "name": BOT_NAME,
+                    "mention": BOT_MENTION},
             "messages": list(self.messages),
+            "modals": {
+                mid: _modal_definition(entry[0] if isinstance(entry, tuple) else entry)
+                for mid, entry in self.modals.items()
+            },
             "hint": self._hint(),
         }
 
@@ -524,6 +532,43 @@ def _embed_dict(session: Session, embed, view, attach_controls=False):
     }, entries
 
 
+def _modal_fields(modal):
+    """Field list for a modal: label + the key a submit must use.
+
+    The key (custom_id when present, else label, else index) is what
+    ``modal_submit`` values are matched against, and it is exposed in
+    STATE both on the modal message embed and in state["modals"] so a
+    persona never has to guess the field name (EMU-11).
+    """
+    try:
+        children = list(modal.walk_children())
+    except Exception:
+        children = list(getattr(modal, "children", []) or [])
+    fields = []
+    for i, child in enumerate(children):
+        target = getattr(child, "component", child)  # discord.py Label wrap
+        label = (getattr(child, "label", "") or getattr(target, "label", "")
+                 or "")
+        custom_id = (getattr(child, "custom_id", None)
+                     or getattr(target, "custom_id", None))
+        key = custom_id or label or str(i)
+        placeholder = (getattr(target, "placeholder", "") or "") \
+            if hasattr(target, "placeholder") else ""
+        fields.append({
+            "key": key, "label": label, "custom_id": custom_id or "",
+            "index": i, "placeholder": placeholder or "",
+            "name": label, "value": placeholder or "",
+        })
+    return fields
+
+
+def _modal_definition(modal):
+    return {
+        "title": getattr(modal, "title", "") or "",
+        "fields": _modal_fields(modal),
+    }
+
+
 def _modal_id_for(session: Session, modal) -> str:
     slug = type(modal).__name__.lower().replace("modal", "")
     mid = f"modal:{slug}"
@@ -551,10 +596,7 @@ def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
         modal = out.get("modal")
         if modal is not None:
             mid = _modal_id_for(session, modal)
-            fields = []
-            for child in getattr(modal, "children", []) or []:
-                fields.append({"name": getattr(child, "label", "") or "",
-                               "value": getattr(child, "placeholder", "") or ""})
+            fields = _modal_fields(modal)
             embeds = [{
                 "title": getattr(modal, "title", "") or "",
                 "description": "",
@@ -778,7 +820,8 @@ async def _drain_dispatched(before):
         await asyncio.wait(pending, timeout=0.5)
 
 
-async def _run_real_dispatch(session: Session, outputs, content: str):
+async def _run_real_dispatch(session: Session, outputs, content: str,
+                               *, reference=None, mentions=None):
     """Gercek yol: main.on_message -> bot.process_commands (get_context+invoke).
 
     Check zinciri, grup/alt-komut yonlendirmesi ve discord.py converter'lari
@@ -789,7 +832,8 @@ async def _run_real_dispatch(session: Session, outputs, content: str):
     guild, channel = _interaction_context(
         session, getattr(session, "_active_channel_id", None))
     msg = InboundMessage(content=content, author=session.member,
-                         channel=channel, guild=guild, outputs=outputs)
+                         channel=channel, guild=guild, outputs=outputs,
+                         reference=reference, mentions=mentions)
     before = set(asyncio.all_tasks())
     patched_channels, patched_members = _install_capture(session, outputs)
     try:
@@ -843,12 +887,14 @@ def _error_output(session: Session, outputs, cmd, error):
             "embeds": None, "view": view, "modal": None}
 
 
-async def _handle_message(session: Session, content: str, channel_id=None):
+async def _handle_message(session: Session, content: str, channel_id=None,
+                          reply_to=None):
     """Mesaj turu: channel_id yoksa varsayilan guild kanali (birebir eski
     davranis); "dm" ise ctx guild=None + DM fake channel ile calisir.
 
     DM'de gercek kod ne yapiyorsa o gorunur: handler icindeki hatalar
-    gizlenmez (bkz. _handle_message_inner DM dallari).
+    gizlenmez (bkz. _handle_message_inner DM dallari). ``reply_to``
+    (STATE mesaj id'si) mesajin reply meta'sini tasir.
     """
     resolved = None
     if channel_id is not None:
@@ -862,28 +908,35 @@ async def _handle_message(session: Session, content: str, channel_id=None):
     else:
         session._active_channel_id = None
     try:
-        return await _handle_message_inner(session, content)
+        return await _handle_message_inner(session, content, reply_to=reply_to)
     finally:
         session._active_channel_id = None
 
 
-async def _handle_message_inner(session: Session, content: str):
-    outputs: list = []
-    if not content.startswith("f."):
-        session.messages.append(_user_message(session, content))
-        return "duz mesaj (bot yaniti yok)"
+def _reply_reference(reply_to):
+    """reply_to (STATE id "mN" ya da sayi) -> InboundMessage.reference."""
+    if reply_to is None:
+        return None
+    text = str(reply_to)
+    digits = "".join(ch for ch in text if ch.isdigit())
+    return SimpleNamespace(
+        message_id=int(digits) if digits else 0,
+        state_message_id=text, resolved=None, channel_id=None, guild_id=None)
 
-    session.messages.append(_user_message(session, content))
-    body = content[2:].strip()
-    if not body.split():
-        return "bos prefix"
-    name = body.split()[0].lower()
+
+async def _dispatch_and_render(session: Session, outputs, content: str,
+                                 *, reference=None, mentions=None,
+                                 silent_note=None):
+    """Real dispatch + output rendering shared by message/slash/mention."""
+    body = content[2:].strip() if content.startswith("f.") else content.strip()
+    name = body.split()[0].lower() if body.split() else ""
     bot = _HANDLE.bot
     cmd = bot.get_command(name) if bot is not None else None
 
     escaped = None
     try:
-        await _run_real_dispatch(session, outputs, content)
+        await _run_real_dispatch(session, outputs, content,
+                                 reference=reference, mentions=mentions)
     except Exception as exc:
         # Dispatch oncesi kacis (hibrit/sarmal hatasi): urunun merkezi hata
         # yolu yine de denenir; hata gizlenmez, ozete tipiyle yazilir.
@@ -911,7 +964,98 @@ async def _handle_message_inner(session: Session, content: str):
                 f"({type(escaped).__name__}: {escaped}); " + "; ".join(summaries))
 
     # Komut gercekten kostu ama urun ciktisi yok: sessizlik gercek davranistir.
+    if silent_note:
+        return silent_note
     return "gercek dispatch (process_commands) sessiz: urun ciktisi yok"
+
+
+async def _handle_message_inner(session: Session, content: str, *,
+                                reply_to=None, mentions=None,
+                                dispatch_anyway=False, silent_note=None):
+    outputs: list = []
+    if not content.startswith("f.") and not dispatch_anyway:
+        msg = _user_message(session, content)
+        if reply_to is not None:
+            msg["reply_to"] = str(reply_to)
+        session.messages.append(msg)
+        return "duz mesaj (bot yaniti yok)"
+
+    msg = _user_message(session, content)
+    if reply_to is not None:
+        msg["reply_to"] = str(reply_to)
+    session.messages.append(msg)
+    if content.startswith("f.") and not content[2:].strip().split():
+        return "bos prefix"
+    return await _dispatch_and_render(
+        session, outputs, content,
+        reference=_reply_reference(reply_to), mentions=mentions,
+        silent_note=silent_note)
+
+
+async def _handle_slash(session: Session, payload: dict):
+    """Slash interaction act: hybrid command invoked as ``/command``.
+
+    The emulator has no gateway interaction state, so the slash call
+    rides the same real dispatch the prefix path uses (hybrid commands
+    share checks/converters in the product); the STATE user message
+    keeps the ``/name args`` form and the transcript says slash.
+    ``options`` values append after any positional args in ``content``.
+    """
+    raw = str(payload.get("content") or payload.get("command")
+              or payload.get("name") or "").strip().lstrip("/")
+    options = payload.get("options") or {}
+    parts = raw.split()
+    if not parts and not options:
+        return "bos slash interaction"
+    opt_tokens = [str(v) for v in options.values()] if isinstance(options, dict) \
+        else [str(v) for v in options]
+    tokens = parts + opt_tokens
+    display = "/" + " ".join(tokens)
+    synthetic = "f." + " ".join(tokens)
+    session.messages.append(_user_message(session, display))
+    summary = await _dispatch_and_render(session, [], synthetic)
+    return f"slash interaction ({display}): {summary}"
+
+
+async def _handle_mention(session: Session, payload: dict):
+    """Bot-mention act: ``<@bot_id> f.help`` as a real Discord user types it.
+
+    Goes through the real get_context: while the product prefix is
+    plain ``"f."`` (no when_mentioned), the mention form dispatches to
+    nothing and the silence is the faithful product behaviour. If the
+    product ever adds when_mentioned_or, this act picks it up for free.
+    """
+    text = str(payload.get("content") or payload.get("text") or "").strip()
+    if text.startswith("<@"):
+        full = text
+    else:
+        full = f"{BOT_MENTION} {text}".strip()
+    bot_member = getattr(session.server, "bot_uye", None) or session.server.guild.me
+    session.messages.append(_user_message(session, full))
+    summary = await _dispatch_and_render(
+        session, [], full, mentions=[bot_member] if bot_member else None,
+        silent_note=("bot mention: urun prefix'i yalniz 'f.' "
+                     "(when_mentioned yok); sessizlik gercek davranis"))
+    return f"mention act ({full}): {summary}"
+
+
+async def _handle_edit(session: Session, payload: dict):
+    """Message-edit act: product truth is a no-op (no process_commands
+    on edit, main.py on_message) — pinned, never re-dispatched."""
+    content = str(payload.get("content") or "")
+    mid = payload.get("message_id")
+    if mid is not None:
+        target = next((m for m in session.messages
+                       if m["id"] == str(mid) and not m["author"]["bot"]), None)
+        if target is not None:
+            target["content"] = content
+            target["edited"] = True
+            target["timestamp"] = session.tick()
+            return (f"mesaj edit (urun=no-op: komut tekrar kosulmadi): {mid}")
+    msg = _user_message(session, content)
+    msg["edited"] = True
+    session.messages.append(msg)
+    return "mesaj edit (urun=no-op: komut tekrar kosulmadi)"
 
 
 # ---------------------------------------------------------------------------
@@ -1078,13 +1222,17 @@ async def _handle_modal(session: Session, modal_id: str, values: dict):
         target = getattr(child, "component", child)  # discord.py Label sarmali
         if not hasattr(target, "value") and not hasattr(target, "_value"):
             continue
-        key = getattr(child, "custom_id", None) or getattr(child, "label", None)
+        candidates = [getattr(child, "custom_id", None)
+                      or getattr(target, "custom_id", None),
+                      getattr(child, "label", None)
+                      or getattr(target, "label", None),
+                      str(i)]
         val = None
-        if key in values:
-            val = values[key]
-        elif str(i) in values:
-            val = values[str(i)]
-        elif "*" in values:
+        for cand in candidates:
+            if cand is not None and cand in values:
+                val = values[cand]
+                break
+        if val is None and "*" in values:
             val = values["*"]
         if val is None:
             continue
@@ -1146,7 +1294,14 @@ class Emulator:
         async def _run():
             if atype == "message":
                 return await _handle_message(session, str(payload.get("content") or ""),
-                                             channel_id=payload.get("channel_id"))
+                                             channel_id=payload.get("channel_id"),
+                                             reply_to=payload.get("reply_to"))
+            if atype == "slash":
+                return await _handle_slash(session, payload)
+            if atype == "mention":
+                return await _handle_mention(session, payload)
+            if atype in ("edit", "message_edit"):
+                return await _handle_edit(session, payload)
             if atype == "button":
                 return await _handle_button(session, str(payload.get("button_id") or ""),
                                             message_id=payload.get("message_id"))

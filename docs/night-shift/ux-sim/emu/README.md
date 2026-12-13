@@ -81,6 +81,45 @@ sayısı/sırası ölçülür). `@commands.guild_only()` komutlar (örn.
 `channel_id` oturumu düşürmez: kullanıcı mesajı STATE'e eklenir,
 bot yanıtı yazılmaz ve tur kaydı bunu not eder.
 
+## Act tipleri: slash / mention / edit / reply (HE-2)
+
+```python
+state = act_slash(s, "ping")                     # /ping
+state = act_slash(s, "pay", {"member": "alex", "amount": 10})
+state = act_slash(s, "/modpanel")                # content formu da olur
+state = act_mention(s, "f.help")                 # <@bot_id> f.help yazar
+state = act_edit(s, "f.ping", message_id="m1")   # mesaj düzenleme
+state = act_message(s, "f.ping", reply_to="m3")  # reply meta'sıyla mesaj
+```
+
+- **`slash`**: hybrid komut `/` formuyla çalışır; gerçek check/
+  converter zinciri koşulur, STATE kullanıcı mesajı `/komut arg`
+  şeklindedir ve transkript `slash interaction` der. (Emülatörde
+  gateway interaction durumu yoktur; hybrid komutlarda prefix yolu
+  ile aynı ürün davranışı üretilir.)
+- **`mention`**: `<@bot_id> f.help` yazar. Bot id/mention STATE'te
+  `bot: {"id", "name", "mention"}` alanında durur. Ürün prefix'i
+  bugün yalnız `f.` olduğu için mention formu **sessizdir** — bu
+  gerçek ürün davranışıdır; ürün `when_mentioned` eklerse act
+  otomatik olarak çalışır hale gelir.
+- **`edit`**: mesaj düzenlemedir. Üründe edit komutu tekrar
+  çalıştırmaz (no-op); STATE'te hedef kullanıcı mesajı güncellenir
+  ve `edited: true` alır, bot yanıtı **yazılmaz** (pinli davranış).
+- **`reply_to`** (message act): kullanıcı mesajı `reply_to` alanını
+  taşır ve dispatch reply meta'sıyla koşar.
+
+Bekleyen modal tanımları STATE'te `"modals": {modal_id: {"title",
+"fields": [{"key", "label", "custom_id", "index", "placeholder"}]}}`
+olarak görünür; `modal_submit`'te `values` anahtarı olarak bu alan
+anahtarlarından biri (ya da `"*"`) kullanılır. Select seçenekleri
+`label`/`value` yanında `description` ve `emoji` de taşır;
+ChannelSelect/RoleSelect seçenekleri fake sunucunun kanal/rolleriyle
+dolar. Buton/select act'leri ayrıca `"message_id"` alabilir:
+kontrol, açıldığı mesajdaki view'a bağlanır; durdurulmuş
+(stopped) ya da devre dışı (disabled) kontrol çağrılamaz.
+Ephemeral yanıtlar ayrı, `ephemeral: true` işaretli mesajlar olarak
+STATE'e düşer; ana panel mesajını ezmez.
+
 ## STATE şekli
 
 ```json
@@ -91,6 +130,10 @@ bot yanıtı yazılmaz ve tur kaydı bunu not eder.
     "channels": [{"id": "1001", "name": "genel", "topic": "Herkese açık"}],
     "roles": ["Kurucu", "Moderatör", "Üye"]
   },
+  "bot": {"id": "1009", "name": "Kumiho", "mention": "<@1009>"},
+  "modals": {"modal:reason": {"title": "...", "fields": [
+      {"key": "...", "label": "Sebep", "custom_id": "...", "index": 0,
+       "placeholder": "..."}]}},
   "messages": [{
     "id": "m1",
     "author": {"name": "Kumiho", "bot": true},

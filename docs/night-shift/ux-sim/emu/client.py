@@ -8,6 +8,12 @@ Sabit protokol (sunucu: stdlib http.server, 127.0.0.1:8799, JSON):
 - POST /api/session/{id}/act
      {"type":"message","content":"f.help"} |
      {"type":"message","content":"f.help","channel_id":"dm"} |
+     {"type":"message","content":"f.ping","reply_to":"m3"} |
+     {"type":"slash","command":"ping"} |
+     {"type":"slash","content":"/pay alex 10"} |
+     {"type":"slash","command":"pay","options":{"member":"alex","amount":10}} |
+     {"type":"mention","content":"f.help"} |
+     {"type":"edit","message_id":"m1","content":"f.ping"} |
      {"type":"button","button_id":"..."} |
       {"type":"select","select_id":"...","values":["..."]} |
       {"type":"modal_submit","modal_id":"...","values":{...}}
@@ -15,8 +21,21 @@ Sabit protokol (sunucu: stdlib http.server, 127.0.0.1:8799, JSON):
 - GET  /api/session/{id}/transcript -> markdown metin
 
 STATE: {"session_id", "guild": {"name", "channels":[{"id","name","topic",
-"type","guild_id"}], "roles":[...]}, "messages":[{"id","author":{"name","bot"},
+"type","guild_id"}], "roles":[...]}, "bot": {"id","name","mention"},
+"modals": {modal_id: {"title", "fields":[{"key","label","custom_id",
+"index","placeholder"}]}}, "messages":[{"id","author":{"name","bot"},
 "content","embeds":[...], "timestamp"}], "hint": "..." (opsiyonel)}
+
+Akt tipleri (HE-2): ``slash`` hybrid komutu ``/`` formuyla calistirir
+(STATE kullanici mesajinda ve transkriptte slash olarak gorunur);
+``mention`` ``<@bot_id> f.help`` yazar — urun prefix'i yalniz ``f.``
+oldugu icin bugun sessizlik gercek davranistir (state["bot"]["mention"]
+bot mention'ini verir); ``edit`` mesaj duzenlemedir ve urunde oldugu
+gibi komutu tekrar calistirmaz (no-op pini). Mesaj act'ine
+``reply_to`` (STATE mesaj id'si) verilirse kullanici mesajinda
+``reply_to`` meta'si tasinir. Bekleyen modal tanimlari
+``state["modals"]`` icinde alan anahtarlariyla (key/custom_id/label/
+index) gorunur; ``modal_submit`` values bu anahtarlarla eslesir.
 
 Kanallar listesinin sonunda her zaman bir DM kanali bulunur:
 {"id": "dm", "name": "DM — Kumiho", "type": "dm", "guild_id": null}.
@@ -203,15 +222,47 @@ class EmuClient:
         self._remember(session, state)
         return state
 
-    def act_message(self, session: Any, text: str, channel_id: Optional[str] = None) -> dict:
+    def act_message(self, session: Any, text: str, channel_id: Optional[str] = None,
+                    reply_to: Optional[str] = None) -> dict:
         """Kullanicinin kanal(lar)a mesaj yazmasi: {"type":"message","content":text}.
 
         ``channel_id="dm"`` DM baglaminda calistirir (ctx guild=None);
         verilmezse varsayilan guild kanali (payload'a alan eklenmez).
+        ``reply_to`` (STATE mesaj id'si) reply meta'sini tasir.
         """
         payload: dict = {"type": "message", "content": text}
         if channel_id is not None:
             payload["channel_id"] = channel_id
+        if reply_to is not None:
+            payload["reply_to"] = reply_to
+        return self._act(session, payload)
+
+    def act_slash(self, session: Any, command: str, options: Optional[dict] = None) -> dict:
+        """Slash interaction: {"type":"slash","command":...,"options":{...}}.
+
+        ``command`` "/pay alex 10" formunda da verilebilir; options
+        degerleri arguman olarak eklenir.
+        """
+        payload: dict = {"type": "slash", "command": command}
+        if options:
+            payload["options"] = dict(options)
+        return self._act(session, payload)
+
+    def act_mention(self, session: Any, text: str) -> dict:
+        """Bot mention ile mesaj: {"type":"mention","content":...}.
+
+        STATE'teki bot mention'i (<@id>) otomatik on eklenir; metin
+        zaten mention ile basliyorsa oldugu gibi gider.
+        """
+        return self._act(session, {"type": "mention", "content": text})
+
+    def act_edit(self, session: Any, content: str, message_id: Optional[str] = None) -> dict:
+        """Mesaj duzenleme: {"type":"edit","content":...} (urun=no-op pini:
+        edit komutu tekrar calistirmaz). message_id verilirse o kullanici
+        mesajinin icerigi guncellenir."""
+        payload: dict = {"type": "edit", "content": content}
+        if message_id is not None:
+            payload["message_id"] = message_id
         return self._act(session, payload)
 
     def act_button(self, session: Any, button_id: str) -> dict:
@@ -275,9 +326,26 @@ def state(session: Any, *, client: Optional[EmuClient] = None) -> dict:
     return _resolve_client(session, client).state(session)
 
 
-def act_message(session: Any, text: str, channel_id: Optional[str] = None, *,
+def act_message(session: Any, text: str, channel_id: Optional[str] = None,
+                reply_to: Optional[str] = None, *,
                 client: Optional[EmuClient] = None) -> dict:
-    return _resolve_client(session, client).act_message(session, text, channel_id=channel_id)
+    return _resolve_client(session, client).act_message(
+        session, text, channel_id=channel_id, reply_to=reply_to)
+
+
+def act_slash(session: Any, command: str, options: Optional[dict] = None, *,
+              client: Optional[EmuClient] = None) -> dict:
+    return _resolve_client(session, client).act_slash(session, command, options)
+
+
+def act_mention(session: Any, text: str, *,
+                client: Optional[EmuClient] = None) -> dict:
+    return _resolve_client(session, client).act_mention(session, text)
+
+
+def act_edit(session: Any, content: str, message_id: Optional[str] = None, *,
+             client: Optional[EmuClient] = None) -> dict:
+    return _resolve_client(session, client).act_edit(session, content, message_id)
 
 
 def act_button(session: Any, button_id: str, *, client: Optional[EmuClient] = None) -> dict:
@@ -311,8 +379,16 @@ def _fmt_button(btn: dict) -> str:
 
 def _fmt_select(sel: dict) -> str:
     options = sel.get("options") or []
-    opts = ", ".join(f'{o.get("label", "")}={o.get("value", "")}'
-                     for o in options if isinstance(o, dict))
+
+    def _opt(o):
+        extra = ""
+        if o.get("description"):
+            extra += f" ({o['description']})"
+        if o.get("emoji"):
+            extra += f" [{o['emoji']}]"
+        return f'{o.get("label", "")}={o.get("value", "")}{extra}'
+
+    opts = ", ".join(_opt(o) for o in options if isinstance(o, dict))
     placeholder = sel.get("placeholder") or ""
     head = f'select id="{sel.get("id", "")}"'
     if placeholder:
@@ -354,6 +430,10 @@ def format_state_human(state: Optional[dict]) -> str:
     guild = state.get("guild") or {}
     if guild.get("name"):
         lines.append(f"Sunucu: {guild['name']}")
+    bot = state.get("bot") or {}
+    if bot.get("mention"):
+        lines.append(f"Bot: {bot.get('name', '')} (id={bot.get('id', '')}, "
+                     f"mention={bot['mention']})")
     channels = guild.get("channels") or []
     if channels:
         lines.append("Kanallar:")
@@ -418,6 +498,7 @@ def print_state_human(state: Optional[dict], *, file=None) -> str:
 __all__ = [
     "DEFAULT_BASE_URL", "SUPPORTED_LOCALES", "EmuClient", "EmuError",
     "EmuSession", "create_session", "state", "act_message", "act_button",
-    "act_select", "act_modal", "transcript", "format_state_human",
+    "act_select", "act_modal", "act_slash", "act_mention", "act_edit",
+    "transcript", "format_state_human",
     "print_state_human",
 ]
