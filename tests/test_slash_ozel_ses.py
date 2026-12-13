@@ -41,27 +41,27 @@ from Commands.private_voice import PrivateVoice  # noqa: E402
 # (prefix shims remain). oda-kurulum keeps its slash name; room-setup is
 # the prefix primary.
 EXPECTED_DESCRIPTIONS = {
-    "owner": "Bot sahibi yonetim komutlari (eko bakiye, yasaklar).",
-    "sync": "Slash komutlarını bu sunucuya senkronize eder.",
-    "oda-kurulum": "Özel ses odası sistemini kurar.",
+    "owner": "cmd.owner.help",
+    "sync": "cmd.sync.help",
+    "oda-kurulum": "cmd.oda-kurulum.help",
 }
 
 EXPECTED_OWNER_SUBS = {
-    "eco-give": "Bir kullanıcıya ekonomi bakiyesi ekler.",
-    "eco-take": "Bir kullanıcıdan ekonomi bakiyesi düşer.",
-    "ban": "Kullanıcıyı ekonomi veya bot sisteminden yasaklar / yasağı kaldırır.",
+    "eco-give": "cmd.eco-give.help",
+    "eco-take": "cmd.eco-take.help",
+    "ban": "cmd.owner-ban.help",
 }
 
 EXPECTED_AUTOMOD_SUBS = {
-    "antilink": "Anti-link filtresini açar veya kapatır.",
-    "antispam": "Anti-spam filtresini açar veya kapatır.",
-    "antiprofanity": "Küfür filtresini açar veya kapatır.",
-    "antizalgo": "Zalgo (bozuk karakter) filtresini açar veya kapatır.",
+    "antilink": "cmd.antilink.help",
+    "antispam": "cmd.antispam.help",
+    "antiprofanity": "cmd.antiprofanity.help",
+    "antizalgo": "cmd.antizalgo.help",
 }
 
 EXPECTED_WHITELIST_SUBS = {
-    "add": "Beyaz listeye bir alan adı ekler.",
-    "remove": "Beyaz listeden bir alan adı kaldırır.",
+    "add": "cmd.automod-whitelist-add.help",
+    "remove": "cmd.automod-whitelist-remove.help",
 }
 
 EXPECTED_ALIASES = {

@@ -67,7 +67,7 @@ async def _loc_for_ctx(ctx) -> str:
 
 
 def _localize_buttons(view, loc: str, labels: dict[str, str]) -> None:
-    """Set button labels by custom_id (decorator labels stay as TR defaults)."""
+    """Set button labels by custom_id (decorator labels are English placeholders)."""
     for child in view.children:
         if isinstance(child, discord.ui.Button) and child.custom_id in labels:
             child.label = t(labels[child.custom_id], loc)
@@ -125,7 +125,7 @@ _SUGGESTION_STATUS_KEYS = {
 }
 
 
-class SuggestionReasonModal(discord.ui.Modal, title="Öneri Notu"):
+class SuggestionReasonModal(discord.ui.Modal, title="Suggestion Note"):
     """Optional staff-note modal opened from a panel button."""
 
     def __init__(self, panel: "SuggestionReviewPanel", action: str, panel_message=None, locale: str | None = None):
@@ -292,7 +292,7 @@ class SuggestionReviewPanel(discord.ui.View):
         await self._open_reason_modal(interaction, "deny")
 
     @discord.ui.button(
-        label="🔵 Değerlendir", custom_id="suggest_consider_btn", style=discord.ButtonStyle.primary, disabled=True
+        label="🔵 Consider", custom_id="suggest_consider_btn", style=discord.ButtonStyle.primary, disabled=True
     )
     async def btn_consider(
         self, interaction: discord.Interaction, button: discord.ui.Button
@@ -317,7 +317,7 @@ class Suggestions(commands.Cog):
         name="suggest",
         aliases=["oneri"],
         invoke_without_command=True,
-        description="Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları",
+        description=app_commands.locale_str("cmd.suggest.help"),
     )
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def suggest(self, ctx: commands.Context, *, text: str = None) -> None:
@@ -355,7 +355,7 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
         await self._submit_suggestion(ctx, text)
 
     @suggest.command(name="send", aliases=["gonder"], description="Submits a new suggestion to the server")
-    @app_commands.describe(metin="Öneri metni")
+    @app_commands.describe(metin=app_commands.locale_str("suggestions.param_metin"))
     async def suggest_gonder(self, ctx: commands.Context, *, metin: str) -> None:
         """Submits a new suggestion to the server.
 
@@ -443,9 +443,9 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             )
         )
 
-    @suggest.command(name="channel", description="Önerilerin gönderileceği kanalı ayarlar")
+    @suggest.command(name="channel", description=app_commands.locale_str("cmd.suggest-channel.help"))
     @kumiho_check("owner")
-    @app_commands.describe(channel="Öneri panosu olarak kullanılacak metin kanalı")
+    @app_commands.describe(channel=app_commands.locale_str("suggestions.param_channel"))
     async def suggest_channel(
         self, ctx: commands.Context, channel: discord.TextChannel = None
     ) -> None:
@@ -560,11 +560,11 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             )
         )
 
-    @suggest.command(name="approve", description="Bir öneriyi onaylar")
+    @suggest.command(name="approve", description=app_commands.locale_str("cmd.approve.help"))
     @kumiho_check("owner")
     @app_commands.describe(
-        suggestion_id="Onaylanacak önerinin numarası (yazarken öneriler gelir)",
-        reason="Öneri sahibine gösterilecek yetkili notu (opsiyonel)",
+        suggestion_id=app_commands.locale_str("suggestions.param_suggestion_id_approve"),
+        reason=app_commands.locale_str("suggestions.param_reason_approve"),
     )
     async def suggest_approve(
         self, ctx: commands.Context, suggestion_id: int = None, *, reason: str = ""
@@ -586,11 +586,11 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             ctx, suggestion_id, "approved", discord.Color.green(), t("suggestions.status_approved", loc), reason
         )
 
-    @suggest.command(name="deny", description="Bir öneriyi reddeder")
+    @suggest.command(name="deny", description=app_commands.locale_str("cmd.deny.help"))
     @kumiho_check("owner")
     @app_commands.describe(
-        suggestion_id="Reddedilecek önerinin numarası (yazarken öneriler gelir)",
-        reason="Öneri sahibine gösterilecek ret sebebi (opsiyonel)",
+        suggestion_id=app_commands.locale_str("suggestions.param_suggestion_id_deny"),
+        reason=app_commands.locale_str("suggestions.param_reason_deny"),
     )
     async def suggest_deny(
         self, ctx: commands.Context, suggestion_id: int = None, *, reason: str = ""
@@ -612,11 +612,11 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             ctx, suggestion_id, "denied", discord.Color.red(), t("suggestions.status_denied", loc), reason
         )
 
-    @suggest.command(name="consider", description="Bir öneriyi değerlendirmeye alır")
+    @suggest.command(name="consider", description=app_commands.locale_str("cmd.consider.help"))
     @kumiho_check("owner")
     @app_commands.describe(
-        suggestion_id="Değerlendirmeye alınacak önerinin numarası",
-        reason="Öneri sahibine gösterilecek not (opsiyonel)",
+        suggestion_id=app_commands.locale_str("suggestions.param_suggestion_id_consider"),
+        reason=app_commands.locale_str("suggestions.param_reason_consider"),
     )
     async def suggest_consider(
         self, ctx: commands.Context, suggestion_id: int = None, *, reason: str = ""
@@ -666,7 +666,7 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
     @commands.command(
         name="oneripanel",
         aliases=["suggestpanel"],
-        help="Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar",
+        help="Opens a panel listing pending suggestions in a select to approve/reject/consider them",
     )
     @kumiho_check("owner")
     @commands.cooldown(1, 10.0, commands.BucketType.user)

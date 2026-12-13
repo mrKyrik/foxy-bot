@@ -15,6 +15,7 @@ import logging
 import math
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
 from core.i18n import t as _t
@@ -61,7 +62,7 @@ class Onboarding(commands.Cog):
     @commands.hybrid_command(
         name="tur",
         aliases=["yardim-panel", "rehber", "baslangic"],
-        description="Yeni üyeler için butonlu hızlı yardım turunu açar.",
+        description=app_commands.locale_str("cmd.tur.help"),
     )
     @commands.cooldown(1, 10.0, commands.BucketType.user)
     async def tur(self, ctx: commands.Context) -> None:

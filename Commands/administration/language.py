@@ -32,14 +32,7 @@ from core.responses import respond
 log = logging.getLogger(__name__)
 
 ENDONYMS = {"tr": "Türkçe", "en": "English", "de": "Deutsch", "fr": "Français"}
-SUPPORTED = ("tr", "en", "de", "fr")  # buton sirasi (katalogdaki 4 dil, EMU-16)
-
-CONFIRM_LINES = {
-    "tr": "✅ Dil Türkçe olarak ayarlandı.",
-    "en": "✅ Language set to English.",
-    "de": "✅ Sprache auf Deutsch eingestellt.",
-    "fr": "✅ Langue définie sur le français.",
-}
+SUPPORTED = ("tr", "en", "de", "fr")  # button order (the catalog's 4 languages, EMU-16)
 
 PANEL_TIMEOUT = 120
 
@@ -63,9 +56,9 @@ def _user_guild_of(obj):
 
 
 async def can_manage_guild(obj) -> bool:
-    """Sunucu varsayilani degistirme yetkisi: manage_guild/administrator
-    dogrudan, guild sahibi dogrudan; degilse ``setup`` komutunun DB rol
-    kontrolu (evaluate_kumiho_permissions). Hata durumunda fail-closed."""
+    """Permission to change the server default: manage_guild/administrator
+    directly, guild owner directly; otherwise the ``setup`` command's DB
+    role check (evaluate_kumiho_permissions). Fail-closed on error."""
     user, guild = _user_guild_of(obj)
     if user is None or guild is None:
         return False
@@ -387,7 +380,7 @@ class LanguagePanelView(discord.ui.View):
         # EMU-16: onay TEK satir, yeni dilde. Eski dilin onay satiri
         # etiketsiz ikinci satir olarak celiskili gorunuyordu; geri donus
         # yalniz "onceki dile don" butonuyla sunulur (previous_locale).
-        lines = [CONFIRM_LINES.get(code, CONFIRM_LINES["en"])]
+        lines = [t("lang.set_confirmed", code)]
         await interaction.response.edit_message(
             embed=self.build_embed(notice="\n".join(lines)), view=self
         )
@@ -408,7 +401,7 @@ class LanguagePanelView(discord.ui.View):
         self._refresh_buttons()
         notice = "\n".join(
             [
-                CONFIRM_LINES.get(code, CONFIRM_LINES["en"]),
+                t("lang.set_confirmed", code),
                 t("lang.undo_notice", self.loc),
             ]
         )

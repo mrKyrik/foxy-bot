@@ -193,7 +193,7 @@ class Owner(commands.Cog):
     @commands.hybrid_group(
         name="owner",
         invoke_without_command=True,
-        description="Bot sahibi yonetim komutlari (eko bakiye, yasaklar).",
+        description=app_commands.locale_str("cmd.owner.help"),
     )
     @commands.guild_only()
     async def owner_group(self, ctx: commands.Context) -> None:
@@ -216,7 +216,7 @@ class Owner(commands.Cog):
     @owner_group.command(
         name="eco-give",
         aliases=["ecogive", "mint"],
-        description="Bir kullanıcıya ekonomi bakiyesi ekler.",
+        description=app_commands.locale_str("cmd.eco-give.help"),
     )
     @commands.guild_only()
     @app_commands.describe(
@@ -276,7 +276,7 @@ Legacy prefix `f.givemoney` also works (prefix-only shim below)."""
     @owner_group.command(
         name="eco-take",
         aliases=["ecotake"],
-        description="Bir kullanıcıdan ekonomi bakiyesi düşer.",
+        description=app_commands.locale_str("cmd.eco-take.help"),
     )
     @commands.guild_only()
     @app_commands.describe(
@@ -332,7 +332,7 @@ Legacy prefix `f.takemoney` also works (prefix-only shim below)."""
 
     @owner_group.command(
         name="ban",
-        description="Kullanıcıyı ekonomi veya bot sisteminden yasaklar / yasağı kaldırır.",
+        description=app_commands.locale_str("cmd.owner-ban.help"),
     )
     @commands.guild_only()
     @app_commands.describe(
@@ -416,7 +416,7 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
     @commands.command(
         name="givemoney",
         aliases=["ecogive", "mint"],
-        description="Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).",
+        description="Adds economy balance to a user (legacy prefix path).",
     )
     @commands.guild_only()
     async def givemoney(
@@ -430,7 +430,7 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
     @commands.command(
         name="takemoney",
         aliases=["ecotake"],
-        description="Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).",
+        description="Removes economy balance from a user (legacy prefix path).",
     )
     @commands.guild_only()
     async def takemoney(
@@ -444,7 +444,7 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
     @commands.command(
         name="ecoban",
         aliases=["economyban"],
-        description="Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).",
+        description="Bans a user from the economy system (legacy prefix path).",
     )
     @commands.guild_only()
     async def ecoban(self, ctx: commands.Context, target: str = None) -> None:
@@ -456,7 +456,7 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
     @commands.command(
         name="ecounban",
         aliases=["economyunban"],
-        description="Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).",
+        description="Removes a user's economy ban (legacy prefix path).",
     )
     @commands.guild_only()
     async def ecounban(self, ctx: commands.Context, target: str = None) -> None:
@@ -468,7 +468,7 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
     @commands.command(
         name="botban",
         aliases=["banbot"],
-        description="Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).",
+        description="Bans a user from using the bot (legacy prefix path).",
     )
     @commands.guild_only()
     async def botban(self, ctx: commands.Context, target: str = None) -> None:
@@ -480,7 +480,7 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
     @commands.command(
         name="botunban",
         aliases=["unbanbot"],
-        description="Kullanıcının bot yasağını kaldırır (eski prefix yolu).",
+        description="Removes a user's bot ban (legacy prefix path).",
     )
     @commands.guild_only()
     async def botunban(self, ctx: commands.Context, target: str = None) -> None:
@@ -491,7 +491,7 @@ Legacy prefixes `f.ecoban`, `f.ecounban`, `f.botban`, `f.botunban` also work (sh
 
     # ── Slash sync ────────────────────────────────────────────────────────────
 
-    @commands.hybrid_command(name="sync", description="Slash komutlarını bu sunucuya senkronize eder.")
+    @commands.hybrid_command(name="sync", description=app_commands.locale_str("cmd.sync.help"))
     @commands.is_owner()
     @commands.guild_only()
     async def sync_tree(self, ctx: commands.Context) -> None:

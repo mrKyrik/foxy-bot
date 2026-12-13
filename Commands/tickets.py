@@ -678,11 +678,11 @@ class TicketConfirmCloseView(discord.ui.View):
 
 
 async def _send_ticket_view_error(interaction, locale) -> None:
-    """FIX-R2-A2: tek ephemeral genel-hata embed'i gönder.
+    """FIX-R2-A2: send a single ephemeral generic-error embed.
 
-    Ham hata metni ASLA kullanıcıya gitmez; yalnızca mevcut
-    errors.unexpected_* anahtarları kullanılır. Error followup'ın kendisi
-    de başarısız olursa ikincil hata loglanır ve yutulur.
+    Raw error text NEVER reaches the user; only the existing
+    errors.unexpected_* keys are used. When the error followup itself
+    fails, the secondary error is logged and swallowed.
     """
     embed = error_embed(t("errors.unexpected_title", locale), t("errors.unexpected_body", locale))
     try:
