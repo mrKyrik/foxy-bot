@@ -3431,6 +3431,8 @@
     "setup_title": "💬 Forum System Setup"
   },
   "suggestions": {
+    "author_dm_body": "Your suggestion #{id} is now marked as **{status}**.",
+    "author_dm_title": "💡 Your Suggestion Status Was Updated",
     "board_channel_not_found_body": "The suggestion board channel could not be found. Please set it again.",
     "board_channel_not_found_title": "❌ Suggestion Channel Not Found",
     "button_approve": "✅ Approve",
