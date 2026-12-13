@@ -82,6 +82,7 @@ _HELP_CATEGORY_KEYS = {
     "Yetkilendirme": "help.category_yetkilendirme",
     "Gelişim ve Ekonomi": "help.category_gelisim_ekonomi",
     "Başvuru ve Formlar": "help.category_basvuru_formlar",
+    "Destek ve İletişim": "help.category_destek",
     "Eğlence ve Araçlar": "help.category_eglence_araclar",
     "Özel Ses Odaları": "help.category_ozel_ses",
 }
