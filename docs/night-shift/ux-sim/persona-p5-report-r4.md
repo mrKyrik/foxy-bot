@@ -49,7 +49,7 @@ channels are my assumption, the bot does not say so.
 **My step-by-step trace:**
 1. From Applications and Forms I opened the `form olustur` page: "`form olustur` - Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu)." The signature now has its parent: "`f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] ...`".
 2. I filled in the fields: form_id "hafta-sonu", title "Hafta Sonu Katılım", type "Normal / Yalnız Log", question_1 "Hafta sonu etkinliğine katılıyor musun?", target channel #başvurular. The descriptions are sufficient: "`form_id`: Formun benzersiz ID'si (ör. itiraf, kayit)", "`soru_1`: Formun 1. sorusu (zorunlu)".
-3. This time the closing is in front of me: "**✅ Form Oluşturuldu** - **Moderatör Alım Formu** formu başarıyla oluşturuldu. Formu göndermek için `/form mesaj` komutunu kullanın. - Form ID: `mod-1` - Soru Sayısı: 3 - Hedef Kanal: <#2003> - Yayın Kanalı: <#2002>". My sticking point from R3, "sayfada örnek sonuç hiç yok", is gone; even the next step (publishing the form) is written there.
+3. This time the closing is in front of me: "**✅ Form Oluşturuldu** - **Moderatör Alım Formu** formu başarıyla oluşturuldu. Formu göndermek için `/form mesaj` komutunu kullanın. - Form ID: `mod-1` - Soru Sayısı: 3 - Hedef Kanal: <#2003> - Yayın Kanalı: <#2002>". My sticking point from R3, "there is no sample result on the page at all", is gone; even the next step (publishing the form) is written there.
 
 **Result — Completed (2/2).** R3: Partial → R4: Completed.
 Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 information: Yes — the command, field formats, number of questions and the publishing step are in the text.

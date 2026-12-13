@@ -2,11 +2,11 @@
 
 **Date:** 2026-12-11 12:36 (Asia/Istanbul)
 
-> Scope: all cogs under `Commands/` — primary (`economy`, `leveling`, `fun`, `nsfw`, `utils`, `owner`, `role_sync`, `automod`, `tickets`, `forms`, `private_voice`, `giveaways`, `suggestions`, `forums`) and the `Commands/administration/` subpackage (`moderation`, `permissions`, `settings`, `db_settings`, `setup`, `__init__`). Every claim has been verified from the code and is given with a `dosya:satır` reference. The code has not been changed; this file is the sole output.
+> Scope: all cogs under `Commands/` — primary (`economy`, `leveling`, `fun`, `nsfw`, `utils`, `owner`, `role_sync`, `automod`, `tickets`, `forms`, `private_voice`, `giveaways`, `suggestions`, `forums`) and the `Commands/administration/` subpackage (`moderation`, `permissions`, `settings`, `db_settings`, `setup`, `__init__`). Every claim has been verified from the code and is given with a `file:line` reference. The code has not been changed; this file is the sole output.
 
 ## 1. Architecture summary
 
-- **Loading:** In `main.py` in `load_cogs()`, every `BASE_DIR / "Commands"` file under `_` that does not start with `.py` is loaded first as a `Commands.<modül>` extension; `moderation` is skipped because of a legacy conflict (`main.py:487-505`, skip line `main.py:494`). Then the files under `Commands/administration/` are loaded as `Commands.administration.<modül>` (`main.py:508-518`). If an extension cannot be loaded, the error is logged and loading of the other cogs continues (`main.py:504-505`, `main.py:517-518`).
+- **Loading:** In `main.py` in `load_cogs()`, every `BASE_DIR / "Commands"` file under `_` that does not start with `.py` is loaded first as a `Commands.<module>` extension; `moderation` is skipped because of a legacy conflict (`main.py:487-505`, skip line `main.py:494`). Then the files under `Commands/administration/` are loaded as `Commands.administration.<module>` (`main.py:508-518`). If an extension cannot be loaded, the error is logged and loading of the other cogs continues (`main.py:504-505`, `main.py:517-518`).
 - **Prefix and bot class:** The bot is of the `KumihoBot(commands.Bot)` class with `command_prefix="f."` (`main.py:440-445`, `main.py:474-481`).
 - **Persistent views:** Button views that must keep working after the bot restarts are registered in `setup_hook` with `add_view`: ticket views (`main.py:449-455`), private voice views (`main.py:457-463`), and form views + dynamic items (`main.py:465-471`). Therefore, if the `custom_id` values of the `View` classes in these files change, the buttons on old messages stop working.
 - **Permission model (summary):** Most commands are marked with the `kumiho_check(...)` / `kumiho_app_check(...)` checkers in `core.checks` (definitions in `core/checks.py:100` and `core/checks.py:112`). `public` is the default access for everyone, `owner` only for the authorised role/owner; details are given on the command line in each file. Per-server customisation (`yetki`, `panel-yetki`, `komut-kapat`/`komut-ac`) is in `Commands/administration/permissions.py` (Section 6).
@@ -47,40 +47,40 @@ Each file section follows this order: purpose → architectural role → class/f
 ## 2. General data flow diagram
 
 ```
-Komut çağrısı (Discord mesajı, "f." öneki — main.py:477)
+Command invocation (Discord message, "f." prefix — main.py:477)
         │
         ▼
-discord.py komut çözümleme → cog komutu
+discord.py command parsing → cog command
         │
         ├── kumiho_check / kumiho_app_check (core/checks.py:100,112)
-        │     reddedilirse: cog_command_error / bot hata işleyicisi
-        ├── cooldown (varsa) ve bot_has_permissions / has_permissions
+        │     if rejected: cog_command_error / bot error handler
+        ├── cooldown (if any) and bot_has_permissions / has_permissions
         ▼
-Komut gövdesi (Commands/<dosya>.py:<satır>)
+Command body (Commands/<file>.py:<line>)
         │
-        ├── bot.db (SQLite): fetchone/fetchall/execute → tablo güncelle
-        ├── JSON dosyası (automod/giveaways/suggestions yardımcıları)
-        ├── Discord API: mesaj/embed/kanal/rol/ses işlemleri
-        └── View/Modal: etkileşim → callback → aynı adımlar
+        ├── bot.db (SQLite): fetchone/fetchall/execute → update table
+        ├── JSON file (automod/giveaways/suggestions helpers)
+        ├── Discord API: message/embed/channel/role/voice operations
+        └── View/Modal: interaction → callback → same steps
         ▼
-Kullanıcıya yanıt (embed/mesaj) + gerekiyorsa log kanalına kayıt
+Reply to user (embed/message) + log to log channel if needed
         │
-        └── Uzun ömürlü işler: tasks.loop döngüleri
-              (economy cooldown'ları DB'de, leveling ses süresi,
-               private_voice boş oda temizliği, tickets/forms,
-               giveaways bitiş denetimi, automod spam temizliği)
+        └── Long-running jobs: tasks.loop loops
+              (economy cooldowns in the DB, leveling voice time,
+               private_voice empty-room cleanup, tickets/forms,
+               giveaways end check, automod spam cleanup)
 ```
 
 Event flow (button/modal/slash):
 
 ```
-setup komutu (administration/setup.py:1511) → *SetupView → DB ayarı kaydet
+setup command (administration/setup.py:1511) → *SetupView → save DB setting
         │
-Kullanıcı panel mesajındaki butona tıklar (custom_id)
+User clicks the button in the panel message (custom_id)
         │
-setup_hook'ta kayıtlı View (main.py:446-471) → callback
+View registered in setup_hook (main.py:446-471) → callback
         │
-Modal açılır / select sorulur → on_submit → DB + Discord güncellemesi
+Modal opens / select is asked → on_submit → DB + Discord update
 ```
 
 > Details are in each module's own section (economy §3, leveling §4, automations §11-13).
@@ -109,7 +109,7 @@ Modal açılır / select sorulur → on_submit → DB + Discord güncellemesi
 
 ### Economy — `Commands/economy.py`
 
-> Scope: This part documents only the `Commands/economy.py` file. Line references are in the form `Commands/economy.py:<satır>`. The `bot.db` schema outside this file, the definition of `core.checks.kumiho_check`, and the bot prefix are not defined in this file; therefore no inference about those behaviours is made in this part (`Commands/economy.py:15`, `Commands/economy.py:131-133`).
+> Scope: This part documents only the `Commands/economy.py` file. Line references are in the form `Commands/economy.py:<line>`. The `bot.db` schema outside this file, the definition of `core.checks.kumiho_check`, and the bot prefix are not defined in this file; therefore no inference about those behaviours is made in this part (`Commands/economy.py:15`, `Commands/economy.py:131-133`).
 
 #### Architectural role
 
@@ -319,7 +319,7 @@ Common pattern: the bet is deducted first with the conditional `wallet >= bet` d
 
 ## 02 — `Commands/leveling.py`: Level (XP) System
 
-> Source and sole criterion of truth: `Commands/leveling.py` (1441 lines). Every claim in this part is referenced with its relevant line range; the reference format is `Commands/leveling.py:<satır>`. The code was not changed in this task.
+> Source and sole criterion of truth: `Commands/leveling.py` (1441 lines). Every claim in this part is referenced with its relevant line range; the reference format is `Commands/leveling.py:<line>`. The code was not changed in this task.
 > Scope count: the file contains 7 classes (`Leveling`, `LeaderboardView`, `RankConfirmView`, `RankColorModal`, `RankRewardModal`, `RankXpModal`, `RankPanelView`) and 85 `def`/`async def` definitions (including nested helpers); this section covers all of them. `setup()` registers the cog: `Commands/leveling.py:1440-1441`.
 
 ### 1. The module's role and architecture
@@ -635,7 +635,7 @@ Constructor inputs: `ctx, rows, lb_type="xp", per_page=10, sender=None, guild=No
 
 ## 03 — `Commands/fun.py`: The Fun Cog
 
-> Scope: This part documents only the `Commands/fun.py` file. No code was changed. All technical claims are referenced to the same file in the form `Commands/fun.py:<satır>`; claims about behavior outside the file (e.g. the internal workings of `core/checks.py`, `core/utils.py`, the `Economy` cog, and the `bot.db` interface) are limited to what can be seen at the call/import level in this file (Commands/fun.py:10, Commands/fun.py:24, Commands/fun.py:350, Commands/fun.py:753).
+> Scope: This part documents only the `Commands/fun.py` file. No code was changed. All technical claims are referenced to the same file in the form `Commands/fun.py:<line>`; claims about behavior outside the file (e.g. the internal workings of `core/checks.py`, `core/utils.py`, the `Economy` cog, and the `bot.db` interface) are limited to what can be seen at the call/import level in this file (Commands/fun.py:10, Commands/fun.py:24, Commands/fun.py:350, Commands/fun.py:753).
 
 ### 1. Overview
 
@@ -918,7 +918,7 @@ Common body: Each calls `_send_reaction` with a `member` parameter; if there is 
 
 ## 04 — `Commands/administration/moderation.py` and `Commands/administration/permissions.py`: Moderation and Authorization
 
-> Scope: This part documents only the `Commands/administration/moderation.py` (1202 lines) and `Commands/administration/permissions.py` (215 lines) files. No code was changed. All technical claims are referenced in the form `moderation.py:<satır>` or `permissions.py:<satır>`; claims about behavior outside these files (`core/checks.py`/`kumiho_check`/`kumiho_app_check` inside `evaluate_kumiho_permissions`, the internal workings of `bot.db` methods, `core.embed.EmbedBuilder`) are limited to what can be seen at call/import level in these two files (moderation.py:17, moderation.py:26, permissions.py:2).
+> Scope: This part documents only the `Commands/administration/moderation.py` (1202 lines) and `Commands/administration/permissions.py` (215 lines) files. No code was changed. All technical claims are referenced in the form `moderation.py:<line>` or `permissions.py:<line>`; claims about behavior outside these files (`core/checks.py`/`kumiho_check`/`kumiho_app_check` inside `evaluate_kumiho_permissions`, the internal workings of `bot.db` methods, `core.embed.EmbedBuilder`) are limited to what can be seen at call/import level in these two files (moderation.py:17, moderation.py:26, permissions.py:2).
 
 ### 1. Overview
 
@@ -1137,7 +1137,7 @@ All of the commands carry `@app_commands.default_permissions(administrator=True)
 
 ## 05 — Administration: Setup (`setup.py`), Channel Log Settings (`settings.py`), DB Log Settings (`db_settings.py`)
 
-> Scope: `Commands/administration/setup.py` (1523 lines), `Commands/administration/settings.py` (216 lines), `Commands/administration/db_settings.py` (322 lines), `Commands/administration/__init__.py` (6 lines). This part documents only these four files; references to other files are given only for "who calls it" information. All claims are in `dosya:satır` form. No code has been changed.
+> Scope: `Commands/administration/setup.py` (1523 lines), `Commands/administration/settings.py` (216 lines), `Commands/administration/db_settings.py` (322 lines), `Commands/administration/__init__.py` (6 lines). This part documents only these four files; references to other files are given only for "who calls it" information. All claims are in `file:line` form. No code has been changed.
 >
 > Line counts have been verified with `wc -l`: `setup.py:1523`, `settings.py:216`, `db_settings.py:322`, `__init__.py:6` (total 2067).
 
@@ -1151,7 +1151,7 @@ All of the commands carry `@app_commands.default_permissions(administrator=True)
 | `__init__.py` | — (no class/function) | — | — |
 
 - All three cogs carry the same category metadata: the class-level `category = "Yönetim ve Ayarlar"`, `category_emoji = "⚙️"` (`setup.py:1500-1501`, `settings.py:11-12`, `db_settings.py:10-11`) and it is repeated as instance-level inside `__init__` (`setup.py:1504-1505`, `settings.py:16-17`, `db_settings.py:15-16`); the `self.bot = bot` assignment exists in all three (`setup.py:1506`, `settings.py:18`, `db_settings.py:17`). The category is read by `main.py:98-99` for cog help grouping.
-- Loading: `main.py:508-514` loads the files in the `Commands/administration/` directory as `Commands.administration.<modül>` extensions; each module's `setup(bot)` function adds the cog (`setup.py:1522`, `settings.py:215`, `db_settings.py:321`).
+- Loading: `main.py:508-514` loads the files in the `Commands/administration/` directory as `Commands.administration.<module>` extensions; each module's `setup(bot)` function adds the cog (`setup.py:1522`, `settings.py:215`, `db_settings.py:321`).
 - `settings.py` and `db_settings.py` work on the same 23 toggle columns and try to synchronize each other: `settings.py:67-73` (`db_log_settings` inside `_toggle_log`), `db_settings.py:130-135` (`log_settings` inside `_toggle_db_log`). The canonical definition of the column list is in `LOG_CATEGORIES` (`setup.py:10-20`).
 - `setup.py` is much more a **View/Modal setup wizard** than a command cog: its single prefix command `f.setup` (`setup.py:1509-1519`) sends a `SetupMainView`; everything else is `discord.ui` callbacks (class inventory §7).
 
@@ -1338,20 +1338,20 @@ The column/display-name mapping of the subcommands is the same as the `settings.
 ### 6. Setup wizard flow (step by step)
 
 ```
-[1] f.setup  (owner yetkisi, setup.py:1510)
+[1] f.setup  (owner permission, setup.py:1510)
       └─ SetupMainView + SetupDropdown                       setup.py:1492-1496, 1398-1412
-[2] Kullanıcı sistem seçer → SetupDropdown.callback          setup.py:1414-1489
+[2] User selects system → SetupDropdown.callback             setup.py:1414-1489
       ├─ log       → LogSetupView                            setup.py:140-227
       ├─ ticket    → TicketSetupView                         setup.py:271-353
       ├─ voice     → VoiceSetupView                          setup.py:384-440
       ├─ level     → LevelSetupView                          setup.py:642-745
-      ├─ app       → (ulaşılamaz; "form" dalı uyumsuz)       setup.py:1405 vs 1448  ⚠
+      ├─ app       → (unreachable; "form" branch incompatible) setup.py:1405 vs 1448  ⚠
       ├─ suggestion→ SuggestionSetupView                     setup.py:1081-1140
       ├─ automod   → AutoModSetupView                        setup.py:1224-1317
       ├─ forum     → ForumSetupView                          setup.py:1320-1338
       └─ giveaway  → GiveawaySetupView                       setup.py:1359-1377
-[3] Sistem View'i içinde üç yol: Hızlı Kurulum / Özel (Kaydet) / Sıfırla
-[4] (Form'a özel) Adım 1→2→3→4 çok aşamalı sihirbaz         setup.py:982-1064
+[3] Three paths inside the system View: Hızlı Kurulum / Özel (Kaydet) / Sıfırla
+[4] (Form-specific) Step 1→2→3→4 multi-stage wizard         setup.py:982-1064
 ```
 
 Common pattern (the same in almost every `*SetupView`): the single-select `ChannelSelect`/`RoleSelect` items write to fields on the parent class (`self.channel_id`, etc.), `update_save_button` enables the Save button when all three are filled, the "✨ Hızlı Kurulum" button creates channels/categories and writes to the DB, the "🗑️" button deletes the DB row. Each subsystem is documented below.
@@ -1405,27 +1405,27 @@ Common pattern (the same in almost every `*SetupView`): the single-select `Chann
 State carrier `FormWizardState(guild_id)` (`setup.py:765-775`): `form_id`, `title`, `form_type` (default 1), `channel_id`, `action_target`, `auto_approve` (0), `roles` ([]), `questions` ([]).
 
 ```
-Adım 0  FormSetupView                                  setup.py:1004-1046
-          ├─ ✨ Hızlı Kurulum (düğme)                  setup.py:1010-1029
-          ├─ 🛠️ Özel Form Oluştur (düğme)              setup.py:1031-1034
-          ├─ 🗑️ Fabrika Ayarlarına Dön (düğme)          setup.py:1036-1046
+Step 0  FormSetupView                                  setup.py:1004-1046
+          ├─ ✨ Hızlı Kurulum (button)                 setup.py:1010-1029
+          ├─ 🛠️ Özel Form Oluştur (button)             setup.py:1031-1034
+          ├─ 🗑️ Fabrika Ayarlarına Dön (button)         setup.py:1036-1046
           └─ FormDetailedSettingsDropdown (web)         setup.py:1049-1064
-Adım 1  FormInitModal.on_submit                        setup.py:982-1002
-          → FormWizardState üretir; form_id boşlukları
-            "-" olur ve küçük harfe çevrilir            setup.py:993-995
-Adım 2  FormTypeSelectView.select_callback             setup.py:957-980
-          tip: 1=Normal Başvuru, 2=Rol Seçimli,
-               4=Otomatik Yayın (İtiraf)               setup.py:963-967
-Adım 3  FormStep3View                                  setup.py:878-955
-          her tipte: log kanalı seçimi                 setup.py:888-894
-          tip 4: + yayın kanalı, + oto-onay düğmesi    setup.py:896-909
-          tip 2: + rol seçimi (1-25), + oto-rol düğ.   setup.py:911-923
+Step 1  FormInitModal.on_submit                        setup.py:982-1002
+          → creates FormWizardState; form_id spaces
+            become "-" and are lowercased               setup.py:993-995
+Step 2  FormTypeSelectView.select_callback             setup.py:957-980
+          type: 1=Normal Application, 2=Role Selection,
+               4=Automatic Publish (Confession)        setup.py:963-967
+Step 3  FormStep3View                                  setup.py:878-955
+          for every type: log channel selection        setup.py:888-894
+          type 4: + publish channel, + auto-approve button setup.py:896-909
+          type 2: + role selection (1-25), + auto-role button setup.py:911-923
           ➡️ Devam: Soruları Belirle (row 4)           setup.py:925-927
-Adım 4  FormQuestionsModal.on_submit                   setup.py:777-838
-          → custom_forms + form_questions yazımı,
-            tip 2'de roller action_target'a JSON       setup.py:828-829
-Son     FormSummonView.summon_callback                 setup.py:840-876
-          → web_actions'a "summon_form"/"pending" kaydı setup.py:865-868
+Step 4  FormQuestionsModal.on_submit                   setup.py:777-838
+          → writing to custom_forms + form_questions,
+            in type 2, roles as JSON to action_target  setup.py:828-829
+Final   FormSummonView.summon_callback                 setup.py:840-876
+          → "summon_form"/"pending" record in web_actions setup.py:865-868
 ```
 
 - **`FormSetupView(bot)`** (`setup.py:1004-1008`): adds `FormDetailedSettingsDropdown`.
@@ -1581,7 +1581,7 @@ Count with AST (`ast.walk`, nested functions included): `setup.py` 118 functions
 
 ### Support Tickets — `Commands/tickets.py`
 
-> Scope: This section documents only the `Commands/tickets.py` file. Line references are in the form `Commands/tickets.py:<satır>`. The `bot.db` schema/`fetchone`/`fetchall`/`execute`/`log_db_event` implementation outside this file, the definition of `core.checks.kumiho_check`, the bot prefix and `Commands.administration.setup.TicketSetupView` are not defined in this file; no inference about those behaviors is made in this section (`Commands/tickets.py:8`, `Commands/tickets.py:149-160`, `Commands/tickets.py:552`, `Commands/tickets.py:681-682`).
+> Scope: This section documents only the `Commands/tickets.py` file. Line references are in the form `Commands/tickets.py:<line>`. The `bot.db` schema/`fetchone`/`fetchall`/`execute`/`log_db_event` implementation outside this file, the definition of `core.checks.kumiho_check`, the bot prefix and `Commands.administration.setup.TicketSetupView` are not defined in this file; no inference about those behaviors is made in this section (`Commands/tickets.py:8`, `Commands/tickets.py:149-160`, `Commands/tickets.py:552`, `Commands/tickets.py:681-682`).
 
 #### Architectural role
 
@@ -1791,7 +1791,7 @@ The following are risks arising from the code, tied to the evidence lines in thi
 
 ### Forms and Applications — `Commands/forms.py`
 
-> Scope: This section documents only the `Commands/forms.py` file. Line references are in the form `Commands/forms.py:<satır>`. The `core.checks.kumiho_check` / `kumiho_app_check` definitions outside the file, the `bot.db` schema and the `fetchone`/`fetchall`/`execute`/`executemany`/`log_db_event` implementations, the prefix, `Commands.administration.setup.FormSetupView` and `Commands.tickets.TicketCloseView` are not defined in this file; no inference is made about those behaviours in this section (`Commands/forms.py:2`, `Commands/forms.py:574`, `Commands/forms.py:206`, `Commands/forms.py:423`).
+> Scope: This section documents only the `Commands/forms.py` file. Line references are in the form `Commands/forms.py:<line>`. The `core.checks.kumiho_check` / `kumiho_app_check` definitions outside the file, the `bot.db` schema and the `fetchone`/`fetchall`/`execute`/`executemany`/`log_db_event` implementations, the prefix, `Commands.administration.setup.FormSetupView` and `Commands.tickets.TicketCloseView` are not defined in this file; no inference is made about those behaviours in this section (`Commands/forms.py:2`, `Commands/forms.py:574`, `Commands/forms.py:206`, `Commands/forms.py:423`).
 
 #### Architectural role
 
@@ -1987,7 +1987,7 @@ The "Who calls it" column lists only callers visible in this file; callers belon
 
 ### Private Voice Rooms — `Commands/private_voice.py`
 
-> Scope: This section documents only the `Commands/private_voice.py` file. Line references are in the form `Commands/private_voice.py:<satır>`. The `bot.db` schema/`fetchone`/`fetchall`/`execute`/`log_db_event` implementation outside the file, the `core.checks.kumiho_check` definition, the bot prefix, and `Commands.administration.setup.VoiceSetupView` are not defined in this file; no inference is made about those behaviours in this section (`Commands/private_voice.py:6`, `Commands/private_voice.py:452`, `Commands/private_voice.py:484`, `Commands/private_voice.py:529`).
+> Scope: This section documents only the `Commands/private_voice.py` file. Line references are in the form `Commands/private_voice.py:<line>`. The `bot.db` schema/`fetchone`/`fetchall`/`execute`/`log_db_event` implementation outside the file, the `core.checks.kumiho_check` definition, the bot prefix, and `Commands.administration.setup.VoiceSetupView` are not defined in this file; no inference is made about those behaviours in this section (`Commands/private_voice.py:6`, `Commands/private_voice.py:452`, `Commands/private_voice.py:484`, `Commands/private_voice.py:529`).
 
 #### Architectural role
 
@@ -2803,7 +2803,7 @@ None of them have a cooldown or an alias.
 
 ##### `_toggle(ctx, key, action)` — shared helper (`Commands/automod.py:237-246`)
 
-- Not a command; it is called by the four `automod <modül>` commands below.
+- Not a command; it is called by the four `automod <module>` commands below.
 - Parameters: `ctx`, the JSON key (`key`), user input (`action`).
 - Flow: if `action` is not `enable`/`disable`, it returns the usage embed
   (`Commands/automod.py:238-239`); otherwise `_load()` → `data[key][guild_id] = state`
@@ -2869,14 +2869,14 @@ Common flow (the same in all four): if there is no `action`, the usage embed
 #### 2.9 `automod.py` — data flow summary
 
 ```
-Discord mesajı ──► on_message (staff/bot/DM muafiyeti)
+Discord message ──► on_message (staff/bot/DM exemption)
                   │
-                  ├─ ignored_roles? ──evet──► dur
-                  ├─ antispam? (4 sn'de ≥5) ──► sil + 10dk timeout + log → dur
-                  ├─ antilink? (+whitelist substring kontrolü) ──► sil + log → dur
-                  ├─ antiprofanity? ──► sil + log → dur
-                  └─ antizalgo? ──► sil + log → dur
-on_message_edit ──┘ (içerik değişmişse aynı zinciri yeniden çalıştırır)
+                  ├─ ignored_roles? ──yes──► stop
+                  ├─ antispam? (≥5 in 4 s) ──► delete + 10min timeout + log → stop
+                  ├─ antilink? (+whitelist substring check) ──► delete + log → stop
+                  ├─ antiprofanity? ──► delete + log → stop
+                  └─ antizalgo? ──► delete + log → stop
+on_message_edit ──┘ (if content changed, reruns the same chain)
 ```
 
 ---
@@ -3345,7 +3345,7 @@ All five commands take no parameters, have no DB access, and have identical bodi
 
 ### 14.1 Adding a new prefix command
 
-1. Choose the target cog file (`Commands/<dosya>.py`); add the command inside the cog class, next to similar commands. Example pattern: cooldown and check decorators are used together (e.g. the lines in `Commands/fun.py`, `Commands/economy.py` with `commands.command(...), kumiho_check('public'), commands.cooldown(...)`).
+1. Choose the target cog file (`Commands/<file>.py`); add the command inside the cog class, next to similar commands. Example pattern: cooldown and check decorators are used together (e.g. the lines in `Commands/fun.py`, `Commands/economy.py` with `commands.command(...), kumiho_check('public'), commands.cooldown(...)`).
 2. Write the signature: `async def <ad>(self, ctx: commands.Context, ...)`; leave parameter types to discord.py converters (e.g. `member: discord.Member`), and if free text is needed use `*, sebep: str`.
 3. Determine the permission: `kumiho_check('public')` for public access, `kumiho_check('owner')` for privileged users only. If bot permission is needed, add `@commands.bot_has_permissions(...)` (e.g. the kick/ban lines in `Commands/administration/moderation.py`).
 4. If persistent data is needed, access the DB via `bot.db` (economy in §3, leveling tables in §4). If a new table is needed, follow the file's `_ensure_*` pattern and update the schema in Section 3/4.
@@ -3392,5 +3392,5 @@ Details are in each section's own "Risks" subsection; summary:
 ## 16. Coverage and verification note
 
 - This guide covers all 20 files under `Commands/` (11.375 lines); every class/method/command is described in its own section with its purpose, usage, parameters, and flow.
-- While writing, the parts were produced separately and passed a full-coverage audit: all `*.py:<satır>` references in the parts (3.720 unique references) were resolved in terms of file/line range, no broken references were found; class/function counts were verified by AST counting.
+- While writing, the parts were produced separately and passed a full-coverage audit: all `*.py:<line>` references in the parts (3.720 unique references) were resolved in terms of file/line range, no broken references were found; class/function counts were verified by AST counting.
 - No code was changed. No push/deploy/SSH was done.

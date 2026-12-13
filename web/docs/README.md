@@ -19,43 +19,43 @@ This portal is the official documentation center detailing all systems, commands
 
 ```
 web/docs/docs/
-├── 1-baslangic/                # Başlangıç ve Temel Araçlar
-│   ├── hakkinda.mdx            # Botun felsefesi ve vizyonu
-│   ├── kurulum.mdx             # Botu sunucuya ekleme ve ilk ayarlar
-│   └── araclar-ve-istatistik.mdx # Sistem durumu, avatar, banner ve bot sahipleri
-├── 2-yonetim/                  # Sunucu Yönetim Sistemi
-│   ├── genel.mdx               # Setup paneli ve interaktif menüler
-│   ├── moderasyon.mdx          # Ceza hiyerarşisi, modpanel, ses moderasyonu, kick, nuke
+├── 1-baslangic/                # Getting Started and Basic Tools
+│   ├── hakkinda.mdx            # The bot's philosophy and vision
+│   ├── kurulum.mdx             # Adding the bot to a server and initial setup
+│   └── araclar-ve-istatistik.mdx # System status, avatar, banner, and bot owners
+├── 2-yonetim/                  # Server Management System
+│   ├── genel.mdx               # Setup panel and interactive menus
+│   ├── moderasyon.mdx          # Punishment hierarchy, modpanel, voice moderation, kick, nuke
 │   ├── automod.mdx             # Antispam, antilink, antiprofanity, antizalgo, whitelist
-│   ├── yetki-yonetimi.mdx      # Komut erişim kontrolleri ve panel yetki matrisi
-│   ├── veritabani-ayarlari.mdx # 34 bağımsız Oracle DB ve Discord kanal log şalteri
-│   └── rol-senkronizasyonu.mdx # Otomatik rol taraması ve senkronizasyon
-├── 3-ekonomi/                  # Ekonomi ve Ticaret Motoru
-│   ├── temel.mdx               # Bakiye, banka, günlük ödül
-│   ├── 2-kazanc.mdx            # Çalışma, balıkçılık, avcılık, madencilik, suç ve dilenme
-│   ├── 3-harcama.mdx           # Market, eşyalar, evlilik, envanter satışı ve transfer
-│   └── 4-sans-oyunlari.mdx     # Rulet, blackjack, yazı-tura, kazı-kazan, high-low
-├── 4-seviye/                   # XP ve Seviye Sistemi
-│   ├── genel.mdx               # XP formülü, seviye kartı, rol çarpanları
-│   └── komutlar.mdx            # Rank, liderlik tablosu, ses liderliği, ödül ve XP yönetimi
-├── 5-ozel-sistemler/           # Gelişmiş Topluluk Modülleri
-│   ├── ozel-ses.mdx            # Otomatik geçici özel ses odaları (JTC)
-│   ├── destek.mdx              # Modal destek biletleri ve HTML transkript motoru
-│   ├── formlar.mdx             # Dinamik başvuru, yetkili alım ve itiraf formları
-│   ├── cekilis-ve-oneriler.mdx # Arka plan çekiliş döngüsü ve oylamalı öneri kutusu
-│   └── forum-kanallari.mdx     # Otomatik forum oluşturma, mesaj gönderme ve silme
-├── 6-eglence/                  # Eğlence ve Sosyal Etkileşim
-│   ├── etkilesim.mdx           # Sarıl, tokatla, öp vb. anime etkileşimleri
-│   └── oyunlar.mdx             # Trivia, 8ball, RPS, zar, meme, hayvan ve mini araçlar
-├── 7-nsfw/                     # Yetişkin İçerik (Parodi / Eğlence)
-│   └── genel.mdx               # NSFW parodi yanıtları ve donkey modülü
-├── 8-web-dashboard/            # Web Yönetim Paneli
-│   ├── genel-bakis.mdx         # Mimari, OAuth2, canlı istatistik grafikleri
-│   ├── sunucu-ayarlari.mdx     # Kanal eşleştirmeleri, bot prefixi, log ayarları
-│   ├── komut-yonetimi.mdx      # Rol ve kanal bazlı komut izin matrisi
-│   ├── form-yonetimi.mdx       # Dinamik modal formu oluşturucu ve başvuru değerlendirme
-│   └── denetim-ve-loglar.mdx   # 10 bağımsız denetim günlüğü ve zaman çizelgesi
-└── intro.md                    # Kumiho Bot Mimarisi ve Geliştirici Kılavuzu
+│   ├── yetki-yonetimi.mdx      # Command access controls and panel permission matrix
+│   ├── veritabani-ayarlari.mdx # 34 independent Oracle DB and Discord channel log toggles
+│   └── rol-senkronizasyonu.mdx # Automatic role scan and synchronization
+├── 3-ekonomi/                  # Economy and Trade Engine
+│   ├── temel.mdx               # Balance, bank, daily reward
+│   ├── 2-kazanc.mdx            # Work, fishing, hunting, mining, crime, and begging
+│   ├── 3-harcama.mdx           # Market, items, marriage, inventory sale, and transfer
+│   └── 4-sans-oyunlari.mdx     # Roulette, blackjack, coin flip, scratch card, high-low
+├── 4-seviye/                   # XP and Leveling System
+│   ├── genel.mdx               # XP formula, level card, role multipliers
+│   └── komutlar.mdx            # Rank, leaderboard, voice leaderboard, rewards, and XP management
+├── 5-ozel-sistemler/           # Advanced Community Modules
+│   ├── ozel-ses.mdx            # Automatic temporary private voice rooms (JTC)
+│   ├── destek.mdx              # Modal support tickets and HTML transcript engine
+│   ├── formlar.mdx             # Dynamic application, staff recruitment, and confession forms
+│   ├── cekilis-ve-oneriler.mdx # Background giveaway loop and voting suggestion box
+│   └── forum-kanallari.mdx     # Automatic forum creation, message sending, and deletion
+├── 6-eglence/                  # Fun and Social Interaction
+│   ├── etkilesim.mdx           # Hug, slap, kiss, etc. anime interactions
+│   └── oyunlar.mdx             # Trivia, 8ball, RPS, dice, memes, animals, and mini tools
+├── 7-nsfw/                     # Adult Content (Parody / Fun)
+│   └── genel.mdx               # NSFW parody responses and donkey module
+├── 8-web-dashboard/            # Web Management Panel
+│   ├── genel-bakis.mdx         # Architecture, OAuth2, live statistics charts
+│   ├── sunucu-ayarlari.mdx     # Channel mappings, bot prefix, log settings
+│   ├── komut-yonetimi.mdx      # Role- and channel-based command permission matrix
+│   ├── form-yonetimi.mdx       # Dynamic modal form builder and application review
+│   └── denetim-ve-loglar.mdx   # 10 independent audit logs and timeline
+└── intro.md                    # Kumiho Bot Architecture and Developer Guide
 ```
 
 ---

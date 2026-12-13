@@ -30,12 +30,12 @@ top of this branch (in its merged form); this worktree's base is `d101629` and d
 
 ```sql
 CREATE TABLE web_sessions (
-    sid               VARCHAR2(64)  NOT NULL,           -- uuid4 hex (32); JWT'deki sid ile aynı değer
-    user_id           VARCHAR2(32)  NOT NULL,           -- Discord snowflake (mevcut JWT user_id tipi)
-    access_token_enc  VARCHAR2(1024) NOT NULL,          -- AES-256-GCM, base64(nonce||ct||tag), sürüm prefix'li
-    refresh_token_enc VARCHAR2(1024),                    -- aynı biçimde; Discord refresh tokeni
-    access_expires_at TIMESTAMP     NOT NULL,           -- callback/refresh cevabındaki expires_in'den
-    expires_at        TIMESTAMP     NOT NULL,           -- refresh JWT exp'i ile aynı (7 gün)
+    sid               VARCHAR2(64)  NOT NULL,           -- uuid4 hex (32); same value as the sid in the JWT
+    user_id           VARCHAR2(32)  NOT NULL,           -- Discord snowflake (existing JWT user_id type)
+    access_token_enc  VARCHAR2(1024) NOT NULL,          -- AES-256-GCM, base64(nonce||ct||tag), version-prefixed
+    refresh_token_enc VARCHAR2(1024),                    -- same format; Discord refresh token
+    access_expires_at TIMESTAMP     NOT NULL,           -- from expires_in in the callback/refresh response
+    expires_at        TIMESTAMP     NOT NULL,           -- same as the refresh JWT exp (7 days)
     created_at        TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL,
     last_refreshed_at TIMESTAMP,
     CONSTRAINT pk_web_sessions PRIMARY KEY (sid)

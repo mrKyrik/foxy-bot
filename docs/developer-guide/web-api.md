@@ -5,7 +5,7 @@
 (JWT / Discord OAuth callback / refresh), CORS, rate-limit, error handling, and
 the React dashboard's (`web/dashboard/src/`) contract with the API.
 **Method note:** This document was written solely by reading the code in this
-worktree directly. Every section has `dosya:satır` references; line
+worktree directly. Every section has `file:line` references; line
 numbers belong to this version and may shift as the code changes. For the run
 entry point and connection details, see also `main.py:2243-2245` (`uvicorn.run("main:app",
 host="0.0.0.0", port=3001)`).
@@ -59,10 +59,10 @@ The order is a strict dependency chain; each layer calls the one above it:
 
 ```
 HTTPBearer (web/api/main.py:288)
-  └─ verify_token          (:290-298)  access JWT doğrular, payload döner
-       └─ verify_guild_access  (:300-351)  guild üyeliği + guild_permission belirler
-            ├─ verify_write_access (:353-356)  write/owner ister
-            └─ verify_owner_access (:358-361)  yalnızca owner ister
+  └─ verify_token          (:290-298)  verifies the access JWT, returns the payload
+       └─ verify_guild_access  (:300-351)  determines guild membership + guild_permission
+            ├─ verify_write_access (:353-356)  requires write/owner
+            └─ verify_owner_access (:358-361)  requires owner only
 ```
 
 ### 2.1 `verify_token` (`web/api/main.py:290-298`)
@@ -612,19 +612,19 @@ The dashboard side must handle all three of these patterns; see Section 7.
 ### 6.1 Startup (lifespan)
 
 ```
-uvicorn main:app yüklenir
-  → modül düzeyi: JWT_SECRET kontrolü (:226-229), .env yükleme (:113,
-    :215-221), CORS origin çözümü (:115), shared_db = Database() (:392)
+uvicorn main:app is loaded
+  → module level: JWT_SECRET check (:226-229), .env loading (:113,
+    :215-221), CORS origin resolution (:115), shared_db = Database() (:392)
   → lifespan: shared_db.init() (:48)  [core/database.py:181]
-       └─ channel_cache ADD deleted_at dene (:52-62, hata yutulur)
-  → yield: istek kabulü
-kapanış → shared_db.close() (:69)
+       └─ try adding deleted_at to channel_cache (:52-62, error is swallowed)
+  → yield: accept requests
+shutdown → shared_db.close() (:69)
 ```
 
 ### 6.2 Discord OAuth sign-in (callback → refresh loop)
 
 ```
-Tarayıcı (CallbackPage)                         web/api/main.py
+Browser (CallbackPage)                         web/api/main.py
   code + redirect_uri + code_verifier
     ──POST /api/auth/discord/callback────────▶ discord_callback (:729)
                                                   │
@@ -632,37 +632,37 @@ Tarayıcı (CallbackPage)                         web/api/main.py
             /users/@me, /users/@me/guilds ◀────── │
             resolve_allowed_guilds (:666)         │
               ├─ fetch_kumiho_db_data (:640) ──DB (log_settings, role_permissions)
-              ├─ GET bot guild listesi (DISCORD_TOKEN)
-              └─ gerekirse GET üye rolleri (bot tokenı)
+              ├─ GET bot guild list (DISCORD_TOKEN)
+              └─ if needed, GET member roles (bot token)
                                                   │
-            access JWT (15dk) + refresh JWT (7g, sid) üret (:799-809)
+            produce access JWT (15m) + refresh JWT (7d, sid) (:799-809)
             Discord token → _discord_token_store[sid] (:270)
   ◀── {token, refresh_token, user} ───────────────┘
   localStorage: kumiho_token, kumiho_refresh_token (CallbackPage.jsx:42-45)
 
-Sonraki 401'lerde (config.js response interceptor):
+On subsequent 401s (config.js response interceptor):
   POST /api/auth/refresh {refresh_token} ──────▶ refresh_token_endpoint (:816)
-                                                  ├─ _resolve_discord_token → kasa (:823)
-                                                  ├─ Discord /users/@me + guilds (yeniden)
-                                                  ├─ resolve_allowed_guilds (yeniden)
-                                                  └─ yeni access + aynı sid'li refresh (:861)
+                                                  ├─ _resolve_discord_token → vault (:823)
+                                                  ├─ Discord /users/@me + guilds (again)
+                                                  ├─ resolve_allowed_guilds (again)
+                                                  └─ new access + refresh with the same sid (:861)
   ◀── {token, refresh_token, user} ───────────────┘
 ```
 
 ### 6.3 Protected request (guild-scoped)
 
 ```
-İstek (Bearer) → rate_limit_middleware (:196)
-                   [muaf yol/OPTIONS ise atla; değilse IP sayacı, 429 olabilir]
-                → CORSMiddleware (preflight + origin kontrolü)
+Request (Bearer) → rate_limit_middleware (:196)
+                   [skip if exempt path/OPTIONS; otherwise per-IP counter, may return 429]
+                → CORSMiddleware (preflight + origin check)
                 → route handler
                     Depends(verify_guild_access)
                       ├─ verify_token: HS256 decode, type=="access"
-                      ├─ allowed_guilds içinde mi? değilse 403
-                      └─ guild_permission belirle:
-                           owner → owned_guilds ise "owner"
-                           yoksa panel_access_controls → user_current_roles → "read"
-                → yazma route'unda ayrıca verify_write_access/owner_access kapısı
+                      ├─ in allowed_guilds? if not, 403
+                      └─ determine guild_permission:
+                           owner → if in owned_guilds, "owner"
+                           otherwise panel_access_controls → user_current_roles → "read"
+                → on write routes, additionally the verify_write_access/owner_access gate
                 → get_db_connection() → AsyncOracleCursor.execute
                     └─ _translate_query (core/database.py:259): ? → :1, :2 ...
 ```
@@ -670,21 +670,21 @@ Sonraki 401'lerde (config.js response interceptor):
 ### 6.4 Write queue (actions / summon)
 
 ```
-Panel (W yetkisi) ──POST /api/actions/{gid}──▶ pending_actions insert (:2066)
+Panel (W permission) ──POST /api/actions/{gid}──▶ pending_actions insert (:2066)
                   ──POST /api/forms/.../summon▶ web_actions insert (:1908)
                                                     │
-Bot (ayrı süreç) ── kuyruğu okur, Discord işlemi yapar ──┘
+Bot (separate process) ── reads the queue, performs the Discord operation ──┘
 ```
 These routes do **not call** Discord directly; the effect occurs when the bot processes the queue.
 
 ### 6.5 Banner upload
 
 ```
-Rank komutu (bot) upload_tokens'a süresi sınırlı token yazar (bu modül dışı)
-Kullanıcı /upload/:token sayfasından dosya yükler
-  POST /api/upload-banner (JWT yok, form tokenı)
-    → token doğrula + tüket (:2156-2174) → dosya/magic-boyut kontrolleri
-    → Pillow ile 900x250 işle → foxy-bg/{user_id}.png kaydet (:2211-2214)
+The rank command (bot) writes a time-limited token to upload_tokens (outside this module)
+The user uploads a file from the /upload/:token page
+  POST /api/upload-banner (no JWT, form token)
+    → verify and consume the token (:2156-2174) → file/magic-size checks
+    → process at 900x250 with Pillow → save to foxy-bg/{user_id}.png (:2211-2214)
     → global_profiles MERGE upsert (:2221-2239)
 ```
 

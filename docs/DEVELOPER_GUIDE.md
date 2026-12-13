@@ -12,7 +12,7 @@ The Kumiho project consists of 4 main layers:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
-│                           KUMIHO EKOSİSTEMİ                             │
+│                           KUMIHO ECOSYSTEM                              │
 ├───────────────────┬───────────────────┬─────────────────────────────────┤
 │ 1. Discord Bot    │ 2. Web API        │ 3. Web Dashboard                │
 │    (discord.py)   │    (FastAPI)      │    (React + Vite + TailwindCSS) │
@@ -34,10 +34,10 @@ The Kumiho project consists of 4 main layers:
 When a command or feature is developed, the following **8-stage lifecycle** must be completed without omission:
 
 ```
-[1. Tasarım & Cog] ➔ [2. Yetkilendirme] ➔ [3. Docstring & Embed] ➔ [4. Oracle DB & DDL]
+[1. Design & Cog]  ➔ [2. Authorization] ➔ [3. Docstring & Embed] ➔ [4. Oracle DB & DDL]
        │
        ▼
-[5. Web Panel]     ➔ [6. Interaction & UI] ➔ [7. Test & Doğrulama] ➔ [8. Rapor & Git]
+[5. Web Panel]     ➔ [6. Interaction & UI] ➔ [7. Test & Verification] ➔ [8. Report & Git]
 ```
 
 ---
@@ -201,7 +201,7 @@ No commit can be made after code completion without running the tests.
 
 1. **Test Package and Syntax**:
    - There is a pytest package under `tests/`: `python -m pytest tests/ -q`. Tests require a live environment (`JWT_SECRET` in `.env`, Oracle wallet under `core/wallet/`); if these are missing, the fixtures fail at setup — this is an environment deficiency, not a code error.
-   - After a change, at least the syntax is checked: `python -m py_compile <degisen_dosyalar>`.
+   - After a change, at least the syntax is checked: `python -m py_compile <changed_files>`.
 2. **Database Integration Test**:
    - It is confirmed that the query works correctly with the Oracle Cloud database.
 3. **Web API Test**:
@@ -213,44 +213,44 @@ No commit can be made after code completion without running the tests.
 
 > [!IMPORTANT]
 > **Reporting Standard**:
-> 1. The report file name is created with the latest commit hash: `docs/<commit_hash>-<özellik_adı>_report.md`
+> 1. The report file name is created with the latest commit hash: `docs/<commit_hash>-<feature_name>_report.md`
 > 2. **Date and Time** information must absolutely be at the beginning of the report text.
 
 #### Mandatory Report Template:
 ```markdown
-# 📋 Geliştirme ve Test Raporu — Commit `<commit_hash>`
+# 📋 Development and Test Report — Commit `<commit_hash>`
 
-**Tarih ve Saat:** 2026-09-07 14:15:00 UTC+3  
-**Modül / Kapsam:** `Commands/economy.py`, `core/database.py`  
-**Geliştirici / Rol:** Antigravity Assistant  
-**Durum:** Başarılı / Test Edildi ✅
-
----
-
-## 🎯 1. Amaç ve Kapsam
-Yapılan geliştirmenin veya düzeltilen hatanın özeti.
+**Date and Time:** 2026-09-07 14:15:00 UTC+3  
+**Module / Scope:** `Commands/economy.py`, `core/database.py`  
+**Developer / Role:** Antigravity Assistant  
+**Status:** Successful / Tested ✅
 
 ---
 
-## 🛠️ 2. Yapılan Değişiklikler
-- `Commands/...`: Değişiklik detayı.
-- `docs/...`: Rapor eklendi.
+## 🎯 1. Purpose and Scope
+Summary of the development made or the bug fixed.
 
 ---
 
-## 🧪 3. Yapılan Testler ve Çıktılar
-- **Test 1:** Yerel DB ve syntax kontrolü -> PASSED
-- **Test 2:** Embed ve yetkilendirme doğrulaması -> PASSED
+## 🛠️ 2. Changes Made
+- `Commands/...`: Detail of the change.
+- `docs/...`: Report added.
 
 ---
 
-## ✅ 4. Doğrulama Kontrol Listesi
-- [x] Docstring ve Help açıklamaları yazıldı.
-- [x] `@kumiho_check` ile yetkilendirildi.
-- [x] `EmbedBuilder` ile özel embed tasarlandı.
-- [x] Oracle DB sorguları optimize edildi.
-- [x] Etkileşimlerde `defer()` kuralı uygulandı.
-- [x] Rapor kesin tarih-saat ile dokümante edildi.
+## 🧪 3. Tests Performed and Outputs
+- **Test 1:** Local DB and syntax check -> PASSED
+- **Test 2:** Embed and authorization verification -> PASSED
+
+---
+
+## ✅ 4. Verification Checklist
+- [x] Docstring and Help descriptions written.
+- [x] Authorized with `@kumiho_check`.
+- [x] Custom embed designed with `EmbedBuilder`.
+- [x] Oracle DB queries optimized.
+- [x] The `defer()` rule applied in interactions.
+- [x] Report documented with exact date-time.
 ```
 
 ---
@@ -299,6 +299,6 @@ The following 5 stages must mandatorily be applied for every new command to be a
 - The new action type (badge/filter) is defined inside `ModLogPage.jsx`.
 
 ### 5. Docusaurus Documentation Portal (`web/docs/docs/`)
-- A page is opened or updated under `web/docs/docs/<kategori>/<sayfa>.mdx`.
+- A page is opened or updated under `web/docs/docs/<category>/<page>.mdx`.
 - A real code excerpt, background algorithm, `<DiscordEmbed>` component and GitHub deep link (`https://github.com/mrKyrik/foxy-bot/blob/main/...#L...`) are added.
 - A copy-paste runnable Cog template is given for newcomers.

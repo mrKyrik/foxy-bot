@@ -123,16 +123,16 @@ the classification is based on the **code proxies** below (all evidenced in §1)
 ### 3.1 Proposed top-level tree (6 slots → 4 slots)
 
 ```
-ÖNCE (6 üst slot)                SONRA (4 üst slot)
+BEFORE (6 top slots)            AFTER (4 top slots)
 ─────────────────                ──────────────────
-/rank                ───────►    /rank                       (SIK, aynen)
- /rankpanel          ── KALDIR   (panel 0 slotla /level çıplak üye akışına bağlanır, §4.2)
- /level (grup)       ───────►    /level (grup)               (15 yaprak aynen, §3.3 düzeltmesiyle indeksi kısalır)
+/rank                ───────►    /rank                       (FREQUENT, as-is)
+ /rankpanel          ── REMOVE   (panel connects to the bare /level member flow with 0 slots, §4.2)
+ /level (grup)       ───────►    /level (grup)               (15 leaves as-is; the index is shortened by the §3.3 fix)
 /leaderboard_xp      ──┐
-                      ├──►       /leaderboard xp | voice    (ORTA, 2 slot → 1 slot)
+                      ├──►       /leaderboard xp | voice    (MEDIUM, 2 slots → 1 slot)
  /leaderboard_voice   ─┘
-/oda-kurulum         ───────►    /oda-kurulum                (NADIR, aynen: tek giriş paneli)
-carpanpanel (prefix)── KALDIR   (prefix yolu; multiplier_remove altında kalır)
+/oda-kurulum         ───────►    /oda-kurulum                (RARE, as-is: single entry panel)
+carpanpanel (prefix)── REMOVE   (prefix path; stays under multiplier_remove)
 ```
 
 **Gain: 2 top-level slots** (the rankpanel + leaderboard merger). Since the repo total is

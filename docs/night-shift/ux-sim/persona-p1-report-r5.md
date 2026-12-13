@@ -12,13 +12,13 @@ not looked at); I only looked at the permitted surface texts
 Run 4 report (`persona-p1-report-r4.md`) and RUBRIC. No code changes;
 only this report + a walkthrough line.
 
-Summary: **None of the 4 tasks that remained Kısmi in R4 managed to
-move to completion in this run — all four are again Kısmi (1).** P1-5
+Summary: **None of the 4 tasks that remained Partial in R4 managed to
+move to completion in this run — all four are again Partial (1).** P1-5
 (pay confirmation step), V-1 (daily day/second contradiction), V-2
 (friend card label) and NV-R4-1 (first money with daily) come up on
 the v5 surface on the same screen as in R4. The two new variations
 are also partial: NV-R5-1 (friend's balance) and NV-R5-2
-(econpanel/`pazar` panel). There are no Başarısız tasks; but there is
+(econpanel/`pazar` panel). There are no Failed tasks; but there is
 no measurable improvement in this final measurement run either — I
 write it honestly below.
 
@@ -48,7 +48,7 @@ says "`miktar`: Yatırılacak miktar: sayı, all (tümü) veya half (yarısı)".
    "**💸 Ödeme gönderildi** —
    Belirtilen miktar karşı tarafa aktarıldı."
 
-**Result: Kısmi (1).** Steps: 3 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 3 (optimal: 2). Wrong path: 0.
 **Difference from Run 4:** The only partly improved point is the
 syntax note: the general note on the page now says "<> zorunlu, []
 isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen
@@ -78,7 +78,7 @@ confirmation step is not on the surface.
    kullanabilmek için **37 saniye** beklemelisiniz." and underneath
    "Doğru kullanım için `f.help daily` yazabilirsiniz."
 
-**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 2 (optimal: 2). Wrong path: 0.
 **Difference from Run 4:** None. On the screen I saw, the two
 expressions still contradict each other side by side: while the
 reward text says "Yarın tekrar gelin!", the second attempt on the
@@ -102,7 +102,7 @@ contradict each other.
    "XP İlerlemesi:
    `320 / 500 XP — 180 kaldı`".
 
-**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 2 (optimal: 2). Wrong path: 0.
 **Difference from Run 4:** None. The remaining-XP line is preserved,
 but even if I select my friend, the example card is always the same
 person: "alex — Seviye 4". The parameter text clearly states the
@@ -118,13 +118,13 @@ card owner's label is unclear.
 
 **Step by step:**
 
-1. On the Help 💰 Gelişim ve Ekonomi page: "`f.daily`: Günlük
+1. On the Help 💰 Development and Economy page: "`f.daily`: Günlük
    ödülünüzü alır." From here I went to the `/daily` detail.
 2. Detail: "Günlük ödülünüzü alır." Slash usage: "`/daily`".
 3. Example result: "**🎁 Günlük ödül** — **+500** coin hesabınıza
    eklendi. Yarın tekrar gelin!" I read the earning amount: +500.
 
-**Result: Kısmi (1).** Steps: 3 (optimal: 3). Wrong path: 0.
+**Result: Partial (1).** Steps: 3 (optimal: 3). Wrong path: 0.
 **Difference from Run 4:** None (the same screen as V-1). On my
 first claim too, I hesitated, asking "did the coin go into my
 account today, or will it come tomorrow?": the text says
@@ -155,7 +155,7 @@ correctly).
    result is again the same person: "**💰 alex Bakiyesi** — 🪙 Cüzdan: `1.250` coin —
    🏦 Banka: `750` coin — 💰 Toplam: `2.000` coin".
 
-**Result: Kısmi (1).** Steps: 3 (optimal: 3). Wrong path: 0.
+**Result: Partial (1).** Steps: 3 (optimal: 3). Wrong path: 0.
 **Where I got stuck:** (a) The title on the screen is always
 "alex Bakiyesi"; even if I select my friend, I cannot distinguish
 whether the amounts shown are my friend's or alex's — I cannot say
@@ -180,7 +180,7 @@ ekonomi panelini açar (eşya al/sat)." and chose the `pazar` alias.
 
 **Step by step:**
 
-1. On the Help 💰 Gelişim ve Ekonomi page I saw the `f.[econpanel|
+1. On the Help 💰 Development and Economy page I saw the `f.[econpanel|
    marketpanel|pazar]` line; I chose to type `pazar`.
 2. I went to the `econpanel` detail: "Butonlu ekonomi panelini açar
    (eşya al/sat).", shortcuts: "`marketpanel` `pazar`".
@@ -188,11 +188,11 @@ ekonomi panelini açar (eşya al/sat)." and chose the `pazar` alias.
    **Satın Al**, satmak için **Eşya Sat** butonuna basın; eşya
    seçimi, adedi ve onay adımı panelden yapılır." Controls:
    "🛒 Satın Al", "🪙 Eşya Sat", "💰 Bakiye", "🎒 Envanter".
-   I assumed I pressed Satın Al; the in-panel product list screen is
+   I assumed I pressed Buy; the in-panel product list screen is
    not on the surface, so I stopped there.
 
-**Result: Kısmi (1).** Steps: 3 (optimal: 2). Wrong path: 0.
-**Where I got stuck:** I found the panel entry and the Satın Al
+**Result: Partial (1).** Steps: 3 (optimal: 2). Wrong path: 0.
+**Where I got stuck:** I found the panel entry and the Buy
 button (core condition), but the second part of the P1-7 criterion —
 seeing the product list — could not be met on the panel route: the
 screen only shows the entry text and the buttons, there is no
@@ -209,21 +209,21 @@ clear, the in-panel list screen is not on the surface.
 
 | Task | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 (this run) | What changed |
 |---|---|---|---|---|---|---|
-| P1-1 Run | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | 2 (carried over) | "**🎉 Tur tamam!**" is preserved in v5 |
-| P1-2 First money | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | 2 (carried over) | 2 (carried over) | "`+120` coin" (`/work`) is preserved |
-| P1-3 Balance | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | 2 (carried over) | Wallet/Bank/Total are preserved |
-| P1-4 Level | 1 Kısmi | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | "320 / 500 XP — 180 kaldı" is preserved |
-| P1-5 Sending | 1 Kısmi | 1 Kısmi | 1 Kısmi | 1 Kısmi | **1 Kısmi** | Syntax note improved; pay confirmation step example still missing |
-| P1-6 Help | 2 Tamamlandı | — | — | 2 (carried over) | 2 (carried over) | Opening Turkish is preserved |
-| P1-7 Shop | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | 2 (carried over) | Product list is preserved |
-| V-1 daily-cooldown | — | 1 Kısmi | 1 Kısmi | 1 Kısmi | **1 Kısmi** | The "Yarın tekrar gelin!" ↔ "**37 saniye**" contradiction persists in the v5 fixture |
-| V-2 friend's level | — | 1 Kısmi | 1 Kısmi | 1 Kısmi | **1 Kısmi** | Example card is always "alex — Seviye 4" |
-| NV-1 depositing to the bank | — | — | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | Result is preserved; "half (yarısı)" explanation added |
-| NV-2 buying a product | — | — | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | Signature/ID/result lines are preserved |
-| NV-R4-1 daily first money | — | — | — | 1 Kısmi | **1 Kısmi** | The "+500 … Yarın tekrar gelin!" time ambiguity persists |
-| NV-R4-2 shop alias | — | — | — | 2 Tamamlandı | 2 (carried over) | "`f.[market\|shop\|store]`" is preserved |
-| NV-R5-1 friend's balance | — | — | — | — | **1 Kısmi** | New: title is always "alex Bakiyesi"; `[kullanici]` is not in the slash line |
-| NV-R5-2 pazar panel | — | — | — | — | **1 Kısmi** | New: panel entry + Satın Al present, no in-panel product list |
+| P1-1 Run | 1 Partial | 1 Partial | 2 Completed | 2 (carried over) | 2 (carried over) | "**🎉 Tur tamam!**" is preserved in v5 |
+| P1-2 First money | 1 Partial | 2 Completed | 2 (carried over) | 2 (carried over) | 2 (carried over) | "`+120` coin" (`/work`) is preserved |
+| P1-3 Balance | 1 Partial | 1 Partial | 2 Completed | 2 (carried over) | 2 (carried over) | Wallet/Bank/Total are preserved |
+| P1-4 Level | 1 Partial | 1 Partial | 1 Partial | 2 Completed | 2 (carried over) | "320 / 500 XP — 180 kaldı" is preserved |
+| P1-5 Sending | 1 Partial | 1 Partial | 1 Partial | 1 Partial | **1 Partial** | Syntax note improved; pay confirmation step example still missing |
+| P1-6 Help | 2 Completed | — | — | 2 (carried over) | 2 (carried over) | Opening Turkish is preserved |
+| P1-7 Shop | 1 Partial | 1 Partial | 2 Completed | 2 (carried over) | 2 (carried over) | Product list is preserved |
+| V-1 daily-cooldown | — | 1 Partial | 1 Partial | 1 Partial | **1 Partial** | The "Yarın tekrar gelin!" ↔ "**37 saniye**" contradiction persists in the v5 fixture |
+| V-2 friend's level | — | 1 Partial | 1 Partial | 1 Partial | **1 Partial** | Example card is always "alex — Seviye 4" |
+| NV-1 depositing to the bank | — | — | 1 Partial | 2 Completed | 2 (carried over) | Result is preserved; "half (yarısı)" explanation added |
+| NV-2 buying a product | — | — | 1 Partial | 2 Completed | 2 (carried over) | Signature/ID/result lines are preserved |
+| NV-R4-1 daily first money | — | — | — | 1 Partial | **1 Partial** | The "+500 … Yarın tekrar gelin!" time ambiguity persists |
+| NV-R4-2 shop alias | — | — | — | 2 Completed | 2 (carried over) | "`f.[market\|shop\|store]`" is preserved |
+| NV-R5-1 friend's balance | — | — | — | — | **1 Partial** | New: title is always "alex Bakiyesi"; `[kullanici]` is not in the slash line |
+| NV-R5-2 pazar panel | — | — | — | — | **1 Partial** | New: panel entry + Buy present, no in-panel product list |
 
 Score total (7 main tasks, including the carried-over ones): Run 1: 8/14 →
 Run 2: 9/14 → Run 3: 12/14 → Run 4: 13/14 → Run 5: **13/14**
@@ -262,7 +262,7 @@ All rows: Run 5 = 24/30 (0.80).
 4. **In-panel screens are not on the surface (NV-R5-2):** The economy
    panel entry shows "**ℹ️ Ekonomi Paneli** — Eşya almak için **Satın Al** …
    butonuna basın" and its buttons; the product list screen after
-   Satın Al is not defined.
+   Buy is not defined.
 
 **Overall (final measurement):** In Run 5, none of the 4 partial
 tasks rerun was completed; the scores are exactly the same as in Run
@@ -273,7 +273,7 @@ the surface, the daily time contradiction persisting in the fixture
 text, and the example card/balance always showing alex — are still
 open in this run too. The two new variations also found friction from
 the same family: title-label ambiguity (NV-R5-1) and the absence of
-in-panel screens (NV-R5-2). There are no Başarısız tasks; still, if
+in-panel screens (NV-R5-2). There are no Failed tasks; still, if
 this report is to be read as the "final measurement", the evidence is
 this: the P1 surface is fluent on the main paths (0.93), and the
 remaining work is not in the core flows, but in the

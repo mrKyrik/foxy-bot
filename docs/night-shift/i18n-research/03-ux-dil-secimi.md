@@ -45,12 +45,12 @@
 **Resolution rule (proposed, common to all sections):**
 
 ```
-çözümlenen dil =
-  1. kullanıcı tercihi (kayıtlı, source='user' — /language veya turdan)
-  2. sunucu varsayılan dili (kayıtlı, guild ayarı)
-  3. slash ise interaction.locale (desteklenen dile eşlenirse)
-  4. prefix ise geçici: en (locale prefix'te mevcut değildir)
-  5. İngilizce (varsayılan)
+resolved language =
+  1. user preference (saved, source='user' — via /language or the tour)
+  2. server default language (saved, guild setting)
+  3. if slash, interaction.locale (if mapped to a supported language)
+  4. if prefix, temporary: en (locale is not available in prefix)
+  5. English (default)
 ```
 
 Note: item 3 enters the chain not as "automatic registration" but as a **suggestion**
@@ -95,7 +95,7 @@ When the user has no saved language preference and `interaction.locale`
 |---|---|---|
 | `locale` ≠ language preference | The client language may differ from the language in which the user wants to talk to the bot (e.g. a user who uses Discord in English but is in a Turkish server; a shared account). | Instead of silently saving, request a **one-click confirmation**. The suggestion turns into a saved preference. |
 | Repeated nagging | If the suggestion is shown on every command, the user will flee. | **Once** per user; no repeat after accept/reject. A persistent "reject" flag is needed (query: `locale_prompt_seen_at` in the user preference table). |
-| Conflict with the server default | If the server admin chose Turkish as default and the user's client is English, showing an English suggestion while the bot answers in Turkish is meaningless. | The suggestion is shown only if `locale != çözümlenen dil` **and** there is no user preference; if the server default already matches the user's locale, no suggestion appears. |
+| Conflict with the server default | If the server admin chose Turkish as default and the user's client is English, showing an English suggestion while the bot answers in Turkish is meaningless. | The suggestion is shown only if `locale != resolved language` **and** there is no user preference; if the server default already matches the user's locale, no suggestion appears. |
 | Unsupported locale | If Discord locales (`de`, `es-ES`, `pt-BR` …) are outside the supported language set, the suggestion becomes meaningless. | Show the suggestion only for locales mapping to supported languages; otherwise silently fall back to English. |
 | Ephemeral + command conflict | If the command already responds ephemerally, a second ephemeral message must technically be sent separately (followup). | The suggestion is sent as a separate ephemeral followup after the command's own response has finished; the command flow is not held up. |
 | Clicking in a public channel | Since the suggestion is ephemeral, nobody else can see or click it. Still, an ownership check is added following the `HelpPagesView` pattern. | `interaction_check`: only the caller of the command may click. |
@@ -222,7 +222,7 @@ labelled with endonyms, even someone who cannot read the language finds their ow
 The 2nd link of the chain requires an admin command; the administrator version of the same view:
 
 ```
-> **Senaryo C2 — admin `/language` çağırır, "sunucu varsayılanı" satırına tıklar**
+> **Scenario C2 — admin calls `/language`, clicks the "sunucu varsayılanı" row**
 >
 > [Bu sunucunun varsayılanı: 🇬🇧 English]  [değiştir]
 > ```
