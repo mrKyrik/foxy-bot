@@ -12,15 +12,23 @@ from unittest.mock import AsyncMock
 
 
 class FakeMessage:
-    """Stand-in for the bot message a view lives on (interaction.message)."""
+    """Stand-in for the bot message a view lives on (interaction.message).
 
-    def __init__(self, outputs, message_id=99001):
+    ``state_message_id`` binds this fake to the STATE message dict the
+    engine rendered it as, so edits (e.g. tour ``_retire``) land on the
+    exact panel message instead of "the last message".
+    """
+
+    def __init__(self, outputs, message_id=99001, state_message_id=None):
         self.id = message_id
+        self.state_message_id = state_message_id
         self.outputs = outputs
 
     async def edit(self, content=None, embed=None, view=None, **kwargs):
         self.outputs.append(
-            {"kind": "edit", "content": content, "embed": embed, "view": view}
+            {"kind": "edit", "content": content, "embed": embed, "view": view,
+             "target_message_id": self.state_message_id,
+             "ephemeral": bool(kwargs.get("ephemeral"))}
         )
         return self
 
@@ -36,6 +44,8 @@ class _Response:
     async def defer(self, **kwargs):
         self._done = True
         self._interaction.deferred = True
+        if kwargs.get("ephemeral"):
+            self._interaction._ephemeral_response = True
 
     async def send_message(self, content=None, embed=None, view=None, **kwargs):
         self._done = True
@@ -78,6 +88,7 @@ class FakeInteraction:
         self.data = dict(data or {})
         self.outputs = outputs if outputs is not None else []
         self.deferred = False
+        self._ephemeral_response = False
         self.response = _Response(self)
         self.followup = _Followup(self)
         self.message = message or FakeMessage(self.outputs)
@@ -92,6 +103,12 @@ class FakeInteraction:
             "embeds": kwargs.get("embeds"),
             "view": view,
             "modal": modal,
+            "file": kwargs.get("file"),
+            # Ephemeral responses live on their own message in Discord;
+            # the engine must never let them overwrite the main panel.
+            "ephemeral": bool(kwargs.get("ephemeral") or self._ephemeral_response),
+            "target_message_id": getattr(
+                getattr(self, "message", None), "state_message_id", None),
         }
         self.outputs.append(out)
         return SimpleNamespace(id=99002, delete=AsyncMock())

@@ -67,7 +67,11 @@ class Session:
         self.server = server
         self.member = member
         self.messages = []          # STATE mesajlari (dict)
-        self.controls = {}          # control_id -> (view, child, kind)
+        # control_id -> [entry dicts]: a control id (tur:next) can live on
+        # several messages/views at once; entries are message-bound so a
+        # retired (stopped/disabled) panel never shadows the live one.
+        self.controls = {}
+        self._control_seq = 0
         self.modals = {}            # modal_id -> modal nesnesi
         self.transcript = []        # markdown satirlari
         self.dm_channel = FakeDMChannel(recipient=member)
@@ -343,7 +347,11 @@ def _control_id(session: Session, view, child, index: int) -> str:
     if cls.endswith("View") and custom_id and not _is_random_id(custom_id):
         return custom_id
     slug = cls.replace("View", "").lower() or "view"
-    return f"{slug}:{cb_name or index}"
+    # Generic discord.py callback objects all share __name__ "callback";
+    # index keeps sibling selects (e.g. ticket Channel/Role selects)
+    # individually addressable instead of colliding on one id.
+    token = cb_name if cb_name and cb_name != "callback" else index
+    return f"{slug}:{token}"
 
 
 def _is_random_id(custom_id) -> bool:
@@ -351,10 +359,75 @@ def _is_random_id(custom_id) -> bool:
             and all(c in "0123456789abcdef" for c in custom_id))
 
 
-def _view_controls(session: Session, view):
-    buttons, selects = [], []
+def _emoji_text(emoji) -> str:
+    if emoji is None:
+        return ""
+    name = getattr(emoji, "name", None)
+    return str(name) if name else str(emoji)
+
+
+def _native_select_options(session: Session, child):
+    """Options for Discord-native selects from the fake guild.
+
+    User/Member selects list fake members; Channel selects list fake
+    channels (respecting channel_types when the fake guild has such
+    channels, falling back to all channels); Role selects list roles.
+    """
+    import discord
+
+    guild = session.server.guild
+    tname = type(child).__name__
+    if tname in ("UserSelect", "MemberSelect"):
+        return [
+            {"label": m.display_name, "value": str(m.id),
+             "description": "", "emoji": ""}
+            for m in guild.members if not m.bot
+        ]
+    if isinstance(child, discord.ui.ChannelSelect):
+        channels = list(guild.channels)
+        wanted = getattr(child, "channel_types", None) or []
+        filtered = [c for c in channels
+                    if any(getattr(c, "type", None) == t for t in wanted)]
+        # The fake guild only has text channels; a category/voice select
+        # would render empty in Discord if the guild truly had none of
+        # that type. Fall back to every channel so the panel stays
+        # operable (documented harness limitation, README).
+        pool = filtered or channels
+        return [
+            {"label": c.name, "value": str(c.id), "description": "", "emoji": ""}
+            for c in pool
+        ]
+    if isinstance(child, discord.ui.RoleSelect):
+        return [
+            {"label": r.name, "value": str(r.id), "description": "", "emoji": ""}
+            for r in guild.roles
+        ]
+    return []
+
+
+def _register_control(session: Session, cid, view, child, kind,
+                      message_id=None):
+    session._control_seq += 1
+    entry = {
+        "view": view, "child": child, "kind": kind,
+        "channel_id": getattr(session, "_active_channel_id", None),
+        "message_id": message_id, "seq": session._control_seq,
+    }
+    session.controls.setdefault(cid, []).append(entry)
+    return entry
+
+
+def _view_controls(session: Session, view, message_id=None):
+    """Render buttons/selects and register message-bound control entries.
+
+    Returns (buttons, selects, entries); entries get their message_id
+    bound by the caller once the STATE message exists. Options carry
+    label/value/description/emoji passthrough (EMU-12 price lines live
+    in description); native selects are filled from the fake guild.
+    """
+    buttons, selects, entries = [], [], []
     if view is None:
-        return buttons, selects
+        return buttons, selects, entries
     import discord
 
     for idx, child in enumerate(getattr(view, "children", []) or []):
@@ -364,23 +437,20 @@ def _view_controls(session: Session, view):
             (hasattr(child, "options") and not isinstance(child, discord.ui.Button))
         if is_select:
             options = [
-                {"label": o.label, "value": o.value}
+                {"label": o.label, "value": o.value,
+                 "description": getattr(o, "description", "") or "",
+                 "emoji": _emoji_text(getattr(o, "emoji", None))}
                 for o in (getattr(child, "options", None) or [])
             ]
-            if not options and type(child).__name__ in ("UserSelect", "MemberSelect"):
-                # Gercek Discord UI kullanici listesini doldurur; emulator
-                # sahte uyelerle ayni secimi sunar.
-                options = [
-                    {"label": m.display_name, "value": str(m.id)}
-                    for m in session.server.guild.members if not m.bot
-                ]
+            if not options:
+                options = _native_select_options(session, child)
             selects.append({
                 "id": cid,
                 "placeholder": getattr(child, "placeholder", "") or "",
                 "options": options,
             })
-            session.controls[cid] = (view, child, "select",
-                                     getattr(session, "_active_channel_id", None))
+            entries.append(_register_control(
+                session, cid, view, child, "select", message_id))
         elif isinstance(child, discord.ui.Button):
             buttons.append({
                 "id": cid,
@@ -388,15 +458,20 @@ def _view_controls(session: Session, view):
                 "style": _style_name(child.style),
                 "disabled": bool(child.disabled),
             })
-            session.controls[cid] = (view, child, "button",
-                                     getattr(session, "_active_channel_id", None))
-    return buttons, selects
+            entries.append(_register_control(
+                session, cid, view, child, "button", message_id))
+    return buttons, selects, entries
+
+
+def _bind_entries(entries, message_id):
+    for entry in entries:
+        entry["message_id"] = message_id
 
 
 def _embed_dict(session: Session, embed, view, attach_controls=False):
-    buttons, selects = ([], [])
+    buttons, selects, entries = [], [], []
     if attach_controls:
-        buttons, selects = _view_controls(session, view)
+        buttons, selects, entries = _view_controls(session, view)
     footer = embed.footer.text if getattr(embed, "footer", None) else None
     return {
         "title": embed.title or "",
@@ -408,7 +483,7 @@ def _embed_dict(session: Session, embed, view, attach_controls=False):
         "footer": footer or "",
         "buttons": buttons,
         "selects": selects,
-    }
+    }, entries
 
 
 def _modal_id_for(session: Session, modal) -> str:
@@ -421,12 +496,19 @@ def _modal_id_for(session: Session, modal) -> str:
 def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
     """Captured outputs'u STATE mesajlarina cevirir; ozet dondurur.
 
-    Edit ciktiqlari, bu turdan ONCE var olan son mesaji hedefler
-    (edit_original_response da, turdaki "eski paneli oldur" edit'i de
-    ayni mantik): tur icinde append edilen yeni mesajlar ezilmez.
+    Message-bound edit targeting (HE-2, EMU-08): an edit output carries
+    the STATE message id of ``interaction.message`` (FakeMessage
+    ``state_message_id``) and lands on exactly that message — never on
+    "the last message". Ephemeral outputs always land on their own
+    ephemeral message and never overwrite the main panel message;
+    later ephemeral edits in the same act target that ephemeral
+    message. Only when no target is known does the legacy fallback
+    apply (pre-act last message, for replace_last acts).
     """
     summaries = []
-    edit_target = session.messages[-1] if (replace_last and session.messages) else None
+    pre_last = session.messages[-1] if (replace_last and session.messages) else None
+    by_id = {m["id"]: m for m in session.messages}
+    ephemeral_msg = None
     for out in outputs:
         modal = out.get("modal")
         if modal is not None:
@@ -443,18 +525,25 @@ def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
             }]
             msg = _bot_message(session, "modal", embeds)
             session.messages.append(msg)
+            by_id[msg["id"]] = msg
             summaries.append(f"modal acildi ({mid}): {embeds[0]['title']}")
             continue
 
         embeds_in = out.get("embeds") or ([out.get("embed")] if out.get("embed") else [])
         view = out.get("view")
-        embeds = []
+        embeds, entries = [], []
         for i, emb in enumerate(embeds_in):
             if emb is None:
                 continue
-            embeds.append(_embed_dict(session, emb, view, attach_controls=(i == 0)))
+            emb_dict, emb_entries = _embed_dict(
+                session, emb, view, attach_controls=(i == 0))
+            embeds.append(emb_dict)
+            entries.extend(emb_entries)
         if not embeds:
-            embeds = [_embed_dict(session, _empty_embed(), view, attach_controls=True)]
+            emb_dict, emb_entries = _embed_dict(
+                session, _empty_embed(), view, attach_controls=True)
+            embeds = [emb_dict]
+            entries.extend(emb_entries)
             if out.get("content"):
                 embeds[0]["description"] = str(out["content"])
             elif out.get("file") is not None:
@@ -466,21 +555,35 @@ def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
         elif out.get("content") and not any(e["description"] for e in embeds):
             embeds[0]["description"] = str(out["content"])
 
-        if out.get("kind") == "edit" and edit_target is not None:
+        target = None
+        if out.get("kind") == "edit":
+            target = by_id.get(out.get("target_message_id") or "")
+            if target is None and out.get("ephemeral") and ephemeral_msg is not None:
+                target = ephemeral_msg
+            if target is None and not out.get("ephemeral"):
+                target = pre_last
+        if out.get("kind") == "edit" and target is not None:
             if embeds_in:
-                edit_target["embeds"] = embeds
-            elif view is not None and edit_target["embeds"]:
+                target["embeds"] = embeds
+            elif view is not None and target["embeds"]:
                 # Yalniz view edit'i (eski paneli oldurme): embed korunur,
                 # kontroller disabled halleriyle yeniden render edilir.
-                buttons, selects = _view_controls(session, view)
-                edit_target["embeds"][0]["buttons"] = buttons
-                edit_target["embeds"][0]["selects"] = selects
+                buttons, selects, view_entries = _view_controls(session, view)
+                entries.extend(view_entries)
+                target["embeds"][0]["buttons"] = buttons
+                target["embeds"][0]["selects"] = selects
             if out.get("content"):
-                edit_target["content"] = str(out["content"])
-            summaries.append("mesaj guncellendi: " + _embed_title(edit_target["embeds"]))
+                target["content"] = str(out["content"])
+            _bind_entries(entries, target["id"])
+            summaries.append("mesaj guncellendi: " + _embed_title(target["embeds"]))
         else:
             msg = _bot_message(session, out.get("content") or "", embeds)
+            if out.get("ephemeral"):
+                msg["ephemeral"] = True
+                ephemeral_msg = msg
+            _bind_entries(entries, msg["id"])
             session.messages.append(msg)
+            by_id[msg["id"]] = msg
             summaries.append("bot: " + _embed_title(embeds))
     return summaries
 
@@ -786,21 +889,61 @@ async def _invoke_child(child, interaction):
         await result
 
 
-async def _handle_button(session: Session, button_id: str):
-    entry = session.controls.get(button_id)
-    if entry is None:
-        return f"bilinmeyen buton: {button_id}"
-    view, child, _kind, *_rest = entry
-    chan_id = _rest[0] if _rest else None
-    session._active_channel_id = chan_id
-    guild, channel = _interaction_context(session, chan_id)
-    outputs: list = []
-    interaction = FakeInteraction(
-        user=session.member, guild=guild,
-        channel=channel, bot=_HANDLE.bot,
-        locale=session.locale, outputs=outputs,
-        data={"custom_id": button_id},
+def _entry_is_live(entry) -> bool:
+    """Discord refuses stopped views and disabled children; so do we."""
+    view, child = entry["view"], entry["child"]
+    is_stopped = getattr(view, "is_stopped", None)
+    if callable(is_stopped) and is_stopped():
+        return False
+    return not bool(getattr(child, "disabled", False))
+
+
+def _resolve_control(session: Session, cid: str, kind: str, message_id=None):
+    """Resolve a control entry: message-bound, stopped/disabled refused.
+
+    Returns (entry, None) or (None, refusal_summary). With message_id,
+    only the entry bound to that message is considered (and refused if
+    its view stopped / child disabled — Discord behaviour). Without,
+    the newest live entry wins; a retired panel's entries never shadow
+    a live one (the EMU-08 tour loop).
+    """
+    entries = [e for e in session.controls.get(cid, []) if e["kind"] == kind]
+    if message_id is not None:
+        bound = [e for e in entries
+                 if str(e.get("message_id")) == str(message_id)]
+        if not bound:
+            return None, f"bilinmeyen {kind} (mesaj eslesmedi): {cid}@{message_id}"
+        entry = bound[-1]
+        if not _entry_is_live(entry):
+            return None, (f"stopped/disabled {kind} cagrilmadi: {cid} "
+                          f"(mesaj {message_id})")
+        return entry, None
+    if not entries:
+        return None, f"bilinmeyen {kind}: {cid}"
+    live = [e for e in entries if _entry_is_live(e)]
+    if not live:
+        return None, f"stopped/disabled {kind} cagrilmadi: {cid}"
+    return live[-1], None
+
+
+def _interaction_for(session: Session, entry, outputs, data):
+    guild, channel = _interaction_context(session, entry["channel_id"])
+    return FakeInteraction(
+        user=session.member, guild=guild, channel=channel,
+        bot=_HANDLE.bot, locale=session.locale, outputs=outputs, data=data,
+        message=FakeMessage(outputs, state_message_id=entry.get("message_id")),
     )
+
+
+async def _handle_button(session: Session, button_id: str, message_id=None):
+    entry, refusal = _resolve_control(session, button_id, "button", message_id)
+    if entry is None:
+        return refusal
+    view, child = entry["view"], entry["child"]
+    session._active_channel_id = entry["channel_id"]
+    outputs: list = []
+    interaction = _interaction_for(
+        session, entry, outputs, {"custom_id": button_id})
     check = getattr(view, "interaction_check", None)
     if check is not None:
         try:
@@ -813,21 +956,16 @@ async def _handle_button(session: Session, button_id: str):
     return "; ".join(_outputs_to_messages(session, outputs, replace_last=True)) or "buton islendidi (cikti yok)"
 
 
-async def _handle_select(session: Session, select_id: str, values):
-    entry = session.controls.get(select_id)
+async def _handle_select(session: Session, select_id: str, values, message_id=None):
+    entry, refusal = _resolve_control(session, select_id, "select", message_id)
     if entry is None:
-        return f"bilinmeyen select: {select_id}"
-    view, child, _kind, *_rest = entry
-    chan_id = _rest[0] if _rest else None
-    session._active_channel_id = chan_id
-    guild, channel = _interaction_context(session, chan_id)
+        return refusal
+    view, child = entry["view"], entry["child"]
+    session._active_channel_id = entry["channel_id"]
     outputs: list = []
-    interaction = FakeInteraction(
-        user=session.member, guild=guild,
-        channel=channel, bot=_HANDLE.bot,
-        locale=session.locale, outputs=outputs,
-        data={"custom_id": select_id, "values": list(values or [])},
-    )
+    interaction = _interaction_for(
+        session, entry, outputs,
+        {"custom_id": select_id, "values": list(values or [])})
     check = getattr(view, "interaction_check", None)
     if check is not None:
         try:
@@ -839,13 +977,19 @@ async def _handle_select(session: Session, select_id: str, values):
     # discord.py dispatch sirasinda Select.values'i doldurur; biz de ayni.
     # UserSelect'te degerler discord.Member nesneleridir (tests/ deseni:
     # MagicMock(spec=discord.Member) fake uyeyle doldurulur).
+    # ChannelSelect/RoleSelect degerleri de gercekte nesnedir
+    # (setup.py callback'leri self.values[0].id okur) — fake guild
+    # nesneleriyle cozeriz.
     resolved = list(values or [])
-    if type(child).__name__ in ("UserSelect", "MemberSelect"):
+    import discord as _discord
+
+    tname = type(child).__name__
+    if tname in ("UserSelect", "MemberSelect"):
         resolved = []
         for v in (values or []):
             m = session.server.guild.get_member(int(v)) if str(v).isdigit() else None
             if m is not None:
-                mock = MagicMock(spec=__import__("discord").Member)
+                mock = MagicMock(spec=_discord.Member)
                 mock.id = m.id
                 mock.name = m.name
                 mock.display_name = m.display_name
@@ -856,6 +1000,18 @@ async def _handle_select(session: Session, select_id: str, values):
                 mock.bot = False
                 mock.is_timed_out = lambda: False
                 resolved.append(mock)
+    elif isinstance(child, _discord.ui.ChannelSelect):
+        resolved = []
+        for v in (values or []):
+            ch = (session.server.guild.get_channel(int(v))
+                  if str(v).isdigit() else None)
+            resolved.append(ch if ch is not None else v)
+    elif isinstance(child, _discord.ui.RoleSelect):
+        resolved = []
+        for v in (values or []):
+            role = (session.server.guild.get_role(int(v))
+                    if str(v).isdigit() else None)
+            resolved.append(role if role is not None else v)
     try:
         child._values = resolved
     except Exception:
@@ -953,10 +1109,12 @@ class Emulator:
                 return await _handle_message(session, str(payload.get("content") or ""),
                                              channel_id=payload.get("channel_id"))
             if atype == "button":
-                return await _handle_button(session, str(payload.get("button_id") or ""))
+                return await _handle_button(session, str(payload.get("button_id") or ""),
+                                            message_id=payload.get("message_id"))
             if atype == "select":
                 return await _handle_select(session, str(payload.get("select_id") or ""),
-                                            payload.get("values") or [])
+                                            payload.get("values") or [],
+                                            message_id=payload.get("message_id"))
             if atype == "modal_submit":
                 return await _handle_modal(session, str(payload.get("modal_id") or ""),
                                             payload.get("values") or {})
