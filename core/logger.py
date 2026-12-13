@@ -31,8 +31,8 @@ def setup_logging(log_file: str = "Data/discord.log", level: int = logging.INFO)
         return
     _CONFIGURED = True
 
-    # Data/ klasörü yoksa oluştur
-    os.makedirs(os.path.dirname(log_file), exist_ok=True)
+    # Data/ klasörü yoksa oluştur (bare filename'de dirname '' olur -> '.')
+    os.makedirs(os.path.dirname(log_file) or ".", exist_ok=True)
 
     # -------------------------------------------------------
     # Format

@@ -1,37 +1,37 @@
-# Walkthrough — Slash Denetimi + Supervisor Kurulumu
+# Walkthrough — Slash Audit + Supervisor Setup
 
-Görev: `t_be62b373` · Dal: `night/slash-audit` · Tarih: 2026-12-11
-Kod değişikliği **yok**; yalnızca denetim, rapor ve izleme düzeni.
+Task: `t_be62b373` · Branch: `night/slash-audit` · Date: 2026-12-11
+**No** code changes; only the audit, report and monitoring setup.
 
-## 1. Ne teslim edildi
+## 1. What was delivered
 
-| Dosya | Amaç |
+| File | Purpose |
 |---|---|
-| `docs/slash-migration/audit-raporu.md` | Bağımsız denetim; 15 madde, P0/P1/P2 öncelikli, satır kanıtlı |
-| `docs/slash-migration/SUPERVISOR.md` | Durum dosyası; `<!-- SUPERVISOR:OTOMATIK:* -->` bloğu her çalışmada tazelenir |
-| `docs/slash-migration/supervisor_check.py` | Salt-okunur denetleyici (AST + statik sinyaller) |
-| `%LOCALAPPDATA%\hermes\scripts\kumiho_slash_supervisor.py` | Cron sarmalayıcısı (repo dışında, cron `--script` gereksinimi) |
-| Cron job `kumiho-slash-supervisor` (`9ec01d014edd`) | Her 30 dk, `--no-agent` (LLM'e bağımlı değil) |
+| `docs/slash-migration/audit-raporu.md` | Independent audit; 15 items, prioritized P0/P1/P2, with line evidence |
+| `docs/slash-migration/SUPERVISOR.md` | Status file; the `<!-- SUPERVISOR:OTOMATIK:* -->` block is refreshed on every run |
+| `docs/slash-migration/supervisor_check.py` | Read-only checker (AST + static signals) |
+| `%LOCALAPPDATA%\hermes\scripts\kumiho_slash_supervisor.py` | Cron wrapper (outside the repo, due to the cron `--script` requirement) |
+| Cron job `kumiho-slash-supervisor` (`9ec01d014edd`) | Every 30 min, `--no-agent` (not dependent on an LLM) |
 
-## 2. Denetimin özeti
+## 2. Audit summary
 
-Envanter: **11 slash komut** (5 tek + 6 alt komut, 2 grup) ve **150 prefix komut yüzeyi**
-(109 üst düzey + 41 alt komut, 13 grup).
+Inventory: **11 slash commands** (5 single + 6 subcommands, 2 groups) and a **150-command prefix surface**
+(109 top-level + 41 subcommands, 13 groups).
 
-- **P0-1:** `permissions.py` içindeki 8 slash komut `@kumiho_check` (prefix check) kullanıyor;
-  `discord.py` app komutları yalnız `__discord_app_commands_checks__` okuduğu için yetki
-  kontrolü hiç çalışmıyor. `kumiho_app_check` import edilmiş ama kullanılmamış.
-- **P0-2:** `main.py` açılışında `tree.sync()` yok; slash komutlar yalnız owner'ın `f.sync`
-  komutuyla, o da guild-scope senkronlanıyor.
-- **P1:** 11/11 komutta `defer` yok (özellikle `/form_mesaji_gonder` riskli), `guild_only` yok,
-  `app_commands.describe` 0, izin anahtarı `interaction.command.name` (leaf) olduğu için
-  `/yetki ekle` ile `/panel-yetki ekle` çakışıyor, genel hata yanıtsız.
-- **P2:** embed/ephemeral tutarsızlığı, isim/docstring kuralı, grup izinleri, çift bakım,
-  test/cooldown/l10n eksikleri.
+- **P0-1:** The 8 slash commands in `permissions.py` use `@kumiho_check` (the prefix check);
+  since `discord.py` app commands only read `__discord_app_commands_checks__`, the permission
+  check never runs. `kumiho_app_check` was imported but never used.
+- **P0-2:** There is no `tree.sync()` at `main.py` startup; slash commands are only
+  synced by the owner's `f.sync` command, and only at guild scope.
+- **P1:** No `defer` in 11/11 commands (especially `/form_mesaji_gonder` is risky), no `guild_only`,
+  `app_commands.describe` 0, and because the permission key is `interaction.command.name` (leaf),
+  `/yetki ekle` and `/panel-yetki ekle` collide; generic errors go unanswered.
+- **P2:** embed/ephemeral inconsistency, naming/docstring rules, group permissions, dual maintenance,
+  missing tests/cooldown/l10n.
 
-Ayrıntı ve kanıt satırları: `docs/slash-migration/audit-raporu.md`.
+Details and evidence lines: `docs/slash-migration/audit-raporu.md`.
 
-## 3. Supervisor'u doğrulama (manuel)
+## 3. Verifying the supervisor (manual)
 
 ```bash
 # 1) Özet çıktı (kod değiştirmez, dosya yazmaz)
@@ -49,10 +49,10 @@ sed -n '/SUPERVISOR:OTOMATIK:BASLANGIC/,/SUPERVISOR:OTOMATIK:BITIS/p' docs/slash
 python docs/slash-migration/supervisor_check.py --repo . --json | head -40
 ```
 
-Denetleyici yalnız şunları yazar: `SUPERVISOR.md` otomatik bloğu (dosya git'te takipli ise)
-ve `~/.hermes/state/kumiho-slash-supervisor/state.json` (delta hesabı). Ağ erişimi yok.
+The checker only writes: the `SUPERVISOR.md` automatic block (if the file is tracked in git)
+and `~/.hermes/state/kumiho-slash-supervisor/state.json` (delta computation). No network access.
 
-## 4. Cron job doğrulama
+## 4. Cron job verification
 
 ```bash
 hermes cron list | grep -A6 kumiho-slash-supervisor
@@ -61,32 +61,32 @@ hermes cron runs 9ec01d014edd                 # son çalışmalar
 hermes cron run 9ec01d014edd                  # hemen bir kez çalıştır
 ```
 
-Job `--no-agent` modunda çalışır: LLM çağrısı yok, sağlayıcı/rate-limit sorunlarından
-etkilenmez. Sarmalayıcı, denetleyiciyi önce çalışma ağacında arar; yoksa
-`night/slash-audit` ref'inden `git show` ile geçici dosyaya alır — yani dal merge
-edilmeden de çalışır. Repo dışına yazmaz (durum dosyası merge öncesi
-`~/.hermes/state/.../SUPERVISOR.md` altına düşer).
+The job runs in `--no-agent` mode: no LLM call, unaffected by provider/rate-limit issues.
+The wrapper first looks for the checker in the working tree; if absent, it takes it from the
+`night/slash-audit` ref via `git show` into a temporary file — i.e. it works even before the branch is merged.
+It never writes outside the repo (before merger, the status file
+goes under `~/.hermes/state/.../SUPERVISOR.md`).
 
-## 5. İlerleme nasıl izlenir
+## 5. How progress is tracked
 
-`audit-raporu.md` içindeki her madde bir onay kutusudur:
+Every item in `audit-raporu.md` is a checkbox:
 
 ```markdown
 - [ ] P0-1 Slash komutlarda `@kumiho_check` ...   → açık
 - [x] P0-1 ...                                    → kapalı
 ```
 
-Supervisor her 30 dakikada kutuları sayar; `SUPERVISOR.md` bloğunda
-`Denetim ilerlemesi: X/15 madde kapalı` ve açık ID listesi görünür. Bir düzeltme
-yapıldığında kutu `[x]` yapılmalı ve ilgili statik sinyal de düzelmelidir
-(ör. P0-1 için `kumiho_check` → `kumiho_app_check`), aksi halde bulgu açık kalır.
+The supervisor counts the boxes every 30 minutes; in the `SUPERVISOR.md` block
+`Denetim ilerlemesi: X/15 madde kapalı` and the open ID list appear. When a fix
+is made, the box must be set to `[x]` and the related static signal must also be fixed
+(e.g. for P0-1 `kumiho_check` → `kumiho_app_check`), otherwise the finding stays open.
 
-## 6. Sınırlar / notlar
+## 6. Limits / notes
 
-- Bu görev **kod değiştirmedi**; P0/P1 maddeleri uygulama önerisidir.
-- Push/deploy/SSH yapılmadı; commit yalnız yerel `night/slash-audit` dalında.
-- Cron job'ı silmek için: `hermes cron remove 9ec01d014edd`
-  (sarmalayıcı ve repo dosyaları kalır).
-- Mevcut `kumiho-night-watchdog` job'ı bu görevden bağımsızdır; son çalışması
-  `ImportError: RedirectRefusedError` ile düşüyor (gateway eski modül taşıyor
-  uyarısı). Slash supervisor'u `--no-agent` olduğu için bu hatadan etkilenmez.
+- This task **did not change code**; the P0/P1 items are implementation recommendations.
+- No push/deploy/SSH was done; the commit is only on the local `night/slash-audit` branch.
+- To delete the cron job: `hermes cron remove 9ec01d014edd`
+  (the wrapper and repo files remain).
+- The existing `kumiho-night-watchdog` job is independent of this task; its last run
+  fails with `ImportError: RedirectRefusedError` (gateway carries an old-module warning). The slash
+  supervisor is unaffected by this error because it runs with `--no-agent`.

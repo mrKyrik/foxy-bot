@@ -1,55 +1,55 @@
-# Silinmis kanal adi kalici olsun — walkthrough (2026-12-11)
+# Deleted channel name stays permanent — walkthrough (2026-12-11)
 
-Kullanicinin istegi: panelde silinmis kanal `Silinmis kanal (<kanal adi>)`
-olarak gorunsun; kanal silinse bile adi DB'de tutulsun.
+User request: a deleted channel should appear in the panel as `Silinmis kanal (<kanal adi>)`;
+even if the channel is deleted, its name should be kept in the DB.
 
-## Etki analizi — channel_cache okuyuculari/yazarlari
+## Impact analysis — channel_cache readers/writers
 
-| Nokta | Durum |
+| Point | Status |
 |---|---|
-| `main.py` on_guild_channel_delete | ONCE: hard `DELETE`. `night/channel-soft-delete` (4ee705d) cherry-pick ile alindi (6ca5dc5): `deleted_at=SYSTIMESTAMP`, idempotent |
-| `Events/server.py:75` listener | `mark_channel_deleted()` — zaten soft-delete |
-| `core/database.py` bulk_sync (:395) | Zaten soft-delete; update_channel_cache MERGE `deleted_at=NULL` ile geri getirir (re-add) |
-| `core/database.py:309` tekli log insert | details'e `channel_name` snapshot'i gomuyordu |
-| `core/database.py` bulk log (voice yolu) | BOSTUK -> ayni snapshot eklendi |
-| API log JOIN (:906) | `deleted_at` filtresi yok (dogru), ama isim yoksa bos donuyordu |
-| API aktif kanal listesi (:991) | `deleted_at IS NULL` — soft-delete satirlari gizler, korundu |
-| API startup + bot init | `deleted_at` kolonu idempotent ekleniyor (sema degisikligi yok) |
+| `main.py` on_guild_channel_delete | BEFORE: hard `DELETE`. Taken via `night/channel-soft-delete` (4ee705d) cherry-pick (6ca5dc5): `deleted_at=SYSTIMESTAMP`, idempotent |
+| `Events/server.py:75` listener | `mark_channel_deleted()` — already soft-delete |
+| `core/database.py` bulk_sync (:395) | Already soft-delete; update_channel_cache restores it via MERGE with `deleted_at=NULL` (re-add) |
+| `core/database.py:309` single log insert | Was embedding a `channel_name` snapshot in details |
+| `core/database.py` bulk log (voice path) | Was EMPTY -> the same snapshot was added |
+| API log JOIN (:906) | No `deleted_at` filter (correct), but returned empty when there was no name |
+| API active channel list (:991) | `deleted_at IS NULL` — hides soft-deleted rows, preserved |
+| API startup + bot init | The `deleted_at` column is added idempotentially (no schema change) |
 
-## Degisiklikler
+## Changes
 
-1. **Bot** (cherry-pick 6ca5dc5): kanal silmede satir silinmez, `deleted_at`
-   isaretlenir; ayni kanal geri gelirse MERGE kolonu NULL'a dondurur.
+1. **Bot** (cherry-pick 6ca5dc5): on channel deletion the row is not deleted;
+   `deleted_at` is marked; if the same channel returns, MERGE resets the column to NULL.
 2. **API** (`web/api/main.py`, logs endpoint):
-   - `channel_deleted` bayragi: `c.deleted_at IS NOT NULL` -> 1 (admin_events
-     kolunda da `t_c` uzerinden).
-   - COALESCE semantiği: cache adi bos ise details snapshot'indaki
-     `channel_name` kullanilir; cache satiri gercekten yoksa
-     (`channel_cache_missing`) ve snapshot adi varsa kanal silinmis sayilir.
-     Satir var ama adi bos ise aktif sayilir (yanlis etiket yok).
-   - `deleted_at` kolonu olmayan eski semada her iki sorgu da bayraksiz
-     legacy surume duser (mevcut get_channels deseni).
-3. **Panel**: paylasilan `web/dashboard/src/utils/channelLabel.js`
-   (`channelDisplayLabel`, `resolveChannelName`). Voice ve Message
-   sayfalari bayragi propagates eder; adi bilinen silinmis kanal
-   `Silinmis kanal (<ad>)`, ad hicbir yerde yoksa `Bilinmeyen Kanal`.
-   Message sayfasinda aktif kanallar `# <ad>` on ekini korur.
+   - `channel_deleted` flag: `c.deleted_at IS NOT NULL` -> 1 (also in the admin_events
+     column, via `t_c`).
+   - COALESCE semantics: if the cache name is empty, the `channel_name` in the details snapshot
+     is used; if the cache row really does not exist
+     (`channel_cache_missing`) and a snapshot name exists, the channel counts as deleted.
+     If the row exists but its name is empty, it counts as active (no wrong label).
+   - In the old schema without a `deleted_at` column both queries fall back to the flagless
+     legacy version (the existing get_channels pattern).
+3. **Panel**: shared `web/dashboard/src/utils/channelLabel.js`
+   (`channelDisplayLabel`, `resolveChannelName`). The Voice and Message
+   pages propagate the flag; a deleted channel with a known name shows
+   `Silinmis kanal (<ad>)`, and if the name exists nowhere, `Bilinmeyen Kanal`.
+   On the Message page active channels keep the `# <ad>` prefix.
 
-## Kapsam disi (bilinen, bu isin kapsami degil)
+## Out of scope (known, not part of this work)
 
-- `LogSystemLayout` filtre etiketleri, `TicketLogPage`/`InviteLogPage`
-  gruplama ve `DiscordMention` cozumlemesi silinmis kanal etiketini
-  kullanmiyor (bagimsiz inceleme notu).
-- `global_stats` guild sayimi `deleted_at` filtresiiz (onceden de oyle).
+- `LogSystemLayout` filter labels and `TicketLogPage`/`InviteLogPage`
+  grouping and `DiscordMention` resolution do not use the deleted-channel label
+  (independent review note).
+- The `global_stats` guild count has no `deleted_at` filter (it did not before either).
 
-## Dogrulama
+## Verification
 
-- `pytest tests/test_channel_soft_delete.py tests/test_deleted_channel_name.py` — 11 gecti
-- `node --test web/dashboard/src/utils/channelLabel.test.mjs` — 4/4 gecti
-- `npm run build` (web/dashboard) — basarili, bundle'da etiketler mevcut
-- `python -m py_compile main.py core/database.py web/api/main.py` — temiz
-- Tam `pytest tests/` kosumu: `test_api_endpoints.py` koleksiyonu
-  `JWT_SECRET` env'i yoklugunda, `test_backend_oracle.py` canli Oracle
-  gerektirdiginden kosulamiyor (bu degisiklikten once de boyle).
-- Bagimsiz sub-agent incelemesi: 2 bloklayici buldu (admin legacy fallback,
-  snapshot çıkarımının satır yokluğuna dayanması) — ikisi de duzeltildi.
+- `pytest tests/test_channel_soft_delete.py tests/test_deleted_channel_name.py` — 11 passed
+- `node --test web/dashboard/src/utils/channelLabel.test.mjs` — 4/4 passed
+- `npm run build` (web/dashboard) — successful, labels present in the bundle
+- `python -m py_compile main.py core/database.py web/api/main.py` — clean
+- Full `pytest tests/` run: the `test_api_endpoints.py` collection
+  cannot run without the `JWT_SECRET` env var, and `test_backend_oracle.py` cannot run since it requires a live Oracle
+  (already so before this change).
+- Independent sub-agent review: found 2 blockers (admin legacy fallback,
+  the snapshot inference relying on row absence) — both fixed.
