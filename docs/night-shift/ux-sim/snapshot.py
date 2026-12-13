@@ -858,15 +858,25 @@ class _Snapshot:
             )
             _mention = uye.mention
             _chan = self.server.kanal_genel.mention
+            # Harness v5 (E4-21/C): irreversible bayraklari URUN gercegiyle
+            # ayni olmali. Panel yolu: ReasonModal
+            # `irreversible=(action != "ban")` (moderation.py:2269) ->
+            # kick/softban/warn True, ban False (ban sonrasi ModUndoView
+            # unban sunar); komut yollari da ayni (kick :332 True,
+            # ban :424 False, softban :557 True). TimeoutModal :2312
+            # False, PurgeModal :2344 True, nuke :2540 True; unban
+            # (:2383) ve untimeout (:2443) bayrak gecmez -> None (jenerik
+            # onay metni). Eskiden kick/softban/warn False ve ban True
+            # basilyordu (urunle ters).
             _flows = [
-                ("kick", _loc_t("mod.kick_confirm_summary", loc, mention=_mention, reason=_reason_ex), False),
-                ("ban", _loc_t("mod.ban_confirm_summary", loc, mention=_mention, reason=_reason_ex), True),
-                ("softban", _loc_t("mod.softban_confirm_summary", loc, mention=_mention, reason=_reason_ex), False),
-                ("warn", _loc_t("mod.summary_action_reason", loc, mention=_mention, action="warn", reason=_reason_ex), False),
+                ("kick", _loc_t("mod.kick_confirm_summary", loc, mention=_mention, reason=_reason_ex), True),
+                ("ban", _loc_t("mod.ban_confirm_summary", loc, mention=_mention, reason=_reason_ex), False),
+                ("softban", _loc_t("mod.softban_confirm_summary", loc, mention=_mention, reason=_reason_ex), True),
+                ("warn", _loc_t("mod.summary_action_reason", loc, mention=_mention, action="warn", reason=_reason_ex), True),
                 ("timeout", _loc_t("mod.summary_timeout", loc, mention=_mention, minutes=10, reason=_reason_ex), False),
-                ("untimeout", _loc_t("mod.summary_untimeout_panel", loc, mention=_mention), False),
+                ("untimeout", _loc_t("mod.summary_untimeout_panel", loc, mention=_mention), None),
                 ("purge", _loc_t("mod.summary_purge", loc, channel=_chan, amount=25), True),
-                ("unban", _loc_t("mod.summary_unban", loc, user_id=uye.id, reason=_reason_ex), False),
+                ("unban", _loc_t("mod.summary_unban", loc, user_id=uye.id, reason=_reason_ex), None),
                 ("nuke", _loc_t("mod.summary_nuke_panel", loc, channel=_chan), True),
             ]
             for _action, _summary, _irrev in _flows:
