@@ -5,14 +5,12 @@ import json
 import logging
 import urllib.request
 import urllib.error
-import urllib.parse
+import base64
 import jwt
-import oracledb
 import re
 from datetime import datetime, timedelta, timezone
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request, Depends, UploadFile, File, Form
-from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import aiohttp
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,7 +18,6 @@ from pydantic import BaseModel
 import time
 import uuid
 import io
-import logging
 
 logger = logging.getLogger(__name__)
 try:
@@ -230,14 +227,81 @@ if not JWT_SECRET:
 
 REFRESH_TOKEN_TTL = timedelta(days=7)
 
-# Sunucu tarafi Discord token kasasi (semasiz gecis adimi, P1-6):
-# Discord access token refresh JWT payload'ina gomulmez; burada sid anahtariyla
-# sunucu bellekte tutulur. Kisitlar: process restart'ta kaybolur (kullanici yeniden
-# giris yapar) ve tek-process calisir. Kalici cozum (DB oturum tablosu) ayri kart.
-# NOT: Eski (claim'li) refresh tokenlar gecis icin _resolve_discord_token'da okunur
-# ama yeni tokenlara claim bir daha yazilmaz; legacy okuma en gec 7 gun sonra
-# (son eski tokenin exp'i) kaldirilmalidir.
-_discord_token_store: Dict[str, tuple] = {}  # sid -> (discord_access_token, expires_at)
+# --- Kalici web_sessions oturum deposu (P1-6 takip, sema onayli) ---
+# Discord access/refresh tokenlari web_sessions tablosunda AES-256-GCM ile
+# sifreli saklanir (anahtar: env TOKEN_ENCRYPTION_KEY, base64 32 bayt; HKDF yok).
+# Tablo yoksa / anahtar yoksa / DB baglantisi yoksa bellek kasasina DUSULUR
+# (fallback): canli kirilma yasak, restart/IP degisimi oturumu dusurur ama
+# giris akisi calismaya devam eder. Legacy claim okumasi KALDIRILDI (keskin
+# cookie-only gecis): eski claim'li refresh tokenlar 401 alir, yeniden giris.
+REFRESH_COOKIE_NAME = "kumiho_refresh"
+REFRESH_COOKIE_PATH = "/api/auth"
+REFRESH_CSRF_HEADER = "X-Kumiho-Refresh"
+
+try:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.exceptions import InvalidTag
+except ImportError:  # requirements'a eklendi; yoksa da bellek fallback calisir
+    AESGCM = None
+    InvalidTag = Exception
+
+_enc_key_warned = False
+
+
+def _get_encryption_key():
+    global _enc_key_warned
+    if AESGCM is None:
+        return None
+    raw = os.getenv("TOKEN_ENCRYPTION_KEY")
+    if not raw:
+        return None
+    try:
+        key = base64.b64decode(raw, validate=True)
+    except Exception:
+        key = b""
+    if len(key) != 32:
+        if not _enc_key_warned:
+            _enc_key_warned = True
+            logger.warning("TOKEN_ENCRYPTION_KEY gecersiz (base64 32 bayt bekleniyor); web_sessions bellek fallback'te.")
+        return None
+    return key
+
+
+def _encrypt_token(plain):
+    key = _get_encryption_key()
+    if key is None or plain is None:
+        return None
+    nonce = os.urandom(12)
+    ct = AESGCM(key).encrypt(nonce, plain.encode("utf-8"), None)
+    return "v1:" + base64.b64encode(nonce + ct).decode("ascii")
+
+
+def _decrypt_token(enc):
+    key = _get_encryption_key()
+    if key is None or not enc or not str(enc).startswith("v1:"):
+        return None
+    try:
+        raw = base64.b64decode(str(enc)[3:], validate=True)
+        return AESGCM(key).decrypt(raw[:12], raw[12:], None).decode("utf-8")
+    except Exception:
+        logger.warning("web_sessions token sifresi cozulemedi (yanlis anahtar/bozuk kayit).")
+        return None
+
+
+def _as_aware(dt):
+    if dt is None:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def _oracle_ts(dt):
+    # Oracle TIMESTAMP naive bekler; UTC olarak yaz, naive oku (as_aware geri sarar).
+    return _as_aware(dt).replace(tzinfo=None)
+
+
+# Bellek fallback kasasi (tablo/anahtar yokken P1-6 davranisi).
+_discord_token_store: Dict[str, tuple] = {}  # sid -> (discord_access_token, session_exp)
+_memory_sessions: Dict[str, dict] = {}  # sid -> {user_id, access_token, discord_refresh_token, access_expires_at, expires_at}
 
 
 def _prune_discord_token_store(now=None):
@@ -263,26 +327,198 @@ def _get_discord_token(sid):
     return token
 
 
-def _issue_refresh_token(user_id, discord_token, sid=None):
-    """Discord tokenini payload'a yazmadan refresh JWT uretir; tokeni kasaya atar."""
+def _memory_put(sid, user_id, access_token, discord_refresh_token, access_expires_at, session_expires_at):
+    _store_discord_token(sid, access_token, session_expires_at)
+    _memory_sessions[sid] = {
+        "user_id": user_id,
+        "access_token": access_token,
+        "discord_refresh_token": discord_refresh_token,
+        "access_expires_at": _as_aware(access_expires_at),
+        "expires_at": _as_aware(session_expires_at),
+    }
+
+
+def _memory_forget(sid):
+    _discord_token_store.pop(sid, None)
+    _memory_sessions.pop(sid, None)
+
+
+def _memory_load(sid):
+    sess = _memory_sessions.get(sid)
+    if not sess:
+        return None
+    if sess["expires_at"] <= datetime.now(timezone.utc):
+        _memory_forget(sid)
+        return None
+    return {**sess, "source": "memory", "refresh_token_enc": None}
+
+
+async def _persist_web_session(sid, user_id, access_token, discord_refresh_token, access_expires_at, session_expires_at):
+    """Oturumu yazar: DB (sifreli MERGE) mumkunse, degilse bellek fallback. True=DB."""
+    key_available = _get_encryption_key() is not None
+    if key_available:
+        try:
+            async with await get_db_connection() as conn:
+                if conn and conn.conn:
+                    c = conn.cursor()
+                    await c.execute(
+                        "INSERT INTO web_sessions (sid, user_id, access_token_enc, refresh_token_enc, "
+                        "access_expires_at, expires_at, last_refreshed_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                        "ON CONFLICT (sid) DO UPDATE SET user_id = excluded.user_id, "
+                        "access_token_enc = excluded.access_token_enc, "
+                        "refresh_token_enc = excluded.refresh_token_enc, "
+                        "access_expires_at = excluded.access_expires_at, "
+                        "expires_at = excluded.expires_at, last_refreshed_at = excluded.last_refreshed_at",
+                        (sid, str(user_id), _encrypt_token(access_token),
+                         _encrypt_token(discord_refresh_token) if discord_refresh_token else None,
+                         _oracle_ts(access_expires_at), _oracle_ts(session_expires_at), _oracle_ts(session_expires_at)),
+                    )
+                    await conn.commit()
+                    await c.close()
+                    return True
+        except Exception as e:
+            logger.warning("web_sessions yazilamadi (tablo yok?), bellek fallback: %s", e)
+    _memory_put(sid, user_id, access_token, discord_refresh_token, access_expires_at, session_expires_at)
+    return False
+
+
+async def _load_web_session(sid):
+    """sid oturumunu dondurur {user_id, access_token, discord_refresh_token,
+    access_expires_at, expires_at, source, refresh_token_enc} veya None."""
+    if not sid:
+        return None
+    if _get_encryption_key() is not None:
+        try:
+            async with await get_db_connection() as conn:
+                if conn and conn.conn:
+                    row = await conn.fetchone(
+                        "SELECT sid, user_id, access_token_enc, refresh_token_enc, "
+                        "access_expires_at, expires_at FROM web_sessions WHERE sid = ?",
+                        (sid,),
+                    )
+                    if row:
+                        expires_at = _as_aware(row["expires_at"])
+                        if expires_at and expires_at <= datetime.now(timezone.utc):
+                            return None
+                        return {
+                            "user_id": str(row["user_id"]),
+                            "access_token": _decrypt_token(row["access_token_enc"]),
+                            "discord_refresh_token": _decrypt_token(row["refresh_token_enc"]),
+                            "access_expires_at": _as_aware(row["access_expires_at"]),
+                            "expires_at": expires_at,
+                            "source": "db",
+                            "refresh_token_enc": row["refresh_token_enc"],
+                        }
+        except Exception as e:
+            logger.warning("web_sessions okunamadi, bellek fallback deneniyor: %s", e)
+    return _memory_load(sid)
+
+
+async def _update_web_session_tokens(sid, sess, access_token, discord_refresh_token, access_expires_at, session_expires_at):
+    """Discord refresh sonrasi tokenlari yazar. DB'de kosullu UPDATE (rotation
+    yarisi korumasi): satir degismisse False doner, cagiran yeniden okur."""
+    if sess and sess.get("source") == "db":
+        try:
+            async with await get_db_connection() as conn:
+                if conn and conn.conn:
+                    c = conn.cursor()
+                    await c.execute(
+                        "UPDATE web_sessions SET access_token_enc = ?, refresh_token_enc = ?, "
+                        "access_expires_at = ?, expires_at = ?, last_refreshed_at = ? "
+                        "WHERE sid = ? AND refresh_token_enc = ?",
+                        (_encrypt_token(access_token),
+                         _encrypt_token(discord_refresh_token) if discord_refresh_token else None,
+                         _oracle_ts(access_expires_at), _oracle_ts(session_expires_at),
+                         _oracle_ts(session_expires_at), sid, sess.get("refresh_token_enc")),
+                    )
+                    updated = c.rowcount
+                    await conn.commit()
+                    await c.close()
+                    return updated > 0
+        except Exception as e:
+            logger.warning("web_sessions kosullu guncelleme basarisiz, bellek fallback: %s", e)
+    if sid in _memory_sessions:
+        _memory_put(sid, _memory_sessions[sid]["user_id"], access_token,
+                    discord_refresh_token, access_expires_at, session_expires_at)
+        return True
+    return False
+
+
+async def _touch_web_session(sid, sess, session_expires_at):
+    """Basarili refresh'te oturum suresini uzat (expires_at = yeni JWT exp)."""
+    now = datetime.now(timezone.utc)
+    if sess and sess.get("source") == "db":
+        try:
+            async with await get_db_connection() as conn:
+                if conn and conn.conn:
+                    c = conn.cursor()
+                    await c.execute(
+                        "UPDATE web_sessions SET expires_at = ?, last_refreshed_at = ? WHERE sid = ?",
+                        (_oracle_ts(session_expires_at), _oracle_ts(now), sid),
+                    )
+                    await conn.commit()
+                    await c.close()
+                    return
+        except Exception as e:
+            logger.warning("web_sessions sure uzatma basarisiz: %s", e)
+    if sid in _memory_sessions:
+        _memory_sessions[sid]["expires_at"] = _as_aware(session_expires_at)
+        _store_discord_token(sid, _memory_sessions[sid]["access_token"], session_expires_at)
+
+
+async def _delete_web_session(sid):
+    _memory_forget(sid)
+    if not sid or _get_encryption_key() is None:
+        return
+    try:
+        async with await get_db_connection() as conn:
+            if conn and conn.conn:
+                c = conn.cursor()
+                await c.execute("DELETE FROM web_sessions WHERE sid = ?", (sid,))
+                await conn.commit()
+                await c.close()
+    except Exception as e:
+        logger.warning("web_sessions silinemedi: %s", e)
+
+
+def _issue_refresh_token(user_id, sid=None, exp=None):
+    """Discord tokeni payload'a yazmayan refresh JWT uretir (yalnizca sid tasir)."""
     sid = sid or uuid.uuid4().hex
-    exp = datetime.now(timezone.utc) + REFRESH_TOKEN_TTL
-    _store_discord_token(sid, discord_token, exp)
+    exp = exp or (datetime.now(timezone.utc) + REFRESH_TOKEN_TTL)
     payload = {"type": "refresh", "user_id": user_id, "sid": sid, "exp": exp}
     return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
 
-def _resolve_discord_token(payload):
-    """(token, sid) dondurur: once sunucu kasasi (sid), yoksa legacy claim (gecis)."""
-    sid = payload.get("sid")
-    if sid:
-        token = _get_discord_token(sid)
-        if token:
-            return token, sid
-    legacy = payload.get("discord_access_token")
-    if legacy:
-        return legacy, sid
-    return None, sid
+def _set_refresh_cookie(response, refresh_jwt, max_age=604800):
+    response.set_cookie(
+        REFRESH_COOKIE_NAME, refresh_jwt, httponly=True, secure=True,
+        samesite="lax", path=REFRESH_COOKIE_PATH, max_age=max_age,
+    )
+
+
+def _clear_refresh_cookie(response):
+    response.set_cookie(
+        REFRESH_COOKIE_NAME, "", httponly=True, secure=True,
+        samesite="lax", path=REFRESH_COOKIE_PATH, max_age=0,
+    )
+
+
+def _require_refresh_csrf_header(request: Request):
+    if request.headers.get(REFRESH_CSRF_HEADER) != "1":
+        raise HTTPException(status_code=403, detail="CSRF basligi eksik.")
+
+
+def _decode_refresh_cookie(request: Request):
+    token = request.cookies.get(REFRESH_COOKIE_NAME)
+    if not token:
+        raise HTTPException(status_code=401, detail="Oturum bulunamadı.")
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
+    except Exception:
+        raise HTTPException(status_code=401, detail="Refresh token geçersiz veya süresi dolmuş.")
+    if payload.get("type") != "refresh":
+        raise HTTPException(status_code=401, detail="Geçersiz token tipi.")
+    return payload
 
 
 security = HTTPBearer()
@@ -843,44 +1079,105 @@ async def discord_callback(request: Request):
             "exp": datetime.now(timezone.utc) + timedelta(minutes=15)
         }
         local_token = jwt.encode(access_payload, JWT_SECRET, algorithm="HS256")
-        local_refresh = _issue_refresh_token(user_info["id"], access_token)
-        
-        return {"status": "success", "token": local_token, "refresh_token": local_refresh, "user": user_info}
+        # Discord refresh_token/expires_in saklanir (web_sessions, sifreli; yoksa bellek fallback).
+        now = datetime.now(timezone.utc)
+        sid = uuid.uuid4().hex
+        session_exp = now + REFRESH_TOKEN_TTL
+        access_exp = now + timedelta(seconds=int(auth_response.get("expires_in") or 604800))
+        await _persist_web_session(
+            sid, user_info["id"], access_token,
+            auth_response.get("refresh_token"), access_exp, session_exp,
+        )
+        local_refresh = _issue_refresh_token(user_info["id"], sid=sid, exp=session_exp)
 
-class RefreshRequest(BaseModel):
-    refresh_token: str
+        response = JSONResponse({"status": "success", "token": local_token, "user": user_info})
+        _set_refresh_cookie(response, local_refresh)
+        return response
+
+async def _discord_refresh_grant(discord_refresh_token):
+    """Discord refresh_token grant'i -> (access, refresh, expires_in) veya None."""
+    token_data = {
+        "client_id": DISCORD_CLIENT_ID,
+        "client_secret": DISCORD_CLIENT_SECRET,
+        "grant_type": "refresh_token",
+        "refresh_token": discord_refresh_token,
+    }
+    headers = {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "User-Agent": "DiscordBot (https://github.com/kumiho, 1.0)"
+    }
+    async with aiohttp.ClientSession() as session:
+        async with session.post("https://discord.com/api/oauth2/token", data=token_data, headers=headers, timeout=10) as res:
+            if res.status != 200:
+                logger.warning("Discord refresh grant reddedildi status=%s", res.status)
+                return None
+            data = await res.json()
+    if not data.get("access_token"):
+        return None
+    return data["access_token"], data.get("refresh_token"), int(data.get("expires_in") or 604800)
+
 
 @app.post("/api/auth/refresh")
-async def refresh_token_endpoint(req: RefreshRequest):
+async def refresh_token_endpoint(request: Request):
+    _require_refresh_csrf_header(request)
+    payload = _decode_refresh_cookie(request)
+    sid = payload.get("sid")
     try:
-        payload = jwt.decode(req.refresh_token, JWT_SECRET, algorithms=["HS256"])
-        if payload.get("type") != "refresh":
-            raise HTTPException(status_code=401, detail="Geçersiz token tipi.")
-            
-        discord_token, sid = _resolve_discord_token(payload)
+        sess = await _load_web_session(sid)
+        if not sess or str(sess.get("user_id")) != str(payload.get("user_id")):
+            raise HTTPException(status_code=401, detail="Oturum bulunamadı.")
+        discord_token = sess.get("access_token")
+        now = datetime.now(timezone.utc)
+        access_exp = sess.get("access_expires_at")
+        if access_exp is None or access_exp <= now + timedelta(seconds=60):
+            # Access token doldu/yaklasiyor: sakli Discord refresh_token ile yenile.
+            if not sess.get("discord_refresh_token"):
+                raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+            granted = await _discord_refresh_grant(sess["discord_refresh_token"])
+            if not granted:
+                raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+            new_access, new_refresh, expires_in = granted
+            new_access_exp = now + timedelta(seconds=expires_in)
+            updated = await _update_web_session_tokens(
+                sid, sess, new_access, new_refresh or sess["discord_refresh_token"],
+                new_access_exp, now + REFRESH_TOKEN_TTL,
+            )
+            if not updated:
+                # Rotation yarisini baska istek kazandi: guncel satiri yeniden oku.
+                sess = await _load_web_session(sid)
+                if not sess or not sess.get("access_token"):
+                    raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+                discord_token = sess["access_token"]
+                if sess.get("access_expires_at") and sess["access_expires_at"] <= now + timedelta(seconds=60):
+                    raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+            else:
+                discord_token = new_access
+                sess = {**sess, "access_token": new_access,
+                        "discord_refresh_token": new_refresh or sess["discord_refresh_token"],
+                        "access_expires_at": new_access_exp}
         if not discord_token:
             raise HTTPException(status_code=401, detail="Discord token eksik.")
-            
+
         headers_auth = {
             "Authorization": f"Bearer {discord_token}",
             "User-Agent": "DiscordBot (https://github.com/kumiho, 1.0)"
         }
-        
+
         async with aiohttp.ClientSession() as session:
             # Kullanıcı Bilgisi
             async with session.get("https://discord.com/api/v10/users/@me", headers=headers_auth, timeout=10) as res_user:
                 if res_user.status != 200:
                     raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
                 user_info = await res_user.json()
-                
+
             # Sunucu Bilgisi
             async with session.get("https://discord.com/api/v10/users/@me/guilds", headers=headers_auth, timeout=10) as res_guilds:
                 if res_guilds.status != 200:
                     raise HTTPException(status_code=401, detail="Discord sunucuları alınamadı.")
                 guilds_data = await res_guilds.json()
-                
+
             allowed_guilds, owned_guilds, formatted_guilds = await resolve_allowed_guilds(session, user_info, guilds_data)
-                    
+
         # Yeni tokenlar
         access_payload = {
             "type": "access",
@@ -891,18 +1188,35 @@ async def refresh_token_endpoint(req: RefreshRequest):
             "guilds_data": formatted_guilds,
             "exp": datetime.now(timezone.utc) + timedelta(minutes=15)
         }
-        
-        # Refresh tokenı yenileyerek süresini uzatıyoruz (sid ayni kalir, Discord
-        # tokeni kasada guncellenen exp ile tutulur; payload'a token yazilmaz)
+
+        # Refresh JWT ayni sid ile yenilenir (suresi uzar); Discord tokeni
+        # payload'a yazilmaz, yalnizca HttpOnly cookie ile doner.
         local_token = jwt.encode(access_payload, JWT_SECRET, algorithm="HS256")
-        local_refresh = _issue_refresh_token(user_info["id"], discord_token, sid=sid)
-        
-        return {"status": "success", "token": local_token, "refresh_token": local_refresh, "user": user_info}
+        session_exp = datetime.now(timezone.utc) + REFRESH_TOKEN_TTL
+        local_refresh = _issue_refresh_token(user_info["id"], sid=sid, exp=session_exp)
+        await _touch_web_session(sid, sess, session_exp)
+
+        response = JSONResponse({"status": "success", "token": local_token, "user": user_info})
+        _set_refresh_cookie(response, local_refresh)
+        return response
     except HTTPException:
         raise
     except Exception:
         logger.exception("Refresh token dogrulama hatasi")
         raise HTTPException(status_code=401, detail="Refresh token geçersiz veya süresi dolmuş.")
+
+
+@app.post("/api/auth/logout")
+async def logout_endpoint(request: Request):
+    _require_refresh_csrf_header(request)
+    try:
+        payload = _decode_refresh_cookie(request)
+        await _delete_web_session(payload.get("sid"))
+    except HTTPException:
+        pass  # Cookie bozuk/yoksa da temizle; logout idempotent.
+    response = JSONResponse({"status": "success"})
+    _clear_refresh_cookie(response)
+    return response
 
 
 @app.get("/api/global_stats")
@@ -917,7 +1231,7 @@ async def get_global_stats():
             row = await cursor.fetchone()
             guilds_in_db = row["c"] if row else 0
         except Exception as e:
-            print(f"Error fetching guilds_in_db: {e}")
+            logger.error(f"Error fetching guilds_in_db: {e}", exc_info=True)
             guilds_in_db = 0
         
         try:
@@ -925,7 +1239,7 @@ async def get_global_stats():
             row = await cursor.fetchone()
             total_users = row["c"] if row else 0
         except Exception as e:
-            print(f"Error fetching total_users: {e}")
+            logger.error(f"Error fetching total_users: {e}", exc_info=True)
             total_users = 0
             
         return {"total_guilds": guilds_in_db, "total_users": total_users}
@@ -945,7 +1259,7 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
 
     conn = await get_db_connection()
     if not conn or not getattr(conn, "conn", None):
-        print("stats: Oracle bağlantısı yok")
+        logger.warning("stats: Oracle bağlantısı yok")
         return {
             "total_logs": 0,
             "total_warns": 0,
@@ -1027,7 +1341,7 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
             recent_logs.append(r_dict)
 
     except Exception as e:
-        print(f"Error in get_guild_stats: {e}")
+        logger.error(f"Error in get_guild_stats: {e}", exc_info=True)
     finally:
         try:
             await conn.close()
@@ -1158,7 +1472,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 r_dict["channel_deleted"] = int(r_dict.get("channel_deleted") or 0)
                 logs.append(r_dict)
         except Exception as e:
-            print(f"db_event_logs okuma hatası: {e}")
+            logger.error("db_event_logs okuma hatası: %s", e, exc_info=True)
 
         # 2. admin_events
         try:
@@ -1205,7 +1519,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 al_dict["channel_deleted"] = int(al_dict.get("channel_deleted") or 0)
                 logs.append(al_dict)
         except Exception as e:
-            print(f"admin_events okuma hatası: {e}")
+            logger.error("admin_events okuma hatası: %s", e, exc_info=True)
 
     logs.sort(key=lambda x: x["timestamp"], reverse=True)
     return {"guild_id": guild_id, "logs": logs[:limit]}
@@ -1240,8 +1554,8 @@ async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
                     (guild_id,)
                 )
             channels = await c.fetchall()
-        except Exception as e:
-            print("Kanallar okunamadı:", e)
+        except Exception:
+            logger.exception("Kanallar okunamadı guild_id=%s", guild_id)
         finally:
             await user_conn.close()
     return {"guild_id": guild_id, "channels": channels}
@@ -1257,17 +1571,21 @@ def get_discord_channels_live(guild_id: str, _: dict = Depends(verify_guild_acce
     
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
     import requests
-    res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/channels", headers=headers, timeout=5)
-    
-    if res.status_code != 200:
-        return {"error": f"Discord API Error: {res.status_code}"}
-        
-    channels = res.json()
-    # Türleri ayrıştır: Type 4 = Kategori, Type 2 = Voice, Type 0 = Text vs.
-    categories = [{"id": c["id"], "name": c["name"]} for c in channels if c["type"] == 4]
-    voice_channels = [{"id": c["id"], "name": c["name"], "parent_id": c.get("parent_id")} for c in channels if c["type"] == 2]
-    text_channels = [{"channel_id": c["id"], "channel_name": c["name"], "parent_id": c.get("parent_id")} for c in channels if c["type"] == 0 or c["type"] == 5]
-    
+    try:
+        res = requests.get(f"https://discord.com/api/v10/guilds/{guild_id}/channels", headers=headers, timeout=5)
+
+        if res.status_code != 200:
+            return {"error": f"Discord API Error: {res.status_code}"}
+
+        channels = res.json()
+        # Türleri ayrıştır: Type 4 = Kategori, Type 2 = Voice, Type 0 = Text vs.
+        categories = [{"id": c["id"], "name": c["name"]} for c in channels if c["type"] == 4]
+        voice_channels = [{"id": c["id"], "name": c["name"], "parent_id": c.get("parent_id")} for c in channels if c["type"] == 2]
+        text_channels = [{"channel_id": c["id"], "channel_name": c["name"], "parent_id": c.get("parent_id")} for c in channels if c["type"] == 0 or c["type"] == 5]
+    except Exception:
+        logger.exception("Discord kanallari alinamadi guild_id=%s", guild_id)
+        return {"error": "Kanallar alınamadı. Lütfen daha sonra tekrar deneyin."}
+
     return {
         "guild_id": guild_id,
         "categories": categories,
@@ -1393,8 +1711,8 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
             row = await c.fetchone()
             if row and row["owner_id"] == req_user_id:
                 is_owner = True
-        except Exception as e:
-            print(f"Voice room silme sahiplik kontrolü hatası (channel_id={channel_id}, user_id={req_user_id}): {e}")
+        except Exception:
+            logger.exception("Voice room silme sahiplik kontrolu hatasi channel_id=%s user_id=%s", channel_id, req_user_id)
         finally:
             await user_conn.close()
             
@@ -1416,8 +1734,8 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
                 c = user_conn.cursor()
                 await c.execute("DELETE FROM private_voice_rooms WHERE channel_id = ?", (channel_id,))
                 await user_conn.commit()
-            except Exception as e:
-                print(f"Voice room DB temizleme hatası (channel_id={channel_id}): {e}")
+            except Exception:
+                logger.exception("Voice room DB temizleme hatasi channel_id=%s", channel_id)
             finally:
                 await user_conn.close()
         return {"success": True, "message": "Oda başarıyla silindi."}
@@ -1439,8 +1757,8 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
             row = await c.fetchone()
             if row and row["owner_id"] == req_user_id:
                 is_owner = True
-        except Exception as e:
-            print(f"Voice room atma sahiplik kontrolü hatası (channel_id={channel_id}, user_id={req_user_id}): {e}")
+        except Exception:
+            logger.exception("Voice room atma sahiplik kontrolu hatasi channel_id=%s user_id=%s", channel_id, req_user_id)
         finally:
             await user_conn.close()
             
@@ -1517,6 +1835,43 @@ class ChannelSettingUpdate(BaseModel):
     channel_id: Optional[str] = None  # None → kanalı temizle
 
 
+# Sunucu dili (guild default_locale) — bot core/i18n.py SUPPORTED_LOCALES ile ayni.
+SUPPORTED_GUILD_LANGUAGES = ("tr", "en", "de", "fr")
+
+
+def _normalize_guild_language(raw) -> str | None:
+    """core/i18n.py normalize deseninin GET tarafi: strip/lower + ilk parca.
+
+    Whitelist indirgemesi YAPILMAZ (depoda 'es' varsa 'es' doner, plan 5.1);
+    sadece bos/None -> None. Yazma whitelist'i ayri kontrol edilir.
+    """
+    if raw is None:
+        return None
+    code = str(raw).strip().lower()
+    code = code.replace("_", "-").split("-", 1)[0].strip()
+    return code or None
+
+
+async def _read_guild_language(cursor, guild_id: str) -> str | None:
+    """guild_preferences.default_locale okur; satir yoksa None.
+
+    Hata firlatmaz varsayimi CAGIRANINDIR: tablo yoksa SQL hatasi yukari
+    cikar, cagiran kendi try/blogunda None + log'a dondurur.
+    """
+    await cursor.execute(
+        "SELECT default_locale FROM guild_preferences WHERE guild_id = ?",
+        (guild_id,),
+    )
+    row = await cursor.fetchone()
+    if row is None:
+        return None
+    try:
+        value = row["default_locale"]
+    except (KeyError, IndexError, TypeError):
+        value = row[0]
+    return _normalize_guild_language(value)
+
+
 @app.get("/api/settings/{guild_id}")
 async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)):
     """
@@ -1525,6 +1880,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
     """
     settings = {}
     channels = {}
+    language = None
 
     user_conn = await get_db_connection()
     if user_conn:
@@ -1547,7 +1903,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
             row_ls = await c.fetchone() or {}
             for ck in CHANNEL_COLUMNS:
                 channels[ck] = row_ls.get(ck)  # None ise kanal seçilmemiş
-                
+
             # 3) Private Voice (Oda Sistemi) durumu
             await c.execute("SELECT hub_id, category_id FROM private_voice_hubs WHERE guild_id = ?", (guild_id,))
             pv_row = await c.fetchone()
@@ -1556,8 +1912,8 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
                 private_voice = {"hub_id": pv_row["hub_id"], "category_id": pv_row["category_id"]}
 
         except Exception as e:
-            print("Settings okuma hatası:", e)
-            
+            logger.error("Settings okuma hatası: %s", e, exc_info=True)
+
         try:
             # 4) Ticket Settings
             await c.execute("SELECT * FROM ticket_settings WHERE guild_id = ?", (guild_id,))
@@ -1566,13 +1922,21 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
             if ticket_row:
                 ticket_settings = dict(ticket_row)
         except Exception as e:
-            print("Ticket Settings okuma hatası:", e)
+            logger.error("Ticket Settings okuma hatası: %s", e, exc_info=True)
             ticket_settings = {}
-            
+
+        try:
+            # 5) Sunucu dili — guild_preferences (additive "language" alani).
+            # Kendi try blogunda: tablo yoksa settings'in geri kalani olmez.
+            language = await _read_guild_language(c, guild_id)
+        except Exception as e:
+            logger.warning("Sunucu dili okuma hatasi (guild=%s): %s", guild_id, e, exc_info=True)
+            language = None
+
         finally:
             await user_conn.close()
 
-    return {"guild_id": guild_id, "settings": settings, "channels": channels, "private_voice": private_voice, "ticket_settings": ticket_settings}
+    return {"guild_id": guild_id, "settings": settings, "channels": channels, "private_voice": private_voice, "ticket_settings": ticket_settings, "language": language}
 
 class TicketSettingsUpdate(BaseModel):
     category_id: Optional[str] = None
@@ -1591,17 +1955,17 @@ async def update_ticket_settings(guild_id: str, update: TicketSettingsUpdate, _:
         raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
     try:
         c = user_conn.cursor()
-        
+
         # Ensure support_user_ids column exists
         try:
             await c.execute("ALTER TABLE ticket_settings ADD COLUMN support_user_ids TEXT DEFAULT '[]'")
         except Exception:
             pass  # Column might already exist
-            
+
         await c.execute("SELECT * FROM ticket_settings WHERE guild_id = ?", (guild_id,))
         if await c.fetchone() is None:
             await c.execute("INSERT INTO ticket_settings (guild_id) VALUES (?)", (guild_id,))
-            
+
         if update.category_id is not None:
             await c.execute("UPDATE ticket_settings SET category_id = ? WHERE guild_id = ?", (update.category_id, guild_id))
         if update.support_role_id is not None:
@@ -1618,14 +1982,72 @@ async def update_ticket_settings(guild_id: str, update: TicketSettingsUpdate, _:
             await c.execute("UPDATE ticket_settings SET panel_desc = ? WHERE guild_id = ?", (update.panel_desc, guild_id))
         if update.panel_channel_id is not None:
             await c.execute("UPDATE ticket_settings SET panel_channel_id = ? WHERE guild_id = ?", (update.panel_channel_id, guild_id))
-            
+
         await user_conn.commit()
     except Exception as e:
-        print("Ticket settings update error:", e)
+        logger.error("Ticket settings update error: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Ticket ayarları güncellenemedi")
     finally:
         await user_conn.close()
     return {"status": "ok"}
+
+
+class LanguageUpdate(BaseModel):
+    language: str
+
+
+@app.get("/api/settings/language/{guild_id}")
+async def get_guild_language(guild_id: str, _: dict = Depends(verify_guild_access)):
+    """Sunucu dilini tek sozlesmeyle dondurur (plan 5.2 opsiyonel simetri)."""
+    language = None
+    user_conn = await get_db_connection()
+    if user_conn:
+        try:
+            c = user_conn.cursor()
+            try:
+                language = await _read_guild_language(c, guild_id)
+            except Exception as e:
+                logger.warning("Sunucu dili okuma hatasi (guild=%s): %s", guild_id, e, exc_info=True)
+                language = None
+        finally:
+            await user_conn.close()
+    return {"guild_id": guild_id, "language": language,
+            "supported": list(SUPPORTED_GUILD_LANGUAGES)}
+
+
+@app.post("/api/settings/language/{guild_id}")
+async def update_guild_language(guild_id: str, update: LanguageUpdate, payload: dict = Depends(verify_write_access)):
+    """guild_preferences.default_locale yazar. Kolon adi istemciden ASLA alinmaz:
+    govde yalniz `language` tasir, SQL'deki kolon sabit kodlanmistir."""
+    code = _normalize_guild_language(update.language)
+    if code not in SUPPORTED_GUILD_LANGUAGES:
+        raise HTTPException(status_code=400, detail="invalid_language")
+
+    user_conn = await get_db_connection()
+    if not user_conn:
+        raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
+    try:
+        c = user_conn.cursor()
+        try:
+            old_language = await _read_guild_language(c, guild_id)
+        except Exception as e:
+            logger.warning("Sunucu dili eski deger okunamadi (guild=%s): %s", guild_id, e, exc_info=True)
+            old_language = None
+        await c.execute(
+            "INSERT OR REPLACE INTO guild_preferences "
+            "(guild_id, default_locale, updated_at) VALUES (?, ?, SYSTIMESTAMP)",
+            (guild_id, code),
+        )
+        await user_conn.commit()
+        logger.info("Sunucu dili guncellendi: guild=%s actor=%s %s->%s",
+                    guild_id, payload.get("user_id"), old_language, code)
+        return {"status": "ok", "guild_id": guild_id, "language": code}
+    except Exception as e:
+        logger.error("Sunucu dili yazma hatasi: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="Sunucu dili kaydedilemedi")
+    finally:
+        await user_conn.close()
+
 
 @app.get("/api/discord-roles/{guild_id}")
 def get_discord_roles(guild_id: str, _: dict = Depends(verify_guild_access)):
@@ -1638,8 +2060,8 @@ def get_discord_roles(guild_id: str, _: dict = Depends(verify_guild_access)):
         if res.status_code == 200:
             roles = res.json()
             return {"roles": [{"id": str(r["id"]), "name": r["name"], "color": r.get("color", 0)} for r in roles if r["name"] != "@everyone"]}
-    except Exception as e:
-        print("Roles fetch error:", e)
+    except Exception:
+        logger.error("Roles fetch error", exc_info=True)
     return {"roles": []}
 
 @app.get("/api/discord-members/{guild_id}")
@@ -1659,8 +2081,8 @@ def get_discord_members(guild_id: str, _: dict = Depends(verify_guild_access)):
                 "username": m["user"]["username"], 
                 "avatar": m["user"].get("avatar")
             } for m in members]
-    except Exception as e:
-        print("Members fetch error:", e)
+    except Exception:
+        logger.error("Members fetch error", exc_info=True)
     return []
 
 
@@ -1695,7 +2117,7 @@ async def update_log_setting(guild_id: str, update: LogSettingsUpdate, _: dict =
         await user_conn.commit()
         return {"status": "success", "setting": update.setting_name, "state": update.state}
     except Exception as e:
-        print("Settings yazma hatası:", e)
+        logger.error("Settings yazma hatası: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Ayar kaydedilemedi")
     finally:
         await user_conn.close()
@@ -1725,7 +2147,7 @@ async def update_channel_setting(guild_id: str, update: ChannelSettingUpdate, _:
         await user_conn.commit()
         return {"status": "success", "column": update.column, "channel_id": update.channel_id}
     except Exception as e:
-        print("Kanal yazma hatası:", e)
+        logger.error("Kanal yazma hatası: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Kanal kaydedilemedi")
     finally:
         await user_conn.close()
@@ -1839,7 +2261,6 @@ async def update_command(guild_id: str, req: CommandPermUpdate, _: dict = Depend
 # ---------------------------------------------------------------------------
 # Form Yönetimi (Başvuru Şalterleri / Form UI)
 # ---------------------------------------------------------------------------
-from typing import List
 
 class FormQuestion(BaseModel):
     question_text: str
@@ -1978,8 +2399,8 @@ async def search_roles(guild_id: str, q: Optional[str] = "", _: dict = Depends(v
                         "color": r.get("color", 0)
                     })
                 return {"roles": filtered[:50]}
-        except Exception as e:
-            print(f"Discord API roller alınamadı: {e}")
+        except Exception:
+            logger.error("Discord API roller alınamadı", exc_info=True)
 
     # 2. Discord API yanıt vermezse DB tablosuna fallback yap
     async with await get_db_connection() as conn:
@@ -2003,8 +2424,8 @@ async def search_roles(guild_id: str, q: Optional[str] = "", _: dict = Depends(v
                 "name": row["role_name"],
                 "color": 0
             } for row in rows]
-        except Exception as e:
-            print(f"DB roles fetch error: {e}")
+        except Exception:
+            logger.error("DB roles fetch error", exc_info=True)
             roles = []
         return {"roles": roles}
 
