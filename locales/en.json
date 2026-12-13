@@ -1900,6 +1900,8 @@
       "opt_level_label": "Level System",
       "opt_log_desc": "Log channels and toggle settings",
       "opt_log_label": "Log System",
+      "opt_permissions_desc": "Special command permissions for roles",
+      "opt_permissions_label": "Permissions",
       "opt_suggestion_desc": "Suggestion intake and voting system",
       "opt_suggestion_label": "Suggestion System",
       "opt_ticket_desc": "Support ticket system settings",
@@ -1970,6 +1972,17 @@
       "saved_title": "🎙️ Private Voice Rooms",
       "setup_desc": "Set up the system where users can create their own voice rooms.",
       "setup_title": "🎙️ Private Voice Rooms Setup"
+    },
+    "permissions": {
+      "command_placeholder": "🔑 Select a Command",
+      "grants_empty": "No special command permission has been granted yet.",
+      "grants_title": "Special Command Permissions",
+      "panel_desc": "Grant a role permission to use a command here: pick the role, pick the command, and press Save. This writes the same command permission the `permission add` command writes; it does not grant web-panel access, which stays under `panel-permission add`.",
+      "panel_title": "🔑 Command Permissions",
+      "role_placeholder": "🎭 Select a Role",
+      "save_failed": "The permission could not be saved. Please try again.",
+      "saved_body": "Saved: role <@&{role}> can now use `/{command}`.",
+      "select_both": "Please select both a role and a command before saving."
     },
     "welcome": {
       "auto_btn": "Automatic Channel",
