@@ -325,7 +325,8 @@ def test_dm_channel_in_state(emu):
     channels = s.state()["guild"]["channels"]
     dm = [c for c in channels if c["id"] == "dm"]
     assert dm == [{"id": "dm", "name": "DM — Kumiho", "topic": "",
-                   "type": "dm", "guild_id": None}]
+                   "type": "dm", "guild_id": None,
+                   "category_id": None, "hidden": False}]
     # guild kanallari aynen durur (DM son eleman olarak eklenir)
     assert [c["name"] for c in channels[:4]] == ["genel", "duyurular", "mod-log", "ticketler"]
     assert channels[0]["type"] == "text" and channels[0]["guild_id"]
@@ -683,13 +684,19 @@ def test_native_channel_role_selects_filled_from_fake_guild(emu):
     _act(s, {"type": "select", "select_id": "setup:menu", "values": ["ticket"]})
     selects = _bot_messages(s)[-1]["embeds"][0]["selects"]
     assert len(selects) >= 3
-    chan_vals = {o["value"] for o in selects[0]["options"]}
-    assert {"2001", "2002", "2003"} <= chan_vals
-    role_vals = {o["value"] for o in selects[2]["options"]}
-    assert {"4001", "4002", "4003"} <= role_vals
+    # FIX-R6-HC (H8): with the seeded category the ticket setup panel
+    # gains a category select, so locate each select by its options
+    # instead of assuming fixed positions.
+    value_sets = [{o["value"] for o in sel["options"]} for sel in selects]
+    chan_sel = next(sel for sel, vals in zip(selects, value_sets)
+                    if {"2001", "2002", "2003"} <= vals)
+    assert any("2101" in vals for vals in value_sets)
+    role_sel = next(sel for sel, vals in zip(selects, value_sets)
+                    if {"4001", "4002", "4003"} <= vals)
+    assert role_sel is not chan_sel
     # Selecting a channel resolves to the fake channel object the
     # product callback reads (values[0].id) — no crash, panel updates.
-    _act(s, {"type": "select", "select_id": selects[1]["id"],
+    _act(s, {"type": "select", "select_id": chan_sel["id"],
              "values": ["2003"]})
     assert "STUB" not in emu.transcript(s)
 
