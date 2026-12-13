@@ -1,254 +1,254 @@
-# I18N-5 — Göç Planı: Envanter, İş Bölümü, Paralellik, Test Matrisi, Süre ve FINAL-5 Sıralaması
+# I18N-5 — Migration Plan: Inventory, Division of Work, Parallelism, Test Matrix, Duration, and FINAL-5 Ordering
 
-**Kart:** I18N-5 · **Tip:** Araştırma (doc-only, ürün kodu değişikliği yok) · **Tarih:** 2026-12-12
-**Ölçüm tabanı:** Bu kartın worktree HEAD'i (bot Python kapsamı: `Commands/`, `core/`, `Events/`, `main.py`)
-**Tasarım başkenti (tüm kartlarda sabit):** Komut adları (prefix + slash) İngilizce kalır; açıklamalar ve bot yanıtları kullanıcının dilinde olur. Dil zinciri: kullanıcı tercihi (`/language`) > sunucu varsayılanı (admin) > İngilizce. Slash'ta `interaction.locale` otomatik alınıp kullanıcı tercihine kaydedilebilir.
+**Card:** I18N-5 · **Type:** Research (doc-only, no product code changes) · **Date:** 2026-12-12
+**Measurement base:** This card's worktree HEAD (bot Python scope: `Commands/`, `core/`, `Events/`, `main.py`)
+**Design charter (fixed across all cards):** Command names (prefix + slash) stay in English; descriptions and bot replies are in the user's language. Language chain: user preference (`/language`) > server default (admin) > English. On slash, `interaction.locale` can be captured automatically and saved as the user preference.
 
 ---
 
-## 1. Envanter — ne çevrilecek, ne kadar?
+## 1. Inventory — what will be translated, and how much?
 
-### 1.1 Ölçüm yöntemi (tekrarlanabilir)
+### 1.1 Measurement method (reproducible)
 
-AST tabanlı tarama (bu kartta scratch probe ile koşuldu; ürün dosyası değiştirilmedi):
+AST-based scan (run in this card with a scratch probe; no product file was modified):
 
-| Metrik | Tanım | Ne anlama gelir |
+| Metric | Definition | What it means |
 |---|---|---|
-| `loc` | Dosya satır sayısı | Kapsam büyüklüğü |
-| `strings` | Toplam string literal sayısı (AST `Constant`) | Üst sınır (SQL, log, doküman dahil) |
-| `uf` (kullanıcı-yüzeyi proxy) | `title=/description=/content=/label=/placeholder=/help=/text=/name=/value=` parametreleri ile `.send(`, `respond(`, `Embed(`, `add_field(`, `set_footer(`, `Button(`, `Select(`, `TextInput(`, `Modal(` çağrılarında geçen string literal occurrence'ları | **Alt sınır**: değişkene aktarılarak helper'a verilen metinler (özellikle economy/moderation) burada görünmez |
-| `trD` | Türkçe karakter (ğüşöçıİ) içeren **distinct** string'ler | Mevcut Türkçe metin yükü |
-| `sentD` | Boşluk + ≥3 harf + ≥8 karakter içeren **distinct** string'ler | Geniş üst tahmin (log/SQL/docstring gürültüsü dahil ~%15-25 şişirir) |
-| `emb/btn/vw/md/sel` | Embed/Button/View/Modal/Select sayımları (grep) | Yüzey tipleri |
-| `hlp` | `help=/description=` geçişleri | Slash/prefix açıklama yüzeyi |
+| `loc` | File line count | Scope size |
+| `strings` | Total string literal count (AST `Constant`) | Upper bound (incl. SQL, logs, docs) |
+| `uf` (user-surface proxy) | String literal occurrences in `title=/description=/content=/label=/placeholder=/help=/text=/name=/value=` parameters and in `.send(`, `respond(`, `Embed(`, `add_field(`, `set_footer(`, `Button(`, `Select(`, `TextInput(`, `Modal(` calls | **Lower bound**: texts assigned to a variable and passed to a helper (esp. economy/moderation) do not appear here |
+| `trD` | **Distinct** strings containing Turkish characters (ğüşöçıİ) | Existing Turkish text load |
+| `sentD` | **Distinct** strings containing a space + ≥3 letters + ≥8 characters | Broad upper estimate (inflates by ~15–25% incl. log/SQL/docstring noise) |
+| `emb/btn/vw/md/sel` | Embed/Button/View/Modal/Select counts (grep) | Surface types |
+| `hlp` | `help=/description=` occurrences | Slash/prefix description surface |
 
-**Toplam:** 37 dosya, **19.492 satır**, 8.410 string literal, **uf = 2.192**, trD (dosya-toplamı) = 2.185, sentD (dosya-toplamı) = 3.235, embed çağrısı 172, help/description geçişi 395 (literal `description="…"`/`help="…"` biçiminde ayrıca 275 adet grep ile sayıldı).
+**Total:** 37 files, **19,492 lines**, 8,410 string literals, **uf = 2,192**, trD (file-total) = 2,185, sentD (file-total) = 3,235, 172 embed calls, 395 help/description occurrences (additionally counted as 275 literal `description="…"`/`help="…"` forms by grep).
 
-**Planlama için anahtar sayısı:** uf alt sınırı (2.192 occurrence, yinelenen kısa etiketler dahil) ile sentD üst sınırı (3.135 repo-geneli distinct; log/SQL/docstring elenince ~2.500-2.800) arasında **~2.200-2.800 çevrilebilir anahtar** varsayılmalı. Distinct cümlelerin toplamı ~20.700 kelime / ~152 bin karakter (gürültü dahil); gerçek UI metni tahmini **15-18 bin kelime**. Kapasite planı **~2.500 anahtar** üzerinden yapılmalı; I18N-1'deki katalog biçimi (anahtar adlandırma, f-string parametreleri) kesinleşince bu sayı ±%20 netleşir.
+**Key number for planning:** Between the uf lower bound (2,192 occurrences, incl. repeated short labels) and the sentD upper bound (3,135 repo-wide distinct; ~2,500–2,800 after log/SQL/docstring are filtered out), assume **~2,200–2,800 translatable keys**. The total of distinct sentences is ~20,700 words / ~152k characters (incl. noise); the real UI text estimate is **15–18k words**. Capacity should be planned on **~2,500 keys**; once the catalog format in I18N-1 is finalized (key naming, f-string parameters), this number will settle within ±20%.
 
-### 1.2 Dosya bazında envanter (uf sırasına göre)
+### 1.2 Per-file inventory (in uf order)
 
-| Dosya | LOC | strings | uf | trD | sentD | emb | vw/md/sel | Not |
+| File | LOC | strings | uf | trD | sentD | emb | vw/md/sel | Note |
 |---|---:|---:|---:|---:|---:|---:|---|---|
-| `Commands/administration/setup.py` | 1.525 | 721 | **392** | 246 | 323 | 45 | 32/10/16 | Kurulum sihirbazları; View/Modal/Select en yoğun dosya. `create_category("Kumiho Loglar", …)` gibi **Discord'da görünen kanal kategorisi adları** da burada — çeviri mi sabit mi kararı gerekir (bkz. §6). |
-| `Commands/fun.py` | 1.976 | 1.137 | **310** | 235 | 480 | 21 | 0 | Oyun yanıtları; bir kısmı zaten İngilizce (`Cooldown active!…`). `Data/answers.json` bu worktree'de yok (runtime verisi) — liste içerikleri çeviri kapsamı dışı/aday ayrı. |
-| `Commands/leveling.py` | 1.711 | 644 | **211** | 184 | 261 | 14 | 10/6/0 | Rank kartı metinleri + panel. |
-| `Commands/forms.py` | 952 | 357 | **148** | 103 | 154 | 5 | 14/4/4 | Form akışları; **kullanıcı tanımlı** form başlık/soruları (`custom_forms` DB) çevrilmez, yalnızca bot iskeleti çevrilir. |
-| `Commands/administration/moderation.py` | 1.781 | 753 | 139* | 229 | 275 | 0 | 6/10/0 | *uf eksik sayar: metinler değişken/helper üzerinden gidiyor. trD/sentD'ye göre gerçek yük ~139'dan büyük. |
-| `Commands/utils.py` | 554 | 323 | 137 | 43 | 106 | 9 | 0 | Yardımcı komutlar; ayrıca cog-level hata yakalama (`MissingPermissions`…) burada. |
-| `Commands/private_voice.py` | 798 | 306 | 123 | 113 | 156 | 3 | 10/4/4 | Özel oda panelleri/modalları. |
-| `Commands/economy.py` | 2.702 | 1.514 | 115* | 304 | 420 | 0 | 0 | *uf belirgin eksik sayar (en büyük dosya, en çok string). `f"{wallet:,} coin"` gibi sayı biçimlendirmeleri yerelleştirme ister. Gerçek yük uf'dan ~2 katı. |
-| `main.py` | 926 | 233 | 77 | 59 | 103 | 14 | 2 | **Yardım sistemi** (`MyHelp`/`HelpPagesView`, çoğunlukla İngilizce) + global `on_command_error` + sync taşma mantığı. |
-| `Commands/administration/db_settings.py` | 322 | 215 | 68 | 62 | 71 | 2 | 0 | "`🟢 Açık`/`🔴 Kapalı`" şalter etiketleri gibi kısa durum metinleri (occurrence şişirir). |
-| `Commands/administration/permissions.py` | 239 | 114 | 64 | 37 | 58 | 12 | 0 | `Choice(name="Okuma (Read)")` — Choice etiketleri yerelleştirilmeli, `value` sabit kalmalı. |
+| `Commands/administration/setup.py` | 1,525 | 721 | **392** | 246 | 323 | 45 | 32/10/16 | Setup wizards; the densest View/Modal/Select file. **Discord-visible channel category names** such as `create_category("Kumiho Loglar", …)` are here too — a decision is needed on translate vs. keep fixed (see §6). |
+| `Commands/fun.py` | 1,976 | 1,137 | **310** | 235 | 480 | 21 | 0 | Game replies; some are already English (`Cooldown active!…`). `Data/answers.json` does not exist in this worktree (runtime data) — list contents are outside translation scope / a separate candidate. |
+| `Commands/leveling.py` | 1,711 | 644 | **211** | 184 | 261 | 14 | 10/6/0 | Rank card texts + panel. |
+| `Commands/forms.py` | 952 | 357 | **148** | 103 | 154 | 5 | 14/4/4 | Form flows; **user-defined** form titles/questions (`custom_forms` DB) are not translated, only the bot skeleton is. |
+| `Commands/administration/moderation.py` | 1,781 | 753 | 139* | 229 | 275 | 0 | 6/10/0 | *uf undercounts: texts go through a variable/helper. By trD/sentD the real load is greater than ~139. |
+| `Commands/utils.py` | 554 | 323 | 137 | 43 | 106 | 9 | 0 | Utility commands; cog-level error catching (`MissingPermissions`…) is also here. |
+| `Commands/private_voice.py` | 798 | 306 | 123 | 113 | 156 | 3 | 10/4/4 | Private room panels/modals. |
+| `Commands/economy.py` | 2,702 | 1,514 | 115* | 304 | 420 | 0 | 0 | *uf is clearly undercounting (largest file, most strings). Number formatting such as `f"{wallet:,} coin"` needs localization. Real load is ~2× uf. |
+| `main.py` | 926 | 233 | 77 | 59 | 103 | 14 | 2 | **Help system** (`MyHelp`/`HelpPagesView`, mostly English) + global `on_command_error` + sync overflow logic. |
+| `Commands/administration/db_settings.py` | 322 | 215 | 68 | 62 | 71 | 2 | 0 | Short status texts such as the "`🟢 Açık`/`🔴 Kapalı`" switches (occurrence-inflating). |
+| `Commands/administration/permissions.py` | 239 | 114 | 64 | 37 | 58 | 12 | 0 | `Choice(name="Okuma (Read)")` — Choice labels should be localized, `value` stays fixed. |
 | `Commands/administration/settings.py` | 216 | 141 | 53 | 38 | 48 | 2 | 0 | |
-| `Commands/tickets.py` | 815 | 249 | 44* | 62 | 109 | 0 | 6/2/0 | *Embed'ler büyük ölçüde helper/`setup.py` tarafında; bilet panel metinleri tickets+setup'a bölünmüş. |
+| `Commands/tickets.py` | 815 | 249 | 44* | 62 | 109 | 0 | 6/2/0 | *Embeds are largely in the helper/`setup.py` side; ticket panel texts are split across tickets+setup. |
 | `Commands/automod.py` | 437 | 198 | 42 | 47 | 67 | 4 | 0 | `Choice(name="Aç"/"Kapat")`. |
-| `Events/server.py` | 252 | 118 | 42 | 23 | 43 | 10 | 0 | Hoş geldin/log embed'leri. |
+| `Events/server.py` | 252 | 118 | 42 | 23 | 43 | 10 | 0 | Welcome/log embeds. |
 | `Commands/giveaways.py` | 528 | 202 | 37 | 67 | 81 | 0 | 0 | |
 | `Events/voice.py` | 198 | 108 | 28 | 22 | 23 | 1 | 0 | |
-| `Commands/owner.py` | 413 | 172 | 27 | 55 | 84 | 0 | 0 | Sahip komutları (düşük öncelik; yine de kataloglanmalı). |
-| `Events/members.py` | 298 | 76 | 22 | 17 | 24 | 4 | 0 | Karşılama/ayrılma. |
-| `Commands/suggestions.py` | 415 | 143 | 21* | 60 | 74 | 0 | 0 | *Helper üzerinden ağırlıklı. |
+| `Commands/owner.py` | 413 | 172 | 27 | 55 | 84 | 0 | 0 | Owner commands (low priority; still should be cataloged). |
+| `Events/members.py` | 298 | 76 | 22 | 17 | 24 | 4 | 0 | Join/leave (welcoming/parting). |
+| `Commands/suggestions.py` | 415 | 143 | 21* | 60 | 74 | 0 | 0 | *Largely via helper. |
 | `Commands/nsfw.py` | 159 | 58 | 19 | 10 | 33 | 2 | 0 | |
-| `Events/messages.py` | 189 | 61 | 17 | 16 | 21 | 3 | 0 | Log mesajları. |
+| `Events/messages.py` | 189 | 61 | 17 | 16 | 21 | 3 | 0 | Log messages. |
 | `Commands/forums.py` | 257 | 90 | 15* | 42 | 51 | 0 | 0 | |
 | `Events/applications.py` | 90 | 39 | 12 | 7 | 9 | 2 | 0 | |
 | `Events/invites.py` | 121 | 44 | 11 | 9 | 12 | 1 | 0 | |
 | `Commands/role_sync.py` | 105 | 32 | 6 | 10 | 14 | 2 | 0 | |
 | `Events/moderation_events.py` | 92 | 31 | 5 | 9 | 9 | 1 | 0 | |
 | `Events/offline_forms.py` | 102 | 20 | 1 | 7 | 11 | 0 | 2/0/0 | |
-| `core/checks.py` | 140 | 31 | 1* | 12 | 14 | 0 | 0 | *Hata metinleri `raise` ile; uf yakalamaz ama hata yüzeyi olarak kritik (bkz. Faz 1). |
+| `core/checks.py` | 140 | 31 | 1* | 12 | 14 | 0 | 0 | *Error texts via `raise`; uf does not catch them but they are critical as an error surface (see Phase 1). |
 | `core/utils.py` | 105 | 24 | 1 | 6 | 6 | 0 | 0 | |
-| `core/embeds.py` | 82 | 13 | 4 | 1 | 2 | 3 | 0 | `success/error/warning/info` tek giriş noktası — **en yüksek kaldıraçlı tek dosya** (footer `"Kumiho • /{command}"`). |
-| `core/embed.py` | 200 | 26 | 0* | 12 | 12 | 12 | 0 | Builder sınıfı; metin taşımaz, Faz 0'da dil parametresi buraya bağlanır. |
-| `core/database.py` | 646 | 202 | 0 | 32 | 73 | 0 | 0 | SQL/log — çeviri kapsamı **dışı** (sentD gürültüsünün ana kaynağı). |
-| `core/logger.py` | 79 | 11 | 0 | 3 | 4 | 0 | 0 | Log — kapsam dışı. |
-| `core/responses.py` | 59 | 3 | 0 | 3 | 3 | 0 | 2 | `respond/defer` sözleşmesi — Faz 0 kapanışı buradan geçer. |
-| `core/__init__.py`, `Commands/administration/__init__.py` | 8 | 1 | 0 | 0 | 0 | 0 | 0 | Boş. |
+| `core/embeds.py` | 82 | 13 | 4 | 1 | 2 | 3 | 0 | `success/error/warning/info` single entry point — **the single highest-leverage file** (footer `"Kumiho • /{command}"`). |
+| `core/embed.py` | 200 | 26 | 0* | 12 | 12 | 12 | 0 | Builder class; carries no text, the language parameter hooks in here in Phase 0. |
+| `core/database.py` | 646 | 202 | 0 | 32 | 73 | 0 | 0 | SQL/log — translation scope **excludes** it (the main source of sentD noise). |
+| `core/logger.py` | 79 | 11 | 0 | 3 | 4 | 0 | 0 | Log — out of scope. |
+| `core/responses.py` | 59 | 3 | 0 | 3 | 3 | 0 | 2 | `respond/defer` contract — Phase 0 closes through here. |
+| `core/__init__.py`, `Commands/administration/__init__.py` | 8 | 1 | 0 | 0 | 0 | 0 | 0 | Empty. |
 
-Modül toplamları (uf): administration 716 · fun 310 · leveling 211 · forms 148 · utils 137 · private_voice 123 · economy 115* · main.py 77 · tickets 44* · automod 42 · Events/server 42 · giveaways 37 · voice 28 · owner 27 · members 22 · suggestions 21* · nsfw 19 · messages 17 · forums 15* · applications 12 · invites 11 · role_sync 6 · moderation_events 5 · core (toplam) ~5*.
+Module totals (uf): administration 716 · fun 310 · leveling 211 · forms 148 · utils 137 · private_voice 123 · economy 115* · main.py 77 · tickets 44* · automod 42 · Events/server 42 · giveaways 37 · voice 28 · owner 27 · members 22 · suggestions 21* · nsfw 19 · messages 17 · forums 15* · applications 12 · invites 11 · role_sync 6 · moderation_events 5 · core (total) ~5*.
 
-### 1.3 Komut ve açıklama yüzeyi
+### 1.3 Command and description surface
 
-- Decorator sayıları (grep): `@commands.command` 43 · `@commands.group` 4 · `@commands.hybrid_command` 69 · `@commands.hybrid_group` 9 · `app_commands.Group` 4 (gruplar ayrıca alt komut taşır).
-- Üst-düzey slash toplamı **122**; Discord global limiti 100 olduğu için 22 komut guild kapsamına taşınıyor (`tests/test_slash_global_limit.py` bunu regresyon olarak kilitliyor: `global_top + overflow = 122`). Bu, FINAL-5 gruplama işinin gerekçesidir (§5).
-- `description=/help=` geçişleri: AST taramasında 395, literal grep 275. Slash açıklamaları Discord'da **100 karakterle sınırlı** — çeviri uzunluğu riski burada da var (§4).
-- `Choice(` + autocomplete geçişleri: 48 satır. Choice **etiketleri** çevrilir, `value`'lar sabit kalır (örn. `value="enable"`).
-- Cog kategori adları (`category = "Eğlence ve Araçlar"` vb.) yardım panelinde görünür → katalog anahtarı olmalı; `main.py:687` ayrıca varsayılan `"Diğer"` kullanıyor.
+- Decorator counts (grep): `@commands.command` 43 · `@commands.group` 4 · `@commands.hybrid_command` 69 · `@commands.hybrid_group` 9 · `app_commands.Group` 4 (groups additionally carry subcommands).
+- Top-level slash total **122**; since the Discord global limit is 100, 22 commands overflow into guild scope (`tests/test_slash_global_limit.py` locks this as a regression: `global_top + overflow = 122`). This is the justification for the FINAL-5 grouping work (§5).
+- `description=/help=` occurrences: 395 in the AST scan, 275 by literal grep. Slash descriptions are **limited to 100 characters** on Discord — translation-length risk exists here too (§4).
+- `Choice(` + autocomplete occurrences: 48 lines. Choice **labels** are translated, `value`s stay fixed (e.g. `value="enable"`).
+- Cog category names (`category = "Eğlence ve Araçlar"` etc.) appear in the help panel → they must be catalog keys; `main.py:687` additionally uses the default `"Diğer"`.
 
-### 1.4 Kapsam dışı (bilinçli olarak)
+### 1.4 Out of scope (deliberately)
 
-| Yüzey | Gerekçe |
+| Surface | Rationale |
 |---|---|
-| `web/` dashboard (~106 dosya, ~20,4k satır JS/JSX) | Ayrı ürün yüzeyi; kendi i18n'i (frontend) gerekir. Bu göç planı **bot** kapsamıdır; dashboard yalnızca `language` ayarının web'den de seçilebilmesi kararıyla kesişir (I18N-4). |
-| Log/SQL/docstring metinleri | Kullanıcı görmez; `core/database.py` sentD'sinin çoğu buradan gelir. |
-| Kullanıcı tanımlı içerik (form başlık/soru, bilet metinleri, sunucu kurulumunda isimler) | Bot çevirmez; yalnızca iskelet metinler çevrilir. |
-| Sunucuda botun oluşturduğu kanal/kategori **adları** (`"Kumiho Loglar"`, `"🎫 Ticket Sistemi"`, `"TICKETLAR"`…) | Karar gerekir: çevrilmesi, mevcut sunuculardaki mevcut kanallarla eşleşmeyi bozar (`guild.get_channel(name=…)` aramaları). Öneri: **sabit tut**, yalnızca `reason=` alanlarını çevir. I18N-1'de kesinleştirilmeli. |
-| `Data/answers.json` vb. veri listeleri | Runtime verisi; çevirisi ayrı veri işidir, bloklamaz. |
-| Komut adları ve `value`/alias/internal key'ler | Tasarım başkenti gereği sabit. |
+| `web/` dashboard (~106 files, ~20.4k lines of JS/JSX) | A separate product surface; needs its own i18n (frontend). This migration plan covers the **bot**; the dashboard intersects only via the decision that the `language` setting can also be chosen from the web (I18N-4). |
+| Log/SQL/docstring texts | Users never see them; most of `core/database.py`'s sentD comes from here. |
+| User-defined content (form titles/questions, ticket texts, names given at server setup) | The bot does not translate them; only skeleton texts are translated. |
+| Channel/category **names** the bot creates on a server (`"Kumiho Loglar"`, `"🎫 Ticket Sistemi"`, `"TICKETLAR"`…) | A decision is needed: translating them would break matching against existing channels on existing servers (`guild.get_channel(name=…)` lookups). Recommendation: **keep them fixed**, translate only the `reason=` fields. To be finalized in I18N-1. |
+| Data lists such as `Data/answers.json` | Runtime data; translating them is separate data work, non-blocking. |
+| Command names and `value`/alias/internal keys | Fixed by the design charter. |
 
-### 1.5 Riskli dilbilgisi noktaları (f-string parçaları)
+### 1.5 Risky grammar points (f-string fragments)
 
-Kod tabanı yoğun f-string kullanıyor (yalnız `Commands/economy.py`'de 195 interpolasyon). Çeviride kelime sırası değişen dillerde (örn. Almanca fiil sonda) parçalı f-string'ler kırılır. Katalog tasarımı **tam cümle anahtarları + `{placeholder}`** biçiminde olmalı (örn. `eco.insufficient: "…{balance}…"`); parçalı birleştirme (`"Merhaba " + name`) göç sırasında tek anahtara çekilmeli. Sayı biçimlendirme (`{wallet:,}`) yerelleştirme (binlik ayracı) ister — Faz 0'da tek helper (`fmt_num`) önerilir. Cogöl/tarih/süre biçimleri de aynı helper'a bağlanmalı.
+The codebase uses f-strings heavily (195 interpolations in `Commands/economy.py` alone). In languages where word order changes (e.g. German verb-final), fragmented f-strings break. The catalog design must use **full-sentence keys + `{placeholder}`** (e.g. `eco.insufficient: "…{balance}…"`); fragmented concatenation (`"Merhaba " + name`) must be pulled into a single key during the migration. Number formatting (`{wallet:,}`) needs localization (thousands separator) — a single helper (`fmt_num`) is recommended in Phase 0. Number/date/duration formats should hook into the same helper.
 
 ---
 
-## 2. İş bölümü — kaç kart, hangi sırayla?
+## 2. Division of work — how many cards, in what order?
 
-Ölçü birimi: **1 kart ≈ 1 subagent, 1 worktree/branch, tek dosya/modül ağırlıklı diff** (mevcut gece vardiyası pratiği). Aynı dosyayı iki kartın düzenlemesi yasak; paralellik ancak dosya-disjoint işlerde olur.
+Unit of measure: **1 card ≈ 1 subagent, 1 worktree/branch, a single-file/module-weighted diff** (existing night-shift practice). Two cards editing the same file is forbidden; parallelism is possible only in file-disjoint work.
 
-### Faz 0 — Çekirdek (önce, seri kapı) · 1 kart
+### Phase 0 — Core (first, serial gate) · 1 card
 
-**I18N-C1 · Çekirdek altyapı** (bağımlılık: I18N-1 mimari + I18N-4 admin/sunucu dili kararları)
+**I18N-C1 · Core infrastructure** (dependencies: I18N-1 architecture + I18N-4 admin/server language decisions)
 
-- Katalog yükleyici + `t(key, **params)` çözümleyici; dil zinciri (kullanıcı > sunucu > `en`) ve eksik anahtarda `en` fallback + log.
-- `interaction.locale`'nin kullanıcı tercihine kaydedilmesi (slash yolunda otomatik; prefix'te zincirin sunucu halkası).
-- Kalıcılık: kullanıcı dili + sunucu varsayılan dili (I18N-4 tasarımına göre tablo/sütun; `core/database.py`'deki `TABLE_PRIMARY_KEYS` desenine uygun — **DB şema değişikliği insan onaylı ayrı adımdır**, bu kart şema değişikliğini tek başına yapmaz).
-- `/language` komutu (İngilizce ad, admin sunucu varsayılanı + kullanıcı kendi dilini seçer; I18N-3 UX kararlarıyla).
-- `core/responses.py` + `core/embeds.py` + `core/embed.py` entegrasyonu: embed builder'lar anahtardan beslenebilir hale gelir; `fmt_num`/tarih helper'ı.
-- Pseudo-locale test altyapısı (§4) ve katalog bütünlük testi (eksik anahtar/placeholder uyumsuzluğu CI'da kırılsın).
+- Catalog loader + `t(key, **params)` resolver; language chain (user > server > `en`) and, for a missing key, `en` fallback + log.
+- Saving `interaction.locale` as the user preference (automatic on the slash path; the server link of the chain on prefix).
+- Persistence: user language + server default language (table/column per the I18N-4 design; following the `TABLE_PRIMARY_KEYS` pattern in `core/database.py` — **DB schema changes are a separate, human-approved step**, this card does not make schema changes on its own).
+- `/language` command (English name, admin sets the server default + users pick their own language; with the I18N-3 UX decisions).
+- `core/responses.py` + `core/embeds.py` + `core/embed.py` integration: embed builders become feedable from keys; `fmt_num`/date helper.
+- Pseudo-locale test infrastructure (§4) and a catalog integrity test (missing key/placeholder mismatch must break CI).
 
-Bu faz bitmeden cog kartları başlamaz; ama Faz 0, FINAL-5 gruplama kartlarıyla **dosya-disjoint** olduğu sürece paralelde yürüyebilir (§5).
+Cog cards do not start until this phase is done; but Phase 0 can run in parallel with the FINAL-5 grouping cards as long as it is **file-disjoint** from them (§5).
 
-### Faz 1 — Yüzeyler (yardım / tur / hata) · 2 kart (paralel, Faz 0 sonrası)
+### Phase 1 — Surfaces (help / tour / error) · 2 cards (parallel, after Phase 0)
 
-| Kart | Dosyalar | Kapsam |
+| Card | Files | Scope |
 |---|---|---|
-| **I18N-H1 · Yardım + hata yüzeyleri** | `main.py` (`MyHelp`, `HelpPagesView`, `on_command_error`, slash error handler), `core/checks.py` (`CommandDisabled`, `CommandNotAllowed` metinleri) | Yardım paneli (zaten ağırlıklı İngilizce — katalog ana dili `en` yapılırsa burası kaynak metin olur), kategori adları, tüm global hata dalları (CommandNotFound önerisi, BadArgument, MissingPermissions, cooldown, CheckFailure…). Kullanıcıya ham hata sızıntısı yasağı korunur. |
-| **I18N-H2 · Tur / onboarding** | `/tur` (HelpTourView) + `Commands/administration/setup.py`'nin tur/lağlantı kısımları* | Tur adımları, setup sihirbazı iskelet metinleri. *setup.py tek dosya olduğu için H2 ile cog kartı çakışır; bu yüzden setup, Faz 2'de **tek kart** olarak ele alınır ve H2 yalnızca tur metinlerini (ayrı dosyadaysa) kapsar. Tur setup.py içindeyse H2 iptal olur, tur Faz 2'ye gömülür. |
+| **I18N-H1 · Help + error surfaces** | `main.py` (`MyHelp`, `HelpPagesView`, `on_command_error`, slash error handler), `core/checks.py` (`CommandDisabled`, `CommandNotAllowed` texts) | Help panel (already mostly English — if the catalog source language is `en`, this becomes the source text), category names, all global error branches (CommandNotFound suggestion, BadArgument, MissingPermissions, cooldown, CheckFailure…). The ban on leaking raw errors to users is preserved. |
+| **I18N-H2 · Tour / onboarding** | `/tur` (HelpTourView) + the tour/setup parts* of `Commands/administration/setup.py` | Tour steps, setup wizard skeleton texts. *Because setup.py is a single file, H2 would collide with the cog card; so setup is handled as a **single card** in Phase 2 and H2 covers only the tour texts (if they are in a separate file). If the tour lives inside setup.py, H2 is cancelled and the tour is embedded in Phase 2. |
 
-Not: Cog'lara dağılmış `cog_error` handler'ları (örn. `fun.py`, `nsfw.py`, `economy.py`, `utils.py`'deki cooldown/yetki dalları) ait oldukları cog kartına gider (Faz 2); H1 yalnızca global handler + checks'i alır, çakışma olmaz.
+Note: `cog_error` handlers scattered across cogs (e.g. the cooldown/permission branches in `fun.py`, `nsfw.py`, `economy.py`, `utils.py`) go to their own cog card (Phase 2); H1 takes only the global handler + checks, so there is no collision.
 
-### Faz 2 — Cog'lar (dosya başına kartlar) · ~10 kart, dalgalar hâlinde 3'er paralel
+### Phase 2 — Cogs (cards per file) · ~10 cards, in waves of 3 in parallel
 
-Sıra, envanter büyüklüğü + kullanıcı görünürlüğü ile: önce herkese açık günlük yüzeyler, sonra yönetim.
+Order follows inventory size + user visibility: first the public daily surfaces, then administration.
 
-**Dalga A (büyük + görünür):**
-1. `Commands/administration/setup.py` (uf 392 — tek başına en büyük; gerekirse iki alt kart: setup-log/ticket + setup-diğer, ama aynı dosya → **sıralı**, paralellik yok)
+**Wave A (large + visible):**
+1. `Commands/administration/setup.py` (uf 392 — the largest on its own; if needed, two sub-cards: setup-log/ticket + setup-other, but the same file → **sequential**, no parallelism)
 2. `Commands/fun.py` (uf 310 + sentD 480)
 3. `Commands/leveling.py` (uf 211)
 
-**Dalga B:**
-4. `Commands/economy.py` (dosya en büyük; helper'a değişkenle giden metinler nedeniyle anahtar sayısı uf'un üstünde çıkacak — kart tahmini büyütülmeli)
-5. `Commands/administration/moderation.py` (uf 139* ama trD 229; modalları dahil)
-6. `Commands/forms.py` (uf 148; View/Modal yoğun)
+**Wave B:**
+4. `Commands/economy.py` (the largest file; because texts reach helpers via variables, the key count will come out above uf — the card estimate must be grown)
+5. `Commands/administration/moderation.py` (uf 139* but trD 229; including its modals)
+6. `Commands/forms.py` (uf 148; View/Modal-heavy)
 
-**Dalga C:**
-7. `Commands/private_voice.py` (123) + `Commands/utils.py` (137) — iki ayrı kart, paralel olabilir
-8. `Commands/tickets.py` + `Commands/forums.py` + `Commands/suggestions.py` (banner/helper ortaklığından tickets tek kart; forums+suggestions ayrı kartlar)
-9. `Commands/giveaways.py` + `Commands/automod.py` + `Commands/administration/db_settings.py` + `settings.py` + `permissions.py` (administration'ın kalanı; permissions Choice etiketleri kritik)
-10. `Commands/owner.py` + `Commands/nsfw.py` + `Commands/role_sync.py` (küçükler tek kartta toplanabilir; dosyalar ayrı olduğu için tek subagent ardışık işler)
+**Wave C:**
+7. `Commands/private_voice.py` (123) + `Commands/utils.py` (137) — two separate cards, can run in parallel
+8. `Commands/tickets.py` + `Commands/forums.py` + `Commands/suggestions.py` (tickets as a single card thanks to the shared banner/helper; forums+suggestions as separate cards)
+9. `Commands/giveaways.py` + `Commands/automod.py` + `Commands/administration/db_settings.py` + `settings.py` + `permissions.py` (the rest of administration; permissions Choice labels are critical)
+10. `Commands/owner.py` + `Commands/nsfw.py` + `Commands/role_sync.py` (the small ones can be gathered into a single card; since the files are separate, one subagent works through them sequentially)
 
-**Dalga D — Events (2 kart, paralel):**
-11. `Events/server.py` + `members.py` + `messages.py` (karşılama/log)
+**Wave D — Events (2 cards, parallel):**
+11. `Events/server.py` + `members.py` + `messages.py` (welcoming/log)
 12. `Events/voice.py` + `invites.py` + `applications.py` + `moderation_events.py` + `offline_forms.py`
 
-### Faz 3 — Çeviriler (dil başına kartlar) · dil sayısı × 1-2 kart
+### Phase 3 — Translations (cards per language) · number of languages × 1–2 cards
 
-- Kaynak katalog Faz 0-2'de çıkarılır (ana dil kararı I18N-1: öneri **`en` kaynak anahtar metni**, mevcut Türkçe metinler `tr` çevirisi olarak girer — kod tabanı zaten karışık TR/EN, kaynak dil `en` seçilirse `main.py` yardım metinleri yeniden yazılmaz).
-- Her hedef dil için katalog dosyaları **dosya-disjoint** olduğundan diller paralel çevrilebilir. Kelime yükü dil başına ~15-18k kelime; kart başına bir dil (veya uzun dilde iki kart: cog gruplarına bölünerek).
-- Çeviri kartlarında **gözden geçirme** şartı: otomatik üretim + ikinci bir kontrol geçişi (placeholder bütünlüğü, terim tutarlılığı — özellikle moderation/economy terimleri sözlüğe bağlanır).
+- The source catalog is produced in Phases 0–2 (source-language decision in I18N-1: recommendation **`en` as the source key text**, existing Turkish texts enter as the `tr` translation — the codebase is already mixed TR/EN, and if the source language is `en`, the `main.py` help texts are not rewritten).
+- Since catalog files per target language are **file-disjoint**, languages can be translated in parallel. Word load is ~15–18k words per language; one language per card (or two cards for a long language, split by cog groups).
+- A **review** requirement applies to translation cards: automated production + a second checking pass (placeholder integrity, terminology consistency — moderation/economy terms in particular are bound to a glossary).
 
-### Faz 4 — Kapanış · 1-2 kart
+### Phase 4 — Closing · 1–2 cards
 
-- **I18N-F1 · Tam regresyon + smoke matrisi** (§4): her dilde her cog'dan en az bir komut, yardım, hata yolu; embed limit denetimi; komut adı envanterinin değişmediğinin kanıtı.
-- **I18N-F2 (FINAL) · Merge sırası + canlı doğrulama** ana oturumda (push/deploy yalnızca FINAL kartıyla; mevcut kural aynen geçerli).
+- **I18N-F1 · Full regression + smoke matrix** (§4): at least one command from every cog in every language, help, error path; embed limit audit; proof that the command-name inventory is unchanged.
+- **I18N-F2 (FINAL) · Merge order + live verification** in the main session (push/deploy only with the FINAL card; the existing rule applies unchanged).
 
-**Toplam kart sayısı:** Faz 0: 1 · Faz 1: 1-2 · Faz 2: ~11-12 · Faz 3: dil başına 1-2 (örn. 2 hedef dil = 2-4) · Faz 4: 2 → **toplam ~16-20 kart**. Paralel subagent sayısı **en fazla 3-4** (host yükü + review kapasitesi); dalgalar 3'er kartla.
-
----
-
-## 3. Paralellik kuralları
-
-1. **Faz 0 kapıdır:** Cog kartları Faz 0 merge'lenmeden (en azından katalog API'si + `respond/embed` sözleşmesi sabitlenmeden) başlamaz. Aksi hâlde 10 kart aynı API değişikliğine göre yazılmış olur.
-2. **Dosya-disjoint kuralı:** Aynı dosyaya iki kart asla paralel açılmaz (setup.py, economy.py, moderation.py gibi büyük dosyalarda alt kartlar bile sıralı).
-3. **Dallar arası çakışma yüzeyi:** `core/embeds.py`/`core/responses.py` sözleşmesi Faz 0'da kilitlenir; sonrası cog kartları yalnızca kendi dosyalarına dokunur.
-4. **Çeviri kartları** katalog dosyalarıyla çalıştığı için kod kartlarıyla çakışmaz; ama çeviri, ilgili cog'un extraction'ı bitmeden başlayamaz → Faz 3, Faz 2'nin **ardından** dalga dalga (Dalga A cog'larının çevirisi, Dalga B extraction'ı sürerken başlayabilir).
-5. Her kart: kendi dilinde (TR) brief, WALKTHROUGH kaydı, 429'da commit+block (guardian geri açar) — mevcut gece vardiyası protokolü aynen.
+**Total card count:** Phase 0: 1 · Phase 1: 1–2 · Phase 2: ~11–12 · Phase 3: 1–2 per language (e.g. 2 target languages = 2–4) · Phase 4: 2 → **total ~16–20 cards**. Parallel subagents **at most 3–4** (host load + review capacity); waves of 3 cards.
 
 ---
 
-## 4. Test matrisi
+## 3. Parallelism rules
 
-Mevcut taban: `tests/` altında 32 dosya, 274 test fonksiyonu (2026-12-12'de 274 passed olarak doğrulanmış). Göç, bu sayıyı düşürmemeli; üstüne aşağıdaki i18n testleri eklenir. Her cog kartı, kendi yüzeyinin testlerini kart içinde yazar; Faz 4 hepsini tek matriste koşar.
+1. **Phase 0 is the gate:** Cog cards do not start before Phase 0 is merged (at least before the catalog API + `respond/embed` contract is fixed). Otherwise 10 cards would be written against the same API change.
+2. **File-disjoint rule:** Two cards are never opened in parallel on the same file (even sub-cards are sequential in large files such as setup.py, economy.py, moderation.py).
+3. **Cross-branch collision surface:** The `core/embeds.py`/`core/responses.py` contract is locked in Phase 0; afterwards cog cards touch only their own files.
+4. **Translation cards** work on catalog files, so they do not collide with code cards; but translation cannot start before the relevant cog's extraction is done → Phase 3 follows Phase 2 **wave by wave** (translation of Wave A cogs can start while Wave B extraction is running).
+5. Each card: brief in its own language (TR), WALKTHROUGH record, commit+block on 429 (guardian reopens) — the existing night-shift protocol unchanged.
 
-| # | Test | Nerede | Kritik detay |
+---
+
+## 4. Test matrix
+
+Existing base: 32 files under `tests/`, 274 test functions (verified as 274 passed on 2026-12-12). The migration must not lower this number; the i18n tests below are added on top. Each cog card writes its own surface's tests inside the card; Phase 4 runs them all in a single matrix.
+
+| # | Test | Where | Critical detail |
 |---|---|---|---|
-| T1 | Dil zinciri birim testleri: kullanıcı > sunucu > `en`; eksik anahtar → `en` + log | Faz 0 | Zincirin her halkası ayrı senaryo; `interaction.locale` kaydı (varsa kaydet, yoksa üzerine yazma politikası I18N-3). |
-| T2 | Katalog bütünlüğü: her dilde her anahtar var, placeholder kümesi kaynakla birebir, kullanılmayan anahtar uyarısı | Faz 0 + her çeviri kartı | Placeholder uyumsuzluğu = test fail (sessiz `{count}` kaybı en sık hata). |
-| T3 | Komut adı dondurma: 122 üst-düzey slash + prefix adları/alias'lar hash/list karşılaştırması, **dosya bazında değişmemeli** | Faz 0 (baz anlık görüntü) + FINAL | Tasarım başkenti regresyonu: çeviri kartı komut adını yanlışlıkla çevirirse yakalanır. |
-| T4 | Embed limit denetimi: title ≤256, description ≤4096, alan adı ≤256, alan değeri ≤1024, footer ≤2048, toplam ≤6000 | Her cog kartı (kendi embed'leri) + Faz 4 toplu | **Uzun dil riski:** TR→DE tipik +%30-40 uzunluk. Özellikle leveling rank kartı, economy bakiye satırları, setup sihirbazı alanları. |
-| T5 | UI limit denetimi: slash açıklaması ≤100, Select option label/description ≤100, Button label ≤80, Modal title ≤45, TextInput label ≤45 | Faz 1 + ilgili cog kartları | Discord API reddi sessizce değil, testte yakalanmalı. Uzun dillerde açıklama kırpma stratejisi (anlamlı kırpma, …) kararlaştırılmalı. |
-| T6 | Pseudo-locale testi: katalog metinleri +%40 uzatılmış sahte dille render; embed/UI limitleri T4/T5'ten geçemezse fail | Faz 0 altyapısı, Faz 4 koşusu | Gerçek çeviriden önce taşma riski görünür olur; hedef dil sayısı artsa da maliyet sabit. |
-| T7 | Her dilde smoke: her cog'dan ≥1 happy-path komut + yardım paneli + 1 hata yolu (yetki/cooldown/bad-arg) | Faz 4 | Yeni dil eklendiğinde bile koşulur (matris = cog × dil). |
-| T8 | Hata yolu yerelleştirme: `on_command_error` dalları + cog `cog_error` + checks metinleri her dilde; ham exception metni kullanıcıya **sızmaz** | Faz 1 + cog kartları | `tests/test_webapi_error_leak.py` deseni Discord tarafına taşınır. |
-| T9 | Sayı/tarih/süre biçimi: `{x:,}` binlik ayracı, süre (`5dk`/`5m`) dil başına | Faz 0 helper + economy/leveling kartları | Helper tek noktadan; cog'lar helper'ı kullanmadan formatlamaz. |
-| T10 | Çok kelime sırası: fiil-sonda dillerde f-string parçalarının tek cümle anahtarına çekildiği örnekler (economy yetersiz bakiye, moderation onay metinleri) | İlgili cog kartları | §1.5'teki riskin kapanışı. |
-| T11 | Mevcut regresyon: `pytest tests/` (274 test) + dashboard build (değişmediyse) | Her kart (kendi diff'iyle ilgili kısım) + Faz 4 tam | Özellikle `test_slash_global_limit.py` (122 toplamı kilitli), `test_command_docstrings.py` (açıklama değişimlerinde docstring sözleşmesi). |
-| T12 | Geriye uyumluluk: dil ayarı olmayan kullanıcı/sunucu `en` (ve mevcut TR sunucular için `tr` varsayılanı kararı — I18N-4) ile aynen çalışır; DB'de dil sütunu yoksa fallback çökmez | Faz 0 | Şema geçişi canlıyı kırmamalı (mevcut `web_sessions` fallback deseni). |
+| T1 | Language-chain unit tests: user > server > `en`; missing key → `en` + log | Phase 0 | A separate scenario for every link of the chain; `interaction.locale` recording (save if present, do-not-overwrite policy if absent — I18N-3). |
+| T2 | Catalog integrity: every key exists in every language, placeholder set identical to the source, unused-key warning | Phase 0 + every translation card | A placeholder mismatch = test fail (silent `{count}` loss is the most common error). |
+| T3 | Command-name freeze: 122 top-level slash + prefix names/aliases hash/list comparison, **must not change per file** | Phase 0 (baseline snapshot) + FINAL | Design-charter regression: catches a translation card accidentally translating a command name. |
+| T4 | Embed limit audit: title ≤256, description ≤4096, field name ≤256, field value ≤1024, footer ≤2048, total ≤6000 | Every cog card (its own embeds) + Phase 4 bulk | **Long-language risk:** TR→DE is typically +%30–40 in length. Especially the leveling rank card, economy balance rows, setup wizard fields. |
+| T5 | UI limit audit: slash description ≤100, Select option label/description ≤100, Button label ≤80, Modal title ≤45, TextInput label ≤45 | Phase 1 + relevant cog cards | A Discord API rejection must be caught in tests, not silently. A trimming strategy (meaningful trimming, …) for long languages must be decided. |
+| T6 | Pseudo-locale test: catalog texts rendered in a fake language stretched by +%40; fail if embed/UI limits T4/T5 cannot pass | Phase 0 infrastructure, Phase 4 run | Overflow risk becomes visible before any real translation; cost stays fixed even as the number of target languages grows. |
+| T7 | Smoke in every language: ≥1 happy-path command from every cog + help panel + 1 error path (permission/cooldown/bad-arg) | Phase 4 | Runs even when a new language is added (matrix = cog × language). |
+| T8 | Error-path localization: `on_command_error` branches + cog `cog_error` + checks texts in every language; raw exception text must **not leak** to the user | Phase 1 + cog cards | The `tests/test_webapi_error_leak.py` pattern is carried to the Discord side. |
+| T9 | Number/date/duration format: `{x:,}` thousands separator, duration (`5dk`/`5m`) per language | Phase 0 helper + economy/leveling cards | Helper at a single point; cogs do not format without the helper. |
+| T10 | Multi-word-order cases: examples where f-string fragments in verb-final languages are pulled into single-sentence keys (economy insufficient balance, moderation confirmation texts) | Relevant cog cards | Closes the risk in §1.5. |
+| T11 | Existing regression: `pytest tests/` (274 tests) + dashboard build (if unchanged) | Every card (the part relevant to its own diff) + Phase 4 full | Especially `test_slash_global_limit.py` (122 total locked), `test_command_docstrings.py` (docstring contract on description changes). |
+| T12 | Backward compatibility: a user/server without a language setting works exactly as before with `en` (and the `tr` default decision for existing TR servers — I18N-4); if the DB has no language column, fallback must not crash | Phase 0 | The schema transition must not break production (the existing `web_sessions` fallback pattern). |
 
 ---
 
-## 5. FINAL-5 gruplama ile sıralama — **önce gruplama**
+## 5. Ordering with FINAL-5 grouping — **grouping first**
 
-**Karar: FINAL-5 (slash gruplama) önce uygulanır, i18n göçü ondan sonra.** Gerekçeler:
+**Decision: FINAL-5 (slash grouping) is applied first, the i18n migration after it.** Reasons:
 
-1. **Aynı yüzey, iki kez dokunma:** Gruplama komut kayıtlarını (decorator'lar, grup/subcommand yapısı, `description=`/`help=` metinleri, Choice listeleri) değiştirir. i18n önce yapılırsa katalog anahtarları bir kez çıkarılıp gruplama sonrası ikinci kez taşınır — aynı dosyalarda iki büyük diff, iki kez çakışma/inceleme.
-2. **Slot baskısı bugün gerçek:** 122 üst-düzey slash, 100 global limit; 22 komut guild-taşmasında (`test_slash_global_limit.py`). Gruplama bunu çözer; i18n'in getireceği `/language` gibi yeni komutlar da ancak gruplama sonrası rahat sığar. Ayrıca grup alt komutları ≤25/sınırlaması yeni bir tasarım kısıtı — i18n test matrisi (T3 komut dondurma anlık görüntüsü) **gruplama sonrası** alınmalı, yoksa görüntü iki kez güncellenir.
-3. **Açıklama metinleri gruplamada yeniden yazılır:** `description=` alanları grup yapısıyla birlikte değişeceğinden, bunların yerelleştirme anahtarları ancak yapı sabitlenince anlamlı olur.
-4. **İstisna — Faz 0 paraleli olabilir:** Çekirdek altyapı (katalog çözümleyici, dil zinciri, kalıcılık, `/language`, pseudo-locale) dosya-disjoint olduğu ölçüde gruplama kartlarıyla **eşzamanlı** yürüyebilir. Şart: `core/responses.py`/`embeds.py` sözleşmesi ve komut kayıtlarına dokunmayan çözüm mantığı. Faz 1 ve sonrası, gruplama merge'lenince başlar.
+1. **Same surface touched twice:** Grouping changes command registrations (decorators, group/subcommand structure, `description=`/`help=` texts, Choice lists). If i18n is done first, catalog keys are extracted once and moved a second time after grouping — two large diffs, two rounds of collision/review in the same files.
+2. **Slot pressure is real today:** 122 top-level slash commands against a 100 global limit; 22 commands overflow into guild scope (`test_slash_global_limit.py`). Grouping solves this; new commands such as `/language` that i18n brings also fit comfortably only after grouping. Moreover, the ≤25-per-group subcommand limit is a new design constraint — the i18n test matrix (T3 command-freeze snapshot) must be taken **after grouping**, or the snapshot is updated twice.
+3. **Description texts are rewritten in grouping:** Since `description=` fields change together with the group structure, their localization keys are meaningful only once the structure is fixed.
+4. **Exception — Phase 0 can run in parallel:** To the extent it is file-disjoint, the core infrastructure (catalog resolver, language chain, persistence, `/language`, pseudo-locale) can proceed **concurrently** with the grouping cards. Condition: the `core/responses.py`/`embeds.py` contract and resolution logic that does not touch command registrations. Phase 1 and everything after it starts once grouping is merged.
 
-Alternatifin (önce i18n) maliyeti: her cog dosyasında extraction + regroup çakışması, katalog anahtar adlarının iki kez değişmesi, T3 anlık görüntüsünün iki kez alınması. Tek avantajı (kullanıcıya dilin erken gelmesi) bu maliyetle orantısız.
+The cost of the alternative (i18n first): extraction + regroup collisions in every cog file, catalog key names changing twice, the T3 snapshot being taken twice. Its single advantage (language reaches users earlier) is disproportionate to this cost.
 
-**Sıralı öneri:** GRUP uygulama kartları (FINAL-5) → paralel Faz 0 çekirdek → Faz 1 yüzeyler → Faz 2 cog dalgaları → Faz 3 çeviriler (dalgalarla çakışık) → Faz 4 FINAL.
+**Recommended sequence:** GROUP implementation cards (FINAL-5) → parallel Phase 0 core → Phase 1 surfaces → Phase 2 cog waves → Phase 3 translations (overlapping the waves) → Phase 4 FINAL.
 
 ---
 
-## 6. Riskler
+## 6. Risks
 
-| Risk | Etki | Önlem |
+| Risk | Impact | Mitigation |
 |---|---|---|
-| F-string parçalanması (kelime sırası) | Çeviride anlam bozukluğu, özellikle economy/moderation onay metinleri | Tam cümle anahtarı + placeholder disiplini (§1.5, T10); parçalı birleştirmeler extraction'da tek anahtara çekilir. |
-| Uzun dillerde embed/UI taşması (DE vb. +%30-40) | Discord API reddi; bozuk/yitik yanıt | T4/T5 limit testleri + T6 pseudo-locale; açıklama kırpma stratejisi kararlaştırılmış olmalı. |
-| Helper üzerinden giden metinlerin uf proxy'de görünmemesi (economy/moderation/tickets) | Anahtar sayısı ve kart süresi düşük tahmin edilir | Kart tahminleri trD/sentD'ye göre şişirildi (§2 notları); Faz 0 sonrası gerçek anahtar sayımı Faz 4 öncesi bir kez daha ölçülür. |
-| DB'de oluşturulan kanal/kategori adlarının çevirilmesi | Mevcut sunuculardaki kanallar bulunamaz, çift kurulum | Adlar sabit (§1.4); yalnızca `reason=` çevrilir. Karar I18N-1'de kilitlenir. |
-| Karışık kaynak dil (kod tabanı TR+EN karışık) | Katalog kaynak dili belirsizse anahtar metinleri iki kez yazılır | Öneri: kaynak `en`; TR, `tr` çevirisi olarak girer. I18N-1 kesinleştirmezse Faz 0 başlamaz. |
-| Şema değişikliği (kullanıcı/sunucu dili kalıcılığı) | Canlı DB kırılması riski | Şema adımı insan onaylı, fallback'li geçiş (T12); `web_sessions` kartındaki desen izlenir. Bu araştırma kartı şemaya dokunmaz. |
-| Dashboard unutulur | Discord dili ≠ web paneli dili tutarsızlığı | Kapsam dışı ilan edildi (§1.4); web i18n ayrı plan. En azından `/language` kararının web'e yansıması I18N-4'te netleşmeli. |
-| Paralel kart çakışması (aynı dosya) | Merge çatışması, kayıp iş | Dosya-disjoint kuralı + dalga disiplini (§3). |
-| Terim tutarsızlığı (aynı kavram farklı çeviri) | Kullanıcı güveni kaybı (öz. moderation/economy) | Faz 3'te terim sözlüğü; tek çeviri turu + gözden geçirme şartı. |
-| 429 / gece vardiyası kesintileri | Kartlar yarım kalır | Mevcut protokol: commit + block + guardian (paused ise ana oturum açar). Her kart kendi içinde bağımsız kapanış verecek şekilde dilimlenir. |
+| F-string fragmentation (word order) | Broken meaning in translation, esp. economy/moderation confirmation texts | Full-sentence key + placeholder discipline (§1.5, T10); fragmented concatenations are pulled into a single key during extraction. |
+| Embed/UI overflow in long languages (DE etc. +%30–40) | Discord API rejection; broken/lost replies | T4/T5 limit tests + T6 pseudo-locale; the description-trimming strategy must be decided. |
+| Texts routed through helpers are invisible to the uf proxy (economy/moderation/tickets) | Key count and card duration are underestimated | Card estimates are inflated by trD/sentD (§2 notes); after Phase 0, the real key count is measured once more before Phase 4. |
+| Translating channel/category names created in the DB | Channels on existing servers cannot be found, double setup | Names stay fixed (§1.4); only `reason=` is translated. The decision is locked in I18N-1. |
+| Mixed source language (the codebase is mixed TR+EN) | If the catalog source language is undecided, key texts are written twice | Recommendation: source `en`; TR enters as the `tr` translation. If I18N-1 does not finalize this, Phase 0 does not start. |
+| Schema change (user/server language persistence) | Risk of breaking the live DB | Human-approved schema step with fallback (T12); follow the pattern from the `web_sessions` card. This research card does not touch the schema. |
+| Dashboard forgotten | Discord language ≠ web panel language inconsistency | Declared out of scope (§1.4); web i18n is a separate plan. At minimum, how the `/language` decision reflects on the web must be clarified in I18N-4. |
+| Parallel card collision (same file) | Merge conflict, lost work | File-disjoint rule + wave discipline (§3). |
+| Terminology inconsistency (same concept, different translations) | Loss of user trust (esp. moderation/economy) | A terminology glossary in Phase 3; a single translation pass + review requirement. |
+| 429 / night-shift interruptions | Cards left half-done | Existing protocol: commit + block + guardian (the main session reopens if paused). Each card is sliced so it can close independently. |
 
 ---
 
-## 7. Tahmini süre
+## 7. Estimated duration
 
-Varsayım: 1 kart ≈ 1-3 saat subagent çalışması + inceleme/merge döngüsü; günde 3 paralel kart üzerinden ~2-3 dalga. Çeviri süreleri dil sayısına bağlıdır (aşağıda 2 hedef dil varsayımı; kaynak-TR ise hedefler `en` + 1 ek dil gibi okunur).
+Assumption: 1 card ≈ 1–3 hours of subagent work + review/merge loop; ~2–3 waves per day at 3 parallel cards. Translation durations depend on the number of languages (2 target languages assumed below; if the source is TR, read the targets as `en` + 1 additional language).
 
-| Faz | Kart | Subagent-saati (tahmin) | Açıklama |
+| Phase | Cards | Subagent-hours (estimate) | Explanation |
 |---|---:|---|---|
-| FINAL-5 gruplama (önce) | (mevcut GRUP planları) | — | Bu kartın kapsamında değil; sıra kararı §5. |
-| Faz 0 çekirdek | 1 | 3-5 sa | Tasarım kararlarına (I18N-1/3/4) bağımlı; şema adımı hariç. |
-| Faz 1 yüzeyler | 1-2 | 3-5 sa | Yardım paneli + hata dalları; tur setup.py içindeyse setup kartına gömülür. |
-| Faz 2 cog'lar | ~11-12 | 15-25 sa | Büyük dosyalar (setup, fun, economy, moderation) tek başına 2-4 sa; küçükler toplamda hızlı. |
-| Faz 3 çeviriler | dil başına 1-2 | dil başına 4-8 sa (üretim+gözden geçirme) | ~15-18k kelime/dil. Otomatik üretim ucuz, insan-tarzı gözden geçirme baskın maliyet. |
-| Faz 4 kapanış | 2 | 4-6 sa | Matris koşusu + düzeltme turları + FINAL merge desteği (merge ana oturumda). |
-| **Toplam (i18n kısmı)** | **~16-20 kart** | **~30-50 sa subagent + çeviri gözden geçirme** | **Takvim: ~3-5 gece dalgası** (3 paralel, her gece 2-3 dalga varsayımıyla). |
+| FINAL-5 grouping (first) | (existing GROUP plans) | — | Outside this card's scope; ordering decision in §5. |
+| Phase 0 core | 1 | 3–5 h | Depends on design decisions (I18N-1/3/4); excluding the schema step. |
+| Phase 1 surfaces | 1–2 | 3–5 h | Help panel + error branches; if the tour is inside setup.py, embedded in the setup card. |
+| Phase 2 cogs | ~11–12 | 15–25 h | Large files (setup, fun, economy, moderation) take 2–4 h each on their own; the small ones are fast in total. |
+| Phase 3 translations | 1–2 per language | 4–8 h per language (production+review) | ~15–18k words/language. Automated production is cheap, human-style review is the dominant cost. |
+| Phase 4 closing | 2 | 4–6 h | Matrix run + correction rounds + FINAL merge support (merge in the main session). |
+| **Total (i18n part)** | **~16–20 cards** | **~30–50 subagent-hours + translation review** | **Calendar: ~3–5 night waves** (assuming 3 parallel, 2–3 waves per night). |
 
-Belirsizlikler: anahtar sayısı ±%20, helper-üzerinden metinlerin gerçek yükü (Faz 2'de netleşir), hedef dil sayısı ve terim sözlüğü kararı. Süre **grup­lama sonrası** fiyatlanmalı; gruplama ertelenirse yukarıdaki Faz 2+ işi iki kez yapılır.
+Uncertainties: key count ±20%, the real load of helper-routed texts (settles in Phase 2), number of target languages, and the terminology glossary decision. Duration must be priced **after grouping**; if grouping is postponed, the Phase 2+ work above is done twice.
 
 ---
 
-## 8. Sonuç — kart listesi özeti
+## 8. Conclusion — card list summary
 
-| Sıra | Kart(lar) | Kapı |
+| Order | Card(s) | Gate |
 |---|---|---|
-| 0 | FINAL-5 gruplama uygulama kartları (GRUP netleşen planlar) | Mevcut GRUP zinciri |
-| 0‖ | I18N-C1 çekirdek (gruplamayla paralel olabilir, dosya-disjoint şartıyla) | I18N-1 + I18N-4 kararları |
-| 1 | I18N-H1 yardım+hata, I18N-H2 tur (setup.py dışıysa) | C1 merge |
-| 2 | Cog dalgaları A-D (~11-12 kart, 3'er paralel, dosya-disjoint) | C1 + FINAL-5 |
-| 3 | Dil başına çeviri kartları (Faz 2 dalgalarıyla çakışık başlayabilir) | İlgili cog extraction'ı |
-| 4 | I18N-F1 matris/regresyon, I18N-F2 FINAL (ana oturum) | Tümü |
+| 0 | FINAL-5 grouping implementation cards (settled GRUP plans) | Existing GRUP chain |
+| 0‖ | I18N-C1 core (can run in parallel with grouping, subject to file-disjointness) | I18N-1 + I18N-4 decisions |
+| 1 | I18N-H1 help+error, I18N-H2 tour (if outside setup.py) | C1 merge |
+| 2 | Cog waves A–D (~11–12 cards, 3 in parallel, file-disjoint) | C1 + FINAL-5 |
+| 3 | Translation cards per language (can start overlapping Phase 2 waves) | Relevant cog extraction |
+| 4 | I18N-F1 matrix/regression, I18N-F2 FINAL (main session) | All |
 
-**Bu kartın çıktısı yalnızca bu belgedir.** Ürün kodu değişmedi, push/deploy yapılmadı; her adım `docs/night-shift/WALKTHROUGH.md`'ye yazıldı.
+**This card's output is only this document.** No product code changed, no push/deploy was made; every step was written to `docs/night-shift/WALKTHROUGH.md`.

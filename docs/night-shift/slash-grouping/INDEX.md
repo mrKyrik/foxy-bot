@@ -1,34 +1,34 @@
-# Slash Komut Gruplama — Ana Plan (Nihai)
+# Slash Command Grouping — Master Plan (Final)
 
-Tarih: 2026-12-12 · Durum: ONAYLANDI (GRUP-1..6 + kullanıcı düzeltmeleri), uygulama FINAL-5 hattında yapılacak.
+Date: 2026-12-12 · Status: APPROVED (GRUP-1..6 + user corrections), implementation will be done on the FINAL-5 track.
 
-## Toplam
+## Total
 
-| Alan | Önce | Sonra |
+| Area | Before | After |
 |---|---|---|
-| Moderasyon + AutoMod + permissions | 27 | 11 |
-| Ekonomi + giveaway | 31 | 12 |
-| Leveling + özel ses | 6 | 4 |
+| Moderation + AutoMod + permissions | 27 | 11 |
+| Economy + giveaway | 31 | 12 |
+| Leveling + special voice | 6 | 4 |
 | Fun + NSFW + utils | 43 | 19 |
-| Ticket + form + forum + öneri | 7 | 4 |
-| Owner + setup + rol + help/tur | 8 | 5 |
-| **Toplam üst-düzey slash slotu** | **122** | **55** |
+| Ticket + form + forum + suggestion | 7 | 4 |
+| Owner + setup + role + help/tour | 8 | 5 |
+| **Total top-level slash slots** | **122** | **55** |
 
-Kazanım: −67 slot. Guild'e taşan 22 komut globale dönebilir; 45 slot boşluk kalır.
+Gain: −67 slots. 22 commands overflowing to guilds can return to global; 45 slots of headroom remain.
 
-## Kullanıcı düzeltmeleri (nihai plana işlendi)
+## User corrections (incorporated into the final plan)
 
-1. `/ceza` önerisi kalktı: `/ban` grubu (ban, unban, softban) + `/timeout` grubu (timeout, untimeout). Moderasyon 27→11.
-2. `/help` ve `/tur` slash'a açıldı (+2 slot): mevcut yardım paneli ve f.tur (Commands/onboarding.py) slash karşılıklarıyla.
-3. Reddedilen öneriler: prefix alias yaşatma (kapsam dışı bırakıldı), /etkilesimden doğrudan komut bırakma (reddedildi).
+1. The `/ceza` proposal was dropped: the `/ban` group (ban, unban, softban) + the `/timeout` group (timeout, untimeout). Moderation 27→11.
+2. `/help` and `/tur` opened to slash (+2 slots): the existing help panel and f.tur (Commands/onboarding.py) with their slash counterparts.
+3. Rejected proposals: keeping prefix aliases (left out of scope), leaving direct commands from /etkilesimden (rejected).
 
-## Tasarım ilkesi
+## Design principle
 
-- SIK eylemler doğrudan parametre doldurmayla çalışır (panel turu yok).
-- NADIR ayarlar tek kök altında panel/embed ile açılır.
-- Hiçbir yaprak komut silinmez; üst kökler birleşir.
+- FREQUENT actions work by filling parameters directly (no panel tour).
+- RARE settings open under a single root via panel/embed.
+- No leaf command is deleted; top-level roots merge.
 
-## Belgeler
+## Documents
 
 - moderasyon-automod.md — GRUP-1
 - ekonomi-giveaway.md — GRUP-2

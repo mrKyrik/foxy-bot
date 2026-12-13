@@ -1,81 +1,81 @@
-# Nihai Yol Haritası — İngilizce Kod Tabanı + Çok Dilli Bot (i18n)
+# Final Roadmap — English Codebase + Multilingual Bot (i18n)
 
-Tarih: 2026-12-12 · Kaynaklar: I18N-1..5 araştırma belgeleri (bu klasör) + slash gruplama planı (../slash-grouping/INDEX.md)
-Durum: PLAN — kod değişikliği yok. Kararlar kullanıcı onayına sunulur.
+Date: 2026-12-12 · Sources: I18N-1..5 research documents (this folder) + slash grouping plan (../slash-grouping/INDEX.md)
+Status: PLAN — no code changes. Decisions are submitted for user approval.
 
-## 0. Kararlar (kullanıcı talimatları)
+## 0. Decisions (user instructions)
 
-1. **Kod tabanı tamamen İngilizce'ye geçecek** (yorumlar, docstring'ler, log mesajları): ajanlar/modeller İngilizce kodda daha güçlü akıl yürütür. Kullanıcıya görünen metinler bu kapsamda DEĞİL — onlar i18n sözlüklerine taşınır (TR + EN + eklenecek diller).
-2. **Komut adları İngilizce** kalır (prefix + slash). Açıklamalar ve yanıtlar kullanıcının dilinde.
-3. Dil çözüm zinciri: **kullanıcı tercihi > sunucu varsayılanı > İngilizce**.
-4. Sıralama: **önce FINAL-5 gruplama**, sonra i18n çekirdek + cog göçü (I18N-5 §5 kararı: gruplamasız yapılırsa iş iki kez yapılır).
+1. **The codebase will move entirely to English** (comments, docstrings, log messages): agents/models reason more strongly in English code. User-visible texts are NOT in this scope — they move into i18n dictionaries (TR + EN + languages to be added).
+2. **Command names stay English** (prefix + slash). Descriptions and replies are in the user's language.
+3. Language resolution chain: **user preference > guild default > English**.
+4. Ordering: **FINAL-5 grouping first**, then i18n core + cog migration (I18N-5 §5 decision: without grouping, the work is done twice).
 
-## 1. Mimari (I18N-1 sentezi)
+## 1. Architecture (I18N-1 synthesis)
 
-- `core/i18n.py`: tek giriş noktası. `t(key, locale, **params)` + TTL cache; eksik anahtar TR'ye, o da yoksa anahtarın kendisine düşer (bot asla çökmez).
-- `locales/tr.json`, `locales/en.json`: tüm kullanıcı metinleri anahtarlarla. Anahtarlar İngilizce ve alan bazlı (`modpanel.purge.confirm`).
-- DB (şema onayı gerekir): kullanıcı tercihi `user_lang_pref(user_id PK, lang, source, locale_prompt_seen_at, updated_at)`; sunucu varsayılanı `guild_settings(guild_id PK, language)` (yoksa `_ensure_*` deseniyle). Idempotent DDL scripti insan/DBA koşar; tablo yokken bot çalışmaya devam eder.
-- Locale çözümleme: slash'ta `interaction.locale` → destekleniyorsa ilk temasta aday olarak kayıt önerisi; prefix'te kayıtlı tercih; yoksa guild varsayılanı; yoksa EN.
-- Slash açıklamaları: `description_localizations` ile TR+EN (Discord istemci dilinde gösterir). Adlar yerelleştirilmez (I18N-2: prefix/slash tutarlılığı).
+- `core/i18n.py`: single entry point. `t(key, locale, **params)` + TTL cache; a missing key falls back to TR, and if that is absent too, to the key itself (the bot never crashes).
+- `locales/tr.json`, `locales/en.json`: all user texts behind keys. Keys are English and field-based (`modpanel.purge.confirm`).
+- DB (schema approval required): user preference `user_lang_pref(user_id PK, lang, source, locale_prompt_seen_at, updated_at)`; guild default `guild_settings(guild_id PK, language)` (or via the `_ensure_*` pattern if the table does not exist). An idempotent DDL script is run by a human/DBA; while the table is absent the bot keeps running.
+- Locale resolution: on slash, `interaction.locale` → if supported, propose saving it as a candidate on first contact; on prefix, the saved preference; otherwise the guild default; otherwise EN.
+- Slash descriptions: TR+EN via `description_localizations` (shown in the Discord client's language). Names are not localized (I18N-2: prefix/slash consistency).
 
-## 2. Kullanıcı deneyimi — dil seçimi (I18N-3 sentezi)
+## 2. User experience — language selection (I18N-3 synthesis)
 
-İlke: **komut adı her dilde aynı, bot kullanıcının dilini konuşur.**
+Principle: **the command name is the same in every language, the bot speaks the user's language.**
 
-1. **İlk slash temasında:** tercihi olmayan kullanıcıya yanıt sonrası tek tıklı ephemeral öneri ("Discord dilin Türkçe — bot da Türkçe konuşsun mu?"). Kabul = kayıt; ret = bir daha sorma.
-2. **Turda (`f.tur`):** tercihi olmayana iki dilli seçim kapısı; tercihi olana gösterilmez.
-3. **Kanonik yol `/language`:** butonlu, ephemeral, yalnızca sahibine; "kendi dilin", "sıfırla", yetkiliyse "sunucu varsayılanı" seçenekleri. Cooldown yok.
-4. **Değişiklik güvenliği:** iki dilli teyit + Geri Al butonu; dil adları her dilde kendi dilinde (endonym) görünür.
-5. **Öğretme:** yardım/tur her komutu Türkçe açıklama + İngilizce ad çiftiyle gösterir; prefix yazım-hatası önerisi kullanıcının dilinde konuşur.
+1. **On first slash contact:** a one-click ephemeral suggestion after the reply for a user with no preference ("Discord dilin Türkçe — bot da Türkçe konuşsun mu?"). Accept = save; decline = never ask again.
+2. **In the tour (`f.tur`):** a bilingual selection gate for users with no preference; not shown to users who have one.
+3. **Canonical path `/language`:** button-based, ephemeral, visible only to its owner; options for "your own language", "reset", and, if authorized, "guild default". No cooldown.
+4. **Change safety:** bilingual confirmation + Undo button; language names appear in their own language (endonym) in every language.
+5. **Teaching:** help/tour shows every command as a Turkish description + English name pair; the prefix typo suggestion speaks in the user's language.
 
-## 3. Admin — sunucu varsayılan dili (I18N-4 sentezi)
+## 3. Admin — guild default language (I18N-4 synthesis)
 
-- `/setup` paneline "Sunucu Dili" kategorisi (yalnızca adminler değiştirir; panel zaten sahiplik korumalı).
-- Ziyaretçi kullanıcı: kendi kaydı varsa o, yoksa sunucu dili.
-- Dil değişimi audit log'a yazılır; fabrika reset'i dili sıfırlamaz (ayrı buton).
-- Web panelden dil ayarı Faz 3 sonrası opsiyonel.
+- A "Guild Language" category in the `/setup` panel (only admins change it; the panel is already ownership-protected).
+- Guest user: their own record if it exists, otherwise the guild language.
+- Language changes are written to the audit log; a factory reset does not reset the language (separate button).
+- Language setting from the web panel is optional after Phase 3.
 
-## 4. Prefix komutlarının İngilizce'ye geçişi (I18N-2 sentezi)
+## 4. Moving prefix commands to English (I18N-2 synthesis)
 
-- Envanter: 299 komut tanımı tarandı. Slash adları çoğunlukla İngilizce; Türkçe prefix adları İngilizce karşılıklara taşınacak.
-- Eski Türkçe prefix adları: geçiş duyurusu + bir süre alias (süre kararı kullanıcıda).
-- Açıklamalar prefix'te de kullanıcının dilinde; komut adı herkeste aynı İngilizce.
+- Inventory: 299 command definitions scanned. Slash names are mostly English; Turkish prefix names will move to their English equivalents.
+- Old Turkish prefix names: transition announcement + alias for a period (the duration is the user's decision).
+- Descriptions are in the user's language in prefix too; the command name is the same English for everyone.
 
-## 5. Fazlar ve kartlar
+## 5. Phases and cards
 
-| Faz | İş | Kart tahmini | Kapı |
+| Phase | Work | Card estimate | Gate |
 |---|---|---|---|
-| 0 | FINAL-5 slash gruplama uygulama (122→55 slot; /ban, /timeout, /help, /tur dahil) | mevcut GRUP zinciri | — |
-| 1 | i18n çekirdek: `core/i18n.py`, `locales/tr.json`+`en.json` iskeleti, DB metotları+`_ensure` tablolar, TTL cache, birim testler | 1 kart, ~3-5 sa | Şema onayı (insan DDL koşar) |
-| 2 | Yüzeyler: `/language` + guild varsayılanı + otomatik kayıt hook'u; hata çekirdeği + embed helper göçü; `/help` + tur göçü | 2-3 kart, ~5-8 sa | Faz 1 |
-| 3 | Cog cog göç: **yorumlar İngilizce'ye + kullanıcı metinleri anahtarlara** (aynı kartta, dosya başına) | ~11-12 kart, 3'er paralel, ~15-25 sa | Faz 1 + FINAL-5 |
-| 4 | Çeviriler: EN tam sözlük; ek diller dil başına 1-2 kart (~15-18k kelime/dil); prefix adları EN geçişi + alias duyurusu | dil başına 4-8 sa | İlgili extraction bittikçe |
-| 5 | Kapanış: dil matrisi smoke testleri (TR/EN + embed taşma kontrolü), FINAL merge, push, deploy, duyuru güncellemesi | 2 kart, ~4-6 sa | Tümü |
+| 0 | FINAL-5 slash grouping implementation (122→55 slots; incl. /ban, /timeout, /help, /tur) | existing GRUP chain | — |
+| 1 | i18n core: `core/i18n.py`, `locales/tr.json`+`en.json` skeleton, DB methods+`_ensure` tables, TTL cache, unit tests | 1 card, ~3-5 h | Schema approval (human runs DDL) |
+| 2 | Surfaces: `/language` + guild default + auto-save hook; error core + embed helper migration; `/help` + tour migration | 2-3 cards, ~5-8 h | Phase 1 |
+| 3 | Cog migration: **comments to English + user texts to keys** (in the same card, per file) | ~11-12 cards, 3 in parallel, ~15-25 h | Phase 1 + FINAL-5 |
+| 4 | Translations: full EN dictionary; additional languages 1-2 cards per language (~15-18k words/language); prefix names EN transition + alias announcement | 4-8 h per language | As the relevant extraction finishes |
+| 5 | Closing: language-matrix smoke tests (TR/EN + embed overflow check), FINAL merge, push, deploy, announcement update | 2 cards, ~4-6 h | All |
 
-Toplam i18n kısmı: ~16-20 kart, ~30-50 subagent-saati + çeviri gözden geçirme; takvim ~3-5 gece dalgası.
+Total i18n portion: ~16-20 cards, ~30-50 subagent-hours + translation review; calendar ~3-5 night waves.
 
-Kod-İngilizcesi standardı Faz 1 ile yürürlüğe girer: yeni kodun yorumları İngilizce; Faz 3 kartları dosyayı hem İngilizceleştirir hem anahtarlara taşır (çift iş yok).
+The code-English standard takes effect with Phase 1: comments in new code are English; Phase 3 cards both Anglicize the file and move it to keys (no double work).
 
-## 6. Paralellik ve güvenlik
+## 6. Parallelism and safety
 
-- Dosya-disjoint kuralı: her cog kartı yalnız kendi dosyasına dokunur; çekirdek (Faz 1) bitmeden cog kartları başlamaz.
-- Her kart: etki analizi + test (çeviri bütünlüğü: her dilde her anahtar var mı) + walkthrough.
-- Güvenlik: dil değeri sabit listeden seçilir, SQL'e parametre gider; `locale_prompt_seen_at` bayrağı spam'i önler.
-- Embed taşma riski: uzun dillerde (DE/FR) alan limitleri — Faz 5 matrisinde bilerek uzun çevirilerle test.
+- File-disjoint rule: each cog card touches only its own file; cog cards do not start before the core (Phase 1) is done.
+- Every card: impact analysis + test (translation integrity: does every key exist in every language) + walkthrough.
+- Safety: the language value is chosen from a fixed list, parameters go to SQL; the `locale_prompt_seen_at` flag prevents spam.
+- Embed overflow risk: field limits in long languages (DE/FR) — tested in the Phase 5 matrix with deliberately long translations.
 
-## 7. Kullanıcı kararları bekleyenler
+## 7. Awaiting user decisions
 
-1. Şema onayı: `user_lang_pref` + `guild_settings` tabloları (DDL scriptini sen koşacaksın) — web_sessions ile aynı desen.
-2. Varsayılan dil: zincir sonu İngilizce mi, Türkçe mi? (Öneri: EN)
-3. Eski Türkçe prefix adlarının alias süresi (süresiz / sürüm boyunca / hemen kaldır).
-4. Hedef diller: EN ile başla, sonra hangileri? (DE/FR/ES önerilir)
-5. FINAL-5 gruplama uygulama kartlarını şimdi açayım mı? (Faz 0 kapısı)
+1. Schema approval: `user_lang_pref` + `guild_settings` tables (you will run the DDL script) — same pattern as web_sessions.
+2. Default language: English or Turkish at the end of the chain? (Recommendation: EN)
+3. Alias duration for old Turkish prefix names (indefinite / for one release / remove immediately).
+4. Target languages: start with EN, then which? (DE/FR/ES recommended)
+5. Shall I open the FINAL-5 grouping implementation cards now? (Phase 0 gate)
 
-## 8. Kaynak belgeler
+## 8. Source documents
 
-- 01-mimari.md — çekirdek, şema, enjeksiyon noktaları, fallback/test stratejisi
-- 02-prefix-ingilizce.md — 299 tanım envanteri, fazlar, fayda/zarar tartısı
-- 03-ux-dil-secimi.md — dil seçimi akışları, örnek öğretme tablosu, riskler
-- 04-admin-sunucu-dili.md — guild varsayılanı şeması, audit, reset etkileşimi, performans
-- 05-goc-plani.md — metin envanteri, kart listesi, süre tahmini, FINAL-5 sıralaması
-- ../slash-grouping/INDEX.md — 122→55 gruplama planı
+- 01-mimari.md — core, schema, injection points, fallback/test strategy
+- 02-prefix-ingilizce.md — 299-definition inventory, phases, benefit/harm tradeoff
+- 03-ux-dil-secimi.md — language selection flows, sample teaching table, risks
+- 04-admin-sunucu-dili.md — guild default schema, audit, reset interaction, performance
+- 05-goc-plani.md — text inventory, card list, duration estimate, FINAL-5 ordering
+- ../slash-grouping/INDEX.md — 122→55 grouping plan

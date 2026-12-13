@@ -1,268 +1,267 @@
-# GRUP-2: Ekonomi + Giveaway slash gruplama önerisi
+# GRUP-2: Economy + Giveaway slash grouping proposal
 
-Kapsam: `Commands/economy.py` (2702 satır) + `Commands/giveaways.py` (528 satır).
-Bu belge **araştırma/öneri**dir; ürün kodu değiştirilmedi. Sayılar AST ile
-dekoratörlerden sayıldı (tahmin değil), satır referansları bu branch'teki
-dosyalara aittir.
+Scope: `Commands/economy.py` (2702 lines) + `Commands/giveaways.py` (528 lines).
+This document is **research/a proposal**; no product code was changed. The numbers were
+counted from the decorators with AST (not estimated); line references belong to the
+files in this branch.
 
-**Bağlam (neden slot lazım):** Discord global slash limiti 100; canlıda dolu
-ve 22 komut guild kapsamına taşmış durumda (`main.py:505-535` FINAL-3
-overflow mantığı; canlı log özeti `docs/night-shift/WALKTHROUGH.md` FINAL-3
-kaydı: "Global slash sync tamamlandı: 100 komut", "Guild slash sync …
-22 komut"). Alt komutlar üst-düzey slot **tüketmez** (limit üst-düzey
-komut sayısına uygulanır; grup limitleri ayrıdır — bir grupta en fazla
-25 alt komut olabilir). Bu alan tek başına **31 üst-düzey slot** yiyor;
-kazanım hesabı §5'tedir.
+**Context (why slots are needed):** The Discord global slash limit is 100; live is full
+and 22 commands have overflowed into guild scope (`main.py:505-535` FINAL-3
+overflow logic; live log summary `docs/night-shift/WALKTHROUGH.md` FINAL-3
+record: "Global slash sync tamamlandı: 100 komut", "Guild slash sync …
+22 komut"). Subcommands do **not** consume a top-level slot (the limit applies to the
+number of top-level commands; group limits are separate — a group can have at most
+25 subcommands). This area alone eats **31 top-level slots**;
+the gain calculation is in §5.
 
-> `econpanel` notu: Görev metnindeki "econpanel dahil" için repo genelinde
-> arama yapıldı — `Commands/*.py` içinde `econpanel`/`economy_panel`
-> adında bir komut veya View **yok**. Ekonomide panel deseni yok; mevcut
-> desenler: üst grup kökünde ephemeral bilgi embed'i (`/perk`, `/farm`,
-> bkz. §4). Tek mega-panel (modpanel tarzı) önerilmiyor — sık işler paneli
-> beklememeli (görev uyarısı + §2 gerekçesi).
+> `econpanel` note: For the task text's "including econpanel", a repo-wide search was
+> run — there is **no** command or View named `econpanel`/`economy_panel` in
+> `Commands/*.py`. The economy has no panel pattern; the existing
+> patterns are: an ephemeral info embed at the top-group root (`/perk`, `/farm`,
+> see §4). A single mega-panel (modpanel-style) is not proposed — frequent work should
+> not wait for a panel (task warning + §2 rationale).
 
-## 1. Mevcut envanter (koddan sayıldı)
+## 1. Current inventory (counted from code)
 
-Sayım kuralı: alias'lar slash slotu tüketmez (hybrid `aliases` yalnız
-prefix yolunu etkiler), bu yüzden **slot sayımı alias'sızdır**. "Yaprak"
-= bağımsız çağrılabilir komut (üst-düzey hybrid_command veya grup alt
-komutu). Grup kökleri (`invoke_without_command=True`) ayrıca çağrılabilir
-prefix yollarıdır; envanter tablosunda ayrıca gösterildi.
+Counting rule: aliases do not consume a slash slot (hybrid `aliases` affect only
+the prefix path), so the **slot count is alias-free**. "Leaf"
+= an independently callable command (a top-level hybrid_command or a group sub-
+command). Group roots (`invoke_without_command=True`) are additionally callable
+prefix paths; they are shown separately in the inventory table.
 
-### 1a. `Commands/economy.py` — 28 üst `hybrid_command` + 2 grup (6 alt komut)
+### 1a. `Commands/economy.py` — 28 top-level `hybrid_command`s + 2 groups (6 subcommands)
 
-| # | Komut | Satır | Tip | Not |
+| # | Command | Line | Type | Note |
 |---|-------|-------|-----|-----|
-| 1 | `balance` (alias `bal`,`wallet`) | :582 | üst | üye paramı opsiyonel |
-| 2 | `deposit` (alias `dep`) | :622 | üst | miktar autocomplete `_ac_amount` |
-| 3 | `withdraw` (alias `with`) | :690 | üst | miktar autocomplete |
-| 4 | `daily` | :754 | üst | sıfır param, 24 sa cooldown (:776 `now+86400`) |
-| 5 | `work` | :791 | üst | sıfır param, 30 dk cooldown (:833 `now+1800`) |
-| 6 | `beg` | :849 | üst | sıfır param, `@commands.cooldown(1,30)` |
-| 7 | `fish` | :875 | üst | sıfır param, DB cooldown 120 sn (:916) |
-| 8 | `hunt` | :930 | üst | sıfır param, DB cooldown 180 sn (:971) |
-| 9 | `mine` | :985 | üst | sıfır param, DB cooldown 180 sn (:1027) |
-| 10 | `shop` (alias `store`) | :1047 | üst | eşya listeler |
-| 11 | `buy` | :1073 | üst | eşya autocomplete `_ac_shop_item` |
-| 12 | `sell` | :1141 | üst | eşya autocomplete `_ac_sell_item` |
-| 13 | `inventory` (alias `inv`) | :1218 | üst | üye paramı opsiyonel |
-| 14 | `use` | :1247 | üst | eşya autocomplete `_ac_usable_item` |
-| 15 | `slots` | :1320 | üst | bahis autocomplete, cd 5 sn |
-| 16 | `gamble` (alias `cfg`) | :1427 | üst | secim choices + bahis ac, cd 5 sn |
-| 17 | `roulette` | :1509 | üst | tahmin+bahis ac, cd 5 sn |
-| 18 | `blackjack` (alias `bj`) | :1589 | üst | bahis ac, cd 5 sn |
-| 19 | `highlow` (alias `hl`) | :1779 | üst | bahis ac, cd 5 sn |
-| 20 | `crime` | :1868 | üst | sıfır param, cd 2700 sn (45 dk) |
-| 21 | `scratch` | :1915 | üst | sıfır param, cd 5 sn; `scratch_card` eşyası gerekir |
-| 22 | `rob` (alias `steal`) | :1950 | üst | üye paramı zorunlu, deco cd 10 sn + DB 600 sn (:2010) |
-| 23 | `pay` (alias `give`) | :2083 | üst | üye+miktar param, cd 5 sn |
-| 24 | `marry` | :2147 | üst | üye paramı; `ring` eşyası gerekir |
-| 25 | `divorce` | :2255 | üst | sıfır param, tek-seferlik durum değişimi |
-| 26 | `profile` (alias `prof`) | :2292 | üst | üye paramı opsiyonel |
-| 27 | `leaderboard` (alias `lb`,`richest`) | :2341 | üst | sıfır param, cd 5 sn |
-| 28 | `cooldowns` (alias `cd`) | :2383 | üst | sıfır param, cd 5 sn |
-| G1 | `perk` grubu (kök :433) | — | grup | kök = bilgi embed'i (ephemeral) |
-| G1.1 | `perk color` | :453 | alt | `chat_color` perk'i gerekir (50.000c) |
-| G1.2 | `perk title` | :531 | alt | `custom_title` perk'i gerekir (100.000c) |
-| G2 | `farm` grubu (kök :2423) | — | grup | kök = bilgi embed'i (ephemeral) |
-| G2.1 | `farm plant` | :2446 | alt | ürün autocomplete `_ac_crop` |
-| G2.2 | `farm water` | :2511 | alt | sıfır param |
-| G2.3 | `farm status` | :2555 | alt | sıfır param |
-| G2.4 | `farm harvest` | :2599 | alt | sıfır param |
+| 1 | `balance` (alias `bal`,`wallet`) | :582 | top | member param optional |
+| 2 | `deposit` (alias `dep`) | :622 | top | amount autocomplete `_ac_amount` |
+| 3 | `withdraw` (alias `with`) | :690 | top | amount autocomplete |
+| 4 | `daily` | :754 | top | zero params, 24 h cooldown (:776 `now+86400`) |
+| 5 | `work` | :791 | top | zero params, 30 min cooldown (:833 `now+1800`) |
+| 6 | `beg` | :849 | top | zero params, `@commands.cooldown(1,30)` |
+| 7 | `fish` | :875 | top | zero params, DB cooldown 120 s (:916) |
+| 8 | `hunt` | :930 | top | zero params, DB cooldown 180 s (:971) |
+| 9 | `mine` | :985 | top | zero params, DB cooldown 180 s (:1027) |
+| 10 | `shop` (alias `store`) | :1047 | top | lists items |
+| 11 | `buy` | :1073 | top | item autocomplete `_ac_shop_item` |
+| 12 | `sell` | :1141 | top | item autocomplete `_ac_sell_item` |
+| 13 | `inventory` (alias `inv`) | :1218 | top | member param optional |
+| 14 | `use` | :1247 | top | item autocomplete `_ac_usable_item` |
+| 15 | `slots` | :1320 | top | bet autocomplete, cd 5 s |
+| 16 | `gamble` (alias `cfg`) | :1427 | top | choice choices + bet ac, cd 5 s |
+| 17 | `roulette` | :1509 | top | guess+bet ac, cd 5 s |
+| 18 | `blackjack` (alias `bj`) | :1589 | top | bet ac, cd 5 s |
+| 19 | `highlow` (alias `hl`) | :1779 | top | bet ac, cd 5 s |
+| 20 | `crime` | :1868 | top | zero params, cd 2700 s (45 min) |
+| 21 | `scratch` | :1915 | top | zero params, cd 5 s; requires a `scratch_card` item |
+| 22 | `rob` (alias `steal`) | :1950 | top | member param required, deco cd 10 s + DB 600 s (:2010) |
+| 23 | `pay` (alias `give`) | :2083 | top | member+amount params, cd 5 s |
+| 24 | `marry` | :2147 | top | member param; requires a `ring` item |
+| 25 | `divorce` | :2255 | top | zero params, one-time state change |
+| 26 | `profile` (alias `prof`) | :2292 | top | member param optional |
+| 27 | `leaderboard` (alias `lb`,`richest`) | :2341 | top | zero params, cd 5 s |
+| 28 | `cooldowns` (alias `cd`) | :2383 | top | zero params, cd 5 s |
+| G1 | `perk` group (root :433) | — | group | root = info embed (ephemeral) |
+| G1.1 | `perk color` | :453 | sub | requires the `chat_color` perk (50,000c) |
+| G1.2 | `perk title` | :531 | sub | requires the `custom_title` perk (100,000c) |
+| G2 | `farm` group (root :2423) | — | group | root = info embed (ephemeral) |
+| G2.1 | `farm plant` | :2446 | sub | crop autocomplete `_ac_crop` |
+| G2.2 | `farm water` | :2511 | sub | zero params |
+| G2.3 | `farm status` | :2555 | sub | zero params |
+| G2.4 | `farm harvest` | :2599 | sub | zero params |
 
-Ara toplam ekonomi: **30 üst-düzey slash slotu** (28 komut + 2 grup),
-**34 yaprak komut** (28 + 6 alt), +2 grup kökü çağrılabilir yol.
+Economy subtotal: **30 top-level slash slots** (28 commands + 2 groups),
+**34 leaf commands** (28 + 6 subs), +2 group-root callable paths.
 
-Ayrıca: `on_message` listener (:393, master_crown kontrolü — komut
-değil, slot tüketmez); `EPHEMERAL_COMMANDS` kümesi (:99-104) kişisel
-yanıtları gizli tutar ve grup yollarını string olarak listeler
-(`"perk color"`, `"farm plant"` …) — gruplama değişirse burası da
-güncellenmeli (uygulama notu, §6).
+Also: the `on_message` listener (:393, master_crown check — not a command,
+consumes no slot); the `EPHEMERAL_COMMANDS` set (:99-104) keeps personal
+replies hidden and lists group paths as strings
+(`"perk color"`, `"farm plant"` …) — if grouping changes, this must also be
+updated (implementation note, §6).
 
-### 1b. `Commands/giveaways.py` — 1 grup (4 alt komut)
+### 1b. `Commands/giveaways.py` — 1 group (4 subcommands)
 
-| # | Komut | Satır | Tip | Not |
+| # | Command | Line | Type | Note |
 |---|-------|-------|-----|-----|
-| G3 | `giveaway` grubu (alias `gway`,`cekilis`, kök :154) | — | grup | kök = `GiveawaySetupView` panel embed'i (`Commands/administration/setup.py`, ephemeral) |
-| G3.1 | `giveaway start` | :189 | alt | süre+ödül param; `@kumiho_check('owner')` |
-| G3.2 | `giveaway end` | :289 | alt | message_id autocomplete `_active_giveaway_autocomplete` (:523) |
-| G3.3 | `giveaway reroll` | :338 | alt | message_id autocomplete `_history_giveaway_autocomplete` (:524) |
-| G3.4 | `giveaway list` | :440 | alt | **check yok** — grup kökü owner-check'li ama bu alt komutta decorator'da `kumiho_check` görünmüyor (davranış notu, §6) |
+| G3 | `giveaway` group (alias `gway`,`cekilis`, root :154) | — | group | root = `GiveawaySetupView` panel embed (`Commands/administration/setup.py`, ephemeral) |
+| G3.1 | `giveaway start` | :189 | sub | duration+prize params; `@kumiho_check('owner')` |
+| G3.2 | `giveaway end` | :289 | sub | message_id autocomplete `_active_giveaway_autocomplete` (:523) |
+| G3.3 | `giveaway reroll` | :338 | sub | message_id autocomplete `_history_giveaway_autocomplete` (:524) |
+| G3.4 | `giveaway list` | :440 | sub | **no check** — the group root is owner-checked but this subcommand's decorator shows no `kumiho_check` (behavior note, §6) |
 
-Katılım komutu **yok**: çekilişe giriş 🎉 reaksiyonuyla (`:247` ekleme,
-`:104/:119` kazanan hesabı) — bu yüzden "katıl" diye bir slash slotu
-zaten harcanmıyor. Herkese açık tek eylem reaksiyon; komutlar yalnız
-yöneticinin (start/end/reroll owner, list kontrolsüz).
+There is **no** participation command: entering a giveaway is via the 🎉 reaction (`:247` add,
+`:104/:119` winner calculation) — so no slash slot is spent on a "join"
+at all. The only public action is the reaction; the commands belong only to
+the administrator (start/end/reroll owner, list unchecked).
 
-Ara toplam giveaway: **1 üst-düzey slot**, **4 yaprak**, +1 grup kökü.
+Giveaway subtotal: **1 top-level slot**, **4 leaves**, +1 group root.
 
-### 1c. Alan toplamı
+### 1c. Area totals
 
-| Ölçü | Ekonomi | Giveaway | Toplam |
+| Measure | Economy | Giveaway | Total |
 |------|---------|----------|--------|
-| Üst-düzey slash slotu | 30 | 1 | **31** |
-| Yaprak komut | 34 | 4 | **38** |
-| Grup kökü (ek çağrılabilir yol) | 2 (perk, farm) | 1 (giveaway) | 3 |
-| Toplam çağrılabilir yol | 36 | 5 | 41 |
+| Top-level slash slots | 30 | 1 | **31** |
+| Leaf commands | 34 | 4 | **38** |
+| Group roots (extra callable path) | 2 (perk, farm) | 1 (giveaway) | 3 |
+| Total callable paths | 36 | 5 | 41 |
 
-## 2. Kullanım sıklığı / priorite sınıflandırması
+## 2. Usage frequency / priority classification
 
-**Kanıt sınırı (önemli):** DB'de komut kullanım istatistiği **yok**.
-`bot_commands_registry` tablosu yalnız `command_name, category,
-description, default_access` tutar ve her `on_ready`'de silinip
-`walk_commands()` çıktısıyla yeniden yazılır (`main.py:667-691`) —
-kullanım sayısı kolonu yok. Web panelindeki komut yönetimi de bu
-registry'den beslenir. Yani "panelden erişim var mı / kaç kez
-kullanıldı" proxy'leri bu alanda **kullanılamaz**; aşağıdaki
-sınıflandırma kanıtlı yapısal proxy'lere dayanır ve hiçbiri kullanım
-sayısı uydurmaz:
+**Evidence boundary (important):** Command-usage statistics **do not exist** in the DB.
+The `bot_commands_registry` table holds only `command_name, category,
+description, default_access` and is deleted on every `on_ready` and
+rewritten with `walk_commands()` output (`main.py:667-691`) —
+there is no usage-count column. The web panel's command management is also fed
+from this registry. So "is it accessible from the panel / how many times was it
+used" proxies **cannot be used** in this area; the classification below
+rests on proven structural proxies, and none of them invents a usage
+count:
 
-- **Cooldown uzunluğu/ritmi** — tekrar döngüsünün kanıtı: `daily`
-  86400 sn (günlük ritüel), `work` 1800 sn, `crime` 2700 sn,
-  `fish` 120 sn / `hunt`+`mine` 180 sn (kısa döngülü grind),
-  `rob` DB 600 sn. 5 sn'lik decorator cooldown'lar (slots, gamble,
+- **Cooldown length/rhythm** — proof of the repeat loop: `daily`
+  86400 s (daily ritual), `work` 1800 s, `crime` 2700 s,
+  `fish` 120 s / `hunt`+`mine` 180 s (short-cycle grind),
+  `rob` DB 600 s. The 5-second decorator cooldowns (slots, gamble,
   roulette, blackjack, highlow, scratch, pay, leaderboard,
-  cooldowns) ritüel değil anti-spam'dir — sıklık kanıtı sayılmaz.
-- **Parametre maliyeti** — sıfır-param komutlar (daily, work, beg,
+  cooldowns) are anti-spam, not ritual — they do not count as frequency evidence.
+- **Parameter cost** — zero-param commands (daily, work, beg,
   fish, hunt, mine, crime, scratch, divorce, leaderboard,
-  farm water/status/harvest) alt komut seçimi dışında maliyet
-  taşımaz; param+autocomplete'li komutlar (buy/sell/use/plant,
-  bahisler, pay, rob) zaten seçim yazmayı göze aldıran işlerdir.
-- **Eylem mi ayar mı** — perk color/title, marry/divorce durumu
-  tek seferlik değiştiren durum/ayar işleridir; grind ve bahis
-  tekrarlanan eylemdir. Ayar işleri NADIR'a, tekrar döngüsü kanıtlı
-  eylemler SIK/ORTA'ya adaydır.
-- **Eşya kapısı** — `scratch` (`scratch_card`), `use` (padlock/
-  scratch_card), `perk *`, `marry` (`ring`) önkoşul eşya ister;
-  ana akışta "önce shop'a git" ara adımı doğar. Bu, tek başına
-  panel sebebi değildir (autocomplete eşya adını çözer) ama grubun
-  semantiğini belirler (bkz. §4 gamble/scratch notu).
-- **Erişim** — ekonomi komutlarının tamamı `kumiho_check('public')`;
-  giveaway'de kök/start/end/reroll `owner`, list kontrolsüz.
-  Yetki farkı gruplama kararını etkilemez, yalnız §6 notu olarak
-  kaydedildi.
+  farm water/status/harvest) carry no cost beyond choosing the subcommand;
+  param+autocomplete commands (buy/sell/use/plant,
+  bets, pay, rob) are jobs that already justify typing a choice.
+- **Action vs. setting** — perk color/title, marry/divorce, which change a state
+  once, are state/setting jobs; grind and betting are
+  repeated actions. Setting jobs are candidates for RARE, actions with a proven repeat loop
+  for FREQUENT/MEDIUM.
+- **Item gate** — `scratch` (`scratch_card`), `use` (padlock/
+  scratch_card), `perk *`, `marry` (`ring`) require a prerequisite item;
+  an intermediate "go to the shop first" step arises in the main flow. This alone is
+  not a reason for a panel (autocomplete resolves the item name) but it determines
+  the semantics of the group (see the §4 gamble/scratch note).
+- **Access** — all economy commands are `kumiho_check('public')`;
+  in giveaway, root/start/end/reroll are `owner`, list is unchecked.
+  The permission difference does not affect the grouping decision, it is only recorded
+  as a §6 note.
 
-### Sınıflar
+### Classes
 
-**SIK — doğrudan slash kalmalı** (sıfır/düşük parametre, ritüel ya da
-ana eylem döngüsü):
-- `daily` (24 sa ritüel, sıfır param), `work` (30 dk döngü, sıfır
-  param; shop eşya açıklamaları da `/work`'u vitrin komutu olarak
-  yazar — `Commands/economy.py:38-60`), `pay` (üye+miktar; sosyal
-  transfer, member-picker + amount autocomplete hazır; 5 sn cd
-  yalnız anti-spam, iş gün içi tekrarlıdır).
+**FREQUENT — stays as a direct slash** (zero/low parameters, ritual or
+main action loop):
+- `daily` (24 h ritual, zero params), `work` (30 min loop, zero
+  params; shop item descriptions also name `/work` as the showcase command
+  — `Commands/economy.py:38-60`), `pay` (member+amount; social
+  transfer, member-picker + amount autocomplete ready; the 5 s cd
+  is only anti-spam, the job repeats during the day).
 
-**ORTA — alt komut altında kalmalı** (tekrarlı ama param'lı ya da
-döngüsel-grind; alt komut seçimi marjinal maliyet):
-- `/wallet` kökü balance görüntüsünü verirken (SIK'ın hızlı yolu
-  kök sayesinde korunur): `deposit`, `withdraw`, `profile`,
-  `leaderboard`, `cooldowns` (bakiye hareketi + salt-okunur
-  sorgular).
-- `/earn`: `beg`, `crime`, `fish`, `hunt`, `mine` (sıfır param
-  grind kümesi; cd kanıtı 30 sn–45 dk).
+**MEDIUM — stays under a subcommand** (repeated but param'd or
+cyclic-grind; subcommand choice is a marginal cost):
+- While the `/wallet` root gives the balance view (FREQUENT's fast path
+  is preserved thanks to the root): `deposit`, `withdraw`, `profile`,
+  `leaderboard`, `cooldowns` (balance movement + read-only
+  queries).
+- `/earn`: `beg`, `crime`, `fish`, `hunt`, `mine` (zero-param grind
+  cluster; cd evidence 30 s–45 min).
 - `/gamble`: `slots`, `gamble`, `roulette`, `blackjack`, `highlow`,
-  `scratch` (hepsi hazır `_ac_bet` autocomplete'li; scratch sıfır
-  param ama `scratch_card` kapılı — küme içinde tutuldu).
-- `/market` kökü shop listesini verirken: `buy`, `sell`.
-- `/inventory` kökü envanter görüntüsünü verirken: `use`.
-- `/social`: `rob` (üye paramlı + 600 sn DB cd → hızlı tekrar kanıtı
-  yok; ORTA doğru sınıf).
-- `/farm` altları (mevcut hâliyle): `plant`, `water`, `status`,
-  `harvest` — zaten gruplu, değişiklik kök davranışında (§4).
+  `scratch` (all with ready `_ac_bet` autocomplete; scratch is zero
+  params but `scratch_card`-gated — kept in the cluster).
+- While the `/market` root gives the shop list: `buy`, `sell`.
+- While the `/inventory` root gives the inventory view: `use`.
+- `/social`: `rob` (member param + 600 s DB cd → no fast-repeat evidence;
+  MEDIUM is the right class).
+- `/farm` subs (as they are): `plant`, `water`, `status`,
+  `harvest` — already grouped, the change is in root behavior (§4).
 
-**NADIR — tek giriş altında panel/embed ile** (tek seferlik
-durum/ayar):
-- `/perk` kökü + `color`, `title` (mevcut; 50k/100k kapılı, ayar
-  nitelikli — aynen kalmalı).
-- `/social` içinde `marry`, `divorce` (durum değişimi; marry `ring`
-  kapılı).
-- `/giveaway` kökü panel embed'i (mevcut; kurulum sihirbazı
-  `GiveawaySetupView` — NADIR deseninin working örneği).
+**RARE — under a single entry, with a panel/embed** (one-time
+state/setting):
+- `/perk` root + `color`, `title` (existing; 50k/100k-gated, setting
+  nature — stays as it is).
+- `marry`, `divorce` inside `/social` (state change; marry is `ring`-
+  gated).
+- `/giveaway` root panel embed (existing; the setup wizard
+  `GiveawaySetupView` — a working example of the RARE pattern).
 
-## 3-4. Gruplama tasarımı ve grup bazında tasarım kararı
+## 3-4. Grouping design and per-group design decision
 
-İlke (görev uyarısıyla aynı): **sık işler doğrudan parametre
-doldurtur; panel yalnız nadir ayar/kurulum için.** Hiçbir gruba
-modpanel tarzı tek-buton paneli konmuyor. Her grubun kök davranışı
-aşağıda gerekçesiyle tek tek kararlaştırıldı.
+Principle (same as the task warning): **frequent jobs fill parameters
+directly; a panel is only for rare settings/setup.** No group gets a
+modpanel-style single-button panel. Each group's root behavior is
+decided one by one below, with its rationale.
 
-| Üst komut | Alt komutlar | Tip / kök davranışı | Karar gerekçesi |
+| Top command | Subcommands | Type / root behavior | Decision rationale |
 |-----------|--------------|---------------------|-----------------|
-| `/daily` | — | doğrudan yaprak (sıfır param) | 24 sa ritüel; alt komut seçimi bile sürtünme. SIK. |
-| `/work` | — | doğrudan yaprak (sıfır param) | 30 dk ana kazanç döngüsü; shop metinleri bu adı vitrine yazıyor. SIK. |
-| `/pay` | — | doğrudan yaprak (üye + miktar autocomplete) | Sosyal transfer ana eylemi; picker hazır, parametre doldurma hızlı. ORTA gruba atmak tasarruf eder ama bu alanın en "eylem" komutunu yavaşlatır — SIK sınıfı korundu. |
-| `/wallet` | `deposit`, `withdraw`, `profile`, `leaderboard`, `cooldowns` | grup; **kök = balance embed'i** (eski `/balance` çıktısı) | Balance SIK hızlı yolu kökle korunur (`/wallet` ≈ eski `/balance`); hareket/sorgu alt komutları param gerektirir, panel gerekmez. |
-| `/earn` | `beg`, `crime`, `fish`, `hunt`, `mine` | grup; kök = kısa bilgi/komut listesi embed'i | Beş sıfır-param grind tek semantik küme; kök yalnız yol gösterici (panel değil). Alt komut seçimi dışında maliyet yok. Not: `crime` 45 dk cd'li ama küme tutarlı. |
-| `/gamble` | `slots`, `gamble`, `roulette`, `blackjack`, `highlow`, `scratch` | grup; kök = bilgi embed'i (oyun listesi + min bahis hatırı) | Hepsi `_ac_bet` autocomplete'li, aynı parametre şeması. `scratch`'in `/use scratch_card` ile çift yolu var; gamble içinde kalması "hemen oyna" akışını bozmuyor, ikisi de korunur. |
-| `/market` | `buy`, `sell` | grup; **kök = shop listesi** (eski `/shop`) | `/shop` zaten salt listeleme; kök onun doğal karşılığı, buy/sell param+autocomplete'li alt komutlar. Panel açılmıyor. |
-| `/inventory` | `use` | grup; **kök = inventory embed'i** (eski `/inventory`) | Envanter bakma sık, kullanma param'lı. Kök eski davranışı korur; `use` autocomplete'li alt komut. |
-| `/social` | `rob`, `marry`, `divorce` | grup; kök = bilgi embed'i | `rob` ORTA (paramlı, 600 sn cd); `marry`/`divorce` NADIR durum işleri aynı giriş altında. Kök panel değil, yol gösterici embed. |
-| `/farm` (mevcut) | `plant`, `water`, `status`, `harvest` | grup; **kök değişikliği önerisi: bilgi embed'i yerine status çıktısı** | Mevcut kök yalnız yardım embed'i veriyor; tarla döngüsünde sık iş "durumum ne"dir. Status köke alınırsa `/farm` ≈ eski `/farm status`, kalan üçü alt komut. (Küçük UX kararı; uygulanmazsa mevcut kök de kabul edilebilir — slot hesabı değişmez.) |
-| `/perk` (mevcut) | `color`, `title` | grup; kök = bilgi embed'i (mevcut) | NADIR ayar; 50k/100k kapılı. Aynen kalmalı — örnek alınan NADIR deseni. |
-| `/giveaway` (mevcut) | `start`, `end`, `reroll`, `list` | grup; kök = kurulum paneli embed'i + `GiveawaySetupView` (mevcut) | Zaten ideal bölünme: nadir kurulum panelden, sık/eylem işleri (start/end/reroll) param+autocomplete'li alt komuttan, list kök embed'inde de anılıyor. **Değişiklik yok.** |
+| `/daily` | — | direct leaf (zero params) | 24 h ritual; even a subcommand choice is friction. FREQUENT. |
+| `/work` | — | direct leaf (zero params) | 30 min main earning loop; shop texts write this name into the showcase. FREQUENT. |
+| `/pay` | — | direct leaf (member + amount autocomplete) | Social transfer, the main action; the picker is ready, filling params is fast. Grouping it into MEDIUM would save a slot but slows this area's most "action" command — the FREQUENT class is preserved. |
+| `/wallet` | `deposit`, `withdraw`, `profile`, `leaderboard`, `cooldowns` | group; **root = balance embed** (old `/balance` output) | Balance's FREQUENT fast path is preserved by the root (`/wallet` ≈ old `/balance`); movement/query subcommands need params, no panel needed. |
+| `/earn` | `beg`, `crime`, `fish`, `hunt`, `mine` | group; root = short info/command-list embed | Five zero-param grinds, a single semantic cluster; the root is only a guide (not a panel). No cost beyond subcommand choice. Note: `crime` has a 45 min cd but the cluster is consistent. |
+| `/gamble` | `slots`, `gamble`, `roulette`, `blackjack`, `highlow`, `scratch` | group; root = info embed (game list + min-bet reminder) | All have `_ac_bet` autocomplete, the same parameter schema. `scratch` also has a dual path via `/use scratch_card`; staying inside gamble does not break the "play right away" flow, both are preserved. |
+| `/market` | `buy`, `sell` | group; **root = shop list** (old `/shop`) | `/shop` is already list-only; the root is its natural counterpart, buy/sell are param+autocomplete subcommands. No panel opens. |
+| `/inventory` | `use` | group; **root = inventory embed** (old `/inventory`) | Looking at inventory is frequent, using is param'd. The root preserves the old behavior; `use` is an autocomplete subcommand. |
+| `/social` | `rob`, `marry`, `divorce` | group; root = info embed | `rob` is MEDIUM (param'd, 600 s cd); `marry`/`divorce` are RARE state jobs under the same entry. The root is not a panel, it is a guide embed. |
+| `/farm` (existing) | `plant`, `water`, `status`, `harvest` | group; **root-change proposal: status output instead of the info embed** | The current root gives only a help embed; in the farm loop the frequent job is "what is my status". If status moves to the root, `/farm` ≈ old `/farm status`, the other three stay subcommands. (A small UX decision; if not applied, the current root is also acceptable — the slot calculation does not change.) |
+| `/perk` (existing) | `color`, `title` | group; root = info embed (existing) | RARE setting; 50k/100k-gated. Stays as it is — the RARE pattern taken as the example. |
+| `/giveaway` (existing) | `start`, `end`, `reroll`, `list` | group; root = setup panel embed + `GiveawaySetupView` (existing) | Already the ideal split: rare setup from the panel, frequent/action jobs (start/end/reroll) from param+autocomplete subcommands, list is also mentioned in the root embed. **No change.** |
 
-Dikkat: `/wallet`, `/market`, `/inventory` köklerinin balance/shop/
-inventory çıktısını vermesi "kök = en sık yaprak" desenidir; üçü de
-ephemeral (mevcut `EPHEMERAL_COMMANDS` davranışı korunur — string
-anahtarlar yeni yollara güncellenmeli, §6). Discord'un grup başına
-25 alt komut limiti: en kalabalık grup `/gamble` (6) — limitin çok
-altında.
+Note: the `/wallet`, `/market`, `/inventory` roots giving the balance/shop/
+inventory output is the "root = most frequent leaf" pattern; all three are
+ephemeral (the existing `EPHEMERAL_COMMANDS` behavior is preserved — string
+keys must be updated to the new paths, §6). Discord's 25-subcommand limit per group:
+the busiest group is `/gamble` (6) — well under the limit.
 
-### Prefix (f.) etkisi
+### Prefix (f.) effect
 
-Hybrid komutlar prefix'te de aynı yolu izler; bu öneri prefix
-kullanıcıları için de yol değiştirir (`f.balance` → `f.wallet`,
-`f.shop` → `f.market` vb.). Alias'lar (`bal`, `dep`, `inv`, `lb`…)
-eski kısa yolların bir kısmını yaşatır ama üst yol değişimi
-kullanıcıya duyurulmalı; uygulama PR'ında alias'ların yeni
-subcommand'lara taşınması gerekir (tasarım kararı uygulama işine
-ait; bu belge kod değiştirmez).
+Hybrid commands follow the same path in prefix; this proposal also changes the path
+for prefix users (`f.balance` → `f.wallet`,
+`f.shop` → `f.market` etc.). Aliases (`bal`, `dep`, `inv`, `lb`…)
+keep some of the old shortcuts alive but the top-level path change
+must be announced to users; in the implementation PR the aliases must be moved to the new
+subcommands (the design decision belongs to the implementation work;
+this document does not change code).
 
-## 5. Sonuç tablosu (slot hesabı)
+## 5. Result table (slot calculation)
 
-| Alan | Önceki üst-düzey slot | Sonraki üst-düzey slot | Kazanım |
+| Area | Previous top-level slots | Next top-level slots | Gain |
 |------|----------------------|------------------------|---------|
-| Ekonomi | 30 (28 komut + perk + farm) | 11 (daily, work, pay, wallet, earn, gamble, market, inventory, social, farm, perk) | **−19** |
-| Giveaway | 1 (giveaway) | 1 (giveaway) | 0 (zaten gruplu) |
-| **Toplam** | **31** | **12** | **−19 slot** |
+| Economy | 30 (28 commands + perk + farm) | 11 (daily, work, pay, wallet, earn, gamble, market, inventory, social, farm, perk) | **−19** |
+| Giveaway | 1 (giveaway) | 1 (giveaway) | 0 (already grouped) |
+| **Total** | **31** | **12** | **−19 slots** |
 
-Yaprak sayısı korunur: 38 yaprak → 38 yaprak (doğrudan 3: daily,
-work, pay; wallet kök(balance + 5 alt = 6; earn 5; gamble 6;
-market kök/shop + 2 alt = 3; inventory kök + use = 2; social 3;
-farm 4; perk 2; giveaway 4; toplam 3+6+5+6+3+2+3+4+2+4 = 38).
-Çağrılabilir yollar (kökler dahil) 41'de kalır; üst-düzey slash
-görünürlüğü 31 → 12'ye iner.
+The leaf count is preserved: 38 leaves → 38 leaves (3 direct: daily,
+work, pay; wallet root/balance + 5 subs = 6; earn 5; gamble 6;
+market root/shop + 2 subs = 3; inventory root + use = 2; social 3;
+farm 4; perk 2; giveaway 4; total 3+6+5+6+3+2+3+4+2+4 = 38).
+Callable paths (roots included) stay at 41; top-level slash
+visibility drops 31 → 12.
 
-Bot geneli bağlamı: canlıda global 100 dolu + 22 guild taşması var.
-Bu grubun tek başına −19'u taşmayı neredeyse kapatır; ama diğer
-GRUP kartlarının da aynı hesabı yapması ve toplamın 100'ün altına
-inmesi gerekir — nihai toplam, tüm gruplama belgelerinin
-birleşiminden çıkar (bu belge yalnız kendi alanını taahhüt eder).
+Bot-wide context: live has global 100 full + 22 guild overflow.
+This group's −19 alone nearly closes the overflow; but the other
+GRUP cards must do the same calculation and the total must come under 100
+— the final total comes from combining all grouping documents
+(this document commits only to its own area).
 
-## 6. Uygulama notları (sonraki iş için, bu kartta yapılmadı)
+## 6. Implementation notes (for later work, not done in this card)
 
-1. **Kırılacak referanslar:** `Commands/economy.py` shop eşya
-   açıklamalarındaki gömülü `/work`, `/slots`, `/farm plant`,
-   `/perk color`, `/marry` metinleri (:38-60) ve `EPHEMERAL_COMMANDS`
-   string anahtarları (:99-104) yeni yollara güncellenmeli. Testlerde
-   komut adı arayan yerler (örn. slash-economy test paketi) taranmalı.
-2. **`giveaway list` yetki boşluğu:** G3.4'te `kumiho_check` yok;
-   grup kökü ve diğer altlar owner-check'li. Gruplama dışı bir
-   gözlem — ayrı kart konusu olabilir (bu belge yalnız işaretler).
-3. **Kök davranış değişiklikleri** (`/wallet`→balance, `/market`→
-   shop, `/inventory`→inventory, `/farm`→status önerisi) uygulama
-   PR'ında mevcut callback gövdelerinin köke taşınması demektir;
-   `invoke_without_command=True` deseni perk/farm/giveaway'de zaten
-   çalışıyor, yeni desen icat gerekmiyor.
-4. **Kullanım istatistiği yokluğu:** İleride SIK/ORTA kararlarını
-   veriyle sınamak için `bot_commands_registry`'ye sayaç kolonu ya da
-   ayrı bir usage tablosu eklemek ayrı bir şema kartı gerektirir
-   (kapsam dışı).
+1. **References that will break:** embedded `/work`, `/slots`, `/farm plant`,
+   `/perk color`, `/marry` texts in the shop item descriptions in `Commands/economy.py`
+   (:38-60) and the `EPHEMERAL_COMMANDS`
+   string keys (:99-104) must be updated to the new paths. Places in tests
+   that search for command names (e.g. the slash-economy test package) should be scanned.
+2. **`giveaway list` permission gap:** G3.4 has no `kumiho_check`;
+   the group root and the other subs are owner-checked. An observation outside
+   grouping — it can be a separate card's subject (this document only flags it).
+3. **Root behavior changes** (`/wallet`→balance, `/market`→
+   shop, `/inventory`→inventory, `/farm`→status proposal) mean moving the existing callback bodies to the root in the implementation
+   PR;
+   the `invoke_without_command=True` pattern already works in perk/farm/giveaway,
+   no new pattern needs inventing.
+4. **Absence of usage statistics:** To later test the FREQUENT/MEDIUM decisions
+   with data, adding a counter column to `bot_commands_registry` or
+   a separate usage table requires a separate schema card
+   (out of scope).
 
 ---
-Yöntem: `Commands/economy.py` + `Commands/giveaways.py` AST taraması
-(hybrid_command/hybrid_group/subcommand dekoratörleri), cooldown
-değerleri decorator + DB UPDATE satırlarından, registry şeması
-`main.py`'den. Kod değişikliği yok.
+Method: `Commands/economy.py` + `Commands/giveaways.py` AST scan
+(hybrid_command/hybrid_group/subcommand decorators), cooldown
+values from decorator + DB UPDATE lines, registry schema
+from `main.py`. No code changes.
 
-**Nihai Plan onayı (GRUP-2G, t_b85ade3f, 2026-12-12):** Bu belge nihai plan olarak işaretlendi; alan slotu değişmedi (31 → 12, −19 slot).
+**Final Plan approval (GRUP-2G, t_b85ade3f, 2026-12-12):** This document was marked as the final plan; the area slot did not change (31 → 12, −19 slots).
