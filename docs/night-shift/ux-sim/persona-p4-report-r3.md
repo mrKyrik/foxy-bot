@@ -6,7 +6,7 @@ I am the same English-speaking admin. I did **not** open source code
 sides' lines). Then I used only: `SURFACE-en.md` (current snapshot v3),
 `PERSONAS.md` (my P4 section), my round-2 report
 (`persona-p4-report-r2.md`), and `RUBRIC.md`. RUBRIC labels in English:
-Completed (Tamamlandı, 2) · Partial (Kısmi, 1) · Failed (Başarısız, 0).
+Completed (2) · Partial (1) · Failed (0).
 
 **How I scored:** only what snapshot v3 shows me, quoted. A failed or
 partially-proven step is written as such — I am not writing a stuck task up

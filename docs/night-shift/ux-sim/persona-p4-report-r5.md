@@ -6,8 +6,8 @@ I am the same English-speaking admin. I did **not** open source code
 sides' lines; merge commit on this branch). Then I used only:
 `SURFACE-en.md` (current snapshot v5), `PERSONAS.md` (my P4 section),
 my round-4 report (`persona-p4-report-r4.md`), and `RUBRIC.md`.
-RUBRIC labels in English: Completed (Tamamlandı, 2) · Partial (Kısmi, 1) ·
-Failed (Başarısız, 0).
+RUBRIC labels in English: Completed (2) · Partial (1) ·
+Failed (0).
 
 **How I scored:** only what snapshot v5 shows me, quoted. A step I cannot
 quote from the snapshot is not written up as done. This is the last

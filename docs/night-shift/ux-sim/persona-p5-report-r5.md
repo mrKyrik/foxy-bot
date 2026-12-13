@@ -1,284 +1,269 @@
-# P5 Persona Raporu — Tur 5 (Etkinlik Yöneticisi, TR, güç kullanıcısı) — SON ÖLÇÜM
+# P5 Persona Report — Round 5 (Event Manager, TR, power user) — FINAL MEASUREMENT
 
-Ben P5'im: çekiliş, özel ses odası, form ve seviye ödülü ayarlayan etkinlik yöneticisi.
-Tur 5'te de kaynak koda bakmadım (Commands/, core/, main.py, tests/ açılmadı). Yalnız
-izinli yüzeyle çalıştım: `SURFACE-tr.md` (güncel v5), `PERSONAS.md` P5 bölümü,
-R4'teki kendi raporum (`persona-p5-report-r4.md`) ve `RUBRIC.md`. RUBRIC ile puanladım.
+I'm P5: the event manager who sets up giveaways, private voice rooms, forms, and level rewards.
+In Round 5 I also did not look at the source code (Commands/, core/, main.py, tests/ were not opened). I worked only
+with the permitted surface: `SURFACE-tr.md` (current v5), `PERSONAS.md` P5 section,
+my own report from R4 (`persona-p5-report-r4.md`) and `RUBRIC.md`. I scored using RUBRIC.
 
-Yöntem notu: İlk adımda `git merge main` yaptım (STATE.md çakışmasını iki tarafın
-satırlarını da koruyarak çözdüm). R4'te Kısmi kalan tek işi (V2 seviye ödülü kaldırma)
-aynı yüzeyden tekrar koştum; R4'teki altı sürtünme noktasını (form sil özeti/fixture'ı,
-`f.form_create` kısayolu, `form mesaj` özeti, rol hiyerarşi uyarısı, `room-setup` detay
-kapanışı, `reward_remove` kapanışı) tek tek yeniden ölçtüm. Artı 2 yeni varyasyon:
-P5-6 varyantı (öneri onaylama) ve P5-7 varyantı (ses süresi liderliği).
-Kod değişikliği yapmadım; yalnız bu rapor + WALKTHROUGH satırı.
+Method note: As a first step I ran `git merge main` (I resolved the STATE.md conflict while keeping both sides'
+lines). I re-ran the one job that remained Partial in R4 (V2 level reward removal)
+from the same surface; I re-measured the six friction points from R4 one by one (the form sil summary/fixture,
+`f.form_create` shortcut, `form mesaj` summary, the role hierarchy warning, `room-setup` detail
+closing, `reward_remove` closing) one by one. Plus 2 new variations:
+the P5-6 variant (approving a suggestion) and the P5-7 variant (voice-time leadership).
+I made no code changes; only this report + a WALKTHROUGH line.
 
-## Tur 5'in genel resmi (dürüst özet)
+## The overall picture for Round 5 (honest summary)
 
-R4'teki Kısmi iş kapandı; R4 sürtünmelerinin çoğu kapandı, ikisi kısmen/açık kaldı:
+The Partial job from R4 is closed; most of the R4 friction is closed, two remain partly/open:
 
-- `level reward_remove` sayfasında artık kapanış var (R4'te hiç yoktu):
+- `level reward_remove` page now has a closing (in R4 there was none at all):
   "**Rol Ödülü Kaldırıldı** - Seviye **10** için tanımlı rol ödülü silindi."
-- `form sil` özeti düzeldi ve fixture geldi: "Bir formu ve sorularını
+- `form sil` summary is fixed and a fixture arrived: "Bir formu ve sorularını
   veritabanından siler" / "**🗑️ Form Silindi** - `mod-1` ID'li form
-  veritabanından kaldırıldı." (R4'te özet kanal silme cümlesiydi, fixture yoktu.)
-- `f.form_create` kısayol sayfası artık Türkçe ve ana sayfayla aynı kapanışı
-  basıyor: "Yeni bir özel form oluşturur (metin kısayolu)" / "**✅ Form
-  Oluşturuldu**" (R4'te İngilizce + jenerikti).
-- `form mesaj` özeti Türkçeleşti ve fixture aldı: "Form tetik mesajını bu
+  veritabanından kaldırıldı." (in R4 the summary was a channel-delete sentence, and there was no fixture.)
+- `f.form_create` shortcut page is now in Turkish and prints the same closing as the main page:
+  "Yeni bir özel form oluşturur (metin kısayolu)" / "**✅ Form
+  Oluşturuldu**" (in R4 it was in English + generic).
+- `form mesaj` summary has been translated into Turkish and got a fixture: "Form tetik mesajını bu
   kanala gönderir" / "**✅ Form Mesajı Gönderildi**".
-- Rol hiyerarşi hata dalı artık yüzeyde: "**❌ Rol Botun Üstünde** - <@&4003>
+- The role hierarchy error branch is now on the surface: "**❌ Rol Botun Üstünde** - <@&4003>
   rolü botun en üst rolünün üstünde (veya aynı seviyede); bot bu rolü veremediği
-  için ödül kaydedilmedi. Daha alçak bir rol seç." (R3/R4'te sıfır isabetliydi.)
-  Ama bu metin `reward_add` sayfasında değil, hata örnekleri bölümünde; sayfada
-  önceden bir uyarı hâlâ yok (aşağıda dürüstçe not ettim).
+  için ödül kaydedilmedi. Daha alçak bir rol seç." (in R3/R4 it had zero hits.)
+  But this text is not on the `reward_add` page, it is in the error examples section; there is still no prior warning on the page itself (I noted this honestly below).
 
-Kalan sürtünmeler: `room-setup` detay sayfası hâlâ kayıt-sonrası ✅ kapanışı
-basmıyor (setup yolu telafi ediyor); `suggest approve/consider/deny/send`
-sayfalarında örnek sonuç hiç yok (bu tur yeni varyasyonda ölçtüm).
+Remaining friction: the `room-setup` detail page still does not print the post-registration ✅ closing
+(the setup path compensates); on the `suggest approve/consider/deny/send`
+pages there is no example result at all (I measured this in a new variation this round).
 
-Ortak başlangıç varsayımlarım R1–R4 ile aynı: TR sunucu, #duyurular / #öneriler
-kanalları benim varsayımım, bot söylemiyor.
+My shared starting assumptions are the same as in R1–R4: a TR server, #duyurular / #öneriler
+channels are my assumption; the bot does not say this.
 
 ---
 
-## Bölüm A — R4 Kısmi'sinin tekrarı: V2 (R4) Seviye ödül rolünü kaldırma
+## Section A — Repeating R4's Partial: V2 (R4) Removing the level reward role
 
-**Değişiklik (R4'teki hâliyle aynı):** Tanımlı bir seviye ödülünü kaldırmak
-istiyorum (yanlış seviyeye bağladığım rolü geri alacağım).
+**Change (same as in R4):** I want to remove a defined level reward
+(I will take back a role I attached to the wrong level).
 
-**Adım adım izim:**
-1. `level reward_list` sayfasında ödülleri gördüm: "**Seviye Rol Ödülleri** -
-   • **Seviye 10** ➡️ <@&4003> - • **Seviye 20** ➡️ <@&4002>". Kaldırılacak
-   seviyeyi buradan seçebiliyorum.
-2. `level reward_remove` sayfasını açtım: "Bir seviyenin rol ödülünü kaldırır.",
-   imza "`f.level [reward_remove|remove_reward] [level]`", "`level`: Ödülü
+**My step-by-step trace:**
+1. `level reward_list` page I saw the rewards: "**Seviye Rol Ödülleri** -
+   • **Seviye 10** ➡️ <@&4003> - • **Seviye 20** ➡️ <@&4002>". I can choose the level to be removed from here.
+2. `level reward_remove` page I opened: "Bir seviyenin rol ödülünü kaldırır.",
+   signature "`f.level [reward_remove|remove_reward] [level]`", "`level`: Ödülü
    kaldırılacak seviye".
-3. Bu kez sayfa kapanışla bitiyor: "**Rol Ödülü Kaldırıldı** - Seviye **10**
-   için tanımlı rol ödülü silindi." R4'teki "sayfa describe ile bitiyor"
-   takılmam kalktı; listeyi yeniden kontrol etmek zorunda değilim.
+3. This time the page ends with a closing: "**Rol Ödülü Kaldırıldı** - Seviye **10**
+   için tanımlı rol ödülü silindi." My sticking point in R4, "sayfa describe ile bitiyor"
+   is gone; I no longer have to re-check the list.
 
-**Sonuç — Tamamlandı (2/2).** R4: Kısmi → R5: Tamamlandı.
-Görev kaydı: Adımlar: 2 (optimal: 2) — sapma: 0 | Yanlış yol: 0 | 0 bilgiyle: Evet — komut, alan ve kapanış metinde var.
-**Takılmam:** yok (R4'teki takılma bu turda kalktı).
-**Kanıt:** "**Rol Ödülü Kaldırıldı**" / "Seviye **10** için tanımlı rol ödülü silindi."
+**Result — Completed (2/2).** R4: Partial → R5: Completed.
+Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 information: Yes — the command, field, and closing are in the text.
+**My sticking point:** none (the R4 sticking point is gone this round).
+**Evidence:** "**Rol Ödülü Kaldırıldı**" / "Seviye **10** için tanımlı rol ödülü silindi."
 
 ---
 
-## Bölüm B — R4 sürtünmelerinin yeniden ölçümü
+## Section B — Re-measuring the R4 friction points
 
-### B1. `form sil` özeti + fixture'ı (R4 sürtünme 2 → kapandı)
+### B1. `form sil` summary + fixture (R4 friction 2 → closed)
 
-1. Form grubunun alt komut listesinde artık doğru özet var: "`form sil` - Bir
+1. The correct summary is now in the form group's subcommand list: "`form sil` - Bir
    formu ve sorularını veritabanından siler" (R4: "Belirtilen metin kanalını
    kalıcı olarak siler").
-2. `f.form sil` sayfasını açtım: imza "`f.form [sil|delete] <form_id>`",
+2. `f.form sil` page I opened: signature "`f.form [sil|delete] <form_id>`",
    "`form_id`: Silinecek formun ID'si (yazarken öneriler görünür)".
-3. Kapanış fixture'ı bu kez var: "**🗑️ Form Silindi** - `mod-1` ID'li form
+3. The closing fixture is present this time: "**🗑️ Form Silindi** - `mod-1` ID'li form
    veritabanından kaldırıldı. - Form: `mod-1` — Moderatör Alım Formu".
 
-**Sonuç:** Sürtünme kapandı. Formunu silmek isteyen kullanıcı artık doğru
-komuta gidiyor ve işlemin bittiğini sayfadan okuyabiliyor.
-**Kanıt:** "Bir formu ve sorularını veritabanından siler" / "**🗑️ Form Silindi**".
+**Result:** The friction is closed. A user who wants to delete their form now goes to the correct
+command and can read on the page that the operation is finished.
+**Evidence:** "Bir formu ve sorularını veritabanından siler" / "**🗑️ Form Silindi**".
 
-### B2. `f.form_create` kısayol sayfası (R4 sürtünme 3 → kapandı)
+### B2. `f.form_create` shortcut page (R4 friction 3 → closed)
 
-1. Kısayol sayfasını açtım: "**📝 form_create 📝** - Yeni bir özel form
+1. I opened the shortcut page: "**📝 form_create 📝** - Yeni bir özel form
    oluşturur (metin kısayolu)" (R4: "Creates a new custom form (prefix
    shortcut).").
-2. İmzası ana sayfayla aynı ebeveynli biçim: "f.[form_create|form_olustur]
+2. Its signature is in the same parent form as the main page: "f.[form_create|form_olustur]
    <form_id> <baslik> <form_turu> <soru_1> ...".
-3. Kapanış artık ana sayfayla aynı: "**✅ Form Oluşturuldu** - **Moderatör
+3. The closing is now the same as the main page: "**✅ Form Oluşturuldu** - **Moderatör
    Alım Formu** formu başarıyla oluşturuldu. Formu göndermek için
-   `/form mesaj` komutunu kullanın." (R4: jenerik "`form_create`
+   `/form mesaj` komutunu kullanın." (R4: the generic "`form_create`
    çalıştırıldı; sonuç gösterildi.").
 
-**Sonuç:** Sürtünme kapandı; kısayol yolu da akışın devamını (form mesaj)
-söylüyor.
+**Result:** The friction is closed; the shortcut path also tells the continuation of the flow (form mesaj).
 
-### B3. `form mesaj` özeti (R4 sürtünme 6 → kapandı)
+### B3. `form mesaj` summary (R4 friction 6 → closed)
 
-1. `f.form mesaj` sayfasını açtım: "Form tetik mesajını bu kanala gönderir"
+1. `f.form mesaj` page I opened: "Form tetik mesajını bu kanala gönderir"
    (R4: "Posts the form trigger message to the channel.").
-2. Kapanış fixture'ı da var: "**✅ Form Mesajı Gönderildi** - `mod-1` ID'li
+2. The closing fixture is also present: "**✅ Form Mesajı Gönderildi** - `mod-1` ID'li
    formun butonu <#2002> kanalına gönderildi."
 
-**Sonuç:** Sürtünme kapandı. P5-3 akışının devamı bu sayfada Türkçe anlatılıyor.
+**Result:** The friction is closed. The continuation of the P5-3 flow is described in Turkish on this page.
 
-### B4. Rol hiyerarşi uyarısı (R4 sürtünme 5 → kısmen kapandı)
+### B4. Role hierarchy warning (R4 friction 5 → partly closed)
 
-1. `level reward_add` sayfasını yine baştan sona taradım: "Bir seviye için
-   rol ödülü tanımlar.", imza "`f.level [reward_add|add_reward|reward]
-   [level] [role]`", describe'lar "`level`: Ödülün verileceği seviye" /
-   "`role`: Seviyede verilecek rol", örnek sonuç "**Rol Ödülü Tanımlandı**".
-   Sayfada botun rol verip veremeyeceğine dair ön uyarı hâlâ tek satır yok.
-2. Ama bu tur metnin tamamında hiyerarşi dalını buldum (hata örnekleri
-   bölümünde): "### Rol botun üstündeyken (ödül kaydedilemezken) -
+1. `level reward_add` page again from start to finish: "Bir seviye için
+   rol ödülü tanımlar.", signature "`f.level [reward_add|add_reward|reward]
+   [level] [role]`", the describes are "`level`: Ödülün verileceği seviye" /
+   "`role`: Seviyede verilecek rol", example result "**Rol Ödülü Tanımlandı**".
+   There is still not a single line of upfront warning on the page about whether the bot can grant the role or not.
+2. But this round I found the hierarchy branch in the full text (in the error examples
+   section): "### Rol botun üstündeyken (ödül kaydedilemezken) -
    **❌ Rol Botun Üstünde** - <@&4003> rolü botun en üst rolünün üstünde
    (veya aynı seviyede); bot bu rolü veremediği için ödül kaydedilmedi.
-   Daha alçak bir rol seç." R2'den beri (üç tur) sıfır isabetti; artık hata
-   anında kullanıcı neden reddedildiğini ve ne yapacağını okuyabiliyor.
+   Daha alçak bir rol seç." It had zero hits since R2 (three rounds); now, at the moment of error, the user can read why they were rejected and what to do next.
 
-**Sonuç:** Kısmen kapandı. Hata anı metni var; ön-bilgilendirme (rolü
-seçmeden önce "botun üstündeki rol verilemez" notu) `reward_add` sayfasında
-hâlâ yok. P5-4 ana görev puanı değişmedi (kayıt onayı zaten vardı); sürtünme
-olarak kaydettim.
+**Result:** Partly closed. The error-moment text exists; upfront information (before choosing the role, the "botun üstündeki rol verilemez" note) is still missing on the `reward_add` page.
+The main P5-4 task score did not change (the registration confirmation was already there); I recorded it
+as friction.
 
-### B5. `room-setup` detay sayfası kapanışı (R4 sürtünme 4 → açık kaldı)
+### B5. `room-setup` detail page closing (R4 friction 4 → remained open)
 
-1. Doğrudan `f.room-setup` detay sayfasını açtım: fixture iki yolu basıyor:
+1. I opened the `f.room-setup` detail page directly: the fixture prints both paths:
    "**🎙️ Özel Ses Odası Kurulumu** - **Hızlı Kurulum** ile anında gerekli
    kategoriyi ve kanalı oluşturabilirsiniz. / Var olan bir ses kanalını
    ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz. /
    Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik
    oluşturulur. / Mevcut Kanal: Hazır bir ses kanalını hub olarak
-   seçebilirsiniz." ve sayfa burada bitiyor; R4'teki hâliyle aynı.
-2. Setup yolundaki kayıt-sonrası ekran kapanışı yine basıyor: "✅ Özel
+   seçebilirsiniz." and the page ends there; it is the same as in R4.
+2. The post-registration screen closing on the setup path prints again: "✅ Özel
    kurulum tamamlandı! **Hub Kanalı:** <#2001> **Kategori:** <#2002>".
 
-**Sonuç:** Sürtünme açık. Detay sayfasından gelen kullanıcı yolu ayırt
-edebiliyor ama bittiğini o sayfadan okuyamıyor; kapanış yalnız setup
-yolunda. P5-2 ana görevimi yine kesmedi (yolumu setup'a çevirdim), puanı
-aynı bıraktım ama bu, son ölçümde hâlâ açık tek ana sürtünme.
+**Result:** The friction is open. A user coming from the detail page can tell the paths apart
+but cannot read on that page that it is finished; the closing is only on the setup
+path. It still did not interrupt my main P5-2 task (I turned my path to setup), I left the score
+the same, but this is still the only open major friction in the final measurement.
 
 ---
 
-## Bölüm C — Ana görevlerin v5 yüzeyinde regresyon doğrulaması (kısa)
+## Section C — Regression verification of the main tasks on the v5 surface (short)
 
-R4'te Tamamlandı olan yedi ana görevin her birini v5 yüzeyinde tek alıntıyla
-tekrar doğruladım; puanlar değişmedi:
+I re-verified each of the seven main tasks that were Completed in R4 on the v5 surface with a single quotation;
+the scores did not change:
 
-- **P5-1 Çekiliş başlatma — Tamamlandı (2/2).** Panel iç akışı Bölüm 4'te:
+- **P5-1 Starting a giveaway — Completed (2/2).** The panel's internal flow is in Section 4:
   "Süre — Örn: 10m, 2h, 30s, 1d (birimsiz sayı dakika demektir)", "Ödül —
-  Örn: Nitro, 1000 puan...", "✅ Onayla ve Başlat". Detay fixture'ı:
+  Örn: Nitro, 1000 puan...", "✅ Onayla ve Başlat". The detail fixture:
   "süre ve ödülü formda yazın, onayın ve çekiliş başlasın".
-- **P5-2 Özel ses odası — Tamamlandı (2/2).** Setup kayıt-sonrası:
+- **P5-2 Private voice room — Completed (2/2).** Setup post-registration:
   "✅ Özel kurulum tamamlandı! **Hub Kanalı:** <#2001> **Kategori:**
-  <#2002>". (Detay sayfası kapanışı B5'te açık sürtünme.)
-- **P5-3 Form oluşturma — Tamamlandı (2/2).** "**✅ Form Oluşturuldu** -
+  <#2002>". (The detail-page closing is the open friction in B5.)
+- **P5-3 Creating a form — Completed (2/2).** "**✅ Form Oluşturuldu** -
   **Moderatör Alım Formu** formu başarıyla oluşturuldu. Formu göndermek
   için `/form mesaj` komutunu kullanın."
-- **P5-4 Seviye ödül rolü — Tamamlandı (2/2).** "**Rol Ödülü Tanımlandı** -
-  Seviye **10** ödülü <@&4003> olarak ayarlandı." (Hiyerarşi dalı B4.)
-- **P5-5 Çekilişi erken bitirme — Tamamlandı (2/2).** "`f.giveaway end
+- **P5-4 Level reward role — Completed (2/2).** "**Rol Ödülü Tanımlandı** -
+  Seviye **10** ödülü <@&4003> olarak ayarlandı." (The hierarchy branch is in B4.)
+- **P5-5 Ending a giveaway early — Completed (2/2).** "`f.giveaway end
   <message_id>`" / "**🎊 ÇEKİLİŞ SONA ERDİ** - Ödül: **Nitro** -
   Kazanan(lar): <@1003>".
-- **P5-6 Öneri düzeni — Tamamlandı (2/2).** "✅ **Öneri Kanalı Ayarlandı**
+- **P5-6 Suggestion setup — Completed (2/2).** "✅ **Öneri Kanalı Ayarlandı**
   - Öneri panosu artık <#2001> kanalı."
-- **P5-7 En aktif üyeler — Tamamlandı (2/2).** "**🏆 XP Liderlik Tablosu** -
+- **P5-7 Most active members — Completed (2/2).** "**🏆 XP Liderlik Tablosu** -
   **#1** mayasem — `1.250 XP`".
 
 ---
 
-## Varyasyon 1 (YENİ, R5) — P5-6 varyantı: gelen öneriyi onaylama
+## Variation 1 (NEW, R5) — P5-6 variant: approving an incoming suggestion
 
-**Değişiklik (benim üretimim):** Önceki turlarda yalnız öneri kanalını
-kurdum. Bu kez kanalda bekleyen bir üyem önerisi var; onu inceleyip
-onaylamak ve sahibine not bırakmak istiyorum.
+**Change (my own creation):** In previous rounds I only set up the suggestion channel.
+This time a member suggestion is waiting in the channel; I want to review it,
+approve it, and leave a note for its owner.
 
-**Adım adım izim:**
-1. `suggest` grubunun alt komut listesinde onay yolunu gördüm: "`suggest
-   approve` - Bir öneriyi onaylar." (yanında `consider` ve `deny` de var).
-2. `f.suggest approve` sayfasını açtım: imza "`f.suggest approve
-   [suggestion_id] [reason]`", alanlar "`suggestion_id`: Onaylanacak
+**My step-by-step trace:**
+1. `suggest` group's subcommand list I saw the approval path: "`suggest
+   approve` - Bir öneriyi onaylar." (next to it there are also `consider` and `deny`).
+2. `f.suggest approve` page I opened: signature "`f.suggest approve
+   [suggestion_id] [reason]`", fields "`suggestion_id`: Onaylanacak
    önerinin numarası (yazarken öneriler gelir)" / "`reason`: Öneri
-   sahibine gösterilecek yetkili notu (opsiyonel)". İd ve not alanları
-   yeterince açık; önerimi seçtim, notumu yazdım.
-3. **Takıldım:** Sayfada örnek sonuç bölümü hiç yok — describe listesiyle
-   bitiyor. Önerinin onaylandığını, notun sahibine gittiğini söyleyen tek
-   satır bulamadım. `suggest channel` sayfasındaki gibi "✅ ..." kapanışı
-   burada yok; onayladım mı onaylamadım mı, yüzeyden doğrulayamıyorum.
-   Aynı eksik `consider`, `deny` ve `send` sayfalarında da var (dördü de
-   describe ile bitiyor).
+   sahibine gösterilecek yetkili notu (opsiyonel)". The id and note fields
+   are clear enough; I chose my suggestion, wrote my note.
+3. **I got stuck:** There is no example-result section on the page at all — it
+   ends with the describe list. I found no single line saying the suggestion was
+   approved or that the note went to its owner. Like on the `suggest channel` page, the closing like the "✅ ..." is missing here; whether I approved it or not, I cannot verify it from the surface.
+   The same omission is also on the `consider`, `deny` and the `send` pages (all four
+   end with describe).
 
-**Sonuç — Kısmi (1/2).** Çekirdek (onay komutu, id/not alanları) var;
-ikincil kriter (onayın gerçekleştiğini gösteren kapanış) yok.
-Görev kaydı: Adımlar: 2 (optimal: 2) — sapma: 0 | Yanlış yol: 0 | 0 bilgiyle: Kısmen — komut ve alanlar metinde var; onayın gerçekleştiğini doğrulayan kapanış metni yok.
-**Takılmam:** "Burada takıldım: '`suggest approve` sayfası describe ile bitiyor — onayladım mı, notum gitti mi, bittiğini söyleyen tek satır yok.'"
-**Kanıt:** Çekirdek için "`suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)"; kapanış için kanıt yok (sayfada örnek sonuç bölümü bulunmuyor).
+**Result — Partial (1/2).** The core (the approval command, the id/note fields) exists;
+the secondary criterion (a closing showing the approval took place) does not.
+Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 information: Partly — the command and fields are in the text; there is no closing text confirming the approval took place.
+**My sticking point:** "Burada takıldım: '`suggest approve` sayfası describe ile bitiyor — onayladım mı, notum gitti mi, bittiğini söyleyen tek satır yok.'"
+**Evidence:** For the core, "`suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)"; for the closing there is no evidence (no example-result section is found on the page).
 
 ---
 
-## Varyasyon 2 (YENİ, R5) — P5-7 varyantı: ses süresi liderliği
+## Variation 2 (NEW, R5) — P5-7 variant: voice-time leadership
 
-**Değişiklik (benim üretimim):** Önceki turlarda hep XP sıralamasına
-baktım. Bu kez "en aktif"i ses kanallarında vakit geçirme üzerinden
-ölçmek istiyorum; etkinlik ödülünü ses liderine vermek istiyorum.
+**Change (my own creation):** In previous rounds I always looked at the XP ranking.
+This time I want to measure "en aktif" by time spent in voice channels;
+I want to give the event reward to the voice leader.
 
-**Adım adım izim:**
-1. `leaderboard` grup sayfasında iki yolu gördüm: "`leaderboard voice` -
+**My step-by-step trace:**
+1. `leaderboard` group page I saw two paths: "`leaderboard voice` -
    Ses süresi liderlik tablosunu gösterir." / "`leaderboard xp` - XP
-   liderlik tablosunu gösterir." ve üst özet: "XP ve ses süresi liderlik
+   liderlik tablosunu gösterir." and the summary at the top: "XP ve ses süresi liderlik
    tablolarını gösterir: /leaderboard xp veya /leaderboard voice".
-   Para sıralaması diye bir seçenek yok; bu sayfada XP ile sesin ayrı
-   olduğu açık, karıştırmadım.
-2. "`/leaderboard voice`" dedim; tablo önümde: "**🏆 Ses Süresi Liderlik
+   There is no money-ranking option; on this page it is clear that XP and voice are separate,
+   I did not confuse them.
+2. I said "`/leaderboard voice`"; the table was in front of me: "**🏆 Ses Süresi Liderlik
    Tablosu** - **#1** deniz — `12s 30dk` - **#2** alex — `9s 15dk` -
    **#3** mayasem — `7s 05dk`".
 
-**Sonuç — Tamamlandı (2/2).**
-Görev kaydı: Adımlar: 2 (optimal: 2) — sapma: 0 | Yanlış yol: 0 | 0 bilgiyle: Evet — iki sıralama türü de adı ve içeriğiyle metinde var.
-**Kanıt:** "`leaderboard voice` - Ses süresi liderlik tablosunu gösterir." / "**#1** deniz — `12s 30dk`".
-**Takılmam:** yok.
+**Result — Completed (2/2).**
+Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 information: Yes — both ranking types are in the text by name and content.
+**Evidence:** "`leaderboard voice` - Ses süresi liderlik tablosunu gösterir." / "**#1** deniz — `12s 30dk`".
+**My sticking point:** none.
 
 ---
 
-## Karşılaştırma tablosu (R1 → R2 → R3 → R4 → R5)
+## Comparison table (R1 → R2 → R3 → R4 → R5)
 
-| Görev | R1 | R2 | R3 | R4 | R5 | Ne değişti? |
+| Task | R1 | R2 | R3 | R4 | R5 | What changed? |
 |---|---|---|---|---|---|---|
-| P5-1 Çekiliş başlatma | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 Tamamlandı | **2 Tamamlandı** | Panel iç akışı + detay fixture'ı v5'te de aynen duruyor (regresyon yok). |
-| P5-2 Özel ses odası | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 Tamamlandı | **2 Tamamlandı** | Setup yolu ✅ kapanışı duruyor; detay sayfası kapanışı hâlâ yok (B5, tek açık ana sürtünme). |
-| P5-3 Form oluşturma | 1 Kısmi | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | **2 Tamamlandı** | `form_create` kısayolu ve `form mesaj` artık TR + aynı kapanışları basıyor (B2/B3). |
-| P5-4 Seviye ödül rolü | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 Tamamlandı | **2 Tamamlandı** | Hiyerarşi hata dalı metni geldi (B4); `reward_add` sayfasında ön uyarı hâlâ yok. |
-| P5-5 Çekilişi erken bitirme | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 Tamamlandı | **2 Tamamlandı** | Liste ID'si + kazanan fixture'ı v5'te duruyor. |
-| P5-6 Öneri düzeni | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 Tamamlandı | **2 Tamamlandı** | Kanal-set onayı duruyor; ama öneri *inceleme* sayfalarının kapanışı yok (V1-R5). |
-| P5-7 En aktif üyeler | 0 Başarısız | 0 Başarısız | 2 Tamamlandı | 2 Tamamlandı | **2 Tamamlandı** | XP tablosu duruyor; ses tablosu da bu tur varyasyonda doğrulandı. |
-| V (R3): P5-5 reroll | — | — | 2 Tamamlandı | — | — (koşulmadı) | R3'te ölçtüm; sonraki turlarda tekrar koşmadım. |
-| V (R3): P5-3 rol seçim formu | — | — | 1 Kısmi | 2 Tamamlandı | — (koşulmadı) | R4'te kapandı; bu tur tekrar koşmadım. |
-| V1 (R4): P5-2 hızlı kurulum | — | — | — | 2 Tamamlandı | — (koşulmadı) | R4'te ölçtüm. |
-| V2 (R4): P5-4 ödül kaldırma | — | — | — | 1 Kısmi | **2 Tamamlandı** (yeniden koşu) | `reward_remove` kapanış fixture'ı geldi (Bölüm A). |
-| V1 (R5 yeni): P5-6 öneri onaylama | — | — | — | — | 1 Kısmi | `suggest approve` sayfasında örnek sonuç/kapanış yok. |
-| V2 (R5 yeni): P5-7 ses liderliği | — | — | — | — | 2 Tamamlandı | `leaderboard voice` tablosu fixture'ıyla geldi. |
+| P5-1 Starting a giveaway | 1 Partial | 1 Partial | 2 Completed | 2 Completed | **2 Completed** | The panel's internal flow + detail fixture remain exactly as in v5 (no regression). |
+| P5-2 Private voice room | 1 Partial | 1 Partial | 2 Completed | 2 Completed | **2 Completed** | The setup path ✅ closing remains; the detail-page closing is still missing (B5, the only open major friction). |
+| P5-3 Creating a form | 1 Partial | 1 Partial | 1 Partial | 2 Completed | **2 Completed** | The `form_create` shortcut and `form mesaj` are now TR + print the same closings (B2/B3). |
+| P5-4 Level reward role | 1 Partial | 1 Partial | 2 Completed | 2 Completed | **2 Completed** | The hierarchy error-branch text arrived (B4); there is still no upfront warning on the `reward_add` page. |
+| P5-5 Ending a giveaway early | 1 Partial | 1 Partial | 2 Completed | 2 Completed | **2 Completed** | The list ID + winner fixture remain in v5. |
+| P5-6 Suggestion setup | 1 Partial | 1 Partial | 2 Completed | 2 Completed | **2 Completed** | The channel-set confirmation remains; but the suggestion *review* pages have no closing (V1-R5). |
+| P5-7 Most active members | 0 Failed | 0 Failed | 2 Completed | 2 Completed | **2 Completed** | The XP table remains; the voice table was also verified in this round's variation. |
+| V (R3): P5-5 reroll | — | — | 2 Completed | — | — (not run) | I measured it in R3; I did not re-run it in later rounds. |
+| V (R3): P5-3 role-selection form | — | — | 1 Partial | 2 Completed | — (not run) | It closed in R4; I did not re-run it this round. |
+| V1 (R4): P5-2 quick setup | — | — | — | 2 Completed | — (not run) | I measured it in R4. |
+| V2 (R4): P5-4 reward removal | — | — | — | 1 Partial | **2 Completed** (re-run) | The `reward_remove` closing fixture arrived (Section A). |
+| V1 (R5 new): P5-6 suggestion approval | — | — | — | — | 1 Partial | There is no example result/closing on the `suggest approve` page. |
+| V2 (R5 new): P5-7 voice leadership | — | — | — | — | 2 Completed | The `leaderboard voice` table arrived with its fixture. |
 
-**Ana görevler toplamı: R5 = 14 / 14 = %100 (R1: 6/14 %43 → R2: 6/14 %43 → R3: 13/14 %93 → R4: 14/14 %100 → R5: 14/14 %100).** Bu tur koşulan varyasyonlar ana göreve sayılmaz: yeniden koşulan ödül kaldırma 2/2, yeni varyasyonlar 3/4.
+**Main tasks total: R5 = 14 / 14 = 100% (R1: 6/14 43% → R2: 6/14 43% → R3: 13/14 93% → R4: 14/14 100% → R5: 14/14 100%).** The variations run this round do not count toward the main tasks: the re-run reward removal 2/2, the new variations 3/4.
 
-Sayının R4'ten R5'e aynı kalması regresyon olmadığı anlamına geliyor: yedi
-ana görevin her biri v5 yüzeyinde kendi sayfasındaki komuta-özel sonuç
-alıntısıyla tekrar doğrulandı. Hiçbir Kısmi/Başarısız işi başarılı
-yazmadım: `suggest approve` kapanışı olmadığı için dürüstçe Kısmi kaldı;
-`room-setup` detay kapanışının ve `reward_add` ön-uyarısının hâlâ
-olmadığını ayrıca not ettim. Ship kararına kanıt olarak özetim: ana
-görevlerin tamamı 0 bilgiyle tamamlanabiliyor; kalan eksikler bir detay
-sayfası kapanışı (room-setup), bir ön-uyarı satırı eksikliği (reward_add)
-ve öneri inceleme sayfalarındaki kapanış yokluğu (approve/consider/deny/
-send) — üçü de görevleri kırmıyor, ikincil doğrulama adımlarını zorlaştırıyor.
+The number staying the same from R4 to R5 means there is no regression: each of the seven
+main tasks was re-verified on the v5 surface with a command-specific result
+quotation on its own page. I did not write any Partial/Failed job up as successful: the `suggest approve` closing was missing, so it honestly remained Partial;
+the `room-setup` detail closing and the `reward_add` upfront warning are still missing — I noted that separately. My summary as evidence for the ship decision: all of the
+main tasks can be completed with 0 information; the remaining gaps are a detail-
+page closing (room-setup), a missing upfront-warning line (reward_add),
+and the absence of closings on the suggestion review pages (approve/consider/deny/
+send) — none of the three breaks the tasks; they make secondary verification steps harder.
 
-## Kalan takılma noktaları (alıntılı, R5'te hâlâ geçerli)
+## Remaining sticking points (with quotations, still valid in R5)
 
-1. **`suggest approve` (ve consider/deny/send) kapanışı yok (yeni):**
+1. **`suggest approve` (and consider/deny/send) has no closing (new):**
    "Sayfa describe ile bitiyor — onayladım mı, notum gitti mi, bittiğini
-   söyleyen tek satır yok." (V1-R5) — `suggest channel`'de fixture var
-   ("✅ Öneri Kanalı Ayarlandı"), inceleme komutlarında yok; asimetri
-   kullanıcıyı sonucu başka yerden kontrol etmeye zorluyor.
-   R4'teki `reward_remove` asimetrisinin aynısı, bu turda kapandığını
-   gördüğüm örüntü burada açık duruyor.
-2. **`room-setup` detay fixture'ında kapanış yok (R4'ten açık kaldı):**
-   Detay sayfası iki yolu basıyor ama "✅ Özel kurulum tamamlandı!"
-   yalnız setup yolundaki kayıt-sonrası ekranda. Detay sayfasından gelen
-   kullanıcı bittiğini o sayfadan okuyamıyor (görevimi kesmedi, yolumu
-   setup'a çevirdim).
-3. **`reward_add` sayfasında ön hiyerarşi uyarısı yok (kısmen kapandı):**
-   Hata anındaki metin artık var ("**❌ Rol Botun Üstünde** ... bot bu
-   rolü veremediği için ödül kaydedilmedi. Daha alçak bir rol seç.") ama
-   sayfanın kendisinde rol seçerken bu sınır söylenmiyor; kullanıcı
-   ancak reddedilince öğreniyor.
+   söyleyen tek satır yok." (V1-R5) — `suggest channel` has a fixture
+   ("✅ Öneri Kanalı Ayarlandı"), but the review commands have none; the asymmetry
+   forces the user to check the result somewhere else.
+   The same as the R4 `reward_remove` asymmetry, the pattern I saw closing this round remains open here.
+2. **`room-setup` detail fixture has no closing (remained open from R4):**
+   The detail page prints both paths but "✅ Özel kurulum tamamlandı!"
+   is only on the post-registration screen on the setup path. A user coming from the detail page
+   cannot read on that page that it is finished (it did not interrupt my task, I turned my path
+   to setup).
+3. **`reward_add` page has no upfront hierarchy warning (partly closed):**
+   The text at the error moment is now present ("**❌ Rol Botun Üstünde** ... bot bu
+   rolü veremediği için ödül kaydedilmedi. Daha alçak bir rol seç.") but
+   this limit is not stated on the page itself while choosing a role; the user learns it
+   only when rejected.
 
-Öncelik önerim: önce `suggest approve/consider/deny/send` sayfalarına
-`reward_remove`'da yapılan gibi gerçek kapanış fixture'ları; sonra
-`room-setup` detay fixture'ına ✅ satırı; en sonda `reward_add` sayfasına
-tek satırlık ön uyarı. R4'teki altı sürtünmenin dördü bu turda alıntıyla
-kapandı (reward_remove kapanışı, form sil özeti+fixture'ı, form_create
-kısayolu, form mesaj özeti+fixture'ı); hiyerarşi uyarısı hata-anı
-metniyle kısmen kapandı; kalan Kısmi tam olarak `suggest approve`
-kapanışının yokluğundan geliyor.
+My priority suggestion: first, real closing fixtures for the `suggest approve/consider/deny/send` pages, like the one made on `reward_remove`; then a ✅ line in the `room-setup` detail fixture; finally a one-line upfront warning on the `reward_add` page. Four of R4's six friction points closed this round with quotations (the reward_remove closing, the form sil summary+fixture, the form_create shortcut, the form mesaj summary+fixture); the hierarchy warning partly closed with error-moment text; the remaining Partial comes exactly from the absence of the `suggest approve`
+closing.

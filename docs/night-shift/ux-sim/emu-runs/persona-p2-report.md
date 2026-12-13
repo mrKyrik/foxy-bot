@@ -1,173 +1,171 @@
-# P2 — Sunucu Sahibi: Canlı Emülatör Oturumu Raporu
+# P2 — Server Owner: Live Emulator Session Report
 
-- **Persona:** p2 (Sunucu Sahibi, sıfır bilgi)
-- **Oturum:** emu-3, `persona_id="p2"`, `locale="tr"`, sunucu `http://127.0.0.1:8799`
-- **Başlangıç bilgim:** Bir Discord sunucusunda `f.help` ve `f.tur` komutları olduğunu biliyorum
-  (birisi söyledi) ve botun bir Discord botu olduğunu. Kaynak kodu okumadım.
-- **Koşulan senaryolar (yönetici eşlemesi):** Y3 log kurulumu, Y4 yetkisiz panel denemesi,
-  G7 ticket akışı, G12 dil değiştirme.
-- **Aksiyon sayısı:** 29 (mesaj + buton + seçim toplamı; ≥12 koşulu sağlandı)
-- **Not:** Bu rapordaki alıntılar emülatör STATE çıktısındandır. "Yetkiniz yok" tipi
-  retlerde emülatördeki p2 oturumunun yetki tohumu (rol/yetki) ile gerçek bot davranışı
-  birbirinden ayrılamaz; persona gözüyle görülen aynen kaydedildi, kök neden iddiası yapılmadı.
+- **Persona:** p2 (Server Owner, zero knowledge)
+- **Session:** emu-3, `persona_id="p2"`, `locale="tr"`, server `http://127.0.0.1:8799`
+- **What I knew at the start:** I know that the `f.help` and `f.tur` commands exist on a Discord server
+  (someone told me) and that the bot is a Discord bot. I did not read the source code.
+- **Scenarios run (manager mapping):** Y3 log setup, Y4 unauthorized panel attempt,
+  G7 ticket flow, G12 language switching.
+- **Action count:** 29 (messages + buttons + selections combined; the ≥12 condition was met)
+- **Note:** The quotes in this report are from the emulator STATE output. In "Yetkiniz yok"-style
+  rejections, the emulator p2 session's permission seed (role/permissions) cannot be separated from
+  real bot behaviour; what the persona saw was recorded as-is, and no root-cause claim was made.
 
-## Tur tur ne yaptım, neden (dış ses)
+## What I did, turn by turn, and why (external voice)
 
-1. **Açılış:** Kanal listesinde `#mod-log` ve `#ticketler` var ama komut uydurmayacağım.
-   Tek bildiğim `f.help`/`f.tur`; önce `f.help` yazdım. Yardım merkezi ve kategori
-   seçim menüsü geldi.
-2. **Y3 için keşif:** "Yönetim ve Ayarlar" kategorisini seçtim (log ayarı orada olabilir
-   diye). 1. sayfada ``f.db`` = "Veritabanı log sistemi paneli" gördüm ama kurulum mu
-   emin olamadım; "Sonraki" ile 2. sayfada ``f.log`` = "Log sistemi kurulum panelini açar"
-   ve ``f.[language|dil]`` = "Dil panelini açar (yalnızca size görünür)" satırlarını gördüm.
-3. **`f.log`:** Kurulum paneli açıldı: "Hızlı Kurulum ile tüm kanalları otomatik açabilir
+1. **Opening:** The channel list has `#mod-log` and `#ticketler`, but I will not invent a command.
+   The only things I know are `f.help`/`f.tur`; I wrote `f.help` first. The help centre and the category
+   selection menu appeared.
+2. **Exploration for Y3:** I selected the "Yönetim ve Ayarlar" category (the log setting might be there).
+   On page 1 I saw ``f.db`` = "Veritabanı log sistemi paneli", but I was not sure whether that was the setup;
+   with "Sonraki", on page 2 I saw the lines ``f.log`` = "Log sistemi kurulum panelini açar"
+   and ``f.[language|dil]`` = "Dil panelini açar (yalnızca size görünür)".
+3. **`f.log`:** The setup panel opened: "Hızlı Kurulum ile tüm kanalları otomatik açabilir
    veya Detaylı Ayarlar menüsünden tekli şalterleri ve kanal seçimlerini yönetebilirsiniz."
-   Senaryonun istediği hızlı kurulum olduğu için "✨ Hızlı Kurulum"a tıkladım →
+   Because the scenario called for the quick setup, I clicked "✨ Hızlı Kurulum" →
    **"Bu paneli kullanma yetkiniz yok."**
-4. **Tekrar deneme:** Paneli tekrar açıp "Mesaj Log" seçtim → aynı ret. Ret, hangi
-   yetkinin gerektiğini ve kime soracağımı söylemedi.
-5. **`f.help log`:** Yardım metninde "`f.help [command]` kullan" yazdığı için `f.help log`
-   yazdım. Alt komutlar listelendi: "`log set` - Bir log türü için kanal ayarlar
-   (türler: mesaj/message, ...)". `f.help log set` aynı listeyi verdi, parametre detayı vermedi.
-6. **`f.log set mesaj #mod-log`:** Kanal listesindeki `#mod-log` ile denedim → bot
-   "kaydedildi" demedi, kurulum panelini yeniden açtı. Ayarın uygulanıp uygulanmadığını
-   anlayamadım.
-7. **Y4 (yetkisiz deneme):** Açılış notunda "f.modpanel deneyin" yazıyordu; yazdım →
-   "❌ Yetki reddedildi" embed'i ve içinde yönlendirme (aşağıda). Önce "❓ Yardım"
-   butonuna tıkladım: "**Örnek kullanım:** `f.modpanel`" cevabı geldi. Sonra hatanın
-   dediği gibi `f.help modpanel` yazdım; sayfa komutu anlattı ama **yetki şartını listelemedi**.
-8. **G7 için keşif:** Ticket komutunu bilmiyorum. `f.help` → "Genel Araçlar" kategorisi →
-   sayfa 1 ve 2'de ticket yok. Kanallarda `#ticketler` olduğu ve yardımda
-   "`f.help [command]`" denebildiği için `f.help ticket` yazdım →
-   "🎫 TICKET 🎫 / Opens the support ticket setup panel." (açıklama İngilizce; oturum dili TR).
-9. **`f.ticket`:** "🎫 Ticket Sistemi Kurulumu" açıldı: "Destek Paneli Gönder butonuna
+4. **Trying again:** I opened the panel again and selected "Mesaj Log" → the same rejection. The rejection
+   did not say which permission was required or whom to ask.
+5. **`f.help log`:** Because the help text said to use "`f.help [command]` kullan", I wrote `f.help log`.
+   Subcommands were listed: "`log set` - Bir log türü için kanal ayarlar
+   (türler: mesaj/message, ...)". `f.help log set` gave the same list and no parameter details.
+6. **`f.log set mesaj #mod-log`:** I tried it with `#mod-log` from the channel list → the bot
+   did not say it was saved; it reopened the setup panel. I could not tell whether
+   the setting had been applied.
+7. **Y4 (unauthorized attempt):** The opening note said "f.modpanel deneyin"; I wrote it →
+   the "❌ Yetki reddedildi" embed, with guidance inside it (below). First I clicked the "❓ Yardım"
+   button: the reply "**Örnek kullanım:** `f.modpanel`" arrived. Then, as the error said, I wrote
+   `f.help modpanel`; the page explained the command but **did not list the permission requirement**.
+8. **Exploration for G7:** I do not know the ticket command. `f.help` → "Genel Araçlar" category →
+   no ticket on pages 1 and 2. Because `#ticketler` existed in the channels and "`f.help [command]`"
+   could be used in help, I wrote `f.help ticket` →
+   "🎫 TICKET 🎫 / Opens the support ticket setup panel." (description in English; session language TR).
+9. **`f.ticket`:** "🎫 Ticket Sistemi Kurulumu" opened: "Destek Paneli Gönder butonuna
    tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz."
-   "💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır" yazıyor ama
-   kategori/log/rol seçim menülerinde **seçenek listesi görünmedi** — seçim yapamadım.
-   "✨ Hızlı Kurulum"a tıkladım → **"Bu paneli kullanma yetkiniz yok."**
-10. **`f.ticket setup`:** Panel metnindeki bu yazımı denedim → panel yeniden açıldı,
-    gönderilmedi. "📩 Destek Paneli Gönder" butonuna tıkladım → aynı yetki reddi.
-    `f.help ticket setup` da alt komut listesi vermedi.
-11. **G12:** Yardım sayfa 2'de gördüğüm `f.language`'ı yazdım → "🌐 Dilin /
-    Şu an: **Türkçe** (tercihin) · Sunucu varsayılanı: **Türkçe**", Türkçe butonu
-    `Türkçe ✅` ve `[disabled]`, English aktif. English'e tıkladım → panel İngilizce oldu
-    ama onay iki satırlı ve çelişkili geldi (aşağıda). Gerçek değişimi yoklamak için
-    `f.ping` yazdım → hâlâ Türkçe: "Gecikme: **42ms**". Sonra Türkçe'ye geri tıkladım →
-    panel Türkçe'ye döndü, onay yine iki satırlı/çelişkili. Panelde ayrıca
-    "↩️ Önceki dile dön" / "Switch back to the previous language" geri-al butonu belirdi.
-12. **Tur yedeği:** Takıldığım log/ticket için tek bildiğim diğer yol olan `f.tur`'u açtım.
-    "Bilet" kategorisi vardı; girdim: "`/ticket` = Bilet sistemi bilgisi: nasıl bilet açılır,
+   It says "💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır", but
+   the category/log/role selection menus showed **no option list** — I could not make a selection.
+   I clicked "✨ Hızlı Kurulum" → **"Bu paneli kullanma yetkiniz yok."**
+10. **`f.ticket setup`:** I tried this spelling from the panel text → the panel reopened and
+    nothing was sent. I clicked the "📩 Destek Paneli Gönder" button → the same permission rejection.
+    `f.help ticket setup` also gave no subcommand list.
+11. **G12:** I wrote `f.language`, which I had seen on help page 2 → "🌐 Dilin /
+    Şu an: **Türkçe** (tercihin) · Sunucu varsayılanı: **Türkçe**", the Turkish button
+    `Türkçe ✅` and `[disabled]`, English active. I clicked English → the panel became English,
+    but the confirmation arrived in two lines and contradictory (below). To probe the real change
+    I wrote `f.ping` → still Turkish: "Gecikme: **42ms**". Then I clicked back to Turkish →
+    the panel returned to Turkish, and the confirmation was again two-line/contradictory. An undo button,
+    "↩️ Önceki dile dön" / "Switch back to the previous language", also appeared in the panel.
+12. **Tour fallback:** For the log/ticket I was stuck on, I opened `f.tur`, the only other route I knew.
+    There was a "Bilet" category; I entered it: "`/ticket` = Bilet sistemi bilgisi: nasıl bilet açılır,
     kimler yardımcı olur." "Örnekle Dene" → "Bu komut yalnızca bilgi gösterir. Bilet paneldeki
-    butona basılarak açılır." Yani üye bileti açmak, kanala gönderilmiş bir panele bağlı;
-    paneli gönderecek kurulum da yetki duvarına takıldı.
+    butona basılarak açılır." In other words, opening a member ticket depends on a panel posted in the channel;
+    posting that panel in setup hit the permission wall.
 
-## Senaryo sonuçları
+## Scenario results
 
-### Y3 — Log kurulumu (hızlı kurulum + kanal değiştirme)
+### Y3 — Log setup (quick setup + channel change)
 
-- **Sonuç: Başarısız** (keşif tamam, kurulum tamamlanamadı)
-- **Takılma noktası (alıntı):** "✨ Hızlı Kurulum" ve "Mesaj Log" seçimi ikisi de:
+- **Result: Failed** (exploration complete, setup could not be completed)
+- **Sticking point (quote):** Both the "✨ Hızlı Kurulum" and "Mesaj Log" selections:
   > "Bu paneli kullanma yetkiniz yok."
-  Ayrıca `f.log set mesaj #mod-log` onay vermeden paneli yeniden açtı; kanalın
-  ayarlanıp ayarlanmadığı belirsiz kaldı. `f.help log set` parametre şeklini vermedi.
-- **Beklediğim:** Hızlı kurulumun kanalları açması ve "kaydedildi" onayı; ret olursa
-  hangi yetkinin/rolün gerektiğinin ve kime soracağımın söylenmesi (modpanel hatasındaki gibi).
-- **0 bilgiyle çalışır mıydı:** **Hayır.** Komutu yardımda buldum ama yetki reddi
-  yönlendirici değil; hangi yetki, kimden istenir, belirsiz. Ayrıca bu oturumdaki
-  p2 personası kendini "sunucu sahibi" sayıyor ama panel butonları yine de reddediyor —
-  emülatörde yetki tohumu mu eksik, panel sahipliği kontrolü mü bozuk, persona olarak
-  ayırt edemedim. Gerçek Discord'da yeniden doğrulanmalı.
+  Also, `f.log set mesaj #mod-log` reopened the panel without confirmation; whether the channel
+  was set remained unclear. `f.help log set` did not give the parameter form.
+- **What I expected:** The quick setup to open the channels and a "saved" confirmation; if rejected,
+  to be told which permission/role is required and whom to ask (as in the modpanel error).
+- **Would it work with 0 knowledge:** **No.** I found the command in help, but the permission rejection
+  gives no direction; which permission, and from whom to request it, is unclear. Also, in this session the
+  p2 persona considers itself the "server owner", yet the panel buttons still reject it —
+  whether a permission seed is missing in the emulator or the panel ownership check is broken, as a persona I
+  could not distinguish. This must be re-verified on real Discord.
 
-### Y4 — Yetkisiz üye moderasyon panelini açmaya çalışır
+### Y4 — An unauthorized member tries to open the moderation panel
 
-- **Sonuç: Tamamlandı** (hata okundu ve yönlendirme izlendi)
-- **Hata metni (alıntı):**
+- **Result: Completed** (error read and guidance followed)
+- **Error text (quote):**
   > "❌ Yetki reddedildi — Bu komutu kullanabilmek için şu yetki(ler) gerekiyor:
   > `Üyeleri Zaman Aşımına Uğrat`. Bu yetki genellikle bir rolde bulunur; sende olması
   > gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.
   > Doğru kullanım için `f.help modpanel` yazabilirsiniz."
-  Üzerinde "❓ Yardım" butonu vardı; tıklayınca "**Örnek kullanım:** `f.modpanel` ... "
-  cevabı geldi. `f.help modpanel` sayfası komutu anlattı ama **yetki şartını tekrarlamadı**.
-- **Beklediğim:** Tek hata mesajı + gereken yetki + kime sorulacağı. Tam olarak bu geldi;
-  ekstra arama yapmadan ne yapacağımı bildim.
-- **0 bilgiyle çalışır mıydı:** **Evet.** Hata kendini açıklıyor, Yardım butonu da çalışıyor.
+  There was a "❓ Yardım" button on it; when clicked, the reply "**Örnek kullanım:** `f.modpanel` ... "
+  arrived. The `f.help modpanel` page explained the command but **did not repeat the permission requirement**.
+- **What I expected:** A single error message + the required permission + whom to ask. Exactly that arrived;
+  I knew what to do without extra searching.
+- **Would it work with 0 knowledge:** **Yes.** The error explains itself, and the Help button works too.
 
-### G7 — Ticket akışı (bilet aç, bekle, kapat)
+### G7 — Ticket flow (open a ticket, wait, close)
 
-- **Sonuç: Başarısız** (keşif kısmi; bilet açılamadı, doğal olarak kapatma da yok)
-- **Takılma noktaları (alıntılar):**
-  - Ticket, yardım kategorilerinde (Genel Araçlar 1-2. sayfa) görünmedi; ancak
-    `f.help ticket` ile bulundu. Bulunan açıklama TR oturumda İngilizceydi:
+- **Result: Failed** (partial exploration; no ticket could be opened, so naturally no closing either)
+- **Sticking points (quotes):**
+  - Ticket did not appear in the help categories (Genel Araçlar pages 1–2); it was found only
+    via `f.help ticket`. The description found was in English in a TR session:
     > "Opens the support ticket setup panel."
-  - Kurulum paneli açıldı ama "✨ Hızlı Kurulum" ve "📩 Destek Paneli Gönder" ikisi de:
+  - The setup panel opened, but both "✨ Hızlı Kurulum" and "📩 Destek Paneli Gönder":
     > "Bu paneli kullanma yetkiniz yok."
-  - "`f.ticket setup`" paneli göndermedi, kurulum panelini yeniden açtı.
-  - Paneldeki kategori/log/rol seçim menülerinde seçenek listesi görünmedi;
-    "Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır" denmesine rağmen
-    seçim yapılamadığı için Kaydet yolu da kapanmış göründü.
-  - Tur doğruladı: "Bu komut yalnızca bilgi gösterir. Bilet paneldeki butona basılarak
-    açılır." — yani kanalda önceden gönderilmiş panel yoksa üye yolu yok.
-- **Beklediğim:** Ya kanalda hazır destek paneli butonu (üyenin bileti açtığı yer) ya da
-  kurulum panelinden tek adımda panel gönderme + yetki reddinde "şu rol/yetki gerekir" açıklaması.
-- **0 bilgiyle çalışır mıydı:** **Hayır.** Yetki duvarı + panel yokluğu zinciri akışı
-  başından kilitledi. Y3'teki aynı "Bu paneli kullanma yetkiniz yok." mesajı burada da
-  hangi yetkinin gerektiğini söylemiyor.
+  - "`f.ticket setup`" did not send the panel; it reopened the setup panel.
+  - No option list appeared in the panel's category/log/role selection menus;
+    even though it says "Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır",
+    because no selection could be made, the Save route also looked closed.
+  - The tour confirmed: "Bu komut yalnızca bilgi gösterir. Bilet paneldeki butona basılarak
+    açılır." — i.e. if there is no previously posted panel in the channel, there is no member route.
+- **What I expected:** Either a ready support-panel button in the channel (where the member opens the ticket) or
+  one-step panel posting from the setup panel + a "this role/permission is required" explanation on permission rejection.
+- **Would it work with 0 knowledge:** **No.** The permission wall + missing panel chain locked the flow
+  from the start. The same "Bu paneli kullanma yetkiniz yok." message as in Y3 does not say here either
+  which permission is required.
 
-### G12 — Dil değiştirme (TR → EN → TR, her adımda dil doğrulama)
+### G12 — Language switching (TR → EN → TR, language check at each step)
 
-- **Sonuç: Tamamlandı** (panel dili her adımda değişti; onay metinlerinde tutarlılık sorunu var)
-- **Adım adım:**
-  - Başlangıç: "🌐 Dilin — Şu an: **Türkçe** (tercihin) · Sunucu varsayılanı: **Türkçe**";
-    aktif dil "Türkçe ✅" + `[disabled]`.
-  - English tıklaması: panel başlığı "🌐 Your language" oldu, "Currently: **English**
-    (your preference) · Server default: **Türkçe**". Onay:
+- **Result: Completed** (panel language changed at each step; there is a consistency problem in the confirmation texts)
+- **Step by step:**
+  - Start: "🌐 Dilin — Şu an: **Türkçe** (tercihin) · Sunucu varsayılanı: **Türkçe**";
+    active language "Türkçe ✅" + `[disabled]`.
+  - English click: the panel title became "🌐 Your language", "Currently: **English**
+    (your preference) · Server default: **Türkçe**". Confirmation:
     > "✅ Language set to English."
     > "✅ Dil Türkçe olarak ayarlandı."
-    İkinci satır Türkçe ve içeriği yanlış dili söylüyor.
-  - `f.ping` yoklaması: panel İngilizceyken bile cevap Türkçe kaldı: "Gecikme: **42ms**" —
-    dil tercihi bu cevaba yansımadı.
-  - Türkçe'ye dönüş tıklaması: panel "🌐 Dilin"e döndü. Onay yine iki satır:
+    The second line is Turkish and names the wrong language in its content.
+  - `f.ping` probe: even while the panel was in English, the reply stayed Turkish: "Gecikme: **42ms**" —
+    the language preference was not reflected in this reply.
+  - Click back to Turkish: the panel returned to "🌐 Dilin". The confirmation was again two lines:
     > "✅ Dil Türkçe olarak ayarlandı."
     > "✅ Language set to English."
-    İkinci satır bir önceki dili söylüyor — desen, ikinci satırın eski/başka locale'den
-    geldiğini düşündürdü.
-  - Panelde geri alma butonu da belirdi: "↩️ Önceki dile dön" (EN görünümde:
+    The second line names the previous language — the pattern suggested the second line came from an old/other locale.
+  - An undo button also appeared in the panel: "↩️ Önceki dile dön" (in EN view:
     "↩️ Switch back to the previous language").
-- **Beklediğim:** Onayın tek dilde ve seçtiğim dili söylemesi; diğer cevapların da
-  (en azından yaygın komutların) tercihe uyması.
-- **0 bilgiyle çalışır mıydı:** **Evet (panel yönetimi için).** Panel kendini anlatıyor:
-  aktif dil işaretli + disabled, geri al butonu var. Ama onaydaki çelişkili ikinci satır
-  ve `f.ping`'in Türkçe kalması, "dil gerçekten değişti mi?" sorusunu yanıtsız bıraktı.
+- **What I expected:** The confirmation in a single language, naming the language I chose; other replies too
+  (at least the common commands) following the preference.
+- **Would it work with 0 knowledge:** **Yes (for panel management).** The panel explains itself:
+  active language marked + disabled, undo button present. But the contradictory second confirmation line
+  and `f.ping` staying Turkish left the question "did the language actually change?" unanswered.
 
-## Özet tablo
+## Summary table
 
-| Senaryo | Sonuç | 0 bilgiyle çalışır mıydı? |
+| Scenario | Result | Would it work with 0 knowledge? |
 |---|---|---|
-| Y3 log kurulumu | Başarısız | Hayır — yetki reddi yönlendirici değil, `log set` onayı yok |
-| Y4 yetkisiz modpanel | Tamamlandı | Evet — hata yetkiyi + kime sorulacağını + `f.help modpanel` yolunu söylüyor |
-| G7 ticket akışı | Başarısız | Hayır — kurulum yetki duvarı, hazır panel yok, seçim menülerinde seçenek görünmedi |
-| G12 dil değişimi | Tamamlandı (sürtünmeli) | Evet — panel net; onay çift satırı çelişkili, `f.ping` dili değişmedi |
+| Y3 log setup | Failed | No — permission rejection gives no direction, no `log set` confirmation |
+| Y4 unauthorized modpanel | Completed | Yes — the error states the permission + whom to ask + the `f.help modpanel` route |
+| G7 ticket flow | Failed | No — setup permission wall, no ready panel, no options visible in selection menus |
+| G12 language change | Completed (with friction) | Yes — panel is clear; confirmation double line is contradictory, `f.ping` language did not change |
 
-## Çapraz bulgular
+## Cross-cutting findings
 
-1. **İki farklı yetki reddi biçimi:** `f.modpanel` hatası ("gerekli yetki + yöneticiden
-   iste + `f.help modpanel`") örnek nitelikte; buna karşın log/ticket kurulum panellerindeki
-   çıplak "Bu paneli kullanma yetkiniz yok." ne yetki ne kişi söylüyor. Sunucu sahibi
-   personasında bile bu mesaj gelince yol bitti.
-2. **İşaretli ama çalışmayan alt-komut yazımları:** `f.log set mesaj #mod-log` ve
-   `f.ticket setup`, açıklama metinlerinde geçerli yollar gibi sunuluyor ama onay vermeden
-   paneli yeniden açıyorlar. Persona "uygulandı mı?" sorusunu cevaplayamadı.
-3. **Yardım kategorizasyonu:** `ticket` yardım kategorilerinde görünmedi; `f.help ticket`
-   tahmini ile bulundu ve açıklaması TR oturumda İngilizce kaldı. `f.help log set` /
-   `f.help ticket setup` parametre/alt-komut detayı vermedi.
-4. **Dil onayı şablonu:** G12'de her iki yönde de onay, doğru satırın altında eski dili
-   söyleyen ikinci bir satır taşıdı; `f.ping` tercihten etkilenmedi.
-5. **Tur (`f.tur`) ikinci yol olarak işe yaradı ama tavanı var:** Bilet kategorisi ve
-   "Örnekle Dene" akışı panel-butonu gerçeğini net anlattı; yine de panel yoksa akış ilerlemiyor.
+1. **Two different permission-rejection forms:** The `f.modpanel` error ("required permission + ask an admin
+   + `f.help modpanel`") is exemplary; by contrast, the bare "Bu paneli kullanma yetkiniz yok." in the log/ticket setup panels
+   names neither a permission nor a person. Even in the server-owner persona, when this message arrived, the route ended.
+2. **Signposted but non-working subcommand spellings:** `f.log set mesaj #mod-log` and
+   `f.ticket setup` are presented in the help texts as valid routes, but they reopen the panel without confirmation.
+   The persona could not answer "was it applied?"
+3. **Help categorisation:** `ticket` did not appear in the help categories; it was found by guessing `f.help ticket`,
+   and its description stayed English in a TR session. `f.help log set` /
+   `f.help ticket setup` gave no parameter/subcommand detail.
+4. **Language-confirmation template:** In G12, in both directions the confirmation carried, below the correct line, a second line
+   naming the old language; `f.ping` was unaffected by the preference.
+5. **Tour (`f.tur`) worked as a second route but has a ceiling:** The Ticket category and
+   "Örnekle Dene" flow explained the panel-button reality clearly; still, without a panel the flow does not advance.
 
-## EKLENTİ — Tur Kaydı (transcript)
+## APPENDIX — Tour Record (transcript)
 
-Aşağıdaki metin bu oturumun `transcript(session)` çıktısının aynısıdır (otomatik kayıt).
+The text below is exactly the `transcript(session)` output of this session (automatic record).
 
 # Emulator transcript — emu-3
 

@@ -1,292 +1,286 @@
-# EVALUATION-EMU — Canlı emulator persona bulgularının kaynak-kod doğrulaması
+# EVALUATION-EMU — Source-code verification of live emulator persona findings
 
-Kapsam: `emu-runs/persona-p{1,2,3,4,5}-report.md` (+ P3 transcript, P4 report-emu)
-oturumlarında kaydedilen her bulgu, ürün kodu ve emülatör motoruyla satır satır
-karşılaştırıldı. **Kod değiştirilmedi; bu rapor tek çıktılardandır.** Analiz,
-`git merge main` sonrası ağaçta yapıldı (STATE.md çakışması iki taraf korunarak).
+Scope: `emu-runs/persona-p{1,2,3,4,5}-report.md` (+ P3 transcript, P4 report-emu)
+Every finding recorded in the sessions was compared line by line with the product
+code and the emulator engine. **No code was changed; this report is from the outputs alone.** The analysis
+was done on the tree after `git merge main` (the STATE.md conflict was resolved preserving both sides).
 
-Sınıflar: **A** = gerçek ürün kusuru · **B** = emülatör fixture/motor boşluğu
-(ürün doğru, ortam eksik) · **C** = persona yanılgısı (yüzey ürünle aynıydı).
-Şiddet: **1** bloklar · **2** sürttürür/yanıltır · **3** kozmetik.
+Classes: **A** = genuine product defect · **B** = emulator fixture/engine gap
+(the product is correct, the environment is missing something) · **C** = persona misconception (the surface was identical to the product).
+Severity: **1** blocks · **2** chafes/misleads · **3** cosmetic.
 
-## Özet sayımlar
+## Summary counts
 
-| Sınıf | sev-1 | sev-2 | sev-3 | Not |
+| Class | sev-1 | sev-2 | sev-3 | Note |
 |---|---|---|---|---|
-| A (ürün) | 1 | 3 | 7 | EMU-07 tek başına sev-1; EMU-01+02 aynı kök kart |
-| B (emülatör) | 0 | 5 | 4 | Persona×yetki eşlemesi kökü (EMU-05/06) çoğu "yetki duvarı" raporunun kaynağı |
-| C (persona) | 0 | 0 | 3 | Yüzey doğruydu; beklenti üründe yok ya da yanlış yüzeyde arandı |
+| A (product) | 1 | 3 | 7 | EMU-07 alone is sev-1; EMU-01+02 are the same root card |
+| B (emulator) | 0 | 5 | 4 | The persona×permission mapping root (EMU-05/06) is the source of most "yetki duvarı" reports |
+| C (persona) | 0 | 0 | 3 | The surface was correct; the expectation does not exist in the product or was sought on the wrong surface |
 
-En ağır bulgu emülatörden değil üründen: **satın alma/`pay` dahil 13 ekonomi
-noktası, gerçek `Database.execute` sözleşmesiyle `rowcount` çökmesi yaşıyor
-(EMU-07, A/sev-1)** — emülatördeki sessiz `AttributeError` birebir gerçekti ve
-`pay`'de para gönderenin bakiyesinden düşülüp alıcıya hiç yazılmadan kayboluyor.
+The heaviest finding is not from the emulator but from the product: **13 economy
+points, including purchase/`pay`, hit a `rowcount` crash against the real
+`Database.execute` contract (EMU-07, A/sev-1)** — the silent `AttributeError` in the emulator was literally real, and
+in `pay` the money is deducted from the sender's balance and lost without ever being written to the recipient.
 
 ---
 
-## 1) Bulgu tablosu
+## 1) Findings table
 
-| ID | Persona + senaryo | Sınıf | Şiddet | Kanıt (dosya:satır) | Minimal fix |
+| ID | Persona + scenario | Class | Severity | Evidence (file:line) | Minimal fix |
 |---|---|---|---|---|---|
-| EMU-01 | P1/S1 DM `f.help` → 12× "Sunucu Gerekli" + yardım | A | 2 | `main.py:465` MyHelp (`verify_checks` override yok) → `send_bot_help main.py:535-541` `filter_commands` → discord.py `can_run` komut başına → `Commands/economy.py:626-638` cog_check **yanıt gönderip** False dönüyor (12 ekonomi komutu × 1 embed). Ban dalı `:644-655` de aynı desen. | FIX-EMU-A2: cog_check yan etkisiz; keyed `CommandNotAllowed` fırlat (ayrıntı §2.1). |
-| EMU-02 | P4/S2 DM `f.daily` → "Server Required" + "Action could not be performed" çift hata | A | 2 | `economy.py:626-638` (gönder+False) → `main.py:1460-1474` ikinci embed `core/command_errors.py:341-346` check_failure (izinleri kontrol et genel metni). `daily`'de `guild_only` yok (`economy.py:1041-1042` yalnız `kumiho_check`); kısıt cog seviyesinde. | FIX-EMU-A2 (aynı kök). Aracı notu: görev metnindeki "guild içinde" ifadesi raporla uyuşmuyor; rapor DM'deki çift hatayı ölçmüş, guild'de cog_check geçer. |
-| EMU-03 | P3/P5 `f.help <bilinmeyen>` → `No command called "X" found.` (TR oturumda EN) | A | 2 | `main.py:465-511` MyHelp `command_not_found`/`subcommand_not_found` **override etmiyor**; discord.py `help.py:593` sabit EN string. Oysa `errors.*` anahtarları 4 dilde tam (64'er anahtar, eksik 0 — doğrulandı). Kırılma locale dosyalarında değil, kütüphane varsayılanında. | FIX-EMU-A3: MyHelp'te iki metodu override, yeni `help.command_not_found` anahtarı ×4 dil. |
-| EMU-04 | P2/Y3+G7, P5/G5-G8, P4: panel butonları çıplak "yetkiniz yok", gerek/kime yok | A | 2 | `setup.py:139-149` `_GuardedSetupView` yalnız `setup.common.access_denied` basıyor (TR: "Bu paneli kullanma yetkiniz yok."). Aynı çıplaklık: `private_voice.py:129,147`, `forms.py:344-345`, `giveaways.py:679-683,828`. Karşı örnek ürünün kendi merkezî yolu: `command_errors.py:287-302` yetkiyi adıyla + "yöneticiden iste" diyor. | FIX-EMU-A4: ret metnine gereken yetki/rol + kime sorulacağı satırı (×4 dil), tüm panel guard'larında ortak helper. |
-| EMU-05 | P2 "sunucu sahibi" + P4 "English Admin" + P5 etkinlik yöneticisi panelde yetkisiz | B | 2 | `emu/engine.py:40-45` `_PERSONA_MEMBERS`'ta p1–p5 anahtarı yok → bilinmeyen persona `uye` şablonu alıyor (`engine.py:191-196`): yalnız send/view perms (`fixtures.py:153-155`), `owner_id=KURUCU_ID` (`fixtures.py:186`) değil. Ürün doğru: sahipleme `setup.py:64-68` + `core/checks.py:131-133,181-182`. **Gerçek Discord'da sahip bunu görmez** (owner her zaman administrator + id eşleşmesi). | HARNESS-V6-1: p2→kurucu, p3→moderator, p4→kurucu/admin, p5→özel yetki şablonu. |
-| EMU-06 | P3 purge/warn/modpanel, P4 setup: hep sentetik yetki reddi | B | 2 | `emu/engine.py:47-59,683,698-708`: üye-id'li her persona, `_PRIVILEGED` komutlarda callback/check koşulmadan uydurma `MissingPermissions` embed'i alıyor. Ürün kapıları farklı: purge `moderation.py:811-812` (kumiho owner + bot manage_messages). İsimlendirilen yetki (`Mesajları Yönet`) emülatörün etiketi (`engine.py:55`), ürünün değil. | HARNESS-V6-1: sentetik yol kaldırılsın, gerçek kontroller persona yetkisiyle koşsun. |
-| EMU-07 | P5/G3 satın alma onayı sessiz çöküyor, envanter boş; P5/G4 pay onaysız | **A** | **1** | `core/database.py:586-592` `execute()` **None dönüyor** (return yok); `Commands/economy.py` 13 noktada `res.rowcount` okuyor: `:594 execute_buy, :619 execute_sell, :944 deposit, :1013 withdraw, :1718 slots, :1838 gamble, :1913 roulette, :1994 blackjack, :2303 scratch, :2429/:2448/:2473 rob, :2523 pay`. Emülatörün FakeDB'si (`fixtures.py:67-68`) aynı None'u sadakatle döndürüyor; testler maskeliyor (`tests/test_econ_panel_ux.py:41` mock rowcount=1). Etki: UPDATE commit ediliyor, sonra crash — pay'de gönderen düşülüyor (`:2519-2522`), alıcıya yazma (`:2535`) hiç koşmuyor; buy'da bakiye düşüyor, eşya verilmiyor (`:590-600`). | FIX-EMU-A1: `Database.execute` cursor.rowcount taşıyan nesne dönsün (çağıranların çoğu dönüşü yok sayıyor, güvenli); gerçek sözleşmeyle test. |
-| EMU-08 | P1/G1 + P4/G1 tur "Sonraki" Eğlence/Ekonomi'de döngü; "Örnekle Dene" ölü uç | B | 2 | Ürün doğru: `core/onboarding.py:158-163` `next_category` doğrusal, `_advance:480-497` yeni kategori view'ı, `_retire:499-506` eski view'ı stop+disable. Emülatör: kontrol id'leri kategori bağımsız sabit (`engine.py:247-249` hep `tur:next`), `session.controls` üzerine yazıyor (`:321`), `_handle_button:770-793` stopped/disabled kontrol etmiyor, `FakeInteraction.message` hep taze sahte (`fakes.py:83`) — durdurulmuş eski view tekrar çağrılabiliyor. Try: ürün `_try_demo onboarding.py:470-478` view'sız ephemeral önizleme gönderir, ana panel Discord'da canlı kalır; emülatör tek-mesaj modelinde persona ana panele dönemiyor. | HARNESS-V6-3: kontroller mesaja/view örneğine bağlı; stopped view çağrılamaz; ephemeral ayrı mesaj. |
-| EMU-09 | P1/G1 + P4/G1 "🎉 Tur tamam! Tüm kategorileri gördün" (görülmemiş kategorilerle) | A | 3 | `onboarding.py:482-488` son kategoriden bitirince koşulsuz `build_tour_done_embed`; metin `locales/tr.json:606` / `en.json:607`. | FIX-EMU-A5b: metin nötr ("Turu bitirdin") ya da görülenler izlensin. |
-| EMU-10 | P1/G2 rank, P1/G10 userinfo, P5 daily/wallet/pay/suggest/giveaway/log-set/ticket-setup stub ya da panel tekrarı | B | 2 | `emu/engine.py:555-572` callback'i konumsal argümanla çağırıyor, TypeError'da argümansız tekrar; çıktı yoksa stub (`:745-750`). `_convert_args:519-543` yalnız üye adı çözüyor. Ürün gerçekleri: rank kart `leveling.py:854-893`, userinfo `utils.py:298`, daily `economy.py:1041-1077`, suggest metin yolu `suggestions.py:322,354,373-381` (kanal kurulu değilse *farklı* hata), giveaway `list giveaways.py:582-617` / `start:355-414`, `log set` `settings.py:85-101` (onay embed'i var), `ticket setup` `tickets.py:898-903`. Hepsi emülatörde dispatch/converter'a takıldı. | HARNESS-V6-2: gerçek `process_commands` dispatch'i; stub yalnız gerçekten koşulamayana. |
-| EMU-11 | P1/G2 "Rank Kartım/XP Durumum" tıklama → TypeError; HEX modal reddi | B | 3 | `leveling.py:611-620` `_fetch_rank_data` INSERT OR IGNORE sonrası `profile["xp"]` — FakeDB `fetchone` hep None (`fixtures.py:61-62`). Modal: ürün `#FF5733` kabul ediyor (`leveling.py:176-184,1665-1671`); emülatör alan anahtarı eşleyemedi (`engine.py:864-881`), persona da bunu raporunda not etmiş. | HARNESS-V6-2/4: durumlu FakeDB; modal alan anahtarları state'te. |
-| EMU-12 | P5/G3 dükkân select'inde fiyat görünmüyor | B | 3 | Ürün fiyatı description'a koyuyor: `economy.py:433-436`. Emülatör options'u yalnız label+value geçiriyor (`engine.py:296-299`), description düşüyor. | HARNESS-V6-3: description/emoji passthrough. |
-| EMU-13 | P1/G13+S3, P3/S5: `f.hepl` → öneri yok, yalnız genel embed | B | 2 | Ürün **öneri üretiyor**: `main.py:1237-1254` difflib (cutoff 0.6) + `:1391-1437` öneri embed'i + Dene butonu; yakın eşleşme yoksa `:1453` yerelleştirilmiş düz metin. Emülatör `engine.py:686-696` bu yolu atlayıp doğrudan `build_error_message` basıyor. | HARNESS-V6-4: bilinmeyen komut `main._handle_command_error`'dan geçsin. |
-| EMU-14 | P2/Y4, P3, P4/Y4: ❓ Yardım butonu yardım açmıyor, kullanım metni tekrarlıyor | A | 3 | Tasarım: `core/command_errors.py:132-141` buton yalnız `help_text` (örnek kullanım) gönderiyor; etiket ❓ Yardım (`:117`). Beklentiyle etiket uyumsuz. | FIX-EMU-A5a: buton MyHelp landing açsın ya da etiket "Örnek kullanım" olsun. |
-| EMU-15 | P2/Y4, P3: `f.help modpanel` sayfası yetki şartını söylemiyor | A | 3 | `main.py:638-668` `send_command_help` yalnız özet+sözdizimi basıyor; izin bilgisi yok. Hatanın kendisi doğru yönlendiriyor (`command_errors.py:287-302`), detay sayfası düşürüyor. | FIX-EMU-A5a: komutta MissingPermissions/default_permissions varsa tek satır yetki notu. |
-| EMU-16 | P2/G12, P4/G12 dil onayı çift satır çelişkili; panelde DE/FR yok | A | 3 | Çift satır kasıtlı ürün deseni: `language.py:378-380` yeni dilin onayının yanına **önceki dilin** onayını da ekliyor (`CONFIRM_LINES :36-39`) ama etiketsiz — okuyana çelişki görünüyor. Ayrıca dil paneli butonları yalnız TR/EN (`language.py:33-34` SUPPORTED), oysa katalog 4 dil. | FIX-EMU-A5b: tek satır (yeni dilde) ya da ikinci satır "önceki:" etiketi; DE/FR butonları ekle. |
-| EMU-17 | P2/G12: İngilizce seçtikten sonra `f.ping` hâlâ Türkçe | B | 3 | Ürün zinciri doğru: kullanıcı > guild (`core/i18n_store.py:155-173`), ping `utils.py:61-96` üzerinden çözüyor. Emülatör her `act` başında tercihi sıfırlıyor: `engine.py:920` → `_set_session_locale:162-180` (kullanıcı dilini oturum diline geri yazıyor). | HARNESS-V6-4: locale tohumu yalnız session açılışında. |
-| EMU-18 | P1/S4 `@Kumiho f.help` ve prefixsiz metin → sessizlik | A | 3 | Ürün: `main.py:922-927` `command_prefix="f."` tek başına (when_mentioned yok); `on_message:1686-1694` yalnız `process_commands`. Emülatör de aynı kapıya sahip (`engine.py:669`) ve state bot mention'ı vermiyor. Gerçek Discord'da da mention-prefix çalışmaz — sıfır-bilgi kullanıcının en doğal denemesi yanıtsız. | FIX-EMU-A5a (ürün kararı): `when_mentioned_or("f.")`; HARNESS-V6-4: mention act tipi. |
-| EMU-19 | P3/S5 mesaj düzenleme + `> f.ping` reply taklidi ölçülemedi | C+B | 3 | Ürün gerçeği: edit komutu tekrar çalıştırmaz (edit'te `process_commands` yok, `main.py:1686-1694`); gerçek reply ile gönderilen "f.ping" metni çalışırdı ama literal `>` işareti Discord'da da komut değildir. Emülatörde edit/reply act tipi yok (`engine.py:924-936`). Persona doğru not etmiş: ölçülemedi. | HARNESS-V6-4: edit/reply act tipleri (edit=no-op pin'i için). |
-| EMU-20 | P2/G7, P5/G7 TR oturumda ticket yardım açıklaması İngilizce | A | 3 | `tickets.py:874` slash açıklaması `ticket.cmd_group_description` yerelleştirilmiş ama docstring `:878` EN ("Opens the support ticket setup panel."); `cmd.ticket.help` anahtarı 4 dilde de **yok** (doğrulandı) → help fallback'i `main.py:642-646` docstring'i basıyor. | FIX-EMU-A5b: `cmd.ticket.help` ×4 dil + docstring'li ama anahtarsız komutlar için sistematik tarama. |
-| EMU-21 | P3/Y1 "belirli mesajdan itibaren 20 sil" yolu yok | C | 3 | Ürün: `moderation.py:816-854` yalnız miktar + önizleme + onay; başlangıç mesajı parametresi hiç yok. Yüzey de vaat etmiyor. (Yetki duvarı kısmı EMU-06/B; ürün kapısı `moderation.py:811-812`.) | Özellik kartı adayı (istenirse): purge'e başlangıç mesajı. Kusur değil. |
-| EMU-22 | P3/Y5 "bu hafta" filtresi yok; Y2 panel geçmiş/Geri Al yok | C+B | 3 | **Üçü de üründe var** (NEXT-B, R5 sonrası): dönem filtresi `moderation.py:1933-1959` + `"bu hafta"->7` parser `:2040`; panel Geçmiş butonu `:2623,2725-2727`; warn Geri Al `:1092-1131` + vaadi `locales/tr.json:2599`. Persona `f.dblog`'u kullandı (`db_settings.py:300-301`, dönem parametresi yok, tür zorunlu) ve modpanel/warn EMU-06 sentetik kapısına takıldı. Kalan küçük A: tur moderasyon listesi (`onboarding.py:139-144`) bu yüzeyleri anmıyor. | Keşfedilebilirlik notu FIX-EMU-A5b'ye; asıl düzeltme HARNESS-V6-1/2. E5-B2/B3/B6 kapanışı §2.7. |
-| EMU-23 | P3 adım 14: `/modpanel`, `/purge` düz metin → sessizlik | C+B | 3 | Gerçek Discord slash'ı mesaj metni değildir; hybrid komutlar slash UI'dan çalışır. Emülatörde slash act tipi yok. Küçük A notu: tur kayıtları tutarsız (`f.modpanel` vs `/purge`, `onboarding.py:140-143`). | HARNESS-V6-4 slash act; FIX-EMU-A5b tur kayıtlarında prefix önceliği. |
-| EMU-24 | P3 adım 3: modpanel yardım kategori listesinde görünmüyor | C | 3 | `filter_commands` izinli komutları listeliyor (discord.py `verify_checks` varsayılanı True; MyHelp `main.py:468-480` değiştirmiyor) — yetkisiz üye listede görmez tasarım. Ad, tur ve hata/hint yollarından bulunabiliyor (persona da öyle buldu). | Karar notu: liste davranışı korunabilir; istenirse FIX-EMU-A5a'da "yetki gerekir" rozetli gizli kayıt. |
-| EMU-25 | P2 ticket seçim menülerinde seçenek yok; P5 oda select'leri boş | B | 3 | Ticket seçimleri Discord-native `ChannelSelect`/`RoleSelect` (`setup.py:567-569`); emülatör yalnız UserSelect/MemberSelect seçeneklerini dolduruyor (`engine.py:300-306`), Channel/Role için options boş kalıyor. Oda paneli de aynı aileden. Yetki duvarı kısmı EMU-04/05. | HARNESS-V6-3: native select'leri fake guild rol/kanallarıyla doldur. |
+| EMU-01 | P1/S1 DM `f.help` → 12× "Sunucu Gerekli" + help | A | 2 | `main.py:465` MyHelp (no `verify_checks` override) → `send_bot_help main.py:535-541` `filter_commands` → discord.py `can_run` per command → `Commands/economy.py:626-638` cog_check **sends a reply and** returns False (12 economy commands × 1 embed). The ban branch `:644-655` uses the same pattern. | FIX-EMU-A2: cog_check side-effect-free; throw keyed `CommandNotAllowed` (see §2.1). |
+| EMU-02 | P4/S2 DM `f.daily` → "Server Required" + "Action could not be performed" double error | A | 2 | `economy.py:626-638` (send+False) → `main.py:1460-1474` second embed `core/command_errors.py:341-346` check_failure (generic check-your-permissions text). `daily` has no `guild_only` (`economy.py:1041-1042` only `kumiho_check`); the restriction is at cog level. | FIX-EMU-A2 (same root). Task note: the "guild içinde" wording in the task text does not match the report; the report measured the double error in DM, in guild cog_check passes. |
+| EMU-03 | P3/P5 `f.help <bilinmeyen>` → `No command called "X" found.` (EN in a TR session) | A | 2 | `main.py:465-511` MyHelp does not override `command_not_found`/`subcommand_not_found`; discord.py `help.py:593` fixed EN string. Yet the `errors.*` keys are complete in 4 languages (64 keys each, 0 missing — verified). The break is not in the locale files but in the library default. | FIX-EMU-A3: override the two methods in MyHelp, new `help.command_not_found` key ×4 languages. |
+| EMU-04 | P2/Y3+G7, P5/G5-G8, P4: panel buttons bare "yetkiniz yok", no reason/whom | A | 2 | `setup.py:139-149` `_GuardedSetupView` prints only `setup.common.access_denied` (TR: "Bu paneli kullanma yetkiniz yok."). Same bareness: `private_voice.py:129,147`, `forms.py:344-345`, `giveaways.py:679-683,828`. Counterexample is the product's own central path: `command_errors.py:287-302` names the permission + says to "yöneticiden iste". | FIX-EMU-A4: add the required permission/role + who to ask to the refusal text (×4 languages), shared helper in all panel guards. |
+| EMU-05 | P2 "sunucu sahibi" + P4 "English Admin" + P5 event manager unauthorized in the panel | B | 2 | `emu/engine.py:40-45` no p1–p5 key in `_PERSONA_MEMBERS` → unknown persona gets the `uye` template (`engine.py:191-196`): only send/view perms (`fixtures.py:153-155`), not `owner_id=KURUCU_ID` (`fixtures.py:186`). Product is correct: ownership `setup.py:64-68` + `core/checks.py:131-133,181-182`. **On real Discord the owner never sees this** (the owner always has administrator + id match). | HARNESS-V6-1: p2→kurucu, p3→moderator, p4→kurucu/admin, p5→custom-permission template. |
+| EMU-06 | P3 purge/warn/modpanel, P4 setup: always synthetic permission refusal | B | 2 | `emu/engine.py:47-59,683,698-708`: every persona with a member id gets a fabricated `MissingPermissions` embed on `_PRIVILEGED` commands without the callback/check running. Product gates differ: purge `moderation.py:811-812` (kumiho owner + bot manage_messages). The named permission (`Mesajları Yönet`) is the emulator's label (`engine.py:55`), not the product's. | HARNESS-V6-1: remove the synthetic path, run the real checks with persona permissions. |
+| EMU-07 | P5/G3 purchase confirmation silently crashes, inventory empty; P5/G4 pay without confirmation | **A** | **1** | `core/database.py:586-592` `execute()` **returns None** (no return); `Commands/economy.py` reads `res.rowcount` at 13 points: `:594 execute_buy, :619 execute_sell, :944 deposit, :1013 withdraw, :1718 slots, :1838 gamble, :1913 roulette, :1994 blackjack, :2303 scratch, :2429/:2448/:2473 rob, :2523 pay`. The emulator's FakeDB (`fixtures.py:67-68`) faithfully returns the same None; tests mask it (`tests/test_econ_panel_ux.py:41` mock rowcount=1). Effect: UPDATE commits, then crash — in pay the sender is deducted (`:2519-2522`), the write to the recipient (`:2535`) never runs; in buy the balance is deducted, the item is not given (`:590-600`). | FIX-EMU-A1: `Database.execute` should return an object carrying cursor.rowcount (most callers ignore the return, safe); test with the real contract. |
+| EMU-08 | P1/G1 + P4/G1 tour "Sonraki" loops in Fun/Economy; "Örnekle Dene" dead end | B | 2 | Product is correct: `core/onboarding.py:158-163` `next_category` linear, `_advance:480-497` new category view, `_retire:499-506` old view stop+disable. Emulator: control ids fixed category-independent (`engine.py:247-249` always `tur:next`), overwrites `session.controls` (`:321`), `_handle_button:770-793` does not check stopped/disabled, `FakeInteraction.message` always a fresh fake (`fakes.py:83`) — a stopped old view can be called again. Try: product `_try_demo onboarding.py:470-478` sends a view-less ephemeral preview, the main panel stays alive on Discord; in the emulator's single-message model the persona cannot return to the main panel. | HARNESS-V6-3: controls bound to message/view instance; a stopped view cannot be called; ephemeral separate message. |
+| EMU-09 | P1/G1 + P4/G1 "🎉 Tur tamam! Tüm kategorileri gördün" (with unseen categories) | A | 3 | `onboarding.py:482-488` unconditionally calls `build_tour_done_embed` when finishing from the last category; text `locales/tr.json:606` / `en.json:607`. | FIX-EMU-A5b: neutral text ("Turu bitirdin") or track seen categories. |
+| EMU-10 | P1/G2 rank, P1/G10 userinfo, P5 daily/wallet/pay/suggest/giveaway/log-set/ticket-setup stub or panel repeat | B | 2 | `emu/engine.py:555-572` calls the callback with a positional argument, retries arg-less on TypeError; no output → stub (`:745-750`). `_convert_args:519-543` resolves only member names. Product realities: rank card `leveling.py:854-893`, userinfo `utils.py:298`, daily `economy.py:1041-1077`, suggest text path `suggestions.py:322,354,373-381` (*different* error if the channel is not set up), giveaway `list giveaways.py:582-617` / `start:355-414`, `log set` `settings.py:85-101` (confirmation embed exists), `ticket setup` `tickets.py:898-903`. All stuck on dispatch/converter in the emulator. | HARNESS-V6-2: real `process_commands` dispatch; stub only for what truly cannot run. |
+| EMU-11 | P1/G2 "Rank Kartım/XP Durumum" click → TypeError; HEX modal refusal | B | 3 | `leveling.py:611-620` `_fetch_rank_data` after INSERT OR IGNORE `profile["xp"]` — FakeDB `fetchone` always None (`fixtures.py:61-62`). Modal: product accepts `#FF5733` (`leveling.py:176-184,1665-1671`); emulator could not map the field key (`engine.py:864-881`), the persona also noted this in their report. | HARNESS-V6-2/4: stateful FakeDB; modal field keys in state. |
+| EMU-12 | P5/G3 price not visible in the shop select | B | 3 | Product puts the price in description: `economy.py:433-436`. Emulator passes options with only label+value (`engine.py:296-299`), description drops. | HARNESS-V6-3: description/emoji passthrough. |
+| EMU-13 | P1/G13+S3, P3/S5: `f.hepl` → no suggestion, only generic embed | B | 2 | Product **produces a suggestion**: `main.py:1237-1254` difflib (cutoff 0.6) + `:1391-1437` suggestion embed + "Dene" button; if no close match, `:1453` localized plain text. Emulator `engine.py:686-696` skips this path and directly prints `build_error_message`. | HARNESS-V6-4: unknown command goes through `main._handle_command_error`. |
+| EMU-14 | P2/Y4, P3, P4/Y4: ❓ Yardım button does not open help, repeats the usage text | A | 3 | Design: `core/command_errors.py:132-141` button only sends `help_text` (example usage); label ❓ Yardım (`:117`). Label and expectation do not match. | FIX-EMU-A5a: button opens the MyHelp landing or the label becomes "Örnek kullanım". |
+| EMU-15 | P2/Y4, P3: `f.help modpanel` page does not state the permission requirement | A | 3 | `main.py:638-668` `send_command_help` prints only summary+syntax; no permission info. The error itself points correctly (`command_errors.py:287-302`), the detail page drops it. | FIX-EMU-A5a: if the command has MissingPermissions/default_permissions, a one-line permission note. |
+| EMU-16 | P2/G12, P4/G12 language confirmation double contradictory lines; no DE/FR in the panel | A | 3 | Double line is a deliberate product pattern: `language.py:378-380` adds the **previous language's** confirmation next to the new language's confirmation (`CONFIRM_LINES :36-39`) but unlabeled — it looks contradictory to the reader. Also the language panel buttons are TR/EN only (`language.py:33-34` SUPPORTED), while the catalog has 4 languages. | FIX-EMU-A5b: single line (in the new language) or second line with an "önceki:" label; add DE/FR buttons. |
+| EMU-17 | P2/G12: after selecting English `f.ping` is still in Turkish | B | 3 | Product chain is correct: user > guild (`core/i18n_store.py:155-173`), ping resolves via `utils.py:61-96`. Emulator resets the preference at the start of every `act`: `engine.py:920` → `_set_session_locale:162-180` (writes the user's language back to the session language). | HARNESS-V6-4: locale seed only at session opening. |
+| EMU-18 | P1/S4 `@Kumiho f.help` and prefix-less text → silence | A | 3 | Product: `main.py:922-927` `command_prefix="f."` alone (no when_mentioned); `on_message:1686-1694` only `process_commands`. Emulator has the same gate (`engine.py:669`) and state gives no bot mention. On real Discord mention-prefix also does not work — the most natural attempt of a zero-knowledge user goes unanswered. | FIX-EMU-A5a (product decision): `when_mentioned_or("f.")`; HARNESS-V6-4: mention act type. |
+| EMU-19 | P3/S5 message edit + `> f.ping` reply imitation could not be measured | C+B | 3 | Product reality: edit does not re-run the command (no `process_commands` in edit, `main.py:1686-1694`); text "f.ping" sent as a real reply would have worked, but the literal `>` sign is not a command on Discord either. No edit/reply act type in the emulator (`engine.py:924-936`). Persona correctly noted: could not be measured. | HARNESS-V6-4: edit/reply act types (edit=no-op pin). |
+| EMU-20 | P2/G7, P5/G7 ticket help description in English in a TR session | A | 3 | `tickets.py:874` slash description `ticket.cmd_group_description` is localized but docstring `:878` is EN ("Opens the support ticket setup panel."); `cmd.ticket.help` key is **absent** in all 4 languages (verified) → help fallback prints the docstring (`main.py:642-646`). | FIX-EMU-A5b: `cmd.ticket.help` ×4 languages + systematic scan for docstringed-but-keyless commands. |
+| EMU-21 | P3/Y1 no "belirli mesajdan itibaren 20 sil" path | C | 3 | Product: `moderation.py:816-854` only amount + preview + confirmation; no starting-message parameter at all. The surface does not promise it either. (Permission-wall part is EMU-06/B; product gate `moderation.py:811-812`.) | Feature-card candidate (if wanted): starting message for purge. Not a defect. |
+| EMU-22 | P3/Y5 no "bu hafta" filter; Y2 no panel history/Geri Al | C+B | 3 | **All three exist in the product** (NEXT-B, after R5): period filter `moderation.py:1933-1959` + `"bu hafta"->7` parser `:2040`; panel "Geçmiş" button `:2623,2725-2727`; warn Geri Al `:1092-1131` + its promise `locales/tr.json:2599`. Persona used `f.dblog` (`db_settings.py:300-301`, no period parameter, type required) and hit the EMU-06 synthetic gate on modpanel/warn. Remaining small A: the tour moderation list (`onboarding.py:139-144`) does not mention these surfaces. | Discoverability note to FIX-EMU-A5b; main fix HARNESS-V6-1/2. E5-B2/B3/B6 closure §2.7. |
+| EMU-23 | P3 step 14: `/modpanel`, `/purge` plain text → silence | C+B | 3 | Real Discord slash is not message text; hybrid commands run from the slash UI. No slash act type in the emulator. Small A note: tour entries inconsistent (`f.modpanel` vs `/purge`, `onboarding.py:140-143`). | HARNESS-V6-4 slash act; FIX-EMU-A5b prefix priority in tour entries. |
+| EMU-24 | P3 step 3: modpanel not visible in the help category list | C | 3 | `filter_commands` lists permitted commands (discord.py `verify_checks` default True; MyHelp `main.py:468-480` does not change it) — an unauthorized member does not see it in the list, by design. The name can be found via tour and error/hint paths (the persona found it that way too). | Decision note: the list behavior may be kept; if wanted, a hidden entry with a "yetki gerekir" badge in FIX-EMU-A5a. |
+| EMU-25 | P2 no options in ticket selection menus; P5 room selects empty | B | 3 | Ticket choices are Discord-native `ChannelSelect`/`RoleSelect` (`setup.py:567-569`); emulator fills only UserSelect/MemberSelect options (`engine.py:300-306`), Channel/Role options stay empty. The room panel is the same family. Permission-wall part is EMU-04/05. | HARNESS-V6-3: fill native selects with fake guild roles/channels. |
 
 ---
 
-## 2) Özel doğrulamalar (görev maddeleri 1–7)
+## 2) Targeted verifications (task items 1–7)
 
-### 2.1 S1 DM `f.help` spam'i — kök katman: help landing değil, ekonomi cog_check'in yan etkisi
+### 2.1 S1 DM `f.help` spam — root layer: not the help landing, the economy cog_check side effect
 
-Zincir: `f.help` → `MyHelp.send_bot_help` (`main.py:516-552`) her cog için
-`filter_commands` çağırıyor (`:536`). discord.py'nin `filter_commands`'ı,
-`verify_checks` True iken komut başına `can_run` koşuyor; `can_run` da cog'un
-`cog_check`'ini çağırıyor. `EconomyCog.cog_check` DM'de **her çağrıda bir
-"Sunucu Gerekli" embed'i gönderip** False dönüyor (`economy.py:626-638`).
-12 ekonomi komutu = 12 embed; landing en sonda basılıyor. Ban dalı da aynı
-şekilde gönderiyor (`:644-655`) — yani guild'de banlı kullanıcı da yardım
-açarken komut başına ban embed'i alırdı. `on_message` katmanı suçsuz.
+Chain: `f.help` → `MyHelp.send_bot_help` (`main.py:516-552`) calls
+`filter_commands` for every cog (`:536`). discord.py's `filter_commands`, when
+`verify_checks` is True, runs `can_run` per command; `can_run` calls the cog's
+`cog_check`. `EconomyCog.cog_check` in DM, **on every call sends a
+"Sunucu Gerekli" embed and** returns False (`economy.py:626-638`).
+12 economy commands = 12 embeds; the landing is printed last. The ban branch sends in the same
+way (`:644-655`) — meaning a banned user in guild would also get a ban embed per command
+while opening help. The `on_message` layer is innocent.
 
-**Beklenen fix tasarımı (FIX-EMU-A2):**
-1. `Commands/economy.py` `cog_check`: `respond()` kaldırılsın; DM dalı
-   `raise CommandNotAllowed(key="economy.cog_guild_required_body")`,
-   ban dalı `CommandNotAllowed(key="economy.cog_banned_body")` fırlatsın.
-   `can_run` CheckFailure'ı yutup False döner → filtre yan etkisiz olur.
-2. `core/command_errors.py:254-259`: `_keyed_body` deseninin başlık kardeşi —
-   anahtar `_body` ile bitip `_title` karşılığı varsa onu kullansın. Başlık
-   anahtarları zaten var (`economy.cog_guild_required_title`, 4 dilde).
-   Böylece gerçek DM çağrısı **tek** kesin embed alır (davet butonu
-   `HelpPagesView`'da zaten var: `main.py:345-352`).
-3. İsteğe bağlı ürün kararı: `MyHelp`'e `verify_checks=None` — DM'de filtre
-   hiç koşmaz, ekonomi kategorisi de listelenir (P1'in "Gelişim ve Ekonomi
-   yok" notu). 1+2 tek başına spam'i bitirir; kategori görünürlüğü ayrı karar.
+**Expected fix design (FIX-EMU-A2):**
+1. `Commands/economy.py` `cog_check`: remove `respond()`; the DM branch
+   throws `raise CommandNotAllowed(key="economy.cog_guild_required_body")`,
+   the ban branch throws `CommandNotAllowed(key="economy.cog_banned_body")`.
+   `can_run` swallows CheckFailure and returns False → the filter becomes side-effect-free.
+2. `core/command_errors.py:254-259`: sibling of the `_keyed_body` pattern for the title —
+   if a key ends with `_body` and a `_title` counterpart exists, use it. The title
+   keys already exist (`economy.cog_guild_required_title`, in 4 languages).
+   Thus a real DM call gets **one** decisive embed (the invite button
+   already exists in `HelpPagesView`: `main.py:345-352`).
+3. Optional product decision: `verify_checks=None` on `MyHelp` — in DM the filter
+   never runs, the economy category is also listed (P1's "Gelişim ve Ekonomi
+   yok" note). 1+2 alone ends the spam; category visibility is a separate decision.
 
-### 2.2 "No command called X found." — locale dosyaları tam, kırılma kütüphane varsayılanında
+### 2.2 "No command called X found." — locale files complete, the break is in the library default
 
-`core/command_errors` ve `errors.command_not_found` (`main.py:1453`) 4 dilde
-yerelleştirilmiş; `errors.*` anahtar paritesi ölçüldü: tr=en=de=fr=64, eksik 0.
-Sızıntı yolu farklı: `f.help <bilinmeyen>` → `MyHelp.command_callback`
-(`main.py:482-511`) → discord.py `DefaultHelpCommand.command_not_found`
-override edilmediği için kütüphanenin sabit EN metnini basıyor
-(`help.py:593`, yerelde 2.7.1 ile doğrulandı). Aynı şekilde
-`subcommand_not_found` da EN. `f.help seviye` (P5) de bu yol: "seviye" komut
-değil kategori anahtarı; ürün HELP'te kategori adı aramayı desteklemiyor —
-hata metni yerelleşince bu da anlaşılır olur.
+`core/command_errors` and `errors.command_not_found` (`main.py:1453`) are localized
+in 4 languages; `errors.*` key parity was measured: tr=en=de=fr=64, 0 missing.
+The leak path is different: `f.help <bilinmeyen>` → `MyHelp.command_callback`
+(`main.py:482-511`) → since discord.py `DefaultHelpCommand.command_not_found` is not
+overridden, it prints the library's fixed EN text
+(`help.py:593`, verified locally with 2.7.1). Likewise
+`subcommand_not_found` is EN. `f.help seviye` (P5) is this path too: "seviye" is not a command
+but a category key; the product HELP does not support searching by category name —
+once the error text is localized, this becomes understandable too.
 
-### 2.3 P4 `f.daily` çift hatası — ürün kusuru (A), fixture değil
+### 2.3 P4 `f.daily` double error — product defect (A), not a fixture
 
-Rapor DM'dedir (görev metnindeki "guild içinde" ifadesi hatalı aktarım).
-`daily`'de `@commands.guild_only()` yok (`economy.py:1041-1042`); kısıt
-cog seviyesinde ve **gönder+False** deseni çift hatayı üretiyor: cog_check
-kesin embed (`economy.py:632-633`) + merkezî handler'ın genel
-check_failure embed'i ("izinlerinizi kontrol edin", `command_errors.py:341-346`;
-DM'de sorun izin değil). Emülatör bunu sadakatle üretiyor
-(`emu/engine.py:614-625,717-721` gerçek cog_check + `_error_output`).
-Çözüm FIX-EMU-A2 ile aynı kart.
+The report is in DM (the "guild içinde" wording in the task text is a faulty transfer).
+`daily` has no `@commands.guild_only()` (`economy.py:1041-1042`); the restriction
+is at cog level and the **send+False** pattern produces the double error: cog_check
+decisive embed (`economy.py:632-633`) + the central handler's generic
+check_failure embed ("izinlerinizi kontrol edin", `command_errors.py:341-346`;
+in DM the problem is not permissions). The emulator faithfully produces this
+(`emu/engine.py:614-625,717-721` real cog_check + `_error_output`).
+Fix is the same card as FIX-EMU-A2.
 
-### 2.4 P2 sahibi panel reddi — fixture (B); gerçek sahip görmez
+### 2.4 P2 owner's panel refusal — fixture (B); the real owner does not see it
 
-`_setup_interaction_allowed` (`setup.py:56-73`): administrator **veya**
-`user.id == guild.owner_id` **veya** DB özel rolü. Merkezî yol da aynı
-(`core/checks.py:131-133` sahip bypass, `:181-182` admin). Emülatörde p2,
-uye şablonuyla geldiği için üçü de tutmadı (EMU-05). Gerçek Discord'da
-sunucu sahibinin `guild_permissions.administrator`'ı zaten True'dur ve
-id eşleşmesi de geçer — panel açılır. Ret metninin çıplaklığı ise ayrı gerçek
-kusur (EMU-04/A).
+`_setup_interaction_allowed` (`setup.py:56-73`): administrator **or**
+`user.id == guild.owner_id` **or** DB special role. The central path is the same
+(`core/checks.py:131-133` owner bypass, `:181-182` admin). In the emulator p2
+arrived with the uye template, so none of the three matched (EMU-05). On real Discord
+the server owner's `guild_permissions.administrator` is already True and the
+id match holds too — the panel opens. The bareness of the refusal text is a separate real
+defect (EMU-04/A).
 
-### 2.5 P5 suggest döngüsü + rank düz metni — ikisi de emülatör stub'ı (B)
+### 2.5 P5 suggest loop + rank plain text — both are emulator stubs (B)
 
-- Suggest: ürün `suggest(ctx, *, text=None)` (`suggestions.py:315-354`);
-  metin varsa `_submit_suggestion` (`:365-381`) kanal kurulu değilse bunu
-  **ayrıca** söylüyor. Emülatör keyword-only argümanı konumsal geçemeyip
-  argümansız fallback'e düştüğü için (`emu/engine.py:568-571`) her deneme
-  "metinsiz" kullanım kartına döndü — döngü emülatörün.
-- Rank/daily/wallet/userinfo: gerçek callback'ler var (EMU-10 kanıtları);
-  stub embed, emülatörün TypeError yutması + boş-çıktı stub'ının (`:745-750`)
-  eseri. **İstisna:** pay'in alan-ayırt etmeyen tek hata metni ürün gerçeği
-  (`economy.py:2492-2502` tek koşul) ama asıl pay kusuru EMU-07'deki
-  rowcount çökmesi (A/sev-1); `f.pay uye 10` stub'ı B.
+- Suggest: product `suggest(ctx, *, text=None)` (`suggestions.py:315-354`);
+  if text exists `_submit_suggestion` (`:365-381`) **also** says so when the channel is not set up.
+  Since the emulator could not pass the keyword-only argument positionally
+  and fell back to the arg-less path (`emu/engine.py:568-571`), every attempt
+  returned the "metinsiz" usage card — the loop is the emulator's.
+- Rank/daily/wallet/userinfo: real callbacks exist (EMU-10 evidence);
+  the stub embed is the work of the emulator's TypeError swallowing + empty-output stub (`:745-750`).
+  **Exception:** pay's field-indiscriminate single error text is product reality
+  (`economy.py:2492-2502` single condition) but the main pay defect is the EMU-07
+  rowcount crash (A/sev-1); the `f.pay uye 10` stub is B.
 
-### 2.6 @mention ile `f.help` — ürün gerçekten böyle (A/sev-3)
+### 2.6 `f.help` via @mention — the product really is like this (A/sev-3)
 
-`command_prefix="f."` (`main.py:922-927`), `when_mentioned_or` yok; düz
-`on_message` yalnız `process_commands` (`:1686-1694`). Yani gerçek Discord'da
-da `@Kumiho f.help` yanıtsız kalır, tur açılmaz. Emülatör aynı kapıyı
-kopyalıyor (`engine.py:669`) ama bot id/mention state'te olmadığı için bu
-deneme emülatörde ayrıca doğrulanamazdı (harness notu). Sınıf: ürün tasarım
-tercihi + sessizlik; sev-3 (bot her yüzeyde `f.` prefix'ini gösteriyor,
-slash da var).
+`command_prefix="f."` (`main.py:922-927`), no `when_mentioned_or`; plain
+`on_message` only `process_commands` (`:1686-1694`). Meaning on real Discord too,
+`@Kumiho f.help` goes unanswered, the tour does not open. The emulator copies the same gate
+(`engine.py:669`) but since the bot id/mention is not in state, this
+attempt could not be verified separately in the emulator either (harness note). Class: product design
+preference + silence; sev-3 (the bot shows the `f.` prefix on every surface,
+slash exists too).
 
-### 2.7 P3 purge + "bu hafta" + panel geçmiş — EVAL-R5 B kalemleriyle ilişki
+### 2.7 P3 purge + "bu hafta" + panel history — relation to EVAL-R5 B items
 
-- **Purge yetki reddi (B):** emülatör sentetik `manage_messages` etiketi
-  (`engine.py:55`, EMU-06). Ürün kapısı `kumiho_check("owner")`
-  (`moderation.py:811`) = sahibi/admin/özel rol; yani gerçek bir moderatör
-  rolü de varsayılan DB ataması yoksa bu kapıya takılır — kapı tasarımı
-  kasıtlı, mesaj emülatörün.
-- **"Bu hafta" filtresi: ürününde VAR** (`moderation.py:1955` kullanım,
-  `:2040` parser). E5-B2, R5 kapanışından sonra NEXT-B ile çözülmüş. Persona
-  `f.dblog` yüzeyine gitti (`db_settings.py:300-301` — dönem penceresi
-  olmayan, tür-zorunlu eski komut). Kalan: keşfedilebilirlik (EMU-22).
-- **Panel geçmiş butonu: ürününde VAR** (`moderation.py:2623,2725-2727`).
-  E5-B3 çözülmüş. Persona modpaneli EMU-06 yüzünden açamadı.
-- **Warn Geri Al: ürününde VAR** (`moderation.py:1092-1131`; `keyed` undo
-  deseni). E5-B6 çözülmüş. Persona adı yardımdan tahmin etti
-  (`unwarn/warnings/warnlar` — üründe karşılığı `clearwarn`, `:1225-1232`),
-  warn'ın kendisi de EMU-06'ya takıldı.
+- **Purge permission refusal (B):** emulator synthetic `manage_messages` label
+  (`engine.py:55`, EMU-06). Product gate `kumiho_check("owner")`
+  (`moderation.py:811`) = owner/admin/special role; meaning a real moderator
+  role also hits this gate if there is no default DB assignment — the gate design is
+  deliberate, the message is the emulator's.
+- **"Bu hafta" filter: EXISTS in the product** (`moderation.py:1955` usage,
+  `:2040` parser). E5-B2, solved with NEXT-B after the R5 closure. Persona
+  went to the `f.dblog` surface (`db_settings.py:300-301` — the old type-required command
+  with no period window). Remaining: discoverability (EMU-22).
+- **Panel history button: EXISTS in the product** (`moderation.py:2623,2725-2727`).
+  E5-B3 solved. Persona could not open modpanel because of EMU-06.
+- **Warn Geri Al: EXISTS in the product** (`moderation.py:1092-1131`; `keyed` undo
+  pattern). E5-B6 solved. Persona guessed the name from help
+  (`unwarn/warnings/warnlar` — its product counterpart is `clearwarn`, `:1225-1232`),
+  and warn itself hit EMU-06.
 
-Özet: R5'in üç B kalemi de ürün tarafında kapanmış; EMU-P3'teki tekrarları
-yüzey/emülatör kaynaklı, ürün regresyonu değil.
-
----
-
-## 3) Kök nedenler
-
-1. **`Database.execute` sözleşme sürüklenmesi (EMU-07).** Oracle katmanına
-   geçişte `execute` sessizce None-döner hale gelmiş; ekonomi kodu eski
-   cursor sözleşmesini (`res.rowcount`) 13 noktada kullanmaya devam ediyor.
-   Birim testler mock'larla sözleşmeyi maskeliyor. En tehlikeli yanı mutation
-   commit edildikten *sonra* çökmesi: yarı-tamamlanmış para hareketleri.
-2. **Cog_check yan etkisi (EMU-01/02).** Check fonksiyonları sorgulanmak
-   için de çağrılıyor (`can_run`/`filter_commands`); içlerinde mesaj gönderen
-   bir check, her sorguda spam üretir. Check'ler saf olmalı, hata keyed
-   exception ile taşınmalı (üründe desen zaten var: `core/checks.py:12-32`).
-3. **Emülatör persona modeli gerçekte yok (EMU-05/06/10/13/17/25).**
-   p1–p5 kimlikleri şablona bağlanmamış; dispatch konumsal callback çağrısı;
-   sentetik yetki yolu; her act'te locale sıfırlama. Persona raporlarının
-   "yetki duvarı" ve "stub" temalarının çoğu bu kökten.
-4. **Panel guard metinleri merkezî hata dilini öğrenmemiş (EMU-04).**
-   Komut kapıları örnek (`command_errors`); view `interaction_check`'leri
-   aynı yönlendirmeyi taşımıyor.
-5. **Kütüphane varsayılanlarının yerelleştirilmemesi (EMU-03).** Help'in
-   "bulunamadı" metni katalog dışından geliyor; katalog paritesi bu yolu
-   görmüyor.
+Summary: all three of R5's B items are closed on the product side; their repeats in EMU-P3
+are surface/emulator sourced, not product regressions.
 
 ---
 
-## 4) FIXLIST-EMU (dosya-gruplu, paralel kartlar)
+## 3) Root causes
 
-### Ürün kartları
+1. **`Database.execute` contract drift (EMU-07).** On transition to the Oracle layer
+   `execute` silently became None-returning; economy code kept using the old
+   cursor contract (`res.rowcount`) at 13 points.
+   Unit tests mask the contract with mocks. The most dangerous side is crashing *after* the mutation
+   is committed: half-completed money movements.
+2. **Cog_check side effect (EMU-01/02).** Check functions are also called to be queried
+   (`can_run`/`filter_commands`); a check that sends a message inside produces spam on every query.
+   Checks must be pure, the error must be carried by a keyed
+   exception (the pattern already exists in the product: `core/checks.py:12-32`).
+3. **The emulator persona model does not really exist (EMU-05/06/10/13/17/25).**
+   p1–p5 identities are not bound to a template; dispatch is a positional callback call;
+   synthetic permission path; locale reset on every act. Most of the persona reports'
+   "yetki duvarı" and "stub" themes come from this root.
+4. **Panel guard texts have not learned the central error language (EMU-04).**
+   Command gates are exemplary (`command_errors`); view `interaction_check`s
+   do not carry the same guidance.
+5. **Library defaults not localized (EMU-03).** Help's
+   "bulunamadı" text comes from outside the catalog; catalog parity does not see this path.
 
-**FIX-EMU-A1 — `Database.execute` rowcount sözleşmesi (A/sev-1, önce bu)**
-- Dosyalar: `core/database.py:586-592` (cursor.rowcount'u commit öncesi yakalayıp
-  dönen nesneye koy), doğrulama için `Commands/economy.py` 13 nokta,
-  `tests/test_econ_panel_ux.py` gerçek-sözleşme testi (mock rowcount yerine
-  gerçek `Database.execute`'in dönüşünü pinle).
-- Kabul: pay/buy/sell/deposit/withdraw/gamble/slots/roulette/blackjack/scratch/
-  rob yollarında AttributeError yok; yetersiz bakiye dalları aynen çalışıyor;
-  dönüşü yok sayan diğer çağıranlarda regresyon yok (tam suite).
+---
 
-**FIX-EMU-A2 — Economy cog_check yan etkisiz + çift hata giderimi (A/sev-2)**
-- Dosyalar: `Commands/economy.py:626-655`, `core/command_errors.py:223-259`
-  (keyed başlık türetme). Anahtarlar mevcut (4 dil).
-- Kabul: DM `f.daily` tek kesin embed; DM `f.help` spam'siz landing;
-  banlı kullanıcı guild yardımında komut başına embed almıyor.
+## 4) FIXLIST-EMU (file-grouped, parallel cards)
 
-**FIX-EMU-A3 — Help bulunamadı metinlerinin yerelleştirilmesi (A/sev-2)**
-- Dosyalar: `main.py` MyHelp override'ları, `locales/{tr,en,de,fr}.json`
+### Product cards
+
+**FIX-EMU-A1 — `Database.execute` rowcount contract (A/sev-1, this first)**
+- Files: `core/database.py:586-592` (capture cursor.rowcount before commit and put it on
+  the returned object), for verification `Commands/economy.py` 13 points,
+  `tests/test_econ_panel_ux.py` real-contract test (pin the real `Database.execute` return instead of mock rowcount).
+- Acceptance: no AttributeError on pay/buy/sell/deposit/withdraw/gamble/slots/roulette/blackjack/scratch/
+  rob paths; insufficient-balance branches keep working exactly;
+  no regression in other callers that ignore the return (full suite).
+
+**FIX-EMU-A2 — Economy cog_check side-effect-free + double-error removal (A/sev-2)**
+- Files: `Commands/economy.py:626-655`, `core/command_errors.py:223-259`
+  (keyed title derivation). Keys exist (4 languages).
+- Acceptance: DM `f.daily` single decisive embed; DM `f.help` spam-free landing;
+  a banned user gets no per-command embed in guild help.
+
+**FIX-EMU-A3 — Localizing help not-found texts (A/sev-2)**
+- Files: `main.py` MyHelp overrides, `locales/{tr,en,de,fr}.json`
   (`help.command_not_found`, `help.subcommand_not_found`).
-- Kabul: TR/DE/FR oturumlarda `f.help <yok>` ve grup-altkomut hataları ilgili
-  dilde.
+- Acceptance: in TR/DE/FR sessions `f.help <yok>` and group-subcommand errors in the relevant
+  language.
 
-**FIX-EMU-A4 — Panel yetki retlerine yönlendirme (A/sev-2)**
-- Dosyalar: `Commands/administration/setup.py:139-149` ortak helper +
+**FIX-EMU-A4 — Guidance in panel permission refusals (A/sev-2)**
+- Files: `Commands/administration/setup.py:139-149` shared helper +
   `private_voice.py:120-147`, `forms.py:329-345`, `giveaways.py:144-154,667-683`
-  guard'ları; `locales/*.json` gereken-yetki satırları.
-- Kabul: her ret, gereken yetkiyi/rolü ve "sahip/yöneticiden iste" yolunu
-  söylüyor; komut kapısı diliyle aynı.
+  guards; `locales/*.json` required-permission lines.
+- Acceptance: every refusal states the required permission/role and the "sahip/yöneticiden iste" path;
+  same language as the command gates.
 
-**FIX-EMU-A5a — Yardım yüzeyleri (A/sev-3 demet)**
-- Dosyalar: `core/command_errors.py:102-141` (buton etiketi/davranışı),
-  `main.py:638-668` (detayda yetki satırı), `main.py:922-927` (mention prefix
-  kararı — ürün onayı gerekir).
-- Kabul: ❓ Yardım ya paneli açıyor ya adı vaadini taşıyor; `f.help modpanel`
-  yetki şartını basıyor.
+**FIX-EMU-A5a — Help surfaces (A/sev-3 bundle)**
+- Files: `core/command_errors.py:102-141` (button label/behavior),
+  `main.py:638-668` (permission line in detail), `main.py:922-927` (mention prefix
+  decision — needs product approval).
+- Acceptance: ❓ Yardım either opens the panel or its name carries its promise; `f.help modpanel`
+  prints the permission requirement.
 
-**FIX-EMU-A5b — Metin düzeltmeleri (A/sev-3 demet)**
-- Dosyalar: `core/onboarding.py:482-488` (tur kapanış metni) + `:139-144`
-  (prefix-öncelikli kayıtlar, kayit/history anması), `Commands/administration/language.py:33-39,378-380`
-  (onay satırı + DE/FR butonları), `Commands/tickets.py:878` + `locales/*.json`
-  (`cmd.ticket.help` ×4 ve anahtarsız-docstring taraması).
-- Kabul: tur kapanışı abartmıyor; dil onayı tek ya da etiketli; ticket yardımı TR'de TR.
+**FIX-EMU-A5b — Text fixes (A/sev-3 bundle)**
+- Files: `core/onboarding.py:482-488` (tour closing text) + `:139-144`
+  (prefix-first entries, kayit/history mention), `Commands/administration/language.py:33-39,378-380`
+  (confirmation line + DE/FR buttons), `Commands/tickets.py:878` + `locales/*.json`
+  (`cmd.ticket.help` ×4 and keyless-docstring scan).
+- Acceptance: tour closing does not exaggerate; language confirmation single or labeled; ticket help in TR in TR.
 
-### Harness kartları (emülatör — §5 ile birlikte)
+### Harness cards (emulator — together with §5)
 
-**HARNESS-EMU-1 — Persona üyelikleri + sentetik yetki yolunun kaldırılması**
-**HARNESS-EMU-2 — Gerçek dispatch (process_commands) + tip-faithful converter**
-**HARNESS-EMU-3 — Mesaj-bağlı kontroller, native select seçenekleri, modal anahtarları**
-**HARNESS-EMU-4 — Durumlu FakeDB, öneri yolu, locale kalıcılığı, slash/edit/reply/mention act'leri**
-
----
-
-## 5) Harness-v6 notları (B sınıfı için emülatör tarafında yapılacaklar)
-
-1. **Persona→üye eşlemesi** (`emu/engine.py:40-45,183-200`): `p1`→uye,
-   `p2`→kurucu (`fixtures.py:167-169`, owner_id eşleşmeli), `p3`→moderator
-   (`:170`, mod_perms), `p4`→kurucu ya da administrator yetkili yeni şablon,
-   `p5`→manage_guild/manage_channels'lı etkinlik şablonu. Aksi hâlde her
-   "yetki duvarı" bulgusu artefakt üretmeye devam eder.
-2. **Sentetik `_PRIVILEGED` yolu silinsin** (`engine.py:47-59,683,698-708`):
-   komutlar gerçek check zinciriyle koşsun; persona yetkisi zaten (1)'de doğru.
-3. **Dispatch:** konumsal callback çağrısı (`:555-572`) yerine bot'un
-   `get_context`+`process_commands` yolu; grup/alt-komut yönlendirmesi,
-   keyword-only ve opsiyonel parametreler, Member/Channel/int dönüşümleri
-   discord.py converter'larından geçsin. Stub (`:745-750`) yalnız gerçek
-   koşulamayanlarda ve transcript'te işaretli kalsın. Bu tek değişiklik
-   EMU-10/11/25'in çoğunu, P2 `log set` sessizliğini ve P5 giveaway
-   liste/panel şaşkınlığını giderir.
-4. **Kontroller mesaj-bağlı olsun** (`:247-323,770-845`): aynı generic id'yi
-   taşıyan iki view'da en güncel *ve mesajı canlı* olan kazansın;
-   `view.is_stopped()`/disabled çocuk çağrılamasın (Discord davranışı).
-   Ephemeral yanıtlar ana mesajı ezmesin. Select options description+emoji
-   taşısın (`:296-299`); ChannelSelect/RoleSelect seçenekleri fake guild'den
-   doldurulsun.
-5. **Durumlu FakeDB** (`fixtures.py:32-76`): `execute` FIX-EMU-A1 sonrası
-   gerçek sözleşmeyi (rowcount'lu dönüş) taklit etsin; INSERT OR IGNORE +
-   fetchone roundtrip'i çalışsın (rank paneli EMU-11). Buton callback
-   exception'ları sessiz `act hatasi` yerine transcript'te +
-   state'te görünür hata olarak kalsın — ama EMU-07 dersi: bu, ürün hatası
-   olabilir; harness "maskeleme yok" ilkesini korusun.
-6. **Öneri yolu:** bilinmeyen komut `main._handle_command_error` üzerinden
-   gitsin (`_send_command_suggestion` dahil) — EMU-13.
-7. **Locale kalıcılığı:** `_set_session_locale` yalnız açılışta (`:920` act
-   başından kaldır); panel tercihleri sonraki act'lerde yaşasın — EMU-17.
-8. **Act tipleri:** slash interaction, mesaj edit (ürün=no-op pin'i), reply
-   (meta veriyle), bot mention (`<@id> f.help`) tipleri eklensin; state'te
-   bot üye id'si/mention görünsün — EMU-18/19/23.
-9. **Modal alan anahtarları** state'teki modal tanımında görünsün
-   (custom_id ya da alan sırası etiketiyle) — EMU-11.
+**HARNESS-EMU-1 — Persona memberships + removal of the synthetic permission path**
+**HARNESS-EMU-2 — Real dispatch (process_commands) + type-faithful converter**
+**HARNESS-EMU-3 — Message-bound controls, native select options, modal keys**
+**HARNESS-EMU-4 — Stateful FakeDB, suggestion path, locale persistence, slash/edit/reply/mention acts**
 
 ---
 
-## 6) Kapanış kararı
+## 5) Harness-v6 notes (emulator-side tasks for class B)
 
-- **A/sev-1 = 1** (EMU-07) → bu, emülatör dalgasının ürüne en pahalı hediyesi;
-  FIX-EMU-A1 ship öncesi kapanmalı.
-- **A/sev-2 = 3 kart kökü** (EMU-01/02 tek kart, EMU-03, EMU-04) → FIX-EMU-A2/A3/A4.
-- EMU-P3'ün R5'ten taşıdığı üç kalem (dönem filtresi, panel geçmiş, warn
-  Geri Al) **üründe çözülmüş durumda**; tekrar görünmesi harness kaynaklı.
-- Persona "yetki duvarı" teması büyük ölçüde EMU-05/06 artefaktı; gerçek
-  ürün payı, ret metinlerinin yönlendirmesizliği (EMU-04).
+1. **Persona→member mapping** (`emu/engine.py:40-45,183-200`): `p1`→uye,
+   `p2`→kurucu (`fixtures.py:167-169`, owner_id must match), `p3`→moderator
+   (`:170`, mod_perms), `p4`→kurucu or a new administrator-permissioned template,
+   `p5`→event template with manage_guild/manage_channels. Otherwise every
+   "yetki duvarı" finding keeps producing artifacts.
+2. **Delete the synthetic `_PRIVILEGED` path** (`engine.py:47-59,683,698-708`):
+   commands run through the real check chain; persona permission is already correct in (1).
+3. **Dispatch:** instead of the positional callback call (`:555-572`) use the bot's
+   `get_context`+`process_commands` path; group/subcommand routing,
+   keyword-only and optional parameters, Member/Channel/int conversions
+   go through discord.py converters. Stub (`:745-750`) stays only for what truly cannot run
+   and marked in the transcript. This single change fixes most of EMU-10/11/25, P2 `log set` silence and P5 giveaway
+   list/panel confusion.
+4. **Controls bound to messages** (`:247-323,770-845`): of two views carrying the same generic id, the newest *and live-message* one wins;
+   a `view.is_stopped()`/disabled child cannot be called (Discord behavior).
+   Ephemeral replies must not overwrite the main message. Select options carry description+emoji
+   (`:296-299`); ChannelSelect/RoleSelect options are filled from the fake guild.
+5. **Stateful FakeDB** (`fixtures.py:32-76`): after FIX-EMU-A1 `execute` mimics
+   the real contract (rowcount-bearing return); INSERT OR IGNORE +
+   fetchone roundtrip works (rank panel EMU-11). Button callback
+   exceptions stay as visible errors in the transcript +
+   state instead of silent `act hatasi` — but the EMU-07 lesson: this may be a product error;
+   the harness keeps the "maskeleme yok" principle.
+6. **Suggestion path:** unknown command goes through `main._handle_command_error`
+   (including `_send_command_suggestion`) — EMU-13.
+7. **Locale persistence:** `_set_session_locale` only at opening (remove from the start of `:920` act);
+   panel preferences live across later acts — EMU-17.
+8. **Act types:** add slash interaction, message edit (product=no-op pin), reply
+   (with meta), bot mention (`<@id> f.help`) types; bot member id/mention visible in state — EMU-18/19/23.
+9. **Modal field keys** visible in the modal definition in state
+   (by custom_id or field-order label) — EMU-11.
+
+---
+
+## 6) Closing decision
+
+- **A/sev-1 = 1** (EMU-07) → this is the emulator wave's most expensive gift to the product;
+  FIX-EMU-A1 must close before ship.
+- **A/sev-2 = 3 card roots** (EMU-01/02 single card, EMU-03, EMU-04) → FIX-EMU-A2/A3/A4.
+- EMU-P3's three items carried from R5 (period filter, panel history, warn
+  Geri Al) are **solved in the product**; their reappearance is harness-sourced.
+- The persona "yetki duvarı" theme is largely an EMU-05/06 artifact; the real
+  product share is the guidance-less refusal texts (EMU-04).

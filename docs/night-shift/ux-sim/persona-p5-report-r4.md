@@ -1,204 +1,204 @@
-# P5 Persona Raporu — Tur 4 (Etkinlik Yöneticisi, TR, güç kullanıcısı)
+# P5 Persona Report — Round 4 (Event Manager, TR, power user)
 
-Ben P5'im: çekiliş, özel ses odası, form ve seviye ödülü ayarlayan etkinlik yöneticisi.
-Tur 4'te de kaynak koda bakmadım (Commands/, core/, main.py, tests/ açılmadı). Yalnız
-izinli yüzeyle çalıştım: `SURFACE-tr.md` (güncel v4), `PERSONAS.md` P5 bölümü, R3'teki
-kendi raporum (`persona-p5-report-r3.md`) ve `RUBRIC.md`. RUBRIC ile puanladım.
+I'm P5: the event manager who sets up giveaways, private voice rooms, forms, and level rewards.
+In Round 4 too, I did not look at the source code (Commands/, core/, main.py, tests/ were not opened). I worked only
+with the permitted surface: `SURFACE-tr.md` (current v4), the P5 section of `PERSONAS.md`, my own report in R3
+(`persona-p5-report-r3.md`) and `RUBRIC.md`. I scored with the RUBRIC.
 
-Yöntem notu: İlk adımda `git merge main` yaptım (STATE.md çakışmasını iki tarafın
-satırlarını da koruyarak çözdüm). R3'te Kısmi kalan iki işi (P5-3 form oluşturma ve
-R3'teki V2 rol seçim formu) aynı yüzeyden tekrar koştum; R3'te Tamamlandı olan ama
-sürtünme notu bıraktığım dört noktayı (imza kırpılması, jenerik detay fixture'ları,
-İngilizce alt özetler, rol hiyerarşi uyarısı) ayrıca ölçtüm. Artı 2 yeni varyasyon:
-P5-2 hızlı kurulum ve P5-4 seviye ödülü kaldırma.
+Method note: In the first step I ran `git merge main` (I resolved the STATE.md conflict while keeping both sides'
+lines). I re-ran the two tasks that remained Partial in R3 (P5-3 form creation and
+the V2 role-selection form from R3) from the same surface; I also measured the four points that were Completed in R3 but where I had left a friction
+note (signature truncation, generic detail fixtures,
+English sub-summaries, role hierarchy warning). Plus 2 new variations:
+P5-2 quick setup and P5-4 level reward removal.
 
-## Tur 4'ün genel resmi (dürüst özet)
+## The overall picture of Round 4 (honest summary)
 
-R3'teki iki Kısmi de düzeldi; alıntılar:
+Both Partial items from R3 are fixed; quotes:
 
-- `form olustur` sayfasında artık örnek sonuç var (R3'te hiç yoktu):
+- The `form olustur` page now has an example result (in R3 there was none at all):
   "**✅ Form Oluşturuldu** - **Moderatör Alım Formu** formu başarıyla oluşturuldu.
   Formu göndermek için `/form mesaj` komutunu kullanın. - Form ID: `mod-1` - Soru
   Sayısı: 3 - Hedef Kanal: <#2003>"
-- `hedef_roller` describe'ına sayı örneği geldi: "Rol seçimi formu için rol ID'leri
-  (virgülle ayrılmış, en fazla 5; ör. 123456789012345678)" (R3'te örnek yoktu).
-- İmzalar tam nitelikli: "`f.giveaway end <message_id>`", "`f.form [olustur|create]
+- A number example has arrived in the `hedef_roller` description: "Rol seçimi formu için rol ID'leri
+  (virgülle ayrılmış, en fazla 5; ör. 123456789012345678)" (in R3 there was no example).
+- Signatures are fully qualified: "`f.giveaway end <message_id>`", "`f.form [olustur|create]
   <form_id> <baslik> ...`", "`f.level [reward_add|add_reward|reward] [level] [role]`"
-  (R3'teki ebeveynsiz kırpılma kalktı).
-- `giveawaypanel` detay fixture'ı artık jenerik değil: "**🎉 Çekiliş Başlat** -
+  (the parentless truncation from R3 is gone).
+- The `giveawaypanel` detail fixture is no longer generic: "**🎉 Çekiliş Başlat** -
   Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın."
-- `leaderboard xp/voice` alt özetleri Türkçe: "`leaderboard xp` - XP liderlik
-  tablosunu gösterir." (R3'te "Show the XP leaderboard." idi.)
+- The `leaderboard xp/voice` sub-summaries are in Turkish: "`leaderboard xp` - XP liderlik
+  tablosunu gösterir." (in R3 it was "Show the XP leaderboard.")
 
-Kalan sürtünmeler: `room-setup` detay sayfası hâlâ kayıt-sonrası kapanış basmıyor
-(yol ayrımı var, ✅ yok — setup yolu telafi ediyor); rol hiyerarşi uyarısı yüzeyde
-hâlâ görünür değil (metinde sıfır isabet, aşağıda); `form sil` sayfasının özeti
-yanlış ("Belirtilen metin kanalını kalıcı olarak siler") ve fixture'ı yok;
-`level reward_remove` sayfasında örnek sonuç hiç yok (yeni varyasyonda ölçtüm).
+Remaining friction: the `room-setup` detail page still does not print a post-save closing
+(there is a path distinction, but no ✅ — the setup path compensates); the role hierarchy warning is still not visible on the surface
+(zero hits in the text, below); the summary of the `form sil` page
+is wrong ("Belirtilen metin kanalını kalıcı olarak siler") and it has no fixture;
+the `level reward_remove` page has no example result at all (I measured this in the new variation).
 
-Ortak başlangıç varsayımlarım R1–R3 ile aynı: TR sunucu, #duyurular / #öneriler
-kanalları benim varsayımım, bot söylemiyor.
-
----
-
-## P5-3 Form oluşturma (R3 Kısmi → yeniden koşu)
-
-**Görevim:** "Üyelerin dolduracağı bir başvuru/katılım formu oluşturmak istiyorum; içine en az bir soru eklemek istiyorum."
-**Başlangıç durumu:** Hafta sonu etkinliği için katılım formu istiyorum; sorularım hazır.
-
-**Adım adım izim:**
-1. Başvuru ve Formlar'dan `form olustur` sayfasını açtım: "`form olustur` - Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu)." İmza artık ebeveynli: "`f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] ...`".
-2. Alanları doldurdum: form_id "hafta-sonu", başlık "Hafta Sonu Katılım", tür "Normal / Yalnız Log", soru_1 "Hafta sonu etkinliğine katılıyor musun?", hedef kanal #başvurular. Describe'lar yeterli: "`form_id`: Formun benzersiz ID'si (ör. itiraf, kayit)", "`soru_1`: Formun 1. sorusu (zorunlu)".
-3. Bu kez kapanış önümde: "**✅ Form Oluşturuldu** - **Moderatör Alım Formu** formu başarıyla oluşturuldu. Formu göndermek için `/form mesaj` komutunu kullanın. - Form ID: `mod-1` - Soru Sayısı: 3 - Hedef Kanal: <#2003> - Yayın Kanalı: <#2002>". R3'teki "sayfada örnek sonuç hiç yok" takılmam kalktı; bir sonraki adım (formu yayınlama) bile yazıyor.
-
-**Sonuç — Tamamlandı (2/2).** R3: Kısmi → R4: Tamamlandı.
-Görev kaydı: Adımlar: 2 (optimal: 2) — sapma: 0 | Yanlış yol: 0 | 0 bilgiyle: Evet — komut, alan biçimleri, soru sayısı ve yayınlama adımı metinde var.
-**Kanıt:** "**✅ Form Oluşturuldu**" / "Formu göndermek için `/form mesaj` komutunu kullanın."
+My common starting assumptions are the same as R1–R3: a TR server, the #duyurular / #öneriler
+channels are my assumption, the bot does not say so.
 
 ---
 
-## V2 (R3) Rol seçim formu varyantı (R3 Kısmi → yeniden koşu)
+## P5-3 Form creation (R3 Partial → re-run)
 
-**Değişiklik (R3'teki hâliyle aynı):** Üyelerin rol seçeceği bir form kurmak istiyorum; tür "Rol Seçim Formu", hedef roller ve log kanalı gerekiyor.
+**My task:** "Üyelerin dolduracağı bir başvuru/katılım formu oluşturmak istiyorum; içine en az bir soru eklemek istiyorum."
+**Starting state:** I want a participation form for a weekend event; my questions are ready.
 
-**Adım adım izim:**
-1. `form olustur` sayfasından türü seçtim: "`<form_turu: Normal / Yalnız Log|Rol Seçim Formu|Otomatik Yayın (İtiraf vb.)>`".
-2. Rol ID'lerini yazdım. Bu tur örnek var: "`hedef_roller`: Rol seçimi formu için rol ID'leri (virgülle ayrılmış, en fazla 5; ör. 123456789012345678)". Sayı biçimi ve nereden geleceği artık belirsiz değil; log kanalı zorunluluğu da aynı sayfada: "`hedef_kanal`: Başvuruların/logların gideceği kanal (log ve rol formları için zorunlu)".
-3. Kapanış bu kez var: "**✅ Form Oluşturuldu** ... - Soru Sayısı: 3 ...".
+**My step-by-step trace:**
+1. From Applications and Forms I opened the `form olustur` page: "`form olustur` - Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu)." The signature now has its parent: "`f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] ...`".
+2. I filled in the fields: form_id "hafta-sonu", title "Hafta Sonu Katılım", type "Normal / Yalnız Log", question_1 "Hafta sonu etkinliğine katılıyor musun?", target channel #başvurular. The descriptions are sufficient: "`form_id`: Formun benzersiz ID'si (ör. itiraf, kayit)", "`soru_1`: Formun 1. sorusu (zorunlu)".
+3. This time the closing is in front of me: "**✅ Form Oluşturuldu** - **Moderatör Alım Formu** formu başarıyla oluşturuldu. Formu göndermek için `/form mesaj` komutunu kullanın. - Form ID: `mod-1` - Soru Sayısı: 3 - Hedef Kanal: <#2003> - Yayın Kanalı: <#2002>". My sticking point from R3, "sayfada örnek sonuç hiç yok", is gone; even the next step (publishing the form) is written there.
 
-**Sonuç — Tamamlandı (2/2).** R3: Kısmi → R4: Tamamlandı.
-Görev kaydı: Adımlar: 2 (optimal: 2) — sapma: 0 | Yanlış yol: 0 | 0 bilgiyle: Evet — tür Choice'ları, koşullu zorunluluklar, rol ID örneği ve kapanış metinde var.
-**Takılmam (kaldı):** yok. R3'teki iki takılmam (ID biçimi belirsizliği, kapanış yokluğu) bu turda ikisi de kalktı.
-
----
-
-## P5-1 Çekiliş başlatma (R3 Tamamlandı → sürtünme doğrulaması)
-
-**Adım adım izim:**
-1. Yardımda Genel Araçlar'dan `giveawaypanel` satırını seçtim: "`f.[giveawaypanel|cekilispanel]`: Çekiliş başlatma panelini açar (buton -> form -> onay)."
-2. R3'te jenerik olan detay fixture'ı bu turda panelin kendisini basıyor: "**🎉 Çekiliş Başlat** - Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın. Komut veya süre biçimi yazmanız gerekmez. - Kanal: <#2001>".
-3. "🎉 Çekiliş Başlat"ı seçtim; form alanları Bölüm 4 iç akışında: "Süre — Örn: 10m, 2h, 30s, 1d (birimsiz sayı dakika demektir)", "Ödül — Örn: Nitro, 1000 puan...", "✅ Onayla ve Başlat", "❌ Vazgeç". Süre "2d", ödül "Hafta sonu ödülü" yazdım.
-4. Doğrudan kullanım imzası ebeveynli ve lejantlı: "`/giveaway start [duration] [prize] [winners_count]` (boş → panel/kullanım açılır)"; örnek sonuç: "Katılmak için 🎉 tepkisine basın! - Ödül: **Nitro** - Kazanan sayısı: **1**".
-
-**Sonuç — Tamamlandı (2/2)** (R3 ile aynı puan; ama bu turda detay sayfasının kendisi de yeterli, Bölüm 4'e mecbur kalmadım).
-**Kanıt:** "süre ve ödülü formda yazın, onayın ve çekiliş başlasın" (detay fixture'ı) / "✅ Onayla ve Başlat" (form).
+**Result — Completed (2/2).** R3: Partial → R4: Completed.
+Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 information: Yes — the command, field formats, number of questions and the publishing step are in the text.
+**Evidence:** "**✅ Form Oluşturuldu**" / "Formu göndermek için `/form mesaj` komutunu kullanın."
 
 ---
 
-## P5-2 Özel ses odası kurma (R3 Tamamlandı → sürtünme doğrulaması)
+## V2 (R3) Role-selection form variant (R3 Partial → re-run)
 
-**Adım adım izim:**
-1. Doğrudan `room-setup` detay sayfasını açtım (R3'te bu yol jenerikti, şimdi değil): fixture iki yolu da basıyor: "**Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz. / Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz. / Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur. / Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz."
-2. Setup yolundan kurulumu tamamladım: "🎙️ Oda Oluşturma (Hub) Kanalı Seç" + "📁 Odaların Açılacağı Kategoriyi Seç" → Kaydet. Kayıt sonrası: "✅ Özel kurulum tamamlandı! **Hub Kanalı:** <#2001> **Kategori:** <#2002>".
+**Change (the same as in R3):** I want to set up a form where members select a role; I need type "Rol Seçim Formu", target roles and a log channel.
 
-**Sonuç — Tamamlandı (2/2)** (R3 ile aynı puan). Kalan sürtünme (puanı düşürmedi, kaydettim): `room-setup` detay fixture'ında hâlâ kayıt-sonrası ✅ kapanışı yok; kapanış yalnız setup yolundaki kayıt-sonrası ekranda. Detay sayfasından gelen kullanıcı yolu ayırt edebiliyor ama bittiğini o sayfadan okuyamıyor.
-**Kanıt:** "Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz." (detay) / "✅ Özel kurulum tamamlandı!" (setup).
+**My step-by-step trace:**
+1. From the `form olustur` page I selected the type: "`<form_turu: Normal / Yalnız Log|Rol Seçim Formu|Otomatik Yayın (İtiraf vb.)>`".
+2. I wrote the role IDs. This round there is an example: "`hedef_roller`: Rol seçimi formu için rol ID'leri (virgülle ayrılmış, en fazla 5; ör. 123456789012345678)". The number format and where it comes from are no longer unclear; the requirement for a log channel is on the same page too: "`hedef_kanal`: Başvuruların/logların gideceği kanal (log ve rol formları için zorunlu)".
+3. The closing exists this time: "**✅ Form Oluşturuldu** ... - Soru Sayısı: 3 ...".
 
----
-
-## P5-4 Seviye ödül rolü belirleme (R3 Tamamlandı → hiyerarşi sürtünmesi)
-
-**Adım adım izim:**
-1. "`level reward_add` - Bir seviye için rol ödülü tanımlar." İmza ebeveynli: "`f.level [reward_add|add_reward|reward] [level] [role]`"; describe'lar Türkçe: "`level`: Ödülün verileceği seviye", "`role`: Seviyede verilecek rol".
-2. "`/level reward_add 5 <@Rol>`" yazdım. Örnek sonuç: "**Rol Ödülü Tanımlandı** - Seviye **10** ödülü <@&4003> olarak ayarlandı."
-3. Rol hiyerarşisi uyarısını yine aradım: metnin tamamında hiyerarşi/üst-rol uyarısı sıfır isabet. Kart özetinden davranış düzeltmesinin (rol botun üstündeyse reddetme) geldiğini biliyorum ama yüzeyde bu uyarı metni görünmüyor; persona olarak bunu yüzeyden doğrulayamıyorum. Seçimimi/onayımı engellemediği için puan aynı, sürtünme olarak kaydettim.
-
-**Sonuç — Tamamlandı (2/2)** (R3 ile aynı puan; hiyerarşi uyarısı hâlâ yüzeyde yok).
-**Sürtünme alıntım:** "Burada aradım ama bulamadım: botun bu rolü üyelere verip veremeyeceğine dair tek satır yok — kaydın alındığını ondan okuyabildim."
+**Result — Completed (2/2).** R3: Partial → R4: Completed.
+Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 information: Yes — the type Choices, the conditional requirements, the role ID example and the closing are in the text.
+**My sticking point (remaining):** none. Both of my sticking points from R3 (ID format ambiguity, absence of a closing) are gone this round.
 
 ---
 
-## P5-5 Çekilişi erken bitirme (R3 Tamamlandı → imza doğrulaması)
+## P5-1 Starting a giveaway (R3 Completed → friction verification)
 
-**Adım adım izim:**
-1. "`giveaway list` - Bu sunucudaki aktif çekilişleri listeler." Liste: "`Mesaj ID: 88001`".
-2. İmza artık kırpılmamış: "`f.giveaway end <message_id>`" ve "`message_id`: Zorunlu. Mesaj ID başlatma onayından veya /giveaway list'ten alınır (yazarken öneriler görünür)".
-3. Bitirdim; sonuç: "**🎊 ÇEKİLİŞ SONA ERDİ** - Ödül: **Nitro** - Kazanan(lar): <@1003> - Katılımcı Sayısı: 12".
+**My step-by-step trace:**
+1. In Help, from General Tools I selected the `giveawaypanel` row: "`f.[giveawaypanel|cekilispanel]`: Çekiliş başlatma panelini açar (buton -> form -> onay)."
+2. The detail fixture, which was generic in R3, prints the panel itself this round: "**🎉 Çekiliş Başlat** - Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın. Komut veya süre biçimi yazmanız gerekmez. - Kanal: <#2001>".
+3. I selected "🎉 Çekiliş Başlat"; the form fields are in the Section 4 internal flow: "Süre — Örn: 10m, 2h, 30s, 1d (birimsiz sayı dakika demektir)", "Ödül — Örn: Nitro, 1000 puan...", "✅ Onayla ve Başlat", "❌ Vazgeç". I wrote duration "2d", prize "Hafta sonu ödülü".
+4. The direct-use signature is parented and legended: "`/giveaway start [duration] [prize] [winners_count]` (boş → panel/kullanım açılır)"; example result: "Katılmak için 🎉 tepkisine basın! - Ödül: **Nitro** - Kazanan sayısı: **1**".
 
-**Sonuç — Tamamlandı (2/2)** (R3 ile aynı puan; imza ebeveynli olduğu için ID alanını yanlış sayfada aramadım).
-**Kanıt:** "`f.giveaway end <message_id>`" / "Kazanan(lar): <@1003>".
-
----
-
-## P5-6 Öneri toplama düzenini kurma (R3 Tamamlandı → doğrulama)
-
-**Adım adım izim:**
-1. "`suggest channel` - Önerilerin gönderileceği kanalı ayarlar." İmza: "`f.suggest channel [channel]`", "`channel`: Öneri panosu olarak kullanılacak metin kanalı".
-2. Kanalımı seçtim; örnek sonuç: "✅ **Öneri Kanalı Ayarlandı** - Öneri panosu artık <#2001> kanalı. - Kanal: <#2001>".
-
-**Sonuç — Tamamlandı (2/2)** (R3 ile aynı puan).
-**Kanıt:** "Öneri panosu artık <#2001> kanalı."
+**Result — Completed (2/2)** (same score as R3; but this round the detail page itself is sufficient too, I did not have to rely on Section 4).
+**Evidence:** "süre ve ödülü formda yazın, onayın ve çekiliş başlasın" (detail fixture) / "✅ Onayla ve Başlat" (form).
 
 ---
 
-## P5-7 En aktif üyeleri listeleme (R3 Tamamlandı → dil sürtünmesi doğrulaması)
+## P5-2 Setting up a private voice room (R3 Completed → friction verification)
 
-**Adım adım izim:**
-1. Alt özetler bu turda Türkçe: "`leaderboard xp` - XP liderlik tablosunu gösterir." / "`leaderboard voice` - Ses süresi liderlik tablosunu gösterir." (R3'te ikisi de İngilizceydi.)
-2. "`/leaderboard xp`" dedim; tablo önümde: "**🏆 XP Liderlik Tablosu** - **#1** mayasem — `1.250 XP` - **#2** alex — `980 XP` - **#3** deniz — `640 XP`".
+**My step-by-step trace:**
+1. I opened the `room-setup` detail page directly (in R3 this path was generic, now it is not): the fixture prints both paths: "**Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz. / Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz. / Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur. / Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz."
+2. I completed the setup via the setup path: "🎙️ Oda Oluşturma (Hub) Kanalı Seç" + "📁 Odaların Açılacağı Kategoriyi Seç" → Save. After saving: "✅ Özel kurulum tamamlandı! **Hub Kanalı:** <#2001> **Kategori:** <#2002>".
 
-**Sonuç — Tamamlandı (2/2)** (R3 ile aynı puan; R3'teki İngilizce özet sürtünmesi kalktı).
-**Kanıt:** "`leaderboard xp` - XP liderlik tablosunu gösterir." / "**#1** mayasem — `1.250 XP`".
-
----
-
-## Varyasyon 1 (YENİ) — P5-2 varyantı: hızlı kurulumla özel ses odası kurma
-
-**Değişiklik (benim üretimim):** Önceki turlarda hep hazır ses kanalımı hub yaptım. Bu kez sunucuda uygun hazır ses kanalı yok; kategori + hub kanalının otomatik açılacağı Hızlı Kurulum yolunu istiyorum.
-
-**Adım adım izim:**
-1. Setup ana menüsünden "🎙️ Özel Ses Odaları"nı seçtim. Alt görünüm iki yolu ayrıştırıyor: "Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur." / "Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz." Durumumda doğru yol belli: Hızlı Kurulum.
-2. Kontrollerde "✨ Hızlı Kurulum" düğmesini gördüm (yanında "🎙️ Oda Oluşturma (Hub) Kanalı Seç", "📁 Odaların Açılacağı Kategoriyi Seç", "💾 Kaydet [disabled]"). Seçim yapmadan ilerlenebileceği bu ekran düzeninden belli.
-3. "✨ Hızlı Kurulum"u seçtim. Kayıt sonrası örnek önümde: "✅ Özel kurulum tamamlandı! **Hub Kanalı:** <#2001> **Kategori:** <#2002>".
-
-**Sonuç — Tamamlandı (2/2).**
-Görev kaydı: Adımlar: 2 (optimal: 2) — sapma: 0 | Yanlış yol: 0 | 0 bilgiyle: Evet — hangi yolun ne yaptığı, Hızlı Kurulum düğmesi ve kapanış metinde var.
-**Kanıt:** "Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur." / "✅ Özel kurulum tamamlandı!"
-**Takılmam:** yok. (Kayıt-sonrası örneğin iki yolu da aynı kapanışla göstermesi beni durdurmadı; kapanış hub/kategori değerlerini basıyor. Yine de P5-2'deki not geçerli: doğrudan `room-setup` detay sayfasında bu kapanış yok.)
-
-## Varyasyon 2 (YENİ) — P5-4 varyantı: seviye ödül rolünü kaldırma
-
-**Değişiklik (benim üretimim):** Önceki turlarda yalnız ödül ekledim. Bu kez tanımlı bir seviye ödülünü kaldırmak istiyorum (yanlış seviyeye bağladığım rolü geri alacağım).
-
-**Adım adım izim:**
-1. `level reward_list` sayfasında ödülleri gördüm: "**Seviye Rol Ödülleri** - • **Seviye 10** ➡️ <@&4003> - • **Seviye 20** ➡️ <@&4002>". Kaldırılacak seviyeyi buradan seçebiliyorum.
-2. `level reward_remove` sayfasını açtım: "Bir seviyenin rol ödülünü kaldırır.", imza "`f.level [reward_remove|remove_reward] [level]`", "`level`: Ödülü kaldırılacak seviye".
-3. **Takıldım:** Sayfada örnek sonuç bölümü hiç yok — describe listesiyle bitiyor. Seviyeyi yazdım ama kaldırma işleminin bittiğini/kayıtların güncellendiğini söyleyen tek satır bulamadım. `reward_list`'i tekrar açıp kontrol etmek zorunda kalacağım; yüzey bunu söylemiyor.
-
-**Sonuç — Kısmi (1/2).** Çekirdek (kaldırma komutu, seviye alanı) var; ikincil kriter (işlemin bittiğini gösteren kapanış/onay) yok.
-Görev kaydı: Adımlar: 2 (optimal: 2) — sapma: 0 | Yanlış yol: 0 | 0 bilgiyle: Kısmen — komut ve alan metinde var; kaldırmanın gerçekleştiğini doğrulayan kapanış metni yok.
-**Takılmam:** "Burada takıldım: '`level reward_remove` sayfası describe ile bitiyor — ödülü kaldırdım mı kaldırmadım mı, bittiğini söyleyen tek satır yok.'"
-**Kanıt:** Çekirdek için "`level`: Ödülü kaldırılacak seviye"; kapanış için kanıt yok (sayfada örnek sonuç bölümü bulunmuyor).
+**Result — Completed (2/2)** (same score as R3). Remaining friction (it did not lower the score, I recorded it): the `room-setup` detail fixture still has no post-save ✅ closing; the closing is only on the post-save screen in the setup path. A user arriving from the detail page can distinguish the paths but cannot read from that page that it is finished.
+**Evidence:** "Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz." (detail) / "✅ Özel kurulum tamamlandı!" (setup).
 
 ---
 
-## Karşılaştırma tablosu (R1 → R2 → R3 → R4)
+## P5-4 Setting a level reward role (R3 Completed → hierarchy friction)
 
-| Görev | R1 puanı | R2 puanı | R3 puanı | R4 puanı | Ne değişti? |
+**My step-by-step trace:**
+1. "`level reward_add` - Bir seviye için rol ödülü tanımlar." The signature is parented: "`f.level [reward_add|add_reward|reward] [level] [role]`"; the descriptions are in Turkish: "`level`: Ödülün verileceği seviye", "`role`: Seviyede verilecek rol".
+2. I wrote "`/level reward_add 5 <@Rol>`". Example result: "**Rol Ödülü Tanımlandı** - Seviye **10** ödülü <@&4003> olarak ayarlandı."
+3. I searched again for the role hierarchy warning: in the whole text there are zero hits for a hierarchy/superior-role warning. I know from the card summary that a behavior correction (rejecting if the role is above the bot) arrived, but this warning text does not appear on the surface; as a persona I cannot verify it from the surface. Because it did not block my selection/approval, the score is the same, and I recorded it as friction.
+
+**Result — Completed (2/2)** (same score as R3; the hierarchy warning is still not on the surface).
+**My friction quote:** "Burada aradım ama bulamadım: botun bu rolü üyelere verip veremeyeceğine dair tek satır yok — kaydın alındığını ondan okuyabildim."
+
+---
+
+## P5-5 Ending a giveaway early (R3 Completed → signature verification)
+
+**My step-by-step trace:**
+1. "`giveaway list` - Bu sunucudaki aktif çekilişleri listeler." List: "`Mesaj ID: 88001`".
+2. The signature is no longer truncated: "`f.giveaway end <message_id>`" and "`message_id`: Zorunlu. Mesaj ID başlatma onayından veya /giveaway list'ten alınır (yazarken öneriler görünür)".
+3. I finished it; result: "**🎊 ÇEKİLİŞ SONA ERDİ** - Ödül: **Nitro** - Kazanan(lar): <@1003> - Katılımcı Sayısı: 12".
+
+**Result — Completed (2/2)** (same score as R3; because the signature is parented, I did not search for the ID field on the wrong page).
+**Evidence:** "`f.giveaway end <message_id>`" / "Kazanan(lar): <@1003>".
+
+---
+
+## P5-6 Setting up the suggestion collection scheme (R3 Completed → verification)
+
+**My step-by-step trace:**
+1. "`suggest channel` - Önerilerin gönderileceği kanalı ayarlar." Signature: "`f.suggest channel [channel]`", "`channel`: Öneri panosu olarak kullanılacak metin kanalı".
+2. I selected my channel; example result: "✅ **Öneri Kanalı Ayarlandı** - Öneri panosu artık <#2001> kanalı. - Kanal: <#2001>".
+
+**Result — Completed (2/2)** (same score as R3).
+**Evidence:** "Öneri panosu artık <#2001> kanalı."
+
+---
+
+## P5-7 Listing the most active members (R3 Completed → language friction verification)
+
+**My step-by-step trace:**
+1. The sub-summaries are in Turkish this round: "`leaderboard xp` - XP liderlik tablosunu gösterir." / "`leaderboard voice` - Ses süresi liderlik tablosunu gösterir." (in R3 both were in English.)
+2. I said "`/leaderboard xp`"; the table is in front of me: "**🏆 XP Liderlik Tablosu** - **#1** mayasem — `1.250 XP` - **#2** alex — `980 XP` - **#3** deniz — `640 XP`".
+
+**Result — Completed (2/2)** (same score as R3; the English summary friction from R3 is gone).
+**Evidence:** "`leaderboard xp` - XP liderlik tablosunu gösterir." / "**#1** mayasem — `1.250 XP`".
+
+---
+
+## Variation 1 (NEW) — P5-2 variant: setting up a private voice room with quick setup
+
+**Change (my production):** In previous rounds I always made my ready voice channel the hub. This time there is no suitable ready voice channel on the server; I want the Quick Setup path, where the category + hub channel open automatically.
+
+**My step-by-step trace:**
+1. From the Setup main menu I selected "🎙️ Özel Ses Odaları". The sub-view separates the two paths: "Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur." / "Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz." In my situation the correct path is clear: Quick Setup.
+2. In the controls I saw the "✨ Hızlı Kurulum" button (next to it "🎙️ Oda Oluşturma (Hub) Kanalı Seç", "📁 Odaların Açılacağı Kategoriyi Seç", "💾 Kaydet [disabled]"). From this screen layout it is clear that you cannot proceed without making a selection.
+3. I selected "✨ Hızlı Kurulum". The post-save example is in front of me: "✅ Özel kurulum tamamlandı! **Hub Kanalı:** <#2001> **Kategori:** <#2002>".
+
+**Result — Completed (2/2).**
+Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 information: Yes — what each path does, the Quick Setup button and the closing are in the text.
+**Evidence:** "Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur." / "✅ Özel kurulum tamamlandı!"
+**My sticking point:** none. (That the post-save example shows both paths with the same closing did not stop me; the closing prints the hub/category values. Still, my note in P5-2 holds: this closing is not on the direct `room-setup` detail page.)
+
+## Variation 2 (NEW) — P5-4 variant: removing a level reward role
+
+**Change (my production):** In previous rounds I only added rewards. This time I want to remove a defined level reward (I will undo the role I tied to the wrong level).
+
+**My step-by-step trace:**
+1. On the `level reward_list` page I saw the rewards: "**Seviye Rol Ödülleri** - • **Seviye 10** ➡️ <@&4003> - • **Seviye 20** ➡️ <@&4002>". I can select the level to remove from here.
+2. I opened the `level reward_remove` page: "Bir seviyenin rol ödülünü kaldırır.", signature "`f.level [reward_remove|remove_reward] [level]`", "`level`: Ödülü kaldırılacak seviye".
+3. **I got stuck:** The page has no example result section at all — it ends with the description list. I wrote the level, but I found not a single line saying that the removal finished / the records were updated. I will have to reopen `reward_list` and check; the surface does not say this.
+
+**Result — Partial (1/2).** The core (removal command, level field) exists; the secondary criterion (a closing/confirmation showing that the operation finished) does not.
+Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 information: Partially — the command and the field are in the text; there is no closing text confirming that the removal happened.
+**My sticking point:** "Burada takıldım: '`level reward_remove` sayfası describe ile bitiyor — ödülü kaldırdım mı kaldırmadım mı, bittiğini söyleyen tek satır yok.'"
+**Evidence:** For the core, "`level`: Ödülü kaldırılacak seviye"; for the closing, there is no evidence (no example result section is found on the page).
+
+---
+
+## Comparison table (R1 → R2 → R3 → R4)
+
+| Task | R1 score | R2 score | R3 score | R4 score | What changed? |
 |---|---|---|---|---|---|
-| P5-1 Çekiliş başlatma | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | **2 Tamamlandı** | Panel içleri Bölüm 4'te görünür oldu (R3). Bu tur: `giveawaypanel` detay fixture'ı da panel metnini basıyor (R3'te jenerikti). |
-| P5-2 Özel ses odası | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | **2 Tamamlandı** | Setup yoluna iki yol cümlesi + ✅ (R3). Bu tur: `room-setup` detay fixture'ı iki yolu basıyor; detay sayfasında ✅ kapanışı hâlâ yok (sürtünme). |
-| P5-3 Form oluşturma | 1 Kısmi | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | Alanlar R3'te çözüldü ama kapanış yoktu. Bu tur: "**✅ Form Oluşturuldu** ... Formu göndermek için `/form mesaj`..." fixture'ı geldi. |
-| P5-4 Seviye ödül rolü | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | **2 Tamamlandı** | Describe'lar + kayıt onayı (R3). Bu tur: imza ebeveynli; hiyerarşi uyarısı yüzeyde hâlâ yok (sürtünme). |
-| P5-5 Çekilişi erken bitirme | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | **2 Tamamlandı** | Liste ID'si + kazanan fixture'ı (R3). Bu tur: imza `f.giveaway end <message_id>` tam nitelikli. |
-| P5-6 Öneri düzeni | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | **2 Tamamlandı** | Kanal-set onayı (R3). Bu tur aynı; imza ebeveynli doğrulandı. |
-| P5-7 En aktif üyeler | 0 Başarısız | 0 Başarısız | 2 Tamamlandı | **2 Tamamlandı** | Tablo fixture'ı (R3). Bu tur: alt özetler Türkçeleşti (R3'te EN idi). |
-| V (R3): P5-5 reroll | — | — | 2 Tamamlandı | — (bu tur koşulmadı) | R3'te ölçtüm; bu tur tekrar koşmadım. |
-| V (R3): P5-3 rol seçim formu | — | — | 1 Kısmi | **2 Tamamlandı** (yeniden koşu) | `hedef_roller`'a sayı örneği + form kapanış fixture'ı geldi. |
-| V1 (R4 yeni): P5-2 hızlı kurulum | — | — | — | 2 Tamamlandı | Hızlı Kurulum yolu cümlesi + "✨ Hızlı Kurulum" düğmesi + ✅ kapanışı metinde. |
-| V2 (R4 yeni): P5-4 ödül kaldırma | — | — | — | 1 Kısmi | Komut/alan var; `reward_remove` sayfasında örnek sonuç/kapanış yok. |
+| P5-1 Starting a giveaway | 1 Partial | 1 Partial | 2 Completed | **2 Completed** | The panel contents became visible in Section 4 (R3). This round: the `giveawaypanel` detail fixture also prints the panel text (in R3 it was generic). |
+| P5-2 Private voice room | 1 Partial | 1 Partial | 2 Completed | **2 Completed** | Two-path sentences + ✅ on the setup path (R3). This round: the `room-setup` detail fixture prints both paths; on the detail page the ✅ closing is still absent (friction). |
+| P5-3 Form creation | 1 Partial | 1 Partial | 1 Partial | **2 Completed** | The fields were resolved in R3 but there was no closing. This round: the "**✅ Form Oluşturuldu** ... Formu göndermek için `/form mesaj`..." fixture arrived. |
+| P5-4 Level reward role | 1 Partial | 1 Partial | 2 Completed | **2 Completed** | Descriptions + save confirmation (R3). This round: the signature is parented; the hierarchy warning is still absent on the surface (friction). |
+| P5-5 Ending a giveaway early | 1 Partial | 1 Partial | 2 Completed | **2 Completed** | List ID + winner fixture (R3). This round: the signature `f.giveaway end <message_id>` is fully qualified. |
+| P5-6 Suggestion scheme | 1 Partial | 1 Partial | 2 Completed | **2 Completed** | Channel-set confirmation (R3). This round is the same; the parented signature was verified. |
+| P5-7 Most active members | 0 Failed | 0 Failed | 2 Completed | **2 Completed** | Table fixture (R3). This round: the sub-summaries became Turkish (in R3 they were EN). |
+| V (R3): P5-5 reroll | — | — | 2 Completed | — (not run this round) | I measured it in R3; I did not re-run it this round. |
+| V (R3): P5-3 role-selection form | — | — | 1 Partial | **2 Completed** (re-run) | A number example arrived on `hedef_roller` + the form closing fixture arrived. |
+| V1 (R4 new): P5-2 quick setup | — | — | — | 2 Completed | The Quick Setup path sentence + the "✨ Hızlı Kurulum" button + ✅ closing are in the text. |
+| V2 (R4 new): P5-4 reward removal | — | — | — | 1 Partial | The command/field exists; on the `reward_remove` page there is no example result/closing. |
 
-**Ana görevler toplamı: R4 = 14 / 14 = %100 (R1: 6/14 %43 → R2: 6/14 %43 → R3: 13/14 %93 → R4: 14/14 %100).** Varyasyonlar (bu tur koşulanlar): ana görev sayılmaz; yeniden koşulan rol formu 2/2, yeni varyasyonlar 3/4.
+**Total for the main tasks: R4 = 14 / 14 = 100% (R1: 6/14 43% → R2: 6/14 43% → R3: 13/14 93% → R4: 14/14 100%).** Variations (the ones run this round): they do not count as main tasks; the re-run role form is 2/2, the new variations are 3/4.
 
-Sayının bu turda %100'e çıkması, R3'te Kısmi kalan iki işin (form kapanışı, rol ID örneği) harness v4 fixture'ları ve metin demetiyle gerçekten kapanmış olmasından; her Tamamlandı, o görevin kendi sayfasındaki komuta-özel sonuç alıntısına dayanıyor. Hiçbir Başarısız/Kısmi görevi başarılı yazmadım: V2 (ödül kaldırma) kapanış metni olmadığı için dürüstçe Kısmi kaldı ve rol hiyerarşi uyarısının yüzeyde hâlâ görünmediğini ayrıca not ettim.
+The number reaching 100% this round is because the two tasks that remained Partial in R3 (form closing, role ID example) really closed with the harness v4 fixtures and the text bundle; every Completed is based on a command-specific result quote on that task's own page. I did not write any Failed/Partial task as successful: V2 (reward removal) honestly remained Partial because there is no closing text, and I also noted that the role hierarchy warning is still not visible on the surface.
 
-## Kalan takılma noktaları (alıntılı, R4'te hâlâ geçerli)
+## Remaining sticking points (with quotes, still valid in R4)
 
-1. **`level reward_remove` kapanışı yok:** "Sayfa describe ile bitiyor — kaldırmanın bittiğini söyleyen tek satır bulamadım." (V2-R4) — `reward_add`'de fixture var ("Rol Ödülü Tanımlandı"), kaldırmada yok; asimetri kullanıcıyı listeyi yeniden kontrol etmeye zorluyor.
-2. **`form sil` özeti yanlış + fixture yok:** "**📝 form sil 📝** - Belirtilen metin kanalını kalıcı olarak siler" — bu, form silme değil kanal silme cümlesi; sayfada örnek sonuç da yok. Formunu silmek isteyen kullanıcı bu özetle yanlış komuta gidebilir.
-3. **Kısayol sayfası (`f.form_create`) hâlâ jenerik + İngilizce:** "Creates a new custom form (prefix shortcut)." / "`form_create` çalıştırıldı; sonuç gösterildi." — ana sayfa (`f.form olustur`) düzeldi ama aynı komutun kısayol sayfası eski hâlde.
-4. **`room-setup` detay fixture'ında kapanış yok:** Detay sayfası iki yolu basıyor ama "✅ Özel kurulum tamamlandı!" yalnız setup yolundaki kayıt-sonrası ekranda. Detay sayfasından gelen kullanıcı bittiğini o sayfadan okuyamıyor (görevimi kesmedi, yolumu setup'a çevirdim).
-5. **Rol hiyerarşi uyarısı yüzeyde yok:** "Botun rol verip veremeyeceğine dair uyarıyı yine aradım, metinde sıfır isabet." (P5-4, R2'den beri üçüncü tur) — davranış düzeltmesi kart özetinde geçiyor ama uyarı metni snapshot yüzeyinde görünmüyor; persona bunu doğrulayamıyor.
-6. **`form mesaj` özeti İngilizce:** "Posts the form trigger message to the channel." (P5-3 kapanışının gönderdiği komutun sayfası) — akışın devamı TR sayfada anlatılmıyor.
+1. **No closing on `level reward_remove`:** "Sayfa describe ile bitiyor — kaldırmanın bittiğini söyleyen tek satır bulamadım." (V2-R4) — in `reward_add` there is a fixture ("Rol Ödülü Tanımlandı"), in removal there is none; the asymmetry forces the user to re-check the list.
+2. **`form sil` summary is wrong + no fixture:** "**📝 form sil 📝** - Belirtilen metin kanalını kalıcı olarak siler" — this is a channel-deletion sentence, not a form-deletion one; there is also no example result on the page. A user who wants to delete their form may go to the wrong command with this summary.
+3. **Shortcut page (`f.form_create`) is still generic + in English:** "Creates a new custom form (prefix shortcut)." / "`form_create` çalıştırıldı; sonuç gösterildi." — the main page (`f.form olustur`) is fixed but the shortcut page for the same command is still in its old state.
+4. **No closing in the `room-setup` detail fixture:** The detail page prints both paths but "✅ Özel kurulum tamamlandı!" is only on the post-save screen in the setup path. A user arriving from the detail page cannot read from that page that it is finished (it did not cut off my task, it turned my path to setup).
+5. **No role hierarchy warning on the surface:** "Botun rol verip veremeyeceğine dair uyarıyı yine aradım, metinde sıfır isabet." (P5-4, third round since R2) — the behavior correction appears in the card summary but the warning text does not appear on the snapshot surface; the persona cannot verify this.
+6. **`form mesaj` summary is in English:** "Posts the form trigger message to the channel." (the page of the command that the P5-3 closing sends) — the continuation of the flow is not explained on the TR page.
 
-Öncelik önerim: önce `level reward_remove`'a ve `form sil`'e gerçek kapanış fixture'ı (ve `form sil` özetinin düzeltilmesi); sonra `f.form_create` kısayol sayfasının ana sayfayla aynı kapanışı basması; en sonda `room-setup` detay fixture'ına ✅ satırı, hiyerarşi uyarısının ödül sayfalarına tek satır eklenmesi ve `form mesaj` özetinin Türkçeleşmesi. R3'teki iki Kısmi (form kapanışı, rol ID örneği) bu turda alıntıyla doğruladığım şekilde kapandı; kalan Kısmi tam olarak `reward_remove` kapanışının yokluğundan geliyor.
+My priority suggestion: first give `level reward_remove` and `form sil` a real closing fixture (and fix the `form sil` summary); then have the `f.form_create` shortcut page print the same closing as the main page; finally add a ✅ line to the `room-setup` detail fixture, add a single line about the hierarchy warning to the reward pages, and translate the `form mesaj` summary into Turkish. The two Partial items from R3 (form closing, role ID example) closed in the way I verified with quotes this round; the remaining Partial comes exactly from the absence of the `reward_remove` closing.

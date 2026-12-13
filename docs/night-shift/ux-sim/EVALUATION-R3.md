@@ -139,11 +139,11 @@ Summary: **FIXED 5 · PARTIAL 1 (F2-R2).**
 
 | Persona | R1 | R2 | R3 | Note |
 |---|---|---|---|---|
-| P1 Acemi Üye | 8/14 | 9/14 | **12/14** | Repeat: P1-1/3/7 Completed; the remaining partial = E3-12 (C) + E3-9 (A3) |
-| P2 Sunucu Sahibi | 7/14* | repeat 5/10 | repeat **7/10** | *The R1 total is from the task table (2C/3P/2F); the R3 total table's report tail is truncated (E3-19) — repeat set: P2-4/P2-7 Completed |
-| P3 Moderatör | 8/14 | 9/14 | **13/14** | Repeat set 4/10→5/10→9/10; the only partial P3-7 = E3-11 (B) |
+| P1 New Member | 8/14 | 9/14 | **12/14** | Repeat: P1-1/3/7 Completed; the remaining partial = E3-12 (C) + E3-9 (A3) |
+| P2 Server Owner | 7/14* | repeat 5/10 | repeat **7/10** | *The R1 total is from the task table (2C/3P/2F); the R3 total table's report tail is truncated (E3-19) — repeat set: P2-4/P2-7 Completed |
+| P3 Moderator | 8/14 | 9/14 | **13/14** | Repeat set 4/10→5/10→9/10; the only partial P3-7 = E3-11 (B) |
 | P4 English Admin | repeat 3/8 | repeat 4/8 | repeat **7/8** | P4-2 partial = E3-10 (B); did not block on the E3-1/E3-2 routes |
-| P5 Etkinlik Yöneticisi | 6/14 (%43) | 6/14 (%43) | **13/14 (%93)** | The only partial P5-3 = E3-12 (C) + E3-5 (A3) |
+| P5 Event Manager | 6/14 (%43) | 6/14 (%43) | **13/14 (%93)** | The only partial P5-3 = E3-12 (C) + E3-5 (A3) |
 
 Trend: all four personas rose monotonically; the R3 jump came from fixture/panel-interior
 fixes (verified in code). Distribution of the remaining partial points:
