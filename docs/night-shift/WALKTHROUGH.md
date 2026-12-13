@@ -4025,3 +4025,28 @@ edit no-op, reply meta, mention silence, modal keys roundtrip to
 confirm step, client payloads). Post-change scan: server.py passes
 act bodies through unchanged (verified by reading it); snapshot.py
 unaffected (its own FakeDB instance, locale dict contract kept).
+
+## HARNESS-EMU-2 final verification
+Branch base: git merge main (STATE.md conflict resolved keeping both
+sides) + local merge of the HARNESS-EMU-1 branch (its precondition,
+not yet on main at dispatch time; integrator merges HE-1 to main
+separately — this merge is ancestor-only once that lands).
+Acceptance re-check: (1) tour flow p1 completes linearly to the done
+panel, no repeated category; stopped/disabled controls refused by
+message_id; ephemeral previews never overwrite the main panel.
+(2) Select options carry description+emoji; ChannelSelect/RoleSelect
+fill from the fake guild and resolve to fake objects. (3) Stateful
+FakeDB: ExecuteResult(rowcount) per FIX-EMU-A1, INSERT OR IGNORE +
+fetchone roundtrip, conditional-update rowcount semantics; rank
+renders its card (PNG file marker in STATE). (4) f.hepl suggestion
+embed via main._handle_command_error pinned. (5) Locale seed at open
+only; panel choice persists (f.ping answers in the new language).
+(6) slash/edit/reply/mention acts added; STATE bot id/mention
+exposed. (7) Modal field keys visible in state["modals"].
+Full verification: pytest -q -> 1703 passed, 7 skipped, 0 failed
+(HE-1 baseline 1687 + 16 new emu pins; no new failures), emu subset
+40 passed. compileall clean over emu/, fixtures.py, tests.
+Post-change impact scan (grep): session.controls list-consumers only
+in engine.py; _set_session_locale has exactly one caller
+(create_session); FakeDB locale-dict contract unchanged for
+snapshot.py; no product code touched; no push.
