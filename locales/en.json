@@ -2620,7 +2620,7 @@
     "remove_usage": "{prefix}ticket remove <@member>",
     "removed_description": "{member} will no longer be able to see this ticket channel.",
     "removed_title": "✅ Member Removed from Ticket",
-    "setup_description": "Click the **Send Ticket Menu** button to send the panel where users can open support requests to this channel.\n\nConfigure the category, staff roles, and log channel via the **Web Dashboard**.",
+    "setup_description": "Click the **Send Ticket Menu** button to send the panel where users can open support requests to this channel.\n\nConfigure the category, staff roles, and log channel from this panel or via the **Web Dashboard**.",
     "setup_title": "🎫 Ticket System Setup",
     "transcript_attachment": "[Attachment: {filename}]",
     "transcript_doc_title": "Transcript: {channel}",

@@ -2302,7 +2302,7 @@
     "remove_usage": "{prefix}ticket remove <@member>",
     "removed_description": "{member} kann diesen Ticket-Kanal nicht mehr sehen.",
     "removed_title": "✅ Mitglied vom Ticket entfernt",
-    "setup_description": "Klicke auf die Schaltfläche **Ticket-Menü senden**, um das Panel, über das Nutzer Support-Anfragen öffnen können, in diesen Kanal zu senden.\n\nKonfiguriere Kategorie, Teamrollen und Log-Kanal über das **Web-Dashboard**.",
+    "setup_description": "Klicke auf die Schaltfläche **Ticket-Menü senden**, um das Panel, über das Nutzer Support-Anfragen öffnen können, in diesen Kanal zu senden.\n\nKonfiguriere Kategorie, Teamrollen und Log-Kanal über dieses Panel oder das **Web-Dashboard**.",
     "setup_title": "🎫 Einrichtung des Ticket-Systems",
     "transcript_attachment": "[Anhang: {filename}]",
     "transcript_doc_title": "Transkript: {channel}",
