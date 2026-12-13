@@ -524,3 +524,4 @@
 
 
 
+- (2026-12-13) DASH-SCOPE t_95d962b4 TAMAM (push yok): DASHBOARD-I18N-PLAN.md (docs/night-shift/ux-sim/) — dashboard envanteri olculdu (urun 47 dosya, TR-karakterli 38, gorunur 34; SettingsPage 80 gorunur satir en buyuk), bot guild-dili teshisi (/language+setup canli, web/api dil 0), panel dili onerisi localStorage>navigator>en (guild zincire girmez), yaklasim hafif context sozluk, ilk dikey dilim SettingsPage "Sunucu Dili" + GET additive/POST /api/settings/language/{guild_id} spec'i, DASH-I18N-0..14 faz plani + D1-D8 kararlar. Urun kodu degismedi.
