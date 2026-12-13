@@ -16,6 +16,9 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
+import discord  # noqa: E402
+from discord.ext import commands  # noqa: E402
+
 import Commands.giveaways as gw
 
 
@@ -404,6 +407,41 @@ class TestDeferOrder(unittest.TestCase):
         self.assertIsNotNone(helper)
         segment = ast.get_source_segment(self.src, helper) or ""
         self.assertLess(segment.index("_panel_can_start"), segment.index("send_modal"))
+
+
+class TestGiveawayEndRequiredParam(unittest.TestCase):
+    """E26: /giveaway end message_id parametresi zorunlu olmalı (köşeli
+    parantez 'isteğe bağlı' izlenimi vermemeli); id kaynağı help'te yazmalı."""
+
+    def test_end_message_id_required_in_slash_tree(self):
+        async def _build():
+            bot = commands.Bot(command_prefix="f.", intents=discord.Intents.all())
+            try:
+                await bot.add_cog(gw.Giveaways(bot))
+                for cmd in bot.tree.get_commands():
+                    if cmd.name == "giveaway":
+                        return {s.name: s for s in cmd.commands}
+                return {}
+            finally:
+                await bot.close()
+
+        subs = asyncio.run(_build())
+        self.assertIn("end", subs)
+        by_name = {p.name: p for p in subs["end"].parameters}
+        self.assertTrue(by_name["message_id"].required)
+
+    def test_end_docstring_names_id_source(self):
+        doc = gw.Giveaways.giveaway_end.callback.__doc__ or ""
+        self.assertIn("required", doc)
+        self.assertIn("/giveaway list", doc)
+
+    def test_param_description_key_within_limit_and_localized(self):
+        from core.i18n import t
+
+        for loc in ("en", "tr", "de"):
+            text = t("giveaway.param_message_id_end", loc)
+            self.assertLessEqual(len(text), 100, loc)
+            self.assertTrue(text.startswith(("Required", "Zorunlu", "Erforderlich")), text)
 
 
 if __name__ == "__main__":

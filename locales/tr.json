@@ -2887,7 +2887,7 @@
     "panel_body_cmd": "Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın. Komut veya süre biçimi yazmanız gerekmez.",
     "panel_title_cmd": "🎉 Çekiliş Başlat",
     "param_duration": "Çekiliş süresi (örn. 30s, 15m, 2h, 1d)",
-    "param_message_id_end": "Bitirilecek çekiliş mesajının ID'si (yazarken aktif çekilişler gelir)",
+    "param_message_id_end": "Zorunlu. Mesaj ID başlatma onayından veya /giveaway list'ten alınır (yazarken öneriler görünür)",
     "param_message_id_reroll": "Yeniden çekilecek çekiliş mesajının ID'si (yazarken geçmiş çekilişler gelir)",
     "param_prize": "Verilecek ödül",
     "param_winners": "Kaç kazanan seçilecek (varsayılan 1)",
