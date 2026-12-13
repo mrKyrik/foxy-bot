@@ -2580,6 +2580,7 @@
     "title_perk_required": "Perk Gerekli",
     "title_timeout": "Süre Doldu",
     "title_won": "Kazandınız!",
+    "unit_coin": "coin",
     "use_missing_usage": "Kullanım: `/inventory use esya:<padlock | scratch_card>`",
     "use_not_owned_body": "Envanterinizde `{item}` bulunmuyor.",
     "use_padlock_active_body": "Aktif bir Shield Padlock'unuz var.",

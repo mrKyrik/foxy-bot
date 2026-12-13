@@ -915,9 +915,9 @@ class Economy(commands.Cog, name="Economy"):
                 title,
                 t("economy.wallet_summary_body", loc, mention=kullanici.mention),
                 fields=[
-                    (t("economy.field_wallet", loc), f"`{_fmt_num(wallet, loc)}` coin", True),
-                    (t("economy.field_bank", loc), f"`{_fmt_num(bank, loc)}` coin", True),
-                    (t("economy.field_total", loc), f"`{_fmt_num(wallet + bank, loc)}` coin", False),
+                    (t("economy.field_wallet", loc), f"`{_fmt_num(wallet, loc)}` {t('economy.unit_coin', loc)}", True),
+                    (t("economy.field_bank", loc), f"`{_fmt_num(bank, loc)}` {t('economy.unit_coin', loc)}", True),
+                    (t("economy.field_total", loc), f"`{_fmt_num(wallet + bank, loc)}` {t('economy.unit_coin', loc)}", False),
                 ],
                 thumbnail=kullanici.display_avatar.url,
                 author=kullanici,
@@ -987,8 +987,8 @@ class Economy(commands.Cog, name="Economy"):
                 t("economy.deposit_success_title", loc),
                 t("economy.deposit_success_body", loc, amount=_fmt_num(amount, loc)),
                 fields=[
-                    (t("economy.field_bank", loc), f"`{_fmt_num(eco['bank'] + amount, loc)}` coin", True),
-                    (t("economy.field_wallet", loc), f"`{_fmt_num(wallet - amount, loc)}` coin", True),
+                    (t("economy.field_bank", loc), f"`{_fmt_num(eco['bank'] + amount, loc)}` {t('economy.unit_coin', loc)}", True),
+                    (t("economy.field_wallet", loc), f"`{_fmt_num(wallet - amount, loc)}` {t('economy.unit_coin', loc)}", True),
                 ],
                 command="wallet deposit",
             ),
@@ -1056,8 +1056,8 @@ class Economy(commands.Cog, name="Economy"):
                 t("economy.withdraw_success_title", loc),
                 t("economy.withdraw_success_body", loc, amount=_fmt_num(amount, loc)),
                 fields=[
-                    (t("economy.field_wallet", loc), f"`{_fmt_num(eco['wallet'] + amount, loc)}` coin", True),
-                    (t("economy.field_bank", loc), f"`{_fmt_num(bank - amount, loc)}` coin", True),
+                    (t("economy.field_wallet", loc), f"`{_fmt_num(eco['wallet'] + amount, loc)}` {t('economy.unit_coin', loc)}", True),
+                    (t("economy.field_bank", loc), f"`{_fmt_num(bank - amount, loc)}` {t('economy.unit_coin', loc)}", True),
                 ],
                 command="wallet withdraw",
             ),
@@ -1098,7 +1098,7 @@ class Economy(commands.Cog, name="Economy"):
             embed=success(
                 t("economy.daily_success_title", loc),
                 t("economy.daily_success_body", loc, amount=_fmt_num(reward, loc)),
-                fields=[(t("economy.field_wallet", loc), f"`{_fmt_num(eco['wallet'] + reward, loc)}` coin", True)],
+                fields=[(t("economy.field_wallet", loc), f"`{_fmt_num(eco['wallet'] + reward, loc)}` {t('economy.unit_coin', loc)}", True)],
                 author=ctx.author,
                 command="daily",
             ),
@@ -1157,7 +1157,7 @@ class Economy(commands.Cog, name="Economy"):
             embed=success(
                 t("economy.work_success_title", loc),
                 t("economy.work_success_body", loc, job=job_name, amount=_fmt_num(payout, loc), boost=boost),
-                fields=[(t("economy.field_wallet", loc), f"`{_fmt_num(eco['wallet'] + payout, loc)}` coin", True)],
+                fields=[(t("economy.field_wallet", loc), f"`{_fmt_num(eco['wallet'] + payout, loc)}` {t('economy.unit_coin', loc)}", True)],
                 author=ctx.author,
                 command="work",
             ),
@@ -1492,8 +1492,8 @@ class Economy(commands.Cog, name="Economy"):
                 t("economy.buy_success_title", loc),
                 t("economy.buy_success_body", loc, item=item["name"]),
                 fields=[
-                    (t("economy.field_paid", loc), f"`{_fmt_num(price, loc)}` coin", True),
-                    (t("economy.field_remaining", loc), f"`{_fmt_num(eco_wallet - price, loc)}` coin", True),
+                    (t("economy.field_paid", loc), f"`{_fmt_num(price, loc)}` {t('economy.unit_coin', loc)}", True),
+                    (t("economy.field_remaining", loc), f"`{_fmt_num(eco_wallet - price, loc)}` {t('economy.unit_coin', loc)}", True),
                 ],
                 author=ctx.author,
                 command="market buy",
@@ -1569,7 +1569,7 @@ class Economy(commands.Cog, name="Economy"):
             embed=success(
                 t("economy.sell_success_title", loc),
                 t("economy.sell_success_body", loc, quantity=quantity, item=item["name"]),
-                fields=[(t("economy.field_earnings", loc), f"`{_fmt_num(earnings, loc)}` coin", True)],
+                fields=[(t("economy.field_earnings", loc), f"`{_fmt_num(earnings, loc)}` {t('economy.unit_coin', loc)}", True)],
                 author=ctx.author,
                 command="market sell",
             ),
@@ -2577,7 +2577,7 @@ class Economy(commands.Cog, name="Economy"):
             embed=success(
                 t("economy.pay_success_title", loc),
                 t("economy.pay_success_body", loc, target=kullanici.mention, amount=_fmt_num(miktar, loc)),
-                fields=[(t("economy.field_remaining", loc), f"`{_fmt_num(eco['wallet'] - miktar, loc)}` coin", True)],
+                fields=[(t("economy.field_remaining", loc), f"`{_fmt_num(eco['wallet'] - miktar, loc)}` {t('economy.unit_coin', loc)}", True)],
                 author=ctx.author,
                 command="pay",
             ),
@@ -2748,7 +2748,7 @@ class Economy(commands.Cog, name="Economy"):
         fields = [
             (t("economy.field_wallet", loc), f"`{_fmt_num(eco['wallet'], loc)}`", True),
             (t("economy.field_bank", loc), f"`{_fmt_num(eco['bank'], loc)}`", True),
-            (t("economy.field_net_worth", loc), f"`{_fmt_num(eco['wallet'] + eco['bank'], loc)}` coin", False),
+            (t("economy.field_net_worth", loc), f"`{_fmt_num(eco['wallet'] + eco['bank'], loc)}` {t('economy.unit_coin', loc)}", False),
         ]
         if extras["married_to"]:
             partner = ctx.guild.get_member(int(extras["married_to"]))

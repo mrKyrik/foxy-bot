@@ -2584,6 +2584,7 @@
     "title_perk_required": "Perk Required",
     "title_timeout": "Time's Up",
     "title_won": "You Won!",
+    "unit_coin": "coin",
     "use_missing_usage": "Usage: `/inventory use esya:<padlock | scratch_card>`",
     "use_not_owned_body": "`{item}` is not in your inventory.",
     "use_padlock_active_body": "You already have an active Shield Padlock.",
