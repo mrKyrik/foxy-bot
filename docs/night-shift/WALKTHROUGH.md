@@ -4497,3 +4497,5 @@ this log.
 - [2026-12-13 19:30] SHIP: push origin/main (gh credential helper), CI/deploy success, server ff-pull + pm2 restart, wallet/db preserved; slash sync 50035 on >100-char localized descriptions fixed via translator cap + redeploy (57 commands synced).
 
 - EMU-R6-P1 N19-step1-create: fresh p1 session, read first surface before acting: no welcome/DM/guidance message present, only channel list + driver hint -> initial state: 0 messages, hint lists f.help/f.tur/f.ping/f.modpanel
+
+- EMU-R6-P1 N19-step2-plain-merhaba: N19 first 2 min: as a newcomer my first instinct is to just say hello in the main channel and see if the bot/server greets or orients me -> 1 new message(s), first bot reply id=m1
