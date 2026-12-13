@@ -338,5 +338,22 @@ class TestRoleSyncBehavior(unittest.TestCase):
         self.assertIn("Senkronize Ediliyor", msg[1]["embed"].title)
 
 
+class TestRankLocalizedUsage(unittest.TestCase):
+    """E31: rank kullanımında TR parametre adı EN yüzeye sızmamalı."""
+
+    def test_docstring_uses_param_name_not_turkish_placeholder(self):
+        doc = Leveling.rank.callback.__doc__ or ""
+        self.assertNotIn("[@üye]", doc)
+        self.assertIn("[@member]", doc)
+
+    def test_usage_line_and_param_keys_localized(self):
+        from core.i18n import has_key, t
+
+        for loc, marker in (("tr", "@üye"), ("en", "@member"), ("de", "@Mitglied")):
+            self.assertTrue(has_key("leveling.rank.usage_line", loc), loc)
+            self.assertTrue(has_key("leveling.rank.param_member", loc), loc)
+            self.assertIn(marker, t("leveling.rank.usage_line", loc, prefix="/"))
+
+
 if __name__ == "__main__":
     unittest.main()
