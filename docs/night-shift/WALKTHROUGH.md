@@ -4159,3 +4159,10 @@ all HE-2 pins intact); full pytest -q -> 1768 passed, 7 skipped,
 0 failed; compileall clean. HE-2 diff vs main is now confined to
 emu engine/fakes/client/README, ux-sim fixtures.py, emu tests and
 this log.
+
+## EMU-R2-P4 (t_a1462d78) — English Admin live tour-2 (verification)
+
+- Step G12-1..2 (session emu-7, persona p4, locale en): WHY f.help first — only f.help/f.tur are known at zero knowledge; WHY select "Management & Settings" — language setting most plausibly lives under settings; help opened fully in English ("Interactive Help Center", "Select a category...").
+- Step G12-3..4: WHY help:next — no language command on page 1/2, Next enabled; WHY f.language — exactly the alias help lists ("Open the language panel (ephemeral)"). Panel: "Currently: English (your preference) · Server default: English", English ✅ disabled.
+- Step G12-5..6: WHY lang_tr (personal, not guild_tr — different scope) — verify EN->TR actually flips replies; WHY fresh f.help after — panel confirmation alone is not proof. Result: confirmation + panel in Turkish ("Dil Türkçe olarak ayarlandı", undo button appears), fresh help fully Turkish. Switch is real.
+- Step G12-7..8: WHY lang_en on the same (older) panel message — reversibility; clicked control updated its own message in place (no new spam message), panel back to English with "Language set to English"; WHY fresh f.help — proof replies are English again. Confirmed.
