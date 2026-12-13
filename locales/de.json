@@ -1165,7 +1165,13 @@
       "opt_ticket_label": "Ticket-System",
       "opt_voice_desc": "System zur Erstellung von eigenen Voice-Räumen durch Nutzer",
       "opt_voice_label": "Private Voice-Räume",
-      "placeholder": "🛠️ Wähle ein System..."
+      "opt_welcome_desc": "Willkommenstext und -kanal für neue Mitglieder",
+      "opt_welcome_label": "Begrüßung",
+      "placeholder": "🛠️ Wähle ein System...",
+      "status_installed": "✅ Installiert",
+      "status_not_installed": "⬜ Nicht installiert",
+      "status_title": "📊 Systemstatus",
+      "status_unknown": "❔ Unbekannt"
     },
     "reset": {
       "already_used": "ℹ️ Diese Bestätigung wurde bereits verwendet.",
@@ -1221,6 +1227,28 @@
       "saved_title": "🎙️ Private Voice-Räume",
       "setup_desc": "Richte das System ein, in dem Nutzer ihre eigenen Voice-Räume erstellen können.",
       "setup_title": "🎙️ Private Voice-Räume einrichten"
+    },
+    "welcome": {
+      "auto_btn": "Automatischer Kanal",
+      "channel_auto": "Kanal: **Automatisch** (Systemkanal / erster geeigneter Kanal)",
+      "channel_line": "Kanal: {channel}",
+      "channel_placeholder": "👋 Begrüßungskanal wählen",
+      "edit_text_btn": "Text bearbeiten",
+      "message_default": "Text: **Standard** fester Begrüßungstext",
+      "message_line": "Text: {message}",
+      "modal_label": "Eigener Begrüßungstext",
+      "modal_placeholder": "Leer lassen für Standardtext. Du kannst die member-, guild- und mention-Platzhalter verwenden.",
+      "modal_title": "Begrüßungstext",
+      "panel_desc": "Richte die Begrüßung für neue Mitglieder ein. Ist ein Kanal gesetzt, geht die Begrüßung dorthin; sonst wird zuerst eine DM versucht, dann ein automatischer Kanal.",
+      "panel_title": "👋 Begrüßungseinstellungen",
+      "placeholder_hint": "Tipp: Du kannst member-, guild- und mention-Platzhalter in geschweiften Klammern im Text verwenden (z. B. {member}).",
+      "reset_confirm_body": "Die eigene Begrüßungseinstellung (Text + Kanal) wird gelöscht; fester Text und automatischer Kanal kommen zurück.",
+      "reset_confirm_title": "Begrüßung zurücksetzen?",
+      "reset_done_body": "✅ Begrüßungseinstellung zurückgesetzt; Standardtext und automatischer Kanal werden verwendet.",
+      "reset_done_title": "Begrüßung zurückgesetzt",
+      "saved_body": "✅ Begrüßungseinstellung gespeichert.",
+      "saved_title": "Begrüßung gespeichert",
+      "text_ready": "✅ Text bereit — drücke 💾 Speichern im Panel, um ihn dauerhaft zu speichern."
     }
   },
   "tour": {
@@ -1245,6 +1273,10 @@
     "demo_latency_unmeasured": "nicht gemessen",
     "try_button": "Beispiel ausprobieren",
     "back_button": "Kategorien",
+    "complete_button": "Tour beenden",
+    "done_body": "Du hast alle Kategorien gesehen. Tippe jetzt `/` und probiere die Befehle selbst aus; wenn du nicht weiterkommst, schau in `f.help`.",
+    "done_title": "🎉 Tour fertig!",
+    "next_button": "Weiter",
     "invite_button": "Zu deinem Server hinzufügen",
     "owner_only": "🔒 Diese Tour ist nur für die Person, die das Panel geöffnet hat. Tippe `f.tur`, um deine eigene Tour zu öffnen.",
     "category_not_found": "Diese Kategorie wurde nicht gefunden.",
@@ -1258,7 +1290,7 @@
     "category_genel_intro": "Sichere Informationen zum Status des Bots und zu deinem eigenen Profil.",
     "category_eglence_intro": "Stelle Fragen, lass dir die Zukunft sagen, sieh dir Memes an — alles zum Spaß.",
     "category_ekonomi_intro": "Verdiene virtuelles Geld und sieh dir dein Guthaben an. Kein echtes Geld.",
-    "category_seviye_intro": "Verdiene XP durchs Reden und steige in der Rangliste auf.",
+    "category_seviye_intro": "Verdiene XP durchs Reden und steige in der Rangliste auf. XP sind Punkte, die du beim Chatten sammelst; sammle XP, um aufzusteigen.",
     "category_bilet_intro": "Du kannst ein Support-Ticket öffnen, um Hilfe zu bekommen.",
     "category_moderasyon_intro": "Nur berechtigte Mitglieder nutzen dies; wenn du keine Berechtigung hast, sagt dir der Bot Bescheid — keine Sorge.",
     "demo_note_genel": "Dieses Beispiel zeigt dir nur die Latenz des Bots; an niemanden wird etwas gesendet.",
@@ -1454,10 +1486,21 @@
     "only_owner_undo": "❌ Nur der Benutzer, der diese Aktion ausgeführt hat, kann diese Rückgängig-Aktion verwenden.",
     "only_owner_view": "❌ Nur der Benutzer, der diese Aktion ausgeführt hat, kann diese Ansicht verwenden.",
     "panel_body": "Bitte wähle unten die gewünschte Aktion aus. Zerstörerische Aktionen durchlaufen einen Bestätigungsschritt.",
+    "panel_btn_ban": "Sperren",
+    "panel_btn_kick": "Kicken",
+    "panel_btn_lock": "Sperren/Entsperren",
+    "panel_btn_mute": "Stumm/Stumm aufheben",
+    "panel_btn_nuke": "Nuke",
+    "panel_btn_purge": "Bereinigen",
+    "panel_btn_slowmode": "Slowmode",
+    "panel_btn_softban": "Softban",
+    "panel_btn_unban": "Sperre aufheben",
+    "panel_btn_warn": "Verwarnen",
     "panel_prompt_ban": "Wen wirst du sperren?",
     "panel_prompt_kick": "Wen wirst du vom Server kicken?",
     "panel_prompt_softban": "Wen wirst du softbannen (dessen Nachrichten gelöscht werden und der gekickt wird)?",
     "panel_prompt_timeout": "Wen wirst du stummschalten (oder die Stummschaltung aufheben)?",
+    "panel_prompt_warn": "Wen wirst du verwarnen?",
     "panel_title": "🛡️ Moderator-Steuerungspanel",
     "param_ban_user": "Mitglied, das gesperrt werden soll (öffnet ein Auswahlpanel, wenn es leer bleibt)",
     "param_clearwarn_warn_id": "ID der zu löschenden Warnung (#ID aus der Ausgabe von `/kayit uyarilar`)",
@@ -1874,6 +1917,8 @@
       "field_level": "Level",
       "field_rank": "Rang",
       "field_xp": "XP-Fortschritt",
+      "param_member": "Mitglied, dessen Levelkarte angezeigt wird (leer = du)",
+      "usage_line": "{prefix}rank [@Mitglied]",
       "xp_value": "`{xp} / {needed} XP`"
     },
     "rank_bg": {
@@ -1983,13 +2028,29 @@
       "field_target_channel": "Ziel-Kanal",
       "invalid_role_id_body": "Es wurde keine gültige Rollen-ID gefunden. Bitte gib numerische IDs ein.",
       "invalid_role_id_title": "❌ Ungültige Rollen-ID",
+      "param_baslik": "Titel, der im Formularpanel angezeigt wird",
+      "param_form_id": "Eindeutige ID des Formulars (z. B. beichte, anmeldung)",
+      "param_form_id_delete": "ID des zu löschenden Formulars (Vorschläge erscheinen beim Tippen)",
+      "param_form_id_post": "ID des zu veröffentlichenden Formulars (Vorschläge erscheinen beim Tippen)",
+      "param_form_turu": "Formulartyp: nur Protokoll, Rollenauswahl oder Auto-Veröffentlichung",
+      "param_hedef_kanal": "Kanal für Bewerbungen/Logs (erforderlich für Protokoll- und Rollenformulare)",
+      "param_hedef_roller": "Rollen-IDs für ein Rollenauswahl-Formular (kommagetrennt, höchstens 5)",
+      "param_soru_1": "Frage 1 des Formulars (erforderlich)",
+      "param_soru_2": "Frage 2 des Formulars (optional)",
+      "param_soru_3": "Frage 3 des Formulars (optional)",
+      "param_soru_4": "Frage 4 des Formulars (optional)",
+      "param_soru_5": "Frage 5 des Formulars (optional)",
+      "param_yayin_kanali": "Veröffentlichungskanal für ein Auto-Veröffentlichungs-Formular",
       "publish_channel_required_body": "Du musst für ein Auto-Veröffentlichungs-Formular einen `yayin_kanali` angeben.",
       "roles_required_body": "Gib für ein Rollenauswahl-Formular die Rollen-IDs im Parameter `hedef_roller` durch Kommas getrennt ein.",
       "success_body": "Das Formular **{title}** wurde erfolgreich erstellt. Verwende `/form mesaj`, um das Formular zu posten.",
       "success_title": "✅ Formular erstellt",
       "target_channel_required_body": "Für normale Bewerbungs- und Rollenformulare ist ein Ziel-/Log-Kanal erforderlich.",
       "too_many_roles_body": "Du kannst höchstens 5 Rollen-IDs angeben.",
-      "too_many_roles_title": "❌ Zu viele Rollen"
+      "too_many_roles_title": "❌ Zu viele Rollen",
+      "type_auto_publish": "Auto-Veröffentlichung (Beichte etc.)",
+      "type_log_only": "Normal / Nur Protokoll",
+      "type_role": "Rollenauswahl-Formular"
     },
     "delete": {
       "cancel_button": "Abbrechen",
@@ -2302,7 +2363,7 @@
     "remove_usage": "{prefix}ticket remove <@member>",
     "removed_description": "{member} kann diesen Ticket-Kanal nicht mehr sehen.",
     "removed_title": "✅ Mitglied vom Ticket entfernt",
-    "setup_description": "Klicke auf die Schaltfläche **Ticket-Menü senden**, um das Panel, über das Nutzer Support-Anfragen öffnen können, in diesen Kanal zu senden.\n\nKonfiguriere Kategorie, Teamrollen und Log-Kanal über das **Web-Dashboard**.",
+    "setup_description": "Klicke auf die Schaltfläche **Ticket-Menü senden**, um das Panel, über das Nutzer Support-Anfragen öffnen können, in diesen Kanal zu senden.\n\nKonfiguriere Kategorie, Teamrollen und Log-Kanal über dieses Panel oder das **Web-Dashboard**.",
     "setup_title": "🎫 Einrichtung des Ticket-Systems",
     "transcript_attachment": "[Anhang: {filename}]",
     "transcript_doc_title": "Transkript: {channel}",
@@ -2373,7 +2434,7 @@
     "panel_body_cmd": "Klicke auf die Schaltfläche unten, gib Dauer und Gewinn im Formular ein, bestätige, und die Verlosung startet. Du musst keinen Befehl oder ein Dauerformat eingeben.",
     "panel_title_cmd": "🎉 Verlosung starten",
     "param_duration": "Dauer der Verlosung (z. B. 30s, 15m, 2h, 1d)",
-    "param_message_id_end": "ID der zu beendenden Verlosungsnachricht (aktive Verlosungen erscheinen beim Tippen)",
+    "param_message_id_end": "Erforderlich. ID aus Startbestätigung oder /giveaway list (Vorschläge beim Tippen)",
     "param_message_id_reroll": "ID der neu auszulovenden Verlosungsnachricht (vergangene Verlosungen erscheinen beim Tippen)",
     "param_prize": "Zu verlosender Gewinn",
     "param_winners": "Wie viele Gewinner ausgewählt werden sollen (Standard 1)",
@@ -2641,7 +2702,7 @@
     "command_disabled_body": "Dieser Befehl wurde über das Webpanel deaktiviert.",
     "command_disabled_server": "Dieser Befehl wurde auf diesem Server vollständig deaktiviert.",
     "permission_denied_title": "❌ Zugriff verweigert",
-    "permission_denied_body": "Du hast nicht die erforderliche Rolle, um diesen Befehl zu verwenden.",
+    "permission_denied_body": "Du hast nicht die erforderliche Rolle für diesen Befehl. Bitte einen Server-Administrator, wenn du sie haben solltest.",
     "permission_required": "❌ Du hast keine Berechtigung, diesen Befehl zu verwenden.",
     "missing_permissions": "❌ Du benötigst folgende Berechtigung(en), um diesen Befehl zu verwenden: **{perms}**",
     "member_not_found_title": "❌ Mitglied nicht gefunden",
@@ -2651,6 +2712,66 @@
     "admin_or_special_role_required": "Dieser Befehl kann nur von Administratoren oder speziell berechtigten, im Panel zugewiesenen Rollen verwendet werden.",
     "permission_read_failed": "Beim Lesen der Befehlsberechtigungen ist ein Fehler aufgetreten.",
     "permission_verify_failed": "Beim Prüfen der Berechtigungen ist ein Fehler aufgetreten; dieser Befehl ist vorübergehend nicht verfügbar.",
+    "permissions": {
+      "add_reactions": "Reaktionen hinzufügen",
+      "administrator": "Administrator",
+      "attach_files": "Dateien anhängen",
+      "ban_members": "Mitglieder bannen",
+      "bypass_slowmode": "Slowmode umgehen",
+      "change_nickname": "Spitzname ändern",
+      "connect": "Verbinden",
+      "create_events": "Events erstellen",
+      "create_expressions": "Ausdrücke erstellen",
+      "create_instant_invite": "Einladung erstellen",
+      "create_polls": "Umfragen erstellen",
+      "create_private_threads": "Private Threads erstellen",
+      "create_public_threads": "Öffentliche Threads erstellen",
+      "deafen_members": "Gehörlos schalten",
+      "embed_links": "Links einbetten",
+      "external_emojis": "Externe Emojis verwenden",
+      "external_stickers": "Externe Sticker verwenden",
+      "kick_members": "Mitglieder kicken",
+      "manage_channels": "Kanäle verwalten",
+      "manage_emojis": "Emojis verwalten",
+      "manage_emojis_and_stickers": "Emojis und Sticker verwalten",
+      "manage_events": "Events verwalten",
+      "manage_expressions": "Ausdrücke verwalten",
+      "manage_guild": "Server verwalten",
+      "manage_messages": "Nachrichten verwalten",
+      "manage_nicknames": "Spitznamen verwalten",
+      "manage_permissions": "Berechtigungen verwalten",
+      "manage_roles": "Rollen verwalten",
+      "manage_threads": "Threads verwalten",
+      "manage_webhooks": "Webhooks verwalten",
+      "mention_everyone": "@everyone, @here und alle Rollen erwähnen",
+      "moderate_members": "Mitglieder in Timeout versetzen",
+      "move_members": "Mitglieder verschieben",
+      "mute_members": "Mitglieder stummschalten",
+      "pin_messages": "Nachrichten anpinnen",
+      "priority_speaker": "Vorrangiger Sprecher",
+      "read_message_history": "Nachrichtenverlauf lesen",
+      "read_messages": "Kanäle anzeigen",
+      "request_to_speak": "Sprechzeit anfordern",
+      "send_messages": "Nachrichten senden",
+      "send_messages_in_threads": "Nachrichten in Threads senden",
+      "send_polls": "Umfragen senden",
+      "send_tts_messages": "TTS-Nachrichten senden",
+      "send_voice_messages": "Sprachnachrichten senden",
+      "set_voice_channel_status": "Sprachkanalstatus festlegen",
+      "speak": "Sprechen",
+      "stream": "Video",
+      "use_application_commands": "App-Befehle verwenden",
+      "use_embedded_activities": "Eingebettete Aktivitäten verwenden",
+      "use_external_apps": "Externe Apps verwenden",
+      "use_external_emojis": "Externe Emojis verwenden",
+      "use_external_sounds": "Externe Sounds verwenden",
+      "use_soundboard": "Soundboard verwenden",
+      "use_voice_activation": "Sprachaktivität verwenden",
+      "view_audit_log": "Prüfprotokoll anzeigen",
+      "view_channel": "Kanal anzeigen",
+      "view_creator_monetization_analytics": "Analysen zur Creator-Monetarisierung anzeigen",
+      "view_guild_insights": "Server-Einblicke anzeigen"
+    },
     "dm_fallback_no_send_permission": "❌ Ich habe keine Berechtigung, Nachrichten oder Embeds im Kanal **{channel}** auf dem Server **{guild}** zu senden, daher konnte ich das Ergebnis dort nicht zustellen. Bitte informiere einen Server-Administrator darüber.",
     "unexpected_error": "❌ Beim Ausführen des Befehls ist ein unerwarteter Fehler aufgetreten. Bitte versuche es später erneut.",
     "command_disabled": "⛔ Befehl deaktiviert",
@@ -2664,6 +2785,7 @@
     "cooldown_body": "Du musst **{wait}** warten, bevor du diesen Befehl erneut verwenden kannst.",
     "bot_missing_body_full": "Dafür benötige ich folgende Berechtigung(en): {perms}. Du kannst sie in den Servereinstellungen gewähren.",
     "missing_permissions_body": "Du benötigst folgende Berechtigung(en), um diesen Befehl zu verwenden: {perms}.",
+    "missing_permissions_hint": "Diese Berechtigung gehört meist zu einer Rolle — bitte einen Server-Administrator, wenn du sie haben solltest.",
     "member_not_found_body_full": "Der angegebene Benutzer wurde auf diesem Server nicht gefunden. Versuche, den Benutzer mit @mention auszuwählen.",
     "missing_argument_title": "❌ Fehlende Information",
     "missing_argument_body": "Die Information `{param}` fehlt. Fülle den Befehl korrekt aus und versuche es erneut.",
@@ -2700,6 +2822,30 @@
     "usage_body": "Verwende den Befehl so:",
     "usage_command_field": "Befehl",
     "usage_footer": "{bot} • Hilfe"
+  },
+  "lang": {
+    "audit_changed_by": "Geändert von",
+    "audit_title": "🌐 Serversprache geändert",
+    "confirm_already_used": "Diese Bestätigung wurde bereits verwendet.",
+    "guild_button_label": "Server: {name}",
+    "guild_confirm_body": "Alle ohne persönliche Präferenz sehen **{target}**.\n\n**{other}** wird als Server-Standard durch **{target}** ersetzt.\n\nBestätigen?",
+    "guild_confirm_cancel": "Abbrechen",
+    "guild_confirm_done": "✅ Server-Standard: **{name}**",
+    "guild_confirm_title": "🌐 Server-Standard ändern?",
+    "guild_confirm_yes": "Ja, auf {name} stellen",
+    "guild_no_permission": "Du darfst den Server-Standard nicht ändern.",
+    "only_confirmer": "Nur die Person, die dieses Panel geöffnet hat, kann diese Bestätigung nutzen.",
+    "only_owner": "Nur du kannst dieses Panel verwenden.",
+    "panel_current_default": "Aktuell: **{name}** (Standard) · Server-Standard: **{guild}**",
+    "panel_current_preference": "Aktuell: **{name}** (deine Präferenz) · Server-Standard: **{guild}**",
+    "panel_current_server": "Aktuell: **{name}** (Server-Standard) · Server-Standard: **{guild}**",
+    "panel_pick": "Wähle eine Sprache oder setze deine zurück.",
+    "panel_title": "🌐 Deine Sprache",
+    "reset_button": "Zurücksetzen",
+    "reset_notice": "Deine Präferenz wurde gelöscht; der Server-Standard gilt jetzt: **{guild}**.",
+    "undo_button": "↩️ Zurück zur vorherigen Sprache",
+    "undo_notice": "↩️ Zurück zur vorherigen Sprache gewechselt.",
+    "undo_unavailable": "Es gibt keine Änderung zum Rückgängigmachen."
   },
   "locale_prompt": {
     "ask_tr": "💬 Der Bot auf diesem Server spricht {resolved}. Sollen wir auf Türkisch umschalten?\n💬 This server's bot speaks {resolved}. Shall we switch to Turkish?",
@@ -2776,7 +2922,7 @@
       "help": "Zeigt dein Inventar."
     },
     "leaderboard": {
-      "help": "Listet die reichsten Mitglieder des Servers auf."
+      "help": "Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice"
     },
     "market": {
       "help": "Listet die Gegenstände im Wirtschafts-Shop auf."
@@ -2805,6 +2951,9 @@
     "sell": {
       "help": "Verkauft einen Gegenstand aus deinem Inventar."
     },
+    "set": {
+      "help": "Legt den Kanal für den angegebenen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+    },
     "slots": {
       "help": "Spielt den Spielautomaten mit einem Einsatz."
     },
@@ -2813,6 +2962,9 @@
     },
     "wallet": {
       "help": "Zeigt dein Brieftaschen- und Bankguthaben."
+    },
+    "wallet-leaderboard": {
+      "help": "Listet die reichsten Mitglieder des Servers auf."
     },
     "withdraw": {
       "help": "Hebt Geld von deinem Bankkonto in deine Brieftasche ab."
@@ -2892,6 +3044,9 @@
     "kayit": {
       "help": "Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)"
     },
+    "kayit-liste": {
+      "help": "Listet den Verlauf der Moderationsaktionen des Servers."
+    },
     "ses": {
       "help": "Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)"
     },
@@ -2913,11 +3068,14 @@
     "userinfo": {
       "help": "Zeigt detaillierte Informationen zu einem Benutzer."
     },
+    "form-olustur": {
+      "help": "Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular)."
+    },
     "forum": {
       "help": "Erstellt und verwaltet Forumskanäle"
     },
     "suggest": {
-      "help": "Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen"
+      "help": "Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis."
     },
     "db": {
       "help": "Zeigt die Datenbank- & Dashboard-Log-Schalter."
@@ -2966,6 +3124,9 @@
     },
     "yetki": {
       "help": "Verwaltet Befehls- und Panel-Berechtigungen."
+    },
+    "yetki-liste": {
+      "help": "Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf."
     },
     "automod": {
       "help": "Verwaltet die Auto-Moderations-Filter."
@@ -3041,6 +3202,90 @@
     },
     "takemoney": {
       "help": "Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg)."
+    },
+    "channel_remove": {
+      "help": "Deaktiviert den Kanal für Level-Up-Ankündigungen."
+    },
+    "channel_set": {
+      "help": "Legt den Kanal für Level-Up-Ankündigungen fest."
+    },
+    "ignore_add": {
+      "help": "Nimmt einen Kanal von XP-Gewinn aus."
+    },
+    "ignore_remove": {
+      "help": "Entfernt die XP-Ausnahme eines Kanals."
+    },
+    "level": {
+      "help": "Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder."
+    },
+    "multiplier_add": {
+      "help": "Fügt einer Rolle einen XP-Multiplikator hinzu."
+    },
+    "multiplier_list": {
+      "help": "Listet die definierten XP-Multiplikatoren auf."
+    },
+    "multiplier_remove": {
+      "help": "Entfernt den XP-Multiplikator einer Rolle."
+    },
+    "rank": {
+      "help": "Zeigt die Level-Karte eines Mitglieds."
+    },
+    "rank_bg": {
+      "help": "Erstellt einen temporären Link, um den Hintergrund deiner Rang-Karte auf der Website zu ändern."
+    },
+    "rank_color": {
+      "help": "Ändert die Themenfarbe deiner Rang-Karte."
+    },
+    "reward_add": {
+      "help": "Definiert eine Rollen-Belohnung für ein Level."
+    },
+    "reward_list": {
+      "help": "Listet die definierten Rollen-Belohnungen für Level auf."
+    },
+    "reward_remove": {
+      "help": "Entfernt die Rollen-Belohnung eines Levels."
+    },
+    "xp_rate_set": {
+      "help": "Legt den XP-Bereich pro Nachricht für den Server fest."
+    },
+    "room-setup": {
+      "help": "Richtet das System für private Sprachräume ein."
+    },
+    "language": {
+      "help": "Öffnet das Sprach-Panel (nur für dich sichtbar)."
+    },
+    "form": {
+      "help": "Öffnet das Einrichtungs-Panel für das Formular-System."
+    },
+    "approve": {
+      "help": "Genehmigt einen Vorschlag."
+    },
+    "consider": {
+      "help": "Nimmt einen Vorschlag zur Prüfung an."
+    },
+    "deny": {
+      "help": "Lehnt einen Vorschlag ab."
+    },
+    "oneripanel": {
+      "help": "Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt."
+    },
+    "send": {
+      "help": "Reicht einen neuen Vorschlag auf dem Server ein."
+    },
+    "suggest-channel": {
+      "help": "Legt den Kanal für Vorschläge des Servers fest."
+    },
+    "log-set": {
+      "help": "Legt den Kanal für einen Log-Typ fest."
+    },
+    "end": {
+      "help": "Beendet ein aktives Gewinnspiel vorzeitig."
+    },
+    "giveaway-list": {
+      "help": "Listet die aktiven Gewinnspiele auf diesem Server auf."
+    },
+    "start": {
+      "help": "Startet ein Gewinnspiel im aktuellen Kanal."
     }
   },
   "logsys": {

@@ -1387,10 +1387,8 @@ class Economy(commands.Cog, name="Economy"):
     @commands.guild_only()
     @kumiho_check("public")
     async def econpanel(self, ctx: commands.Context) -> None:
-        """Opens the button economy panel (buy/sell items).
-
-        Prefix-only: no new hybrid node is added because of the 100 global slash limit.
-        """
+        """Opens the button economy panel (buy/sell items)."""
+        # Prefix-only: no new hybrid node is added because of the 100 global slash limit.
         loc = await self._loc(ctx)
         view = EconPanelView(self, ctx.author.id, ctx.guild.id, loc=loc)
         await respond(
