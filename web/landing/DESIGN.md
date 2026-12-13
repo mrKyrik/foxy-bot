@@ -1,7 +1,7 @@
 ---
 version: alpha
 name: Kumiho
-description: Hermes dili uyarlaması — keskin köşeler, electric lime, yumuşak kâğıt/navy zeminler, editoryal tipografi.
+description: Hermes language adaptation — sharp corners, electric lime, soft paper/navy backgrounds, editorial typography.
 colors:
   primary: "#edff45"
   on-primary: "#0b0b24"
@@ -63,121 +63,119 @@ components:
 
 ## Overview
 
-Kumiho, gravür defteri gibi durur, SaaS şablonu gibi değil: yumuşak kâğıt
-(`#f2f2f2` / `#fdfdfd`) ve derin navy (`#07071a`) paneller 1px hairline'larla
-bölünür; panellerin köşesi yoktur ve üst üste bindirilmez. Tek aksan electric
-lime, yalnızca birincil eylemde ve aktif durumda konuşur. Kuzey yıldızı:
-"Her bölüm tek fikir söyler; sayı, ikon ve kutu süs değildir."
+Kumiho looks like an engraving ledger, not a SaaS template: soft paper
+(`#f2f2f2` / `#fdfdfd`) and deep navy (`#07071a`) panels are divided by 1px hairlines;
+panels have no corners and are not overlapped. The single accent is electric
+lime, which speaks only in the primary action and the active state. North star:
+"Every section says one idea; numbers, icons, and boxes are not decoration."
 
-Bu dil Hermes Agent'tan türetildi (kaynaklar aşağıda), birebir kopyalanmadı:
-Hermes'in mavi markası yerine Kumiho'nun lime'ı geçti, gravür güneş/hands
-motifi yerine botun kendi kare logo çerçevesi ve hairline hücre ızgarası kondu.
+This language was derived from Hermes Agent (sources below), not copied one-to-one:
+Kumiho's lime replaced Hermes's blue brand, and the bot's own square logo frame and hairline cell grid replaced the engraving sun/hands
+motif.
 
-## Kaynaklar (analiz edilen Hermes kodları)
+## Sources (analyzed Hermes code)
 
-- Pazarlama sitesi `hermesagent.com` — kaynak kod kapalı repoda yok; canlı
-  sayfa ölçüldü: marka mavisi `#0000f2`, kâğıt `#f2f2f2`, koyu `#19192f`,
-  fontlar Oswald + Mona Sans (canlı CSS chunk'larında `hermes-portal-v2`
-  alanları, 3px kontrol radius'u). Kompozisyon: numaralı özellikler
-  (`#1 Connect`, `#2 Remember`…), ortalanmış editoryal hero yerine
-  Kumiho'da sola yaslı başlık kullanılır.
-- Açık kaynak `NousResearch/hermes-agent`:
-  - `apps/desktop/src/app/redesign/tokens/shape.css` — radius sözlüğü
-    (chip 2, control 3, card 4, surface 6, tile 12; "radius ne olduğunu söyler").
-    Kumiho marketing sayfası bilerek daha keskin: 6px üstüne çıkmaz, panel 0px.
+- Marketing site `hermesagent.com` — source code is not in the closed repo; the live
+  page was measured: brand blue `#0000f2`, paper `#f2f2f2`, dark `#19192f`,
+  fonts Oswald + Mona Sans (`hermes-portal-v2` areas in the live CSS chunks, 3px control radius). Composition: numbered features
+  (`#1 Connect`, `#2 Remember`…); instead of a centered editorial hero, Kumiho
+  uses a left-aligned heading.
+- Open source `NousResearch/hermes-agent`:
+  - `apps/desktop/src/app/redesign/tokens/shape.css` — radius vocabulary
+    (chip 2, control 3, card 4, surface 6, tile 12; "radius says what it is").
+    The Kumiho marketing page is deliberately sharper: it never goes above 6px, panel 0px.
   - `apps/desktop/src/app/redesign/tokens/type.css` — Oswald display,
-    Mona Sans gövde, JetBrains Mono yalnız raw data/signal için; display
-    tracking `-1px` sınıfı, caption'lar açık tracking'li.
-  - `apps/desktop/src/app/redesign/tokens/color.css` — ink merdiveni
-    (metin asla %60 ink'in altına inmez), hairline'lar hep 1px.
+    Mona Sans body, JetBrains Mono for raw data/signal only; display
+    tracking `-1px` class, captions with open tracking.
+  - `apps/desktop/src/app/redesign/tokens/color.css` — ink ladder
+    (text never goes below %60 ink), hairlines always 1px.
   - `apps/desktop/src/app/redesign/tokens/motion.css` — 120/180/240ms,
-    tek easing `cubic-bezier(0.2, 0.8, 0.2, 1)`, hover anında girer.
-  - `apps/docs/src/styles/global.css` — doküman sitesi koyu navy
-    (`#07070d`) + gold primary; Kumiho tanıtımı koyu hero/navy panelleri
-    buradan, lime kimliği pazarlama sitesinden aldı.
-- Pazarlama sayfasının kompozisyonu: numaralı özellikler (`#1 Connect`,
-  `#2 Remember`…), ortalanmış editoryal hero yerine Kumiho'da sola yaslı
-  başlık + kare çerçeveli logo; bölümler hairline ile ayrılır.
+    single easing `cubic-bezier(0.2, 0.8, 0.2, 1)`, hover enters instantly.
+  - `apps/docs/src/styles/global.css` — documentation site dark navy
+    (`#07070d`) + gold primary; the Kumiho promotion took its dark hero/navy panels
+    from here, and its lime identity from the marketing site.
+- Composition of the marketing page: numbered features (`#1 Connect`,
+  `#2 Remember`…); instead of a centered editorial hero, Kumiho uses a left-aligned
+  heading + square-framed logo; sections are separated by hairlines.
 
 ## Colors
 
-- **Primary / electric lime (`#edff45`):** Tek imza rengi. Üzerindeki yazı
-  navy (`#0b0b24`). Yalnız birincil buton, aktif nav çizgisi, mono etiket
-  karesi, terminal prefix'i ve CTA bloğunda.
-- **Lime ink (`#556200`):** Lime'ın açık zeminde AA veren koyulaştırılmış
-  hâli (Hermes'in `accent-ink-light` mantığı). Lime'ın kendisi açık zeminde
-  metin olarak kullanılmaz.
-- **Paper / soft (`#f2f2f2`, `#fdfdfd`):** Açık panellerin yumuşak zemini.
-- **Navy (`#07071a`) + panel (`#0d0d1e`):** Koyu paneller ve üst bar.
-- **Ink merdiveni:** Ana metin tam ink, ikincil `%72`, en sessiz `%60`.
-  %60'ın altına inilmez (Hermes'in LB-08 kuralı).
+- **Primary / electric lime (`#edff45`):** The single signature color. Text on it is
+  navy (`#0b0b24`). Only in the primary button, active nav line, mono label
+  square, terminal prefix, and CTA block.
+- **Lime ink (`#556200`):** The darkened form of lime that achieves AA on light background
+  (Hermes's `accent-ink-light` logic). Lime itself is not used as text
+  on a light background.
+- **Paper / soft (`#f2f2f2`, `#fdfdfd`):** The soft background of light panels.
+- **Navy (`#07071a`) + panel (`#0d0d1e`):** Dark panels and top bar.
+- **Ink ladder:** Main text full ink, secondary `%72`, quietest `%60`.
+  Never goes below %60 (Hermes's LB-08 rule).
 
 ## Typography
 
-- **Oswald 400:** Başlıklar, `clamp(2.2rem, 4.5vw, 3.4rem)`, uppercase,
-  sıkı tracking. Display hep Oswald'dır; gövde asla display olmaz.
-- **EB Garamond italic 500:** Başlık içi tek vurgu kelime (`büyürken`).
-  Sayfada toplam en fazla birkaç kez.
-- **Mona Sans 400/500:** Gövde metni.
-- **JetBrains Mono 700:** Yalnız sinyal — eyebrow etiketleri, butonlar,
-  nav, bölüm numaraları (`#1`), terminal. Mono her yerde kullanılmaz.
+- **Oswald 400:** Headings, `clamp(2.2rem, 4.5vw, 3.4rem)`, uppercase,
+  tight tracking. Display is always Oswald; body is never display.
+- **EB Garamond italic 500:** The single accent word inside a heading (`büyürken` quoted example word).
+  At most a few times on the page in total.
+- **Mona Sans 400/500:** Body text.
+- **JetBrains Mono 700:** Signal only — eyebrow labels, buttons,
+  nav, section numbers (`#1`), terminal. Mono is not used everywhere.
 
 ## Layout
 
-- Tek sütun, 1180px içerik eni, 24px yan boşluk.
-- Paneller tam genişlik, köşesiz, aralarında 1px hairline. Scroll-snap yok.
-- Özellikler yüzen kart değil; 1px gap'li, hairline çerçeveli hücre ızgarası.
-- Hero: solda yazı, sağda kare logo (içte 10px paspartu, dışta lime offset
-  çizgi). Mobilde alt alta.
+- Single column, 1180px content width, 24px side gutter.
+- Panels full width, cornerless, 1px hairline between them. No scroll-snap.
+- Features are not floating cards; a hairline-framed cell grid with 1px gaps.
+- Hero: text on the left, square logo on the right (10px matte inside, lime offset
+  line outside). Stacked on mobile.
 
 ## Elevation & Depth
 
-Gölge yok. Derinlik yalnız zemin basamağı (paper → navy-panel → navy-raised)
-ve 1px hairline ile kurulur. Cam/blur (glassmorphism) kullanılmaz.
+No shadows. Depth is built only with background steps (paper → navy-panel → navy-raised)
+and 1px hairlines. No glass/blur (glassmorphism).
 
 ## Shapes
 
-Radius, şeyin ne olduğunu söyler: chip 2px, buton/input 3px, kart/terminal
-4px, en fazla surface 6px. Panel ve bölüm köşeleri 0px (Hermes desktop'ta
-panel 9px'tir; marketing sayfası keskinliği için bilinçli sapma). Hap buton yok.
+Radius says what the thing is: chip 2px, button/input 3px, card/terminal
+4px, at most surface 6px. Panel and section corners are 0px (in Hermes desktop the
+panel is 9px; a deliberate deviation for marketing-page sharpness). No pill buttons.
 
 ## Components
 
-- `button-primary`: lime zemin, navy mono uppercase yazı, 3px köşe,
-  hover'da `#d9ec2e`, active'de `scale(0.98)`.
-- Terminal: navy gövde, üstte mono "Discord / Bağlı" şeridi, lime `f.`
-  prefix'i. Trafik ışıkları kare ve tek renkli (süs değil, durum işareti).
-- Nav: düz navy bar; aktif linkte 2px lime alt çizgi; logo Oswald,
-  altında mono "DISCORD BOT".
+- `button-primary`: lime background, navy mono uppercase text, 3px corner,
+  `#d9ec2e` on hover, `scale(0.98)` on active.
+- Terminal: navy body, mono "Discord / Bağlı" quoted UI strip on top, lime `f.`
+  prefix. Traffic lights are square and single-colored (status signs, not decoration).
+- Nav: flat navy bar; 2px lime underline on the active link; logo Oswald,
+  mono "DISCORD BOT" beneath it.
 
 ## Do's and Don'ts
 
-- Lime'ı arkaplan rengi olarak yayma; tek blok CTA dışında zemin lime olmaz.
-- Açık zeminde lime metin kullanma; `lime-ink` kullan.
-- Köşeleri büyütme: 6px üstü radius bu dilde yoktur.
-- Gradyan, blur, gölge ekleme; derinlik zemin basamağıyladır.
-- Mono'yu gövde metninde kullanma; yalnız sinyal ve terminalde.
-- Sayı/ikon süsü ekleme: her hücrede numara + ikon + başlık birlikte anlamlıysa durur.
+- Don't spread lime as a background color; the background is lime nowhere except the single-block CTA.
+- Don't use lime text on a light background; use `lime-ink`.
+- Don't grow corners: there is no radius above 6px in this language.
+- Don't add gradients, blur, or shadows; depth comes from background steps.
+- Don't use mono in body text; signal and terminal only.
+- Don't add number/icon decoration: a cell stands only if number + icon + heading make sense together.
 
-## Hareket
+## Motion
 
-120ms hızlı durum geçişleri, tek easing. Bölüm girişleri framer-motion ile
-hafif (opacity + 24-30px). `prefers-reduced-motion` altında her şey kapanır.
+120ms fast state transitions, single easing. Section entrances are light with framer-motion
+(opacity + 24-30px). Everything turns off under `prefers-reduced-motion`.
 
-### Keşif hook'ları (Watermelon + Anime.js referanslı)
+### Discovery hooks (Watermelon + Anime.js referenced)
 
-- **Scroll progress:** fixed 2px lime çizgi (`useScroll` + spring), nav'ın altında.
-- **Komut şeridi (ticker):** navy zemin, mono komutlar, lime kare ayraçlar;
-  30s doğrusal kaydırma, hover'da durur. Sonsuz döngü yasağının tek istisnası
-  budur ve caret ile birlikte reduced-motion'da kapanır.
-- **Hero:** başlık satırları maskeden kayarak girer; logo/metin scroll'a bağlı
-  hafif parallaks (logo +48px, metin −24px); altta "Keşfetmek için kaydır"
-  çizgisi.
-- **Terminal daktilosu:** komut görünüme girince yazılır (55ms/harf), kare
-  caret yanıp söner, yanıt sonra opacity ile gelir.
-- **Sayaçlar:** 100+ komut / 18 panel sayfası / 6 öne çıkan sistem; görünüme
-  girince 0'dan sayar, tek easing, 1s.
+- **Scroll progress:** fixed 2px lime line (`useScroll` + spring), below the nav.
+- **Command ticker:** navy background, mono commands, lime square separators;
+  30s linear scroll, pauses on hover. This is the sole exception to the infinite-loop ban
+  and turns off together with the caret under reduced-motion.
+- **Hero:** heading lines slide in through a mask; logo/text get slight scroll-linked
+  parallax (logo +48px, text −24px); "Keşfetmek için kaydır" (scroll to explore) quoted UI line at the bottom.
+- **Terminal typewriter:** the command is typed when it enters view (55ms/char), the square
+  caret blinks, the reply then arrives with opacity.
+- **Counters:** 100+ commands / 18 panel pages / 6 featured systems; counts up from 0
+  when in view, single easing, 1s.
 
-Anime.js (v5) `onScroll` + timeline deseni referans alındı ama ikinci bir
-animasyon motoru eklenmedi: framer-motion aynı işi (scroll-linked, stagger,
-inView) zaten yapıyor.
+The Anime.js (v5) `onScroll` + timeline pattern was referenced, but no second
+animation engine was added: framer-motion already does the same work (scroll-linked, stagger,
+inView).

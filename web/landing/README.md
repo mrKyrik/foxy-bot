@@ -1,20 +1,20 @@
-# 🌸 Kumiho Bot - Tanıtım Sayfası (Landing Page)
+# 🌸 Kumiho Bot - Landing Page
 
-Kumiho Bot'un genel özelliklerini, istatistiklerini ve yeteneklerini topluluklara tanıtan yüksek performanslı, modern ve reaktif açılış sayfası (landing page).
-
----
-
-## 🏛️ Mimari ve Özellikler
-
-- **Çekirdek:** React 19 + Vite 8
-- **Kod Denetimi:** Oxlint (`oxlint`) ile ultra hızlı statik analiz
-- **Etkileşim ve Animasyon:** Framer Motion (`framer-motion`) ile kaydırma (scroll) ve giriş efektleri
-- **İkon Seti:** Lucide React (`lucide-react`)
-- **Tasarım Dili:** Neon & mor tonlarıyla zenginleştirilmiş modern karanlık tema, cam morfizim (glassmorphism) kart tasarımları, duyarlı (responsive) mobil uyumlu ızgara mimarisi
+A high-performance, modern, and reactive landing page that introduces Kumiho Bot's general features, statistics, and capabilities to communities.
 
 ---
 
-## 📂 Bileşen Yapısı
+## 🏛️ Architecture and Features
+
+- **Core:** React 19 + Vite 8
+- **Code Audit:** Ultra-fast static analysis with Oxlint (`oxlint`)
+- **Interaction and Animation:** Scroll and entrance effects with Framer Motion (`framer-motion`)
+- **Icon Set:** Lucide React (`lucide-react`)
+- **Design Language:** Modern dark theme enriched with neon & purple tones, glassmorphism card designs, responsive mobile-friendly grid architecture
+
+---
+
+## 📂 Component Structure
 
 ```
 web/landing/src/
@@ -30,32 +30,32 @@ web/landing/src/
 
 ---
 
-## 🚀 Yerel Geliştirme Ortamı Kurulumu
+## 🚀 Local Development Environment Setup
 
-### 1. Gereksinimler
-- Node.js 20.x veya üstü
+### 1. Requirements
+- Node.js 20.x or higher
 - npm / pnpm / yarn
 
-### 2. Bağımlılıkları Yükleme
+### 2. Installing Dependencies
 ```bash
 cd web/landing
 npm install
 ```
 
-### 3. Geliştirme Sunucusunu Başlatma
+### 3. Starting the Development Server
 ```bash
 npm run dev
 ```
-Sayfa varsayılan olarak `http://localhost:5173` (veya bir sonraki boş portta) açılacaktır.
+The page opens by default at `http://localhost:5173` (or at the next free port).
 
-### 4. Kod Denetimi (Lint)
+### 4. Code Audit (Lint)
 ```bash
 npm run lint
 ```
 
-### 5. Üretim Derlemesi (Build)
+### 5. Production Build
 ```bash
 npm run build
 ```
-Statik varlıklar `dist/` dizinine çıkarılır.
-*(Not: Uzak sunucuda doğrudan build çalıştırmayınız; derlemeyi yerel ortamda veya CI/CD boru hattında gerçekleştiriniz.)*
+Static assets are output to the `dist/` directory.
+*(Note: Do not run a build directly on the remote server; perform the build in the local environment or the CI/CD pipeline.)*

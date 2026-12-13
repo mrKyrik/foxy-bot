@@ -1,77 +1,77 @@
-# Slash göçü — ticket / form / forum / öneri / çekiliş dilimi
+# Slash migration — ticket / form / forum / suggestion / giveaway slice
 
-**Tarih:** 2026-12-11
-**Dal:** `night/slash-ticket-form`
-**Kapsam:** `Commands/tickets.py`, `Commands/forms.py`, `Commands/forums.py`,
+**Date:** 2026-12-11
+**Branch:** `night/slash-ticket-form`
+**Scope:** `Commands/tickets.py`, `Commands/forms.py`, `Commands/forums.py`,
 `Commands/suggestions.py`, `Commands/giveaways.py`
 
-## Ne yapıldı
+## What was done
 
-Beş dosyadaki **23 prefix komutu** hibrit (`commands.hybrid_command` /
-`commands.hybrid_group`) komuta çevrildi. Tek implementasyon hem
-`/komut` hem `f.komut` yolunu besliyor; hiçbir komut silinmedi, alias'lar
-korundu.
+The **23 prefix commands** in five files were converted to hybrid (`commands.hybrid_command` /
+`commands.hybrid_group`) commands. A single implementation serves both
+the `/komut` and `f.komut` paths; no command was deleted, aliases were
+preserved.
 
-Ortak altyapı (`core/embed.py`) genişletildi:
+The shared infrastructure (`core/embed.py`) was extended:
 
 - `standard_embed`, `success_embed`, `error_embed`, `usage_embed`,
-  `bot_thumbnail` — başlık + açıklama + renk + bot avatarı + `Kumiho` footer
+  `bot_thumbnail` — title + description + colour + bot avatar + `Kumiho` footer
   + UTC timestamp.
-- Tüm komut yanıtları bu yardımcılarla üretiliyor; cümle/başlık dili Türkçe.
+- All command responses are produced with these helpers; sentence/title language is Turkish.
 
-### Dilim envanteri
+### Slice inventory
 
-| Dosya | Komutlar | Slash karşılığı |
+| File | Commands | Slash counterpart |
 |-------|----------|-----------------|
 | `Commands/tickets.py` | `ticket`, `ticket setup/add/remove` | `/ticket`, `/ticket setup/add/remove` |
 | `Commands/forms.py` | `form`, `form_olustur`, `form_sil`, `form_mesaji_gonder` | `/form`, `/form_olustur`, `/form_sil`, `/form_mesaji_gonder` |
-| `Commands/forums.py` | `forum`, `forum_olustur/mesaj/sil` | `/forum`, `/forum olustur/mesaj/sil` (+ prefix kısayolları korundu) |
+| `Commands/forums.py` | `forum`, `forum_olustur/mesaj/sil` | `/forum`, `/forum olustur/mesaj/sil` (+ prefix shortcuts preserved) |
 | `Commands/suggestions.py` | `suggest`, `suggest channel/approve/deny/consider` | `/suggest`, `/suggest gonder/channel/approve/deny/consider` |
 | `Commands/giveaways.py` | `giveaway`, `giveaway start/end/reroll/list` | `/giveaway`, `/giveaway start/end/reroll/list` |
 
-### Defer / yetki / autocomplete
+### Defer / permission / autocomplete
 
-- Her handler'ın ilk satırı `await ctx.defer(ephemeral=True)`; prefix yolunda
-  bu çağrı no-op (discord.py `Context.defer`).
-- `kumiho_check(...)` korundu; hibrit komutlarda hem prefix hem slash
-  yolunda çalıştığı `HybridCommand._check_can_run` davranışıyla doğrulandı.
-- Autocomplete eklenen parametreler: `form_id` (`form_sil`,
+- The first line of every handler is `await ctx.defer(ephemeral=True)`; on the prefix path
+  this call is a no-op (discord.py `Context.defer`).
+- `kumiho_check(...)` was preserved; it was verified via the `HybridCommand._check_can_run` behaviour
+  that it runs on both the prefix and slash paths in hybrid commands.
+- Parameters with autocomplete added: `form_id` (`form_sil`,
   `form_mesaji_gonder`), `suggestion_id` (approve/deny/consider),
   `message_id` (giveaway end/reroll).
 
-### Davranış düzeltmeleri (küçük, kapsam içi)
+### Behaviour fixes (small, in scope)
 
-- `ticket add/remove`: bilet kanalı tespiti artık `active_tickets` kaydına da
-  bakıyor. Önceki kod yalnızca `ticket-` öneki arıyordu; biletler
-  `001-kullanıcı` biçiminde açıldığı için komut hiç çalışmıyordu.
-- `tickets.py` modülü `discord.ext.tasks` importunu kendi yapıyor (tek başına
-  import edilebilir hale geldi).
-- `forms.py`: `form_olustur/form_sil/form_mesaji_gonder` artık prefix ile de
-  çalışıyor (eskiden yalnızca slash'ti), `/form_sil` silmede form başlığını
-  da gösteriyor.
+- `ticket add/remove`: ticket-channel detection now also looks at the `active_tickets` record.
+  The previous code only looked for the `ticket-` prefix; since tickets
+  are opened in the form `001-kullanıcı`, the command never worked.
+- The `tickets.py` module now imports `discord.ext.tasks` itself (it became importable
+  on its own).
+- `forms.py`: `form_olustur/form_sil/form_mesaji_gonder` now also work with the prefix
+  (previously slash only), and `/form_sil` also shows the form title
+  on deletion.
 
-### Slash görünürlüğü
+### Slash visibility
 
-`main.py` → `KumihoBot.setup_hook` içine `await self.tree.sync()` eklendi.
-Bu olmadan hibrit komutlar Discord istemcisinde görünmüyordu (repoda sync
-çağrısı yoktu). Hata durumunda yalnızca log'a yazılır, açılış düşmez.
+`await self.tree.sync()` was added inside `main.py` → `KumihoBot.setup_hook`.
+Without this, hybrid commands were not visible in the Discord client (there was no sync
+call in the repo). On error it is only written to the log, startup does not fall.
 
-## Doğrulama
+## Verification
 
-- `python -m pytest tests/test_slash_ticket_form.py` → **21 passed, 119 alt test**
-  - Kayıt: gerçek `commands.Bot` üzerine 5 extension yüklenir, slash ağacı ve
-    prefix ağacı kontrol edilir, çift kayıt aranır.
-  - Defer sırası + `ephemeral=True` (AST), doğrudan `send_message` yasağı.
-  - Embed standardı (AST) + handler'ların gerçekten embed ürettiği (sahte
-    ctx/db ile çalıştırma).
-  - `main.py` içinde `tree.sync` varlığı (AST).
-- `python -m pytest` (tam paket) → **180 passed, 7 skipped** (öncesi: 159 passed).
+- `python -m pytest tests/test_slash_ticket_form.py` → **21 passed, 119 subtests**
+  - Registration: 5 extensions are loaded onto a real `commands.Bot`, the slash tree and
+    the prefix tree are checked, duplicate registration is searched for.
+  - Defer order + `ephemeral=True` (AST), direct `send_message` prohibition.
+  - Embed standard (AST) + handlers actually producing embeds (run with a fake
+    ctx/db).
+  - Presence of `tree.sync` in `main.py` (AST).
+- `python -m pytest` (full suite) → **180 passed, 7 skipped** (before: 159 passed).
 
-## Bilinen kısıtlar
+## Known constraints
 
-- Discord alt komut gruplarına parametre koymaz: `/suggest` çıplak çağrıda
-  panel açar, öneri gönderme `/suggest gonder metin:` alt komutundadır.
-  Prefix `f.suggest <metin>` aynen çalışır.
-- `giveaway start` parametreleri prefix uyumu için opsiyonel; eksik
-  parametrede kullanım embed'i döner.
-- Push / deploy / SSH / .env / DB şeması bu dilimde **yapılmadı**.
+- Discord does not put parameters on subcommand groups: a bare `/suggest` call
+  opens a panel, sending a suggestion lives in the `/suggest gonder metin:` subcommand.
+  Prefix `f.suggest <metin>` works exactly as before.
+- `giveaway start` parameters are optional for prefix compatibility; with a missing
+  parameter the usage embed is returned.
+- Push / deploy / SSH / .env / DB schema were **not done** in this slice.
