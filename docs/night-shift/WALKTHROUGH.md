@@ -3980,3 +3980,21 @@ select, native channel/role selects filled from the fake guild).
 Post-change scan: controls dict consumers confined to engine.py
 (grep clean); _embed_dict/_view_controls return-shape changes are
 internal-only.
+
+## HARNESS-EMU-2 step 3: suggestion path pin + locale persistence
+Pre-change probe: f.hepl already renders the real suggestion embed
+("Bunu mu demek istediniz?" + Dene button, commandsuggestion:try_again)
+through HE-1's real dispatch -> main.on_command_error ->
+_handle_command_error/_send_command_suggestion; the card's generic
+error embed path is gone. Pinned with a test so it cannot regress.
+Locale: _set_session_locale was called at every act start (engine
+act), reseeding the user's preference to the session seed. It now
+runs once at create_session; act() calls _sync_session_locale,
+which adopts a persisted user/guild preference from FakeDB (and
+clears i18n caches only when it actually changed). Probe before:
+panel choice EN then f.ping still resolved via the seed. After:
+f.language -> lang_en -> f.ping answers "Latency: 42ms" (EN), while
+a fresh TR session answers "Gecikme: 42ms".
+Verification: pytest tests/test_ux_emulator.py -q -> all passed
+(2 new pins). Post-change scan: _set_session_locale callers are now
+create_session only (grep); dm/guild message paths unchanged.
