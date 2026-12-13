@@ -4731,3 +4731,10 @@ this log.
 - Step 10: moderator-before bare `f.purge` — usage embed returned (panel already reachable pre-grant).
 - Step 11: moderator-before `f.modpanel` — Moderator Control Panel opened pre-grant (seeded moderator special grants).
 - Step 12: moderator-before clicked `modpanel:purge` — "Mesajları Temizle" modal opened pre-grant; baseline recorded so the post-grant opening cannot be misattributed to the panel grant.
+
+- Step 13: owner grant attempt in the panel's own exemplified form `f.panel-permission add @Moderatör read` — now a specific converter error ("`hedef` argumani sunlardan biri olmalidir: Role, Member, User" + example), not R6's generic "Something went wrong".
+- Step 14: owner grant by role name `f.panel-permission add Moderatör read` — SUCCESS: "Panel Yetkisi Verildi", `<@&4002>` defined at level `Okuma (Read)`. FIX-R6-HA role-name converter leg verified open.
+- Step 15: owner `f.panel-yetki list` — grant row present: "Yetki: Read = <@4002>". Second endpoint for the grant.
+- Step 16: old moderator session (emu-3) `f.panel-yetki list` — denied ("Yetki reddedildi"); the list subcommand is admin-gated, so a moderator session cannot read back the owner's grant row (and H6 per-session FakeDBs do not share it).
+- Step 17: NEW moderator session p3 (emu-7, created AFTER the grant) `f.modpanel` — panel opened.
+- Step 18: new moderator clicked `modpanel:purge` — purge modal opened in the post-grant session (observed opening; same opening already seen pre-grant at step 12).
