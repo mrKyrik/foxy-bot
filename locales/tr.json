@@ -622,6 +622,12 @@
     "buy": {
       "help": "Mağazadan bir eşya satın alır."
     },
+    "channel_remove": {
+      "help": "Seviye atlama duyurularını kapatır."
+    },
+    "channel_set": {
+      "help": "Seviye atlama duyuruları için kanal ayarlar."
+    },
     "cooldowns": {
       "help": "Ekonomi bekleme sürelerinizi gösterir."
     },
@@ -658,11 +664,29 @@
     "hunt": {
       "help": "Avlanarak envantere ürün ekler."
     },
+    "ignore_add": {
+      "help": "Bir kanalı XP kazanımından muaf tutar."
+    },
+    "ignore_remove": {
+      "help": "Bir kanalın XP muafiyetini kaldırır."
+    },
     "inventory": {
       "help": "Envanterinizi gösterir."
     },
     "leaderboard": {
       "help": "Sunucunun en zengin üyelerini listeler."
+    },
+    "level": {
+      "help": "Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar."
+    },
+    "multiplier_add": {
+      "help": "Bir role XP çarpanı ekler."
+    },
+    "multiplier_list": {
+      "help": "Tanımlı XP çarpanlarını listeler."
+    },
+    "multiplier_remove": {
+      "help": "Bir rolün XP çarpanını kaldırır."
     },
     "market": {
       "help": "Ekonomi mağazasındaki eşyaları listeler."
@@ -678,6 +702,24 @@
     },
     "perk": {
       "help": "Satın alınan ekonomik ayrıcalıkları yönetir."
+    },
+    "rank": {
+      "help": "Bir üyenin seviye kartını gösterir."
+    },
+    "rank_bg": {
+      "help": "Rank kartı arka planını web üzerinden değiştirmek için geçici bağlantı oluşturur."
+    },
+    "rank_color": {
+      "help": "Rank kartı tema rengini değiştirir."
+    },
+    "reward_add": {
+      "help": "Bir seviye için rol ödülü tanımlar."
+    },
+    "reward_list": {
+      "help": "Tanımlı seviye rol ödüllerini listeler."
+    },
+    "reward_remove": {
+      "help": "Bir seviyenin rol ödülünü kaldırır."
     },
     "rob": {
       "help": "Başka bir üyeyi soymaya çalışır."
@@ -705,6 +747,9 @@
     },
     "work": {
       "help": "Çalışarak para kazanır."
+    },
+    "xp_rate_set": {
+      "help": "Sunucunun mesaj başına XP aralığını ayarlar."
     },
     "ban": {
       "help": "Bir üyeyi sunucudan kalıcı olarak banlar"
@@ -784,6 +829,9 @@
     "oda-kurulum": {
       "help": "Özel ses odası sistemini kurar."
     },
+    "room-setup": {
+      "help": "Özel ses odası sistemini kurar."
+    },
     "about": {
       "help": "Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir"
     },
@@ -793,17 +841,41 @@
     "banner": {
       "help": "Bir kullanıcının profil banner görselini gösterir"
     },
+    "language": {
+      "help": "Dil panelini açar (yalnızca size görünür)."
+    },
     "owners": {
       "help": "Botun sahiplerini listeler"
     },
     "userinfo": {
       "help": "Bir kullanıcı hakkında ayrıntılı bilgi gösterir"
     },
+    "form": {
+      "help": "Form sisteminin kurulum panelini açar."
+    },
     "forum": {
       "help": "Forum kanallarını oluşturur ve yönetir"
     },
     "suggest": {
       "help": "Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları"
+    },
+    "approve": {
+      "help": "Bir öneriyi onaylar."
+    },
+    "consider": {
+      "help": "Bir öneriyi değerlendirmeye alır."
+    },
+    "deny": {
+      "help": "Bir öneriyi reddeder."
+    },
+    "oneripanel": {
+      "help": "Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar."
+    },
+    "send": {
+      "help": "Sunucuya yeni bir öneri gönderir."
+    },
+    "suggest-channel": {
+      "help": "Önerilerin gönderileceği kanalı ayarlar."
     },
     "db": {
       "help": "Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir."
@@ -813,6 +885,9 @@
     },
     "log": {
       "help": "Log sistemi kurulum panelini açar."
+    },
+    "log-set": {
+      "help": "Bir log türü için kanal ayarlar."
     },
     "category-permissions": {
       "help": "Kategorinin izin overwrite'larını kanallarına kopyalar / rolün görünürlüğünü ayarlar."
@@ -871,14 +946,23 @@
     "whitelist": {
       "help": "Bağlantı beyaz listesini yönetir."
     },
+    "end": {
+      "help": "Aktif bir çekilişi erken bitirir."
+    },
     "giveaway": {
       "help": "Çekilişleri başlatır ve yönetir"
+    },
+    "giveaway-list": {
+      "help": "Bu sunucudaki aktif çekilişleri listeler."
     },
     "giveawaypanel": {
       "help": "Çekiliş başlatma panelini açar (buton -> form -> onay)."
     },
     "reroll": {
       "help": "Bitmiş bir çekiliş için yeniden kazanan seçer"
+    },
+    "start": {
+      "help": "Aktif kanalda çekiliş başlatır."
     },
     "bdsm": {
       "help": "BDSM kategorisini ister (şaka yanıtı döner)"

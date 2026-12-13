@@ -622,6 +622,12 @@
     "buy": {
       "help": "Buys an item from the shop."
     },
+    "channel_remove": {
+      "help": "Disable the level-up announcement channel."
+    },
+    "channel_set": {
+      "help": "Set the level-up announcement channel."
+    },
     "cooldowns": {
       "help": "Shows your economy cooldowns."
     },
@@ -658,11 +664,29 @@
     "hunt": {
       "help": "Hunts and adds game to your inventory."
     },
+    "ignore_add": {
+      "help": "Exempts a channel from XP gain."
+    },
+    "ignore_remove": {
+      "help": "Removes a channel's XP exemption."
+    },
     "inventory": {
       "help": "Shows your inventory."
     },
     "leaderboard": {
       "help": "Lists the richest members of the server."
+    },
+    "level": {
+      "help": "Open the setup panel for admins; the member rank panel for regular members."
+    },
+    "multiplier_add": {
+      "help": "Adds an XP multiplier to a role."
+    },
+    "multiplier_list": {
+      "help": "Lists the defined XP multipliers."
+    },
+    "multiplier_remove": {
+      "help": "Removes a role's XP multiplier."
     },
     "market": {
       "help": "Lists the items in the economy shop."
@@ -678,6 +702,24 @@
     },
     "perk": {
       "help": "Manages your purchased economy perks."
+    },
+    "rank": {
+      "help": "Shows a member's level card."
+    },
+    "rank_bg": {
+      "help": "Creates a temporary link to change your rank background on the web."
+    },
+    "rank_color": {
+      "help": "Changes your rank theme color."
+    },
+    "reward_add": {
+      "help": "Defines a role reward for a level."
+    },
+    "reward_list": {
+      "help": "Lists the defined level role rewards."
+    },
+    "reward_remove": {
+      "help": "Removes a level's role reward."
     },
     "rob": {
       "help": "Attempts to rob another member."
@@ -705,6 +747,9 @@
     },
     "work": {
       "help": "Earns money by working."
+    },
+    "xp_rate_set": {
+      "help": "Set the per-message XP range for the server."
     },
     "ban": {
       "help": "Permanently ban a member from the server"
@@ -784,6 +829,9 @@
     "oda-kurulum": {
       "help": "Sets up the private voice room system."
     },
+    "room-setup": {
+      "help": "Set up the private voice room system."
+    },
     "about": {
       "help": "Shows the bot's version, latency and system usage info."
     },
@@ -793,17 +841,41 @@
     "banner": {
       "help": "Shows a user's profile banner image."
     },
+    "language": {
+      "help": "Open the language panel (ephemeral)."
+    },
     "owners": {
       "help": "Lists the bot owners."
     },
     "userinfo": {
       "help": "Shows detailed information about a user."
     },
+    "form": {
+      "help": "Opens the form system setup panel."
+    },
     "forum": {
       "help": "Creates and manages forum channels"
     },
     "suggest": {
       "help": "Suggestion system: panel, channel setup and suggestion review commands"
+    },
+    "approve": {
+      "help": "Approves a suggestion."
+    },
+    "consider": {
+      "help": "Takes a suggestion under consideration."
+    },
+    "deny": {
+      "help": "Rejects a suggestion."
+    },
+    "oneripanel": {
+      "help": "Opens a panel to list pending suggestions in a select menu and approve, reject or consider them."
+    },
+    "send": {
+      "help": "Submits a new suggestion to the server."
+    },
+    "suggest-channel": {
+      "help": "Sets the server's suggestion channel."
     },
     "db": {
       "help": "Shows the database & dashboard log switches."
@@ -813,6 +885,9 @@
     },
     "log": {
       "help": "Opens the log system setup panel."
+    },
+    "log-set": {
+      "help": "Sets the channel for a log type."
     },
     "category-permissions": {
       "help": "Syncs a category's permission overwrites to its channels / sets a role's visibility."
@@ -871,14 +946,23 @@
     "whitelist": {
       "help": "Manages the link whitelist."
     },
+    "end": {
+      "help": "Ends an active giveaway early."
+    },
     "giveaway": {
       "help": "Starts and manages giveaways."
+    },
+    "giveaway-list": {
+      "help": "Lists the active giveaways on this server."
     },
     "giveawaypanel": {
       "help": "Opens the giveaway start panel."
     },
     "reroll": {
       "help": "Picks a new winner for a finished giveaway."
+    },
+    "start": {
+      "help": "Starts a giveaway in the current channel."
     },
     "bdsm": {
       "help": "Requests the BDSM category (returns a joke response)"
