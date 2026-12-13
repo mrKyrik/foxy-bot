@@ -155,6 +155,18 @@ def get_category(key: str) -> dict | None:
     return _CATEGORY_BY_KEY.get(key)
 
 
+def next_category(key: str) -> dict | None:
+    """Sabit tur sırasındaki sonraki kategori; son kategoride None."""
+    for idx, cat in enumerate(CATEGORIES):
+        if cat["key"] == key:
+            return CATEGORIES[idx + 1] if idx + 1 < len(CATEGORIES) else None
+    return None
+
+
+def is_last_category(key: str) -> bool:
+    return bool(CATEGORIES) and CATEGORIES[-1]["key"] == key
+
+
 def build_landing_embed(title: str, description: str, locale=None) -> discord.Embed:
     embed = discord.Embed(
         title=title,
@@ -182,6 +194,15 @@ def build_welcome_embed(member_name: str, guild_name: str, locale=None) -> disco
         locale=loc,
     )
     return embed
+
+
+def build_tour_done_embed(locale=None) -> discord.Embed:
+    loc = _loc(locale)
+    return build_landing_embed(
+        _t("tour.done_title", loc),
+        _t("tour.done_body", loc),
+        locale=loc,
+    )
 
 
 def build_language_gate_embed() -> discord.Embed:
@@ -320,11 +341,27 @@ class CategoryActionView(_OwnerOnlyView):
             label=_t("tour.try_button", self.locale), style=discord.ButtonStyle.success, emoji="▶️"
         )
         try_btn.callback = self._try_demo
+        self.add_item(try_btn)
+        # Sabit sıra: sonraki kategori / son kategoride turu bitir (E29).
+        if get_category(category_key) is not None:
+            if is_last_category(category_key):
+                advance_btn = discord.ui.Button(
+                    label=_t("tour.complete_button", self.locale),
+                    style=discord.ButtonStyle.success,
+                    emoji="🎉",
+                )
+            else:
+                advance_btn = discord.ui.Button(
+                    label=_t("tour.next_button", self.locale),
+                    style=discord.ButtonStyle.primary,
+                    emoji="➡️",
+                )
+            advance_btn.callback = self._advance
+            self.add_item(advance_btn)
         back_btn = discord.ui.Button(
             label=_t("tour.back_button", self.locale), style=discord.ButtonStyle.secondary, emoji="↩️"
         )
         back_btn.callback = self._back
-        self.add_item(try_btn)
         self.add_item(back_btn)
 
     async def _try_demo(self, interaction: discord.Interaction) -> None:
@@ -336,6 +373,34 @@ class CategoryActionView(_OwnerOnlyView):
             )
             return
         await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    async def _advance(self, interaction: discord.Interaction) -> None:
+        nxt = next_category(self.category_key)
+        if nxt is None:
+            # Son kategori: kapanış varyantı ("tur tamam") + kategorilere dönüş.
+            await interaction.response.send_message(
+                embed=build_tour_done_embed(self.locale),
+                view=HelpTourView(self.owner_id, bot=self.tour_bot, locale=self.locale),
+                ephemeral=True,
+            )
+        else:
+            await interaction.response.send_message(
+                embed=build_category_embed(nxt["key"], locale=self.locale),
+                view=CategoryActionView(
+                    self.owner_id, nxt["key"], bot=self.tour_bot, locale=self.locale
+                ),
+                ephemeral=True,
+            )
+        await self._retire(interaction)
+
+    async def _retire(self, interaction: discord.Interaction) -> None:
+        self.stop()
+        for item in self.children:
+            item.disabled = True
+        try:
+            await interaction.message.edit(view=self)
+        except Exception:
+            pass
 
     async def _back(self, interaction: discord.Interaction) -> None:
         await interaction.response.send_message(
