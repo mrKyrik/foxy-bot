@@ -460,7 +460,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
 
 **📜 OnboardingEvents 📜**
-**Yeni üye karşılama olayları.**
+**New-member welcome events.**
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
@@ -691,8 +691,8 @@ Open the setup panel for admins; the member rank panel for regular members.
 - Base Group Signature: ```json
 f.level ```
 - Available Subcommands: `level add` - Manually adds XP to a member.
-`level channel_remove` - Disable the level-up announcement channel.
-`level channel_set` - Set the level-up announcement channel.
+`level channel_remove` - Turns off level-up announcements.
+`level channel_set` - Sets the channel for level-up announcements.
 `level ignore_add` - Exempts a channel from XP gain.
 `level ignore_remove` - Removes a channel's XP exemption.
 `level multiplier_add` - Adds an XP multiplier to a role.
@@ -704,7 +704,7 @@ f.level ```
 `level reward_add` - Defines a role reward for a level.
 `level reward_list` - Lists the defined level role rewards.
 `level reward_remove` - Removes a level's role reward.
-`level xp_rate_set` - Set the per-message XP range for the server.
+`level xp_rate_set` - Sets the server's per-message XP range.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
@@ -960,7 +960,7 @@ Ask questions, get fortunes, see memes — all for fun.
 **▶️ Try Example: 🎮 Fun**
 You can type like this:
 ```
-/8ball yarın hava güzel mi?
+/8ball will the weather be nice tomorrow?
 ```
 Try it by writing your own question; the answer comes from the bot's fortune list, harmless to you.
 *This preview is only visible to you • Kumiho Tour*
@@ -2153,7 +2153,7 @@ f.forum [create|olustur] <isim>```
 - Shortcut Aliases: `olustur`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum create <isim>`
-  - `isim`: Oluşturulacak forum kanalının adı
+  - `isim`: Name of the forum channel to create
 
 #### `f.forum delete`
 **⚙️ forum delete ⚙️**
@@ -2166,7 +2166,7 @@ f.forum [delete|sil] <forum>```
 - Shortcut Aliases: `sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum delete <forum>`
-  - `forum`: Silinecek forum kanalı
+  - `forum`: Forum channel to delete
 
 #### `f.forum post`
 **⚙️ forum post ⚙️**
@@ -2179,9 +2179,9 @@ f.forum [post|mesaj] <forum> <baslik> <icerik>```
 - Shortcut Aliases: `mesaj`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum post <forum> <baslik> <icerik>`
-  - `forum`: Gönderinin açılacağı forum kanalı
-  - `baslik`: Gönderinin başlığı
-  - `icerik`: Gönderinin ilk mesaj içeriği
+  - `forum`: Forum channel the post will open in
+  - `baslik`: Title of the post
+  - `icerik`: First message content of the post
 
 #### `f.forum_create`
 **⚙️ forum_create ⚙️**
@@ -2288,7 +2288,7 @@ f.gamble [gamble|cfg] [secim] [bahis]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `cfg`
 *Parameters Notation: <required_argument> | [optional_argument]*
-- Slash usage: `/gamble gamble [secim: Yazı (heads)|Tura (tails)] [bahis]` (empty → panel/usage opens)
+- Slash usage: `/gamble gamble [secim: Heads|Tails] [bahis]` (empty → panel/usage opens)
   - `secim`: Your guess: heads or tails
   - `bahis`: Bet amount: number, all or half
 
@@ -2456,7 +2456,7 @@ f.[help|h] [command]```
 - Shortcut Aliases: `h`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/help [command]` (empty → panel/usage opens)
-  - `command`: Detayı gösterilecek komut (boş bırakılırsa ana panel açılır)
+  - `command`: Command to show details for (leave empty to open the main panel)
 - **Example result (static fixture):**
   - **❓ Help**
   - - Command list and category selection opened.
@@ -2782,8 +2782,8 @@ Open the setup panel for admins; the member rank panel for regular members.
 - Base Group Signature: ```json
 f.level ```
 - Available Subcommands: `level add` - Manually adds XP to a member.
-`level channel_remove` - Disable the level-up announcement channel.
-`level channel_set` - Set the level-up announcement channel.
+`level channel_remove` - Turns off level-up announcements.
+`level channel_set` - Sets the channel for level-up announcements.
 `level ignore_add` - Exempts a channel from XP gain.
 `level ignore_remove` - Removes a channel's XP exemption.
 `level multiplier_add` - Adds an XP multiplier to a role.
@@ -2795,7 +2795,7 @@ f.level ```
 `level reward_add` - Defines a role reward for a level.
 `level reward_list` - Lists the defined level role rewards.
 `level reward_remove` - Removes a level's role reward.
-`level xp_rate_set` - Set the per-message XP range for the server.
+`level xp_rate_set` - Sets the server's per-message XP range.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/level`
@@ -2818,7 +2818,7 @@ f.level add <member> <amount>```
 
 #### `f.level channel_remove`
 **⭐ level channel_remove ⭐**
-Disable the level-up announcement channel.
+Turns off level-up announcements.
 
 🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
@@ -2829,7 +2829,7 @@ f.level channel_remove ```
 
 #### `f.level channel_set`
 **⭐ level channel_set ⭐**
-Set the level-up announcement channel.
+Sets the channel for level-up announcements.
 
 🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
@@ -2984,7 +2984,7 @@ f.level [reward_remove|remove_reward] [level]```
 
 #### `f.level xp_rate_set`
 **⭐ level xp_rate_set ⭐**
-Set the per-message XP range for the server.
+Sets the server's per-message XP range.
 
 🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
@@ -3829,7 +3829,7 @@ Play Rock Paper Scissors.
 f.rps [choice]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
-- Slash usage: `/rps <secim: Taş 🪨|Kağıt 📄|Makas ✂️>`
+- Slash usage: `/rps <secim: Rock 🪨|Paper 📄|Scissors ✂️>`
   - `secim`: Your choice
 - **Example result (static fixture):**
   - **✂️ Rock paper scissors**
@@ -4089,8 +4089,8 @@ f.suggest approve [suggestion_id] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest approve [suggestion_id] [reason]` (empty → panel/usage opens)
-  - `suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)
-  - `reason`: Öneri sahibine gösterilecek yetkili notu (opsiyonel)
+  - `suggestion_id`: Number of the suggestion to approve (suggestions appear as you type)
+  - `reason`: Staff note shown to the suggestion owner (optional)
 - **Example result (static fixture):**
   - ✅ **Suggestion Status Updated**
   - - Suggestion #1 is now marked as **✅ Approved**.
@@ -4105,7 +4105,7 @@ f.suggest channel [channel]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest channel [channel]` (empty → panel/usage opens)
-  - `channel`: Öneri panosu olarak kullanılacak metin kanalı
+  - `channel`: Text channel to use as the suggestion board
 - **Example result (static fixture):**
   - ✅ **Suggestion Channel Set**
   - - The suggestion board is now the <#2001> channel.
@@ -4121,8 +4121,8 @@ f.suggest consider [suggestion_id] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest consider [suggestion_id] [reason]` (empty → panel/usage opens)
-  - `suggestion_id`: Değerlendirmeye alınacak önerinin numarası
-  - `reason`: Öneri sahibine gösterilecek not (opsiyonel)
+  - `suggestion_id`: Number of the suggestion to take under consideration
+  - `reason`: Note shown to the suggestion owner (optional)
 - **Example result (static fixture):**
   - ✅ **Suggestion Status Updated**
   - - Suggestion #1 is now marked as **🔵 Under Consideration**.
@@ -4137,8 +4137,8 @@ f.suggest deny [suggestion_id] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest deny [suggestion_id] [reason]` (empty → panel/usage opens)
-  - `suggestion_id`: Reddedilecek önerinin numarası (yazarken öneriler gelir)
-  - `reason`: Öneri sahibine gösterilecek ret sebebi (opsiyonel)
+  - `suggestion_id`: Number of the suggestion to reject (suggestions appear as you type)
+  - `reason`: Rejection reason shown to the suggestion owner (optional)
 - **Example result (static fixture):**
   - ✅ **Suggestion Status Updated**
   - - Suggestion #1 is now marked as **❌ Rejected**.
@@ -4152,7 +4152,7 @@ f.suggest [send|gonder] <metin>```
 - Shortcut Aliases: `gonder`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest send <metin>`
-  - `metin`: Öneri metni
+  - `metin`: Suggestion text
 - **Example result (static fixture):**
   - **✅ Your Suggestion Was Sent**
   - - Suggestion #1 was published in the <#2001> channel. You can vote with 👍 / 👎.
@@ -4779,7 +4779,7 @@ f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
   - `uye`: Member to wave at
 - `/etkilesim yeet [uye]` (empty → panel/usage opens) — Jokingly yeets a member into space
   - `uye`: Member to yeet
-- `/oda-kurulum` — Özel ses odası sistemini kurar.
+- `/oda-kurulum` — Sets up the private voice room system.
   - **Example result (static fixture):** **🎙️ Private Voice Room Setup**
   - **Example result (static fixture):** - Use **Quick Setup** to create the required category and channel instantly.
   - **Example result (static fixture):** - To configure an existing voice channel, use the **Set Existing Channel** button.
