@@ -3020,3 +3020,61 @@ overall: PASS
   ```
   Placeholder occurrence (cokluklu) kontrolu de temiz (mismatch []); EN ile ayni kalan 3 deger gozden gecirildi: duration_minutes "{minutes} minutes" (FR'de de minutes), field_message "📝 Message" (FR kelime ayni), role_sync.footer marka+komut (Kumiho • /setup sync-roles). Kod dosyasina dokunulmadi (yalniz locales/fr.json + bu kayit). Push yok.
 
+
+- I18N-FR-SYNC t_90b2d987: `git merge main` yapildi (merge commit a080634; STATE.md cakismasi iki taraf korunarak cozuldU). FR dalgasi sonrasi NEXT fix'leriyle gelen 44 yeni EN anahtari `locales/fr.json`'a cevrildi (yalniz locales/fr.json + bu kayit; kod yok). Korundu: {param} yer tutuculari/format spec'leri, emoji, markdown, komut adlari; EN yapisi (_one/_other ciftleri dahil) birebir.
+  Eklenecek 44 anahtar (scriptle cikarilan en-only fark, ceviri oncesi):
+  ```
+  cmd.level-add.help
+  cmd.level-remove.help
+  lang.audit_changed_by
+  lang.audit_title
+  lang.confirm_already_used
+  lang.guild_button_label
+  lang.guild_confirm_body
+  lang.guild_confirm_cancel
+  lang.guild_confirm_done
+  lang.guild_confirm_title
+  lang.guild_confirm_yes
+  lang.guild_no_permission
+  lang.only_confirmer
+  lang.only_owner
+  lang.panel_current_default
+  lang.panel_current_preference
+  lang.panel_current_server
+  lang.panel_pick
+  lang.panel_title
+  lang.reset_button
+  lang.reset_notice
+  lang.undo_button
+  lang.undo_notice
+  lang.undo_unavailable
+  leveling.channel.param_channel
+  leveling.ignore.param_channel_add
+  leveling.ignore.param_channel_remove
+  leveling.rank_color.param_hex_code
+  leveling.xp_add.param_amount_add
+  leveling.xp_add.param_amount_remove
+  leveling.xp_add.param_member_add
+  leveling.xp_add.param_member_remove
+  leveling.xp_rate.param_max_xp
+  leveling.xp_rate.param_min_xp
+  mod.modlogs_empty_period
+  mod.modlogs_period_suffix
+  mod.panel_btn_history
+  mod.panel_prompt_history
+  mod.param_modlogs_donem
+  mod.warn_undo_log
+  mod.warn_undo_result
+  mod.warn_undo_summary
+  setup.common.save_hint
+  tour.demo_offline_hint
+  ```
+  Dogrulama scripti ciktisi (flatten + kume esitligi + placeholder re.findall karsilastirmasi):
+  ```
+  en=2944 fr=2944 en-only=[] fr-only=[]
+  placeholder mismatches: []
+  JSON valid: en+fr parsed OK
+  44 list len 44 all in fr: True placeholders ok for 44: True
+  verbatim EN copies: []
+  ```
+  Tam test: `pytest -q` -> 1620 passed, 7 skipped, 584 subtests passed. Commit: night(i18n-fr): ... (push yok).

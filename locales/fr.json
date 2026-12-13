@@ -945,6 +945,7 @@
       "module_not_loaded": "Ce module ({module}) n'a pas encore été chargé !",
       "quick_setup": "✨ Configuration rapide",
       "save": "💾 Enregistrer",
+      "save_hint": "💾 Enregistrer est d'abord désactivé ; il s'active dès que tu fais tes sélections ci-dessus.",
       "web_dashboard_option_desc": "Les paramètres avancés sont dans le panneau web",
       "web_dashboard_option_label": "Paramètres du tableau de bord web",
       "web_dashboard_title": "🌐 Tableau de bord web"
@@ -1273,6 +1274,7 @@
     "demo_status_label": "Statut",
     "demo_status_online": "🟢 En ligne",
     "demo_status_unknown": "⚪ Non mesuré",
+    "demo_offline_hint": "⚪ La latence n'a pas pu être mesurée : le bot est peut-être hors ligne ou pas encore connecté. Réessaie dans quelques secondes ; si le problème persiste, préviens le propriétaire du serveur.",
     "demo_latency_unmeasured": "non mesuré",
     "try_button": "Essayer un exemple",
     "back_button": "Catégories",
@@ -1479,9 +1481,11 @@
     "modal_unban_reason_placeholder": "Pourquoi retirez-vous le bannissement ? (Facultatif)",
     "modal_unban_title": "Retirer le bannissement (Unban)",
     "modlogs_empty": "Aucun enregistrement trouvé.",
+    "modlogs_empty_period": "Aucun enregistrement au cours des {days} derniers jours.",
     "modlogs_footer_count": "{count} entrées",
     "modlogs_line_reason": "› Motif : {reason}",
     "modlogs_line_target": "› Modérateur : {admin} • Cible : <@{target_id}>",
+    "modlogs_period_suffix": " • Derniers {days} jours",
     "modlogs_title": "📜 Journal de modération",
     "no_permission_panel": "❌ Vous n'avez pas la permission d'utiliser ce panneau.",
     "nuke_announce_body": "Le salon a été réinitialisé (nuke) par **{author}**.",
@@ -1496,6 +1500,7 @@
     "only_owner_view": "❌ Seul l'utilisateur qui a effectué cette action peut utiliser cette vue.",
     "panel_body": "Veuillez choisir l'action souhaitée parmi les boutons ci-dessous. Les actions destructives passent par une étape de confirmation.",
     "panel_btn_ban": "Ban",
+    "panel_btn_history": "Historique",
     "panel_btn_kick": "Expulser",
     "panel_btn_lock": "Verrouiller / Déverrouiller",
     "panel_btn_mute": "Rendre muet / réactiver",
@@ -1506,6 +1511,7 @@
     "panel_btn_unban": "Unban",
     "panel_btn_warn": "Avertir",
     "panel_prompt_ban": "Qui allez-vous bannir ?",
+    "panel_prompt_history": "Sélectionnez le membre dont vous voulez voir l'historique :",
     "panel_prompt_kick": "Qui allez-vous expulser du serveur ?",
     "panel_prompt_softban": "Qui allez-vous softban (ses messages seront supprimés et il sera expulsé) ?",
     "panel_prompt_timeout": "Qui allez-vous rendre muet (ou retirer le timeout) ?",
@@ -1516,6 +1522,7 @@
     "param_create_channel_name": "Nom du salon texte à créer",
     "param_delete_channel": "Salon texte à supprimer",
     "param_kick_user": "Membre à expulser du serveur (ouvre un panneau de sélection si laissé vide)",
+    "param_modlogs_donem": "Filtre de période : 7g, 30g ou hepsi (tous)",
     "param_modlogs_limit": "Nombre d'entrées à afficher (25 au maximum)",
     "param_modlogs_user": "N'afficher que les entrées concernant ce membre",
     "param_nuke_channel": "Salon à réinitialiser (ce salon si laissé vide)",
@@ -1647,6 +1654,9 @@
     "vunmute_done_title": "🔊 Muet vocal retiré",
     "warn_done_body": "{mention} a été averti.\n**Motif :** {reason}\n**Total des avertissements :** {total}",
     "warn_done_title": "⚠️ Avertissement donné",
+    "warn_undo_log": "Avertissement #{warn_id} retiré via Annuler",
+    "warn_undo_result": "L'avertissement `#{warn_id}` a été annulé (enregistrement supprimé).",
+    "warn_undo_summary": "{mention} — l'avertissement a été annulé",
     "warns_empty": "Cet utilisateur n'a aucun avertissement.",
     "warns_line_actor": "› Modérateur : {mod}",
     "warns_title": "📋 {name} — Avertissements",
@@ -1814,6 +1824,7 @@
       "unknown_member": "Inconnu (ID : {user_id})"
     },
     "channel": {
+      "param_channel": "Salon où les messages de montée de niveau seront envoyés",
       "removed_body": "Le salon de niveau personnalisé a été retiré. Les messages seront envoyés dans le salon où l'XP est gagné.",
       "removed_title": "Salon d'annonce retiré",
       "set_body": "Les messages de montée de niveau seront désormais envoyés dans {channel}.",
@@ -1822,6 +1833,8 @@
     "ignore": {
       "added_body": "Le gain d'XP est arrêté dans {channel}.",
       "added_title": "Salon ignoré",
+      "param_channel_add": "Salon exempté du gain d'XP (vide = ce salon)",
+      "param_channel_remove": "Salon dont l'exemption d'XP sera retirée (vide = ce salon)",
       "removed_body": "Le gain d'XP est à nouveau ouvert dans {channel}.",
       "removed_title": "Salon actif à nouveau"
     },
@@ -1949,6 +1962,7 @@
     "rank_color": {
       "invalid_body": "Saisis un code HEX valide. Ex. : `#FF5733` ou `#F53`",
       "invalid_title": "Code HEX invalide",
+      "param_hex_code": "Code HEX de la couleur du thème (par ex. #FF5733 ou #F53)",
       "success_body": "La couleur principale du thème de ta carte de rang a été définie sur **{hex}** ! Saisis `/rank` pour la voir.",
       "success_title": "Couleur du thème mise à jour"
     },
@@ -2004,12 +2018,18 @@
       "invalid_amount_title": "Montant invalide",
       "not_found_body": "{member} n'a aucun XP dans le système.",
       "not_found_title": "XP introuvable",
+      "param_amount_add": "Quantité d'XP à ajouter (supérieure à 0)",
+      "param_amount_remove": "Quantité d'XP à retirer (supérieure à 0)",
+      "param_member_add": "Membre à qui ajouter de l'XP",
+      "param_member_remove": "Membre de qui retirer de l'XP",
       "remove_body": "**{amount} XP** ont été retirés de {member} !\nNouveau niveau : **{level}** · XP : `{xp}/{needed}`",
       "remove_title": "XP retirés"
     },
     "xp_rate": {
       "invalid_body": "min_xp doit être supérieur ou égal à 0, et max_xp ne doit pas être inférieur à min_xp.",
       "invalid_title": "Valeurs d'XP invalides",
+      "param_max_xp": "XP maximal gagné par message",
+      "param_min_xp": "XP minimal gagné par message",
       "set_body": "La limite d'XP par message pour ce serveur a été mise à jour à **{min_xp} - {max_xp}**.",
       "set_title": "Plage d'XP mise à jour"
     }
@@ -2852,6 +2872,30 @@
     "declined_tr": "D'accord, je garde la langue actuelle. Tu peux la changer à tout moment avec /language.\nOkay, I'll keep the current language. You can change it anytime with /language.",
     "declined_en": "D'accord, je garde la langue actuelle. Tu peux la changer à tout moment avec /language.\nOkay, I'll keep the current language. You can change it anytime with /language."
   },
+  "lang": {
+    "audit_changed_by": "Modifié par",
+    "audit_title": "🌐 Langue du serveur modifiée",
+    "confirm_already_used": "Cette confirmation a déjà été utilisée.",
+    "guild_button_label": "Serveur : {name}",
+    "guild_confirm_body": "Toutes les personnes sans préférence personnelle verront **{target}**.\n\n**{other}** sera remplacé par **{target}** comme valeur par défaut du serveur.\n\nConfirmer ?",
+    "guild_confirm_cancel": "Annuler",
+    "guild_confirm_done": "✅ Valeur par défaut du serveur : **{name}**",
+    "guild_confirm_title": "🌐 Changer la valeur par défaut du serveur ?",
+    "guild_confirm_yes": "Oui, définir sur {name}",
+    "guild_no_permission": "Tu n'as pas la permission de changer la valeur par défaut du serveur.",
+    "only_confirmer": "Seule la personne qui a ouvert ce panneau peut utiliser cette confirmation.",
+    "only_owner": "Tu es le seul à pouvoir utiliser ce panneau.",
+    "panel_current_default": "Actuellement : **{name}** (par défaut) · Valeur par défaut du serveur : **{guild}**",
+    "panel_current_preference": "Actuellement : **{name}** (ta préférence) · Valeur par défaut du serveur : **{guild}**",
+    "panel_current_server": "Actuellement : **{name}** (valeur par défaut du serveur) · Valeur par défaut du serveur : **{guild}**",
+    "panel_pick": "Choisis une langue ou réinitialise ta préférence.",
+    "panel_title": "🌐 Ta langue",
+    "reset_button": "Réinitialiser",
+    "reset_notice": "Ta préférence a été supprimée ; la valeur par défaut du serveur s'applique maintenant : **{guild}**.",
+    "undo_button": "↩️ Revenir à la langue précédente",
+    "undo_notice": "↩️ Retour à la langue précédente effectué.",
+    "undo_unavailable": "Il n'y a aucun changement à annuler."
+  },
   "cmd": {
     "ping": {
       "help": "Mesure la latence de réponse du bot."
@@ -3509,6 +3553,12 @@
     },
     "start": {
       "help": "Lance un tirage dans le salon actuel."
+    },
+    "level-add": {
+      "help": "Ajoute manuellement de l'XP à un membre."
+    },
+    "level-remove": {
+      "help": "Retire manuellement de l'XP d'un membre."
     }
   },
   "logsys": {
