@@ -65,12 +65,17 @@ def _style_name(style) -> str:
 
 
 class Session:
-    def __init__(self, session_id, persona_id, locale, server, member):
+    def __init__(self, session_id, persona_id, locale, server, member, db=None):
         self.session_id = session_id
         self.persona_id = persona_id
         self.locale = locale
         self.server = server
         self.member = member
+        # FIX-R6-HB (H6): each session owns its FakeDB; the engine
+        # swaps it onto the shared bot at act time (see
+        # _activate_session), so concurrent sessions never wipe or
+        # leak into each other's tables/locale dicts.
+        self.db = db
         self.messages = []          # STATE mesajlari (dict)
         # control_id -> [entry dicts]: a control id (tur:next) can live on
         # several messages/views at once; entries are message-bound so a
@@ -144,6 +149,9 @@ class _BotHandle:
         self.loop = None
         self.main = None
         self.bot = None
+        # Session whose FakeDB/cooldowns/locale caches are currently
+        # installed on the shared bot (H6 swap point).
+        self.active_session_id = None
 
     def run(self, coro):
         with self.lock:
@@ -242,6 +250,35 @@ def _session_clock_time(session: Session):
         time.time = real_time
 
 
+def _activate_session(session: Session) -> None:
+    """Install the session's isolation surface on the shared bot (H6).
+
+    The bot singleton is shared by every session (one cog registry),
+    so per-session isolation is achieved by swapping, at act time:
+    the session's own FakeDB onto ``bot.db`` (product code reads
+    ``self.bot.db`` dynamically), plus — only when the active
+    session actually changes — a cooldown-bucket reset and an i18n
+    cache clear, the two other pieces of cross-session mutable
+    state. Acts are serialized by ``_BotHandle.lock``, so the swap
+    is never observed mid-act by another session.
+    """
+    bot = _HANDLE.bot
+    if bot is None:
+        return
+    db = getattr(session, "db", None)
+    if db is not None and getattr(bot, "db", None) is not db:
+        bot.db = db
+    if _HANDLE.active_session_id != session.session_id:
+        _reset_cooldowns(bot)
+        _clear_locale_caches()
+        _HANDLE.active_session_id = session.session_id
+
+
+def _session_db(session: Session):
+    """The session's own FakeDB (placeholder bot DB before H6 wiring)."""
+    return getattr(session, "db", None) or getattr(_HANDLE.bot, "db", None)
+
+
 def _clear_locale_caches():
     try:
         import core.i18n_store as store
@@ -262,7 +299,7 @@ def _set_session_locale(session: Session) -> None:
     the language panel, next f.ping still Turkish).
     """
     bot = _HANDLE.bot
-    db = getattr(bot, "db", None)
+    db = _session_db(session)
     if db is not None:
         db.locale = session.locale
         try:
@@ -281,7 +318,7 @@ def _sync_session_locale(session: Session) -> None:
     In-session panel choices therefore survive across acts.
     """
     bot = _HANDLE.bot
-    db = getattr(bot, "db", None)
+    db = _session_db(session)
     if db is None:
         return
     pref = None
@@ -1563,13 +1600,24 @@ class Emulator:
     def create_session(self, persona_id: str, locale: str, *, moderator_grant: bool = True) -> Session:
         _HANDLE.ensure()
         _reset_cooldowns(_HANDLE.bot)
-        # Stateful FakeDB (HE-2): each session is its own universe, so
-        # tables written by a previous session must not leak into the
-        # next (locale dicts are re-seeded below by _set_session_locale).
-        try:
-            _HANDLE.bot.db.reset()
-        except Exception:
-            pass
+        # FIX-R6-HB (H6): every session owns a fresh FakeDB instead of
+        # resetting the shared one. Creating a second session no
+        # longer wipes the first session's tables/locale dicts, so
+        # concurrent persona runs on one server stay isolated; the
+        # engine swaps the active session's DB onto the bot per act
+        # (_activate_session). Refusing a second live session was
+        # rejected: there is no close-session intent in the protocol
+        # and in-process callers legitimately hold several sessions.
+        locale_norm = _norm_locale(locale)
+        db = fx.FakeDB(locale=locale_norm)
+        with self._lock:
+            self._seq += 1
+            sid = f"emu-{self._seq}"
+        server, member = _make_server(persona_id or "uye")
+        session = Session(sid, persona_id or "uye", locale_norm, server,
+                          member, db=db)
+        self.sessions[sid] = session
+        _activate_session(session)
         # FIX-R2-B2 (R2-03): the fixture guild already granted the
         # Moderator role (4002) the moderation commands through the
         # product's panel path -- a command_permissions seed, NOT
@@ -1577,13 +1625,7 @@ class Emulator:
         # :181-182, and break the persona). moderator_grant=False
         # opens an ungranted-moderator session for the negative pin.
         if moderator_grant:
-            _HANDLE.run(fx.seed_moderator_special_role_grants(_HANDLE.bot.db))
-        with self._lock:
-            self._seq += 1
-            sid = f"emu-{self._seq}"
-        server, member = _make_server(persona_id or "uye")
-        session = Session(sid, persona_id or "uye", _norm_locale(locale), server, member)
-        self.sessions[sid] = session
+            _HANDLE.run(fx.seed_moderator_special_role_grants(session.db))
         _set_session_locale(session)  # seed only at opening (EMU-17)
         # FIX-R6-HB (H5): opening a session IS the persona joining the
         # server, so the real on_member_join listeners fire here: the
@@ -1617,6 +1659,7 @@ class Emulator:
 
     def act(self, session: Session, payload: dict) -> Session:
         _HANDLE.ensure()
+        _activate_session(session)  # H6: swap in this session's DB/caches
         _sync_session_locale(session)  # adopt mid-session changes; no reseed
         atype = payload.get("type")
         started = session.tick()

@@ -123,3 +123,36 @@ def test_h5_reaction_records_and_refuses_unknown(emu):
     assert "bilinmeyen mesaj" in emu.transcript(s)
     emu.act(s, {"type": "nonsense_type"})
     assert "bilinmeyen eylem turu" in emu.transcript(s)
+
+
+# -- H6 session isolation (per-session FakeDB) ------------------------------
+
+def test_h6_second_session_accepted_and_isolated(emu):
+    # Chosen behaviour (README "Session isolation"): a second live
+    # session is ACCEPTED (never refused) and owns a separate
+    # FakeDB, so creating/using it cannot wipe the first session.
+    s1 = emu.create_session("p1", "en")
+    emu.act(s1, {"type": "message", "content": "f.daily"})
+    db1 = _session_db(s1)
+    wallets1 = emu_engine._HANDLE.run(
+        db1.fetchall("SELECT user_id, wallet FROM economy"))
+    assert wallets1, "s1 daily must persist a wallet row"
+
+    s2 = emu.create_session("p1", "tr")
+    assert s2.session_id != s1.session_id
+    db2 = _session_db(s2)
+    assert db2 is not db1
+    emu.act(s2, {"type": "message", "content": "f.ping"})
+
+    # s1's rows and locale survive s2's creation and acts.
+    wallets1_after = emu_engine._HANDLE.run(
+        db1.fetchall("SELECT user_id, wallet FROM economy"))
+    assert [tuple(r) for r in wallets1_after] == [tuple(r) for r in wallets1]
+    assert s1.locale == "en"
+    assert db1.users[str(s1.member.id)][0] == "en"
+    assert db2.users[str(s2.member.id)][0] == "tr"
+
+    # Returning to s1 swaps its DB back in (bot.db follows the act).
+    emu.act(s1, {"type": "message", "content": "f.ping"})
+    assert emu_engine._HANDLE.bot.db is db1
+    assert s1.locale == "en"

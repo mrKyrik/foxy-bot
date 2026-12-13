@@ -95,6 +95,10 @@ class EmuHandler(BaseHTTPRequestHandler):
         parts = [p for p in self.path.split("/") if p]
         if parts == ["api", "session"]:
             body = self._read_json()
+            # FIX-R6-HB (H6): each session owns its own FakeDB (the
+            # engine swaps it onto the shared bot per act), so a
+            # second concurrent session is accepted and stays
+            # isolated instead of wiping the first — no refusal here.
             session = EMULATOR.create_session(
                 body.get("persona_id") or "uye", body.get("locale") or "tr")
             return self._send_json(200, {
