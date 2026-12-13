@@ -2751,7 +2751,21 @@
       "welcome_title": "📥 Nouveau membre inscrit"
     },
     "messages": {
-      "bulk_samples_field": "Exemples de messages supprimés"
+      "bulk_deleted_one": "**{count}** message a été supprimé dans {channel}.",
+      "bulk_deleted_other": "**{count}** messages ont été supprimés dans {channel}.",
+      "bulk_deleted_title": "🗑️ Messages supprimés",
+      "bulk_samples_field": "Exemples de messages supprimés",
+      "content_field": "Contenu du message",
+      "deleted_desc": "Un message de {author} a été supprimé dans {channel}.",
+      "deleted_title": "🗑️ Message supprimé",
+      "edited_desc": "{author} a modifié un message dans {channel}. [Aller au message]({url})",
+      "edited_title": "✏️ Message modifié",
+      "footer_ids": "ID utilisateur : {user_id} • ID du message : {message_id}",
+      "mod_deleted_desc": "{actor} a supprimé un message de {author} dans {channel}.",
+      "mod_deleted_title": "🗑️ Message supprimé par un modérateur",
+      "new_message_field": "Nouveau message",
+      "no_content": "(aucun contenu)",
+      "old_message_field": "Ancien message"
     },
     "moderation": {
       "action_ban": "Bannissement manuel",
