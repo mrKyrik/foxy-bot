@@ -5240,6 +5240,7 @@ Kategori, yetkili rolleri ve log kanalını aşağıdaki panelden veya **Web Das
 - Kurulum Paneli: `/ticket` • `f.ticket`
 - Destek Paneli Gönder: `/ticket setup` • `f.ticket setup`
 - Bilete Üye Ekle / Çıkar: `/ticket add|remove`
+- Bileti Sahiplen: Destek ekibi, bilet panelindeki Sahiplen butonuyla bileti üstlenebilir.
 *Kumiho • Destek ve İletişim*
 **Kontroller:**
 - 📁 Biletlerin Açılacağı Kategoriyi Seç
