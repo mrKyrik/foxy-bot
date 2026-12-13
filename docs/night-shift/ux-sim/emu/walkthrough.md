@@ -73,3 +73,13 @@ contain Turkish characters. The mock server was shut down after verification; no
 - [ ] Real button ids (deterministic tour ids) and disabled semantics
 - [ ] Live multi-turn flow + transcript output under 2-second polling
 - [ ] Real modal definition shape for the modal_submit flow, if any (UI adapted if a field is added to STATE)
+
+## EMU-R6 P5 (Event Manager) — 2026-12-13
+- N11 step: probed `f.help voice|oda|room|lock|unlock|claim|permit|rename` as guest (p5) because guest lock/kick experience should be discoverable from help alone; only `oda` (=room-setup, admin) resolved, no guest room controls found.
+- N11 step: owner `f.oda` + Quick Setup created hub channels 9001/9002 (type text in emu); messaging the hub opened no room — emu protocol has no voice-join act, so guest lock/kick notice is unreachable here.
+- N16 step: probed `f.help giveaway|cekilis|draw` as p5; giveaway exists but is absent from every f.help category and f.tur; bare/start/reroll all permission-denied for the Etkinlik role.
+- N16 step: owner text start posted the giveaway embed then a generic error and registered nothing (`list` empty); modal Start -> Confirm also registered nothing (no bot reply); there is no `giveaway edit` subcommand; reroll on a numeric id returns Record Not Found.
+- N17 step: `f.help inventory use` revealed `inventory use [item]` (2-level help; the inventory panel itself has no Use button/select).
+- N17 step: empty-bag use gave a clear `Not in Inventory`; earned via daily+work, bought `scratch_card` (200), `inventory use scratch_card` consumed it (blank result) and the bag emptied — use flow works end-to-end.
+- N18 step: as p5, `f.suggest <text>` failed with Suggestion Channel Not Set; bare `f.suggest` opened the admin setup panel to a non-admin, but select/save were rejected (permission) — panel visibility leaks past the role gate.
+- N18 step: owner panel Save set #genel, but `suggest send` then produced `Suggestion #None` + "could not be sent"; approve #1 = Not Found. Voting is reaction-only (no buttons in STATE, no reaction act in protocol), so vote + status-change notice are unreachable in emu.
