@@ -38,13 +38,13 @@ class PrivateVoiceSettingsUpdate(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    # Startup/shutdown: eski handler gövdeleri birebir korunur.
-    # shared_db / get_db_connection bu modülde app'ten sonra
-    # tanımlanır; gövde çağrı anında global'lere baktığı için sorun değil.
+    # Startup/shutdown: the legacy handler bodies are kept verbatim.
+    # shared_db / get_db_connection are defined in this module after
+    # the app; bodies look up globals at call time, so that is fine.
     try:
         await shared_db.init()
         print("Oracle DB connection pool successfully initialized for Web API.")
-        # Soft-delete kolonu yoksa ekle (idempotent; bot da yapıyor, yarış zararsız)
+        # Add the soft-delete column when missing (idempotent; the bot does it too, the race is harmless)
         try:
             _conn = await get_db_connection()
             if _conn:
@@ -71,11 +71,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 app = FastAPI(title="Kumiho Log Dashboard API", lifespan=lifespan)
 
-# İzin verilen originler
-# Prod'da localhost'u kapatmak için CORS_ORIGINS'i virgül-ayrık setle,
-# örn. CORS_ORIGINS=https://kyrik.duckdns.org
-# Env set değilse/boşsa aşağıdaki varsayılan liste aynen kullanılır
-# (geriye dönük davranış korunur).
+# Allowed origins
+# To block localhost in prod, set CORS_ORIGINS to a comma-separated set,
+# e.g. CORS_ORIGINS=https://kyrik.duckdns.org
+# When the env var is unset/empty, the default list below is used as-is
+# (backward-compatible behavior preserved).
 DEFAULT_CORS_ORIGINS = [
     "https://kyrik.duckdns.org",
     "http://localhost:5173",
@@ -86,11 +86,11 @@ DEFAULT_CORS_ORIGINS = [
 
 
 def parse_cors_origins(raw: Optional[str] = None) -> List[str]:
-    """CORS_ORIGINS değerini origin listesine çevirir.
+    """Convert the CORS_ORIGINS value to an origin list.
 
-    raw=None ise ortam değişkeni okunur. Boş/yalnızca virgül+boşluk
-    içeren değer "set değil" sayılır ve varsayılan liste döner.
-    Boş öğeler atılır, tekrarlar sırası korunarak tekilleştirilir.
+    raw=None reads the environment variable. A value that is empty or
+    only commas+whitespace counts as "not set" and returns the default
+    list. Empty items are dropped; duplicates are removed keeping order.
     """
     if raw is None:
         raw = os.getenv("CORS_ORIGINS")
@@ -104,9 +104,9 @@ def parse_cors_origins(raw: Optional[str] = None) -> List[str]:
     return parsed or list(DEFAULT_CORS_ORIGINS)
 
 
-# .env, CORS_ORIGINS'i de içerebildiği için origin çözümlemesinden önce
-# yükle (aşağıdaki load_dotenv çağrısı idempotent; override=False olduğu
-# için gerçek ortam değişkenleri her zaman öncelikli kalır).
+# .env may also contain CORS_ORIGINS, so load it before origin resolution
+# (the load_dotenv call below is idempotent; with override=False, real
+# environment variables always take precedence).
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".env"))
 
 origins = parse_cors_origins()
@@ -209,7 +209,7 @@ async def rate_limit_middleware(request: Request, call_next):
     response = await call_next(request)
     return response
 
-# Veritabanı yolları
+# Database paths
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 import sys
 if BASE_DIR not in sys.path:
@@ -596,7 +596,7 @@ async def verify_owner_access(payload: dict = Depends(verify_guild_access)):
         raise HTTPException(status_code=403, detail="Bu işlem için Sunucu Sahibi (Owner) yetkisi gereklidir.")
     return payload
 
-# Kanal kolonu whitelist — güvenlik için sabit liste
+# Channel-column whitelist — fixed list for security
 CHANNEL_COLUMNS = [
     "msg_channel", "ses_channel", "mod_channel", "uyari_channel",
     "ticket_channel", "basvuru_channel", "davet_channel", "sunucu_channel", "rol_channel", "oda_channel"
@@ -612,7 +612,7 @@ TOGGLE_COLUMNS = [
 ]
 
 
-# Oracle DB Ayarları
+# Oracle DB settings
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_DSN = os.getenv("DB_DSN")
@@ -786,7 +786,7 @@ class AsyncOracleConnection:
             await c.close()
             
     async def close(self):
-        # Önce bu bağlantıya ait açık cursor'ları temizle
+        # First clear this connection's open cursors
         for c in list(self._open_cursors):
             try:
                 await c.close()
@@ -794,8 +794,8 @@ class AsyncOracleConnection:
                 print(f"Oracle cursor close error (connection cleanup): {e}")
         self._open_cursors.clear()
 
-        # Bağlantıyı havuza iade et; commit edilmemiş iş havuza kirli
-        # dönmesin diye önce rollback dene (commit edilmiş işte no-op).
+        # Return the connection to the pool; try rollback first so uncommitted
+        # work does not return dirty to the pool (no-op when committed).
         if self.conn and self.pool:
             try:
                 await self.conn.rollback()
@@ -815,8 +815,8 @@ class AsyncOracleConnection:
 
 async def get_db_connection():
     try:
-        # Havuz nesnesi var ama kapatılmış olabilir; gerçek durumu sor (DPY-1002'yi önler).
-        # Şema DDL'i yalnızca startup'ta çalışır; istek yolunda DDL denenmez.
+        # The pool object may exist but be closed; ask its real state (prevents DPY-1002).
+        # Schema DDL runs only at startup; never attempted on the request path.
         if not shared_db.is_pool_open():
             await shared_db.init(ensure_schema=False)
         conn = await shared_db.pool.acquire()
@@ -832,7 +832,7 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
         "Content-Type": "application/json"
     }
     
-    # 1. Kategori oluştur
+    # 1. Create the category
     res_cat = requests.post(
         f"https://discord.com/api/v10/guilds/{guild_id}/channels",
         headers=headers,
@@ -844,7 +844,7 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
     cat_data = res_cat.json()
     category_id = cat_data["id"]
     
-    # 2. Hub kanalını oluştur
+    # 2. Create the hub channel
     res_vc = requests.post(
         f"https://discord.com/api/v10/guilds/{guild_id}/channels",
         headers=headers,
@@ -874,7 +874,7 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
 
 @app.delete("/api/settings/oda-kurulum/{guild_id}")
 async def delete_private_voice(guild_id: str, _: dict = Depends(verify_write_access)):
-    # 1) Veritabanından mevcut kayıtları çekelim ki Discord'dan kanalları da silelim
+    # 1) Fetch the existing DB rows so the Discord channels can be deleted too
     user_conn = await get_db_connection()
     hub_id = None
     category_id = None
@@ -890,7 +890,7 @@ async def delete_private_voice(guild_id: str, _: dict = Depends(verify_write_acc
         finally:
             await user_conn.close()
             
-    # 2) Discord API üzerinden kanalları sil (Eğer varsa)
+    # 2) Delete the channels via the Discord API (when present)
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
     try:
         if hub_id:
@@ -898,7 +898,7 @@ async def delete_private_voice(guild_id: str, _: dict = Depends(verify_write_acc
         if category_id:
             requests.delete(f"https://discord.com/api/v10/channels/{category_id}", headers=headers, timeout=5)
     except Exception as e:
-        print(f"Kanallar Discord üzerinden silinirken hata oluştu: {e}")
+        print(f"Error while deleting channels via Discord: {e}")
         
     return {"status": "success"}
 
@@ -937,12 +937,12 @@ async def fetch_kumiho_db_data():
 
 
 async def resolve_allowed_guilds(session, user_info, user_guilds):
-    """Panelde listelenecek sunucular: yalnızca botun ekli olduğu guild'ler.
+    """Guilds to list in the panel: only guilds the bot is a member of.
 
-    Bot token ile botun guild listesi çekilir; çekilemezse DB'deki
-    log_settings guild listesi kullanılır. İkisi de yoksa (DB + bot
-    erişilemez) kilitlenmeyi önlemek için filtre uygulanmaz.
-    Bot sahibi, üyesi olmadığı bot guild'lerini de görür.
+    The bot's guild list is fetched with the bot token; when that fails,
+    the DB log_settings guild list is used. When neither is available
+    (DB + bot unreachable), no filter is applied to avoid locking the
+    panel out. The bot owner also sees bot guilds they are not a member of.
     """
     OWNER_ID = os.getenv("OWNER_ID")
     is_bot_owner = str(user_info["id"]) == str(OWNER_ID)
@@ -1164,7 +1164,7 @@ async def refresh_token_endpoint(request: Request):
         }
 
         async with aiohttp.ClientSession() as session:
-            # Kullanıcı Bilgisi
+            # User info
             async with session.get("https://discord.com/api/v10/users/@me", headers=headers_auth, timeout=10) as res_user:
                 if res_user.status != 200:
                     raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
@@ -1246,7 +1246,7 @@ async def get_global_stats():
 
 @app.get("/api/guilds")
 async def get_guilds(payload: dict = Depends(verify_token)):
-    # JWT içinden kullanıcının yetkili olduğu sunucuları direkt dön
+    # Return the guilds the user is authorized for, straight from the JWT
     return {"guilds": payload.get("guilds_data", [])}
 
 @app.get("/api/stats/{guild_id}")
@@ -1259,7 +1259,7 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
 
     conn = await get_db_connection()
     if not conn or not getattr(conn, "conn", None):
-        logger.warning("stats: Oracle bağlantısı yok")
+        logger.warning("stats: no Oracle connection")
         return {
             "total_logs": 0,
             "total_warns": 0,
@@ -1271,7 +1271,7 @@ async def get_guild_stats(guild_id: str, payload: dict = Depends(verify_guild_ac
     try:
         c = conn.cursor()
 
-        # Not: named bind (:1) kullanılır; logs endpoint'iyle aynı bağlantı yolu.
+        # Note: a named bind (:1) is used; same connection path as the logs endpoint.
         await c.execute("SELECT COUNT(*) as c FROM db_event_logs WHERE guild_id = :1", (guild_id,))
         row = await c.fetchone()
         total_event_logs = row["c"] if row else 0
@@ -1377,8 +1377,8 @@ async def get_user_current_roles(guild_id: str, user_id: str, _: dict = Depends(
 @app.get("/api/logs/{guild_id}")
 async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = None, end_time: int = None, _: dict = Depends(verify_guild_access)):
     """
-    Belirli bir sunucunun loglarını db_event_logs ve admin_events
-    tablolarından tek bir optimize Oracle bağlantısı üzerinden çeker.
+    Fetches one guild's logs from the db_event_logs and admin_events
+    tables over a single optimized Oracle connection.
     """
     logs = []
 
@@ -1401,7 +1401,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
 
         params_user.extend([start_str, end_str])
         params_admin.extend([start_str, end_str])
-        # Güvenli ve akıcı performans limiti
+        # Safe, smooth performance limit
         limit = min(limit if limit > 0 else 5000, 10000)
     else:
         limit = min(limit if limit > 0 else 2000, 5000)
@@ -1439,7 +1439,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
             try:
                 await cursor.execute(query_user, tuple(params_user))
             except Exception:
-                # deleted_at kolonu henüz yoksa (deploy öncesi şema) bayraksız çek
+                # deleted_at column not present yet (pre-deploy schema): fetch without the flag
                 query_user_legacy = query_user.replace(
                     "CASE WHEN c.channel_id IS NOT NULL AND c.deleted_at IS NOT NULL THEN 1 ELSE 0 END as channel_deleted",
                     "0 as channel_deleted",
@@ -1458,8 +1458,8 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                         r_dict["role_id"] = details_obj["role_id"]
                     if "role_name" in details_obj:
                         r_dict["role_name"] = details_obj["role_name"]
-                    # COALESCE(c.channel_name, details snapshot): cache satırı
-                    # yoksa (tarihsel hard-delete) loga gömülü adı kullan.
+                    # COALESCE(c.channel_name, details snapshot): when the cache row is
+                    # missing (historical hard-delete), use the name embedded in the log.
                     if not r_dict.get("channel_name") and details_obj.get("channel_name"):
                         r_dict["channel_name"] = details_obj["channel_name"]
                         if r_dict.get("channel_id") and r_dict.get("channel_cache_missing"):
@@ -1472,7 +1472,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 r_dict["channel_deleted"] = int(r_dict.get("channel_deleted") or 0)
                 logs.append(r_dict)
         except Exception as e:
-            logger.error("db_event_logs okuma hatası: %s", e, exc_info=True)
+            logger.error("db_event_logs read error: %s", e, exc_info=True)
 
         # 2. admin_events
         try:
@@ -1503,7 +1503,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
             try:
                 await cursor.execute(query_admin, tuple(params_admin))
             except Exception:
-                # deleted_at kolonu henüz yoksa bayraksız çek (general kolundaki desen)
+                # deleted_at column not present yet: fetch without the flag (the general-segment pattern)
                 query_admin_legacy = query_admin.replace(
                     "CASE WHEN t_c.channel_id IS NOT NULL AND t_c.deleted_at IS NOT NULL THEN 1 ELSE 0 END as channel_deleted",
                     "0 as channel_deleted",
@@ -1519,7 +1519,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 al_dict["channel_deleted"] = int(al_dict.get("channel_deleted") or 0)
                 logs.append(al_dict)
         except Exception as e:
-            logger.error("admin_events okuma hatası: %s", e, exc_info=True)
+            logger.error("admin_events read error: %s", e, exc_info=True)
 
     logs.sort(key=lambda x: x["timestamp"], reverse=True)
     return {"guild_id": guild_id, "logs": logs[:limit]}
@@ -1527,15 +1527,15 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
 
 
 # ---------------------------------------------------------------------------
-# Channels  [YENİ]
+# Channels  [NEW]
 # ---------------------------------------------------------------------------
 
 @app.get("/api/channels/{guild_id}")
 async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
     """
-    channel_cache tablosundan sunucudaki tüm kanalları döndürür.
-    DiscordSettings dropdown'ı bu listeyi kullanır.
-    Bot çevrimiçi değilse veya henüz kanal cache'lenmemişse boş liste döner.
+    Returns all of a guild's channels from the channel_cache table.
+    The DiscordSettings dropdown uses this list.
+    Returns an empty list when the bot is offline or channels are not cached yet.
     """
     channels = []
     user_conn = await get_db_connection()
@@ -1548,14 +1548,14 @@ async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
                     (guild_id,)
                 )
             except Exception:
-                # deleted_at kolonu henüz yoksa (deploy öncesi şema) filtresiz çek
+                # deleted_at column not present yet (pre-deploy schema): fetch unfiltered
                 await c.execute(
                     "SELECT channel_id, channel_name FROM channel_cache WHERE guild_id = ? ORDER BY channel_name ASC",
                     (guild_id,)
                 )
             channels = await c.fetchall()
         except Exception:
-            logger.exception("Kanallar okunamadı guild_id=%s", guild_id)
+            logger.exception("Channels could not be read guild_id=%s", guild_id)
         finally:
             await user_conn.close()
     return {"guild_id": guild_id, "channels": channels}
@@ -1564,7 +1564,7 @@ async def get_channels(guild_id: str, _: dict = Depends(verify_guild_access)):
 @app.get("/api/discord-channels/{guild_id}")
 def get_discord_channels_live(guild_id: str, _: dict = Depends(verify_guild_access)):
     """
-    Discord REST API üzerinden anlık tüm kanalları ve kategorileri çeker.
+    Fetches all live channels and categories via the Discord REST API.
     """
     if not DISCORD_TOKEN:
         return {"error": "DISCORD_TOKEN bulunamadı."}
@@ -1578,7 +1578,7 @@ def get_discord_channels_live(guild_id: str, _: dict = Depends(verify_guild_acce
             return {"error": f"Discord API Error: {res.status_code}"}
 
         channels = res.json()
-        # Türleri ayrıştır: Type 4 = Kategori, Type 2 = Voice, Type 0 = Text vs.
+        # Split by type: Type 4 = Category, Type 2 = Voice, Type 0 = Text, etc.
         categories = [{"id": c["id"], "name": c["name"]} for c in channels if c["type"] == 4]
         voice_channels = [{"id": c["id"], "name": c["name"], "parent_id": c.get("parent_id")} for c in channels if c["type"] == 2]
         text_channels = [{"channel_id": c["id"], "channel_name": c["name"], "parent_id": c.get("parent_id")} for c in channels if c["type"] == 0 or c["type"] == 5]
@@ -1671,17 +1671,17 @@ async def update_user_voice_settings(user_id: str, settings: PrivateVoiceSetting
                     is_hidden=excluded.is_hidden
             """, (user_id, rn, ul, br, 1 if il else 0, 1 if ih else 0))
             
-            # LOGLAMA (Sürdürülebilirlik)
+            # LOGGING (sustainability)
             if guild_id and admin_id:
-                details = f"Admin Panelinden Güncelleme - Odanın yeni ayarları: {rn}, Limit: {ul}, Bitrate: {br}, Kilitli: {il}, Gizli: {ih}"
+                details = f"Update from Admin Panel - Room's new settings: {rn}, Limit: {ul}, Bitrate: {br}, Locked: {il}, Hidden: {ih}"
                 
-                # Admin Loglarına yaz
+                # Write to the Admin logs
                 await c.execute("""
                     INSERT INTO admin_events (guild_id, admin_id, action_type, target_id, reason)
                     VALUES (?, ?, ?, ?, ?)
                 """, (guild_id, admin_id, "UPDATE_VOICE_SETTINGS", user_id, details))
                 
-                # Sistem Loglarına yaz (Oda timeline'ında görünmesi için)
+                # Write to the System logs (so it appears in the room timeline)
                 await c.execute("""
                     INSERT INTO db_event_logs (guild_id, event_type, user_id, details)
                     VALUES (?, ?, ?, ?)
@@ -1768,10 +1768,11 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
     if not DISCORD_TOKEN:
         return {"error": "DISCORD_TOKEN bulunamadı."}
     
-    # Bir kullanıcıyı sesten atmak için guild bilgisi lazım, ancak discordda user'ın ses state'ini PATCH yaparak
-    # channel_id = null yapabiliriz, ki bunun için endpoint: PATCH /guilds/{guild.id}/members/{user.id}
-    # channel_id almamız guild'i gerektirir. 
-    # Ancak odayı bildiğimize göre channel_id'den guild'i çekebiliriz:
+    # Disconnecting a user from voice needs the guild, but in Discord we can
+    # PATCH the user's voice state with channel_id = null; the endpoint is
+    # PATCH /guilds/{guild.id}/members/{user.id}. Getting the channel_id
+    # requires the guild. Since we know the room, we can pull the guild
+    # from the channel_id:
     import requests
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}", "Content-Type": "application/json"}
     res = requests.get(f"https://discord.com/api/v10/channels/{channel_id}", headers=headers, timeout=5)
@@ -1801,7 +1802,7 @@ class ManualVoiceSetup(BaseModel):
 @app.post("/api/settings/oda-kurulum/manual/{guild_id}")
 async def setup_manual_private_voice(guild_id: str, data: ManualVoiceSetup, _: dict = Depends(verify_write_access)):
     """
-    Kullanıcının seçtiği mevcut bir kategori ve ses kanalını Özel Oda Sistemi olarak kaydeder.
+    Registers an existing category + voice channel picked by the user as the Private Room System.
     """
     user_conn = await get_db_connection()
     if user_conn:
@@ -1831,8 +1832,8 @@ class LogSettingsUpdate(BaseModel):
 
 
 class ChannelSettingUpdate(BaseModel):
-    column: str          # örn. "msg_channel"
-    channel_id: Optional[str] = None  # None → kanalı temizle
+    column: str          # e.g. "msg_channel"
+    channel_id: Optional[str] = None  # None -> clear the channel
 
 
 # Sunucu dili (guild default_locale) — bot core/i18n.py SUPPORTED_LOCALES ile ayni.
@@ -1875,8 +1876,8 @@ async def _read_guild_language(cursor, guild_id: str) -> str | None:
 @app.get("/api/settings/{guild_id}")
 async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)):
     """
-    Belirli bir sunucunun şalter (db_log_settings) ve
-    Discord kanal (log_settings) ayarlarını birlikte döndürür.
+    Returns one guild's toggles (db_log_settings) and Discord channel
+    (log_settings) settings together.
     """
     settings = {}
     channels = {}
@@ -1887,7 +1888,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
         try:
             c = user_conn.cursor()
 
-            # 1) ON/OFF şalterleri — db_log_settings
+            # 1) ON/OFF toggles — db_log_settings
             await c.execute("SELECT * FROM db_log_settings WHERE guild_id = ?", (guild_id,))
             row_db = await c.fetchone()
             if row_db:
@@ -1898,11 +1899,11 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
                 for tk in TOGGLE_COLUMNS:
                     settings[tk] = "on"
 
-            # 2) Discord kanal seçimleri — log_settings
+            # 2) Discord channel selections — log_settings
             await c.execute("SELECT * FROM log_settings WHERE guild_id = ?", (guild_id,))
             row_ls = await c.fetchone() or {}
             for ck in CHANNEL_COLUMNS:
-                channels[ck] = row_ls.get(ck)  # None ise kanal seçilmemiş
+                channels[ck] = row_ls.get(ck)  # None when no channel is selected
 
             # 3) Private Voice (Oda Sistemi) durumu
             await c.execute("SELECT hub_id, category_id FROM private_voice_hubs WHERE guild_id = ?", (guild_id,))
@@ -1912,7 +1913,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
                 private_voice = {"hub_id": pv_row["hub_id"], "category_id": pv_row["category_id"]}
 
         except Exception as e:
-            logger.error("Settings okuma hatası: %s", e, exc_info=True)
+            logger.error("Settings read error: %s", e, exc_info=True)
 
         try:
             # 4) Ticket Settings
@@ -1922,7 +1923,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
             if ticket_row:
                 ticket_settings = dict(ticket_row)
         except Exception as e:
-            logger.error("Ticket Settings okuma hatası: %s", e, exc_info=True)
+            logger.error("Ticket Settings read error: %s", e, exc_info=True)
             ticket_settings = {}
 
         try:
@@ -2088,7 +2089,7 @@ def get_discord_members(guild_id: str, _: dict = Depends(verify_guild_access)):
 
 @app.post("/api/settings/{guild_id}")
 async def update_log_setting(guild_id: str, update: LogSettingsUpdate, _: dict = Depends(verify_write_access)):
-    """ON/OFF şalteri günceller — db_log_settings tablosuna yazar."""
+    """Update an ON/OFF toggle — writes to the db_log_settings table."""
     if update.setting_name not in TOGGLE_COLUMNS:
         raise HTTPException(status_code=400, detail="Geçersiz ayar sütunu")
 
@@ -2117,7 +2118,7 @@ async def update_log_setting(guild_id: str, update: LogSettingsUpdate, _: dict =
         await user_conn.commit()
         return {"status": "success", "setting": update.setting_name, "state": update.state}
     except Exception as e:
-        logger.error("Settings yazma hatası: %s", e, exc_info=True)
+        logger.error("Settings write error: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Ayar kaydedilemedi")
     finally:
         await user_conn.close()
@@ -2126,8 +2127,8 @@ async def update_log_setting(guild_id: str, update: LogSettingsUpdate, _: dict =
 @app.post("/api/channel-setting/{guild_id}")
 async def update_channel_setting(guild_id: str, update: ChannelSettingUpdate, _: dict = Depends(verify_write_access)):
     """
-    Discord log kanalını günceller — log_settings tablosuna yazar.
-    channel_id = None ise kanal seçimi temizlenir.
+    Updates the Discord log channel — writes to the log_settings table.
+    channel_id = None clears the channel selection.
     """
     if update.column not in CHANNEL_COLUMNS:
         raise HTTPException(status_code=400, detail="Geçersiz kanal kolonu")
@@ -2138,7 +2139,7 @@ async def update_channel_setting(guild_id: str, update: ChannelSettingUpdate, _:
 
     try:
         c = user_conn.cursor()
-        # Satır yoksa oluştur
+        # Create the row when missing
         await c.execute("INSERT OR IGNORE INTO log_settings (guild_id) VALUES (?)", (guild_id,))
         await c.execute(
             f"UPDATE log_settings SET {update.column} = ? WHERE guild_id = ?",
@@ -2147,7 +2148,7 @@ async def update_channel_setting(guild_id: str, update: ChannelSettingUpdate, _:
         await user_conn.commit()
         return {"status": "success", "column": update.column, "channel_id": update.channel_id}
     except Exception as e:
-        logger.error("Kanal yazma hatası: %s", e, exc_info=True)
+        logger.error("Channel write error: %s", e, exc_info=True)
         raise HTTPException(status_code=500, detail="Kanal kaydedilemedi")
     finally:
         await user_conn.close()
@@ -2224,7 +2225,7 @@ async def get_commands(guild_id: str, _: dict = Depends(verify_guild_access)):
         await c.execute("SELECT * FROM command_permissions WHERE guild_id = ?", (guild_id,))
         perms = await c.fetchall()
 
-        # Veritabanından (bot_commands_registry) komut listesini oku
+        # Read the command list from the DB (bot_commands_registry)
         categories = {}
         try:
             await c.execute("SELECT command_name, category, description, default_access FROM bot_commands_registry")
@@ -2259,7 +2260,7 @@ async def update_command(guild_id: str, req: CommandPermUpdate, _: dict = Depend
         return {"status": "success"}
 
 # ---------------------------------------------------------------------------
-# Form Yönetimi (Başvuru Şalterleri / Form UI)
+# Form Management (Application Toggles / Form UI)
 # ---------------------------------------------------------------------------
 
 class FormQuestion(BaseModel):
@@ -2377,7 +2378,7 @@ async def summon_form(guild_id: str, form_id: str, req: SummonFormReq, _: dict =
 
 @app.get("/api/roles/{guild_id}")
 async def search_roles(guild_id: str, q: Optional[str] = "", _: dict = Depends(verify_guild_access)):
-    # 1. Öncelikli olarak doğrudan Discord REST API üzerinden anlık rolleri getir
+    # 1. Prefer live roles straight from the Discord REST API
     if DISCORD_TOKEN:
         headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
         try:
@@ -2400,9 +2401,9 @@ async def search_roles(guild_id: str, q: Optional[str] = "", _: dict = Depends(v
                     })
                 return {"roles": filtered[:50]}
         except Exception:
-            logger.error("Discord API roller alınamadı", exc_info=True)
+            logger.error("Discord API roles could not be fetched", exc_info=True)
 
-    # 2. Discord API yanıt vermezse DB tablosuna fallback yap
+    # 2. Fall back to the DB table when the Discord API does not respond
     async with await get_db_connection() as conn:
         if not conn or not conn.conn:
             return {"roles": []}
