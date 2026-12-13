@@ -2482,6 +2482,8 @@
     "setup_title": "💬 Configuration du système de forums"
   },
   "suggestions": {
+    "author_dm_body": "Ta suggestion #{id} est maintenant marquée comme **{status}**.",
+    "author_dm_title": "💡 Le statut de ta suggestion a été mis à jour",
     "board_channel_not_found_body": "Le salon du tableau des suggestions est introuvable. Veuillez le définir à nouveau.",
     "board_channel_not_found_title": "❌ Salon des suggestions introuvable",
     "button_approve": "✅ Approuver",
