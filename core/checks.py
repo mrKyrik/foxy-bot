@@ -50,6 +50,12 @@ PERMISSION_KEY_RENAMES = {
     "forum_olustur": "forum_create",
     "forum_mesaj": "forum_post",
     "forum_sil": "forum_delete",
+    # DEC-D3: the giveaway panel entry command shares the `giveaway` root
+    # key, so one panel grant on `giveaway` admits a granted event role to
+    # typed/slash start+reroll and to the panel entry alike; pre-existing
+    # `giveawaypanel` rows keep working via the legacy reverse probe and
+    # are rewritten by migrate_permission_keys at startup.
+    "giveawaypanel": "giveaway",
 }
 _PERMISSION_KEY_REVERSE = {new: old for old, new in PERMISSION_KEY_RENAMES.items()}
 
