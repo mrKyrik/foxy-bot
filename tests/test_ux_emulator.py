@@ -822,3 +822,64 @@ def test_p2_log_and_ticket_quick_setup_complete_visibly(emu):
     assert "🎫 Ticket Sistemi" in names2
     assert "📁・ticket-log" in names2
     assert "act hatasi" not in emu.transcript(s2)
+
+
+# ---------------------------------------------------------------------------
+# FIX-R2-B4 pins (R2-07/R2-08): FakeMessage.delete + FakeMember fields.
+# ---------------------------------------------------------------------------
+def test_fake_member_profile_fields_unit():
+    import fixtures as fx
+
+    server = fx.make_example_server()
+    m = server.uye
+    assert str(m.status).lower() == "online"
+    assert m.activity is None
+    assert m.created_at.timestamp() > 0
+    assert m.joined_at is not None and m.joined_at.timestamp() > 0
+    assert m.color.value != 0
+    assert m.banner is not None
+    assert m.banner.with_format("png").url.endswith(".png")
+    assert m.banner.is_animated() is False
+
+
+def test_fake_message_delete_records():
+    import asyncio
+
+    from fakes import FakeMessage
+
+    async def scenario():
+        msg = FakeMessage([])
+        assert msg.deleted is False
+        await msg.delete()
+        assert msg.deleted is True
+
+    asyncio.run(scenario())
+
+
+def test_p1_userinfo_and_banner_render(emu):
+    # R2-08 pin: both used to die on missing FakeMember attributes
+    # (banner additionally hit the unconnected fetch_user http seam).
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "message", "content": "f.userinfo"})
+    embed = _last_bot_embed(s)
+    assert "Kullanıcı Bilgisi" in embed["title"]
+    assert "Bir şeyler ters gitti" not in embed["title"]
+    _act(s, {"type": "message", "content": "f.banner"})
+    embed = _last_bot_embed(s)
+    assert "Bir şeyler ters gitti" not in embed["title"]
+    assert "Banner" in embed["title"] or "banner" in embed["description"]
+    assert "act hatasi" not in emu.transcript(s)
+
+
+def test_suggestion_dene_button_completes_retry(emu):
+    # R2-07 pin: Dene used to die with AttributeError ('FakeMessage'
+    # object has no attribute 'delete'); the corrected command must
+    # now re-run and render in the same act.
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "message", "content": "f.hepl"})
+    assert any(b["id"] == "commandsuggestion:try_again"
+               for b in _last_bot_embed(s)["buttons"])
+    _act(s, {"type": "button", "button_id": "commandsuggestion:try_again"})
+    embed = _last_bot_embed(s)
+    assert "Etkileşimli Yardım Merkezi" in embed["title"]
+    assert "act hatasi" not in emu.transcript(s)
