@@ -12,7 +12,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
         sys.path.insert(0, _p)
 
 import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını import'tan önce kurar)
-from web.api.main import app, JWT_SECRET, shared_db  # noqa: E402
+from web.api.main import app, JWT_SECRET  # noqa: E402
 
 class TestAPIEndpoints(unittest.TestCase):
 
