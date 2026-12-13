@@ -41,11 +41,11 @@ class TestLevelingDocstringUsages(unittest.TestCase):
         "level_multiplier_list": "{prefix}level multiplier_list",
         "level_ignore_add": "{prefix}level ignore_add [<#kanal>]",
         "level_ignore_remove": "{prefix}level ignore_remove [<#kanal>]",
-        "level_channel_group": "{prefix}level channel set <#kanal>",
-        "level_channel_set": "{prefix}level channel set <#kanal>",
-        "level_channel_remove": "{prefix}level channel remove",
-        "level_xp_rate_group": "{prefix}level xp_rate set <min> <max>",
-        "level_xp_rate_set": "{prefix}level xp_rate set <min> <max>",
+        # FINAL5-G3: level channel/xp_rate alt-gruplari duz yapraklara indi
+        # (level channel_set/channel_remove/xp_rate_set); grup fonksiyonlari yok.
+        "level_channel_set": "{prefix}level channel_set <#kanal>",
+        "level_channel_remove": "{prefix}level channel_remove",
+        "level_xp_rate_set": "{prefix}level xp_rate_set <min> <max>",
         "rank": "{prefix}rank [@üye]",
         "level_group": "{prefix}level",
         "level_rank_bg": "{prefix}level rank_bg",
