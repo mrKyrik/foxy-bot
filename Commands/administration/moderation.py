@@ -2224,6 +2224,19 @@ class ModUndoView(discord.ui.View):
         await interaction.followup.send(_t("mod.undo_dismissed", loc), ephemeral=True)
 
 
+# E3-8 (F4-R3): localized display label for a modpanel action token.
+# The raw token (kick/ban/softban/warn) still drives dispatch; only the
+# user-visible modal title / confirmation summary go through this label,
+# so a TR panel no longer shows the EN token ("Warn - alex", "`warn` işlemi").
+_MOD_ACTION_LABEL_KEYS = ("kick", "ban", "softban", "warn")
+
+
+def _mod_action_label(action: str, loc) -> str:
+    if action in _MOD_ACTION_LABEL_KEYS:
+        return _t(f"mod.action_label_{action}", loc)
+    return action.capitalize()
+
+
 class ReasonModal(discord.ui.Modal, title='Reason'):
     reason = discord.ui.TextInput(
         label='Reason',
@@ -2238,7 +2251,7 @@ class ReasonModal(discord.ui.Modal, title='Reason'):
         self.action = action
         self.member = member
         self.moderation_cog = moderation_cog
-        self.title = _t("mod.modal_reason_title", loc, action=action.capitalize(), member=member.display_name)
+        self.title = _t("mod.modal_reason_title", loc, action=_mod_action_label(action, loc), member=member.display_name)
         self.reason.label = _t("mod.modal_reason_label", loc)
         self.reason.placeholder = _t("mod.modal_reason_placeholder", loc)
 
@@ -2250,7 +2263,7 @@ class ReasonModal(discord.ui.Modal, title='Reason'):
             return await interaction.followup.send(_t("mod.modal_invalid_action", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
             return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
-        summary = _t("mod.summary_action_reason", loc, mention=self.member.mention, action=self.action, reason=reason_val)
+        summary = _t("mod.summary_action_reason", loc, mention=self.member.mention, action=_mod_action_label(self.action, loc), reason=reason_val)
         await _show_confirm(interaction, self.moderation_cog, self.action,
                             {"member": self.member, "reason": reason_val}, summary,
                             irreversible=(self.action != "ban"))
