@@ -3866,3 +3866,12 @@ Script-verified that every fenced code block in all 10 files is byte-identical t
 ### Tests
 Full suite `py -3 -m pytest tests/ -q`: **1681 passed, 7 skipped, 0 failed** (same count as the EMU-DM baseline recorded in docs/night-shift/STATE.md) — no new failures; docs-only change, no SURFACE snapshot impact.
 
+## EMU-EVAL (t_584817ef): canli emulator bulgularinin kaynak dogrulamasi
+
+- `git merge main` (STATE.md cakismasi iki taraf korunarak, merge commit b82505c). Urun kodu/test/emulator degismedi; cikti yalniz `docs/night-shift/ux-sim/EVALUATION-EMU.md` + bu kayit.
+- 25 bulgu (EMU-01..25) A/B/C + siddet sinifli, her birinde dosya:satir kanit. Ozet: A sev1=1, sev2=3 kok kart, sev3=7; B sev2=5, sev3=4; C sev3=3.
+- En agir bulgu urunden: `core/database.py:586-592` `execute()` None donuyor ama `Commands/economy.py` 13 noktada `res.rowcount` okuyor (buy/sell/pay/deposit/withdraw/gamble ailesi) — UPDATE commit edildikten sonra AttributeError; pay'de aliciya yazma hic kosmuyor, para kayboluyor (EMU-07, FIX-EMU-A1). Emulatorun sessiz act-hatasi birebir gercekti; testler mock rowcount ile maskeliyor.
+- S1 DM help spam'i + daily cift hata ayni kok: `filter_commands->can_run->cog_check` yan etkili gonderiyor (`economy.py:626-638`); fix keyed CommandNotAllowed + keyed baslik (FIX-EMU-A2). "No command called X found." locale paritesi tamken MyHelp override yoklugundan EN siziyor (FIX-EMU-A3). Panel retleri ciplak metin (FIX-EMU-A4).
+- P2/P4/P5 "yetki duvari" cogunlukla harness: p1-p5 persona haritasi yok, hepsi uye sablonu; `_PRIVILEGED` sentetik reddi gercek kapiyi bypass ediyor. Gercek Discord'da sunucu sahibi panelleri acar (`setup.py:64-68`, `checks.py:131-133`). P3'un R5'ten tasidigi donem filtresi/panel gecmis/warn Geri Al ucunun de urunde VAR oldugu dogrulandi (NEXT-B) — tekrarlari yuzey/harness kaynakli.
+- FIXLIST-EMU: urun A1-A5b (dosya-gruplu 6 kart) + HARNESS-EMU-1..4 (persona esi, gercek dispatch, mesaj-bagli kontroller, durumlu FakeDB/slash-edit-reply-mention act'leri). Push yok.
+
