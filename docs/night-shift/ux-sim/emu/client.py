@@ -185,15 +185,33 @@ class EmuClient:
             session.state = state
 
     # -- sozlesme --------------------------------------------------------
-    def create_session(self, persona_id: str, locale: str = "tr") -> EmuSession:
-        """POST /api/session -> EmuSession(session_id, state)."""
+    def create_session(self, persona_id: str, locale: str = "tr", *,
+                       moderator_grant=None, automod_grant=None,
+                       giveaway_grant=None, suggest_channel=None,
+                       hidden_channel=None, forum_channel=None) -> EmuSession:
+        """POST /api/session -> EmuSession(session_id, state).
+
+        EMU-R8-P5: the opt-in seed flags mirror the engine's
+        ``create_session`` kwargs. A flag left as ``None`` is omitted
+        from the body (legacy shape, engine defaults apply); a flag
+        passed explicitly is forwarded as a bool.
+        """
         if locale not in SUPPORTED_LOCALES:
             raise ValueError(
                 f"locale {locale!r} desteklenmiyor; beklenen: {'|'.join(SUPPORTED_LOCALES)}")
         if not persona_id:
             raise ValueError("persona_id bos olamaz")
-        data = self._json("POST", "/api/session",
-                          {"persona_id": persona_id, "locale": locale})
+        body: dict = {"persona_id": persona_id, "locale": locale}
+        for _key, _val in (
+                ("moderator_grant", moderator_grant),
+                ("automod_grant", automod_grant),
+                ("giveaway_grant", giveaway_grant),
+                ("suggest_channel", suggest_channel),
+                ("hidden_channel", hidden_channel),
+                ("forum_channel", forum_channel)):
+            if _val is not None:
+                body[_key] = bool(_val)
+        data = self._json("POST", "/api/session", body)
         if not isinstance(data, dict) or not data.get("session_id"):
             raise EmuError(f"create_session yaniti gecersiz: {data!r}")
         state = data.get("state") or {}
@@ -315,11 +333,18 @@ def _resolve_client(session: Any = None, client: Optional[EmuClient] = None) -> 
 
 def create_session(persona_id: str, locale: str = "tr", *,
                    client: Optional[EmuClient] = None,
-                   base_url: str = DEFAULT_BASE_URL) -> EmuSession:
+                   base_url: str = DEFAULT_BASE_URL,
+                   moderator_grant=None, automod_grant=None,
+                   giveaway_grant=None, suggest_channel=None,
+                   hidden_channel=None, forum_channel=None) -> EmuSession:
     resolved = client
     if resolved is None and base_url != DEFAULT_BASE_URL:
         resolved = EmuClient(base_url)
-    return _resolve_client(client=resolved).create_session(persona_id, locale)
+    return _resolve_client(client=resolved).create_session(
+        persona_id, locale,
+        moderator_grant=moderator_grant, automod_grant=automod_grant,
+        giveaway_grant=giveaway_grant, suggest_channel=suggest_channel,
+        hidden_channel=hidden_channel, forum_channel=forum_channel)
 
 
 def state(session: Any, *, client: Optional[EmuClient] = None) -> dict:
