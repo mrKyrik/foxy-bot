@@ -267,3 +267,26 @@ __str__; pins + README snowflake note last. No push.
 ## EMU-R7-P3 step 8 (report + transcripts) — 2026-12-13
 - Report written to `docs/night-shift/ux-sim/emu-runs/persona-p3-report-r7.md` with the three-point R6-vs-R7 evidence table, per-scenario "NE OLMASINI BEKLERDIM" sections, and verdicts (edit/log-set/reset legs opened; purge delete-content still absent; edit embed raw i18n keys; tour gate-first after reset).
 - Transcripts saved verbatim: `persona-p3-transcript-r7.md` (emu-5, 41 turns) + `persona-p3-transcript-r7-s2.md` (emu-10, 13 turns); 0 `act hatasi` lines in either. No push.
+## EMU-R7-P4 (N13a/N13d/N14 re-verification) — 2026-12-13
+- Precondition: `git merge main` clean (branch to 18bcdb2, FIX-R6-HA/HB/HC on main); server 127.0.0.1:8799 alive. Own isolated session `emu-6` (persona p4, locale en) created; session-open fires the real `member_join` welcome DM (m1): embed-level `ephemeral=False`, message-level `ephemeral=None`, while its text claims "only you see the answers" — first N14 data point, recorded as-is.
+- Step 2 `f.help`: English Interactive Help Center (m3, embed `ephemeral=false`); category select labels English but values still Turkish (`Yönetim ve Ayarlar` etc.).
+- Step 3 `f.daily` (EN claim): "✅ Daily Reward Claimed — **729 coin** earned!" wallet `` `729` coin `` (m5). Immediate repeat (step 4, control): blocked, "⚠️ Wait Time — Wait **23h 59m 56s**…" (m7). Same-language cooldown holds in the control leg.
+- Step 5 select `help:category=Yönetim ve Ayarlar` (value exactly as seen): panel edited in place to Management & Settings page 1/2.
+- Step 6 button `help:next`: page 2/2 lists ``f.[language|dil]`` — "Open the language panel (ephemeral)." Zero-knowledge path to the language switch found on screen.
+- Step 7 `f.language`: user-language panel (m9) — user buttons `lang_*`/`lang_reset` separated from server-default `guild_*`; "Currently: English (your preference) · Server default: English"; panel embed `ephemeral=false` despite help listing it "(ephemeral)".
+- Step 8 button `lang_de` (user preference only, server buttons untouched): panel re-renders in place in German ("🌐 Deine Sprache", "✅ Sprache auf Deutsch eingestellt"), `lang_de` now success+disabled with ✅.
+- Step 9 (N13d test) `f.daily` immediately after the switch: cooldown HOLDS — "⚠️ Wartezeit — Warte **23h 59m 42s**, um deine Tagesbelohnung erneut abzuholen." (m11), fully German, no second payout. Controls against R6's DE double-claim.
+- Step 10 (N13a test) `f.hepl`: German suggestion "🤔 Meintest du das? Kein Befehl mit dem Namen `hepl`. Meintest du `f.help`?" — retry button `commandsuggestion:try_again` label is now German "**Versuchen**" (R6: Turkish "Dene").
+- Step 11 button `commandsuggestion:try_again`: runs the suggested command — new German help center message (m14, "❓ Interaktives Hilfe-Center ❓"); the suggestion message m13 still shows the button enabled afterwards.
+- Step 12 button `lang_en` on the still-live panel (m9): user preference back to English in place ("✅ Language set to English"). No prefix typed from here on (N14 slash-only leg; buttons/selects are interactions, not prefix messages).
+- Step 13 slash `/help`: user message recorded as `/help`; reply m16 msg-level `ephemeral` absent (None), embed `ephemeral=false`. Panel text still tells a slash-only user to use `f.help [command]`.
+- Step 14 select `help:category=General` on m16: edits in place to "📜 General 📜", embed `ephemeral=false`.
+- Step 15 slash `/daily` (cooldown error): "⚠️ Wait Time — Wait **23h 59m 23s**…" (m18), embed `ephemeral=false`, msg-level absent — the slash error is flagged public, not ephemeral.
+- Step 16 slash `/wallet`: Wallet/Bank/Total = 729/0/729 (m20) — exactly the single EN claim; no phantom second payout survives in the balance. Embed `ephemeral=false`.
+- Step 17 slash `/ping`: normal public reply (m22), embed `ephemeral=false`.
+- Step 18 slash `/hepl`: English suggestion (m24) with retry button label "**Try**" (English), embed `ephemeral=false`.
+- Step 19 slash `/tur`: tour panel (m26) whose text/footer claim "visible only to you (ephemeral)" / "Answers are only visible to you", yet embed `ephemeral=false` and no msg-level marker — claim/flag mismatch on the opening panel.
+- Step 20 button `tur:category:genel` on m26: NEW message m27 "🔧 General Commands🔧" with msg-level `ephemeral=True` AND embed `ephemeral=True`, as a separate message (main panel m26 untouched, still `false`).
+- Step 21 button `tur:try` on m27: new message m28 "▶️ Try Example: 🔧 General", msg-level and embed `ephemeral=True` — second positive ephemeral sighting.
+- Report written: `emu-runs/persona-p4-report-r7.md` (21 acts, full emu-6 transcript appended). Verdicts: N13d OPEN/fixed (cooldown holds across EN→DE, wallet=729 single claim), N13a OPEN/fixed (DE retry "Versuchen", EN "Try", click opens suggested help), N14 PARTIAL (ephemeral=True visible at msg+embed level on tour interaction followups m27/m28 and embed-level false everywhere else; residues: msg-level absent on public replies, welcome/tour opening panels claim "only you" while flagged false).
+
