@@ -2567,3 +2567,9 @@ VERIFY PASS
 - Komut: `git merge main` (yerel, STATE.md çakışması iki taraf korunarak çözüldü), 5 persona raporu kaynak kodla tek tek doğrulandı; ürün kodu değişmedi.
 - Rapor: `docs/night-shift/ux-sim/EVALUATION.md` — E1-E36 bulgu tablosu (A/B/C + şiddet + dosya:satır kanıtı), 6 kök neden (M1-M6; sayısal: description literal 91 TR/51 EN, help.* 21/33 TR=EN, çıplak-isim çakışması 64), akış-akış "kaydedildi" tablosu, F1-F12 FIXLIST + harness v2 notları. Öne çıkan gerçek kusurlar: docstring bypass (main.py:424,461), parentsız cmd.*.help çakışmaları (liste/olustur/leaderboard), modpanelde Warn yok, 9 viewda loc geçilmiyor (tickets.py:896), logset_ok dahil onay embedleri kodda var (snapshot artefaktı), özelleştirilebilir karşılama ayarı yok.
 - Doğrulama: alıntılanan satırlar yeniden okunarak teyit edildi; yalnız EVALUATION.md + bu kayıt, push yok.
+
+## 2026-12-13 UX-FIX6 dil paneli + setup dil dizeleri tek-dillestir (t_0af0339e) — adim 1
+- Once `git merge main` (EVALUATION.md geldi; STATE.md cakismasi iki taraf korunarak cozuldu). Kanit: EVALUATION F7/E5 (language.py:271,276,278 sabit cift-dilli; setup.language.* + setup.main.opt_language_* EN'de cift-dilli).
+- Etki analizi (oncesi): ilgili testler baseline 102 passed (test_language_cog + i18n_core + i18n_surfaces). Pinler: TR panel ozeti ("Şu an:"), secim onayi cift-dilli (yeni+eski dil, tasarim geregi korunuyor), setup dropdown varsayilan TR label + EN callback ozeti.
+- Locales: yeni `lang.*` bolumu (22 anahtar x tr/en/de, alfabetik; panel baslik/govde/kaynak satirlari, butonlar, onay ve audit metinleri). `setup.language.*` (active_line_set/unset, body, placeholder, reset_note, title) ve `setup.main.opt_language_*` TR'de yalniz TR, EN'de yalniz EN (endonym etiketler kaldi); DE zaten tek-dilliydi. EN reset_note'a `guild_preferences` adi eklendi (TR karsiligi zaten tasiyordu).
+- Sinir: tur oncesi dil kapisi (core/onboarding, locale_prompt) B3 geregi cift-dilli kalir, dokunulmadi.
