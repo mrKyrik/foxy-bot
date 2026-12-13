@@ -952,97 +952,97 @@
       "help": "Database recording toggle for the application logs switches (subcommands: accept/create/reject)."
     },
     "db-app-accept": {
-      "help": "Application accepted switch — turn on/off."
+      "help": "Application accepted switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-app-create": {
-      "help": "Application created switch — turn on/off."
+      "help": "Application created switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-app-reject": {
-      "help": "Application rejected switch — turn on/off."
+      "help": "Application rejected switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-invite": {
       "help": "Database recording toggle for the invite logs switches (subcommands: create/use)."
     },
     "db-invite-create": {
-      "help": "Invite created switch — turn on/off."
+      "help": "Invite created switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-invite-use": {
-      "help": "Invite used switch — turn on/off."
+      "help": "Invite used switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-mod": {
       "help": "Database recording toggle for the moderator logs switches (subcommands: channel/msg/role)."
     },
     "db-mod-channel": {
-      "help": "Staff channel create/delete switch — turn on/off."
+      "help": "Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-mod-msg": {
-      "help": "Staff deleting someone else's message switch — turn on/off."
+      "help": "Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-mod-role": {
-      "help": "Staff role grant/remove switch — turn on/off."
+      "help": "Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-role": {
       "help": "Database recording toggle for the role logs switches (subcommands: add/remove)."
     },
     "db-role-add": {
-      "help": "Role granted switch — turn on/off."
+      "help": "Role granted switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-role-remove": {
-      "help": "Role removed switch — turn on/off."
+      "help": "Role removed switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-server": {
       "help": "Database recording toggle for the server logs switches (subcommands: emoji/perm/role/update)."
     },
     "db-server-emoji": {
-      "help": "Emoji add/remove switch — turn on/off."
+      "help": "Emoji add/remove switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-server-perm": {
-      "help": "Channel permission updates switch — turn on/off."
+      "help": "Channel permission updates switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-server-role": {
-      "help": "Server role create/delete switch — turn on/off."
+      "help": "Server role create/delete switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-server-update": {
-      "help": "Server settings switch — turn on/off."
+      "help": "Server settings switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-text": {
       "help": "Database recording toggle for the message logs switches (subcommands: delete/edit)."
     },
     "db-text-delete": {
-      "help": "Deleted message switch — turn on/off."
+      "help": "Deleted message switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-text-edit": {
-      "help": "Edited message switch — turn on/off."
+      "help": "Edited message switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-ticket": {
       "help": "Database recording toggle for the ticket logs switches (subcommands: close/create)."
     },
     "db-ticket-close": {
-      "help": "Ticket closed switch — turn on/off."
+      "help": "Ticket closed switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-ticket-create": {
-      "help": "Ticket created switch — turn on/off."
+      "help": "Ticket created switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-voice": {
       "help": "Database recording toggle for the voice logs switches (subcommands: join/stream/switch)."
     },
     "db-voice-join": {
-      "help": "Voice join/leave switch — turn on/off."
+      "help": "Voice join/leave switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-voice-stream": {
-      "help": "Camera/Stream switch — turn on/off."
+      "help": "Camera/Stream switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-voice-switch": {
-      "help": "Channel switch switch — turn on/off."
+      "help": "Channel switch switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-warn": {
       "help": "Database recording toggle for the warning logs switches (subcommands: add/remove)."
     },
     "db-warn-add": {
-      "help": "Warn added switch — turn on/off."
+      "help": "Warn added switch — turn on/off. Accepted values: `on`/`off`."
     },
     "db-warn-remove": {
-      "help": "Warn removed switch — turn on/off."
+      "help": "Warn removed switch — turn on/off. Accepted values: `on`/`off`."
     },
     "dblog": {
       "help": "Lists recent db_event_logs records."
@@ -1054,97 +1054,97 @@
       "help": "Toggle for the application logs switches (subcommands: accept/create/reject)."
     },
     "log-app-accept": {
-      "help": "Application accepted switch — turn on/off."
+      "help": "Application accepted switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-app-create": {
-      "help": "Application created switch — turn on/off."
+      "help": "Application created switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-app-reject": {
-      "help": "Application rejected switch — turn on/off."
+      "help": "Application rejected switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-invite": {
       "help": "Toggle for the invite logs switches (subcommands: create/use)."
     },
     "log-invite-create": {
-      "help": "Invite created switch — turn on/off."
+      "help": "Invite created switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-invite-use": {
-      "help": "Invite used switch — turn on/off."
+      "help": "Invite used switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-mod": {
       "help": "Toggle for the moderator logs switches (subcommands: channel/msg/role)."
     },
     "log-mod-channel": {
-      "help": "Staff channel create/delete switch — turn on/off."
+      "help": "Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-mod-msg": {
-      "help": "Staff deleting someone else's message switch — turn on/off."
+      "help": "Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-mod-role": {
-      "help": "Staff role grant/remove switch — turn on/off."
+      "help": "Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-role": {
       "help": "Toggle for the role logs switches (subcommands: add/remove)."
     },
     "log-role-add": {
-      "help": "Role granted switch — turn on/off."
+      "help": "Role granted switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-role-remove": {
-      "help": "Role removed switch — turn on/off."
+      "help": "Role removed switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-server": {
       "help": "Toggle for the server logs switches (subcommands: emoji/perm/role/update)."
     },
     "log-server-emoji": {
-      "help": "Emoji add/remove switch — turn on/off."
+      "help": "Emoji add/remove switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-server-perm": {
-      "help": "Channel permission updates switch — turn on/off."
+      "help": "Channel permission updates switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-server-role": {
-      "help": "Server role create/delete switch — turn on/off."
+      "help": "Server role create/delete switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-server-update": {
-      "help": "Server settings switch — turn on/off."
+      "help": "Server settings switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-text": {
       "help": "Toggle for the message logs switches (subcommands: delete/edit)."
     },
     "log-text-delete": {
-      "help": "Deleted message switch — turn on/off."
+      "help": "Deleted message switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-text-edit": {
-      "help": "Edited message switch — turn on/off."
+      "help": "Edited message switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-ticket": {
       "help": "Toggle for the ticket logs switches (subcommands: close/create)."
     },
     "log-ticket-close": {
-      "help": "Ticket closed switch — turn on/off."
+      "help": "Ticket closed switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-ticket-create": {
-      "help": "Ticket created switch — turn on/off."
+      "help": "Ticket created switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-voice": {
       "help": "Toggle for the voice logs switches (subcommands: join/stream/switch)."
     },
     "log-voice-join": {
-      "help": "Voice join/leave switch — turn on/off."
+      "help": "Voice join/leave switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-voice-stream": {
-      "help": "Camera/Stream switch — turn on/off."
+      "help": "Camera/Stream switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-voice-switch": {
-      "help": "Channel switch switch — turn on/off."
+      "help": "Channel switch switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-warn": {
       "help": "Toggle for the warning logs switches (subcommands: add/remove)."
     },
     "log-warn-add": {
-      "help": "Warn added switch — turn on/off."
+      "help": "Warn added switch — turn on/off. Accepted values: `on`/`off`."
     },
     "log-warn-remove": {
-      "help": "Warn removed switch — turn on/off."
+      "help": "Warn removed switch — turn on/off. Accepted values: `on`/`off`."
     },
     "category-permissions": {
       "help": "Syncs a category's permission overwrites to its channels / sets a role's visibility."
