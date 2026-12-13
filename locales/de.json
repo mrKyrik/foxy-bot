@@ -1282,6 +1282,7 @@
     "complete_button": "Tour beenden",
     "cooldown_body": "⏳ Warte einen Moment — du kannst die Tour in **{seconds} Sekunden** erneut öffnen.",
     "cooldown_panel_hint": "Wenn das Panel bereits geöffnet ist, kannst du seine Schaltflächen weiter verwenden.",
+    "demo_usage_eglence": "/8ball wird das Wetter morgen schön?",
     "done_body": "Die Tour endet hier vorerst. Tippe jetzt `/` und probiere die Befehle selbst aus; wenn du nicht weiterkommst, schau in `f.help`. Du kannst jederzeit über die Tour zu einer Kategorie zurückkehren.",
     "done_title": "🎉 Tour fertig!",
     "next_button": "Weiter",
