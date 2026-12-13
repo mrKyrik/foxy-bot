@@ -2716,3 +2716,7 @@ VERIFY PASS
 - Sınırlar: yalnız rapor + bu walkthrough satırı; ürün kodu/test değişmedi.
 
 
+## 2026-12-13 UX-P4-R2 English Admin persona tur 2 (t_c5e7f2b9)
+- Rapor: docs/night-shift/ux-sim/persona-p4-report-r2.md (Ingilizce); yalniz SURFACE-en.md (guncel snapshot v2) + PERSONAS.md P4 bolumu + R1 raporu + RUBRIC.md kullanildi; kaynak kod (Commands/, core/, main.py, tests/) okunmadi, kod degisikligi yok. Ilk adim `git merge main` (STATE.md cakismasi iki taraf korunarak cozuldu).
+- Puanlar (RUBRIC): tekrarlar P4-1 Tamamlandi (2), P4-2 Kismi (1), P4-3 Kismi (1), P4-5 Kismi (1), P4-6 Kismi (1) — alt toplam 6/10 (R1 ayni kumede 4/10). Varyasyonlar: P4-2V ticket panel gonderme Kismi (1), P4-7V baskasinin seviyesi Tamamlandi (2) — 3/4. P4-4/P4-7 orijinali yeniden kosulmadi (R1'de Tamamlandi).
+
