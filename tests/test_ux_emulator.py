@@ -185,15 +185,14 @@ def test_dm_channel_in_state(emu):
     assert channels[0]["type"] == "text" and channels[0]["guild_id"]
 
 
-def test_dm_help_works_session_alive_and_spam_pinned(emu):
+def test_dm_help_works_session_alive_and_spam_free(emu):
     s = emu.create_session("uye", "tr")
     state = _act_dm(s, "f.help")
     titles = _bot_titles(state)
-    # Gercek DM davranisi: MyHelp, ekonomi komutlari icin ayri ayri
-    # "Sunucu Gerekli" hatasi basar (12 adet — bugunku gercek sayi),
-    # sonra gercek yardim merkezi render edilir. Spam gizlenmez.
-    assert titles.count("❌ Sunucu Gerekli") == 12
-    assert titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
+    # FIX-EMU-A2: Economy cog_check is side-effect-free, so help
+    # filter_commands (can_run per command) sends nothing; DM f.help
+    # renders only the real help center landing.
+    assert titles == ["❓ Etkileşimli Yardım Merkezi ❓"]
     # DM turleri dm etiketi tasir
     assert state["messages"] and all(m.get("channel_id") == "dm"
                                      for m in state["messages"])
@@ -222,11 +221,12 @@ def test_dm_guild_only_rank_pinned(emu):
 
 
 def test_dm_daily_pinned(emu):
-    # f.daily DM: economy cog_check "Sunucu Gerekli" basip reddeder,
-    # ardindan gercek hata handler'i ikinci embed'i basar (2 mesaj).
+    # f.daily DM: side-effect-free cog_check raises keyed
+    # CommandNotAllowed; the central formatter renders exactly one
+    # definitive embed with the keyed title (FIX-EMU-A2).
     s = emu.create_session("uye", "tr")
     state = _act_dm(s, "f.daily")
-    assert _bot_titles(state) == ["❌ Sunucu Gerekli", "❌ İşlem yapılamadı"]
+    assert _bot_titles(state) == ["Sunucu Gerekli"]
 
 
 def test_no_channel_id_guild_behavior_regression(emu):

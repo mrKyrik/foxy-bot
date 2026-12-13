@@ -71,13 +71,12 @@ mesajlar `"channel_id": "dm"` ve `"channel_name": "DM — Kumiho"`
 etiketlerini taşır; guild mesajlarında bu alanlar yoktur.
 
 **DM davranışı gerçek kodun ürünüdür — kusurlar gizlenmez.**
-`f.ping` ve `f.tur` DM'de normal çalışır; `f.help` DM'de ekonomi
-komutları için ayrı ayrı **12 adet** "❌ Sunucu Gerekli" hatası basıp
-sonra gerçek yardım merkezini açar (hata spam'i aynen görünür,
-sayısı/sırası ölçülür). `@commands.guild_only()` komutlar (örn.
-`f.rank`) callback'e hiç girmeden tek hata embed'iyle reddedilir;
-`f.daily` gibi economy komutlarında cog kontrolünün
-"Sunucu Gerekli" mesajı + hata embed'i birlikte görünür. Bilinmeyen
+`f.ping` ve `f.tur` DM'de normal çalışır; FIX-EMU-A2 sonrası
+`f.help` DM'de tek yardım merkezi embed'i açar (yan etkisiz
+cog_check, spam yok), `f.daily` tek "Sunucu Gerekli" embed'iyle
+reddedilir. `@commands.guild_only()` komutlar (örn.
+`f.rank`) callback'e hiç girmeden tek hata embed'iyle reddedilir.
+Bilinmeyen
 `channel_id` oturumu düşürmez: kullanıcı mesajı STATE'e eklenir,
 bot yanıtı yazılmaz ve tur kaydı bunu not eder.
 

@@ -5200,7 +5200,7 @@ Das Panel wurde in den Kanal <#2002> gesendet. Nutzer können jetzt über die Sc
 Der gesuchte Befehl wurde nicht gefunden. Prüfe die Schreibweise und versuche es erneut.
 Gib `f.help` für die richtige Verwendung ein.
 **Steuerung:**
-- ❓ Hilfe
+- ❓ Beispielverwendung
 
 ### Wenn die Berechtigung fehlt
 **❌ Zugriff verweigert**
@@ -5208,14 +5208,14 @@ Du benötigst folgende Berechtigung(en), um diesen Befehl zu verwenden: `Mitglie
 Diese Berechtigung gehört meist zu einer Rolle — bitte einen Server-Administrator, wenn du sie haben solltest.
 Gib `f.help ban` für die richtige Verwendung ein.
 **Steuerung:**
-- ❓ Hilfe
+- ❓ Beispielverwendung
 
 ### Wenn eine besondere Rolle nötig ist
 **❌ Zugriff verweigert**
 Du hast nicht die über das Webpanel zugewiesene Sonderrolle, die für die Verwendung dieses Befehls erforderlich ist. Bitte einen Server-Administrator, wenn du sie haben solltest.
 Gib `f.help timeout` für die richtige Verwendung ein.
 **Steuerung:**
-- ❓ Hilfe
+- ❓ Beispielverwendung
 
 ### Wenn ein erforderliches Argument fehlt
 **❌ Fehlende Information**
@@ -5224,14 +5224,14 @@ Die Information `user` fehlt. Fülle den Befehl korrekt aus und versuche es erne
 **Beispiel für die Verwendung:** `f.warn <user> [reason]`
 Gib `f.help warn` für die richtige Verwendung ein.
 **Steuerung:**
-- ❓ Hilfe
+- ❓ Beispielverwendung
 
 ### Wenn zu oft verwendet (Wartezeit)
 **⏳ Bitte einen Moment warten**
 Du musst **720 Minuten** warten, bevor du diesen Befehl erneut verwenden kannst.
 Gib `f.help daily` für die richtige Verwendung ein.
 **Steuerung:**
-- ❓ Hilfe
+- ❓ Beispielverwendung
 
 ### Wenn die Rolle auf oder über dem Bot liegt (Belohnung kann nicht gespeichert werden)
 **❌ Rolle über dem Bot**

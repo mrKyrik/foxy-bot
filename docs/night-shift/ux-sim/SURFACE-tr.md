@@ -5201,7 +5201,7 @@ Panel <#2002> kanalına gönderildi. Kullanıcılar artık buton üzerinden bile
 Aradığınız komut bulunamadı. Yazımınızı kontrol edip tekrar deneyin.
 Doğru kullanım için `f.help` yazabilirsiniz.
 **Kontroller:**
-- ❓ Yardım
+- ❓ Örnek kullanım
 
 ### Yetki yetersizken
 **❌ Yetki reddedildi**
@@ -5209,14 +5209,14 @@ Bu komutu kullanabilmek için şu yetki(ler) gerekiyor: `Üyeleri Yasakla`.
 Bu yetki genellikle bir rolde bulunur; sende olması gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.
 Doğru kullanım için `f.help ban` yazabilirsiniz.
 **Kontroller:**
-- ❓ Yardım
+- ❓ Örnek kullanım
 
 ### Özel rol gerekirken
 **❌ Yetki reddedildi**
 Bu komutu kullanmak için Web Panel üzerinden atanan özel role sahip değilsiniz. Sende olması gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.
 Doğru kullanım için `f.help timeout` yazabilirsiniz.
 **Kontroller:**
-- ❓ Yardım
+- ❓ Örnek kullanım
 
 ### Gerekli argüman eksikken
 **❌ Eksik bilgi**
@@ -5225,14 +5225,14 @@ Doğru kullanım için `f.help timeout` yazabilirsiniz.
 **Örnek kullanım:** `f.warn <user> [reason]`
 Doğru kullanım için `f.help warn` yazabilirsiniz.
 **Kontroller:**
-- ❓ Yardım
+- ❓ Örnek kullanım
 
 ### Çok sık kullanıldığında (bekleme süresi)
 **⏳ Biraz bekleyin**
 Bu komutu tekrar kullanabilmek için **720 dakika** beklemelisiniz.
 Doğru kullanım için `f.help daily` yazabilirsiniz.
 **Kontroller:**
-- ❓ Yardım
+- ❓ Örnek kullanım
 
 ### Rol botun üstündeyken (ödül kaydedilemezken)
 **❌ Rol Botun Üstünde**
