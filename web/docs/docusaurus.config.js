@@ -65,6 +65,11 @@ const config = {
             position: 'right',
           },
           {
+            href: 'https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands',
+            label: '🤖 Sunucuna Ekle',
+            position: 'right',
+          },
+          {
             href: 'https://github.com/mrKyrik/foxy-bot',
             label: 'GitHub',
             position: 'right',
@@ -84,6 +89,10 @@ const config = {
               {
                 label: 'Admin Panel',
                 href: 'https://admin-foxy.duckdns.org',
+              },
+              {
+                label: '🤖 Sunucuna Ekle',
+                href: 'https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands',
               },
             ],
           },
