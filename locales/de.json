@@ -1093,11 +1093,11 @@
       "instruction": "Wähle einen Kanal aus dem Menü unten oder schalte die Logs mit den Buttons um.",
       "opt_app_desc": "Logs zur Genehmigung/Ablehnung von Formularbewerbungen",
       "opt_app_label": "Bewerbungs-Log",
-      "opt_invite_desc": "Logs zur Erstellung/Nutzung von Einladungen",
+      "opt_invite_desc": "Einladungen erstellen/nutzen. Beitritte per Einladung werden hier eingetragen",
       "opt_invite_label": "Einladungs-Log",
       "opt_mod_desc": "Logs zu Mitarbeiteraktionen",
       "opt_mod_label": "Moderations-Log",
-      "opt_role_desc": "Logs zum Geben/Entfernen von Mitgliedsrollen",
+      "opt_role_desc": "Rollen geben/entfernen. Rollen austretender Mitglieder werden hier eingetragen",
       "opt_role_label": "Rollen-Log",
       "opt_server_desc": "Logs zu Rollen, Berechtigungen und Servereinstellungen",
       "opt_server_label": "Server-Log",
@@ -3080,11 +3080,203 @@
     "db": {
       "help": "Zeigt die Datenbank- & Dashboard-Log-Schalter."
     },
+    "db-app": {
+      "help": "Datenbank-Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject)."
+    },
+    "db-app-accept": {
+      "help": "Bewerbung angenommen: Schalter ein-/ausschalten."
+    },
+    "db-app-create": {
+      "help": "Bewerbung erstellt: Schalter ein-/ausschalten."
+    },
+    "db-app-reject": {
+      "help": "Bewerbung abgelehnt: Schalter ein-/ausschalten."
+    },
+    "db-invite": {
+      "help": "Datenbank-Schalter für Einladungs-Logs (Unterbefehle: create/use)."
+    },
+    "db-invite-create": {
+      "help": "Einladung erstellt: Schalter ein-/ausschalten."
+    },
+    "db-invite-use": {
+      "help": "Einladung verwendet: Schalter ein-/ausschalten."
+    },
+    "db-mod": {
+      "help": "Datenbank-Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role)."
+    },
+    "db-mod-channel": {
+      "help": "Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten."
+    },
+    "db-mod-msg": {
+      "help": "Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten."
+    },
+    "db-mod-role": {
+      "help": "Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten."
+    },
+    "db-role": {
+      "help": "Datenbank-Schalter für Rollen-Logs (Unterbefehle: add/remove)."
+    },
+    "db-role-add": {
+      "help": "Rolle vergeben: Schalter ein-/ausschalten."
+    },
+    "db-role-remove": {
+      "help": "Rolle entfernt: Schalter ein-/ausschalten."
+    },
+    "db-server": {
+      "help": "Datenbank-Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update)."
+    },
+    "db-server-emoji": {
+      "help": "Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten."
+    },
+    "db-server-perm": {
+      "help": "Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten."
+    },
+    "db-server-role": {
+      "help": "Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten."
+    },
+    "db-server-update": {
+      "help": "Server-Einstellungen: Schalter ein-/ausschalten."
+    },
+    "db-text": {
+      "help": "Datenbank-Schalter für Nachrichten-Logs (Unterbefehle: delete/edit)."
+    },
+    "db-text-delete": {
+      "help": "Gelöschte Nachricht: Schalter ein-/ausschalten."
+    },
+    "db-text-edit": {
+      "help": "Bearbeitete Nachricht: Schalter ein-/ausschalten."
+    },
+    "db-ticket": {
+      "help": "Datenbank-Schalter für Ticket-Logs (Unterbefehle: close/create)."
+    },
+    "db-ticket-close": {
+      "help": "Ticket geschlossen: Schalter ein-/ausschalten."
+    },
+    "db-ticket-create": {
+      "help": "Ticket erstellt: Schalter ein-/ausschalten."
+    },
+    "db-voice": {
+      "help": "Datenbank-Schalter für Voice-Logs (Unterbefehle: join/stream/switch)."
+    },
+    "db-voice-join": {
+      "help": "Sprachkanal betreten/verlassen: Schalter ein-/ausschalten."
+    },
+    "db-voice-stream": {
+      "help": "Kamera/Stream: Schalter ein-/ausschalten."
+    },
+    "db-voice-switch": {
+      "help": "Kanal gewechselt: Schalter ein-/ausschalten."
+    },
+    "db-warn": {
+      "help": "Datenbank-Schalter für Verwarnungs-Logs (Unterbefehle: add/remove)."
+    },
+    "db-warn-add": {
+      "help": "Verwarnung hinzugefügt: Schalter ein-/ausschalten."
+    },
+    "db-warn-remove": {
+      "help": "Verwarnung entfernt: Schalter ein-/ausschalten."
+    },
     "dblog": {
       "help": "Listet die neuesten db_event_logs-Einträge auf."
     },
     "log": {
       "help": "Öffnet das Panel zur Einrichtung des Log-Systems."
+    },
+    "log-app": {
+      "help": "Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject)."
+    },
+    "log-app-accept": {
+      "help": "Bewerbung angenommen: Schalter ein-/ausschalten."
+    },
+    "log-app-create": {
+      "help": "Bewerbung erstellt: Schalter ein-/ausschalten."
+    },
+    "log-app-reject": {
+      "help": "Bewerbung abgelehnt: Schalter ein-/ausschalten."
+    },
+    "log-invite": {
+      "help": "Schalter für Einladungs-Logs (Unterbefehle: create/use)."
+    },
+    "log-invite-create": {
+      "help": "Einladung erstellt: Schalter ein-/ausschalten."
+    },
+    "log-invite-use": {
+      "help": "Einladung verwendet: Schalter ein-/ausschalten."
+    },
+    "log-mod": {
+      "help": "Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role)."
+    },
+    "log-mod-channel": {
+      "help": "Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten."
+    },
+    "log-mod-msg": {
+      "help": "Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten."
+    },
+    "log-mod-role": {
+      "help": "Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten."
+    },
+    "log-role": {
+      "help": "Schalter für Rollen-Logs (Unterbefehle: add/remove)."
+    },
+    "log-role-add": {
+      "help": "Rolle vergeben: Schalter ein-/ausschalten."
+    },
+    "log-role-remove": {
+      "help": "Rolle entfernt: Schalter ein-/ausschalten."
+    },
+    "log-server": {
+      "help": "Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update)."
+    },
+    "log-server-emoji": {
+      "help": "Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten."
+    },
+    "log-server-perm": {
+      "help": "Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten."
+    },
+    "log-server-role": {
+      "help": "Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten."
+    },
+    "log-server-update": {
+      "help": "Server-Einstellungen: Schalter ein-/ausschalten."
+    },
+    "log-text": {
+      "help": "Schalter für Nachrichten-Logs (Unterbefehle: delete/edit)."
+    },
+    "log-text-delete": {
+      "help": "Gelöschte Nachricht: Schalter ein-/ausschalten."
+    },
+    "log-text-edit": {
+      "help": "Bearbeitete Nachricht: Schalter ein-/ausschalten."
+    },
+    "log-ticket": {
+      "help": "Schalter für Ticket-Logs (Unterbefehle: close/create)."
+    },
+    "log-ticket-close": {
+      "help": "Ticket geschlossen: Schalter ein-/ausschalten."
+    },
+    "log-ticket-create": {
+      "help": "Ticket erstellt: Schalter ein-/ausschalten."
+    },
+    "log-voice": {
+      "help": "Schalter für Voice-Logs (Unterbefehle: join/stream/switch)."
+    },
+    "log-voice-join": {
+      "help": "Sprachkanal betreten/verlassen: Schalter ein-/ausschalten."
+    },
+    "log-voice-stream": {
+      "help": "Kamera/Stream: Schalter ein-/ausschalten."
+    },
+    "log-voice-switch": {
+      "help": "Kanal gewechselt: Schalter ein-/ausschalten."
+    },
+    "log-warn": {
+      "help": "Schalter für Verwarnungs-Logs (Unterbefehle: add/remove)."
+    },
+    "log-warn-add": {
+      "help": "Verwarnung hinzugefügt: Schalter ein-/ausschalten."
+    },
+    "log-warn-remove": {
+      "help": "Verwarnung entfernt: Schalter ein-/ausschalten."
     },
     "category-permissions": {
       "help": "Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kanälen / legt die Sichtbarkeit einer Rolle fest."

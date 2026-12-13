@@ -108,8 +108,31 @@ def _cmd_parent_name(command):
     return getattr(parent, "name", None) or None
 
 
-def _cmd_help_key_candidates(name, parent_name=None):
-    """Parent'li once: cmd.{parent}.{name}.help, cmd.{parent}-{name}.help, sonra bare."""
+def _cmd_grandparent_name(command):
+    """Komutun parent'inin parent'i (iki seviye ust grup adi; yoksa None).
+
+    Ornegin `log mod role` toggles'inda parent=`mod`, grandparent=`log`.
+    Sahte/test nesnelerinde attributelar yoksa None doner.
+    """
+    parent = getattr(command, "parent", None)
+    if parent is None:
+        return None
+    grandparent = getattr(parent, "parent", None)
+    if grandparent is None:
+        return None
+    return getattr(grandparent, "name", None) or None
+
+
+def _cmd_help_key_candidates(name, parent_name=None, grandparent_name=None):
+    """Ogul once: cmd.{grandparent}-{parent}-{name}.help, sonra parent'li
+    (cmd.{parent}.{name}.help / cmd.{parent}-{name}.help), en son bare.
+
+    Grandparent'li aday once denenir ki `log warn` gibi dugumler bare
+    `cmd.warn.help`'e dusup baska komutun ozetini basmasin ve
+    `log mod role` ile `db mod role` ayni parent'li anahtara dusmesin.
+    """
+    if grandparent_name and parent_name and name:
+        yield f"cmd.{grandparent_name}-{parent_name}-{name}.help"
     if parent_name and name:
         yield f"cmd.{parent_name}.{name}.help"
         yield f"cmd.{parent_name}-{name}.help"
@@ -123,10 +146,11 @@ def _localized_cmd_help(command, locale=None):
     if not name and not isinstance(command, str):
         return None
     if isinstance(command, str):
-        name, parent_name = command, None
+        name, parent_name, grandparent_name = command, None, None
     else:
         parent_name = _cmd_parent_name(command)
-    for key in _cmd_help_key_candidates(name, parent_name):
+        grandparent_name = _cmd_grandparent_name(command)
+    for key in _cmd_help_key_candidates(name, parent_name, grandparent_name):
         if has_key(key, "en") or has_key(key, "tr") or has_key(key, "de"):
             return _t(key, locale)
     return None
@@ -657,7 +681,8 @@ class KumihoTranslator(app_commands.Translator):
             # UX-FIX1/F1: parent'li anahtar once (cmd.{parent}.{name}.help /
             # cmd.{parent}-{name}.help), yoksa bare cmd.{name}.help.
             parent_name = _cmd_parent_name(ctx_obj)
-            for key in _cmd_help_key_candidates(cmd_name, parent_name):
+            grandparent_name = _cmd_grandparent_name(ctx_obj)
+            for key in _cmd_help_key_candidates(cmd_name, parent_name, grandparent_name):
                 if has_key(key, "en") or has_key(key, "tr") or has_key(key, "de"):
                     return _t(key, locale)
         return None
