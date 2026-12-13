@@ -2722,7 +2722,7 @@
     "modlogs_footer_count": "{count} kayıt",
     "modlogs_invalid_period": "❌ Geçersiz dönem: `{donem}`. Geçerli değerler: {valid} (veya gün sayısı, ör. 10).",
     "modlogs_line_reason": "› Sebep: {reason}",
-    "modlogs_line_target": "› Yetkili: {admin} • Hedef: <@{target_id}>",
+    "modlogs_line_target": "› Yetkili: {admin} • Hedef: {target}",
     "modlogs_period_suffix": " • Son {days} gün",
     "modlogs_title": "📜 Mod Log",
     "no_permission_panel": "❌ Bu paneli kullanma yetkiniz yok.",
@@ -2790,6 +2790,7 @@
     "purge_failed_body": "Discord API hatası oluştu. Muhtemelen 14 günden eski mesajları silmeye çalıştınız.",
     "purge_invalid_number": "❌ Lütfen 1-500 arasında geçerli bir sayı girin.",
     "purge_log_reason": "{count} mesaj silindi",
+    "purge_log_samples": "Silinen mesaj örnekleri:",
     "purge_preview_fallback": "Silinmesi istenen mesaj: en fazla **{amount}**. (Kanal gecmisi onizleme icin okunamadi; kesin sayi silme sonrasi ozette verilir.)",
     "purge_preview_found": "Son **{amount}** mesajda **{found}** mesaj bulundu.",
     "purge_preview_none_left": "Kanalda daha fazla mesaj yok; gercekte bulunanlar silinecek.",
@@ -3902,6 +3903,9 @@
       "uses_field": "Kullanım Sayısı",
       "welcome_body": "**Katılan Üye:** {user} (`{user_id}`)\nHoşgeldin!",
       "welcome_title": "📥 Yeni Üye Katıldı"
+    },
+    "messages": {
+      "bulk_samples_field": "Silinen mesaj örnekleri"
     },
     "moderation": {
       "action_ban": "Sağ Tık Ban",

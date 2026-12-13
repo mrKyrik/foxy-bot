@@ -1505,7 +1505,7 @@
     "modlogs_footer_count": "{count} Einträge",
     "modlogs_invalid_period": "❌ Ungültiger Zeitraum: `{donem}`. Gültige Werte: {valid} (oder eine Tageszahl, z. B. 10).",
     "modlogs_line_reason": "› Grund: {reason}",
-    "modlogs_line_target": "› Moderator: {admin} • Ziel: <@{target_id}>",
+    "modlogs_line_target": "› Moderator: {admin} • Ziel: {target}",
     "modlogs_period_suffix": " • Letzte {days} Tage",
     "modlogs_title": "📜 Mod-Log",
     "no_permission_panel": "❌ Du hast keine Berechtigung, dieses Panel zu verwenden.",
@@ -1575,6 +1575,7 @@
     "purge_invalid_number": "❌ Bitte gib eine gültige Zahl zwischen 1-500 ein.",
     "purge_log_reason_one": "{count} Nachricht gelöscht",
     "purge_log_reason_other": "{count} Nachrichten gelöscht",
+    "purge_log_samples": "Beispiele für gelöschte Nachrichten:",
     "purge_preview_fallback": "Zu löschende Nachrichten: höchstens **{amount}**. (Der Kanalverlauf konnte für eine Vorschau nicht gelesen werden; die genaue Anzahl steht in der Zusammenfassung nach dem Löschen.)",
     "purge_preview_found": "**{found}** Nachrichten unter den letzten **{amount}** gefunden.",
     "purge_preview_none_left": "Im Kanal gibt es keine weiteren Nachrichten; nur die gefundenen werden gelöscht.",
@@ -2654,6 +2655,9 @@
       "uses_field": "Verwendungen",
       "welcome_body": "**Beigetretenes Mitglied:** {user} (`{user_id}`)\nWillkommen!",
       "welcome_title": "📥 Neues Mitglied beigetreten"
+    },
+    "messages": {
+      "bulk_samples_field": "Beispiele für gelöschte Nachrichten"
     },
     "moderation": {
       "action_ban": "Manueller Bann",
