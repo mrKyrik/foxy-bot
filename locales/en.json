@@ -1307,6 +1307,8 @@
       "opt_ticket_label": "Ticket System",
       "opt_voice_desc": "User voice room creation system",
       "opt_voice_label": "Private Voice Rooms",
+      "opt_welcome_desc": "New member welcome text and channel",
+      "opt_welcome_label": "Welcome",
       "placeholder": "🛠️ Select a System..."
     },
     "reset": {
@@ -1363,6 +1365,28 @@
       "saved_title": "🎙️ Private Voice Rooms",
       "setup_desc": "Set up the system where users can create their own voice rooms.",
       "setup_title": "🎙️ Private Voice Rooms Setup"
+    },
+    "welcome": {
+      "auto_btn": "Automatic Channel",
+      "channel_auto": "Channel: **Automatic** (system channel / first suitable channel)",
+      "channel_line": "Channel: {channel}",
+      "channel_placeholder": "👋 Select Welcome Channel",
+      "edit_text_btn": "Edit Text",
+      "message_default": "Text: **Default** fixed welcome text",
+      "message_line": "Text: {message}",
+      "modal_label": "Custom welcome text",
+      "modal_placeholder": "Leave empty to use the default text. You can use the member, guild and mention placeholders.",
+      "modal_title": "Welcome Text",
+      "panel_desc": "Set up the new member welcome. If a channel is set, the welcome goes there; otherwise a DM is tried first, then an automatic channel.",
+      "panel_title": "👋 Welcome Settings",
+      "placeholder_hint": "Tip: you can use member, guild and mention placeholders in braces in the text (e.g. {member}).",
+      "reset_confirm_body": "The custom welcome setting (text + channel) will be deleted; the fixed text and automatic channel will return.",
+      "reset_confirm_title": "Reset Welcome?",
+      "reset_done_body": "✅ Welcome setting reset; the default text and automatic channel will be used.",
+      "reset_done_title": "Welcome Reset",
+      "saved_body": "✅ Welcome setting saved.",
+      "saved_title": "Welcome Saved",
+      "text_ready": "✅ Text ready — press 💾 Save on the panel to save it permanently."
     }
   },
   "leveling": {

@@ -727,7 +727,7 @@ f.log```
 `log mod` - No description.
 `log role` - No description.
 `log server` - No description.
-`log set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
 `log text` - No description.
 `log ticket` - No description.
 `log voice` - No description.
@@ -790,7 +790,7 @@ f.[rage|ragebait|rb]```
 - Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
 
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -2480,7 +2480,7 @@ f.log```
 `log mod` - No description.
 `log role` - No description.
 `log server` - No description.
-`log set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
 `log text` - No description.
 `log ticket` - No description.
 `log voice` - No description.
@@ -2622,7 +2622,7 @@ f.update```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 **⚙️ set ⚙️**
-Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)
+Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
 - Syntax Format: ```
 f.set```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2998,7 +2998,7 @@ f.[rage|ragebait|rb]```
 - Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
 
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -3744,8 +3744,8 @@ f.[rol-kaldir|remove|kaldir]```
 ### Moderation panel entry
 **🛡️ Moderator Control Panel**
 Please choose the action you want from the buttons below. Destructive actions go through a confirmation step.
-- Member Actions: Kick • Ban • Softban • Mute/Unmute • Unban • Warn
-- Channel Actions: Purge • Nuke • Lock / Unlock • Slowmode
+- Member Actions: Kick • Ban • Softban • Mute/Unmute • Unban
+- Channel Actions: Purge • Nuke • Lock/Unlock • Slowmode
 *Kumiho • /modpanel*
 **Controls:**
 - 👢 Kick
@@ -3757,7 +3757,6 @@ Please choose the action you want from the buttons below. Destructive actions go
 - ☢️ Nuke
 - 🔒 Lock / Unlock
 - ⏳ Slowmode
-- ⚠️ Warn
 
 ### Server setup main menu
 **⚙️ Kumiho System Setup Menu**
@@ -3773,7 +3772,8 @@ Please select the system you want to configure from the menu below.
   - 🛡️ [internal detail hidden] — Profanity, spam and link filters
   - 💬 Forum Systems — Server forum setup
   - 🎉 Giveaway System — Giveaway manager settings
-  - 🌐 Language — Server default language
+  - 🌐 Dil / Language — Sunucu varsayılan dili / Server default language
+  - 👋 Welcome — New member welcome text and channel
 
 ### Economy panel entry
 **ℹ️ Economy Panel**
@@ -3795,10 +3795,10 @@ Configure the category, staff roles, and log channel via the **Web Dashboard**.
 - Add / Remove Member: `/ticket add|remove`
 *Kumiho • Support & Communication*
 **Controls:**
-- 💾 Save [disabled]
-- ✨ Quick Setup
+- 💾 Kaydet [disabled]
+- ✨ Hızlı Kurulum
 - 🗑️
-- 📩 Send Support Panel
+- 📩 Destek Paneli Gönder
 
 ### Support ticket panel entry
 **🎟️ Support Center**
@@ -3866,25 +3866,25 @@ Type `f.help kick` for correct usage.
 - Geç/Skip
 
 ### Personal language panel (member view)
-**🌐 Your language**
-Currently: **English** (your preference) · Server default: **English**
+**🌐 Dilin / Your language**
+Şu an: **English** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
 
-Pick a language or reset yours.
+Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
 **Controls:**
 - Türkçe
 - English ✅ [disabled]
-- Reset
+- Sıfırla / Reset
 
 ### Personal language panel (admin view)
-**🌐 Your language**
-Currently: **English** (your preference) · Server default: **English**
+**🌐 Dilin / Your language**
+Şu an: **English** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
 
-Pick a language or reset yours.
+Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
 **Controls:**
 - Türkçe
 - English ✅ [disabled]
-- Reset
-- Server: Türkçe
-- Server: English ✅ [disabled]
+- Sıfırla / Reset
+- Sunucu: Türkçe
+- Sunucu: English ✅ [disabled]
 
 After the choice, the tour opens in the selected language (see section 2).

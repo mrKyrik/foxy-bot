@@ -3774,6 +3774,7 @@ Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
   - 💬 Forum-Systeme — Server-Forum einrichten
   - 🎉 Giveaway-System — Einstellungen des Giveaway-Managers
   - 🌐 Sprache — Standardsprache des Servers
+  - 👋 Begrüßung — Willkommenstext und -kanal für neue Mitglieder
 
 ### Einstieg zum Wirtschaftspanel
 **ℹ️ Wirtschafts-Panel**
