@@ -1507,7 +1507,7 @@
     "modlogs_footer_count": "{count} entrées",
     "modlogs_invalid_period": "❌ Période invalide : `{donem}`. Valeurs valides : {valid} (ou un nombre de jours, ex. 10).",
     "modlogs_line_reason": "› Motif : {reason}",
-    "modlogs_line_target": "› Modérateur : {admin} • Cible : <@{target_id}>",
+    "modlogs_line_target": "› Modérateur : {admin} • Cible : {target}",
     "modlogs_period_suffix": " • Derniers {days} jours",
     "modlogs_title": "📜 Journal de modération",
     "no_permission_panel": "❌ Vous n'avez pas la permission d'utiliser ce panneau.",
@@ -1577,6 +1577,7 @@
     "purge_invalid_number": "❌ Veuillez saisir un nombre valide entre 1 et 500.",
     "purge_log_reason_one": "{count} message supprimé",
     "purge_log_reason_other": "{count} messages supprimés",
+    "purge_log_samples": "Exemples de messages supprimés :",
     "purge_preview_fallback": "Messages à supprimer : au plus **{amount}**. (L'historique du salon n'a pas pu être lu pour un aperçu ; le nombre exact figure dans le résumé après la suppression.)",
     "purge_preview_found": "**{found}** messages trouvés parmi les **{amount}** derniers.",
     "purge_preview_none_left": "Il n'y a plus de messages dans le salon ; seuls ceux trouvés seront supprimés.",
@@ -2712,6 +2713,9 @@
       "uses_field": "Utilisations",
       "welcome_body": "**Membre inscrit :** {user} (`{user_id}`)\nBienvenue !",
       "welcome_title": "📥 Nouveau membre inscrit"
+    },
+    "messages": {
+      "bulk_samples_field": "Exemples de messages supprimés"
     },
     "moderation": {
       "action_ban": "Bannissement manuel",
