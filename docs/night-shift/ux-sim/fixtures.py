@@ -80,6 +80,73 @@ def _fake_translate(query, args):
 
 _FAKE_ID_COLS = ("user_id", "guild_id", "id")
 
+# FIX-R2-B1 (R2-01): column defaults for lazily-created tables. Product
+# code first-touches rows by inserting only the id columns (e.g.
+# ``_ensure_economy`` inserts ``(user_id, guild_id)`` and relies on the
+# real schema's ``wallet DEFAULT 0``) and then subscripts the row
+# unguarded (``eco["wallet"]``). A lazy table built from the INSERT
+# column list alone has no such column, so ``SELECT *`` raises
+# KeyError. The registry mirrors the real-schema defaults (economy /
+# inventory shape per ``tests/test_db_execute_rowcount_contract.py``
+# SCHEMA) plus presence-only columns the product subscripts on
+# first-touch rows (value ``None`` -> plain column, reads as NULL and
+# the product's ``or 0`` guards apply). Audited against the persona
+# flows: economy (+cooldown/extras reads), ticket_settings,
+# inventory, command_permissions, levels.
+_FAKE_COLUMN_DEFAULTS = {
+    "economy": {
+        "wallet": "0",
+        "bank": "0",
+        "padlock_active": "0",
+        "daily_cooldown": None,
+        "work_cooldown": None,
+        "fish_cooldown": None,
+        "hunt_cooldown": None,
+        "mine_cooldown": None,
+        "rob_cooldown": None,
+    },
+    "economy_extras": {
+        "last_message_time": None,
+        "custom_title_text": None,
+        "married_to": None,
+        "farm_crop": None,
+        "farm_time": "0",
+        "farm_watered": "0",
+    },
+    "ticket_settings": {
+        "ticket_counter": "0",
+        "category_id": None,
+        "log_channel_id": None,
+        "support_role_id": None,
+        "support_user_ids": None,
+        "admin_role_id": None,
+        "panel_title": None,
+        "panel_desc": None,
+        "panel_channel_id": None,
+    },
+    "inventory": {"quantity": "0"},
+    "command_permissions": {"is_enabled": "1", "allowed_roles": "'[]'"},
+    "levels": {
+        "xp": "0",
+        "level": "0",
+        "message_count": "0",
+        "voice_time": "0",
+    },
+}
+
+
+def _fake_col_def(table, col):
+    """Column definition for a lazy schema, with registry DEFAULT if any.
+
+    Registry value ``None`` means presence-only (plain column); a column
+    absent from the registry renders the same way.
+    """
+    defaults = _FAKE_COLUMN_DEFAULTS.get(str(table).lower(), {})
+    default = defaults.get(str(col).lower())
+    if default is not None:
+        return f'"{col}" DEFAULT {default}'
+    return f'"{col}"'
+
 
 def _fake_insert_parts(query):
     m = re.search(r"INSERT\s+(OR\s+(IGNORE|REPLACE)\s+)?INTO\s+(\w+)\s*\(([^)]+)\)",
@@ -177,7 +244,12 @@ class FakeDB:
         cols = [c for c in cols if re.fullmatch(r"\w+", c or "")]
         if not cols:
             cols = ["_fake_id"]
-        defs = ", ".join(f'"{c}"' for c in dict.fromkeys(cols))
+        # FIX-R2-B1: union in the registry columns for this table so a
+        # first-touch INSERT of id columns alone still yields a row
+        # carrying the real schema's DEFAULTs on ``SELECT *``.
+        registered = _FAKE_COLUMN_DEFAULTS.get(str(table).lower(), {})
+        merged = list(dict.fromkeys([*cols, *registered]))
+        defs = ", ".join(_fake_col_def(table, c) for c in merged)
         self._conn.execute(f'CREATE TABLE IF NOT EXISTS "{table}" ({defs})')
 
     def _add_column(self, table, col):
@@ -186,7 +258,8 @@ class FakeDB:
         existing = {r[1] for r in self._conn.execute(
             f'PRAGMA table_info("{table}")').fetchall()}
         if existing and col not in existing:
-            self._conn.execute(f'ALTER TABLE "{table}" ADD COLUMN "{col}"')
+            self._conn.execute(
+                f'ALTER TABLE "{table}" ADD COLUMN {_fake_col_def(table, col)}')
             return True
         return False
 
