@@ -4539,3 +4539,5 @@ this log.
 - EMU-R6-P1 N2-step21-suggestion-dene: N2: the typo suggestion embed offers a Dene (Try) button; as a newcomer I press it expecting it to run the suggested f.tur -> 1 new message(s), first bot reply id=m10
 
 - EMU-R6-P1 N2-step22-f-dot-dot-help: N2: double-dot slip (f..help) -> 2 new message(s), first bot reply id=m12
+
+- EMU-R6-P1 N2-step23-bare-help: N2: I skip the prefix entirely and just type the command word (help) -> 1 new message(s), first bot reply id=m13
