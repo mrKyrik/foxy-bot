@@ -268,6 +268,9 @@ def unpin_fake_latency(bot):
 # Harness v6 (E5-C1/C5): daily kapanislari urun metniyle
 # (economy.daily_success_*), room-setup kapanisi (setup.voice.saved_*)
 # ve EN/DE hub literali urun degeriyle (setup.voice.hub_channel_name).
+# Harness v6 (E5-C4): suggest approve/consider/deny kapanislari
+# (suggestions.update_success_* + status_*) ve suggest send gonderimi
+# (suggestions.submit_success_*).
 # ---------------------------------------------------------------------------
 
 RESULT_EXAMPLES = {
@@ -327,6 +330,10 @@ RESULT_EXAMPLES = {
         "leaderboard voice": ["**🏆 Ses Süresi Liderlik Tablosu**", "- **#1** deniz — `12s 30dk`", "- **#2** alex — `9s 15dk`", "- **#3** mayasem — `7s 05dk`"],
         "wallet leaderboard": ["**🏆 Sunucu Zenginlik Sıralaması**", "- **#1** mayasem — `12.500` coin", "- **#2** alex — `2.000` coin", "- **#3** deniz — `900` coin"],
         "suggest channel": ["✅ **Öneri Kanalı Ayarlandı**", "- Öneri panosu artık <#2001> kanalı.", "- Kanal: <#2001>"],
+        "suggest approve": ["✅ **Öneri Durumu Güncellendi**", "- Öneri #1 artık **✅ Onaylandı** olarak işaretli."],
+        "suggest consider": ["✅ **Öneri Durumu Güncellendi**", "- Öneri #1 artık **🔵 Değerlendiriliyor** olarak işaretli."],
+        "suggest deny": ["✅ **Öneri Durumu Güncellendi**", "- Öneri #1 artık **❌ Reddedildi** olarak işaretli."],
+        "suggest send": ["**✅ Öneriniz Gönderildi**", "- Öneri #1 <#2001> kanalında yayınlandı. 👍 / 👎 ile oylayabilirsiniz."],
         "level reward_add": ["**Rol Ödülü Tanımlandı**", "- Seviye **10** ödülü <@&4003> olarak ayarlandı."],
         "level reward_remove": ["**Rol Ödülü Kaldırıldı**", "- Seviye **10** için tanımlı rol ödülü silindi."],
         "level reward_list": ["**Seviye Rol Ödülleri**", "- • **Seviye 10** ➡️ <@&4003>", "- • **Seviye 20** ➡️ <@&4002>"],
@@ -400,6 +407,10 @@ RESULT_EXAMPLES = {
         "leaderboard voice": ["**🏆 Voice Time Leaderboard**", "- **#1** deniz — `12h 30m`", "- **#2** alex — `9h 15m`", "- **#3** mayasem — `7h 05m`"],
         "wallet leaderboard": ["**🏆 Server Wealth Ranking**", "- **#1** mayasem — `12,500` coins", "- **#2** alex — `2,000` coins", "- **#3** deniz — `900` coins"],
         "suggest channel": ["✅ **Suggestion Channel Set**", "- The suggestion board is now the <#2001> channel.", "- Channel: <#2001>"],
+        "suggest approve": ["✅ **Suggestion Status Updated**", "- Suggestion #1 is now marked as **✅ Approved**."],
+        "suggest consider": ["✅ **Suggestion Status Updated**", "- Suggestion #1 is now marked as **🔵 Under Consideration**."],
+        "suggest deny": ["✅ **Suggestion Status Updated**", "- Suggestion #1 is now marked as **❌ Rejected**."],
+        "suggest send": ["**✅ Your Suggestion Was Sent**", "- Suggestion #1 was published in the <#2001> channel. You can vote with 👍 / 👎."],
         "level reward_add": ["**Role Reward Set**", "- The reward for level **10** was set to <@&4003>."],
         "level reward_remove": ["**Role Reward Removed**", "- The role reward defined for level **10** was deleted."],
         "level reward_list": ["**Level Role Rewards**", "- • **Level 10** ➡️ <@&4003>", "- • **Level 20** ➡️ <@&4002>"],
@@ -473,6 +484,10 @@ RESULT_EXAMPLES = {
         "leaderboard voice": ["**🏆 Rangliste der Sprachzeit**", "- **#1** deniz — `12 Std. 30 Min.`", "- **#2** alex — `9 Std. 15 Min.`", "- **#3** mayasem — `7 Std. 05 Min.`"],
         "wallet leaderboard": ["**🏆 Server-Reichtumsrangliste**", "- **#1** mayasem — `12.500` Münzen", "- **#2** alex — `2.000` Münzen", "- **#3** deniz — `900` Münzen"],
         "suggest channel": ["✅ **Vorschlags-Kanal festgelegt**", "- Die Vorschlags-Tafel ist jetzt der Kanal <#2001>.", "- Kanal: <#2001>"],
+        "suggest approve": ["✅ **Vorschlagsstatus aktualisiert**", "- Vorschlag #1 ist jetzt als **✅ Genehmigt** markiert."],
+        "suggest consider": ["✅ **Vorschlagsstatus aktualisiert**", "- Vorschlag #1 ist jetzt als **🔵 Wird erwogen** markiert."],
+        "suggest deny": ["✅ **Vorschlagsstatus aktualisiert**", "- Vorschlag #1 ist jetzt als **❌ Abgelehnt** markiert."],
+        "suggest send": ["**✅ Dein Vorschlag wurde gesendet**", "- Vorschlag #1 wurde im Kanal <#2001> veröffentlicht. Du kannst mit 👍 / 👎 abstimmen."],
         "level reward_add": ["**Belohnungsrolle gesetzt**", "- Die Belohnung für Level **10** wurde auf <@&4003> gesetzt."],
         "level reward_remove": ["**Belohnungsrolle entfernt**", "- Die für Level **10** definierte Belohnungsrolle wurde gelöscht."],
         "level reward_list": ["**Level-Belohnungsrollen**", "- • **Level 10** ➡️ <@&4003>", "- • **Level 20** ➡️ <@&4002>"],
