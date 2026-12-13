@@ -755,6 +755,12 @@
     "leaderboard": {
       "help": "XP ve ses süresi liderlik tablolarını gösterir: /leaderboard xp veya /leaderboard voice"
     },
+    "leaderboard-voice": {
+      "help": "Ses süresi liderlik tablosunu gösterir."
+    },
+    "leaderboard-xp": {
+      "help": "XP liderlik tablosunu gösterir."
+    },
     "market": {
       "help": "Ekonomi mağazasındaki eşyaları listeler."
     },
@@ -769,6 +775,9 @@
     },
     "perk": {
       "help": "Satın alınan ekonomik ayrıcalıkları yönetir."
+    },
+    "rage-set": {
+      "help": "Bir üyenin rage puanını belirtilen değere ayarlar."
     },
     "rob": {
       "help": "Başka bir üyeyi soymaya çalışır."
@@ -796,6 +805,9 @@
     },
     "wallet-leaderboard": {
       "help": "Sunucunun en zengin üyelerini listeler."
+    },
+    "wallet-profile": {
+      "help": "Ekonomi profilinizi gösterir."
     },
     "withdraw": {
       "help": "Parayı bankadan cüzdana çeker."
