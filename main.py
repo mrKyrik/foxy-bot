@@ -462,6 +462,97 @@ class HelpPagesView(discord.ui.View):
                 pass
 
 
+def _closure_values(check):
+    """Cell contents of a check predicate (0-tuple for plain functions)."""
+    values = []
+    for cell in getattr(check, "__closure__", None) or ():
+        try:
+            values.append(cell.cell_contents)
+        except Exception:
+            continue
+    return values
+
+
+def _default_permissions_names(command):
+    """Flag names set via ``@app_commands.default_permissions`` on a command.
+
+    Sources, in order: the materialized app command, the callback
+    attribute the decorator stamps on the plain function (hybrid
+    commands only grow ``app_command`` once attached to a tree), and a
+    direct ``default_permissions`` attribute. Fake/test objects expose
+    none of these and simply yield ``[]``.
+    """
+    candidates = []
+    app_command = getattr(command, "app_command", None)
+    if app_command is not None:
+        candidates.append(getattr(app_command, "default_permissions", None))
+    callback = getattr(command, "callback", None)
+    if callback is not None:
+        candidates.append(
+            getattr(callback, "__discord_app_commands_default_permissions__", None)
+        )
+    candidates.append(getattr(command, "default_permissions", None))
+    for perms in candidates:
+        if perms is None:
+            continue
+        value = getattr(perms, "value", None)
+        if isinstance(value, int) and not isinstance(value, bool):
+            if not value:
+                continue
+            try:
+                return [name for name, allowed in discord.Permissions(value) if allowed]
+            except Exception:
+                continue
+        if getattr(perms, "administrator", False) is True:
+            return ["administrator"]
+    return []
+
+
+def _command_permission_line(command, locale=None):
+    """Single permission line for the detail page, or None when open to all.
+
+    Walks the command and its parent chain (discord.py runs parent
+    checks too) detecting: ``kumiho_check("owner")``, user-facing
+    ``has_permissions`` / ``has_role``, and app_commands
+    ``default_permissions``. ``bot_has_permissions`` gates the BOT's own
+    permissions, not the user's, and is deliberately not reported.
+    """
+    perm_names = []
+    seen = set()
+    current = command
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        callback = getattr(current, "callback", None)
+        if getattr(callback, "__kumiho_default_access__", None) == "owner":
+            return _t("help.permission_admin_or_owner", locale)
+        for check in getattr(current, "checks", None) or ():
+            qualname = getattr(check, "__qualname__", "") or ""
+            if "kumiho_check" in qualname:
+                if "owner" in _closure_values(check):
+                    return _t("help.permission_admin_or_owner", locale)
+                continue
+            if qualname.startswith("has_permissions"):
+                for value in _closure_values(check):
+                    if isinstance(value, dict):
+                        perm_names.extend(k for k, v in value.items() if v)
+            elif qualname.startswith("has_role") or qualname.startswith("has_any_role"):
+                for value in _closure_values(check):
+                    if isinstance(value, (list, tuple)):
+                        perm_names.extend(str(v) for v in value)
+        for name in _default_permissions_names(current):
+            if name not in perm_names:
+                perm_names.append(name)
+        current = getattr(current, "parent", None)
+    if "administrator" in perm_names:
+        return _t("help.permission_administrator_only", locale)
+    if perm_names:
+        return _t(
+            "help.permission_required", locale,
+            permissions=", ".join(dict.fromkeys(perm_names)),
+        )
+    return None
+
+
 class MyHelp(commands.DefaultHelpCommand):
     """Interactive dropdown help menüsü."""
 
@@ -505,13 +596,36 @@ class MyHelp(commands.DefaultHelpCommand):
                     else:
                         break
 
-                if resolved_path:
+                # FIX-EMU-A3: only a fully resolved walk is canonicalized
+                # (aliases -> real names). An unresolved tail is passed
+                # through untouched so discord.py's walk reaches
+                # subcommand_not_found (localized) instead of silently
+                # truncating to the parent page and dropping the typo.
+                if resolved_path and len(resolved_path) == len(parts):
                     command = " ".join(resolved_path)
 
         return await super().command_callback(ctx, command=command)
 
     async def _locale(self):
         return await _resolve_ctx_locale(self.context)
+
+    async def command_not_found(self, string, /) -> str:
+        # FIX-EMU-A3: discord.py's default is a fixed English string and
+        # leaked into TR/DE/FR help sessions; render the catalog instead.
+        return _t(
+            "help.command_not_found", await self._locale(), command=string
+        )
+
+    async def subcommand_not_found(self, command, string, /) -> str:
+        qualified = (
+            getattr(command, "qualified_name", None)
+            or getattr(command, "name", None)
+            or str(command)
+        )
+        return _t(
+            "help.subcommand_not_found", await self._locale(),
+            command=qualified, subcommand=string,
+        )
 
     async def send_bot_help(self, mapping):
         _loc = await self._locale()
@@ -644,6 +758,11 @@ class MyHelp(commands.DefaultHelpCommand):
             or command.help
             or _cmd_help_summary(command, _loc, fallback_key="help.group_no_description")
         )
+        # FIX-EMU-A3: one-line permission note when the command is gated
+        # (kumiho owner / has_permissions / default_permissions).
+        _perm_line = _command_permission_line(command, _loc)
+        if _perm_line:
+            description = f"{description}\n\n{_perm_line}" if description else _perm_line
 
         emoji = getattr(command.cog, 'category_emoji', "📜") if command.cog else "📜"
         embed = discord.Embed(

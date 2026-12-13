@@ -553,6 +553,7 @@
 
 
 
+
 - (18:19) t_2bc138d9: for `resolve_allowed_guilds` (web/api/main.py:703-763) only the new `tests/test_resolve_allowed_guilds.py` was added (30 tests); production/existing-test diff 0. Impact: calls at main.py:833+882, no string dispatch. pytest (new+panel_auth) 42 passed/17 subtests, unittest 30 OK, py_compile+import smoke OK. No push/deploy; branch `night/resolve-guilds-tests`.
 - (18:20) t_fa220482 COMPLETE (branch night/dashboard-silent-load-errors, no push/deploy): SettingsPage/UserLookPanel/FormManagementPage loading paths were taken out of silent catch with a single loadError state + visible red banner (getRequestError); cleared on successful load. Impact: SettingsPage LogSystemLayout :198, UserLookPanel LogSystemLayout :212, FormManagementPage App :42 render; import/API contract unchanged. Verification: npm run build OK, lint 0 errors (10 pre-existing warnings), grep: all loading catches are setLoadError, remaining console.errors accompany alert/undo (out of scope).
 - (18:20) t_9d13ece6 db_settings: the silent `except: pass` in the `_toggle_db_log` legacy sync was removed — `log.exception` + ⚠️ warning on failure, successful path unchanged (only Commands/administration/db_settings.py). Two-layer impact analysis clean (23 prefix calls in the same file; no getattr/slash). Test: related 8 passed, full suite 159 passed/7 skipped, py_compile+import+mock probe OK. No push/deploy, branch: night/db-settings-sync-log.
@@ -622,4 +623,5 @@
 
 
 - (2026-12-13 ~15:00) EN-DOC T1-T5 integrated to local main (repo docs now English; residue = SURFACE snapshots + quoted UI text + persona report artifacts, T6 cleanup running). EMU-EVAL done: A/sev-1 found — Database.execute returns None, economy.py reads .rowcount at 13 points; pay deducts sender and crashes before crediting recipient (live money bug). FIX wave dispatched: A1 (execute contract), A2 (cog_check side-effect-free, DM spam root), A3 (help not-found localization), A4 (panel guard guidance), A5b (text bundle), HARNESS-EMU-1/2 (emulator fidelity), EN-DOC-T6. Ship gate: after A1-A4 integration + full suite, push+deploy pending user approval.
+
 
