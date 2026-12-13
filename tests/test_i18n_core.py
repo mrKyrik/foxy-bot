@@ -182,12 +182,11 @@ def test_t_ignores_extra_params():
 def test_t_never_raises_on_bad_input():
     assert t("", "en") == ""
     assert t("common.yes", "xx-YY") == "Yes"
-    # de is supported but its catalog is still empty: falls back to en.
+    # de/fr catalogs are complete now; placeholders survive translation.
     assert "{perms}" in t("errors.missing_permissions", "de")
-    # fr is a supported locale with an empty skeleton catalog (transition
-    # period): every key falls back to en until translations land.
-    assert t("common.yes", "fr") == "Yes"
-    assert t("common.yes", "fr-FR") == "Yes"
+    # fr translations landed: French catalog serves its own keys directly.
+    assert t("common.yes", "fr") == "Oui"
+    assert t("common.yes", "fr-FR") == "Oui"
 
 
 # ---------------------------------------------------------------------------

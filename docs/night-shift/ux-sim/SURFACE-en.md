@@ -89,7 +89,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **Command List:**
 - `f.kayit `: Manages record commands (list, warnings, delete-warning)
 - `f.kick [user] [reason]`: Kick a member from the server
-- `f.[modlogs|history|modlog] [user] [limit=10]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
 - `f.[modpanel|mod_panel] `: Opens the button moderator control panel
 - `f.nuke [channel]`: Resets a channel by cloning it and deleting the old one
 - `f.purge [amount]`: Bulk-deletes the given number of messages from the channel
@@ -426,7 +426,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.kanal `: Manages channel commands (create, delete, nuke, slowmode)
 - `f.kayit `: Manages record commands (list, warnings, delete-warning)
 - `f.kick [user] [reason]`: Kick a member from the server
-- `f.[modlogs|history|modlog] [user] [limit=10]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
 - `f.[modpanel|mod_panel] `: Opens the button moderator control panel
 - `f.nuke [channel]`: Resets a channel by cloning it and deleting the old one
 - `f.purge [amount]`: Bulk-deletes the given number of messages from the channel
@@ -1179,7 +1179,7 @@ f.ban [user] [reason]```
 `ban unban` - Removes a banned user's server ban
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
-- Slash usage: `/ban`
+- Slash usage: `/ban [user] [reason]` (empty → panel/usage opens)
 - **Example result (static fixture):**
   - **🔨 Member banned**
   - - alex was banned from the server. Reason: example reason
@@ -1472,8 +1472,8 @@ f.daily ```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/daily`
 - **Example result (static fixture):**
-  - **🎁 Daily reward**
-  - - **+500** coins added to your account. Come back tomorrow!
+  - **🎁 Daily Reward Claimed**
+  - - **500 coin** earned! Come back tomorrow for your next reward.
 
 #### `f.dance`
 **🎮 dance 🎮**
@@ -1513,15 +1513,15 @@ f.db ```
 Database recording toggle for the application logs switches (subcommands: accept/create/reject).
 - Base Group Signature: ```json
 f.db app ```
-- Available Subcommands: `db app accept` - Application accepted switch — turn on/off.
-`db app create` - Application created switch — turn on/off.
-`db app reject` - Application rejected switch — turn on/off.
+- Available Subcommands: `db app accept` - Application accepted switch — turn on/off. Accepted values: `on`/`off`.
+`db app create` - Application created switch — turn on/off. Accepted values: `on`/`off`.
+`db app reject` - Application rejected switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db app accept`
 **⚙️ db app accept ⚙️**
-Application accepted switch — turn on/off.
+Application accepted switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db app accept <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1529,7 +1529,7 @@ f.db app accept <state>```
 
 #### `f.db app create`
 **⚙️ db app create ⚙️**
-Application created switch — turn on/off.
+Application created switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db app create <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1537,7 +1537,7 @@ f.db app create <state>```
 
 #### `f.db app reject`
 **⚙️ db app reject ⚙️**
-Application rejected switch — turn on/off.
+Application rejected switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db app reject <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1548,14 +1548,14 @@ f.db app reject <state>```
 Database recording toggle for the invite logs switches (subcommands: create/use).
 - Base Group Signature: ```json
 f.db invite ```
-- Available Subcommands: `db invite create` - Invite created switch — turn on/off.
-`db invite use` - Invite used switch — turn on/off.
+- Available Subcommands: `db invite create` - Invite created switch — turn on/off. Accepted values: `on`/`off`.
+`db invite use` - Invite used switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db invite create`
 **⚙️ db invite create ⚙️**
-Invite created switch — turn on/off.
+Invite created switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db invite create <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1563,7 +1563,7 @@ f.db invite create <state>```
 
 #### `f.db invite use`
 **⚙️ db invite use ⚙️**
-Invite used switch — turn on/off.
+Invite used switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db invite use <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1574,15 +1574,15 @@ f.db invite use <state>```
 Database recording toggle for the moderator logs switches (subcommands: channel/msg/role).
 - Base Group Signature: ```json
 f.db mod ```
-- Available Subcommands: `db mod channel` - Staff channel create/delete switch — turn on/off.
-`db mod msg` - Staff deleting someone else's message switch — turn on/off.
-`db mod role` - Staff role grant/remove switch — turn on/off.
+- Available Subcommands: `db mod channel` - Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`.
+`db mod msg` - Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`.
+`db mod role` - Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db mod channel`
 **⚙️ db mod channel ⚙️**
-Staff channel create/delete switch — turn on/off.
+Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db mod channel <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1590,7 +1590,7 @@ f.db mod channel <state>```
 
 #### `f.db mod msg`
 **⚙️ db mod msg ⚙️**
-Staff deleting someone else's message switch — turn on/off.
+Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db mod msg <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1598,7 +1598,7 @@ f.db mod msg <state>```
 
 #### `f.db mod role`
 **⚙️ db mod role ⚙️**
-Staff role grant/remove switch — turn on/off.
+Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db mod role <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1609,14 +1609,14 @@ f.db mod role <state>```
 Database recording toggle for the role logs switches (subcommands: add/remove).
 - Base Group Signature: ```json
 f.db role ```
-- Available Subcommands: `db role add` - Role granted switch — turn on/off.
-`db role remove` - Role removed switch — turn on/off.
+- Available Subcommands: `db role add` - Role granted switch — turn on/off. Accepted values: `on`/`off`.
+`db role remove` - Role removed switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db role add`
 **⚙️ db role add ⚙️**
-Role granted switch — turn on/off.
+Role granted switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db role add <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1624,7 +1624,7 @@ f.db role add <state>```
 
 #### `f.db role remove`
 **⚙️ db role remove ⚙️**
-Role removed switch — turn on/off.
+Role removed switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db role remove <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1635,16 +1635,16 @@ f.db role remove <state>```
 Database recording toggle for the server logs switches (subcommands: emoji/perm/role/update).
 - Base Group Signature: ```json
 f.db server ```
-- Available Subcommands: `db server emoji` - Emoji add/remove switch — turn on/off.
-`db server perm` - Channel permission updates switch — turn on/off.
-`db server role` - Server role create/delete switch — turn on/off.
-`db server update` - Server settings switch — turn on/off.
+- Available Subcommands: `db server emoji` - Emoji add/remove switch — turn on/off. Accepted values: `on`/`off`.
+`db server perm` - Channel permission updates switch — turn on/off. Accepted values: `on`/`off`.
+`db server role` - Server role create/delete switch — turn on/off. Accepted values: `on`/`off`.
+`db server update` - Server settings switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db server emoji`
 **⚙️ db server emoji ⚙️**
-Emoji add/remove switch — turn on/off.
+Emoji add/remove switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db server emoji <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1652,7 +1652,7 @@ f.db server emoji <state>```
 
 #### `f.db server perm`
 **⚙️ db server perm ⚙️**
-Channel permission updates switch — turn on/off.
+Channel permission updates switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db server perm <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1660,7 +1660,7 @@ f.db server perm <state>```
 
 #### `f.db server role`
 **⚙️ db server role ⚙️**
-Server role create/delete switch — turn on/off.
+Server role create/delete switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db server role <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1668,7 +1668,7 @@ f.db server role <state>```
 
 #### `f.db server update`
 **⚙️ db server update ⚙️**
-Server settings switch — turn on/off.
+Server settings switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db server update <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1679,14 +1679,14 @@ f.db server update <state>```
 Database recording toggle for the message logs switches (subcommands: delete/edit).
 - Base Group Signature: ```json
 f.db text ```
-- Available Subcommands: `db text delete` - Deleted message switch — turn on/off.
-`db text edit` - Edited message switch — turn on/off.
+- Available Subcommands: `db text delete` - Deleted message switch — turn on/off. Accepted values: `on`/`off`.
+`db text edit` - Edited message switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db text delete`
 **⚙️ db text delete ⚙️**
-Deleted message switch — turn on/off.
+Deleted message switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db text delete <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1694,7 +1694,7 @@ f.db text delete <state>```
 
 #### `f.db text edit`
 **⚙️ db text edit ⚙️**
-Edited message switch — turn on/off.
+Edited message switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db text edit <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1705,14 +1705,14 @@ f.db text edit <state>```
 Database recording toggle for the ticket logs switches (subcommands: close/create).
 - Base Group Signature: ```json
 f.db ticket ```
-- Available Subcommands: `db ticket close` - Ticket closed switch — turn on/off.
-`db ticket create` - Ticket created switch — turn on/off.
+- Available Subcommands: `db ticket close` - Ticket closed switch — turn on/off. Accepted values: `on`/`off`.
+`db ticket create` - Ticket created switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db ticket close`
 **⚙️ db ticket close ⚙️**
-Ticket closed switch — turn on/off.
+Ticket closed switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db ticket close <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1720,7 +1720,7 @@ f.db ticket close <state>```
 
 #### `f.db ticket create`
 **⚙️ db ticket create ⚙️**
-Ticket created switch — turn on/off.
+Ticket created switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db ticket create <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1731,15 +1731,15 @@ f.db ticket create <state>```
 Database recording toggle for the voice logs switches (subcommands: join/stream/switch).
 - Base Group Signature: ```json
 f.db voice ```
-- Available Subcommands: `db voice join` - Voice join/leave switch — turn on/off.
-`db voice stream` - Camera/Stream switch — turn on/off.
-`db voice switch` - Channel switch switch — turn on/off.
+- Available Subcommands: `db voice join` - Voice join/leave switch — turn on/off. Accepted values: `on`/`off`.
+`db voice stream` - Camera/Stream switch — turn on/off. Accepted values: `on`/`off`.
+`db voice switch` - Channel switch switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db voice join`
 **⚙️ db voice join ⚙️**
-Voice join/leave switch — turn on/off.
+Voice join/leave switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db voice join <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1747,7 +1747,7 @@ f.db voice join <state>```
 
 #### `f.db voice stream`
 **⚙️ db voice stream ⚙️**
-Camera/Stream switch — turn on/off.
+Camera/Stream switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db voice stream <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1755,7 +1755,7 @@ f.db voice stream <state>```
 
 #### `f.db voice switch`
 **⚙️ db voice switch ⚙️**
-Channel switch switch — turn on/off.
+Channel switch switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db voice switch <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1766,14 +1766,14 @@ f.db voice switch <state>```
 Database recording toggle for the warning logs switches (subcommands: add/remove).
 - Base Group Signature: ```json
 f.db warn ```
-- Available Subcommands: `db warn add` - Warn added switch — turn on/off.
-`db warn remove` - Warn removed switch — turn on/off.
+- Available Subcommands: `db warn add` - Warn added switch — turn on/off. Accepted values: `on`/`off`.
+`db warn remove` - Warn removed switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db warn add`
 **⚙️ db warn add ⚙️**
-Warn added switch — turn on/off.
+Warn added switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db warn add <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1781,7 +1781,7 @@ f.db warn add <state>```
 
 #### `f.db warn remove`
 **⚙️ db warn remove ⚙️**
-Warn removed switch — turn on/off.
+Warn removed switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.db warn remove <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2521,7 +2521,7 @@ f.[inventory|inv] [kullanici]```
 
 - Shortcut Aliases: `inv`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
-- Slash usage: `/inventory`
+- Slash usage: `/inventory [kullanici]` (empty → panel/usage opens)
 - **Example result (static fixture):**
   - **🎒 Inventory**
   - - 🗡️ Iron Sword x1
@@ -2641,13 +2641,14 @@ f.kayit ```
 **🔨 kayit liste 🔨**
 Lists the server's moderation action history.
 - Syntax Format: ```
-f.kayit [liste|modlogs|history|modlog] [user] [limit=10]```
+f.kayit [liste|modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `modlogs` `history` `modlog`
 *Parameters Notation: <required_argument> | [optional_argument]*
-- Slash usage: `/kayit liste [user] [limit]` (empty → panel/usage opens)
+- Slash usage: `/kayit liste [user] [limit] [donem: 7g|30g|hepsi]` (empty → panel/usage opens)
   - `user`: Only show records belonging to this member
   - `limit`: Number of records to show (at most 25)
+  - `donem`: Period filter: 7g, 30g or hepsi (all)
 - **Example result (static fixture):**
   - **📜 Mod Log — alex**
   - - **warn** • 2026-12-01 12:00
@@ -2803,15 +2804,13 @@ f.level ```
 #### `f.level add`
 **⭐ level add ⭐**
 Manually adds XP to a member.
-
-**Usage:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`
 - Syntax Format: ```
 f.level add <member> <amount>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level add <member> <amount>`
-  - `member`: XP eklenecek üye
-  - `amount`: Eklenecek XP miktarı (0'dan büyük)
+  - `member`: Member to add XP to
+  - `amount`: Amount of XP to add (greater than 0)
 
 #### `f.level channel_remove`
 **⭐ level channel_remove ⭐**
@@ -2830,7 +2829,7 @@ f.level channel_set <channel>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level channel_set <channel>`
-  - `channel`: Seviye atlama mesajlarının gönderileceği kanal
+  - `channel`: Channel where level-up messages will be sent
 
 #### `f.level ignore_add`
 **⭐ level ignore_add ⭐**
@@ -2841,7 +2840,7 @@ f.level [ignore_add|ignore] [channel]```
 - Shortcut Aliases: `ignore`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level ignore_add [channel]` (empty → panel/usage opens)
-  - `channel`: XP kazanımından muaf tutulacak kanal (boşsa bu kanal)
+  - `channel`: Channel to exempt from XP gain (empty = this channel)
 
 #### `f.level ignore_remove`
 **⭐ level ignore_remove ⭐**
@@ -2852,7 +2851,7 @@ f.level [ignore_remove|unignore] [channel]```
 - Shortcut Aliases: `unignore`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level ignore_remove [channel]` (empty → panel/usage opens)
-  - `channel`: XP muafiyeti kaldırılacak kanal (boşsa bu kanal)
+  - `channel`: Channel whose XP exemption will be removed (empty = this channel)
 
 #### `f.level multiplier_add`
 **⭐ level multiplier_add ⭐**
@@ -2901,20 +2900,18 @@ f.level rank_color <hex_code>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level rank_color <hex_code>`
-  - `hex_code`: Tema rengi HEX kodu (örn. #FF5733 veya #F53)
+  - `hex_code`: Theme color HEX code (e.g. #FF5733 or #F53)
 
 #### `f.level remove`
 **⭐ level remove ⭐**
 Manually removes XP from a member.
-
-**Usage:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`
 - Syntax Format: ```
 f.level remove <member> <amount>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level remove <member> <amount>`
-  - `member`: XP silinecek üye
-  - `amount`: Silinecek XP miktarı (0'dan büyük)
+  - `member`: Member to remove XP from
+  - `amount`: Amount of XP to remove (greater than 0)
 
 #### `f.level reward_add`
 **⭐ level reward_add ⭐**
@@ -2967,8 +2964,8 @@ f.level xp_rate_set <min_xp> <max_xp>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level xp_rate_set <min_xp> <max_xp>`
-  - `min_xp`: Mesaj başına en az kazanılacak XP
-  - `max_xp`: Mesaj başına en çok kazanılacak XP
+  - `min_xp`: Minimum XP earned per message
+  - `max_xp`: Maximum XP earned per message
 
 #### `f.lick`
 **🎮 lick 🎮**
@@ -3009,15 +3006,15 @@ f.log ```
 Toggle for the application logs switches (subcommands: accept/create/reject).
 - Base Group Signature: ```json
 f.log app ```
-- Available Subcommands: `log app accept` - Application accepted switch — turn on/off.
-`log app create` - Application created switch — turn on/off.
-`log app reject` - Application rejected switch — turn on/off.
+- Available Subcommands: `log app accept` - Application accepted switch — turn on/off. Accepted values: `on`/`off`.
+`log app create` - Application created switch — turn on/off. Accepted values: `on`/`off`.
+`log app reject` - Application rejected switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log app accept`
 **⚙️ log app accept ⚙️**
-Application accepted switch — turn on/off.
+Application accepted switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log app accept <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3025,7 +3022,7 @@ f.log app accept <state>```
 
 #### `f.log app create`
 **⚙️ log app create ⚙️**
-Application created switch — turn on/off.
+Application created switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log app create <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3033,7 +3030,7 @@ f.log app create <state>```
 
 #### `f.log app reject`
 **⚙️ log app reject ⚙️**
-Application rejected switch — turn on/off.
+Application rejected switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log app reject <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3044,14 +3041,14 @@ f.log app reject <state>```
 Toggle for the invite logs switches (subcommands: create/use).
 - Base Group Signature: ```json
 f.log invite ```
-- Available Subcommands: `log invite create` - Invite created switch — turn on/off.
-`log invite use` - Invite used switch — turn on/off.
+- Available Subcommands: `log invite create` - Invite created switch — turn on/off. Accepted values: `on`/`off`.
+`log invite use` - Invite used switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log invite create`
 **⚙️ log invite create ⚙️**
-Invite created switch — turn on/off.
+Invite created switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log invite create <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3059,7 +3056,7 @@ f.log invite create <state>```
 
 #### `f.log invite use`
 **⚙️ log invite use ⚙️**
-Invite used switch — turn on/off.
+Invite used switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log invite use <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3070,15 +3067,15 @@ f.log invite use <state>```
 Toggle for the moderator logs switches (subcommands: channel/msg/role).
 - Base Group Signature: ```json
 f.log mod ```
-- Available Subcommands: `log mod channel` - Staff channel create/delete switch — turn on/off.
-`log mod msg` - Staff deleting someone else's message switch — turn on/off.
-`log mod role` - Staff role grant/remove switch — turn on/off.
+- Available Subcommands: `log mod channel` - Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`.
+`log mod msg` - Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`.
+`log mod role` - Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log mod channel`
 **⚙️ log mod channel ⚙️**
-Staff channel create/delete switch — turn on/off.
+Staff channel create/delete switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log mod channel <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3086,7 +3083,7 @@ f.log mod channel <state>```
 
 #### `f.log mod msg`
 **⚙️ log mod msg ⚙️**
-Staff deleting someone else's message switch — turn on/off.
+Staff deleting someone else's message switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log mod msg <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3094,7 +3091,7 @@ f.log mod msg <state>```
 
 #### `f.log mod role`
 **⚙️ log mod role ⚙️**
-Staff role grant/remove switch — turn on/off.
+Staff role grant/remove switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log mod role <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3105,14 +3102,14 @@ f.log mod role <state>```
 Toggle for the role logs switches (subcommands: add/remove).
 - Base Group Signature: ```json
 f.log role ```
-- Available Subcommands: `log role add` - Role granted switch — turn on/off.
-`log role remove` - Role removed switch — turn on/off.
+- Available Subcommands: `log role add` - Role granted switch — turn on/off. Accepted values: `on`/`off`.
+`log role remove` - Role removed switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log role add`
 **⚙️ log role add ⚙️**
-Role granted switch — turn on/off.
+Role granted switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log role add <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3120,7 +3117,7 @@ f.log role add <state>```
 
 #### `f.log role remove`
 **⚙️ log role remove ⚙️**
-Role removed switch — turn on/off.
+Role removed switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log role remove <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3131,16 +3128,16 @@ f.log role remove <state>```
 Toggle for the server logs switches (subcommands: emoji/perm/role/update).
 - Base Group Signature: ```json
 f.log server ```
-- Available Subcommands: `log server emoji` - Emoji add/remove switch — turn on/off.
-`log server perm` - Channel permission updates switch — turn on/off.
-`log server role` - Server role create/delete switch — turn on/off.
-`log server update` - Server settings switch — turn on/off.
+- Available Subcommands: `log server emoji` - Emoji add/remove switch — turn on/off. Accepted values: `on`/`off`.
+`log server perm` - Channel permission updates switch — turn on/off. Accepted values: `on`/`off`.
+`log server role` - Server role create/delete switch — turn on/off. Accepted values: `on`/`off`.
+`log server update` - Server settings switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log server emoji`
 **⚙️ log server emoji ⚙️**
-Emoji add/remove switch — turn on/off.
+Emoji add/remove switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log server emoji <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3148,7 +3145,7 @@ f.log server emoji <state>```
 
 #### `f.log server perm`
 **⚙️ log server perm ⚙️**
-Channel permission updates switch — turn on/off.
+Channel permission updates switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log server perm <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3156,7 +3153,7 @@ f.log server perm <state>```
 
 #### `f.log server role`
 **⚙️ log server role ⚙️**
-Server role create/delete switch — turn on/off.
+Server role create/delete switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log server role <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3164,7 +3161,7 @@ f.log server role <state>```
 
 #### `f.log server update`
 **⚙️ log server update ⚙️**
-Server settings switch — turn on/off.
+Server settings switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log server update <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3186,14 +3183,14 @@ f.log set <log_type> <channel>```
 Toggle for the message logs switches (subcommands: delete/edit).
 - Base Group Signature: ```json
 f.log text ```
-- Available Subcommands: `log text delete` - Deleted message switch — turn on/off.
-`log text edit` - Edited message switch — turn on/off.
+- Available Subcommands: `log text delete` - Deleted message switch — turn on/off. Accepted values: `on`/`off`.
+`log text edit` - Edited message switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log text delete`
 **⚙️ log text delete ⚙️**
-Deleted message switch — turn on/off.
+Deleted message switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log text delete <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3201,7 +3198,7 @@ f.log text delete <state>```
 
 #### `f.log text edit`
 **⚙️ log text edit ⚙️**
-Edited message switch — turn on/off.
+Edited message switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log text edit <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3212,14 +3209,14 @@ f.log text edit <state>```
 Toggle for the ticket logs switches (subcommands: close/create).
 - Base Group Signature: ```json
 f.log ticket ```
-- Available Subcommands: `log ticket close` - Ticket closed switch — turn on/off.
-`log ticket create` - Ticket created switch — turn on/off.
+- Available Subcommands: `log ticket close` - Ticket closed switch — turn on/off. Accepted values: `on`/`off`.
+`log ticket create` - Ticket created switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log ticket close`
 **⚙️ log ticket close ⚙️**
-Ticket closed switch — turn on/off.
+Ticket closed switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log ticket close <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3227,7 +3224,7 @@ f.log ticket close <state>```
 
 #### `f.log ticket create`
 **⚙️ log ticket create ⚙️**
-Ticket created switch — turn on/off.
+Ticket created switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log ticket create <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3238,15 +3235,15 @@ f.log ticket create <state>```
 Toggle for the voice logs switches (subcommands: join/stream/switch).
 - Base Group Signature: ```json
 f.log voice ```
-- Available Subcommands: `log voice join` - Voice join/leave switch — turn on/off.
-`log voice stream` - Camera/Stream switch — turn on/off.
-`log voice switch` - Channel switch switch — turn on/off.
+- Available Subcommands: `log voice join` - Voice join/leave switch — turn on/off. Accepted values: `on`/`off`.
+`log voice stream` - Camera/Stream switch — turn on/off. Accepted values: `on`/`off`.
+`log voice switch` - Channel switch switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log voice join`
 **⚙️ log voice join ⚙️**
-Voice join/leave switch — turn on/off.
+Voice join/leave switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log voice join <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3254,7 +3251,7 @@ f.log voice join <state>```
 
 #### `f.log voice stream`
 **⚙️ log voice stream ⚙️**
-Camera/Stream switch — turn on/off.
+Camera/Stream switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log voice stream <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3262,7 +3259,7 @@ f.log voice stream <state>```
 
 #### `f.log voice switch`
 **⚙️ log voice switch ⚙️**
-Channel switch switch — turn on/off.
+Channel switch switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log voice switch <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3273,14 +3270,14 @@ f.log voice switch <state>```
 Toggle for the warning logs switches (subcommands: add/remove).
 - Base Group Signature: ```json
 f.log warn ```
-- Available Subcommands: `log warn add` - Warn added switch — turn on/off.
-`log warn remove` - Warn removed switch — turn on/off.
+- Available Subcommands: `log warn add` - Warn added switch — turn on/off. Accepted values: `on`/`off`.
+`log warn remove` - Warn removed switch — turn on/off. Accepted values: `on`/`off`.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log warn add`
 **⚙️ log warn add ⚙️**
-Warn added switch — turn on/off.
+Warn added switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log warn add <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3288,7 +3285,7 @@ f.log warn add <state>```
 
 #### `f.log warn remove`
 **⚙️ log warn remove ⚙️**
-Warn removed switch — turn on/off.
+Warn removed switch — turn on/off. Accepted values: `on`/`off`.
 - Syntax Format: ```
 f.log warn remove <state>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3380,7 +3377,7 @@ f.mock [message]```
 **🔨 modlogs 🔨**
 Legacy prefix alias for `/kayit liste` (same leaf body).
 - Syntax Format: ```
-f.[modlogs|history|modlog] [user] [limit=10]```
+f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `history` `modlog`
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3705,7 +3702,7 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
-- Slash usage: `/rage`
+- Slash usage: `/rage [member] [amount]` (empty → panel/usage opens)
 - **Example result (static fixture):**
   - **🎮 Result**
   - - `rage` ran; the result was shown.
@@ -3797,8 +3794,9 @@ f.[room-setup|oda|oda-kurulum] ```
   - **🎙️ Private Voice Room Setup**
   - - Use **Quick Setup** to create the required category and channel instantly.
   - - To configure an existing voice channel, use the **Set Existing Channel** button.
-  - - Quick Setup: The category and the `➕ Oda Oluştur` hub channel are created automatically.
+  - - Quick Setup: The category and the `➕ Create Room` hub channel are created automatically.
   - - Existing Channel: You can select a ready voice channel as the hub.
+  - - ✅ Custom setup complete!
 
 #### `f.rps`
 **🎮 rps 🎮**
@@ -4038,7 +4036,7 @@ f.[suggest|oneri] [text]```
 
 - Shortcut Aliases: `oneri`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
-- Slash usage: `/suggest`
+- Slash usage: `/suggest [text]` (empty → panel/usage opens)
 - **Example result (static fixture):**
   - **💡 Suggestion**
   - - Your suggestion was posted in the suggestion channel.
@@ -4053,6 +4051,9 @@ f.suggest approve [suggestion_id] [reason]```
 - Slash usage: `/suggest approve [suggestion_id] [reason]` (empty → panel/usage opens)
   - `suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)
   - `reason`: Öneri sahibine gösterilecek yetkili notu (opsiyonel)
+- **Example result (static fixture):**
+  - ✅ **Suggestion Status Updated**
+  - - Suggestion #1 is now marked as **✅ Approved**.
 
 #### `f.suggest channel`
 **💡 suggest channel 💡**
@@ -4078,6 +4079,9 @@ f.suggest consider [suggestion_id] [reason]```
 - Slash usage: `/suggest consider [suggestion_id] [reason]` (empty → panel/usage opens)
   - `suggestion_id`: Değerlendirmeye alınacak önerinin numarası
   - `reason`: Öneri sahibine gösterilecek not (opsiyonel)
+- **Example result (static fixture):**
+  - ✅ **Suggestion Status Updated**
+  - - Suggestion #1 is now marked as **🔵 Under Consideration**.
 
 #### `f.suggest deny`
 **💡 suggest deny 💡**
@@ -4089,6 +4093,9 @@ f.suggest deny [suggestion_id] [reason]```
 - Slash usage: `/suggest deny [suggestion_id] [reason]` (empty → panel/usage opens)
   - `suggestion_id`: Reddedilecek önerinin numarası (yazarken öneriler gelir)
   - `reason`: Öneri sahibine gösterilecek ret sebebi (opsiyonel)
+- **Example result (static fixture):**
+  - ✅ **Suggestion Status Updated**
+  - - Suggestion #1 is now marked as **❌ Rejected**.
 
 #### `f.suggest send`
 **💡 suggest send 💡**
@@ -4100,6 +4107,9 @@ f.suggest [send|gonder] <metin>```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest send <metin>`
   - `metin`: Öneri metni
+- **Example result (static fixture):**
+  - **✅ Your Suggestion Was Sent**
+  - - Suggestion #1 was published in the <#2001> channel. You can vote with 👍 / 👎.
 
 #### `f.sync`
 **⚙️ sync ⚙️**
@@ -4210,7 +4220,7 @@ f.timeout [user] [minutes] [reason]```
 `timeout untimeout` - Removes a member's timeout
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
-- Slash usage: `/timeout`
+- Slash usage: `/timeout [user] [minutes] [reason]` (empty → panel/usage opens)
 - **Example result (static fixture):**
   - **⏱️ Member timed out**
   - - alex was muted for 10 minutes. Reason: example reason
@@ -4386,7 +4396,7 @@ f.[wallet|balance|bal] [kullanici]```
 
 - Shortcut Aliases: `balance` `bal`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
-- Slash usage: `/wallet`
+- Slash usage: `/wallet [kullanici]` (empty → panel/usage opens)
 - **Example result (static fixture):**
   - **💰 alex Balance**
   - - 🪙 Wallet: `1,250` coins
@@ -4696,8 +4706,9 @@ f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
   - **Example result (static fixture):** **🎙️ Private Voice Room Setup**
   - **Example result (static fixture):** - Use **Quick Setup** to create the required category and channel instantly.
   - **Example result (static fixture):** - To configure an existing voice channel, use the **Set Existing Channel** button.
-  - **Example result (static fixture):** - Quick Setup: The category and the `➕ Oda Oluştur` hub channel are created automatically.
+  - **Example result (static fixture):** - Quick Setup: The category and the `➕ Create Room` hub channel are created automatically.
   - **Example result (static fixture):** - Existing Channel: You can select a ready voice channel as the hub.
+  - **Example result (static fixture):** - ✅ Custom setup complete!
 - `/olcu` — Joke meter commands: gay, autism, IQ and love rate
   - **Example result (static fixture):** **✅ Result**
   - **Example result (static fixture):** - `olcu` ran; the result was shown.
@@ -4731,7 +4742,7 @@ f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
 ### Moderation panel entry
 **🛡️ Moderator Control Panel**
 Please choose the action you want from the buttons below. Destructive actions go through a confirmation step.
-- Member Actions: Kick • Ban • Softban • Mute/Unmute • Unban • Warn
+- Member Actions: Kick • Ban • Softban • Mute/Unmute • Unban • Warn • History
 - Channel Actions: Purge • Nuke • Lock / Unlock • Slowmode
 *Kumiho • /modpanel*
 **Controls:**
@@ -4745,6 +4756,7 @@ Please choose the action you want from the buttons below. Destructive actions go
 - 🔒 Lock / Unlock
 - ⏳ Slowmode
 - ⚠️ Warn
+- 📜 History
 
 #### Moderation panel inner flows (member select, forms, confirmation)
 **kick**
@@ -4845,6 +4857,13 @@ This action may not be undoable. Do you confirm?
 <@1003> was banned from the server.
 **Reason:** example reason
 If that was a mistake, you can remove the ban with **Undo** below.
+- ↩️ Undo
+- ✖️ Close
+**timeout undo**
+**⏱️ User Timed Out**
+<@1003> was muted for **10 minutes**.
+**Reason:** example reason
+If that was a mistake, you can remove the timeout with **Undo** below.
 - ↩️ Undo
 - ✖️ Close
 
@@ -5066,6 +5085,23 @@ Tip: you can use member, guild and mention placeholders in braces in the text (e
 **After-save example**
 **Welcome Saved**
 ✅ Welcome setting saved.
+**Status summary — after saving**
+**⚙️ Kumiho System Setup Menu**
+Please select the system you want to configure from the menu below.
+
+📊 System Status
+
+- Log System: ✅ Installed
+- Ticket System: ✅ Installed
+- Private Voice Rooms: ✅ Installed
+- Level System: ✅ Installed
+- Application System: ✅ Installed
+- Suggestion System: ✅ Installed
+- AutoMod: ✅ Installed
+- Forum Systems: ✅ Installed
+- Giveaway System: ✅ Installed
+- Language: ✅ Installed
+- Welcome: ✅ Installed
 
 ### Economy panel entry
 **ℹ️ Economy Panel**
@@ -5076,6 +5112,30 @@ Press **Buy** to buy an item and **Sell Item** to sell one; item selection, quan
 - 🪙 Sell Item
 - 💰 Balance
 - 🎒 Inventory
+
+#### Economy panel inner flow (Buy item list, confirmation)
+🛒 Choose an item from the shop:
+- Select an item…
+  - Fishing Rod 🎣 — 500 coin
+  - Hunting Rifle 🎯 — 1,000 coin
+  - Steel Pickaxe ⛏️ — 2,000 coin
+  - Lucky Gem 💎 — 2,500 coin
+  - Shield Padlock 🔒 — 1,500 coin
+  - Gold Bank Card 💳 — 3,000 coin
+  - Four-Leaf Clover 🍀 — 800 coin
+  - Scratch Card 🎟️ — 200 coin
+  - Wheat Seeds 🌾 — 50 coin
+  - Carrot Seeds 🥕 — 100 coin
+  - Melon Seeds 🍈 — 200 coin
+  - Engagement Ring 💍 — 50,000 coin
+  - Custom Color Perk 🎨 — 50,000 coin
+  - Custom Title Perk 🏷️ — 100,000 coin
+  - Master's Crown 👑 — 250,000 coin
+**Purchase Confirmation**
+**Fishing Rod 🎣** will be bought for `500` coin.
+Confirm?
+- ✅ Confirm
+- ❌ Cancel
 
 ### Giveaway panel entry
 **🎉 Start Giveaway**
@@ -5169,14 +5229,14 @@ Type `f.help warn` for correct usage.
 
 ### When used too often (cooldown)
 **⏳ Please wait a moment**
-You need to wait **37 seconds** before using this command again.
+You need to wait **720 minutes** before using this command again.
 Type `f.help daily` for correct usage.
 **Controls:**
 - ❓ Help
 
 ### When the role is at or above the bot (reward cannot be saved)
 **❌ Role Above the Bot**
-<@&4003> is at or above my top role, so I can't grant it — the reward was not saved. Pick a lower role.
+<@&4004> is at or above my top role, so I can't grant it — the reward was not saved. Pick a lower role.
 *Kumiho • /level reward_add*
 
 
