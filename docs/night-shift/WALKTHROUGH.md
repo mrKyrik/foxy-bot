@@ -3097,3 +3097,374 @@ overall: PASS
 - Panel kanitlari (canli probe): f.help landing -> help:category secimi sayfa embed'i; f.tur -> tur:category:genel -> tur:next ikinci kategori; f.modpanel (kurucu) -> modpanel:warn -> uye secimi -> ReasonModal -> modal_submit -> `modconfirm:warn:confirm` onay embed'i; f.setup (en) -> setup:menu secimi LogSetupView; f.language -> lang_en tiklama paneli yeni dilde render eder. Moderator persona modpanel adimlarinda gercek yetki-denetimine takilir (urun davranisi; panel akisi kurucu/admin ile surer).
 - Sunucu: stdlib ThreadingHTTPServer 127.0.0.1:8799 (EMU_PORT override); POST /api/session, GET state/transcript (markdown), POST act; canli dogrulandi (health + session + f.help en baslik + transcript), sonra kapatildi.
 - Testler: yeni tests/test_ux_emulator.py 10 test (session sekli, help sayfasi, tur akisi, bilinmeyen komut, yetki, ping, modpanel warn uctan uca, id determinizmi, transcript, HTTP sozlesmesi ephemeral port) 10 passed; tam pytest 1648 passed, 7 skipped, 606 subtests (baz 1638 + 10 yeni, yeni fail YOK). Push/deploy YOK.
+
+## EN-DOC-T1 (t_b64fb206) — developer-guide/*.md TR->EN cevirisi
+
+- git merge main: STATE.md cakismasi iki taraf korunarak cozuldu (merge commit 3186f38).
+- 6 dosya govde metni Ingilizce'ye cevrildi (bot-cekirdek 829->828, isletme 566, komutlar 3396, veri-katmani 444, web-api 907->903, web-panel 998 satir). Kod bloklari HEAD'e karsi byte-identical (fence sayilari: 5/6/8/1/6/1), inline code/komut/yol/URL/tablo yapisi/ozel isimler korundu; alinti icindeki kullanici-yuzeyi metinleri orijinal kaldi.
+- Dogrulama scripti: goreceli linkler hedef dosyalara cozuluyor (bad links: none; komutlar.md'deki tek kirik same-page anchor #1-mimari-ozet -> #1-architecture-summary olarak duzeltildi).
+- Kalan TR-karakterli [cgiösü...] satirlar (gerekce: fences icinde diagram/bash yorumlari, inline-code icinde tanimlayici/placeholder/ornek girdi, veya tirnak icinde kullanici-yuzeyi/bot-cikti metni; govde prosasinda kalinti yok — kod/tirnak disi supheli satirlar asagida):
+
+### bot-cekirdek.md: 37 satir
+
+- L7: Line references (`dosya:satır`) refer to the current state in this worktree; they may
+- L37: main.py                         süreç, bot örneği, help, hata hattı, cog yükleyici
+- L38:   ├─ core/checks.py             komut yetki kapısı (decorator'lar framework'e takılır)
+- L39:   ├─ core/database.py           Database: Oracle havuz, SQL çevirisi, log/cache metotları
+- L40:   ├─ core/embed.py              EmbedBuilder: discord.Embed için fluent sarmalayıcı
+- L41:   ├─ core/logger.py             setup_logging(): kök logger → dosya + konsol
+- L42:   ├─ core/utils.py              json_load/json_save, parse_duration (çekirdek dışı yardımcılar)
+- L43: Commands/ (bu belgenin kapsamı dışı)  kullanıcı komutları (cog'lar)
+- L44: Events/                         gateway olay listener cog'ları (komut içermez)
+- L79:   becomes `log.error("Cog yüklenemedi: ...")`. **Directory listing (`os.listdir`)
+- L95: modül: logging.getLogger(__name__)          (main.py:51, core/checks.py:10, core/utils.py:18, ...)
+- L96:   └─ kök logger (seviye DEBUG)              core/logger.py:68-71
+- L99: discord / discord.http / discord.gateway logger'ları WARNING'e çekilir  core/logger.py:75-77
+- L113: Kullanıcı mesajı "f.xxx ..."
+- L116:       → bot_bans SQL kontrolü (main.py:774)  [hata = fail-open, except: pass main.py:782-783]
+- L118:   → cog komutu + @kumiho_check predikatı (core/checks.py:106-109)
+- L120:           DM? → sahip listesi kontrolü (checks.py:36-41)
+- L123:           DB: command_permissions satırı (checks.py:55-84)
+- L126:              DB hatası / bozuk JSON → fail-closed CommandNotAllowed
+- L128:   → komut gövdesi (Commands/ altında)
+- L129:   → hata olursa: _handle_command_error (main.py:671-733, sıralı isinstance zinciri)
+- L145: Discord gateway olayı
+- L146:   → Events/*.py içindeki @commands.Cog.listener()
+- L147:   → (a) helper: log_settings / db_log_settings satırından kanal + şalter oku
+- L148:   → (b) bot.db.log_db_event(...)          → DB katmanı şalteri tekrar denetler
+- L150:         veya bot.db.log_admin_event(...)  → admin_events tablosu (şalter yok, her zaman yazar)
+- L151:   → (c) log kanalına discord.Embed gönder (cog içi şalter kontrolüyle;
+- L152:         çoğu yerde yalnızca discord.Forbidden yakalanır)
+- L153:   → (ç) cache güncelleme (channel_cache / user_cache / roles / saved_roles)
+- L162:   → load_dotenv (main.py:35), TOKEN zorunluluğu (main.py:37-39)
+- L164:   → KumihoBot örneği (main.py:476-481)
+- L168:       → setup_hook: kalıcı view kayıtları (main.py:446-472)
+- L172:       → bg_sync_cache arka plan görevi (main.py:552-566,569)
+- L174:       → bot_commands_registry yeniden inşası (main.py:595-622)
+- L382: 1. `LIMIT <sayı>` → `FETCH FIRST <sayı> ROWS ONLY` (`:275-278`); `LIMIT ?` → `FETCH FIRST ? ROWS ONLY` (`:279-282`).
+- L605: | `on_invite_delete(invite)` (`:46-47`) | Listener | `Invite` → `None` | Refreshes cache; **again logs the `invite_create` event** (`:51`) | **Bug:** the deletion is logged as "Davet Oluşturuldu"; same 7-argument mismatc
+- L784: | 1 | Argument mismatch in invite log calls (7 arguments vs the 6-parameter signature) + the delete event logged as "oluşturuldu" | `Events/invites.py:44,51`; signature `core/database.py:423-430` | `on_invite_create`/`on
+
+### isletme.md: 14 satir
+
+- L51: Discord kullanıcı mesajı (f. prefix)
+- L53:   ├─► main.py:769 on_message ──► bot_bans SQL kontrolü (fail-open, bkz §14)
+- L60:   │                           └─► SQLite-dialect SQL otomatik Oracle'a çevrilir
+- L62:   └─► Events/* listener'ları (mesaj silme/düzenleme, üye, ses, davet, audit...)
+- L63:         └─► log_settings / db_log_settings şalterleri + kanal ID'leri (DB)
+- L64:               ├─► Discord log kanalına embed
+- L65:               └─► db_event_logs / admin_events tabloları (panelde görünür)
+- L70:   │        └─► JWT access (15 dk) + refresh (7 gün); Discord token bellek kasasında (sid)
+- L73:   ├─► Yazma işlemleri DB tablolarına ──► bot bunları periyodik döngülerle uygular:
+- L75:   │        └─► Commands/leveling.py:949 rank_bg / webhook yaşam döngüsü
+- L76:   └─► Banner yükleme: tek kullanımlık upload_tokens (Commands/leveling.py:504 üretir,
+- L77:        web/api/main.py:2118 tüketir)
+- L109: pip install -r requirements-dev.txt                  # yalnızca test için, STATE.md:69
+- L127: cd web/landing   && npm ci && npm run dev     # landing (oxlint kullanır, eslint değil)
+
+### komutlar.md: 218 satir
+
+- L5: > Scope: all cogs under `Commands/` — primary (`economy`, `leveling`, `fun`, `nsfw`, `utils`, `owner`, `role_sync`, `automod`, `tickets`, `forms`, `private_voice`, `giveaways`, `suggestions`, `forums`) and the `Commands/
+- L9: - **Loading:** In `main.py` in `load_cogs()`, every `BASE_DIR / "Commands"` file under `_` that does not start with `.py` is loaded first as a `Commands.<modül>` extension; `moderation` is skipped because of a legacy con
+- L50: Komut çağrısı (Discord mesajı, "f." öneki — main.py:477)
+- L53: discord.py komut çözümleme → cog komutu
+- L56:         │     reddedilirse: cog_command_error / bot hata işleyicisi
+- L59: Komut gövdesi (Commands/<dosya>.py:<satır>)
+- L61:         ├── bot.db (SQLite): fetchone/fetchall/execute → tablo güncelle
+- L62:         ├── JSON dosyası (automod/giveaways/suggestions yardımcıları)
+- L63:         ├── Discord API: mesaj/embed/kanal/rol/ses işlemleri
+- L64:         └── View/Modal: etkileşim → callback → aynı adımlar
+- L66: Kullanıcıya yanıt (embed/mesaj) + gerekiyorsa log kanalına kayıt
+- L68:         └── Uzun ömürlü işler: tasks.loop döngüleri
+- L69:               (economy cooldown'ları DB'de, leveling ses süresi,
+- L70:                private_voice boş oda temizliği, tickets/forms,
+- L71:                giveaways bitiş denetimi, automod spam temizliği)
+- L77: setup komutu (administration/setup.py:1511) → *SetupView → DB ayarı kaydet
+- L79: Kullanıcı panel mesajındaki butona tıklar (custom_id)
+- L81: setup_hook'ta kayıtlı View (main.py:446-471) → callback
+- L83: Modal açılır / select sorulur → on_submit → DB + Discord güncellemesi
+- L112: > Scope: This part documents only the `Commands/economy.py` file. Line references are in the form `Commands/economy.py:<satır>`. The `bot.db` schema outside this file, the definition of `core.checks.kumiho_check`, and th
+- L118: - The single class is `Economy(commands.Cog)`; the category name and emoji are given as `Gelişim ve Ekonomi` / `💰` in class attributes and reassigned in `__init__` (`Commands/economy.py:102-114`).
+- L175: | `check(m)` (marry) | `True` if the message author is the target member, the channel is the same, and the content is `yes/no/evet/hayır` | `marry` `wait_for` filter | `Commands/economy.py:1225-1227` |
+- L248: | `rob` (alias `steal`) | `rob @user`; `member: discord.Member = None` | Target checks → author and target wallet ≥100 → the author's `rob_cooldown` is checked and `now + 600` is written → if `padlock_active` on the targ
+- L255: | `marry` | `marry @user`; `member = None` | Is the target valid → are neither side married → the author's `ring` ownership → the target is asked `yes/no/evet/hayır` with a 30 s `wait_for`; on acceptance both sides' `eco
+- L322: > Source and sole criterion of truth: `Commands/leveling.py` (1441 lines). Every claim in this part is referenced with its relevant line range; the reference format is `Commands/leveling.py:<satır>`. The code was not cha
+- L331: - The cog is a subclass of `commands.Cog`; its category is assigned twice, both as a class attribute and inside `__init__`, as `"Gelişim ve Ekonomi"` / `"⭐"`: `Commands/leveling.py:366-377`.
+- L342: `__init__` sets up the following state: not `Uzaklaştırma` but the XP cooldown dictionary `_xp_cd: dict[str,float]` (documented as key `user_id_str` but actually uses `guild_id:user_id` — see §6), `voice_sessions: dict[i
+- L370:     """XP ekle/çıkar aritmetiği: (yeni_xp, yeni_level)."""
+- L495: | `rank` | `{prefix}rank [@kullanıcı]` (`Commands/leveling.py:709-714`) | `member: Member = None` (the author if empty) | `guild_only`, cooldown 1/5s/user, `kumiho_check("public")`: `Commands/leveling.py:710-712` | If th
+- L515: | `level add` | `{prefix}level add @kullanıcı <miktar>` (`Commands/leveling.py:1024-1027`) | `member: Member`, `amount: int`; `<=0` is rejected | `@commands.has_permissions(administrator=True)` (different from the `owner
+- L516: | `level remove` | `{prefix}level remove @kullanıcı <miktar>` (`Commands/leveling.py:1035-1038`) | `member`, `amount`; `<=0` is rejected | `has_permissions(administrator=True)`: `Commands/leveling.py:1036` | `_apply_xp_d
+- L538: - Texts: `"LEVEL UP!"` and `"{member_name} \nSeviye {new_level} ulaştı!"`: `Commands/leveling.py:153-154`.
+- L543: - Canvas width 800; height `80 + satır*70 + 20`; background `(24,24,27)`: `Commands/leveling.py:165-173`.
+- L545: - Title `"{guild_name} - {'XP'|'Ses'} Sıralaması"`: `Commands/leveling.py:191-192`.
+- L561: | `start()` | First a "Tablo yükleniyor..." message deleted after 10 seconds; if there is an image, a message with the view and page info, otherwise an ephemeral "Pillow kurulu mu?" error: `Commands/leveling.py:1136-1146
+- L563: | `find_me_btn` ("Beni Bul") | Searches for the author in `rows`; if absent, "Henüz sıralamada değilsin"; if present, goes to their page: `Commands/leveling.py:1158-1176` |
+- L572: | `btn_card` "Rank Kartım" | `defer(ephemeral=True)` → `_fetch_rank_data` → `_render_rank_card`; if there is no card, a text embed, otherwise a PNG file (ephemeral followup): `Commands/leveling.py:1367-1376` |
+- L575: | `btn_color` "Renk Değiştir" | `send_modal(RankColorModal)`: `Commands/leveling.py:1405-1407` |
+- L576: | `btn_bg` "Arkaplan Yükle" | `defer` → token generation (error log+ephemeral error) → ephemeral embed+URL button with the same upload link (no DM path): `Commands/leveling.py:1409-1425` |
+- L577: | `btn_reward` "Rol Ödülü Ekle" | `send_modal(RankRewardModal)`: `Commands/leveling.py:1427-1429` |
+- L579: | `btn_xp_remove` "XP Çıkar" | `send_modal(RankXpModal(cog, "remove"))`: `Commands/leveling.py:1435-1437` |
+- L626: 12. **The token's single-use claim cannot be fully verified from the code.** The user is told it is "tek kullanımlık"; in this file there is no token consumption, only cleanup of expired/old tokens and adding a 15-minute
+- L638: > Scope: This part documents only the `Commands/fun.py` file. No code was changed. All technical claims are referenced to the same file in the form `Commands/fun.py:<satır>`; claims about behavior outside the file (e.g. 
+- L644: - The cog class is defined as `Fun(commands.Cog)` and fixes the category name `"Eğlence ve Araçlar"` and the category emoji `"🎮"` (Commands/fun.py:81-83).
+- L698: - Usage: `{prefix}say <mesaj>` or `{prefix}say @kullanıcı <mesaj>` (Commands/fun.py:183-185).
+- L753: | `iq` | With `random` seeded by the target member's ID and the day count, it produces a value fixed throughout the same day between 50-150; it sends an embed with a verdict sentence according to the ranges (Commands/fun
+- L819: - Flow: If there is no member, it sends the `"Kimi tokatlayacaksın?"` menu and returns the view message (Commands/fun.py:789-797); if there is a member, it sends one of the random slap sentences, a `Reason:` line if pres
+- L903: 9. Even if the trivia reward call fails, the user is shown an embed saying "100 coins kazandın" (Commands/fun.py:752-761).
+- L921: > Scope: This part documents only the `Commands/administration/moderation.py` (1202 lines) and `Commands/administration/permissions.py` (215 lines) files. No code was changed. All technical claims are referenced in the f
+- L959: | `_show_confirm(interaction, moderation_cog, action, payload, summary)` | moderation.py:841-851 | `interaction`, `moderation_cog`, `action: str`, `payload`, `summary: str`; returns `ModConfirmView` (`async`) | Sends an 
+- L970: - **`kick`** — Name: `kick`; usage `f.kick @kullanıcı [sebep]` (moderation.py:129). Parameters: `user: Optional[Member] = None`, `*, reason: str = "Belirtilmedi"` (moderation.py:123). Flow: if there is no user, sends `Me
+- L971: - **`ban`** — Name: `ban`; usage `f.ban @kullanıcı [sebep]` (moderation.py:161). Same pattern as `kick`: with no argument `MemberSelectView("ban", ...)` (moderation.py:157-158), self/bot rejection (moderation.py:163-168)
+- L972: - **`unban`** — Name: `unban`; usage `f.unban <kullanıcı_id> [sebep]` (moderation.py:191). Parameters: `user_id: int`, `*, reason: str = "Belirtilmedi"` (moderation.py:187). Flow: `bot.fetch_user(user_id)` + `ctx.guild.u
+- L973: - **`softban`** — Name: `@commands.command(name="softban")`; usage `f.softban @kullanıcı [gün] [sebep]` (moderation.py:211, moderation.py:224). Parameters: `user: Optional[Member] = None`, `days: Optional[int] = 7`, `*, 
+- L974: - **`timeout`** — Name: `timeout`; usage `f.timeout @kullanıcı <dakika> [sebep]` (moderation.py:287) but if the `minutes` default is `None` it is completed to 10 (moderation.py:283-284). Parameters: `user: Optional[Membe
+- L975: - **`untimeout`** — Name: `untimeout`; usage `f.untimeout @kullanıcı [sebep]` (moderation.py:323). Parameters: `user: Optional[Member]`, `*, reason` (moderation.py:317). Flow: with no argument `MemberSelectView("timeout"
+- L980: - **`slowmode`** — Name: `@commands.command(name="slowmode", aliases=["yavasmod", "slow"])` (moderation.py:374); usage `f.slowmode <saniye/off> [#kanal]` (moderation.py:385). Parameters: `seconds: str = "0"`, `channel: O
+- L984: - **`warn`** — Name: `warn`; usage `f.warn @kullanıcı [sebep]` (moderation.py:436). Parameters: `user: discord.Member` (required), `*, reason: str = "Belirtilmedi"` (moderation.py:432). Flow: there is only a check that i
+- L986: - **`clearwarn`** — Name: `clearwarn`; the usage docstring contains no missing-argument information: `f.clearwarn` (moderation.py:507). Parameters: `warn_id: int` (+ required) (moderation.py:506). Flow: first an existenc
+- L992: - **`vmute`** — Parameters: `user: Member`, `*, reason` (moderation.py:542). Usage `f.vmute @kullanıcı [sebep]` (moderation.py:544). Flow: rejection if not in a voice channel (moderation.py:549-553); `user.edit(mute=True
+- L996: - **`vdisconnect`** — Parameters: `user: Member`, `*, reason` (moderation.py:638). Usage `f.vdisconnect @kullanıcı [sebep]` (moderation.py:640). Additional checks: existence of `user.voice.channel` (moderation.py:645-649
+- L997: - **`vmove`** — Parameters: `user: Member`, `channel: VoiceChannel`, `*, reason` (moderation.py:666-669). Usage `f.vmove @kullanıcı #kanal [sebep]` (moderation.py:671). Additional checks: the author's `move_members` in t
+- L1007: - **`modlogs`** — Name: `modlogs`, alias `history` (moderation.py:755); usage `f.modlogs [@kullanıcı] [limit]` (moderation.py:765). Parameters: `user: Optional[Member] = None`, `limit: int = 10` (moderation.py:760-761). 
+- L1034: | `MemberSelect.callback(interaction)` | moderation.py:1081-1102 | `interaction: discord.Interaction`; no return (`async`) | Works with the selected member `self.values[0]` (moderation.py:1082). Since the modal path cann
+- L1043: - **`SlowmodeModal`** — Field: `seconds` (required, short, `max_length=10`) (moderation.py:1053-1059). `__init__(moderation_cog)` (moderation.py:1061-1063). `on_submit` (moderation.py:1065-1071): performs `defer` and the
+- L1082: | `yetki` group | permissions.py:21 | — | `app_commands.Group(name="yetki", description="Komut yetkilerini yönetin")` (permissions.py:21). |
+- L1088: | `panel_yetki_group` group `panel-yetki` | permissions.py:154 | — | `app_commands.Group(name="panel-yetki", description="Web paneli erişim yetkilerini yönetin")` (permissions.py:154). |
+- L1103: - **Command not found:** `yetki_ekle`, `komut_kapat` and `komut_ac` search the prefix and slash trees; if it is in neither, they send an ephemeral rejection (permissions.py:29-33, permissions.py:116-120, permissions.py:1
+- L1140: > Scope: `Commands/administration/setup.py` (1523 lines), `Commands/administration/settings.py` (216 lines), `Commands/administration/db_settings.py` (322 lines), `Commands/administration/__init__.py` (6 lines). This par
+- L1153: - All three cogs carry the same category metadata: the class-level `category = "Yönetim ve Ayarlar"`, `category_emoji = "⚙️"` (`setup.py:1500-1501`, `settings.py:11-12`, `db_settings.py:10-11`) and it is repeated as inst
+- L1154: - Loading: `main.py:508-514` loads the files in the `Commands/administration/` directory as `Commands.administration.<modül>` extensions; each module's `setup(bot)` function adds the cog (`setup.py:1522`, `settings.py:21
+- L1191: Class: `Settings(commands.Cog)` (`settings.py:10`), docstring "Sunucu ayarları ve sistem yapılandırmaları." (`settings.py:13`). Module level: `log = logging.getLogger(__name__)` (`settings.py:8`), the unused `EmbedBuilde
+- L1200: | `Settings.log_set(self, ctx, log_type, channel)` | `settings.py:39-55` | `f.log set <tür> <#kanal>`: saves the channel with the type→column mapping | `f.log set ...` | `log_type: str`, `channel: discord.TextChannel` → 
+- L1209: ├── f.log set <tür> <#kanal>           settings.py:38-55
+- L1221: - **Root command `log`** (`settings.py:26-35`): because it is `invoke_without_command=True`, on a call without a subcommand it sends the embed + `LogSetupView(self.bot)` (`settings.py:29-35`). `LogSetupView` is imported 
+- L1231: 4. Tries the same update on `db_log_settings`; swallows the error with `try/except Exception: pass` (`settings.py:68-73`). Comment: "Sütun henüz `db_log_settings`'de yoksa ... göz ardı edebiliriz" (`settings.py:72`).
+- L1232: 5. Sends `✅ <log_name> kanal logları ve veritabanı olay kaydı senkronize olarak **açıldı/kapatıldı**.` (`settings.py:75-76`). **Even if the `db_log_settings` update fails, the message says "synchronized"** (Risk R4).
+- L1236: Each row: group root (usage text only) + the command for the event; all of them call `_toggle_log(ctx, kolon, state, görünen_ad)`. Parameter: `state: str` (`on|off`, verified at `settings.py:58`).
+- L1278: | inner function `sw(col)` | `db_settings.py:27-28` | Produces the `🟢 Açık` / `🔴 Kapalı` text | the fields inside the `db` method | `col: str` → `str` |
+- L1286: Flow: the `db_log_settings` row is guaranteed (`db_settings.py:23`), `SELECT *` is fetched and converted to `dict(row)` (`db_settings.py:24-25`). The inner `sw(col)` helper produces the status text via `row.get(col, 0)` 
+- L1288: Note: the `ses_camera_on` column is also shown in the Voice field (`db_settings.py:54`) but there is no open/close command defined for this column under either `f.db` or `f.log` (the only `ses_camera_on` in the files is 
+- L1301: #### 4.4 `f.dblog [tür] [@kullanıcı] [limit]` (`db_settings.py:278-319`)
+- L1306: - If there is no result, `❌ Bu kritere uygun log bulunamadı.` (`db_settings.py:302-303`).
+- L1327: `setup_cmd(self, ctx)` flow (`setup.py:1511-1519`): if the permission decorator blocks it, the command does not run (§1.1); otherwise a single argument-less setup menu embed + `SetupMainView(self.bot)` is sent. It takes 
+- L1334: - **Known flaw**: when the option value is `"app"` (`setup.py:1405`), the branch check is in the form `elif sys_type == "form"` (`setup.py:1448`); `"app"` enters no branch and falls through to the `else` path: the epheme
+- L1343: [2] Kullanıcı sistem seçer → SetupDropdown.callback          setup.py:1414-1489
+- L1348:       ├─ app       → (ulaşılamaz; "form" dalı uyumsuz)       setup.py:1405 vs 1448  ⚠
+- L1353: [3] Sistem View'i içinde üç yol: Hızlı Kurulum / Özel (Kaydet) / Sıfırla
+- L1354: [4] (Form'a özel) Adım 1→2→3→4 çok aşamalı sihirbaz         setup.py:982-1064
+- L1357: Common pattern (the same in almost every `*SetupView`): the single-select `ChannelSelect`/`RoleSelect` items write to fields on the parent class (`self.channel_id`, etc.), `update_save_button` enables the Save button whe
+- L1362: - **`LogSetupView.quick_setup`** (`setup.py:146-205`, "✨ Hızlı Kurulum"): `guild.create_category("Kumiho Loglar")` (`setup.py:152`) → `view_channel=False` for `@everyone` (`guild.default_role`) (`setup.py:154`) → 9 chann
+- L1363: - **`LogSetupView.reset_settings`** (`setup.py:207-218`, "🗑️ Fabrika Ayarları"): deletes the `log_settings` and `db_log_settings` rows (`setup.py:210-211`); **the Discord channel/category is not deleted**. The view is re
+- L1365: - **`LogDetailedSettingsDropdown(bot)`** (`setup.py:100-136`): 9 options (`setup.py:102-112`), placeholder "⚙️ Hangi log şalterini yönetmek istersiniz?" (`setup.py:113`). `callback` (`setup.py:116-136`): `defer` → fetche
+- L1366: - **`LogToggleView(bot, category_key, current_row)`** (`setup.py:22-51`): `ChannelSelect` (text, row 0, `setup.py:29-35`) + one button per toggle of the category (row 1, `custom_id=col_name`, with status label, `setup.py
+- L1379: - `send_panel` (`setup.py:334-353`, "📩 Destek Paneli Gönder"): reads `ticket_settings.panel_title/panel_desc`, defaults otherwise (`setup.py:338-340`); builds `Commands.tickets.TicketOpenView` via the `Tickets` cog and s
+- L1386: - `quick_setup` (`setup.py:413-429`): "🎙️ Özel Odalar" category + "➕ Oda Oluştur" voice channel (`setup.py:418-419`) → written to the same table (`setup.py:421-422`). **Category permissions are not changed** (there is no
+- L1393: - **`XPManageModal(bot, target_user)`** (`setup.py:569-588`): two `TextInput`s — `amount` (max 10, `setup.py:575-580`) and `operation` (`setup.py:581-586`). `on_submit` (`setup.py:590-628`): `amount_str.isdigit()` and `>
+- L1394: - **Role reward**: `RewardRoleSelect(bot)` (`setup.py:501-508`, role selection) → `LevelRewardModal(bot, role)` (`setup.py:473-498`): `level_input` is required; `on_submit` validates a positive `int` (`setup.py:486-492`)
+- L1408: Adım 0  FormSetupView                                  setup.py:1004-1046
+- L1409:           ├─ ✨ Hızlı Kurulum (düğme)                  setup.py:1010-1029
+- L1410:           ├─ 🛠️ Özel Form Oluştur (düğme)              setup.py:1031-1034
+- L1411:           ├─ 🗑️ Fabrika Ayarlarına Dön (düğme)          setup.py:1036-1046
+- L1413: Adım 1  FormInitModal.on_submit                        setup.py:982-1002
+- L1414:           → FormWizardState üretir; form_id boşlukları
+- L1415:             "-" olur ve küçük harfe çevrilir            setup.py:993-995
+- L1416: Adım 2  FormTypeSelectView.select_callback             setup.py:957-980
+- L1417:           tip: 1=Normal Başvuru, 2=Rol Seçimli,
+- L1418:                4=Otomatik Yayın (İtiraf)               setup.py:963-967
+- L1419: Adım 3  FormStep3View                                  setup.py:878-955
+- L1420:           her tipte: log kanalı seçimi                 setup.py:888-894
+- L1421:           tip 4: + yayın kanalı, + oto-onay düğmesi    setup.py:896-909
+- L1422:           tip 2: + rol seçimi (1-25), + oto-rol düğ.   setup.py:911-923
+- L1423:           ➡️ Devam: Soruları Belirle (row 4)           setup.py:925-927
+- L1424: Adım 4  FormQuestionsModal.on_submit                   setup.py:777-838
+- L1425:           → custom_forms + form_questions yazımı,
+- L1428:           → web_actions'a "summon_form"/"pending" kaydı setup.py:865-868
+- L1432:   - `quick_setup` (`setup.py:1010-1029`): "📋 Başvurular" category + `gizli-başvuru-log` channel (`setup.py:1015-1016`); writes a fixed `form_id="yetkili-alim-1"`, title "Yetkili Alım Formu", `form_type=1`, `auto_approve=
+- L1440: - **`FormSummonView(form_id, title, bot)`** (`setup.py:840-876`, `timeout=120`): text-channel selection (`setup.py:847-853`). `summon_callback` (`setup.py:855-876`): `uuid4` action_id (`setup.py:861`), payload `{"form_id
+- L1448: - `quick_setup` (`setup.py:1111-1128`): `💡・öneriler` channel (`setup.py:1116`) + upsert (`setup.py:1118-1121`).
+- L1457:   - `quick_setup` ("✨ Max Güvenlik", `setup.py:1272-1294`): sets the three protection keys to `True` (`setup.py:1282-1287`).
+- L1465: - `GiveawaySetupView(bot)` (`setup.py:1359-1363`): adds `GiveawayDetailedSettingsDropdown`. `quick_setup` (`setup.py:1365-1377`): `🎉・çekilişler` text channel (`setup.py:1370`); again no DB write; the message points to th
+- L1532: | E4 | empty `f.dblog` result | "log bulunamadı" message | `db_settings.py:302-303` |
+- L1539: | E11 | sending the panel when there is no Tickets cog | "Tickets modülü yüklenmemiş!" | `setup.py:352-353` |
+- L1540: | E12 | unknown system value in the main menu | "henüz yüklenmedi" ephemeral message (the app flaw triggers this) | `setup.py:1488-1489` |
+- L1567: - **R7 — Dead indicator `ses_camera_on`.** Shown on the panel (`db_settings.py:54`) but no command/View writes this column; the user sees a "Kapalı" they cannot turn off.
+- L1577: - **R17 — Privacy inconsistency.** Log/Ticket quick setup hides the category from `@everyone` (`setup.py:154`, `setup.py:309`) but the Voice (`setup.py:418-419`), Form (`setup.py:1015-1016`) and Level (`setup.py:684`) qu
+- L1584: > Scope: This section documents only the `Commands/tickets.py` file. Line references are in the form `Commands/tickets.py:<satır>`. The `bot.db` schema/`fetchone`/`fetchall`/`execute`/`log_db_event` implementation outsid
+- L1592: - The `Tickets` cog's category name and emoji are given in the class attributes as `Destek ve İletişim` / `🎫` and reassigned inside `__init__` (`Commands/tickets.py:481-491`).
+- L1623: | `TicketCloseView.close_ticket(interaction, button) -> None` (async, button callback) | Without an authorization check, only sends the "kapatmak istediğinize emin misiniz?" message with `TicketConfirmCloseView(self.cog)
+- L1626: | `TicketConfirmCloseView.cancel_close(interaction, button) -> None` (async, button callback) | Only deletes the interaction message | "İptal" button (`custom_id="cancel_close_btn"`) | `Commands/tickets.py:395-403` |
+- L1628: | `TicketOpenView.open_ticket(interaction, button) -> None` (async, button callback) | If there is no `ticket_settings` row, sends an ephemeral error; resolves category, support roles/users and admin roles from the DB, b
+- L1642: - `TicketReasonModal.reason` is a required `TextInput` with label `Lütfen iletişime geçme sebebinizi belirtin`, paragraph style, and `max_length=1000` (`Commands/tickets.py:83-90`).
+- L1643: - The modal's title is given in the class decoration as `Destek Talebi Aç` (`Commands/tickets.py:83`).
+- L1659: 1. The "Ticket Aç" button in the panel message calls the `TicketOpenView.open_ticket` callback (`Commands/tickets.py:411-419`).
+- L1697: 3. The "İptal" button in the `TicketConfirmCloseView.cancel_close` callback only deletes the interaction message (`Commands/tickets.py:395-403`).
+- L1706: 12. The channel is sent the "5 saniye içinde siliniyor" message, `asyncio.sleep(5)` is awaited and the channel is attempted to be deleted; deletion errors are swallowed (`Commands/tickets.py:388-393`).
+- L1773: 2. **The `ticket add`/`ticket remove` channel-name condition may not match the opened channel name.** The opened channel name is generated in the form `{sıra:03d}-{kullanıcı adı}`, whereas the commands require the channe
+- L1780: 9. **On claiming, the visible text and the permission result may not be the same.** The announcement text says "sadece bilet sahibi, işlemi üstlenen yetkili ve üst düzey yöneticiler" can see it, but the code does not res
+- L1794: > Scope: This section documents only the `Commands/forms.py` file. Line references are in the form `Commands/forms.py:<satır>`. The `core.checks.kumiho_check` / `kumiho_app_check` definitions outside the file, the `bot.d
+- L1802: - The `FormsCog` category name and emoji are given in the class attributes as `Başvuru ve Formlar` / `📝`, and the same values are reassigned as instance attributes in `__init__` (`Commands/forms.py:561-566`).
+- L1842: | `AdminReviewView.ticket_button(interaction, button)` (async, button callback, `form_ticket_adv`) | Ephemeral rejection if no permission; resolves state; calls `defer(ephemeral=True)`; followup error if the applicant is
+- L1851: | `PublishModeView.btn_now(interaction, button)` (async, button callback, `pub_now`) | With `publish_mode="now"`, builds and shows `DynamicFormModal`; return: `None` | "Hemen Paylaş" button click | `Commands/forms.py:492
+- L1852: | `PublishModeView.btn_offline(interaction, button)` (async, button callback, `pub_offline`) | With `publish_mode="offline"`, builds and shows `DynamicFormModal`; return: `None` | "Çevrimdışı Olunca" button click | `Comm
+- L1853: | `PublishModeView.btn_random(interaction, button)` (async, button callback, `pub_random`) | With `publish_mode="random"`, builds and shows `DynamicFormModal`; return: `None` | "1 Saat İçinde Rastgele" button click | `Co
+- L1855: | `DynamicFormTriggerButton.__init__(form_id: str, form_data: dict, questions: list, bot)` | If `form_type == 4`, labelled `İtiraf Et`, otherwise `Formu Doldur`, builds, with `custom_id=f"trigger_btn_{form_id}"`, a prima
+- L1857: | `DynamicFormTriggerButton.callback(interaction)` (async) | If `form_type == 4`, an ephemeral publish-time selection message with `PublishModeView`; otherwise directly `DynamicFormModal`; return: `None` | "Formu Doldur"
+- L1911: 2. In the confession type (4), the button's label is "İtiraf Et" and the click first asks for the publish-time selection with `PublishModeView` ephemerally (`Commands/forms.py:517-521`, `Commands/forms.py:538-540`).
+- L1922: 4. If type 4 and `auto_approve == 1`, the user is given an ephemeral reply according to the mode: "çevrimdışı bekliyor", "rastgele zaman bekliyor", or "otomatik onaylandı ve paylaşıldı" (`Commands/forms.py:331-343`).
+- L1923: 5. In type 4 auto-approval, if there is a publishing channel: if the mode is `now`, the publishing embed is sent immediately with the "İtiraf Et" button; otherwise the embed is converted to JSON and written to the `pendi
+- L1927: 9. In other cases (manual approval), the user is given the ephemeral reply "admin onayı bekliyor", and if there is a log channel the answer embed is sent with `AdminReviewView` (`Commands/forms.py:413-420`).
+- L1928: 10. Finally, if `hasattr(self.bot, "db")`, `log_db_event(event_type="app_create", details={username: <kullanıcı ID>, text: log_text})` is written for all types (`Commands/forms.py:422-433`).
+- L1939: 7. After the same permission check, the "🎫 Ticket Aç" button opens a channel permitted for the applicant and the clicker under the `TICKETLAR` category, the counter value is read from `ticket_settings` and incremented, t
+- L1950: | In `form_sil` / `form_mesaji_gonder`, if there is no form | Ephemeral "bulunamadı" error | `Commands/forms.py:756-758`, `Commands/forms.py:779-780` |
+- L1957: | If `form_data` cannot be found on the admin buttons | Ephemeral "veritabanında bulunamadı" (see also risks: the 3-tuple return conflicts with the 4-element unpack) | `Commands/forms.py:144-146`, `Commands/forms.py:239-
+- L1960: | If role granting / confession publishing fails on approval | A `Sistem` error field is written to the embed but the decision DM still goes out under the "onaylandı" heading | `Commands/forms.py:54-58`, `Commands/forms.
+- L1970: - **`_parse_state` return length mismatch:** While `_parse_state` returns a 3-element tuple when the form row cannot be found, all three button callbacks unpack 4 elements; the "form bulunamadı" path produces a `ValueErr
+- L1990: > Scope: This section documents only the `Commands/private_voice.py` file. Line references are in the form `Commands/private_voice.py:<satır>`. The `bot.db` schema/`fetchone`/`fetchall`/`execute`/`log_db_event` implement
+- L1998: - The `PrivateVoice` cog's category name and emoji are given in the class attributes as `Özel Ses Odaları` / `🎙️`, and reassigned with the same values in `__init__` (`Commands/private_voice.py:334-340`).
+- L2027: | `AdminActionView.force_delete(interaction, button)` (async, button callback) | Does an `ephemeral=True` defer; if it finds the channel with `guild.get_channel(self.channel_id)`, deletes the channel with a reason and se
+- L2029: | `AdminVoicePanelView.open_panel(interaction, button)` (async, button callback) | Ephemerally rejects if there is no `manage_channels`; fetches the room row with `log_message_id = interaction.message.id`, otherwise send
+- L2033: | `MemberKickSelect.callback(interaction)` (async) | Gets the member ID with `self.values[0]`; if the member is in the guild and the interaction channel, does `member.move_to(None)` and sends an ephemeral confirmation, o
+- L2041: | `PrivateVoiceView.interaction_check(interaction) -> bool` (async) | Fetches the `private_voice_rooms.owner_id` row with the interaction channel; if the clicker is the owner in the row, returns `True`; otherwise sends e
+- L2042: | `PrivateVoiceView.lock_room(interaction, button)` (async, button callback) | Calls `defer()`; if, in the `@everyone` overwrite, `connect == False`, unlocks (`connect=None`, button danger/"Odayı Kilitle"), otherwise loc
+- L2043: | `PrivateVoiceView.hide_room(interaction, button)` (async, button callback) | In the same pattern as `lock_room`, toggles, in the `@everyone` overwrite, the `view_channel` field; if hidden, shows (`None`, secondary/"Oda
+- L2044: | `PrivateVoiceView.rename_room(interaction, button)` (async, button callback) | Does directly `send_modal(RenameModal())` | "İsim Değiştir" button (`custom_id="pv_rename"`, row 1) | `Commands/private_voice.py:288-290` |
+- L2045: | `PrivateVoiceView.limit_room(interaction, button)` (async, button callback) | Does directly `send_modal(LimitModal())` | "Kişi Limiti" button (`custom_id="pv_limit"`, row 1) | `Commands/private_voice.py:292-294` |
+- L2047: | `PrivateVoiceView.kick_member(interaction, button)` (async, button callback) | Collects channel members other than itself; if none, sends ephemeral "çıkarılacak üye yok"; if any, inside a temporary `discord.ui.View`, a
+- L2048: | `PrivateVoiceView.transfer_room(interaction, button)` (async, button callback) | Collects channel members other than itself; if none, sends ephemeral "devredecek üye yok"; if any, adds `MemberTransferSelect` inside a t
+- L2065: - The `RenameModal` title is given in the class decoration as `Oda İsmini Değiştir`; the `name_input` label is `Yeni Oda İsmi`, its style is short text, its placeholder is `Örn: Sohbet Odası`, and it is a required, `max_
+- L2067: - The `LimitModal` title is given as `Oda Kişi Limiti`; the `limit_input` label is `Kişi Limiti (0-99)`, its placeholder is `Sınırsız için 0 yazın`, and it is a required, `max_length=2` `TextInput` (`Commands/private_voi
+- L2093: 3. If the member really left (the next channel is absent or different), a `🚪 ... odadan ayrıldı.` line is added to the participant field and `log_participant_event` is called (`Commands/private_voice.py:554-557`).
+- L2094: 4. If nobody remains in the channel, first a timeline line of type `delete` is written, then the channel is deleted with the reason `Oda boşaldı` and the `private_voice_rooms` row is deleted (`Commands/private_voice.py:5
+- L2109: 5. User settings are fetched; the defaults start as `{display_name}'in Odası`, unlimited limit `0`, bitrate `64000`, lock and privacy `False` (`Commands/private_voice.py:621-628`).
+- L2116: 12. If the log setting is active, a green master embed is sent: two timeline fields (`Oda Ayarları Geçmişi`, `Katılımcı Hareketleri`) are built with starting lines, the room ID is written to the footer, the message is se
+- L2150: | `AdminActionView.force_delete` | Button "Odayı Zorla Sil" (danger, 🗑️) | `force_delete` | Deletes the channel by force or sends an already-deleted notice | `Commands/private_voice.py:20-28` |
+- L2151: | `AdminVoicePanelView.open_panel` | Button "📊 Oda Durumunu Çek" (primary, `custom_id="admin_voice_panel_btn"`) | `open_panel` | After a permission check, sends ephemeral room analysis + force-delete button | `Commands/p
+- L2152: | `PrivateVoiceView.lock_room` | Button "Odayı Kilitle" (danger, 🔒, row 0, `custom_id="pv_lock"`) | `lock_room` | `@everyone` connect toggle; DB `is_locked` upsert; log | `Commands/private_voice.py:224-254` |
+- L2153: | `PrivateVoiceView.hide_room` | Button "Odayı Gizle" (secondary, 👻, row 0, `custom_id="pv_hide"`) | `hide_room` | `@everyone` view_channel toggle; DB `is_hidden` upsert; log | `Commands/private_voice.py:256-286` |
+- L2154: | `PrivateVoiceView.rename_room` | Button "İsim Değiştir" (primary, ✏️, row 1, `custom_id="pv_rename"`) | `rename_room` | Opens `RenameModal` | `Commands/private_voice.py:288-290` |
+- L2155: | `PrivateVoiceView.limit_room` | Button "Kişi Limiti" (secondary, 👥, row 1, `custom_id="pv_limit"`) | `limit_room` | Opens `LimitModal` | `Commands/private_voice.py:292-294` |
+- L2157: | `PrivateVoiceView.kick_member` | Button "Üye Çıkar" (danger, 👢, row 2, `custom_id="pv_kick"`) | `kick_member` | Sends an ephemeral `MemberKickSelect` prompt | `Commands/private_voice.py:313-321` |
+- L2158: | `PrivateVoiceView.transfer_room` | Button "Odayı Devret" (primary, 👑, row 2, `custom_id="pv_transfer"`) | `transfer_room` | Sends an ephemeral `MemberTransferSelect` prompt | `Commands/private_voice.py:323-331` |
+- L2163: | `RenameModal.on_submit` | Modal `Oda İsmini Değiştir` | `on_submit` | Cooldown check + rename + DB `room_name` upsert + log | `Commands/private_voice.py:66-102` |
+- L2164: | `LimitModal.on_submit` | Modal `Oda Kişi Limiti` | `on_submit` | 0-99 check + limit edit + DB `user_limit` upsert + log | `Commands/private_voice.py:104-133` |
+- L2173: - On setting changes (rename, limit, lock, hiding, bitrate), `log_oda_update` is called; this function first writes `log_db_event(..., "oda_update", "oda_update_on", ...)`, then adds a timestamped line to field 0 of the 
+- L2174: - On participant movements (camera, screen, join, leave), `append_master_embed_timeline(..., "participants", ...)` updates field 1 (`Katılımcı Hareketleri`) and also writes an `oda_participant` DB event with `log_partici
+- L2183: | Admin panel: room cannot be found from the log message | Ephemeral "Veritabanı kaydı bulunamadı" message | `Commands/private_voice.py:39-41` |
+- L2184: | Admin panel: channel does not exist on Discord | Ephemeral "oda artık mevcut değil" message | `Commands/private_voice.py:43-45` |
+- L2185: | Force delete: channel missing | Ephemeral "Oda zaten silinmiş" message; a channel deletion error is not caught in this function | `Commands/private_voice.py:23-28` |
+- L2190: | Kick: member not in the room | Ephemeral "Üye odada bulunamadı" message | `Commands/private_voice.py:143-148` |
+- L2192: | Panel (not the owner): `interaction_check` | Ephemeral "Bu odayı yönetme yetkiniz yok!" and a `False` return | `Commands/private_voice.py:217-222` |
+- L2253: - The file header defines the system as “sunucu bazlı, arka planda çalışan otomatik çekiliş sistemi” and says the data stays in `Data/giveaways.json` (`Commands/giveaways.py:2-9`).
+- L2255: - `Giveaways` is a subclass of `commands.Cog` and has the class-level fields `category = "Genel Araçlar"`, `category_emoji = "🎉"` (`Commands/giveaways.py:34-39`); the same two fields are reassigned as instance attributes
+- L2332: - Flow: if the record is still in `active`, an error and an `end` suggestion (`Commands/giveaways.py:229-234`). The record is searched in `history`; if absent, an error (`Commands/giveaways.py:236-240`). The channel is f
+- L2365: - The file header defines the system as “sunucu bazlı öneri kartı, oylama ve inceleme sistemi” and says the data is in the `suggestions` and `suggestion_config` tables in SQLite `USER-DB.db` (`Commands/suggestions.py:2-8
+- L2366: - `Suggestions` is a subclass of `commands.Cog`; at class and instance level there are `category = "Genel Araçlar"`, `category_emoji = "💡"` (`Commands/suggestions.py:20-30`).
+- L2458: - Risk 4 — `message_id` can be None: `_update_status` fetches the message with `int(sg["message_id"])` (`Commands/suggestions.py:139`); for the record in Risk 2 this conversion produces an error and the general `except E
+- L2473: - `Forums` is a subclass of `commands.Cog`; at class and instance level there are `category = "Yönetim ve Ayarlar"`, `category_emoji = "⚙️"` (`Commands/forums.py:9-19`).
+- L2577: > **verified from these files**; in the relevant places this is explicitly marked as "bu dosyada tanımlı değil".
+- L2586: - The file header summarizes its purpose as: "Sunucu bazlı otomatik moderasyon: antilink,
+- L2605: - Single Cog: `Utils(commands.Cog)` (`Commands/utils.py:25`), its category is "Genel Araçlar",
+- L2806: - Not a command; it is called by the four `automod <modül>` commands below.
+- L2811:   Dışı" status (`Commands/automod.py:244-246`).
+- L2850:   `json_save` (`Commands/automod.py:360-363`), if absent a "Bulunamadı" error
+- L2872: Discord mesajı ──► on_message (staff/bot/DM muafiyeti)
+- L2876:                   ├─ antilink? (+whitelist substring kontrolü) ──► sil + log → dur
+- L2879: on_message_edit ──┘ (içerik değişmişse aynı zinciri yeniden çalıştırır)
+- L2971:   4. Lines are joined in the form `• **İsim**: \`%x.x\` CPU | \`%y.y\` MB RAM`
+- L3177: - `class Owner(commands.Cog)` (`Commands/owner.py:26`); class attributes `category = "Yönetim ve Ayarlar"` and `category_emoji = "⚙️"` (`Commands/owner.py:27-28`), class docstring "Premium developer and server owner comm
+- L3258: - Flow: global commands are copied to the current server with `ctx.bot.tree.copy_global_to(guild=ctx.guild)`, then `await ctx.bot.tree.sync(guild=ctx.guild)` syncs only to this server; a message with the count, "✅ N adet
+- L3259: - Error path: every exception is logged with `log.exception("Sync failed")` and "❌ Senkronizasyon hatası. Lütfen tekrar deneyin." is sent (`Commands/owner.py:202-204`).
+- L3270: - Module docstring: "Premium \"yetişkin içerik\" modülü — hepsi troll yanıtları verir." (`Commands/nsfw.py:2-6`). That is, this module does not produce real content; all commands return mocking/troll replies.
+- L3276: - `class Nsfw(commands.Cog)` (`Commands/nsfw.py:28`); class attributes `category = "Eğlence ve Araçlar"`, `category_emoji = "🔞"` (`Commands/nsfw.py:29-30`); class docstring "Access premium uncensored 18+ adult content an
+- L3309: - `class RoleSync(commands.Cog)` (`Commands/role_sync.py:9`); attributes `category = "Yönetim ve Ayarlar"`, `category_emoji = "⚙️"` (`Commands/role_sync.py:10-11`), class docstring "Rol Senkronizasyonu" (`Commands/role_s
+- L3316:   1. Information message: `msg = await ctx.send("🔄 Üye rolleri taranıyor, ...")` (`Commands/role_sync.py:26`); later updated with `msg.edit(...)`.
+- L3318:   3. Kill-switch check (`Commands/role_sync.py:33-39`): if `self.bot` has `db`, `SELECT * FROM db_log_settings WHERE guild_id=?` (parameter `str(guild.id)`) is queried (`Commands/role_sync.py:34-35`). If a row exists and
+- L3321:   6. Result message: `msg.edit(content="✅ Başarıyla **{member_count}** üyede toplam **{role_count}** rol senkronize edildi. (Web UI barları oluşturuldu.)")` (`Commands/role_sync.py:67`).
+- L3395: - While writing, the parts were produced separately and passed a full-coverage audit: all `*.py:<satır>` references in the parts (3.720 unique references) were resolved in terms of file/line range, no broken references w
+
+### veri-katmani.md: 2 satir
+
+- L5: **Method:** This document was written by reading code only; every claim has been verified with a `dosya:satır` reference. No code was changed (only this `.md` was added). Column lists were derived from `INSERT` / `UPDATE
+- L250: 1. **LIMIT → FETCH FIRST** (275-282): `LIMIT <sayı>` → `FETCH FIRST <sayı> ROWS ONLY`; `LIMIT ?` → `FETCH FIRST ? ROWS ONLY`.
+
+### web-api.md: 37 satir
+
+- L8: worktree directly. Every section has `dosya:satır` references; line
+- L62:   └─ verify_token          (:290-298)  access JWT doğrular, payload döner
+- L63:        └─ verify_guild_access  (:300-351)  guild üyeliği + guild_permission belirler
+- L65:             └─ verify_owner_access (:358-361)  yalnızca owner ister
+- L73: - **Errors:** If decoding fails, `401` "Giriş oturumu geçersiz veya süresi
+- L74:   dolmuş." (`:292-295`); if the payload `type != "access"`, `401` "Geçersiz token
+- L165:   respectively `401` "Discord oturumu düşmüş." / `401` "Discord sunucuları
+- L166:   alınamadı." (`:835-842`).
+- L170:   geçersiz veya süresi dolmuş." (`:866-868`); an explicit `HTTPException` is re-raised as-is
+- L355:   (`🎙️ Özel Odalar`, type 4) (`:563-568`); `!=201` → `400` "Kategori
+- L356:   oluşturulamadı..." (`:569-570`). (2) Creates a hub voice channel (type 2)
+- L428:   `{"error":"Oda aktif değil veya silinmiş."}`; exception → `{"error": str(e)}`;
+- L431:   `:1260-1285`): If `payload.user_id != user_id`, `{"error":"Yetkisiz işlem."}`
+- L433:   (`:1272-1278`); no record → `{"error":"Ayarlar bulunamadı."}` (`:1280`).
+- L501:   No row → `{error:"Not bulunamadı."}`; not the owner and not the guild owner →
+- L531:   ID zaten kullanımda." (`:1845-1847`). Inserts into `custom_forms` + questions (+ roles for type 2),
+- L580:     Return `{status:"success", message:"Rank kartı başarıyla güncellendi."}` (`:2240`).
+- L615: uvicorn main:app yüklenir
+- L616:   → modül düzeyi: JWT_SECRET kontrolü (:226-229), .env yükleme (:113,
+- L617:     :215-221), CORS origin çözümü (:115), shared_db = Database() (:392)
+- L620:   → yield: istek kabulü
+- L621: kapanış → shared_db.close() (:69)
+- L627: Tarayıcı (CallbackPage)                         web/api/main.py
+- L636:               └─ gerekirse GET üye rolleri (bot tokenı)
+- L638:             access JWT (15dk) + refresh JWT (7g, sid) üret (:799-809)
+- L648:                                                   └─ yeni access + aynı sid'li refresh (:861)
+- L655: İstek (Bearer) → rate_limit_middleware (:196)
+- L656:                    [muaf yol/OPTIONS ise atla; değilse IP sayacı, 429 olabilir]
+- L657:                 → CORSMiddleware (preflight + origin kontrolü)
+- L661:                       ├─ allowed_guilds içinde mi? değilse 403
+- L665:                 → yazma route'unda ayrıca verify_write_access/owner_access kapısı
+- L676: Bot (ayrı süreç) ── kuyruğu okur, Discord işlemi yapar ──┘
+- L683: Rank komutu (bot) upload_tokens'a süresi sınırlı token yazar (bu modül dışı)
+- L684: Kullanıcı /upload/:token sayfasından dosya yükler
+- L685:   POST /api/upload-banner (JWT yok, form tokenı)
+- L686:     → token doğrula + tüket (:2156-2174) → dosya/magic-boyut kontrolleri
+- L687:     → Pillow ile 900x250 işle → foxy-bg/{user_id}.png kaydet (:2211-2214)
+
+### web-panel.md: 33 satir
+
+- L45: Kimlik doğrulama:
+- L48:   -> discord.com/api/oauth2/authorize (scope=identify guilds, S256) -> tarayıcı yönlendirmesi
+- L52: App.jsx:22 ilk render'da kumiho_token'ı okur -> token varsa GuildProvider + ana route'lar
+- L54: Guild bağlamı (GuildContext.jsx):
+- L55:   GET /guilds (:18) -> guilds[]; kayıtsızsa ilk guild aktif + localStorage kumiho_active_guild (:21-24)
+- L56:   GET /stats/{activeGuildId} (:35) -> guildPermission ('read' varsayılanı, :37, hata da :41)
+- L58:   changeGuild(id) (:79-82) -> state + storage; tüketiciler effect'leri yeniden çalıştırır
+- L60: Log akışı (asıl iş):
+- L64:   -> availableTags türetimi :85-112 (kullanıcı/admin/rol/kanal/kategori map'leri)
+- L65:   -> aynı prop paketi her log sayfasına: {logs, viewWindow, setViewWindow, globalRange,
+- L67: Her log sayfası:
+- L70:   -> satır label tıklaması -> onLabelClick -> LogSystemLayout.onUserClick
+- L71:   -> UserLookPanel modalı (L/LogSystemLayout.jsx:211-217)
+- L73: Yazma akışları (hepsi axios, header'ı config.js interceptor'ı ekler):
+- L83:   BannerUpload (fetch)  -> POST /upload-banner (FormData, token'lı, public)
+- L181:   'Bilinmeyen İşlem'}`); `relativeTime(ts)` (`:78-90`, if none `'Bilinmiyor'`);
+- L190:   if empty, DitherFox "Henüz kayıt yok" (`:218-224`).
+- L191: - **Missing evidence:** on fetch error `stats` stays null and the UI in every case shows "Defter açılıyor…"
+- L205: - "Ana Sayfaya Dön" hardcode `https://foxy-bot.duckdns.org` (`:70`).
+- L233:   if one fails, collective error ("Veriler yüklenirken bir hata oluştu.", `:165`).
+- L274:   response `res.json()` throws, generic "Sunucuya bağlanılamadı" (`:281-282`).
+- L295: Reducer (`:30-38`): grouping by `category_name` (if none "Genel Başvuru") → rows (`:44-49`)
+- L325: `katıldı/ayrıldı/Kamerasını açtı/…` substring (`:99-123`) — if the backend text changes it silently
+- L343: `kindOf/actionOf` (`:16-22`): create/add/oluşturuldu|eklendi → create; delete/remove/silindi →
+- L358: (`:62,67`). Combined chart (`:96-145`): row `(kanal,kullanıcı)`,
+- L424: (`:164,194,224`), "Gönder (Summon)" is visible to everyone. UI: card grid (`:188-239`),
+- L507:   (`:145-152`); `parseDetails(log) → content|"Mesajı Düzenledi:"+new_content|channel_name|
+- L534: - **HTTP:** `GET /voice_settings/{userId}` (`:24`, on error/empty `"{userName}'in Odası"`
+- L548: - **UI:** loading (`:87-93`), error (`:95-101`), capacity (`user_limit===0 ? "Sınırsız"`) +
+- L562: (`:10-22`); "Ana Panele Dön" full-page `<a href="/">` (`:53-55`). Caller:
+- L601: from `channelMap` `#ad` / "silinmiş kanal" (`:30-34`); `@&` → `roleMap` (`:35-39`); `@` →
+- L602: `@kullanıcı-{id[0:4]}` (`:40-42`). Context: `GuildContext.channelMap/roleMap` (`:5-7`).
+- L661: | `channelDisplayLabel(channel, {hashPrefix})` (`:19-24`) | if no name (or name==id) → "Bilinmeyen Kanal"; deleted+named → `Silinmiş kanal (<ad>)`; active → name or `# ad` |
+
+Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2811,L3270 (curly-quote/docstring alintilari), web-api L73-74,L165-166,L170,L356,L531 (cok satirli tirnakli hata metinleri), web-panel L181,L343 (inline-code icinde literal) — tamami alinti/literal gerekceli.
+
+
+- Tam pytest -q: 1681 passed, 7 skipped, 0 failed (docs-only, yeni fail yok).
