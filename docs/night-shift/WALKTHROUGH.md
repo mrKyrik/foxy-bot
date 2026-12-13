@@ -4541,3 +4541,5 @@ this log.
 - EMU-R6-P1 N2-step22-f-dot-dot-help: N2: double-dot slip (f..help) -> 2 new message(s), first bot reply id=m12
 
 - EMU-R6-P1 N2-step23-bare-help: N2: I skip the prefix entirely and just type the command word (help) -> 1 new message(s), first bot reply id=m13
+
+- EMU-R6-P1 N2-step24-trailing-space-only: N2: correct command with a trailing space only (f.help ) to isolate step18: was leading space the killer? -> 2 new message(s), first bot reply id=m15
