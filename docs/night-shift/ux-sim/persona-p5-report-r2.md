@@ -7,8 +7,8 @@ with the allowed surface: `SURFACE-tr.md` (current), the P5 section of `PERSONAS
 
 Method note: At the first step I did `git merge main` (I resolved the STATE.md conflict while keeping the lines from both
 sides; the merge commit is on this branch). In the working tree there was an old R2 draft, written before the fixes
-went into main; that draft said "yüzey
-değişmemiş" and was no longer valid, so I discarded it and re-ran this report from the current surface. The current surface differs from the R1 snapshot: the R1 file came from a single commit
+went into main; that draft said "surface
+unchanged" and was no longer valid, so I discarded it and re-ran this report from the current surface. The current surface differs from the R1 snapshot: the R1 file came from a single commit
 (114004b); now snapshot v2 commits sit on top of it (parented help
 headings, "Örnek sonuç (statik fixture)" lines, setup panel contents in Section 4).
 I re-ran every task I had got stuck on in R1 from the same surface, plus 2 variations.
@@ -36,11 +36,11 @@ On the `leaderboard xp` and `leaderboard voice` pages it says
 "En zengin üyeler listelendi."; that is, the wrong label removed in R1
 has come back inside the fixture. The sample result on the `suggest channel` page is
 "Öneriniz öneri kanalında paylaşıldı." — it says not that the channel has been set, but that a suggestion
-has been shared. Therefore in my scores I did not count the fixtures as "onay görüldü";
+has been shared. Therefore in my scores I did not count the fixtures as "confirmation seen";
 the measurable output RUBRIC asks for (the right choice + a confirmation/result text really for that job)
 is not in these templates. That my scores remain at the same numeric value as in R1 is
 for this reason; but my sticking points have narrowed, and the texts have improved. I wrote this
-individually in the table in the "değişen ne?" column.
+individually in the table in the "what changed?" column.
 
 My common starting assumptions are the same as in R1: a TR server, the #duyurular / #öneriler
 channels are my assumption, the bot does not say so.
@@ -77,7 +77,7 @@ Task record: Steps: 4 (optimal: 2) — deviation: 2 | Wrong path: 1 (panel; beca
 **Step-by-step trace:**
 1. In the Private Voice Rooms category there is a single line: "`f.[room-setup|oda|oda-kurulum]`: Özel ses odası sistemini kurar." The English summary in R1 has become Turkish.
 2. I also reached the same door from the setup main menu. The status summary states the starting point clearly: "Özel Ses Odaları: ⬜ Kurulu değil".
-3. In the sub-view I saw the selection controls: "🎙️ Oda Oluşturma (Hub) Kanalı Seç", "📁 Odaların Açılacağı Kategoriyi Seç", "💾 Kaydet [disabled]", "✨ Hızlı Kurulum". My R1 sticking point that "hangi düğmeye basacağım yazmıyor" has gone here: hub channel selection and the save flow are visible, Save is closed before the selection.
+3. In the sub-view I saw the selection controls: "🎙️ Oda Oluşturma (Hub) Kanalı Seç", "📁 Odaların Açılacağı Kategoriyi Seç", "💾 Kaydet [disabled]", "✨ Hızlı Kurulum". My R1 sticking point that "it does not say which button I will press" has gone here: hub channel selection and the save flow are visible, Save is closed before the selection.
 4. **Still stuck:** The distinction between the two paths is not in the text. Should I press "Hızlı Kurulum", or should I select a ready-made voice channel as the hub? The R1 sentence "an existing voice channel can be configured too" is not on the page at all this round; so the second path looks as if it has disappeared, but in my situation which one is right is not said in a single sentence.
 5. Sample result: "`room-setup` uygulandı; ses odası durumu güncellendi." Which channel is the hub and which channel members enter to open a room is not written; I saw no command-specific confirmation saying the setup is finished.
 
@@ -142,7 +142,7 @@ Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 inf
 **Step-by-step trace:**
 1. The listing line: "`giveaway list` - Bu sunucudaki aktif çekilişleri listeler." I wrote the command.
 2. **I got stuck:** There is no example of the list output. The sample result is again the same template: "Çekiliş başlatıldı; katılım için tepki bırakın." I cannot tell from the text whether the list shows the giveaway message number; I took the number from the giveaway message itself.
-3. The ending line: "`giveaway end` - Aktif bir çekilişi erken bitirir." The usage this round is in a single form: "`/giveaway end <message_id>`". The R1 contradiction of "bir yerde zorunlu, bir yerde köşeli parantez" has gone; I found no second line on the page saying `[message_id]`.
+3. The ending line: "`giveaway end` - Aktif bir çekilişi erken bitirir." The usage this round is in a single form: "`/giveaway end <message_id>`". The R1 contradiction of "required in one place, in square brackets in another" has gone; I found no second line on the page saying `[message_id]`.
 4. I wrote the command with the message number. Result text showing that the winner was announced is again absent: the sample result on the end page is also "Çekiliş başlatıldı; katılım için tepki bırakın." and a scan of the whole text for a line announcing a winner gives no result (only in `reroll` explanations does "kazanan seçer" appear).
 
 **Result — Partial (1/2).** Same score as in R1; the parameter contradiction is gone, list output and winner message are still absent.
@@ -160,7 +160,7 @@ Task record: Steps: 3 (optimal: 2) — deviation: 1 | Wrong path: 0 | With 0 inf
 **Starting point:** I assume I have opened a channel named #öneriler; I want suggestions to go there.
 
 **Step-by-step trace:**
-1. The help line now states the distinction in a single sentence: "`f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar." My R1 sticking point that "aynı komut bazen gönderir bazen panel açar" has gone.
+1. The help line now states the distinction in a single sentence: "`f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar." My R1 sticking point that "the same command sometimes sends, sometimes opens a panel" has gone.
 2. I also saw the setup path: in the sub-view "💡 Önerilerin Atılacağı Kanalı Seç" and "💾 Kaydet [disabled]".
 3. I selected the channel setting line: "`suggest channel` - Önerilerin gönderileceği kanalı ayarlar." Usage: "`/suggest channel [channel]`".
 4. **I hesitated:** `[channel]` is in square brackets; whether it also works without a channel and whether a dialog opens is not clear. I selected my channel.
@@ -182,10 +182,10 @@ Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 inf
 
 **Step-by-step trace:**
 1. On the help Development and Economy page, the line is now consistent: "`f.leaderboard`: XP ve ses süresi liderlik tablolarını gösterir: /leaderboard xp veya /leaderboard voice". The tour text says the same thing too: "`/leaderboard xp`: Sunucunun XP liderlik tablosu."
-2. I saw that the richest members table is now in a separate command: "`wallet leaderboard` - Sunucunun en zengin üyelerini listeler." My R1 sticking point that "aynı ad üç yerde üç anlam" has gone at the main label level. Sub-command explanations are still in English but what they are can be understood from the line above: "`leaderboard xp` - Show the XP leaderboard."
+2. I saw that the richest members table is now in a separate command: "`wallet leaderboard` - Sunucunun en zengin üyelerini listeler." My R1 sticking point that "the same name has three meanings in three places" has gone at the main label level. Sub-command explanations are still in English but what they are can be understood from the line above: "`leaderboard xp` - Show the XP leaderboard."
 3. I typed `/leaderboard xp`.
 4. **I got stuck:** Sample result: "En zengin üyeler listelendi." This is not the XP table I wanted; the fixture carries the old wrong label. There is still no example of the table itself: names, ranks, points never appear in the text.
-5. I cannot name the first members in the list because there is no list in front of me. A task criterion was "listedeki ilk üyeleri söyleyebilmek"; I could not verify this from the text.
+5. I cannot name the first members in the list because there is no list in front of me. A task criterion was "being able to name the first members in the list"; I could not verify this from the text.
 
 **Result — Failed (0/2).** Same score as in R1; the label contradiction got fixed but because of the table output (and the fixture wrong label) the measurable result still cannot be verified.
 Task record: Steps: 2 (optimal: 1) — deviation: 1 | Wrong path: 0 | With 0 information: Partial — which table is which is now clear; the table output format/content is not in the text, the fixture describes the wrong table.
@@ -246,7 +246,7 @@ Task record: Steps: 3 (optimal: 2) — deviation: 1 | Wrong path: 0 | With 0 inf
 | V1: P5-1 panel variant | — | 1 Partial | The panel path cannot be walked from the text; fields are on no screen, it was completed from the direct command by returning. |
 | V2: P5-2 setup variant | — | 1 Partial | Menu status and controls are visible; what Quick Setup does in this system is not in the text, there is no finishing confirmation. |
 
-**Main tasks total: 6 / 14 = %43 (same number as in R1).** Variations additionally: 2 / 4.
+**Main tasks total: 6 / 14 = 43% (same number as in R1).** Variations additionally: 2 / 4.
 
 That number staying the same does not mean nothing got fixed: 2 of the 3 contradictions in R1
 (form olustur, leaderboard) got fixed, the `giveaway end` parameter became consistent,

@@ -1,14 +1,14 @@
 # P5 Persona Report — Round 3 (Event Manager, TR, power user)
 
 I am P5: the event manager who sets up giveaways, custom voice rooms, forms, and level rewards.
-In Round 3 as well I did not look at the source code (Commands/, core/, main.py, tests/ were not opened). I worked only with the permitted surface: `SURFACE-tr.md` (current v3), the P5 section of `PERSONAS.md`, my own report from R2 (`persona-p5-report-r2.md`), and `RUBRIC.md`. I scored with RUBRIC; as in R2, I evaluated the fixtures with the rule "içerik doğruysa onay sayarım, yanlış/yoksa saymam" and quoted this task by task.
+In Round 3 as well I did not look at the source code (Commands/, core/, main.py, tests/ were not opened). I worked only with the permitted surface: `SURFACE-tr.md` (current v3), the P5 section of `PERSONAS.md`, my own report from R2 (`persona-p5-report-r2.md`), and `RUBRIC.md`. I scored with RUBRIC; as in R2, I evaluated the fixtures with the rule "if the content is correct I count it as confirmation, if it is wrong/absent I do not count it" and quoted this task by task.
 
 Method note: In the first step I ran `git merge main` (I resolved the STATE.md conflict while keeping both sides' lines; the merge commit is on this branch). The current surface differs from v2: in snapshot v3, (1) the result fixtures are command-specific with correct content (the first-token/cog template fallback is gone), (2) panel interiors are rendered in Section 4, (3) every command page has the "`<>` zorunlu, `[]` isteğe bağlı; boş bırakınca seçim/kullanım paneli
 açılır" legend, plus field describes and Choice values on the slash line, and (4) "Kayıt sonrası örnek" closings are visible in the setup subviews. I re-ran all 7 tasks I got stuck on / left Partial in R2 from the same surface, plus 2 new variations (those I had not run in previous rounds: P5-5 reroll and the P5-3 role selection form).
 
 ## The big picture of Round 3 (honest summary)
 
-The dominant reason for getting stuck in R2 — "örnek sonuç yanlış komutu anlatıyor" — has largely disappeared in this round. Quotes:
+The dominant reason for getting stuck in R2 — "the sample result describes the wrong command" — has largely disappeared in this round. Quotes:
 
 - `giveaway end`: "**🎊 ÇEKİLİŞ SONA ERDİ** - Ödül: **Nitro** - Kazanan(lar): <@1003>
   - Katılımcı Sayısı: 12 - 🎉 Tebrikler <@1003>! **Nitro** çekilişini kazandınız!"
@@ -29,7 +29,7 @@ The dominant reason for getting stuck in R2 — "örnek sonuç yanlış komutu a
   **Hub Kanalı:** <#2001> **Kategori:** <#2002>" (In R2 the path-branch sentence was only on the direct command panel, and there was no closing.)
 
 Two characteristic gaps remain: (1) the `form olustur` page still has no example result at all
-— the field formats are resolved, but a "form bitti/sorum kaydedildi" closing is not in the text;
+— the field formats are resolved, but a "form finished/question saved" closing is not in the text;
 (2) two detail pages ( `giveawaypanel`, `room-setup` ) still print a generic fixture
 ("`giveawaypanel` çalıştırıldı; sonuç gösterildi." / "`room-setup` çalıştırıldı;
 sonuç gösterildi.") — in this round the tasks could only be completed via the panel/post-registration screens in Section 4. Also the `leaderboard` sub-summaries are still in English
@@ -72,8 +72,8 @@ Task record: Steps: 3 (optimal: 3) — deviation: 0 | Wrong path: 0 | With 0 inf
 3. I saw the "🎙️ Oda Oluşturma (Hub) Kanalı Seç" and "📁 Odaların Açılacağı Kategoriyi Seç" controls ("💾 Kaydet [disabled]" closed before selection).
 4. I selected my channel and pressed Save. The post-registration example was in front of me: "✅ Özel kurulum tamamlandı! **Hub Kanalı:** <#2001> **Kategori:** <#2002>".
 
-My path-branch hang-up from R2 (in V2, "Hızlı Kurulum'un bu sistemde ne yaptığını
-söyleyen cümle yok") is gone; the correct-path sentence is now in this view. Remaining friction:
+My path-branch hang-up from R2 (in V2, "there is no sentence saying what Quick Setup does in
+this system") is gone; the correct-path sentence is now in this view. Remaining friction:
 the direct `room-setup` detail page's fixture is still generic — the closing can only be read from the post-registration screen on the setup
 path. This is a deficiency tied to path choice;
 via the setup path the task criterion is fully met, the genericness on the detail page went on record as friction
@@ -128,11 +128,11 @@ Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 inf
 
 **My step-by-step trace:**
 1. I said: "`giveaway list` - Bu sunucudaki aktif çekilişleri listeler." The list now shows the message number: "**🎊 Aktif Sunucu Çekilişleri** - Kanal: <#2001> - Bitiş: örnek tarih - `Mesaj ID: 88001` - Kazanan: 1".
-2. On the ending page the source of the number is also written: "`message_id`: Zorunlu. Mesaj ID başlatma onayından veya /giveaway list'ten alınır (yazarken öneriler görünür)". My hang-up from R2, "numarayı nereden alacağım", is gone with this sentence.
+2. On the ending page the source of the number is also written: "`message_id`: Zorunlu. Mesaj ID başlatma onayından veya /giveaway list'ten alınır (yazarken öneriler görünür)". My hang-up from R2, "where will I get the number from", is gone with this sentence.
 3. I ended it with "`/giveaway end <message_id>`". The result text is correct in this round: "**🎊 ÇEKİLİŞ SONA ERDİ** - Ödül: **Nitro** - Kazanan(lar): <@1003> - Katılımcı Sayısı: 12 - 🎉 Tebrikler <@1003>! **Nitro** çekilişini kazandınız!"
 
 Confirmation step: the surface shows no separate confirmation dialog; the command directly produces a result.
-The criterion's "onay adımını geçti (veya onay gerekmediğini gördü)" branch is met this way
+The criterion's "passed the confirmation step (or saw that no confirmation was needed)" branch is met this way
 — the result message itself is in front of me.
 
 **Result — Completed (2/2).** R2: Partial → R3: Completed.
@@ -217,7 +217,7 @@ Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 inf
 | Task | R1 score | R2 score | R3 score | What changed? |
 |---|---|---|---|---|
 | P5-1 Starting a giveaway | 1 Partial | 1 Partial | **2 Completed** | The panel interior became visible in Section 4 (Duration/Prize fields, ✅ Confirm). The square-bracket legend + empty-note arrived. The start fixture contains the real giveaway message. Remaining friction: the `giveawaypanel` detail fixture is generic. |
-| P5-2 Custom voice room | 1 Partial | 1 Partial | **2 Completed** | Two path sentences + post-registration ✅ (Hub/Category) arrived in the setup view. My "yol ayrımı yok" hang-up in R2 V2 is gone. Remaining: the `room-setup` detail fixture is generic. |
+| P5-2 Custom voice room | 1 Partial | 1 Partial | **2 Completed** | Two path sentences + post-registration ✅ (Hub/Category) arrived in the setup view. My "no path distinction" hang-up in R2 V2 is gone. Remaining: the `room-setup` detail fixture is generic. |
 | P5-3 Creating a form | 1 Partial | 1 Partial | 1 Partial | The `form_id` describe and the `form_turu` Choices arrived, the fields are now clear. But there is still no example result/closing on the page at all; that is why the score did not budge. |
 | P5-4 Level reward role | 1 Partial | 1 Partial | **2 Completed** | The describes are in Turkish, the empty-note arrived, the fixture says "Rol Ödülü Tanımlandı". The role hierarchy warning is still absent (off-criterion friction). |
 | P5-5 Ending a giveaway early | 1 Partial | 1 Partial | **2 Completed** | The list fixture prints `Mesaj ID: 88001`; the `message_id` describe states the ID source; the end fixture announces the winner. |
@@ -226,7 +226,7 @@ Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | With 0 inf
 | V1: P5-5 reroll variant (new in R3) | — | — | 2 Completed | New winner in a finished giveaway: the ID source is in the describe, the fixture shows the new winner. |
 | V2: P5-3 role selection form variant (new in R3) | — | — | 1 Partial | The type/hedef_roller/hedef_kanal fields are clear; the role ID format is unclear, there is no form closing. |
 
-**Main tasks total: R3 = 13 / 14 = %93 (R1: 6/14 %43 → R2: 6/14 %43 → R3: 13/14 %93).** The variations separately: 3 / 4.
+**Main tasks total: R3 = 13 / 14 = 93% (R1: 6/14 43% → R2: 6/14 43% → R3: 13/14 93%).** The variations separately: 3 / 4.
 
 The jump in the number in this round is because the dominant cause in R2 (wrong-content/generic fixtures
 and invisible panel interiors) really has been removed by harness v3 + the relevant text fixes;

@@ -2,7 +2,7 @@
 
 **Date + Time:** 2026-12-11 12:12 (Asia/Istanbul)
 **Scope:** `core/database.py`, Oracle Autonomous Database connection pool, `channel_cache` / `user_cache` / `roles` / `user_current_roles` caches, soft-delete (`deleted_at`), log name snapshot, all tables queried in the repo and their observed columns.
-**Method:** This document was written by reading code only; every claim has been verified with a `dosya:satır` reference. No code was changed (only this `.md` was added). Column lists were derived from `INSERT` / `UPDATE` / `MERGE` statements — **not** from `CREATE TABLE` definitions — because there is no schema-building `CREATE TABLE` / migration infrastructure in the repo (see §3 and §9). The full set of columns in the DB for tables read with `SELECT *` cannot be known from this repo.
+**Method:** This document was written by reading code only; every claim has been verified with a `file:line` reference. No code was changed (only this `.md` was added). Column lists were derived from `INSERT` / `UPDATE` / `MERGE` statements — **not** from `CREATE TABLE` definitions — because there is no schema-building `CREATE TABLE` / migration infrastructure in the repo (see §3 and §9). The full set of columns in the DB for tables read with `SELECT *` cannot be known from this repo.
 
 ---
 
@@ -28,51 +28,51 @@ Core design decisions:
 ## 2. Data flow diagram (text)
 
 ```
-ACILIS
+STARTUP
   bot:  main.py:823-824  Database() -> init(ensure_schema=True)
                             -> create_pool_async(min=2,max=20,increment=2, ...)   core/database.py:205-215
                             -> _ensure_channel_cache_columns()  (deleted_at ALTER, idempotent)  :218-219,230-240
-  api:  web/api/main.py:48 (lifespan) shared_db.init()  -> ayni ALTER ikinci kez denenir  :52-56
-  kapanis: bot main.py:832 / api web/api/main.py:69  -> Database.close()  core/database.py:242-257
+  api:  web/api/main.py:48 (lifespan) shared_db.init()  -> the same ALTER is attempted a second time  :52-56
+  shutdown: bot main.py:832 / api web/api/main.py:69  -> Database.close()  core/database.py:242-257
 
-BOT YAZMA YOLU (komutlar + olaylar)
+BOT WRITE PATH (commands + events)
   Commands/*, Events/*, main.py
     -> bot.db.execute/fetchone/fetchall/executemany(query, *args)     core/database.py:357-396
          -> _translate_query(query)                                  :259-355  (?->:n, LIMIT->FETCH FIRST, MERGE/PLSQL)
-         -> pool.acquire() -> cursor.execute -> conn.commit()        (execute/executemany'de commit var)
-    -> bot.db.update_*_cache(...) / log_*_event(...)                  :402-622  (ozgul SQL, cogunlukla hata yutulur)
+         -> pool.acquire() -> cursor.execute -> conn.commit()        (commit present in execute/executemany)
+    -> bot.db.update_*_cache(...) / log_*_event(...)                  :402-622  (specific SQL, errors mostly swallowed)
 
-ONBELLEK SENKRONU
+CACHE SYNC
   on_ready -> bg_sync_cache()  main.py:554-569
-      her guild: update_role_cache (roller) -> bulk_sync_channel_cache (kanallar)
-                 -> update_user_cache (uyeler: ad+avatar)
-  olay aninda: kanal olustur/sil/yeniden-adlandir  main.py:640,655,666 ; Events/server.py:78,151
-               uye katil/ayril/rol degis           Events/members.py:202,245 ; Events/voice.py:37-38,73,86,132-133
-               rol senkron komutu                   Commands/role_sync.py:50,54,65
+      every guild: update_role_cache (roles) -> bulk_sync_channel_cache (channels)
+                 -> update_user_cache (members: name+avatar)
+  at event time: channel create/delete/rename  main.py:640,655,666 ; Events/server.py:78,151
+               member join/leave/role change   Events/members.py:202,245 ; Events/voice.py:37-38,73,86,132-133
+               role sync command                  Commands/role_sync.py:50,54,65
 
-SOFT-DELETE YASAM DONGUSU
-  kanal silinir -> mark_channel_deleted() veya main.py:655 dogrudan UPDATE
+SOFT-DELETE LIFECYCLE
+  channel deleted -> mark_channel_deleted() or a direct UPDATE in main.py:655
                    SET deleted_at=SYSTIMESTAMP ... AND deleted_at IS NULL   (idempotent)
-  toplu sync   -> bulk_sync_channel_cache: listede olmayan kanallara ayni UPDATE  core/database.py:550-561
-  kanal geri gelir (ayni ID) -> update_channel_cache MERGE'i deleted_at=NULL yapar  :533  (diriltme/resurrection)
-  satir hic hard-delete edilmez
+  bulk sync    -> bulk_sync_channel_cache: the same UPDATE for channels not in the list  core/database.py:550-561
+  channel comes back (same ID) -> the update_channel_cache MERGE sets deleted_at=NULL  :533  (resurrection)
+  a row is never hard-deleted
 
-LOG AKISI (db_event_logs)
-  olay -> log_db_event(guild, event, setting_key, user, details, channel_id=None)  :423-472
-            1) db_log_settings sateri yoksa INSERT OR IGNORE ile olustur; varsa setting_key!=1 ise ERKEN DON
-            2) channel_id + dict details + channel_name yoksa: channel_cache'ten adi cek, details'e gom (snapshot)  :450-454
-            3) details dict ise json.dumps, degilse str()  :457
-            4) INSERT INTO db_event_logs ... SYSTIMESTAMP  (hata loglanir, yutulur)  :460-472
-  toplu yol: log_db_events_bulk(events)  :474-506  (ayni snapshot, executemany ile tek INSERT)
-  okuma: web/api/main.py:1077-1117  LEFT JOIN channel_cache/user_cache/roles
-            JOIN bos ise details["channel_name"] snapshot'i; ikisi de yoksa channel_deleted=1
+LOG FLOW (db_event_logs)
+  event -> log_db_event(guild, event, setting_key, user, details, channel_id=None)  :423-472
+            1) if there is no db_log_settings row, create it with INSERT OR IGNORE; if there is one and setting_key!=1, RETURN EARLY
+            2) if there is no channel_id + dict details + channel_name: fetch the name from channel_cache, embed it in details (snapshot)  :450-454
+            3) if details is a dict, json.dumps; otherwise str()  :457
+            4) INSERT INTO db_event_logs ... SYSTIMESTAMP  (errors are logged and swallowed)  :460-472
+  bulk path: log_db_events_bulk(events)  :474-506  (same snapshot, a single INSERT with executemany)
+  read: web/api/main.py:1077-1117  LEFT JOIN channel_cache/user_cache/roles
+            if the JOIN is empty, the details["channel_name"] snapshot; if neither exists, channel_deleted=1
 
-WEB API OKUMA YOLU
+WEB API READ PATH
   endpoint -> get_db_connection()  web/api/main.py:543-553
-                havuz kapaliysa shared_db.init(ensure_schema=False) (DDL yok), sonra pool.acquire()
-                hata -> AsyncOracleConnection(None, None) doner (cagiran None kontrolu yapmali)
+                if the pool is closed, shared_db.init(ensure_schema=False) (no DDL), then pool.acquire()
+                error -> returns AsyncOracleConnection(None, None) (the caller must check for None)
             -> AsyncOracleCursor.execute: shared_db._translate_query + cursor.execute  :408-420
-            -> fetchone/fetchall -> DBRow(cols, row)  :422-444 (hata -> None/[] + print)
+            -> fetchone/fetchall -> DBRow(cols, row)  :422-444 (error -> None/[] + print)
 ```
 
 ---
@@ -247,7 +247,7 @@ Generic `execute/fetchone/fetchall` are used heavily on the bot side; `executema
 
 Queries are written in the SQLite dialect; the translator touches only **code segments** (literals/identifiers/comments are preserved, §4.1 segment helpers). Order:
 
-1. **LIMIT → FETCH FIRST** (275-282): `LIMIT <sayı>` → `FETCH FIRST <sayı> ROWS ONLY`; `LIMIT ?` → `FETCH FIRST ? ROWS ONLY`.
+1. **LIMIT → FETCH FIRST** (275-282): `LIMIT <number>` → `FETCH FIRST <number> ROWS ONLY`; `LIMIT ?` → `FETCH FIRST ? ROWS ONLY`.
 2. **`elif` chain** (287, 312, 316) — only one of the three branches is entered:
    - `INSERT OR REPLACE INTO t (cols) VALUES (vals)` → `MERGE INTO` (288-309). If the PK is not in `TABLE_PRIMARY_KEYS`, the **first column** is assumed (294). In WHEN MATCHED, columns other than the PK are updated; if there is no column to update, the matched_clause stays empty.
    - `INSERT OR IGNORE INTO ...` → `BEGIN INSERT ...; EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL; END;` (313).
@@ -384,7 +384,7 @@ Channel-less `log_db_event` calls (e.g. `Events/server.py:62-234`, `Events/invit
 The only working example is `core/database.py:230-240`; copy the pattern:
 
 1. Add it to the `Database.init(ensure_schema=True)` path so it is attempted once at startup (or on the web side in lifespan, `web/api/main.py:48-56`).
-2. SQL: `ALTER TABLE <tablo> ADD (<kolon> <tip>)` — Oracle parenthesized form; do not use the `ADD COLUMN` / `TEXT` SQLite forms (the faulty example at `web/api/main.py:1556`).
+2. SQL: `ALTER TABLE <table> ADD (<column> <type>)` — Oracle parenthesized form; do not use the `ADD COLUMN` / `TEXT` SQLite forms (the faulty example at `web/api/main.py:1556`).
 3. Swallow the error, but only for ORA-00955 / `already exists`; log other errors, do not raise them (so the rest of init continues). Remember that tests use `ensure_schema=False` — column tests require a live DB.
 4. While something reads the column, first consider the no-write path (fallback): the legacy fallbacks in the web API (`web/api/main.py:1091-1096`, `:1155-1160`, `:1199-1204`) are examples of this pattern.
 

@@ -48,13 +48,13 @@ The evaluator marks this test separately for each task; even if the persona fail
 ## Task record form (one copy per task)
 
 ```
-Görev:      P3-1
-Puan:       2 / 1 / 0 — Tamamlandı / Kısmi / Başarısız
-Adımlar:    N (optimal: M) — sapma: N-M
-Yanlış yol: K — [kısa liste]
-Takılma:    yok / <adım no>: "<personanın cümlesi>" | ekran alıntısı: "<...>"
-0 bilgiyle: Evet / Kısmen / Hayır — <eksik bilgi, varsa>
-Kanıt:      <kriteri karşılayan onay/sonuç metninden alıntı>
+Task:       P3-1
+Score:      2 / 1 / 0 — Completed / Partial / Failed
+Steps:      N (optimal: M) — deviation: N-M
+Wrong path: K — [short list]
+Stuck:      none / <step no>: "<the persona's sentence>" | screen quote: "<...>"
+With 0 knowledge: Yes / Partially / No — <missing information, if any>
+Evidence:   <quote from the confirmation/result text meeting the criterion>
 ```
 
 ## Persona total and interpretation thresholds

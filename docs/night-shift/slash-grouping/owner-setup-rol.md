@@ -102,19 +102,19 @@ in the final plan a net −3 slots (below), and the `/help` + `/tur` additions t
 Proposed structure (final):
 
 ```
-/owner   (hybrid_group; cog_check bot sahibi korunur)
+/owner   (hybrid_group; the bot-owner cog_check is preserved)
 ├── eco-give     target:<Member> amount:<int>        ← givemoney
 ├── eco-take     target:<Member> amount:<int>        ← takemoney
 └── ban          target:<Member> system:<eco|bot> action:<ban|unban>
                                                      ← ecoban + ecounban + botban + botunban (4→1)
 
-/sync   (olduğu gibi üst düzey kalır — bkz. §4)
+/sync   (stays at the top level as-is — see §4)
 
-/setup  (hybrid_command olur; kumiho_check("owner") korunur)
-└── sync-roles   (parametresiz alt komut)               ← sync_roles
+/setup  (becomes a hybrid_command; kumiho_check("owner") is preserved)
+└── sync-roles   (parameterless subcommand)               ← sync_roles
 
-/help   (REVİZE: mevcut MyHelp paneline bağlı slash; f.help prefix kalır)        ← help (+1 slot)
-/tur    (mevcut HelpTourView paneline bağlı slash; f.tur prefix kalır)           ← tur (+1 slot)
+/help   (REVISED: slash bound to the existing MyHelp panel; f.help prefix stays)        ← help (+1 slot)
+/tur    (slash bound to the existing HelpTourView panel; f.tur prefix stays)           ← tur (+1 slot)
 ```
 
 - `/owner ban` choices: `system` (eco/bot) and `action` (ban/unban) — the bodies of the 4 commands are already in the same

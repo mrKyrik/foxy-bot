@@ -53,7 +53,7 @@ channels are my assumption; the bot does not say this.
    signature "`f.level [reward_remove|remove_reward] [level]`", "`level`: Ödülü
    kaldırılacak seviye".
 3. This time the page ends with a closing: "**Rol Ödülü Kaldırıldı** - Seviye **10**
-   için tanımlı rol ödülü silindi." My sticking point in R4, "sayfa describe ile bitiyor"
+   için tanımlı rol ödülü silindi." My sticking point in R4, "the page ends with the describe list"
    is gone; I no longer have to re-check the list.
 
 **Result — Completed (2/2).** R4: Partial → R5: Completed.
@@ -115,7 +115,7 @@ command and can read on the page that the operation is finished.
    (veya aynı seviyede); bot bu rolü veremediği için ödül kaydedilmedi.
    Daha alçak bir rol seç." It had zero hits since R2 (three rounds); now, at the moment of error, the user can read why they were rejected and what to do next.
 
-**Result:** Partly closed. The error-moment text exists; upfront information (before choosing the role, the "botun üstündeki rol verilemez" note) is still missing on the `reward_add` page.
+**Result:** Partly closed. The error-moment text exists; upfront information (before choosing the role, the "a role above the bot cannot be granted" note) is still missing on the `reward_add` page.
 The main P5-4 task score did not change (the registration confirmation was already there); I recorded it
 as friction.
 

@@ -10,11 +10,11 @@ both sides). I did not open the source code (`Commands/`, `core/`, `main.py`,
 (`SURFACE-tr.md`, current v3), my P1 tasks in PERSONAS.md, my own
 Run 2 report (`persona-p1-report-r2.md`) and the RUBRIC.
 
-Summary: **Of the 5 tasks that remained Kısmi in R2, 3 became Tamamlandı, 2 remained
-Kısmi, and 0 remained Başarısız.** The two variations from Run 2 (claiming the
+Summary: **Of the 5 tasks that remained Partial in R2, 3 became Completed, 2 remained
+Partial, and 0 remained Failed.** The two variations from Run 2 (claiming the
 daily reward a second time, looking at a friend's level) were also briefly
-rechecked from the same surface. Per instructions, tasks P1-2 (Tamamlandı in
-Run 2) and P1-6 (Tamamlandı in Run 1) were not rerun; their scores are
+rechecked from the same surface. Per instructions, tasks P1-2 (Completed in
+Run 2) and P1-6 (Completed in Run 1) were not rerun; their scores are
 carried over (on the v3 surface the `/work` sample result and the Turkish
 help opening are preserved:
 "`/work` … Mesainizden **+120** coin kazandınız.",
@@ -38,7 +38,7 @@ help opening are preserved:
    `/` yazıp komutları kendin dene; takıldığın yerde `f.help` yardımına
    bakabilirsin."
 
-**Result: Tamamlandı (2).** Steps: 8 (optimal: 8) — language selection 1, category
+**Result: Completed (2).** Steps: 8 (optimal: 8) — language selection 1, category
 selection 1, Next 5, Finish Tour 1. Wrong path: 0. Sticking point: none.
 **Difference from Run 2:** In Run 2 there was a finish button, but the closing
 text to be seen when pressed was not on the surface; the criterion's
@@ -60,7 +60,7 @@ With zero prior knowledge: Yes.
 3. I chose to type and send `/wallet`; I read the amount from the screen: wallet
    1.250, bank 750, total 2.000.
 
-**Result: Tamamlandı (2).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Completed (2).** Steps: 2 (optimal: 2). Wrong path: 0.
 Sticking point: none.
 **Difference from Run 2:** In Run 2 the description said "Cüzdan ve banka bakiyesini"
 while the sample result was a single line ("Bakiye: **1.250** coin") and the subcommand
@@ -82,7 +82,7 @@ With zero prior knowledge: Yes.
 2. Detail page: "Bir üyenin seviye kartını gösterir." Sample result:
    "**⭐ Seviye kartı** — alex — Seviye 4, XP 320/500".
 
-**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 2 (optimal: 2). Wrong path: 0.
 **Difference from Run 2:** None; the sample card is the same.
 **Where I got stuck:** The criterion also wants "the amount remaining to the next level".
 The card says "XP 320/500" but I have to calculate the remainder (180) myself;
@@ -105,7 +105,7 @@ With zero prior knowledge: Partially — the remaining XP is not written on the 
    "**💸 Ödeme gönderildi** — Belirtilen miktar karşı tarafa aktarıldı."
 3. I assumed I filled in the recipient and amount fields (I tried typing 12 coin).
 
-**Result: Kısmi (1).** Steps: 3 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 3 (optimal: 2). Wrong path: 0.
 **Improvement:** Field explanations were added; even if not by a sentence, I now understand
 the order from the labels.
 **Where I got stuck:** (a) What the criterion measures is reaching the confirmation step; on the surface
@@ -129,7 +129,7 @@ contradicting the usage line.
    (`ID: fishing_rod`) — Steel Pickaxe ⛏️ — 2.000 coin (`ID: pickaxe`) —
    Gold Bank Card 💳 — 3.000 coin (`ID: bank_card`)".
 
-**Result: Tamamlandı (2).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Completed (2).** Steps: 2 (optimal: 2). Wrong path: 0.
 Sticking point: none (buying is not part of this task's criterion).
 **Difference from Run 2:** In Run 2 the sample result was only the sentence "Eşya listesi gösterildi;
 satın almak için paneli kullanın.", and I could not see the list.
@@ -141,12 +141,12 @@ With zero prior knowledge: Yes.
 
 ## Quick recheck of the Run 2 variations
 
-**V-1 (P1-2 variation, second `/daily` the same day): Kısmi (1)** — what was fixed +
+**V-1 (P1-2 variation, second `/daily` the same day): Partial (1)** — what was fixed +
 what remains is the same: the wait error is now written with a single bold marker as
 "**37 saniye**" (in Run 2 "****37 saniye****" appeared raw); but the `/daily`
 sample result still says "- **+500** coin hesabınıza eklendi. **Yarın tekrar
 gelin!**". The contradiction "Tomorrow, or in 37 seconds?" persists.
-**V-2 (P1-4 variation, a friend's level): Kısmi (1)** — the `/rank`
+**V-2 (P1-4 variation, a friend's level): Partial (1)** — the `/rank`
 parameter explanation has cleared up ("`member`: Seviye kartı gösterilecek üye
 (boşsa siz)"), but the sample card is still always the same person:
 "alex — Seviye 4, XP 320/500"; the remaining XP still is not written.
@@ -168,7 +168,7 @@ depositing was never tried.
 3. I waited for the result; there is no sample result on the deposit page. I could not see
 a screen text to verify "Was it deposited, and what is my new balance?"
 
-**Result: Kısmi (1).** Steps: 3 (optimal: 3). Wrong path: 0.
+**Result: Partial (1).** Steps: 3 (optimal: 3). Wrong path: 0.
 **Where I got stuck:** (a) There is no result sample — I reached the deposit surface and
 filled in the parameter, but I could not see that the operation finished / the new balance.
 (b) "half" inside "all veya half" is English; on my phone I hesitated — "does it mean half?" —
@@ -195,7 +195,7 @@ was never tried.
    ("Fishing Rod") and `ID: fishing_rod`; the buy parameter says `[esya]`
    but does not say whether it is the ID or the name.
 
-**Result: Kısmi (1).** Steps: 3 (optimal: 3). Wrong path: 0 (I did not send a wrong
+**Result: Partial (1).** Steps: 3 (optimal: 3). Wrong path: 0 (I did not send a wrong
 command; I hesitated).
 **Where I got stuck:** (a) At the top of the Buy page it says "Sözdizimi Biçimi:
 `f.buy`"; on my phone I hesitated — "Do I type `f.buy` or `/market buy`?"
@@ -209,17 +209,17 @@ With zero prior knowledge: Partially — the product identifier and the result/c
 
 | Task | Run 1 | Run 2 | Run 3 (this run) | What changed |
 |---|---|---|---|---|
-| P1-1 Tour | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | The closing text arrived: "**🎉 Tur tamam!** Tüm kategorileri gördün…" |
-| P1-2 First money | 1 Kısmi | 2 Tamamlandı | — (not rerun) | The `/work` sample result is preserved ("+120 coin") |
-| P1-3 Balance | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | Wallet/Bank/Total on three lines; no wrong copy line in the subcommands |
-| P1-4 Level | 1 Kısmi | 1 Kısmi | 1 Kısmi | The sample card is the same ("Seviye 4, XP 320/500"); the remaining XP still is not written (no "kalan" on the surface) |
-| P1-5 Sending | 1 Kısmi | 1 Kısmi | 1 Kısmi | Field explanations arrived; a confirmation step example is still missing |
-| P1-6 Help | 2 Tamamlandı | — (not rerun) | — (not rerun) | The Turkish opening is preserved |
-| P1-7 Shop | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | The product list arrived (name + price + ID) |
-| V-1 daily-cooldown | — | 1 Kısmi | 1 Kısmi | "**37 saniye**" was fixed with a single bold marker; the "Yarın tekrar gelin!" contradiction persists |
-| V-2 friend's level | — | 1 Kısmi | 1 Kısmi | The parameter explanation is clear ("boşsa siz"); the sample is always "alex", no remainder |
-| NV-1 depositing to the bank | — | — | 1 Kısmi | New: the parameter exists ("sayı, all veya half"), there is no result sample |
-| NV-2 buying a product | — | — | 1 Kısmi | New: the product/ID list exists, there is no buy result/confirmation |
+| P1-1 Tour | 1 Partial | 1 Partial | **2 Completed** | The closing text arrived: "**🎉 Tur tamam!** Tüm kategorileri gördün…" |
+| P1-2 First money | 1 Partial | 2 Completed | — (not rerun) | The `/work` sample result is preserved ("+120 coin") |
+| P1-3 Balance | 1 Partial | 1 Partial | **2 Completed** | Wallet/Bank/Total on three lines; no wrong copy line in the subcommands |
+| P1-4 Level | 1 Partial | 1 Partial | 1 Partial | The sample card is the same ("Seviye 4, XP 320/500"); the remaining XP still is not written (no "kalan" on the surface) |
+| P1-5 Sending | 1 Partial | 1 Partial | 1 Partial | Field explanations arrived; a confirmation step example is still missing |
+| P1-6 Help | 2 Completed | — (not rerun) | — (not rerun) | The Turkish opening is preserved |
+| P1-7 Shop | 1 Partial | 1 Partial | **2 Completed** | The product list arrived (name + price + ID) |
+| V-1 daily-cooldown | — | 1 Partial | 1 Partial | "**37 saniye**" was fixed with a single bold marker; the "Yarın tekrar gelin!" contradiction persists |
+| V-2 friend's level | — | 1 Partial | 1 Partial | The parameter explanation is clear ("boşsa siz"); the sample is always "alex", no remainder |
+| NV-1 depositing to the bank | — | — | 1 Partial | New: the parameter exists ("sayı, all veya half"), there is no result sample |
+| NV-2 buying a product | — | — | 1 Partial | New: the product/ID list exists, there is no buy result/confirmation |
 
 Score total (7 tasks, including the carried-over ones): Run 1: 8/14 → Run 2:
 9/14 → Run 3: **12/14** (rate 0.86). The 5 rerun tasks: Run 2:
@@ -255,7 +255,7 @@ Score total (7 tasks, including the carried-over ones): Run 1: 8/14 → Run 2:
 
 **Overall:** The R2 fixes (the tour closing, the wallet/bank sample lines,
 the product list, the clean cooldown bolding) carried most of the rerun tasks
-to the whole criterion: P1-1, P1-3, P1-7 are Tamamlandı. The common cause of the remaining
+to the whole criterion: P1-1, P1-3, P1-7 are Completed. The common cause of the remaining
 partial scores is the same and narrow: screen text showing the secondary part of the criterion
 (remaining XP, confirmation step, subcommand result sample)
 is still not on the surface. There are no failed tasks; the ones remaining partial are also in the

@@ -13,8 +13,8 @@ report run the same day BEFORE the fixes (at that time `main` was
 supersedes it and takes its place — in the comparison I marked it
 separately as "early R2".
 
-Summary: **Of the 6 re-run tasks, 1 is Tamamlandı, 5 are Kısmi, and 0 are
-Başarısız.** (P1-6 was completed in Run 1 and was not re-run.)
+Summary: **Of the 6 re-run tasks, 1 is Completed, 5 are Partial, and 0 are
+Failed.** (P1-6 was completed in Run 1 and was not re-run.)
 In total across 7 tasks versus Run 1: 9/14 points (Run 1: 8/14).
 
 ---
@@ -36,7 +36,7 @@ In total across 7 tasks versus Run 1: 9/14 points (Run 1: 8/14).
    sana 'yetkin yok' der, korkma." Buttons: "▶️ Örnekle Dene /
    🎉 Turu Bitir / ↩️ Kategorilere Dön". I pressed "🎉 Turu Bitir".
 
-**Result: Kısmi (1).** Steps: 8 (optimal: 8) — language selection 1, category selection 1,
+**Result: Partial (1).** Steps: 8 (optimal: 8) — language selection 1, category selection 1,
 Next 5, Finish Run 1. Wrong path: 0.
 **Difference from Run 1:** In Run 1 there was neither "Sonraki" nor a finish button; the run
 looked like a selectable list. Now the chain is clear and there is a finish
@@ -64,7 +64,7 @@ With zero prior knowledge: Yes.
 3. I chose to type and send `/work` (reason: the earnings message is clearly
    written in the example).
 
-**Result: Tamamlandı (2).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Completed (2).** Steps: 2 (optimal: 2). Wrong path: 0.
 No sticking point. Evidence: "**+120** coin kazandınız." and "Çalışarak para kazanır."
 The criterion's "read the earnings message" arm is met by the example result.
 With zero prior knowledge: Yes.
@@ -84,7 +84,7 @@ I could not head toward it; the `/daily` and `/work` descriptions clearly set th
 3. I chose to type and send `/wallet`; the note in the run was still helpful:
    "Bakiye sorgusu yalnızca bilgi gösterir; para harcamaz."
 
-**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 2 (optimal: 2). Wrong path: 0.
 **Improvement:** The example result and Turkish detail arrived; I can read the amount from the screen.
 **Where I got stuck:** The description says "Cüzdan **ve banka** bakiyesini" but in the example
 result there is only one line: "Bakiye: **1.250** coin" — I could not see the bank amount.
@@ -105,7 +105,7 @@ With zero prior knowledge: Partially — the wallet/bank distinction is not in t
 2. The detail page is in Turkish: "Bir üyenin seviye kartını gösterir." Example result:
    "**⭐ Seviye kartı** — alex — Seviye 4, XP 320/500".
 
-**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 2 (optimal: 2). Wrong path: 0.
 **Improvement:** The XP explanation and example level card arrived; the level can be read.
 **Where I got stuck:** The criterion also wants "the amount remaining to the next level". The card
 says "XP 320/500" but I have to calculate the remaining amount (500 − 320 = 180)
@@ -124,7 +124,7 @@ With zero prior knowledge: Partially — the remainder is not written on the scr
    "**💸 Ödeme gönderildi** — Belirtilen miktar karşı tarafa aktarıldı."
 3. I assumed I filled in the recipient and amount fields (I tried typing 12 coin).
 
-**Result: Kısmi (1).** Steps: 3 (optimal: 2) — finding the application, filling it in,
+**Result: Partial (1).** Steps: 3 (optimal: 2) — finding the application, filling it in,
 verifying the result. Wrong path: 0.
 **Improvement:** The detail is in Turkish and there is an example result after sending.
 **Where I got stuck:** What the criterion measures is reaching the confirmation step; but on the surface
@@ -146,7 +146,7 @@ With zero prior knowledge: Partially — the confirmation step and field require
    satmak için **Eşya Sat** butonuna basın…" Buttons: "🛒 Satın Al / 🪙 Eşya
    Sat / 💰 Bakiye / 🎒 Envanter".
 
-**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 2 (optimal: 2). Wrong path: 0.
 **Improvement:** The Market example result and panel entry exist; the gates are clear.
 **Where I got stuck:** The example result says "Eşya listesi gösterildi" but the list
 itself — product names and prices — I could not see; the panel entry has no product
@@ -165,7 +165,7 @@ With zero prior knowledge: Partially — there is no product/price example on th
    tekrar kullanabilmek için ****37 saniye**** beklemelisiniz." and below it
    "Doğru kullanım için `f.help daily` yazabilirsiniz." with the "❓ Yardım" button.
 
-**Result: Kısmi (1).** Steps: 1 (optimal: 1). Wrong path: 0.
+**Result: Partial (1).** Steps: 1 (optimal: 1). Wrong path: 0.
 **Where I got stuck:** The two texts seemed to contradict each other: the `/daily` example result
 says "- **+500** coin hesabınıza eklendi. **Yarın tekrar gelin!**", the wait
 error says "37 saniye". On my phone I hesitated: "tomorrow, or after 37 seconds?"; also, in the error, apart from "try again after 37 seconds", no alternative is suggested
@@ -187,7 +187,7 @@ surface the example has been diversified for `daily` — this part is fixed.
    that I can select the member, and I chose to look at my friend's.
 2. The example result is again: "alex — Seviye 4, XP 320/500".
 
-**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 2 (optimal: 2). Wrong path: 0.
 **Where I got stuck:** The example card always shows the same person ("alex"); I did not see text with my friend's
 name, i.e. showing "when you write your friend into the [member] field, their card
 arrives". I derived the path from the syntax but could not verify the result from the example.
@@ -199,15 +199,15 @@ With zero prior knowledge: Partially — there is no example of the target membe
 
 | Task | Run 1 | Early R2 (before the fixes) | Run 2 (this run) | What changed |
 |---|---|---|---|---|
-| P1-1 Run | 1 Kısmi | 1 Kısmi | 1 Kısmi | The "➡️ Sonraki" chain + "🎉 Turu Bitir" button arrived; the closing message is still absent |
-| P1-2 First money | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | `/work` example result ("+120 coin kazandınız") + detail in Turkish |
-| P1-3 Balance | 1 Kısmi | 1 Kısmi | 1 Kısmi | Example result ("Bakiye: 1.250 coin") + detail in Turkish; the bank amount is still absent from the example |
-| P1-4 Level | 1 Kısmi | 1 Kısmi | 1 Kısmi | XP explanation + example card ("Seviye 4, XP 320/500"); the remaining XP is not explicitly written |
-| P1-5 Sending | 1 Kısmi | 1 Kısmi | 1 Kısmi | Detail in Turkish + example result ("Ödeme gönderildi"); the confirmation-step example is still absent |
-| P1-6 Help | 2 Tamamlandı | — (not re-run) | — (not re-run) | The opening is now in Turkish ("❓ Etkileşimli Yardım Merkezi") |
-| P1-7 Shop | 1 Kısmi | 1 Kısmi | 1 Kısmi | Example result ("Eşya listesi gösterildi") + panel entry; the product/price list is still absent |
-| V-1 daily-cooldown | — | 1 Kısmi | 1 Kısmi | The wait error arrived with the `daily` example ("37 saniye", "f.help daily"); the contradiction with "come back tomorrow" + the raw **** mark continue |
-| V-2 Friend's level | — | 1 Kısmi | 1 Kısmi | The `/rank [member]` syntax exists; the example is always the same name |
+| P1-1 Run | 1 Partial | 1 Partial | 1 Partial | The "➡️ Sonraki" chain + "🎉 Turu Bitir" button arrived; the closing message is still absent |
+| P1-2 First money | 1 Partial | 1 Partial | **2 Completed** | `/work` example result ("+120 coin kazandınız") + detail in Turkish |
+| P1-3 Balance | 1 Partial | 1 Partial | 1 Partial | Example result ("Bakiye: 1.250 coin") + detail in Turkish; the bank amount is still absent from the example |
+| P1-4 Level | 1 Partial | 1 Partial | 1 Partial | XP explanation + example card ("Seviye 4, XP 320/500"); the remaining XP is not explicitly written |
+| P1-5 Sending | 1 Partial | 1 Partial | 1 Partial | Detail in Turkish + example result ("Ödeme gönderildi"); the confirmation-step example is still absent |
+| P1-6 Help | 2 Completed | — (not re-run) | — (not re-run) | The opening is now in Turkish ("❓ Etkileşimli Yardım Merkezi") |
+| P1-7 Shop | 1 Partial | 1 Partial | 1 Partial | Example result ("Eşya listesi gösterildi") + panel entry; the product/price list is still absent |
+| V-1 daily-cooldown | — | 1 Partial | 1 Partial | The wait error arrived with the `daily` example ("37 saniye", "f.help daily"); the contradiction with "come back tomorrow" + the raw **** mark continue |
+| V-2 Friend's level | — | 1 Partial | 1 Partial | The `/rank [member]` syntax exists; the example is always the same name |
 
 Score total (7 tasks): Run 1: 8/14 → Run 2: **9/14** (rate 0.64).
 Re-run 6 tasks: 5/12 → 7/12.

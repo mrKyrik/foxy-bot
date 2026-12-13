@@ -99,35 +99,35 @@ Rationale for separating the DB from the pure layer: (a) unit tests run without 
 ### 3.2 Proposed API
 
 ```python
-# core/i18n.py (sözleşme taslağı — bu kartta kod yazılmadı)
-SUPPORTED_LOCALES = ("en", "tr")          # MVP; yeni dil = yeni json dosyası
-DEFAULT_LOCALE = "en"                      # zincirin son halkası
-PLACEHOLDER = re.compile(r"\{(\w+)\}")     # parametreli metin (§4.3)
+# core/i18n.py (contract draft — no code was written in this card)
+SUPPORTED_LOCALES = ("en", "tr")          # MVP; new language = new json file
+DEFAULT_LOCALE = "en"                      # last link in the chain
+PLACEHOLDER = re.compile(r"\{(\w+)\}")     # parameterized text (§4.3)
 
 def normalize_locale(raw: str | discord.Locale | None) -> str:
-    """'tr-TR'/'tr'->'tr'; 'en-US'/'en-GB'->'en'; desteklenmeyen/None->'en'."""
+    """'tr-TR'/'tr'->'tr'; 'en-US'/'en-GB'->'en'; unsupported/None->'en'."""
 
 def t(key: str, locale: str | None = None, **params) -> str:
     """
-    Anahtar çözümleme sırası: (locale) -> 'en' -> key'in kendisi.
-    Parametre: "{user} {count} puan kazandı" + params={"user":…, "count":…}
-    Eksik parametre KeyError fırlatmaz; placeholder olduğu gibi kalır + tek seferlik log.
-    Eksik anahtar: EN'e düşer; EN'de de yoksa key döner + tek seferlik warning.
+    Key resolution order: (locale) -> 'en' -> the key itself.
+    Parameter: "{user} {count} puan kazandı" + params={"user":…, "count":…}
+    A missing parameter does not raise KeyError; the placeholder stays as-is + a one-time log.
+    Missing key: falls back to EN; if also missing in EN, returns the key + a one-time warning.
     """
 
 def plural(key: str, count: int, locale: str | None = None, **params) -> str:
-    """key + dilin çoğul eki (tr: tek form; en: _one/_other) — §4.4."""
+    """key + the language's plural suffix (tr: single form; en: _one/_other) — §4.4."""
 
-def has_key(key: str, locale: str) -> bool: ...        # test ve coverage aracı
-def reload_locales() -> None: ...                       # dev'de sıcak yenileme (env bayrağı)
+def has_key(key: str, locale: str) -> bool: ...        # test and coverage tool
+def reload_locales() -> None: ...                       # hot reload in dev (env flag)
 ```
 
 **Call pattern (target):**
 
 ```python
-# cog içinde — locale, çözüm zincirinden (§6) bir kez hesaplanıp taşınır
+# inside the cog — locale is computed once from the resolution chain (§6) and carried
 loc = await resolve_locale(bot.db, user_id=ctx.author.id, guild_id=ctx.guild.id,
-                           interaction=ctx.interaction)   # store katmanı (§5.4)
+                           interaction=ctx.interaction)   # store layer (§5.4)
 await respond(ctx, embed=success_embed(t("mod.ban.done.title", loc),
                                         t("mod.ban.done.body", loc, user=member)))
 ```
@@ -179,7 +179,7 @@ Key rule: **dot notation, field-hierarchical** (`errors.command_not_found`). The
 Rule: in the translation file, next to the base key, conditional suffixes:
 
 ```jsonc
-{ "level": { "xp_gain": "{amount} XP kazandın!" } }              // tr: tek form
+{ "level": { "xp_gain": "{amount} XP kazandın!" } }              // tr: single form
 { "level": { "xp_gain_one":  "You gained {amount} XP-less point!" ,
              "xp_gain_other": "You gained {amount} XP points!" } }
 ```
@@ -194,8 +194,8 @@ Rule: in the translation file, next to the base key, conditional suffixes:
 
 ```sql
 CREATE TABLE user_preferences (
-    user_id        VARCHAR2(20)  PRIMARY KEY,     -- Discord snowflake (string, repo deseni)
-    locale         VARCHAR2(10)  NOT NULL,        -- 'tr' | 'en' (normalize edilmiş)
+    user_id        VARCHAR2(20)  PRIMARY KEY,     -- Discord snowflake (string, repo pattern)
+    locale         VARCHAR2(10)  NOT NULL,        -- 'tr' | 'en' (normalized)
     locale_source  VARCHAR2(10)  DEFAULT 'explicit' NOT NULL,  -- 'explicit' | 'auto'
     updated_at     TIMESTAMP     DEFAULT SYSTIMESTAMP NOT NULL
 );
@@ -221,10 +221,10 @@ The preference is **global to the user** (carries across guilds) — the DESIGN 
 ```sql
 CREATE TABLE guild_preferences (
     guild_id       VARCHAR2(20) PRIMARY KEY,
-    default_locale VARCHAR2(10) DEFAULT 'en',     -- NULL = ayarlanmamış (zincir EN'e düşer)
+    default_locale VARCHAR2(10) DEFAULT 'en',     -- NULL = not set (chain falls back to EN)
     updated_at     TIMESTAMP    DEFAULT SYSTIMESTAMP NOT NULL
 );
-CREATE TABLE user_preferences_key_...  -- (bkz. §5.1)
+CREATE TABLE user_preferences_key_...  -- (see §5.1)
 ```
 
 On the `DATABASE` side, two entries are also added to `TABLE_PRIMARY_KEYS` (`core/database.py:52-74`): `"user_preferences": ["user_id"], "guild_preferences": ["guild_id"]` — otherwise `INSERT OR REPLACE` translation produces a MERGE with the wrong PK.
@@ -234,9 +234,9 @@ An alternative on the guild side was considered: adding a `default_locale` colum
 ### 5.3 Read/write methods (contract)
 
 ```python
-# core/database.py veya core/i18n_store.py içinde
+# inside core/database.py or core/i18n_store.py
 async def get_user_locale(user_id) -> tuple[str, str] | None   # (locale, source)
-async def set_user_locale(user_id, locale, source) -> None    # MERGE (INSERT OR REPLACE çevirisi kullanılır)
+async def set_user_locale(user_id, locale, source) -> None    # MERGE (INSERT OR REPLACE translation is used)
 async def get_guild_locale(guild_id) -> str | None
 async def set_guild_locale(guild_id, locale) -> None
 ```
@@ -250,10 +250,10 @@ The write path goes through the existing translation layer: `INSERT OR REPLACE I
 Proposed layer (inside the store, on the `Database` object or at module level):
 
 ```python
-_user_locale_cache:  dict[str, tuple[str | None, float]]   # user_id -> (locale, expiry)  ; None = negatif cache
+_user_locale_cache:  dict[str, tuple[str | None, float]]   # user_id -> (locale, expiry)  ; None = negative cache
 _guild_locale_cache: dict[str, tuple[str | None, float]]
-USER_TTL = 600        # 10 dk
-GUILD_TTL = 1800      # 30 dk (admin nadiren değiştirir)
+USER_TTL = 600        # 10 min
+GUILD_TTL = 1800      # 30 min (admin rarely changes it)
 ```
 
 - **When it is read:** Only while a command reply is being produced: (a) on slash, when the `bot.tree` interaction check / command body calls `resolve_locale()`; (b) on prefix, not before `get_context`/`process_commands` — when the command body needs it. `on_message` is not touched (the bot_bans query in §2.5 is not used for language).
@@ -266,13 +266,13 @@ GUILD_TTL = 1800      # 30 dk (admin nadiren değiştirir)
 ## 6. Locale Resolution Chain
 
 ```
-1. user_preferences.locale          (explicit ise her zaman; auto ise kayıtlı değer)
-        │ yoksa
-2. guild_preferences.default_locale (guild varsa; DM'de atlanır)
-        │ yoksa
-3. interaction.locale               (SADECE slash'ta; ve çözüm yerine KAYIT tetikleyicisi — K6)
-        │ yoksa / desteklenmeyen dilse
-4. "en"                             (DEFAULT_LOCALE — her zaman desteklenir)
+1. user_preferences.locale          (if explicit, always; if auto, the saved value)
+        │ otherwise
+2. guild_preferences.default_locale (if there is a guild; skipped in DM)
+        │ otherwise
+3. interaction.locale               (ONLY on slash; and a SAVE trigger rather than a resolution link — K6)
+        │ otherwise / unsupported language
+4. "en"                             (DEFAULT_LOCALE — always supported)
 ```
 
 Important distinction (step 3): `interaction.locale` enters the chain not as a resolution link but as an **auto-save trigger**: on the first slash interaction the normalized locale is written to `user_preferences` with `source='auto'`; from that moment it is read at step 1. Thus the chain remains exactly the three links of the DESIGN CAPITAL and prefix/slash behavior stays consistent.
@@ -298,8 +298,8 @@ Important distinction (step 3): `interaction.locale` enters the chain not as a r
 ### 7.1 User command (recommendation)
 
 ```
-f.language                /language                 → mevcut dilinizi gösterir (ephemeral)
-f.language tr             /language lang:tr         → tercihi kaydeder, onayı yeni dilde verir
+f.language                /language                 → shows your current language (ephemeral)
+f.language tr             /language lang:tr         → saves the preference and confirms in the new language
 f.language en             /language lang:en
 ```
 
@@ -323,8 +323,8 @@ Recommendation:
 ```python
 class KumihoTranslator(app_commands.Translator):
     async def translate(self, string, locale, context):
-        # name bağlamında: komut adları EN kalır -> string.message'ı aynen dön
-        # description/parameter bağlamında: locales/{locale}.json'dan anahtar -> metin
+        # in name context: command names stay EN -> return string.message as-is
+        # in description/parameter context: key -> text from locales/{locale}.json
 ```
 
 - The `translator` assignment to `bot.tree` is made in `setup_hook`, before the existing `tree.sync()` call (`main.py:484-487`) (bot object `main.py:489`).

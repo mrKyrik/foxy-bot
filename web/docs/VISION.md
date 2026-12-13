@@ -13,7 +13,7 @@ All command pages must be in **MDX (.mdx)** format and follow this order:
    - What does the command do?
 
 2. **Usage**
-   - `f.komutadı <zorunlu_argüman> [opsiyonel_argüman]`
+   - `f.<command_name> <required_argument> [optional_argument]`
 
 3. **Permissions & Limits**
    - **Who Can Use It:** (e.g. Administrator, Member)

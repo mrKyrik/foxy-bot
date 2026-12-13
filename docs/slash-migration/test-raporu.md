@@ -149,15 +149,15 @@ $ python -m pytest -q
 ## 8. Reproduction
 
 ```bash
-# Ağaç dökümü (Discord'a bağlanmadan)
-python slash_introspect.py "<worktree-native-yolu>" > slash_tree.json
+# Tree dump (without connecting to Discord)
+python slash_introspect.py "<worktree-native-path>" > slash_tree.json
 
-# Statik denetim
-python slash_audit3.py "<worktree-native-yolu>" > slash_audit.json
+# Static audit
+python slash_audit3.py "<worktree-native-path>" > slash_audit.json
 
-# Regresyon
+# Regression
 python -m pytest -q
-python -m pytest -q -rs        # skip nedenleriyle
+python -m pytest -q -rs        # with skip reasons
 ```
 
 > Note: Because the `slash_introspect.py` harness does not call `bot.db.init()`, `Commands.leveling` cannot load; since the production order is `main.py:823` (`bot.db.init()` → `load_cogs`), this is not a production bug.

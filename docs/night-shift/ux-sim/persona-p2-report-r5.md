@@ -62,7 +62,7 @@ as the server owner:
      **10** ödülü <@&4003> olarak ayarlandı." But in this round the error branch is also on the
      surface: "**❌ Rol Botun Üstünde** <@&4003> rolü botun en üst rolünün
      üstünde (veya aynı seviyede); bot bu rolü veremediği için ödül
-     kaydedilmedi. Daha alçak bir rol seç." The R4 friction of "uyarıyı yalnız denersem görürüm"
+     kaydedilmedi. Daha alçak bir rol seç." The R4 friction of "I only see the warning if I try it"
      is closed; which role cannot be given and what I should do
      is now written down.
 - **Where I got stuck:** In the main menu itself there is still no general closing that says "kurulum bitti / hepsi tamam":
@@ -95,7 +95,7 @@ as the server owner:
      logları. Üyelerin katılımı (davetli veya davetsiz) buraya yazılır".
   3. **The remaining half from R4 closed:** leaving is no longer an implication, it is an explicit sentence:
      "🎭 Rol Log — Kullanıcı rol alma/verme logları. Bir üye sunucudan
-     ayrıldığında üyenin ayrılışı ve rolleri buraya yazılır". The answer to the "Kim çıktı"
+     ayrıldığında üyenin ayrılışı ve rolleri buraya yazılır". The answer to the "Who left"
      question is written in the text; I did not proceed by guessing.
   4. On the command page the value list came back: "`f.log set` — Bir log türü
      için kanal ayarlar (türler: mesaj/message, ses/voice, uyari/warning,
@@ -110,7 +110,7 @@ as the server owner:
 - **Result: Completed** (R1: Partial → R2: Partial → R3: Partial → R4: Partial → R5:
   Completed). Criterion: "Log/günlük ayarının olduğu yüzeye ulaştı, bir kanal
   seçti ve ayarın kaydedildiğini gösteren onayı gördü." All three are quoted:
-  surface (Mesaj Log description), choice (type list + full signature), confirmation
+  surface (Message Log description), choice (type list + full signature), confirmation
   ("✅ **Mod Log** kanalı başarıyla <#2003> olarak ayarlandı.").
 - **Steps:** 4 (optimal: 4) — deviation: 0. **Wrong path: 0.**
 - **With 0 information: Yes.**
@@ -125,14 +125,13 @@ as the server owner:
      "`yetki panel-ekle` - Belirli bir role veya üyeye web paneli
      yetkisi tanımlar (bot komut yetkisi değildir; komutlar için rol-ekle)"
      and "`yetki rol-ekle` - Bir role bot komutlarını kullanma yetkisi verir
-     (web paneli yetkisi değildir; panel için panel-ekle)". In R4 there was no answer to "hangisi
-     işinize uyar"; in this round the text, according to what I am looking for (management work with the bot),
+     (web paneli yetkisi değildir; panel için panel-ekle)". In R4 there was no answer to "which suits your job"; in this round the text, according to what I am looking for (management work with the bot),
      points to `rol-ekle` and separates out web panel permission.
   2. I reached the `rol-ekle` page: signature "f.yetki [rol-ekle|add|ekle]
      <komut_adi> <rol>", parameters: "`komut_adi`: Yetki verilecek komutun
      adı", "`rol`: Yetki verilecek rol". I reached the choice step and I can say my
      choice: `ban` command permission for the Helper role.
-  3. But the whole of "sorumlu yapmak" is not in this signature: permission is still given via a single command name
+  3. But the whole of "making someone responsible" is not in this signature: permission is still given via a single command name
      ("Yetki verilecek komutun adı" — singular). To make my
      friend responsible for all management work I will have to give every command separately
      one by one; the surface does not say this, I infer it from the signature. On the pages of both paths
@@ -140,7 +139,7 @@ as the server owner:
      "🛡️ Özel Komut Yetkileri - `ban`: <@&4002>"), so I cannot verify from an example
      that the permission I gave actually works.
 - **Where I got stuck:** The text now separates the two paths, but a one-time
-  "sorumlu yap" choice is still missing: "`komut_adi`: Yetki verilecek komutun adı"
+  "making-responsible" choice is still missing: "`komut_adi`: Yetki verilecek komutun adı"
   is written in the singular; I could not find a step that gives permission for all moderation work at once. The lack of an example result
   also continues.
 - **Result: Partial** (R1: Partial → R2: Partial → R3: Partial → R4: Partial → R5:
@@ -148,7 +147,7 @@ as the server owner:
   the lack of an example result remain). Criterion: "Yetki/rol atama yüzeyine ulaştı, bir
   rol veya üye seçimi adımına geldi ve ne seçtiğini söyledi (kaydetme şart
   değil)." I reached the surface, I reached the choice step and I stated my choice; but
-  since I made the choice within the single-command range rather than by guessing, and I cannot verify the result, I do not say complete — "sorumlu yapma" is completed only by repeating
+  since I made the choice within the single-command range rather than by guessing, and I cannot verify the result, I do not say complete — "making someone responsible" is completed only by repeating
   command by command.
 - **Steps:** 4 (optimal: 3) — deviation: 1. **Wrong path: 0.**
 - **With 0 information: Partially** — missing information: a step that gives permission for all commands at once;
@@ -174,7 +173,7 @@ as the server owner:
   3. **The R4 contradiction is fixed:** in the same branch the status line now reads "- Durum:
      ⚪ Ölçülemiyor" (in R4 this place had stayed "🟢 Çevrimiçi"). I can now distinguish the unmeasurable
      state from the online state.
-- **Where I got stuck:** A red/offline label and "ne yapmalıyım / kime söylemeliyim"
+- **Where I got stuck:** A red/offline label and "what should I do / who should I tell"
   information is still not on the surface; the status says "⚪ Ölçülemiyor",
   the word "çevrimdışı" appears only in the branch heading. The `f.about` example
   result is also still neutral: "**🤖 Kumiho** - Sürüm ve sistem bilgisi gösterildi."
@@ -288,7 +287,7 @@ their variations came out Partial.
    "hepsi tamam" 0 hits; only per-system closings exist ("✅ Hızlı
    kurulum tamamlandı!", "✅ Özel kurulum tamamlandı!") and the end of the whole thing
    is understood by reading the status summary one by one (P2-1). The same snag existed in R1–R4 as well.
-2. **"Sorumlu yap" is not available at once:** "`komut_adi`: Yetki verilecek komutun
+2. **"Making someone responsible" is not available at once:** "`komut_adi`: Yetki verilecek komutun
    adı" is singular; the distinction between the two paths ("bot komut yetkisi değildir; komutlar için
    rol-ekle") arrived, but a step that gives permission for all commands at once and
    example results for rol-ekle/panel-ekle are still missing (P2-5).
@@ -298,8 +297,7 @@ their variations came out Partial.
    the switch values (on/off, open/close) and an example result are missing; a confirmation text for a single switch
    change was also not found on the surface (P2-7 V2).
 5. **No guidance in the offline state:** the status line is fixed
-   ("- Durum: ⚪ Ölçülemiyor") but a red/offline label and "ne
-   yapmalıyım" information are still missing (P2-6 variation).
+   ("- Durum: ⚪ Ölçülemiyor") but a red/offline label and "what should I do" information are still missing (P2-6 variation).
 
 Closed (it was on my R4 list, I verified it on the surface in this round): the leaving log now
 is written explicitly ("Bir üye sunucudan ayrıldığında üyenin ayrılışı ve rolleri

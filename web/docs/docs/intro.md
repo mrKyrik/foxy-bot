@@ -30,7 +30,7 @@ Kumiho Bot is built on the `discord.py 2.x` infrastructure and uses a modular **
                │                              │
                ▼                              ▼
 ┌─────────────────────────────┐ ┌─────────────────────────────┐
-│   Komut Modülleri (Cogs)    │ │   FastAPI Backend API       │
+│   Command Modules (Cogs)    │ │   FastAPI Backend API       │
 │ • Commands/leveling.py      │ │ • /api/stats /api/logs      │
 │ • Commands/economy.py       │ │ • /api/commands /api/forms  │
 │ • Commands/moderation.py    │ └─────────────┬───────────────┘
@@ -43,7 +43,7 @@ Kumiho Bot is built on the `discord.py 2.x` infrastructure and uses a modular **
                                ▼
 ┌─────────────────────────────────────────────────────────────┐
 │             Oracle Autonomous Cloud Database                │
-│       • Thin Mode (C-kütüphanesiz oracledb driver)          │
+│       • Thin Mode (C-library-free oracledb driver)          │
 │       • Async Connection Pool (min=2, max=20)               │
 │       • SQL Translation Engine (_translate_query)           │
 └─────────────────────────────────────────────────────────────┘
@@ -95,7 +95,7 @@ The key files in the project and their locations in the GitHub repository:
 Discord bots stay connected to the Discord Gateway via the WebSocket protocol. Every incoming packet (for example a message being sent, someone joining a voice channel, or a button being clicked) is received as an event based on `asyncio`:
 
 ```python
-# main.py içerisinden olay döngüsü ve bot yükleme örneği
+# Event loop and bot loading example from main.py
 # https://github.com/mrKyrik/foxy-bot/blob/main/main.py
 
 class KumihoBot(commands.AutoShardedBot):
