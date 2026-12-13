@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import threading
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -79,6 +80,73 @@ def _fake_translate(query, args):
 
 
 _FAKE_ID_COLS = ("user_id", "guild_id", "id")
+
+# FIX-R2-B1 (R2-01): column defaults for lazily-created tables. Product
+# code first-touches rows by inserting only the id columns (e.g.
+# ``_ensure_economy`` inserts ``(user_id, guild_id)`` and relies on the
+# real schema's ``wallet DEFAULT 0``) and then subscripts the row
+# unguarded (``eco["wallet"]``). A lazy table built from the INSERT
+# column list alone has no such column, so ``SELECT *`` raises
+# KeyError. The registry mirrors the real-schema defaults (economy /
+# inventory shape per ``tests/test_db_execute_rowcount_contract.py``
+# SCHEMA) plus presence-only columns the product subscripts on
+# first-touch rows (value ``None`` -> plain column, reads as NULL and
+# the product's ``or 0`` guards apply). Audited against the persona
+# flows: economy (+cooldown/extras reads), ticket_settings,
+# inventory, command_permissions, levels.
+_FAKE_COLUMN_DEFAULTS = {
+    "economy": {
+        "wallet": "0",
+        "bank": "0",
+        "padlock_active": "0",
+        "daily_cooldown": None,
+        "work_cooldown": None,
+        "fish_cooldown": None,
+        "hunt_cooldown": None,
+        "mine_cooldown": None,
+        "rob_cooldown": None,
+    },
+    "economy_extras": {
+        "last_message_time": None,
+        "custom_title_text": None,
+        "married_to": None,
+        "farm_crop": None,
+        "farm_time": "0",
+        "farm_watered": "0",
+    },
+    "ticket_settings": {
+        "ticket_counter": "0",
+        "category_id": None,
+        "log_channel_id": None,
+        "support_role_id": None,
+        "support_user_ids": None,
+        "admin_role_id": None,
+        "panel_title": None,
+        "panel_desc": None,
+        "panel_channel_id": None,
+    },
+    "inventory": {"quantity": "0"},
+    "command_permissions": {"is_enabled": "1", "allowed_roles": "'[]'"},
+    "levels": {
+        "xp": "0",
+        "level": "0",
+        "message_count": "0",
+        "voice_time": "0",
+    },
+}
+
+
+def _fake_col_def(table, col):
+    """Column definition for a lazy schema, with registry DEFAULT if any.
+
+    Registry value ``None`` means presence-only (plain column); a column
+    absent from the registry renders the same way.
+    """
+    defaults = _FAKE_COLUMN_DEFAULTS.get(str(table).lower(), {})
+    default = defaults.get(str(col).lower())
+    if default is not None:
+        return f'"{col}" DEFAULT {default}'
+    return f'"{col}"'
 
 
 def _fake_insert_parts(query):
@@ -177,7 +245,12 @@ class FakeDB:
         cols = [c for c in cols if re.fullmatch(r"\w+", c or "")]
         if not cols:
             cols = ["_fake_id"]
-        defs = ", ".join(f'"{c}"' for c in dict.fromkeys(cols))
+        # FIX-R2-B1: union in the registry columns for this table so a
+        # first-touch INSERT of id columns alone still yields a row
+        # carrying the real schema's DEFAULTs on ``SELECT *``.
+        registered = _FAKE_COLUMN_DEFAULTS.get(str(table).lower(), {})
+        merged = list(dict.fromkeys([*cols, *registered]))
+        defs = ", ".join(_fake_col_def(table, c) for c in merged)
         self._conn.execute(f'CREATE TABLE IF NOT EXISTS "{table}" ({defs})')
 
     def _add_column(self, table, col):
@@ -186,7 +259,8 @@ class FakeDB:
         existing = {r[1] for r in self._conn.execute(
             f'PRAGMA table_info("{table}")').fetchall()}
         if existing and col not in existing:
-            self._conn.execute(f'ALTER TABLE "{table}" ADD COLUMN "{col}"')
+            self._conn.execute(
+                f'ALTER TABLE "{table}" ADD COLUMN {_fake_col_def(table, col)}')
             return True
         return False
 
@@ -329,6 +403,23 @@ class FakeRole:
         return f"<FakeRole {self.name}>"
 
 
+class _FakeBannerAsset:
+    """Banner asset stand-in: product calls ``with_format(fmt).url``
+    and ``is_animated()`` (Commands/utils.py banner paths)."""
+
+    def __init__(self, user_id):
+        self._user_id = user_id
+        self.url = f"https://example.invalid/banner-{user_id}.png"
+
+    def is_animated(self):
+        return False
+
+    def with_format(self, fmt):
+        return SimpleNamespace(
+            url=f"https://example.invalid/banner-{self._user_id}.{fmt}"
+        )
+
+
 class FakeMember:
     def __init__(self, user_id, name, roles, guild_permissions, bot=False):
         self.id = user_id
@@ -342,19 +433,68 @@ class FakeMember:
             url=f"https://example.invalid/avatar-{user_id}.png"
         )
         self.avatar = self.display_avatar
+        # FIX-R2-B4 (R2-08): fields userinfo/banner read unguarded
+        # (Commands/utils.py: member.status/.activity/.created_at/
+        # .joined_at/.color, user.banner). Fixed timestamps keep the
+        # rendered <t:...> stamps deterministic across sessions.
+        try:
+            import discord
+
+            self.status = discord.Status.online
+            self.color = discord.Color.blurple()
+        except Exception:  # pragma: no cover - discord.py yoksa
+            self.status = "online"
+            self.color = SimpleNamespace(value=0x5865F2)
+        self.activity = None
+        self.created_at = datetime(2023, 5, 17, 12, 0, tzinfo=timezone.utc)
+        self.joined_at = datetime(2024, 3, 2, 9, 30, tzinfo=timezone.utc)
+        self.banner = _FakeBannerAsset(user_id)
 
 
 class FakeChannel:
-    def __init__(self, channel_id, name, guild=None):
+    def __init__(self, channel_id, name, guild=None, topic="",
+                 category=None, channel_type=None):
         self.id = channel_id
         self.name = name
         self.mention = f"<#{channel_id}>"
         self.guild = guild
+        self.topic = topic or ""
+        self.category = category
         self.sent = []  # (args, kwargs) kaydi
+        self.overwrites = []  # (target, kwargs) set_permissions kaydi
+        if channel_type is None:
+            try:
+                import discord
+
+                channel_type = discord.ChannelType.text
+            except Exception:  # pragma: no cover - discord.py yoksa
+                channel_type = "text"
+        self.type = channel_type
 
     async def send(self, *args, **kwargs):
         self.sent.append((args, kwargs))
         return SimpleNamespace(id=7700 + self.id)
+
+    async def set_permissions(self, target, **kwargs):
+        # FIX-R2-B3: setup quick-setup closes the category to @everyone
+        # (guild.default_role) then grants admin visibility; record the
+        # overwrites instead of raising AttributeError.
+        self.overwrites.append((target, kwargs))
+        return None
+
+    async def create_text_channel(self, name=None, **kwargs):
+        # Real CategoryChannel.create_text_channel shape (setup chains
+        # may call it on the category instead of the guild).
+        if self.guild is None:
+            raise AttributeError("FakeChannel without guild cannot create")
+        kwargs.setdefault("category", self)
+        return await self.guild.create_text_channel(name=name, **kwargs)
+
+    async def create_voice_channel(self, name=None, **kwargs):
+        if self.guild is None:
+            raise AttributeError("FakeChannel without guild cannot create")
+        kwargs.setdefault("category", self)
+        return await self.guild.create_voice_channel(name=name, **kwargs)
 
     def permissions_for(self, member):
         import discord
@@ -372,6 +512,12 @@ class FakeGuild:
         self.members = list(members)
         self.me = next((m for m in members if m.bot), None)
         self._by_id = {item.id: item for item in (*roles, *channels, *members)}
+        # FIX-R2-B3: @everyone role (discord.py: id == guild id). Kept as
+        # an attribute only, not appended to ``roles``, so native role
+        # selects / state role lists stay exactly as before; setup code
+        # reads ``guild.default_role`` for the category overwrite.
+        self.default_role = FakeRole(guild_id, "@everyone")
+        self._next_channel_id = 9001
 
     def get_member(self, user_id):
         return next((m for m in self.members if m.id == user_id), None)
@@ -381,6 +527,38 @@ class FakeGuild:
 
     def get_channel(self, channel_id):
         return next((c for c in self.channels if c.id == channel_id), None)
+
+    # -- FIX-R2-B3: guild mutation surface (setup.py quick-setup chains)
+    def _new_channel(self, name, channel_type, category=None, topic=""):
+        try:
+            import discord
+
+            ctype = getattr(discord.ChannelType, channel_type)
+        except Exception:  # pragma: no cover - discord.py yoksa
+            ctype = channel_type
+        ch = FakeChannel(
+            self._next_channel_id, name, guild=self, topic=topic or "",
+            category=category, channel_type=ctype)
+        self._next_channel_id += 1
+        self.channels.append(ch)
+        self._by_id[ch.id] = ch
+        return ch
+
+    async def create_category(self, name=None, **kwargs):
+        return self._new_channel(
+            name or kwargs.get("name") or "category", "category")
+
+    async def create_text_channel(self, name=None, category=None,
+                                  topic=None, **kwargs):
+        return self._new_channel(
+            name or kwargs.get("name") or "text", "text",
+            category=category, topic=topic or kwargs.get("topic") or "")
+
+    async def create_voice_channel(self, name=None, category=None,
+                                   **kwargs):
+        return self._new_channel(
+            name or kwargs.get("name") or "voice", "voice",
+            category=category)
 
 
 def make_example_server():
@@ -464,12 +642,88 @@ def pin_fake_latency(bot):
     "olculemiyor" diye basar. Snapshot subprocess'inde bot sinifina sonlu
     degerli property takilir (canli bot etkilenmez). Basarisiz olursa
     sessizce gecilir.
+
+    FIX-R2-B4: this is also the one bot-setup seam both harnesses call
+    (engine.py / snapshot.py), so the fake ``fetch_user`` and the
+    default-context ``get_context`` pins ride along here — the banner
+    command dies at ``bot.fetch_user`` (unconnected http) before it
+    ever reads ``user.banner``, and the suggestion Dene retry calls
+    ``bot.process_commands`` which dispatches with the plain Context
+    class instead of the emulator's capture context.
     """
     try:
         type(bot).latency = property(lambda self: FAKE_LATENCY_SECONDS)
     except Exception:  # pragma: no cover - savunma
         pass
+    _pin_fake_fetch_user(bot)
+    _pin_fake_get_context(bot)
     return bot
+
+
+_FETCH_USER_MEMBERS = None
+
+
+def _fake_fetch_user(user_id):
+    """Known fake member for ``user_id``, else a banner-carrying stub."""
+    global _FETCH_USER_MEMBERS
+    if _FETCH_USER_MEMBERS is None:
+        _FETCH_USER_MEMBERS = {
+            m.id: m for m in make_example_server().guild.members}
+    member = _FETCH_USER_MEMBERS.get(user_id)
+    if member is not None:
+        return member
+    return SimpleNamespace(
+        id=user_id, name=str(user_id), display_name=str(user_id),
+        mention=f"<@{user_id}>", banner=_FakeBannerAsset(user_id),
+        avatar=SimpleNamespace(
+            url=f"https://example.invalid/avatar-{user_id}.png"),
+    )
+
+
+def _pin_fake_fetch_user(bot):
+    try:
+        current = bot.__dict__.get("fetch_user")
+        if getattr(current, "_fake_pinned", False):
+            return
+
+        async def _fetch_user(user_id):
+            return _fake_fetch_user(int(user_id))
+
+        _fetch_user._fake_pinned = True
+        bot.fetch_user = _fetch_user
+    except Exception:  # pragma: no cover - savunma
+        pass
+
+
+def _pin_fake_get_context(bot):
+    """Route default-class ``get_context`` through the emu capture ctx.
+
+    Only the implicit/plain ``discord.ext.commands.Context`` case is
+    swapped; explicit classes (the engine passes ``EmuContext``
+    itself) pass through untouched. Lazy import: snapshot runs
+    without the emu dir on sys.path simply skip this pin.
+    """
+    try:
+        from fakes import EmuContext
+
+        if EmuContext is None:
+            return
+        current = bot.__dict__.get("get_context")
+        if getattr(current, "_fake_pinned", False):
+            return
+        from discord.ext import commands as _commands
+
+        orig_get_context = bot.get_context
+
+        async def _get_context(message, *, cls=None):
+            if cls is None or cls is _commands.Context:
+                cls = EmuContext
+            return await orig_get_context(message, cls=cls)
+
+        _get_context._fake_pinned = True
+        bot.get_context = _get_context
+    except Exception:  # pragma: no cover - savunma
+        pass
 
 
 def unpin_fake_latency(bot):
@@ -483,6 +737,15 @@ def unpin_fake_latency(bot):
     try:
         if "latency" in vars(type(bot)):
             del type(bot).latency
+    except Exception:  # pragma: no cover - savunma
+        pass
+    # FIX-R2-B4: drop the fetch_user/get_context instance pins too
+    # (only when they are ours); pin_fake_latency re-installs them.
+    try:
+        for attr in ("fetch_user", "get_context"):
+            current = bot.__dict__.get(attr)
+            if getattr(current, "_fake_pinned", False):
+                del bot.__dict__[attr]
     except Exception:  # pragma: no cover - savunma
         pass
     return bot
