@@ -15,6 +15,7 @@ Anti-crash:
 """
 
 import asyncio
+import difflib
 import logging
 import os
 import sys
@@ -22,6 +23,7 @@ import threading
 from pathlib import Path
 
 import discord
+from discord import app_commands
 from discord.ext import commands
 
 from dotenv import load_dotenv
@@ -48,6 +50,10 @@ AUTO_SYNC_SLASH_COMMANDS = os.getenv("AUTO_SYNC_SLASH_COMMANDS", "1").strip().lo
 # ---------------------------------------------------------------------------
 from core.logger import setup_logging
 from core.database import Database
+from core.onboarding import INVITE_URL
+from core.i18n import SUPPORTED_LOCALES, has_key, normalize_locale
+from core.i18n import t as _t
+from core.i18n_store import resolve_locale as _store_resolve_locale
 
 setup_logging()
 log = logging.getLogger(__name__)
@@ -67,9 +73,115 @@ intents.invites = True
 # Help sistemi — Interactive dropdown menü
 # ---------------------------------------------------------------------------
 
+_HELP_CATEGORY_KEYS = {
+    "Diğer": "help.category_misc",
+    "Genel": "help.category_general",
+    "Genel Araçlar": "help.category_genel_araclar",
+    "Yönetim ve Ayarlar": "help.category_yonetim_ayarlar",
+    "Moderasyon": "help.category_moderasyon",
+    "Yetkilendirme": "help.category_yetkilendirme",
+    "Gelişim ve Ekonomi": "help.category_gelisim_ekonomi",
+    "Başvuru ve Formlar": "help.category_basvuru_formlar",
+    "Destek ve İletişim": "help.category_destek",
+    "Eğlence ve Araçlar": "help.category_eglence_araclar",
+    "Özel Ses Odaları": "help.category_ozel_ses",
+}
+
+
+def _help_category_name(raw, locale=None):
+    """Cog kategori adini katalog anahtariyla yerellestir; bilinmeyen aynen."""
+    key = _HELP_CATEGORY_KEYS.get(raw)
+    if key and (has_key(key, "en") or has_key(key, "tr")):
+        return _t(key, locale)
+    return raw
+
+
+def _cmd_parent_name(command):
+    """Komutun immediate parent grubunun adi (yoksa None).
+
+    ext.commands dugumlerinde ``.parent`` grup komutudur; app_commands
+    ``Command``'larinda da ``.parent`` (Group ya da None) vardir.
+    Sahte/test nesnelerinde attributelar yoksa None doner.
+    """
+    parent = getattr(command, "parent", None)
+    if parent is None:
+        return None
+    return getattr(parent, "name", None) or None
+
+
+def _cmd_grandparent_name(command):
+    """Komutun parent'inin parent'i (iki seviye ust grup adi; yoksa None).
+
+    Ornegin `log mod role` toggles'inda parent=`mod`, grandparent=`log`.
+    Sahte/test nesnelerinde attributelar yoksa None doner.
+    """
+    parent = getattr(command, "parent", None)
+    if parent is None:
+        return None
+    grandparent = getattr(parent, "parent", None)
+    if grandparent is None:
+        return None
+    return getattr(grandparent, "name", None) or None
+
+
+def _qualified_cmd_name(command):
+    """Tam nitelikli komut yolu (`log mod channel`); sahte nesnede parent zincirinden turetilir."""
+    qualified = getattr(command, "qualified_name", None)
+    if qualified:
+        return qualified
+    parts = []
+    node = command
+    while node is not None and getattr(node, "name", None):
+        parts.append(node.name)
+        node = getattr(node, "parent", None)
+    return " ".join(reversed(parts))
+
+
+def _cmd_help_key_candidates(name, parent_name=None, grandparent_name=None):
+    """Ogul once: cmd.{grandparent}-{parent}-{name}.help, sonra parent'li
+    (cmd.{parent}.{name}.help / cmd.{parent}-{name}.help), en son bare.
+
+    Grandparent'li aday once denenir ki `log warn` gibi dugumler bare
+    `cmd.warn.help`'e dusup baska komutun ozetini basmasin ve
+    `log mod role` ile `db mod role` ayni parent'li anahtara dusmesin.
+    """
+    if grandparent_name and parent_name and name:
+        yield f"cmd.{grandparent_name}-{parent_name}-{name}.help"
+    if parent_name and name:
+        yield f"cmd.{parent_name}.{name}.help"
+        yield f"cmd.{parent_name}-{name}.help"
+    if name:
+        yield f"cmd.{name}.help"
+
+
+def _localized_cmd_help(command, locale=None):
+    """Yerellestirilmis cmd yardim ozeti; anahtar yoksa None (docstring fallback'i cagirana birakir)."""
+    name = getattr(command, "name", None)
+    if not name and not isinstance(command, str):
+        return None
+    if isinstance(command, str):
+        name, parent_name, grandparent_name = command, None, None
+    else:
+        parent_name = _cmd_parent_name(command)
+        grandparent_name = _cmd_grandparent_name(command)
+    for key in _cmd_help_key_candidates(name, parent_name, grandparent_name):
+        if has_key(key, "en") or has_key(key, "tr") or has_key(key, "de"):
+            return _t(key, locale)
+    return None
+
+
+def _cmd_help_summary(command, locale=None, fallback_key="help.no_description"):
+    """Ozet: parent'li/yada bare cmd.*.help anahtari varsa o, yoksa short_doc / fallback."""
+    localized = _localized_cmd_help(command, locale)
+    if localized:
+        return localized
+    return getattr(command, "short_doc", None) or _t(fallback_key, locale)
+
+
 class HelpPagesView(discord.ui.View):
-    def __init__(self, help_command, mapping):
+    def __init__(self, help_command, mapping, locale=None):
         super().__init__(timeout=120)
+        self.locale = normalize_locale(locale)
         self.help_command = help_command
         self.mapping = mapping
         self.message = None
@@ -77,13 +189,13 @@ class HelpPagesView(discord.ui.View):
         self.index = 0
 
         self.prev_btn = discord.ui.Button(
-            label="⬅️ Prev", style=discord.ButtonStyle.gray, disabled=True
+            label=_t("help.prev", self.locale), style=discord.ButtonStyle.gray, disabled=True
         )
         self.page_btn = discord.ui.Button(
-            label="Page 1/1", style=discord.ButtonStyle.gray, disabled=True
+            label=_t("help.page", self.locale, current=1, total=1), style=discord.ButtonStyle.gray, disabled=True
         )
         self.next_btn = discord.ui.Button(
-            label="➡️ Next", style=discord.ButtonStyle.gray, disabled=True
+            label=_t("help.next", self.locale), style=discord.ButtonStyle.gray, disabled=True
         )
 
         self.prev_btn.callback = self.prev_page
@@ -109,12 +221,13 @@ class HelpPagesView(discord.ui.View):
                     self.category_mapping[cat_name].append(cmd)
 
         options = []
-        for cat_name, commands in self.category_mapping.items():
+        for cat_name, cmd_list in self.category_mapping.items():
             emoji = self.emoji_mapping.get(cat_name, "📜")
+            _label = _help_category_name(cat_name, self.locale)
             options.append(
                 discord.SelectOption(
-                    label=cat_name,
-                    description=f"{len(commands)} commands in {cat_name}.",
+                    label=_label,
+                    description=_t("help.category_option_description", self.locale, count=len(cmd_list), category=_label),
                     value=cat_name,
                     emoji=emoji,
                 )
@@ -123,7 +236,7 @@ class HelpPagesView(discord.ui.View):
         self.clear_items()
 
         select_menu = discord.ui.Select(
-            placeholder="Select a category to view commands...",
+            placeholder=_t("help.select_placeholder", self.locale),
             min_values=1,
             max_values=1,
             options=options,
@@ -134,6 +247,14 @@ class HelpPagesView(discord.ui.View):
         self.add_item(self.prev_btn)
         self.add_item(self.page_btn)
         self.add_item(self.next_btn)
+        self.add_item(
+            discord.ui.Button(
+                label=_t("help.invite_button", self.locale),
+                emoji="🤖",
+                style=discord.ButtonStyle.link,
+                url=INVITE_URL,
+            )
+        )
 
     def update_buttons(self):
         total_pages = len(self.current_embeds)
@@ -141,16 +262,16 @@ class HelpPagesView(discord.ui.View):
         if total_pages <= 1:
             self.prev_btn.disabled = True
             self.next_btn.disabled = True
-            self.page_btn.label = f"Page 1/{max(total_pages, 1)}"
+            self.page_btn.label = _t("help.page", self.locale, current=1, total=max(total_pages, 1))
         else:
             self.prev_btn.disabled = self.index == 0
             self.next_btn.disabled = self.index == total_pages - 1
-            self.page_btn.label = f"Page {self.index + 1}/{total_pages}"
+            self.page_btn.label = _t("help.page", self.locale, current=self.index + 1, total=total_pages)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.help_command.context.author.id:
             await interaction.response.send_message(
-                f"Only {self.help_command.context.author.mention} can interact with this help menu.",
+                _t("help.only_owner_can_interact", self.locale, mention=self.help_command.context.author.mention),
                 ephemeral=True,
             )
             return False
@@ -170,7 +291,7 @@ class HelpPagesView(discord.ui.View):
         except Exception:
             selected_commands = list(command_list)
 
-        embed_desc = f"{selected_cat_name} commands."
+        _cat_label = _help_category_name(selected_cat_name, self.locale)
 
         self.current_embeds = []
         self.index = 0
@@ -178,8 +299,8 @@ class HelpPagesView(discord.ui.View):
         if not selected_commands:
             emoji = self.emoji_mapping.get(selected_cat_name, "📜")
             embed = discord.Embed(
-                title=f"{emoji} {selected_cat_name} {emoji}",
-                description="Bu kategoride komut bulunmuyor.",
+                title=f"{emoji} {_cat_label} {emoji}",
+                description=_t("help.no_commands_in_category", self.locale),
                 color=discord.Color.red(),
             )
             self.current_embeds.append(embed)
@@ -192,17 +313,17 @@ class HelpPagesView(discord.ui.View):
             for idx, chunk in enumerate(chunks):
                 emoji = self.emoji_mapping.get(selected_cat_name, "📜")
                 embed = discord.Embed(
-                    title=f"{emoji} {selected_cat_name} {emoji}",
-                    description=f"**{embed_desc}**\n\n**Command List:**",
+                    title=f"{emoji} {_cat_label} {emoji}",
+                    description=_t("help.category_commands_description", self.locale, category=_cat_label),
                     color=discord.Color.blue(),
                 )
-                embed.set_footer(text="Use f.help [command] for precise argument rules.")
+                embed.set_footer(text=_t("help.footer_hint", self.locale))
 
                 for command in chunk:
                     signature = self.help_command.get_command_signature(command)
                     embed.add_field(
                         name=f"`{signature}`",
-                        value=command.short_doc or "No summary description provided.",
+                        value=_cmd_help_summary(command, self.locale, fallback_key="help.no_summary"),
                         inline=False,
                     )
 
@@ -250,7 +371,13 @@ class MyHelp(commands.DefaultHelpCommand):
     """Interactive dropdown help menüsü."""
 
     def __init__(self):
+        # UX-R3FIX1 (F1-R3/E3-1): show_parameter_descriptions acikken
+        # DefaultHelpCommand.get_command_signature yalniz clean_prefix +
+        # command.name doner; parent zinciri + parametreler duser
+        # (`f.log mod channel` -> `f.channel`). False'da HelpCommand'in
+        # imzasi kullanilir: tam parent zinciri + command.signature.
         super().__init__(
+            show_parameter_descriptions=False,
             command_attrs={
                 "help": "Shows the main command interface or detailed info on a single command.",
                 "aliases": ["h"],
@@ -288,7 +415,11 @@ class MyHelp(commands.DefaultHelpCommand):
 
         return await super().command_callback(ctx, command=command)
 
+    async def _locale(self):
+        return await _resolve_ctx_locale(self.context)
+
     async def send_bot_help(self, mapping):
+        _loc = await self._locale()
         valid_mapping = {}
 
         is_admin_or_owner = False
@@ -316,21 +447,17 @@ class MyHelp(commands.DefaultHelpCommand):
 
         emoji = "❓"
         embed_landing = discord.Embed(
-            title=f"{emoji} Interactive Help Center {emoji}",
-            description=(
-                "Welcome! Use the selection box menu below to seamlessly flip through "
-                "available toolsets and modules.\n\n"
-                "**Quick Navigation:**\n"
-                f"Skip this menu entirely at any time using explicitly: `{self.context.clean_prefix}help [command]`"
-            ),
+            title=_t("help.title", _loc, emoji=emoji),
+            description=_t("help.welcome_body", _loc, prefix=self.context.clean_prefix),
             color=discord.Color.blurple(),
         )
 
-        view = HelpPagesView(self, valid_mapping)
+        view = HelpPagesView(self, valid_mapping, locale=_loc)
         destination = self.get_destination()
         view.message = await destination.send(embed=embed_landing, view=view)
 
     async def send_cog_help(self, cog):
+        _loc = await self._locale()
         if cog.qualified_name == "Owner":
             is_admin_or_owner = False
             ctx = self.context
@@ -348,39 +475,46 @@ class MyHelp(commands.DefaultHelpCommand):
             has_owner_access = is_admin_or_owner or is_bot_owner
             if not has_owner_access:
                 return await self.get_destination().send(
-                    "❌ Only authorized administrators/owners can view this category."
+                    _t("help.owner_only_category", await self._locale())
                 )
 
         filtered = await self.filter_commands(cog.get_commands(), sort=True)
 
         emoji = getattr(cog, 'category_emoji', "📜")
+        _cat_label = _help_category_name(getattr(cog, "category", None) or cog.qualified_name, _loc)
         embed = discord.Embed(
-            title=f"{emoji} {cog.qualified_name} {emoji}",
-            description=f"**{cog.description}**" or "*No category description specified.*",
+            title=f"{emoji} {_cat_label} {emoji}",
+            description=f"**{cog.description}**" if cog.description else _t("help.no_category_description", _loc),
             color=discord.Color.blue(),
         )
 
         for command in filtered:
             embed.add_field(
                 name=f"`{self.get_command_signature(command)}`",
-                value=command.short_doc or "No description.",
+                value=_cmd_help_summary(command, _loc),
                 inline=False,
             )
 
         await self.get_destination().send(embed=embed)
 
     async def send_group_help(self, group):
+        _loc = await self._locale()
         filtered = await self.filter_commands(group.commands, sort=True)
-        description = group.help or "No comprehensive description provided."
+        # UX-FIX1/F2: once yerellestirilmis ozet; docstring yalniz anahtarsiz fallback.
+        description = (
+            _localized_cmd_help(group, _loc)
+            or group.help
+            or _t("help.group_no_description", _loc)
+        )
 
         emoji = getattr(group.cog, 'category_emoji', "📜") if group.cog else "📜"
         embed = discord.Embed(
-            title=f"{emoji} {group.name.upper()} {emoji}",
+            title=f"{emoji} {_qualified_cmd_name(group).upper()} {emoji}",
             description=description,
             color=discord.Color.orange(),
         )
         embed.add_field(
-            name="Base Group Signature",
+            name=_t("help.group_signature", _loc),
             value=f"```json\n{self.get_command_signature(group)}```",
             inline=False,
         )
@@ -388,52 +522,242 @@ class MyHelp(commands.DefaultHelpCommand):
         if filtered:
             subcommand_list = ""
             for sub_cmd in filtered:
-                subcommand_list += f"`{group.name} {sub_cmd.name}` - {sub_cmd.short_doc or 'No description.'}\n"
+                subcommand_list += f"`{_qualified_cmd_name(sub_cmd)}` - {_cmd_help_summary(sub_cmd, _loc)}\n"
 
             embed.add_field(
-                name="Available Subcommands",
+                name=_t("help.available_subcommands", _loc),
                 value=subcommand_list,
                 inline=False,
             )
 
         if group.aliases:
             embed.add_field(
-                name="Shortcut Aliases",
+                name=_t("help.shortcut_aliases", _loc),
                 value=" ".join(f"`{a}`" for a in group.aliases),
                 inline=False,
             )
 
-        embed.set_footer(
-            text="Type f.help <command> [subcommand] for detailed parameter instructions."
-        )
+        embed.set_footer(text=_t("help.group_footer", _loc))
         await self.get_destination().send(embed=embed)
 
     async def send_command_help(self, command):
-        description = command.help or "No comprehensive description provided."
+        _loc = await self._locale()
+        # UX-FIX1/F2: once yerellestirilmis ozet (parent'li de denenir);
+        # docstring yalniz anahtarsiz komutta fallback.
+        description = (
+            _localized_cmd_help(command, _loc)
+            or command.help
+            or _cmd_help_summary(command, _loc, fallback_key="help.group_no_description")
+        )
 
         emoji = getattr(command.cog, 'category_emoji', "📜") if command.cog else "📜"
         embed = discord.Embed(
-            title=f"{emoji} {command.name} {emoji}",
+            title=f"{emoji} {_qualified_cmd_name(command)} {emoji}",
             description=description,
             color=discord.Color.green(),
         )
         embed.add_field(
-            name="Syntax Format",
-            value=f"```\n{self.get_command_signature(command)}```",
+            name=_t("help.syntax_format", _loc),
+            value=f"```\n{self.get_command_signature(command)}```\n{_t('help.syntax_legend', _loc)}",
             inline=False,
         )
-        embed.set_footer(
-            text="Parameters Notation: <required_argument> | [optional_argument]"
-        )
+        embed.set_footer(text=_t("help.command_footer", _loc))
 
         if command.aliases:
             embed.add_field(
-                name="Shortcut Aliases",
+                name=_t("help.shortcut_aliases", _loc),
                 value=" ".join(f"`{a}`" for a in command.aliases),
                 inline=False,
             )
 
         await self.get_destination().send(embed=embed)
+
+
+# --- /help slash entry (FINAL5-G6) -------------------------------------------
+# The built-in prefix help command cannot coexist with a hybrid `help`
+# (CommandRegistrationError), so load_cogs replaces it with a cog-less
+# hybrid command that drives the existing MyHelp panel flow unchanged.
+# Cog-less keeps `help` in the General group of the help mapping, and
+# registering inside load_cogs' overflow-wrapped window means /help
+# competes for global slots exactly like every cog command.
+
+class _EphemeralHelpDestination:
+    """Help destination: ephemeral followup on slash, plain send on prefix."""
+
+    def __init__(self, ctx: commands.Context):
+        self.ctx = ctx
+
+    async def send(self, content=None, **kwargs):
+        if content is not None:
+            kwargs["content"] = content
+        interaction = getattr(self.ctx, "interaction", None)
+        if interaction is not None:
+            return await interaction.followup.send(ephemeral=True, **kwargs)
+        return await self.ctx.send(**kwargs)
+
+
+@app_commands.describe(command="Detayı gösterilecek komut (boş bırakılırsa ana panel açılır)")
+async def _help_slash_callback(ctx: commands.Context, command: str = None) -> None:
+    """Open the interactive MyHelp panel (slash) or the same panel (prefix)."""
+    await ctx.defer(ephemeral=True)
+    help_cmd = MyHelp()
+    help_cmd.context = ctx
+    help_cmd.get_destination = lambda: _EphemeralHelpDestination(ctx)
+    await help_cmd.command_callback(ctx, command=command)
+
+
+def register_help_slash_command(target_bot: commands.Bot) -> bool:
+    """Replace the built-in prefix help command with hybrid /help. Idempotent."""
+    existing = target_bot.get_command("help")
+    if isinstance(existing, commands.HybridCommand):
+        return False
+    if existing is not None:
+        target_bot.remove_command("help")
+    target_bot.add_command(commands.HybridCommand(
+        _help_slash_callback,
+        name="help",
+        aliases=["h"],
+        description="Yardım panelini açar.",
+    ))
+    return True
+
+
+# ---------------------------------------------------------------------------
+# i18n yardimcilari (I18N-S2): locale cozumu + Discord Translator koprusu
+# ---------------------------------------------------------------------------
+
+def _supported_locale_code(raw):
+    """interaction.locale -> desteklenen ana dil kodu; destek yoksa None."""
+    if raw is None:
+        return None
+    value = getattr(raw, "value", raw)
+    code = str(value).strip().lower().replace("_", "-").split("-", 1)[0].strip()
+    return code if code in SUPPORTED_LOCALES else None
+
+
+async def _resolve_ctx_locale(ctx_or_interaction) -> str:
+    """Context/Interaction uzerinden etkin locale'i coz.
+
+    DB yoksa (birim test sahteleri, bot henuz ayaga kalkmamis) legacy
+    yuzey davranisi korunur: "tr". DB varsa zincir i18n_store'dadir
+    (kullanici > guild > en; slash'ta interaction auto-kayit denemesi).
+    """
+    obj = ctx_or_interaction
+    interaction = obj if isinstance(obj, discord.Interaction) else getattr(obj, "interaction", None)
+    bot_obj = getattr(obj, "bot", None) or getattr(obj, "client", None) or interaction and getattr(interaction, "client", None)
+    db = getattr(bot_obj, "db", None) if bot_obj is not None else None
+    if db is None:
+        return "tr"
+    # Sahte/MagicMock db nesneleri (auto-attr) gercek DB gibi davranmaz;
+    # async get_user_locale yoksa legacy "tr" korunur.
+    import inspect as _inspect
+
+    getter = getattr(db, "get_user_locale", None)
+    if getter is None or not _inspect.iscoroutinefunction(getter):
+        return "tr"
+    user = getattr(obj, "user", None) or getattr(obj, "author", None)
+    if interaction is not None:
+        user = getattr(interaction, "user", None) or user
+    guild = getattr(obj, "guild", None)
+    if interaction is not None:
+        guild = getattr(interaction, "guild", None) or guild
+    try:
+        return await _store_resolve_locale(
+            db,
+            user_id=getattr(user, "id", None),
+            guild_id=getattr(guild, "id", None) if guild is not None else None,
+            interaction=interaction,
+        )
+    except Exception:
+        log.exception("locale cozumu basarisiz; 'tr' varsayilanina donuluyor")
+        return "tr"
+
+
+_NAME_CONTEXTS = frozenset({"command_name", "group_name", "parameter_name", "choice_name"})
+
+
+class KumihoTranslator(app_commands.Translator):
+    """discord.py Translator koprusu: komut ADLARI asla cevrilmez.
+
+    Name baglamlarinda string aynen doner. Description baglamlarinda
+    string katalog anahtariysa (orn. "cmd.ping.help") ya da komutun
+    `cmd.<name>.help` anahtari varsa o cevrilir; yoksa None (Discord
+    orijinal metni korur).
+    """
+
+    async def translate(self, string, locale, context):
+        message = getattr(string, "message", string)
+        location = getattr(context, "location", None)
+        loc_name = getattr(location, "name", None) or str(location)
+        if loc_name in _NAME_CONTEXTS:
+            return message
+        # Dotted catalog key passed directly, e.g. locale_str("cmd.ping.help")
+        if "." in message and all(part for part in message.split(".")):
+            if has_key(message, "en") or has_key(message, "tr"):
+                return _t(message, locale)
+        ctx_obj = getattr(context, "context", None)
+        cmd_name = getattr(ctx_obj, "name", None)
+        if cmd_name:
+            # UX-FIX1/F1: parent'li anahtar once (cmd.{parent}.{name}.help /
+            # cmd.{parent}-{name}.help), yoksa bare cmd.{name}.help.
+            parent_name = _cmd_parent_name(ctx_obj)
+            grandparent_name = _cmd_grandparent_name(ctx_obj)
+            for key in _cmd_help_key_candidates(cmd_name, parent_name, grandparent_name):
+                if has_key(key, "en") or has_key(key, "tr") or has_key(key, "de"):
+                    return _t(key, locale)
+        return None
+
+
+async def _attach_translator(tree, translator):
+    """Translator'i surum-uyumlu yoldan baglar ve baglanan nesneyi doner.
+
+    discord.py >= 2.0 (yerel + sunucu: 2.7.1): ``CommandTree.translator``
+    salt-okunur bir property'dir (setter yok); dogru API
+    ``await tree.set_translator(...)``'dir. Eski/diger tree yuzeylerinde
+    sirayla: ``add_translator`` (varsa), duz attribute atamasi (setter'li
+    property / plain alan), son care olarak private ``_state._translator``
+    (2.7 duzeni) ya da ``_translator`` alani denenir. Hicbiri tutmazsa
+    hata firlatilir; cagiran bunu gercek basarisizlik olarak loglar.
+    """
+    import inspect as _inspect
+
+    async def _maybe_await(result):
+        if _inspect.isawaitable(result):
+            await result
+
+    setter = getattr(tree, "set_translator", None)
+    if callable(setter):
+        try:
+            await _maybe_await(setter(translator))
+            return translator
+        except (AttributeError, TypeError):
+            pass  # surum imzasi uymadiysa asagidaki yedeklere dus
+
+    adder = getattr(tree, "add_translator", None)
+    if callable(adder):
+        try:
+            await _maybe_await(adder(translator))
+            return translator
+        except (AttributeError, TypeError):
+            pass
+
+    try:
+        tree.translator = translator
+        return translator
+    except (AttributeError, TypeError):
+        pass
+
+    state = getattr(tree, "_state", None)
+    if state is not None and hasattr(state, "_translator"):
+        state._translator = translator
+        return translator
+    if hasattr(tree, "_translator"):
+        tree._translator = translator
+        return translator
+    raise AttributeError(
+        "translator baglanamadi: set_translator/add_translator yok, "
+        "translator salt-okunur ve private alan bulunamadi"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -475,6 +799,18 @@ class KumihoBot(commands.Bot):
             log.info("Registered Form Views & Dynamic Items.")
         except Exception as e:
             log.error("Failed to register form views: %s", e)
+
+        # I18N-S2: Translator sync ONCESI atanir (aciklamalar lokalize sync'lenir;
+        # komut adlari Translator'da asla cevrilmez). discord.py'de translator
+        # property'sinin setter'i yok; _attach_translator surum-uyumlu yolu
+        # (set_translator vb.) kullanir. Basari logu yalniz baglama gercekten
+        # tamamlaninca yazilir; hata gercek basarisizlikta loglanir ve sync
+        # translator'siz (eski davranis) devam eder.
+        try:
+            await _attach_translator(self.tree, KumihoTranslator())
+            log.info("Translator baglandi (tree.set_translator).")
+        except Exception as e:
+            log.error("Translator atanamadi: %s", e)
 
         # Slash komutlarını Discord'a senkronize et (hibrit komutlar bu adım
         # olmadan Discord arayüzünde görünmez).
@@ -524,7 +860,33 @@ async def load_cogs() -> None:
 
     bot.tree.add_command = _add_to_global_or_overflow
     try:
+        # /help (FINAL5-G6): hybrid replacement for the built-in help
+        # command, registered inside the overflow window on purpose.
+        if register_help_slash_command(bot):
+            log.info("Hybrid /help komutu kaydedildi (built-in help yerine).")
         await _load_cog_extensions()
+        # FINAL5-G6 alias collision: the /owner group (above) takes the
+        # `owner` name, but Utils.owners carries prefix alias "owner", so
+        # the Utils extension fails with CommandRegistrationError. The
+        # loader re-execs utils.py fresh, so an import-time strip cannot
+        # help there; strip the one alias on a freshly imported module
+        # and run its setup() directly (once, overflow window still on).
+        if "Utils" not in bot.cogs:
+            try:
+                import importlib
+
+                utils_module = importlib.import_module("Commands.utils")
+                owners_cmd = utils_module.Utils.owners
+                aliases = list(getattr(owners_cmd, "aliases", []) or [])
+                if "owner" in aliases:
+                    owners_cmd.aliases = [a for a in aliases if a != "owner"]
+                    orig_kwargs = getattr(owners_cmd, "__original_kwargs__", None)
+                    if isinstance(orig_kwargs, dict) and orig_kwargs.get("aliases"):
+                        orig_kwargs["aliases"] = [a for a in orig_kwargs["aliases"] if a != "owner"]
+                    await utils_module.setup(bot)
+                    log.info("Utils cog loaded after removing colliding 'owner' alias (FINAL5-G6).")
+            except Exception:
+                log.exception("Utils cog alias-collision retry failed (FINAL5-G6)")
     finally:
         bot.tree.add_command = _orig_tree_add
     if bot._slash_overflow:
@@ -574,6 +936,64 @@ async def _load_cog_extensions() -> None:
                 log.debug("Cog yüklendi: Events.%s", filename[:-3])
             except Exception as e:
                 log.error("Cog yüklenemedi: Events.%s — %s", filename[:-3], e)
+
+
+async def _update_bot_commands_registry(db, commands) -> int:
+    """Web API komut registry'sini tazeler; yazilan satir sayisini doner.
+
+    Oracle'da ``CREATE TABLE IF NOT EXISTS`` yoktur; tablo varsa CREATE
+    ORA-00955 ("name is already used") verir. Bu hata burada yutulur ki
+    DELETE/INSERT adimlari tablo zaten varken de calissin (aksi halde ilk
+    basarili kurulumdan SONRAki her acilista registry hic guncellenmezdi).
+    DELETE kendi try'inda; basarisiz olursa eski satirlarla cift kayit
+    olusmamasi icin INSERT'ler atlanir ve 0 donulur.
+    """
+    # 1) Tablo (yoksa olustur) — ORA-00955 yutan ayri try.
+    try:
+        await db.execute("""CREATE TABLE IF NOT EXISTS bot_commands_registry (
+            command_name VARCHAR2(255) PRIMARY KEY,
+            category VARCHAR2(255),
+            description VARCHAR2(4000),
+            default_access VARCHAR2(50)
+        )""")
+    except Exception as e:
+        msg = str(e)
+        if "00955" in msg or "already exists" in msg.lower():
+            log.debug("bot_commands_registry zaten var (ORA-00955 yutuldu)")
+        else:
+            log.warning("bot_commands_registry CREATE basarisiz, devam ediliyor: %s", e)
+
+    # 2) Geriye donuk uyumluluk kolonu — zaten varsa sessizce gec.
+    try:
+        await db.execute("ALTER TABLE bot_commands_registry ADD default_access VARCHAR2(50) DEFAULT 'public'")
+    except Exception:
+        pass
+
+    # 3) Eski satirlari temizle (ayri try; basarisizsa INSERT'e gecme).
+    try:
+        await db.execute("DELETE FROM bot_commands_registry")
+    except Exception:
+        log.exception("bot_commands_registry DELETE basarisiz; INSERT adimi atlandi")
+        return 0
+
+    # 4) Guncel komutlari yaz.
+    inserted = 0
+    try:
+        for cmd in commands:
+            if cmd.hidden:
+                continue
+            _cat = getattr(cmd.cog, "category", None) if cmd.cog else None
+            category = _cat if _cat else _t("help.category_misc", "tr")
+            desc = cmd.short_doc or "Açıklama yok."
+            default_access = getattr(cmd.callback, "__kumiho_default_access__", "public")
+            await db.execute(
+                "INSERT INTO bot_commands_registry (command_name, category, description, default_access) VALUES (?, ?, ?, ?)",
+                cmd.qualified_name, category, desc, default_access,
+            )
+            inserted += 1
+    except Exception:
+        log.exception("bot_commands_registry INSERT sirasinda hata (%d satir yazildi)", inserted)
+    return inserted
 
 
 # ---------------------------------------------------------------------------
@@ -667,36 +1087,11 @@ async def on_ready():
     # Web API için Komut Registry Güncellemesi
     log.info("Web API komut registry güncelleniyor...")
     try:
-        await bot.db.execute('''CREATE TABLE IF NOT EXISTS bot_commands_registry (
-            command_name VARCHAR2(255) PRIMARY KEY,
-            category VARCHAR2(255),
-            description VARCHAR2(4000),
-            default_access VARCHAR2(50)
-        )''')
-        
-        # Geriye dönük uyumluluk için tabloya kolon eklenebilir
-        try:
-            await bot.db.execute("ALTER TABLE bot_commands_registry ADD default_access VARCHAR2(50) DEFAULT 'public'")
-        except Exception:
-            pass
-            
-        await bot.db.execute("DELETE FROM bot_commands_registry")
-        
-        for cmd in bot.walk_commands():
-            if cmd.hidden: continue
-            category = getattr(cmd.cog, 'category', 'Diğer') if cmd.cog else 'Diğer'
-            desc = cmd.short_doc or "Açıklama yok."
-            default_access = getattr(cmd.callback, '__kumiho_default_access__', 'public')
-            await bot.db.execute(
-                "INSERT INTO bot_commands_registry (command_name, category, description, default_access) VALUES (?, ?, ?, ?)",
-                cmd.qualified_name, category, desc, default_access
-            )
-        log.info("Web API komut registry güncellendi.")
-    except Exception as e:
-        log.error("Komut registry güncellenirken hata oluştu: %s", e)
+        _inserted = await _update_bot_commands_registry(bot.db, list(bot.walk_commands()))
+        log.info("Web API komut registry güncellendi (%d satır).", _inserted)
+    except Exception:
+        log.exception("Komut registry güncellenirken hata oluştu")
 
-
-from core.checks import CommandDisabled, CommandNotAllowed
 
 
 @bot.event
@@ -742,69 +1137,244 @@ async def on_guild_channel_update(before: discord.abc.GuildChannel, after: disco
 
 
 
-async def _handle_command_error(ctx, error):
-    if isinstance(error, commands.CommandNotFound):
-        await ctx.send("❌ Komut bulunamadı!")
-        return
-    if isinstance(error, commands.NotOwner):
-        await ctx.send(str(error))
-        return
-    if isinstance(error, commands.MissingRequiredArgument):
-        await ctx.send(f"❌ Eksik argüman: `{error.param.name}`")
-        return
-    if isinstance(error, commands.BadArgument):
-        await ctx.send("❌ Geçersiz argüman. Kullanım için `f.help <komut>` yaz.")
-        return
-    if isinstance(error, commands.BotMissingPermissions):
-        missing = ", ".join(error.missing_permissions)
-        from core.embed import EmbedBuilder
-        import discord
-        embed = EmbedBuilder(
-            title="❌ Bot Yetkisi Eksik",
-            description=f"Bu işlem için şu yetki(ler) gerekiyor: **{missing}**",
-            color=discord.Color.red(),
-        ).build()
-        await ctx.send(embed=embed)
-        return
-    if isinstance(error, CommandDisabled):
-        from core.embed import EmbedBuilder
-        import discord
-        embed = EmbedBuilder(
-            title="⛔ Komut Devre Dışı",
-            description="Bu komut web panelinden kapatılmıştır.",
-            color=discord.Color.orange(),
-        ).build()
-        await ctx.send(embed=embed)
-        return
-    if isinstance(error, CommandNotAllowed):
-        from core.embed import EmbedBuilder
-        import discord
-        embed = EmbedBuilder(
-            title="❌ Yetki Reddedildi",
-            description="Bu komutu kullanmak için gerekli role sahip değilsiniz.",
-            color=discord.Color.red(),
-        ).build()
-        await ctx.send(embed=embed)
-        return
-    if isinstance(error, commands.MemberNotFound):
-        from core.embed import EmbedBuilder
-        import discord
-        embed = EmbedBuilder(
-            title="❌ Üye Bulunamadı",
-            description="Belirtilen kullanıcı bu sunucuda bulunamadı.",
-            color=discord.Color.red(),
-        ).build()
-        await ctx.send(embed=embed)
-        return
-    if isinstance(error, commands.MissingPermissions):
-        missing = ", ".join(error.missing_permissions)
-        await ctx.send(f"❌ Bu komutu kullanabilmek için şu yetkilere sahip olmalısınız: **{missing}**")
-        return
-    if isinstance(error, commands.CheckFailure):
-        log.warning("Komut yetki hatası [%s]: %s", ctx.command, error)
-        return
+def _find_command_suggestion(typed, candidates, *, cutoff=0.6):
+    """Yazım hatası için en yakın üst-düzey komut adını dondurur (UX-A).
 
-    log.error("Komut hatası [%s]: %s", ctx.command, error, exc_info=error)
+    Saf fonksiyon: `typed` bos/tek harfliyse veya `cutoff` esigini gecen
+    aday yoksa None doner. Eslesme harf-duyarsizdir; donus adayi kayitli
+    yazimiyla (or. `help`) dondurur.
+    """
+    if not typed or len(str(typed).strip()) < 2:
+        return None
+    typed_l = str(typed).strip().lower()
+    mapping = {}
+    for cand in candidates or []:
+        if cand:
+            mapping.setdefault(str(cand).lower(), cand)
+    if not mapping:
+        return None
+    matches = difflib.get_close_matches(typed_l, list(mapping), n=1, cutoff=cutoff)
+    return mapping[matches[0]] if matches else None
+
+
+def _command_suggestion_candidates(bot_obj):
+    """Oneri adaylari: gorunur ust-duzey komut adlari + aliaslari + help."""
+    candidates = []
+    seen = set()
+    top_commands = list(getattr(bot_obj, "commands", None) or [])
+    help_cmd = getattr(bot_obj, "help_command", None)
+    if help_cmd is not None and all(cmd is not help_cmd for cmd in top_commands):
+        top_commands.append(help_cmd)
+    for cmd in top_commands:
+        if getattr(cmd, "hidden", False):
+            continue
+        for name in [getattr(cmd, "name", None), *(getattr(cmd, "aliases", None) or [])]:
+            if name and str(name).lower() not in seen:
+                seen.add(str(name).lower())
+                candidates.append(name)
+    return candidates
+
+
+async def _is_bot_banned(bot_obj, author_id) -> bool:
+    """Bot-ban kontrolu (fail-open: DB erisilemezse False).
+
+    on_message'daki kontrol buraya tasindi; Dene butonu da ayni kontrolden
+    gecmek zorunda (t12). Davranis on_message icin aynen korunur.
+    """
+    db = getattr(bot_obj, "db", None)
+    if not db or not getattr(db, "user_db", None):
+        return False
+    try:
+        row = await db.fetchone(
+            "SELECT 1 FROM bot_bans WHERE user_id=?",
+            str(author_id),
+        )
+        return bool(row)
+    except Exception:
+        return False
+
+
+class CommandSuggestionView(discord.ui.View):
+    """`Bunu mu demek istediniz?` onerisi + tek kullanimlik Dene butonu (UX-A).
+
+    Sahiplik: yalnizca yazim hatasini yapan kullanici (author_id) butonu
+    kullanabilir; digerleri ephemeral mesajla reddedilir (HelpPagesView
+    deseni). Dene, kullanicinin kendi mesajini temsil eder: mesaj icerigi
+    gecici olarak duzeltilip `process_commands`'e verilir; boylece
+    check/cooldown/hata akisi gercek mesaj gibi calisir. Icerik finally'de
+    geri alinir; `clean_content` cache'i (slot) tazelensin diye silinir.
+    """
+
+    def __init__(self, bot_obj, message, author_id, corrected_content, suggestion=None):
+        super().__init__(timeout=30)
+        self._bot = bot_obj
+        self._message = message
+        self.author_id = author_id
+        self.corrected_content = corrected_content
+        self.suggestion = suggestion
+        self.message = None  # oneri (bot) mesaji; gonderen tarafindan set edilir
+        self._used = False
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.author_id:
+            await interaction.response.send_message(
+                "Bu öneriyi yalnızca komutu yazan kişi kullanabilir.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
+    @discord.ui.button(label="Dene", style=discord.ButtonStyle.success, emoji="▶️")
+    async def try_again(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if self._used:
+            await interaction.response.send_message(
+                "Bu öneri zaten kullanıldı.",
+                ephemeral=True,
+            )
+            return
+        self._used = True
+        button.disabled = True
+        self.stop()
+        # 3 sn kurali: agir is oncesi hemen defer (ephemeral yanit)
+        await interaction.response.defer(ephemeral=True)
+
+        suggestion_msg = self.message or getattr(interaction, "message", None)
+        if suggestion_msg is not None:
+            try:
+                await suggestion_msg.delete()
+            except discord.HTTPException:
+                pass
+
+        if self._message is None:
+            await interaction.followup.send(
+                "❌ Özgün mesaj bulunamadı; komutu yeniden yazmayı deneyin.",
+                ephemeral=True,
+            )
+            return
+
+        if await _is_bot_banned(self._bot, self.author_id):
+            await interaction.followup.send(
+                "❌ Bu komutu kullanamazsınız.",
+                ephemeral=True,
+            )
+            return
+
+        original_content = self._message.content
+        try:
+            self._message.content = self.corrected_content
+            try:
+                del self._message._cs_clean_content
+            except AttributeError:
+                pass
+            await self._bot.process_commands(self._message)
+        except Exception:
+            log.exception("Önerilen komut çalıştırılamadı")
+            try:
+                await interaction.followup.send(
+                    "❌ Önerilen komut çalıştırılamadı. Komutu yeniden yazmayı deneyin.",
+                    ephemeral=True,
+                )
+            except Exception:
+                pass
+        finally:
+            self._message.content = original_content
+            try:
+                del self._message._cs_clean_content
+            except AttributeError:
+                pass
+
+    async def on_timeout(self):
+        if self.message:
+            try:
+                await self.message.delete()
+            except discord.HTTPException:
+                pass
+
+
+async def _send_command_suggestion(ctx, locale=None) -> bool:
+    """CommandNotFound icin oneri embed'i gonderir; oneri yoksa False.
+
+    NOT (ephemeral kisiti): saf prefix ctx'de `ephemeral=True` discord.py
+    tarafindan yok sayilir; mesaj bu yuzden view timeout'unda (30 sn)
+    silinir. Buton yanitlari gercekten ephemeral'dir.
+    """
+    message = getattr(ctx, "message", None)
+    content = getattr(message, "content", "") or ""
+    prefix = getattr(ctx, "prefix", None) or "f."
+    typed = (getattr(ctx, "invoked_with", None) or "").strip()
+    if not typed and content.startswith(prefix):
+        rest = content[len(prefix):].strip()
+        typed = rest.split()[0] if rest else ""
+    if not typed:
+        return False
+
+    suggestion = _find_command_suggestion(
+        typed, _command_suggestion_candidates(ctx.bot)
+    )
+    if not suggestion:
+        return False
+
+    remainder = ""
+    if content.startswith(prefix):
+        after_prefix = content[len(prefix):].lstrip()
+        if after_prefix.lower().startswith(typed.lower()):
+            remainder = after_prefix[len(typed):].strip()
+    corrected_content = f"{prefix}{suggestion}"
+    if remainder:
+        corrected_content += f" {remainder}"
+
+    from core.embed import EmbedBuilder
+
+    _loc = locale or "tr"
+    embed = EmbedBuilder(
+        title=_t("errors.suggestion_title", _loc),
+        description=_t("errors.suggestion_body", _loc, prefix=prefix, typed=typed, suggestion=suggestion),
+        color=discord.Color.blurple(),
+    ).set_footer(_t("errors.suggestion_footer", _loc, prefix=prefix)).build()
+
+    view = CommandSuggestionView(
+        ctx.bot, message, ctx.author.id, corrected_content, suggestion
+    )
+    sent = await ctx.send(embed=embed, view=view)
+    view.message = sent
+    return True
+
+
+async def _handle_command_error(ctx, error):
+    _loc = await _resolve_ctx_locale(ctx)
+    # UX-A (FINAL-4 merge): CommandNotFound'da önce yazım önerisi denenir;
+    # öneri yoksa eski düz metin korunur. Diğer tüm türler UX-B merkezî
+    # formatlayıcıya (core.command_errors) gider.
+    if isinstance(error, commands.CommandNotFound):
+        try:
+            if await _send_command_suggestion(ctx, locale=_loc):
+                return
+        except discord.Forbidden:
+            raise
+        except Exception:
+            log.exception("Komut önerisi gönderilemedi")
+        await ctx.send(_t("errors.command_not_found", _loc))
+        return
+    # UX-B: tüm hata türleri core.command_errors ile Türkçe embed + ❓ Yardım
+    # butonuna çevrilir; ham hata metni kullanıcıya gitmez. Beklenmedik/DB
+    # hataları tam traceback ile loglanır, beklenen kullanıcı hataları
+    # (cooldown, eksik argüman, yetki...) loglanmaz. CheckFailure da artık
+    # kullanıcıya mesaj gönderir (eskiden sessizdi).
+    from core.command_errors import EXPECTED_KINDS, build_error_message
+
+    embed, view, kind = build_error_message(ctx, error, locale=_loc)
+    if kind in ("unexpected", "db_error"):
+        log.error(
+            "Komut hatası [%s]: %s",
+            getattr(ctx, "command", None),
+            error,
+            exc_info=(type(error), error, error.__traceback__),
+        )
+    elif kind == "check_failure":
+        log.warning("Komut yetki hatası [%s]", getattr(ctx, "command", None))
+    elif kind not in EXPECTED_KINDS:  # ileride eklenen yeni türler için
+        log.warning("Bilinmeyen komut hatası türü [%s]: %s", kind, getattr(ctx, "command", None))
+    await ctx.send(embed=embed, view=view)
 
 @bot.event
 async def on_command_error(ctx, error):
@@ -813,10 +1383,10 @@ async def on_command_error(ctx, error):
         await _handle_command_error(ctx, error)
     except discord.Forbidden:
         try:
+            _loc = await _resolve_ctx_locale(ctx)
             await ctx.author.send(
-                f"❌ **{ctx.guild.name}** sunucusundaki `{ctx.channel.name}` kanalında "
-                "mesaj gönderme veya embed yollama yetkim olmadığı için işlem sonucunu "
-                "kanala iletemedim. Lütfen sunucu yöneticisine durumu bildirin."
+                _t("errors.dm_fallback_no_send_permission", _loc,
+                   guild=ctx.guild.name, channel=ctx.channel.name)
             )
         except Exception:
             pass
@@ -824,33 +1394,195 @@ async def on_command_error(ctx, error):
 
 @bot.tree.error
 async def on_app_command_error(interaction: discord.Interaction, error: discord.app_commands.AppCommandError):
-    if isinstance(error, CommandDisabled):
+    # UX-B: prefix yolu ile aynı merkezî formatlayıcı; ham hata metni
+    # (eski f"❌ {error}") kullanıcıya gitmez, yanıt ephemeral embed +
+    # ❓ Yardım butonu olur. Yanıt önceden gittiyse followup kullanılır.
+    from core.command_errors import build_error_message
+
+    cmd_name = interaction.command.name if interaction.command else "unknown"
+    _loc = await _resolve_ctx_locale(interaction)
+    embed, view, kind = build_error_message(interaction, error, locale=_loc)
+    if kind in ("unexpected", "db_error"):
+        log.error(
+            "Slash komut hatası [%s]: %s",
+            cmd_name,
+            error,
+            exc_info=(type(error), error, error.__traceback__),
+        )
+    elif kind == "check_failure":
+        log.warning("Slash komut yetki hatası [%s]", cmd_name)
+    try:
         if not interaction.response.is_done():
-            await interaction.response.send_message(f"❌ {error}", ephemeral=True)
-        return
-    if isinstance(error, CommandNotAllowed):
-        if not interaction.response.is_done():
-            await interaction.response.send_message(f"❌ {error}", ephemeral=True)
-        return
-    if isinstance(error, discord.app_commands.CheckFailure):
-        if not interaction.response.is_done():
-            await interaction.response.send_message("❌ Bu komutu kullanmak için yetkiniz yok.", ephemeral=True)
-        return
-    # K-04: diğer tüm hatalar loglanır + kullanıcıya genel (ephemeral) mesaj gider
-    log.error(
-        "Slash komut hatası [%s]: %s",
-        interaction.command.name if interaction.command else "unknown",
-        error,
-        exc_info=(type(error), error, error.__traceback__),
-    )
-    if not interaction.response.is_done():
-        try:
+            await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
+        else:
+            await interaction.followup.send(embed=embed, view=view, ephemeral=True)
+    except Exception:
+        log.exception("Slash hata mesajı gönderilemedi [%s]", cmd_name)
+
+
+# ---------------------------------------------------------------------------
+# Auto-register ilk-temas onerisi (I18N-S2 / 03-ux §1)
+# Komut yaniti ONCE eksiksiz verilir; bu listener yalnizca tamamlanma
+# sonrasinda, kosullar uygunsa ayri bir ephemeral followup onerisi atar.
+# Sessiz auto-kayit YAPILMAZ: kabul source='prompt' ile kayda gecer,
+# ret locale_prompt_seen_at isaretler ve bir daha sorulmaz.
+# ---------------------------------------------------------------------------
+
+_locale_prompt_dismissed: set = set()
+_locale_prompt_shown: set = set()
+
+_LANG_ENDONYM = {"tr": "Türkçe", "en": "English"}
+
+
+async def _fetch_user_locale_entry(db, user_id):
+    """(entry, prompt_seen) doner; erisim hatasinda (None, False)."""
+    entry = None
+    prompt_seen = False
+    try:
+        entry = await db.get_user_locale(user_id)
+    except Exception:
+        entry = None
+    try:
+        row = await db.fetchone(
+            "SELECT locale_prompt_seen_at FROM user_preferences WHERE user_id = ?",
+            str(user_id),
+        )
+        if row is not None:
+            try:
+                prompt_seen = row["locale_prompt_seen_at"] is not None
+            except (KeyError, IndexError, TypeError):
+                prompt_seen = row[0] is not None
+    except Exception:
+        prompt_seen = False
+    return entry, prompt_seen
+
+
+async def _locale_prompt_candidate(db, user_id, interaction_locale, resolved_locale):
+    """Oneri kosulu: kayit yok + prompt gorulmemis + desteklenen locale
+    cozumlenenden farkli. Uygunsa onerilen dil kodunu, degilse None doner."""
+    if db is None or user_id is None:
+        return None
+    if user_id in _locale_prompt_dismissed or user_id in _locale_prompt_shown:
+        return None
+    suggested = _supported_locale_code(interaction_locale)
+    if suggested is None:
+        return None
+    if suggested == normalize_locale(resolved_locale):
+        return None
+    entry, prompt_seen = await _fetch_user_locale_entry(db, user_id)
+    if entry is not None or prompt_seen:
+        return None
+    return suggested
+
+
+class LocalePromptView(discord.ui.View):
+    """Tek tiklik dil onerisi: kabul source='prompt', ret bir daha sorma."""
+
+    def __init__(self, owner_id, suggested_locale, db=None, timeout: float = 120):
+        super().__init__(timeout=timeout)
+        self.owner_id = owner_id
+        self.suggested_locale = suggested_locale
+        self.prompt_db = db
+
+        accept_btn = discord.ui.Button(
+            label=_LANG_ENDONYM.get(suggested_locale, suggested_locale),
+            style=discord.ButtonStyle.primary,
+        )
+        accept_btn.callback = self._accept
+        decline_btn = discord.ui.Button(
+            label=_t(f"locale_prompt.decline_{suggested_locale}", suggested_locale),
+            style=discord.ButtonStyle.secondary,
+        )
+        decline_btn.callback = self._decline
+        self.add_item(accept_btn)
+        self.add_item(decline_btn)
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        if interaction.user.id != self.owner_id:
             await interaction.response.send_message(
-                "❌ Komut çalıştırılırken beklenmedik bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
+                _t("help.only_owner_can_interact", self.suggested_locale,
+                   mention=f"<@{self.owner_id}>"),
                 ephemeral=True,
             )
+            return False
+        return True
+
+    async def _accept(self, interaction: discord.Interaction) -> None:
+        if self.prompt_db is not None:
+            try:
+                from core.i18n_store import set_user_locale as _store_set_user_locale
+
+                await _store_set_user_locale(
+                    self.prompt_db, self.owner_id, self.suggested_locale, "prompt"
+                )
+            except Exception:
+                log.exception("locale onerisi kabul kaydi basarisiz")
+        _locale_prompt_dismissed.add(self.owner_id)
+        try:
+            await interaction.response.edit_message(
+                content=_t(
+                    f"locale_prompt.accepted_{self.suggested_locale}",
+                    self.suggested_locale,
+                ),
+                view=None,
+            )
         except Exception:
-            log.exception("Slash hata mesajı gönderilemedi [%s]", interaction.command.name if interaction.command else "unknown")
+            pass
+        self.stop()
+
+    async def _decline(self, interaction: discord.Interaction) -> None:
+        _locale_prompt_dismissed.add(self.owner_id)
+        if self.prompt_db is not None:
+            try:
+                from core.i18n_store import mark_locale_prompt_seen as _store_mark_seen
+
+                await _store_mark_seen(self.prompt_db, self.owner_id)
+            except Exception:
+                log.exception("locale onerisi ret isareti basarisiz")
+        try:
+            await interaction.response.edit_message(
+                content=_t(
+                    f"locale_prompt.declined_{self.suggested_locale}",
+                    self.suggested_locale,
+                ),
+                view=None,
+            )
+        except Exception:
+            pass
+        self.stop()
+
+    async def on_timeout(self) -> None:
+        for item in self.children:
+            item.disabled = True
+
+
+@bot.event
+async def on_app_command_completion(interaction: discord.Interaction):
+    # Komut yaniti zaten verildi; oneri onu kesmez/geciktirmez.
+    try:
+        db = getattr(bot, "db", None)
+        if db is None:
+            return
+        user_id = getattr(interaction.user, "id", None)
+        guild = getattr(interaction, "guild", None)
+        guild_id = getattr(guild, "id", None) if guild is not None else getattr(interaction, "guild_id", None)
+        # interaction gecilmez: resolve auto-record oneriyi baypas ederdi.
+        resolved = await _store_resolve_locale(db, user_id=user_id, guild_id=guild_id)
+        suggested = await _locale_prompt_candidate(
+            db, user_id, getattr(interaction, "locale", None), resolved
+        )
+        if suggested is None:
+            return
+        _locale_prompt_shown.add(user_id)
+        content = _t(
+            f"locale_prompt.ask_{suggested}",
+            suggested,
+            resolved=_LANG_ENDONYM.get(resolved, resolved),
+        )
+        view = LocalePromptView(user_id, suggested, db=db)
+        await interaction.followup.send(content, view=view, ephemeral=True)
+    except Exception:
+        log.exception("locale onerisi listener'i basarisiz (komut yaniti etkilenmez)")
 
 
 @bot.event
@@ -858,17 +1590,9 @@ async def on_message(message):
     if message.author.bot:
         return
 
-    # Bot ban kontrolü — SQL
-    if bot.db and bot.db.user_db:
-        try:
-            row = await bot.db.fetchone(
-                "SELECT 1 FROM bot_bans WHERE user_id=?",
-                str(message.author.id),
-            )
-            if row:
-                return  # Banlı kullanıcıyı tamamen yoksay
-        except Exception:
-            pass
+    # Bot ban kontrolü — SQL (fail-open: _is_bot_banned, UX-A)
+    if await _is_bot_banned(bot, message.author.id):
+        return  # Banlı kullanıcıyı tamamen yoksay
 
     await bot.process_commands(message)
 
@@ -910,6 +1634,18 @@ async def main():
     # Veritabanını başlat ve bot'a bağla
     bot.db = Database()
     await bot.db.init()
+
+    # FINAL5 permission-key migration: rename legacy command_permissions
+    # root keys (old Turkish -> new) once, idempotently. The helper never
+    # raises; the guard here keeps startup unblocked even if the import
+    # or call itself fails.
+    try:
+        from core.checks import migrate_permission_keys
+
+        _migrated = await migrate_permission_keys(bot.db)
+        log.info("Permission-key migration done (%d rename pairs applied).", _migrated)
+    except Exception:
+        log.exception("Permission-key migration failed; startup continues")
 
     async with bot:
         try:
