@@ -2885,3 +2885,27 @@ VERIFY PASS
 
 
 - UX-EVAL-R5 KAPANIS (t_87ee348b): EVALUATION-R5.md yazildi; urun kodu DEGISTIRILMEDI. git merge main (STATE cakismasi iki taraf korunarak). R4 regresyon: F1-R4 DUZELDI (form anahtarlari x3 + main.py:204-244 bare sertlestirme iki tuketicide), F2-R4 DUZELDI (leveling 935/985/1040/1071 locale_str, EN sizinti 0), F3-R4 urun DUZELDI/yuzey KISMEN (daily urun metni yeni, fixture eski -> E5-C1), F4-R4 DUZELDI (onboarding:343-344 demo_status_unknown), F5-R4 urun DUZELDI/yuzey KISMEN (setup.py:749 hub locale; fixtures room-setup EN/DE TR literal -> E5-C5), Harness v5 kapsami DUZELDI (hiyerarsi render snapshot:1303-1325, reward_remove fixture, confirm bayraklari snapshot:871-881 = moderation:2269/2312, form fixture'lari). R5 siniflama: A sev1=0, A sev2=0, A sev3=2 (E5-A1 <state> on/off degerleri settings.py:103-108/daily-like kurtarma hata metninde; E5-A2 Kaydet [disabled] ipucu setup.py:2410/2443). B sev3: pay onayi (economy:2488 atomik, E3-11 emsali), bu hafta filtresi (moderation:1832 yalniz user+limit), panel gecmis butonu (moderation:2498-2568 liste), global setup kapanisi, sorumlu-yap tek komut, warn Geri Al yok (metin artik durust), reward_add on-uyari, cevrimdisi yonlendirme, hiyerarsi Yardim kontrolu. C sev3: daily fixture (fixtures:283 + snapshot:1299 retry_after=37), alex/4003 tekduzeligi (fixtures:147,167), timeout undo render yok ama urunde var (moderation:703-728), suggest 4 kapanis fixture yok ama urun var (suggestions:547-561), room-setup fixture, econpanel icleri (snapshot:1193-1201 yalniz giris), wallet slash [kullanici] (snapshot:682 grup callback parametresi dusuuyor; urun economy:866), setup durum ozeti baslangic hali. KARAR: DONGU KAPANDI (sev1=0 VE sev2=0; A sev3=2 backlog, FIXLIST-R5 yok). Skor R5: P1 13/14 sabit, P2 12/14 tasinanlarla, P3 kosulan 5/8, P4 tekrar 3/4+varyasyon 4/4, P5 14/14 %100. Push yok.
+
+- I18N-FR-cmd+errors+logsys+common+locale_prompt+role_sync+embed t_d0ae58d4: `git merge main` yapildi (merge commit 516fd76; STATE.md cakismasi iki taraf korunarak cozuldU). translations: locales/en.json kapsami 7 top-level alan (cmd 219 + errors 121 + logsys 83 + common 8 + locale_prompt 8 + role_sync 7 + embed 4 = 450 leaf) dogal Fransizca'ya cevrildi, locales/fr.json olusturuldu (dosya yoktu; yalniz bu 7 alan, baska alan yok). Korundu: {param} yer tutuculari ve format spec'leri, emoji, markdown, code-span icerigi, URL/mention desenleri, komut adlari (/ban, /language, f.db/f.log vb.) ve literal tip token listeleri (mesaj/message, ses/voice...; alt-komut token'lari accept/create/reject vb.). locale_prompt degerleri de.json deseniyle: ilk satir Fransizca, ikinci satir EN fallback. errors.permissions etiketleri Discord FR karsiliklariyla cevrildi. db_reference code-block'u yalniz son satir prose'u cevrildi (→ Afficher les journaux enregistrés dans Discord).
+  Dogrulama (yardimci script, scratch validate_fr_d0ae.py):
+  ```
+  json.load OK
+  1) locales/fr.json: valid JSON, top-level = ['common', 'errors', 'embed', 'locale_prompt', 'cmd', 'logsys', 'role_sync']
+  2) cmd: en=219 fr=219 keys_identical=True missing=[] extra=[]
+  3) cmd: placeholder mismatches=[]
+  2) errors: en=121 fr=121 keys_identical=True missing=[] extra=[]
+  3) errors: placeholder mismatches=[]
+  2) logsys: en=83 fr=83 keys_identical=True missing=[] extra=[]
+  3) logsys: placeholder mismatches=[]
+  2) common: en=8 fr=8 keys_identical=True missing=[] extra=[]
+  3) common: placeholder mismatches=[]
+  2) locale_prompt: en=8 fr=8 keys_identical=True missing=[] extra=[]
+  3) locale_prompt: placeholder mismatches=[]
+  2) role_sync: en=7 fr=7 keys_identical=True missing=[] extra=[]
+  3) role_sync: placeholder mismatches=[]
+  2) embed: en=4 fr=4 keys_identical=True missing=[] extra=[]
+  3) embed: placeholder mismatches=[]
+  values identical to EN (reviewed): ['errors.duration_minutes', 'logsys.field_message', 'role_sync.footer']
+  RESULT: PASS (problems=0)
+  ```
+  Placeholder occurrence (cokluklu) kontrolu de temiz (mismatch []); EN ile ayni kalan 3 deger gozden gecirildi: duration_minutes "{minutes} minutes" (FR'de de minutes), field_message "📝 Message" (FR kelime ayni), role_sync.footer marka+komut (Kumiho • /setup sync-roles). Kod dosyasina dokunulmadi (yalniz locales/fr.json + bu kayit). Push yok.
