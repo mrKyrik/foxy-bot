@@ -19,7 +19,7 @@
     "command_disabled_body": "This command has been disabled from the web panel.",
     "command_disabled_server": "This command has been completely disabled on this server.",
     "permission_denied_title": "❌ Permission Denied",
-    "permission_denied_body": "You do not have the required role to use this command.",
+    "permission_denied_body": "You do not have the required role for this command. If you think you should have it, ask a server administrator.",
     "permission_required": "❌ You do not have permission to use this command.",
     "missing_permissions": "❌ You must have the following permission(s) to use this command: **{perms}**",
     "member_not_found_title": "❌ Member Not Found",
@@ -615,7 +615,7 @@
     "category_genel_intro": "Safe information about the bot's status and your own profile.",
     "category_eglence_intro": "Ask questions, get fortunes, see memes — all for fun.",
     "category_ekonomi_intro": "Earn virtual money, see your balance. Not real money.",
-    "category_seviye_intro": "Earn XP by talking, climb the leaderboard.",
+    "category_seviye_intro": "Earn XP by talking and climb the leaderboard. XP is points you collect as you chat; gather XP to level up.",
     "category_bilet_intro": "You can open a support ticket to get help.",
     "category_moderasyon_intro": "Only authorized members use this; if you don't have permission the bot will say so, don't worry.",
     "demo_note_genel": "This example only shows you the bot's latency; it sends nothing to anyone.",
@@ -751,7 +751,7 @@
       "help": "Shows your inventory."
     },
     "leaderboard": {
-      "help": "Lists the richest members of the server."
+      "help": "Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice"
     },
     "market": {
       "help": "Lists the items in the economy shop."
@@ -904,7 +904,7 @@
       "help": "Creates and manages forum channels"
     },
     "suggest": {
-      "help": "Suggestion system: panel, channel setup and suggestion review commands"
+      "help": "Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members."
     },
     "db": {
       "help": "Shows the database & dashboard log switches."
@@ -1225,15 +1225,15 @@
       "web_desc": "Giveaway manager roles and blacklisted roles can be configured via the Web Dashboard."
     },
     "language": {
-      "active_line_set": "**Aktif dil / Active language:** {name} (`{code}`)",
-      "active_line_unset": "**Aktif dil / Active language:** Ayarlanmamış — zincir İngilizceye düşer / Not set — the chain falls back to English",
-      "body": "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.\nPick the server default language. Members without a preference will see this language; those with a preference keep their own.",
+      "active_line_set": "**Active language:** {name} (`{code}`)",
+      "active_line_unset": "**Active language:** Not set — the chain falls back to English",
+      "body": "Pick the server default language. Members without a preference will see this language; those with a preference keep their own.",
       "invalid_value": "Please select a valid language.",
       "opt_en_desc": "Server default: English",
       "opt_tr_desc": "Server default: Turkish",
-      "placeholder": "🌐 Sunucu dilini seç / Pick the server language",
-      "reset_note": "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.\nNote: factory reset does not delete the server language; it is stored in its own table. Members can pick their own language with `/language`.",
-      "title": "🌐 Dil / Language"
+      "placeholder": "🌐 Pick the server language",
+      "reset_note": "Note: factory reset does not delete the server language; it is stored in its own `guild_preferences` table. Members can pick their own language with `/language`.",
+      "title": "🌐 Language"
     },
     "level": {
       "blocked_channels_label": "**🚫 Blocked Channels:**\n",
@@ -1360,8 +1360,8 @@
       "opt_forum_label": "Forum Systems",
       "opt_giveaway_desc": "Giveaway manager settings",
       "opt_giveaway_label": "Giveaway System",
-      "opt_language_desc": "Sunucu varsayılan dili / Server default language",
-      "opt_language_label": "Dil / Language",
+      "opt_language_desc": "Server default language",
+      "opt_language_label": "Language",
       "opt_level_desc": "XP and role reward system",
       "opt_level_label": "Level System",
       "opt_log_desc": "Log channels and toggle settings",
@@ -2804,7 +2804,7 @@
     "remove_usage": "{prefix}ticket remove <@member>",
     "removed_description": "{member} will no longer be able to see this ticket channel.",
     "removed_title": "✅ Member Removed from Ticket",
-    "setup_description": "Click the **Send Ticket Menu** button to send the panel where users can open support requests to this channel.\n\nConfigure the category, staff roles, and log channel via the **Web Dashboard**.",
+    "setup_description": "Click the **Send Ticket Menu** button to send the panel where users can open support requests to this channel.\n\nConfigure the category, staff roles, and log channel from this panel or via the **Web Dashboard**.",
     "setup_title": "🎫 Ticket System Setup",
     "transcript_attachment": "[Attachment: {filename}]",
     "transcript_doc_title": "Transcript: {channel}",
@@ -3064,7 +3064,7 @@
     "panel_body_cmd": "Click the button below, enter the duration and prize in the form, confirm, and the giveaway starts. You don't need to type a command or duration format.",
     "panel_title_cmd": "🎉 Start Giveaway",
     "param_duration": "Giveaway duration (e.g. 30s, 15m, 2h, 1d)",
-    "param_message_id_end": "ID of the giveaway message to end (active giveaways appear while typing)",
+    "param_message_id_end": "Required. Message ID from the start confirmation or /giveaway list (suggestions appear while typing)",
     "param_message_id_reroll": "ID of the giveaway message to reroll (past giveaways appear while typing)",
     "param_prize": "Prize to give away",
     "param_winners": "How many winners to pick (default 1)",

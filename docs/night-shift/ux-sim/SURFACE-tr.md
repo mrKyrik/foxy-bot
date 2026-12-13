@@ -5,319 +5,319 @@ Bu dosya, botu ilk kez gören bir kullanıcının karşılaşacağı metinlerin 
 ## 1. Yardım menüsü
 
 ### Açılış paneli ve menü kontrolleri
-**❓ Interactive Help Center ❓**
-Welcome! Use the selection box menu below to seamlessly flip through available toolsets and modules.
+**❓ Etkileşimli Yardım Merkezi ❓**
+Hoş geldin! Kullanılabilir araç setlerini ve modülleri aşağıdaki seçim menüsünden rahatça gezebilirsin.
 
-**Quick Navigation:**
-Skip this menu entirely at any time using explicitly: `f.help [command]`
+**Hızlı Gezinme:**
+Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 **Kontroller:**
-- Select a category to view commands...
-  - ⚙️ Yönetim ve Ayarlar — 19 commands in Yönetim ve Ayarlar.
-  - 🔨 Moderasyon — 27 commands in Moderasyon.
-  - 🛡️ Yetkilendirme — 5 commands in Yetkilendirme.
-  - 💰 Gelişim ve Ekonomi — 16 commands in Gelişim ve Ekonomi.
-  - 📝 Başvuru ve Formlar — 5 commands in Başvuru ve Formlar.
-  - 🎮 Eğlence ve Araçlar — 38 commands in Eğlence ve Araçlar.
-  - 🎉 Genel Araçlar — 11 commands in Genel Araçlar.
-  - 🎙️ Özel Ses Odaları — 1 commands in Özel Ses Odaları.
-  - 🎫 Destek ve İletişim — 1 commands in Destek ve İletişim.
-  - 📜 General — 1 commands in General.
-- ⬅️ Prev [disabled]
-- Page 1/1 [disabled]
-- ➡️ Next [disabled]
+- Komutları görmek için bir kategori seç...
+  - ⚙️ Yönetim ve Ayarlar — Yönetim ve Ayarlar kategorisinde 19 komut.
+  - 🔨 Moderasyon — Moderasyon kategorisinde 27 komut.
+  - 🛡️ Yetkilendirme — Yetkilendirme kategorisinde 5 komut.
+  - 💰 Gelişim ve Ekonomi — Gelişim ve Ekonomi kategorisinde 16 komut.
+  - 📝 Başvuru ve Formlar — Başvuru ve Formlar kategorisinde 5 komut.
+  - 🎮 Eğlence ve Araçlar — Eğlence ve Araçlar kategorisinde 38 komut.
+  - 🎉 Genel Araçlar — Genel Araçlar kategorisinde 11 komut.
+  - 🎙️ Özel Ses Odaları — Özel Ses Odaları kategorisinde 1 komut.
+  - 🎫 Destek ve İletişim — Destek ve İletişim kategorisinde 1 komut.
+  - 📜 General — General kategorisinde 1 komut.
+- ⬅️ Önceki [disabled]
+- Sayfa 1/1 [disabled]
+- ➡️ Sonraki [disabled]
 - 🤖 Sunucuna Ekle (https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands)
 ### Kategori sayfaları
 #### Yönetim ve Ayarlar — Sayfa 1
 **⚙️ Yönetim ve Ayarlar ⚙️**
-**Yönetim ve Ayarlar commands.**
+**Yönetim ve Ayarlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
 - `f.[botunban|unbanbot]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
 - `f.db`: Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir.
 - `f.dblog`: db_event_logs son kayıtlarını listeler.
 - `f.[ecoban|economyban]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
 - `f.[ecounban|economyunban]`: Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Yönetim ve Ayarlar — Sayfa 2
 **⚙️ Yönetim ve Ayarlar ⚙️**
-**Yönetim ve Ayarlar commands.**
+**Yönetim ve Ayarlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.forum`: Forum kanallarını oluşturur ve yönetir
 - `f.[forum_create|forum_olustur|forumkur|createforum]`: Creates a new forum channel (prefix shortcut).
 - `f.[forum_delete|forum_sil|forumkapat|deleteforum]`: Deletes a forum channel (prefix shortcut).
 - `f.[forum_post|forum_mesaj|forumpost]`: Opens a new post in a forum channel (prefix shortcut).
 - `f.[forumpanel|forum_panel|forumpaneli]`: Opens the forum delete panel: pick a channel, confirm by name, delete.
 - `f.[givemoney|ecogive|mint]`: Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Yönetim ve Ayarlar — Sayfa 3
 **⚙️ Yönetim ve Ayarlar ⚙️**
-**Yönetim ve Ayarlar commands.**
+**Yönetim ve Ayarlar komutları.**
 
-**Command List:**
-- `f.[language|dil]`: Open the language panel (ephemeral).
+**Komut Listesi:**
+- `f.[language|dil]`: Dil panelini açar (yalnızca size görünür).
 - `f.log`: Log sistemi kurulum panelini açar.
 - `f.owner`: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
 - `f.setup`: Sunucu kurulum ve yonetim panelini acar.
 - `f.sync`: Slash komutlarını bu sunucuya senkronize eder.
 - `f.[sync_roles|rol_senkronize|rolesync]`: Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu).
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Yönetim ve Ayarlar — Sayfa 4
 **⚙️ Yönetim ve Ayarlar ⚙️**
-**Yönetim ve Ayarlar commands.**
+**Yönetim ve Ayarlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.[takemoney|ecotake]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 1
 **🔨 Moderasyon 🔨**
-**Moderasyon commands.**
+**Moderasyon komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.ban`: Bir üyeyi sunucudan kalıcı olarak banlar
 - `f.clearwarn`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
 - `f.create_channel`: Legacy prefix alias for `/kanal olustur` (same leaf body).
 - `f.delete_channel`: Legacy prefix alias for `/kanal sil` (same leaf body).
 - `f.kanal`: Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 2
 **🔨 Moderasyon 🔨**
-**Moderasyon commands.**
+**Moderasyon komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.kayit`: Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)
 - `f.kick`: Bir üyeyi sunucudan atar (kick)
 - `f.[modlogs|history|modlog]`: Legacy prefix alias for `/kayit liste` (same leaf body).
 - `f.[modpanel|mod_panel]`: Butonlu moderatör kontrol panelini açar
 - `f.nuke`: Kanalı klonlayıp eski kanalı silerek sıfırlar
 - `f.purge`: Kanaldan belirtilen sayıda mesajı toplu olarak siler
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 3
 **🔨 Moderasyon 🔨**
-**Moderasyon commands.**
+**Moderasyon komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.ses`: Ses kanali komutlarini yonetir (mute, deafen, move vb.)
 - `f.[slowmode|yavasmod|slow]`: Kanalın yavaş mod (slowmode) süresini ayarlar
 - `f.softban`: Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
 - `f.timeout`: Bir üyeyi belirtilen süre boyunca susturur
 - `f.unban`: Banlı bir kullanıcının sunucu banını kaldırır
 - `f.untimeout`: Bir üyenin susturmasını (timeout) kaldırır
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 4
 **🔨 Moderasyon 🔨**
-**Moderasyon commands.**
+**Moderasyon komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.vdeafen`: Legacy prefix alias for `/ses deafen` (same leaf body).
 - `f.vdisconnect`: Legacy prefix alias for `/ses disconnect` (same leaf body).
 - `f.vmove`: Legacy prefix alias for `/ses move` (same leaf body).
 - `f.vmute`: Legacy prefix alias for `/ses mute` (same leaf body).
 - `f.vundeafen`: Legacy prefix alias for `/ses undeafen` (same leaf body).
 - `f.vunmute`: Legacy prefix alias for `/ses unmute` (same leaf body).
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 5
 **🔨 Moderasyon 🔨**
-**Moderasyon commands.**
+**Moderasyon komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.warn`: Bir üyeye uyarı verir ve veritabanına kaydeder
 - `f.[warns|warnlist]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Yetkilendirme — Sayfa 1
 **🛡️ Yetkilendirme 🛡️**
-**Yetkilendirme commands.**
+**Yetkilendirme komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.[category-permissions|kategori-izinleri]`: Kategorinin izin overwrite'larını kanallarına kopyalar / rolün görünürlüğünü ayarlar.
 - `f.[command-disable|komut-kapat]`: Belirtilen komutu sunucu genelinde kapatır. (prefix)
 - `f.[command-enable|komut-ac]`: Kapatılmış bir komutu sunucu genelinde tekrar aktif eder. (prefix)
 - `f.[panel-permission|panel-yetki]`: Web paneli erişim yetkilerini yönetin (prefix)
 - `f.[yetki|permission]`: Komut ve panel yetkilerini yönetin
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Gelişim ve Ekonomi — Sayfa 1
 **💰 Gelişim ve Ekonomi 💰**
-**Gelişim ve Ekonomi commands.**
+**Gelişim ve Ekonomi komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.[carpanpanel|multiplierpanel|carpan_panel]`: Opens the XP multiplier removal panel (Select instead of typing a role).
 - `f.daily`: Günlük ödülünüzü alır.
 - `f.earn`: Küçük işler ve toplama ile coin kazanma komutları.
 - `f.[econpanel|marketpanel|pazar]`: Butonlu ekonomi panelini açar (eşya al/sat).
 - `f.farm`: Sanal tarlanızı yönetir.
 - `f.gamble`: Yazı tura ile bahis oynar.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Gelişim ve Ekonomi — Sayfa 2
 **💰 Gelişim ve Ekonomi 💰**
-**Gelişim ve Ekonomi commands.**
+**Gelişim ve Ekonomi komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.[inventory|inv]`: Envanterinizi gösterir.
-- `f.leaderboard`: Sunucunun en zengin üyelerini listeler.
-- `f.level`: Open the setup panel for admins; the member rank panel for regular members.
+- `f.leaderboard`: XP ve ses süresi liderlik tablolarını gösterir: /leaderboard xp veya /leaderboard voice
+- `f.level`: Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar.
 - `f.[market|shop|store]`: Ekonomi mağazasındaki eşyaları listeler.
 - `f.[pay|give]`: Başka bir üyeye para gönderir.
 - `f.perk`: Satın alınan ekonomik ayrıcalıkları yönetir.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Gelişim ve Ekonomi — Sayfa 3
 **💰 Gelişim ve Ekonomi 💰**
-**Gelişim ve Ekonomi commands.**
+**Gelişim ve Ekonomi komutları.**
 
-**Command List:**
-- `f.rank`: Shows a member's level card.
+**Komut Listesi:**
+- `f.rank`: Bir üyenin seviye kartını gösterir.
 - `f.social`: Sosyal ekonomi komutları: soygun ve evlilik.
 - `f.[wallet|balance|bal]`: Cüzdan ve banka bakiyesini gösterir.
 - `f.work`: Çalışarak para kazanır.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Başvuru ve Formlar — Sayfa 1
 **📝 Başvuru ve Formlar 📝**
-**Başvuru ve Formlar commands.**
+**Başvuru ve Formlar komutları.**
 
-**Command List:**
-- `f.[form|basvuru|app]`: Opens the form system setup panel.
+**Komut Listesi:**
+- `f.[form|basvuru|app]`: Form sisteminin kurulum panelini açar.
 - `f.[form_create|form_olustur]`: Creates a new custom form (prefix shortcut).
 - `f.[form_delete|form_sil]`: Deletes a form from the database (prefix shortcut).
 - `f.[form_send_message|form_mesaji_gonder]`: Posts the form trigger message to the channel (prefix shortcut).
 - `f.[formpanel|form_panel]`: Opens the form deletion panel (pick via Select, no ID typing).
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 1
 **🎮 Eğlence ve Araçlar 🎮**
-**Eğlence ve Araçlar commands.**
+**Eğlence ve Araçlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.8ball`: Ask the magic 8ball a question.
 - `f.bite`: Bite someone.
 - `f.blush`: Blush.
 - `f.boop`: Boop someone.
 - `f.[cat|meow]`: Get a random cat picture.
 - `f.[choose|choice]`: Let the bot choose between options.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 2
 **🎮 Eğlence ve Araçlar 🎮**
-**Eğlence ve Araçlar commands.**
+**Eğlence ve Araçlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.[coinflip|cf]`: Flip a coin.
 - `f.cry`: Cry.
 - `f.cuddle`: Cuddle with someone.
 - `f.dance`: Dance.
 - `f.[dog|woof]`: Get a random dog picture.
 - `f.fact`: Get a random interesting fact.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 3
 **🎮 Eğlence ve Araçlar 🎮**
-**Eğlence ve Araçlar commands.**
+**Eğlence ve Araçlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.[funpanel|eglencepanel]`: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
 - `f.highfive`: High-five someone.
 - `f.[howaustic|howautistic]`: Measure how autistic someone is.
 - `f.howgay`: Measure how gay someone is.
 - `f.hug`: Hug someone.
 - `f.iq`: Measure someone's IQ.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 4
 **🎮 Eğlence ve Araçlar 🎮**
-**Eğlence ve Araçlar commands.**
+**Eğlence ve Araçlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.joke`: Get a random joke.
 - `f.kiss`: Kiss someone.
 - `f.laugh`: Laugh.
 - `f.lick`: Lick someone.
 - `f.love`: Measures the love between two users.
 - `f.meme`: Get a random meme from Reddit.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 5
 **🎮 Eğlence ve Araçlar 🎮**
-**Eğlence ve Araçlar commands.**
+**Eğlence ve Araçlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.mock`: Mock a user's message.
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - `f.pat`: Pat someone.
 - `f.poke`: Poke someone.
 - `f.punch`: Punch someone.
 - `f.[rage|ragebait|rb]`: Gives ragebait points to a user.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 6
 **🎮 Eğlence ve Araçlar 🎮**
-**Eğlence ve Araçlar commands.**
+**Eğlence ve Araçlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.[roll|dice]`: Roll a dice.
 - `f.rps`: Play Rock Paper Scissors.
 - `f.say`: Make the bot say something.
 - `f.slap`: Slap someone.
 - `f.tickle`: Tickle someone.
 - `f.trivia`: Play a trivia question.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 7
 **🎮 Eğlence ve Araçlar 🎮**
-**Eğlence ve Araçlar commands.**
+**Eğlence ve Araçlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.wave`: Wave at someone.
 - `f.yeet`: Yeet someone.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Genel Araçlar — Sayfa 1
 **🎉 Genel Araçlar 🎉**
-**Genel Araçlar commands.**
+**Genel Araçlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.[about|botinfo|stats]`: Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir
 - `f.[avatar|pfp|profile picture]`: Bir kullanıcının avatarını gösterir
 - `f.banner`: Bir kullanıcının profil banner görselini gösterir
 - `f.[giveaway|gway|cekilis]`: Çekilişleri başlatır ve yönetir
 - `f.[giveawaypanel|cekilispanel]`: Çekiliş başlatma panelini açar (buton -> form -> onay).
-- `f.[oneripanel|suggestpanel]`: Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar
-*Use f.help [command] for precise argument rules.*
+- `f.[oneripanel|suggestpanel]`: Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar.
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Genel Araçlar — Sayfa 2
 **🎉 Genel Araçlar 🎉**
-**Genel Araçlar commands.**
+**Genel Araçlar komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.owners`: Botun sahiplerini listeler
 - `f.ping`: Botun yanıt gecikmesini ölçer.
-- `f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları
+- `f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
 - `f.[tur|yardim-panel|rehber|baslangic]`: Yeni üyeler için butonlu hızlı yardım turunu açar.
 - `f.[userinfo|ui|whois]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Özel Ses Odaları — Sayfa 1
 **🎙️ Özel Ses Odaları 🎙️**
-**Özel Ses Odaları commands.**
+**Özel Ses Odaları komutları.**
 
-**Command List:**
-- `f.[room-setup|oda|oda-kurulum]`: Set up the private voice room system.
-*Use f.help [command] for precise argument rules.*
+**Komut Listesi:**
+- `f.[room-setup|oda|oda-kurulum]`: Özel ses odası sistemini kurar.
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### Destek ve İletişim — Sayfa 1
 **🎫 Destek ve İletişim 🎫**
-**Destek ve İletişim commands.**
+**Destek ve İletişim komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.[ticket|bilet]`: Opens the support ticket setup panel.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 #### General — Sayfa 1
 **📜 General 📜**
-**General commands.**
+**General komutları.**
 
-**Command List:**
+**Komut Listesi:**
 - `f.[help|h]`: Yardım panelini açar.
-*Use f.help [command] for precise argument rules.*
+*Kesin argüman kuralları için f.help [command] kullan.*
 ### Kategori detay sayfaları
 **📜 ApplicationEvents 📜**
 **Captures application outcomes (tag changes) in forum channels and posts them to the application log channel.**
 
 **🛡️ Moderasyon 🛡️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.db`: Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir.
 - `f.dblog`: db_event_logs son kayıtlarını listeler.
 
@@ -337,15 +337,15 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.work`: Çalışarak para kazanır.
 
 **📝 Başvuru ve Formlar 📝**
-*No category description specified.*
-- `f.[form|basvuru|app]`: Opens the form system setup panel.
+*Kategori açıklaması belirtilmemiş.*
+- `f.[form|basvuru|app]`: Form sisteminin kurulum panelini açar.
 - `f.[form_create|form_olustur]`: Creates a new custom form (prefix shortcut).
 - `f.[form_delete|form_sil]`: Deletes a form from the database (prefix shortcut).
 - `f.[form_send_message|form_mesaji_gonder]`: Posts the form trigger message to the channel (prefix shortcut).
 - `f.[formpanel|form_panel]`: Opens the form deletion panel (pick via Select, no ID typing).
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.forum`: Forum kanallarını oluşturur ve yönetir
 - `f.[forum_create|forum_olustur|forumkur|createforum]`: Creates a new forum channel (prefix shortcut).
 - `f.[forum_delete|forum_sil|forumkapat|deleteforum]`: Deletes a forum channel (prefix shortcut).
@@ -353,7 +353,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.[forumpanel|forum_panel|forumpaneli]`: Opens the forum delete panel: pick a channel, confirm by name, delete.
 
 **🎮 Eğlence ve Araçlar 🎮**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.8ball`: Ask the magic 8ball a question.
 - `f.bite`: Bite someone.
 - `f.blush`: Blush.
@@ -393,7 +393,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.yeet`: Yeet someone.
 
 **🎉 Genel Araçlar 🎉**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[giveaway|gway|cekilis]`: Çekilişleri başlatır ve yönetir
 - `f.[giveawaypanel|cekilispanel]`: Çekiliş başlatma panelini açar (buton -> form -> onay).
 
@@ -401,15 +401,15 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **Manages invite tracking and keeps the invite log (davet_channel).**
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
-- `f.[language|dil]`: Open the language panel (ephemeral).
+*Kategori açıklaması belirtilmemiş.*
+- `f.[language|dil]`: Dil panelini açar (yalnızca size görünür).
 
 **⭐ Gelişim ve Ekonomi ⭐**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[carpanpanel|multiplierpanel|carpan_panel]`: Opens the XP multiplier removal panel (Select instead of typing a role).
-- `f.leaderboard`: Sunucunun en zengin üyelerini listeler.
-- `f.level`: Open the setup panel for admins; the member rank panel for regular members.
-- `f.rank`: Shows a member's level card.
+- `f.leaderboard`: XP ve ses süresi liderlik tablolarını gösterir: /leaderboard xp veya /leaderboard voice
+- `f.level`: Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar.
+- `f.rank`: Bir üyenin seviye kartını gösterir.
 
 **📜 Members 📜**
 **Member leave/join events and role management.**
@@ -449,11 +449,11 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **Captures manual (right-click) moderation actions from the audit log and logs them.**
 
 **🔞 Eğlence ve Araçlar 🔞**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 
 **📜 OfflineForms 📜**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 
 **🧭 Genel Araçlar 🧭**
 **Button help tour (f.tur / /tur).**
@@ -463,7 +463,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **Yeni üye karşılama olayları.**
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
 - `f.[botunban|unbanbot]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
 - `f.[ecoban|economyban]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
@@ -474,7 +474,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.[takemoney|ecotake]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
 
 **🛡️ Yetkilendirme 🛡️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[category-permissions|kategori-izinleri]`: Kategorinin izin overwrite'larını kanallarına kopyalar / rolün görünürlüğünü ayarlar.
 - `f.[command-disable|komut-kapat]`: Belirtilen komutu sunucu genelinde kapatır. (prefix)
 - `f.[command-enable|komut-ac]`: Kapatılmış bir komutu sunucu genelinde tekrar aktif eder. (prefix)
@@ -482,35 +482,35 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.[yetki|permission]`: Komut ve panel yetkilerini yönetin
 
 **🎙️ Özel Ses Odaları 🎙️**
-*No category description specified.*
-- `f.[room-setup|oda|oda-kurulum]`: Set up the private voice room system.
+*Kategori açıklaması belirtilmemiş.*
+- `f.[room-setup|oda|oda-kurulum]`: Özel ses odası sistemini kurar.
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[sync_roles|rol_senkronize|rolesync]`: Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu).
 
 **📜 ServerEvents 📜**
 **Captures server and moderator events and forwards them to log channels.**
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.log`: Log sistemi kurulum panelini açar.
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.setup`: Sunucu kurulum ve yonetim panelini acar.
 
 **💡 Genel Araçlar 💡**
-*No category description specified.*
-- `f.[oneripanel|suggestpanel]`: Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar
-- `f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları
+*Kategori açıklaması belirtilmemiş.*
+- `f.[oneripanel|suggestpanel]`: Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar.
+- `f.[suggest|oneri]`: Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
 
 **🎫 Destek ve İletişim 🎫**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[ticket|bilet]`: Opens the support ticket setup panel.
 
 **🔧 Genel Araçlar 🔧**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[about|botinfo|stats]`: Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir
 - `f.[avatar|pfp|profile picture]`: Bir kullanıcının avatarını gösterir
 - `f.banner`: Bir kullanıcının profil banner görselini gösterir
@@ -524,252 +524,227 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 ### Grup sayfaları
 #### `f.automod`
 **🛡️ Moderasyon 🛡️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 
 #### `f.ban`
 **🔨 BAN 🔨**
-Ban group entry point.
-
-Slash: pick a sub-command (`/ban ban|unban|softban`). Legacy
-prefix: bare `f.ban <@member> [reason]` keeps working by
-delegating to the ban leaf with the same parameters.
-
-**Usage:** `{prefix}ban <@member> [reason]` • `/ban ban user:@member reason:reason`
-- Base Group Signature: ```json
+Bir üyeyi sunucudan kalıcı olarak banlar
+- Grup Temel İmzası: ```json
 f.ban```
-- Available Subcommands: `ban ban` - Bir üyeyi sunucudan kalıcı olarak banlar
+- Kullanılabilir Alt Komutlar: `ban ban` - Bir üyeyi sunucudan kalıcı olarak banlar
 `ban softban` - Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
 `ban unban` - Banlı bir kullanıcının sunucu banını kaldırır
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.category-permissions`
 **🛡️ CATEGORY-PERMISSIONS 🛡️**
-Category permission management entry point: list the sub-commands.
-
-**Usage:** `{prefix}category-permissions sync <kategori>` •
-`{prefix}category-permissions set-role <kategori> <@rol> ac|kapat`
-TR alias: `f.kategori-izinleri senkronize <kategori>` •
-`f.kategori-izinleri rol-ayarla <kategori> <@rol> ac`
-- Base Group Signature: ```json
+Kategorinin izin overwrite'larını kanallarına kopyalar / rolün görünürlüğünü ayarlar.
+- Grup Temel İmzası: ```json
 f.[category-permissions|kategori-izinleri]```
-- Available Subcommands: `category-permissions set-role` - Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular
+- Kullanılabilir Alt Komutlar: `category-permissions set-role` - Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular
 `category-permissions sync` - Slash komutlarını bu sunucuya senkronize eder.
 
-- Shortcut Aliases: `kategori-izinleri`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `kategori-izinleri`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.db`
 **⚙️ DB ⚙️**
-Database log system panel. Shows the record switch states for the web dashboard.
-- Base Group Signature: ```json
+Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir.
+- Grup Temel İmzası: ```json
 f.db```
-- Available Subcommands: `db app` - No description.
-`db invite` - No description.
-`db mod` - No description.
-`db role` - No description.
-`db server` - No description.
-`db text` - No description.
-`db ticket` - No description.
-`db voice` - No description.
+- Kullanılabilir Alt Komutlar: `db app` - Açıklama yok.
+`db invite` - Açıklama yok.
+`db mod` - Açıklama yok.
+`db role` - Açıklama yok.
+`db server` - Açıklama yok.
+`db text` - Açıklama yok.
+`db ticket` - Açıklama yok.
+`db voice` - Açıklama yok.
 `db warn` - Bir üyeye uyarı verir ve veritabanına kaydeder
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.earn`
 **💰 EARN 💰**
-Earns coins with small jobs and gathering.
-- Base Group Signature: ```json
+Küçük işler ve toplama ile coin kazanma komutları.
+- Grup Temel İmzası: ```json
 f.earn```
-- Available Subcommands: `earn beg` - Dilenerek az miktarda para kazanır.
+- Kullanılabilir Alt Komutlar: `earn beg` - Dilenerek az miktarda para kazanır.
 `earn crime` - Yüksek riskli bir suç işleyerek para kazanır.
 `earn fish` - Balık tutarak envantere ürün ekler.
 `earn hunt` - Avlanarak envantere ürün ekler.
 `earn mine` - Madencilik yaparak envantere maden ekler.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.farm`
 **💰 FARM 💰**
-Manages your virtual farm.
-- Base Group Signature: ```json
+Sanal tarlanızı yönetir.
+- Grup Temel İmzası: ```json
 f.farm```
-- Available Subcommands: `farm harvest` - Harvests ripe crops.
+- Kullanılabilir Alt Komutlar: `farm harvest` - Harvests ripe crops.
 `farm plant` - Plants seeds in your farm.
 `farm status` - Shows your farm status.
 `farm water` - Waters your farm.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.form`
 **📝 FORM 📝**
-Opens the form system setup panel.
-
-**Usage:** `{prefix}form` • `/form`
-- Base Group Signature: ```json
+Form sisteminin kurulum panelini açar.
+- Grup Temel İmzası: ```json
 f.[form|basvuru|app]```
-- Available Subcommands: `form mesaj` - Posts the form trigger message to the channel.
-`form olustur` - Sunucuda yeni bir metin kanalı oluşturur
+- Kullanılabilir Alt Komutlar: `form mesaj` - Posts the form trigger message to the channel.
+`form olustur` - Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu).
 `form sil` - Belirtilen metin kanalını kalıcı olarak siler
 
-- Shortcut Aliases: `basvuru` `app`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `basvuru` `app`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.forum`
 **⚙️ FORUM ⚙️**
-Opens the forum system setup menu.
-
-**Usage:** `{prefix}forum` • `/forum`
-- Base Group Signature: ```json
+Forum kanallarını oluşturur ve yönetir
+- Grup Temel İmzası: ```json
 f.forum```
-- Available Subcommands: `forum create` - Creates a new forum channel.
+- Kullanılabilir Alt Komutlar: `forum create` - Creates a new forum channel.
 `forum delete` - Deletes a forum channel.
 `forum post` - Opens a new post in a forum channel.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.gamble`
 **💰 GAMBLE 💰**
-Betting games: slots, roulette, blackjack and more.
-- Base Group Signature: ```json
+Yazı tura ile bahis oynar.
+- Grup Temel İmzası: ```json
 f.gamble```
-- Available Subcommands: `gamble blackjack` - Blackjack oynar.
+- Kullanılabilir Alt Komutlar: `gamble blackjack` - Blackjack oynar.
 `gamble gamble` - Yazı tura ile bahis oynar.
 `gamble highlow` - Yüksek-düşük kart oyunu oynar.
 `gamble roulette` - Rulet oynar.
 `gamble scratch` - Kazı kazan kartı açar.
 `gamble slots` - Slot makinesinde bahis oynar.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.giveaway`
 **🎉 GIVEAWAY 🎉**
-Opens the giveaway system setup menu.
-
-**Usage:** `{prefix}giveaway` • `/giveaway`
-- Base Group Signature: ```json
+Çekilişleri başlatır ve yönetir
+- Grup Temel İmzası: ```json
 f.[giveaway|gway|cekilis]```
-- Available Subcommands: `giveaway end` - Ends an active giveaway early.
-`giveaway list` - Lists the active giveaways on this server.
+- Kullanılabilir Alt Komutlar: `giveaway end` - Aktif bir çekilişi erken bitirir.
+`giveaway list` - Bu sunucudaki aktif çekilişleri listeler.
 `giveaway reroll` - Bitmiş bir çekiliş için yeniden kazanan seçer
-`giveaway start` - Starts a giveaway in the current channel.
+`giveaway start` - Aktif kanalda çekiliş başlatır.
 
-- Shortcut Aliases: `gway` `cekilis`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `gway` `cekilis`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.inventory`
 **💰 INVENTORY 💰**
-Shows your inventory.
-- Base Group Signature: ```json
+Envanterinizi gösterir.
+- Grup Temel İmzası: ```json
 f.[inventory|inv]```
-- Available Subcommands: `inventory use` - Uses a usable item from inventory.
+- Kullanılabilir Alt Komutlar: `inventory use` - Uses a usable item from inventory.
 
-- Shortcut Aliases: `inv`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `inv`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.kanal`
 **🔨 KANAL 🔨**
-Channel group entry point: list sub-commands.
-
-**Usage:** `{prefix}kanal <olustur|sil|nuke|slowmode>` • `/kanal slowmode seconds:10`
-- Base Group Signature: ```json
+Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)
+- Grup Temel İmzası: ```json
 f.kanal```
-- Available Subcommands: `kanal nuke` - Kanalı klonlayıp eski kanalı silerek sıfırlar
+- Kullanılabilir Alt Komutlar: `kanal nuke` - Kanalı klonlayıp eski kanalı silerek sıfırlar
 `kanal olustur` - Sunucuda yeni bir metin kanalı oluşturur
 `kanal sil` - Belirtilen metin kanalını kalıcı olarak siler
 `kanal slowmode` - Kanalın yavaş mod (slowmode) süresini ayarlar
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.kayit`
 **🔨 KAYIT 🔨**
-Records group entry point: list sub-commands.
-
-**Usage:** `{prefix}kayit <liste|uyarilar|uyari-sil>` • `/kayit liste limit:10`
-- Base Group Signature: ```json
+Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)
+- Grup Temel İmzası: ```json
 f.kayit```
-- Available Subcommands: `kayit liste` - Sunucunun moderasyon işlem geçmişini listeler
+- Kullanılabilir Alt Komutlar: `kayit liste` - Sunucunun moderasyon işlem geçmişini listeler.
 `kayit uyari-sil` - Tek bir uyarı kaydını sistemden siler
 `kayit uyarilar` - Bir üyenin uyarı kayıtlarını listeler
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.leaderboard`
 **⭐ LEADERBOARD ⭐**
-Show usage for the leaderboard subcommands.
-
-**Usage:** `{prefix}leaderboard xp` • `{prefix}leaderboard voice` • `/leaderboard xp` • `/leaderboard voice`
-- Base Group Signature: ```json
+XP ve ses süresi liderlik tablolarını gösterir: /leaderboard xp veya /leaderboard voice
+- Grup Temel İmzası: ```json
 f.leaderboard```
-- Available Subcommands: `leaderboard voice` - Show the voice-time leaderboard.
+- Kullanılabilir Alt Komutlar: `leaderboard voice` - Show the voice-time leaderboard.
 `leaderboard xp` - Show the XP leaderboard.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.level`
 **⭐ LEVEL ⭐**
-Open the setup panel for admins; the member rank panel for regular members.
-
-**Usage:** `{prefix}level` • `/level`
-- Base Group Signature: ```json
+Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar.
+- Grup Temel İmzası: ```json
 f.level```
-- Available Subcommands: `level add` - Manually adds XP to a member.
-`level channel_remove` - Disable the level-up announcement channel.
-`level channel_set` - Set the level-up announcement channel.
-`level ignore_add` - Exempts a channel from XP gain.
-`level ignore_remove` - Removes a channel's XP exemption.
-`level multiplier_add` - Adds an XP multiplier to a role.
-`level multiplier_list` - Lists the defined XP multipliers.
-`level multiplier_remove` - Removes a role's XP multiplier.
-`level rank_bg` - Creates a temporary link to change your rank background on the web.
-`level rank_color` - Changes your rank theme color. E.g.: #FF0000
+- Kullanılabilir Alt Komutlar: `level add` - Manually adds XP to a member.
+`level channel_remove` - Seviye atlama duyurularını kapatır.
+`level channel_set` - Seviye atlama duyuruları için kanal ayarlar.
+`level ignore_add` - Bir kanalı XP kazanımından muaf tutar.
+`level ignore_remove` - Bir kanalın XP muafiyetini kaldırır.
+`level multiplier_add` - Bir role XP çarpanı ekler.
+`level multiplier_list` - Tanımlı XP çarpanlarını listeler.
+`level multiplier_remove` - Bir rolün XP çarpanını kaldırır.
+`level rank_bg` - Rank kartı arka planını web üzerinden değiştirmek için geçici bağlantı oluşturur.
+`level rank_color` - Rank kartı tema rengini değiştirir.
 `level remove` - Manually removes XP from a member.
-`level reward_add` - Defines a role reward for a level.
-`level reward_list` - Lists the defined level role rewards.
-`level reward_remove` - Removes a level's role reward.
-`level xp_rate_set` - Set the per-message XP range for the server.
+`level reward_add` - Bir seviye için rol ödülü tanımlar.
+`level reward_list` - Tanımlı seviye rol ödüllerini listeler.
+`level reward_remove` - Bir seviyenin rol ödülünü kaldırır.
+`level xp_rate_set` - Sunucunun mesaj başına XP aralığını ayarlar.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.log`
 **⚙️ LOG ⚙️**
-Safely performs the log operation. Usage: `f.log`
-- Base Group Signature: ```json
+Log sistemi kurulum panelini açar.
+- Grup Temel İmzası: ```json
 f.log```
-- Available Subcommands: `log app` - No description.
-`log invite` - No description.
-`log mod` - No description.
-`log role` - No description.
-`log server` - No description.
-`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
-`log text` - No description.
-`log ticket` - No description.
-`log voice` - No description.
+- Kullanılabilir Alt Komutlar: `log app` - Açıklama yok.
+`log invite` - Açıklama yok.
+`log mod` - Açıklama yok.
+`log role` - Açıklama yok.
+`log server` - Açıklama yok.
+`log set` - Bir log türü için kanal ayarlar.
+`log text` - Açıklama yok.
+`log ticket` - Açıklama yok.
+`log voice` - Açıklama yok.
 `log warn` - Bir üyeye uyarı verir ve veritabanına kaydeder
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.market`
 **💰 MARKET 💰**
-Lists items in the economy shop.
-- Base Group Signature: ```json
+Ekonomi mağazasındaki eşyaları listeler.
+- Grup Temel İmzası: ```json
 f.[market|shop|store]```
-- Available Subcommands: `market buy` - Mağazadan bir eşya satın alır.
+- Kullanılabilir Alt Komutlar: `market buy` - Mağazadan bir eşya satın alır.
 `market sell` - Envanterdeki bir eşyayı satar.
 
-- Shortcut Aliases: `shop` `store`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `shop` `store`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.nsfw`
 **🔞 Eğlence ve Araçlar 🔞**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 
 #### `f.owner`
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
 - `f.[botunban|unbanbot]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
 - `f.[ecoban|economyban]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
@@ -781,160 +756,142 @@ f.[market|shop|store]```
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
-Prefix (EN) panel-permission group; legacy `f.panel-yetki ...` kept as alias.
-
-**Usage:** `{prefix}panel-permission add|remove|list ...`
-- Base Group Signature: ```json
+Web paneli erişim yetkilerini yönetin (prefix)
+- Grup Temel İmzası: ```json
 f.[panel-permission|panel-yetki]```
-- Available Subcommands: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
+- Kullanılabilir Alt Komutlar: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 `panel-permission list` - Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 `panel-permission remove` - Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
 
-- Shortcut Aliases: `panel-yetki`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `panel-yetki`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.perk`
 **💰 PERK 💰**
-Manages purchased economy perks.
-- Base Group Signature: ```json
+Satın alınan ekonomik ayrıcalıkları yönetir.
+- Grup Temel İmzası: ```json
 f.perk```
-- Available Subcommands: `perk color` - Changes the color of your top role.
+- Kullanılabilir Alt Komutlar: `perk color` - Changes the color of your top role.
 `perk title` - Customizes your balance title.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.rage`
 **🎮 RAGE 🎮**
 Gives ragebait points to a user.
 Usage: `{prefix}rage @user [amount]`
-- Base Group Signature: ```json
+- Grup Temel İmzası: ```json
 f.[rage|ragebait|rb]```
-- Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
+- Kullanılabilir Alt Komutlar: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
+`rage set` - Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 
-- Shortcut Aliases: `ragebait` `rb`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `ragebait` `rb`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.ses`
 **🔨 SES 🔨**
-Voice group entry point: list sub-commands.
-
-**Usage:** `{prefix}ses <mute|unmute|deafen|undeafen|disconnect|move>`
-• `/ses mute user:@member reason:reason`
-- Base Group Signature: ```json
+Ses kanali komutlarini yonetir (mute, deafen, move vb.)
+- Grup Temel İmzası: ```json
 f.ses```
-- Available Subcommands: `ses deafen` - Bir üyeyi ses kanalında sağırlaştırır
+- Kullanılabilir Alt Komutlar: `ses deafen` - Bir üyeyi ses kanalında sağırlaştırır
 `ses disconnect` - Bir üyeyi bulunduğu ses kanalından çıkarır
 `ses move` - Bir üyeyi başka bir ses kanalına taşır
 `ses mute` - Bir üyeyi ses kanalında susturur
 `ses undeafen` - Bir üyenin ses kanalı sağırlaştırmasını kaldırır
 `ses unmute` - Bir üyenin ses kanalı susturmasını kaldırır
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
-Open the server setup and management panel.
-
-**Usage:** `{prefix}setup` • `/setup`
-- Base Group Signature: ```json
+Sunucu kurulum ve yonetim panelini acar.
+- Grup Temel İmzası: ```json
 f.setup```
-- Available Subcommands: `setup sync-roles` - Kullanici rollerini veritabaniyla senkronize eder.
+- Kullanılabilir Alt Komutlar: `setup sync-roles` - Kullanici rollerini veritabaniyla senkronize eder.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.social`
 **💰 SOCIAL 💰**
-Social economy commands: robbery and marriage.
-- Base Group Signature: ```json
+Sosyal ekonomi komutları: soygun ve evlilik.
+- Grup Temel İmzası: ```json
 f.social```
-- Available Subcommands: `social divorce` - Evliliğinizi sonlandırır.
+- Kullanılabilir Alt Komutlar: `social divorce` - Evliliğinizi sonlandırır.
 `social marry` - Bir üyeye evlenme teklifi eder.
 `social rob` - Başka bir üyeyi soymaya çalışır.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
-Submits a suggestion to the server (prefix) or opens the setup panel.
-
-**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`
-- Base Group Signature: ```json
+Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
+- Grup Temel İmzası: ```json
 f.[suggest|oneri]```
-- Available Subcommands: `suggest approve` - Approves a suggestion.
-`suggest channel` - Sets the server's suggestion channel.
-`suggest consider` - Takes a suggestion under consideration.
-`suggest deny` - Rejects a suggestion.
-`suggest send` - Submits a new suggestion to the server.
+- Kullanılabilir Alt Komutlar: `suggest approve` - Bir öneriyi onaylar.
+`suggest channel` - Önerilerin gönderileceği kanalı ayarlar.
+`suggest consider` - Bir öneriyi değerlendirmeye alır.
+`suggest deny` - Bir öneriyi reddeder.
+`suggest send` - Sunucuya yeni bir öneri gönderir.
 
-- Shortcut Aliases: `oneri`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `oneri`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.ticket`
 **🎫 TICKET 🎫**
 Opens the support ticket setup panel.
 
 **Usage:** `{prefix}ticket` • `/ticket`
-- Base Group Signature: ```json
+- Grup Temel İmzası: ```json
 f.[ticket|bilet]```
-- Available Subcommands: `ticket add` - Adds a member to the ticket.
+- Kullanılabilir Alt Komutlar: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
 `ticket setup` - Sunucu kurulum ve yonetim panelini acar.
 
-- Shortcut Aliases: `bilet`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `bilet`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.timeout`
 **🔨 TIMEOUT 🔨**
-Timeout group entry point.
-
-Slash: pick a sub-command (`/timeout timeout|untimeout`). Legacy
-prefix: bare `f.timeout <@member> [minutes] [reason]` keeps
-working by delegating to the timeout leaf.
-
-**Usage:** `{prefix}timeout <@member> [minutes] [reason]` • `/timeout timeout user:@member minutes:10 reason:reason`
-- Base Group Signature: ```json
+Bir üyeyi belirtilen süre boyunca susturur
+- Grup Temel İmzası: ```json
 f.timeout```
-- Available Subcommands: `timeout timeout` - Bir üyeyi belirtilen süre boyunca susturur
+- Kullanılabilir Alt Komutlar: `timeout timeout` - Bir üyeyi belirtilen süre boyunca susturur
 `timeout untimeout` - Bir üyenin susturmasını (timeout) kaldırır
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.wallet`
 **💰 WALLET 💰**
-Shows wallet and bank balance.
-- Base Group Signature: ```json
+Cüzdan ve banka bakiyesini gösterir.
+- Grup Temel İmzası: ```json
 f.[wallet|balance|bal]```
-- Available Subcommands: `wallet cooldowns` - Ekonomi bekleme sürelerinizi gösterir.
+- Kullanılabilir Alt Komutlar: `wallet cooldowns` - Ekonomi bekleme sürelerinizi gösterir.
 `wallet deposit` - Parayı cüzdandan bankaya yatırır.
 `wallet leaderboard` - Sunucunun en zengin üyelerini listeler.
 `wallet profile` - Shows your economy profile.
 `wallet withdraw` - Parayı bankadan cüzdana çeker.
 
-- Shortcut Aliases: `balance` `bal`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `balance` `bal`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.yetki`
 **🛡️ YETKI 🛡️**
-Permission group entry point: list the sub-commands.
-
-**Usage:** `{prefix}permission add <komut> <@rol>` • `/yetki rol-ekle komut_adi:<komut> rol:<rol>`
-Legacy Turkish prefix names (`f.yetki ekle ...`) stay as aliases.
-- Base Group Signature: ```json
+Komut ve panel yetkilerini yönetin
+- Grup Temel İmzası: ```json
 f.[yetki|permission]```
-- Available Subcommands: `yetki komut-ac` - Kapatılmış bir komutu sunucu genelinde tekrar aktif eder.
+- Kullanılabilir Alt Komutlar: `yetki komut-ac` - Kapatılmış bir komutu sunucu genelinde tekrar aktif eder.
 `yetki komut-kapat` - Belirtilen komutu sunucu genelinde kapatır.
-`yetki liste` - Sunucunun moderasyon işlem geçmişini listeler
+`yetki liste` - Sunucunun özel komut izinlerini listeler.
 `yetki panel-ekle` - Belirli bir role veya üyeye web panel yetkisi tanımlar.
 `yetki panel-liste` - Web panel yetkisi olan kişi ve rolleri listeler.
 `yetki panel-sil` - Belirli bir rolün veya üyenin web panel yetkisini kaldırır.
 `yetki rol-ekle` - Bir komutu kullanabilmesi için belirli bir role yetki verir
 `yetki rol-kaldir` - Bir komutun yetkisini belirli bir rolden alır
 
-- Shortcut Aliases: `permission`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `permission`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 
 ## 2. Tur: adım adım
@@ -976,6 +933,7 @@ Botun durumu ve kendi profilin hakkında güvenli bilgiler.
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
 - ▶️ Örnekle Dene
+- ➡️ Sonraki
 - ↩️ Kategorilere Dön
 ### Örnekle dene adımı: 🔧
 **▶️ Örnekle Dene: 🔧 Genel**
@@ -999,6 +957,7 @@ Soru sor, fal baktır, meme gör — hepsi eğlencelik.
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
 - ▶️ Örnekle Dene
+- ➡️ Sonraki
 - ↩️ Kategorilere Dön
 ### Örnekle dene adımı: 🎮
 **▶️ Örnekle Dene: 🎮 Eğlence**
@@ -1018,6 +977,7 @@ Sanal para kazan, bakiyeni gör. Gerçek para değil.
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
 - ▶️ Örnekle Dene
+- ➡️ Sonraki
 - ↩️ Kategorilere Dön
 ### Örnekle dene adımı: 💰
 **▶️ Örnekle Dene: 💰 Ekonomi**
@@ -1029,13 +989,14 @@ Bakiye sorgusu yalnızca bilgi gösterir; para harcamaz.
 *Bu önizleme yalnızca sana görünür • Kumiho Turu*
 ### Kategori adımı: 📈
 **📈 Seviye Komutları📈**
-Konuşarak XP kazan, liderlik tablosunda yüksel.
+Konuşarak XP kazan, liderlik tablosunda yüksel. XP, sohbet ettikçe biriken puandır; seviye atlamak için XP toplarsın.
 - `/rank`: Kendi seviye kartın ve XP durumun.
-- `/leaderboard`: Sunucunun XP liderlik tablosu.
+- `/leaderboard xp`: Sunucunun XP liderlik tablosu.
 - `/level`: Butonlu rank paneli; kendi kartını düzenle.
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
 - ▶️ Örnekle Dene
+- ➡️ Sonraki
 - ↩️ Kategorilere Dön
 ### Örnekle dene adımı: 📈
 **▶️ Örnekle Dene: 📈 Seviye**
@@ -1053,6 +1014,7 @@ Yardım almak için destek bileti açabilirsin.
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
 - ▶️ Örnekle Dene
+- ➡️ Sonraki
 - ↩️ Kategorilere Dön
 ### Örnekle dene adımı: 🎫
 **▶️ Örnekle Dene: 🎫 Bilet**
@@ -1072,6 +1034,7 @@ Yalnızca yetkili üyeler kullanır; yetkin yoksa bot sana 'yetkin yok' der, kor
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
 - ▶️ Örnekle Dene
+- 🎉 Turu Bitir
 - ↩️ Kategorilere Dön
 ### Örnekle dene adımı: 🛡️
 **▶️ Örnekle Dene: 🛡️ Moderasyon**
@@ -1091,9 +1054,9 @@ Her komut için yardım sayfasında gösterilen metnin aynısı verilmiştir: ad
 Ask the magic 8ball a question.
 
 **Usage:** `{prefix}8ball`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.8ball```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/8ball <soru>`
 - **Örnek sonuç (statik fixture):**
   - **🎱 8-ball**
@@ -1101,20 +1064,18 @@ f.8ball```
 
 #### `f.about`
 **🔧 about 🔧**
-Get information about the bot.
-
-**Usage:** `{prefix}about`
-- Syntax Format: ```
+Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir
+- Sözdizimi Biçimi: ```
 f.[about|botinfo|stats]```
-- Shortcut Aliases: `botinfo` `stats`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `botinfo` `stats`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🤖 Kumiho**
   - - Sürüm ve sistem bilgisi gösterildi.
 
 #### `f.automod`
 **🛡️ Moderasyon 🛡️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod`
@@ -1124,7 +1085,7 @@ f.[about|botinfo|stats]```
 
 #### `f.automod antilink`
 **🛡️ Moderasyon 🛡️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod antilink [action]`
@@ -1134,7 +1095,7 @@ f.[about|botinfo|stats]```
 
 #### `f.automod antiprofanity`
 **🛡️ Moderasyon 🛡️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod antiprofanity [action]`
@@ -1144,7 +1105,7 @@ f.[about|botinfo|stats]```
 
 #### `f.automod antispam`
 **🛡️ Moderasyon 🛡️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod antispam [action]`
@@ -1154,7 +1115,7 @@ f.[about|botinfo|stats]```
 
 #### `f.automod antizalgo`
 **🛡️ Moderasyon 🛡️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod antizalgo [action]`
@@ -1164,7 +1125,7 @@ f.[about|botinfo|stats]```
 
 #### `f.automod whitelist`
 **🛡️ Moderasyon 🛡️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod whitelist`
@@ -1174,7 +1135,7 @@ f.[about|botinfo|stats]```
 
 #### `f.automod whitelist add`
 **🛡️ Moderasyon 🛡️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod whitelist add [domain]`
@@ -1184,7 +1145,7 @@ f.[about|botinfo|stats]```
 
 #### `f.automod whitelist remove`
 **🛡️ Moderasyon 🛡️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod whitelist remove [domain]`
@@ -1194,33 +1155,25 @@ f.[about|botinfo|stats]```
 
 #### `f.avatar`
 **🔧 avatar 🔧**
-View a user's avatar.
-
-**Usage:** `{prefix}avatar [@user]`
-- Syntax Format: ```
+Bir kullanıcının avatarını gösterir
+- Sözdizimi Biçimi: ```
 f.[avatar|pfp|profile picture]```
-- Shortcut Aliases: `pfp` `profile picture`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `pfp` `profile picture`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🖼️ Avatar**
   - - alex kullanıcısının avatarı gösterildi.
 
 #### `f.ban`
 **🔨 BAN 🔨**
-Ban group entry point.
-
-Slash: pick a sub-command (`/ban ban|unban|softban`). Legacy
-prefix: bare `f.ban <@member> [reason]` keeps working by
-delegating to the ban leaf with the same parameters.
-
-**Usage:** `{prefix}ban <@member> [reason]` • `/ban ban user:@member reason:reason`
-- Base Group Signature: ```json
+Bir üyeyi sunucudan kalıcı olarak banlar
+- Grup Temel İmzası: ```json
 f.ban```
-- Available Subcommands: `ban ban` - Bir üyeyi sunucudan kalıcı olarak banlar
+- Kullanılabilir Alt Komutlar: `ban ban` - Bir üyeyi sunucudan kalıcı olarak banlar
 `ban softban` - Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
 `ban unban` - Banlı bir kullanıcının sunucu banını kaldırır
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/ban`
 - **Örnek sonuç (statik fixture):**
   - **🔨 Üye yasaklandı**
@@ -1228,13 +1181,10 @@ f.ban```
 
 #### `f.ban ban`
 **🔨 ban 🔨**
-Ban a member from the server.
-
-**Usage:** `{prefix}ban ban <@member> [reason]` • `/ban ban user:@member reason:reason`
-Legacy prefix `f.ban <@member> [reason]` also works (group callback delegates here).
-- Syntax Format: ```
+Bir üyeyi sunucudan kalıcı olarak banlar
+- Sözdizimi Biçimi: ```
 f.ban```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ban ban [user] [reason]`
 - **Örnek sonuç (statik fixture):**
   - **🔨 Üye yasaklandı**
@@ -1242,13 +1192,10 @@ f.ban```
 
 #### `f.ban softban`
 **🔨 softban 🔨**
-Ban a member, delete their recent messages, then instantly unban.
-
-**Usage:** `{prefix}ban softban <@member> [days] [reason]` • `/ban softban user:@member days:7 reason:reason`
-Legacy prefix `f.softban` kept via prefix-only shim below.
-- Syntax Format: ```
+Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
+- Sözdizimi Biçimi: ```
 f.softban```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ban softban [user] [days] [reason]`
 - **Örnek sonuç (statik fixture):**
   - **🔨 Üye yasaklandı**
@@ -1256,13 +1203,10 @@ f.softban```
 
 #### `f.ban unban`
 **🔨 unban 🔨**
-Remove a member's ban.
-
-**Usage:** `{prefix}ban unban <user_id> [reason]` • `/ban unban user_id:123456789 reason:reason`
-Legacy prefix `f.unban` kept via prefix-only shim below.
-- Syntax Format: ```
+Banlı bir kullanıcının sunucu banını kaldırır
+- Sözdizimi Biçimi: ```
 f.unban```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ban unban <user_id> [reason]`
 - **Örnek sonuç (statik fixture):**
   - **🔨 Üye yasaklandı**
@@ -1270,12 +1214,10 @@ f.unban```
 
 #### `f.banner`
 **🔧 banner 🔧**
-View a user's banner.
-
-**Usage:** `{prefix}banner [@user]`
-- Syntax Format: ```
+Bir kullanıcının profil banner görselini gösterir
+- Sözdizimi Biçimi: ```
 f.banner```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `banner` başarıyla çalıştırıldı ve sonucu gösterildi.
@@ -1285,9 +1227,9 @@ f.banner```
 Bite someone.
 
 **Usage:** `{prefix}bite`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.bite```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `bite` çalıştırıldı; eğlenceli çıktı gösterildi.
@@ -1297,9 +1239,9 @@ f.bite```
 Blush.
 
 **Usage:** `{prefix}blush`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.blush```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `blush` çalıştırıldı; eğlenceli çıktı gösterildi.
@@ -1309,35 +1251,31 @@ f.blush```
 Boop someone.
 
 **Usage:** `{prefix}boop`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.boop```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `boop` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.botban`
 **⚙️ botban ⚙️**
-Ban a user from using the bot (legacy prefix path).
-
-**Usage:** `{prefix}botban <@user/ID/username>` • `/owner ban target:<user> system:bot action:ban`
-- Syntax Format: ```
+Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
+- Sözdizimi Biçimi: ```
 f.[botban|banbot]```
-- Shortcut Aliases: `banbot`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `banbot`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `botban` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.botunban`
 **⚙️ botunban ⚙️**
-Remove a user's bot ban (legacy prefix path).
-
-**Usage:** `{prefix}botunban <@user/ID/username>` • `/owner ban target:<user> system:bot action:unban`
-- Syntax Format: ```
+Kullanıcının bot yasağını kaldırır (eski prefix yolu).
+- Sözdizimi Biçimi: ```
 f.[botunban|unbanbot]```
-- Shortcut Aliases: `unbanbot`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `unbanbot`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `botunban` başarıyla çalıştırıldı ve sonucu gösterildi.
@@ -1347,10 +1285,10 @@ f.[botunban|unbanbot]```
 Opens the XP multiplier removal panel (Select instead of typing a role).
 
 **Usage:** `{prefix}carpanpanel`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[carpanpanel|multiplierpanel|carpan_panel]```
-- Shortcut Aliases: `multiplierpanel` `carpan_panel`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `multiplierpanel` `carpan_panel`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye**
   - - `carpanpanel` tamamlandı; XP ve seviye bilgisi güncellendi.
@@ -1360,10 +1298,10 @@ f.[carpanpanel|multiplierpanel|carpan_panel]```
 Get a random cat picture.
 
 **Usage:** `{prefix}cat`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[cat|meow]```
-- Shortcut Aliases: `meow`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `meow`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/cat`
 - **Örnek sonuç (statik fixture):**
   - **🐱 Kedi**
@@ -1371,19 +1309,14 @@ f.[cat|meow]```
 
 #### `f.category-permissions`
 **🛡️ CATEGORY-PERMISSIONS 🛡️**
-Category permission management entry point: list the sub-commands.
-
-**Usage:** `{prefix}category-permissions sync <kategori>` •
-`{prefix}category-permissions set-role <kategori> <@rol> ac|kapat`
-TR alias: `f.kategori-izinleri senkronize <kategori>` •
-`f.kategori-izinleri rol-ayarla <kategori> <@rol> ac`
-- Base Group Signature: ```json
+Kategorinin izin overwrite'larını kanallarına kopyalar / rolün görünürlüğünü ayarlar.
+- Grup Temel İmzası: ```json
 f.[category-permissions|kategori-izinleri]```
-- Available Subcommands: `category-permissions set-role` - Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular
+- Kullanılabilir Alt Komutlar: `category-permissions set-role` - Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular
 `category-permissions sync` - Slash komutlarını bu sunucuya senkronize eder.
 
-- Shortcut Aliases: `kategori-izinleri`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `kategori-izinleri`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/category-permissions`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1391,15 +1324,11 @@ f.[category-permissions|kategori-izinleri]```
 
 #### `f.category-permissions set-role`
 **🛡️ set-role 🛡️**
-Set a role's view_channel overwrite on a category and all its channels.
-
-**Usage:** `{prefix}category-permissions set-role <kategori> <@rol> ac|kapat` •
-`/category-permissions set-role kategori:<kategori> rol:<rol> gorunum:ac`
-TR alias: `f.kategori-izinleri rol-ayarla <kategori> <@rol> kapat`.
-- Syntax Format: ```
+Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular
+- Sözdizimi Biçimi: ```
 f.[set-role|rol-ayarla|set_role]```
-- Shortcut Aliases: `rol-ayarla` `set_role`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `rol-ayarla` `set_role`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/category-permissions set-role <kategori> <rol> <gorunum>`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1407,16 +1336,11 @@ f.[set-role|rol-ayarla|set_role]```
 
 #### `f.category-permissions sync`
 **🛡️ sync 🛡️**
-Copy a category's permission overwrites to all channels under it.
-
-**Usage:** `{prefix}category-permissions sync <kategori>` •
-`/category-permissions sync kategori:<kategori>`
-TR alias: `f.kategori-izinleri senkronize <kategori>`. Nothing changes
-until the ephemeral confirmation is approved.
-- Syntax Format: ```
+Slash komutlarını bu sunucuya senkronize eder.
+- Sözdizimi Biçimi: ```
 f.[sync|senkronize|senkron]```
-- Shortcut Aliases: `senkronize` `senkron`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `senkronize` `senkron`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/category-permissions sync <kategori>`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -1427,10 +1351,10 @@ f.[sync|senkronize|senkron]```
 Let the bot choose between options.
 
 **Usage:** `{prefix}choose`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[choose|choice]```
-- Shortcut Aliases: `choice`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `choice`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/choose <secenekler>`
 - **Örnek sonuç (statik fixture):**
   - **🎲 Seçim**
@@ -1439,9 +1363,9 @@ f.[choose|choice]```
 #### `f.clearwarn`
 **🔨 clearwarn 🔨**
 Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.clearwarn```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Uyarılar temizlendi**
   - - alex'in uyarıları silindi.
@@ -1451,10 +1375,10 @@ f.clearwarn```
 Flip a coin.
 
 **Usage:** `{prefix}coinflip`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[coinflip|cf]```
-- Shortcut Aliases: `cf`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `cf`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/coinflip`
 - **Örnek sonuç (statik fixture):**
   - **🪙 Yazı tura**
@@ -1462,22 +1386,22 @@ f.[coinflip|cf]```
 
 #### `f.command-disable`
 **🛡️ command-disable 🛡️**
-Prefix (EN) alias for `/yetki komut-kapat`; legacy `f.komut-kapat` kept.
-- Syntax Format: ```
+Belirtilen komutu sunucu genelinde kapatır. (prefix)
+- Sözdizimi Biçimi: ```
 f.[command-disable|komut-kapat]```
-- Shortcut Aliases: `komut-kapat`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `komut-kapat`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `command-disable` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.command-enable`
 **🛡️ command-enable 🛡️**
-Prefix (EN) alias for `/yetki komut-ac`; legacy `f.komut-ac` kept.
-- Syntax Format: ```
+Kapatılmış bir komutu sunucu genelinde tekrar aktif eder. (prefix)
+- Sözdizimi Biçimi: ```
 f.[command-enable|komut-ac]```
-- Shortcut Aliases: `komut-ac`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `komut-ac`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `command-enable` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -1485,9 +1409,9 @@ f.[command-enable|komut-ac]```
 #### `f.create_channel`
 **🔨 create_channel 🔨**
 Legacy prefix alias for `/kanal olustur` (same leaf body).
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.create_channel```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `create_channel` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -1497,9 +1421,9 @@ f.create_channel```
 Cry.
 
 **Usage:** `{prefix}cry`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.cry```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `cry` çalıştırıldı; eğlenceli çıktı gösterildi.
@@ -1509,19 +1433,19 @@ f.cry```
 Cuddle with someone.
 
 **Usage:** `{prefix}cuddle`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.cuddle```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `cuddle` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.daily`
 **💰 daily 💰**
-Claims your daily reward.
-- Syntax Format: ```
+Günlük ödülünüzü alır.
+- Sözdizimi Biçimi: ```
 f.daily```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/daily`
 - **Örnek sonuç (statik fixture):**
   - **🎁 Günlük ödül**
@@ -1532,391 +1456,391 @@ f.daily```
 Dance.
 
 **Usage:** `{prefix}dance`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.dance```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `dance` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.db`
 **⚙️ DB ⚙️**
-Database log system panel. Shows the record switch states for the web dashboard.
-- Base Group Signature: ```json
+Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir.
+- Grup Temel İmzası: ```json
 f.db```
-- Available Subcommands: `db app` - No description.
-`db invite` - No description.
-`db mod` - No description.
-`db role` - No description.
-`db server` - No description.
-`db text` - No description.
-`db ticket` - No description.
-`db voice` - No description.
+- Kullanılabilir Alt Komutlar: `db app` - Açıklama yok.
+`db invite` - Açıklama yok.
+`db mod` - Açıklama yok.
+`db role` - Açıklama yok.
+`db server` - Açıklama yok.
+`db text` - Açıklama yok.
+`db ticket` - Açıklama yok.
+`db voice` - Açıklama yok.
 `db warn` - Bir üyeye uyarı verir ve veritabanına kaydeder
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db app`
 **⚙️ APP ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.app```
-- Available Subcommands: `app accept` - No description.
-`app create` - No description.
-`app reject` - No description.
+- Kullanılabilir Alt Komutlar: `app accept` - Açıklama yok.
+`app create` - Açıklama yok.
+`app reject` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db app` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db app accept`
 **⚙️ accept ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.accept```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db app accept` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db app create`
 **⚙️ create ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.create```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db app create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db app reject`
 **⚙️ reject ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.reject```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db app reject` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db invite`
 **⚙️ INVITE ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.invite```
-- Available Subcommands: `invite create` - No description.
-`invite use` - No description.
+- Kullanılabilir Alt Komutlar: `invite create` - Açıklama yok.
+`invite use` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db invite` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db invite create`
 **⚙️ create ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.create```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db invite create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db invite use`
 **⚙️ use ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.use```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db invite use` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db mod`
 **⚙️ MOD ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.mod```
-- Available Subcommands: `mod channel` - No description.
-`mod msg` - No description.
-`mod role` - No description.
+- Kullanılabilir Alt Komutlar: `mod channel` - Açıklama yok.
+`mod msg` - Açıklama yok.
+`mod role` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db mod` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db mod channel`
 **⚙️ channel ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.channel```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db mod channel` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db mod msg`
 **⚙️ msg ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.msg```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db mod msg` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db mod role`
 **⚙️ role ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.role```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db mod role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db role`
 **⚙️ ROLE ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.role```
-- Available Subcommands: `role add` - No description.
-`role remove` - No description.
+- Kullanılabilir Alt Komutlar: `role add` - Açıklama yok.
+`role remove` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db role add`
 **⚙️ add ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.add```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db role add` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db role remove`
 **⚙️ remove ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.remove```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db role remove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db server`
 **⚙️ SERVER ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.server```
-- Available Subcommands: `server emoji` - No description.
-`server perm` - No description.
-`server role` - No description.
-`server update` - No description.
+- Kullanılabilir Alt Komutlar: `server emoji` - Açıklama yok.
+`server perm` - Açıklama yok.
+`server role` - Açıklama yok.
+`server update` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db server` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db server emoji`
 **⚙️ emoji ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.emoji```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db server emoji` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db server perm`
 **⚙️ perm ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.perm```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db server perm` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db server role`
 **⚙️ role ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.role```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db server role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db server update`
 **⚙️ update ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.update```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db server update` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db text`
 **⚙️ TEXT ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.text```
-- Available Subcommands: `text delete` - No description.
-`text edit` - No description.
+- Kullanılabilir Alt Komutlar: `text delete` - Açıklama yok.
+`text edit` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db text` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db text delete`
 **⚙️ delete ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.delete```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db text delete` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db text edit`
 **⚙️ edit ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.edit```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db text edit` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db ticket`
 **⚙️ TICKET ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.ticket```
-- Available Subcommands: `ticket close` - No description.
-`ticket create` - No description.
+- Kullanılabilir Alt Komutlar: `ticket close` - Açıklama yok.
+`ticket create` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db ticket` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db ticket close`
 **⚙️ close ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.close```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db ticket close` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db ticket create`
 **⚙️ create ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.create```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db ticket create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db voice`
 **⚙️ VOICE ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.voice```
-- Available Subcommands: `voice join` - No description.
-`voice stream` - No description.
-`voice switch` - No description.
+- Kullanılabilir Alt Komutlar: `voice join` - Açıklama yok.
+`voice stream` - Açıklama yok.
+`voice switch` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db voice` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db voice join`
 **⚙️ join ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.join```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db voice join` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db voice stream`
 **⚙️ stream ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.stream```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db voice stream` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db voice switch`
 **⚙️ switch ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.switch```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db voice switch` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db warn`
 **⚙️ WARN ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Bir üyeye uyarı verir ve veritabanına kaydeder
+- Grup Temel İmzası: ```json
 f.warn```
-- Available Subcommands: `warn add` - No description.
-`warn remove` - No description.
+- Kullanılabilir Alt Komutlar: `warn add` - Açıklama yok.
+`warn remove` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db warn` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db warn add`
 **⚙️ add ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.add```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db warn add` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db warn remove`
 **⚙️ remove ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.remove```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `db warn remove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.dblog`
 **⚙️ dblog ⚙️**
-Lists recent db_event_logs records. Usage: `{prefix}dblog <type> [@user] [limit]`
-- Syntax Format: ```
+db_event_logs son kayıtlarını listeler.
+- Sözdizimi Biçimi: ```
 f.dblog```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `dblog` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -1924,9 +1848,9 @@ f.dblog```
 #### `f.delete_channel`
 **🔨 delete_channel 🔨**
 Legacy prefix alias for `/kanal sil` (same leaf body).
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.delete_channel```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `delete_channel` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -1936,10 +1860,10 @@ f.delete_channel```
 Get a random dog picture.
 
 **Usage:** `{prefix}dog`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[dog|woof]```
-- Shortcut Aliases: `woof`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `woof`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/dog`
 - **Örnek sonuç (statik fixture):**
   - **🐶 Köpek**
@@ -1947,16 +1871,16 @@ f.[dog|woof]```
 
 #### `f.earn`
 **💰 EARN 💰**
-Earns coins with small jobs and gathering.
-- Base Group Signature: ```json
+Küçük işler ve toplama ile coin kazanma komutları.
+- Grup Temel İmzası: ```json
 f.earn```
-- Available Subcommands: `earn beg` - Dilenerek az miktarda para kazanır.
+- Kullanılabilir Alt Komutlar: `earn beg` - Dilenerek az miktarda para kazanır.
 `earn crime` - Yüksek riskli bir suç işleyerek para kazanır.
 `earn fish` - Balık tutarak envantere ürün ekler.
 `earn hunt` - Avlanarak envantere ürün ekler.
 `earn mine` - Madencilik yaparak envantere maden ekler.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/earn`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -1964,10 +1888,10 @@ f.earn```
 
 #### `f.earn beg`
 **💰 beg 💰**
-Earns a small amount by begging.
-- Syntax Format: ```
+Dilenerek az miktarda para kazanır.
+- Sözdizimi Biçimi: ```
 f.beg```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn beg`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -1975,10 +1899,10 @@ f.beg```
 
 #### `f.earn crime`
 **💰 crime 💰**
-Commits a risky crime to earn money.
-- Syntax Format: ```
+Yüksek riskli bir suç işleyerek para kazanır.
+- Sözdizimi Biçimi: ```
 f.crime```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn crime`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -1986,10 +1910,10 @@ f.crime```
 
 #### `f.earn fish`
 **💰 fish 💰**
-Goes fishing and adds the catch to inventory.
-- Syntax Format: ```
+Balık tutarak envantere ürün ekler.
+- Sözdizimi Biçimi: ```
 f.fish```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn fish`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -1997,10 +1921,10 @@ f.fish```
 
 #### `f.earn hunt`
 **💰 hunt 💰**
-Hunts and adds game to inventory.
-- Syntax Format: ```
+Avlanarak envantere ürün ekler.
+- Sözdizimi Biçimi: ```
 f.hunt```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn hunt`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2008,10 +1932,10 @@ f.hunt```
 
 #### `f.earn mine`
 **💰 mine 💰**
-Mines and adds ore to inventory.
-- Syntax Format: ```
+Madencilik yaparak envantere maden ekler.
+- Sözdizimi Biçimi: ```
 f.mine```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn mine`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2019,39 +1943,33 @@ f.mine```
 
 #### `f.ecoban`
 **⚙️ ecoban ⚙️**
-Ban a user from the economy system (legacy prefix path).
-
-**Usage:** `{prefix}ecoban <@user/ID/username>` • `/owner ban target:<user> system:eco action:ban`
-- Syntax Format: ```
+Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
+- Sözdizimi Biçimi: ```
 f.[ecoban|economyban]```
-- Shortcut Aliases: `economyban`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `economyban`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `ecoban` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.econpanel`
 **💰 econpanel 💰**
-Opens the button economy panel (buy/sell items).
-
-Prefix-only: no new hybrid node is added because of the 100 global slash limit.
-- Syntax Format: ```
+Butonlu ekonomi panelini açar (eşya al/sat).
+- Sözdizimi Biçimi: ```
 f.[econpanel|marketpanel|pazar]```
-- Shortcut Aliases: `marketpanel` `pazar`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `marketpanel` `pazar`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
   - - `econpanel` tamamlandı, bakiyeniz güncellendi.
 
 #### `f.ecounban`
 **⚙️ ecounban ⚙️**
-Remove a user's economy ban (legacy prefix path).
-
-**Usage:** `{prefix}ecounban <@user/ID/username>` • `/owner ban target:<user> system:eco action:unban`
-- Syntax Format: ```
+Kullanıcının ekonomi yasağını kaldırır (eski prefix yolu).
+- Sözdizimi Biçimi: ```
 f.[ecounban|economyunban]```
-- Shortcut Aliases: `economyunban`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `economyunban`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `ecounban` başarıyla çalıştırıldı ve sonucu gösterildi.
@@ -2061,24 +1979,24 @@ f.[ecounban|economyunban]```
 Get a random interesting fact.
 
 **Usage:** `{prefix}fact`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.fact```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **📚 Bilgi**
   - - Rastgele bir bilgi gönderildi.
 
 #### `f.farm`
 **💰 FARM 💰**
-Manages your virtual farm.
-- Base Group Signature: ```json
+Sanal tarlanızı yönetir.
+- Grup Temel İmzası: ```json
 f.farm```
-- Available Subcommands: `farm harvest` - Harvests ripe crops.
+- Kullanılabilir Alt Komutlar: `farm harvest` - Harvests ripe crops.
 `farm plant` - Plants seeds in your farm.
 `farm status` - Shows your farm status.
 `farm water` - Waters your farm.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/farm`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2089,9 +2007,9 @@ f.farm```
 Harvests ripe crops.
 
 Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.harvest```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm harvest`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2102,9 +2020,9 @@ f.harvest```
 Plants seeds in your farm.
 
 Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.plant```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm plant [urun]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2115,9 +2033,9 @@ f.plant```
 Shows your farm status.
 
 Usage: `/farm status` (prefix: `{prefix}farm status`)
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.status```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm status`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2128,9 +2046,9 @@ f.status```
 Waters your farm.
 
 Usage: `/farm water` (prefix: `{prefix}farm water`)
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.water```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm water`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2138,17 +2056,15 @@ f.water```
 
 #### `f.form`
 **📝 FORM 📝**
-Opens the form system setup panel.
-
-**Usage:** `{prefix}form` • `/form`
-- Base Group Signature: ```json
+Form sisteminin kurulum panelini açar.
+- Grup Temel İmzası: ```json
 f.[form|basvuru|app]```
-- Available Subcommands: `form mesaj` - Posts the form trigger message to the channel.
-`form olustur` - Sunucuda yeni bir metin kanalı oluşturur
+- Kullanılabilir Alt Komutlar: `form mesaj` - Posts the form trigger message to the channel.
+`form olustur` - Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu).
 `form sil` - Belirtilen metin kanalını kalıcı olarak siler
 
-- Shortcut Aliases: `basvuru` `app`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `basvuru` `app`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/form`
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
@@ -2159,10 +2075,10 @@ f.[form|basvuru|app]```
 Posts the form trigger message to the channel.
 
 **Usage:** `/form mesaj form_id:<id>` • `{prefix}form mesaj <id>` • `{prefix}form_send_message <id>`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[mesaj|send_message]```
-- Shortcut Aliases: `send_message`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `send_message`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/form mesaj <form_id>`
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
@@ -2170,13 +2086,11 @@ f.[mesaj|send_message]```
 
 #### `f.form olustur`
 **📝 olustur 📝**
-Creates a new custom form.
-
-**Usage:** `/form olustur form_id:<id> baslik:<title> form_turu:<type> soru_1:<question>` • `{prefix}form olustur` • `{prefix}form_create`
-- Syntax Format: ```
+Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu).
+- Sözdizimi Biçimi: ```
 f.[olustur|create]```
-- Shortcut Aliases: `create`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `create`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/form olustur <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
@@ -2184,13 +2098,11 @@ f.[olustur|create]```
 
 #### `f.form sil`
 **📝 sil 📝**
-Deletes a form from the database.
-
-**Usage:** `/form sil form_id:<id>` • `{prefix}form sil <id>` • `{prefix}form_delete <id>`
-- Syntax Format: ```
+Belirtilen metin kanalını kalıcı olarak siler
+- Sözdizimi Biçimi: ```
 f.[sil|delete]```
-- Shortcut Aliases: `delete`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `delete`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/form sil <form_id>`
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
@@ -2201,10 +2113,10 @@ f.[sil|delete]```
 Creates a new custom form (prefix shortcut).
 
 **Usage:** `{prefix}form_create <form_id> <title> <type> <question_1>` • `/form olustur ...`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[form_create|form_olustur]```
-- Shortcut Aliases: `form_olustur`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `form_olustur`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
   - - `form_create` tamamlandı; başvuru durumu güncellendi.
@@ -2214,10 +2126,10 @@ f.[form_create|form_olustur]```
 Deletes a form from the database (prefix shortcut).
 
 **Usage:** `{prefix}form_delete <id>` • `/form sil form_id:<id>`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[form_delete|form_sil]```
-- Shortcut Aliases: `form_sil`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `form_sil`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
   - - `form_delete` tamamlandı; başvuru durumu güncellendi.
@@ -2227,10 +2139,10 @@ f.[form_delete|form_sil]```
 Posts the form trigger message to the channel (prefix shortcut).
 
 **Usage:** `{prefix}form_send_message <id>` • `/form mesaj form_id:<id>`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[form_send_message|form_mesaji_gonder]```
-- Shortcut Aliases: `form_mesaji_gonder`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `form_mesaji_gonder`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
   - - `form_send_message` tamamlandı; başvuru durumu güncellendi.
@@ -2240,26 +2152,24 @@ f.[form_send_message|form_mesaji_gonder]```
 Opens the form deletion panel (pick via Select, no ID typing).
 
 **Usage:** `{prefix}formpanel`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[formpanel|form_panel]```
-- Shortcut Aliases: `form_panel`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `form_panel`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
   - - `formpanel` tamamlandı; başvuru durumu güncellendi.
 
 #### `f.forum`
 **⚙️ FORUM ⚙️**
-Opens the forum system setup menu.
-
-**Usage:** `{prefix}forum` • `/forum`
-- Base Group Signature: ```json
+Forum kanallarını oluşturur ve yönetir
+- Grup Temel İmzası: ```json
 f.forum```
-- Available Subcommands: `forum create` - Creates a new forum channel.
+- Kullanılabilir Alt Komutlar: `forum create` - Creates a new forum channel.
 `forum delete` - Deletes a forum channel.
 `forum post` - Opens a new post in a forum channel.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/forum`
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
@@ -2271,10 +2181,10 @@ Creates a new forum channel.
 
 **Usage:** `{prefix}forum create <isim>` • `/forum create isim:<name>`
 **Required permission:** Server owner or administrator
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[create|olustur]```
-- Shortcut Aliases: `olustur`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `olustur`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum create <isim>`
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
@@ -2286,10 +2196,10 @@ Deletes a forum channel.
 
 **Usage:** `{prefix}forum delete <#forum>` • `/forum delete forum:#forum`
 **Required permission:** Server owner or administrator
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[delete|sil]```
-- Shortcut Aliases: `sil`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `sil`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum delete <forum>`
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
@@ -2301,10 +2211,10 @@ Opens a new post in a forum channel.
 
 **Usage:** `{prefix}forum post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
 **Required permission:** Server owner or administrator
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[post|mesaj]```
-- Shortcut Aliases: `mesaj`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `mesaj`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum post <forum> <baslik> <icerik>`
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
@@ -2316,10 +2226,10 @@ Creates a new forum channel (prefix shortcut).
 
 **Usage:** `{prefix}forum_create <isim>` • `/forum create isim:<name>`
 **Required permission:** Server owner or administrator
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[forum_create|forum_olustur|forumkur|createforum]```
-- Shortcut Aliases: `forum_olustur` `forumkur` `createforum`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `forum_olustur` `forumkur` `createforum`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `forum_create` başarıyla çalıştırıldı ve sonucu gösterildi.
@@ -2330,10 +2240,10 @@ Deletes a forum channel (prefix shortcut).
 
 **Usage:** `{prefix}forum_delete <#forum>` • `/forum delete forum:#forum`
 **Required permission:** Server owner or administrator
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[forum_delete|forum_sil|forumkapat|deleteforum]```
-- Shortcut Aliases: `forum_sil` `forumkapat` `deleteforum`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `forum_sil` `forumkapat` `deleteforum`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `forum_delete` başarıyla çalıştırıldı ve sonucu gösterildi.
@@ -2344,10 +2254,10 @@ Opens a new post in a forum channel (prefix shortcut).
 
 **Usage:** `{prefix}forum_post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
 **Required permission:** Server owner or administrator
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[forum_post|forum_mesaj|forumpost]```
-- Shortcut Aliases: `forum_mesaj` `forumpost`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `forum_mesaj` `forumpost`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `forum_post` başarıyla çalıştırıldı ve sonucu gösterildi.
@@ -2358,10 +2268,10 @@ Opens the forum delete panel: pick a channel, confirm by name, delete.
 
 **Usage:** `{prefix}forumpanel`
 **Required permission:** Server owner or administrator
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[forumpanel|forum_panel|forumpaneli]```
-- Shortcut Aliases: `forum_panel` `forumpaneli`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `forum_panel` `forumpaneli`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `forumpanel` başarıyla çalıştırıldı ve sonucu gösterildi.
@@ -2369,29 +2279,27 @@ f.[forumpanel|forum_panel|forumpaneli]```
 #### `f.funpanel`
 **🎮 funpanel 🎮**
 Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
-
-Prefix-only: no new hybrid node is added because of the 100 global slash limit.
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[funpanel|eglencepanel]```
-- Shortcut Aliases: `eglencepanel`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `eglencepanel`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `funpanel` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.gamble`
 **💰 GAMBLE 💰**
-Betting games: slots, roulette, blackjack and more.
-- Base Group Signature: ```json
+Yazı tura ile bahis oynar.
+- Grup Temel İmzası: ```json
 f.gamble```
-- Available Subcommands: `gamble blackjack` - Blackjack oynar.
+- Kullanılabilir Alt Komutlar: `gamble blackjack` - Blackjack oynar.
 `gamble gamble` - Yazı tura ile bahis oynar.
 `gamble highlow` - Yüksek-düşük kart oyunu oynar.
 `gamble roulette` - Rulet oynar.
 `gamble scratch` - Kazı kazan kartı açar.
 `gamble slots` - Slot makinesinde bahis oynar.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/gamble`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2399,11 +2307,11 @@ f.gamble```
 
 #### `f.gamble blackjack`
 **💰 blackjack 💰**
-Plays blackjack.
-- Syntax Format: ```
+Blackjack oynar.
+- Sözdizimi Biçimi: ```
 f.[blackjack|bj]```
-- Shortcut Aliases: `bj`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `bj`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble blackjack [bahis]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2411,11 +2319,11 @@ f.[blackjack|bj]```
 
 #### `f.gamble gamble`
 **💰 gamble 💰**
-Plays heads-or-tails with a bet.
-- Syntax Format: ```
+Yazı tura ile bahis oynar.
+- Sözdizimi Biçimi: ```
 f.[gamble|cfg]```
-- Shortcut Aliases: `cfg`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `cfg`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble gamble [secim] [bahis]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2423,11 +2331,11 @@ f.[gamble|cfg]```
 
 #### `f.gamble highlow`
 **💰 highlow 💰**
-Plays the high-low card game.
-- Syntax Format: ```
+Yüksek-düşük kart oyunu oynar.
+- Sözdizimi Biçimi: ```
 f.[highlow|hl]```
-- Shortcut Aliases: `hl`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `hl`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble highlow [bahis]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2435,10 +2343,10 @@ f.[highlow|hl]```
 
 #### `f.gamble roulette`
 **💰 roulette 💰**
-Plays roulette.
-- Syntax Format: ```
+Rulet oynar.
+- Sözdizimi Biçimi: ```
 f.roulette```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble roulette [tahmin] [bahis]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2446,10 +2354,10 @@ f.roulette```
 
 #### `f.gamble scratch`
 **💰 scratch 💰**
-Opens a scratch card.
-- Syntax Format: ```
+Kazı kazan kartı açar.
+- Sözdizimi Biçimi: ```
 f.scratch```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble scratch`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2457,10 +2365,10 @@ f.scratch```
 
 #### `f.gamble slots`
 **💰 slots 💰**
-Plays the slot machine with a bet.
-- Syntax Format: ```
+Slot makinesinde bahis oynar.
+- Sözdizimi Biçimi: ```
 f.slots```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble slots [bahis]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -2468,18 +2376,16 @@ f.slots```
 
 #### `f.giveaway`
 **🎉 GIVEAWAY 🎉**
-Opens the giveaway system setup menu.
-
-**Usage:** `{prefix}giveaway` • `/giveaway`
-- Base Group Signature: ```json
+Çekilişleri başlatır ve yönetir
+- Grup Temel İmzası: ```json
 f.[giveaway|gway|cekilis]```
-- Available Subcommands: `giveaway end` - Ends an active giveaway early.
-`giveaway list` - Lists the active giveaways on this server.
+- Kullanılabilir Alt Komutlar: `giveaway end` - Aktif bir çekilişi erken bitirir.
+`giveaway list` - Bu sunucudaki aktif çekilişleri listeler.
 `giveaway reroll` - Bitmiş bir çekiliş için yeniden kazanan seçer
-`giveaway start` - Starts a giveaway in the current channel.
+`giveaway start` - Aktif kanalda çekiliş başlatır.
 
-- Shortcut Aliases: `gway` `cekilis`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `gway` `cekilis`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/giveaway`
 - **Örnek sonuç (statik fixture):**
   - **🎉 Çekiliş**
@@ -2487,25 +2393,21 @@ f.[giveaway|gway|cekilis]```
 
 #### `f.giveaway end`
 **🎉 end 🎉**
-Ends an active giveaway early.
-
-**Usage:** `{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`
-- Syntax Format: ```
+Aktif bir çekilişi erken bitirir.
+- Sözdizimi Biçimi: ```
 f.end```
-*Parameters Notation: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/giveaway end [message_id]`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/giveaway end <message_id>`
 - **Örnek sonuç (statik fixture):**
   - **🎉 Çekiliş**
   - - Çekiliş başlatıldı; katılım için tepki bırakın.
 
 #### `f.giveaway list`
 **🎉 list 🎉**
-Lists the active giveaways on this server.
-
-**Usage:** `{prefix}giveaway list` • `/giveaway list`
-- Syntax Format: ```
+Bu sunucudaki aktif çekilişleri listeler.
+- Sözdizimi Biçimi: ```
 f.list```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway list`
 - **Örnek sonuç (statik fixture):**
   - **🎉 Çekiliş**
@@ -2513,12 +2415,10 @@ f.list```
 
 #### `f.giveaway reroll`
 **🎉 reroll 🎉**
-Picks a new winner for a finished giveaway.
-
-**Usage:** `{prefix}giveaway reroll <message_id>` • `/giveaway reroll message_id:<id>`
-- Syntax Format: ```
+Bitmiş bir çekiliş için yeniden kazanan seçer
+- Sözdizimi Biçimi: ```
 f.reroll```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway reroll [message_id]`
 - **Örnek sonuç (statik fixture):**
   - **🎉 Çekiliş**
@@ -2526,12 +2426,10 @@ f.reroll```
 
 #### `f.giveaway start`
 **🎉 start 🎉**
-Starts a giveaway in the current channel.
-
-**Usage:** `{prefix}giveaway start <duration> <prize>` • `/giveaway start duration:<10m> prize:<Prize>`
-- Syntax Format: ```
+Aktif kanalda çekiliş başlatır.
+- Sözdizimi Biçimi: ```
 f.start```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway start [duration] [prize] [winners_count]`
 - **Örnek sonuç (statik fixture):**
   - **🎉 Çekiliş**
@@ -2539,37 +2437,33 @@ f.start```
 
 #### `f.giveawaypanel`
 **🎉 giveawaypanel 🎉**
-Opens the giveaway start panel (button -> form -> confirm).
-
-**Usage:** `{prefix}giveawaypanel`
-- Syntax Format: ```
+Çekiliş başlatma panelini açar (buton -> form -> onay).
+- Sözdizimi Biçimi: ```
 f.[giveawaypanel|cekilispanel]```
-- Shortcut Aliases: `cekilispanel`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `cekilispanel`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎉 Çekiliş**
   - - `giveawaypanel` tamamlandı.
 
 #### `f.givemoney`
 **⚙️ givemoney ⚙️**
-Add economy balance to a user (legacy prefix path).
-
-**Usage:** `{prefix}givemoney <@user/ID/username> <amount>` • `/owner eco-give target:<user> amount:<amount>`
-- Syntax Format: ```
+Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).
+- Sözdizimi Biçimi: ```
 f.[givemoney|ecogive|mint]```
-- Shortcut Aliases: `ecogive` `mint`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `ecogive` `mint`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `givemoney` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.help`
 **📜 help 📜**
-Open the interactive MyHelp panel (slash) or the same panel (prefix).
-- Syntax Format: ```
+Yardım panelini açar.
+- Sözdizimi Biçimi: ```
 f.[help|h]```
-- Shortcut Aliases: `h`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `h`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/help [command]`
 - **Örnek sonuç (statik fixture):**
   - **❓ Yardım**
@@ -2580,9 +2474,9 @@ f.[help|h]```
 High-five someone.
 
 **Usage:** `{prefix}highfive`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.highfive```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `highfive` çalıştırıldı; eğlenceli çıktı gösterildi.
@@ -2592,10 +2486,10 @@ f.highfive```
 Measure how autistic someone is.
 
 **Usage:** `{prefix}howaustic`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[howaustic|howautistic]```
-- Shortcut Aliases: `howautistic`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `howautistic`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `howaustic` çalıştırıldı; eğlenceli çıktı gösterildi.
@@ -2605,9 +2499,9 @@ f.[howaustic|howautistic]```
 Measure how gay someone is.
 
 **Usage:** `{prefix}howgay`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.howgay```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `howgay` çalıştırıldı; eğlenceli çıktı gösterildi.
@@ -2617,22 +2511,22 @@ f.howgay```
 Hug someone.
 
 **Usage:** `{prefix}hug`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.hug```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `hug` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.inventory`
 **💰 INVENTORY 💰**
-Shows your inventory.
-- Base Group Signature: ```json
+Envanterinizi gösterir.
+- Grup Temel İmzası: ```json
 f.[inventory|inv]```
-- Available Subcommands: `inventory use` - Uses a usable item from inventory.
+- Kullanılabilir Alt Komutlar: `inventory use` - Uses a usable item from inventory.
 
-- Shortcut Aliases: `inv`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `inv`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/inventory`
 - **Örnek sonuç (statik fixture):**
   - **🎒 Envanter**
@@ -2641,9 +2535,9 @@ f.[inventory|inv]```
 #### `f.inventory use`
 **💰 use 💰**
 Uses a usable item from inventory.
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.use```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/inventory use [esya]`
 - **Örnek sonuç (statik fixture):**
   - **🎒 Envanter**
@@ -2654,9 +2548,9 @@ f.use```
 Measure someone's IQ.
 
 **Usage:** `{prefix}iq`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.iq```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `iq` çalıştırıldı; eğlenceli çıktı gösterildi.
@@ -2666,26 +2560,24 @@ f.iq```
 Get a random joke.
 
 **Usage:** `{prefix}joke`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.joke```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **😄 Şaka**
   - - Rastgele bir şaka gönderildi.
 
 #### `f.kanal`
 **🔨 KANAL 🔨**
-Channel group entry point: list sub-commands.
-
-**Usage:** `{prefix}kanal <olustur|sil|nuke|slowmode>` • `/kanal slowmode seconds:10`
-- Base Group Signature: ```json
+Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)
+- Grup Temel İmzası: ```json
 f.kanal```
-- Available Subcommands: `kanal nuke` - Kanalı klonlayıp eski kanalı silerek sıfırlar
+- Kullanılabilir Alt Komutlar: `kanal nuke` - Kanalı klonlayıp eski kanalı silerek sıfırlar
 `kanal olustur` - Sunucuda yeni bir metin kanalı oluşturur
 `kanal sil` - Belirtilen metin kanalını kalıcı olarak siler
 `kanal slowmode` - Kanalın yavaş mod (slowmode) süresini ayarlar
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/kanal`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -2693,13 +2585,10 @@ f.kanal```
 
 #### `f.kanal nuke`
 **🔨 nuke 🔨**
-Reset a channel (clone + delete the old channel).
-
-**Usage:** `{prefix}kanal nuke [#channel]` • `/kanal nuke channel:#channel`
-Legacy prefix `f.nuke` kept via prefix-only shim below.
-- Syntax Format: ```
+Kanalı klonlayıp eski kanalı silerek sıfırlar
+- Sözdizimi Biçimi: ```
 f.nuke```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal nuke [channel]`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -2707,14 +2596,11 @@ f.nuke```
 
 #### `f.kanal olustur`
 **🔨 olustur 🔨**
-Create a new text channel in the server.
-
-**Usage:** `{prefix}kanal olustur <channel-name>` • `/kanal olustur channel_name:announcements`
-Legacy prefix `f.create_channel` kept via prefix-only shim below.
-- Syntax Format: ```
+Sunucuda yeni bir metin kanalı oluşturur
+- Sözdizimi Biçimi: ```
 f.[olustur|create_channel]```
-- Shortcut Aliases: `create_channel`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `create_channel`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal olustur <channel_name>`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -2722,14 +2608,11 @@ f.[olustur|create_channel]```
 
 #### `f.kanal sil`
 **🔨 sil 🔨**
-Delete a text channel.
-
-**Usage:** `{prefix}kanal sil <#channel>` • `/kanal sil channel:#channel`
-Legacy prefix `f.delete_channel` kept via prefix-only shim below.
-- Syntax Format: ```
+Belirtilen metin kanalını kalıcı olarak siler
+- Sözdizimi Biçimi: ```
 f.[sil|delete_channel]```
-- Shortcut Aliases: `delete_channel`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `delete_channel`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal sil <channel>`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -2737,14 +2620,11 @@ f.[sil|delete_channel]```
 
 #### `f.kanal slowmode`
 **🔨 slowmode 🔨**
-Set the channel slowmode delay.
-
-**Usage:** `{prefix}kanal slowmode <seconds/off> [#channel]` • `/kanal slowmode seconds:10 channel:#channel`
-Legacy prefix `f.slowmode` kept via prefix-only shim below.
-- Syntax Format: ```
+Kanalın yavaş mod (slowmode) süresini ayarlar
+- Sözdizimi Biçimi: ```
 f.[slowmode|yavasmod|slow]```
-- Shortcut Aliases: `yavasmod` `slow`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `yavasmod` `slow`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal slowmode [seconds] [channel]`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -2752,16 +2632,14 @@ f.[slowmode|yavasmod|slow]```
 
 #### `f.kayit`
 **🔨 KAYIT 🔨**
-Records group entry point: list sub-commands.
-
-**Usage:** `{prefix}kayit <liste|uyarilar|uyari-sil>` • `/kayit liste limit:10`
-- Base Group Signature: ```json
+Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)
+- Grup Temel İmzası: ```json
 f.kayit```
-- Available Subcommands: `kayit liste` - Sunucunun moderasyon işlem geçmişini listeler
+- Kullanılabilir Alt Komutlar: `kayit liste` - Sunucunun moderasyon işlem geçmişini listeler.
 `kayit uyari-sil` - Tek bir uyarı kaydını sistemden siler
 `kayit uyarilar` - Bir üyenin uyarı kayıtlarını listeler
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/kayit`
 - **Örnek sonuç (statik fixture):**
   - **📝 Kayıt**
@@ -2769,14 +2647,11 @@ f.kayit```
 
 #### `f.kayit liste`
 **🔨 liste 🔨**
-Show the server's moderation action history.
-
-**Usage:** `{prefix}kayit liste [@member] [limit]` • `/kayit liste user:@member limit:10`
-Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below.
-- Syntax Format: ```
+Sunucunun moderasyon işlem geçmişini listeler.
+- Sözdizimi Biçimi: ```
 f.[liste|modlogs|history|modlog]```
-- Shortcut Aliases: `modlogs` `history` `modlog`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `modlogs` `history` `modlog`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kayit liste [user] [limit]`
 - **Örnek sonuç (statik fixture):**
   - **📝 Kayıt**
@@ -2784,14 +2659,11 @@ f.[liste|modlogs|history|modlog]```
 
 #### `f.kayit uyari-sil`
 **🔨 uyari-sil 🔨**
-Delete a warning record.
-
-**Usage:** `{prefix}kayit uyari-sil <warn_id>` • `/kayit uyari-sil warn_id:12`
-Legacy prefix `f.clearwarn` kept via prefix-only shim below.
-- Syntax Format: ```
+Tek bir uyarı kaydını sistemden siler
+- Sözdizimi Biçimi: ```
 f.[uyari-sil|clearwarn]```
-- Shortcut Aliases: `clearwarn`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `clearwarn`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kayit uyari-sil <warn_id>`
 - **Örnek sonuç (statik fixture):**
   - **📝 Kayıt**
@@ -2799,14 +2671,11 @@ f.[uyari-sil|clearwarn]```
 
 #### `f.kayit uyarilar`
 **🔨 uyarilar 🔨**
-List a member's warnings.
-
-**Usage:** `{prefix}kayit uyarilar [@member]` • `/kayit uyarilar user:@member`
-Legacy prefix `f.warns` kept via prefix-only shim below.
-- Syntax Format: ```
+Bir üyenin uyarı kayıtlarını listeler
+- Sözdizimi Biçimi: ```
 f.[uyarilar|warns|warnlist]```
-- Shortcut Aliases: `warns` `warnlist`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `warns` `warnlist`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kayit uyarilar [user]`
 - **Örnek sonuç (statik fixture):**
   - **📝 Kayıt**
@@ -2814,12 +2683,10 @@ f.[uyarilar|warns|warnlist]```
 
 #### `f.kick`
 **🔨 kick 🔨**
-Kick a user from the server.
-
-**Usage:** `{prefix}kick <@member> [reason]` • `/kick user:@member reason:reason`
-- Syntax Format: ```
+Bir üyeyi sunucudan atar (kick)
+- Sözdizimi Biçimi: ```
 f.kick```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kick [user] [reason]`
 - **Örnek sonuç (statik fixture):**
   - **👢 Üye uzaklaştırıldı**
@@ -2830,17 +2697,17 @@ f.kick```
 Kiss someone.
 
 **Usage:** `{prefix}kiss`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.kiss```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `kiss` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.language`
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
-- `f.[language|dil]`: Open the language panel (ephemeral).
+*Kategori açıklaması belirtilmemiş.*
+- `f.[language|dil]`: Dil panelini açar (yalnızca size görünür).
 - Eğik çizgili kullanım: `/language`
 - **Örnek sonuç (statik fixture):**
   - **🌐 Dil**
@@ -2851,24 +2718,22 @@ f.kiss```
 Laugh.
 
 **Usage:** `{prefix}laugh`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.laugh```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `laugh` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.leaderboard`
 **⭐ LEADERBOARD ⭐**
-Show usage for the leaderboard subcommands.
-
-**Usage:** `{prefix}leaderboard xp` • `{prefix}leaderboard voice` • `/leaderboard xp` • `/leaderboard voice`
-- Base Group Signature: ```json
+XP ve ses süresi liderlik tablolarını gösterir: /leaderboard xp veya /leaderboard voice
+- Grup Temel İmzası: ```json
 f.leaderboard```
-- Available Subcommands: `leaderboard voice` - Show the voice-time leaderboard.
+- Kullanılabilir Alt Komutlar: `leaderboard voice` - Show the voice-time leaderboard.
 `leaderboard xp` - Show the XP leaderboard.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/leaderboard`
 - **Örnek sonuç (statik fixture):**
   - **🏆 Liderlik tablosu**
@@ -2879,9 +2744,9 @@ f.leaderboard```
 Show the voice-time leaderboard.
 
 **Usage:** `{prefix}leaderboard voice` • `/leaderboard voice`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.voice```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/leaderboard voice`
 - **Örnek sonuç (statik fixture):**
   - **🏆 Liderlik tablosu**
@@ -2892,9 +2757,9 @@ f.voice```
 Show the XP leaderboard.
 
 **Usage:** `{prefix}leaderboard xp` • `/leaderboard xp`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.xp```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/leaderboard xp`
 - **Örnek sonuç (statik fixture):**
   - **🏆 Liderlik tablosu**
@@ -2902,28 +2767,26 @@ f.xp```
 
 #### `f.level`
 **⭐ LEVEL ⭐**
-Open the setup panel for admins; the member rank panel for regular members.
-
-**Usage:** `{prefix}level` • `/level`
-- Base Group Signature: ```json
+Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar.
+- Grup Temel İmzası: ```json
 f.level```
-- Available Subcommands: `level add` - Manually adds XP to a member.
-`level channel_remove` - Disable the level-up announcement channel.
-`level channel_set` - Set the level-up announcement channel.
-`level ignore_add` - Exempts a channel from XP gain.
-`level ignore_remove` - Removes a channel's XP exemption.
-`level multiplier_add` - Adds an XP multiplier to a role.
-`level multiplier_list` - Lists the defined XP multipliers.
-`level multiplier_remove` - Removes a role's XP multiplier.
-`level rank_bg` - Creates a temporary link to change your rank background on the web.
-`level rank_color` - Changes your rank theme color. E.g.: #FF0000
+- Kullanılabilir Alt Komutlar: `level add` - Manually adds XP to a member.
+`level channel_remove` - Seviye atlama duyurularını kapatır.
+`level channel_set` - Seviye atlama duyuruları için kanal ayarlar.
+`level ignore_add` - Bir kanalı XP kazanımından muaf tutar.
+`level ignore_remove` - Bir kanalın XP muafiyetini kaldırır.
+`level multiplier_add` - Bir role XP çarpanı ekler.
+`level multiplier_list` - Tanımlı XP çarpanlarını listeler.
+`level multiplier_remove` - Bir rolün XP çarpanını kaldırır.
+`level rank_bg` - Rank kartı arka planını web üzerinden değiştirmek için geçici bağlantı oluşturur.
+`level rank_color` - Rank kartı tema rengini değiştirir.
 `level remove` - Manually removes XP from a member.
-`level reward_add` - Defines a role reward for a level.
-`level reward_list` - Lists the defined level role rewards.
-`level reward_remove` - Removes a level's role reward.
-`level xp_rate_set` - Set the per-message XP range for the server.
+`level reward_add` - Bir seviye için rol ödülü tanımlar.
+`level reward_list` - Tanımlı seviye rol ödüllerini listeler.
+`level reward_remove` - Bir seviyenin rol ödülünü kaldırır.
+`level xp_rate_set` - Sunucunun mesaj başına XP aralığını ayarlar.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/level`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -2934,9 +2797,9 @@ f.level```
 Manually adds XP to a member.
 
 **Usage:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.add```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level add <member> <amount>`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -2944,12 +2807,10 @@ f.add```
 
 #### `f.level channel_remove`
 **⭐ channel_remove ⭐**
-Disable the level-up announcement channel.
-
-**Usage:** `{prefix}level channel_remove` • `/level channel_remove`
-- Syntax Format: ```
+Seviye atlama duyurularını kapatır.
+- Sözdizimi Biçimi: ```
 f.channel_remove```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level channel_remove`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -2957,12 +2818,10 @@ f.channel_remove```
 
 #### `f.level channel_set`
 **⭐ channel_set ⭐**
-Set the level-up announcement channel.
-
-**Usage:** `{prefix}level channel_set <#kanal>` • `/level channel_set kanal:<#kanal>`
-- Syntax Format: ```
+Seviye atlama duyuruları için kanal ayarlar.
+- Sözdizimi Biçimi: ```
 f.channel_set```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level channel_set <channel>`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -2970,13 +2829,11 @@ f.channel_set```
 
 #### `f.level ignore_add`
 **⭐ ignore_add ⭐**
-Exempts a channel from XP gain.
-
-**Usage:** `{prefix}level ignore_add [<#kanal>]` • `/level ignore_add [kanal:<#kanal>]`
-- Syntax Format: ```
+Bir kanalı XP kazanımından muaf tutar.
+- Sözdizimi Biçimi: ```
 f.[ignore_add|ignore]```
-- Shortcut Aliases: `ignore`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `ignore`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level ignore_add [channel]`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -2984,13 +2841,11 @@ f.[ignore_add|ignore]```
 
 #### `f.level ignore_remove`
 **⭐ ignore_remove ⭐**
-Removes a channel's XP exemption.
-
-**Usage:** `{prefix}level ignore_remove [<#kanal>]` • `/level ignore_remove [kanal:<#kanal>]`
-- Syntax Format: ```
+Bir kanalın XP muafiyetini kaldırır.
+- Sözdizimi Biçimi: ```
 f.[ignore_remove|unignore]```
-- Shortcut Aliases: `unignore`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `unignore`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level ignore_remove [channel]`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -2998,12 +2853,10 @@ f.[ignore_remove|unignore]```
 
 #### `f.level multiplier_add`
 **⭐ multiplier_add ⭐**
-Adds an XP multiplier to a role.
-
-**Usage:** `{prefix}level multiplier_add <@rol> <çarpan>` • `/level multiplier_add rol:<@rol> çarpan:<çarpan>`
-- Syntax Format: ```
+Bir role XP çarpanı ekler.
+- Sözdizimi Biçimi: ```
 f.multiplier_add```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_add <role> <multiplier>`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -3011,12 +2864,10 @@ f.multiplier_add```
 
 #### `f.level multiplier_list`
 **⭐ multiplier_list ⭐**
-Lists the defined XP multipliers.
-
-**Usage:** `{prefix}level multiplier_list` • `/level multiplier_list`
-- Syntax Format: ```
+Tanımlı XP çarpanlarını listeler.
+- Sözdizimi Biçimi: ```
 f.multiplier_list```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_list`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -3024,12 +2875,10 @@ f.multiplier_list```
 
 #### `f.level multiplier_remove`
 **⭐ multiplier_remove ⭐**
-Removes a role's XP multiplier.
-
-**Usage:** `{prefix}level multiplier_remove <@rol>` • `/level multiplier_remove rol:<@rol>`
-- Syntax Format: ```
+Bir rolün XP çarpanını kaldırır.
+- Sözdizimi Biçimi: ```
 f.multiplier_remove```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_remove <role>`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -3037,12 +2886,10 @@ f.multiplier_remove```
 
 #### `f.level rank_bg`
 **⭐ rank_bg ⭐**
-Creates a temporary link to change your rank background on the web.
-
-**Usage:** `{prefix}level rank_bg` • `/level rank_bg`
-- Syntax Format: ```
+Rank kartı arka planını web üzerinden değiştirmek için geçici bağlantı oluşturur.
+- Sözdizimi Biçimi: ```
 f.rank_bg```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level rank_bg`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -3050,12 +2897,10 @@ f.rank_bg```
 
 #### `f.level rank_color`
 **⭐ rank_color ⭐**
-Changes your rank theme color. E.g.: #FF0000
-
-**Usage:** `{prefix}level rank_color <hex_kodu>` • `/level rank_color hex_code:<hex_kodu>`
-- Syntax Format: ```
+Rank kartı tema rengini değiştirir.
+- Sözdizimi Biçimi: ```
 f.rank_color```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level rank_color <hex_code>`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -3066,9 +2911,9 @@ f.rank_color```
 Manually removes XP from a member.
 
 **Usage:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.remove```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level remove <member> <amount>`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -3076,13 +2921,11 @@ f.remove```
 
 #### `f.level reward_add`
 **⭐ reward_add ⭐**
-Defines a role reward for a level.
-
-**Usage:** `{prefix}level reward_add <seviye> <@rol>` • `/level reward_add seviye:<seviye> rol:<@rol>`
-- Syntax Format: ```
+Bir seviye için rol ödülü tanımlar.
+- Sözdizimi Biçimi: ```
 f.[reward_add|add_reward|reward]```
-- Shortcut Aliases: `add_reward` `reward`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `add_reward` `reward`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level reward_add [level] [role]`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -3090,13 +2933,11 @@ f.[reward_add|add_reward|reward]```
 
 #### `f.level reward_list`
 **⭐ reward_list ⭐**
-Lists the defined level role rewards.
-
-**Usage:** `{prefix}level reward_list` • `/level reward_list`
-- Syntax Format: ```
+Tanımlı seviye rol ödüllerini listeler.
+- Sözdizimi Biçimi: ```
 f.[reward_list|rewards]```
-- Shortcut Aliases: `rewards`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `rewards`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level reward_list`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -3104,13 +2945,11 @@ f.[reward_list|rewards]```
 
 #### `f.level reward_remove`
 **⭐ reward_remove ⭐**
-Removes a level's role reward.
-
-**Usage:** `{prefix}level reward_remove <seviye>` • `/level reward_remove seviye:<seviye>`
-- Syntax Format: ```
+Bir seviyenin rol ödülünü kaldırır.
+- Sözdizimi Biçimi: ```
 f.[reward_remove|remove_reward]```
-- Shortcut Aliases: `remove_reward`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `remove_reward`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level reward_remove [level]`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -3118,12 +2957,10 @@ f.[reward_remove|remove_reward]```
 
 #### `f.level xp_rate_set`
 **⭐ xp_rate_set ⭐**
-Set the per-message XP range for the server.
-
-**Usage:** `{prefix}level xp_rate_set <min> <max>` • `/level xp_rate_set min_xp:<min> max_xp:<max>`
-- Syntax Format: ```
+Sunucunun mesaj başına XP aralığını ayarlar.
+- Sözdizimi Biçimi: ```
 f.xp_rate_set```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level xp_rate_set <min_xp> <max_xp>`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye sistemi**
@@ -3134,392 +2971,392 @@ f.xp_rate_set```
 Lick someone.
 
 **Usage:** `{prefix}lick`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.lick```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `lick` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.log`
 **⚙️ LOG ⚙️**
-Safely performs the log operation. Usage: `f.log`
-- Base Group Signature: ```json
+Log sistemi kurulum panelini açar.
+- Grup Temel İmzası: ```json
 f.log```
-- Available Subcommands: `log app` - No description.
-`log invite` - No description.
-`log mod` - No description.
-`log role` - No description.
-`log server` - No description.
-`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
-`log text` - No description.
-`log ticket` - No description.
-`log voice` - No description.
+- Kullanılabilir Alt Komutlar: `log app` - Açıklama yok.
+`log invite` - Açıklama yok.
+`log mod` - Açıklama yok.
+`log role` - Açıklama yok.
+`log server` - Açıklama yok.
+`log set` - Bir log türü için kanal ayarlar.
+`log text` - Açıklama yok.
+`log ticket` - Açıklama yok.
+`log voice` - Açıklama yok.
 `log warn` - Bir üyeye uyarı verir ve veritabanına kaydeder
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log app`
 **⚙️ APP ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.app```
-- Available Subcommands: `app accept` - No description.
-`app create` - No description.
-`app reject` - No description.
+- Kullanılabilir Alt Komutlar: `app accept` - Açıklama yok.
+`app create` - Açıklama yok.
+`app reject` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log app` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log app accept`
 **⚙️ accept ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.accept```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log app accept` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log app create`
 **⚙️ create ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.create```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log app create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log app reject`
 **⚙️ reject ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.reject```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log app reject` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log invite`
 **⚙️ INVITE ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.invite```
-- Available Subcommands: `invite create` - No description.
-`invite use` - No description.
+- Kullanılabilir Alt Komutlar: `invite create` - Açıklama yok.
+`invite use` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log invite` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log invite create`
 **⚙️ create ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.create```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log invite create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log invite use`
 **⚙️ use ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.use```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log invite use` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log mod`
 **⚙️ MOD ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.mod```
-- Available Subcommands: `mod channel` - No description.
-`mod msg` - No description.
-`mod role` - No description.
+- Kullanılabilir Alt Komutlar: `mod channel` - Açıklama yok.
+`mod msg` - Açıklama yok.
+`mod role` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log mod` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log mod channel`
 **⚙️ channel ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.channel```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log mod channel` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log mod msg`
 **⚙️ msg ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.msg```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log mod msg` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log mod role`
 **⚙️ role ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.role```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log mod role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log role`
 **⚙️ ROLE ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.role```
-- Available Subcommands: `role add` - No description.
-`role remove` - No description.
+- Kullanılabilir Alt Komutlar: `role add` - Açıklama yok.
+`role remove` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log role add`
 **⚙️ add ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.add```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log role add` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log role remove`
 **⚙️ remove ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.remove```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log role remove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log server`
 **⚙️ SERVER ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.server```
-- Available Subcommands: `server emoji` - No description.
-`server perm` - No description.
-`server role` - No description.
-`server update` - No description.
+- Kullanılabilir Alt Komutlar: `server emoji` - Açıklama yok.
+`server perm` - Açıklama yok.
+`server role` - Açıklama yok.
+`server update` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log server` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log server emoji`
 **⚙️ emoji ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.emoji```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log server emoji` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log server perm`
 **⚙️ perm ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.perm```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log server perm` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log server role`
 **⚙️ role ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.role```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log server role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log server update`
 **⚙️ update ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.update```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log server update` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log set`
 **⚙️ set ⚙️**
-Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
-- Syntax Format: ```
+Bir log türü için kanal ayarlar.
+- Sözdizimi Biçimi: ```
 f.set```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log set` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log text`
 **⚙️ TEXT ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.text```
-- Available Subcommands: `text delete` - No description.
-`text edit` - No description.
+- Kullanılabilir Alt Komutlar: `text delete` - Açıklama yok.
+`text edit` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log text` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log text delete`
 **⚙️ delete ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.delete```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log text delete` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log text edit`
 **⚙️ edit ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.edit```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log text edit` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log ticket`
 **⚙️ TICKET ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.ticket```
-- Available Subcommands: `ticket close` - No description.
-`ticket create` - No description.
+- Kullanılabilir Alt Komutlar: `ticket close` - Açıklama yok.
+`ticket create` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log ticket` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log ticket close`
 **⚙️ close ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.close```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log ticket close` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log ticket create`
 **⚙️ create ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.create```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log ticket create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log voice`
 **⚙️ VOICE ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Kapsamlı bir açıklama belirtilmemiş.
+- Grup Temel İmzası: ```json
 f.voice```
-- Available Subcommands: `voice join` - No description.
-`voice stream` - No description.
-`voice switch` - No description.
+- Kullanılabilir Alt Komutlar: `voice join` - Açıklama yok.
+`voice stream` - Açıklama yok.
+`voice switch` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log voice` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log voice join`
 **⚙️ join ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.join```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log voice join` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log voice stream`
 **⚙️ stream ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.stream```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log voice stream` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log voice switch`
 **⚙️ switch ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.switch```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log voice switch` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log warn`
 **⚙️ WARN ⚙️**
-No comprehensive description provided.
-- Base Group Signature: ```json
+Bir üyeye uyarı verir ve veritabanına kaydeder
+- Grup Temel İmzası: ```json
 f.warn```
-- Available Subcommands: `warn add` - No description.
-`warn remove` - No description.
+- Kullanılabilir Alt Komutlar: `warn add` - Açıklama yok.
+`warn remove` - Açıklama yok.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log warn` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log warn add`
 **⚙️ add ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.add```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log warn add` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log warn remove`
 **⚙️ remove ⚙️**
-No comprehensive description provided.
-- Syntax Format: ```
+Kapsamlı bir açıklama belirtilmemiş.
+- Sözdizimi Biçimi: ```
 f.remove```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `log warn remove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -3528,23 +3365,23 @@ f.remove```
 **🎮 love 🎮**
 Measures the love between two users.
 Usage: `{prefix}love <user> [user2]`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.love```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `love` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.market`
 **💰 MARKET 💰**
-Lists items in the economy shop.
-- Base Group Signature: ```json
+Ekonomi mağazasındaki eşyaları listeler.
+- Grup Temel İmzası: ```json
 f.[market|shop|store]```
-- Available Subcommands: `market buy` - Mağazadan bir eşya satın alır.
+- Kullanılabilir Alt Komutlar: `market buy` - Mağazadan bir eşya satın alır.
 `market sell` - Envanterdeki bir eşyayı satar.
 
-- Shortcut Aliases: `shop` `store`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `shop` `store`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/market`
 - **Örnek sonuç (statik fixture):**
   - **🛒 Market**
@@ -3552,10 +3389,10 @@ f.[market|shop|store]```
 
 #### `f.market buy`
 **💰 buy 💰**
-Buys an item from the shop.
-- Syntax Format: ```
+Mağazadan bir eşya satın alır.
+- Sözdizimi Biçimi: ```
 f.buy```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/market buy [esya]`
 - **Örnek sonuç (statik fixture):**
   - **🛒 Market**
@@ -3563,10 +3400,10 @@ f.buy```
 
 #### `f.market sell`
 **💰 sell 💰**
-Sells an item from inventory.
-- Syntax Format: ```
+Envanterdeki bir eşyayı satar.
+- Sözdizimi Biçimi: ```
 f.sell```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/market sell [esya] [adet]`
 - **Örnek sonuç (statik fixture):**
   - **🛒 Market**
@@ -3577,9 +3414,9 @@ f.sell```
 Get a random meme from Reddit.
 
 **Usage:** `{prefix}meme`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.meme```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/meme`
 - **Örnek sonuç (statik fixture):**
   - **😂 Meme**
@@ -3590,9 +3427,9 @@ f.meme```
 Mock a user's message.
 
 **Usage:** `{prefix}mock`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.mock```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `mock` çalıştırıldı; eğlenceli çıktı gösterildi.
@@ -3600,23 +3437,21 @@ f.mock```
 #### `f.modlogs`
 **🔨 modlogs 🔨**
 Legacy prefix alias for `/kayit liste` (same leaf body).
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[modlogs|history|modlog]```
-- Shortcut Aliases: `history` `modlog`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `history` `modlog`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **📜 Moderasyon kayıtları**
   - - Son işlemler listelendi (kick/ban/warn).
 
 #### `f.modpanel`
 **🔨 modpanel 🔨**
-Opens the moderator control panel.
-
-**Usage:** `{prefix}modpanel` • `/modpanel`
-- Syntax Format: ```
+Butonlu moderatör kontrol panelini açar
+- Sözdizimi Biçimi: ```
 f.[modpanel|mod_panel]```
-- Shortcut Aliases: `mod_panel`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `mod_panel`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/modpanel`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderatör Kontrol Paneli**
@@ -3624,7 +3459,7 @@ f.[modpanel|mod_panel]```
 
 #### `f.nsfw`
 **🔞 Eğlence ve Araçlar 🔞**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw`
 - **Örnek sonuç (statik fixture):**
@@ -3633,7 +3468,7 @@ f.[modpanel|mod_panel]```
 
 #### `f.nsfw bdsm`
 **🔞 Eğlence ve Araçlar 🔞**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw bdsm`
 - **Örnek sonuç (statik fixture):**
@@ -3642,7 +3477,7 @@ f.[modpanel|mod_panel]```
 
 #### `f.nsfw feet`
 **🔞 Eğlence ve Araçlar 🔞**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw feet`
 - **Örnek sonuç (statik fixture):**
@@ -3651,7 +3486,7 @@ f.[modpanel|mod_panel]```
 
 #### `f.nsfw hentai`
 **🔞 Eğlence ve Araçlar 🔞**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw hentai`
 - **Örnek sonuç (statik fixture):**
@@ -3660,7 +3495,7 @@ f.[modpanel|mod_panel]```
 
 #### `f.nsfw rule34`
 **🔞 Eğlence ve Araçlar 🔞**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw rule34`
 - **Örnek sonuç (statik fixture):**
@@ -3669,28 +3504,28 @@ f.[modpanel|mod_panel]```
 
 #### `f.nuke`
 **🔨 nuke 🔨**
-Legacy prefix alias for `/kanal nuke` (same leaf body).
-- Syntax Format: ```
+Kanalı klonlayıp eski kanalı silerek sıfırlar
+- Sözdizimi Biçimi: ```
 f.nuke```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **☢️ Kanal yenilendi**
   - - #genel kanalı silinip yeniden oluşturuldu.
 
 #### `f.oneripanel`
 **💡 oneripanel 💡**
-Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar
-- Syntax Format: ```
+Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar.
+- Sözdizimi Biçimi: ```
 f.[oneripanel|suggestpanel]```
-- Shortcut Aliases: `suggestpanel`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `suggestpanel`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `oneripanel` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.owner`
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
 - `f.[botunban|unbanbot]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
 - `f.[ecoban|economyban]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
@@ -3706,7 +3541,7 @@ f.[oneripanel|suggestpanel]```
 
 #### `f.owner ban`
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
 - `f.[botunban|unbanbot]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
 - `f.[ecoban|economyban]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
@@ -3722,7 +3557,7 @@ f.[oneripanel|suggestpanel]```
 
 #### `f.owner eco-give`
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
 - `f.[botunban|unbanbot]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
 - `f.[ecoban|economyban]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
@@ -3738,7 +3573,7 @@ f.[oneripanel|suggestpanel]```
 
 #### `f.owner eco-take`
 **⚙️ Yönetim ve Ayarlar ⚙️**
-*No category description specified.*
+*Kategori açıklaması belirtilmemiş.*
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
 - `f.[botunban|unbanbot]`: Kullanıcının bot yasağını kaldırır (eski prefix yolu).
 - `f.[ecoban|economyban]`: Kullanıcıyı ekonomi sisteminden yasaklar (eski prefix yolu).
@@ -3754,29 +3589,25 @@ f.[oneripanel|suggestpanel]```
 
 #### `f.owners`
 **🔧 owners 🔧**
-List the bot owners.
-
-**Usage:** `{prefix}owners`
-- Syntax Format: ```
+Botun sahiplerini listeler
+- Sözdizimi Biçimi: ```
 f.owners```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `owners` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
-Prefix (EN) panel-permission group; legacy `f.panel-yetki ...` kept as alias.
-
-**Usage:** `{prefix}panel-permission add|remove|list ...`
-- Base Group Signature: ```json
+Web paneli erişim yetkilerini yönetin (prefix)
+- Grup Temel İmzası: ```json
 f.[panel-permission|panel-yetki]```
-- Available Subcommands: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
+- Kullanılabilir Alt Komutlar: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 `panel-permission list` - Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 `panel-permission remove` - Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
 
-- Shortcut Aliases: `panel-yetki`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `panel-yetki`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `panel-permission` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -3784,10 +3615,10 @@ f.[panel-permission|panel-yetki]```
 #### `f.panel-permission add`
 **🛡️ add 🛡️**
 Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[add|ekle]```
-- Shortcut Aliases: `ekle`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `ekle`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `panel-permission add` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -3795,10 +3626,10 @@ f.[add|ekle]```
 #### `f.panel-permission list`
 **🛡️ list 🛡️**
 Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[list|listele]```
-- Shortcut Aliases: `listele`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `listele`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `panel-permission list` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -3806,10 +3637,10 @@ f.[list|listele]```
 #### `f.panel-permission remove`
 **🛡️ remove 🛡️**
 Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[remove|sil]```
-- Shortcut Aliases: `sil`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `sil`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `panel-permission remove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -3819,20 +3650,20 @@ f.[remove|sil]```
 Pat someone.
 
 **Usage:** `{prefix}pat`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.pat```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `pat` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.pay`
 **💰 pay 💰**
-Sends money to another member.
-- Syntax Format: ```
+Başka bir üyeye para gönderir.
+- Sözdizimi Biçimi: ```
 f.[pay|give]```
-- Shortcut Aliases: `give`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `give`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/pay [kullanici] [miktar]`
 - **Örnek sonuç (statik fixture):**
   - **💸 Ödeme gönderildi**
@@ -3840,13 +3671,13 @@ f.[pay|give]```
 
 #### `f.perk`
 **💰 PERK 💰**
-Manages purchased economy perks.
-- Base Group Signature: ```json
+Satın alınan ekonomik ayrıcalıkları yönetir.
+- Grup Temel İmzası: ```json
 f.perk```
-- Available Subcommands: `perk color` - Changes the color of your top role.
+- Kullanılabilir Alt Komutlar: `perk color` - Changes the color of your top role.
 `perk title` - Customizes your balance title.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/perk`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -3857,9 +3688,9 @@ f.perk```
 Changes the color of your top role.
 
 Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.color```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/perk color [renk]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -3870,9 +3701,9 @@ f.color```
 Customizes your balance title.
 
 Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.title```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/perk title [baslik]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -3880,12 +3711,10 @@ f.title```
 
 #### `f.ping`
 **🔧 ping 🔧**
-Check the bot's latency.
-
-**Usage:** `{prefix}ping`
-- Syntax Format: ```
+Botun yanıt gecikmesini ölçer.
+- Sözdizimi Biçimi: ```
 f.ping```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ping`
 - **Örnek sonuç (statik fixture):**
   - **🏓 Pong!**
@@ -3896,9 +3725,9 @@ f.ping```
 Poke someone.
 
 **Usage:** `{prefix}poke`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.poke```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `poke` çalıştırıldı; eğlenceli çıktı gösterildi.
@@ -3908,21 +3737,19 @@ f.poke```
 Punch someone.
 
 **Usage:** `{prefix}punch`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.punch```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `punch` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.purge`
 **🔨 purge 🔨**
-Bulk-deletes messages in the channel.
-
-**Usage:** `{prefix}purge [amount]` • `/purge amount:25`
-- Syntax Format: ```
+Kanaldan belirtilen sayıda mesajı toplu olarak siler
+- Sözdizimi Biçimi: ```
 f.purge```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/purge [amount]`
 - **Örnek sonuç (statik fixture):**
   - **🧹 Temizlik tamamlandı**
@@ -3932,15 +3759,15 @@ f.purge```
 **🎮 RAGE 🎮**
 Gives ragebait points to a user.
 Usage: `{prefix}rage @user [amount]`
-- Base Group Signature: ```json
+- Grup Temel İmzası: ```json
 f.[rage|ragebait|rb]```
-- Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
+- Kullanılabilir Alt Komutlar: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
+`rage set` - Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 
-- Shortcut Aliases: `ragebait` `rb`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `ragebait` `rb`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/rage`
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -3949,10 +3776,10 @@ f.[rage|ragebait|rb]```
 #### `f.rage add`
 **🎮 add 🎮**
 Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[add|ver]```
-- Shortcut Aliases: `ver`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `ver`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage add <uye> [miktar]`
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -3963,9 +3790,9 @@ f.[add|ver]```
 List the configured items.
 
 **Usage:** `{prefix}list`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.list```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage list`
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -3974,9 +3801,9 @@ f.list```
 #### `f.rage remove`
 **🎮 remove 🎮**
 Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.remove```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage remove <uye> <miktar>`
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -3984,10 +3811,10 @@ f.remove```
 
 #### `f.rage set`
 **🎮 set 🎮**
-Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
-- Syntax Format: ```
+Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+- Sözdizimi Biçimi: ```
 f.set```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage set <uye> <miktar>`
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
@@ -3995,12 +3822,10 @@ f.set```
 
 #### `f.rank`
 **⭐ rank ⭐**
-Shows a member's level card.
-
-**Usage:** `{prefix}rank [@üye]` • `/rank [@üye]`
-- Syntax Format: ```
+Bir üyenin seviye kartını gösterir.
+- Sözdizimi Biçimi: ```
 f.rank```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rank [member]`
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye kartı**
@@ -4011,10 +3836,10 @@ f.rank```
 Roll a dice.
 
 **Usage:** `{prefix}roll`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[roll|dice]```
-- Shortcut Aliases: `dice`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `dice`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/roll [yuz]`
 - **Örnek sonuç (statik fixture):**
   - **🎲 Zar**
@@ -4022,15 +3847,11 @@ f.[roll|dice]```
 
 #### `f.room-setup`
 **🎙️ room-setup 🎙️**
-Set up the private voice room system.
-
-Quick setup creates the category and hub channel; an existing voice channel can be configured too.
-
-**Usage:** `{prefix}room-setup` • `/oda-kurulum`
-- Syntax Format: ```
+Özel ses odası sistemini kurar.
+- Sözdizimi Biçimi: ```
 f.[room-setup|oda|oda-kurulum]```
-- Shortcut Aliases: `oda` `oda-kurulum`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `oda` `oda-kurulum`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎙️ Ses**
   - - `room-setup` uygulandı; ses odası durumu güncellendi.
@@ -4040,9 +3861,9 @@ f.[room-setup|oda|oda-kurulum]```
 Play Rock Paper Scissors.
 
 **Usage:** `{prefix}rps`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.rps```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rps <secim>`
 - **Örnek sonuç (statik fixture):**
   - **✂️ Taş kâğıt makas**
@@ -4053,9 +3874,9 @@ f.rps```
 Make the bot say something.
 
 **Usage:** `{prefix}say <message>` or `{prefix}say @user <message>`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.say```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/say <mesaj> [hedef]`
 - **Örnek sonuç (statik fixture):**
   - **💬 Mesaj**
@@ -4063,20 +3884,17 @@ f.say```
 
 #### `f.ses`
 **🔨 SES 🔨**
-Voice group entry point: list sub-commands.
-
-**Usage:** `{prefix}ses <mute|unmute|deafen|undeafen|disconnect|move>`
-• `/ses mute user:@member reason:reason`
-- Base Group Signature: ```json
+Ses kanali komutlarini yonetir (mute, deafen, move vb.)
+- Grup Temel İmzası: ```json
 f.ses```
-- Available Subcommands: `ses deafen` - Bir üyeyi ses kanalında sağırlaştırır
+- Kullanılabilir Alt Komutlar: `ses deafen` - Bir üyeyi ses kanalında sağırlaştırır
 `ses disconnect` - Bir üyeyi bulunduğu ses kanalından çıkarır
 `ses move` - Bir üyeyi başka bir ses kanalına taşır
 `ses mute` - Bir üyeyi ses kanalında susturur
 `ses undeafen` - Bir üyenin ses kanalı sağırlaştırmasını kaldırır
 `ses unmute` - Bir üyenin ses kanalı susturmasını kaldırır
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/ses`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4084,14 +3902,11 @@ f.ses```
 
 #### `f.ses deafen`
 **🔨 deafen 🔨**
-Deafen a member in a voice channel.
-
-**Usage:** `{prefix}ses deafen <@member> [reason]` • `/ses deafen user:@member reason:reason`
-Legacy prefix `f.vdeafen` kept via prefix-only shim below.
-- Syntax Format: ```
+Bir üyeyi ses kanalında sağırlaştırır
+- Sözdizimi Biçimi: ```
 f.[deafen|vdeafen]```
-- Shortcut Aliases: `vdeafen`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `vdeafen`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses deafen <user> [reason]`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4099,14 +3914,11 @@ f.[deafen|vdeafen]```
 
 #### `f.ses disconnect`
 **🔨 disconnect 🔨**
-Disconnect a member from their voice channel.
-
-**Usage:** `{prefix}ses disconnect <@member> [reason]` • `/ses disconnect user:@member reason:reason`
-Legacy prefix `f.vdisconnect` kept via prefix-only shim below.
-- Syntax Format: ```
+Bir üyeyi bulunduğu ses kanalından çıkarır
+- Sözdizimi Biçimi: ```
 f.[disconnect|vdisconnect]```
-- Shortcut Aliases: `vdisconnect`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `vdisconnect`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses disconnect <user> [reason]`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4114,14 +3926,11 @@ f.[disconnect|vdisconnect]```
 
 #### `f.ses move`
 **🔨 move 🔨**
-Move a member to another voice channel.
-
-**Usage:** `{prefix}ses move <@member> <#voice-channel> [reason]` • `/ses move user:@member channel:voice reason:reason`
-Legacy prefix `f.vmove` kept via prefix-only shim below.
-- Syntax Format: ```
+Bir üyeyi başka bir ses kanalına taşır
+- Sözdizimi Biçimi: ```
 f.[move|vmove]```
-- Shortcut Aliases: `vmove`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `vmove`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses move <user> <channel> [reason]`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4129,14 +3938,11 @@ f.[move|vmove]```
 
 #### `f.ses mute`
 **🔨 mute 🔨**
-Mute a member in a voice channel.
-
-**Usage:** `{prefix}ses mute <@member> [reason]` • `/ses mute user:@member reason:reason`
-Legacy prefix `f.vmute` kept via prefix-only shim below.
-- Syntax Format: ```
+Bir üyeyi ses kanalında susturur
+- Sözdizimi Biçimi: ```
 f.[mute|vmute]```
-- Shortcut Aliases: `vmute`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `vmute`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses mute <user> [reason]`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4144,14 +3950,11 @@ f.[mute|vmute]```
 
 #### `f.ses undeafen`
 **🔨 undeafen 🔨**
-Undeafen a member in a voice channel.
-
-**Usage:** `{prefix}ses undeafen <@member> [reason]` • `/ses undeafen user:@member reason:reason`
-Legacy prefix `f.vundeafen` kept via prefix-only shim below.
-- Syntax Format: ```
+Bir üyenin ses kanalı sağırlaştırmasını kaldırır
+- Sözdizimi Biçimi: ```
 f.[undeafen|vundeafen]```
-- Shortcut Aliases: `vundeafen`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `vundeafen`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses undeafen <user> [reason]`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4159,14 +3962,11 @@ f.[undeafen|vundeafen]```
 
 #### `f.ses unmute`
 **🔨 unmute 🔨**
-Unmute a member in a voice channel.
-
-**Usage:** `{prefix}ses unmute <@member> [reason]` • `/ses unmute user:@member reason:reason`
-Legacy prefix `f.vunmute` kept via prefix-only shim below.
-- Syntax Format: ```
+Bir üyenin ses kanalı susturmasını kaldırır
+- Sözdizimi Biçimi: ```
 f.[unmute|vunmute]```
-- Shortcut Aliases: `vunmute`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `vunmute`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses unmute <user> [reason]`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4174,14 +3974,12 @@ f.[unmute|vunmute]```
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
-Open the server setup and management panel.
-
-**Usage:** `{prefix}setup` • `/setup`
-- Base Group Signature: ```json
+Sunucu kurulum ve yonetim panelini acar.
+- Grup Temel İmzası: ```json
 f.setup```
-- Available Subcommands: `setup sync-roles` - Kullanici rollerini veritabaniyla senkronize eder.
+- Kullanılabilir Alt Komutlar: `setup sync-roles` - Kullanici rollerini veritabaniyla senkronize eder.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/setup`
 - **Örnek sonuç (statik fixture):**
   - **⚙️ Kumiho Sistem Kurulum Menüsü**
@@ -4189,13 +3987,10 @@ f.setup```
 
 #### `f.setup sync-roles`
 **⚙️ sync-roles ⚙️**
-Sync member roles with the database.
-
-**Usage:** `{prefix}setup sync-roles` • `/setup sync-roles`
-Legacy prefix `f.sync_roles` also works (prefix-only shim in Commands/role_sync.py).
-- Syntax Format: ```
+Kullanici rollerini veritabaniyla senkronize eder.
+- Sözdizimi Biçimi: ```
 f.sync-roles```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/setup sync-roles`
 - **Örnek sonuç (statik fixture):**
   - **⚙️ Kumiho Sistem Kurulum Menüsü**
@@ -4206,34 +4001,34 @@ f.sync-roles```
 Slap someone.
 
 **Usage:** `{prefix}slap`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.slap```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `slap` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.slowmode`
 **🔨 slowmode 🔨**
-Legacy prefix alias for `/kanal slowmode` (same leaf body).
-- Syntax Format: ```
+Kanalın yavaş mod (slowmode) süresini ayarlar
+- Sözdizimi Biçimi: ```
 f.[slowmode|yavasmod|slow]```
-- Shortcut Aliases: `yavasmod` `slow`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `yavasmod` `slow`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **⏳ Yavaş mod açıldı**
   - - #genel kanalında mesaj aralığı 5 saniye oldu.
 
 #### `f.social`
 **💰 SOCIAL 💰**
-Social economy commands: robbery and marriage.
-- Base Group Signature: ```json
+Sosyal ekonomi komutları: soygun ve evlilik.
+- Grup Temel İmzası: ```json
 f.social```
-- Available Subcommands: `social divorce` - Evliliğinizi sonlandırır.
+- Kullanılabilir Alt Komutlar: `social divorce` - Evliliğinizi sonlandırır.
 `social marry` - Bir üyeye evlenme teklifi eder.
 `social rob` - Başka bir üyeyi soymaya çalışır.
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/social`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -4241,10 +4036,10 @@ f.social```
 
 #### `f.social divorce`
 **💰 divorce 💰**
-Ends your marriage.
-- Syntax Format: ```
+Evliliğinizi sonlandırır.
+- Sözdizimi Biçimi: ```
 f.divorce```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/social divorce`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -4252,10 +4047,10 @@ f.divorce```
 
 #### `f.social marry`
 **💰 marry 💰**
-Proposes marriage to a member.
-- Syntax Format: ```
+Bir üyeye evlenme teklifi eder.
+- Sözdizimi Biçimi: ```
 f.marry```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/social marry [kullanici]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -4263,11 +4058,11 @@ f.marry```
 
 #### `f.social rob`
 **💰 rob 💰**
-Attempts to rob another member.
-- Syntax Format: ```
+Başka bir üyeyi soymaya çalışır.
+- Sözdizimi Biçimi: ```
 f.[rob|steal]```
-- Shortcut Aliases: `steal`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `steal`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/social rob [kullanici]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
@@ -4275,29 +4070,27 @@ f.[rob|steal]```
 
 #### `f.softban`
 **🔨 softban 🔨**
-Legacy prefix alias for `/ban softban` (same leaf body).
-- Syntax Format: ```
+Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
+- Sözdizimi Biçimi: ```
 f.softban```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🧹 Üye yumuşak yasaklandı**
   - - alex yasaklandı ve son mesajları silindi.
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
-Submits a suggestion to the server (prefix) or opens the setup panel.
-
-**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`
-- Base Group Signature: ```json
+Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar.
+- Grup Temel İmzası: ```json
 f.[suggest|oneri]```
-- Available Subcommands: `suggest approve` - Approves a suggestion.
-`suggest channel` - Sets the server's suggestion channel.
-`suggest consider` - Takes a suggestion under consideration.
-`suggest deny` - Rejects a suggestion.
-`suggest send` - Submits a new suggestion to the server.
+- Kullanılabilir Alt Komutlar: `suggest approve` - Bir öneriyi onaylar.
+`suggest channel` - Önerilerin gönderileceği kanalı ayarlar.
+`suggest consider` - Bir öneriyi değerlendirmeye alır.
+`suggest deny` - Bir öneriyi reddeder.
+`suggest send` - Sunucuya yeni bir öneri gönderir.
 
-- Shortcut Aliases: `oneri`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `oneri`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/suggest`
 - **Örnek sonuç (statik fixture):**
   - **💡 Öneri**
@@ -4305,12 +4098,10 @@ f.[suggest|oneri]```
 
 #### `f.suggest approve`
 **💡 approve 💡**
-Approves a suggestion.
-
-**Usage:** `{prefix}suggest approve <id> [reason]` • `/suggest approve suggestion_id:<id> reason:<note>`
-- Syntax Format: ```
+Bir öneriyi onaylar.
+- Sözdizimi Biçimi: ```
 f.approve```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest approve [suggestion_id] [reason]`
 - **Örnek sonuç (statik fixture):**
   - **💡 Öneri**
@@ -4318,12 +4109,10 @@ f.approve```
 
 #### `f.suggest channel`
 **💡 channel 💡**
-Sets the server's suggestion channel.
-
-**Usage:** `{prefix}suggest channel <#kanal>` • `/suggest channel channel:#kanal`
-- Syntax Format: ```
+Önerilerin gönderileceği kanalı ayarlar.
+- Sözdizimi Biçimi: ```
 f.channel```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest channel [channel]`
 - **Örnek sonuç (statik fixture):**
   - **💡 Öneri**
@@ -4331,12 +4120,10 @@ f.channel```
 
 #### `f.suggest consider`
 **💡 consider 💡**
-Takes a suggestion under consideration.
-
-**Usage:** `{prefix}suggest consider <id> [reason]` • `/suggest consider suggestion_id:<id> reason:<note>`
-- Syntax Format: ```
+Bir öneriyi değerlendirmeye alır.
+- Sözdizimi Biçimi: ```
 f.consider```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest consider [suggestion_id] [reason]`
 - **Örnek sonuç (statik fixture):**
   - **💡 Öneri**
@@ -4344,12 +4131,10 @@ f.consider```
 
 #### `f.suggest deny`
 **💡 deny 💡**
-Rejects a suggestion.
-
-**Usage:** `{prefix}suggest deny <id> [reason]` • `/suggest deny suggestion_id:<id> reason:<note>`
-- Syntax Format: ```
+Bir öneriyi reddeder.
+- Sözdizimi Biçimi: ```
 f.deny```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest deny [suggestion_id] [reason]`
 - **Örnek sonuç (statik fixture):**
   - **💡 Öneri**
@@ -4357,13 +4142,11 @@ f.deny```
 
 #### `f.suggest send`
 **💡 send 💡**
-Submits a new suggestion to the server.
-
-**Usage:** `/suggest send metin:<your suggestion>` • `{prefix}suggest <your suggestion>` • `{prefix}suggest gonder <your suggestion>`
-- Syntax Format: ```
+Sunucuya yeni bir öneri gönderir.
+- Sözdizimi Biçimi: ```
 f.[send|gonder]```
-- Shortcut Aliases: `gonder`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `gonder`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest send <metin>`
 - **Örnek sonuç (statik fixture):**
   - **💡 Öneri**
@@ -4371,12 +4154,10 @@ f.[send|gonder]```
 
 #### `f.sync`
 **⚙️ sync ⚙️**
-Syncs slash commands to this server.
-
-**Usage:** `{prefix}sync` • `/sync`
-- Syntax Format: ```
+Slash komutlarını bu sunucuya senkronize eder.
+- Sözdizimi Biçimi: ```
 f.sync```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/sync`
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
@@ -4384,26 +4165,22 @@ f.sync```
 
 #### `f.sync_roles`
 **⚙️ sync_roles ⚙️**
-Sync member roles with the database (legacy prefix path).
-
-**Usage:** `{prefix}sync_roles` • `/setup sync-roles`
-- Syntax Format: ```
+Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu).
+- Sözdizimi Biçimi: ```
 f.[sync_roles|rol_senkronize|rolesync]```
-- Shortcut Aliases: `rol_senkronize` `rolesync`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `rol_senkronize` `rolesync`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `sync_roles` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.takemoney`
 **⚙️ takemoney ⚙️**
-Remove economy balance from a user (legacy prefix path).
-
-**Usage:** `{prefix}takemoney <@user/ID/username> <amount>` • `/owner eco-take target:<user> amount:<amount>`
-- Syntax Format: ```
+Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
+- Sözdizimi Biçimi: ```
 f.[takemoney|ecotake]```
-- Shortcut Aliases: `ecotake`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `ecotake`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `takemoney` başarıyla çalıştırıldı ve sonucu gösterildi.
@@ -4413,14 +4190,14 @@ f.[takemoney|ecotake]```
 Opens the support ticket setup panel.
 
 **Usage:** `{prefix}ticket` • `/ticket`
-- Base Group Signature: ```json
+- Grup Temel İmzası: ```json
 f.[ticket|bilet]```
-- Available Subcommands: `ticket add` - Adds a member to the ticket.
+- Kullanılabilir Alt Komutlar: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
 `ticket setup` - Sunucu kurulum ve yonetim panelini acar.
 
-- Shortcut Aliases: `bilet`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `bilet`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/ticket`
 - **Örnek sonuç (statik fixture):**
   - **🎫 Destek bileti**
@@ -4431,9 +4208,9 @@ f.[ticket|bilet]```
 Adds a member to the ticket.
 
 **Usage:** `{prefix}ticket add <@member>` • `/ticket add member:@member`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.add```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket add [member]`
 - **Örnek sonuç (statik fixture):**
   - **🎫 Destek bileti**
@@ -4444,9 +4221,9 @@ f.add```
 Removes a member from the ticket.
 
 **Usage:** `{prefix}ticket remove <@member>` • `/ticket remove member:@member`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.remove```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket remove [member]`
 - **Örnek sonuç (statik fixture):**
   - **🎫 Destek bileti**
@@ -4454,12 +4231,10 @@ f.remove```
 
 #### `f.ticket setup`
 **🎫 setup 🎫**
-Sends the support panel to the current channel.
-
-**Usage:** `{prefix}ticket setup` • `/ticket setup`
-- Syntax Format: ```
+Sunucu kurulum ve yonetim panelini acar.
+- Sözdizimi Biçimi: ```
 f.setup```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket setup`
 - **Örnek sonuç (statik fixture):**
   - **🎫 Destek bileti**
@@ -4470,28 +4245,22 @@ f.setup```
 Tickle someone.
 
 **Usage:** `{prefix}tickle`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.tickle```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `tickle` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.timeout`
 **🔨 TIMEOUT 🔨**
-Timeout group entry point.
-
-Slash: pick a sub-command (`/timeout timeout|untimeout`). Legacy
-prefix: bare `f.timeout <@member> [minutes] [reason]` keeps
-working by delegating to the timeout leaf.
-
-**Usage:** `{prefix}timeout <@member> [minutes] [reason]` • `/timeout timeout user:@member minutes:10 reason:reason`
-- Base Group Signature: ```json
+Bir üyeyi belirtilen süre boyunca susturur
+- Grup Temel İmzası: ```json
 f.timeout```
-- Available Subcommands: `timeout timeout` - Bir üyeyi belirtilen süre boyunca susturur
+- Kullanılabilir Alt Komutlar: `timeout timeout` - Bir üyeyi belirtilen süre boyunca susturur
 `timeout untimeout` - Bir üyenin susturmasını (timeout) kaldırır
 
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/timeout`
 - **Örnek sonuç (statik fixture):**
   - **⏱️ Üyeye zaman aşımı uygulandı**
@@ -4499,13 +4268,10 @@ f.timeout```
 
 #### `f.timeout timeout`
 **🔨 timeout 🔨**
-Timeout a member for the given duration.
-
-**Usage:** `{prefix}timeout timeout <@member> <minutes> [reason]` • `/timeout timeout user:@member minutes:10 reason:reason`
-Legacy prefix `f.timeout <@member> [minutes] [reason]` also works (group callback).
-- Syntax Format: ```
+Bir üyeyi belirtilen süre boyunca susturur
+- Sözdizimi Biçimi: ```
 f.timeout```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/timeout timeout [user] [minutes] [reason]`
 - **Örnek sonuç (statik fixture):**
   - **⏱️ Üyeye zaman aşımı uygulandı**
@@ -4513,13 +4279,10 @@ f.timeout```
 
 #### `f.timeout untimeout`
 **🔨 untimeout 🔨**
-Remove a member's timeout.
-
-**Usage:** `{prefix}timeout untimeout <@member> [reason]` • `/timeout untimeout user:@member reason:reason`
-Legacy prefix `f.untimeout` kept via prefix-only shim below.
-- Syntax Format: ```
+Bir üyenin susturmasını (timeout) kaldırır
+- Sözdizimi Biçimi: ```
 f.untimeout```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/timeout untimeout [user] [reason]`
 - **Örnek sonuç (statik fixture):**
   - **⏱️ Üyeye zaman aşımı uygulandı**
@@ -4530,9 +4293,9 @@ f.untimeout```
 Play a trivia question.
 
 **Usage:** `{prefix}trivia`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.trivia```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/trivia`
 - **Örnek sonuç (statik fixture):**
   - **❓ Bilgi yarışması**
@@ -4540,16 +4303,11 @@ f.trivia```
 
 #### `f.tur`
 **🧭 tur 🧭**
-Button help tour for new members: pick a category, try an example.
-
-**Usage:** `{prefix}tur` • `/tur`
-
-Responses are visible only to you; a wrong button breaks nothing.
-For the full list use `{prefix}help` or `/help`.
-- Syntax Format: ```
+Yeni üyeler için butonlu hızlı yardım turunu açar.
+- Sözdizimi Biçimi: ```
 f.[tur|yardim-panel|rehber|baslangic]```
-- Shortcut Aliases: `yardim-panel` `rehber` `baslangic`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `yardim-panel` `rehber` `baslangic`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/tur`
 - **Örnek sonuç (statik fixture):**
   - **🧭 Tur**
@@ -4557,33 +4315,31 @@ f.[tur|yardim-panel|rehber|baslangic]```
 
 #### `f.unban`
 **🔨 unban 🔨**
-Legacy prefix alias for `/ban unban` (same leaf body).
-- Syntax Format: ```
+Banlı bir kullanıcının sunucu banını kaldırır
+- Sözdizimi Biçimi: ```
 f.unban```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Yasak kaldırıldı**
   - - alex artık sunucuya tekrar katılabilir.
 
 #### `f.untimeout`
 **🔨 untimeout 🔨**
-Legacy prefix alias for `/timeout untimeout` (same leaf body).
-- Syntax Format: ```
+Bir üyenin susturmasını (timeout) kaldırır
+- Sözdizimi Biçimi: ```
 f.untimeout```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **⏱️ Zaman aşımı kaldırıldı**
   - - alex tekrar konuşabilir.
 
 #### `f.userinfo`
 **🔧 userinfo 🔧**
-View detailed information about a user.
-
-**Usage:** `{prefix}userinfo [@user]`
-- Syntax Format: ```
+Bir kullanıcı hakkında ayrıntılı bilgi gösterir
+- Sözdizimi Biçimi: ```
 f.[userinfo|ui|whois]```
-- Shortcut Aliases: `ui` `whois`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `ui` `whois`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/userinfo [uye]`
 - **Örnek sonuç (statik fixture):**
   - **👤 Kullanıcı bilgisi**
@@ -4592,9 +4348,9 @@ f.[userinfo|ui|whois]```
 #### `f.vdeafen`
 **🔨 vdeafen 🔨**
 Legacy prefix alias for `/ses deafen` (same leaf body).
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.vdeafen```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `vdeafen` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -4602,9 +4358,9 @@ f.vdeafen```
 #### `f.vdisconnect`
 **🔨 vdisconnect 🔨**
 Legacy prefix alias for `/ses disconnect` (same leaf body).
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.vdisconnect```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `vdisconnect` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -4612,9 +4368,9 @@ f.vdisconnect```
 #### `f.vmove`
 **🔨 vmove 🔨**
 Legacy prefix alias for `/ses move` (same leaf body).
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.vmove```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `vmove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -4622,9 +4378,9 @@ f.vmove```
 #### `f.vmute`
 **🔨 vmute 🔨**
 Legacy prefix alias for `/ses mute` (same leaf body).
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.vmute```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `vmute` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -4632,9 +4388,9 @@ f.vmute```
 #### `f.vundeafen`
 **🔨 vundeafen 🔨**
 Legacy prefix alias for `/ses undeafen` (same leaf body).
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.vundeafen```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `vundeafen` işlemi uygulandı ve #mod-log kanalına kaydedildi.
@@ -4642,26 +4398,26 @@ f.vundeafen```
 #### `f.vunmute`
 **🔨 vunmute 🔨**
 Legacy prefix alias for `/ses unmute` (same leaf body).
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.vunmute```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
   - - `vunmute` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.wallet`
 **💰 WALLET 💰**
-Shows wallet and bank balance.
-- Base Group Signature: ```json
+Cüzdan ve banka bakiyesini gösterir.
+- Grup Temel İmzası: ```json
 f.[wallet|balance|bal]```
-- Available Subcommands: `wallet cooldowns` - Ekonomi bekleme sürelerinizi gösterir.
+- Kullanılabilir Alt Komutlar: `wallet cooldowns` - Ekonomi bekleme sürelerinizi gösterir.
 `wallet deposit` - Parayı cüzdandan bankaya yatırır.
 `wallet leaderboard` - Sunucunun en zengin üyelerini listeler.
 `wallet profile` - Shows your economy profile.
 `wallet withdraw` - Parayı bankadan cüzdana çeker.
 
-- Shortcut Aliases: `balance` `bal`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `balance` `bal`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/wallet`
 - **Örnek sonuç (statik fixture):**
   - **💰 Cüzdan**
@@ -4669,11 +4425,11 @@ f.[wallet|balance|bal]```
 
 #### `f.wallet cooldowns`
 **💰 cooldowns 💰**
-Shows your economy cooldowns.
-- Syntax Format: ```
+Ekonomi bekleme sürelerinizi gösterir.
+- Sözdizimi Biçimi: ```
 f.[cooldowns|cd]```
-- Shortcut Aliases: `cd`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `cd`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet cooldowns`
 - **Örnek sonuç (statik fixture):**
   - **💰 Cüzdan**
@@ -4681,11 +4437,11 @@ f.[cooldowns|cd]```
 
 #### `f.wallet deposit`
 **💰 deposit 💰**
-Deposits money from wallet to bank.
-- Syntax Format: ```
+Parayı cüzdandan bankaya yatırır.
+- Sözdizimi Biçimi: ```
 f.[deposit|dep]```
-- Shortcut Aliases: `dep`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `dep`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet deposit [miktar]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Cüzdan**
@@ -4693,11 +4449,11 @@ f.[deposit|dep]```
 
 #### `f.wallet leaderboard`
 **💰 leaderboard 💰**
-Lists the richest members of the server.
-- Syntax Format: ```
+Sunucunun en zengin üyelerini listeler.
+- Sözdizimi Biçimi: ```
 f.[leaderboard|lb|richest]```
-- Shortcut Aliases: `lb` `richest`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `lb` `richest`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet leaderboard`
 - **Örnek sonuç (statik fixture):**
   - **💰 Cüzdan**
@@ -4706,10 +4462,10 @@ f.[leaderboard|lb|richest]```
 #### `f.wallet profile`
 **💰 profile 💰**
 Shows your economy profile.
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[profile|prof]```
-- Shortcut Aliases: `prof`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `prof`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet profile [kullanici]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Cüzdan**
@@ -4717,11 +4473,11 @@ f.[profile|prof]```
 
 #### `f.wallet withdraw`
 **💰 withdraw 💰**
-Withdraws money from bank to wallet.
-- Syntax Format: ```
+Parayı bankadan cüzdana çeker.
+- Sözdizimi Biçimi: ```
 f.[withdraw|with]```
-- Shortcut Aliases: `with`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `with`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet withdraw [miktar]`
 - **Örnek sonuç (statik fixture):**
   - **💰 Cüzdan**
@@ -4729,12 +4485,10 @@ f.[withdraw|with]```
 
 #### `f.warn`
 **🔨 warn 🔨**
-Warn a user and record it in the database.
-
-**Usage:** `{prefix}warn <@member> [reason]` • `/warn user:@member reason:reason`
-- Syntax Format: ```
+Bir üyeye uyarı verir ve veritabanına kaydeder
+- Sözdizimi Biçimi: ```
 f.warn```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/warn <user> [reason]`
 - **Örnek sonuç (statik fixture):**
   - **⚠️ Uyarı verildi**
@@ -4743,10 +4497,10 @@ f.warn```
 #### `f.warns`
 **🔨 warns 🔨**
 Legacy prefix alias for `/kayit uyarilar` (same leaf body).
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.[warns|warnlist]```
-- Shortcut Aliases: `warnlist`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `warnlist`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **⚠️ Uyarılar**
   - - alex: 1 uyarı (örnek sebep)
@@ -4756,9 +4510,9 @@ f.[warns|warnlist]```
 Wave at someone.
 
 **Usage:** `{prefix}wave`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.wave```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `wave` çalıştırıldı; eğlenceli çıktı gösterildi.
@@ -4771,19 +4525,19 @@ Manages whitelist domains from a panel (button/modal/select).
         Remove button picks from the list. Prefix-only; adds no slash node.
 
 **Usage:** `{prefix}whitelistpanel`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.whitelistpanel```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **✅ Tamamlandı**
   - - `whitelistpanel` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.work`
 **💰 work 💰**
-Earns money by working.
-- Syntax Format: ```
+Çalışarak para kazanır.
+- Sözdizimi Biçimi: ```
 f.work```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/work`
 - **Örnek sonuç (statik fixture):**
   - **💼 Çalışma tamamlandı**
@@ -4794,32 +4548,29 @@ f.work```
 Yeet someone.
 
 **Usage:** `{prefix}yeet`
-- Syntax Format: ```
+- Sözdizimi Biçimi: ```
 f.yeet```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
   - - `yeet` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.yetki`
 **🛡️ YETKI 🛡️**
-Permission group entry point: list the sub-commands.
-
-**Usage:** `{prefix}permission add <komut> <@rol>` • `/yetki rol-ekle komut_adi:<komut> rol:<rol>`
-Legacy Turkish prefix names (`f.yetki ekle ...`) stay as aliases.
-- Base Group Signature: ```json
+Komut ve panel yetkilerini yönetin
+- Grup Temel İmzası: ```json
 f.[yetki|permission]```
-- Available Subcommands: `yetki komut-ac` - Kapatılmış bir komutu sunucu genelinde tekrar aktif eder.
+- Kullanılabilir Alt Komutlar: `yetki komut-ac` - Kapatılmış bir komutu sunucu genelinde tekrar aktif eder.
 `yetki komut-kapat` - Belirtilen komutu sunucu genelinde kapatır.
-`yetki liste` - Sunucunun moderasyon işlem geçmişini listeler
+`yetki liste` - Sunucunun özel komut izinlerini listeler.
 `yetki panel-ekle` - Belirli bir role veya üyeye web panel yetkisi tanımlar.
 `yetki panel-liste` - Web panel yetkisi olan kişi ve rolleri listeler.
 `yetki panel-sil` - Belirli bir rolün veya üyenin web panel yetkisini kaldırır.
 `yetki rol-ekle` - Bir komutu kullanabilmesi için belirli bir role yetki verir
 `yetki rol-kaldir` - Bir komutun yetkisini belirli bir rolden alır
 
-- Shortcut Aliases: `permission`
-*Type f.help <command> [subcommand] for detailed parameter instructions.*
+- Kısayol Takma Adları: `permission`
+*Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/yetki`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4827,14 +4578,11 @@ f.[yetki|permission]```
 
 #### `f.yetki komut-ac`
 **🛡️ komut-ac 🛡️**
-Re-enable a command server-wide.
-
-**Usage:** `{prefix}command-enable <komut>` • `/yetki komut-ac komut_adi:<komut>`
-Legacy prefix `f.komut-ac` kept as alias (top-level shim below).
-- Syntax Format: ```
+Kapatılmış bir komutu sunucu genelinde tekrar aktif eder.
+- Sözdizimi Biçimi: ```
 f.[komut-ac|command-enable]```
-- Shortcut Aliases: `command-enable`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `command-enable`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki komut-ac <komut_adi>`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4842,14 +4590,11 @@ f.[komut-ac|command-enable]```
 
 #### `f.yetki komut-kapat`
 **🛡️ komut-kapat 🛡️**
-Disable a command server-wide.
-
-**Usage:** `{prefix}command-disable <komut>` • `/yetki komut-kapat komut_adi:<komut>`
-Legacy prefix `f.komut-kapat` kept as alias (top-level shim below).
-- Syntax Format: ```
+Belirtilen komutu sunucu genelinde kapatır.
+- Sözdizimi Biçimi: ```
 f.[komut-kapat|command-disable]```
-- Shortcut Aliases: `command-disable`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `command-disable`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki komut-kapat <komut_adi>`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4857,14 +4602,11 @@ f.[komut-kapat|command-disable]```
 
 #### `f.yetki liste`
 **🛡️ liste 🛡️**
-List this server's custom command permissions.
-
-**Usage:** `{prefix}permission list` • `/yetki liste`
-Legacy prefix `f.yetki listele` kept as alias.
-- Syntax Format: ```
+Sunucunun özel komut izinlerini listeler.
+- Sözdizimi Biçimi: ```
 f.[liste|list|listele]```
-- Shortcut Aliases: `list` `listele`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `list` `listele`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki liste`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4872,12 +4614,10 @@ f.[liste|list|listele]```
 
 #### `f.yetki panel-ekle`
 **🛡️ panel-ekle 🛡️**
-Grant a role/member web-panel access.
-
-**Usage:** `{prefix}panel-permission add <hedef> <read|write>` • `/yetki panel-ekle hedef:<hedef> seviye:<seviye>`
-- Syntax Format: ```
+Belirli bir role veya üyeye web panel yetkisi tanımlar.
+- Sözdizimi Biçimi: ```
 f.panel-ekle```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki panel-ekle <hedef> <seviye>`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4885,12 +4625,10 @@ f.panel-ekle```
 
 #### `f.yetki panel-liste`
 **🛡️ panel-liste 🛡️**
-List web-panel permission holders.
-
-**Usage:** `{prefix}panel-permission list` • `/yetki panel-liste`
-- Syntax Format: ```
+Web panel yetkisi olan kişi ve rolleri listeler.
+- Sözdizimi Biçimi: ```
 f.panel-liste```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki panel-liste`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4898,12 +4636,10 @@ f.panel-liste```
 
 #### `f.yetki panel-sil`
 **🛡️ panel-sil 🛡️**
-Remove a role/member's web-panel access.
-
-**Usage:** `{prefix}panel-permission remove <hedef>` • `/yetki panel-sil hedef:<hedef>`
-- Syntax Format: ```
+Belirli bir rolün veya üyenin web panel yetkisini kaldırır.
+- Sözdizimi Biçimi: ```
 f.panel-sil```
-*Parameters Notation: <required_argument> | [optional_argument]*
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki panel-sil <hedef>`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4911,14 +4647,11 @@ f.panel-sil```
 
 #### `f.yetki rol-ekle`
 **🛡️ rol-ekle 🛡️**
-Grant a role permission to use a command.
-
-**Usage:** `{prefix}permission add <komut> <@rol>` • `/yetki rol-ekle komut_adi:<komut> rol:<rol>`
-Legacy prefix `f.yetki ekle ...` kept as alias.
-- Syntax Format: ```
+Bir komutu kullanabilmesi için belirli bir role yetki verir
+- Sözdizimi Biçimi: ```
 f.[rol-ekle|add|ekle]```
-- Shortcut Aliases: `add` `ekle`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `add` `ekle`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki rol-ekle <komut_adi> <rol>`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -4926,14 +4659,11 @@ f.[rol-ekle|add|ekle]```
 
 #### `f.yetki rol-kaldir`
 **🛡️ rol-kaldir 🛡️**
-Remove a role's permission for a command.
-
-**Usage:** `{prefix}permission remove <komut> <@rol>` • `/yetki rol-kaldir komut_adi:<komut> rol:<rol>`
-Legacy prefix `f.yetki kaldir ...` kept as alias.
-- Syntax Format: ```
+Bir komutun yetkisini belirli bir rolden alır
+- Sözdizimi Biçimi: ```
 f.[rol-kaldir|remove|kaldir]```
-- Shortcut Aliases: `remove` `kaldir`
-*Parameters Notation: <required_argument> | [optional_argument]*
+- Kısayol Takma Adları: `remove` `kaldir`
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki rol-kaldir <komut_adi> <rol>`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
@@ -5052,19 +4782,20 @@ f.[rol-kaldir|remove|kaldir]```
 ### Moderasyon paneli girişi
 **🛡️ Moderatör Kontrol Paneli**
 Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. Yıkıcı işlemler onay aşamasından geçer.
-- Üye İşlemleri: Kick • Ban • Softban • Mute/Unmute • Unban
-- Kanal İşlemleri: Purge • Nuke • Lock/Unlock • Slowmode
+- Üye İşlemleri: At • Yasakla • Softban • Sustur/Susturmayı Kaldır • Yasağı Kaldır • Uyar
+- Kanal İşlemleri: Temizle • Nuke • Kilitle/Kilidi Aç • Yavaş Mod
 *Kumiho • /modpanel*
 **Kontroller:**
-- 👢 Kick
-- 🔨 Ban
+- 👢 At
+- 🔨 Yasakla
 - 🧹 Softban
-- ⏱️ Mute/Unmute
-- ✅ Unban
-- 🧹 Purge
+- ⏱️ Sustur/Susturmayı Kaldır
+- ✅ Yasağı Kaldır
+- 🧹 Temizle
 - ☢️ Nuke
-- 🔒 Lock / Unlock
-- ⏳ Slowmode
+- 🔒 Kilitle/Kilidi Aç
+- ⏳ Yavaş Mod
+- ⚠️ Uyar
 
 #### Moderasyon paneli iç akışları (üye seçimi, formlar, onay)
 **kick**
@@ -5095,6 +4826,19 @@ Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. Yıkıcı i
 ### Sunucu kurulum ana menüsü
 **⚙️ Kumiho Sistem Kurulum Menüsü**
 Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
+
+📊 Sistem Durumu
+
+- Log Sistemi: ⬜ Kurulu değil
+- Ticket Sistemi: ⬜ Kurulu değil
+- Özel Ses Odaları: ⬜ Kurulu değil
+- Seviye Sistemi: ⬜ Kurulu değil
+- Başvuru Sistemi: ⬜ Kurulu değil
+- Öneri Sistemi: ⬜ Kurulu değil
+- Otomoderasyon: ⬜ Kurulu değil
+- Forum Sistemleri: ⬜ Kurulu değil
+- Çekiliş Sistemi: ⬜ Kurulu değil
+- Dil: ✅ Kurulu
 **Kontroller:**
 - 🛠️ Bir Sistem Seçin...
   - 📝 Log Sistemi — Log kanalları ve şalter ayarları
@@ -5106,7 +4850,8 @@ Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
   - 🛡️ Otomoderasyon — Küfür, spam, link filtreleri
   - 💬 Forum Sistemleri — Sunucu forumları kurulumu
   - 🎉 Çekiliş Sistemi — Çekiliş yöneticisi ayarları
-  - 🌐 Dil / Language — Sunucu varsayılan dili / Server default language
+  - 🌐 Dil — Sunucu varsayılan dili
+  - 👋 Karşılama — Yeni üye karşılama metni ve kanalı
 
 #### Kurulum alt görünümleri
 **📝 Log Sistemi**
@@ -5203,20 +4948,32 @@ Sunucu forumunu (Soru-Cevap vb.) tek tuşla kurabilirsiniz.
 - ⚙️ Detaylı Ayarlar (Çekiliş)...
   - 🌐 Web Dashboard Ayarları — Gelişmiş ayarlar web panelindedir
 - ✨ Hızlı Kurulum
-**🌐 Dil / Language**
-**🌐 Dil / Language**
+**🌐 Dil**
+**🌐 Dil**
 Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.
-Pick the server default language. Members without a preference will see this language; those with a preference keep their own.
 
-**Aktif dil / Active language:** Türkçe (`tr`)
+**Aktif dil:** Türkçe (`tr`)
 
 Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.
-Note: factory reset does not delete the server language; it is stored in its own table. Members can pick their own language with `/language`.
 **Kontroller:**
-- 🌐 Sunucu dilini seç / Pick the server language
+- 🌐 Sunucu dilini seç
   - 🇬🇧 English — Sunucu varsayılanı: English
   - 🇹🇷 Türkçe — Sunucu varsayılanı: Türkçe
 - 🔙 Ana Menüye Dön
+**👋 Karşılama**
+**👋 Karşılama Ayarları**
+Yeni üye karşılamasını ayarla. Ayarlı kanal varsa karşılama oraya gider; kanal yoksa DM denenir, olmazsa otomatik kanal seçilir.
+
+Kanal: **Otomatik** (sistem kanalı / ilk uygun kanal)
+Metin: **Varsayılan** sabit karşılama metni
+
+İpucu: metinde member, guild ve mention yer tutucularını süslü parantezle kullanabilirsin (ör. {member}).
+**Kontroller:**
+- 👋 Karşılama Kanalı Seç
+- ✏️ Metni Düzenle
+- 🤖 Otomatik Kanal
+- 💾 Kaydet [disabled]
+- 🗑️
 
 ### Ekonomi paneli girişi
 **ℹ️ Ekonomi Paneli**
@@ -5232,7 +4989,7 @@ Eşya almak için **Satın Al**, satmak için **Eşya Sat** butonuna basın; eş
 **🎫 Ticket Sistemi Kurulumu**
 **Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.
 
-Kategori, yetkili rolleri ve log kanalı **Web Dashboard** üzerinden yapılandırılır.
+Kategori, yetkili rolleri ve log kanalını aşağıdaki panelden veya **Web Dashboard** üzerinden yapılandırabilirsiniz.
 - Kurulum Paneli: `/ticket` • `f.ticket`
 - Destek Paneli Gönder: `/ticket setup` • `f.ticket setup`
 - Bilete Üye Ekle / Çıkar: `/ticket add|remove`
@@ -5278,7 +5035,8 @@ Doğru kullanım için `f.help` yazabilirsiniz.
 
 ### Yetki yetersizken
 **❌ Yetki reddedildi**
-Bu komutu kullanabilmek için şu yetki(ler) gerekiyor: `ban_members`.
+Bu komutu kullanabilmek için şu yetki(ler) gerekiyor: `Üyeleri Yasakla`.
+Bu yetki genellikle bir rolde bulunur; sende olması gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.
 Doğru kullanım için `f.help ban` yazabilirsiniz.
 **Kontroller:**
 - ❓ Yardım
@@ -5321,24 +5079,24 @@ Doğru kullanım için `f.help daily` yazabilirsiniz.
 - Geç/Skip
 
 ### Kişisel dil paneli (üye gözünden)
-**🌐 Dilin / Your language**
-Şu an: **Türkçe** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
+**🌐 Dilin**
+Şu an: **Türkçe** (tercihin) · Sunucu varsayılanı: **English**
 
-Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
+Bir dil seç veya kendi tercihini sıfırla.
 **Kontroller:**
 - Türkçe ✅ [disabled]
 - English
-- Sıfırla / Reset
+- Sıfırla
 
 ### Kişisel dil paneli (yönetici gözünden)
-**🌐 Dilin / Your language**
-Şu an: **Türkçe** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
+**🌐 Dilin**
+Şu an: **Türkçe** (tercihin) · Sunucu varsayılanı: **English**
 
-Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
+Bir dil seç veya kendi tercihini sıfırla.
 **Kontroller:**
 - Türkçe ✅ [disabled]
 - English
-- Sıfırla / Reset
+- Sıfırla
 - Sunucu: Türkçe
 - Sunucu: English ✅ [disabled]
 
