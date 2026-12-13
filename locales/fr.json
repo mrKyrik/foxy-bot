@@ -1492,6 +1492,7 @@
     "modlogs_empty": "Aucun enregistrement trouvé.",
     "modlogs_empty_period": "Aucun enregistrement au cours des {days} derniers jours.",
     "modlogs_footer_count": "{count} entrées",
+    "modlogs_invalid_period": "❌ Période invalide : `{donem}`. Valeurs valides : {valid} (ou un nombre de jours, ex. 10).",
     "modlogs_line_reason": "› Motif : {reason}",
     "modlogs_line_target": "› Modérateur : {admin} • Cible : <@{target_id}>",
     "modlogs_period_suffix": " • Derniers {days} jours",
