@@ -435,6 +435,54 @@ class FakeDB:
     async def mark_locale_prompt_seen(self, *args):
         return None
 
+    # -- FIX-R4-H (F2b): admin-events surface, sqlite-backed --------------
+    # Mirrors core/database.py log_admin_event (:674-693) and
+    # fetch_admin_events (:896-920): _log writes one row per moderation
+    # action (moderation.py:223-240,234) and both history surfaces read
+    # them back through fetch_admin_events (moderation.py:1901-1906).
+    # Defined ahead of __getattr__ so these no longer fall through to
+    # the silent _noop (which made panel Gecmis / f.modlogs always
+    # empty). SYSTIMESTAMP is translated to CURRENT_TIMESTAMP by
+    # _fake_translate; `since` genuinely filters in SQL.
+    async def log_admin_event(
+        self,
+        guild_id,
+        admin_id,
+        action_type,
+        target_id,
+        reason="Belirtilmedi",
+    ):
+        await self.execute(
+            "INSERT INTO admin_events "
+            "(guild_id, admin_id, action_type, target_id, reason, timestamp) "
+            "VALUES (?, ?, ?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), str(admin_id), action_type, str(target_id), reason,
+        )
+
+    async def fetch_admin_events(
+        self, guild_id, target_id=None, limit=10, since=None,
+    ):
+        """Rows newest-first; `since` (YYYY-MM-DD HH:MM:SS) floors ts."""
+        where = "guild_id = ?"
+        params = [str(guild_id)]
+        if target_id:
+            where += " AND target_id = ?"
+            params.append(str(target_id))
+        if since:
+            where += " AND timestamp >= ?"
+            params.append(str(since))
+        try:
+            cap = int(limit)
+        except (TypeError, ValueError):
+            cap = 10
+        if cap < 0:
+            cap = 0
+        return await self.fetchall(
+            f"SELECT * FROM admin_events WHERE {where} "
+            f"ORDER BY timestamp DESC LIMIT {cap}",
+            *params,
+        )
+
     def __getattr__(self, name):
         # Bilinmeyen DB yuzeyi: sessiz no-op coroutine (render kirilmaz).
         return _noop
