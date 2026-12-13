@@ -2896,7 +2896,7 @@
     "panel_body_cmd": "Click the button below, enter the duration and prize in the form, confirm, and the giveaway starts. You don't need to type a command or duration format.",
     "panel_title_cmd": "🎉 Start Giveaway",
     "param_duration": "Giveaway duration (e.g. 30s, 15m, 2h, 1d)",
-    "param_message_id_end": "ID of the giveaway message to end (active giveaways appear while typing)",
+    "param_message_id_end": "Required. Message ID from the start confirmation or /giveaway list (suggestions appear while typing)",
     "param_message_id_reroll": "ID of the giveaway message to reroll (past giveaways appear while typing)",
     "param_prize": "Prize to give away",
     "param_winners": "How many winners to pick (default 1)",

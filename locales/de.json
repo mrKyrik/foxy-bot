@@ -2389,7 +2389,7 @@
     "panel_body_cmd": "Klicke auf die Schaltfläche unten, gib Dauer und Gewinn im Formular ein, bestätige, und die Verlosung startet. Du musst keinen Befehl oder ein Dauerformat eingeben.",
     "panel_title_cmd": "🎉 Verlosung starten",
     "param_duration": "Dauer der Verlosung (z. B. 30s, 15m, 2h, 1d)",
-    "param_message_id_end": "ID der zu beendenden Verlosungsnachricht (aktive Verlosungen erscheinen beim Tippen)",
+    "param_message_id_end": "Erforderlich. ID aus Startbestätigung oder /giveaway list (Vorschläge beim Tippen)",
     "param_message_id_reroll": "ID der neu auszulovenden Verlosungsnachricht (vergangene Verlosungen erscheinen beim Tippen)",
     "param_prize": "Zu verlosender Gewinn",
     "param_winners": "Wie viele Gewinner ausgewählt werden sollen (Standard 1)",
