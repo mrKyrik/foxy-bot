@@ -727,7 +727,7 @@ f.log```
 `log mod` - No description.
 `log role` - No description.
 `log server` - No description.
-`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
+`log set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - No description.
 `log ticket` - No description.
 `log voice` - No description.
@@ -790,7 +790,7 @@ f.[rage|ragebait|rb]```
 - Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
+`rage set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -2480,7 +2480,7 @@ f.log```
 `log mod` - No description.
 `log role` - No description.
 `log server` - No description.
-`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
+`log set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - No description.
 `log ticket` - No description.
 `log voice` - No description.
@@ -2622,7 +2622,7 @@ f.update```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 **⚙️ set ⚙️**
-Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
+Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)
 - Syntax Format: ```
 f.set```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2998,7 +2998,7 @@ f.[rage|ragebait|rb]```
 - Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
+`rage set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -3794,10 +3794,10 @@ Configure the category, staff roles, and log channel via the **Web Dashboard**.
 - Add / Remove Member: `/ticket add|remove`
 *Kumiho • Support & Communication*
 **Controls:**
-- 💾 Kaydet [disabled]
-- ✨ Hızlı Kurulum
+- 💾 Save [disabled]
+- ✨ Quick Setup
 - 🗑️
-- 📩 Destek Paneli Gönder
+- 📩 Send Support Panel
 
 ### Support ticket panel entry
 **🎟️ Support Center**
