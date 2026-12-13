@@ -189,8 +189,9 @@ def test_hidden_channel_permissions_and_forum_type_unit():
 # ---------------------------------------------------------------------------
 
 def test_automod_denied_without_grant_and_open_with_grant(emu):
-    # Negative pin: the default moderator seed does NOT include the
-    # automod root, so a plain moderator session is denied.
+    # Negative pin: since FIX-R8-H1 the default session carries NO
+    # moderator seed at all (and no automod root), so a plain
+    # moderator session is denied.
     s = emu.create_session("p3", "tr")
     assert s.automod_grant is False
     _act(s, {"type": "message", "content": "f.automod"})
@@ -204,7 +205,8 @@ def test_automod_denied_without_grant_and_open_with_grant(emu):
 
     # Positive pin: the explicit flag seeds the automod root and the
     # same persona reaches the AutoMod setup panel.
-    s2 = emu.create_session("p3", "tr", automod_grant=True)
+    s2 = emu.create_session("p3", "tr", moderator_grant=True,
+                               automod_grant=True)
     assert s2.automod_grant is True
     rows2 = _fetchall(
         s2,
