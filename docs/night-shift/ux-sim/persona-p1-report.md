@@ -8,10 +8,10 @@ from my phone. I need someone to explain to me "what happened, what my first ste
 step by step as if I were a real user. I did not see inside the bot, and I
 did not actually open Discord either. I did not invent a result that was not in the
 screen texts; where I could not see, I wrote "I got stuck here" and marked
-where I proceeded by guessing. That is why many tasks stayed "kısmi":
+where I proceeded by guessing. That is why many tasks stayed "partial":
 I found the door, but the screen text showing the result of the work was not in front of me.
 
-Summary: **1 task tamamlandı, 6 tasks kısmi, 0 tasks başarısız.**
+Summary: **1 task completed, 6 tasks partial, 0 tasks failed.**
 
 ---
 
@@ -34,7 +34,7 @@ message has arrived for me.
 3. At the opening of the Run, the buttons were: "🔧 Genel / 🎮 Eğlence / 💰 Ekonomi /
    📈 Seviye / 🎫 Bilet / 🛡️ Moderasyon". Below that it also said "Daha ayrıntılı
    liste istersen `f.help` komutu da duruyor".
-4. I went into each category in turn. For example, in the 💰 Ekonomi step:
+4. I went into each category in turn. For example, in the 💰 Economy step:
    "Sanal para kazan, bakiyeni gör. Gerçek para değil." and in the list
    "`/daily`: Günlük ödülünü al", "`/wallet`: Kendi bakiyeni gör",
    "`/work`: Çalışıp sanal para kazan" were written. Buttons: "▶️ Örnekle
@@ -44,13 +44,13 @@ message has arrived for me.
    gösterir; para harcamaz"), then went back with "Kategorilere Dön". I went through all
    6 categories this way.
 
-**Result: kısmi.** My criterion was this: visit the surface that starts the Run, go through all
+**Result: partial.** My criterion was this: visit the surface that starts the Run, go through all
 the steps in order, and see the completion/final
 message shown at the end of the Run. I reached the starting surface and entered all
 6 categories; but the steps look like a selectable list rather than "in order", and
 I did not see a "you completed it" message at the end of the Run.
 
-**Where I got stuck:** When I looked at the last 🛡️ Moderasyon example, in front of me
+**Where I got stuck:** When I looked at the last 🛡️ Moderation example, in front of me
 there were again only the "▶️ Örnekle Dene" and "↩️ Kategorilere Dön" buttons.
 **Where I got stuck:** I could not tell whether the Run had ended or not, because
 the text nowhere says "sonraki adım" or "turu bitir", and there is no closing message after the last
@@ -72,7 +72,7 @@ money."
 
 **Step by step:**
 
-1. In the Run's 💰 Ekonomi step, the ways to earn were listed for me:
+1. In the Run's 💰 Economy step, the ways to earn were listed for me:
    "`/daily`: Günlük ödülünü al", "`/work`: Çalışıp sanal para kazan".
 2. In Help, I entered the "💰 Gelişim ve Ekonomi" category. There too
    "`f.daily`: Günlük ödülünüzü alır." and "`f.work`: Çalışarak para
@@ -82,7 +82,7 @@ money."
    the welcome message said "`/` yazıp komut adını seçmen yeterli",
    so I thought I would do it this way).
 
-**Result: kısmi.** My criterion: find an action that earns money, complete the action,
+**Result: partial.** My criterion: find an action that earns money, complete the action,
 and see my Balance increase or read the earnings message.
 I found the earning action; but I could not see the earnings message in the texts in front of me
 — for `/work` and `/daily` there are only their names and one-sentence
@@ -114,14 +114,14 @@ but I do not know the amount.
 
 **Step by step:**
 
-1. In the Run's 💰 Ekonomi step it said "`/wallet`: Kendi bakiyeni gör
+1. In the Run's 💰 Economy step it said "`/wallet`: Kendi bakiyeni gör
    (başkasınınkine de bakabilirsin)".
 2. In Help I also saw the line "`f.[wallet|balance|bal]`: Cüzdan ve banka bakiyesini
    gösterir."
 3. I chose to type and send `/wallet`; without being paranoid, I knew from the example in the Run that it was a query that only shows information:
    "Bakiye sorgusu yalnızca bilgi gösterir; para harcamaz."
 
-**Result: kısmi.** My criterion: reach the Balance surface and be able to read the amount on the screen
+**Result: partial.** My criterion: reach the Balance surface and be able to read the amount on the screen
 correctly and state it. I found the way to the surface (from three separate places:
 Run, Help list, the "💰 Bakiye" button in the economy panel), but
 I could not see the Balance screen itself — that is, the example where the amount is written — in
@@ -145,7 +145,7 @@ in Turkish.
 
 **Step by step:**
 
-1. In the Run's 📈 Seviye step: "`/rank`: Kendi seviye kartın ve XP
+1. In the Run's 📈 Level step: "`/rank`: Kendi seviye kartın ve XP
    durumun.", "`/level`: Butonlu rank paneli; kendi kartını düzenle."
    were written. Because it said "Kendi seviye kartın", I chose `/rank`.
 2. In Help I also saw the line "`f.rank`: Shows a member's level card."
@@ -154,7 +154,7 @@ in Turkish.
    panel for regular members." — that is, an English description with an authority/owner feel.
    As a member I got scared and turned to `/rank`.
 
-**Result: kısmi.** My criterion: reach my own profile/Level surface and
+**Result: partial.** My criterion: reach my own profile/Level surface and
 read my Level and (if any) the amount remaining to the next Level. I found the way to the surface,
 but I could not see an example of the Level card in front of me, that is, a text like "Level: 3,
 40 XP to the next level".
@@ -185,7 +185,7 @@ and I know my friend's name.
    two fields in square brackets sit side by side).
 3. I tried selecting my friend and typing 10 as the amount.
 
-**Result: kısmi.** My criterion: reach the sending surface, fill in the recipient and amount
+**Result: partial.** My criterion: reach the sending surface, fill in the recipient and amount
 fields, and reach the confirmation step. I reached the command and the two fields;
 but I could not see the confirmation step in the texts in front of me. Whether there is an "Onayla" button on the sending
 screen, I could not tell from the texts — I only saw the word "Onayla" in form entries.
@@ -230,7 +230,7 @@ typing plain text in the channel might also come to mind first.
 4. I opened the "💰 Gelişim ve Ekonomi" category and saw what was inside: commands such as daily reward, jobs, Balance, Shop, sending money
    were listed page by page.
 
-**Result: tamamlandı.** My criterion: reach the Help surface, open at least one
+**Result: completed.** My criterion: reach the Help surface, open at least one
 category/command list, and verify that I saw what was inside it.
 I opened the category and saw the list.
 
@@ -269,7 +269,7 @@ buying is not required, I want to find the Shop.
    ("Prefix-only: no new hybrid node is added because
    of the 100 global slash limit.") — as a new member I could not understand this sentence, but it gave the impression of "not available with /".
 
-**Result: kısmi.** My criterion: reach the Shop/store surface and be able to say I saw the product
+**Result: partial.** My criterion: reach the Shop/store surface and be able to say I saw the product
 list. I found the doors to the Shop; but
 there was no screen text in front of me listing the products and prices,
 so I cannot say I saw products.
@@ -296,7 +296,7 @@ prices, and below it the sentence "Tap an item to buy it."
    Level card, product list, and sending confirmation step are not shown as examples in the
    texts in front of me. Even though I found the paths,
    I could not verify that I really finished the job; that is why most of the tasks above
-   stayed "kısmi".
+   stayed "partial".
 3. **Many names for the same job.** For the Shop: market/shop/store/pazar/
    econpanel; for Balance: wallet/balance/bal. On my phone, if I typed the first word that came to mind,
    I might not find the door.

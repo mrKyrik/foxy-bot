@@ -10,7 +10,7 @@ I looked at nothing else; I quoted all the texts I saw.
 - I am in a Turkish server. The example server is described as follows: "Örnek sunucu: kanallar #genel, #duyurular, #mod-log; roller Kurucu, Moderatör, Üye."
 - As an event manager, I have permission to write commands; I know slash commands and I proceed by scanning the help.
 - For the giveaway I assume the #duyurular channel, and for suggestions a #öneriler channel. These are my assumptions; the bot does not say them.
-- An important note: There are no execution results at all in the texts in front of me. I searched the whole snapshot for confirmation and result texts such as "başlatıldı / oluşturuldu / kaydedildi / kazanan" and did not find them. So even where I could start a task with the correct command, I cannot verify from the text the "bittiğini göreyim" part. My scores reflect this; in real use everything may work smoothly, but I cannot say that from the texts I have.
+- An important note: There are no execution results at all in the texts in front of me. I searched the whole snapshot for confirmation and result texts such as "başlatıldı / oluşturuldu / kaydedildi / kazanan" and did not find them. So even where I could start a task with the correct command, I cannot verify from the text the "let me see it is finished" part. My scores reflect this; in real use everything may work smoothly, but I cannot say that from the texts I have.
 
 Scoring: Completed = 2, Partial = 1, Failed = 0 (RUBRIC). My total is at the end of the text.
 
@@ -28,7 +28,7 @@ Scoring: Completed = 2, Partial = 1, Failed = 0 (RUBRIC). My total is at the end
 2. On the General Tools page I selected this line: "`f.[giveawaypanel|cekilispanel]`: Çekiliş başlatma panelini açar (buton -> form -> onay)." My reason for selecting it: the "buton -> form -> onay" flow says that, as I want, a form will open in front of me.
 3. **I got stuck here:** Even if I opened the panel, I don't know from the text what its inside would look like. The panel's inner screen, which fields would come in which order, and the labels for the prize and duration fields are not in the texts I have. I returned to the help's detail page.
 4. In the detail I saw the direct path: "`giveaway start` - Starts a giveaway in the current channel." and "`{prefix}giveaway start <duration> <prize>` • `/giveaway start duration:<10m> prize:<Prize>`". Because the duration and prize fields are written explicitly here, I used this path; I also saw that I could add a winner count if I wanted: "`/giveaway start [duration] [prize] [winners_count]`".
-5. I wrote the command with prize and duration. There is no confirmation text saying the giveaway started, and no example of the resulting giveaway message, in the texts; I could not verify the "başladı mı" part.
+5. I wrote the command with prize and duration. There is no confirmation text saying the giveaway started, and no example of the resulting giveaway message, in the texts; I could not verify the "did it start" part.
 
 **Result — Partial (1/2):**
 Task record: Steps: 4 (optimal: 2) — deviation: 2 | Wrong path: 1 (the panel path; I went back because its inside was not visible) | Zero-information: Partially — the panel's inside and the completion confirmation are not in the texts, but the direct command's fields are written explicitly.
@@ -51,13 +51,13 @@ Task record: Steps: 4 (optimal: 2) — deviation: 2 | Wrong path: 1 (the panel p
 **My step-by-step trace:**
 
 1. I wrote the command whose usage line I saw directly: "`{prefix}room-setup` • `/oda-kurulum`". My reason for selecting it: there is a single command in help's "Özel Ses Odaları" category: "`f.[room-setup|oda|oda-kurulum]`: Set up the private voice room system." Also, in the tour text the same command appears as "— Özel ses odası sistemini kurar".
-2. The detail explanation is in English: "Quick setup creates the category and hub channel; an existing voice channel can be configured too." From this I understand the "hızlı kurulum bir kategori ve ana kanal oluşturur" part, but what I should do next, which button I should press, and whether I need to select a channel are not in the text.
+2. The detail explanation is in English: "Quick setup creates the category and hub channel; an existing voice channel can be configured too." From this I understand the "quick setup creates a category and a hub channel" part, but what I should do next, which button I should press, and whether I need to select a channel are not in the text.
 3. **I got stuck here:** I cannot distinguish whether I am doing a setup or connecting an existing voice channel to this setup. The "an existing voice channel can be configured too" sentence says there is a second path, but it does not say which one to choose when.
 4. I also saw the same job in the setup main menu: "🎙️ Özel Ses Odaları — Kullanıcı ses odası oluşturma sistemi". So setup has more than one door; the text does not distinguish which door is the right one for the permanent setup.
 5. There is no completion confirmation in the texts. I did not see a text saying the setup was created.
 
 **Result — Partial (1/2):**
-Task record: Steps: 1 (optimal: 1) — deviation: 0 | Wrong path: 0 | Zero-information: Partially — the command and the "hızlı kurulum" idea are there, but the steps, channel selection, and completion confirmation are not.
+Task record: Steps: 1 (optimal: 1) — deviation: 0 | Wrong path: 0 | Zero-information: Partially — the command and the "quick setup" idea are there, but the steps, channel selection, and completion confirmation are not.
 
 **My sticking points:**
 
@@ -136,7 +136,7 @@ Task record: Steps: 2 (optimal: 2) — deviation: 0 | Wrong path: 0 | Zero-infor
 1. First I wanted to see which giveaways were live: "`giveaway list` - Lists the active giveaways on this server." and "`{prefix}giveaway list` • `/giveaway list`". I wrote the command.
 2. **I got stuck here:** The texts do not say what the list's output looks like. It is not clear whether I will get the giveaway's message number (id) from the list or from the giveaway message itself.
 3. I looked at the ending command: "**🎉 end 🎉** Ends an active giveaway early." and "`{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`". A step-by-step reading shows "message_id" as required.
-4. **I got stuck here:** The slash summary of the same command writes "`/giveaway end [message_id]`" with square brackets. Square brackets usually mean "istersen"; I don't know which is correct. I also looked for a button such as "Bitir" on the giveaway message and did not see one in the texts; the text does not say whether ending early is done from the message or from a command.
+4. **I got stuck here:** The slash summary of the same command writes "`/giveaway end [message_id]`" with square brackets. Square brackets usually mean "optional"; I don't know which is correct. I also looked for a button such as "Bitir" on the giveaway message and did not see one in the texts; the text does not say whether ending early is done from the message or from a command.
 5. I took the message number from the giveaway message and wrote the ending command. Whether a confirmation step is needed and the result message showing the winner was announced are not in the texts.
 
 **Result — Partial (1/2):**
@@ -216,7 +216,7 @@ Task record: Steps: 3 (optimal: 1) — deviation: 2 | Wrong path: 1 (the money-r
 | P5-6 Setting up the suggestion-collection setup | 1 Partial | 1 (1) | 0 | Partially |
 | P5-7 Listing the most active members | 0 Failed | 3 (1) | 1 | Partially |
 
-Total: **6 / 14 = %43.** According to the rubric's thresholds, this is in the "persona yüzeyi 0 bilgiyle kullanamıyor" band (< %60). But let me say, as an honest correction: most of my points were lost not because I could not start the job, but because **I could not verify its completion from the text**. In the texts in front of me there is no example of any execution result (confirmation text, panel inner screen, winner message, table output). In the real bot these may be flawless; the texts I have neither confirm nor deny this. I also flag this separately as a "yüzey eksikliği": none of the tasks could be fully verified with zero information.
+Total: **6 / 14 = 43%.** According to the rubric's thresholds, this is in the "the persona cannot use the surface with 0 information" band (< 60%). But let me say, as an honest correction: most of my points were lost not because I could not start the job, but because **I could not verify its completion from the text**. In the texts in front of me there is no example of any execution result (confirmation text, panel inner screen, winner message, table output). In the real bot these may be flawless; the texts I have neither confirm nor deny this. I also flag this separately as a "surface deficiency": none of the tasks could be fully verified with zero information.
 
 Apart from this, my sticking points arising from the texts themselves are these:
 

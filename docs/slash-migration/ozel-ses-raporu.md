@@ -59,7 +59,7 @@ Views (`PrivateVoiceView`, modals, selections) were not changed.
 - `core/embed.py`: `standard_embed` / `success_embed` / `error_embed` / `usage_embed` / `bot_thumbnail`
   factories added (**bit-for-bit identical** content to the other slash slices; merges without conflict).
   Colors identical to the plan palette: green `#2ECC71`, red `#E74C3C`, orange `#E67E22`, blurple `#5865F2`.
-- Footer standard `Kumiho • /<komut>`, UTC timestamp on every status embed.
+- Footer standard `Kumiho • /<command>`, UTC timestamp on every status embed.
 - Post-defer responses go through the in-module `_send()`: on slash `interaction.followup.send(ephemeral=...)`,
   on prefix `ctx.send(...)` — visibility is correct on both paths.
 - `main.py` was **not** changed: the global `tree.sync` and the slash error response are the work of the

@@ -37,27 +37,27 @@ Kumiho is a professional, modular, full-featured Discord bot with advanced featu
 Because the bot requires Oracle DB, before running it directly it needs Wallet files and correct `.env` configuration.
 
 ```bash
-# 1. Repoyu klonlayın
+# 1. Clone the repository
 git clone https://github.com/mrKyrik/foxy-bot.git
 cd foxy-bot
 
-# 2. Sanal ortam (venv) oluşturun ve aktif edin
+# 2. Create a virtual environment (venv) and activate it
 python -m venv venv
-source venv/bin/activate  # Windows için: venv\Scripts\activate
+source venv/bin/activate  # For Windows: venv\Scripts\activate
 
-# 3. Bağımlılıkları yükleyin
+# 3. Install the dependencies
 pip install -r requirements.txt
 
-# 4. .env dosyasını oluşturun (aşağıdaki şablona bakın)
+# 4. Create the .env file (see the template below)
 cp .env.example .env
 
-# 5. Oracle cüzdanını ayarlayın
-# 'core/wallet' adında bir klasör oluşturun ve ana dizindeki 'Wallet_kumihodb.zip' dosyasının içindekileri buraya çıkartın.
+# 5. Set up the Oracle wallet
+# Create a folder named 'core/wallet' and extract the contents of the 'Wallet_kumihodb.zip' file in the main directory into it.
 
-# 6. Botu başlatın (Geliştirme için)
+# 6. Start the bot (for development)
 python main.py
 
-# 7. PM2 ile Başlatın (Sunucu ortamı için önerilir)
+# 7. Start with PM2 (recommended for server environments)
 pm2 start main.py --name "Kumiho-Bot" --interpreter python3
 pm2 start web/api/main.py --name "Kumiho-API" --interpreter python3
 pm2 start npm --name "Kumiho-Dashboard" -- run dev --prefix web/dashboard
@@ -70,15 +70,15 @@ pm2 start npm --name "Kumiho-Dashboard" -- run dev --prefix web/dashboard
 Sample `.env` configuration that must be in the project directory:
 
 ```env
-# Bot Kimlik Bilgileri
+# Bot Credentials
 DISCORD_TOKEN=your_bot_token_here
 OWNER_ID=your_discord_id
 STATUS=f.help
 
-# Oracle Veritabanı Bilgileri
+# Oracle Database Information
 DB_USER=admin
 DB_PASSWORD=your_oracle_password
-DB_DSN=your_database_dsn_name (ör: db_high)
+DB_DSN=your_database_dsn_name (e.g.: db_high)
 WALLET_LOCATION=./wallet
 WALLET_PASSWORD=your_wallet_password
 
@@ -87,7 +87,7 @@ CLIENT_ID=your_discord_client_id
 CLIENT_SECRET=your_discord_client_secret
 JWT_SECRET=a_random_secure_jwt_secret
 
-# URL Ayarları
+# URL Settings
 VITE_API_URL=http://localhost:8000
 VITE_DISCORD_REDIRECT_URI=http://localhost:5173/login
 ```
@@ -98,17 +98,17 @@ VITE_DISCORD_REDIRECT_URI=http://localhost:5173/login
 
 ```
 foxy-bot/
-├── main.py                     # Botun ana giriş noktası (Events, Cogs yüklenir)
-├── requirements.txt            # Python modülleri
-├── Commands/                   # Komut modülleri (Economy, Leveling, Fun, Moderation...)
-├── Events/                     # Discord event dinleyicileri (on_message, on_member_join...)
-├── core/                       # Veritabanı ve yardımcı sınıf/fonksiyonlar
-│   ├── database.py             # Oracle DB bağlantı havuzu yönetimi
-│   └── logger.py               # Konsol ve dosya loglama altyapısı
-├── web/                        # Web Dashboard dosyaları
+├── main.py                     # Bot's main entry point (Events, Cogs loaded)
+├── requirements.txt            # Python modules
+├── Commands/                   # Command modules (Economy, Leveling, Fun, Moderation...)
+├── Events/                     # Discord event listeners (on_message, on_member_join...)
+├── core/                       # Database and helper classes/functions
+│   ├── database.py             # Oracle DB connection pool management
+│   └── logger.py               # Console and file logging infrastructure
+├── web/                        # Web Dashboard files
 │   ├── api/                    # FastAPI backend
 │   └── dashboard/              # React (Vite) frontend
-└── wallet/                     # (Git'te yok) Oracle Autonomous DB cüzdan dosyaları
+└── wallet/                     # (Not in Git) Oracle Autonomous DB wallet files
 ```
 
 ---

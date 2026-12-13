@@ -11,8 +11,8 @@ surface texts (`SURFACE-tr.md` current v4), my P1
 tasks in PERSONAS.md, my own Run 3 report (`persona-p1-report-r3.md`) and
 RUBRIC.
 
-Summary: **Of the 6 tasks that were partial in R3, 3 were Tamamlandı, 3 were Kısmi,
-0 were Başarısız.** Those that moved to completed: P1-4 (remaining XP), NV-1
+Summary: **Of the 6 tasks that were partial in R3, 3 were Completed, 3 were Partial,
+0 were Failed.** Those that moved to completed: P1-4 (remaining XP), NV-1
 (result of depositing into the bank), NV-2 (product purchase). Those remaining partial:
 P1-5 (pay confirmation step), V-1 (daily cooldown day contradiction), V-2
 (friend level label). The P1-1, P1-3, P1-7 tasks completed in Run 3
@@ -36,7 +36,7 @@ kazandınız.", "**❓ Etkileşimli Yardım Merkezi ❓**", product list
 3. Example result is now two lines: "**⭐ Seviye kartı** — alex —
    Seviye 4" and "XP İlerlemesi: `320 / 500 XP — 180 kaldı`".
 
-**Result: Tamamlandı (2).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Completed (2).** Steps: 2 (optimal: 2). Wrong path: 0.
 Stuck: none.
 **Difference from Run 3:** In Run 3 the card only said "alex — Seviye 4, XP
 320/500"; I had to calculate the remainder myself, and there was no
@@ -61,7 +61,7 @@ With zero prior knowledge: Yes.
    The example result ended directly: "**💸 Ödeme gönderildi** —
    Belirtilen miktar karşı tarafa aktarıldı."
 
-**Result: Kısmi (1).** Steps: 3 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 3 (optimal: 2). Wrong path: 0.
 **Difference from Run 3:** None. The R3 fixes touched the signature, but the pay
 page is in the same state; in the general confirmation screens section there are only
 examples for modpanel actions: "**⚠️ İşlem Onayı** … ✅ Onayla /
@@ -89,7 +89,7 @@ reads as contradicting the usage line.
    beklemelisiniz." and below it "Doğru kullanım için `f.help
    daily` yazabilirsiniz."
 
-**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 2 (optimal: 2). Wrong path: 0.
 **Difference from Run 3:** None. The raw "****37 saniye****" appearance
 was fixed in Run 2, and the single bold marker is preserved in v4; but
 the contradiction within the same day between "Yarın tekrar gelin!" and the 37-second wait
@@ -109,7 +109,7 @@ With zero prior knowledge: Partially — the two waiting expressions contradict 
 2. Example card: "alex — Seviye 4" / "XP İlerlemesi: `320 / 500 XP
    — 180 kaldı`".
 
-**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Result: Partial (1).** Steps: 2 (optimal: 2). Wrong path: 0.
 **Difference from Run 3:** The remaining XP is now written (P1-4 was fixed).
 **Where I got stuck:** Even if I select my friend, the example card is always the same
 person: "alex — Seviye 4". The parameter text makes it clear that if empty it is me, if filled it is a friend,
@@ -134,7 +134,7 @@ is unclear.
    bankanıza yatırıldı. — 🏦 Banka: `1.250` coin — 🪙 Cüzdan:
    `750` coin".
 
-**Result: Tamamlandı (2).** Steps: 3 (optimal: 3). Wrong path: 0.
+**Result: Completed (2).** Steps: 3 (optimal: 3). Wrong path: 0.
 Stuck: none (via the "all" path I chose).
 **Difference from Run 3:** In Run 3 there was no example result
 on the deposit page; I could not verify that the transaction was finished / the new balance. In v4
@@ -165,7 +165,7 @@ With zero prior knowledge: Yes (for the path I chose).
 4. Example result is now present: "**🛒 Satın Alma Tamamlandı** —
    **Fishing Rod 🎣** satın alındı. — 🪙 Cüzdan: `750` coin".
 
-**Result: Tamamlandı (2).** Steps: 3 (optimal: 3). Wrong path: 0.
+**Result: Completed (2).** Steps: 3 (optimal: 3). Wrong path: 0.
 Stuck: none.
 **Difference from Run 3:** All three sticking points from Run 3 are closed: (a) the signature
 is now "`f.market buy [esya]`" (previously "`f.buy`"), (b) the question of whether it is the product name
@@ -192,7 +192,7 @@ to earn money with `/daily`.
 3. Example result: "**🎁 Günlük ödül** — **+500** coin hesabınıza
    eklendi. Yarın tekrar gelin!" I read the earnings message: +500.
 
-**Result: Kısmi (1).** Steps: 3 (optimal: 3). Wrong path: 0.
+**Result: Partial (1).** Steps: 3 (optimal: 3). Wrong path: 0.
 **Where I got stuck:** On my first claim it says "Yarın tekrar gelin!";
 on the phone I hesitated: "did the coin go into my account today, or will it come tomorrow?"
 The text says "hesabınıza eklendi" (past tense)
@@ -221,7 +221,7 @@ path was never tried.
    coin (`ID: pickaxe`) — Gold Bank Card 💳 — 3.000 coin
    (`ID: bank_card`)".
 
-**Result: Tamamlandı (2).** Steps: 3 (optimal: 3). Wrong path: 0.
+**Result: Completed (2).** Steps: 3 (optimal: 3). Wrong path: 0.
 Stuck: none (via the prefix `f.[market|shop|store]` path).
 **Where I got stuck:** None. Small note: in the slash usage
 line only "`/market`" is written, the "`/shop`" slash equivalent
@@ -234,19 +234,19 @@ With zero prior knowledge: Yes.
 
 | Task | Run 1 | Run 2 | Run 3 | Run 4 (this run) | What changed |
 |---|---|---|---|---|---|
-| P1-1 Run | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | Closing text is preserved: "**🎉 Tur tamam!**" |
-| P1-2 First money | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | 2 (carried over) | `/work` example result is preserved ("+120 coin") |
-| P1-3 Balance | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | Wallet/Bank/Total three lines are preserved |
-| P1-4 Level | 1 Kısmi | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | The remainder arrived: "320 / 500 XP — 180 kaldı" |
-| P1-5 Sending | 1 Kısmi | 1 Kısmi | 1 Kısmi | 1 Kısmi | Field descriptions exist; the confirmation step example is still missing |
-| P1-6 Help | 2 Tamamlandı | — | — | 2 (carried over) | The opening in Turkish is preserved |
-| P1-7 Shop | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | Product list (name + price + ID) is preserved |
-| V-1 daily-cooldown | — | 1 Kısmi | 1 Kısmi | 1 Kısmi | The contradiction between "Yarın tekrar gelin!" ↔ "**37 saniye**" continues |
-| V-2 friend level | — | 1 Kısmi | 1 Kısmi | 1 Kısmi | The remaining XP arrived; the example is always "alex", the card-owner label is unclear |
-| NV-1 depositing to the bank | — | — | 1 Kısmi | **2 Tamamlandı** | The result arrived: "**500 coin** bankanıza yatırıldı" + new balances |
-| NV-2 product purchase | — | — | 1 Kısmi | **2 Tamamlandı** | Signature "`f.market buy`", ID example (fishing_rod), "**Fishing Rod 🎣** satın alındı." |
-| NV-R4-1 first money with daily | — | — | — | 1 Kısmi | New: "+500 coin hesabınıza eklendi. Yarın tekrar gelin!" time contradiction |
-| NV-R4-2 shop alias | — | — | — | 2 Tamamlandı | New: "`f.[market|shop|store]`" + "Kısayol Takma Adları: `shop` `store`" |
+| P1-1 Run | 1 Partial | 1 Partial | 2 Completed | 2 (carried over) | Closing text is preserved: "**🎉 Tur tamam!**" |
+| P1-2 First money | 1 Partial | 2 Completed | 2 (carried over) | 2 (carried over) | `/work` example result is preserved ("+120 coin") |
+| P1-3 Balance | 1 Partial | 1 Partial | 2 Completed | 2 (carried over) | Wallet/Bank/Total three lines are preserved |
+| P1-4 Level | 1 Partial | 1 Partial | 1 Partial | **2 Completed** | The remainder arrived: "320 / 500 XP — 180 kaldı" |
+| P1-5 Sending | 1 Partial | 1 Partial | 1 Partial | 1 Partial | Field descriptions exist; the confirmation step example is still missing |
+| P1-6 Help | 2 Completed | — | — | 2 (carried over) | The opening in Turkish is preserved |
+| P1-7 Shop | 1 Partial | 1 Partial | 2 Completed | 2 (carried over) | Product list (name + price + ID) is preserved |
+| V-1 daily-cooldown | — | 1 Partial | 1 Partial | 1 Partial | The contradiction between "Yarın tekrar gelin!" ↔ "**37 saniye**" continues |
+| V-2 friend level | — | 1 Partial | 1 Partial | 1 Partial | The remaining XP arrived; the example is always "alex", the card-owner label is unclear |
+| NV-1 depositing to the bank | — | — | 1 Partial | **2 Completed** | The result arrived: "**500 coin** bankanıza yatırıldı" + new balances |
+| NV-2 product purchase | — | — | 1 Partial | **2 Completed** | Signature "`f.market buy`", ID example (fishing_rod), "**Fishing Rod 🎣** satın alındı." |
+| NV-R4-1 first money with daily | — | — | — | 1 Partial | New: "+500 coin hesabınıza eklendi. Yarın tekrar gelin!" time contradiction |
+| NV-R4-2 shop alias | — | — | — | 2 Completed | New: "`f.[market|shop|store]`" + "Kısayol Takma Adları: `shop` `store`" |
 
 Score total (7 main tasks, together with the carried over ones): Run 1: 8/14 →
 Run 2: 9/14 → Run 3: 12/14 → Run 4: **13/14** (rate 0.93).
@@ -281,7 +281,7 @@ NV-2, NV-R4-1, NV-R4-2): 9/12.
 **Overall:** The R3 fixes (rank remaining XP line, deposit/buy fixture
 results, buy ID example and full signature) moved half of the rerun
 partial tasks to fully meeting the criterion: P1-4, NV-1,
-NV-2 were Tamamlandı. The common reason for the remaining partial scores is narrow and
+NV-2 were Completed. The common reason for the remaining partial scores is narrow and
 the same: the screen the criterion measures (pay confirmation, daily time expression,
 friend card label) is either absent or contradictory on the surface. There are no
-Başarısız tasks; the remaining partial ones are in the "I found the way, I could not verify part of the screen" class.
+Failed tasks; the remaining partial ones are in the "I found the way, I could not verify part of the screen" class.

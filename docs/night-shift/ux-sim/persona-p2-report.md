@@ -32,10 +32,10 @@ for the first time as the server owner. The start of the texts says this:
 - **Where I got stuck:** I got stuck here, because the text says "*yapılandırmak istediğiniz
   sistemi seçin*" but it never shows me in what order, in how many steps I will proceed,
   which step I am on, and in the end a message saying "*kurulum bitti*". In the texts in front of me
-  there are no sub-panels, no "ileri/bitir" steps
+  there are no sub-panels, no "next/finish" steps
   and no closing message. My guess was: I will go through each system one by one.
   But I could not see a final screen where I could say
-  "hepsini bitirdim, sunucum kurulu".
+  "I finished everything, my server is set up".
 - **Result: Partial.** Criterion (P2-1 success criterion): "Kurulumu başlatan yüzeye
   ulaştı, akıştaki soru/adımları cevapladı ve kurulumun bittiğini söyleyen
   kapanış mesajını gördü." I reached the starting surface; from the text I cannot say that I
@@ -61,7 +61,7 @@ for the first time as the server owner. The start of the texts says this:
      "`log set` - Sets the channel for a log type. Usage:
      `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket,
      mod, basvuru, davet, sunucu, rol)".
-  3. Because my task was "kimin girip çıktığı ve mesaj silinirse ne olduğu", I tried
+  3. Because my task was "who joins and leaves and what happens if a message is deleted", I tried
      to match from the text which type to choose: for message deletion
      "mesaj", for coming and going whether "sunucu" or "davet", I was not sure.
 - **Where I got stuck:**
@@ -69,8 +69,8 @@ for the first time as the server owner. The start of the texts says this:
     I could not understand from here; moreover most options say "*No description.*".
   - I got stuck here: in the "*types: mesaj, ses, uyari, ticket, mod, basvuru, davet,
     sunucu, rol*" list, which word I will write
-    for "kim girdi çıktı" is not clear. For the wanted behaviour I would expect the plain equivalent for each type
-    ("sunucuya giriş/çıkış", "silinen mesajlar").
+    for "who joined/left" is not clear. For the wanted behaviour I would expect the plain equivalent for each type
+    ("server join/leave", "deleted messages").
   - I got stuck here: In the ticket panel it says "*Kategori, yetkili rolleri ve log
     kanalı **Web Dashboard** üzerinden yapılandırılır.*". So for the log,
     in one place this panel, in another place the web side — which one I should go to
@@ -81,7 +81,7 @@ for the first time as the server owner. The start of the texts says this:
   yüzeye ulaştı, bir kanal seçti ve ayarın kaydedildiğini gösteren onayı
   gördü." I reached the surface and the channel-selection syntax; I did not see a text I could quote
   for the saved confirmation, so for the last part of the criterion
-  I cannot say "tamam".
+  I cannot say "done".
 - **Improvement I want:** The plain name and result of the option should be like this:
   "**📝 Günlük kanalı — Sunucuya giriş/çıkışlar, silinen mesajlar ve
   moderasyon işlemleri buraya yazılır.** [Kanal seç: #mod-log] **✅ Kaydedildi.**
@@ -140,7 +140,7 @@ for the first time as the server owner. The start of the texts says this:
 - **Where I got stuck:** I got stuck here: The text says "*Yeni üye karşılama olayları*"
   but there is no line showing where I would set this, where I would write the text, and which
   channel it would go to. When I saw the ready-made welcome message I thought
-  "acaba ben de kanala böyle bir mesaj yazsam yeterli mi" but I could not see a text confirming this.
+  "would it be enough if I also wrote such a message to the channel?" but I could not see a text confirming this.
 - **Result: Failed.** Criterion (P2-4 success criterion): "Karşılama/hoş geldin
   ayarına ulaştı, bir metin yazdı ve kaydettiğini gösteren onayı gördü."
   I could not reach the settings surface, and I never saw the text-writing and confirmation steps.
@@ -166,19 +166,19 @@ for the first time as the server owner. The start of the texts says this:
      "`/yetki rol-ekle komut_adi:<komut> rol:<rol>`". Also "`yetki
      panel-ekle` - Belirli bir role veya üyeye web panel yetkisi tanımlar"
      and its usage "`/yetki panel-ekle hedef:<hedef> seviye:<seviye>`" are there.
-  3. **I proceeded by guessing:** When I said "sorumlu yapmak", what came to mind was
+  3. **I proceeded by guessing:** When I said "make him responsible", what came to mind was
      general assistant-admin; but the text shows two separate paths.
      I did not know whether to choose per-command role permission or web panel permission.
      Assuming I had reached the role-selection step, what I will say is:
      "Moderatör" role.
 - **Where I got stuck:** I got stuck here: The text says "*Bir komutu kullanabilmesi için
   belirli bir role yetki verir*"; that is, permission is given per command.
-  I could not find a ready-made choice like "sorumlu/yardımcı" where I could give my friend all of management at once.
+  I could not find a ready-made choice like "responsible/helper" where I could give my friend all of management at once.
   Which is the right path I could not understand from the text.
 - **Result: Partial.** Criterion (P2-5 success criterion): "Yetki/rol atama yüzeyine
   ulaştı, bir rol veya üye seçimi adımına geldi ve ne seçtiğini söyledi
   (kaydetme şart değil)." I reached the permission surfaces and inferred the role-selection step
-  from the syntax in the text; but I chose the general "sorumlu yapma" path
+  from the syntax in the text; but I chose the general "making-responsible" path
   by guessing, so I cannot say complete.
 - **Improvement I want:** A plain choice should be put at the head of the permission screen:
   "**Arkadaşın bu sunucuda ne yapacak?** ○ Moderasyona yardım edecek
@@ -224,12 +224,12 @@ for the first time as the server owner. The start of the texts says this:
      another job.
   3. In the texts of the places I had just used, like the log setting, there was
      no line saying what I would see after the change. **By guessing:**
-     I thought "Kaydet butonuna basınca bir şey çıkar" but what would come out
+     I thought "something will appear when I press the Save button" but what would come out
      I cannot say from the text.
 - **Where I got stuck:** I got stuck here: The texts show the "*Kaydet*" button once
   and in its disabled state; a feedback text saying "*kaydedildi*" and saying what was saved
   I did not see. So after changing and saving a setting,
-  other than looking again and again asking "oldu mu olmadı mı"
+  other than looking again and again asking "did it work or not"
   I have no way left.
 - **Result: Failed.** Criterion (P2-7 success criterion): "Bir ayarı değiştirip
   kaydetti ve geri bildirim metninden (kaydedildi/onaylandı vb.)
@@ -266,6 +266,6 @@ for the first time as the server owner. The start of the texts says this:
 | P2-2 Log channel | Partial | I found the syntax I chose; there is no type selection and no confirmation text |
 | P2-3 Moderation panel | Completed | I listed the panel entry and buttons from the text |
 | P2-4 Welcome message | Failed | The settings surface is not in the texts in front of me |
-| P2-5 Permission for a helper | Partial | The surfaces exist but the "sorumlu yap" path requires guessing |
+| P2-5 Permission for a helper | Partial | The surfaces exist but the "making-responsible" path requires guessing |
 | P2-6 Is the bot working | Completed | I was able to quote the "Durum: 🟢 Çevrimiçi" line |
 | P2-7 Was it saved | Failed | "Kaydedildi" feedback is not in the texts |

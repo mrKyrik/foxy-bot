@@ -127,7 +127,7 @@ Summary: **FIXED 8 · PARTIALLY 3 (F4, F10, F11) · GAP 1 (F10 category map).**
 
 ### F1-R2 [sev2] log/db subtree descriptions — E2-1
 - Files: `locales/tr.json`, `locales/en.json`, `locales/de.json`; (if needed, adding the grandparent to the candidate list at `main.py:111-117`)
-- Work: 8 `cmd.log-*.help` + 8 `cmd.db-*.help` top keys; keys in the `cmd.log-{grup}-{name}.help` pattern for 23 second-level toggles (candidate generation should also try the grandparent) ×3 languages. A separate `cmd.log-warn.help` (cuts the bare `cmd.warn.help` pollution). The texts can be derived from the `logsys.label_*` labels ("X şalterini aç/kapat").
+- Work: 8 `cmd.log-*.help` + 8 `cmd.db-*.help` top keys; keys in the `cmd.log-{group}-{name}.help` pattern for 23 second-level toggles (candidate generation should also try the grandparent) ×3 languages. A separate `cmd.log-warn.help` (cuts the bare `cmd.warn.help` pollution). The texts can be derived from the `logsys.label_*` labels ("X şalterini aç/kapat").
 - Card size: 1 card. Acceptance: "Açıklama yok." = 0 in SURFACE; the `log warn` line describes the log warn switch.
 
 ### F2-R2 [sev2] Member join/leave log label — E2-2

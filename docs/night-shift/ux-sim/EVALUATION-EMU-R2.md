@@ -114,16 +114,16 @@ FIX-R2-A3 changes DM denial wording, update pins in the same card.
 
 | R1 item | R2 verdict | Evidence |
 |---|---|---|
-| EMU-01/02 DM spam + double error (FIX-EMU-A2) | **KAPANDI** (verified live R2, pinned §2.6) | P1 step 26/38, P4 S2-2/3, P5 DM steps: exactly 1 message each; root fix at `economy.py:626-642` side-effect-free `cog_check`. |
-| EMU-03 help not-found EN (FIX-EMU-A3) | **KAPANDI** | P3 A25/26, P5 step 40 TR not-found; overrides at `main.py:612-628`. |
-| EMU-04 panel refusal text (FIX-EMU-A4) | **KAPANDI** for command gates; panel-view remnant → R2-02 | Single denial embeds now name who-class (`command_errors` path); setup-view bare text no longer observed for authorized personas. |
-| EMU-09 tour closing exaggerates | **KAPANDI** | Neutral text `locales/en.json:614` ("That's the tour for now…"), `core/onboarding.py:272,487`; P4 G1 step 5 + P1 step 9 observed neutral close. |
-| EMU-14 ❓ Yardım button label/behaviour | **KAPANDI** by relabel | Button now says "❓ Örnek kullanım" and does exactly that (`core/command_errors.py:103-142`); P3/P4 "loop" notes are the honest label working as designed. |
-| EMU-15 help detail permission line | **KAPANDI** | `_command_permission_line` wired at `main.py:761-765`; P3 A3 / P4 Y4-5 detail pages show the lock line live. |
-| EMU-16 language double line + DE/FR buttons | **KAPANDI (code)**; R2 live-clicked TR/EN only | Single-line confirmation `language.py:387-390,410-414` (P2 steps 23/25, P4 G12 live-verified both directions); `SUPPORTED=("tr","en","de","fr")` (`:35`) with `lang_de`/`lang_fr` buttons built at `:299-309`. DE/FR click-through remains unverified live — add to R3 script, not a defect. |
-| EMU-20 `cmd.ticket.help` missing | **KAPANDI** | Key present ×4 (verified programmatically: tr/en/de/fr all carry `cmd.ticket.help`); P2 step 12 / P5 G7 live TR help. |
-| EMU-22 discoverability (tour mentions Geçmiş/Geri Al/dönem) | **KAPANDI (text)**; flow reachability → R2-03 fixture | Tour entries now promise all three (`core/onboarding.py:140-145`, `locales/tr.json:655-664`); P3 A11 observed the new copy. Operating them still needs the R2-03 grant. |
-| EMU-07 rowcount contract (FIX-EMU-A1) | **KAPANDI** (but see R2-01) | `core/database.py:43-58` `ExecuteResult`; FakeDB mirrors it (`fixtures.py:285-306`). R2 economy failures are the *schema-defaults* gap, not rowcount. |
+| EMU-01/02 DM spam + double error (FIX-EMU-A2) | **CLOSED** (verified live R2, pinned §2.6) | P1 step 26/38, P4 S2-2/3, P5 DM steps: exactly 1 message each; root fix at `economy.py:626-642` side-effect-free `cog_check`. |
+| EMU-03 help not-found EN (FIX-EMU-A3) | **CLOSED** | P3 A25/26, P5 step 40 TR not-found; overrides at `main.py:612-628`. |
+| EMU-04 panel refusal text (FIX-EMU-A4) | **CLOSED** for command gates; panel-view remnant → R2-02 | Single denial embeds now name who-class (`command_errors` path); setup-view bare text no longer observed for authorized personas. |
+| EMU-09 tour closing exaggerates | **CLOSED** | Neutral text `locales/en.json:614` ("That's the tour for now…"), `core/onboarding.py:272,487`; P4 G1 step 5 + P1 step 9 observed neutral close. |
+| EMU-14 ❓ Yardım button label/behaviour | **CLOSED** by relabel | Button now says "❓ Örnek kullanım" and does exactly that (`core/command_errors.py:103-142`); P3/P4 "loop" notes are the honest label working as designed. |
+| EMU-15 help detail permission line | **CLOSED** | `_command_permission_line` wired at `main.py:761-765`; P3 A3 / P4 Y4-5 detail pages show the lock line live. |
+| EMU-16 language double line + DE/FR buttons | **CLOSED (code)**; R2 live-clicked TR/EN only | Single-line confirmation `language.py:387-390,410-414` (P2 steps 23/25, P4 G12 live-verified both directions); `SUPPORTED=("tr","en","de","fr")` (`:35`) with `lang_de`/`lang_fr` buttons built at `:299-309`. DE/FR click-through remains unverified live — add to R3 script, not a defect. |
+| EMU-20 `cmd.ticket.help` missing | **CLOSED** | Key present ×4 (verified programmatically: tr/en/de/fr all carry `cmd.ticket.help`); P2 step 12 / P5 G7 live TR help. |
+| EMU-22 discoverability (tour mentions Geçmiş/Geri Al/dönem) | **CLOSED (text)**; flow reachability → R2-03 fixture | Tour entries now promise all three (`core/onboarding.py:140-145`, `locales/tr.json:655-664`); P3 A11 observed the new copy. Operating them still needs the R2-03 grant. |
+| EMU-07 rowcount contract (FIX-EMU-A1) | **CLOSED** (but see R2-01) | `core/database.py:43-58` `ExecuteResult`; FakeDB mirrors it (`fixtures.py:285-306`). R2 economy failures are the *schema-defaults* gap, not rowcount. |
 
 ## 4) FIXLIST-R2 (file-grouped parallel cards)
 

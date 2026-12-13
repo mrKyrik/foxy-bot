@@ -48,33 +48,33 @@ The shared persistent data layer is **Oracle Autonomous Database**; the bot and 
 ### 1.1 Text data flow diagram
 
 ```
-Discord kullanıcı mesajı (f. prefix)
+Discord user message (f. prefix)
   │
-  ├─► main.py:769 on_message ──► bot_bans SQL kontrolü (fail-open, bkz §14)
+  ├─► main.py:769 on_message ──► bot_bans SQL check (fail-open, see §14)
   │        └─► process_commands
-  │              └─► Cog komutu (Commands/*)
+  │              └─► Cog command (Commands/*)
   │                     ├─► core/checks.py:106 kumiho_check predicate
   │                     │     └─► evaluate_kumiho_permissions (core/checks.py:20)
   │                     │           └─► bot_commands_registry + command_permissions (DB)
   │                     └─► bot.db.execute/fetch* (core/database.py)
-  │                           └─► SQLite-dialect SQL otomatik Oracle'a çevrilir
+  │                           └─► SQLite-dialect SQL is automatically translated to Oracle
   │                           └─► Oracle Autonomous DB (thin pool, min 2 / max 20)
-  └─► Events/* listener'ları (mesaj silme/düzenleme, üye, ses, davet, audit...)
-        └─► log_settings / db_log_settings şalterleri + kanal ID'leri (DB)
-              ├─► Discord log kanalına embed
-              └─► db_event_logs / admin_events tabloları (panelde görünür)
+  └─► Events/* listeners (message delete/edit, member, voice, invite, audit...)
+        └─► log_settings / db_log_settings toggles + channel IDs (DB)
+              ├─► an embed to the Discord log channel
+              └─► db_event_logs / admin_events tables (visible in the panel)
 
-Web paneli (dashboard)
+Web panel (dashboard)
   │
   ├─► Discord OAuth ──► POST /api/auth/discord/callback (web/api/main.py:729)
-  │        └─► JWT access (15 dk) + refresh (7 gün); Discord token bellek kasasında (sid)
-  ├─► REST istekleri: config.js:25-34 Authorization: Bearer <kumiho_token>
+  │        └─► JWT access (15 min) + refresh (7 days); Discord token in the in-memory vault (sid)
+  ├─► REST requests: config.js:25-34 Authorization: Bearer <kumiho_token>
   │        └─► verify_token → verify_guild_access → verify_write/owner (web/api/main.py:290-358)
-  ├─► Yazma işlemleri DB tablolarına ──► bot bunları periyodik döngülerle uygular:
-  │        ├─► Commands/forms.py:590 web_actions_loop (5 sn)  — web form eylemleri
-  │        └─► Commands/leveling.py:949 rank_bg / webhook yaşam döngüsü
-  └─► Banner yükleme: tek kullanımlık upload_tokens (Commands/leveling.py:504 üretir,
-       web/api/main.py:2118 tüketir)
+  ├─► Write operations to DB tables ──► the bot applies them with periodic loops:
+  │        ├─► Commands/forms.py:590 web_actions_loop (5 sec)  — web form actions
+  │        └─► Commands/leveling.py:949 rank_bg / webhook lifecycle
+  └─► Banner upload: one-time upload_tokens (produced by Commands/leveling.py:504,
+       consumed by web/api/main.py:2118)
 ```
 
 ### 1.2 Startup flow (bot)
@@ -103,10 +103,10 @@ After the `on_ready` (`main.py:535`) reconnect guard (`_ready_done`), in the bac
 ```bash
 git clone https://github.com/mrKyrik/foxy-bot.git   # README.md:41-42
 cd foxy-bot
-python -m venv venv                                  # README.md:45 (Windows'ta venv\Scripts\activate)
-source venv/bin/activate                             # veya: venv\Scripts\activate
+python -m venv venv                                  # README.md:45 (on Windows, venv\Scripts\activate)
+source venv/bin/activate                             # or: venv\Scripts\activate
 pip install -r requirements.txt                      # README.md:49
-pip install -r requirements-dev.txt                  # yalnızca test için, STATE.md:69
+pip install -r requirements-dev.txt                  # for tests only, STATE.md:69
 ```
 
 Then create `.env` at the root according to the table in §3 (beware the example-file-name trap: the file at the root is `.example-env`).
@@ -124,7 +124,7 @@ Each has its own `package.json`; there is no single command from the root:
 
 ```bash
 cd web/dashboard && npm ci && npm run dev     # panel (scripts: package.json:6-11)
-cd web/landing   && npm ci && npm run dev     # landing (oxlint kullanır, eslint değil)
+cd web/landing   && npm ci && npm run dev     # landing (uses oxlint, not eslint)
 cd web/docs      && npm ci && npm run start   # Docusaurus (package.json:5-15)
 ```
 
@@ -268,7 +268,7 @@ Secret values are **not found** in this document and must not be.
 ### 6.2 Branch inventory (this checkout, `git branch -a` summary)
 
 - Main line: `main`, `fresh-main`, this task's branch `night/doc-isletme`.
-- Working-branch pattern: `night/<konu>` (e.g. `night/ci-gate`, `night/dashboard-inline-errors`, `night/webapi-error-leak-b`, `night/doc-bot-cekirdek`, `night/doc-veri-katmani`, `night/doc-web-api`, `night/doc-web-panel`, `night/doc-komutlar`) — night-shift work proceeds with this pattern of branch + short commit + report.
+- Working-branch pattern: `night/<topic>` (e.g. `night/ci-gate`, `night/dashboard-inline-errors`, `night/webapi-error-leak-b`, `night/doc-bot-cekirdek`, `night/doc-veri-katmani`, `night/doc-web-api`, `night/doc-web-panel`, `night/doc-komutlar`) — night-shift work proceeds with this pattern of branch + short commit + report.
 - Others: `feature/db`, `analyze-project-architecture-documentation`, `document-gemini-feature-commands`, and worktree branches (`kumiho/t_<id>-...`).
 - Note: the `night/health-check @ d101629` record in `STATE.md:3` is **not current** in this checkout (an old status note); branch facts must be taken from `git branch` output.
 

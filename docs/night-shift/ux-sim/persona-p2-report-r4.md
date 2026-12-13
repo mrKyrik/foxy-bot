@@ -53,7 +53,7 @@ for the first time as the server owner:
      yönetebilirsiniz." and the "✨ Hızlı Kurulum" button. The per-system closing
      is still there: "✅ Hızlı kurulum tamamlandı! Tüm emojili log kanalları
      başarıyla oluşturuldu ve tüm log şalterleri açıldı."
-  4. (Sub-step — new attempt) In the Level system I wanted "Seviye 10'da bir rol ver":
+  4. (Sub-step — new attempt) In the Level system I wanted "give a role at Level 10":
      the panel has the "🎁 Ödül Ekle" button and the command page has a happy-path
      example: "**Rol Ödülü Tanımlandı** - Seviye **10** ödülü <@&4003>
      olarak ayarlandı." But what happens if I pick a role above the bot's own role
@@ -92,7 +92,7 @@ for the first time as the server owner:
      "Mesaj Log" is obvious (reason: the description matches my job exactly).
   2. For the joining half I found the new sentence this round: "💌 Davet Log — Davet
      oluşturma/kullanma logları. Üyelerin katılımı (davetli veya davetsiz)
-     buraya yazılır". So the answer to "kim geldi" is now in Invite Log
+     buraya yazılır". So the answer to "who joined" is now in Invite Log
      and covers uninvited joining too — the half-answer in R3 is completed.
   3. On the command page the signature is now fully qualified: "`f.log mod channel`" —
      "f.log mod channel <state>" (in R3 it was truncated as "f.channel").
@@ -111,7 +111,7 @@ for the first time as the server owner:
      Choosing from the panel closes this gap
      but the command page alone is not enough.
 - **Where I got stuck:**
-  - I got stuck here (the remaining half): for "kimin çıktığı" the text still speaks
+  - I got stuck here (the remaining half): for "who left" the text still speaks
     only indirectly: "🎭 Rol Log — Kullanıcı rol alma/verme logları.
     Ayrılan üyenin rol dökümü buraya yazılır". That the departing member's role
     breakdown is written there implies the departure itself is also logged there,
@@ -125,7 +125,7 @@ for the first time as the server owner:
   I could pick the Message Log type and the `log text delete` switch from the text,
   there is a fully signed command-specific confirmation ("✅ Mod Log kanalı başarıyla …
   ayarlandı"), and this round it also explicitly says joining is in Invite Log;
-  but the "çıkış" half still rests on inference, so I do not say complete.
+  but the "leaving" half still rests on inference, so I do not say complete.
 - **Steps:** 5 (optimal: 4) — deviation: 1. **Wrong path: 0.**
 - **With 0 information: Partially** — missing information: which type a departure is written to
   (implication instead of an explicit sentence); the `<log_type>` token list.
@@ -144,20 +144,19 @@ for the first time as the server owner:
      "`yetki panel-ekle` - Belirli bir role veya üyeye web panel yetkisi
      tanımlar" ("f.yetki panel-ekle <hedef> <seviye>", the level values
      written in the slash use: "Okuma (Read)|Yazma/Düzenleme
-     (Write)"). The R2-variation sticking point "<seviye> yerine ne yazacağım"
+     (Write)"). The R2-variation sticking point "what will I write instead of <seviye>"
      is closed this round too, as in R3.
-  3. **I proceeded by guessing (same place):** I want to make my friend "sorumlu yapmak"
+  3. **I proceeded by guessing (same place):** I want to make my friend responsible
      but the surface still offers two separate paths: role
      authority per command (`rol-ekle`, a command name + role) and web-panel authority
      (`panel-ekle`, target + level). A search for "yardımcı yap"/"sorumlu yap"
-     has 0 hits; a ready "yardımcı/moderatör yap" choice and an explanation of "hangisi işinize
-     uyar" are still missing. Neither path's example result is on the page
+     has 0 hits; a ready "helper/moderator" choice and an explanation of "which suits your job" are still missing. Neither path's example result is on the page
      (only `yetki liste` has an example result: "🛡️ Özel Komut Yetkileri -
      `ban`: <@&4002>"), so I also cannot verify that the path I chose worked.
 - **Where I got stuck:** The text says "*Bir komutu kullanabilmesi için belirli bir
   role yetki verir*"; authority is given per command. I found no choice that gives authority
   for all moderation work at once; the text does not answer which path is
-  "sorumlu yapma".
+  "making someone responsible".
 - **Result: Partial** (R1: Partial → R2: Partial → R3: Partial → R4: Partial; same score,
   same narrow reason). Criterion: "Yetki/rol atama yüzeyine ulaştı, bir rol
   veya üye seçimi adımına geldi ve ne seçtiğini söyledi (kaydetme şart
@@ -165,8 +164,8 @@ for the first time as the server owner:
   could not verify its result, I cannot say complete.
 - **Steps:** 4 (optimal: 3) — deviation: 1. **Wrong path: 0** (there is hesitation,
   no wrong choice; proceeding by guessing is the Partial reason).
-- **With 0 information: Partially** — missing information: which of the two paths is "sorumlu
-  yapma"; the example result of both paths.
+- **With 0 information: Partially** — missing information: which of the two paths is "making someone
+  responsible"; the example result of both paths.
 
 ---
 
@@ -213,7 +212,7 @@ for the first time as the server owner:
   Moderatör Kontrol Paneli … Yıkıcı işlemler onay aşamasından geçer."),
   the action list ("Üye İşlemleri: At • Yasakla • … • Uyar"), confirmation + undo
   ("Onaylarsanız işlem sonrası **Geri Al** seçeneği sunulacak." and
-  "↩️ Geri Al"). The R2-variation blocker "Uyar butonu var, formu yok" is
+  "↩️ Geri Al"). The R2-variation blocker "the Warn button exists, the form does not" is
   closed (the "**Uyarı - alex** - Sebep — …" form is on the surface).
 - **Steps:** 5 (optimal: 4) — deviation: 1. **Wrong path: 0.**
 - **With 0 information: Yes.**
@@ -238,7 +237,7 @@ for the first time as the server owner:
 - **Where I got stuck:** I got stuck here: while the latency "ölçülemiyor", the status still being
   "🟢 Çevrimiçi" prevents me from telling the offline state apart —
   did the bot go down, or did it merely fail to measure the latency? I cannot tell. Also
-  an offline marker (🔴?) and "ne yapmalıyım / kime söylemeliyim" information
+  an offline marker (🔴?) and "what should I do / who should I tell" information
   never appear on the surface; the `f.about` example result also stayed neutral:
   "**🤖 Kumiho** - Sürüm ve sistem bilgisi gösterildi."
 - **Result: Partial** (for this variation; the P2-6 main task is Completed with the online evidence).
@@ -295,7 +294,7 @@ rerun this round.
    is not in the text, and neither path has an example result (P2-5).
 6. **In the offline case the status line is still online:** under the "- 🏓 Bot
    gecikmesi (canlı): `ölçülemiyor`"line, "- Durum:
-   🟢 Çevrimiçi"; there is no red marker / "ne yapmalı" information (P2-6 V2).
+   🟢 Çevrimiçi"; there is no red marker / "what to do" information (P2-6 V2).
 
 ## Code changes
 

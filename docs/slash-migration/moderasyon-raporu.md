@@ -37,7 +37,7 @@
 - **S4 Permission/autocomplete:** `@kumiho_check("owner")` and `@commands.bot_has_permissions(...)` preserved; `slowmode.seconds` autocomplete (`off`, `5`, `10`, `30`, `60`, `300` — the `night/slash-plan` §6.3 autocomplete requirement).
 - **S5 Option contract:** No `*args`, `Greedy`, or custom converters; all parameters conform to Discord types (`discord.Member`, `discord.TextChannel`, `discord.VoiceChannel`, `int`, `str`).
 - **S6 Response model:** `ctx.send` (routes to followup in an interaction); the ephemeral matrix conforms to §3.5 (error/confirm/panel/personal data → ephemeral).
-- **S7 Embed:** All handler responses come from the `core.embed` factories; footer `Kumiho • /<komut>`, automatic timestamp, bot avatar as thumbnail. Colors have a single source: five module-level palette constants (`#2ECC71`, `#E74C3C`, `#E67E22`, `#5865F2`, `#95A5A6`).
+- **S7 Embed:** All handler responses come from the `core.embed` factories; footer `Kumiho • /<command>`, automatic timestamp, bot avatar as thumbnail. Colors have a single source: five module-level palette constants (`#2ECC71`, `#E74C3C`, `#E67E22`, `#5865F2`, `#95A5A6`).
 - **S8 Prefix parity:** Names and aliases preserved: `slowmode` → `yavasmod`, `slow`; `warns` → `warnlist`; `modlogs` → `history`, `modlog`; `modpanel` → `mod_panel`. The panel button/modal/confirm flow and the `ModConfirmView._execute` call signatures are unchanged (`cog.purge(ctx, amount)`, `cog.softban(ctx, member, days=…, reason=…)`).
 - **S9 Tests:** `tests/test_slash_moderation.py` — 28 tests; full suite 187 passed.
 - **S10 Registration:** PLAN §4.2 rows 119–140 checked; this report added.

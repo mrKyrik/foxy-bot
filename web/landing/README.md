@@ -19,13 +19,13 @@ A high-performance, modern, and reactive landing page that introduces Kumiho Bot
 ```
 web/landing/src/
 ├── components/
-│   ├── Hero.jsx            # Bot avatarı, slogan, "Sunucuna Ekle" ve "Dokümantasyon" CTA butonları
-│   ├── Features.jsx        # Moderasyon, ekonomi, seviye, özel ses ve Oracle DB kartları
-│   ├── Stats.jsx           # Sunucu sayısı, toplam kullanıcı ve ping sayaçları
-│   ├── Preview.jsx         # Discord arayüzü ve bot komut embed canlandırmaları
-│   └── Footer.jsx          # GitHub linki, lisans, bot davet bağlantısı ve yasal bildirimler
-├── App.jsx                 # Ana düzenleyici bileşen
-└── index.css               # Evrensel tasarım değişkenleri ve renk paleti
+│   ├── Hero.jsx            # Bot avatar, slogan, "Sunucuna Ekle" and "Dokümantasyon" CTA buttons
+│   ├── Features.jsx        # Moderation, economy, leveling, private voice, and Oracle DB cards
+│   ├── Stats.jsx           # Server count, total users, and ping counters
+│   ├── Preview.jsx         # Discord interface and bot command embed simulations
+│   └── Footer.jsx          # GitHub link, license, bot invite link, and legal notices
+├── App.jsx                 # Main root component
+└── index.css               # Universal design variables and color palette
 ```
 
 ---
