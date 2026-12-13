@@ -4521,3 +4521,5 @@ this log.
 - EMU-R6-P1 N5-step12-raw-reaction-probe: driver probe beyond persona UI: POST act type=reaction on bot message m6 to test whether any reaction surface exists in the protocol at all -> see terminal output in transcript notes
 
 - EMU-R6-P1 N2-step13-create-B: fresh session for spelling variants so each typo outcome is attributable -> session B created, initial state read via acts below
+
+- EMU-R6-P1 N2-step14-F.HELP: N2: I type the command in ALL CAPS as people often do (F.HELP) -> 1 new message(s), first bot reply id=m1
