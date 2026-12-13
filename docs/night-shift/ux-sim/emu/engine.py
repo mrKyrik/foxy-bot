@@ -561,7 +561,15 @@ def _bind_entries(entries, message_id):
         entry["message_id"] = message_id
 
 
-def _embed_dict(session: Session, embed, view, attach_controls=False):
+def _embed_dict(session: Session, embed, view, attach_controls=False,
+                ephemeral=False):
+    """Render one embed to its STATE dict.
+
+    ``ephemeral`` mirrors the output-level flag (interaction response
+    visibility): an ephemeral reply's embed carries ``ephemeral: true``
+    in STATE alongside the message-level marker, so a reader scanning
+    embeds alone can tell a user-only reply from a public panel (H7).
+    """
     buttons, selects, entries = [], [], []
     if attach_controls:
         buttons, selects, entries = _view_controls(session, view)
@@ -576,6 +584,7 @@ def _embed_dict(session: Session, embed, view, attach_controls=False):
         "footer": footer or "",
         "buttons": buttons,
         "selects": selects,
+        "ephemeral": bool(ephemeral),
     }, entries
 
 
@@ -649,6 +658,7 @@ def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
                 "description": "",
                 "fields": fields, "footer": "",
                 "buttons": [], "selects": [],
+                "ephemeral": False,
             }]
             msg = _bot_message(session, "modal", embeds)
             session.messages.append(msg)
@@ -663,12 +673,14 @@ def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
             if emb is None:
                 continue
             emb_dict, emb_entries = _embed_dict(
-                session, emb, view, attach_controls=(i == 0))
+                session, emb, view, attach_controls=(i == 0),
+                ephemeral=bool(out.get("ephemeral")))
             embeds.append(emb_dict)
             entries.extend(emb_entries)
         if not embeds:
             emb_dict, emb_entries = _embed_dict(
-                session, _empty_embed(), view, attach_controls=True)
+                session, _empty_embed(), view, attach_controls=True,
+                ephemeral=bool(out.get("ephemeral")))
             embeds = [emb_dict]
             entries.extend(emb_entries)
             if out.get("content"):
@@ -678,7 +690,7 @@ def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
                 # render pixels, but the attachment must be visible in
                 # STATE instead of a blank message.
                 fname = getattr(out["file"], "filename", None) or "file"
-                embeds[0]["description"] = f"[dosya eklentisi: {fname}]"
+                embeds[0]["description"] = f"[attachment: {fname}]"
         elif out.get("content") and not any(e["description"] for e in embeds):
             embeds[0]["description"] = str(out["content"])
 

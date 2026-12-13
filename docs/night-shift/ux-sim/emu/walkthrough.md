@@ -83,3 +83,9 @@ contain Turkish characters. The mock server was shut down after verification; no
 - N17 step: empty-bag use gave a clear `Not in Inventory`; earned via daily+work, bought `scratch_card` (200), `inventory use scratch_card` consumed it (blank result) and the bag emptied — use flow works end-to-end.
 - N18 step: as p5, `f.suggest <text>` failed with Suggestion Channel Not Set; bare `f.suggest` opened the admin setup panel to a non-admin, but select/save were rejected (permission) — panel visibility leaks past the role gate.
 - N18 step: owner panel Save set #genel, but `suggest send` then produced `Suggestion #None` + "could not be sent"; approve #1 = Not Found. Voting is reaction-only (no buttons in STATE, no reaction act in protocol), so vote + status-change notice are unreachable in emu.
+
+## FIX-R6-HB step 1 (H7, surface honesty) — 2026-12-13
+- Impact scan (pre-change): `_embed_dict` has exactly two callers, both in `_outputs_to_messages` (engine.py); no exact-equality asserts on embed dicts exist in tests; the Turkish `[dosya eklentisi: ...]` placeholder appears only in historical persona reports/transcripts (not live code) plus one rank assert in `tests/test_ux_emulator.py` (updated to the new placeholder).
+- `_embed_dict` gained an `ephemeral` parameter; both call sites pass the output-level flag, and every STATE embed now carries `ephemeral: true/false` (modal placeholder embeds carry `false`). The message-level `ephemeral: true` marker is unchanged.
+- File-only sends now render `[attachment: {name}]` instead of the Turkish `[dosya eklentisi: {name}]`, so DE/FR/EN sessions no longer leak Turkish harness text.
+- Pins: `tests/test_emu_r6_hb.py` (3 tests: ephemeral embed+message, public embed `false`, neutral placeholder) — passed.
