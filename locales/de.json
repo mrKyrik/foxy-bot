@@ -1874,6 +1874,8 @@
       "field_level": "Level",
       "field_rank": "Rang",
       "field_xp": "XP-Fortschritt",
+      "param_member": "Mitglied, dessen Levelkarte angezeigt wird (leer = du)",
+      "usage_line": "{prefix}rank [@Mitglied]",
       "xp_value": "`{xp} / {needed} XP`"
     },
     "rank_bg": {
