@@ -3773,6 +3773,7 @@ Please select the system you want to configure from the menu below.
   - 💬 Forum Systems — Server forum setup
   - 🎉 Giveaway System — Giveaway manager settings
   - 🌐 Dil / Language — Sunucu varsayılan dili / Server default language
+  - 👋 Welcome — New member welcome text and channel
 
 ### Economy panel entry
 **ℹ️ Economy Panel**
