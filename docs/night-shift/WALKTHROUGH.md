@@ -4610,3 +4610,5 @@ this log.
 
 - [FIX-R6-P9 step 4] Snapshot regen: `tests/test_ux_surface_snapshot.py` passed (20 passed) and regenerated `SURFACE-tr/en/de.md`; the diff is exactly 9 added lines (the three new tour fields per locale), nothing else. The regenerated files are committed with this step so the snapshots match the tour again.
 
+- [FIX-R6-P9 step 5] Finish gate: full suite `pytest -q` = 1827 passed, 7 skipped, 627 subtests passed, no new failures (includes the 20 snapshot-generator tests and the 99 related onboarding/i18n tests from step 3); `compileall` on `core/onboarding.py` and the new test file OK; post-change scan: working tree clean, branch diff vs main is only the 3 tour entries, 12 new locale keys (3 keys x 4 locales, manager key-merges at integration), the new test file, the 9-line snapshot regen and these walkthrough entries. No push.
+
