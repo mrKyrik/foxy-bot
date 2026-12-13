@@ -258,6 +258,7 @@ class Database:
             if ensure_schema:
                 await self._ensure_channel_cache_columns()
                 await self._ensure_i18n_tables()
+                await self._ensure_welcome_settings()
         except Exception as e:
             self.pool = None
             self._pool_open = False
@@ -316,6 +317,68 @@ class Database:
                     pass
                 else:
                     log.error("%s table could not be created: %s", table, e)
+
+    async def _ensure_welcome_settings(self) -> None:
+        """Create the per-guild welcome settings table when missing.
+
+        Idempotent, copies ``_ensure_i18n_tables``: CREATE TABLE is
+        attempted and ORA-00955 ("name already used") swallowed; any
+        other error is logged and never raised -- a missing table must
+        not block startup (welcome flow falls back to the fixed text /
+        automatic channel). This runs only from ``connect()``; no
+        schema change is applied to a live DB by hand here.
+        """
+        ddl = (
+            "CREATE TABLE welcome_settings "
+            "(guild_id VARCHAR2(20) PRIMARY KEY, "
+            "welcome_channel_id VARCHAR2(20) NULL, "
+            "welcome_message VARCHAR2(1000) NULL, "
+            "updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL)"
+        )
+        try:
+            await self.execute(ddl)
+            log.info("welcome_settings table created by _ensure_welcome_settings.")
+        except Exception as e:
+            msg = str(e)
+            if "00955" in msg or "already exists" in msg.lower():
+                pass
+            else:
+                log.error("welcome_settings table could not be created: %s", e)
+
+    async def get_welcome_settings(self, guild_id) -> tuple[str | None, str | None] | None:
+        """Return ``(welcome_channel_id, welcome_message)`` or None if unset."""
+        row = await self.fetchone(
+            "SELECT welcome_channel_id, welcome_message FROM welcome_settings WHERE guild_id = ?",
+            str(guild_id),
+        )
+        if row is None:
+            return None
+        try:
+            channel_id = row["welcome_channel_id"]
+            message = row["welcome_message"]
+        except (KeyError, IndexError, TypeError):
+            channel_id = row[0]
+            message = row[1]
+        return (
+            str(channel_id) if channel_id is not None else None,
+            str(message) if message is not None else None,
+        )
+
+    async def set_welcome_settings(self, guild_id, channel_id=None, message=None) -> None:
+        """Upsert a guild's welcome settings (INSERT OR REPLACE -> MERGE).
+
+        Empty/blank values are stored as NULL, which the welcome flow
+        treats exactly like "no setting" (fixed text / automatic channel).
+        """
+        channel_value = str(channel_id) if channel_id not in (None, "") else None
+        text = str(message).strip() if message is not None else ""
+        message_value = text if text else None
+        await self.execute(
+            "INSERT OR REPLACE INTO welcome_settings "
+            "(guild_id, welcome_channel_id, welcome_message, updated_at) "
+            "VALUES (?, ?, ?, SYSTIMESTAMP)",
+            str(guild_id), channel_value, message_value,
+        )
 
     # ------------------------------------------------------------------
     # Locale preference accessors (i18n_store is the caching layer above)
