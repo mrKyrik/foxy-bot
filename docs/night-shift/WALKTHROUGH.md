@@ -4171,3 +4171,10 @@ this log.
 - Action 9 `f.modpanel` (Y4): R1's denial for p2 is gone — "Moderatör Kontrol Paneli" opened directly for the server-owner persona (HE-1 owner seed fixed; Y4 unauthorized denial can no longer be reproduced with p2 in-guild, which is correct owner behaviour). All member/channel buttons enabled.
 - Action 10 `f.modpanel` in DM (channel_id=dm): single "❌ Yetki reddedildi" embed in DM, no spam, no double error (R1 DM-spam friction not reproduced here).
 - Action 11 button helpbutton:_help_button: ephemeral "**Örnek kullanım:** f.modpanel" reply (ephemeral:true in STATE) — HE-2 ephemeral does not overwrite the main panel message.
+- Action 12 `f.help ticket`: description now Turkish in TR session ("Destek bileti kurulum panelini açar." — R1 English-in-TR fixed); subcommands add/remove/setup listed, setup described as sending the panel to this channel.
+- Action 13 `f.ticket`: setup panel opened; category/log/role selects now POPULATED (R1 empty-option friction fixed); Save disabled initially as panel text states.
+- Actions 14-16 selects ticketsetup:0=2004, :1=2003, :2=4004 (Destek): Save stays disabled after 1st/2nd, enables after 3rd — matches panel guidance.
+- Action 17 button ticketsetup:save_setup: "✅ Özel kurulum tamamlandı!" with Kategori <#2004> / Log Kanalı <#2003> / Yetkili Rolü <@&4004> (no R1 permission stub).
+- Action 18 `f.ticket setup`: now really sends panel (R1 reopen-only bug fixed): "🎟️ Destek Merkezi" message with open_ticket_btn + confirmation "✅ Destek Paneli Gönderildi / Panel <#2001> kanalına gönderildi".
+- Action 19 button open_ticket_btn ("Ticket Aç"): NO visible reply/modal; transcript act error KeyError('ticket_counter'). Persona-visible silent drop — ticket cannot be opened, so wait/close steps unreachable in this run.
+- Action 20 `f.ticket` reopen, Action 21 ticketsetup:quick_setup: again no visible reply; transcript AttributeError FakeGuild.create_category (same emulator fake gap as Y3 quick setup). Permission stub gone, crash is silent to the persona.
