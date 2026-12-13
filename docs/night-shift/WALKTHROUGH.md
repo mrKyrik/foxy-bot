@@ -2784,3 +2784,9 @@ VERIFY PASS
 - Erken bitiş KARARI: **YOK** — A sev1=0, A sev2=3 (E3-1 alt-komut imza kırpılması `main.py` DefaultHelpCommand bayrağı, canlı bot nesnesiyle repro; E3-2 `rage set` bare `cmd.set.help` çakışması; E3-3 ödül rolünde hiyerarşi denetimi yok + sessiz grant hatası). FIXLIST-R3 (F1/F2/F3 sev2 + F4 sev3 demet + Harness v4 C listesi) raporda. Push yok.
 
 
+
+## 2026-12-13 UX-R3FIX3 rol hiyerarşisi denetimi leveling ödül kaydı (t_1f4f7875, F3-R3/E3-3)
+- İlk adım: `git merge main` — STATE.md çakışması iki taraf korunarak (union, marker temizliği) çözüldü, merge commit 2b97bb6. EVALUATION-R3 burada: `docs/night-shift/ux-sim/EVALUATION-R3.md` F3-R3.
+- Etki analizi (öncesi): İki kayıt yolu doğrulandı — komut `level_reward_add` (`Commands/leveling.py:904-933`, INSERT öncesi yalnız level None/negatif kontrolü) ve modal `RankRewardModal.on_submit` (`:1651-1681`, INSERT `_do_confirm` içinde :1668; onay embed'i öncesi denetim yok). `top_role` denetimi dosyada 0. Grant yolu `add_xp` içinde (`:736-746`): `member.add_roles` hatası yalnız `log.warning(... exc_info=True)` (t_e6f85f25 ile eklenmiş, `tests/test_level_reward_role_log.py` pinli) — kullanıcıya bildirim yok; `target_channel`/`fallback_channel` o kapsamda mevcut.
+- Repo deseni: `Commands/administration/moderation.py:266` bot hiyerarşi kontrolü `ctx.guild.me.top_role.position <= hedef.position` engeller; economy perk yolu da `role.position < ctx.guild.me.top_role.position` koşulunu kullanır. Aynı eşik kullanılacak: rol konumu >= bot top_role konumu ise bot veremez.
+- Kapsam: yalnız `Commands/leveling.py` + `locales/{tr,en,de}.json`. Yeni helper tek noktadan (`_role_above_bot`) iki kayıt yoluna bağlanacak; grant hata yoluna mevcut `log.warning` korunarak kullanıcıya görünür bildirim eklenecek (çift yol yok). `guild.me/top_role` yoksa (fixture) denetim bloklamaz (bilinmeyen hiyerarşi kayıt engellemez).
