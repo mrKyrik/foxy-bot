@@ -7,7 +7,7 @@
 
 ## Think-aloud diary (summary)
 
-- THINK-0/1: "Botu hiç tanımıyorum... ekranda ne var göreceğim." The session opened on a blank screen; a hint note told me to try `f.help, f.tur, f.ping, f.modpanel`. I typed `f.help` first.
+- THINK-0/1: "I don't know the bot at all... I'll see what's on screen." The session opened on a blank screen; a hint note told me to try `f.help, f.tur, f.ping, f.modpanel`. I typed `f.help` first.
 - THINK-2/3: Help opened in English. For setup/language settings I chose the `Management & Settings` category, and when no language command was visible on the page I moved to page 2 with Next.
 - THINK-4: On page 2 I saw the `f.[language|dil]` line; for P4-1 I typed it as-is.
 - THINK-5/6: For the P4-2 setup I did not guess the command name; using help's own hint I queried `f.help setup` and ran the returned `f.setup` command.
@@ -37,7 +37,7 @@
 
 The Help button on the error only returned "**Example usage:** `f.setup`"; there was also no setup category in the tour (`f.tur` categories: General/Fun/Economy/Leveling/Tickets/Moderation), and no setup explanation appeared under General.
 
-- Sticking point: the `f.setup` permission error blocked the panel completely; the setup steps were never seen in this session (so "her adım İngilizce mi" could not be verified — the error text itself was in English).
+- Sticking point: the `f.setup` permission error blocked the panel completely; the setup steps were never seen in this session (so "is every step in English" could not be verified — the error text itself was in English).
 - Would it work with 0 knowledge? **No.** The command was found with `f.help setup` but the permission wall could not be passed; it was not possible for the zero-knowledge admin persona to complete setup in this emulator.
 
 ### P4-3 Find help in English — Completed

@@ -46,7 +46,7 @@
 - Second send (act 21, `f.pay alex 5`): sent, "Kalan = `668`". Immediate retry (act 22): "⏳ Biraz bekleyin — Bu komutu tekrar kullanabilmek için **1 saniye** beklemelisiniz." In R3 the same embed claimed "5 saniye" and stayed stuck for ~180 virtual seconds across 17 retries; now the countdown is honest and decreasing (FIX-R3-H2 virtual clock), and the blocked attempt moved nothing (acts 23–24 re-read 668 / 30).
 - Slash form (act 25, `/pay alex 10`): sent, "Kalan = `658`".
 - Final state (acts 26–27): sender **658** = 698 − 25 − 5 − 10; recipient alex **40** = 0 + 25 + 5 + 10. Money is conserved exactly; every transfer is mirrored by a wallet read on both sides.
-- NE OLMASINI BEKLERDIM: for `-5`, a message naming the amount field ("miktar sıfırdan büyük olmalı") — delivered verbatim; for the correct form, a sent-confirmation naming recipient, amount, and my remaining balance — delivered ("<@1003> üyesine 25 coin gönderdiniz. Kalan = 673"); a cooldown embed whose stated wait is the wait that clears it — delivered (1 saniye, decreasing, and the next send after the window succeeds). G4 needs nothing further.
+- WHAT I WOULD HAVE EXPECTED: for `-5`, a message naming the amount field ("miktar sıfırdan büyük olmalı") — delivered verbatim; for the correct form, a sent-confirmation naming recipient, amount, and my remaining balance — delivered ("<@1003> üyesine 25 coin gönderdiniz. Kalan = 673"); a cooldown embed whose stated wait is the wait that clears it — delivered (1 second, decreasing, and the next send after the window succeeds). G4 needs nothing further.
 
 ### G15 Viewing someone else's wallet — PASSES for the bare-name form; mention form still does not resolve
 
@@ -54,12 +54,12 @@
 - Bare name, self (act 11): `f.wallet etkinlik` renders the same 698 balance as bare `f.wallet`.
 - Unknown name (act 8): `f.wallet uye` → clean "❌ Üye bulunamadı … Kullanıcıyı @etiket ile seçmeyi deneyin." with example usage — a precise not-found, not a crash (R3: generic crash).
 - Mention form (act 9): `f.wallet <@1006>` — the exact mention id the bot itself printed in my wallet embed three acts earlier — still returns "Üye bulunamadı". So the one spelling the error message recommends ("@etiket ile seçmeyi deneyin") and the one identifier STATE supplies do not resolve, while a bare display name does. A zero-knowledge user who copies `<@1006>` from the wallet embed cannot complete G15 that way; they must guess/know the display name. STATE does not enumerate members, so alex's name was not discoverable from STATE alone (acts 10/16 leaderboard attempts to find members also failed — see incidental finding).
-- NE OLMASINI BEKLERDIM: `f.wallet <uye>` renders that member's balance (delivered for bare names: alex 0→40 across the run); the mention/id form the bot itself prints (`<@1006>`) resolves to the same member (NOT delivered — clean not-found); an unknown name gets a precise not-found naming the member field (delivered). G15 passes by name; the mention spelling remains a dead end with an honest error.
+- WHAT I WOULD HAVE EXPECTED: `f.wallet <uye>` renders that member's balance (delivered for bare names: alex 0→40 across the run); the mention/id form the bot itself prints (`<@1006>`) resolves to the same member (NOT delivered — clean not-found); an unknown name gets a precise not-found naming the member field (delivered). G15 passes by name; the mention spelling remains a dead end with an honest error.
 
 ### Incidental finding — `wallet leaderboard` still generic-crashes (both forms)
 
 - `f.wallet leaderboard` (act 10, prefix) and `/wallet leaderboard` (act 16, slash) both return "❌ Bir şeyler ters gitti", even though `f.help wallet leaderboard` (act 14) documents the syntax `f.wallet [leaderboard|lb|richest]`. The token is apparently consumed as a member argument (or the subcommand dispatch fails) instead of reaching the leaderboard. Recorded as observed; not part of G4/G15 acceptance, but it is also the only discovery surface for other members' names/balances, so its failure is why the recipient name had to be known rather than discovered.
-- NE OLMASINI BEKLERDIM: the documented `f.wallet leaderboard` lists the server's richest members (which would also make G15's target discoverable); delivered instead: generic crash in both spellings.
+- WHAT I WOULD HAVE EXPECTED: the documented `f.wallet leaderboard` lists the server's richest members (which would also make G15's target discoverable); delivered instead: generic crash in both spellings.
 
 ## Cross-cutting R3→R4 verification
 
