@@ -1,202 +1,199 @@
-# UX-EVAL-R3 — Tur 3 doğrulama + erken-bitiş kararı + FIXLIST-R3
+# UX-EVAL-R3 — Round 3 verification + early-end decision + FIXLIST-R3
 
-Görev: 5 persona R3 raporunu (`persona-p1..p5-report-r3.md`) ve R2 fix turunu
-(F1-R2..F6-R2 + Harness v3) kaynak kodla doğrulamak; **ürün kodu değiştirilmedi**
-(bu dosya + WALKTHROUGH satırı dışında dokunma yok). Önce `git merge main`
-yapıldı (STATE.md çakışması iki taraf korunarak çözüldü).
+Task: verify the 5 persona R3 reports (`persona-p1..p5-report-r3.md`) and the R2 fix round
+(F1-R2..F6-R2 + Harness v3) against the source code; **no product code was changed**
+(no touching beyond this file + the WALKTHROUGH line). `git merge main` was done first
+(the STATE.md conflict was resolved preserving both sides).
 
-Sınıflar: **A** = gerçek kusur · **B** = persona yanılgısı (yüzey doğru/dürüst) ·
-**C** = snapshot artefaktı (harness fixture/render eksikliği; ürün kusuru değil).
-Şiddet: **1** bloklar · **2** sürttürür/yanıltır (iş tamamlanamaz ya da yanlış
-anlaşılır) · **3** kozmetik.
+Classes: **A** = real defect · **B** = persona misconception (surface is correct/honest) ·
+**C** = snapshot artifact (harness fixture/render gap; not a product defect).
+Severity: **1** blocks · **2** chafes/misleads (the job cannot be completed or is misunderstood) ·
+**3** cosmetic.
 
-## ERKEN BİTİŞ KARARI (önce sonuç)
+## EARLY-END DECISION (result first)
 
-**Kriter karşılanmadı — erken bitiş YOK.** A-sınıfı: **sev-1 = 0, sev-2 = 3**
-(E3-1 alt-komut imza kırpılması, E3-2 `rage set` yanlış özeti, E3-3 rol
-hiyerarşisi denetimi yokluğu + sessiz grant hatası). Kriter "sev-1 = 0 VE
-sev-2 = 0" olduğundan döngü kapanmaz; FIXLIST-R3'ün F1/F2/F3 sev-2 kartları
-koşulup snapshot v4 ile yalnız etkilenen görevlerin kısa tekrar koşusu önerilir.
-Zaman kapısı (14 Ara 12:00 ship) ayrıca durur; bu karar kalite kriteriyle ilgilidir.
+**The criterion is not met — NO early end.** Class A: **sev-1 = 0, sev-2 = 3**
+(E3-1 subcommand signature trimming, E3-2 wrong `rage set` summary, E3-3 missing role
+hierarchy check + silent grant error). Since the criterion is "sev-1 = 0 AND
+sev-2 = 0", the loop does not close; it is recommended to run FIXLIST-R3's F1/F2/F3 sev-2 cards
+and then a short re-run of only the affected tasks with snapshot v4.
+The time gate (14 Dec 12:00 ship) also stands separately; this decision concerns the quality criterion.
 
-R2 fix'leri büyük ölçüde gerçek: F1/F3/F4/F5/F6 ürün kodunda **DUZELDI**, F2
-**KISMEN** (E3-6). Puan sıçramalarının (P3 9/14→13/14, P5 %43→%93, P4 4/8→7/8,
-P1 9/14→12/14) nedeni kodla doğrulandı; kalan tavan artık fixture yanlışları
-değil, dar bir grup gerçek yardım-yüzeyi kusuru + C-sınıfı fixture boşlukları.
+The R2 fixes are largely real: F1/F3/F4/F5/F6 are **FIXED** in product code, F2
+**PARTIAL** (E3-6). The cause of the score jumps (P3 9/14→13/14, P5 %43→%93, P4 4/8→7/8,
+P1 9/14→12/14) was verified in code; the remaining ceiling is no longer fixture errors
+but a narrow group of real help-surface defects + C-class fixture gaps.
 
-## SAYISAL ÖZET
+## NUMERICAL SUMMARY
 
-- SURFACE-tr/en'de "Açıklama yok."/"No description." = **0** (F1-R2 teyidi).
-- "işlemi uygulandı ve #mod-log kanalına kaydedildi" şablonu = **0** (E2-7 gitti);
-  yerine nötr "`{cmd}` çalıştırıldı; sonuç gösterildi" = 82 (tr) / 83 (en).
-- "Örnek sonuç (statik fixture)" = **151** satır (tam-ad eşlemeli).
-- `cmd.*.help` anahtarı TR=EN=DE **207'şer**, log/db alt kümesi 68 (iki dal birden);
-  TR değeri EN ile birebir aynı olan `cmd.*.help` = **0**.
-- İmza kırpılması: SURFACE-en'de `f.channel` imzası 3, `f.set` 2 sayfada tek başına
-  (E3-1); kök neden canlı bot nesnesiyle repro edildi (aşağıda).
-- R3 puanları: P1 12/14 (R1 8, R2 9) · P2 tekrar seti 7/10 (R2 5/10; toplam tablo
-  rapor kuyruğu kesik olduğu için kısmen doğrulanamıyor, §5) · P3 13/14 (R1 8, R2 9;
-  tekrar seti 4/10→5/10→**9/10**) · P4 tekrar seti 7/8 (R1 3/8, R2 4/8) · P5 13/14
+- In SURFACE-tr/en, "Açıklama yok."/"No description." = **0** (F1-R2 confirmation).
+- The "işlemi uygulandı ve #mod-log kanalına kaydedildi" template = **0** (E2-7 gone);
+  instead the neutral "`{cmd}` çalıştırıldı; sonuç gösterildi" = 82 (tr) / 83 (en).
+- "Örnek sonuç (statik fixture)" = **151** lines (full-name matched).
+- `cmd.*.help` keys TR=EN=DE **207 each**, the log/db subset 68 (both branches);
+  `cmd.*.help` whose TR value is identical to EN = **0**.
+- Signature trimming: in SURFACE-en the `f.channel` signature appears alone on 3 pages, `f.set` on 2 pages
+  (E3-1); the root cause was reproduced with a live bot object (below).
+- R3 scores: P1 12/14 (R1 8, R2 9) · P2 repeat set 7/10 (R2 5/10; the total table
+  cannot be fully verified because the report tail is truncated, §5) · P3 13/14 (R1 8, R2 9;
+  repeat set 4/10→5/10→**9/10**) · P4 repeat set 7/8 (R1 3/8, R2 4/8) · P5 13/14
   (R1/R2 6/14).
 
 ---
 
-## 1) R2 FIX REGRESYONU (F1-R2..F6-R2)
+## 1) R2 FIX REGRESSION (F1-R2..F6-R2)
 
-| Madde | Durum | Kanıt (dosya:satır) |
+| Item | Status | Evidence (file:line) |
 |---|---|---|
-| F1-R2 log/db açıklamaları | **DUZELDI** | `cmd.log-*.help` + `cmd.db-*.help` üç dilde mevcut (örn. `cmd.log-mod-channel.help`, `cmd.db-voice-join.help`, `cmd.log-warn.help` — TR/EN/DE). Grandparent çözümü doğru: `main.py:112-124` `_cmd_grandparent_name`, aday üretimi `main.py:127-141` önce `cmd.{grandparent}-{parent}-{name}.help`, sonra parent'lı (`.`/`-`), en son bare — `log warn` artık bare `cmd.warn.help`'e düşmüyor (ayrı `cmd.log-warn.help` var). SURFACE-tr/en "Açıklama yok." = 0. Kalıntı bare-fallback riski E3-2'de (`rage set`). |
-| F2-R2 giriş/çıkış log etiketi | **KISMEN** | Rol tarafı tam: `setup.log.opt_role_desc` = "Kullanıcı rol alma/verme logları. Ayrılan üyenin rol dökümü buraya yazılır" (`locales/tr.json:1501`). Davet tarafı dar: `setup.log.opt_invite_desc` = "…Üyelerin davetle katılımı buraya yazılır" (`tr.json:1497`) — oysa **tüm** katılımlar (davet bulunamasa bile) aynı invite kanalına yazılır (`Events/invites.py:129-149`, `else` dalı `joined_no_invite_text` loglar ama embed'i yine `log_channel`'a gönderir). Davetsiz katılım etiketsiz kaldı → E3-6. |
-| F3-R2 kategori haritası | **DUZELDI** | `main.py:85` `"Destek ve İletişim": "help.category_destek"`; anahtar `tr.json:576` / en / de. EN yüzeyde "Destek ve İletişim" = 0, "Support & Contact" = 6. **Parite testi var**: `tests/test_i18n_surfaces.py:255-272` tüm cog `category` literallerinin haritada olduğunu + her harita anahtarının 3 dilde çözündüğünü pinler; destek testi `:245-253`. |
-| F4-R2 setup Karşılama durumu | **DUZELDI** | `_SYSTEM_STATUS_ORDER`'a `welcome` eklendi (`Commands/administration/setup.py:2010`); `_fetch_system_status` `welcome_settings` satırından predicate üretiyor (`setup.py:2178-2180`). Durum özeti 11/11 (P2-1/P4-2 teyidi). |
-| F5-R2 küçük demet | **DUZELDI** (ürün; fixture bayatlığı E3-12) | (a) Ticket gövde buton adı güncel etikete çekildi: `ticket.setup_description` (tr/en "…**Destek Paneli Gönder**/**Send Support Panel**…") = `setup.ticket.send_panel_btn` (`tr.json:1615`, basan yer `setup.py:575`). (b) `special_role_required` ipucu cümlesi aldı (`tr.json:28`). (c) Cooldown çifte `**`: `duration_seconds` artık `{count} saniye` (`tr.json:128`), tek kalınlık `cooldown_body` sarmalından. (d) `leveling.rank.usage_line` TR = `{prefix}rank [@member]` (`tr.json:1778`). (e) Kalan XP: ürün kodu hesaplıyor (`Commands/leveling.py:854` `remaining=max(needed-xp,0)`; `xp_value` `tr.json:1779` "…{remaining} kaldı") — **ama statik rank fixture'ı bayat** → E3-12/C. (f) Setup voice embed alanları: `setup.py:2548-2556` hızlı/mevcut alanları gömüyor. |
-| F6-R2 süre-dili + syntax legend | **DUZELDI** (bir fazlalık ile → E3-9) | `cmd.timeout.help` = "…Panel: `1d2h30m` bileşik · Komut: yalnız dakika." (tr, 3 dil); `mod.usage_timeout_desc` aynı cümle. Legend: `help.syntax_legend` (`tr.json:567`) + canlı yardım basıyor (`main.py:542`). Kalıntı: legend "boş bırakınca panel açılır" derken `/pay` ve `/market buy` boşta **hata** embed'i veriyor (`economy.py:2492-2502`, `:1416-1424`) → E3-9/sev3. |
+| F1-R2 log/db descriptions | **FIXED** | `cmd.log-*.help` + `cmd.db-*.help` exist in all three languages (e.g. `cmd.log-mod-channel.help`, `cmd.db-voice-join.help`, `cmd.log-warn.help` — TR/EN/DE). The grandparent resolution is correct: `main.py:112-124` `_cmd_grandparent_name`, candidate generation `main.py:127-141` first `cmd.{grandparent}-{parent}-{name}.help`, then parented (`.`/`-`), last bare — `log warn` no longer falls to bare `cmd.warn.help` (a separate `cmd.log-warn.help` exists). SURFACE-tr/en "Açıklama yok." = 0. Residual bare-fallback risk in E3-2 (`rage set`). |
+| F2-R2 entrance/exit log label | **PARTIAL** | The role side is complete: `setup.log.opt_role_desc` = "Kullanıcı rol alma/verme logları. Ayrılan üyenin rol dökümü buraya yazılır" (`locales/tr.json:1501`). The invite side is narrow: `setup.log.opt_invite_desc` = "…Üyelerin davetle katılımı buraya yazılır" (`tr.json:1497`) — yet **all** joins (even when no invite is found) are written to the same invite channel (`Events/invites.py:129-149`, the `else` branch logs `joined_no_invite_text` but still sends the embed to `log_channel`). Joining without an invite stayed unlabeled → E3-6. |
+| F3-R2 category map | **FIXED** | `main.py:85` `"Destek ve İletişim": "help.category_destek"`; key `tr.json:576` / en / de. In the EN surface "Destek ve İletişim" = 0, "Support & Contact" = 6. **Parity test exists**: `tests/test_i18n_surfaces.py:255-272` pins that all cog `category` literals are in the map + that every map key resolves in 3 languages; support test `:245-253`. |
+| F4-R2 setup Welcome status | **FIXED** | `welcome` was added to `_SYSTEM_STATUS_ORDER` (`Commands/administration/setup.py:2010`); `_fetch_system_status` produces a predicate from the `welcome_settings` row (`setup.py:2178-2180`). Status summary 11/11 (P2-1/P4-2 confirmation). |
+| F5-R2 small bundle | **FIXED** (product; fixture staleness E3-12) | (a) The ticket body button name was pulled to the current label: `ticket.setup_description` (tr/en "…**Destek Paneli Gönder**/**Send Support Panel**…") = `setup.ticket.send_panel_btn` (`tr.json:1615`, printing site `setup.py:575`). (b) `special_role_required` gained a hint sentence (`tr.json:28`). (c) Cooldown double `**`: `duration_seconds` is now `{count} saniye` (`tr.json:128`), the single bolding comes from the `cooldown_body` wrapping. (d) `leveling.rank.usage_line` TR = `{prefix}rank [@member]` (`tr.json:1778`). (e) Remaining XP: the product code computes it (`Commands/leveling.py:854` `remaining=max(needed-xp,0)`; `xp_value` `tr.json:1779` "…{remaining} kaldı") — **but the static rank fixture is stale** → E3-12/C. (f) Setup voice embed fields: `setup.py:2548-2556` embeds the quick/current fields. |
+| F6-R2 duration language + syntax legend | **FIXED** (with one excess → E3-9) | `cmd.timeout.help` = "…Panel: `1d2h30m` bileşik · Komut: yalnız dakika." (tr, 3 languages); `mod.usage_timeout_desc` is the same sentence. Legend: `help.syntax_legend` (`tr.json:567`) + the live help prints it (`main.py:542`). Residual: while the legend says "boş bırakınca panel açılır", `/pay` and `/market buy` with no arguments give an **error** embed (`economy.py:2492-2502`, `:1416-1424`) → E3-9/sev3. |
 
-Özet: **DUZELDI 5 · KISMEN 1 (F2-R2).**
+Summary: **FIXED 5 · PARTIAL 1 (F2-R2).**
 
 ---
 
-## 2) HARNESS V3 DOĞRULAMA
+## 2) HARNESS V3 VERIFICATION
 
-| Kontrol | Sonuç | Kanıt |
+| Check | Result | Evidence |
 |---|---|---|
-| İlk-token fallback kalktı mı? | **Evet** | `fixtures.py:536-563` `result_example`: yalnız tam nitelikli ad eşleşir; çok-kelimeli ad fixture'sızsa `[]` (satır basılmaz); cog şablonu yalnız tek-kelimeli + denylist-dışı + nötr metinle. Denylist `fixtures.py:478-520`. |
-| Yanlış eşleme örnekleri gitti mi? | **Evet** | `giveaway end` artık kazanan embed'i (`fixtures.py:287`); `leaderboard xp/voice` kendi tablosu (`:290-291`); her `wallet *` aynı satır yok — "alex Bakiyesi" SURFACE-tr'de **1** kez (`:259` yalnız `wallet` anahtarında). "kaydedildi" kalıbı 0 (yukarıda). |
-| Panel içleri render ediliyor mu? | **Evet, dördü de** | Warn formu: `_modpanel_subviews`'a `warn` eklendi + `ReasonModal("warn")` (`snapshot.py:795,807`); SURFACE-tr "Warn - alex" = 1. Giveaway paneli: `_giveawaypanel_subviews` view+modal+confirm (`snapshot.py:987-1044`). Welcome modalı: setup alt görünümünde `WelcomeMessageModal` (`snapshot.py:966-978`). Purge onayı: akış-akış confirm summary (`snapshot.py:~830`, "toplu silinecek" SURFACE-tr = 1). Tur kapanışı (`snapshot.py:617-619`) ve setup kayıt-sonrası örnekler (9 panel, SURFACE-tr "Kayıt sonrası örnek" = 9) de var. |
-| Kalan fixture boşlukları | C listesi §4 | `form olustur` kapanışı, alt-komut sonuçları, bayat rank fixture'ı, generic detay fixture'ları, alias sayfa fixture farkı, ModUndoView, AutoMod saved-örneği, ping çevrimdışı dalı, kanal_store kirlenmesi. |
+| Did the first-token fallback go away? | **Yes** | `fixtures.py:536-563` `result_example`: only a fully qualified name matches; a multi-word name without a fixture gets `[]` (no line printed); the cog template only with a single-word name + not denylisted + neutral text. Denylist `fixtures.py:478-520`. |
+| Did the wrong-match examples go away? | **Yes** | `giveaway end` now gets the winner embed (`fixtures.py:287`); `leaderboard xp/voice` its own table (`:290-291`); there is no longer the same line for every `wallet *` — "alex Bakiyesi" appears **once** in SURFACE-tr (`:259` only on the `wallet` key). The "kaydedildi" pattern is 0 (above). |
+| Are panel interiors rendered? | **Yes, all four** | Warn form: `warn` added to `_modpanel_subviews` + `ReasonModal("warn")` (`snapshot.py:795,807`); SURFACE-tr "Warn - alex" = 1. Giveaway panel: `_giveawaypanel_subviews` view+modal+confirm (`snapshot.py:987-1044`). Welcome modal: `WelcomeMessageModal` in the setup subview (`snapshot.py:966-978`). Purge confirmation: flow-by-flow confirm summary (`snapshot.py:~830`, "toplu silinecek" SURFACE-tr = 1). Round closure (`snapshot.py:617-619`) and post-setup-registration examples (9 panels, SURFACE-tr "Kayıt sonrası örnek" = 9) also exist. |
+| Remaining fixture gaps | C list §4 | `form olustur` closure, subcommand results, stale rank fixture, generic detail fixtures, alias-page fixture difference, ModUndoView, AutoMod saved example, ping offline branch, channel_store contamination. |
 
 ---
 
-## 3) R3 BULGULARI
+## 3) R3 FINDINGS
 
-| ID | Persona+Görev | Sınıf | Şid. | Kanıt (kod:satır + alıntı) | Minimal fix | Dosyalar |
+| ID | Persona+Task | Class | Sev. | Evidence (code:line + quote) | Minimal fix | Files |
 |---|---|---|---|---|---|---|
-| E3-1 | P4-5/P4-2, P2-2, P1-NV2: `f.log mod channel` → imza "f.channel", `f.log set` → "f.set", `market buy` → "f.buy" | **A** | **2** | Kök neden canlı repro ile doğrulandı: `MyHelp` (`main.py:357-366`) `show_parameter_descriptions`'ı kapatmıyor; discord.py `DefaultHelpCommand.get_command_signature` bu bayrak açıkken **yalnız** `clean_prefix + command.name` döner (parent zincirini atar). `send_command_help` imzayı buradan basıyor (`main.py:540-543`); başlık da çıplak `command.name` (`main.py:536`). Repro: bot yüklenip `get_command_signature(bot.get_command('log mod channel'))` çağrıldı → parent zinciri (`log mod`) sağlamken çıktı `f.channel`. SURFACE-en:3056,3150. Kullanıcı bu imzayı kopyalarsa yanlış komuta gider (`set`/`channel` birden çok grupta var). | `MyHelp.__init__`'te `show_parameter_descriptions=False` ver (imza tam yol + parametre basar) ya da `get_command_signature`'ı `qualified_name` ile override et; detay başlığına da tam yolu yaz. | `main.py` (+test) |
-| E3-2 | P4-5 artık-not: `rage set` sayfası log-kanal metni basıyor, slash kullanımı üye puanı | **A** | **2** | `rage set` için `cmd.rage-set.help` yok; aday üretimi (`main.py:137-141`) bare `cmd.set.help`'e düşüyor ve o anahtar **log set**'in metni (`tr.json:787`: "Belirtilen log türünün kanalını ayarlar (türler: …)"). Gerçek komut üye rage puanı ayarlar (`Commands/fun.py:671-685`). SURFACE-en:3713-3720 çelişki aynen duruyor. F1-R2'nin `log warn` düzeltmesi bu kardeşi atlamış. | `cmd.rage-set.help` ×3 dil ekle; bare-fallback'i yalnız üst-düzey komutta kullanmayı değerlendir (aday üretiminde parent varken bare'e düşmeyi kes). | `locales/*.json`, gerekirse `main.py:127-141` |
-| E3-3 | P5-4: botun veremeyeceği rolde hiyerarşi uyarısı yok | **A** | **2** | Doğrulandı: `leveling.py`'de `top_role` denetimi **0**. İki kayıt yolu da denetimsiz INSERT yapıyor: komut (`leveling.py:900-933`, yalnız level None/negatif kontrolü) ve modal (`leveling.py:1669`). Grant anında `add_roles` hatası yalnız `log.warning` (`leveling.py:740-746`) — kullanıcıya hiç bildirim yok; kayıt onayı ("Rol Ödülü Tanımlandı") rol botun üstünde olsa bile başarı diyor. Karşı örnek: economy perk satın alma rol hiyerarşisini denetliyor (`economy.py:766`). | `reward_add` (iki yolda da) rol `position >= bot.top_role` ise kaydetmeden uyarı/hata bas; grant hatasında en az bir kullanıcıya görünür not (log kanalı mesajı). | `Commands/leveling.py`, `locales/*.json` |
-| E3-4 | P5-7/P1: `leaderboard xp/voice` alt özeti TR yüzeyde EN; `wallet profile` açıklaması EN | **A** | 3 | `cmd.leaderboard-xp.help`/`cmd.leaderboard-voice.help`/`cmd.wallet-profile.help` üç dilde de **yok** (yalnız `cmd.leaderboard.help` + `cmd.wallet-leaderboard.help` var); summary docstring fallback'ine düşüyor: "Show the XP leaderboard." (`leveling.py:1314`), "Show the voice-time leaderboard." (`:1341`), "Shows your economy profile." (`economy.py:2699`). | Üç anahtarı ×3 dil ekle (F4-R3 demeti). | `locales/*.json` |
-| E3-5 | P1-NV1/NV2 + P5-V2: `hedef_roller` ve `market buy esya` ID biçimi örneksiz | **A** | 3 | Ürün ID bekliyor: form `re.findall(r'\d+', hedef_roller)` (`forms.py:1221`), buy `esya in SHOP_ITEMS` anahtarları ID'dir (`economy.py:1416`, slash autocomplete `_ac_shop_item` var ama prefix'te yok). Describe'lar örneksiz: `forms.create.param_hedef_roller` = "…rol ID'leri (virgülle ayrılmış, en fazla 5)" (`tr.json:2568`); `economy.param_buy_item` = "Satın alınacak eşya" (`tr.json:2101`). | İki describe'a örnek ID ekle ("ör. 123456789012345678"). | `locales/*.json` |
-| E3-6 | P2-2: davetsiz katılım hâlâ etiketsiz | **A** | 3 | F2-R2 kalıntısı (§1): davet etiketi yalnız "davetle katılımı" diyor (`tr.json:1497`); gerçekte davetsiz katılım da aynı kanala yazılıyor (`Events/invites.py:129-149`). Çıkış tarafı tam (`tr.json:1501` + `Events/members.py:104-117`). | `opt_invite_desc` cümlesini "Üyelerin katılımı (davetli veya davetsiz) buraya yazılır" yap. | `locales/*.json` |
-| E3-7 | P2-1 küçük: `f.setup` satırı "yonetim/acar" noktasız ASCII | **A** | 3 | `cmd.setup.help` TR = "Sunucu kurulum ve yonetim panelini acar." (`tr.json:696`) — aynı satırda komşu `cmd.sync-roles.help` da ASCII. | TR metinleri düzgün Türkçe'ye çek (iki satır). | `locales/tr.json` |
-| E3-8 | P3-1 kalan-3: warn akışında etiket dili karışık ("Warn - alex", "`warn` işlemi") | **A** | 3 | Ürün tarafında aksiyon token'ı ham geçiyor: modal başlığı `action.capitalize()` (`moderation.py:2241`, anahtar `mod.modal_reason_title` = "{action} - {member}", `tr.json:2349`), onay özeti `action=self.action` (`moderation.py:2253`, `mod.summary_action_reason` `tr.json:2469`). TR panelde buton "Uyar" iken başlık/özet EN token basıyor. (Snapshot'ın akış başlıkları da ham action — harness etiketi, ikincil.) | Aksiyon başına yerelleştirilmiş etiket (örn. `mod.action_label_warn`) ya da özet/başlıkta TR eylem adı kullan. | `Commands/administration/moderation.py`, `locales/*.json` |
-| E3-9 | P1-5(b): legend "boş bırakınca panel açılır" diyor; `/pay [kullanici] [miktar]` boşta hata veriyor; P3 kalan-4 aynı not | **A** | 3 | Legend mutlak: `help.syntax_legend` (`tr.json:567`). `/pay` boşta kullanım **hata** embed'i (`economy.py:2492-2502`), panel açmaz; aynı desen `market buy` (`economy.py:1416-1424`). Panel açan komutlarda doğru, hata verenlerde yanıltıcı. | Legend'i yumuşat: "boş bırakınca seçim/kullanım açılır **ya da kullanım gösterilir**" (3 dil) veya pay/buy'a panel dalı ekle (özellik — minimal olan metin). | `locales/*.json` |
-| E3-10 | P2-1/P4-2: global kurulum kapanışı yok; durum özeti flip'lemiyor | **B** (+C) | 3 | Ürün tasarımı sistem-başına bağımsız; global "setup complete" ekranı yok, cevabı durum özeti veriyor (`setup.py:2178+` artık 11/11). Özetin hep başlangıç hâlini göstermesi snapshot'ın FakeDB başlangıç durumu (C tarafı); ürün kodu durum satırını kuruluysa ✅ basıyor (`setup.py:2189+`). Yüzey global kapanış vaat etmiyor. | Yok (istenirse özellik: "Sonraki sistem" zinciri). Harness: kurulu-durum örneği render'ı (§4). | — |
-| E3-11 | P1-5(a) pay onay adımı; P3-7 "bu hafta" filtresi; P3 panel geçmiş butonu; P2-5 hazır "sorumlu yap" | **B** | 3 | Dördü de yüzeyde vaat edilmiyor: `/pay` doğrudan transfer + başarı embed'i (`economy.py:2538-2545`, kalan bakiye alanı dahil); `kayit liste` yalnız `user`+`limit` (`moderation.py:1841-1858`, tarih parametresi yok); ModPanelView 10 buton, geçmiş butonu yok (`moderation.py:2450-2459`) — geçmiş `kayit liste` komutunda, tarih filtresi yok; yetki yolları dokümante (`rol-ekle` komut başına / `panel-ekle` web). E2-16 hükmü aynen sürüyor. | Yok (özellik istenirse ayrı kartlar). | — |
-| E3-12 | P1-4/V-2: rank örneğinde kalan XP yok ("XP 320/500"); P1-NV1/NV2 alt-komut sonuç yok; P5-3 `form olustur` kapanışı yok | **C** | 3 | Üçü de ürün kodunda **var**, fixture'da yok/bayat: kalan XP — ürün `leveling.py:854` basıyor ama fixture hâlâ eski (`fixtures.py:265` "XP 320/500", kalan yok). Alt-komutlar (`wallet deposit`, `market buy`) — çok-kelimeli fixture anahtarı yok, politika gereği `[]` (`fixtures.py:555-556`): yanlış kopya gitti, doğru sonuç gelmedi. `form olustur` — ürün kapanış embed'i var (`forms.created_title/body` `tr.json:1358-1359`; `forms.create.success_body` `:2577`) ama `RESULT_EXAMPLES`'ta anahtar yok → sayfa resultsuz. | Harness v4 fixture seti (§4): rank fixture'ını güncel metne çek; `form olustur`, `wallet deposit`, `market buy` el-fixture'ları ekle. | yalnız harness |
-| E3-13 | P5-1/P5-2: `giveawaypanel`/`room-setup` detay sayfası jenerik fixture; P3-2/P3-7 alias sayfalar farklı fixture | **C** | 3 | `RESULT_EXAMPLES`'ta bu anahtarlar yok; tek-kelimeli oldukları için nötr cog şablonu basılıyor (`fixtures.py:559-563`, örn. "`giveawaypanel` çalıştırıldı; sonuç gösterildi."). Görevler Bölüm 4 panel ekranlarıyla tamamlandı ama detay sayfasından gelen kullanıcı jenerik satırla kalıyor. Alias: `f.warns` ve `f.kayit uyarilar` **aynı gövde** (`warns_prefix` → `self.warns`, `moderation.py:1815-1819`) ama fixture anahtarları ayrı (`fixtures.py:248` vs `:297`) → iki farklı örnek render; ürün tutarlı, yüzey fixture'ı ayrışıyor. `f.modlogs` da aynı desen (`:254` jenerik vs `:296` somut). | Harness v4: bu anahtarlara Bölüm 4 ile aynı kapanış fixture'ı; alias sayfalarda kanonik fixture'ı paylaş. | yalnız harness |
-| E3-14 | P3 kalan-6: "Geri Al" ekranı iç akışlarda yok | **C** | 3 | Kodda var: `ModUndoView` (`moderation.py:2158-2176`, buton etiketi `mod.btn_undo`); kullanıldığı yerler ban/timeout/slowmode/clearwarn sonları (`:449-451`, `:726-728`, `:983-985`, `:1270-1272`). Onay metni "sonrası **Geri Al** seçeneği sunulacak" diyor ama snapshot `_modpanel_subviews` ModUndoView render etmiyor (import listesinde yok, `snapshot.py:774-782`). Kod snapshot'ı kaçırıyor, ürün vaat ettiğini yapıyor. | Harness v4: `_modpanel_subviews`'a ModUndoView örneği (summary + butonlar). | yalnız harness |
-| E3-15 | P4-2(b): AutoMod alt görünümünde kayıt-sonrası örnek yok | **C** | 3 | Ürün kapanışı var: `setup.py:1806-1817` (başlık `setup.automod.saved_title` + bileşik gövde `saved_body_base` + koşullu satırlar). Snapshot `_setup_saved_example_rows` birebir `saved_body` anahtarı arıyor (`snapshot.py:890-891`); automod'da yalnız `saved_body_base` var → örnek basılmıyor (9 panelin biri bu yüzden eksik). | Harness v4: automod için `saved_body_base`(+dummy dolgu) dalı. | yalnız harness |
-| E3-16 | P2-V1: ping "ölçülemiyor" metni v3'te yok | **C** | 3 | Ürün metni değişmedi: `utils.latency_unmeasured` = "ölçülemiyor" (`tr.json:2858`), kullanan yerler `utils.py:384-385,498-499`; tur demo aynı (`core/onboarding.py:333-340`). v3 yokluğu harness daraltması: `pin_fake_latency` bot latency'sini hep `0.042` sabitliyor (`fixtures.py:208-220`, çağrı `snapshot.py:457`) — çevrimdışı dalı render edilemez oldu. | Harness v4: latency-unmeasured dalını ayrıca render et (pin'siz ikinci tur örneği ya da statik satır). | yalnız harness |
-| E3-17 | P4 kalan-4: EN yüzeyde "Giveaway panel entry" altında önce TR ticket paneli | **C** | 3 | Harness kirlenmesi: `render_callback` `channel_store.sent`'i temizlemeden okuyor (`snapshot.py:1064-1070`); temizlik yalnız ticket render'ından önce (`:1133`). Locale'ler arası aynı sahte sunucu yeniden kullanıldığı için TR koşusundaki ticket paneli, EN koşusunda giveaway başlığı altında ilk ekran olarak basılıyor. Ürün EN paneli doğru (`panel_ticket` EN entry ayrı, P4-2V teyitli). | Harness v4: her `render_callback` başında `channel_store.sent.clear()`. | yalnız harness |
-| E3-18 | P1-V1: daily "Yarın tekrar gelin!" vs 37 saniye cooldown çelişkisi | **B/C** | 3 | İkisi de ayrı gerçek metinlerin yan yana okunması: başarı metni "…Yarın tekrar uğrayın." (`tr.json:1925`, 24s cooldown için doğru); 37s genel cooldown hata örneği (errors bölümü fixture'ı). Aynı ekranın çelişkisi değil; persona iki statik örneği peş peşe koştu. **** kalınlığı düzeldi (F5-R2 teyidi). | Yok. | — |
-| E3-19 | P2 R3 raporu kuyruğu kesik | **C** (süreç) | 3 | `persona-p2-report-r3.md` dosya sonunda literal "...[truncated 8180 chars]" ile bitiyor; V1 yarım, V2 (yalnız-kanal varyasyonu) ve skor tablosu yok. 5 tekrar görevi + V1'in takılma nedeni mevcut ve kullanıldı; P2 toplam skoru bu yüzden tabloda tekrar-seti üzerinden verildi. Ürün bulgusu değil. | Raporun eksik kuyruğunu persona kartından tamamlat (opsiyonel, skor tablosu için). | rapor |
+| E3-1 | P4-5/P4-2, P2-2, P1-NV2: `f.log mod channel` → signature "f.channel", `f.log set` → "f.set", `market buy` → "f.buy" | **A** | **2** | Root cause verified with a live repro: `MyHelp` (`main.py:357-366`) does not turn off `show_parameter_descriptions`; discord.py `DefaultHelpCommand.get_command_signature` with this flag on returns **only** `clean_prefix + command.name` (drops the parent chain). `send_command_help` prints the signature from here (`main.py:540-543`); the title is also bare `command.name` (`main.py:536`). Repro: the bot was loaded and `get_command_signature(bot.get_command('log mod channel'))` was called → while the parent chain (`log mod`) is intact, the output was `f.channel`. SURFACE-en:3056,3150. If the user copies this signature they go to the wrong command (`set`/`channel` exist in multiple groups). | Set `show_parameter_descriptions=False` in `MyHelp.__init__` (the signature then prints the full path + parameters) or override `get_command_signature` with `qualified_name`; also write the full path in the detail title. | `main.py` (+test) |
+| E3-2 | P4-5 residual note: the `rage set` page prints log-channel text, the slash usage is member points | **A** | **2** | There is no `cmd.rage-set.help` for `rage set`; candidate generation (`main.py:137-141`) falls to bare `cmd.set.help`, and that key holds **log set**'s text (`tr.json:787`: "Belirtilen log türünün kanalını ayarlar (türler: …)"). The real command sets member rage points (`Commands/fun.py:671-685`). The contradiction at SURFACE-en:3713-3720 stands as-is. The F1-R2 fix for `log warn` skipped this sibling. | Add `cmd.rage-set.help` ×3 languages; consider using the bare fallback only for top-level commands (stop falling to bare when a parent exists in candidate generation). | `locales/*.json`, if needed `main.py:127-141` |
+| E3-3 | P5-4: no hierarchy warning for a role the bot cannot grant | **A** | **2** | Verified: `top_role` check in `leveling.py` = **0**. Both registration paths INSERT without checks: the command (`leveling.py:900-933`, only a level None/negative check) and the modal (`leveling.py:1669`). At grant time the `add_roles` error is only a `log.warning` (`leveling.py:740-746`) — the user is never notified; the registration confirmation ("Rol Ödülü Tanımlandı") claims success even if the role is above the bot. Counterexample: economy perk purchase checks the role hierarchy (`economy.py:766`). | In `reward_add` (on both paths), if the role `position >= bot.top_role`, warn/error before registering; on a grant error, at least one user-visible note (log channel message). | `Commands/leveling.py`, `locales/*.json` |
+| E3-4 | P5-7/P1: TR-surface sub-summaries for `leaderboard xp/voice` in EN; `wallet profile` description in EN | **A** | 3 | `cmd.leaderboard-xp.help`/`cmd.leaderboard-voice.help`/`cmd.wallet-profile.help` do **not** exist in any of the three languages (only `cmd.leaderboard.help` + `cmd.wallet-leaderboard.help` exist); they fall back to the summary docstring: "Show the XP leaderboard." (`leveling.py:1314`), "Show the voice-time leaderboard." (`:1341`), "Shows your economy profile." (`economy.py:2699`). | Add the three keys ×3 languages (F4-R3 bundle). | `locales/*.json` |
+| E3-5 | P1-NV1/NV2 + P5-V2: `hedef_roller` and `market buy esya` ID format given without an example | **A** | 3 | The product expects IDs: form `re.findall(r'\d+', hedef_roller)` (`forms.py:1221`), buy `esya in SHOP_ITEMS` keys are IDs (`economy.py:1416`, slash autocomplete `_ac_shop_item` exists but not in prefix). The describes give no example: `forms.create.param_hedef_roller` = "…rol ID'leri (virgülle ayrılmış, en fazla 5)" (`tr.json:2568`); `economy.param_buy_item` = "Satın alınacak eşya" (`tr.json:2101`). | Add an example ID to both describes ("ör. 123456789012345678"). | `locales/*.json` |
+| E3-6 | P2-2: joining without an invite is still unlabeled | **A** | 3 | F2-R2 residual (§1): the invite label only says "davetle katılımı" (`tr.json:1497`); in reality joining without an invite is also written to the same channel (`Events/invites.py:129-149`). The exit side is complete (`tr.json:1501` + `Events/members.py:104-117`). | Make `opt_invite_desc`'s sentence "Üyelerin katılımı (davetli veya davetsiz) buraya yazılır". | `locales/*.json` |
+| E3-7 | P2-1 small: the `f.setup` line is dotless ASCII "yonetim/acar" | **A** | 3 | `cmd.setup.help` TR = "Sunucu kurulum ve yonetim panelini acar." (`tr.json:696`) — the neighbouring `cmd.sync-roles.help` on the same line is also ASCII. | Pull the TR texts into proper Turkish (two lines). | `locales/tr.json` |
+| E3-8 | P3-1 remaining-3: mixed label language in the warn flow ("Warn - alex", "`warn` işlemi") | **A** | 3 | On the product side the action token passes through raw: modal title `action.capitalize()` (`moderation.py:2241`, key `mod.modal_reason_title` = "{action} - {member}", `tr.json:2349`), confirmation summary `action=self.action` (`moderation.py:2253`, `mod.summary_action_reason` `tr.json:2469`). While the TR-panel button is "Uyar", the title/summary print the EN token. (The snapshot's flow titles also use the raw action — a harness label, secondary.) | A localized label per action (e.g. `mod.action_label_warn`) or use the TR action name in the summary/title. | `Commands/administration/moderation.py`, `locales/*.json` |
+| E3-9 | P1-5(b): the legend says "boş bırakınca panel açılır"; `/pay [kullanici] [miktar]` errors when empty; P3 remaining-4, same note | **A** | 3 | The legend is absolute: `help.syntax_legend` (`tr.json:567`). `/pay` empty gives a usage **error** embed (`economy.py:2492-2502`), it does not open a panel; the same pattern in `market buy` (`economy.py:1416-1424`). Correct for commands that open panels, misleading for those that error. | Soften the legend: "boş bırakınca seçim/kullanım açılır **ya da kullanım gösterilir**" (3 languages) or add a panel branch to pay/buy (a feature — the text is the minimal option). | `locales/*.json` |
+| E3-10 | P2-1/P4-2: no global setup closure; the status summary does not flip | **B** (+C) | 3 | The product design is independent per system; there is no global "setup complete" screen, and the status summary gives the answer (`setup.py:2178+` now 11/11). The summary always showing the initial state is the snapshot's FakeDB initial state (C side); the product code prints ✅ on the status row if installed (`setup.py:2189+`). The surface does not promise a global closure. | None (a feature if wanted: a "next system" chain). Harness: render an installed-state example (§4). | — |
+| E3-11 | P1-5(a) pay confirmation step; P3-7 "bu hafta" filter; P3 panel history button; P2-5 ready-made "sorumlu yap" | **B** | 3 | None of the four is promised on the surface: `/pay` transfers directly + a success embed (`economy.py:2538-2545`, including the remaining-balance field); `kayit liste` takes only `user`+`limit` (`moderation.py:1841-1858`, no date parameter); ModPanelView has 10 buttons, no history button (`moderation.py:2450-2459`) — history is in the `kayit liste` command, with no date filter; the permission paths are documented (`rol-ekle` per command / `panel-ekle` web). The E2-16 verdict stands as-is. | None (separate cards if the features are wanted). | — |
+| E3-12 | P1-4/V-2: no remaining XP in the rank example ("XP 320/500"); P1-NV1/NV2 no subcommand results; P5-3 no `form olustur` closure | **C** | 3 | All three **exist** in product code, absent/stale in fixtures: remaining XP — the product prints it at `leveling.py:854` but the fixture is still the old one (`fixtures.py:265` "XP 320/500", no remainder). Subcommands (`wallet deposit`, `market buy`) — no multi-word fixture key, so `[]` by policy (`fixtures.py:555-556`): the wrong copy went away, the correct result never arrived. `form olustur` — the product closure embed exists (`forms.created_title/body` `tr.json:1358-1359`; `forms.create.success_body` `:2577`) but there is no key in `RESULT_EXAMPLES` → the page has no results. | Harness v4 fixture set (§4): pull the rank fixture to the current text; add hand fixtures for `form olustur`, `wallet deposit`, `market buy`. | harness only |
+| E3-13 | P5-1/P5-2: `giveawaypanel`/`room-setup` detail pages are generic fixtures; P3-2/P3-7 alias pages have different fixtures | **C** | 3 | These keys do not exist in `RESULT_EXAMPLES`; because they are single-word, the neutral cog template is printed (`fixtures.py:559-563`, e.g. "`giveawaypanel` çalıştırıldı; sonuç gösterildi."). The tasks were completed with the Section 4 panel screens but the user reaching them from the detail page is left with the generic line. Alias: `f.warns` and `f.kayit uyarilar` share **the same body** (`warns_prefix` → `self.warns`, `moderation.py:1815-1819`) but their fixture keys are separate (`fixtures.py:248` vs `:297`) → two different examples are rendered; the product is consistent, the surface fixture diverges. `f.modlogs` follows the same pattern (`:254` generic vs `:296` concrete). | Harness v4: give these keys the same closure fixture as in Section 4; share the canonical fixture on alias pages. | harness only |
+| E3-14 | P3 remaining-6: the "Geri Al" screen is absent from the inner flows | **C** | 3 | It exists in code: `ModUndoView` (`moderation.py:2158-2176`, button label `mod.btn_undo`); its places of use are the ends of ban/timeout/slowmode/clearwarn (`:449-451`, `:726-728`, `:983-985`, `:1270-1272`). The confirmation text says "sonrası **Geri Al** seçeneği sunulacak" but the snapshot's `_modpanel_subviews` does not render ModUndoView (not in the import list, `snapshot.py:774-782`). The code snapshot misses it; the product does what it promises. | Harness v4: a ModUndoView example in `_modpanel_subviews` (summary + buttons). | harness only |
+| E3-15 | P4-2(b): no post-registration example in the AutoMod subview | **C** | 3 | The product closure exists: `setup.py:1806-1817` (title `setup.automod.saved_title` + composite body `saved_body_base` + conditional rows). The snapshot's `_setup_saved_example_rows` looks for the exact `saved_body` key (`snapshot.py:890-891`); automod only has `saved_body_base` → no example is printed (one of the 9 panels is missing for this reason). | Harness v4: a `saved_body_base`(+dummy fill) branch for automod. | harness only |
+| E3-16 | P2-V1: the ping "ölçülemiyor" text is absent in v3 | **C** | 3 | The product text did not change: `utils.latency_unmeasured` = "ölçülemiyor" (`tr.json:2858`), places of use `utils.py:384-385,498-499`; the tour demo is the same (`core/onboarding.py:333-340`). The v3 absence is a harness narrowing: `pin_fake_latency` always pins the bot latency to `0.042` (`fixtures.py:208-220`, call `snapshot.py:457`) — the offline branch can no longer be rendered. | Harness v4: render the latency-unmeasured branch separately (a second tour example without the pin, or a static line). | harness only |
+| E3-17 | P4 remaining-4: in the EN surface, under "Giveaway panel entry" a TR ticket panel comes first | **C** | 3 | Harness contamination: `render_callback` reads `channel_store.sent` without clearing it (`snapshot.py:1064-1070`); clearing happens only before the ticket render (`:1133`). Because the same fake server is reused across locales, the ticket panel from the TR run is printed as the first screen under the giveaway heading in the EN run. The product EN panel is correct (`panel_ticket` EN entry is separate, P4-2V confirmed). | Harness v4: `channel_store.sent.clear()` at the start of every `render_callback`. | harness only |
+| E3-18 | P1-V1: daily "Yarın tekrar gelin!" vs the 37-second cooldown contradiction | **B/C** | 3 | Both are separate real texts read side by side: the success text "…Yarın tekrar uğrayın." (`tr.json:1925`, correct for a 24h cooldown); the 37s general-cooldown error example (errors-section fixture). Not a contradiction on the same screen; the persona ran two static examples back to back. The **** bolding is fixed (F5-R2 confirmation). | None. | — |
+| E3-19 | P2 R3 report tail truncated | **C** (process) | 3 | `persona-p2-report-r3.md` ends with the literal "...[truncated 8180 chars]"; V1 is half, V2 (channel-only variation) and the score table are missing. The 5 repeat tasks + the reason V1 got stuck exist and were used; the P2 total score was therefore given over the repeat set in the table. Not a product finding. | Have the missing tail completed from the persona card (optional, for the score table). | report |
 
-### Tema cevapları (kısaca)
+### Theme answers (briefly)
 
-- **İmza kırpılması:** Ürün kusuru (E3-1). Parent zinciri nesnede sağlam;
-  kırpma `DefaultHelpCommand.get_command_signature`'ın
-  `show_parameter_descriptions` bayrağından geliyor (`main.py:360-366` bayrağı
-  kapatmıyor). Snapshot doğru render ediyor — canlı bot da aynı kırpık imzayı basar.
-  Bu, "snapshot mı kaçırıyor" değil: repro canlı bot nesnesiyle alındı.
-- **`f.warns` vs `f.kayit uyarilar`:** Aynı iş, aynı gövde (E3-13). İki sayfa
-  iki ayrı komut kaydı (legacy shim `moderation.py:1815-1819`) olduğu için
-  yardım sayfaları ayrı var; içerik farkı yalnız fixture anahtarlarından.
-  Ürün tutarlılığı tam, fixture tutarlılığı yok → C.
-- **"Geri Al" ekranı:** Kodda var (`ModUndoView`), snapshot render etmiyor → C (E3-14).
-- **Rol hiyerarşisi uyarısı:** Gerçekten yok — hem kayıt anında hem grant anında
-  (E3-3). Sessiz `log.warning` dışında kullanıcıya bildirim hiç yok.
-- **`form olustur` kapanışı + `hedef_roller` biçimi:** Kapanış ürün metni var,
-  fixture anahtarı yok → C (E3-12). ID biçimi ürün tarafında sayısal (`\d+`)
-  ama describe örneksiz → A sev3 (E3-5).
-- **Ping "ölçülemiyor":** Ürün metni yerinde (`tr.json:2858`); v3'ü harness'ın
-  42ms pini kaldırdı → C (E3-16).
-- **Kalan XP / pay onayı / leaderboard özet dili:** Kalan XP üründe var,
-  fixture bayat → C. Pay onayı ürün tasarımında yok → B. Leaderboard alt
-  özetlerinin EN kalması gerçek anahtar boşluğu → A sev3 (E3-4).
+- **Signature trimming:** A product defect (E3-1). The parent chain is intact on the object;
+  the trimming comes from `DefaultHelpCommand.get_command_signature`'s
+  `show_parameter_descriptions` flag (`main.py:360-366` does not turn the flag
+  off). The snapshot renders correctly — the live bot prints the same trimmed signature.
+  This is not "the snapshot misses it": the repro was taken with a live bot object.
+- **`f.warns` vs `f.kayit uyarilar`:** Same job, same body (E3-13). The two pages exist separately because
+  they are two separate command registrations (legacy shim `moderation.py:1815-1819`);
+  the content difference comes only from the fixture keys.
+  Product consistency is complete, fixture consistency is not → C.
+- **The "Geri Al" screen:** It exists in code (`ModUndoView`), the snapshot does not render it → C (E3-14).
+- **Role hierarchy warning:** Really absent — both at registration time and at grant time
+  (E3-3). Beyond the silent `log.warning` there is never any user notification.
+- **`form olustur` closure + `hedef_roller` format:** The closure product text exists,
+  the fixture key does not → C (E3-12). The ID format is numeric on the product side (`\d+`)
+  but the describe gives no example → A sev3 (E3-5).
+- **Ping "ölçülemiyor":** The product text is in place (`tr.json:2858`); harness's v3
+  42ms pin removed it → C (E3-16).
+- **Remaining XP / pay confirmation / leaderboard summary language:** Remaining XP exists in the product,
+  the fixture is stale → C. Pay confirmation does not exist in the product design → B. The EN remaining of the leaderboard sub-summaries is a real key gap → A sev3 (E3-4).
 
-## 4) KÖK NEDENLER
+## 4) ROOT CAUSES
 
-- **K1 — Yardım imzası bayrağı.** F1-R2 özet anahtarlarını düzeltti ama detay
-  sayfasının imza satırı (`main.py:542`) hâlâ discord.py varsayılanının çıplak
-  `{name}` davranışında; iki seviye grubun altındaki her sayfa parentsiz imza
-  basıyor. Özet-doğru/imza-yanlış bileşimi P4 için "yolu buldum, komutu yazamıyorum"
-  sürtünmesi üretiyor.
-- **K2 — Bare-fallback hâlâ dolaşımda.** Grandparent adayı eklendi ama
-  aday zincirinin sonundaki bare `cmd.{name}.help` (`main.py:140-141`) hâlâ
-  herhangi bir `set` alt-komutunu log-set metnine bağlayabiliyor. `rage-set`
-  anahtarı hiç açılmamış; aynı ailede `leaderboard-xp/voice` ve `wallet-profile`
-  anahtarları da açılmamış (docstring fallback'i EN basıyor).
-- **K3 — Harness v3 "yanlış örnek yerine örnek yok" politikası doğru ama
-  tamamlanmadı.** Çok-kelimeli komutlara el-fixture yazılmayan her yerde sayfa
-  resultsuz kaldı (`form olustur`, `wallet deposit`, `market buy`); tek-kelimeli
-  panel komutları (`giveawaypanel`, `room-setup`) nötr şablona düştü; alias
-  sayfalar kanonik fixture'ı paylaşmıyor. Politika ürünü korudu, yüzey hâlâ
-  bazı kapanışları gösteremiyor.
-- **K4 — Snapshot render durum değişkenliği.** `channel_store.sent`
-  locale'ler arası temizlenmediği için EN yüzey TR paneli miras aldı (E3-17);
-  latency pini çevrimdışı dalını tamamen kapattı (E3-16); `_setup_saved_example_rows`
-  anahtar-çifti varsayımı AutoMod bileşik gövdesini kaçırdı (E3-15).
+- **K1 — Help signature flag.** F1-R2 fixed the summary keys but the detail
+  page's signature line (`main.py:542`) is still in discord.py's default bare
+  `{name}` behaviour; every page under a two-level group prints a parentless signature.
+  The summary-correct/signature-wrong combination produces, for P4, the friction "I found the path, I can't write the command".
+- **K2 — The bare fallback is still circulating.** The grandparent candidate was added but
+  the last link of the candidate chain, bare `cmd.{name}.help` (`main.py:140-141`), can still
+  bind any `set` subcommand to the log-set text. The `rage-set`
+  key was never opened; in the same family the `leaderboard-xp/voice` and `wallet-profile`
+  keys were also never opened (the docstring fallback prints EN).
+- **K3 — Harness v3's "no example instead of a wrong example" policy is right but
+  incomplete.** Wherever no hand fixture was written for multi-word commands the page
+  stayed without results (`form olustur`, `wallet deposit`, `market buy`); single-word
+  panel commands (`giveawaypanel`, `room-setup`) fell to the neutral template; alias
+  pages do not share the canonical fixture. The policy protected the product, the surface still
+  cannot show some closures.
+- **K4 — Snapshot render state variability.** Because `channel_store.sent` is not
+  cleared across locales the EN surface inherited a TR panel (E3-17);
+  the latency pin completely shut off the offline branch (E3-16); the `_setup_saved_example_rows`
+  key-pair assumption missed the AutoMod composite body (E3-15).
 
-## 5) SKOR ÖZETİ (persona R1/R2/R3)
+## 5) SCORE SUMMARY (persona R1/R2/R3)
 
-| Persona | R1 | R2 | R3 | Not |
+| Persona | R1 | R2 | R3 | Note |
 |---|---|---|---|---|
-| P1 Acemi Üye | 8/14 | 9/14 | **12/14** | Tekrar: P1-1/3/7 Tamamlandı; kalan kısmi = E3-12 (C) + E3-9 (A3) |
-| P2 Sunucu Sahibi | 7/14* | tekrar 5/10 | tekrar **7/10** | *R1 toplamı görev tablosundan (2T/3K/2B); R3 toplam tablosu rapor kuyruğu kesik (E3-19) — tekrar seti: P2-4/P2-7 Tamamlandı |
-| P3 Moderatör | 8/14 | 9/14 | **13/14** | Tekrar seti 4/10→5/10→9/10; tek kısmi P3-7 = E3-11 (B) |
-| P4 English Admin | tekrar 3/8 | tekrar 4/8 | tekrar **7/8** | P4-2 kısmi = E3-10 (B); E3-1/E3-2 rotalarında bloklamadı |
-| P5 Etkinlik Yöneticisi | 6/14 (%43) | 6/14 (%43) | **13/14 (%93)** | Tek kısmi P5-3 = E3-12 (C) + E3-5 (A3) |
+| P1 Acemi Üye | 8/14 | 9/14 | **12/14** | Repeat: P1-1/3/7 Completed; the remaining partial = E3-12 (C) + E3-9 (A3) |
+| P2 Sunucu Sahibi | 7/14* | repeat 5/10 | repeat **7/10** | *The R1 total is from the task table (2C/3P/2F); the R3 total table's report tail is truncated (E3-19) — repeat set: P2-4/P2-7 Completed |
+| P3 Moderatör | 8/14 | 9/14 | **13/14** | Repeat set 4/10→5/10→9/10; the only partial P3-7 = E3-11 (B) |
+| P4 English Admin | repeat 3/8 | repeat 4/8 | repeat **7/8** | P4-2 partial = E3-10 (B); did not block on the E3-1/E3-2 routes |
+| P5 Etkinlik Yöneticisi | 6/14 (%43) | 6/14 (%43) | **13/14 (%93)** | The only partial P5-3 = E3-12 (C) + E3-5 (A3) |
 
-Trend: dört persona da monoton yükseldi; R3 sıçraması fixture/panel-içi
-düzeltmelerinden (kodla doğrulandı). Kalan kısmi puanların dağılımı:
-C sınıfı fixture boşlukları (E3-12/13) > B sınıfı ürün-olmayan-vadeler (E3-10/11)
-> A sev3 metinleri; A sev2'ler (E3-1/2/3) persona görevlerini bloklamadı ama
-kriter gereği kapanışı engelliyor.
+Trend: all four personas rose monotonically; the R3 jump came from fixture/panel-interior
+fixes (verified in code). Distribution of the remaining partial points:
+C-class fixture gaps (E3-12/13) > B-class non-product promises (E3-10/11)
+> A sev3 texts; the A sev2s (E3-1/2/3) did not block the persona tasks but
+block closure by the criterion.
 
-## 6) FIXLIST-R3 (dosya-gruplu; paralel kartlara bölünebilir)
+## 6) FIXLIST-R3 (grouped by file; splittable into parallel cards)
 
-### F1-R3 [sev2] Alt-komut yardım imzası — E3-1
-- Dosyalar: `main.py` (MyHelp), test `tests/test_i18n_surfaces.py` (imza pini)
-- İş: `show_parameter_descriptions=False` ya da `get_command_signature` override
-  ile tam nitelikli yol (`f.log mod channel`); detay başlığı da tam yol.
-- Kart boyutu: yarım saat. Kabul: SURFACE'de alt-komut sayfalarında parent'lı imza.
+### F1-R3 [sev2] Subcommand help signature — E3-1
+- Files: `main.py` (MyHelp), test `tests/test_i18n_surfaces.py` (signature pin)
+- Work: with `show_parameter_descriptions=False` or a `get_command_signature` override,
+  the fully qualified path (`f.log mod channel`); the detail title also in the full path.
+- Card size: half an hour. Acceptance: parented signatures on subcommand pages in SURFACE.
 
-### F2-R3 [sev2] Bare-fallback çakışması + eksik parent anahtarları — E3-2 (+E3-4 sev3 kısmı)
-- Dosyalar: `locales/tr.json`, `locales/en.json`, `locales/de.json`; (gerekirse `main.py:127-141`)
-- İş: `cmd.rage-set.help` ×3; aynı kartta sev3 anahtarlar: `cmd.leaderboard-xp.help`,
-  `cmd.leaderboard-voice.help`, `cmd.wallet-profile.help` ×3. Tercihen bare adayı
-  yalnız parent'sız komutta dene (kök önlem).
-- Kart boyutu: 1 kart. Kabul: `rage set` sayfası rage puanını anlatır; TR `leaderboard xp`
-  özeti Türkçe.
+### F2-R3 [sev2] Bare-fallback collision + missing parent keys — E3-2 (+E3-4 sev3 part)
+- Files: `locales/tr.json`, `locales/en.json`, `locales/de.json`; (if needed `main.py:127-141`)
+- Work: `cmd.rage-set.help` ×3; in the same card the sev3 keys: `cmd.leaderboard-xp.help`,
+  `cmd.leaderboard-voice.help`, `cmd.wallet-profile.help` ×3. Preferably try the bare candidate
+  only on parentless commands (root prevention).
+- Card size: 1 card. Acceptance: the `rage set` page describes rage points; the TR `leaderboard xp`
+  summary is Turkish.
 
-### F3-R3 [sev2] Rol hiyerarşisi denetimi — E3-3
-- Dosyalar: `Commands/leveling.py`, `locales/*.json`
-- İş: İki kayıt yolunda (komut `:900-933`, modal `:1655-1680`) rol bot rolünün
-  üstündeyse kaydetmeden hata/uyarı; grant hatasında kullanıcıya görünür iz.
-- Kart boyutu: 1 kart. Kabul: botun veremeyeceği rol seçiminde kayıt öncesi uyarı.
+### F3-R3 [sev2] Role hierarchy check — E3-3
+- Files: `Commands/leveling.py`, `locales/*.json`
+- Work: on both registration paths (command `:900-933`, modal `:1655-1680`), if the role is above the bot role,
+  error/warn before registering; a user-visible trace on a grant error.
+- Card size: 1 card. Acceptance: a warning before registration when a role the bot cannot grant is chosen.
 
-### F4-R3 [sev3] Küçük metin demeti — E3-5, E3-6, E3-7, E3-8, E3-9
-- Dosyalar: `locales/*.json`, `Commands/administration/moderation.py` (E3-8)
-- İş: (a) `hedef_roller` + `param_buy_item` describe'larına ID örneği; (b) davet
-  etiketi davetsiz katılımı da kapsasın; (c) `cmd.setup.help`/`cmd.sync-roles.help`
-  TR düzgün Türkçe; (d) modpanel aksiyon etiketi yerelleştirme (modal başlığı +
-  onay özeti); (e) syntax legend ifadesi "panel ya da kullanım" yumuşatması.
-- Kart boyutu: 1 kart, parçalanabilir.
+### F4-R3 [sev3] Small text bundle — E3-5, E3-6, E3-7, E3-8, E3-9
+- Files: `locales/*.json`, `Commands/administration/moderation.py` (E3-8)
+- Work: (a) an ID example in the `hedef_roller` + `param_buy_item` describes; (b) the invite
+  label also covers joining without an invite; (c) `cmd.setup.help`/`cmd.sync-roles.help`
+  proper Turkish; (d) modpanel action-label localization (modal title +
+  confirmation summary); (e) softening the syntax-legend wording to "panel or usage".
+- Card size: 1 card, splittable.
 
-### Harness v4 (ürün kartı DEĞİL — E3-12..E3-17)
-1. `channel_store.sent` her render başında temizlensin (`snapshot.py:1064`).
-2. El-fixture seti: `form olustur` (created kapanışı), `wallet deposit`,
-   `market buy`, `giveawaypanel`, `room-setup`; rank fixture'ı güncel kalan-XP
-   metnine çekilsin (`fixtures.py:265`).
-3. Alias sayfalar kanonik fixture paylaşsın (`warns`≡`kayit uyarilar`,
+### Harness v4 (NOT a product card — E3-12..E3-17)
+1. `channel_store.sent` should be cleared at the start of every render (`snapshot.py:1064`).
+2. Hand-fixture set: `form olustur` (created closure), `wallet deposit`,
+   `market buy`, `giveawaypanel`, `room-setup`; the rank fixture should be pulled to the current remaining-XP
+   text (`fixtures.py:265`).
+3. Alias pages should share the canonical fixture (`warns`≡`kayit uyarilar`,
    `modlogs`≡`kayit liste`).
-4. `_modpanel_subviews`'a `ModUndoView` örneği; `_setup_saved_example_rows`'a
-   AutoMod `saved_body_base` bileşik dalı; latency-unmeasured dalının ayrı render'ı.
+4. A ModUndoView example in `_modpanel_subviews`; an AutoMod `saved_body_base` composite branch in `_setup_saved_example_rows`;
+   a separate render of the latency-unmeasured branch.
 
-## KAPSAM NOTU
+## SCOPE NOTE
 
-Bu kartta yalnız `docs/night-shift/ux-sim/EVALUATION-R3.md` ve WALKTHROUGH
-satırı yazıldı. Ürün kodu/test/snapshot'a dokunulmadı; commit yereldir, push yok.
-İmza kırpılması kök nedeni canlı bot nesnesiyle repro edilerek doğrulandı
-(`get_command_signature` çıktısı `f.channel`); SURFACE sayımları bu ağaçtaki
-güncel v3 snapshot'ındandır.
+Only `docs/night-shift/ux-sim/EVALUATION-R3.md` and the WALKTHROUGH
+line were written in this card. Product code/tests/snapshot were untouched; the commit is local, no push.
+The signature-trimming root cause was verified by reproducing it with a live bot object
+(`get_command_signature` output `f.channel`); the SURFACE counts are from the current v3 snapshot in this tree.

@@ -1,45 +1,45 @@
-# UX LOOP — Persona Döngü Protokolü
+# UX LOOP — Persona Cycle Protocol
 
-Son teslim: **2026-12-14 12:00** (yarın öğlen). Yönetici: ana oturum (Hermes, manager).
-Watchdog YOK — döngüyü yönetici dalga dalga sürer (izleyici + STATE). Her turda kanıt zorunlu: skorlar ve bulgu sınıfları dosyada.
+Final deadline: **2026-12-14 12:00** (tomorrow noon). Manager: main session (Hermes, manager).
+No watchdog — the manager drives the loop wave by wave (watcher + STATE). Evidence is mandatory every round: scores and finding classes go in the file.
 
-## Tur (cycle) tanımı
+## Round (cycle) definition
 
-1. **Snapshot yenile** — fix'ler local main'e merge edilince `docs/night-shift/ux-sim/snapshot.py` tekrar koşulur, SURFACE-*.md'ler güncellenir (manager commit, local main).
-2. **Persona turu (Round N)** — 5 kör persona (kaynak kodu okumak yasak, yalnızca SURFACE-<locale>.md + PERSONAS.md + kendi önceki raporu) görevleri tekrar koşar. Her persona kendi görev setinden + 2 yeni varyasyon görevi üretir. Çıktı: `persona-pX-report-r<N>.md` + RUBRIC puanı + önceki turla karşılaştırma.
-3. **Değerlendirici** — kaynak erişimli kart her bulguyu doğrular: (A) gerçek kusur / (B) persona yanılgısı / (C) snapshot artefaktı; şiddet 1-3; dosya-gruplu FIXLIST.
-4. **Fix turu** — FIXLIST maddeleri dosya-disjoint kartlara bölünür, paralel koşulur, yönetici entegrasyon dalına/main'e (local) merge eder, tam test yeşili kapısı.
-5. **Skor tablosu** — bu dosyaya tur başına persona yüzdeleri işlenir; trend yönetici raporuna girer.
+1. **Refresh the snapshot** — once fixes are merged to local main, rerun `docs/night-shift/ux-sim/snapshot.py` and update the SURFACE-*.md files (manager commit, local main).
+2. **Persona round (Round N)** — 5 blind personas (reading source code is forbidden; only SURFACE-<locale>.md + PERSONAS.md + their own previous report) rerun the tasks. Each persona produces 2 new variation tasks from its own task set. Output: `persona-pX-report-r<N>.md` + RUBRIC score + comparison with the previous round.
+3. **Evaluator** — the source-access card verifies every finding: (A) real defect / (B) persona misconception / (C) snapshot artifact; severity 1-3; file-grouped FIXLIST.
+4. **Fix round** — FIXLIST items are split into file-disjoint cards, run in parallel, the manager merges them into the integration branch/main (local), full-test green gate.
+5. **Score table** — persona percentages per round are entered into this file; the trend goes into the manager report.
 
-## Bitiş koşulları
+## Ending conditions
 
-- **Zaman:** 14 Ara 12:00 — o noktada döngü durur, entegrasyon + tam test yapılır, ship kapısı (merge zaten main'de local; push+deploy) kullanıcıya sunulur.
-- **Kalite:** Bir turda şiddet-1/2 gerçek kusur (A) çıkmazsa döngü erken biter (çakma tur üretme: yeni görev varyasyonları o noktada uydurma olur).
-- **Bütçe:** Günlük 4M output; turlar arası yönetici tüketimi izler, sınır yakınsa dalga başlangıcı ertelenir (reset gece yarısı).
+- **Time:** Dec 14 12:00 — at that point the loop stops, integration + full test are done, and the ship gate (merge already on main, local; push+deploy) is presented to the user.
+- **Quality:** If a round produces no severity-1/2 real defects (A), the loop ends early (do not manufacture a fake round: new task variations would be fabricated at that point).
+- **Budget:** 4M output per day; between rounds the manager monitors consumption, and if near the limit the wave start is deferred (reset at midnight).
 
-## Skor tablosu
+## Score table
 
-| Tur | P1 Acemi | P2 Sahibi | P3 Moderatör | P4 English | P5 Etkinlik | Not |
+| Round | P1 Beginner | P2 Owner | P3 Moderator | P4 English | P5 Effectiveness | Note |
 |---|---|---|---|---|---|---|
-| R1 | çoğunlukla kısmi | %57 (2T/3K/2B) | kısmi ağırlıklı | karışık-dil sızıntıları | %43 | ilk ölçüm, snapshot artefaktları dahil |
+| R1 | mostly partial | %57 (2T/3K/2B) | mostly partial | mixed-language leaks | %43 | first measurement, including snapshot artifacts |
 
-## Turlar
+## Rounds
 
-- **R1 (tamam):** SIM1 harness + SIM2 görevler → 5 persona → raporlar local main'de.
-- **R1-EVAL (running):** UX-EVAL t_e58b88fa — bulgu doğrulama + FIXLIST.
-- **R2 (hazır, kapıda):** 5 persona Round-2 kartları blocked; fix'ler main'e girip snapshot yenilenince bırakılacak.
-- **R1 fix entegrasyonu:** F1-F12 (11 kart) local main'e merge edildi; key-merge sirasinda ezilen anahtarlar (help.* TR, cmd.leaderboard.help, setup.language.*, tour.category_seviye_intro, ticket.setup_description, errors.permission_denied_body, cmd.suggest.help, giveaway.param_message_id_end) kaynak dallardan geri yuklendi (yonetici). Snapshot v2 uretildi (TR 179KB). Tam test: 1547 passed / 0 failed. EN=DE=2827 anahtar birebir.
-- **R2 degerlendirme (EVALUATION-R2):** R1 regresyon 8 DUZELDI / 3 KISMEN (F4 log-db kapsami, F10 kategori haritasi, F11 kuyruk) / 1 BOSLUK (kategori haritasi). A sev-1=0, A sev-2=2 (E2-1 log/db "Açıklama yok" 39 yol; E2-2 uye giris/cikis etiketi) -> erken bitis kriteri KARSILANMADI, dongu suruyor. Fixture yanlis-eslemeler + panel icleri C (artefakt) cikti: warn formu/purge onayi/giveawaypanel kodda var.
-- **R2 fix dalgasi (running):** F1-R2 log/db anahtarlari, F3-R2 kategori haritasi, F4+F5+F6-R2 kucuk demet, Harness v3. Sonra: entegrasyon + snapshot v3 regen + R3 personalar.
-- **R2 fix entegrasyonu:** F1-R2..F6-R2 + Harness v3 local main'e merge edildi. Kabul kaniti: SURFACE'lerde "Açıklama yok."/"No description." = 0; EN kategori basligi TR sizintisi yok. Tam test 1562 passed / 0 failed. EN=DE=2893 birebir. Snapshot v3 regen commit'lendi.
-- **R3 skorlari (persona raporlari):** P1: tekrar gorevlerin cogunlugu tamamlandi (P1-1/P1-3/P1-7 tam; basarisiz yok, kalanlar ikincil kriter eksikleri). P2: iki gorev Basarisiz->Tamamlandi. P3: tekrar gorevleri 4/10 -> 5/10 -> **9/10** (genel 13/14 %93). P4: 3/8 -> 4/8 -> **7/8**. P5: 6/14 (%43) -> 6/14 -> **13/14 (%93)**.
-- **R3 entegrasyonu:** 5 rapor local main'e merge edildi (sadece walkthrough/state union). EVAL-R3 running: R2 fix regresyonu + erken-bitis karari (A sev1/sev2 sayimi).
-- **EVAL-R3 karari:** ERKEN BITIS YOK — A sev1=0, A sev2=3 (E3-1 imza kirpilmasi: kok neden DefaultHelpCommand show_parameter_descriptions, canli repro ile dogrulandi; E3-2 rage set bare cmd.set.help cakismasi; E3-3 leveling odul rolunde hiyerarsi denetimi yoklugu + sessiz grant hatasi). R2 regresyon: F1/F3/F4/F5/F6 DUZELDI, F2 KISMEN kalan (kategori haritasi -> F3-R2'deydi, bu turda kapatiliyor). Panel icleri + onaylarin cogu C artefakti cikti (kodda var). R3 fix dalgasi (5 kart running): imza, bare-fallback+parent anahtarlari, hiyerarsi denetimi, kucuk demet, harness v4. Sonra: entegrasyon + snapshot v4 + R4 persona (erken-bitis olcumu).
-- **R3 fix entegrasyonu:** F1-R3..F4-R3 + Harness v4 local main'e merge edildi. Kabul kanitlari: SURFACE'de "f.log mod channel <state>" tam imzasi; `rage set` sayfasi dogru metin; tam test 1581 passed/0 failed; EN=DE=2905 birebir. Snapshot v4 regen commit'lendi (TR 210KB).
-- **R4 skorlari:** P1: 8/14 -> 9/14 -> 12/14 -> **13/14** (basarisiz yok). P2: iki gorev uc turda Tamamlandi'ya cikti; kalanlar kismi (log kanal secimi rehberi, sorumlu-yap yolu, cevrimdisi durumu). P3: tekrar kumesi R3 9/10; R4'te P3-7 yine 1/2 kismi, varyasyonlarla 4/6. P4: tekrar kumesi 2/6 -> 3/6 -> 5/6 -> **5/6** (sabitlendi). P5: 6/14 -> 6/14 -> 13/14 -> **14/14 (%100)** ana gorevler.
-- **EVAL-R4 karari:** ERKEN BITIS YOK — A sev1=0, A sev2=2 (E4-1 form sil bare cmd.sil.help cakismasi, kok neden main.py:150-154 bare adayinin parent varken de denenmesi; E4-2 leveling describe sabit TR stringler :935/:982/:1037/:1065). R3 regresyon: F1/F3(urun)/F4 DUZELDI, F2+norpun KISMEN. Hiyerarsi uyarisi + panel icleri urunde VAR (C artefakti). R4 fix dalgasi (4 kart running): form anahtarlari+bare sertlestirme, leveling describe, kucuk demet+durum+hub, harness v5. Sonra: entegrasyon + snapshot v5 + R5 persona (son olcum) + EVAL-R5 kapanis karari.
-- **R4 fix entegrasyonu:** F1-R4..F4-R4 + Harness v5 local main'e merge edildi. Kanit: SURFACE-tr `form sil` dogru ozet; SURFACE-en leveling TR describe sizintisi 0; tam test 1581 passed/0 failed; EN=DE=2922 birebir. Snapshot v5 regen commit'lendi.
-- **R5 skorlari (son olcum):** P1: 13/14 sabit (basarisiz yok; kalanlar pay onayi/daily zaman fixture celiskisi/alex tekduzeligi). P2: log-adim/rol-etiketleri/hiyerarsi dali/yetki-iki-yol/cevrimdisi celiskisi kapandi; kalanlar daraldi. P3: tekrar kumesi puan ayni (P3-7 kismi suruyor: tarih filtresi yok, Geri Al vaadi, panelde gecmis butonu yok). P4: tekrar kumesi 5/6 sabit; R4 fix'leri (imza, rage set, describe EN, hiyerarsi dali, hub adi) dogrulandi. P5: ana gorevler **14/14 %100 korundu**; kalan: suggest kapanis fixture'lari, room-setup kapanis satiri, reward_add on-uyari.
-- **KAPANIS (EVALUATION-R5):** A sev1=0, A sev2=0 -> DONGU KAPANDI. Kalan A sev3=2 backlog'a alindi (log salter <state> degerleri; Kaydet [disabled] ipucu). R5 sonuclari: P1 13/14, P3 cekirdek zincir saglam, P4 5/6 tekrar kumesi sabit, P5 %100. R1->R5 trendi LOOP tablosunda; tum raporlar docs/night-shift/ux-sim/ altinda.
-- **NEXT dalgasi entegrasyonu (local main):** NEXT-A1/A2/B/SWEEP + C1(yeni kart) + FR-CORE + 7 FR ceviri merge edildi (fr key-merge leaf-conflict=0). Tam test 1619 passed + 1 FR gecis-testi manager tarafindan guncellendi (fr artik tam katalog: "Oui") -> i18n_core 64 passed. Parite: EN=DE=2944 birebir; FR 2900 (NEXT'in ekledigi 44 anahtar eksik -> FR-SYNC karti t_90b2d987 running). DASH-SCOPE plani: DASHBOARD-I18N-PLAN.md (35KB; envanter: 38/46 dosya TR, i18next yok; oneri bolum 4-5'te).
-- **FR-SYNC entegrasyonu:** Eksik 44 anahtar cevrildi; EN=DE=FR=2944 birebir, placeholder uyumsuzlugu 0. Tam test 1620 passed/0 failed. Dort dilde tam parite (TR 2933, cogul tek-form farki).
+- **R1 (complete):** SIM1 harness + SIM2 tasks → 5 personas → reports on local main.
+- **R1-EVAL (running):** UX-EVAL t_e58b88fa — finding verification + FIXLIST.
+- **R2 (ready, gated):** 5 persona Round-2 cards blocked; will be released once fixes land on main and the snapshot is refreshed.
+- **R1 fix integration:** F1-F12 (11 cards) merged to local main; keys overwritten during the key-merge (help.* TR, cmd.leaderboard.help, setup.language.*, tour.category_seviye_intro, ticket.setup_description, errors.permission_denied_body, cmd.suggest.help, giveaway.param_message_id_end) were re-uploaded from the source branches (manager). Snapshot v2 produced (TR 179KB). Full test: 1547 passed / 0 failed. EN=DE=2827 exact.
+- **R2 evaluation (EVALUATION-R2):** R1 regression 8 FIXED / 3 PARTIAL (F4 log-db scope, F10 category map, F11 queue) / 1 GAP (category map). A sev-1=0, A sev-2=2 (E2-1 log/db \"Açıklama yok\" 39 paths; E2-2 member join/leave label) -> early-end criterion NOT MET, loop continues. Fixture mismatches + panel interiors came out C (artifact): warn form/purge confirmation/giveawaypanel exist in code.
+- **R2 fix wave (running):** F1-R2 log/db keys, F3-R2 category map, F4+F5+F6-R2 small bundle, Harness v3. Next: integration + snapshot v3 regen + R3 personas.
+- **R2 fix integration:** F1-R2..F6-R2 + Harness v3 merged to local main. Acceptance evidence: in the SURFACEs \"Açıklama yok.\"/\"No description.\" = 0; no TR leak in EN category headings. Full test 1562 passed / 0 failed. EN=DE=2893 exact. Snapshot v3 regen committed.
+- **R3 scores (persona reports):** P1: most repeat tasks completed (P1-1/P1-3/P1-7 full; no failures, the rest are secondary-criterion gaps). P2: two tasks Failed->Completed. P3: repeat tasks 4/10 -> 5/10 -> **9/10** (overall 13/14 %93). P4: 3/8 -> 4/8 -> **7/8**. P5: 6/14 (%43) -> 6/14 -> **13/14 (%93)**.
+- **R3 integration:** 5 reports merged to local main (walkthrough/state union only). EVAL-R3 running: R2 fix regression + early-end decision (A sev1/sev2 count).
+- **EVAL-R3 decision:** NO EARLY END — A sev1=0, A sev2=3 (E3-1 signature truncation: root cause DefaultHelpCommand show_parameter_descriptions, verified with a live repro; E3-2 rage set bare cmd.set.help collision; E3-3 missing hierarchy check in the leveling reward role + silent grant error). R2 regression: F1/F3/F4/F5/F6 FIXED, F2 PARTIAL remaining (category map -> was in F3-R2, being closed this round). Panel interiors + most confirmations came out C artifacts (present in code). R3 fix wave (5 cards running): signature, bare-fallback+parent keys, hierarchy check, small bundle, harness v4. Next: integration + snapshot v4 + R4 personas (early-end measurement).
+- **R3 fix integration:** F1-R3..F4-R3 + Harness v4 merged to local main. Acceptance evidence: full signature \"f.log mod channel <state>\" in SURFACE; `rage set` page correct text; full test 1581 passed/0 failed; EN=DE=2905 exact. Snapshot v4 regen committed (TR 210KB).
+- **R4 scores:** P1: 8/14 -> 9/14 -> 12/14 -> **13/14** (no failures). P2: two tasks completed over three rounds; the rest partial (log channel selection guide, responsible-do path, offline state). P3: repeat set R3 9/10; in R4 P3-7 again 1/2 partial, 4/6 with variations. P4: repeat set 2/6 -> 3/6 -> 5/6 -> **5/6** (plateaued). P5: main tasks 6/14 -> 6/14 -> 13/14 -> **14/14 (%100)**.
+- **EVAL-R4 decision:** NO EARLY END — A sev1=0, A sev2=2 (E4-1 form sil bare cmd.sil.help collision, root cause main.py:150-154 trying the bare candidate even when a parent exists; E4-2 leveling describe hardcoded TR strings :935/:982/:1037/:1065). R3 regression: F1/F3(product)/F4 FIXED, F2+norpun PARTIAL. Hierarchy warning + panel interiors ARE in the product (C artifact). R4 fix wave (4 cards running): form keys+bare hardening, leveling describe, small bundle+status+hub, harness v5. Next: integration + snapshot v5 + R5 personas (final measurement) + EVAL-R5 closing decision.
+- **R4 fix integration:** F1-R4..F4-R4 + Harness v5 merged to local main. Evidence: correct `form sil` summary in SURFACE-tr; 0 TR describe leaks in SURFACE-en leveling; full test 1581 passed/0 failed; EN=DE=2922 exact. Snapshot v5 regen committed.
+- **R5 scores (final measurement):** P1: 13/14 plateau (no failures; the rest are share confirmation/daily time fixture contradiction/alex monotony). P2: log-step/role-labels/hierarchy branch/permission-two-paths/offline contradiction closed; the rest narrowed. P3: repeat set score unchanged (P3-7 partial continues: no date filter, Undo promise, no past button in the panel). P4: repeat set 5/6 plateau; R4 fixes (signature, rage set, describe EN, hierarchy branch, hub name) verified. P5: main tasks **14/14 %100 preserved**; remaining: suggest closing fixtures, room-setup closing line, reward_add pre-warning.
+- **CLOSING (EVALUATION-R5):** A sev1=0, A sev2=0 -> LOOP CLOSED. Remaining A sev3=2 taken into backlog (log switch <state> values; Save [disabled] hint). R5 results: P1 13/14, P3 core chain sound, P4 5/6 repeat set plateau, P5 %100. R1->R5 trend in the LOOP table; all reports under docs/night-shift/ux-sim/.
+- **NEXT wave integration (local main):** NEXT-A1/A2/B/SWEEP + C1(new card) + FR-CORE + 7 FR translations merged (fr key-merge leaf-conflict=0). Full test 1619 passed + 1 FR transition test updated by the manager (fr is now a full catalog: \"Oui\") -> i18n_core 64 passed. Parity: EN=DE=2944 exact; FR 2900 (44 keys added by NEXT missing -> FR-SYNC card t_90b2d987 running). DASH-SCOPE plan: DASHBOARD-I18N-PLAN.md (35KB; inventory: 38/46 files TR, no i18next; recommendation in sections 4-5).
+- **FR-SYNC integration:** The missing 44 keys were translated; EN=DE=FR=2944 exact, 0 placeholder mismatches. Full test 1620 passed/0 failed. Full parity in four languages (TR 2933, plural single-form difference).

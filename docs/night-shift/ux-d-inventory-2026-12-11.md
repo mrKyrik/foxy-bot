@@ -1,16 +1,16 @@
-# UX-D Envanteri — Hâlâ Yazı Girdisi İsteyen Komutlar (2026-12-11)
+# UX-D Inventory — Commands Still Requiring Text Input (2026-12-11)
 
-Kart: t_70768248 · Yöntem: AST taraması (`@commands.command/hybrid/group` + `@app_commands.command`, listener hariç) + `wait_for` taraması. Bu rapor taban (öncesi) ölçümüdür.
+Card: t_70768248 · Method: AST scan (`@commands.command/hybrid/group` + `@app_commands.command`, listeners excluded) + `wait_for` scan. This report is the baseline (before) measurement.
 
-## 1. Sayılar (öncesi)
+## 1. Numbers (before)
 
-- Toplam komut düğümü: **299**
-- İmza gereği zorunlu yazı argümanı olan: **90**
-- Hybrid (slash'ta Discord seçici, prefix'te yazı): **78**
-- Yalnız slash: **43** · Yalnız prefix: **178**
-- `bot.wait_for("message", ...)` noktası: **5** (economy 3, fun 2 — §4)
+- Total command nodes: **299**
+- With a mandatory text argument required by the signature: **90**
+- Hybrid (Discord selector in slash, text in prefix): **78**
+- Slash only: **43** · Prefix only: **178**
+- `bot.wait_for("message", ...)` points: **5** (economy 3, fun 2 — §4)
 
-| Dosya | Düğüm | Zorunlu yazı |
+| File | Nodes | Mandatory text |
 |---|---:|---:|
 | `Commands/administration/db_settings.py` | 34 | 23 |
 | `Commands/administration/moderation.py` | 22 | 11 |
@@ -32,42 +32,42 @@ Kart: t_70768248 · Yöntem: AST taraması (`@commands.command/hybrid/group` + `
 | `Commands/tickets.py` | 4 | 0 |
 | `Commands/utils.py` | 12 | 0 |
 
-Nüans: ekonomi `buy/sell/use/pay/deposit/withdraw` argümanları imzoda opsiyonel (`=None`) ama pratikte zorunlu; boş çağrı hata embed'i döner (§2'de ayrıca).
+Nuance: the economy `buy/sell/use/pay/deposit/withdraw` arguments are optional in the signature (`=None`) but mandatory in practice; an empty call returns an error embed (see §2 separately).
 
-## 2. Hedef alanlar
+## 2. Target areas
 
-### Ekonomi — PANEL UYGULANACAK
-- `buy <esya>`: prefix'te ID yazılıyor → **f.econpanel: mağaza Select → onay → buy helper**.
-- `sell <esya> [adet]`: → **panel: envanter Select → adet modalı → onay**.
-- `use/pay/deposit/withdraw`: modal/seçim adayı; bu dilimde ertelendi (helper riski).
-- `wait_for` oyunları (blackjack/highlow/marry): kapsam dışı.
+### Economy — PANEL WILL BE IMPLEMENTED
+- `buy <esya>`: in prefix the ID is typed → **f.econpanel: shop Select → confirmation → buy helper**.
+- `sell <esya> [adet]`: → **panel: inventory Select → amount modal → confirmation**.
+- `use/pay/deposit/withdraw`: modal/selection candidate; deferred in this slice (helper risk).
+- `wait_for` games (blackjack/highlow/marry): out of scope.
 
-### Ticket — PANEL UYGULANACAK (mevcut desene ek)
-- Açma buton+modal, kapatma onaylı, sahiplenme butonlu (zaten tamam).
-- Eksik `ticket add/remove <üye>` → **TicketCloseView'a Ekle/Çıkar butonları → UserSelect → onay**.
+### Ticket — PANEL WILL BE IMPLEMENTED (added to the existing pattern)
+- Opening with button+modal, closing with confirmation, claiming with a button (already done).
+- Missing `ticket add/remove <üye>` → **Add/Remove buttons on TicketCloseView → UserSelect → confirmation**.
 
-### Eğlence — PANEL UYGULANACAK
-- Tepki komutları: eylem adı yazılıyor (`f.hug @x`) → **f.funpanel: eylem Select + UserSelect + Uygula** (mevcut callback'ler).
-- `8ball <soru>` → modal butonu; `coinflip` argümansız buton.
-- `trivia` wait_for harf oyunu: aynen bırakıldı.
+### Fun — PANEL WILL BE IMPLEMENTED
+- Reaction commands: the action name is typed (`f.hug @x`) → **f.funpanel: action Select + UserSelect + Apply** (existing callbacks).
+- `8ball <soru>` → modal button; `coinflip` no-argument button.
+- `trivia` wait_for letter game: left as is.
 
-### Kalan alanlar — envanter (gerekçeyle ertelendi)
-- `settings.py`+`db_settings.py` (47 toggle): `f.setup` dropdown'ları aynı DB'ye yazıyor; ikinci panel çakışma yüzeyi → aday: `f.logpanel`.
-- `moderation.py` (11): modpanel+seçimli hybrid kapatıyor; `warn/clearwarn` modalı sonraki iş.
-- `permissions.py` (6): komut adı Select/autocomplete adayı.
-- `leveling.py` (7): rankpanel var; kalanlar setup dropdown kapsamında.
-- `forums/forms/suggestions`: modal/soru-Select akışları mevcut; `suggest approve/deny <id>` ID-Select adayı.
-- `giveaways`: süre/ödül modal adayı. `utils/owner/private_voice/role_sync/automod/nsfw`: yazı zorunluluğu az.
+### Remaining areas — inventory (deferred with rationale)
+- `settings.py`+`db_settings.py` (47 toggles): `f.setup` dropdowns write to the same DB; a second panel is a conflict surface → candidate: `f.logpanel`.
+- `moderation.py` (11): the modpanel + hybrid with selection covers it; the `warn/clearwarn` modal is next work.
+- `permissions.py` (6): command name Select/autocomplete candidate.
+- `leveling.py` (7): rankpanel exists; the rest is within the setup dropdown scope.
+- `forums/forms/suggestions`: modal/question-Select flows exist; `suggest approve/deny <id>` ID-Select candidate.
+- `giveaways`: duration/reward modal candidate. `utils/owner/private_voice/role_sync/automod/nsfw`: little text obligation.
 
-## 3. Desen kararları (etki analizi)
+## 3. Pattern decisions (impact analysis)
 
-- Yeni girişler **prefix-only** (`f.econpanel`, `f.funpanel`): 100 global slash limiti (FINAL-3 dersi); hybrid düğüm sayısı/test sözleşmeleri bozulmaz.
-- Sahip kontrolü `interaction_check`; modal açan adımda kontrol→`send_modal`; diğerlerinde ilk satır `defer(ephemeral=True)`.
-- Ekonomi buy/sell SQL'i komut ve panel ortak helper'dan; komut embed metinleri aynı kalır.
-- Ticket add/remove yetki mantığı tek helper; komut + panel aynı yolu kullanır.
-- Fun paneli mevcut callback'leri gerçek prefix ctx ile çağırır (FunMemberSelectView deseni).
+- New entries are **prefix-only** (`f.econpanel`, `f.funpanel`): 100 global slash limit (FINAL-3 lesson); hybrid node count/test contracts are not broken.
+- Owner check `interaction_check`; in the modal-opening step check→`send_modal`; in the others the first line is `defer(ephemeral=True)`.
+- Economy buy/sell SQL is from a common helper shared by command and panel; command embed texts stay the same.
+- Ticket add/remove permission logic is a single helper; command + panel use the same path.
+- The Fun panel calls the existing callbacks with a real prefix ctx (FunMemberSelectView pattern).
 
-## 4. wait_for noktaları
+## 4. wait_for points
 
 - `Commands/economy.py:1703` — blackjack
 - `Commands/economy.py:1831` — highlow
@@ -75,7 +75,7 @@ Nüans: ekonomi `buy/sell/use/pay/deposit/withdraw` argümanları imzoda opsiyon
 - `Commands/fun.py:771` — trivia
 - `Commands/fun.py:1705` — slash trivia
 
-## 5. Tam liste — imzası zorunlu yazı isteyenler
+## 5. Full list — those whose signature requires text
 
 - `Commands/administration/db_settings.py:146` `db_text_delete` — state
 - `Commands/administration/db_settings.py:150` `db_text_edit` — state
@@ -169,16 +169,16 @@ Nüans: ekonomi `buy/sell/use/pay/deposit/withdraw` argümanları imzoda opsiyon
 - `Commands/suggestions.py:114` `suggest_gonder` — metin
 
 
-## 6. Sonrası — etki analizi (2026-12-12)
+## 6. After — impact analysis (2026-12-12)
 
-| Panel | Giriş | Kapsanan eski komut | Akış |
+| Panel | Entry | Covered old command | Flow |
 |---|---|---|---|
-| Ekonomi | `f.econpanel` | `buy`, `sell` (+ bakiye/envanter görüntüleme) | Mağaza Select→onay; envanter Select→adet modalı→onay |
-| Ticket | Mevcut bilet mesajı | `ticket add`, `ticket remove` | 👤 buton→UserSelect→onay (yetki onay anında tekrar) |
-| Eğlence | `f.funpanel` | 18 tepki (`hug`…`dance`, `slap`), `8ball`, `roll`, `coinflip` | Eylem Select+UserSelect→Uygula; soru/yüz modalı |
+| Economy | `f.econpanel` | `buy`, `sell` (+ balance/inventory viewing) | Shop Select→confirmation; inventory Select→amount modal→confirmation |
+| Ticket | Existing ticket message | `ticket add`, `ticket remove` | 👤 button→UserSelect→confirmation (permission re-checked at the moment of confirmation) |
+| Fun | `f.funpanel` | 18 reactions (`hug`…`dance`, `slap`), `8ball`, `roll`, `coinflip` | Action Select+UserSelect→Apply; question/face modal |
 
-- Yazısız erişilen komut yüzeyi: **25** (2 ekonomi + 2 ticket + 21 eğlence). Eski yazı yolları geriye dönük uyumlu kaldı (kırılma yok); imzası zorunlu 90 düğüm sayısı bu yüzden değişmedi — kazanç yeni giriş noktalarında.
-- Yeni hybrid düğüm: **0** (100 global slash limiti korundu; `econpanel`/`funpanel` prefix-only). Registry/sync etkisi yok.
-- Ortak helper refactor'ları: ekonomi `execute_buy/execute_sell`, ticket `_ticket_owner/_can_manage_ticket` — komut ve panel aynı SQL/yetki yolunu kullanır, embed metinleri korundu.
-- Ertelenenler §2'deki gerekçelerle aynı (settings/db toggle'ları setup dropdown kapsamında; permissions/forums/forms/giveaways modal/Select adayları).
-- Testler: `tests/test_econ_panel_ux.py` (13), `tests/test_ticket_panel_ux.py` (9), `tests/test_fun_panel_ux.py` (10) + sözleşme test güncellemeleri (`test_slash_economy`, `test_slash_eglence`).
+- Text-free reachable command surface: **25** (2 economy + 2 ticket + 21 fun). The old text paths remained backward compatible (no breakage); the count of 90 nodes with a mandatory signature therefore did not change — the gain is at the new entry points.
+- New hybrid nodes: **0** (100 global slash limit preserved; `econpanel`/`funpanel` prefix-only). No registry/sync impact.
+- Shared helper refactors: economy `execute_buy/execute_sell`, ticket `_ticket_owner/_can_manage_ticket` — command and panel use the same SQL/permission path, embed texts preserved.
+- Deferred items remain with the same rationale as in §2 (settings/db toggles within the setup dropdown scope; permissions/forums/forms/giveaways modal/Select candidates).
+- Tests: `tests/test_econ_panel_ux.py` (13), `tests/test_ticket_panel_ux.py` (9), `tests/test_fun_panel_ux.py` (10) + contract test updates (`test_slash_economy`, `test_slash_eglence`).
