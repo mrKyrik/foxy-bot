@@ -1,258 +1,280 @@
-# P1 — Acemi Üye persona raporu, Tur 5 (SON ÖLÇÜM — R4 fix'leri sonrası yeniden koşu)
+# P1 — Novice Member persona report, Run 5 (FINAL MEASUREMENT — rerun after the R4 fixes)
 
-Ben P1'yim: sunucuya iki gün önce katıldım, botu hâlâ telefondan, ilk
-kez kullanıyormuş gibi bakıyorum.
+I'm P1: I joined the server two days ago, and I'm still looking at
+the bot from my phone, as if using it for the first time.
 
-**Bu koşu hakkında:** İlk adım `git merge main` yaptım (yerel; güncel
-snapshot v5 + R4 fix'leri main'de; STATE.md çakışması iki taraf
-korunarak çözüldü, merge commit `d753c1a`). Kaynak kodunu açmadım
-(`Commands/`, `core/`, `main.py`, `tests/` bakılmadı); yalnız izinli
-yüzey metinlerine (`SURFACE-tr.md` güncel v5), PERSONAS.md'deki P1
-bölümüme, kendi Tur 4 raporuma (`persona-p1-report-r4.md`) ve RUBRIC'e
-baktım. Kod değişikliği yok; yalnız bu rapor + walkthrough satırı.
+**About this run:** I did `git merge main` as the first step (local;
+current snapshot v5 + R4 fixes on main; the STATE.md conflict was
+resolved preserving both sides, merge commit `d753c1a`). I did not
+open the source code (`Commands/`, `core/`, `main.py`, `tests/` were
+not looked at); I only looked at the permitted surface texts
+(`SURFACE-tr.md` current v5), my P1 section in PERSONAS.md, my own
+Run 4 report (`persona-p1-report-r4.md`) and RUBRIC. No code changes;
+only this report + a walkthrough line.
 
-Özet: **R4'te kısmi kalan 4 görevden hiçbiri bu tur tamamlanmaya
-çıkamadı — dördü de yine Kısmi (1).** P1-5 (pay onay adımı), V-1
-(daily gün/saniye çelişkisi), V-2 (arkadaş kartı etiketi) ve NV-R4-1
-(daily ile ilk para) v5 yüzeyde R4'tekiyle aynı ekrana çıkıyor. İki
-yeni varyasyon da kısmi: NV-R5-1 (arkadaş bakiyesi) ve NV-R5-2
-(econpanel/`pazar` paneli). Başarısız görev yok; ama son ölçüm turunda
-ölçülebilir iyileşme de yok — aşağıda dürüstçe yazıyorum.
+Summary: **None of the 4 tasks that remained Kısmi in R4 managed to
+move to completion in this run — all four are again Kısmi (1).** P1-5
+(pay confirmation step), V-1 (daily day/second contradiction), V-2
+(friend card label) and NV-R4-1 (first money with daily) come up on
+the v5 surface on the same screen as in R4. The two new variations
+are also partial: NV-R5-1 (friend's balance) and NV-R5-2
+(econpanel/`pazar` panel). There are no Başarısız tasks; but there is
+no measurable improvement in this final measurement run either — I
+write it honestly below.
 
-Tur 4'te tamamlanan görevler talimat gereği tekrar koşulmadı; v5
-yüzeyde anahtar satırların korunduğunu kısaca doğruladım:
+Tasks completed in Run 4 were not rerun, as instructed; I briefly
+verified that the key lines are preserved on the v5 surface:
 "**🎉 Tur tamam!**", "Mesainizden **+120** coin kazandınız.",
 "**💰 alex Bakiyesi** — 🪙 Cüzdan: `1.250` coin — 🏦 Banka: `750`
 coin", "320 / 500 XP — 180 kaldı", "**❓ Etkileşimli Yardım Merkezi
-❓**", ürün listesi "Fishing Rod 🎣 — 500 coin (`ID: fishing_rod`)".
-Tur 4'teki küçük not da kapanmış: deposit parametresi artık
-"`miktar`: Yatırılacak miktar: sayı, all (tümü) veya half (yarısı)"
-diyor.
+❓**", product list "Fishing Rod 🎣 — 500 coin (`ID: fishing_rod`)".
+The small note from Run 4 is also closed: the deposit parameter now
+says "`miktar`: Yatırılacak miktar: sayı, all (tümü) veya half (yarısı)".
 
 ---
 
-## P1-5 Arkadaşına para gönderme (tekrar)
+## P1-5 Sending money to a friend (rerun)
 
-**Adım adım:**
+**Step by step:**
 
-1. Yardımda: "`f.[pay|give] [kullanici] [miktar]`: Başka bir üyeye
+1. In Help: "`f.[pay|give] [kullanici] [miktar]`: Başka bir üyeye
    para gönderir."
-2. Detay sayfası: "Başka bir üyeye para gönderir." Eğik çizgili
-   kullanım: "`/pay [kullanici] [miktar]` (boş → panel/kullanım
-   açılır)"; alanlar: "`kullanici`: Para gönderilecek üye",
+2. Detail page: "Başka bir üyeye para gönderir." Slash usage:
+   "`/pay [kullanici] [miktar]` (boş → panel/kullanım
+   açılır)"; fields: "`kullanici`: Para gönderilecek üye",
    "`miktar`: Gönderilecek coin miktarı".
-3. Alıcı ve tutar alanlarını doldurduğumu varsaydım (12 coin).
-   Örnek sonuç yine doğrudan bitti: "**💸 Ödeme gönderildi** —
+3. I assumed I had filled in the recipient and amount fields (12
+   coin). The example result again ended directly:
+   "**💸 Ödeme gönderildi** —
    Belirtilen miktar karşı tarafa aktarıldı."
 
-**Sonuç: Kısmi (1).** Adımlar: 3 (optimal: 2). Yanlış yol: 0.
-**Tur 4'ten farkı:** Kısmen iyileşen tek nokta sözdizimi notu:
-sayfadaki genel not artık "<> zorunlu, [] isteğe bağlı; bazı
-komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş
-bırakılırsa komut kullanım bilgisini gösterir" diyor — Tur 4'teki
-"[] isteğe bağlı ama kullanım satırı şart gibi" çelişkisi bu notla
-hafifledi. Ama kriterin ölçtüğü asıl şey değişmedi.
-**Takıldığım yer:** Kriter "işlemin onay adımına ulaştı" diyor;
-v5'te de /pay sayfasında onay ekranı/düğmesi yok — örnek sonuç
-onay adımını atlayıp doğrudan "Ödeme gönderildi" diyor. Yüzeydeki
-"**⚠️ İşlem Onayı** … ✅ Onayla / ❌ Vazgeç" ekranları yalnız
-"Moderasyon paneli iç akışları (üye seçimi, formlar, onay)" altında
-(kick/**ban**/warn vb. için); pay için karşılığı yok.
-0 bilgiyle: Kısmen — alanlar net, onay adımı yüzeyde yok.
+**Result: Kısmi (1).** Steps: 3 (optimal: 2). Wrong path: 0.
+**Difference from Run 4:** The only partly improved point is the
+syntax note: the general note on the page now says "<> zorunlu, []
+isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen
+zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir" — the
+Run 4 contradiction "[] optional but the usage line looks mandatory"
+lightened with this note. But the main thing the criterion measures
+did not change.
+**Where I got stuck:** The criterion says "reached the confirmation
+step of the transaction"; in v5 too there is no confirmation
+screen/button on the /pay page — the example result skips the
+confirmation step and directly says "Ödeme gönderildi". The
+"**⚠️ İşlem Onayı** … ✅ Onayla / ❌ Vazgeç" screens on the surface
+are only under "Moderasyon paneli iç akışları (üye seçimi, formlar,
+onay)" (for kick/**ban**/warn etc.); there is no equivalent for pay.
+With zero prior knowledge: Partly — the fields are clear, the
+confirmation step is not on the surface.
 
 ---
 
-## V-1 Günlük ödülü ikinci kez alma (tekrar, P1-2 varyasyonu)
+## V-1 Claiming the daily reward a second time (rerun, P1-2 variation)
 
-**Adım adım:**
+**Step by step:**
 
-1. `/daily` detayında örnek sonuç: "**🎁 Günlük ödül** — **+500**
+1. In the `/daily` detail, the example result: "**🎁 Günlük ödül** — **+500**
    coin hesabınıza eklendi. Yarın tekrar gelin!"
-2. Aynı gün tekrar denedim; bekleme hatası: "Bu komutu tekrar
-   kullanabilmek için **37 saniye** beklemelisiniz." ve altında
+2. I tried again the same day; the wait error: "Bu komutu tekrar
+   kullanabilmek için **37 saniye** beklemelisiniz." and underneath
    "Doğru kullanım için `f.help daily` yazabilirsiniz."
 
-**Sonuç: Kısmi (1).** Adımlar: 2 (optimal: 2). Yanlış yol: 0.
-**Tur 4'ten farkı:** Yok. Gördüğüm ekranda iki ifade hâlâ yan yana
-çelişkili: ödül metni "Yarın tekrar gelin!" derken aynı gün ikinci
-deneme "37 saniye" beklememi söylüyor. "Yarın mı, 37 saniye sonra
-mı?" sorusunu ekrandan yanıtlayamadım. (Ölçümüm yüzeyden: v5
-snapshot'taki daily fixture metni hâlâ bu cümleyi basıyor.)
-0 bilgiyle: Kısmen — iki bekleme ifadesi çelişkili.
+**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Difference from Run 4:** None. On the screen I saw, the two
+expressions still contradict each other side by side: while the
+reward text says "Yarın tekrar gelin!", the second attempt on the
+same day tells me to wait "37 saniye". I could not answer the
+question "Tomorrow, or in 37 seconds?" from the screen. (My
+measurement is from the surface: the daily fixture text in the v5
+snapshot still prints this sentence.)
+With zero prior knowledge: Partly — the two waiting expressions
+contradict each other.
 
 ---
 
-## V-2 Arkadaşın seviyesine bakma (tekrar, P1-4 varyasyonu)
+## V-2 Looking at a friend's level (rerun, P1-4 variation)
 
-**Adım adım:**
+**Step by step:**
 
-1. `/rank` detayında parametre: "`member`: Seviye kartı
-   gösterilecek üye (boşsa siz)" — arkadaş seçeceğimi buradan
-   anladım.
-2. Örnek kart yine aynı: "alex — Seviye 4" / "XP İlerlemesi:
+1. In the `/rank` detail, the parameter: "`member`: Seviye kartı
+   gösterilecek üye (boşsa siz)" — I understood from this that I
+   would select a friend.
+2. The example card is again the same: "alex — Seviye 4" /
+   "XP İlerlemesi:
    `320 / 500 XP — 180 kaldı`".
 
-**Sonuç: Kısmi (1).** Adımlar: 2 (optimal: 2). Yanlış yol: 0.
-**Tur 4'ten farkı:** Yok. Kalan XP satırı korunuyor ama arkadaşımı
-seçsem de örnek kart hep aynı kişi: "alex — Seviye 4". Parametre
-metni boş/dolu ayrımını net söylüyor; yine de ekrandaki kartın
-kimin olduğunu etiketten ayırt edemiyorum: "bu gösterilen benim
-kartım mı arkadaşımın mı?" diye duraksadım.
-0 bilgiyle: Kısmen — seviye/kalan okunuyor, kart sahibi etiketi
-belirsiz.
+**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Difference from Run 4:** None. The remaining-XP line is preserved,
+but even if I select my friend, the example card is always the same
+person: "alex — Seviye 4". The parameter text clearly states the
+empty/filled distinction; still, I cannot distinguish from the label
+whose card is shown on the screen: I hesitated, asking "is the card
+shown mine or my friend's?"
+With zero prior knowledge: Partly — level/remaining can be read, the
+card owner's label is unclear.
 
 ---
 
-## NV-R4-1 İlk parayı `/daily` ile kazanmak (tekrar)
+## NV-R4-1 Earning the first money with `/daily` (rerun)
 
-**Adım adım:**
+**Step by step:**
 
-1. Yardım 💰 Gelişim ve Ekonomi sayfasında: "`f.daily`: Günlük
-   ödülünüzü alır." Buradan `/daily` detayına geçtim.
-2. Detay: "Günlük ödülünüzü alır." Eğik çizgili kullanım: "`/daily`".
-3. Örnek sonuç: "**🎁 Günlük ödül** — **+500** coin hesabınıza
-   eklendi. Yarın tekrar gelin!" Kazanç tutarını okudum: +500.
+1. On the Help 💰 Gelişim ve Ekonomi page: "`f.daily`: Günlük
+   ödülünüzü alır." From here I went to the `/daily` detail.
+2. Detail: "Günlük ödülünüzü alır." Slash usage: "`/daily`".
+3. Example result: "**🎁 Günlük ödül** — **+500** coin hesabınıza
+   eklendi. Yarın tekrar gelin!" I read the earning amount: +500.
 
-**Sonuç: Kısmi (1).** Adımlar: 3 (optimal: 3). Yanlış yol: 0.
-**Tur 4'ten farkı:** Yok (V-1 ile aynı ekran). İlk alışımda da
-"coin bugün mü hesabıma geçti, yarın mı gelecek?" diye duraksadım:
-metin "hesabınıza eklendi" (geçmiş zaman) diyor ama ikinci cümle
-yarını işaret ediyor; çelişkiyi ekrandan çözemedim.
-0 bilgiyle: Kısmen — kazanç tutarı (+500) okunuyor, zaman
-ifadesi belirsiz.
+**Result: Kısmi (1).** Steps: 3 (optimal: 3). Wrong path: 0.
+**Difference from Run 4:** None (the same screen as V-1). On my
+first claim too, I hesitated, asking "did the coin go into my
+account today, or will it come tomorrow?": the text says
+"hesabınıza eklendi" (past tense) but the second sentence points to
+tomorrow; I could not resolve the contradiction from the screen.
+With zero prior knowledge: Partly — the earning amount (+500) can be
+read, the time expression is unclear.
 
 ---
 
-## Yeni varyasyon 1 (NV-R5-1, P1-3 varyasyonu): Arkadaşımın bakiyesini görmek
+## New variation 1 (NV-R5-1, P1-3 variation): Seeing my friend's balance
 
-**Durum (bu tur yeni):** Kendi bakiyeme hep `/wallet` ile baktım;
-bu kez arkadaşımın bakiyesini görmek istiyorum (P1-3 kriteri:
-bakiye yüzeyine ulaşıp tutarı doğru okumak).
+**Situation (new in this run):** I have always looked at my own
+balance with `/wallet`; this time I want to see my friend's balance
+(P1-3 criterion: reaching the balance surface and reading the amount
+correctly).
 
-**Adım adım:**
+**Step by step:**
 
-1. Yardımda: "`f.[wallet|balance|bal] [kullanici]`: Cüzdan ve banka
-   bakiyesini gösterir." Buradan `/wallet` detayına geçtim.
-2. Detay sayfasında grup imzası: "`f.[wallet|balance|bal]
-   [kullanici]`" — kullanıcı alanı olduğunu buradan anladım.
-   Ama eğik çizgili kullanım satırı yalnız "`/wallet`" diyor;
-   kullanıcı alanı slash satırında görünmüyor.
-3. Arkadaşımı kullanıcı alanına yazdığımı varsaydım. Örnek sonuç
-   yine aynı kişi: "**💰 alex Bakiyesi** — 🪙 Cüzdan: `1.250` coin —
+1. In Help: "`f.[wallet|balance|bal] [kullanici]`: Cüzdan ve banka
+   bakiyesini gösterir." From here I went to the `/wallet` detail.
+2. On the detail page, the group signature:
+   "`f.[wallet|balance|bal]
+   [kullanici]`" — I understood from here that there is a user field.
+   But the slash usage line only says "`/wallet`"; the user field
+   does not appear in the slash line.
+3. I assumed I had typed my friend into the user field. The example
+   result is again the same person: "**💰 alex Bakiyesi** — 🪙 Cüzdan: `1.250` coin —
    🏦 Banka: `750` coin — 💰 Toplam: `2.000` coin".
 
-**Sonuç: Kısmi (1).** Adımlar: 3 (optimal: 3). Yanlış yol: 0.
-**Takıldığım yer:** (a) Ekrandaki başlık hep "alex Bakiyesi";
-arkadaşımı seçsem de gösterilen tutarların arkadaşımın mı
-alex'in mi olduğunu ayırt edemiyorum — alex'in tutarını
-arkadaşımın bakiyesi diye söyleyemem, o yüzden ikincil koşulu
-("tutarı doğru okuyup söyleme") arkadaş adına doğrulayamadım.
-(b) Slash kullanım satırında "`/wallet`" yalnız başına yazıyor;
-kullanıcı alanını ancak prefix imzasından görebildim.
-0 bilgiyle: Kısmen — yüzeye ve alana ulaşılıyor, tutarın sahibi
-etiketten ayrılmıyor; slash satırında alan görünmüyor.
+**Result: Kısmi (1).** Steps: 3 (optimal: 3). Wrong path: 0.
+**Where I got stuck:** (a) The title on the screen is always
+"alex Bakiyesi"; even if I select my friend, I cannot distinguish
+whether the amounts shown are my friend's or alex's — I cannot say
+alex's amount as my friend's balance, so I could not verify the
+secondary condition ("reading the amount correctly and saying it")
+on behalf of my friend.
+(b) In the slash usage line, "`/wallet`" stands alone; I could only
+see the user field from the prefix signature.
+With zero prior knowledge: Partly — the surface and the field are
+reached, the amount's owner cannot be distinguished from the label;
+the field does not appear in the slash line.
 
 ---
 
-## Yeni varyasyon 2 (NV-R5-2, P1-7 varyasyonu): Dükkâna `pazar` takma adıyla, buton panelinden gitmek
+## New variation 2 (NV-R5-2, P1-7 variation): Going to the Shop with the `pazar` alias, from the button panel
 
-**Durum (bu tur yeni):** Dükkânı hep `market`/`shop` komut
-adıyla liste olarak gördüm; bu kez butonlu panel yolunu
-deniyorum: yardımda "`f.[econpanel|marketpanel|pazar]`: Butonlu
-ekonomi panelini açar (eşya al/sat)." satırını gördüm, `pazar`
-takma adını seçtim.
+**Situation (new in this run):** I have always seen the Shop as a
+list with the `market`/`shop` command name; this time I'm trying the
+button-panel route: in Help I saw the line
+"`f.[econpanel|marketpanel|pazar]`: Butonlu
+ekonomi panelini açar (eşya al/sat)." and chose the `pazar` alias.
 
-**Adım adım:**
+**Step by step:**
 
-1. Yardım 💰 Gelişim ve Ekonomi sayfasında `f.[econpanel|
-   marketpanel|pazar]` satırını gördüm; `pazar` yazmayı seçtim.
-2. `econpanel` detayına geçtim: "Butonlu ekonomi panelini açar
-   (eşya al/sat).", kısayollar: "`marketpanel` `pazar`".
-3. Panel girişi ekranı: "**ℹ️ Ekonomi Paneli** — Eşya almak için
+1. On the Help 💰 Gelişim ve Ekonomi page I saw the `f.[econpanel|
+   marketpanel|pazar]` line; I chose to type `pazar`.
+2. I went to the `econpanel` detail: "Butonlu ekonomi panelini açar
+   (eşya al/sat).", shortcuts: "`marketpanel` `pazar`".
+3. Panel entry screen: "**ℹ️ Ekonomi Paneli** — Eşya almak için
    **Satın Al**, satmak için **Eşya Sat** butonuna basın; eşya
-   seçimi, adedi ve onay adımı panelden yapılır." Kontroller:
+   seçimi, adedi ve onay adımı panelden yapılır." Controls:
    "🛒 Satın Al", "🪙 Eşya Sat", "💰 Bakiye", "🎒 Envanter".
-   Satın Al'a bastığımı varsaydım; panel içi ürün listesi ekranı
-   yüzeyde yok, orada durdum.
+   I assumed I pressed Satın Al; the in-panel product list screen is
+   not on the surface, so I stopped there.
 
-**Sonuç: Kısmi (1).** Adımlar: 3 (optimal: 2). Yanlış yol: 0.
-**Takıldığım yer:** Panel girişini ve Satın Al butonunu buldum
-(çekirdek koşul), ama P1-7 kriterinin ikinci parçası — ürün
-listesini görmek — panel yolunda karşılanamadı: ekran yalnız
-giriş metni ve butonları gösteriyor, ürün/fiyat listesi yok.
-Listeyi ancak komut yolundan ("**🛒 Sunucu Mağazası** — Fishing
-Rod 🎣 — 500 coin") görebildim; panel yolunda o adım yüzeyde
-tanımlı değil.
-0 bilgiyle: Kısmen — panel girişi ve butonlar net, panel içi
-liste ekranı yüzeyde yok.
+**Result: Kısmi (1).** Steps: 3 (optimal: 2). Wrong path: 0.
+**Where I got stuck:** I found the panel entry and the Satın Al
+button (core condition), but the second part of the P1-7 criterion —
+seeing the product list — could not be met on the panel route: the
+screen only shows the entry text and the buttons, there is no
+product/price list. I could only see the list via the command route
+("**🛒 Sunucu Mağazası** — Fishing
+Rod 🎣 — 500 coin"); on the panel route that step is not defined on
+the surface.
+With zero prior knowledge: Partly — the panel entry and buttons are
+clear, the in-panel list screen is not on the surface.
 
 ---
 
-## Karşılaştırma tablosu (R1 → R2 → R3 → R4 → R5)
+## Comparison table (R1 → R2 → R3 → R4 → R5)
 
-| Görev | Tur 1 | Tur 2 | Tur 3 | Tur 4 | Tur 5 (bu koşu) | Ne değişti |
+| Task | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 (this run) | What changed |
 |---|---|---|---|---|---|---|
-| P1-1 Tur | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (taşındı) | 2 (taşındı) | "**🎉 Tur tamam!**" v5'te korunuyor |
-| P1-2 İlk para | 1 Kısmi | 2 Tamamlandı | 2 (taşındı) | 2 (taşındı) | 2 (taşındı) | "`+120` coin" (`/work`) korunuyor |
-| P1-3 Bakiye | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (taşındı) | 2 (taşındı) | Cüzdan/Banka/Toplam korunuyor |
-| P1-4 Seviye | 1 Kısmi | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (taşındı) | "320 / 500 XP — 180 kaldı" korunuyor |
-| P1-5 Gönderme | 1 Kısmi | 1 Kısmi | 1 Kısmi | 1 Kısmi | **1 Kısmi** | Sözdizimi notu iyileşti; pay onay adımı örneği hâlâ yok |
-| P1-6 Yardım | 2 Tamamlandı | — | — | 2 (taşındı) | 2 (taşındı) | Açılış Türkçe korunuyor |
-| P1-7 Dükkân | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (taşındı) | 2 (taşındı) | Ürün listesi korunuyor |
-| V-1 daily-cooldown | — | 1 Kısmi | 1 Kısmi | 1 Kısmi | **1 Kısmi** | "Yarın tekrar gelin!" ↔ "**37 saniye**" çelişkisi v5 fixture'ında sürüyor |
-| V-2 arkadaş seviyesi | — | 1 Kısmi | 1 Kısmi | 1 Kısmi | **1 Kısmi** | Örnek kart hep "alex — Seviye 4" |
-| NV-1 bankaya yatırma | — | — | 1 Kısmi | 2 Tamamlandı | 2 (taşındı) | Sonuç korunuyor; "half (yarısı)" açıklaması eklendi |
-| NV-2 ürün satın alma | — | — | 1 Kısmi | 2 Tamamlandı | 2 (taşındı) | İmza/ID/sonuç satırları korunuyor |
-| NV-R4-1 daily ilk para | — | — | — | 1 Kısmi | **1 Kısmi** | "+500 … Yarın tekrar gelin!" zaman belirsizliği sürüyor |
-| NV-R4-2 shop takma adı | — | — | — | 2 Tamamlandı | 2 (taşındı) | "`f.[market\|shop\|store]`" korunuyor |
-| NV-R5-1 arkadaş bakiyesi | — | — | — | — | **1 Kısmi** | Yeni: başlık hep "alex Bakiyesi"; slash satırında `[kullanici]` yok |
-| NV-R5-2 pazar paneli | — | — | — | — | **1 Kısmi** | Yeni: panel girişi + Satın Al var, panel içi ürün listesi yok |
+| P1-1 Run | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | 2 (carried over) | "**🎉 Tur tamam!**" is preserved in v5 |
+| P1-2 First money | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | 2 (carried over) | 2 (carried over) | "`+120` coin" (`/work`) is preserved |
+| P1-3 Balance | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | 2 (carried over) | Wallet/Bank/Total are preserved |
+| P1-4 Level | 1 Kısmi | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | "320 / 500 XP — 180 kaldı" is preserved |
+| P1-5 Sending | 1 Kısmi | 1 Kısmi | 1 Kısmi | 1 Kısmi | **1 Kısmi** | Syntax note improved; pay confirmation step example still missing |
+| P1-6 Help | 2 Tamamlandı | — | — | 2 (carried over) | 2 (carried over) | Opening Turkish is preserved |
+| P1-7 Shop | 1 Kısmi | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | 2 (carried over) | Product list is preserved |
+| V-1 daily-cooldown | — | 1 Kısmi | 1 Kısmi | 1 Kısmi | **1 Kısmi** | The "Yarın tekrar gelin!" ↔ "**37 saniye**" contradiction persists in the v5 fixture |
+| V-2 friend's level | — | 1 Kısmi | 1 Kısmi | 1 Kısmi | **1 Kısmi** | Example card is always "alex — Seviye 4" |
+| NV-1 depositing to the bank | — | — | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | Result is preserved; "half (yarısı)" explanation added |
+| NV-2 buying a product | — | — | 1 Kısmi | 2 Tamamlandı | 2 (carried over) | Signature/ID/result lines are preserved |
+| NV-R4-1 daily first money | — | — | — | 1 Kısmi | **1 Kısmi** | The "+500 … Yarın tekrar gelin!" time ambiguity persists |
+| NV-R4-2 shop alias | — | — | — | 2 Tamamlandı | 2 (carried over) | "`f.[market\|shop\|store]`" is preserved |
+| NV-R5-1 friend's balance | — | — | — | — | **1 Kısmi** | New: title is always "alex Bakiyesi"; `[kullanici]` is not in the slash line |
+| NV-R5-2 pazar panel | — | — | — | — | **1 Kısmi** | New: panel entry + Satın Al present, no in-panel product list |
 
-Puan toplamı (7 ana görev, taşınanlarla birlikte): Tur 1: 8/14 →
-Tur 2: 9/14 → Tur 3: 12/14 → Tur 4: 13/14 → Tur 5: **13/14**
-(oran 0,93; değişmedi).
-R4'te kısmi kalan 4 görev (P1-5, V-1, V-2, NV-R4-1): Tur 4: 4/8 →
-Tur 5: **4/8** (değişmedi).
-Varyasyonlar (birikimli): Tur 4: 9/12 → Tur 5: **11/16** (iki yeni
-varyasyon ikisi de kısmi; payda büyüdüğü için oran düştü, gizlemiyorum).
-Bütün satırlar: Tur 5 = 24/30 (0,80).
+Score total (7 main tasks, including the carried-over ones): Run 1: 8/14 →
+Run 2: 9/14 → Run 3: 12/14 → Run 4: 13/14 → Run 5: **13/14**
+(rate 0.93; unchanged).
+The 4 tasks that remained partial in R4 (P1-5, V-1, V-2, NV-R4-1): Run 4: 4/8 →
+Run 5: **4/8** (unchanged).
+Variations (cumulative): Run 4: 9/12 → Run 5: **11/16** (both new
+variations are partial; the rate fell because the denominator grew, I
+am not hiding that).
+All rows: Run 5 = 24/30 (0.80).
 
 ---
 
-## Kalan takılma noktaları (alıntılı)
+## Remaining sticking points (with quotes)
 
-1. **Pay onay adımı görünmüyor (P1-5):** Örnek sonuç doğrudan
-   "**💸 Ödeme gönderildi** — Belirtilen miktar karşı tarafa
-   aktarıldı." diyor; onay ekranı yok. Yüzeydeki "**⚠️ İşlem
-   Onayı** … ✅ Onayla / ❌ Vazgeç" örnekleri yalnız moderasyon
-   paneli iç akışlarında. (Sözdizimi notundaki iyileşme bu puanı
-   değiştirmedi: "bazı komutlarda köşeli parantezli alanlar da
+1. **The pay confirmation step is not visible (P1-5):** The example
+   result directly says "**💸 Ödeme gönderildi** — Belirtilen miktar karşı tarafa
+   aktarıldı."; there is no confirmation screen. The
+   "**⚠️ İşlem
+   Onayı** … ✅ Onayla / ❌ Vazgeç" examples on the surface are only in
+   the moderation panel's internal flows. (The improvement in the
+   syntax note did not change this score: "bazı komutlarda köşeli parantezli alanlar da
    fiilen zorunludur".)
-2. **Daily gün/saniye çelişkisi sürüyor (V-1, NV-R4-1):**
-   "**+500** coin hesabınıza eklendi. Yarın tekrar gelin!" ile
-   aynı gün "**37 saniye** beklemelisiniz." v5 yüzeyinde hâlâ
-   yan yana okunuyor; zaman ifadesini ekrandan çözemedim.
-3. **Örnek kart/bakiye hep aynı kişi (V-2, NV-R5-1):** rank
-   örneği hep "alex — Seviye 4", wallet örneği hep "**💰 alex
-   Bakiyesi**". Parametre metinleri ("`member`: Seviye kartı
-   gösterilecek üye (boşsa siz)") seçimi anlatıyor ama gösterilen
-   tutar/seviyenin kime ait olduğunu etiketten ayırt edemiyorum.
-   Ayrıca `/wallet` eğik çizgili kullanım satırında `[kullanici]`
-   alanı görünmüyor (yalnız "`/wallet`").
-4. **Panel içi ekranlar yüzeyde yok (NV-R5-2):** Ekonomi paneli
-   girişi "**ℹ️ Ekonomi Paneli** — Eşya almak için **Satın Al** …
-   butonuna basın" ve butonları gösteriyor; Satın Al sonrası
-   ürün listesi ekranı tanımlı değil.
+2. **The daily day/second contradiction persists (V-1, NV-R4-1):**
+   "**+500** coin hesabınıza eklendi. Yarın tekrar gelin!" and on the
+   same day "**37 saniye** beklemelisiniz." are still read side by
+   side on the v5 surface; I could not resolve the time expression
+   from the screen.
+3. **The example card/balance is always the same person (V-2, NV-R5-1):** the rank
+   example is always "alex — Seviye 4", the wallet example is always "**💰 alex
+   Bakiyesi**". The parameter texts ("`member`: Seviye kartı
+   gösterilecek üye (boşsa siz)") explain the selection, but I cannot
+   distinguish from the label whom the amount/level shown belongs to.
+   Also, the `[kullanici]` field does not appear in the `/wallet`
+   slash usage line (only "`/wallet`").
+4. **In-panel screens are not on the surface (NV-R5-2):** The economy
+   panel entry shows "**ℹ️ Ekonomi Paneli** — Eşya almak için **Satın Al** …
+   butonuna basın" and its buttons; the product list screen after
+   Satın Al is not defined.
 
-**Genel (son ölçüm):** Tur 5'te tekrar koşulan 4 kısmi görevden
-hiçbiri tamamlanmadı; puanlar Tur 4 ile birebir aynı (4/8).
-Taşınan ana görevler (13/14) v5'te korunuyor ve Tur 4'teki küçük
-not (`half`) kapandı, ama ölçtüğüm üç kök takılma — pay onay
-adımının yüzeyde olmaması, daily zaman çelişkisinin fixture
-metninde sürmesi, örnek kart/bakiyenin hep alex'i göstermesi —
-bu tur da açık. İki yeni varyasyon da aynı aileden sürtünme
-buldu: başlık etiketi belirsizliği (NV-R5-1) ve panel-içi
-ekran yokluğu (NV-R5-2). Başarısız görev yok; yine de bu rapor
-"son ölçüm" olarak okunacaksa kanıt şudur: P1 yüzeyi ana
-yollarda akıcı (0,93), kalan iş çekirdek akışlarda değil,
-onay/zaman/sahiplik etiketlerinin ekranda görünmesinde.
+**Overall (final measurement):** In Run 5, none of the 4 partial
+tasks rerun was completed; the scores are exactly the same as in Run
+4 (4/8). The carried-over main tasks (13/14) are preserved in v5 and
+the small note from Run 4 (`half`) is closed, but the three root
+sticking points I measured — the pay confirmation step not being on
+the surface, the daily time contradiction persisting in the fixture
+text, and the example card/balance always showing alex — are still
+open in this run too. The two new variations also found friction from
+the same family: title-label ambiguity (NV-R5-1) and the absence of
+in-panel screens (NV-R5-2). There are no Başarısız tasks; still, if
+this report is to be read as the "final measurement", the evidence is
+this: the P1 surface is fluent on the main paths (0.93), and the
+remaining work is not in the core flows, but in the
+confirmation/time/ownership labels appearing on screen.

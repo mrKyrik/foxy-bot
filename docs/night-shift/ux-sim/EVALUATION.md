@@ -110,7 +110,7 @@ Result: in almost all flows the personas flagged, a confirmation embed **exists 
 - **shop/market/store/pazar/econpanel:** not double registration, intentional aliases (`economy.py:1357-1358,1386`). B/3 (E19).
 - **leaderboard three meanings:** genuine (E21, A/2) — top-level group + `wallet` subcommand share the same bare name; `cmd.leaderboard.help` money text sticks to the top-level group (M2); the tour line presents the bare command as an XP table.
 - **kayit liste vs yetki liste same description:** genuine (E22, A/2) — single `cmd.liste.help` key, two `liste` nodes.
-- **form oluştur contradiction:** genuine (E23, A/2) — single `cmd.olustur.help` (channel text), two `olustur` nodes.
+- **form create contradiction:** genuine (E23, A/2) — single `cmd.olustur.help` (channel text), two `olustur` nodes.
 - Registry duality: apart from alias multiplicity, the only genuine collision is **`leaderboard`** (two cogs, one top-level one subcommand — on Discord the top-level `/leaderboard` is the leveling group; prefix `f.leaderboard` ambiguity depends on cog loading order). The 64 bare-name multiplicities measure M2's scope; not all print wrong text to the user, but since summary/translation resolution is parentless, every one is a candidate.
 
 ### Theme 5 — P2-4 welcome: welcome-message setup surface

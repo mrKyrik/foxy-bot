@@ -555,6 +555,8 @@
 
 
 
+- (14:3x) EMU persona wave FINISHED: 5 reports+transcripts merged to local main (emu-runs/). Notable: S1 DM 12x spam proven in transcript; in the TR session the "No command called" EN error (P3/P5); P4 guild f.daily double Server Required error; P2 owner-fixture ticket authority. EMU-EVAL dispatched (FIXLIST-EMU). EN-DOC: T2/T3/T4 done, T1 (developer-guide) running, T5 live logs unblocked+running.
+
 
 
 - (18:19) t_2bc138d9: for `resolve_allowed_guilds` (web/api/main.py:703-763) only the new `tests/test_resolve_allowed_guilds.py` was added (30 tests); production/existing-test diff 0. Impact: calls at main.py:833+882, no string dispatch. pytest (new+panel_auth) 42 passed/17 subtests, unittest 30 OK, py_compile+import smoke OK. No push/deploy; branch `night/resolve-guilds-tests`.
@@ -626,6 +628,7 @@
 
 
 - (2026-12-13 ~15:00) EN-DOC T1-T5 integrated to local main (repo docs now English; residue = SURFACE snapshots + quoted UI text + persona report artifacts, T6 cleanup running). EMU-EVAL done: A/sev-1 found — Database.execute returns None, economy.py reads .rowcount at 13 points; pay deducts sender and crashes before crediting recipient (live money bug). FIX wave dispatched: A1 (execute contract), A2 (cog_check side-effect-free, DM spam root), A3 (help not-found localization), A4 (panel guard guidance), A5b (text bundle), HARNESS-EMU-1/2 (emulator fidelity), EN-DOC-T6. Ship gate: after A1-A4 integration + full suite, push+deploy pending user approval.
+
 
 
 
