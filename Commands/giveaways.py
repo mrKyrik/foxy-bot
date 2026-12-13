@@ -17,6 +17,7 @@ from discord.app_commands import locale_str
 from core.embed import (
     bot_thumbnail,
     error_embed,
+    panel_denial_text,
     standard_embed,
     success_embed,
     usage_embed,
@@ -680,7 +681,7 @@ async def _open_start_modal(interaction: discord.Interaction, bot, owner_id: int
         return await interaction.response.send_message(
             embed=error_embed(
                 t("giveaway.unauthorized_title", loc),
-                t("giveaway.unauthorized_start_body", loc),
+                panel_denial_text("giveaway.unauthorized_start_body", loc, required_key="errors.panel_required_admin_role"),
                 thumbnail_url=bot_thumbnail(bot),
             ),
             ephemeral=True,
@@ -722,7 +723,7 @@ class GiveawayStartModal(discord.ui.Modal, title="🎉 Start Giveaway"):
             return await interaction.followup.send(
                 embed=error_embed(
                     t("giveaway.unauthorized_title", self.locale),
-                    t("giveaway.unauthorized_start_body", self.locale),
+                    panel_denial_text("giveaway.unauthorized_start_body", self.locale, required_key="errors.panel_required_admin_role"),
                     thumbnail_url=thumb,
                 ),
                 ephemeral=True,
@@ -825,7 +826,7 @@ class GiveawayConfirmView(discord.ui.View):
         await interaction.followup.send(
             embed=error_embed(
                 t("giveaway.unauthorized_title", self.locale),
-                t("giveaway.unauthorized_start_body", self.locale),
+                panel_denial_text("giveaway.unauthorized_start_body", self.locale, required_key="errors.panel_required_admin_role"),
                 thumbnail_url=bot_thumbnail(self.bot),
             ),
             ephemeral=True,

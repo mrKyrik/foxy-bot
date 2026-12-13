@@ -37,6 +37,7 @@ from discord.ext import commands
 from core.embed import (
     bot_thumbnail,
     error_embed,
+    panel_denial_text,
     standard_embed,
     success_embed,
     usage_embed,
@@ -2272,7 +2273,7 @@ class ModConfirmView(discord.ui.View):
         if self.done:
             return await interaction.followup.send(_t("mod.confirm_already_used", loc), ephemeral=True)
         if not await self._reauthorized(interaction):
-            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True
@@ -2341,7 +2342,7 @@ class ModUndoView(discord.ui.View):
         if self.done:
             return await interaction.followup.send(_t("mod.undo_already_used", loc), ephemeral=True)
         if not await self._reauthorized(interaction):
-            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         if self.on_undo is None:
             return await interaction.followup.send(_t("mod.undo_not_defined", loc), ephemeral=True)
         self.done = True
@@ -2406,7 +2407,7 @@ class ReasonModal(discord.ui.Modal, title='Reason'):
         if self.action not in ("kick", "ban", "softban", "warn"):
             return await interaction.followup.send(_t("mod.modal_invalid_action", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         summary = _t("mod.summary_action_reason", loc, mention=self.member.mention, action=_mod_action_label(self.action, loc), reason=reason_val)
         await _show_confirm(interaction, self.moderation_cog, self.action,
                             {"member": self.member, "reason": reason_val}, summary,
@@ -2449,7 +2450,7 @@ class TimeoutModal(discord.ui.Modal, title='Timeout'):
         if minutes > 40320:
             return await interaction.followup.send(_t("mod.timeout_too_long", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         summary = _t("mod.summary_timeout", loc, mention=self.member.mention, minutes=minutes, reason=reason_val)
         await _show_confirm(interaction, self.moderation_cog, "timeout",
                             {"member": self.member, "minutes": minutes, "reason": reason_val}, summary,
@@ -2479,7 +2480,7 @@ class PurgeModal(discord.ui.Modal, title='Clear Messages'):
         if amt is None:
             return await interaction.followup.send(_t("mod.purge_invalid_number", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         channel = interaction.channel
         ch_name = getattr(channel, "mention", None) or getattr(channel, "name", None) or _t("mod.this_channel", loc)
         summary = _t("mod.summary_purge", loc, channel=ch_name, amount=amt)
@@ -2520,7 +2521,7 @@ class UnbanModal(discord.ui.Modal, title='Remove Ban (Unban)'):
         if not raw.isdigit():
             return await interaction.followup.send(_t("mod.unban_invalid_id", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         reason_val = self.reason.value or _t("mod.reason_not_specified", loc)
         user_id = int(raw)
         summary = _t("mod.summary_unban", loc, user_id=user_id, reason=reason_val)
@@ -2548,7 +2549,7 @@ class SlowmodeModal(discord.ui.Modal, title='Channel Slowmode'):
         await interaction.response.defer(ephemeral=True)
         loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         ctx = await self.moderation_cog._panel_ctx(interaction)
         await self.moderation_cog.slowmode(ctx, seconds=self.seconds.value.strip(), channel=interaction.channel)
         await interaction.followup.send(_t("mod.slowmode_updated", loc), ephemeral=True)
@@ -2569,7 +2570,7 @@ class MemberSelect(discord.ui.UserSelect):
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.response.send_message(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.response.send_message(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         if not isinstance(member, discord.Member):
             return await interaction.response.send_message(_t("mod.member_select_only_members", loc), ephemeral=True)
 
@@ -2633,7 +2634,7 @@ class ModPanelView(discord.ui.View):
         if interaction.user.id != self.owner_id:
             return await interaction.followup.send(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         await interaction.followup.send(prompt, view=MemberSelectView(action, self.moderation_cog, owner_id=self.owner_id, loc=loc), ephemeral=True)
 
     async def _open_modal_checked(self, interaction, modal):
@@ -2643,7 +2644,7 @@ class ModPanelView(discord.ui.View):
         if interaction.user.id != self.owner_id:
             return await interaction.response.send_message(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.response.send_message(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.response.send_message(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         await interaction.response.send_modal(modal)
 
     @discord.ui.button(label="Kick", style=discord.ButtonStyle.danger, emoji="👢", row=0)
@@ -2683,7 +2684,7 @@ class ModPanelView(discord.ui.View):
         if interaction.user.id != self.owner_id:
             return await interaction.followup.send(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         channel = interaction.channel
         ch_name = getattr(channel, "mention", None) or getattr(channel, "name", None) or _t("mod.this_channel", loc)
         await _show_confirm(interaction, self.moderation_cog, "nuke",
@@ -2697,7 +2698,7 @@ class ModPanelView(discord.ui.View):
         if interaction.user.id != self.owner_id:
             return await interaction.followup.send(_t("mod.only_owner_panel", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
-            return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
+            return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
         ctx = await self.moderation_cog._panel_ctx(interaction)
         channel = interaction.channel
         perms = channel.overwrites_for(ctx.guild.default_role)

@@ -11,6 +11,7 @@ from core.checks import evaluate_kumiho_permissions, kumiho_check
 from core.embed import (
     bot_thumbnail,
     error_embed,
+    panel_denial_text,
     standard_embed,
     success_embed,
 )
@@ -148,7 +149,7 @@ class ForumDeleteConfirmView(discord.ui.View):
             return await interaction.followup.send(
                 embed=error_embed(
                     t("forums.error_permission_title", loc),
-                    t("forums.panel_permission_body_revoked", loc),
+                    panel_denial_text("forums.panel_permission_body_revoked", loc, required_key="errors.panel_required_admin_role"),
                     thumbnail_url=bot_thumbnail(getattr(interaction, "client", None)),
                 ),
                 ephemeral=True,
@@ -205,7 +206,7 @@ class _ForumDeleteSelect(discord.ui.ChannelSelect):
             return await interaction.followup.send(
                 embed=error_embed(
                     t("forums.error_permission_title", loc),
-                    t("forums.panel_permission_body_revoked", loc),
+                    panel_denial_text("forums.panel_permission_body_revoked", loc, required_key="errors.panel_required_admin_role"),
                     thumbnail_url=thumb,
                 ),
                 ephemeral=True,
@@ -517,7 +518,7 @@ class Forums(commands.Cog):
         if not await _forum_panel_allowed(ctx):
             return await ctx.send(embed=error_embed(
                 t("forums.error_permission_title", loc),
-                t("forums.panel_permission_body", loc),
+                panel_denial_text("forums.panel_permission_body", loc, required_key="errors.panel_required_admin_role"),
                 thumbnail_url=thumb,
             ))
         embed = standard_embed(

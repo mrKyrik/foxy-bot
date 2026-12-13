@@ -6,6 +6,7 @@ import logging
 import asyncio
 from core.checks import evaluate_kumiho_permissions, kumiho_check
 from core import i18n_store
+from core.embed import panel_denial_text
 from core.i18n import normalize_locale, t
 
 log = logging.getLogger(__name__)
@@ -142,7 +143,7 @@ class _GuardedSetupView(discord.ui.View):
         try:
             loc = await _resolve_loc(getattr(self, "bot", None), interaction)
             await interaction.response.send_message(
-                t("setup.common.access_denied", loc), ephemeral=True
+                panel_denial_text("setup.common.access_denied", loc, required_key="errors.panel_required_admin_role"), ephemeral=True
             )
         except discord.HTTPException:
             log.debug("setup panel denial message could not be sent (response may already exist)")
@@ -2298,7 +2299,7 @@ class LanguageSetupView(_GuardedSetupView):
         if not await _setup_interaction_allowed(interaction):
             loc = await _resolve_loc(self.bot, interaction)
             return await interaction.response.send_message(
-                t("setup.common.access_denied", loc), ephemeral=True
+                panel_denial_text("setup.common.access_denied", loc, required_key="errors.panel_required_admin_role"), ephemeral=True
             )
         await interaction.response.defer()
         loc = await _resolve_loc(self.bot, interaction)

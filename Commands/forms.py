@@ -3,6 +3,7 @@ from core.checks import kumiho_check, kumiho_app_check, evaluate_kumiho_permissi
 from core.embed import (
     bot_thumbnail,
     error_embed,
+    panel_denial_text,
     standard_embed,
     success_embed,
     usage_embed,
@@ -342,7 +343,7 @@ class AdminReviewView(discord.ui.View):
             interaction, db=getattr(self.bot, "db", None)
         )
         if not await self._check_permissions(interaction):
-            return await interaction.response.send_message(_t("forms.review.no_permission_body", loc), ephemeral=True)
+            return await interaction.response.send_message(panel_denial_text("forms.review.no_permission_body", loc, required_key="errors.panel_required_form_admin_role"), ephemeral=True)
             
         submitter_id, form_data, selected_role_id, publish_mode = await self._parse_state(interaction)
         if not form_data:
@@ -357,7 +358,7 @@ class AdminReviewView(discord.ui.View):
             interaction, db=getattr(self.bot, "db", None)
         )
         if not await self._check_permissions(interaction):
-            return await interaction.response.send_message(_t("forms.review.no_permission_body", loc), ephemeral=True)
+            return await interaction.response.send_message(panel_denial_text("forms.review.no_permission_body", loc, required_key="errors.panel_required_form_admin_role"), ephemeral=True)
             
         submitter_id, form_data, selected_role_id, _ = await self._parse_state(interaction)
         if not form_data:
@@ -372,7 +373,7 @@ class AdminReviewView(discord.ui.View):
             interaction, db=getattr(self.bot, "db", None)
         )
         if not await self._check_permissions(interaction):
-            return await interaction.response.send_message(_t("forms.review.no_permission_body", loc), ephemeral=True)
+            return await interaction.response.send_message(panel_denial_text("forms.review.no_permission_body", loc, required_key="errors.panel_required_form_admin_role"), ephemeral=True)
             
         submitter_id, form_data, _, _ = await self._parse_state(interaction)
             
@@ -881,7 +882,7 @@ class FormDeleteConfirmView(discord.ui.View):
         if not await _can_delete_form(interaction):
             await interaction.followup.send(embed=error_embed(
                 _t("forms.delete.unauthorized_title", loc),
-                _t("forms.delete.unauthorized_body", loc),
+                panel_denial_text("forms.delete.unauthorized_body", loc, required_key="errors.panel_required_admin_role"),
                 thumbnail_url=thumb,
             ), ephemeral=True)
             await self._finish(interaction)
