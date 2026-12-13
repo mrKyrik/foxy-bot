@@ -1593,3 +1593,80 @@ def test_r7hf_suggest_channel_seed_member_submits(emu):
     assert "Öneriniz Gönderildi" in text
     assert "R7HF topluluk film gecesi" in text
     assert "act hatasi" not in emu.transcript(s)
+# FIX-R7-HE (H-R7-4): a typed bot mention in a plain message act must
+# take the same dispatch path as the mention act (product prefix is
+# when_mentioned_or("f.")); other-user mentions and plain text stay
+# plain messages with no bot reply.
+def test_he_typed_mention_ping_dispatches(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "<@1009> ping"})
+    assert "Pong" in _all_text(s)
+
+
+def test_he_typed_nick_mention_ping_dispatches(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "<@!1009> ping"})
+    assert "Pong" in _all_text(s)
+
+
+def test_he_typed_mention_other_user_stays_plain(emu):
+    s = emu.create_session("uye", "tr")
+    bots_before = len(_bot_messages(s))
+    _act(s, {"type": "message", "content": "<@1003> ping"})
+    assert len(_bot_messages(s)) == bots_before
+    assert "Pong" not in _all_text(s)
+
+
+def test_he_plain_text_still_not_dispatched(emu):
+    s = emu.create_session("uye", "tr")
+    bots_before = len(_bot_messages(s))
+    _act(s, {"type": "message", "content": "merhaba ping"})
+    assert len(_bot_messages(s)) == bots_before
+
+
+# FIX-R7-HE (H-R7-6): directed captures render under their DESTINATION
+# channel in STATE — a member DM (the seam the suggestion-status DM
+# uses: author.send) carries channel_id "dm" even during a guild act,
+# and a log-channel send carries that channel, while a plain reply in
+# the act's own/default channel keeps the legacy tag shape.
+def _he_capture(session, send_getter):
+    import asyncio
+
+    outputs = []
+    patched = emu_engine._install_capture(session, outputs)
+
+    async def go():
+        await send_getter(session)(embed=_discord_hb.Embed(title="he-tag"))
+
+    try:
+        asyncio.run(go())
+    finally:
+        emu_engine._restore_capture(*patched)
+    return outputs
+
+
+def test_he_member_dm_capture_tagged_dm_in_guild_act(emu):
+    s = emu.create_session("uye", "tr")
+    s._active_channel_id = "2001"
+    outputs = _he_capture(s, lambda s: s.member.send)
+    _outputs_to_messages(s, outputs)
+    msg = s.messages[-1]
+    assert msg.get("channel_id") == "dm"
+    assert msg.get("channel_name") == "DM — Kumiho"
+
+
+def test_he_log_channel_capture_tagged_with_destination(emu):
+    s = emu.create_session("uye", "tr")
+    s._active_channel_id = "2001"
+    outputs = _he_capture(s, lambda s: s.server.kanal_mod_log.send)
+    _outputs_to_messages(s, outputs)
+    msg = s.messages[-1]
+    assert msg.get("channel_id") == "2003"
+    assert msg.get("channel_name") == "mod-log"
+
+
+def test_he_default_channel_reply_stays_tag_free(emu):
+    s = emu.create_session("uye", "tr")
+    outputs = _he_capture(s, lambda s: s.server.kanal_genel.send)
+    _outputs_to_messages(s, outputs)
+    assert "channel_id" not in s.messages[-1]
