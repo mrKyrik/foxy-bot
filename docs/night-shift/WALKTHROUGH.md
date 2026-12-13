@@ -4505,3 +4505,5 @@ this log.
 - EMU-R6-P1 N19-step4-dm-merhaba: N19: I check my DM with the bot (channel listed in state) expecting maybe a welcome/orientation DM on join; I say hello there -> 1 new message(s), first bot reply id=m4
 
 - EMU-R6-P1 N19-step5-f.tur-guild: N19: back in guild, f.tur is the other command I know; I try it hoping it teaches me the server/bot in my first minutes -> 2 new message(s), first bot reply id=m6
+
+- EMU-R6-P1 N1-step6-mention-question: N1: mid-conversation I try saying the bot name with a real question (today any event?) instead of a command, as in natural chat -> 1 new message(s), first bot reply id=m7
