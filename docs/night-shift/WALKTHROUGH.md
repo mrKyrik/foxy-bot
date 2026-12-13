@@ -4525,3 +4525,5 @@ this log.
 - EMU-R6-P1 N2-step14-F.HELP: N2: I type the command in ALL CAPS as people often do (F.HELP) -> 1 new message(s), first bot reply id=m1
 
 - EMU-R6-P1 N2-step15-f-space-dot-help: N2: I put a space before the dot (f .help), a natural typing slip -> 1 new message(s), first bot reply id=m2
+
+- EMU-R6-P1 N2-step16-f-dot-space-help: N2: I put a space after the dot (f. help), another natural slip -> 1 new message(s), first bot reply id=m3
