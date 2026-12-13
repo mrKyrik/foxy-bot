@@ -285,6 +285,28 @@ def _activate_session(session: Session) -> None:
     if _HANDLE.active_session_id != session.session_id:
         _reset_cooldowns(bot)
         _clear_locale_caches()
+        # FIX-R7-H1: the shared real bot's guild cache never holds
+        # the emu guild, so bot.get_guild(id) returned None and
+        # giveaway _end_giveaway silently skipped the winner
+        # announcement. Bind the active session's guild into
+        # get_guild (other ids fall through to the real lookup).
+        guild = getattr(getattr(session, "server", None), "guild", None)
+        if guild is not None and getattr(bot, "_emu_active_guild", None) is not guild:
+            orig = getattr(_HANDLE, "_orig_get_guild", None)
+            if orig is None:
+                try:
+                    orig = bot.get_guild
+                except Exception:
+                    orig = None
+                _HANDLE._orig_get_guild = orig
+
+            def _emu_get_guild(guild_id=None, _guild=guild, _orig=orig):
+                if guild_id == _guild.id:
+                    return _guild
+                return _orig(guild_id) if _orig is not None else None
+
+            bot.get_guild = _emu_get_guild
+            bot._emu_active_guild = guild
         _HANDLE.active_session_id = session.session_id
 
 
@@ -789,6 +811,18 @@ def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
             if out.get("ephemeral"):
                 msg["ephemeral"] = True
                 ephemeral_msg = msg
+            # FIX-R7-H1: bind the captured FakeMessage to the STATE
+            # row it rendered as. Edits through the fetched fake
+            # (suggest status card, giveaway end) target this row,
+            # and the reaction act mirrors onto this same object.
+            sent = out.get("sent_message")
+            if sent is not None:
+                sent.state_message_id = msg["id"]
+                by_state = getattr(session, "_capture_by_state", None)
+                if by_state is None:
+                    by_state = {}
+                    session._capture_by_state = by_state
+                by_state[msg["id"]] = sent
             _bind_entries(entries, msg["id"])
             session.messages.append(msg)
             by_id[msg["id"]] = msg
@@ -892,8 +926,8 @@ def _make_ctx(session: Session, outputs, command=None):
         prefix="f.",
         interaction=None,
         command=command,
-        send=capture_send(outputs),
-        reply=capture_send(outputs),
+        send=capture_send(outputs, channel=channel, guild=guild),
+        reply=capture_send(outputs, channel=channel, guild=guild),
         defer=AsyncMock(return_value=None),
         bot_permissions=discord.Permissions.all(),
         permissions=member.guild_permissions,
@@ -908,14 +942,23 @@ async def _noop(*args, **kwargs):
 
 
 def _install_capture(session: Session, outputs):
-    """Act boyunca tum sahte kanal/uye send'lerini outputs'a yonlendir."""
+    """Act boyunca tum sahte kanal/uye send'lerini outputs'a yonlendir.
+
+    FIX-R7-H1: each patched send is bound to its destination
+    channel (members -> the session DM channel, bot-authored), so
+    captured sends register in that channel's ``_sent_messages``
+    and stay fetchable by the id product code stored, across acts.
+    """
     patched_channels, patched_members = [], []
     seen = set()
+    bot_member = getattr(session.server.guild, "me", None)
     for ch in list(session.server.guild.channels) + [session.dm_channel]:
         if id(ch) in seen:
             continue
         seen.add(id(ch))
-        ch.send = make_capture_send(outputs, sent_log=getattr(ch, "sent", None))
+        ch.send = make_capture_send(
+            outputs, sent_log=getattr(ch, "sent", None), channel=ch,
+            author=bot_member)
         ch.typing = lambda: _TypingCM()
         ch.trigger_typing = _noop
         patched_channels.append(ch)
@@ -923,7 +966,8 @@ def _install_capture(session: Session, outputs):
         if id(m) in seen:
             continue
         seen.add(id(m))
-        m.send = make_capture_send(outputs)
+        m.send = make_capture_send(
+            outputs, channel=session.dm_channel, author=bot_member)
         patched_members.append(m)
     return patched_channels, patched_members
 
@@ -1328,6 +1372,24 @@ async def _handle_reaction(session: Session, payload: dict):
     reactions.append({"emoji": emoji,
                       "user": session.member.display_name,
                       "user_id": str(session.member.id)})
+    # FIX-R7-H1: mirror the vote onto the captured FakeMessage that
+    # rendered as this STATE row, so product read-backs
+    # (reaction.users() on the fetched giveaway/suggest message)
+    # see the entrant/voter — STATE-only recording left every
+    # participant list empty. Fallback: scan channel registries
+    # for a bound fake if the render-time map missed it.
+    sent = getattr(session, "_capture_by_state", {}).get(str(target["id"]))
+    if sent is None:
+        channels = list(session.server.guild.channels) + [session.dm_channel]
+        for ch in channels:
+            for cand in getattr(ch, "_sent_messages", []) or []:
+                if getattr(cand, "state_message_id", None) == target["id"]:
+                    sent = cand
+                    break
+            if sent is not None:
+                break
+    if sent is not None:
+        await sent.add_reaction(emoji, user=session.member)
     channel_id = target.get("channel_id")
     guild, channel = _interaction_context(session, channel_id)
     author = session.member
