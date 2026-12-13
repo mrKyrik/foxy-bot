@@ -1557,6 +1557,12 @@ async def _send_command_suggestion(ctx, locale=None) -> bool:
 
 
 async def _handle_command_error(ctx, error):
+    # A cog handler may already have rendered a cog-specific message
+    # (e.g. onboarding cooldown guidance sets ctx.error_already_rendered);
+    # discord.py calls both cog_command_error and this handler, so never
+    # render a second embed for the same error.
+    if getattr(ctx, "error_already_rendered", False):
+        return
     _loc = await _resolve_ctx_locale(ctx)
     # UX-A (FINAL-4 merge): CommandNotFound'da önce yazım önerisi denenir;
     # öneri yoksa eski düz metin korunur. Diğer tüm türler UX-B merkezî
