@@ -4495,3 +4495,11 @@ this log.
 - Step 5 (tests + commit): full `C:/Python314/python.exe -m pytest -q` -> 1820 passed, 7 skipped, 627 subtests passed, 0 failed (identical to the EN-CLEAN-1 merged-main baseline; docs-only change, no SURFACE snapshot churn). Commit: night(docs-en): live log TR residue cleanup (WALKTHROUGH framing + STATE). No push.
 
 - [2026-12-13 19:30] SHIP: push origin/main (gh credential helper), CI/deploy success, server ff-pull + pm2 restart, wallet/db preserved; slash sync 50035 on >100-char localized descriptions fixed via translator cap + redeploy (57 commands synced).
+
+## EMU-R6-P3 (t_f76202ea) — Moderator new-scenario round (N7/N8/N15/N20)
+- Step 0 (merge): `git merge main` first; emulator current, server 127.0.0.1:8799 live. Session emu-10 (p3/deniz, tr). Zero-knowledge: only f.help/f.tur known; no product source read.
+- N7 step 1: f.help + Moderasyon category — list truncated to 5 fields, pagination disabled (Sayfa 1/1). f.modpanel opened (11 buttons, no logs button).
+- N7 step 2: posted a message and edited it (act_edit) — only edited:true changed; no log record before enabling toggles.
+- N7 step 3: f.purge 1 + confirm — result embed shows count only, deleted content nowhere; f.kayit liste still empty after first purge.
+- N7 step 4: enabled f.log text delete/edit on + f.log mod msg/channel on (all accepted); f.log set mod 2003 and <#2003> both generic-error. Re-edit after enabling still produced no log row.
+- N7 step 5: second purge + f.kayit liste — one PURGE row, but actor is a raw FakeMember object repr and target is the channel id as a mention. Report section N7 written.
