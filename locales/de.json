@@ -1338,7 +1338,10 @@
     "entry_modpanel": "Moderationspanel mit Schaltflächen; letzte Aktionen über die Schaltfläche Verlauf ansehen (Berechtigung erforderlich).",
     "entry_kick": "Entferne ein Mitglied vom Server (Berechtigung erforderlich).",
     "entry_ban": "Banne ein Mitglied (Berechtigung erforderlich).",
-    "entry_purge": "Nachrichten in Masse löschen (Berechtigung erforderlich)."
+    "entry_purge": "Nachrichten in Masse löschen (Berechtigung erforderlich).",
+    "entry_automod": "Automatische Filter (Anti-Link, Anti-Spam, Profanität und Zalgo) samt Whitelist werden über ein Panel oder Unterbefehle ein- und ausgeschaltet (Berechtigung erforderlich).",
+    "entry_giveaway": "Admins starten Gewinnspiele mit diesem Befehl; alle anderen nehmen teil, indem sie mit 🎉 auf die Gewinnspielnachricht reagieren (das Starten erfordert Berechtigung).",
+    "entry_oda_kurulum": "Admins richten private Sprachräume mit diesem Befehl ein; danach tritt jedes Mitglied dem Sprachkanal zum Erstellen eines Raums bei und erhält einen persönlichen Raum mit einem nur für den Besitzer nutzbaren Bedienfeld."
   },
   "help": {
     "title": "{emoji} Interaktives Hilfe-Center {emoji}",

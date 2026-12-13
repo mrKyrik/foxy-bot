@@ -675,7 +675,10 @@
     "entry_modpanel": "Button-based moderation panel; see recent actions via its History button (permission required).",
     "entry_kick": "Remove a member from the server (permission required).",
     "entry_ban": "Ban a member (permission required).",
-    "entry_purge": "Bulk-delete messages (permission required)."
+    "entry_purge": "Bulk-delete messages (permission required).",
+    "entry_automod": "Automatic filters (anti-link, anti-spam, profanity and zalgo) plus a whitelist, toggled from one panel or with subcommands (permission required).",
+    "entry_giveaway": "Admins start giveaways with this command; everyone else enters by reacting with 🎉 to the giveaway message (permission required to start one).",
+    "entry_oda_kurulum": "Admins set up private voice rooms with this command; every member then joins the create-a-room voice channel to get a personal room with an owner-only control panel."
   },
   "lang": {
     "audit_changed_by": "Changed by",

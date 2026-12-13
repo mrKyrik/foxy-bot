@@ -1338,7 +1338,10 @@
     "entry_modpanel": "Panneau de modération par boutons ; consultez les actions récentes via son bouton Historique (autorisation requise).",
     "entry_kick": "Retirer un membre du serveur (permission requise).",
     "entry_ban": "Bannir un membre (permission requise).",
-    "entry_purge": "Supprimer des messages en masse (permission requise)."
+    "entry_purge": "Supprimer des messages en masse (permission requise).",
+    "entry_automod": "Les filtres automatiques (anti-liens, anti-spam, profanités et zalgo) et la liste d'autorisations s'activent depuis un panneau ou des sous-commandes (autorisation requise).",
+    "entry_giveaway": "Les administrateurs lancent les tirages au sort avec cette commande ; les autres participants réagissent avec 🎉 au message du tirage pour entrer (le lancement requiert une autorisation).",
+    "entry_oda_kurulum": "Les administrateurs configurent les salons vocaux privés avec cette commande ; chaque membre rejoint ensuite le canal vocal de création pour obtenir un salon personnel doté d'un panneau de contrôle réservé à son propriétaire."
   },
   "help": {
     "title": "{emoji} Centre d'aide interactif {emoji}",
