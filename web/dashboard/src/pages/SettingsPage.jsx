@@ -6,6 +6,8 @@ import { Settings, MessageSquare, Mic, Shield, Server, AlertTriangle, Ticket, Us
 import { API_BASE_URL } from '../config';
 import { GuildContext } from '../GuildContext';
 import { getRequestError } from '../utils/apiError';
+import { useLocale } from '../i18n/LocaleContext.jsx';
+import { SUPPORTED_LOCALES, LANGUAGE_NAMES } from '../i18n/i18n.js';
 
 const MultiSelectDropdown = ({ options, selected, onChange, placeholder }) => {
   const [open, setOpen] = React.useState(false);
@@ -165,18 +167,28 @@ const MotionToggle = ({ isOn, toggle, label }) => (
 );
 
 const SettingsPage = () => {
-  const { activeGuildId } = useContext(GuildContext);
+  const { activeGuildId, guildPermission } = useContext(GuildContext);
+  const { t } = useLocale();
   const navigate = useNavigate();
   const [activeCategory, setActiveCategory] = useState('mesaj');
   const [settings, setSettings] = useState({});
   const [channelSettings, setChannelSettings] = useState({});
   const [availableChannels, setAvailableChannels] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [channelLoading, setChannelLoading] = useState(false);
   const [privateVoice, setPrivateVoice] = useState(null);
   const [pvLoading, setPvLoading] = useState(false);
   const [ticketSettings, setTicketSettings] = useState({});
   const [ticketSaving, setTicketSaving] = useState(false);
+  // Sunucu dili blogu: serverLanguage = kayitli deger (null = secilmemis),
+  // languageLoaded fetch basarisini ayirir (sessiz null yasak, plan 5.5.5).
+  const [serverLanguage, setServerLanguage] = useState(null);
+  const [selectedLanguage, setSelectedLanguage] = useState("");
+  const [languageLoaded, setLanguageLoaded] = useState(false);
+  const [languageSaving, setLanguageSaving] = useState(false);
+  const [languageSuccess, setLanguageSuccess] = useState("");
+  const [languageError, setLanguageError] = useState("");
   
   // Discord Channels for Manual Private Voice Setup
   const [discordCats, setDiscordCats] = useState([]);
@@ -189,6 +201,8 @@ const SettingsPage = () => {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
     setLoading(true);
+    setLoadError("");
+    setLanguageLoaded(false);
 
     if (!activeGuildId) { setLoading(false); return; }
     const fetchSettings = axios.get(`${API_BASE_URL}/settings/${activeGuildId}`)
@@ -197,32 +211,37 @@ const SettingsPage = () => {
         setChannelSettings(res.data.channels || {});
         setPrivateVoice(res.data.private_voice || null);
         setTicketSettings(res.data.ticket_settings || {});
+        setServerLanguage(res.data.language ?? null);
+        setSelectedLanguage(res.data.language ?? "");
+        setLanguageLoaded(true);
         if (res.data.private_voice) {
           setSelectedCat(res.data.private_voice.category_id || "");
           setSelectedVoice(res.data.private_voice.hub_id || "");
         }
-      });
+      })
+      .catch(err => setLoadError(getRequestError(err, 'Ayarlar yüklenemedi. Lütfen tekrar deneyin.')));
 
     const fetchChannels = axios.get(`${API_BASE_URL}/channels/${activeGuildId}`)
-      .then(res => setAvailableChannels(res.data.channels || []));
+      .then(res => setAvailableChannels(res.data.channels || []))
+      .catch(err => setLoadError(getRequestError(err, 'Kanal listesi yüklenemedi. Lütfen tekrar deneyin.')));
 
     const fetchDiscordChannels = axios.get(`${API_BASE_URL}/discord-channels/${activeGuildId}`)
       .then(res => {
         if(res.data.categories) setDiscordCats(res.data.categories);
         if(res.data.voice_channels) setDiscordVoices(res.data.voice_channels);
       })
-      .catch(err => console.error("Discord kanalları çekilemedi:", err));
+      .catch(err => setLoadError(getRequestError(err, 'Discord kanalları yüklenemedi. Lütfen tekrar deneyin.')));
 
     const fetchRoles = axios.get(`${API_BASE_URL}/discord-roles/${activeGuildId}`)
       .then(res => setDiscordRoles(Array.isArray(res.data) ? res.data : (res.data?.roles || [])))
-      .catch(err => console.error("Roller çekilemedi:", err));
+      .catch(err => setLoadError(getRequestError(err, 'Roller yüklenemedi. Lütfen tekrar deneyin.')));
 
     const fetchMembers = axios.get(`${API_BASE_URL}/discord-members/${activeGuildId}`)
       .then(res => setDiscordMembers(res.data || []))
-      .catch(err => console.error("Üyeler çekilemedi:", err));
+      .catch(err => setLoadError(getRequestError(err, 'Üyeler yüklenemedi. Lütfen tekrar deneyin.')));
 
     Promise.all([fetchSettings, fetchChannels, fetchDiscordChannels, fetchRoles, fetchMembers])
-      .catch(err => console.error('Ayarlar yüklenemedi:', err))
+      .catch(err => setLoadError(getRequestError(err, 'Ayarlar yüklenemedi. Lütfen tekrar deneyin.')))
       .finally(() => setLoading(false));
   }, [activeGuildId]);
 
@@ -302,6 +321,27 @@ const SettingsPage = () => {
     }
   };
 
+  const handleLanguageSave = async () => {
+    setLanguageSaving(true);
+    setLanguageSuccess("");
+    setLanguageError("");
+    try {
+      const res = await axios.post(`${API_BASE_URL}/settings/language/${activeGuildId}`, {
+        language: selectedLanguage,
+      });
+      setServerLanguage(res.data.language ?? selectedLanguage);
+      setSelectedLanguage(res.data.language ?? selectedLanguage);
+      setLanguageSuccess(t('settings.language.saved'));
+    } catch (err) {
+      const detail = err?.response?.data?.detail;
+      setLanguageError(detail === 'invalid_language'
+        ? t('settings.language.invalid')
+        : getRequestError(err, t('settings.language.save_failed')));
+    } finally {
+      setLanguageSaving(false);
+    }
+  };
+
   const toggleSetting = async (settingName) => {
     const current  = settings[settingName] || 'off';
     const newState = current === 'on' ? 'off' : 'on';
@@ -314,6 +354,7 @@ const SettingsPage = () => {
     } catch (err) {
       console.error('Şalter güncellenemedi:', err);
       setSettings(prev => ({ ...prev, [settingName]: current }));
+      alert(getRequestError(err, 'Şalter kaydedilemedi. Lütfen tekrar deneyin.'));
     }
   };
 
@@ -330,12 +371,18 @@ const SettingsPage = () => {
     } catch (err) {
       console.error('Kanal güncellenemedi:', err);
       setChannelSettings(p => ({ ...p, [columnKey]: prev }));
+      alert(getRequestError(err, 'Kanal ayarı kaydedilemedi. Lütfen tekrar deneyin.'));
     } finally {
       setChannelLoading(false);
     }
   };
 
   const activeCat = CATEGORIES.find(c => c.id === activeCategory);
+
+  const isReadOnlyLanguage = guildPermission !== 'write' && guildPermission !== 'owner';
+  const languageDirty = languageLoaded && !!selectedLanguage && selectedLanguage !== (serverLanguage ?? "");
+  const canSaveLanguage = languageLoaded && !isReadOnlyLanguage && languageDirty && !languageSaving;
+  const serverLanguageUnsupported = languageLoaded && !!serverLanguage && !SUPPORTED_LOCALES.includes(serverLanguage);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', padding: '24px', boxSizing: 'border-box' }}>
@@ -345,6 +392,102 @@ const SettingsPage = () => {
         </h1>
         <p style={{ color: 'var(--text-secondary)', marginTop: '8px' }}>Botun genel ayarlarını ve loglama kurallarını yönetin.</p>
       </header>
+
+      {loadError && (
+        <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
+          {loadError}
+        </div>
+      )}
+
+      {/* ── Sunucu Dili (kategoriden bagimsiz, her zaman gorunur) ── */}
+      <div className="glass-panel" style={{ borderRadius: '16px', padding: '24px', marginBottom: '24px' }}>
+        <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>
+          {t('settings.language.title')}
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginBottom: '4px' }}>
+          {t('settings.language.desc')}
+        </p>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '16px' }}>
+          {t('settings.language.panel_note')}
+        </p>
+
+        {!languageLoaded ? (
+          <div style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
+            {loading ? t('common.loading') : t('settings.language.not_loaded')}
+          </div>
+        ) : (
+          <>
+            {serverLanguageUnsupported && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--accent-yellow)', marginBottom: '12px' }}>
+                {t('settings.language.unsupported_current', { code: serverLanguage })}
+              </div>
+            )}
+            {!serverLanguage && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.language.current_default_hint')}
+              </div>
+            )}
+            <div role="radiogroup" aria-label={t('settings.language.title')} style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
+              {SUPPORTED_LOCALES.map((code) => {
+                const isCurrent = serverLanguage === code;
+                const isSelected = selectedLanguage === code;
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    disabled={isReadOnlyLanguage}
+                    onClick={() => { setSelectedLanguage(code); setLanguageSuccess(""); setLanguageError(""); }}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left',
+                      padding: '10px 14px', borderRadius: '10px', cursor: isReadOnlyLanguage ? 'not-allowed' : 'pointer',
+                      background: isSelected ? 'rgba(16, 185, 129, 0.12)' : 'rgba(17, 21, 8, 0.03)',
+                      border: `1px solid ${isSelected ? 'var(--color-cyan)' : 'var(--panel-border)'}`,
+                      color: 'var(--text-primary)', fontSize: '0.95rem', fontWeight: 600, opacity: isReadOnlyLanguage ? 0.6 : 1,
+                    }}
+                  >
+                    <span>{isSelected ? '◉' : '○'}</span>
+                    <span>{LANGUAGE_NAMES[code]}</span>
+                    {isCurrent && <span aria-hidden="true">✅</span>}
+                  </button>
+                );
+              })}
+            </div>
+
+            {isReadOnlyLanguage && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.language.read_only')}
+              </div>
+            )}
+            {!isReadOnlyLanguage && !languageDirty && (
+              <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                {t('settings.language.save_hint')}
+              </div>
+            )}
+            {languageSuccess && (
+              <div style={{ padding: '10px 14px', background: 'rgba(77, 124, 15, 0.1)', border: '1px solid rgba(77, 124, 15, 0.35)', color: 'var(--accent-green)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {languageSuccess}
+              </div>
+            )}
+            {languageError && (
+              <div style={{ padding: '10px 14px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                {languageError}
+              </div>
+            )}
+            <button
+              onClick={handleLanguageSave}
+              disabled={!canSaveLanguage}
+              style={{
+                padding: '10px 20px', background: 'var(--color-cyan)', color: 'var(--text-primary)', fontWeight: 600,
+                border: 'none', borderRadius: '8px', cursor: canSaveLanguage ? 'pointer' : 'not-allowed', opacity: canSaveLanguage ? 1 : 0.6,
+              }}
+            >
+              {languageSaving ? t('common.loading') : t('settings.language.save')}
+            </button>
+          </>
+        )}
+      </div>
 
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden', gap: '24px' }}>
         {/* Sol Menü (Kategoriler) */}

@@ -1,21 +1,21 @@
-# 📚 Kumiho Bot - Dokümantasyon Portalı
+# 📚 Kumiho Bot - Documentation Portal
 
-Bu portal, **Kumiho Bot** ekosisteminin tüm sistemlerini, komutlarını, veritabanı şemalarını ve mimarisini detaylandıran resmi dokümantasyon merkezidir. [Docusaurus 3](https://docusaurus.io/) kullanılarak inşa edilmiştir ve hem sunucu yöneticileri hem de bot geliştiricileri için kılavuzlar içerir.
-
----
-
-## 🏛️ Mimari ve Bileşenler
-
-- **Çekirdek Altyapı:** Docusaurus 3.10.x & React 19
-- **Stil & Tema:** Prism React Renderer (GitHub Light & Dracula Dark syntax highlighting), modern Microsoft Fluent tasarım dili
-- **Özel Bileşenler (`src/components/`):**
-  - `<DiscordEmbed>`: Discord zengin embed kutularını doğrudan döküman içerisinde renk, başlık, alan ve alt bilgiyle birebir simüle eden reaktif bileşen.
-  - `<HomepageFeatures>`: Ana sayfadaki kurumsal yetenek kartları (Oracle Cloud DB Thin Mode, Web Dashboard, Seviye & Ekonomi, Oto-Moderasyon).
-  - `<BotSimulator>`: İnteraktif komut ve bot simülasyon arayüzü.
+This portal is the official documentation center detailing all systems, commands, database schemas, and architecture of the **Kumiho Bot** ecosystem. It is built with [Docusaurus 3](https://docusaurus.io/) and contains guides for both server administrators and bot developers.
 
 ---
 
-## 📂 Dokümantasyon Ağacı
+## 🏛️ Architecture and Components
+
+- **Core Infrastructure:** Docusaurus 3.10.x & React 19
+- **Style & Theme:** Prism React Renderer (GitHub Light & Dracula Dark syntax highlighting), modern Microsoft Fluent design language
+- **Custom Components (`src/components/`):**
+  - `<DiscordEmbed>`: A reactive component that simulates Discord rich embed boxes one-to-one inside the documentation, with color, title, fields, and footer.
+  - `<HomepageFeatures>`: Enterprise capability cards on the home page (Oracle Cloud DB Thin Mode, Web Dashboard, Leveling & Economy, Auto-Moderation).
+  - `<BotSimulator>`: Interactive command and bot simulation interface.
+
+---
+
+## 📂 Documentation Tree
 
 ```
 web/docs/docs/
@@ -60,23 +60,23 @@ web/docs/docs/
 
 ---
 
-## 🚀 Yerel Geliştirme
+## 🚀 Local Development
 
-### 1. Bağımlılıkları Yükleme
+### 1. Installing Dependencies
 ```bash
 cd web/docs
 npm install
 ```
 
-### 2. Geliştirme Sunucusunu Başlatma
+### 2. Starting the Development Server
 ```bash
 npm run start
 ```
-Varsayılan olarak `http://localhost:3000` adresinde yerel sunucu başlar. Canlı yenileme (hot-reloading) etkindir.
+By default the local server starts at `http://localhost:3000`. Hot-reloading is enabled.
 
-### 3. Statik Üretim Derlemesi
+### 3. Static Production Build
 ```bash
 npm run build
 ```
-Statik HTML/JS varlıkları `build/` klasöründe üretilir.
-*(Not: Uzak sunucuda doğrudan build çalıştırmayınız; derlemeyi yerel ortamda veya CI/CD boru hattında gerçekleştiriniz.)*
+Static HTML/JS assets are generated in the `build/` folder.
+*(Note: Do not run a build directly on the remote server; perform the build in the local environment or the CI/CD pipeline.)*
