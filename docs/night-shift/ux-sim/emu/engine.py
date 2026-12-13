@@ -79,6 +79,8 @@ class Session:
         # FIX-R6-HC (H8): explicit seed opt-ins requested for this
         # session (defaults off; create_session overwrites them).
         self.automod_grant = False
+        self.giveaway_grant = False
+        self.suggest_channel = False
         self.hidden_channel = False
         self.forum_channel = False
         self.messages = []          # STATE mesajlari (dict)
@@ -1053,6 +1055,14 @@ async def _run_real_dispatch(session: Session, outputs, content: str,
     # clock (same clock as STATE timestamps) at the dispatch seam.
     msg.created_at = session._clock
     msg.edited_at = None
+    # FIX-R7-HF (H-R7-3): record the dispatched inbound message on
+    # its channel so purge()/history() read the same object (author,
+    # content, id) the product saw — the purge mod-log sample
+    # exclusion by invoking-message id then matches. Channels
+    # without a recorder (the DM stand-in) are skipped.
+    _record = getattr(channel, "record_message", None)
+    if callable(_record):
+        _record(msg)
     before = set(asyncio.all_tasks())
     patched_channels, patched_members = _install_capture(session, outputs)
     try:
@@ -1201,6 +1211,15 @@ async def _handle_message_inner(session: Session, content: str, *,
         if reply_to is not None:
             msg["reply_to"] = str(reply_to)
         session.messages.append(msg)
+        # FIX-R7-HF (H-R7-3): plain acts never reach dispatch, so
+        # record a contentful stand-in on the active guild channel
+        # for purge()/history() (DM stand-in has no recorder).
+        _guild, _ch = _interaction_context(
+            session, getattr(session, "_active_channel_id", None))
+        _record_inbound = getattr(_ch, "record_inbound", None)
+        if callable(_record_inbound):
+            _record_inbound(content, session.member,
+                            created_at=session._clock)
         return "duz mesaj (bot yaniti yok)"
 
     msg = _user_message(session, content)
@@ -1679,6 +1698,8 @@ class Emulator:
     def create_session(self, persona_id: str, locale: str, *,
                        moderator_grant: bool = True,
                        automod_grant: bool = False,
+                       giveaway_grant: bool = False,
+                       suggest_channel: bool = False,
                        hidden_channel: bool = False,
                        forum_channel: bool = False) -> Session:
         _HANDLE.ensure()
@@ -1705,6 +1726,8 @@ class Emulator:
         # session so scenarios/tests can assert which universe was
         # requested (defaults stay off for automod/hidden/forum).
         session.automod_grant = bool(automod_grant)
+        session.giveaway_grant = bool(giveaway_grant)
+        session.suggest_channel = bool(suggest_channel)
         session.hidden_channel = bool(hidden_channel)
         session.forum_channel = bool(forum_channel)
         self.sessions[sid] = session
@@ -1724,6 +1747,14 @@ class Emulator:
                 session.db, automod_grant=automod_grant))
         elif automod_grant:
             _HANDLE.run(fx.seed_moderator_automod_grant(session.db))
+        # FIX-R7-HF (H-R7-2/H-R7-5): opt-in persona seeds — the event
+        # role giveaway grant and the suggestion board channel join
+        # the universe only on explicit scenario request (defaults
+        # off, so ungranted-denial pins stay honest).
+        if giveaway_grant:
+            _HANDLE.run(fx.seed_event_role_grant(session.db))
+        if suggest_channel:
+            _HANDLE.run(fx.seed_suggestion_channel(session.db))
         _HANDLE.run(fx.seed_example_ticket(session.db))
         _set_session_locale(session)  # seed only at opening (EMU-17)
         # FIX-R6-HB (H5): opening a session IS the persona joining the
