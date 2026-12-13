@@ -15,7 +15,7 @@ Interface:
     under their group paths, with old aliases carried over
 """
 
-from core.checks import kumiho_check
+from core.checks import CommandNotAllowed, kumiho_check
 from core.embeds import economy as economy_embed
 from core.embeds import error, info, neutral, success, warning
 from core.i18n import normalize_locale
@@ -624,55 +624,28 @@ class Economy(commands.Cog, name="Economy"):
     # -- Ban / error handling ----------------------------------------------------
 
     async def cog_check(self, ctx: commands.Context) -> bool:
-        loc = await self._loc(ctx)
+        # Side-effect-free gate (FIX-EMU-A2): never send from here.
+        # Help's filter_commands runs can_run per command, and can_run
+        # swallows CheckFailure -> False, so raising a keyed
+        # CommandNotAllowed stays silent during filtering while a real
+        # invocation renders exactly one definitive embed via the
+        # central error formatter (keyed body + keyed title sibling).
         if ctx.guild is None:
-            await respond(
-                ctx,
-                embed=error(
-                    t("economy.cog_guild_required_title", loc),
-                    t("economy.cog_guild_required_body", loc),
-                    command="ekonomi",
-                ),
-                ephemeral=True,
-            )
-            return False
+            raise CommandNotAllowed(key="economy.cog_guild_required_body")
 
         row = await self.db.fetchone(
             "SELECT 1 FROM eco_bans WHERE user_id=?",
             str(ctx.author.id),
         )
         if row:
-            await respond(
-                ctx,
-                embed=error(
-                    t("economy.cog_banned_title", loc),
-                    t("economy.cog_banned_body", loc),
-                    command="ekonomi",
-                ),
-                ephemeral=True,
-            )
-            return False
+            raise CommandNotAllowed(key="economy.cog_banned_body")
         return True
 
     async def cog_command_error(self, ctx: commands.Context, exc: Exception) -> None:
-        # If the callback raises on a slash hybrid call, after_invoke does not run;
-        # close the lock leak here.
+        # Lock release only. User-facing rendering is central
+        # (main.on_command_error): discord.py invokes BOTH this handler and
+        # the bot handler, so responding here duplicates the embed.
         self._release_lock(ctx)
-
-        # UX-B: central formatter (localized embed + help button, slash
-        # defer-aware via respond()). The old str(exc) branch is gone;
-        # CommandInvokeError unwrapping and logging live in the formatter.
-        from core.command_errors import build_error_message
-
-        embed, view, kind = build_error_message(ctx, exc)
-        if kind in ("unexpected", "db_error"):
-            log.error(
-                "economy command error [%s]: %s",
-                getattr(ctx, "command", None),
-                exc,
-                exc_info=(type(exc), exc, exc.__traceback__),
-            )
-        await respond(ctx, embed=embed, view=view, ephemeral=True)
 
 
     # -- on_message (master_crown) -----------------------------------------------

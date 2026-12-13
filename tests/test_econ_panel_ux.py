@@ -9,13 +9,22 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if PROJECT_ROOT not in sys.path:
-    sys.path.insert(0, PROJECT_ROOT)
+TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
+for _p in (PROJECT_ROOT, TESTS_DIR):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 import discord  # noqa: E402
 from discord.ext import commands  # noqa: E402
 
 import Commands.economy as eco  # noqa: E402
+from test_db_execute_rowcount_contract import (  # noqa: E402
+    make_sqlite_database,
+    qty_of,
+    seed_economy,
+    seed_inventory,
+    wallet_of,
+)
 
 
 def make_interaction(user_id=111, guild_id=999):
@@ -31,14 +40,21 @@ def make_interaction(user_id=111, guild_id=999):
 
 
 def make_cog():
-    bot = SimpleNamespace(db=MagicMock())
+    # Real Database.execute against a sqlite-backed pool (FIX-EMU-A1):
+    # the conditional UPDATEs in execute_buy/execute_sell now produce a
+    # genuine rowcount instead of the old AsyncMock(rowcount=1) mask that
+    # hid the None-return bug. Only the cog-level helpers stay mocked.
+    db, raw = make_sqlite_database()
+    seed_economy(raw, 111, guild_id=999, wallet=5000, bank=100)
+    seed_inventory(raw, 111, "common_fish", 3, guild_id=999)
+    bot = SimpleNamespace(db=db)
     cog = eco.Economy(bot)
+    cog._raw_sqlite = raw
     cog.get_economy = AsyncMock(return_value={"wallet": 5000, "bank": 100})
     cog.get_inventory = AsyncMock(return_value={"common_fish": 3})
     cog.set_inventory_item = AsyncMock()
     cog.add_inventory_item = AsyncMock()
     cog.add_wallet = AsyncMock()
-    cog.db.execute = AsyncMock(return_value=SimpleNamespace(rowcount=1))
     return cog
 
 
@@ -55,16 +71,23 @@ class TestExecuteHelpers(unittest.IsolatedAsyncioTestCase):
         cog.get_inventory = AsyncMock(return_value={"fishing_rod": 1})
         code, _ = await cog.execute_buy(999, 111, "fishing_rod")
         self.assertEqual(code, "owned")
-        cog.db.execute.assert_not_called()
+        # Short-circuit happens before any UPDATE: balance untouched.
+        self.assertEqual(wallet_of(cog._raw_sqlite, 111)[0], 5000)
 
     async def test_buy_insufficient_no_inventory_write(self):
         cog = make_cog()
-        cog.db.execute = AsyncMock(return_value=SimpleNamespace(rowcount=0))
+        # Genuine rowcount=0: the real conditional UPDATE misses because
+        # the stored wallet (0) is below the price, regardless of the
+        # mocked get_economy snapshot above.
+        cog._raw_sqlite.execute(
+            "UPDATE economy SET wallet=0 WHERE user_id='111' AND guild_id='999'")
+        cog._raw_sqlite.commit()
         code, data = await cog.execute_buy(999, 111, "fishing_rod")
         self.assertEqual(code, "insufficient")
         self.assertEqual(data["wallet"], 5000)
         cog.add_inventory_item.assert_not_called()
         cog.set_inventory_item.assert_not_called()
+        self.assertEqual(qty_of(cog._raw_sqlite, 111, "fishing_rod"), 0)
 
     async def test_sell_ok_and_earnings(self):
         cog = make_cog()
@@ -72,6 +95,7 @@ class TestExecuteHelpers(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(code, "ok")
         self.assertEqual(data["earnings"], 100)
         cog.add_wallet.assert_awaited_once()
+        self.assertEqual(qty_of(cog._raw_sqlite, 111, "common_fish"), 1)
 
     async def test_sell_bad_qty_and_not_owned(self):
         cog = make_cog()

@@ -942,7 +942,11 @@ async def _dispatch_and_render(session: Session, outputs, content: str,
         # yolu yine de denenir; hata gizlenmez, ozete tipiyle yazilir.
         escaped = exc
         try:
-            outputs.append(_error_output(session, outputs, cmd, exc))
+            # Gercek handler'lar (cog_command_error / on_command_error) zaten
+            # cikti urettiyse ikinci embed EKLEME (cift hata artefakti olur);
+            # yalniz dispatch oncesi escapesiz-cikti durumunda yedek yol basiliyor.
+            if not outputs:
+                outputs.append(_error_output(session, outputs, cmd, exc))
         except Exception:
             pass
 

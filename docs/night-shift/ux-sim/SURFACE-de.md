@@ -45,10 +45,10 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 
 **Befehlsliste:**
 - `f.forum `: Erstellt und verwaltet Forumskanäle
-- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Creates a new forum channel (prefix shortcut).
-- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Deletes a forum channel (prefix shortcut).
-- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Opens a new post in a forum channel (prefix shortcut).
-- `f.[forumpanel|forum_panel|forumpaneli] `: Opens the forum delete panel: pick a channel, confirm by name, delete.
+- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Erstellt einen neuen Forum-Kanal (Prefix-Verknüpfung).
+- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Löscht einen Forum-Kanal (Prefix-Verknüpfung).
+- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Öffnet einen neuen Beitrag in einem Forum-Kanal (Prefix-Verknüpfung).
+- `f.[forumpanel|forum_panel|forumpaneli] `: Öffnet das Panel zum Löschen von Foren: Kanal wählen, per Name bestätigen, löschen.
 - `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Verwaltung & Einstellungen — Seite 3
@@ -77,9 +77,9 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **Befehlsliste:**
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
 - `f.ban [user] [reason]`: Bannt ein Mitglied dauerhaft vom Server
-- `f.clearwarn <warn_id>`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
-- `f.create_channel <channel_name>`: Legacy prefix alias for `/kanal olustur` (same leaf body).
-- `f.delete_channel <channel>`: Legacy prefix alias for `/kanal sil` (same leaf body).
+- `f.clearwarn <warn_id>`: Legacy-Prefix-Alias für `/kayit uyari-sil` (gleiche Funktion).
+- `f.create_channel <channel_name>`: Legacy-Prefix-Alias für `/kanal olustur` (gleiche Funktion).
+- `f.delete_channel <channel>`: Legacy-Prefix-Alias für `/kanal sil` (gleiche Funktion).
 - `f.kanal `: Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 2
@@ -89,7 +89,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **Befehlsliste:**
 - `f.kayit `: Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
 - `f.kick [user] [reason]`: Wirft ein Mitglied vom Server
-- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy-Prefix-Alias für `/kayit liste` (gleiche Funktion).
 - `f.[modpanel|mod_panel] `: Öffnet das Moderator-Steuerungspanel mit Schaltflächen
 - `f.nuke [channel]`: Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
 - `f.purge [amount]`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
@@ -111,12 +111,12 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **Moderation Befehle.**
 
 **Befehlsliste:**
-- `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
-- `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
-- `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
-- `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
-- `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
-- `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
+- `f.vdeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses deafen` (gleiche Funktion).
+- `f.vdisconnect <user> [reason]`: Legacy-Prefix-Alias für `/ses disconnect` (gleiche Funktion).
+- `f.vmove <user> <channel> [reason]`: Legacy-Prefix-Alias für `/ses move` (gleiche Funktion).
+- `f.vmute <user> [reason]`: Legacy-Prefix-Alias für `/ses mute` (gleiche Funktion).
+- `f.vundeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses undeafen` (gleiche Funktion).
+- `f.vunmute <user> [reason]`: Legacy-Prefix-Alias für `/ses unmute` (gleiche Funktion).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 5
 **🔨 Moderation 🔨**
@@ -124,8 +124,8 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 
 **Befehlsliste:**
 - `f.warn <user> [reason]`: Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
-- `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.[warns|warnlist] [user]`: Legacy-Prefix-Alias für `/kayit uyarilar` (gleiche Funktion).
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Berechtigungen — Seite 1
 **🛡️ Berechtigungen 🛡️**
@@ -143,7 +143,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **Wachstum & Wirtschaft Befehle.**
 
 **Befehlsliste:**
-- `f.[carpanpanel|multiplierpanel|carpan_panel] `: Opens the XP multiplier removal panel (Select instead of typing a role).
+- `f.[carpanpanel|multiplierpanel|carpan_panel] `: Öffnet das Panel zum Entfernen des XP-Multiplikators (Select statt Rolle tippen).
 - `f.daily `: Holt deine Tagesbelohnung ab.
 - `f.earn `: Befehle, um mit kleinen Aufgaben und Sammeln Münzen zu verdienen.
 - `f.[econpanel|marketpanel|pazar] `: Öffnet das Wirtschafts-Panel mit Schaltflächen (Gegenstände kaufen/verkaufen).
@@ -181,87 +181,87 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 - `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Erstellt ein neues benutzerdefiniertes Formular (Textkürzel)
 - `f.[form_delete|form_sil] <form_id>`: Löscht ein Formular und seine Fragen aus der Datenbank (Textkürzel)
 - `f.[form_send_message|form_mesaji_gonder] <form_id>`: Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können (Textkürzel)
-- `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
+- `f.[formpanel|form_panel] `: Öffnet das Panel zum Löschen von Formularen (Auswahl per Select, ohne ID-Eingabe).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 1
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.8ball [question]`: Ask the magic 8ball a question.
-- `f.bite [member]`: Bite someone.
-- `f.blush [member]`: Blush.
-- `f.boop [member]`: Boop someone.
-- `f.[cat|meow] `: Get a random cat picture.
-- `f.[choose|choice] [choices]`: Let the bot choose between options.
+- `f.8ball [question]`: Fragt die magische 8-Kugel.
+- `f.bite [member]`: Beißt jemanden.
+- `f.blush [member]`: Errötet.
+- `f.boop [member]`: Tippt jemandem auf die Nase.
+- `f.[cat|meow] `: Holt ein zufälliges Katzenbild.
+- `f.[choose|choice] [choices]`: Lässt den Bot zwischen Optionen wählen.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 2
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.[coinflip|cf] `: Flip a coin.
-- `f.cry [member]`: Cry.
-- `f.cuddle [member]`: Cuddle with someone.
-- `f.dance [member]`: Dance.
-- `f.[dog|woof] `: Get a random dog picture.
-- `f.fact `: Get a random interesting fact.
+- `f.[coinflip|cf] `: Wirft eine Münze.
+- `f.cry [member]`: Weint.
+- `f.cuddle [member]`: Kuschelt mit jemandem.
+- `f.dance [member]`: Tanzt.
+- `f.[dog|woof] `: Holt ein zufälliges Hundebild.
+- `f.fact `: Zeigt einen zufälligen interessanten Fakt.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 3
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
-- `f.highfive [member]`: High-five someone.
-- `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
-- `f.howgay [user]`: Measure how gay someone is.
-- `f.hug [member]`: Hug someone.
-- `f.iq [member]`: Measure someone's IQ.
+- `f.[funpanel|eglencepanel] `: Öffnet das Spaß-Panel: Aktion+Mitglied-Auswahl, 8-Ball- und Würfel-Modals.
+- `f.highfive [member]`: Gibt jemandem ein High Five.
+- `f.[howaustic|howautistic] [user]`: Misst, wie autistisch jemand ist.
+- `f.howgay [user]`: Misst, wie schwul jemand ist.
+- `f.hug [member]`: Umarms jemanden.
+- `f.iq [member]`: Misst den IQ von jemandem.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 4
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.joke `: Get a random joke.
-- `f.kiss [member]`: Kiss someone.
-- `f.laugh [member]`: Laugh.
-- `f.lick [member]`: Lick someone.
-- `f.love [user] [user2]`: Measures the love between two users.
-- `f.meme `: Get a random meme from Reddit.
+- `f.joke `: Erzählt einen zufälligen Witz.
+- `f.kiss [member]`: Küsst jemanden.
+- `f.laugh [member]`: Lacht.
+- `f.lick [member]`: Leckt jemanden ab.
+- `f.love [user] [user2]`: Misst die Liebe zwischen zwei Nutzern.
+- `f.meme `: Holt ein zufälliges Meme von Reddit.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 5
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.mock [message]`: Mock a user's message.
+- `f.mock [message]`: Macht sich über eine Nachricht lustig.
 - `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
-- `f.pat [member]`: Pat someone.
-- `f.poke [member]`: Poke someone.
-- `f.punch [member]`: Punch someone.
-- `f.[rage|ragebait|rb] [member] [amount=5]`: Gives ragebait points to a user.
+- `f.pat [member]`: Tätschelt jemanden.
+- `f.poke [member]`: Stupst jemanden an.
+- `f.punch [member]`: Schlägt jemanden.
+- `f.[rage|ragebait|rb] [member] [amount=5]`: Gibt einem Nutzer Ragebait-Punkte.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 6
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.[roll|dice] [sides=6]`: Roll a dice.
-- `f.rps [choice]`: Play Rock Paper Scissors.
-- `f.say [target] [message]`: Make the bot say something.
-- `f.slap [member] [reason]`: Slap someone.
-- `f.tickle [member]`: Tickle someone.
-- `f.trivia `: Play a trivia question.
+- `f.[roll|dice] [sides=6]`: Würfelt.
+- `f.rps [choice]`: Spielt Schere-Stein-Papier.
+- `f.say [target] [message]`: Lässt den Bot etwas sagen.
+- `f.slap [member] [reason]`: Ohrfeigt jemanden.
+- `f.tickle [member]`: Kitzelt jemanden.
+- `f.trivia `: Stellt eine Quizfrage.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 7
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.wave [member]`: Wave at someone.
-- `f.yeet [member]`: Yeet someone.
+- `f.wave [member]`: Winkt jemandem.
+- `f.yeet [member]`: Wirft jemanden.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Allgemeine Tools — Seite 1
 **🎉 Allgemeine Tools 🎉**
@@ -298,7 +298,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **Support & Kontakt Befehle.**
 
 **Befehlsliste:**
-- `f.[ticket|bilet] `: Opens the support ticket setup panel.
+- `f.[ticket|bilet] `: Öffnet das Panel zur Einrichtung von Support-Tickets.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### General — Seite 1
 **📜 General 📜**
@@ -314,7 +314,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -342,55 +342,55 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 - `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Erstellt ein neues benutzerdefiniertes Formular (Textkürzel)
 - `f.[form_delete|form_sil] <form_id>`: Löscht ein Formular und seine Fragen aus der Datenbank (Textkürzel)
 - `f.[form_send_message|form_mesaji_gonder] <form_id>`: Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können (Textkürzel)
-- `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
+- `f.[formpanel|form_panel] `: Öffnet das Panel zum Löschen von Formularen (Auswahl per Select, ohne ID-Eingabe).
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.forum `: Erstellt und verwaltet Forumskanäle
-- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Creates a new forum channel (prefix shortcut).
-- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Deletes a forum channel (prefix shortcut).
-- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Opens a new post in a forum channel (prefix shortcut).
-- `f.[forumpanel|forum_panel|forumpaneli] `: Opens the forum delete panel: pick a channel, confirm by name, delete.
+- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Erstellt einen neuen Forum-Kanal (Prefix-Verknüpfung).
+- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Löscht einen Forum-Kanal (Prefix-Verknüpfung).
+- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Öffnet einen neuen Beitrag in einem Forum-Kanal (Prefix-Verknüpfung).
+- `f.[forumpanel|forum_panel|forumpaneli] `: Öffnet das Panel zum Löschen von Foren: Kanal wählen, per Name bestätigen, löschen.
 
 **🎮 Spaß & Tools 🎮**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.8ball [question]`: Ask the magic 8ball a question.
-- `f.bite [member]`: Bite someone.
-- `f.blush [member]`: Blush.
-- `f.boop [member]`: Boop someone.
-- `f.[cat|meow] `: Get a random cat picture.
-- `f.[choose|choice] [choices]`: Let the bot choose between options.
-- `f.[coinflip|cf] `: Flip a coin.
-- `f.cry [member]`: Cry.
-- `f.cuddle [member]`: Cuddle with someone.
-- `f.dance [member]`: Dance.
-- `f.[dog|woof] `: Get a random dog picture.
-- `f.fact `: Get a random interesting fact.
-- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
-- `f.highfive [member]`: High-five someone.
-- `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
-- `f.howgay [user]`: Measure how gay someone is.
-- `f.hug [member]`: Hug someone.
-- `f.iq [member]`: Measure someone's IQ.
-- `f.joke `: Get a random joke.
-- `f.kiss [member]`: Kiss someone.
-- `f.laugh [member]`: Laugh.
-- `f.lick [member]`: Lick someone.
-- `f.love [user] [user2]`: Measures the love between two users.
-- `f.meme `: Get a random meme from Reddit.
-- `f.mock [message]`: Mock a user's message.
-- `f.pat [member]`: Pat someone.
-- `f.poke [member]`: Poke someone.
-- `f.punch [member]`: Punch someone.
-- `f.[rage|ragebait|rb] [member] [amount=5]`: Gives ragebait points to a user.
-- `f.[roll|dice] [sides=6]`: Roll a dice.
-- `f.rps [choice]`: Play Rock Paper Scissors.
-- `f.say [target] [message]`: Make the bot say something.
-- `f.slap [member] [reason]`: Slap someone.
-- `f.tickle [member]`: Tickle someone.
-- `f.trivia `: Play a trivia question.
-- `f.wave [member]`: Wave at someone.
-- `f.yeet [member]`: Yeet someone.
+- `f.8ball [question]`: Fragt die magische 8-Kugel.
+- `f.bite [member]`: Beißt jemanden.
+- `f.blush [member]`: Errötet.
+- `f.boop [member]`: Tippt jemandem auf die Nase.
+- `f.[cat|meow] `: Holt ein zufälliges Katzenbild.
+- `f.[choose|choice] [choices]`: Lässt den Bot zwischen Optionen wählen.
+- `f.[coinflip|cf] `: Wirft eine Münze.
+- `f.cry [member]`: Weint.
+- `f.cuddle [member]`: Kuschelt mit jemandem.
+- `f.dance [member]`: Tanzt.
+- `f.[dog|woof] `: Holt ein zufälliges Hundebild.
+- `f.fact `: Zeigt einen zufälligen interessanten Fakt.
+- `f.[funpanel|eglencepanel] `: Öffnet das Spaß-Panel: Aktion+Mitglied-Auswahl, 8-Ball- und Würfel-Modals.
+- `f.highfive [member]`: Gibt jemandem ein High Five.
+- `f.[howaustic|howautistic] [user]`: Misst, wie autistisch jemand ist.
+- `f.howgay [user]`: Misst, wie schwul jemand ist.
+- `f.hug [member]`: Umarms jemanden.
+- `f.iq [member]`: Misst den IQ von jemandem.
+- `f.joke `: Erzählt einen zufälligen Witz.
+- `f.kiss [member]`: Küsst jemanden.
+- `f.laugh [member]`: Lacht.
+- `f.lick [member]`: Leckt jemanden ab.
+- `f.love [user] [user2]`: Misst die Liebe zwischen zwei Nutzern.
+- `f.meme `: Holt ein zufälliges Meme von Reddit.
+- `f.mock [message]`: Macht sich über eine Nachricht lustig.
+- `f.pat [member]`: Tätschelt jemanden.
+- `f.poke [member]`: Stupst jemanden an.
+- `f.punch [member]`: Schlägt jemanden.
+- `f.[rage|ragebait|rb] [member] [amount=5]`: Gibt einem Nutzer Ragebait-Punkte.
+- `f.[roll|dice] [sides=6]`: Würfelt.
+- `f.rps [choice]`: Spielt Schere-Stein-Papier.
+- `f.say [target] [message]`: Lässt den Bot etwas sagen.
+- `f.slap [member] [reason]`: Ohrfeigt jemanden.
+- `f.tickle [member]`: Kitzelt jemanden.
+- `f.trivia `: Stellt eine Quizfrage.
+- `f.wave [member]`: Winkt jemandem.
+- `f.yeet [member]`: Wirft jemanden.
 
 **🎉 Allgemeine Tools 🎉**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -406,7 +406,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 
 **⭐ Wachstum & Wirtschaft ⭐**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[carpanpanel|multiplierpanel|carpan_panel] `: Opens the XP multiplier removal panel (Select instead of typing a role).
+- `f.[carpanpanel|multiplierpanel|carpan_panel] `: Öffnet das Panel zum Entfernen des XP-Multiplikators (Select statt Rolle tippen).
 - `f.leaderboard `: Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice
 - `f.level `: Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.
 - `f.rank [member]`: Zeigt die Level-Karte eines Mitglieds.
@@ -420,13 +420,13 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **🔨 Moderation 🔨**
 **Server moderation commands. Every action is logged to the database.**
 - `f.ban [user] [reason]`: Bannt ein Mitglied dauerhaft vom Server
-- `f.clearwarn <warn_id>`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
-- `f.create_channel <channel_name>`: Legacy prefix alias for `/kanal olustur` (same leaf body).
-- `f.delete_channel <channel>`: Legacy prefix alias for `/kanal sil` (same leaf body).
+- `f.clearwarn <warn_id>`: Legacy-Prefix-Alias für `/kayit uyari-sil` (gleiche Funktion).
+- `f.create_channel <channel_name>`: Legacy-Prefix-Alias für `/kanal olustur` (gleiche Funktion).
+- `f.delete_channel <channel>`: Legacy-Prefix-Alias für `/kanal sil` (gleiche Funktion).
 - `f.kanal `: Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
 - `f.kayit `: Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
 - `f.kick [user] [reason]`: Wirft ein Mitglied vom Server
-- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy-Prefix-Alias für `/kayit liste` (gleiche Funktion).
 - `f.[modpanel|mod_panel] `: Öffnet das Moderator-Steuerungspanel mit Schaltflächen
 - `f.nuke [channel]`: Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
 - `f.purge [amount]`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
@@ -436,14 +436,14 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 - `f.timeout [user] [minutes] [reason]`: Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
 - `f.unban <user_id> [reason]`: Hebt die Sperre eines gebannten Benutzers auf
 - `f.untimeout [user] [reason]`: Hebt die Auszeit eines Mitglieds auf
-- `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
-- `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
-- `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
-- `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
-- `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
-- `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
+- `f.vdeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses deafen` (gleiche Funktion).
+- `f.vdisconnect <user> [reason]`: Legacy-Prefix-Alias für `/ses disconnect` (gleiche Funktion).
+- `f.vmove <user> <channel> [reason]`: Legacy-Prefix-Alias für `/ses move` (gleiche Funktion).
+- `f.vmute <user> [reason]`: Legacy-Prefix-Alias für `/ses mute` (gleiche Funktion).
+- `f.vundeafen <user> [reason]`: Legacy-Prefix-Alias für `/ses undeafen` (gleiche Funktion).
+- `f.vunmute <user> [reason]`: Legacy-Prefix-Alias für `/ses unmute` (gleiche Funktion).
 - `f.warn <user> [reason]`: Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
-- `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
+- `f.[warns|warnlist] [user]`: Legacy-Prefix-Alias für `/kayit uyarilar` (gleiche Funktion).
 
 **📜 ModerationEvents 📜**
 **Captures manual (right-click) moderation actions from the audit log and logs them.**
@@ -507,7 +507,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 
 **🎫 Support & Kontakt 🎫**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[ticket|bilet] `: Opens the support ticket setup panel.
+- `f.[ticket|bilet] `: Öffnet das Panel zur Einrichtung von Support-Tickets.
 
 **🔧 Allgemeine Tools 🔧**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -526,7 +526,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 
 #### `f.ban`
 **🔨 BAN 🔨**
@@ -585,10 +585,10 @@ f.earn ```
 Verwaltet deine virtuelle Farm.
 - Basissignatur der Gruppe: ```json
 f.farm ```
-- Verfügbare Unterbefehle: `farm harvest` - Harvests ripe crops.
-`farm plant` - Plants seeds in your farm.
-`farm status` - Shows your farm status.
-`farm water` - Waters your farm.
+- Verfügbare Unterbefehle: `farm harvest` - Erntet reife Pflanzen.
+`farm plant` - Pflanzt Samen auf deiner Farm.
+`farm status` - Zeigt den Status deiner Farm.
+`farm water` - Bewässert deine Farm.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
@@ -609,9 +609,9 @@ f.[form|basvuru|app] ```
 Erstellt und verwaltet Forumskanäle
 - Basissignatur der Gruppe: ```json
 f.forum ```
-- Verfügbare Unterbefehle: `forum create` - Creates a new forum channel.
-`forum delete` - Deletes a forum channel.
-`forum post` - Opens a new post in a forum channel.
+- Verfügbare Unterbefehle: `forum create` - Erstellt einen neuen Forum-Kanal.
+`forum delete` - Löscht einen Forum-Kanal.
+`forum post` - Öffnet einen neuen Beitrag in einem Forum-Kanal.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
@@ -647,7 +647,7 @@ f.[giveaway|gway|cekilis] ```
 Zeigt dein Inventar.
 - Basissignatur der Gruppe: ```json
 f.[inventory|inv] [kullanici]```
-- Verfügbare Unterbefehle: `inventory use` - Uses a usable item from inventory.
+- Verfügbare Unterbefehle: `inventory use` - Verwendet einen nutzbaren Gegenstand aus dem Inventar.
 
 - Kurzform-Aliase: `inv`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -759,9 +759,9 @@ f.[market|shop|store] ```
 Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
 - Basissignatur der Gruppe: ```json
 f.[panel-permission|panel-yetki] ```
-- Verfügbare Unterbefehle: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
-`panel-permission list` - Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
-`panel-permission remove` - Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
+- Verfügbare Unterbefehle: `panel-permission add` - Englischer Prefix-Alias für `/yetki panel-ekle`; altes `f.panel-yetki ekle` bleibt.
+`panel-permission list` - Englischer Prefix-Alias für `/yetki panel-liste`; altes `f.panel-yetki listele` bleibt.
+`panel-permission remove` - Englischer Prefix-Alias für `/yetki panel-sil`; altes `f.panel-yetki sil` bleibt.
 
 - Kurzform-Aliase: `panel-yetki`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -771,20 +771,19 @@ f.[panel-permission|panel-yetki] ```
 Verwaltet deine gekauften Wirtschafts-Vorteile.
 - Basissignatur der Gruppe: ```json
 f.perk ```
-- Verfügbare Unterbefehle: `perk color` - Changes the color of your top role.
-`perk title` - Customizes your balance title.
+- Verfügbare Unterbefehle: `perk color` - Ändert die Farbe deiner obersten Rolle.
+`perk title` - Passt deinen Kontotitel an.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.rage`
 **🎮 RAGE 🎮**
-Gives ragebait points to a user.
-Usage: `{prefix}rage @user [amount]`
+Gibt einem Nutzer Ragebait-Punkte.
 - Basissignatur der Gruppe: ```json
 f.[rage|ragebait|rb] [member] [amount=5]```
-- Verfügbare Unterbefehle: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
-`rage list` - List the configured items.
-`rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+- Verfügbare Unterbefehle: `rage add` - Fügt einem Nutzer Ragebait-Punkte hinzu.
+`rage list` - Listet die konfigurierten Elemente auf.
+`rage remove` - Entfernt Ragebait-Punkte von einem Nutzer.
 `rage set` - Setzt die Ragepunkte eines Mitglieds auf den angegebenen Wert.
 
 - Kurzform-Aliase: `ragebait` `rb`
@@ -840,13 +839,11 @@ f.[suggest|oneri] [text]```
 
 #### `f.ticket`
 **🎫 TICKET 🎫**
-Opens the support ticket setup panel.
-
-**Usage:** `{prefix}ticket` • `/ticket`
+Öffnet das Panel zur Einrichtung von Support-Tickets.
 - Basissignatur der Gruppe: ```json
 f.[ticket|bilet] ```
-- Verfügbare Unterbefehle: `ticket add` - Adds a member to the ticket.
-`ticket remove` - Removes a member from the ticket.
+- Verfügbare Unterbefehle: `ticket add` - Fügt ein Mitglied zum Ticket hinzu.
+`ticket remove` - Entfernt ein Mitglied aus dem Ticket.
 `ticket setup` - Sendet das Support-Panel (die Nachricht mit der Schaltfläche „Ticket öffnen“) in diesen Kanal
 
 - Kurzform-Aliase: `bilet`
@@ -1027,10 +1024,12 @@ Dieser Befehl zeigt nur Informationen. Tickets werden mit dem Button im Panel ge
 ### Kategorieschritt: 🛡️
 **🛡️ Moderation Befehle🛡️**
 Nur berechtigte Mitglieder nutzen dies; wenn du keine Berechtigung hast, sagt dir der Bot Bescheid — keine Sorge.
-- `f.modpanel`: Button-Moderations-Panel (Berechtigung erforderlich).
-- `/kick`: Entferne ein Mitglied vom Server (Berechtigung erforderlich).
-- `/ban`: Banne ein Mitglied (Berechtigung erforderlich).
-- `/purge`: Nachrichten in Masse löschen (Berechtigung erforderlich).
+- `f.modpanel`: Moderationspanel mit Schaltflächen; letzte Aktionen über die Schaltfläche Verlauf ansehen (Berechtigung erforderlich).
+- `f.kick`: Entferne ein Mitglied vom Server (Berechtigung erforderlich).
+- `f.ban`: Banne ein Mitglied (Berechtigung erforderlich).
+- `f.purge`: Nachrichten in Masse löschen (Berechtigung erforderlich).
+- `f.warn`: Verwarnt ein Mitglied; eine falsche Verwarnung wird mit Rückgängig zurückgenommen (Berechtigung erforderlich).
+- `f.modlogs`: Zeigt den Moderationsverlauf; nach Zeitraum (letzte 7/30 Tage oder alle) filtern (Berechtigung erforderlich).
 *Du kannst dir mit Beispiel ausprobieren ein sicheres Beispiel ansehen • Kumiho Tour*
 **Steuerung:**
 - ▶️ Beispiel ausprobieren
@@ -1046,7 +1045,7 @@ Allein das Öffnen des Panels betrifft niemanden; Aktionen laufen über separate
 *Diese Vorschau ist nur für dich sichtbar • Kumiho Tour*
 ### Tour-Abschluss
 **🎉 Tour fertig!**
-Du hast alle Kategorien gesehen. Tippe jetzt `/` und probiere die Befehle selbst aus; wenn du nicht weiterkommst, schau in `f.help`.
+Die Tour endet hier vorerst. Tippe jetzt `/` und probiere die Befehle selbst aus; wenn du nicht weiterkommst, schau in `f.help`. Du kannst jederzeit über die Tour zu einer Kategorie zurückkehren.
 *Antworten sind nur für dich sichtbar • Kumiho Tour*
 ### Zweig mit nicht gemessener Latenz (Offline-Beispiel)
 **▶️ Beispiel ausprobieren: 🔧 Allgemeines**
@@ -1067,9 +1066,7 @@ Jeder Befehl wird genau so gezeigt wie auf seiner Hilfeseite: Name, Beschreibung
 
 #### `f.8ball`
 **🎮 8ball 🎮**
-Ask the magic 8ball a question.
-
-**Usage:** `{prefix}8ball`
+Fragt die magische 8-Kugel.
 - Syntaxformat: ```
 f.8ball [question]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1096,7 +1093,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 - Slash-Verwendung: `/automod`
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
@@ -1106,7 +1103,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 - Slash-Verwendung: `/automod antilink [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
@@ -1114,7 +1111,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 - Slash-Verwendung: `/automod antiprofanity [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
@@ -1122,7 +1119,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 - Slash-Verwendung: `/automod antispam [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
@@ -1130,7 +1127,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 - Slash-Verwendung: `/automod antizalgo [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
@@ -1138,14 +1135,14 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 - Slash-Verwendung: `/automod whitelist`
 
 #### `f.automod whitelist add`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 - Slash-Verwendung: `/automod whitelist add [domain]` (leer → Panel/Verwendung öffnet sich)
   - `domain`: Domain, die erlaubt werden soll (z. B. google.com)
 
@@ -1153,7 +1150,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.automod `: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 - Slash-Verwendung: `/automod whitelist remove [domain]` (leer → Panel/Verwendung öffnet sich)
   - `domain`: Domain, die entfernt werden soll (z. B. google.com)
 
@@ -1187,6 +1184,8 @@ f.ban [user] [reason]```
 #### `f.ban ban`
 **🔨 ban ban 🔨**
 Bannt ein Mitglied dauerhaft vom Server
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ban ban [user] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1198,6 +1197,8 @@ f.ban ban [user] [reason]```
 #### `f.ban softban`
 **🔨 ban softban 🔨**
 Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ban softban [user] [days=7] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1210,6 +1211,8 @@ f.ban softban [user] [days=7] [reason]```
 #### `f.ban unban`
 **🔨 ban unban 🔨**
 Hebt die Sperre eines gebannten Benutzers auf
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ban unban <user_id> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1231,9 +1234,7 @@ f.banner [member]```
 
 #### `f.bite`
 **🎮 bite 🎮**
-Bite someone.
-
-**Usage:** `{prefix}bite`
+Beißt jemanden.
 - Syntaxformat: ```
 f.bite [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1244,9 +1245,7 @@ f.bite [member]```
 
 #### `f.blush`
 **🎮 blush 🎮**
-Blush.
-
-**Usage:** `{prefix}blush`
+Errötet.
 - Syntaxformat: ```
 f.blush [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1257,9 +1256,7 @@ f.blush [member]```
 
 #### `f.boop`
 **🎮 boop 🎮**
-Boop someone.
-
-**Usage:** `{prefix}boop`
+Tippt jemandem auf die Nase.
 - Syntaxformat: ```
 f.boop [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1294,9 +1291,9 @@ f.[botunban|unbanbot] [target]```
 
 #### `f.carpanpanel`
 **⭐ carpanpanel ⭐**
-Opens the XP multiplier removal panel (Select instead of typing a role).
+Öffnet das Panel zum Entfernen des XP-Multiplikators (Select statt Rolle tippen).
 
-**Usage:** `{prefix}carpanpanel`
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[carpanpanel|multiplierpanel|carpan_panel] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1308,9 +1305,7 @@ f.[carpanpanel|multiplierpanel|carpan_panel] ```
 
 #### `f.cat`
 **🎮 cat 🎮**
-Get a random cat picture.
-
-**Usage:** `{prefix}cat`
+Holt ein zufälliges Katzenbild.
 - Syntaxformat: ```
 f.[cat|meow] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1339,6 +1334,8 @@ f.[category-permissions|kategori-izinleri] ```
 #### `f.category-permissions set-role`
 **🛡️ category-permissions set-role 🛡️**
 Wendet die Sichtbarkeits-Überschreibung einer Rolle auf die Kategorie und alle Kanäle darunter an.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1352,6 +1349,8 @@ f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>
 #### `f.category-permissions sync`
 **🛡️ category-permissions sync 🛡️**
 Kopiert die Berechtigungsüberschreibungen einer Kategorie in die Kategorie und alle Kanäle darunter.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.category-permissions [sync|senkronize|senkron] <kategori>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1362,9 +1361,7 @@ f.category-permissions [sync|senkronize|senkron] <kategori>```
 
 #### `f.choose`
 **🎮 choose 🎮**
-Let the bot choose between options.
-
-**Usage:** `{prefix}choose`
+Lässt den Bot zwischen Optionen wählen.
 - Syntaxformat: ```
 f.[choose|choice] [choices]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1378,7 +1375,9 @@ f.[choose|choice] [choices]```
 
 #### `f.clearwarn`
 **🔨 clearwarn 🔨**
-Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
+Legacy-Prefix-Alias für `/kayit uyari-sil` (gleiche Funktion).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.clearwarn <warn_id>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1389,9 +1388,7 @@ f.clearwarn <warn_id>```
 
 #### `f.coinflip`
 **🎮 coinflip 🎮**
-Flip a coin.
-
-**Usage:** `{prefix}coinflip`
+Wirft eine Münze.
 - Syntaxformat: ```
 f.[coinflip|cf] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1405,6 +1402,8 @@ f.[coinflip|cf] ```
 #### `f.command-disable`
 **🛡️ command-disable 🛡️**
 Deaktiviert einen Befehl serverweit. (prefix)
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[command-disable|komut-kapat] <komut_adi>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1417,6 +1416,8 @@ f.[command-disable|komut-kapat] <komut_adi>```
 #### `f.command-enable`
 **🛡️ command-enable 🛡️**
 Aktiviert einen deaktivierten Befehl serverweit wieder. (prefix)
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[command-enable|komut-ac] <komut_adi>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1428,7 +1429,9 @@ f.[command-enable|komut-ac] <komut_adi>```
 
 #### `f.create_channel`
 **🔨 create_channel 🔨**
-Legacy prefix alias for `/kanal olustur` (same leaf body).
+Legacy-Prefix-Alias für `/kanal olustur` (gleiche Funktion).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.create_channel <channel_name>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1439,9 +1442,7 @@ f.create_channel <channel_name>```
 
 #### `f.cry`
 **🎮 cry 🎮**
-Cry.
-
-**Usage:** `{prefix}cry`
+Weint.
 - Syntaxformat: ```
 f.cry [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1452,9 +1453,7 @@ f.cry [member]```
 
 #### `f.cuddle`
 **🎮 cuddle 🎮**
-Cuddle with someone.
-
-**Usage:** `{prefix}cuddle`
+Kuschelt mit jemandem.
 - Syntaxformat: ```
 f.cuddle [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1477,9 +1476,7 @@ f.daily ```
 
 #### `f.dance`
 **🎮 dance 🎮**
-Dance.
-
-**Usage:** `{prefix}dance`
+Tanzt.
 - Syntaxformat: ```
 f.dance [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1800,7 +1797,9 @@ f.dblog [event_type] [user] [limit=10]```
 
 #### `f.delete_channel`
 **🔨 delete_channel 🔨**
-Legacy prefix alias for `/kanal sil` (same leaf body).
+Legacy-Prefix-Alias für `/kanal sil` (gleiche Funktion).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.delete_channel <channel>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1811,9 +1810,7 @@ f.delete_channel <channel>```
 
 #### `f.dog`
 **🎮 dog 🎮**
-Get a random dog picture.
-
-**Usage:** `{prefix}dog`
+Holt ein zufälliges Hundebild.
 - Syntaxformat: ```
 f.[dog|woof] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1924,9 +1921,7 @@ f.[ecounban|economyunban] [target]```
 
 #### `f.fact`
 **🎮 fact 🎮**
-Get a random interesting fact.
-
-**Usage:** `{prefix}fact`
+Zeigt einen zufälligen interessanten Fakt.
 - Syntaxformat: ```
 f.fact ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1940,10 +1935,10 @@ f.fact ```
 Verwaltet deine virtuelle Farm.
 - Basissignatur der Gruppe: ```json
 f.farm ```
-- Verfügbare Unterbefehle: `farm harvest` - Harvests ripe crops.
-`farm plant` - Plants seeds in your farm.
-`farm status` - Shows your farm status.
-`farm water` - Waters your farm.
+- Verfügbare Unterbefehle: `farm harvest` - Erntet reife Pflanzen.
+`farm plant` - Pflanzt Samen auf deiner Farm.
+`farm status` - Zeigt den Status deiner Farm.
+`farm water` - Bewässert deine Farm.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/farm`
@@ -1953,9 +1948,7 @@ f.farm ```
 
 #### `f.farm harvest`
 **💰 farm harvest 💰**
-Harvests ripe crops.
-
-Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
+Erntet reife Pflanzen.
 - Syntaxformat: ```
 f.farm harvest ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1964,9 +1957,7 @@ f.farm harvest ```
 
 #### `f.farm plant`
 **💰 farm plant 💰**
-Plants seeds in your farm.
-
-Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
+Pflanzt Samen auf deiner Farm.
 - Syntaxformat: ```
 f.farm plant [urun]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1976,9 +1967,7 @@ f.farm plant [urun]```
 
 #### `f.farm status`
 **💰 farm status 💰**
-Shows your farm status.
-
-Usage: `/farm status` (prefix: `{prefix}farm status`)
+Zeigt den Status deiner Farm.
 - Syntaxformat: ```
 f.farm status ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -1987,9 +1976,7 @@ f.farm status ```
 
 #### `f.farm water`
 **💰 farm water 💰**
-Waters your farm.
-
-Usage: `/farm water` (prefix: `{prefix}farm water`)
+Bewässert deine Farm.
 - Syntaxformat: ```
 f.farm water ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2015,6 +2002,8 @@ f.[form|basvuru|app] ```
 #### `f.form mesaj`
 **📝 form mesaj 📝**
 Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.form [mesaj|send_message] <form_id>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2031,6 +2020,8 @@ f.form [mesaj|send_message] <form_id>```
 #### `f.form olustur`
 **📝 form olustur 📝**
 Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2059,6 +2050,8 @@ f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [s
 #### `f.form sil`
 **📝 form sil 📝**
 Löscht ein Formular und seine Fragen aus der Datenbank
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.form [sil|delete] <form_id>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2074,6 +2067,8 @@ f.form [sil|delete] <form_id>```
 #### `f.form_create`
 **📝 form_create 📝**
 Erstellt ein neues benutzerdefiniertes Formular (Textkürzel)
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2090,6 +2085,8 @@ f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kana
 #### `f.form_delete`
 **📝 form_delete 📝**
 Löscht ein Formular und seine Fragen aus der Datenbank (Textkürzel)
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[form_delete|form_sil] <form_id>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2103,6 +2100,8 @@ f.[form_delete|form_sil] <form_id>```
 #### `f.form_send_message`
 **📝 form_send_message 📝**
 Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können (Textkürzel)
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[form_send_message|form_mesaji_gonder] <form_id>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2116,9 +2115,9 @@ f.[form_send_message|form_mesaji_gonder] <form_id>```
 
 #### `f.formpanel`
 **📝 formpanel 📝**
-Opens the form deletion panel (pick via Select, no ID typing).
+Öffnet das Panel zum Löschen von Formularen (Auswahl per Select, ohne ID-Eingabe).
 
-**Usage:** `{prefix}formpanel`
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[formpanel|form_panel] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2133,9 +2132,9 @@ f.[formpanel|form_panel] ```
 Erstellt und verwaltet Forumskanäle
 - Basissignatur der Gruppe: ```json
 f.forum ```
-- Verfügbare Unterbefehle: `forum create` - Creates a new forum channel.
-`forum delete` - Deletes a forum channel.
-`forum post` - Opens a new post in a forum channel.
+- Verfügbare Unterbefehle: `forum create` - Erstellt einen neuen Forum-Kanal.
+`forum delete` - Löscht einen Forum-Kanal.
+`forum post` - Öffnet einen neuen Beitrag in einem Forum-Kanal.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/forum`
@@ -2145,10 +2144,9 @@ f.forum ```
 
 #### `f.forum create`
 **⚙️ forum create ⚙️**
-Creates a new forum channel.
+Erstellt einen neuen Forum-Kanal.
 
-**Usage:** `{prefix}forum create <isim>` • `/forum create isim:<name>`
-**Required permission:** Server owner or administrator
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.forum [create|olustur] <isim>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2159,10 +2157,9 @@ f.forum [create|olustur] <isim>```
 
 #### `f.forum delete`
 **⚙️ forum delete ⚙️**
-Deletes a forum channel.
+Löscht einen Forum-Kanal.
 
-**Usage:** `{prefix}forum delete <#forum>` • `/forum delete forum:#forum`
-**Required permission:** Server owner or administrator
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.forum [delete|sil] <forum>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2173,10 +2170,9 @@ f.forum [delete|sil] <forum>```
 
 #### `f.forum post`
 **⚙️ forum post ⚙️**
-Opens a new post in a forum channel.
+Öffnet einen neuen Beitrag in einem Forum-Kanal.
 
-**Usage:** `{prefix}forum post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
-**Required permission:** Server owner or administrator
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.forum [post|mesaj] <forum> <baslik> <icerik>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2189,10 +2185,9 @@ f.forum [post|mesaj] <forum> <baslik> <icerik>```
 
 #### `f.forum_create`
 **⚙️ forum_create ⚙️**
-Creates a new forum channel (prefix shortcut).
+Erstellt einen neuen Forum-Kanal (Prefix-Verknüpfung).
 
-**Usage:** `{prefix}forum_create <isim>` • `/forum create isim:<name>`
-**Required permission:** Server owner or administrator
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2204,10 +2199,9 @@ f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
 
 #### `f.forum_delete`
 **⚙️ forum_delete ⚙️**
-Deletes a forum channel (prefix shortcut).
+Löscht einen Forum-Kanal (Prefix-Verknüpfung).
 
-**Usage:** `{prefix}forum_delete <#forum>` • `/forum delete forum:#forum`
-**Required permission:** Server owner or administrator
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2219,10 +2213,9 @@ f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
 
 #### `f.forum_post`
 **⚙️ forum_post ⚙️**
-Opens a new post in a forum channel (prefix shortcut).
+Öffnet einen neuen Beitrag in einem Forum-Kanal (Prefix-Verknüpfung).
 
-**Usage:** `{prefix}forum_post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
-**Required permission:** Server owner or administrator
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2234,10 +2227,9 @@ f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
 
 #### `f.forumpanel`
 **⚙️ forumpanel ⚙️**
-Opens the forum delete panel: pick a channel, confirm by name, delete.
+Öffnet das Panel zum Löschen von Foren: Kanal wählen, per Name bestätigen, löschen.
 
-**Usage:** `{prefix}forumpanel`
-**Required permission:** Server owner or administrator
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[forumpanel|forum_panel|forumpaneli] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2249,7 +2241,7 @@ f.[forumpanel|forum_panel|forumpaneli] ```
 
 #### `f.funpanel`
 **🎮 funpanel 🎮**
-Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+Öffnet das Spaß-Panel: Aktion+Mitglied-Auswahl, 8-Ball- und Würfel-Modals.
 - Syntaxformat: ```
 f.[funpanel|eglencepanel] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2361,6 +2353,8 @@ f.[giveaway|gway|cekilis] ```
 #### `f.giveaway end`
 **🎉 giveaway end 🎉**
 Beendet ein aktives Gewinnspiel vorzeitig.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.giveaway end <message_id>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2377,6 +2371,8 @@ f.giveaway end <message_id>```
 #### `f.giveaway list`
 **🎉 giveaway list 🎉**
 Listet die aktiven Gewinnspiele auf diesem Server auf.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.giveaway list ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2392,6 +2388,8 @@ f.giveaway list ```
 #### `f.giveaway reroll`
 **🎉 giveaway reroll 🎉**
 Wählt einen neuen Gewinner für ein beendetes Gewinnspiel.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.giveaway reroll [message_id]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2405,6 +2403,8 @@ f.giveaway reroll [message_id]```
 #### `f.giveaway start`
 **🎉 giveaway start 🎉**
 Startet ein Gewinnspiel im aktuellen Kanal.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.giveaway start [duration] [prize] [winners_count=1]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2423,6 +2423,8 @@ f.giveaway start [duration] [prize] [winners_count=1]```
 #### `f.giveawaypanel`
 **🎉 giveawaypanel 🎉**
 Öffnet das Panel zum Starten eines Gewinnspiels.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[giveawaypanel|cekilispanel] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2461,9 +2463,7 @@ f.[help|h] [command]```
 
 #### `f.highfive`
 **🎮 highfive 🎮**
-High-five someone.
-
-**Usage:** `{prefix}highfive`
+Gibt jemandem ein High Five.
 - Syntaxformat: ```
 f.highfive [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2474,9 +2474,7 @@ f.highfive [member]```
 
 #### `f.howaustic`
 **🎮 howaustic 🎮**
-Measure how autistic someone is.
-
-**Usage:** `{prefix}howaustic`
+Misst, wie autistisch jemand ist.
 - Syntaxformat: ```
 f.[howaustic|howautistic] [user]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2488,9 +2486,7 @@ f.[howaustic|howautistic] [user]```
 
 #### `f.howgay`
 **🎮 howgay 🎮**
-Measure how gay someone is.
-
-**Usage:** `{prefix}howgay`
+Misst, wie schwul jemand ist.
 - Syntaxformat: ```
 f.howgay [user]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2501,9 +2497,7 @@ f.howgay [user]```
 
 #### `f.hug`
 **🎮 hug 🎮**
-Hug someone.
-
-**Usage:** `{prefix}hug`
+Umarms jemanden.
 - Syntaxformat: ```
 f.hug [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2517,7 +2511,7 @@ f.hug [member]```
 Zeigt dein Inventar.
 - Basissignatur der Gruppe: ```json
 f.[inventory|inv] [kullanici]```
-- Verfügbare Unterbefehle: `inventory use` - Uses a usable item from inventory.
+- Verfügbare Unterbefehle: `inventory use` - Verwendet einen nutzbaren Gegenstand aus dem Inventar.
 
 - Kurzform-Aliase: `inv`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -2528,7 +2522,7 @@ f.[inventory|inv] [kullanici]```
 
 #### `f.inventory use`
 **💰 inventory use 💰**
-Uses a usable item from inventory.
+Verwendet einen nutzbaren Gegenstand aus dem Inventar.
 - Syntaxformat: ```
 f.inventory use [esya]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2538,9 +2532,7 @@ f.inventory use [esya]```
 
 #### `f.iq`
 **🎮 iq 🎮**
-Measure someone's IQ.
-
-**Usage:** `{prefix}iq`
+Misst den IQ von jemandem.
 - Syntaxformat: ```
 f.iq [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2551,9 +2543,7 @@ f.iq [member]```
 
 #### `f.joke`
 **🎮 joke 🎮**
-Get a random joke.
-
-**Usage:** `{prefix}joke`
+Erzählt einen zufälligen Witz.
 - Syntaxformat: ```
 f.joke ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2581,6 +2571,8 @@ f.kanal ```
 #### `f.kanal nuke`
 **🔨 kanal nuke 🔨**
 Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.kanal nuke [channel]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2591,6 +2583,8 @@ f.kanal nuke [channel]```
 #### `f.kanal olustur`
 **🔨 kanal olustur 🔨**
 Erstellt einen neuen Textkanal auf dem Server
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.kanal [olustur|create_channel] <channel_name>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2602,6 +2596,8 @@ f.kanal [olustur|create_channel] <channel_name>```
 #### `f.kanal sil`
 **🔨 kanal sil 🔨**
 Löscht den angegebenen Textkanal dauerhaft
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.kanal [sil|delete_channel] <channel>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2613,6 +2609,8 @@ f.kanal [sil|delete_channel] <channel>```
 #### `f.kanal slowmode`
 **🔨 kanal slowmode 🔨**
 Stellt die Slowmode-Verzögerung des Kanals ein
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.kanal [slowmode|yavasmod|slow] [seconds=0] [channel]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2640,6 +2638,8 @@ f.kayit ```
 #### `f.kayit liste`
 **🔨 kayit liste 🔨**
 Listet den Verlauf der Moderationsaktionen des Servers.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.kayit [liste|modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2659,6 +2659,8 @@ f.kayit [liste|modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 #### `f.kayit uyari-sil`
 **🔨 kayit uyari-sil 🔨**
 Löscht einen einzelnen Verwarnungseintrag aus dem System
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.kayit [uyari-sil|clearwarn] <warn_id>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2670,6 +2672,8 @@ f.kayit [uyari-sil|clearwarn] <warn_id>```
 #### `f.kayit uyarilar`
 **🔨 kayit uyarilar 🔨**
 Listet die Verwarnungen eines Mitglieds auf
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.kayit [uyarilar|warns|warnlist] [user]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2686,6 +2690,8 @@ f.kayit [uyarilar|warns|warnlist] [user]```
 #### `f.kick`
 **🔨 kick 🔨**
 Wirft ein Mitglied vom Server
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.kick [user] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2699,9 +2705,7 @@ f.kick [user] [reason]```
 
 #### `f.kiss`
 **🎮 kiss 🎮**
-Kiss someone.
-
-**Usage:** `{prefix}kiss`
+Küsst jemanden.
 - Syntaxformat: ```
 f.kiss [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2721,9 +2725,7 @@ f.kiss [member]```
 
 #### `f.laugh`
 **🎮 laugh 🎮**
-Laugh.
-
-**Usage:** `{prefix}laugh`
+Lacht.
 - Syntaxformat: ```
 f.laugh [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2804,6 +2806,8 @@ f.level ```
 #### `f.level add`
 **⭐ level add ⭐**
 Fügt einem Mitglied manuell XP hinzu.
+
+🔒 Nur Server-Administratoren können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level add <member> <amount>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2815,6 +2819,8 @@ f.level add <member> <amount>```
 #### `f.level channel_remove`
 **⭐ level channel_remove ⭐**
 Deaktiviert den Kanal für Level-Up-Ankündigungen.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level channel_remove ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2824,6 +2830,8 @@ f.level channel_remove ```
 #### `f.level channel_set`
 **⭐ level channel_set ⭐**
 Legt den Kanal für Level-Up-Ankündigungen fest.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level channel_set <channel>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2834,6 +2842,8 @@ f.level channel_set <channel>```
 #### `f.level ignore_add`
 **⭐ level ignore_add ⭐**
 Nimmt einen Kanal von XP-Gewinn aus.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level [ignore_add|ignore] [channel]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2845,6 +2855,8 @@ f.level [ignore_add|ignore] [channel]```
 #### `f.level ignore_remove`
 **⭐ level ignore_remove ⭐**
 Entfernt die XP-Ausnahme eines Kanals.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level [ignore_remove|unignore] [channel]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2856,6 +2868,8 @@ f.level [ignore_remove|unignore] [channel]```
 #### `f.level multiplier_add`
 **⭐ level multiplier_add ⭐**
 Fügt einer Rolle einen XP-Multiplikator hinzu.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level multiplier_add <role> <multiplier>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2867,6 +2881,8 @@ f.level multiplier_add <role> <multiplier>```
 #### `f.level multiplier_list`
 **⭐ level multiplier_list ⭐**
 Listet die definierten XP-Multiplikatoren auf.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level multiplier_list ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2876,6 +2892,8 @@ f.level multiplier_list ```
 #### `f.level multiplier_remove`
 **⭐ level multiplier_remove ⭐**
 Entfernt den XP-Multiplikator einer Rolle.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level multiplier_remove <role>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2905,6 +2923,8 @@ f.level rank_color <hex_code>```
 #### `f.level remove`
 **⭐ level remove ⭐**
 Entfernt manuell XP von einem Mitglied.
+
+🔒 Nur Server-Administratoren können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level remove <member> <amount>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2916,6 +2936,8 @@ f.level remove <member> <amount>```
 #### `f.level reward_add`
 **⭐ level reward_add ⭐**
 Definiert eine Rollen-Belohnung für ein Level.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level [reward_add|add_reward|reward] [level] [role]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2931,6 +2953,8 @@ f.level [reward_add|add_reward|reward] [level] [role]```
 #### `f.level reward_list`
 **⭐ level reward_list ⭐**
 Listet die definierten Rollen-Belohnungen für Level auf.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level [reward_list|rewards] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2945,6 +2969,8 @@ f.level [reward_list|rewards] ```
 #### `f.level reward_remove`
 **⭐ level reward_remove ⭐**
 Entfernt die Rollen-Belohnung eines Levels.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level [reward_remove|remove_reward] [level]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2959,6 +2985,8 @@ f.level [reward_remove|remove_reward] [level]```
 #### `f.level xp_rate_set`
 **⭐ level xp_rate_set ⭐**
 Legt den XP-Bereich pro Nachricht für den Server fest.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.level xp_rate_set <min_xp> <max_xp>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -2969,9 +2997,7 @@ f.level xp_rate_set <min_xp> <max_xp>```
 
 #### `f.lick`
 **🎮 lick 🎮**
-Lick someone.
-
-**Usage:** `{prefix}lick`
+Leckt jemanden ab.
 - Syntaxformat: ```
 f.lick [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3293,8 +3319,7 @@ f.log warn remove <state>```
 
 #### `f.love`
 **🎮 love 🎮**
-Measures the love between two users.
-Usage: `{prefix}love <user> [user2]`
+Misst die Liebe zwischen zwei Nutzern.
 - Syntaxformat: ```
 f.love [user] [user2]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3348,9 +3373,7 @@ f.market sell [esya] [adet=1]```
 
 #### `f.meme`
 **🎮 meme 🎮**
-Get a random meme from Reddit.
-
-**Usage:** `{prefix}meme`
+Holt ein zufälliges Meme von Reddit.
 - Syntaxformat: ```
 f.meme ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3362,9 +3385,7 @@ f.meme ```
 
 #### `f.mock`
 **🎮 mock 🎮**
-Mock a user's message.
-
-**Usage:** `{prefix}mock`
+Macht sich über eine Nachricht lustig.
 - Syntaxformat: ```
 f.mock [message]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3375,7 +3396,9 @@ f.mock [message]```
 
 #### `f.modlogs`
 **🔨 modlogs 🔨**
-Legacy prefix alias for `/kayit liste` (same leaf body).
+Legacy-Prefix-Alias für `/kayit liste` (gleiche Funktion).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3391,6 +3414,8 @@ f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 #### `f.modpanel`
 **🔨 modpanel 🔨**
 Öffnet das Moderator-Steuerungspanel mit Schaltflächen
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[modpanel|mod_panel] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3437,6 +3462,8 @@ f.[modpanel|mod_panel] ```
 #### `f.nuke`
 **🔨 nuke 🔨**
 Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.nuke [channel]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3448,6 +3475,8 @@ f.nuke [channel]```
 #### `f.oneripanel`
 **💡 oneripanel 💡**
 Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[oneripanel|suggestpanel] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3535,9 +3564,9 @@ f.owners ```
 Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
 - Basissignatur der Gruppe: ```json
 f.[panel-permission|panel-yetki] ```
-- Verfügbare Unterbefehle: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
-`panel-permission list` - Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
-`panel-permission remove` - Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
+- Verfügbare Unterbefehle: `panel-permission add` - Englischer Prefix-Alias für `/yetki panel-ekle`; altes `f.panel-yetki ekle` bleibt.
+`panel-permission list` - Englischer Prefix-Alias für `/yetki panel-liste`; altes `f.panel-yetki listele` bleibt.
+`panel-permission remove` - Englischer Prefix-Alias für `/yetki panel-sil`; altes `f.panel-yetki sil` bleibt.
 
 - Kurzform-Aliase: `panel-yetki`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -3547,7 +3576,9 @@ f.[panel-permission|panel-yetki] ```
 
 #### `f.panel-permission add`
 **🛡️ panel-permission add 🛡️**
-Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
+Englischer Prefix-Alias für `/yetki panel-ekle`; altes `f.panel-yetki ekle` bleibt.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.panel-permission [add|ekle] <hedef> [seviye=read]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3556,7 +3587,9 @@ f.panel-permission [add|ekle] <hedef> [seviye=read]```
 
 #### `f.panel-permission list`
 **🛡️ panel-permission list 🛡️**
-Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
+Englischer Prefix-Alias für `/yetki panel-liste`; altes `f.panel-yetki listele` bleibt.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.panel-permission [list|listele] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3565,7 +3598,9 @@ f.panel-permission [list|listele] ```
 
 #### `f.panel-permission remove`
 **🛡️ panel-permission remove 🛡️**
-Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
+Englischer Prefix-Alias für `/yetki panel-sil`; altes `f.panel-yetki sil` bleibt.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.panel-permission [remove|sil] <hedef>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3574,9 +3609,7 @@ f.panel-permission [remove|sil] <hedef>```
 
 #### `f.pat`
 **🎮 pat 🎮**
-Pat someone.
-
-**Usage:** `{prefix}pat`
+Tätschelt jemanden.
 - Syntaxformat: ```
 f.pat [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3605,8 +3638,8 @@ f.[pay|give] [kullanici] [miktar]```
 Verwaltet deine gekauften Wirtschafts-Vorteile.
 - Basissignatur der Gruppe: ```json
 f.perk ```
-- Verfügbare Unterbefehle: `perk color` - Changes the color of your top role.
-`perk title` - Customizes your balance title.
+- Verfügbare Unterbefehle: `perk color` - Ändert die Farbe deiner obersten Rolle.
+`perk title` - Passt deinen Kontotitel an.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/perk`
@@ -3616,9 +3649,7 @@ f.perk ```
 
 #### `f.perk color`
 **💰 perk color 💰**
-Changes the color of your top role.
-
-Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
+Ändert die Farbe deiner obersten Rolle.
 - Syntaxformat: ```
 f.perk color [renk]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3628,9 +3659,7 @@ f.perk color [renk]```
 
 #### `f.perk title`
 **💰 perk title 💰**
-Customizes your balance title.
-
-Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
+Passt deinen Kontotitel an.
 - Syntaxformat: ```
 f.perk title [baslik]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3652,9 +3681,7 @@ f.ping ```
 
 #### `f.poke`
 **🎮 poke 🎮**
-Poke someone.
-
-**Usage:** `{prefix}poke`
+Stupst jemanden an.
 - Syntaxformat: ```
 f.poke [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3665,9 +3692,7 @@ f.poke [member]```
 
 #### `f.punch`
 **🎮 punch 🎮**
-Punch someone.
-
-**Usage:** `{prefix}punch`
+Schlägt jemanden.
 - Syntaxformat: ```
 f.punch [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3679,6 +3704,8 @@ f.punch [member]```
 #### `f.purge`
 **🔨 purge 🔨**
 Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.purge [amount]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3691,13 +3718,12 @@ f.purge [amount]```
 
 #### `f.rage`
 **🎮 RAGE 🎮**
-Gives ragebait points to a user.
-Usage: `{prefix}rage @user [amount]`
+Gibt einem Nutzer Ragebait-Punkte.
 - Basissignatur der Gruppe: ```json
 f.[rage|ragebait|rb] [member] [amount=5]```
-- Verfügbare Unterbefehle: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
-`rage list` - List the configured items.
-`rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+- Verfügbare Unterbefehle: `rage add` - Fügt einem Nutzer Ragebait-Punkte hinzu.
+`rage list` - Listet die konfigurierten Elemente auf.
+`rage remove` - Entfernt Ragebait-Punkte von einem Nutzer.
 `rage set` - Setzt die Ragepunkte eines Mitglieds auf den angegebenen Wert.
 
 - Kurzform-Aliase: `ragebait` `rb`
@@ -3709,7 +3735,7 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 
 #### `f.rage add`
 **🎮 rage add 🎮**
-Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
+Fügt einem Nutzer Ragebait-Punkte hinzu.
 - Syntaxformat: ```
 f.rage [add|ver] [member] [amount=5]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3721,9 +3747,7 @@ f.rage [add|ver] [member] [amount=5]```
 
 #### `f.rage list`
 **🎮 rage list 🎮**
-List the configured items.
-
-**Usage:** `{prefix}list`
+Listet die konfigurierten Elemente auf.
 - Syntaxformat: ```
 f.rage list ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3732,7 +3756,7 @@ f.rage list ```
 
 #### `f.rage remove`
 **🎮 rage remove 🎮**
-Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+Entfernt Ragebait-Punkte von einem Nutzer.
 - Syntaxformat: ```
 f.rage remove [member] [amount]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3768,9 +3792,7 @@ f.rank [member]```
 
 #### `f.roll`
 **🎮 roll 🎮**
-Roll a dice.
-
-**Usage:** `{prefix}roll`
+Würfelt.
 - Syntaxformat: ```
 f.[roll|dice] [sides=6]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3785,6 +3807,8 @@ f.[roll|dice] [sides=6]```
 #### `f.room-setup`
 **🎙️ room-setup 🎙️**
 Richtet das System für private Sprachräume ein.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[room-setup|oda|oda-kurulum] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3800,9 +3824,7 @@ f.[room-setup|oda|oda-kurulum] ```
 
 #### `f.rps`
 **🎮 rps 🎮**
-Play Rock Paper Scissors.
-
-**Usage:** `{prefix}rps`
+Spielt Schere-Stein-Papier.
 - Syntaxformat: ```
 f.rps [choice]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3815,9 +3837,9 @@ f.rps [choice]```
 
 #### `f.say`
 **🎮 say 🎮**
-Make the bot say something.
+Lässt den Bot etwas sagen.
 
-**Usage:** `{prefix}say <message>` or `{prefix}say @user <message>`
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.say [target] [message]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3850,6 +3872,8 @@ f.ses ```
 #### `f.ses deafen`
 **🔨 ses deafen 🔨**
 Stellt ein Mitglied in einem Sprachkanal taub
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ses [deafen|vdeafen] <user> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3862,6 +3886,8 @@ f.ses [deafen|vdeafen] <user> [reason]```
 #### `f.ses disconnect`
 **🔨 ses disconnect 🔨**
 Trennt ein Mitglied von seinem Sprachkanal
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ses [disconnect|vdisconnect] <user> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3874,6 +3900,8 @@ f.ses [disconnect|vdisconnect] <user> [reason]```
 #### `f.ses move`
 **🔨 ses move 🔨**
 Verschiebt ein Mitglied in einen anderen Sprachkanal
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ses [move|vmove] <user> <channel> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3887,6 +3915,8 @@ f.ses [move|vmove] <user> <channel> [reason]```
 #### `f.ses mute`
 **🔨 ses mute 🔨**
 Stellt ein Mitglied in einem Sprachkanal stumm
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ses [mute|vmute] <user> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3899,6 +3929,8 @@ f.ses [mute|vmute] <user> [reason]```
 #### `f.ses undeafen`
 **🔨 ses undeafen 🔨**
 Hebt die Taubstellung eines Mitglieds im Sprachkanal auf
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ses [undeafen|vundeafen] <user> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3911,6 +3943,8 @@ f.ses [undeafen|vundeafen] <user> [reason]```
 #### `f.ses unmute`
 **🔨 ses unmute 🔨**
 Hebt die Stummschaltung eines Mitglieds im Sprachkanal auf
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ses [unmute|vunmute] <user> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3936,6 +3970,8 @@ f.setup ```
 #### `f.setup sync-roles`
 **⚙️ setup sync-roles ⚙️**
 Synchronisiert die Mitgliederrollen mit der Datenbank.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.setup sync-roles ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3944,9 +3980,7 @@ f.setup sync-roles ```
 
 #### `f.slap`
 **🎮 slap 🎮**
-Slap someone.
-
-**Usage:** `{prefix}slap`
+Ohrfeigt jemanden.
 - Syntaxformat: ```
 f.slap [member] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -3958,6 +3992,8 @@ f.slap [member] [reason]```
 #### `f.slowmode`
 **🔨 slowmode 🔨**
 Stellt die Slowmode-Verzögerung des Kanals ein
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[slowmode|yavasmod|slow] [seconds=0] [channel]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4015,6 +4051,8 @@ f.social [rob|steal] [kullanici]```
 #### `f.softban`
 **🔨 softban 🔨**
 Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.softban [user] [days=7] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4044,6 +4082,8 @@ f.[suggest|oneri] [text]```
 #### `f.suggest approve`
 **💡 suggest approve 💡**
 Genehmigt einen Vorschlag.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.suggest approve [suggestion_id] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4058,6 +4098,8 @@ f.suggest approve [suggestion_id] [reason]```
 #### `f.suggest channel`
 **💡 suggest channel 💡**
 Legt den Kanal für Vorschläge des Servers fest.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.suggest channel [channel]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4072,6 +4114,8 @@ f.suggest channel [channel]```
 #### `f.suggest consider`
 **💡 suggest consider 💡**
 Nimmt einen Vorschlag zur Prüfung an.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.suggest consider [suggestion_id] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4086,6 +4130,8 @@ f.suggest consider [suggestion_id] [reason]```
 #### `f.suggest deny`
 **💡 suggest deny 💡**
 Lehnt einen Vorschlag ab.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.suggest deny [suggestion_id] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4126,6 +4172,8 @@ f.sync ```
 #### `f.sync_roles`
 **⚙️ sync_roles ⚙️**
 Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[sync_roles|rol_senkronize|rolesync] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4149,13 +4197,11 @@ f.[takemoney|ecotake] [target] [amount]```
 
 #### `f.ticket`
 **🎫 TICKET 🎫**
-Opens the support ticket setup panel.
-
-**Usage:** `{prefix}ticket` • `/ticket`
+Öffnet das Panel zur Einrichtung von Support-Tickets.
 - Basissignatur der Gruppe: ```json
 f.[ticket|bilet] ```
-- Verfügbare Unterbefehle: `ticket add` - Adds a member to the ticket.
-`ticket remove` - Removes a member from the ticket.
+- Verfügbare Unterbefehle: `ticket add` - Fügt ein Mitglied zum Ticket hinzu.
+`ticket remove` - Entfernt ein Mitglied aus dem Ticket.
 `ticket setup` - Sendet das Support-Panel (die Nachricht mit der Schaltfläche „Ticket öffnen“) in diesen Kanal
 
 - Kurzform-Aliase: `bilet`
@@ -4167,9 +4213,9 @@ f.[ticket|bilet] ```
 
 #### `f.ticket add`
 **🎫 ticket add 🎫**
-Adds a member to the ticket.
+Fügt ein Mitglied zum Ticket hinzu.
 
-**Usage:** `{prefix}ticket add <@member>` • `/ticket add member:@member`
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ticket add [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4179,9 +4225,9 @@ f.ticket add [member]```
 
 #### `f.ticket remove`
 **🎫 ticket remove 🎫**
-Removes a member from the ticket.
+Entfernt ein Mitglied aus dem Ticket.
 
-**Usage:** `{prefix}ticket remove <@member>` • `/ticket remove member:@member`
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ticket remove [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4192,6 +4238,8 @@ f.ticket remove [member]```
 #### `f.ticket setup`
 **🎫 ticket setup 🎫**
 Sendet das Support-Panel (die Nachricht mit der Schaltfläche „Ticket öffnen“) in diesen Kanal
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.ticket setup ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4200,9 +4248,7 @@ f.ticket setup ```
 
 #### `f.tickle`
 **🎮 tickle 🎮**
-Tickle someone.
-
-**Usage:** `{prefix}tickle`
+Kitzelt jemanden.
 - Syntaxformat: ```
 f.tickle [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4228,6 +4274,8 @@ f.timeout [user] [minutes] [reason]```
 #### `f.timeout timeout`
 **🔨 timeout timeout 🔨**
 Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.timeout timeout [user] [minutes] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4243,6 +4291,8 @@ f.timeout timeout [user] [minutes] [reason]```
 #### `f.timeout untimeout`
 **🔨 timeout untimeout 🔨**
 Hebt die Auszeit eines Mitglieds auf
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.timeout untimeout [user] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4256,9 +4306,7 @@ f.timeout untimeout [user] [reason]```
 
 #### `f.trivia`
 **🎮 trivia 🎮**
-Play a trivia question.
-
-**Usage:** `{prefix}trivia`
+Stellt eine Quizfrage.
 - Syntaxformat: ```
 f.trivia ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4284,6 +4332,8 @@ f.[tur|yardim-panel|rehber|baslangic] ```
 #### `f.unban`
 **🔨 unban 🔨**
 Hebt die Sperre eines gebannten Benutzers auf
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.unban <user_id> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4295,6 +4345,8 @@ f.unban <user_id> [reason]```
 #### `f.untimeout`
 **🔨 untimeout 🔨**
 Hebt die Auszeit eines Mitglieds auf
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.untimeout [user] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4319,7 +4371,9 @@ f.[userinfo|ui|whois] [member]```
 
 #### `f.vdeafen`
 **🔨 vdeafen 🔨**
-Legacy prefix alias for `/ses deafen` (same leaf body).
+Legacy-Prefix-Alias für `/ses deafen` (gleiche Funktion).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.vdeafen <user> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4330,7 +4384,9 @@ f.vdeafen <user> [reason]```
 
 #### `f.vdisconnect`
 **🔨 vdisconnect 🔨**
-Legacy prefix alias for `/ses disconnect` (same leaf body).
+Legacy-Prefix-Alias für `/ses disconnect` (gleiche Funktion).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.vdisconnect <user> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4341,7 +4397,9 @@ f.vdisconnect <user> [reason]```
 
 #### `f.vmove`
 **🔨 vmove 🔨**
-Legacy prefix alias for `/ses move` (same leaf body).
+Legacy-Prefix-Alias für `/ses move` (gleiche Funktion).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.vmove <user> <channel> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4352,7 +4410,9 @@ f.vmove <user> <channel> [reason]```
 
 #### `f.vmute`
 **🔨 vmute 🔨**
-Legacy prefix alias for `/ses mute` (same leaf body).
+Legacy-Prefix-Alias für `/ses mute` (gleiche Funktion).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.vmute <user> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4363,7 +4423,9 @@ f.vmute <user> [reason]```
 
 #### `f.vundeafen`
 **🔨 vundeafen 🔨**
-Legacy prefix alias for `/ses undeafen` (same leaf body).
+Legacy-Prefix-Alias für `/ses undeafen` (gleiche Funktion).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.vundeafen <user> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4374,7 +4436,9 @@ f.vundeafen <user> [reason]```
 
 #### `f.vunmute`
 **🔨 vunmute 🔨**
-Legacy prefix alias for `/ses unmute` (same leaf body).
+Legacy-Prefix-Alias für `/ses unmute` (gleiche Funktion).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.vunmute <user> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4469,6 +4533,8 @@ f.wallet [withdraw|with] [miktar]```
 #### `f.warn`
 **🔨 warn 🔨**
 Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.warn <user> [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4482,7 +4548,9 @@ f.warn <user> [reason]```
 
 #### `f.warns`
 **🔨 warns 🔨**
-Legacy prefix alias for `/kayit uyarilar` (same leaf body).
+Legacy-Prefix-Alias für `/kayit uyarilar` (gleiche Funktion).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.[warns|warnlist] [user]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4496,9 +4564,7 @@ f.[warns|warnlist] [user]```
 
 #### `f.wave`
 **🎮 wave 🎮**
-Wave at someone.
-
-**Usage:** `{prefix}wave`
+Winkt jemandem.
 - Syntaxformat: ```
 f.wave [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4509,12 +4575,9 @@ f.wave [member]```
 
 #### `f.whitelistpanel`
 **🛡️ whitelistpanel 🛡️**
-Manages whitelist domains from a panel (button/modal/select).
+Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select).
 
-        Instead of typing a domain, the Add button opens a modal and the
-        Remove button picks from the list. Prefix-only; adds no slash node.
-
-**Usage:** `{prefix}whitelistpanel`
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.whitelistpanel ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4534,9 +4597,7 @@ f.work ```
 
 #### `f.yeet`
 **🎮 yeet 🎮**
-Yeet someone.
-
-**Usage:** `{prefix}yeet`
+Wirft jemanden.
 - Syntaxformat: ```
 f.yeet [member]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4569,6 +4630,8 @@ f.[yetki|permission] ```
 #### `f.yetki komut-ac`
 **🛡️ yetki komut-ac 🛡️**
 Aktiviert einen deaktivierten Befehl serverweit wieder.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.yetki [komut-ac|command-enable] <komut_adi>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4580,6 +4643,8 @@ f.yetki [komut-ac|command-enable] <komut_adi>```
 #### `f.yetki komut-kapat`
 **🛡️ yetki komut-kapat 🛡️**
 Deaktiviert einen Befehl serverweit.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.yetki [komut-kapat|command-disable] <komut_adi>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4591,6 +4656,8 @@ f.yetki [komut-kapat|command-disable] <komut_adi>```
 #### `f.yetki liste`
 **🛡️ yetki liste 🛡️**
 Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.yetki [liste|list|listele] ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4605,6 +4672,8 @@ f.yetki [liste|list|listele] ```
 #### `f.yetki panel-ekle`
 **🛡️ yetki panel-ekle 🛡️**
 Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehlsberechtigung; dafür Rolle hinzufügen).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.yetki panel-ekle <hedef> <seviye>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4616,6 +4685,8 @@ f.yetki panel-ekle <hedef> <seviye>```
 #### `f.yetki panel-liste`
 **🛡️ yetki panel-liste 🛡️**
 Listet Personen und Rollen mit Zugriff aufs Webpanel auf.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.yetki panel-liste ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4625,6 +4696,8 @@ f.yetki panel-liste ```
 #### `f.yetki panel-sil`
 **🛡️ yetki panel-sil 🛡️**
 Entzieht einer Rolle oder einem Mitglied den Zugriff aufs Webpanel.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.yetki panel-sil <hedef>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4635,6 +4708,8 @@ f.yetki panel-sil <hedef>```
 #### `f.yetki rol-ekle`
 **🛡️ yetki rol-ekle 🛡️**
 Gewährt einer Rolle die Berechtigung, Bot-Befehle zu verwenden (kein Webpanel-Zugriff; dafür Panel hinzufügen).
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -4647,6 +4722,8 @@ f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
 #### `f.yetki rol-kaldir`
 **🛡️ yetki rol-kaldir 🛡️**
 Entzieht einer Rolle die Berechtigung für einen Befehl.
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
@@ -5200,7 +5277,7 @@ Das Panel wurde in den Kanal <#2002> gesendet. Nutzer können jetzt über die Sc
 Der gesuchte Befehl wurde nicht gefunden. Prüfe die Schreibweise und versuche es erneut.
 Gib `f.help` für die richtige Verwendung ein.
 **Steuerung:**
-- ❓ Hilfe
+- ❓ Beispielverwendung
 
 ### Wenn die Berechtigung fehlt
 **❌ Zugriff verweigert**
@@ -5208,14 +5285,14 @@ Du benötigst folgende Berechtigung(en), um diesen Befehl zu verwenden: `Mitglie
 Diese Berechtigung gehört meist zu einer Rolle — bitte einen Server-Administrator, wenn du sie haben solltest.
 Gib `f.help ban` für die richtige Verwendung ein.
 **Steuerung:**
-- ❓ Hilfe
+- ❓ Beispielverwendung
 
 ### Wenn eine besondere Rolle nötig ist
 **❌ Zugriff verweigert**
 Du hast nicht die über das Webpanel zugewiesene Sonderrolle, die für die Verwendung dieses Befehls erforderlich ist. Bitte einen Server-Administrator, wenn du sie haben solltest.
 Gib `f.help timeout` für die richtige Verwendung ein.
 **Steuerung:**
-- ❓ Hilfe
+- ❓ Beispielverwendung
 
 ### Wenn ein erforderliches Argument fehlt
 **❌ Fehlende Information**
@@ -5224,14 +5301,14 @@ Die Information `user` fehlt. Fülle den Befehl korrekt aus und versuche es erne
 **Beispiel für die Verwendung:** `f.warn <user> [reason]`
 Gib `f.help warn` für die richtige Verwendung ein.
 **Steuerung:**
-- ❓ Hilfe
+- ❓ Beispielverwendung
 
 ### Wenn zu oft verwendet (Wartezeit)
 **⏳ Bitte einen Moment warten**
 Du musst **720 Minuten** warten, bevor du diesen Befehl erneut verwenden kannst.
 Gib `f.help daily` für die richtige Verwendung ein.
 **Steuerung:**
-- ❓ Hilfe
+- ❓ Beispielverwendung
 
 ### Wenn die Rolle auf oder über dem Bot liegt (Belohnung kann nicht gespeichert werden)
 **❌ Rolle über dem Bot**
@@ -5254,24 +5331,30 @@ Gib `f.help daily` für die richtige Verwendung ein.
 
 ### Persönliches Sprachpanel (Mitgliedssicht)
 **🌐 Deine Sprache**
-Aktuell: **de** (deine Präferenz) · Server-Standard: **English**
+Aktuell: **Deutsch** (deine Präferenz) · Server-Standard: **English**
 
 Wähle eine Sprache oder setze deine zurück.
 **Steuerung:**
 - Türkçe
 - English
+- Deutsch ✅ [disabled]
+- Français
 - Zurücksetzen
 
 ### Persönliches Sprachpanel (Adminsicht)
 **🌐 Deine Sprache**
-Aktuell: **de** (deine Präferenz) · Server-Standard: **English**
+Aktuell: **Deutsch** (deine Präferenz) · Server-Standard: **English**
 
 Wähle eine Sprache oder setze deine zurück.
 **Steuerung:**
 - Türkçe
 - English
+- Deutsch ✅ [disabled]
+- Français
 - Zurücksetzen
 - Server: Türkçe
 - Server: English ✅ [disabled]
+- Server: Deutsch
+- Server: Français
 
 Nach der Auswahl öffnet sich die Tour in der gewählten Sprache (siehe Abschnitt 2).

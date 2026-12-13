@@ -168,11 +168,43 @@ class TestKindsAndUsage(unittest.TestCase):
     def test_help_view_has_button(self):
         _e, view, _k = build_error_message(_ctx(), RuntimeError(SECRET))
         labels = [c.label for c in view.children]
-        self.assertIn("❓ Yardım", labels)
+        self.assertIn("❓ Örnek kullanım", labels)
 
     def test_classify_direct(self):
         kind, title, _desc = classify_error(_ctx(), CommandDisabled("x"))
         self.assertEqual((kind, title), ("disabled", "⛔ Komut devre dışı"))
+
+    def test_keyed_body_uses_keyed_title_sibling(self):
+        # FIX-EMU-A2: economy cog keys have _title counterparts in all
+        # locales; the embed title must come from them, not the generic
+        # not_allowed title.
+        kind, title, body = classify_error(
+            _ctx(), CommandNotAllowed(key="economy.cog_guild_required_body")
+        )
+        self.assertEqual(kind, "not_allowed")
+        self.assertEqual(title, "Sunucu Gerekli")
+        self.assertIn("yalnızca bir sunucu kanalında", body)
+
+    def test_keyed_banned_title_en(self):
+        kind, title, body = classify_error(
+            _ctx(), CommandNotAllowed(key="economy.cog_banned_body"), locale="en"
+        )
+        self.assertEqual((kind, title), ("not_allowed", "Economy Ban"))
+        self.assertIn("permanently banned", body)
+
+    def test_keyed_without_title_sibling_keeps_fallback_title(self):
+        # Existing keys (no _body suffix / no _title pair) are unchanged.
+        kind, title, body = classify_error(
+            _ctx(), CommandNotAllowed(key="errors.owner_only")
+        )
+        self.assertEqual((kind, title), ("not_allowed", "❌ Yetki reddedildi"))
+        self.assertTrue(body)
+
+    def test_keyed_body_unknown_title_key_falls_back(self):
+        kind, title, _body = classify_error(
+            _ctx(), CommandNotAllowed(key="economy.no_such_key_body")
+        )
+        self.assertEqual((kind, title), ("not_allowed", "❌ Yetki reddedildi"))
 
 
 if __name__ == "__main__":

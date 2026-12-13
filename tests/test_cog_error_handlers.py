@@ -1,9 +1,11 @@
-"""UX-B: cog_command_error işleyicileri (fun/nsfw/utils/economy) testleri.
-
-Eskiden: fun/nsfw/utils İngilizce "An error occurred"/cooldown metinleri,
-economy CommandDisabled dalında str(exc) kullanıyordu. Şimdi dördü de
-merkezî formatlayıcıdan Türkçe embed + ❓ Yardım butonu gönderiyor;
-economy kilidi yine bırakıyor ve respond() üzerinden ephemeral gidiyor.
+"""Error rendering architecture: cog handlers must NOT render user-facing
+embeds. discord.py invokes cog_command_error AND Bot.on_command_error for
+every command error, so a cog that responds duplicates the central embed
+(verified: economy DM check failure rendered twice). The central handler
+(main._handle_command_error) is the single renderer; cog handlers keep
+only cog-specific duties (economy lock release; onboarding cooldown note,
+which sets ctx.error_already_rendered so central stands down).
+End-to-end pin: tests/test_ux_emulator.py::test_dm_daily_pinned.
 """
 import asyncio
 import unittest
@@ -40,38 +42,26 @@ class TestPrefixCogs(unittest.TestCase):
     def _run(self, cog, err):
         ctx = _prefix_ctx()
         asyncio.run(cog.cog_command_error(ctx, err))
-        self.assertEqual(len(ctx.sent), 1)
+        # Cogs render nothing; the central handler renders exactly once.
+        self.assertEqual(ctx.sent, [])
         return ctx
 
-    def test_fun_unexpected_no_raw_no_english(self):
-        ctx = self._run(fun_module.Fun(SimpleNamespace()), RuntimeError(SECRET))
-        text = _embed_text(ctx.sent[0])
-        self.assertNotIn(SECRET, text)
-        self.assertNotIn("An error occurred", text)
-        self.assertIsNotNone(ctx.sent[0].get("view"))
+    def test_fun_cog_does_not_render(self):
+        self._run(fun_module.Fun(SimpleNamespace()), RuntimeError(SECRET))
 
-    def test_fun_cooldown_turkish(self):
+    def test_fun_cooldown_not_rendered_by_cog(self):
         err = commands.CommandOnCooldown(1, 30, commands.BucketType.user)
         err.retry_after = 3.0
-        ctx = self._run(fun_module.Fun(SimpleNamespace()), err)
-        self.assertIn("saniye", _embed_text(ctx.sent[0]))
+        self._run(fun_module.Fun(SimpleNamespace()), err)
 
-    def test_nsfw_unexpected_no_raw_no_english(self):
-        ctx = self._run(nsfw_module.Nsfw(SimpleNamespace()), RuntimeError(SECRET))
-        text = _embed_text(ctx.sent[0])
-        self.assertNotIn(SECRET, text)
-        self.assertNotIn("An error occurred", text)
+    def test_nsfw_cog_does_not_render(self):
+        self._run(nsfw_module.Nsfw(SimpleNamespace()), RuntimeError(SECRET))
 
-    def test_utils_permissions_turkish(self):
-        # E13: ham bayrak adı yerine okunur TR etiket basılır.
-        ctx = self._run(
+    def test_utils_cog_does_not_render(self):
+        self._run(
             utils_module.Utils(SimpleNamespace()),
             commands.MissingPermissions(["manage_messages"]),
         )
-        text = _embed_text(ctx.sent[0])
-        self.assertIn("Mesajları Yönet", text)
-        self.assertNotIn("manage_messages", text)
-        self.assertNotIn("You do not have permission", text)
 
 
 class _FakeResponse:
@@ -114,24 +104,20 @@ class TestEconomyCog(unittest.TestCase):
             response,
         )
 
-    def test_error_releases_lock_and_no_raw(self):
+    def test_error_releases_lock_without_rendering(self):
         cog = economy_module.Economy(SimpleNamespace())
         ctx, response = self._ctx()
         asyncio.run(cog.cog_before_invoke(ctx))
         asyncio.run(cog.cog_command_error(ctx, RuntimeError(SECRET)))
         self.assertFalse(cog._get_lock(42).locked())
-        self.assertEqual(len(response.sent), 1)
-        kw = response.sent[0]
-        self.assertTrue(kw.get("ephemeral"))
-        self.assertNotIn(SECRET, _embed_text(kw))
-        self.assertIsNotNone(kw.get("view"))
+        # Rendering is central; the cog only releases the lock.
+        self.assertEqual(response.sent, [])
 
-    def test_disabled_no_str_exc(self):
+    def test_disabled_no_render_no_str_exc(self):
         cog = economy_module.Economy(SimpleNamespace())
         ctx, response = self._ctx()
         asyncio.run(cog.cog_command_error(ctx, CommandDisabled(SECRET)))
-        self.assertEqual(len(response.sent), 1)
-        self.assertNotIn(SECRET, _embed_text(response.sent[0]))
+        self.assertEqual(response.sent, [])
 
 
 class TestNoRawLeakSourceScan(unittest.TestCase):
