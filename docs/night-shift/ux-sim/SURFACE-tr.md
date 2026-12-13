@@ -4986,6 +4986,7 @@ Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
   - 🎉 Çekiliş Sistemi — Çekiliş yöneticisi ayarları
   - 🌐 Dil — Sunucu varsayılan dili
   - 👋 Karşılama — Yeni üye karşılama metni ve kanalı
+  - 🔑 Yetkiler — Rollere özel komut yetkileri
 
 #### Kurulum alt görünümleri
 **📝 Log Sistemi**
@@ -5174,6 +5175,44 @@ Metin: **Varsayılan** sabit karşılama metni
 **Kayıt sonrası örnek**
 **Karşılama Kaydedildi**
 ✅ Karşılama ayarı kaydedildi.
+**🔑 Yetkiler**
+**🔑 Komut Yetkileri**
+Bir role komut kullanma yetkisi vermek için rolü seçip komutu seçerek Kaydet'e basın. Bu işlem, `permission add` komutunun yazdığı komut yetkisinin aynısını yazar; web paneli erişimi vermez, o yetki `panel-permission add` altında kalır.
+
+**Özel Komut Yetkileri**
+Henüz özel komut yetkisi verilmemiş.
+
+💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır.
+**Kontroller:**
+- 🎭 Bir Rol Seçin
+- 🔑 Bir Komut Seçin
+  - /purge
+  - /modpanel
+  - /warn
+  - /kick
+  - /ban
+  - /timeout
+  - /kayit
+  - /giveaway
+  - /ticket
+  - /automod
+  - /form
+  - /forum
+  - /level
+  - /setup
+  - /8ball
+  - /bot
+  - /cat
+  - /category-permissions
+  - /choose
+  - /coinflip
+  - /daily
+  - /dog
+  - /earn
+  - /etkilesim
+  - /farm
+- 💾 Kaydet [disabled]
+- 🔙 Ana Menüye Dön
 **Durum özeti — kayıt sonrası hâli**
 **⚙️ Kumiho Sistem Kurulum Menüsü**
 Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
