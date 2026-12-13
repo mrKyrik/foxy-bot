@@ -11,9 +11,12 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import math
 import os
 import sys
 import threading
+import time
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
@@ -83,6 +86,17 @@ class Session:
 
     def tick(self) -> str:
         self._clock += timedelta(seconds=1)
+        return self._clock.isoformat()
+
+    def advance(self, seconds) -> str:
+        """Move the virtual clock forward (advance_time act, FIX-R3-H2).
+
+        Same clock drives STATE timestamps (`tick`) and, while an act
+        runs, the `time.time()` source discord.py cooldowns read — so
+        advancing here makes a stated "wait N seconds" actually elapse
+        inside the session instead of only on the wall clock.
+        """
+        self._clock += timedelta(seconds=float(seconds))
         return self._clock.isoformat()
 
     @property
@@ -196,6 +210,36 @@ def _reset_cooldowns(bot) -> None:
         cache = getattr(getattr(cmd, "_buckets", None), "_cache", None)
         if isinstance(cache, dict):
             cache.clear()
+
+
+@contextmanager
+def _session_clock_time(session: Session):
+    """While an act runs, `time.time()` reads the session virtual clock.
+
+    Belt-and-braces for any cooldown/time source that falls back to
+    `time.time()` (`Cooldown.get_tokens/get_retry_after/
+    update_rate_limit` when called without an explicit `current`).
+    The PRIMARY discord.py 2.7.1 seam is different: `_prepare_cooldowns`
+    derives "now" from `ctx.message.created_at`, stamped from the same
+    session clock in `_run_real_dispatch`. Binding both sources to
+    `session._clock` (FIX-R3-H2/R3-05) makes cooldown windows elapse
+    on the same clock as STATE timestamps: per-message `tick()`s and
+    explicit `advance_time` acts both count. Acts are serialized by
+    `_BotHandle.lock`/`run_until_complete`, so no concurrent act
+    observes another session's clock; the real function is always
+    restored. `datetime.now()` is NOT patched (documented limitation;
+    product paths that stamp wall-clock datetimes keep doing so).
+    """
+    real_time = time.time
+
+    def _virtual_time() -> float:
+        return session._clock.timestamp()
+
+    time.time = _virtual_time  # type: ignore[assignment]
+    try:
+        yield
+    finally:
+        time.time = real_time
 
 
 def _clear_locale_caches():
@@ -834,6 +878,14 @@ async def _run_real_dispatch(session: Session, outputs, content: str,
     msg = InboundMessage(content=content, author=session.member,
                          channel=channel, guild=guild, outputs=outputs,
                          reference=reference, mentions=mentions)
+    # FIX-R3-H2: discord.py 2.7.1 `_prepare_cooldowns` reads the
+    # cooldown "now" from `ctx.message.created_at` (NOT time.time()),
+    # and InboundMessage hardcodes that to the session-start instant —
+    # every retry therefore saw elapsed=0 and a full-window
+    # retry_after forever. Stamp the message with the session virtual
+    # clock (same clock as STATE timestamps) at the dispatch seam.
+    msg.created_at = session._clock
+    msg.edited_at = None
     before = set(asyncio.all_tasks())
     patched_channels, patched_members = _install_capture(session, outputs)
     try:
@@ -1060,6 +1112,30 @@ async def _handle_edit(session: Session, payload: dict):
     msg["edited"] = True
     session.messages.append(msg)
     return "mesaj edit (urun=no-op: komut tekrar kosulmadi)"
+
+
+def _handle_advance_time(session: Session, payload: dict):
+    """advance_time act: move the session virtual clock forward.
+
+    Payload: {"type": "advance_time", "seconds": N} (aliases:
+    "time_advance"; seconds may also arrive as "delta_seconds"/
+    "delta"). No STATE message is created — this is a harness clock
+    act, logged in the transcript like any other act. Non-positive or
+    non-numeric values are refused without moving the clock (moving
+    backwards would make cooldown retry_after exceed its window).
+    """
+    raw = None
+    for key in ("seconds", "delta_seconds", "delta", "amount"):
+        if payload.get(key) is not None:
+            raw = payload.get(key)
+            break
+    try:
+        seconds = float(raw)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return f"advance_time reddedildi: gecersiz sure {raw!r}"
+    if not math.isfinite(seconds) or seconds <= 0:
+        return f"advance_time reddedildi: sure pozitif olmali ({raw!r})"
+    return f"sanal saat ilerletildi: +{seconds:g}sn -> {session.advance(seconds)}"
 
 
 # ---------------------------------------------------------------------------
@@ -1314,6 +1390,8 @@ class Emulator:
                 return await _handle_mention(session, payload)
             if atype in ("edit", "message_edit"):
                 return await _handle_edit(session, payload)
+            if atype in ("advance_time", "time_advance"):
+                return _handle_advance_time(session, payload)
             if atype == "button":
                 return await _handle_button(session, str(payload.get("button_id") or ""),
                                             message_id=payload.get("message_id"))
@@ -1326,7 +1404,12 @@ class Emulator:
                                             payload.get("values") or {})
             return f"bilinmeyen eylem turu: {atype}"
 
-        summary = _HANDLE.run(_run())
+        # FIX-R3-H2: cooldowns read the session virtual clock during
+        # the whole act (message/slash/mention dispatch AND button/
+        # modal paths that re-dispatch internally); STATE timestamps
+        # tick the same clock outside this patch.
+        with _session_clock_time(session):
+            summary = _HANDLE.run(_run())
         chan_note = f" kanal={payload.get('channel_id')}" if payload.get("channel_id") else ""
         self._log(session, f"{atype}{chan_note} @ {started}", summary)
         return session
