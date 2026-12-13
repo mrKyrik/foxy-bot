@@ -484,6 +484,7 @@
 - (05:5x) UX R4 fix entegrasyonu TAMAM (local main): form sil dogru ozet, leveling describe EN sizintisi 0, tam test 1581 passed/0 failed, EN=DE=2922. Snapshot v5 regen commit'lendi. R5 personalar (SON OLCUM) dispatch: t_2a283713/t_b857d664/t_74715b4f/t_ab9b62f0/t_9e4ef7e7. Siradaki: R5 raporlari -> EVAL-R5 kapanis karari (A sev1/sev2=0 ise ship kapisi kullaniciya; kalirsa son demet). Deadline 14 Ara 12:00.
 - (06:0x) UX R5 (son olcum) TAMAM (raporlar local main'de): P1 13/14 sabit (basarisiz yok), P5 %100 korundu, P4 tekrar kumesi 5/6 sabit, P2'de R4 kalemleri kapandi (log tur listesi, rol etiketi, agac hiyerarsi dali yuzeyde), P3'te P3-7 (tarih filtresi) + Geri Al vaadi + panel gecmis butonu kalintilari suruyor. UX-EVAL-R5 t_87ee348b dispatch: R4 regresyon + R5 A/B/C + KAPANIS karari (A sev1/sev2 sayimi). Kriter tutarsa ship kapisi kullaniciya sunulacak; tutmazsa son demet fix + hedefli tekrar.
 - (06:0x) UX LOOP KAPANDI (EVALUATION-R5, local main): A sev1=0 sev2=0; sev3=2 backlog (log salter <state> degerleri, Kaydet [disabled] ipucu). Tam test 1585 passed/0 failed. Local main origin'den 256 commit ileride (UX fix dalgalari + raporlar). SHIP KAPISI kullaniciya sunuldu (push+deploy onayi bekleniyor). Kalan insan isleri: canli Discord testi, log kategorisi izinleri (category-permissions), sunucu .env TOKEN_ENCRYPTION_KEY (eski is).
+
 =======
 
 - (18:19) t_2bc138d9: `resolve_allowed_guilds` (web/api/main.py:703-763) için yalnızca yeni `tests/test_resolve_allowed_guilds.py` eklendi (30 test); production/mevcut test diff'i 0. Etki: çağrılar main.py:833+882, string dispatch yok. pytest (yeni+panel_auth) 42 passed/17 subtest, unittest 30 OK, py_compile+import smoke OK. Push/deploy yok; dal `night/resolve-guilds-tests`.
@@ -523,6 +524,7 @@
 - (2026-12-13 00:46) t_fd8f72ef FIX translator: yerel==sunucu discord.py 2.7.1 ikisi de setter'siz property; dogru API await tree.set_translator. main._attach_translator helper'i (set_translator -> add_translator -> attr -> private) + setup_hook basari/hata logu duzeltildi; yeni tests/test_translator_attach.py 10 test (gercek 2.7.1 CommandTree dahil). Tam suite 1470 passed/7 skipped. Push/deploy YOK, canli dogrulama ayri FINAL'da. Detay: WALKTHROUGH t_fd8f72ef kaydi.
 
 - (2026-12-13) UX-R4FIX1 t_f867a49b: F1+E4-1/E4-3 — cmd.form-sil/form-mesaj + 3 kisayol locale_str anahtari (x3 dil), main.py bare-fallback sertlestirmesi (belirsiz leaf'te bare atlanir; kanal-sil sahibi/tekil leaf korunur) + ticket-setup/category-permissions-sync/gamble-gamble parent anahtarlari. SURFACE regen'de form sil/mesaj/kisayol sayfalari dogru metni basiyor. Tam test 1583 passed, EN=DE=2913. Push yok. Detay: WALKTHROUGH UX-R4FIX1 kaydi.
+
 
 
 
