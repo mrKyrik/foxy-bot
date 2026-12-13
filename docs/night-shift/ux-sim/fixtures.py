@@ -10,6 +10,8 @@ Uye, ornek bot kullanici adi "Kumiho".
 from __future__ import annotations
 
 import re
+import sqlite3
+import threading
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -29,19 +31,120 @@ async def _noop(*args, **kwargs):
     return None
 
 
-class FakeDB:
-    """Locale dagitimi + sessiz tablolar icin mini sahte DB.
+class ExecuteResult:
+    """Stand-in for ``core.database.ExecuteResult`` (FIX-EMU-A1 contract).
 
-    get_user_locale/get_guild_locale, snapshot'in locale'i degistirebilmesi
-    icin `locale` alanindan okur. Bilinmeyen tum coroutine'ler None doner
-    (ornegin ticket_settings fetchone'i -> None, panel varsayilani renderi).
+    Real ``Database.execute`` returns this (rowcount captured pre-commit);
+    economy code reads ``.rowcount`` at 13 sites. Duck-typed locally so the
+    emulator tracks the post-A1 contract without importing the Oracle
+    layer (``oracledb``) into the harness.
+    """
+
+    __slots__ = ("rowcount",)
+
+    def __init__(self, rowcount=-1):
+        try:
+            self.rowcount = int(rowcount)
+        except (TypeError, ValueError):
+            self.rowcount = -1
+
+    def __repr__(self):  # pragma: no cover - debug yardimi
+        return f"ExecuteResult(rowcount={self.rowcount})"
+
+
+class FakeRow(dict):
+    """Dict row like ``core.database.DBRow``: string + int index access."""
+
+    def __init__(self, columns, values):
+        self._values = list(values)
+        super().__init__((str(c).lower(), v) for c, v in zip(columns, values))
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._values[key]
+        return super().__getitem__(str(key).lower())
+
+
+def _fake_translate(query, args):
+    """SQLite-ify the handful of Oracle-isms product queries may carry."""
+    query = re.sub(r"\bSYSTIMESTAMP\b", "CURRENT_TIMESTAMP", query, flags=re.I)
+    args = list(args)
+    numbered = re.findall(r":(\d+)", query)
+    if numbered:
+        reordered = [args[int(n) - 1] if int(n) - 1 < len(args) else None
+                     for n in numbered]
+        query = re.sub(r":\d+", "?", query)
+        return query, tuple(reordered)
+    return query, tuple(args)
+
+
+_FAKE_ID_COLS = ("user_id", "guild_id", "id")
+
+
+def _fake_insert_parts(query):
+    m = re.search(r"INSERT\s+(OR\s+(IGNORE|REPLACE)\s+)?INTO\s+(\w+)\s*\(([^)]+)\)",
+                  query, re.I)
+    if not m:
+        return None
+    cols = [c.strip().strip('"') for c in m.group(4).split(",")]
+    return (m.group(3), cols, (m.group(1) or "").strip().upper())
+
+
+def _fake_id_cols(cols):
+    ids = [c for c in cols if c.endswith("_id") or c == "id"]
+    return ids or cols[:1]
+
+
+def _fake_select_cols(query):
+    cols = []
+    m = re.search(r"SELECT\s+(.*?)\s+FROM\s", query, re.I | re.S)
+    if m:
+        for tok in m.group(1).split(","):
+            tok = tok.strip()
+            alias = re.search(r"\bAS\s+(\w+)\s*$", tok, re.I)
+            if alias:
+                cols.append(alias.group(1))
+            elif re.fullmatch(r"[\w.]+", tok):
+                cols.append(tok.split(".")[-1])
+    for name in re.findall(r'"?(\w+)"?\s*(?:=|>|<|\bIN\b|\bLIKE\b|\bIS\b)',
+                           query.replace('"', " "), re.I):
+        if name.upper() not in ("SELECT", "WHERE", "AND", "OR", "CASE", "WHEN"):
+            cols.append(name.split(".")[-1])
+    return list(dict.fromkeys(cols))
+
+
+class FakeDB:
+    """Stateful in-memory stand-in for ``core.database.Database``.
+
+    Backed by a real in-memory sqlite3 database, tables created lazily
+    from the queries product code actually runs (INSERT column lists,
+    SELECT identifiers, ``no such column`` retries). This makes the
+    FIX-EMU-A1 contract real in the emulator:
+
+    - ``execute`` returns an ``ExecuteResult`` carrying ``rowcount``
+      (economy's conditional-update branches read it);
+    - ``INSERT OR IGNORE`` + ``fetchone`` roundtrips (rank profile:
+      EMU-11) actually roundtrip;
+    - ``INSERT OR REPLACE`` / ``ON CONFLICT`` upserts work via the
+      id-column uniqueness heuristic below.
+
+    Locale dicts (``users``/``guilds``) stay separate: ``get_user_locale``
+    etc. keep their snapshot-era behaviour, and ``reset()`` clears only
+    SQL tables (engine calls it per session so sessions stay isolated
+    universes). Unrecoverable SQL errors are recorded in ``errors``
+    instead of raising, preserving the old silent surface without
+    hiding the failure from state inspection.
     """
 
     def __init__(self, locale="tr"):
         self.locale = locale
         self.users = {}
         self.guilds = {}
+        self.errors = []
+        self._lock = threading.Lock()
+        self._conn = sqlite3.connect(":memory:", check_same_thread=False)
 
+    # -- locale surface (unchanged snapshot-era behaviour) ----------------
     async def get_user_locale(self, user_id):
         if str(user_id) in self.users:
             return self.users[str(user_id)]
@@ -58,14 +161,155 @@ class FakeDB:
     async def set_guild_locale(self, guild_id, locale):
         self.guilds[str(guild_id)] = locale
 
+    def reset(self):
+        """Drop every lazily-created table; locale dicts are kept."""
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' "
+                "AND name NOT LIKE 'sqlite_%'").fetchall()
+            for (name,) in rows:
+                self._conn.execute(f'DROP TABLE IF EXISTS "{name}"')
+            self._conn.commit()
+        self.errors.clear()
+
+    # -- sqlite plumbing ---------------------------------------------------
+    def _create_table(self, table, cols):
+        cols = [c for c in cols if re.fullmatch(r"\w+", c or "")]
+        if not cols:
+            cols = ["_fake_id"]
+        defs = ", ".join(f'"{c}"' for c in dict.fromkeys(cols))
+        self._conn.execute(f'CREATE TABLE IF NOT EXISTS "{table}" ({defs})')
+
+    def _add_column(self, table, col):
+        if not re.fullmatch(r"\w+", col or ""):
+            return False
+        existing = {r[1] for r in self._conn.execute(
+            f'PRAGMA table_info("{table}")').fetchall()}
+        if existing and col not in existing:
+            self._conn.execute(f'ALTER TABLE "{table}" ADD COLUMN "{col}"')
+            return True
+        return False
+
+    def _main_table(self, query):
+        m = (re.search(r"INSERT\s+(?:OR\s+\w+\s+)?INTO\s+(\w+)", query, re.I)
+             or re.search(r"UPDATE\s+(\w+)", query, re.I)
+             or re.search(r"DELETE\s+FROM\s+(\w+)", query, re.I)
+             or re.search(r"\bFROM\s+(\w+)", query, re.I))
+        return m.group(1) if m else None
+
+    def _run(self, query, args):
+        """Execute with lazy-schema retries; cursor or None (error recorded)."""
+        sql, params = _fake_translate(query, args)
+        with self._lock:
+            for _ in range(12):
+                try:
+                    cur = self._conn.execute(sql, params)
+                    return cur
+                except sqlite3.OperationalError as exc:
+                    msg = str(exc)
+                    m = re.search(r"no such table: ([\w.]+)", msg)
+                    if m:
+                        table = m.group(1).split(".")[-1]
+                        parts = _fake_insert_parts(query)
+                        cols = (parts[1] if parts and parts[0] == table
+                                else _fake_select_cols(query))
+                        self._create_table(table, cols)
+                        continue
+                    m = re.search(r"table (\w+) has no column named (\w+)", msg)
+                    if m and self._add_column(m.group(1), m.group(2)):
+                        continue
+                    m = re.search(r"no such column: ([\w.]+)", msg)
+                    if m:
+                        dotted = m.group(1)
+                        table = (dotted.split(".")[0]
+                                 if "." in dotted else self._main_table(query))
+                        if table and self._add_column(table, dotted.split(".")[-1]):
+                            continue
+                    m = re.search(r"ON CONFLICT\(([^)]+)\)", query, re.I)
+                    if m and "ON CONFLICT" in msg:
+                        parts = _fake_insert_parts(query)
+                        table = parts[0] if parts else self._main_table(query)
+                        cols = [c.strip() for c in m.group(1).split(",")]
+                        for c in cols:
+                            if table:
+                                self._add_column(table, c)
+                        if table:
+                            idx = f"fake_uq_{table}_{'_'.join(cols)}"
+                            self._conn.execute(
+                                f'CREATE UNIQUE INDEX IF NOT EXISTS "{idx}" '
+                                f'ON "{table}" ({", ".join(cols)})')
+                            continue
+                    self.errors.append((query, msg))
+                    return None
+                except sqlite3.Error as exc:  # syntax etc: record, stay silent
+                    self.errors.append((query, str(exc)))
+                    return None
+            self.errors.append((query, "lazy-schema retries exhausted"))
+            return None
+
+    def _id_match(self, table, cols, values):
+        """True if a row already exists on the id-columns of an insert."""
+        id_cols = _fake_id_cols(cols)
+        positions = [cols.index(c) for c in id_cols]
+        if any(p >= len(values) for p in positions):
+            return False, id_cols, positions
+        with self._lock:
+            exists_table = self._conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?",
+                (table,)).fetchone()
+        if exists_table is None:
+            return False, id_cols, positions
+        where = " AND ".join(f'"{c}" = ?' for c in id_cols)
+        params = [values[i] for i in positions]
+        cur = self._run(f'SELECT 1 FROM "{table}" WHERE {where} LIMIT 1',
+                        tuple(params))
+        return cur is not None and cur.fetchone() is not None, id_cols, positions
+
+    # -- Database surface --------------------------------------------------
     async def fetchone(self, query, *args):
-        return None
+        cur = self._run(query, args)
+        if cur is None:
+            return None
+        row = cur.fetchone()
+        if row is None:
+            return None
+        return FakeRow([d[0] for d in cur.description], row)
 
     async def fetchall(self, query, *args):
-        return []
+        cur = self._run(query, args)
+        if cur is None:
+            return []
+        cols = [d[0] for d in cur.description]
+        return [FakeRow(cols, r) for r in cur.fetchall()]
 
     async def execute(self, query, *args):
-        return None
+        parts = _fake_insert_parts(query)
+        if parts and parts[2]:
+            table, cols, mode = parts
+            # VALUES (...) arg positions follow the column list; literal
+            # VALUES (rank profile: 0, 0, 0) leave fewer params than cols.
+            values = list(args)
+            if len(values) >= len(cols) or mode == "OR IGNORE":
+                exists, id_cols, positions = self._id_match(table, cols, values)
+                if exists:
+                    if mode == "OR IGNORE":
+                        return ExecuteResult(0)
+                    where = " AND ".join(f'"{c}" = ?' for c in id_cols)
+                    self._run(f'DELETE FROM "{table}" WHERE {where}',
+                              tuple(values[i] for i in positions))
+        cur = self._run(query, args)
+        if cur is None:
+            return ExecuteResult(0)
+        rowcount = cur.rowcount
+        with self._lock:
+            self._conn.commit()
+        return ExecuteResult(rowcount)
+
+    async def executemany(self, query, data):
+        total = 0
+        for row in data or []:
+            total += (await self.execute(query, *row)).rowcount
+        return ExecuteResult(total)
 
     async def mark_locale_prompt_seen(self, *args):
         return None
@@ -670,6 +914,7 @@ def capture_send(store):
 
 __all__ = [
     "BOT_USER_NAME",
+    "ExecuteResult",
     "FAKE_LATENCY_SECONDS",
     "RESULT_EXAMPLES",
     "RESULT_TEMPLATES",
@@ -678,6 +923,7 @@ __all__ = [
     "FakeGuild",
     "FakeMember",
     "FakeRole",
+    "FakeRow",
     "UYE2_ID",
     "capture_send",
     "make_example_server",

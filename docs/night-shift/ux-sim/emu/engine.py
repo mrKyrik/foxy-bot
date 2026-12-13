@@ -457,6 +457,12 @@ def _outputs_to_messages(session: Session, outputs, *, replace_last=False):
             embeds = [_embed_dict(session, _empty_embed(), view, attach_controls=True)]
             if out.get("content"):
                 embeds[0]["description"] = str(out["content"])
+            elif out.get("file") is not None:
+                # File-only send (e.g. rank card PNG): the emulator cannot
+                # render pixels, but the attachment must be visible in
+                # STATE instead of a blank message.
+                fname = getattr(out["file"], "filename", None) or "file"
+                embeds[0]["description"] = f"[dosya eklentisi: {fname}]"
         elif out.get("content") and not any(e["description"] for e in embeds):
             embeds[0]["description"] = str(out["content"])
 
@@ -917,6 +923,13 @@ class Emulator:
     def create_session(self, persona_id: str, locale: str) -> Session:
         _HANDLE.ensure()
         _reset_cooldowns(_HANDLE.bot)
+        # Stateful FakeDB (HE-2): each session is its own universe, so
+        # tables written by a previous session must not leak into the
+        # next (locale dicts are re-seeded below by _set_session_locale).
+        try:
+            _HANDLE.bot.db.reset()
+        except Exception:
+            pass
         with self._lock:
             self._seq += 1
             sid = f"emu-{self._seq}"

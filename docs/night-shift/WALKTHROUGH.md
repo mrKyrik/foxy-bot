@@ -3917,3 +3917,30 @@ Full suite `py -3 -m pytest tests/ -q`: **1681 passed, 7 skipped, 0 failed** (sa
 - Post-change impact scan: `_PRIVILEGED`, `_convert_args`, `_run_command_callback`, `_run_dm_checks`, `_REAL_CALLBACKS` have zero references in emu/ and the emulator tests; the now-unused CaptureDest import was tidied.
 - Verification: emu tests 49 passed (43 baseline + 6 new); full suite `py -3 -m pytest -q` -> 1687 passed, 7 skipped, 606 subtests passed, 0 failed (main baseline 1681 + 6 new); compileall clean on engine.py/fakes.py/test file. No push, no deploy, no product code touched (scope: emu/engine.py, emu/fakes.py, tests).
 - Left for HARNESS-EMU-2 (dependent card): stateful FakeDB fetchone roundtrip (rank card surface), message-bound controls, native select options, unknown-command suggestion path already flows through the real dispatcher, locale persistence, slash/edit/reply/mention act types, modal field keys in state.
+
+## HARNESS-EMU-2 (t_7e86d2c9) step 1: stateful FakeDB (FIX-EMU-A1 contract)
+Pre-change impact scan: FakeDB consumers are snapshot.py (own instance,
+locale-only) and emu/engine.py (bot.db singleton); no test pinned
+execute()==None. Product rowcount readers live in Commands/economy.py
+(13 sites). Probe of current behaviour before changes: f.rank reached
+the real callback but died on FakeDB fetchone=None; the tour loop and
+f.hepl suggestion were also probed (loop reproduced at the
+Eglence step; suggestion already works through HE-1 real dispatch).
+Change: fixtures.FakeDB is now backed by a real in-memory sqlite3 with
+lazy schema creation (INSERT column lists, SELECT identifiers,
+"no such column" / "has no column named" / ON CONFLICT retries),
+returns a duck-typed ExecuteResult(rowcount) mirroring FIX-EMU-A1
+(core.database.ExecuteResult), and INSERT OR IGNORE / OR REPLACE
+roundtrip via an id-column match pre-check. fetchone/fetchall return
+DBRow-style FakeRow dicts (string + int index). Unrecoverable SQL is
+recorded in db.errors instead of raising. Engine create_session calls
+bot.db.reset() so each session stays an isolated universe. File-only
+sends (rank PNG card) are captured and marked "[dosya eklentisi: ...]"
+in STATE instead of a blank message. HE-1 rank pin updated: level card
+(file marker) instead of the central error embed.
+Verification: pytest tests/test_ux_emulator.py -q -> 25 passed
+(new FakeDB roundtrip test: INSERT OR IGNORE rowcount 1->0, COUNT rank
+query, conditional wallet update rowcount 1/0 with balance intact).
+Post-change scan: session.controls/_set_session_locale callers and
+payload types re-grepped; no other FakeDB consumer changed shape
+(get/set locale dicts unchanged).

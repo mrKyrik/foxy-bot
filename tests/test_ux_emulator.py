@@ -231,14 +231,18 @@ def test_suggest_text_path_real_error(emu):
 
 
 def test_rank_reaches_real_callback_not_stub(emu):
-    # rank: gercek callback kosar; FakeDB fetchone roundtrip'i HE-2'de
-    # oldugu icin kart yerine urunun merkezi hata embed'i gorunur.
-    # Stub (jenerik "rank" baslikli locale embed'i) KESINLIKLE olmamali.
+    # rank: gercek callback kosar; HE-2 durumlu FakeDB fetchone roundtrip'i
+    # ile profil satiri gercekten olusur ve seviye karti basilir (HE-1'de
+    # merkezi hata embed'i gorunuyordu). Stub KESINLIKLE olmamali.
     s = emu.create_session("p1", "tr")
     _act(s, {"type": "message", "content": "f.rank"})
     embed = _last_bot_embed(s)
     assert embed["title"] != "rank"
-    assert "Bir şeyler ters gitti" in embed["title"]
+    assert "Bir şeyler ters gitti" not in embed["title"]
+    # Pillow'lu ortamda kart PNG dosyasi olarak gider (embed basligi bos);
+    # emulator eki "[dosya eklentisi: ...]" olarak isaretler. Embed
+    # fallback'inde ise baslikta "Seviye" olur. Ikisi de gercek karttir.
+    assert "Seviye" in embed["title"] or "dosya eklentisi" in embed["description"]
     md = emu.transcript(s)
     assert "gercek dispatch" in md and "STUB" not in md
 
@@ -353,6 +357,52 @@ def test_client_act_message_dm_payload(emu):
     assert bodies[-1] == {"type": "message", "content": "f.help"}
     client.act_message("emu-1", "f.help", channel_id="dm")
     assert bodies[-1] == {"type": "message", "content": "f.help", "channel_id": "dm"}
+
+
+# ---------------------------------------------------------------------------
+# HARNESS-EMU-2/3: stateful FakeDB (FIX-EMU-A1 contract) roundtrips.
+# ---------------------------------------------------------------------------
+def test_fakedb_insert_or_ignore_fetchone_roundtrip_and_rowcount():
+    import asyncio
+
+    import fixtures as fx
+
+    async def scenario():
+        db = fx.FakeDB(locale="tr")
+        sql = ("INSERT OR IGNORE INTO levels (user_id, guild_id, xp, level, "
+               "message_count) VALUES (?, ?, 0, 0, 0)")
+        r1 = await db.execute(sql, "1003", "3001")
+        r2 = await db.execute(sql, "1003", "3001")
+        assert r1.rowcount == 1
+        assert r2.rowcount == 0  # OR IGNORE: row exists, nothing inserted
+        profile = await db.fetchone(
+            "SELECT xp, level FROM levels WHERE user_id = ? AND guild_id = ?",
+            "1003", "3001")
+        assert profile is not None
+        assert profile["xp"] == 0 and profile["level"] == 0
+        rank = await db.fetchone(
+            "SELECT COUNT(*) as rank FROM levels WHERE guild_id = ? "
+            "AND (level > ? OR (level = ? AND xp > ?))", "3001", 0, 0, 0)
+        assert rank["rank"] == 0
+        # Conditional-update rowcount (economy wallet pattern): funded
+        # update affects 1 row, underfunded update affects 0 and the
+        # balance is untouched.
+        await db.execute(
+            "INSERT INTO wallets (user_id, guild_id, wallet) VALUES (?, ?, 100)",
+            "1003", "3001")
+        deduct = ("UPDATE wallets SET wallet = wallet - ? "
+                  "WHERE user_id = ? AND guild_id = ? AND wallet >= ?")
+        ok = await db.execute(deduct, 30, "1003", "3001", 30)
+        assert ok.rowcount == 1
+        no = await db.execute(deduct, 999, "1003", "3001", 999)
+        assert no.rowcount == 0
+        row = await db.fetchone(
+            "SELECT wallet FROM wallets WHERE user_id = ? AND guild_id = ?",
+            "1003", "3001")
+        assert row["wallet"] == 70
+        assert row[0] == 70  # DBRow-style int index
+
+    asyncio.run(scenario())
 
 
 def test_http_contract(emu):
