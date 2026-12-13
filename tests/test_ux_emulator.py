@@ -1445,12 +1445,16 @@ def _purge_r7h1_giveaway_records():
             continue
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
+        changed = False
         for key in ("active", "history"):
-            data[key] = [
+            kept = [
                 r for r in data.get(key, [])
                 if not str(r.get("prize", "")).startswith("R7H1Prize")]
-        with open(path, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, ensure_ascii=False, indent=4)
+            changed = changed or len(kept) != len(data.get(key, []))
+            data[key] = kept
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(data, fh, ensure_ascii=False, indent=4)
 
 
 def test_r7h1_giveaway_start_reaction_end_reroll_chain(emu):
@@ -1501,6 +1505,9 @@ def test_r7h1_giveaway_start_reaction_end_reroll_chain(emu):
     assert match2 and match2[-1] != record_id
     _act(s, {"type": "message",
              "content": f"f.giveaway end {match2[-1]}"})
+    # Leave the shared store clean for later tests (the surface
+    # snapshot reads giveaway presence from this file).
+    _purge_r7h1_giveaway_records()
 
 
 def test_r7h1_suggest_card_fetch_and_status_edit(emu):
