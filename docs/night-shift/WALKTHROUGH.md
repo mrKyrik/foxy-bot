@@ -3915,3 +3915,10 @@ Full suite `py -3 -m pytest tests/ -q`: **1681 passed, 7 skipped, 0 failed** (sa
 - Post-change behavior measured through the real emulator dispatch (`tests/test_ux_emulator.py`): DM `f.help` now renders exactly one bot embed (the help center landing, no per-command "Sunucu Gerekli" spam); DM `f.daily` renders exactly one embed titled `Sunucu Gerekli` (keyed body + keyed title, no second generic check_failure embed).
 - Pins updated: `test_dm_help_works_session_alive_and_spam_pinned` -> `..._spam_free` asserting the single landing embed; `test_dm_daily_pinned` asserting `["Sunucu Gerekli"]`. Harness docs updated to match (`docs/night-shift/ux-sim/emu/client.py` docstring, `emu/README.md` DM section).
 - Post-impact scan: `cog_guild_required`/`cog_banned` keys now referenced only by the two raises + tests; `_keyed_title` used by both keyed branches; `help_button` label refs are the view re-label, 4 locale values and the indirect i18n pin. Related suite (command_errors, economy_cog_check, ux_emulator, i18n_surfaces, cog_error_handlers, command_error_main, ux_security_regressions): 99 passed, 52 subtests.
+
+## FIX-EMU-A2 (t_23a86afc) final verification
+
+- Full suite: `C:/Python314/python.exe -m pytest -q` -> 1688 passed, 7 skipped, 606 subtests, 0 failed (merged-main baseline 1681 passed + 3 new cog_check pins + 4 new keyed-title pins; emulator rename is net-zero). No new failures.
+- `compileall` over Commands/core/main.py and the touched test files: OK.
+- The full-suite run regenerated the SURFACE snapshots (`docs/night-shift/ux-sim/SURFACE-{tr,en,de}.md`): the only changes are the error-view button label `❓ Yardım/Help/...` -> `❓ Örnek kullanım/Example usage/...` (5 spots per locale), consistent with step 3. Included in this commit.
+- No push.
