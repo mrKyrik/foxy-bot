@@ -63,10 +63,17 @@ def make_interaction(user_id=111):
 class TestModlogAlias(unittest.TestCase):
     def test_modlogs_has_modlog_and_history_aliases(self):
         cog, _bot = make_cog()
+        # FINAL5-G1: modlogs artik /kayit liste yapragi; legacy prefix
+        # shim'i (modlogs_prefix) `modlogs` adini + modlog/history alias'ini tasir.
         cmd = cog.modlogs
-        self.assertEqual(cmd.name, "modlogs")
+        self.assertEqual(cmd.name, "liste")
+        self.assertIn("modlogs", cmd.aliases)
         self.assertIn("modlog", cmd.aliases)
         self.assertIn("history", cmd.aliases)
+        shim = cog.modlogs_prefix
+        self.assertEqual(shim.name, "modlogs")
+        self.assertIn("modlog", shim.aliases)
+        self.assertIn("history", shim.aliases)
 
     def test_modlog_alias_in_help_text(self):
         cog, _bot = make_cog()

@@ -1,0 +1,328 @@
+"""GET /api/channels/{guild_id} (get_channels) cache testleri.
+
+Kapsam (web/api/main.py:1219-1247):
+- happy path: satirlar aynen doner (:1242-1247); sorgu deleted_at'li birincil
+  SQL, tek baglanti, finally'de close.
+- deleted_at kolonu eksikse fallback retry (:1236-1241): birincil execute hata
+  firlatir, filtresiz legacy SQL calisir ve satirlar doner.
+- baglanti yoksa bos liste (:1226-1228): get_db_connection None donerse
+  (veya gercek AsyncOracleConnection(None, None) surucusu - uretimdeki
+  baglantisiz yolu) hata/500 yok, {"guild_id": ..., "channels": []}.
+- DB hatasi yutulursa bos liste (:1243-1244): fallback da patlarsa /
+  fetchall patlarsa / cursor() patlarsa dis except yutar, close yine calisir.
+
+Desen: tests/test_panel_auth_api.py + tests/test_api_endpoints.py
+(owner JWT ile ASGI) + sahte cursor/fetchall. Fark: handler ``async with``
+KULLANMAZ ve .conn kontrolu yapmaz; bu yuzden fabrika baglantiyi DOGRUDAN
+doner (panel-auth'taki _FakeDbCtx burada kirilirdi). Canli DB'ye dokunulmaz.
+
+Owner token verify_guild_access'te DB'siz kisa devre yapar (main.py:309-310),
+boylece dogrulanmis HTTP testinde get_db_connection yalniz handler tarafindan
+tüketilir: calls == [1]. Uye token varyanti da ayrica pinlenir (calls == 2).
+"""
+
+import os
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+import httpx
+import jwt
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+from web.api import main as api_main  # noqa: E402
+from web.api.main import JWT_SECRET, app  # noqa: E402
+
+GUILD_ID = "999888777666555444"
+USER_ID = "111222333444555666"
+
+PRIMARY_SQL = (
+    "SELECT channel_id, channel_name FROM channel_cache "
+    "WHERE guild_id = ? AND deleted_at IS NULL ORDER BY channel_name ASC"
+)
+LEGACY_SQL = (
+    "SELECT channel_id, channel_name FROM channel_cache "
+    "WHERE guild_id = ? ORDER BY channel_name ASC"
+)
+
+ROWS = (
+    {"channel_id": "555000111222333444", "channel_name": "duyurular"},
+    {"channel_id": "555000111222333555", "channel_name": "genel"},
+)
+
+
+def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
+    payload = {
+        "type": "access",
+        "user_id": USER_ID,
+        "allowed_guilds": list(allowed_guilds),
+        "owned_guilds": list(owned_guilds),
+        "exp": datetime.now(timezone.utc) + timedelta(hours=1),
+    }
+    return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+
+
+def _owner_headers() -> dict:
+    token = _make_token(allowed_guilds=[GUILD_ID], owned_guilds=[GUILD_ID])
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _member_headers() -> dict:
+    token = _make_token(allowed_guilds=[GUILD_ID], owned_guilds=[])
+    return {"Authorization": f"Bearer {token}"}
+
+
+class _FakeCursor:
+    """channel_cache sorgularini SQL'e gore yanitlar; hata modlari DB'dedir."""
+
+    def __init__(self, db):
+        self._db = db
+        self._kind = None
+
+    async def execute(self, sql, params=None):
+        self._db.executed.append((sql, params))
+        lowered = " ".join(str(sql).lower().split())
+        if "from channel_cache" not in lowered:
+            self._kind = "other"  # verify_guild_access (uye tokeni) sorgulari
+            return
+        self._kind = "channels"
+        if "deleted_at is null" in lowered:
+            self._db.primary_calls += 1
+            if self._db.fail_primary:
+                raise RuntimeError("ORA-00904: DELETED_AT invalid identifier")
+        else:
+            self._db.legacy_calls += 1
+            if self._db.fail_legacy:
+                raise RuntimeError("SECRET_DB_DOWN")
+
+    async def fetchone(self):
+        return None  # uye tokeninda verify_guild_access kullanir
+
+    async def fetchall(self):
+        self._db.fetchall_calls += 1
+        if self._db.fail_fetchall:
+            raise RuntimeError("SECRET_FETCHALL_DOWN")
+        if self._kind == "channels":
+            return list(self._db.rows)
+        return []
+
+
+class _FakeDb:
+    """Handler'in istedigi sekil: senkron cursor(), asenkron close().
+
+    __aenter__/__aexit__ + dolu .conn yalniz uye-tokenli varyant icindir
+    (verify_guild_access ``async with await get_db_connection()`` kullanir
+    ve conn.conn'i kontrol eder). Owner yolunda ikisi de tuketilmez.
+    """
+
+    def __init__(self, *, rows=(), fail_primary=False, fail_legacy=False,
+                 fail_fetchall=False, fail_cursor=False):
+        self.conn = object()
+        self.rows = tuple(rows)
+        self.fail_primary = fail_primary
+        self.fail_legacy = fail_legacy
+        self.fail_fetchall = fail_fetchall
+        self.fail_cursor = fail_cursor
+        self.executed = []
+        self.primary_calls = 0
+        self.legacy_calls = 0
+        self.fetchall_calls = 0
+        self.cursor_calls = 0
+        self.close_calls = 0
+
+    def cursor(self):
+        self.cursor_calls += 1
+        if self.fail_cursor:
+            raise RuntimeError("SECRET_CURSOR_DOWN")
+        return _FakeCursor(self)
+
+    async def close(self):
+        self.close_calls += 1
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *a):
+        return False
+
+
+def _fake_connection_factory(value, calls):
+    """``await get_db_connection()`` -> value'yu dogrudan doner (CM DEGIL)."""
+
+    async def _get_db_connection(*a, **kw):
+        calls.append(1)
+        return value
+
+    return _get_db_connection
+
+
+class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        # Rate-limit sayaci testler arasi tasinirsa 429 surprizi cikar.
+        api_main.ip_request_counts.clear()
+        self.transport = httpx.ASGITransport(app=app)
+        self.client = httpx.AsyncClient(
+            transport=self.transport, base_url="http://test")
+
+    async def asyncTearDown(self):
+        await self.client.aclose()
+
+    async def _get(self, value, headers=None):
+        calls = []
+        with patch.object(api_main, "get_db_connection",
+                          _fake_connection_factory(value, calls)):
+            res = await self.client.get(
+                f"/api/channels/{GUILD_ID}",
+                headers=headers if headers is not None else _owner_headers())
+        return res, calls
+
+    # --- happy path ---
+
+    async def test_happy_path_returns_rows_with_primary_sql(self):
+        db = _FakeDb(rows=ROWS)
+        res, calls = await self._get(db)
+
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(),
+                         {"guild_id": GUILD_ID, "channels": list(ROWS)})
+        self.assertEqual(db.executed, [(PRIMARY_SQL, (GUILD_ID,))])
+        self.assertEqual(db.primary_calls, 1)
+        self.assertEqual(db.legacy_calls, 0)
+        self.assertEqual(db.fetchall_calls, 1)
+        self.assertEqual(db.close_calls, 1)
+        self.assertEqual(calls, [1])  # owner: verify DB'ye gitmez
+
+    async def test_happy_path_empty_result(self):
+        db = _FakeDb(rows=())
+        res, calls = await self._get(db)
+
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(db.executed, [(PRIMARY_SQL, (GUILD_ID,))])
+        self.assertEqual(db.close_calls, 1)
+        self.assertEqual(calls, [1])
+
+    async def test_member_token_also_returns_rows(self):
+        # Uye tokeni: verify_guild_access once DB'ye gider (2. tuketim),
+        # handler sorgusu executed icinde sonradan gelir.
+        db = _FakeDb(rows=ROWS)
+        res, calls = await self._get(db, headers=_member_headers())
+
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(),
+                         {"guild_id": GUILD_ID, "channels": list(ROWS)})
+        self.assertIn((PRIMARY_SQL, (GUILD_ID,)), db.executed)
+        self.assertEqual(db.primary_calls, 1)
+        self.assertEqual(db.close_calls, 1)
+        self.assertEqual(len(calls), 2)
+
+    # --- deleted_at fallback retry ---
+
+    async def test_fallback_when_deleted_at_column_missing(self):
+        db = _FakeDb(rows=ROWS, fail_primary=True)
+        res, calls = await self._get(db)
+
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(),
+                         {"guild_id": GUILD_ID, "channels": list(ROWS)})
+        self.assertEqual(db.executed,
+                         [(PRIMARY_SQL, (GUILD_ID,)),
+                          (LEGACY_SQL, (GUILD_ID,))])
+        self.assertEqual(db.primary_calls, 1)
+        self.assertEqual(db.legacy_calls, 1)
+        self.assertEqual(db.fetchall_calls, 1)
+        self.assertEqual(db.close_calls, 1)
+        self.assertEqual(calls, [1])
+
+    async def test_fallback_failure_returns_empty_list(self):
+        # Birincil de legacy de patlarsa: dis except yutar, [] doner (500 yok).
+        db = _FakeDb(rows=ROWS, fail_primary=True, fail_legacy=True)
+        res, _calls = await self._get(db)
+
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(db.executed,
+                         [(PRIMARY_SQL, (GUILD_ID,)),
+                          (LEGACY_SQL, (GUILD_ID,))])
+        self.assertEqual(db.fetchall_calls, 0)
+        self.assertEqual(db.close_calls, 1)
+
+    # --- baglanti yoksa bos liste ---
+
+    async def test_no_connection_returns_empty_list(self):
+        res, calls = await self._get(None)
+
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(calls, [1])
+
+    async def test_real_dead_wrapper_returns_empty_list(self):
+        # Uretim yolu: get_db_connection hata durumunda None DEGIL,
+        # AsyncOracleConnection(None, None) doner (truthy); cursor() None
+        # doner, execute AttributeError -> fallback -> dis except -> [].
+        dead = api_main.AsyncOracleConnection(None, None)
+        res, calls = await self._get(dead)
+
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(calls, [1])
+
+    # --- DB hatasi yutulursa bos liste ---
+
+    async def test_fetchall_failure_returns_empty_list(self):
+        db = _FakeDb(rows=ROWS, fail_fetchall=True)
+        res, _calls = await self._get(db)
+
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(db.executed, [(PRIMARY_SQL, (GUILD_ID,))])
+        self.assertEqual(db.fetchall_calls, 1)
+        self.assertEqual(db.close_calls, 1)
+
+    async def test_cursor_failure_returns_empty_list(self):
+        db = _FakeDb(rows=ROWS, fail_cursor=True)
+        res, _calls = await self._get(db)
+
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
+        self.assertEqual(db.executed, [])
+        self.assertEqual(db.cursor_calls, 1)
+        self.assertEqual(db.close_calls, 1)
+
+    # --- auth (handler oncesi; DB tuketilmez) ---
+
+    async def test_no_token_is_401_and_db_not_used(self):
+        db = _FakeDb(rows=ROWS)
+        calls = []
+        with patch.object(api_main, "get_db_connection",
+                          _fake_connection_factory(db, calls)):
+            res = await self.client.get(f"/api/channels/{GUILD_ID}")
+
+        self.assertEqual(res.status_code, 401)
+        self.assertEqual(db.executed, [])
+        self.assertEqual(calls, [])
+
+    async def test_other_guild_token_is_403_and_db_not_used(self):
+        db = _FakeDb(rows=ROWS)
+        calls = []
+        headers = {"Authorization": "Bearer " + _make_token(
+            allowed_guilds=["000111222333444555"],
+            owned_guilds=["000111222333444555"])}
+        with patch.object(api_main, "get_db_connection",
+                          _fake_connection_factory(db, calls)):
+            res = await self.client.get(
+                f"/api/channels/{GUILD_ID}", headers=headers)
+
+        self.assertEqual(res.status_code, 403)
+        self.assertEqual(db.executed, [])
+        self.assertEqual(calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
