@@ -2700,5 +2700,909 @@
       "switch_leave_text": "Changement de salon (quitté) : {channel}",
       "switch_title": "🔀 Changement de salon vocal"
     }
+  },
+  "common": {
+    "yes": "Oui",
+    "no": "Non",
+    "cancel": "Annuler",
+    "loading": "Chargement…",
+    "close": "Fermer",
+    "back": "Retour",
+    "confirm": "Confirmer",
+    "retry": "Réessayer"
+  },
+  "errors": {
+    "command_not_found": "❌ Commande introuvable !",
+    "missing_argument": "❌ Argument manquant : `{param}`",
+    "invalid_argument": "❌ Argument invalide. Tapez `f.help <command>` pour voir l'utilisation.",
+    "bot_missing_permissions_title": "❌ Autorisation du bot manquante",
+    "bot_missing_permissions_body": "Cette action nécessite la ou les autorisations suivantes : **{perms}**",
+    "command_disabled_title": "⛔ Commande désactivée",
+    "command_disabled_body": "Cette commande a été désactivée depuis le panneau web.",
+    "command_disabled_server": "Cette commande a été entièrement désactivée sur ce serveur.",
+    "permission_denied_title": "❌ Autorisation refusée",
+    "permission_denied_body": "Vous n'avez pas le rôle requis pour cette commande. Si vous pensez devoir l'avoir, demandez à un administrateur du serveur.",
+    "permission_required": "❌ Vous n'avez pas l'autorisation d'utiliser cette commande.",
+    "missing_permissions": "❌ Vous devez disposer de la ou des autorisations suivantes pour utiliser cette commande : **{perms}**",
+    "member_not_found_title": "❌ Membre introuvable",
+    "member_not_found_body": "L'utilisateur indiqué est introuvable sur ce serveur.",
+    "owner_only": "Cette commande ne peut être utilisée que par le propriétaire du bot.",
+    "special_role_required": "Vous n'avez pas le rôle spécial attribué via le panneau web requis pour utiliser cette commande. Si vous pensez devoir l'avoir, demandez à un administrateur du serveur.",
+    "admin_or_special_role_required": "Cette commande ne peut être utilisée que par les administrateurs ou les rôles spécialement autorisés attribués depuis le panneau.",
+    "permission_read_failed": "Une erreur s'est produite lors de la lecture des autorisations de la commande.",
+    "permission_verify_failed": "Une erreur s'est produite lors de la vérification des autorisations ; cette commande est temporairement indisponible.",
+    "permissions": {
+      "add_reactions": "Ajouter des réactions",
+      "administrator": "Administrateur",
+      "attach_files": "Joindre des fichiers",
+      "ban_members": "Bannir des membres",
+      "bypass_slowmode": "Contourner le mode lent",
+      "change_nickname": "Changer le surnom",
+      "connect": "Se connecter",
+      "create_events": "Créer des événements",
+      "create_expressions": "Créer des expressions",
+      "create_instant_invite": "Créer des invitations",
+      "create_polls": "Créer des sondages",
+      "create_private_threads": "Créer des fils privés",
+      "create_public_threads": "Créer des fils publics",
+      "deafen_members": "Assourdir des membres",
+      "embed_links": "Intégrer des liens",
+      "external_emojis": "Utiliser des emojis externes",
+      "external_stickers": "Utiliser des autocollants externes",
+      "kick_members": "Expulser des membres",
+      "manage_channels": "Gérer les salons",
+      "manage_emojis": "Gérer les emojis",
+      "manage_emojis_and_stickers": "Gérer les emojis et les autocollants",
+      "manage_events": "Gérer les événements",
+      "manage_expressions": "Gérer les expressions",
+      "manage_guild": "Gérer le serveur",
+      "manage_messages": "Gérer les messages",
+      "manage_nicknames": "Gérer les surnoms",
+      "manage_permissions": "Gérer les autorisations",
+      "manage_roles": "Gérer les rôles",
+      "manage_threads": "Gérer les fils de discussion",
+      "manage_webhooks": "Gérer les webhooks",
+      "mention_everyone": "Mentionner @everyone, @here et tous les rôles",
+      "moderate_members": "Exclure temporairement des membres",
+      "move_members": "Déplacer des membres",
+      "mute_members": "Couper le micro des membres",
+      "pin_messages": "Épingler des messages",
+      "priority_speaker": "Intervenant prioritaire",
+      "read_message_history": "Lire l'historique des messages",
+      "read_messages": "Voir les salons",
+      "request_to_speak": "Demander la parole",
+      "send_messages": "Envoyer des messages",
+      "send_messages_in_threads": "Envoyer des messages dans les fils",
+      "send_polls": "Envoyer des sondages",
+      "send_tts_messages": "Envoyer des messages TTS",
+      "send_voice_messages": "Envoyer des messages vocaux",
+      "set_voice_channel_status": "Définir le statut du salon vocal",
+      "speak": "Parler",
+      "stream": "Vidéo",
+      "use_application_commands": "Utiliser les commandes d'application",
+      "use_embedded_activities": "Utiliser les activités intégrées",
+      "use_external_apps": "Utiliser des applications externes",
+      "use_external_emojis": "Utiliser des emojis externes",
+      "use_external_sounds": "Utiliser des sons externes",
+      "use_soundboard": "Utiliser la table de mixage sonore",
+      "use_voice_activation": "Utiliser la détection vocale",
+      "view_audit_log": "Voir le journal d'audit",
+      "view_channel": "Voir le salon",
+      "view_creator_monetization_analytics": "Voir les analyses de monétisation du créateur",
+      "view_guild_insights": "Voir les statistiques du serveur"
+    },
+    "dm_fallback_no_send_permission": "❌ Je n'ai pas l'autorisation d'envoyer des messages ou des embeds dans le salon **{channel}** du serveur **{guild}**, je n'ai donc pas pu y livrer le résultat. Veuillez informer un administrateur du serveur de cette situation.",
+    "unexpected_error": "❌ Une erreur inattendue s'est produite lors de l'exécution de la commande. Veuillez réessayer plus tard.",
+    "command_disabled": "⛔ Commande désactivée",
+    "not_found_title": "❌ Commande introuvable",
+    "not_found_body": "La commande recherchée est introuvable. Vérifiez l'orthographe et réessayez.",
+    "not_allowed_title": "❌ Autorisation refusée",
+    "not_allowed_body": "Vous n'avez pas l'autorisation requise pour utiliser cette commande. Les paramètres d'autorisation sont gérés par un administrateur du serveur ou via le panneau web.",
+    "not_owner_title": "❌ Autorisation refusée",
+    "not_owner_body": "Cette commande ne peut être utilisée que par le propriétaire du bot.",
+    "cooldown_title": "⏳ Veuillez patienter un instant",
+    "cooldown_body": "Vous devez attendre **{wait}** avant de réutiliser cette commande.",
+    "bot_missing_body_full": "Pour ce faire, j'ai besoin de la ou des autorisations suivantes : {perms}. Vous pouvez me l'accorder dans les paramètres du serveur.",
+    "missing_permissions_body": "Pour utiliser cette commande, vous avez besoin de la ou des autorisations suivantes : {perms}.",
+    "missing_permissions_hint": "Cette autorisation appartient généralement à un rôle — si vous pensez devoir l'avoir, demandez à un administrateur du serveur.",
+    "member_not_found_body_full": "L'utilisateur indiqué est introuvable sur ce serveur. Essayez de sélectionner l'utilisateur avec @mention.",
+    "missing_argument_title": "❌ Informations manquantes",
+    "missing_argument_body": "L'information `{param}` est manquante. Remplissez correctement la commande et réessayez.",
+    "bad_argument_title": "❌ Informations invalides",
+    "bad_argument_body": "La valeur saisie ne convient pas à cette commande. Vérifiez la valeur et réessayez.",
+    "forbidden_title": "❌ Autorisation insuffisante",
+    "forbidden_body": "Je n'ai pas l'autorisation d'envoyer des messages ni d'utiliser des embeds dans ce salon. Veuillez en informer un administrateur du serveur.",
+    "db_error_title": "🛠️ Base de données injoignable",
+    "db_error_body": "La base de données n'a pas pu être jointe pendant cette opération. Veuillez réessayer dans quelques secondes.",
+    "check_failure_title": "❌ Action impossible à effectuer",
+    "check_failure_body": "Vous ne pouvez pas utiliser cette commande pour le moment ; une condition requise n'a pas été remplie. Vérifiez vos autorisations et les conditions d'utilisation de la commande.",
+    "unexpected_title": "❌ Quelque chose s'est mal passé",
+    "unexpected_body": "Une erreur inattendue s'est produite lors de l'exécution de la commande. Veuillez réessayer plus tard. Si le problème persiste, prévenez l'équipe du serveur.",
+    "usage_example_label": "**Exemple d'utilisation :**",
+    "help_hint_slash": "Consultez la description de la commande dans le menu de commandes de Discord pour une utilisation correcte.",
+    "help_hint_command": "Tapez `{prefix}help {command}` pour une utilisation correcte.",
+    "help_hint_generic": "Tapez `{prefix}help` pour une utilisation correcte.",
+    "help_all_commands": "Tapez `f.help` pour la liste complète des commandes.",
+    "help_button": "❓ Aide",
+    "help_button_owner_only": "❌ Seul l'utilisateur ayant reçu cette erreur peut utiliser cette aide.",
+    "duration_few_seconds": "quelques secondes",
+    "duration_less_than_second": "moins d'1 seconde",
+    "duration_seconds": "{count} secondes",
+    "duration_minutes_seconds": "{minutes} minutes {seconds} secondes",
+    "duration_minutes": "{minutes} minutes",
+    "generic_permissions": "la ou les autorisations requises",
+    "generic_argument": "un argument",
+    "suggestion_title": "🤔 Vouliez-vous dire ceci ?",
+    "suggestion_body": "Aucune commande nommée `{typed}`.\nVouliez-vous dire `{prefix}{suggestion}` ?",
+    "suggestion_footer": "Pour la liste des commandes : {prefix}help"
+  },
+  "embed": {
+    "usage_title": "ℹ️ Utilisation",
+    "usage_body": "Utilise la commande comme ceci :",
+    "usage_command_field": "Commande",
+    "usage_footer": "{bot} • Aide"
+  },
+  "locale_prompt": {
+    "ask_tr": "💬 Le bot de ce serveur parle {resolved}. Passons-nous au turc ?\n💬 This server's bot speaks {resolved}. Shall we switch to Turkish?",
+    "ask_en": "💬 Le bot de ce serveur parle {resolved}. Passons-nous à l'anglais ?\n💬 This server's bot speaks {resolved}. Shall we switch to English?",
+    "decline_tr": "Non, laissons comme ça",
+    "decline_en": "Non, on garde comme ça",
+    "accepted_tr": "✅ D'accord, je parlerai turc à partir de maintenant.\n✅ Done, I'll speak Turkish from now on.",
+    "accepted_en": "✅ D'accord, je parlerai anglais à partir de maintenant.\n✅ Done, I'll speak English from now on.",
+    "declined_tr": "D'accord, je garde la langue actuelle. Tu peux la changer à tout moment avec /language.\nOkay, I'll keep the current language. You can change it anytime with /language.",
+    "declined_en": "D'accord, je garde la langue actuelle. Tu peux la changer à tout moment avec /language.\nOkay, I'll keep the current language. You can change it anytime with /language."
+  },
+  "cmd": {
+    "ping": {
+      "help": "Mesure la latence de réponse du bot."
+    },
+    "setup": {
+      "help": "Ouvre le panneau de configuration et de gestion du serveur."
+    },
+    "sync-roles": {
+      "help": "Synchronise les rôles des membres avec la base de données."
+    },
+    "tur": {
+      "help": "Ouvre la visite guidée d'aide par boutons pour les nouveaux membres."
+    },
+    "help": {
+      "help": "Ouvre le panneau d'aide."
+    },
+    "beg": {
+      "help": "Gagne une petite somme d'argent en mendiant."
+    },
+    "blackjack": {
+      "help": "Joue au blackjack."
+    },
+    "buy": {
+      "help": "Achète un article dans la boutique."
+    },
+    "cooldowns": {
+      "help": "Affiche tes délais de récupération économiques."
+    },
+    "crime": {
+      "help": "Gagne de l'argent en commettant un crime à haut risque."
+    },
+    "daily": {
+      "help": "Récupère ta récompense quotidienne."
+    },
+    "deposit": {
+      "help": "Dépose de l'argent de ton portefeuille vers ta banque."
+    },
+    "divorce": {
+      "help": "Met fin à ton mariage."
+    },
+    "earn": {
+      "help": "Commandes pour gagner des pièces avec de petits boulots et de la collecte."
+    },
+    "econpanel": {
+      "help": "Ouvre le panneau économique par boutons (acheter/vendre des articles)."
+    },
+    "farm": {
+      "help": "Gère ta ferme virtuelle."
+    },
+    "fish": {
+      "help": "Pêche des poissons et les ajoute à ton inventaire."
+    },
+    "gamble": {
+      "help": "Joue à pile ou face avec une mise."
+    },
+    "highlow": {
+      "help": "Joue au jeu de cartes haut-bas."
+    },
+    "hunt": {
+      "help": "Chasse et ajoute du gibier à ton inventaire."
+    },
+    "inventory": {
+      "help": "Affiche ton inventaire."
+    },
+    "leaderboard": {
+      "help": "Affiche les classements XP et temps vocal : /leaderboard xp ou /leaderboard voice"
+    },
+    "leaderboard-voice": {
+      "help": "Affiche le classement du temps vocal."
+    },
+    "leaderboard-xp": {
+      "help": "Affiche le classement XP."
+    },
+    "market": {
+      "help": "Liste les articles de la boutique économique."
+    },
+    "marry": {
+      "help": "Propose le mariage à un membre."
+    },
+    "mine": {
+      "help": "Mine et ajoute du minerai à ton inventaire."
+    },
+    "pay": {
+      "help": "Envoie de l'argent à un autre membre."
+    },
+    "perk": {
+      "help": "Gère tes avantages économiques achetés."
+    },
+    "rage-set": {
+      "help": "Définit les points de rage d'un membre à la valeur indiquée."
+    },
+    "rob": {
+      "help": "Tente de cambrioler un autre membre."
+    },
+    "roulette": {
+      "help": "Joue à la roulette."
+    },
+    "scratch": {
+      "help": "Ouvre une carte à gratter."
+    },
+    "sell": {
+      "help": "Vend un article de ton inventaire."
+    },
+    "set": {
+      "help": "Définit le salon pour le type de journal indiqué (types : mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+    },
+    "slots": {
+      "help": "Joue à la machine à sous avec une mise."
+    },
+    "social": {
+      "help": "Commandes économiques sociales : cambriolage et mariage."
+    },
+    "wallet": {
+      "help": "Affiche ton portefeuille et le solde de ta banque."
+    },
+    "wallet-leaderboard": {
+      "help": "Liste les membres les plus riches du serveur."
+    },
+    "wallet-profile": {
+      "help": "Affiche ton profil économique."
+    },
+    "withdraw": {
+      "help": "Retire de l'argent de ta banque vers ton portefeuille."
+    },
+    "work": {
+      "help": "Gagne de l'argent en travaillant."
+    },
+    "ban": {
+      "help": "Bannit définitivement un membre du serveur"
+    },
+    "kick": {
+      "help": "Expulse un membre du serveur"
+    },
+    "purge": {
+      "help": "Supprime en masse le nombre de messages indiqué du salon"
+    },
+    "softban": {
+      "help": "Bannit un membre, supprime ses messages récents, puis le débannit aussitôt"
+    },
+    "timeout": {
+      "help": "Met un membre en pause pour la durée indiquée. Panneau : format composite `1d2h30m` · Commande : minutes uniquement."
+    },
+    "unban": {
+      "help": "Retire le bannissement d'un utilisateur banni du serveur"
+    },
+    "untimeout": {
+      "help": "Retire la pause d'un membre"
+    },
+    "olustur": {
+      "help": "Crée un nouveau salon texte sur le serveur"
+    },
+    "sil": {
+      "help": "Supprime définitivement le salon texte indiqué"
+    },
+    "slowmode": {
+      "help": "Définit le délai du mode lent du salon"
+    },
+    "nuke": {
+      "help": "Réinitialise un salon en le clonant et en supprimant l'ancien"
+    },
+    "warn": {
+      "help": "Avertit un membre et l'enregistre dans la base de données"
+    },
+    "uyarilar": {
+      "help": "Liste les avertissements d'un membre"
+    },
+    "uyari-sil": {
+      "help": "Supprime un seul avertissement du système"
+    },
+    "liste": {
+      "help": "Liste l'historique des actions de modération du serveur"
+    },
+    "mute": {
+      "help": "Rend un membre muet dans un salon vocal"
+    },
+    "unmute": {
+      "help": "Retire le mute vocal d'un membre"
+    },
+    "deafen": {
+      "help": "Assourdit un membre dans un salon vocal"
+    },
+    "undeafen": {
+      "help": "Retire l'assourdissement d'un membre"
+    },
+    "disconnect": {
+      "help": "Déconnecte un membre de son salon vocal"
+    },
+    "move": {
+      "help": "Déplace un membre vers un autre salon vocal"
+    },
+    "modpanel": {
+      "help": "Ouvre le panneau de contrôle du modérateur par boutons"
+    },
+    "kanal": {
+      "help": "Gère les commandes de salons (créer, supprimer, nuke, mode lent)"
+    },
+    "kayit": {
+      "help": "Gère les commandes d'enregistrements (liste, avertissements, supprimer-avertissement)"
+    },
+    "kayit-liste": {
+      "help": "Liste l'historique des actions de modération du serveur."
+    },
+    "ses": {
+      "help": "Gère les commandes de salons vocaux (mute, assourdir, déplacer, etc.)"
+    },
+    "oda-kurulum": {
+      "help": "Configure le système de salons vocaux privés."
+    },
+    "about": {
+      "help": "Affiche la version du bot, sa latence et les infos d'utilisation du système."
+    },
+    "avatar": {
+      "help": "Affiche l'avatar d'un utilisateur."
+    },
+    "banner": {
+      "help": "Affiche l'image de bannière de profil d'un utilisateur."
+    },
+    "owners": {
+      "help": "Liste les propriétaires du bot."
+    },
+    "userinfo": {
+      "help": "Affiche des informations détaillées sur un utilisateur."
+    },
+    "form-olustur": {
+      "help": "Crée un nouveau formulaire personnalisé (journal, candidature à un rôle ou confession)."
+    },
+    "ticket-setup": {
+      "help": "Envoie le panneau d'assistance (le message avec le bouton Ouvrir un ticket) dans ce salon"
+    },
+    "category-permissions-sync": {
+      "help": "Copie les autorisations d'une catégorie vers tous ses salons."
+    },
+    "gamble-gamble": {
+      "help": "Joue à pile ou face avec une mise."
+    },
+    "form-sil": {
+      "help": "Supprime un formulaire et ses questions de la base de données"
+    },
+    "form-mesaj": {
+      "help": "Publie le bouton/menu du formulaire dans ce salon pour que les utilisateurs puissent le remplir"
+    },
+    "form_create": {
+      "help": "Crée un nouveau formulaire personnalisé (raccourci préfixe)"
+    },
+    "form_delete": {
+      "help": "Supprime un formulaire de la base de données (raccourci préfixe)"
+    },
+    "form_send_message": {
+      "help": "Publie le message déclencheur du formulaire dans le salon (raccourci préfixe)"
+    },
+    "forum": {
+      "help": "Crée et gère les salons de forum"
+    },
+    "suggest": {
+      "help": "Système de suggestions : panneau, configuration du salon et commandes de traitement. Avec un texte, il soumet ta suggestion ; `/suggest` seul ouvre le panneau de configuration pour les administrateurs et l'aide d'utilisation pour les membres."
+    },
+    "db": {
+      "help": "Affiche les interrupteurs de journaux base de données et tableau de bord."
+    },
+    "db-app": {
+      "help": "Bascule d'enregistrement en base de données pour les journaux de candidatures (sous-commandes : accept/create/reject)."
+    },
+    "db-app-accept": {
+      "help": "Interrupteur candidature acceptée — activer/désactiver."
+    },
+    "db-app-create": {
+      "help": "Interrupteur candidature créée — activer/désactiver."
+    },
+    "db-app-reject": {
+      "help": "Interrupteur candidature rejetée — activer/désactiver."
+    },
+    "db-invite": {
+      "help": "Bascule d'enregistrement en base de données pour les journaux d'invitations (sous-commandes : create/use)."
+    },
+    "db-invite-create": {
+      "help": "Interrupteur invitation créée — activer/désactiver."
+    },
+    "db-invite-use": {
+      "help": "Interrupteur invitation utilisée — activer/désactiver."
+    },
+    "db-mod": {
+      "help": "Bascule d'enregistrement en base de données pour les journaux de modération (sous-commandes : channel/msg/role)."
+    },
+    "db-mod-channel": {
+      "help": "Interrupteur création/suppression de salon par le personnel — activer/désactiver."
+    },
+    "db-mod-msg": {
+      "help": "Interrupteur suppression par le personnel du message d'autrui — activer/désactiver."
+    },
+    "db-mod-role": {
+      "help": "Interrupteur attribution/retrait de rôle par le personnel — activer/désactiver."
+    },
+    "db-role": {
+      "help": "Bascule d'enregistrement en base de données pour les journaux de rôles (sous-commandes : add/remove)."
+    },
+    "db-role-add": {
+      "help": "Interrupteur rôle attribué — activer/désactiver."
+    },
+    "db-role-remove": {
+      "help": "Interrupteur rôle retiré — activer/désactiver."
+    },
+    "db-server": {
+      "help": "Bascule d'enregistrement en base de données pour les journaux du serveur (sous-commandes : emoji/perm/role/update)."
+    },
+    "db-server-emoji": {
+      "help": "Interrupteur ajout/retrait d'emoji — activer/désactiver."
+    },
+    "db-server-perm": {
+      "help": "Interrupteur mises à jour des autorisations de salon — activer/désactiver."
+    },
+    "db-server-role": {
+      "help": "Interrupteur création/suppression de rôle du serveur — activer/désactiver."
+    },
+    "db-server-update": {
+      "help": "Interrupteur paramètres du serveur — activer/désactiver."
+    },
+    "db-text": {
+      "help": "Bascule d'enregistrement en base de données pour les journaux de messages (sous-commandes : delete/edit)."
+    },
+    "db-text-delete": {
+      "help": "Interrupteur message supprimé — activer/désactiver."
+    },
+    "db-text-edit": {
+      "help": "Interrupteur message modifié — activer/désactiver."
+    },
+    "db-ticket": {
+      "help": "Bascule d'enregistrement en base de données pour les journaux de tickets (sous-commandes : close/create)."
+    },
+    "db-ticket-close": {
+      "help": "Interrupteur ticket fermé — activer/désactiver."
+    },
+    "db-ticket-create": {
+      "help": "Interrupteur ticket créé — activer/désactiver."
+    },
+    "db-voice": {
+      "help": "Bascule d'enregistrement en base de données pour les journaux vocaux (sous-commandes : join/stream/switch)."
+    },
+    "db-voice-join": {
+      "help": "Interrupteur entrée/sortie vocale — activer/désactiver."
+    },
+    "db-voice-stream": {
+      "help": "Interrupteur caméra/diffusion — activer/désactiver."
+    },
+    "db-voice-switch": {
+      "help": "Interrupteur changement de salon — activer/désactiver."
+    },
+    "db-warn": {
+      "help": "Bascule d'enregistrement en base de données pour les journaux d'avertissements (sous-commandes : add/remove)."
+    },
+    "db-warn-add": {
+      "help": "Interrupteur avertissement ajouté — activer/désactiver."
+    },
+    "db-warn-remove": {
+      "help": "Interrupteur avertissement retiré — activer/désactiver."
+    },
+    "dblog": {
+      "help": "Liste les enregistrements récents de db_event_logs."
+    },
+    "log": {
+      "help": "Ouvre le panneau de configuration du système de journaux."
+    },
+    "log-app": {
+      "help": "Bascule pour les journaux de candidatures (sous-commandes : accept/create/reject)."
+    },
+    "log-app-accept": {
+      "help": "Interrupteur candidature acceptée — activer/désactiver."
+    },
+    "log-app-create": {
+      "help": "Interrupteur candidature créée — activer/désactiver."
+    },
+    "log-app-reject": {
+      "help": "Interrupteur candidature rejetée — activer/désactiver."
+    },
+    "log-invite": {
+      "help": "Bascule pour les journaux d'invitations (sous-commandes : create/use)."
+    },
+    "log-invite-create": {
+      "help": "Interrupteur invitation créée — activer/désactiver."
+    },
+    "log-invite-use": {
+      "help": "Interrupteur invitation utilisée — activer/désactiver."
+    },
+    "log-mod": {
+      "help": "Bascule pour les journaux de modération (sous-commandes : channel/msg/role)."
+    },
+    "log-mod-channel": {
+      "help": "Interrupteur création/suppression de salon par le personnel — activer/désactiver."
+    },
+    "log-mod-msg": {
+      "help": "Interrupteur suppression par le personnel du message d'autrui — activer/désactiver."
+    },
+    "log-mod-role": {
+      "help": "Interrupteur attribution/retrait de rôle par le personnel — activer/désactiver."
+    },
+    "log-role": {
+      "help": "Bascule pour les journaux de rôles (sous-commandes : add/remove)."
+    },
+    "log-role-add": {
+      "help": "Interrupteur rôle attribué — activer/désactiver."
+    },
+    "log-role-remove": {
+      "help": "Interrupteur rôle retiré — activer/désactiver."
+    },
+    "log-server": {
+      "help": "Bascule pour les journaux du serveur (sous-commandes : emoji/perm/role/update)."
+    },
+    "log-server-emoji": {
+      "help": "Interrupteur ajout/retrait d'emoji — activer/désactiver."
+    },
+    "log-server-perm": {
+      "help": "Interrupteur mises à jour des autorisations de salon — activer/désactiver."
+    },
+    "log-server-role": {
+      "help": "Interrupteur création/suppression de rôle du serveur — activer/désactiver."
+    },
+    "log-server-update": {
+      "help": "Interrupteur paramètres du serveur — activer/désactiver."
+    },
+    "log-text": {
+      "help": "Bascule pour les journaux de messages (sous-commandes : delete/edit)."
+    },
+    "log-text-delete": {
+      "help": "Interrupteur message supprimé — activer/désactiver."
+    },
+    "log-text-edit": {
+      "help": "Interrupteur message modifié — activer/désactiver."
+    },
+    "log-ticket": {
+      "help": "Bascule pour les journaux de tickets (sous-commandes : close/create)."
+    },
+    "log-ticket-close": {
+      "help": "Interrupteur ticket fermé — activer/désactiver."
+    },
+    "log-ticket-create": {
+      "help": "Interrupteur ticket créé — activer/désactiver."
+    },
+    "log-voice": {
+      "help": "Bascule pour les journaux vocaux (sous-commandes : join/stream/switch)."
+    },
+    "log-voice-join": {
+      "help": "Interrupteur entrée/sortie vocale — activer/désactiver."
+    },
+    "log-voice-stream": {
+      "help": "Interrupteur caméra/diffusion — activer/désactiver."
+    },
+    "log-voice-switch": {
+      "help": "Interrupteur changement de salon — activer/désactiver."
+    },
+    "log-warn": {
+      "help": "Bascule pour les journaux d'avertissements (sous-commandes : add/remove)."
+    },
+    "log-warn-add": {
+      "help": "Interrupteur avertissement ajouté — activer/désactiver."
+    },
+    "log-warn-remove": {
+      "help": "Interrupteur avertissement retiré — activer/désactiver."
+    },
+    "category-permissions": {
+      "help": "Synchronise les autorisations d'une catégorie vers ses salons / définit la visibilité d'un rôle."
+    },
+    "command-disable": {
+      "help": "Désactive une commande sur tout le serveur. (préfixe)"
+    },
+    "command-enable": {
+      "help": "Réactive une commande désactivée sur tout le serveur. (préfixe)"
+    },
+    "komut-ac": {
+      "help": "Réactive une commande désactivée sur tout le serveur."
+    },
+    "komut-kapat": {
+      "help": "Désactive une commande sur tout le serveur."
+    },
+    "panel-ekle": {
+      "help": "Accorde l'accès au panneau web à un rôle ou un membre (pas l'autorisation de commande du bot ; utilise role-add pour cela)."
+    },
+    "panel-liste": {
+      "help": "Liste les personnes et les rôles ayant accès au panneau web."
+    },
+    "panel-permission": {
+      "help": "Gère les autorisations d'accès au panneau web (préfixe)."
+    },
+    "panel-sil": {
+      "help": "Retire l'accès au panneau web d'un rôle ou d'un membre."
+    },
+    "rol-ekle": {
+      "help": "Accorde à un rôle l'autorisation d'utiliser les commandes du bot (pas l'accès au panneau web ; utilise panel-add pour cela)."
+    },
+    "rol-kaldir": {
+      "help": "Retire l'autorisation d'utiliser une commande à un rôle."
+    },
+    "set-role": {
+      "help": "Applique la visibilité d'un rôle à la catégorie et à tous ses salons."
+    },
+    "yetki": {
+      "help": "Gère les autorisations de commandes et du panneau."
+    },
+    "yetki-liste": {
+      "help": "Liste les autorisations de commandes personnalisées de ce serveur."
+    },
+    "automod": {
+      "help": "Gère les filtres de modération automatique."
+    },
+    "antilink": {
+      "help": "Active ou désactive le filtre anti-liens."
+    },
+    "antispam": {
+      "help": "Active ou désactive le filtre anti-spam."
+    },
+    "antiprofanity": {
+      "help": "Active ou désactive le filtre anti-gros mots."
+    },
+    "antizalgo": {
+      "help": "Active ou désactive le filtre zalgo (caractères corrompus)."
+    },
+    "whitelist": {
+      "help": "Gère la liste blanche de liens."
+    },
+    "giveaway": {
+      "help": "Lance et gère les tirages au sort."
+    },
+    "giveawaypanel": {
+      "help": "Ouvre le panneau de démarrage de tirage au sort."
+    },
+    "reroll": {
+      "help": "Désigne un nouveau gagnant pour un tirage terminé."
+    },
+    "bdsm": {
+      "help": "Demande la catégorie BDSM (réponse humoristique)"
+    },
+    "botban": {
+      "help": "Bannit un utilisateur d'utiliser le bot (ancien chemin préfixe)."
+    },
+    "botunban": {
+      "help": "Retire le bannissement d'un utilisateur du bot (ancien chemin préfixe)."
+    },
+    "eco-give": {
+      "help": "Ajoute un solde économique à un utilisateur."
+    },
+    "eco-take": {
+      "help": "Retire un solde économique d'un utilisateur."
+    },
+    "ecoban": {
+      "help": "Bannit un utilisateur du système économique (ancien chemin préfixe)."
+    },
+    "ecounban": {
+      "help": "Retire le bannissement d'un utilisateur du système économique (ancien chemin préfixe)."
+    },
+    "feet": {
+      "help": "Demande la catégorie feet (réponse humoristique)"
+    },
+    "givemoney": {
+      "help": "Ajoute un solde économique à un utilisateur (ancien chemin préfixe)."
+    },
+    "hentai": {
+      "help": "Demande la catégorie hentai (réponse humoristique)"
+    },
+    "nsfw": {
+      "help": "Groupe les commandes de contenu 18+ ; toutes donnent une réponse humoristique"
+    },
+    "owner": {
+      "help": "Commandes d'administration du propriétaire du bot (solde économique, bannissements)."
+    },
+    "rule34": {
+      "help": "Recherche rule34 (réponse humoristique)"
+    },
+    "sync": {
+      "help": "Synchronise les commandes slash sur ce serveur."
+    },
+    "sync_roles": {
+      "help": "Synchronise les rôles des utilisateurs avec la base de données (ancien chemin préfixe)."
+    },
+    "takemoney": {
+      "help": "Retire un solde économique d'un utilisateur (ancien chemin préfixe)."
+    },
+    "channel_remove": {
+      "help": "Désactive le salon d'annonce de montée de niveau."
+    },
+    "channel_set": {
+      "help": "Définit le salon d'annonce de montée de niveau."
+    },
+    "ignore_add": {
+      "help": "Exempte un salon du gain d'XP."
+    },
+    "ignore_remove": {
+      "help": "Retire l'exemption d'XP d'un salon."
+    },
+    "level": {
+      "help": "Ouvre le panneau de configuration pour les administrateurs ; le panneau de rang du membre pour les membres ordinaires."
+    },
+    "multiplier_add": {
+      "help": "Ajoute un multiplicateur d'XP à un rôle."
+    },
+    "multiplier_list": {
+      "help": "Liste les multiplicateurs d'XP définis."
+    },
+    "multiplier_remove": {
+      "help": "Retire le multiplicateur d'XP d'un rôle."
+    },
+    "rank": {
+      "help": "Affiche la carte de niveau d'un membre."
+    },
+    "rank_bg": {
+      "help": "Crée un lien temporaire pour changer ton arrière-plan de rang sur le web."
+    },
+    "rank_color": {
+      "help": "Change la couleur du thème de ton rang."
+    },
+    "reward_add": {
+      "help": "Définit une récompense de rôle pour un niveau."
+    },
+    "reward_list": {
+      "help": "Liste les récompenses de rôles de niveau définies."
+    },
+    "reward_remove": {
+      "help": "Retire la récompense de rôle d'un niveau."
+    },
+    "xp_rate_set": {
+      "help": "Définit la plage d'XP par message pour le serveur."
+    },
+    "room-setup": {
+      "help": "Configure le système de salons vocaux privés."
+    },
+    "language": {
+      "help": "Ouvre le panneau de langue (éphémère)."
+    },
+    "form": {
+      "help": "Ouvre le panneau de configuration du système de formulaires."
+    },
+    "approve": {
+      "help": "Approuve une suggestion."
+    },
+    "consider": {
+      "help": "Met une suggestion en cours d'examen."
+    },
+    "deny": {
+      "help": "Rejette une suggestion."
+    },
+    "oneripanel": {
+      "help": "Ouvre un panneau pour lister les suggestions en attente dans un menu de sélection et les approuver, les rejeter ou les examiner."
+    },
+    "send": {
+      "help": "Soumet une nouvelle suggestion au serveur."
+    },
+    "suggest-channel": {
+      "help": "Définit le salon de suggestions du serveur."
+    },
+    "log-set": {
+      "help": "Définit le salon pour un type de journal (types : mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+    },
+    "end": {
+      "help": "Termine un tirage en cours de manière anticipée."
+    },
+    "giveaway-list": {
+      "help": "Liste les tirages actifs sur ce serveur."
+    },
+    "start": {
+      "help": "Lance un tirage dans le salon actuel."
+    }
+  },
+  "logsys": {
+    "db_description": "Les interrupteurs ouverts depuis ce panneau sont partagés entre le tableau de bord web et le salon de journaux Discord (si configuré).\nPour basculer un interrupteur : `f.db <type> <event> <on|off>`\nPour voir les enregistrements : `f.dblog <type>`",
+    "db_footer": "💡 Pour les journaux embed Discord : f.log | Système : journal d'archive DB",
+    "db_reference": "```\nf.db text   delete/edit          <on|off>\nf.db voice  join/switch/stream   <on|off>\nf.db mod    role/channel/msg     <on|off>\nf.db server update/emoji/role/perm <on|off>\nf.db warn   add/remove           <on|off>\nf.db ticket create/close         <on|off>\nf.db app    create/accept/reject <on|off>\nf.db invite create/use           <on|off>\nf.db role   add/remove           <on|off>\n\nf.dblog <type> [@user] [limit]\n  → Afficher les journaux enregistrés dans Discord\n```",
+    "db_title": "🗄️ Interrupteurs de journaux base de données et tableau de bord",
+    "dblog_field": "Utilisateur : {user}\nDétails : {details}",
+    "dblog_need_type": "ℹ️ **Veuillez indiquer un type de journal.** \n**Types valides :** `{types}`\n\nUtilisation : `f.dblog <type> [@user] [limit]`",
+    "dblog_no_logs": "❌ Aucun journal trouvé pour ces critères.",
+    "dblog_title": "🗄️ Enregistrements du journal DB : {event}",
+    "dblog_unknown_user": "Inconnu",
+    "field_applications": "📋 Candidatures & invitations & rôles",
+    "field_message": "📝 Message",
+    "field_moderator": "🛡️ Modérateur",
+    "field_reference": "📖 Référence des commandes",
+    "field_server": "⚙️ Serveur",
+    "field_voice": "🎙️ Vocal",
+    "field_warn_ticket": "⚠️ Avertissements & tickets",
+    "invalid_state": "❌ État invalide ! Veuillez utiliser `on` ou `off`.",
+    "label_app_accept": "Candidature acceptée",
+    "label_app_create": "Candidature créée",
+    "label_app_reject": "Candidature rejetée",
+    "label_invite_create": "Invitation créée",
+    "label_invite_use": "Invitation utilisée",
+    "label_mod_channel": "Création/suppression de salon par le personnel",
+    "label_mod_msg": "Suppression par le personnel du message d'autrui",
+    "label_mod_role": "Attribution/retrait de rôle par le personnel",
+    "label_msg_delete": "Message supprimé",
+    "label_msg_edit": "Message modifié",
+    "label_role_add": "Rôle attribué",
+    "label_role_remove": "Rôle retiré",
+    "label_ses_camera": "Caméra/diffusion",
+    "label_ses_join": "Entrée/sortie vocale",
+    "label_ses_switch": "Changement de salon",
+    "label_srv_emoji": "Ajout/retrait d'emoji",
+    "label_srv_perm": "Mises à jour des autorisations de salon",
+    "label_srv_role": "Création/suppression de rôle du serveur",
+    "label_srv_update": "Paramètres du serveur",
+    "label_ticket_close": "Ticket fermé",
+    "label_ticket_create": "Ticket créé",
+    "label_warn_add": "Avertissement ajouté",
+    "label_warn_remove": "Avertissement retiré",
+    "log_description": "**Configuration rapide** peut ouvrir automatiquement tous les salons, ou **Paramètres détaillés** vous permet de gérer chaque interrupteur et salon individuellement.",
+    "log_set_invalid": "❌ Type de journal invalide ! Types valides :\n`{types}`",
+    "log_set_ok": "✅ Le salon du **journal {type}** a été défini sur {channel}.",
+    "log_title": "📝 Configuration du système de journaux",
+    "row_app_accept_reject": "Accepter/Refuser : {accept} / {reject}",
+    "row_app_create": "Candidature : {state}",
+    "row_invite_create": "Créer une invitation : {state}",
+    "row_invite_use": "Utiliser une invitation : {state}",
+    "row_mod_channel": "Opérations de salon : {state}",
+    "row_mod_msg": "Suppr. message : {state}",
+    "row_mod_role": "Opérations de rôle : {state}",
+    "row_msg_delete": "Supprimé : {state}",
+    "row_msg_edit": "Modifié : {state}",
+    "row_role_add_remove": "Ajouter/retirer un rôle : {add} / {remove}",
+    "row_ses_camera": "Caméra : {state}",
+    "row_ses_join": "Entrée/Sortie : {state}",
+    "row_ses_stream": "Diffusion : {state}",
+    "row_ses_switch": "Changement de salon : {state}",
+    "row_srv_emoji": "Emoji : {state}",
+    "row_srv_perm": "Autorisation : {state}",
+    "row_srv_role": "Rôle en masse : {state}",
+    "row_srv_update": "Paramètres : {state}",
+    "row_ticket_close": "Fermer le ticket : {state}",
+    "row_ticket_create": "Ouvrir le ticket : {state}",
+    "row_warn_add": "Ajouter un avertissement : {state}",
+    "row_warn_remove": "Retirer l'avertissement : {state}",
+    "state_off": "🔴 Désactivé",
+    "state_on": "🟢 Activé",
+    "toggle_db_ok": "✅ Les journaux DB et les journaux de salon de {name} ont été synchronisés et **{state}**.",
+    "toggle_db_warn": "⚠️ Les journaux DB de {name} sont **{state}**, mais ils n'ont pas pu être synchronisés avec les journaux de salon !",
+    "toggle_log_ok": "✅ Les journaux de salon de {name} et les archives d'événements ont été synchronisés et **{state}**.",
+    "toggle_log_warn": "⚠️ Les journaux de salon de {name} sont **{state}**, mais ils n'ont pas pu être synchronisés avec les archives d'événements !",
+    "toggle_off_word": "désactivé",
+    "toggle_on_word": "activé",
+    "usage_app": "Utilisation : `{cmd} app create/accept/reject <on|off>`",
+    "usage_invite": "Utilisation : `{cmd} invite create/use <on|off>`",
+    "usage_mod": "Utilisation : `{cmd} mod role/channel/msg <on|off>`",
+    "usage_role": "Utilisation : `{cmd} role add/remove <on|off>`",
+    "usage_server": "Utilisation : `{cmd} server update/emoji/role/perm <on|off>`",
+    "usage_text": "Utilisation : `{cmd} text delete <on|off>` ou `{cmd} text edit <on|off>`",
+    "usage_ticket": "Utilisation : `{cmd} ticket create/close <on|off>`",
+    "usage_voice": "Utilisation : `{cmd} voice join/switch/stream <on|off>`",
+    "usage_warn": "Utilisation : `{cmd} warn add/remove <on|off>`"
+  },
+  "role_sync": {
+    "done_body": "Synchronisation réussie de **{roles}** rôles sur **{members}** membres. (Les barres de l'interface web ont été créées.)",
+    "done_title": "Synchronisation terminée",
+    "footer": "Kumiho • /setup sync-roles",
+    "logs_off_body": "Les journaux de rôles (mod_role_on) sont désactivés dans la base de données ! Veuillez d'abord activer les paramètres.",
+    "logs_off_title": "Journaux de rôles désactivés",
+    "progress_body": "Analyse des rôles des membres, veuillez patienter... (Cela peut prendre un moment selon la taille du serveur.)",
+    "progress_title": "Synchronisation des rôles"
   }
 }

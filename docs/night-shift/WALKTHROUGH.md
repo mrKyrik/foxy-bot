@@ -2996,3 +2996,27 @@ overall: PASS
   Placeholder kumesi her anahtarda birebir ayni (re.findall \{[^}]+\} karsilastirmasi, ALL_OK True). Birebir ayni kalan 22 deger: usage/format/cognate listesi dogrulama turunda incelendi, hepsi bilerek korunan turden.
 - Commit: night(i18n-fr): ticket+giveaway+suggestions+forums+events+owner alanlari (push yok).
 
+- I18N-FR-cmd+errors+logsys+common+locale_prompt+role_sync+embed t_d0ae58d4: `git merge main` yapildi (merge commit 516fd76; STATE.md cakismasi iki taraf korunarak cozuldU). translations: locales/en.json kapsami 7 top-level alan (cmd 219 + errors 121 + logsys 83 + common 8 + locale_prompt 8 + role_sync 7 + embed 4 = 450 leaf) dogal Fransizca'ya cevrildi, locales/fr.json olusturuldu (dosya yoktu; yalniz bu 7 alan, baska alan yok). Korundu: {param} yer tutuculari ve format spec'leri, emoji, markdown, code-span icerigi, URL/mention desenleri, komut adlari (/ban, /language, f.db/f.log vb.) ve literal tip token listeleri (mesaj/message, ses/voice...; alt-komut token'lari accept/create/reject vb.). locale_prompt degerleri de.json deseniyle: ilk satir Fransizca, ikinci satir EN fallback. errors.permissions etiketleri Discord FR karsiliklariyla cevrildi. db_reference code-block'u yalniz son satir prose'u cevrildi (→ Afficher les journaux enregistrés dans Discord).
+  Dogrulama (yardimci script, scratch validate_fr_d0ae.py):
+  ```
+  json.load OK
+  1) locales/fr.json: valid JSON, top-level = ['common', 'errors', 'embed', 'locale_prompt', 'cmd', 'logsys', 'role_sync']
+  2) cmd: en=219 fr=219 keys_identical=True missing=[] extra=[]
+  3) cmd: placeholder mismatches=[]
+  2) errors: en=121 fr=121 keys_identical=True missing=[] extra=[]
+  3) errors: placeholder mismatches=[]
+  2) logsys: en=83 fr=83 keys_identical=True missing=[] extra=[]
+  3) logsys: placeholder mismatches=[]
+  2) common: en=8 fr=8 keys_identical=True missing=[] extra=[]
+  3) common: placeholder mismatches=[]
+  2) locale_prompt: en=8 fr=8 keys_identical=True missing=[] extra=[]
+  3) locale_prompt: placeholder mismatches=[]
+  2) role_sync: en=7 fr=7 keys_identical=True missing=[] extra=[]
+  3) role_sync: placeholder mismatches=[]
+  2) embed: en=4 fr=4 keys_identical=True missing=[] extra=[]
+  3) embed: placeholder mismatches=[]
+  values identical to EN (reviewed): ['errors.duration_minutes', 'logsys.field_message', 'role_sync.footer']
+  RESULT: PASS (problems=0)
+  ```
+  Placeholder occurrence (cokluklu) kontrolu de temiz (mismatch []); EN ile ayni kalan 3 deger gozden gecirildi: duration_minutes "{minutes} minutes" (FR'de de minutes), field_message "📝 Message" (FR kelime ayni), role_sync.footer marka+komut (Kumiho • /setup sync-roles). Kod dosyasina dokunulmadi (yalniz locales/fr.json + bu kayit). Push yok.
+
