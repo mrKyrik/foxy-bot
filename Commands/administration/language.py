@@ -2,8 +2,9 @@
 
 Panel ephemeraldir, 120 sn sonra butonlar disable edilir (mesaj silinmez).
 Secim ``core.i18n_store.set_user_locale(..., 'explicit')`` ile yazilir
-(store cache'i de tazeler); onay yeni dilde + eski dilde tek satir gelir ve
-tek tiklik "onceki dile don" butonu sunulur. Reset tercihi siler; artik
+(store cache'i de tazeler); onay yalniz yeni dilde tek satir gelir ve
+tek tiklik "onceki dile don" butonu sunulur (EMU-16: eski dilin onay
+satiri kaldirildi, celiskili gorunuyordu). Reset tercihi siler; artik
 sunucu varsayilani (yoksa Ingilizce) gecerlidir.
 
 ``manage_guild`` yetkisi olan kullaniciya panelde sunucu varsayilani
@@ -30,12 +31,14 @@ from core.responses import respond
 
 log = logging.getLogger(__name__)
 
-ENDONYMS = {"tr": "Türkçe", "en": "English"}
-SUPPORTED = ("tr", "en")  # buton sirasi: Turkce, English
+ENDONYMS = {"tr": "Türkçe", "en": "English", "de": "Deutsch", "fr": "Français"}
+SUPPORTED = ("tr", "en", "de", "fr")  # buton sirasi (katalogdaki 4 dil, EMU-16)
 
 CONFIRM_LINES = {
     "tr": "✅ Dil Türkçe olarak ayarlandı.",
     "en": "✅ Language set to English.",
+    "de": "✅ Sprache auf Deutsch eingestellt.",
+    "fr": "✅ Langue définie sur le français.",
 }
 
 PANEL_TIMEOUT = 120
@@ -161,7 +164,13 @@ class GuildLocaleConfirmView(discord.ui.View):
 
     def build_embed(self) -> discord.Embed:
         target = ENDONYMS[self.target_locale]
-        other = ENDONYMS["en" if self.target_locale == "tr" else "tr"]
+        # {other} = panelin bildigi mevcut sunucu varsayilani; bilinmiyor
+        # ya da hedefle ayniysa ikili varsayilana (en/tr) dus (EMU-16 sonrasi
+        # 4 dilde hedef-artligi: sabit "tr <-> en" ciftini kullanma).
+        other_locale = normalize_locale(getattr(self.panel_view, "guild_locale", None) or "")
+        if not other_locale or other_locale == self.target_locale:
+            other_locale = "en" if self.target_locale != "en" else "tr"
+        other = ENDONYMS[other_locale]
         return discord.Embed(
             title=t("lang.guild_confirm_title", self.loc),
             description=t(
@@ -375,9 +384,10 @@ class LanguagePanelView(discord.ui.View):
         self.active_locale = code
         self.previous_locale = previous if previous != code else None
         self._refresh_buttons()
+        # EMU-16: onay TEK satir, yeni dilde. Eski dilin onay satiri
+        # etiketsiz ikinci satir olarak celiskili gorunuyordu; geri donus
+        # yalniz "onceki dile don" butonuyla sunulur (previous_locale).
         lines = [CONFIRM_LINES.get(code, CONFIRM_LINES["en"])]
-        if previous != code:
-            lines.append(CONFIRM_LINES.get(previous, CONFIRM_LINES["en"]))
         await interaction.response.edit_message(
             embed=self.build_embed(notice="\n".join(lines)), view=self
         )
