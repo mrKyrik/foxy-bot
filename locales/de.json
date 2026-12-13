@@ -2517,6 +2517,8 @@
     "unauthorized_title": "❌ Nicht berechtigt"
   },
   "suggestions": {
+    "author_dm_body": "Dein Vorschlag #{id} ist jetzt als **{status}** gekennzeichnet.",
+    "author_dm_title": "💡 Der Status deines Vorschlags wurde aktualisiert",
     "board_channel_not_found_body": "Der Vorschlags-Kanal konnte nicht gefunden werden. Bitte richte ihn erneut ein.",
     "board_channel_not_found_title": "❌ Vorschlags-Kanal nicht gefunden",
     "button_approve": "✅ Genehmigen",
