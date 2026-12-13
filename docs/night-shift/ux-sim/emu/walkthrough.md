@@ -152,3 +152,13 @@ __str__; pins + README snowflake note last. No push.
   surface because patched channel.send returns it in emu; capture sends
   now mint unique ids from 99001. Emu README documents the 4-digit /
   snowflake-regex boundary. All 12 passed.
+
+- Ordering fix: the pins file was renamed tests/test_emu_r6_ha_pins.py ->
+  tests/test_ux_r6_ha_pins.py. Full-suite baseline (merge point) passes
+  1821/7-skipped, but with the old name the pins' first engine act loaded
+  cogs early: discord.py load_extension re-execs already-imported
+  Commands.* modules, so later tests comparing class identity
+  (test_level_reward_hierarchy RankConfirmView) and the shared bot.db
+  state broke (59 failures, all downstream of the early load). Sorting
+  after test_ux_emulator.py keeps the one-time cog load at the point the
+  suite already expects; the file carries an ordering comment.
