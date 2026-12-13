@@ -33,6 +33,22 @@ MODERATOR_ROLE_ID = 4002
 # subcommand to its root, so panel rows are keyed by the root name.
 MODERATOR_SPECIAL_ROLE_COMMANDS = ("modpanel", "purge", "warn", "kayit", "modlogs")
 
+# FIX-R6-HC (H8): fixture-completeness seed ids/names. The example guild
+# carries one real category (with channels under it) and one seeded open
+# ticket channel; hidden/forum channels exist only on explicit opt-in.
+CATEGORY_ID = 2101
+CATEGORY_NAME = "topluluk"
+TICKET_CHANNEL_ID = 2004
+TICKET_CHANNEL_NAME = "ticketler"
+HIDDEN_CHANNEL_ID = 2005
+HIDDEN_CHANNEL_NAME = "gizli-salon"
+FORUM_CHANNEL_ID = 2006
+FORUM_CHANNEL_NAME = "forum"
+EXAMPLE_TICKET_ID = "001-alex"
+# AutoMod root granted only when a scenario explicitly asks for it
+# (engine automod_grant flag); never part of the default seed above.
+MODERATOR_AUTOMOD_COMMAND = "automod"
+
 
 async def _noop(*args, **kwargs):
     return None
@@ -515,7 +531,7 @@ class FakeDB:
         return _noop
 
 
-async def seed_moderator_special_role_grants(db, guild_id=GUILD_ID, role_id=MODERATOR_ROLE_ID):
+async def seed_moderator_special_role_grants(db, guild_id=GUILD_ID, role_id=MODERATOR_ROLE_ID, *, automod_grant=False):
     """Seed the panel special-role grant for the Moderator role (R2-03).
 
     Mirrors the product's own grant path (permissions.py yetki_ekle):
@@ -525,15 +541,45 @@ async def seed_moderator_special_role_grants(db, guild_id=GUILD_ID, role_id=MODE
     Plain INSERT: FakeDB.reset() drops the table per session, and
     INSERT OR REPLACE would trip its guild_id-only id heuristic and
     delete the previous command's row.
+
+    FIX-R6-HC (H8): ``automod_grant=True`` additionally seeds the
+    ``automod`` root for the same role. The default stays False, so a
+    plain moderator session keeps being denied at f.automod exactly
+    like a real ungranted moderator; only an explicit scenario request
+    (engine ``automod_grant`` session flag) widens the seed.
     """
     roles_json = json.dumps([str(role_id)])
-    for command_name in MODERATOR_SPECIAL_ROLE_COMMANDS:
+    command_names = list(MODERATOR_SPECIAL_ROLE_COMMANDS)
+    if automod_grant:
+        command_names.append(MODERATOR_AUTOMOD_COMMAND)
+    for command_name in command_names:
         await db.execute(
             "INSERT INTO command_permissions "
             "(guild_id, command_name, is_enabled, allowed_roles) "
             "VALUES (?, ?, ?, ?)",
             str(guild_id), command_name, 1, roles_json,
         )
+
+
+async def seed_example_ticket(db, guild_id=GUILD_ID,
+                              channel_id=TICKET_CHANNEL_ID,
+                              owner_id=UYE_ID,
+                              ticket_id=EXAMPLE_TICKET_ID):
+    """Seed one open ``active_tickets`` row for the example ticket channel.
+
+    FIX-R6-HC (H8): mirrors the product insert shape
+    (Commands/tickets.py: ticket_id, guild_id, channel_id, owner_id,
+    reason, status='open') so ticket-channel paths that read the row
+    back (close authorization, transcript/claim lookups) have a real
+    seeded ticket to work against instead of an empty table.
+    """
+    await db.execute(
+        "INSERT INTO active_tickets "
+        "(ticket_id, guild_id, channel_id, owner_id, reason, status) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        ticket_id, str(guild_id), str(channel_id), str(owner_id),
+        "seeded example ticket", "open",
+    )
 
 
 class FakeRole:
@@ -657,6 +703,9 @@ _FAKE_CHANNEL_KINDS = {
     "text": "TextChannel",
     "voice": "VoiceChannel",
     "category": "CategoryChannel",
+    # FIX-R6-HC (H8): forum kind so opt-in forum channels pass the
+    # ForumChannel converter's isinstance check like the other kinds.
+    "forum": "ForumChannel",
 }
 _FAKE_CHANNEL_CLASSES = {}
 
@@ -776,7 +825,7 @@ def _fake_channel_kind(channel_type):
     if isinstance(channel_type, str):
         label = channel_type.rsplit(".", 1)[-1].lower()
         return label if label in _FAKE_CHANNEL_KINDS else None
-    return {0: "text", 2: "voice", 4: "category"}.get(channel_type)
+    return {0: "text", 2: "voice", 4: "category", 15: "forum"}.get(channel_type)
 
 
 def _fake_channel_class(kind):
@@ -867,13 +916,18 @@ class FakeChannel:
         return object.__new__(cls)
 
     def __init__(self, channel_id, name, guild=None, topic="",
-                 category=None, channel_type=None):
+                 category=None, channel_type=None, hidden=False):
         self.id = channel_id
         self.name = name
         self.mention = f"<#{channel_id}>"
         self.guild = guild
         self.topic = topic or ""
         self.category = category
+        # FIX-R6-HC (H8): opt-in hidden channel flag. Real Discord has
+        # no "hidden" channel type — invisibility comes from permission
+        # overwrites — so the flag is the seed-level stand-in and
+        # permissions_for() below derives the member-visible effect.
+        self.hidden = bool(hidden)
         self.sent = []  # (args, kwargs) kaydi
         self._sent_messages = []  # FakeSentMessage kaydi (fetch_message)
         self._next_message_id = 7700 + channel_id
@@ -972,6 +1026,21 @@ class FakeChannel:
     def permissions_for(self, member):
         import discord
 
+        # FIX-R6-HC (H8): a hidden channel is invisible to plain
+        # members; the bot itself, administrators and the guild owner
+        # keep full access (mirrors a view_channel=False overwrite
+        # for @everyone).
+        if getattr(self, "hidden", False) and member is not None:
+            guild = getattr(self, "guild", None)
+            is_bot = bool(getattr(member, "bot", False))
+            is_admin = bool(getattr(
+                getattr(member, "guild_permissions", None),
+                "administrator", False))
+            is_owner = guild is not None and getattr(member, "id", None) == getattr(guild, "owner_id", None)
+            if not (is_bot or is_admin or is_owner):
+                return discord.Permissions(
+                    view_channel=False, send_messages=False,
+                    read_message_history=False)
         return discord.Permissions.all()
 
 
@@ -1034,6 +1103,12 @@ class FakeGuild:
     @property
     def categories(self):
         return self._channels_of_kind("category")
+
+    @property
+    def forum_channels(self):
+        # FIX-R6-HC (H8): same type-filtered view for the opt-in forum
+        # kind; empty unless a scenario seeded a forum channel.
+        return self._channels_of_kind("forum")
 
     def get_member(self, user_id):
         return next((m for m in self.members if m.id == user_id), None)
@@ -1158,8 +1233,16 @@ class FakeGuild:
             category=category)
 
 
-def make_example_server():
-    """Generic ornek sunucu: 3 kanal, 3 tasarim rolu, 4 uye (bot dahil)."""
+def make_example_server(*, include_hidden=False, include_forum=False):
+    """Generic ornek sunucu: 3 kanal, 3 tasarim rolu, 4 uye (bot dahil).
+
+    FIX-R6-HC (H8): the guild also carries one real category with
+    #genel/#duyurular under it, plus the seeded ticket channel
+    #ticketler (its open active_tickets row is seeded per session DB
+    by seed_example_ticket). ``include_hidden`` / ``include_forum``
+    are explicit opt-ins: only a scenario that asks gets the hidden
+    text channel or the forum channel.
+    """
     import discord
 
     rol_kurucu = FakeRole(4001, "Kurucu", position=100)
@@ -1194,10 +1277,31 @@ def make_example_server():
         BOT_MEMBER_ID, BOT_USER_NAME, [], discord.Permissions.all(), bot=True
     )
 
-    kanal_genel = FakeChannel(2001, "genel")
-    kanal_duyurular = FakeChannel(2002, "duyurular")
+    kanal_kategori = FakeChannel(
+        CATEGORY_ID, CATEGORY_NAME,
+        channel_type=discord.ChannelType.category)
+    kanal_genel = FakeChannel(2001, "genel", category=kanal_kategori)
+    kanal_duyurular = FakeChannel(2002, "duyurular", category=kanal_kategori)
     kanal_mod_log = FakeChannel(2003, "mod-log")
-    kanallar = [kanal_genel, kanal_duyurular, kanal_mod_log]
+    # Seeded ticket channel; topic mirrors the product convention
+    # (Commands/tickets.py sets topic=str(owner id) on ticket channels).
+    kanal_ticketler = FakeChannel(
+        TICKET_CHANNEL_ID, TICKET_CHANNEL_NAME, topic=str(UYE_ID))
+    # Category stays last in the channel list on purpose: existing
+    # STATE asserts pin the first four channel names in order.
+    kanallar = [kanal_genel, kanal_duyurular, kanal_mod_log,
+                kanal_ticketler, kanal_kategori]
+    kanal_gizli = None
+    if include_hidden:
+        kanal_gizli = FakeChannel(
+            HIDDEN_CHANNEL_ID, HIDDEN_CHANNEL_NAME, hidden=True)
+        kanallar.append(kanal_gizli)
+    kanal_forum = None
+    if include_forum:
+        kanal_forum = FakeChannel(
+            FORUM_CHANNEL_ID, FORUM_CHANNEL_NAME,
+            channel_type=discord.ChannelType.forum)
+        kanallar.append(kanal_forum)
 
     guild = FakeGuild(
         GUILD_ID,
@@ -1216,6 +1320,11 @@ def make_example_server():
         kanal_genel=kanal_genel,
         kanal_duyurular=kanal_duyurular,
         kanal_mod_log=kanal_mod_log,
+        kanal_ticketler=kanal_ticketler,
+        kanal_kategori=kanal_kategori,
+        kategori=kanal_kategori,
+        kanal_gizli=kanal_gizli,
+        kanal_forum=kanal_forum,
         roller=[rol_kurucu, rol_mod, rol_uye, rol_uye2],
         rol_kurucu=rol_kurucu,
         rol_mod=rol_mod,
