@@ -30,10 +30,12 @@ os.environ.setdefault("TOKEN", "emu-local-not-a-real-token")
 os.environ.setdefault("JWT_SECRET", "emu-local-not-a-real-secret-0123456789abcd")
 
 import fixtures as fx  # noqa: E402  (sibling harness fakes)
-from fakes import CaptureDest, FakeInteraction, FakeMessage, capture_send  # noqa: E402
+from fakes import CaptureDest, FakeDMChannel, FakeInteraction, FakeMessage, capture_send  # noqa: E402
 
 SUPPORTED_LOCALES = ("tr", "en", "de", "fr")
 BOT_NAME = "Kumiho"
+DM_CHANNEL_ID = "dm"
+DM_CHANNEL_NAME = "DM — Kumiho"
 
 _PERSONA_MEMBERS = {
     "kurucu": "kurucu", "owner": "kurucu", "mayasem": "kurucu", "founder": "kurucu",
@@ -82,6 +84,8 @@ class Session:
         self.controls = {}          # control_id -> (view, child, kind)
         self.modals = {}            # modal_id -> modal nesnesi
         self.transcript = []        # markdown satirlari
+        self.dm_channel = FakeDMChannel(recipient=member)
+        self._active_channel_id = None  # yalniz DM/guild-kanal act'lerinde set
         self._clock = datetime(2026, 12, 13, 12, 0, 0, tzinfo=timezone.utc)
         self._msg_seq = 0
 
@@ -95,9 +99,13 @@ class Session:
         return {
             "name": g.name,
             "channels": [
-                {"id": str(c.id), "name": c.name, "topic": getattr(c, "topic", "") or ""}
+                {"id": str(c.id), "name": c.name, "topic": getattr(c, "topic", "") or "",
+                 "type": "text", "guild_id": str(g.id)}
                 for c in g.channels
-            ],
+            ] + [{
+                "id": DM_CHANNEL_ID, "name": DM_CHANNEL_NAME, "topic": "",
+                "type": "dm", "guild_id": None,
+            }],
             "roles": [{"id": str(r.id), "name": r.name} for r in g.roles],
         }
 
@@ -301,7 +309,8 @@ def _view_controls(session: Session, view):
                 "placeholder": getattr(child, "placeholder", "") or "",
                 "options": options,
             })
-            session.controls[cid] = (view, child, "select")
+            session.controls[cid] = (view, child, "select",
+                                     getattr(session, "_active_channel_id", None))
         elif isinstance(child, discord.ui.Button):
             buttons.append({
                 "id": cid,
@@ -309,7 +318,8 @@ def _view_controls(session: Session, view):
                 "style": _style_name(child.style),
                 "disabled": bool(child.disabled),
             })
-            session.controls[cid] = (view, child, "button")
+            session.controls[cid] = (view, child, "button",
+                                     getattr(session, "_active_channel_id", None))
     return buttons, selects
 
 
@@ -334,7 +344,7 @@ def _embed_dict(session: Session, embed, view, attach_controls=False):
 def _modal_id_for(session: Session, modal) -> str:
     slug = type(modal).__name__.lower().replace("modal", "")
     mid = f"modal:{slug}"
-    session.modals[mid] = modal
+    session.modals[mid] = (modal, getattr(session, "_active_channel_id", None))
     return mid
 
 
@@ -409,41 +419,88 @@ def _embed_title(embeds) -> str:
     return (embeds[0]["title"] or embeds[0]["description"] or "(bos)")[:80]
 
 
+def _channel_tag(session: Session):
+    """Aktif kanal DM/ozel guild kanali ise mesaj etiketi; varsayilanda {}.
+
+    Varsayilan (channel_id'siz) guild davranisi birebir korunur: mesajlara
+    hicbir kanal alani eklenmez.
+    """
+    cid = getattr(session, "_active_channel_id", None)
+    if cid is None:
+        return {}
+    if str(cid) == DM_CHANNEL_ID:
+        return {"channel_id": DM_CHANNEL_ID, "channel_name": DM_CHANNEL_NAME}
+    ch = next((c for c in session.server.guild.channels
+               if str(c.id) == str(cid)), None)
+    if ch is None:
+        return {}
+    return {"channel_id": str(ch.id), "channel_name": ch.name}
+
+
 def _bot_message(session: Session, content, embeds):
     session._msg_seq += 1
-    return {
+    msg = {
         "id": f"m{session._msg_seq}",
         "author": {"name": BOT_NAME, "bot": True},
         "content": str(content or ""),
         "embeds": embeds,
         "timestamp": session.tick(),
     }
+    msg.update(_channel_tag(session))
+    return msg
 
 
 def _user_message(session: Session, content):
     session._msg_seq += 1
-    return {
+    msg = {
         "id": f"m{session._msg_seq}",
         "author": {"name": session.member.display_name, "bot": False},
         "content": content,
         "embeds": [],
         "timestamp": session.tick(),
     }
+    msg.update(_channel_tag(session))
+    return msg
 
 
 # ---------------------------------------------------------------------------
 # ctx kurulumu (snapshot.make_ctx deseni + reply/defer)
 # ---------------------------------------------------------------------------
+def _guild_channel(session: Session, channel_id):
+    if channel_id is None:
+        return None
+    return next((c for c in session.server.guild.channels
+                 if str(c.id) == str(channel_id)), None)
+
+
+def _resolve_channel(session: Session, channel_id):
+    """channel_id -> ("dm", fake) | ("guild", fake) | None (bilinmeyen)."""
+    if str(channel_id) == DM_CHANNEL_ID:
+        return ("dm", session.dm_channel)
+    ch = _guild_channel(session, channel_id)
+    return ("guild", ch) if ch is not None else None
+
+
+def _interaction_context(session: Session, channel_id):
+    """(guild, channel): DM'de (None, FakeDMChannel), guild'de mevcut."""
+    if channel_id is not None and str(channel_id) == DM_CHANNEL_ID:
+        return None, session.dm_channel
+    ch = _guild_channel(session, channel_id)
+    return session.server.guild, (ch or session.server.kanal_genel)
+
+
 def _make_ctx(session: Session, outputs, command=None):
     import discord
 
     bot = _HANDLE.bot
     member = session.member
+    guild, channel = _interaction_context(
+        session, getattr(session, "_active_channel_id", None))
     ctx = SimpleNamespace(
         bot=bot,
-        guild=session.server.guild,
+        guild=guild,
         author=member,
-        channel=session.server.kanal_genel,
+        channel=channel,
         clean_prefix="f.",
         prefix="f.",
         interaction=None,
@@ -540,7 +597,73 @@ def _stub_embed(session: Session, name: str, cmd):
     return embed
 
 
-async def _handle_message(session: Session, content: str):
+async def _run_dm_checks(session: Session, cmd, outputs):
+    """DM'de gercek dispatch kontrollerini kos (guild_only, kumiho_check,
+    cog_check...). Ilk hata/ret exception olarak doner; basarida None.
+
+    Guild yolunda kontroller bilincli atlanir (mevcut davranis birebir);
+    DM'de ise guild_only gibi kontroller callback'ten ONCE calisir — yoksa
+    callback govdesi ``ctx.guild`` erisiminde patlar ya da stub ile maskelenir.
+    """
+    from discord.ext import commands as _commands
+
+    ctx = _make_ctx(session, outputs, command=cmd)
+    try:
+        cog = getattr(cmd, "cog", None)
+        cog_check = getattr(cog, "cog_check", None) if cog is not None else None
+        if cog_check is not None:
+            res = cog_check(ctx)
+            if inspect.isawaitable(res):
+                res = await res
+            if res is False:
+                raise _commands.CheckFailure("cog_check reddi")
+        for pred in list(getattr(cmd, "checks", []) or []):
+            res = pred(ctx)
+            if inspect.isawaitable(res):
+                res = await res
+            if res is False:
+                raise _commands.CheckFailure("komut kontrolu reddi")
+    except Exception as err:
+        return err
+    return None
+
+
+def _error_output(session: Session, outputs, cmd, error):
+    """Gercek on_command_error yolu: build_error_message embed'i output olarak."""
+    from core.command_errors import build_error_message
+
+    ctx = _make_ctx(session, outputs, command=cmd)
+    embed, view, _kind = build_error_message(
+        ctx, error, locale=session.locale)
+    return {"kind": "send", "content": None, "embed": embed,
+            "embeds": None, "view": view, "modal": None}
+
+
+async def _handle_message(session: Session, content: str, channel_id=None):
+    """Mesaj turu: channel_id yoksa varsayilan guild kanali (birebir eski
+    davranis); "dm" ise ctx guild=None + DM fake channel ile calisir.
+
+    DM'de gercek kod ne yapiyorsa o gorunur: handler icindeki hatalar
+    gizlenmez (bkz. _handle_message_inner DM dallari).
+    """
+    resolved = None
+    if channel_id is not None:
+        resolved = _resolve_channel(session, channel_id)
+        if resolved is None:
+            session._active_channel_id = None
+            session.messages.append(_user_message(session, content))
+            return f"bilinmeyen kanal: {channel_id}"
+        kind, _ch = resolved
+        session._active_channel_id = DM_CHANNEL_ID if kind == "dm" else str(_ch.id)
+    else:
+        session._active_channel_id = None
+    try:
+        return await _handle_message_inner(session, content)
+    finally:
+        session._active_channel_id = None
+
+
+async def _handle_message_inner(session: Session, content: str):
     outputs: list = []
     summary = ""
     if not content.startswith("f."):
@@ -558,6 +681,7 @@ async def _handle_message(session: Session, content: str):
     bot = _HANDLE.bot
     cmd = bot.get_command(name)
     is_privileged_persona = session.member.id == fx.UYE_ID
+    is_dm = str(getattr(session, "_active_channel_id", None)) == DM_CHANNEL_ID
 
     if cmd is None and name not in ("help", "h"):
         from core.command_errors import build_error_message
@@ -587,16 +711,38 @@ async def _handle_message(session: Session, content: str):
         await _run_help(session, outputs, args[0] if args else None)
         return "; ".join(_outputs_to_messages(session, outputs))
 
+    if is_dm and cmd is not None:
+        # DM'de gercek kontroller once: guild_only/kumiho reddi callback
+        # govdesine hic girmeden gercek hata embed'iyle gorunur (stub yok).
+        check_err = await _run_dm_checks(session, cmd, outputs)
+        if check_err is not None:
+            outputs.append(_error_output(session, outputs, cmd, check_err))
+            return "; ".join(_outputs_to_messages(session, outputs)) + \
+                f" (DM kontrol hatasi: {type(check_err).__name__})"
+
     ran = False
+    dm_error = False
     if name in _REAL_CALLBACKS or True:
         try:
             ran = await _run_command_callback(session, outputs, name, args)
         except TypeError:
             ran = False
-        except Exception:
+        except Exception as exc:
             ran = bool(outputs)
+            if is_dm:
+                # Gercek bot: CommandInvokeError -> on_command_error embed'i.
+                # Stub'la maskeleme; hata oldugu gibi gorunur.
+                outputs.append(_error_output(session, outputs, cmd, exc))
+                dm_error = True
 
-    if not outputs:
+    if dm_error:
+        summary = "DM komut hatasi (gercek hata embed'i)"
+
+    if not outputs and is_dm and ran:
+        # Callback gercekten kostu ama DM'de sessiz kaldi: gercek davranis
+        # sessizliktir, stub embed'le maskelenmez.
+        summary = "DM'de sessiz komut (gercek cikti yok)"
+    elif not outputs:
         # Gercek callback kosulamadi: locale metinli stub embed (uydurma yok).
         embed = _stub_embed(session, name, cmd)
         outputs.append({"kind": "send", "content": None, "embed": embed,
@@ -625,11 +771,14 @@ async def _handle_button(session: Session, button_id: str):
     entry = session.controls.get(button_id)
     if entry is None:
         return f"bilinmeyen buton: {button_id}"
-    view, child, _kind = entry
+    view, child, _kind, *_rest = entry
+    chan_id = _rest[0] if _rest else None
+    session._active_channel_id = chan_id
+    guild, channel = _interaction_context(session, chan_id)
     outputs: list = []
     interaction = FakeInteraction(
-        user=session.member, guild=session.server.guild,
-        channel=session.server.kanal_genel, bot=_HANDLE.bot,
+        user=session.member, guild=guild,
+        channel=channel, bot=_HANDLE.bot,
         locale=session.locale, outputs=outputs,
         data={"custom_id": button_id},
     )
@@ -649,11 +798,14 @@ async def _handle_select(session: Session, select_id: str, values):
     entry = session.controls.get(select_id)
     if entry is None:
         return f"bilinmeyen select: {select_id}"
-    view, child, _kind = entry
+    view, child, _kind, *_rest = entry
+    chan_id = _rest[0] if _rest else None
+    session._active_channel_id = chan_id
+    guild, channel = _interaction_context(session, chan_id)
     outputs: list = []
     interaction = FakeInteraction(
-        user=session.member, guild=session.server.guild,
-        channel=session.server.kanal_genel, bot=_HANDLE.bot,
+        user=session.member, guild=guild,
+        channel=channel, bot=_HANDLE.bot,
         locale=session.locale, outputs=outputs,
         data={"custom_id": select_id, "values": list(values or [])},
     )
@@ -694,10 +846,16 @@ async def _handle_select(session: Session, select_id: str, values):
 
 
 async def _handle_modal(session: Session, modal_id: str, values: dict):
-    modal = session.modals.get(modal_id)
-    if modal is None:
+    entry = session.modals.get(modal_id)
+    if entry is None:
         return f"bilinmeyen modal: {modal_id}"
     session.modals.pop(modal_id, None)
+    if isinstance(entry, tuple):
+        modal, chan_id = entry
+    else:  # eski kayit bicimi (savunma)
+        modal, chan_id = entry, None
+    session._active_channel_id = chan_id
+    guild, channel = _interaction_context(session, chan_id)
     values = values or {}
     try:
         children = list(modal.walk_children())
@@ -723,8 +881,8 @@ async def _handle_modal(session: Session, modal_id: str, values: dict):
             target._value = val
     outputs: list = []
     interaction = FakeInteraction(
-        user=session.member, guild=session.server.guild,
-        channel=session.server.kanal_genel, bot=_HANDLE.bot,
+        user=session.member, guild=guild,
+        channel=channel, bot=_HANDLE.bot,
         locale=session.locale, outputs=outputs,
         data={"custom_id": modal_id, "components": []},
     )
@@ -765,7 +923,8 @@ class Emulator:
 
         async def _run():
             if atype == "message":
-                return await _handle_message(session, str(payload.get("content") or ""))
+                return await _handle_message(session, str(payload.get("content") or ""),
+                                             channel_id=payload.get("channel_id"))
             if atype == "button":
                 return await _handle_button(session, str(payload.get("button_id") or ""))
             if atype == "select":
@@ -777,7 +936,8 @@ class Emulator:
             return f"bilinmeyen eylem turu: {atype}"
 
         summary = _HANDLE.run(_run())
-        self._log(session, f"{atype} @ {started}", summary)
+        chan_note = f" kanal={payload.get('channel_id')}" if payload.get("channel_id") else ""
+        self._log(session, f"{atype}{chan_note} @ {started}", summary)
         return session
 
     @staticmethod

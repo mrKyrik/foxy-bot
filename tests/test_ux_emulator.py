@@ -46,6 +46,15 @@ def _act(session, payload):
     return session.state()
 
 
+def _act_dm(session, content):
+    return _act(session, {"type": "message", "content": content, "channel_id": "dm"})
+
+
+def _bot_titles(state):
+    return [m["embeds"][0]["title"] for m in state["messages"]
+            if m["author"]["bot"] and m["embeds"]]
+
+
 @pytest.fixture(scope="module")
 def emu():
     return EMULATOR
@@ -159,6 +168,100 @@ def test_transcript_records_actions(emu):
     md = emu.transcript(s)
     assert "f.help" in md and "f.ping" in md
     assert md.startswith("# ")
+
+
+# ---------------------------------------------------------------------------
+# EMU-DM: DM baglami (channel_id="dm") — gercek DM davranisi pinli.
+# Kusurlar gizlenmez: DM'de bugun ne oluyorsa test onu sabitler.
+# ---------------------------------------------------------------------------
+def test_dm_channel_in_state(emu):
+    s = emu.create_session("uye", "tr")
+    channels = s.state()["guild"]["channels"]
+    dm = [c for c in channels if c["id"] == "dm"]
+    assert dm == [{"id": "dm", "name": "DM — Kumiho", "topic": "",
+                   "type": "dm", "guild_id": None}]
+    # guild kanallari aynen durur (DM son eleman olarak eklenir)
+    assert [c["name"] for c in channels[:4]] == ["genel", "duyurular", "mod-log", "ticketler"]
+    assert channels[0]["type"] == "text" and channels[0]["guild_id"]
+
+
+def test_dm_help_works_session_alive_and_spam_pinned(emu):
+    s = emu.create_session("uye", "tr")
+    state = _act_dm(s, "f.help")
+    titles = _bot_titles(state)
+    # Gercek DM davranisi: MyHelp, ekonomi komutlari icin ayri ayri
+    # "Sunucu Gerekli" hatasi basar (12 adet — bugunku gercek sayi),
+    # sonra gercek yardim merkezi render edilir. Spam gizlenmez.
+    assert titles.count("❌ Sunucu Gerekli") == 12
+    assert titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
+    # DM turleri dm etiketi tasir
+    assert state["messages"] and all(m.get("channel_id") == "dm"
+                                     for m in state["messages"])
+    # Oturum dusmedi: guild baglaminda devam edilebiliyor
+    state = _act(s, {"type": "message", "content": "f.ping"})
+    assert "Pong" in _bot_titles(state)[-1]
+
+
+def test_dm_ping_and_tur_work(emu):
+    s = emu.create_session("uye", "tr")
+    state = _act_dm(s, "f.ping")
+    assert "Pong" in _bot_titles(state)[-1]
+    state = _act_dm(s, "f.tur")
+    landing = state["messages"][-1]["embeds"][0]
+    assert any(b["id"] == "tur:category:genel" for b in landing["buttons"])
+
+
+def test_dm_guild_only_rank_pinned(emu):
+    # f.rank @commands.guild_only: DM'de gercek kontrol reddi tek hata
+    # embed'i olarak gorunur (stub rank karti DEGIL).
+    s = emu.create_session("uye", "tr")
+    state = _act_dm(s, "f.rank")
+    titles = _bot_titles(state)
+    assert titles == ["❌ İşlem yapılamadı"]
+    assert "rank" not in titles
+
+
+def test_dm_daily_pinned(emu):
+    # f.daily DM: economy cog_check "Sunucu Gerekli" basip reddeder,
+    # ardindan gercek hata handler'i ikinci embed'i basar (2 mesaj).
+    s = emu.create_session("uye", "tr")
+    state = _act_dm(s, "f.daily")
+    assert _bot_titles(state) == ["❌ Sunucu Gerekli", "❌ İşlem yapılamadı"]
+
+
+def test_no_channel_id_guild_behavior_regression(emu):
+    # channel_id yokken: guild davranisi birebir — spam yok, kanal etiketi yok.
+    s = emu.create_session("uye", "tr")
+    state = _act(s, {"type": "message", "content": "f.help"})
+    titles = _bot_titles(state)
+    assert "❌ Sunucu Gerekli" not in titles
+    assert titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
+    assert all("channel_id" not in m for m in state["messages"])
+
+
+def test_unknown_channel_keeps_session(emu):
+    s = emu.create_session("uye", "tr")
+    state = _act(s, {"type": "message", "content": "f.ping",
+                     "channel_id": "yokboyle"})
+    assert [m["content"] for m in state["messages"]] == ["f.ping"]
+    state = _act(s, {"type": "message", "content": "f.ping"})
+    assert "Pong" in _bot_titles(state)[-1]
+
+
+def test_client_act_message_dm_payload(emu):
+    from client import EmuClient
+
+    bodies = []
+
+    def fake_transport(method, url, body, headers):
+        bodies.append(json.loads(body.decode()) if body else None)
+        return 200, json.dumps({"ok": True, "state": {"session_id": "x"}}).encode()
+
+    client = EmuClient(base_url="http://emu.test", transport=fake_transport)
+    client.act_message("emu-1", "f.help")
+    assert bodies[-1] == {"type": "message", "content": "f.help"}
+    client.act_message("emu-1", "f.help", channel_id="dm")
+    assert bodies[-1] == {"type": "message", "content": "f.help", "channel_id": "dm"}
 
 
 def test_http_contract(emu):
