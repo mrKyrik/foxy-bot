@@ -201,6 +201,24 @@ def make_example_server():
     )
 
 
+FAKE_LATENCY_SECONDS = 0.042
+
+
+def pin_fake_latency(bot):
+    """Sahte botun latency'sini sonlu sabitle (Harness v2 notu 5).
+
+    Baglanmamis botta `bot.latency` nan/inf doner; tur demo embed'i bunu
+    "olculemiyor" diye basar. Snapshot subprocess'inde bot sinifina sonlu
+    degerli property takilir (canli bot etkilenmez). Basarisiz olursa
+    sessizce gecilir.
+    """
+    try:
+        type(bot).latency = property(lambda self: FAKE_LATENCY_SECONDS)
+    except Exception:  # pragma: no cover - savunma
+        pass
+    return bot
+
+
 def capture_send(store):
     """ctx.send yerine gecen gonderme yakalayici (store'a kwargs ekler)."""
 
