@@ -1494,7 +1494,7 @@
       "instruction": "Aşağıdaki menüden kanalı seçebilir veya butonlara tıklayarak ilgili logları açıp kapatabilirsiniz.",
       "opt_app_desc": "Form onaylama/reddetme logları",
       "opt_app_label": "Başvuru Log",
-      "opt_invite_desc": "Davet oluşturma/kullanma logları. Üyelerin davetle katılımı buraya yazılır",
+      "opt_invite_desc": "Davet oluşturma/kullanma logları. Üyelerin katılımı (davetli veya davetsiz) buraya yazılır",
       "opt_invite_label": "Davet Log",
       "opt_mod_desc": "Yetkili işlemleri logları",
       "opt_mod_label": "Moderasyon Log",

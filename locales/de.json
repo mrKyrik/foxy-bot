@@ -1093,7 +1093,7 @@
       "instruction": "Wähle einen Kanal aus dem Menü unten oder schalte die Logs mit den Buttons um.",
       "opt_app_desc": "Logs zur Genehmigung/Ablehnung von Formularbewerbungen",
       "opt_app_label": "Bewerbungs-Log",
-      "opt_invite_desc": "Einladungen erstellen/nutzen. Beitritte per Einladung werden hier eingetragen",
+      "opt_invite_desc": "Einladungen erstellen/nutzen. Beitritte (mit oder ohne Einladung) werden hier eingetragen",
       "opt_invite_label": "Einladungs-Log",
       "opt_mod_desc": "Logs zu Mitarbeiteraktionen",
       "opt_mod_label": "Moderations-Log",
