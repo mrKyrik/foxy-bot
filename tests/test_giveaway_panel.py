@@ -284,7 +284,7 @@ class TestConfirmFlow(Base):
         self.assertEqual(len(records), 1)
         rec = records[0]
         # Typed yolla ayni kayit semasi
-        self.assertEqual(set(rec), {"guild_id", "channel_id", "message_id", "end_time", "prize", "winners_count"})
+        self.assertEqual(set(rec), {"guild_id", "channel_id", "message_id", "end_time", "prize", "winners_count", "created_at", "duration_secs"})
         self.assertEqual((rec["guild_id"], rec["channel_id"], rec["prize"]), (111, 999, "Nitro"))
         self.assertIn("Başlatıldı", inter.edited["embed"].title)
         self.assertTrue(all(c.disabled for c in view.children))
@@ -361,7 +361,7 @@ class TestTypedPathUnchanged(Base):
     def test_registry_names_unchanged_and_panel_added(self):
         cog = gw.Giveaways.__new__(gw.Giveaways)
         names = {c.name for c in cog.__cog_commands__}
-        for expected in ("giveaway", "start", "end", "reroll", "list", "giveawaypanel"):
+        for expected in ("giveaway", "start", "edit", "end", "reroll", "list", "giveawaypanel"):
             self.assertIn(expected, names)
         panel = next(c for c in cog.__cog_commands__ if c.name == "giveawaypanel")
         self.assertIn("cekilispanel", panel.aliases)
