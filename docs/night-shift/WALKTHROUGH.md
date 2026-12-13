@@ -3091,21 +3091,21 @@ overall: PASS
 
 ## EMU-CORE (t_bb9c0f52): DC emulator engine - session API with real bot renders
 
-- Oncesi etki: `git merge main` (STATE.md cakismasi iki taraf korunarak cozuldu, f2553ca). Yeni dosyalar yalniz: `docs/night-shift/ux-sim/emu/{__init__,fakes,engine,server}.py`, `tests/test_ux_emulator.py`. Snapshot harness'inin desenleri yeniden kullanildi: `fixtures.make_example_server/FakeDB/pin_fake_latency`, `_CaptureDest`, `MyHelp.command_callback` yolu, `build_error_message` hata render'lari.
-- Motor: sahte token'la `main.bot` + `load_cogs` (login ASLA yok); her session ayri fake sunucu (genel/duyurular/mod-log + ticketler) ve persona uye (kurucu/moderator/uye/mert/bilinmeyen ad). `f.` mesajlari gercek cog callback'lerini surer (help/tur/ping/modpanel/setup/language + arguman cevrimli digerleri); callback cikti uretmezse locale metinli stub embed (`cmd.<name>.help` -> short_doc; uydurma metin yok). Bilinmeyen komut ve uye personasinin ayricalikli komutlari gercek `build_error_message` embed'i basar.
-- Etkilesim: buton/select/modal gercek view callback'lerine FakeInteraction ile dispatch edilir (Select._values doldurulur; UserSelect degerleri test desenindeki `MagicMock(spec=discord.Member)` ile cozunur; modal TextInput degeri `_value` yedegiyle set edilir). Kontrol id'leri deterministik: `help:category|prev|next`, `tur:category:<key>|tur:next|tur:try|tur:back`, `modpanel:<action>`, `modpanel:member_select`, `modconfirm:<action>:confirm|cancel`, `setup:menu`, dil panelinde gercek custom_id'ler (`lang_en`...); rastgele hex custom_id'ler slug:index ile degistirilir. Edit ciktilari tur-oncesi son mesaji hedefler (turdaki eski-panel-oldur edit'i yeni adimi ezmez).
-- Panel kanitlari (canli probe): f.help landing -> help:category secimi sayfa embed'i; f.tur -> tur:category:genel -> tur:next ikinci kategori; f.modpanel (kurucu) -> modpanel:warn -> uye secimi -> ReasonModal -> modal_submit -> `modconfirm:warn:confirm` onay embed'i; f.setup (en) -> setup:menu secimi LogSetupView; f.language -> lang_en tiklama paneli yeni dilde render eder. Moderator persona modpanel adimlarinda gercek yetki-denetimine takilir (urun davranisi; panel akisi kurucu/admin ile surer).
-- Sunucu: stdlib ThreadingHTTPServer 127.0.0.1:8799 (EMU_PORT override); POST /api/session, GET state/transcript (markdown), POST act; canli dogrulandi (health + session + f.help en baslik + transcript), sonra kapatildi.
-- Testler: yeni tests/test_ux_emulator.py 10 test (session sekli, help sayfasi, tur akisi, bilinmeyen komut, yetki, ping, modpanel warn uctan uca, id determinizmi, transcript, HTTP sozlesmesi ephemeral port) 10 passed; tam pytest 1648 passed, 7 skipped, 606 subtests (baz 1638 + 10 yeni, yeni fail YOK). Push/deploy YOK.
+- Prior impact: `git merge main` (STATE.md conflict resolved preserving both sides, f2553ca). New files only: `docs/night-shift/ux-sim/emu/{__init__,fakes,engine,server}.py`, `tests/test_ux_emulator.py`. Snapshot harness patterns reused: `fixtures.make_example_server/FakeDB/pin_fake_latency`, `_CaptureDest`, `MyHelp.command_callback` path, `build_error_message` error renders.
+- Engine: with fake token `main.bot` + `load_cogs` (login NEVER); each session separate fake server (general/announcements/mod-log + tickets) and persona member (founder/moderator/member/mert/unknown name). `f.` messages drive real cog callbacks (help/tur/ping/modpanel/setup/language + others with argument conversion); if callback produces no output stub embed with locale text (`cmd.<name>.help` -> short_doc; no invented text). Unknown command and privileged persona's privileged commands print real `build_error_message` embed.
+- Interaction: button/select/modal dispatched to real view callbacks with FakeInteraction (Select._values filled; UserSelect values resolved with `MagicMock(spec=discord.Member)` pattern from test; modal TextInput value set with `_value` fallback). Control ids deterministic: `help:category|prev|next`, `tur:category:<key>|tur:next|tur:try|tur:back`, `modpanel:<action>`, `modpanel:member_select`, `modconfirm:<action>:confirm|cancel`, `setup:menu`, real custom_ids in language panel (`lang_en`...); random hex custom_ids replaced with slug:index. Edit outputs target last message before tour (old-panel-killing edit in tour does not overwrite new step).
+- Panel evidence (live probe): f.help landing -> help:category selection page embed; f.tur -> tur:category:genel -> tur:next second category; f.modpanel (founder) -> modpanel:warn -> member selection -> ReasonModal -> modal_submit -> `modconfirm:warn:confirm` confirmation embed; f.setup (en) -> setup:menu selection LogSetupView; f.language -> lang_en click panel renders in new language. Moderator persona hits real permission check in modpanel steps (product behavior; panel flow continues with founder/admin).
+- Server: stdlib ThreadingHTTPServer 127.0.0.1:8799 (EMU_PORT override); POST /api/session, GET state/transcript (markdown), POST act; verified live (health + session + f.help en heading + transcript), then closed.
+- Tests: new tests/test_ux_emulator.py 10 tests (session shape, help page, tour flow, unknown command, permission, ping, modpanel warn end-to-end, id determinism, transcript, HTTP contract ephemeral port) 10 passed; full pytest 1648 passed, 7 skipped, 606 subtests (base 1638 + 10 new, NO new fail). NO push/deploy.
 
-## EN-DOC-T1 (t_b64fb206) — developer-guide/*.md TR->EN cevirisi
+## EN-DOC-T1 (t_b64fb206) — developer-guide/*.md TR->EN translation
 
-- git merge main: STATE.md cakismasi iki taraf korunarak cozuldu (merge commit 3186f38).
-- 6 dosya govde metni Ingilizce'ye cevrildi (bot-cekirdek 829->828, isletme 566, komutlar 3396, veri-katmani 444, web-api 907->903, web-panel 998 satir). Kod bloklari HEAD'e karsi byte-identical (fence sayilari: 5/6/8/1/6/1), inline code/komut/yol/URL/tablo yapisi/ozel isimler korundu; alinti icindeki kullanici-yuzeyi metinleri orijinal kaldi.
-- Dogrulama scripti: goreceli linkler hedef dosyalara cozuluyor (bad links: none; komutlar.md'deki tek kirik same-page anchor #1-mimari-ozet -> #1-architecture-summary olarak duzeltildi).
-- Kalan TR-karakterli [cgiösü...] satirlar (gerekce: fences icinde diagram/bash yorumlari, inline-code icinde tanimlayici/placeholder/ornek girdi, veya tirnak icinde kullanici-yuzeyi/bot-cikti metni; govde prosasinda kalinti yok — kod/tirnak disi supheli satirlar asagida):
+- git merge main: STATE.md conflict resolved keeping both sides (merge commit 3186f38).
+- 6 files body text translated to English (bot-cekirdek 829->828, isletme 566, komutlar 3396, veri-katmani 444, web-api 907->903, web-panel 998 lines). Code blocks byte-identical vs HEAD (fence counts: 5/6/8/1/6/1), inline code/commands/paths/URLs/table structure/proper names preserved; user-surface texts inside quotes kept in original language.
+- Verification script: relative links resolve to target files (bad links: none; the only broken same-page anchor in komutlar.md, #1-mimari-ozet, fixed to #1-architecture-summary).
+- Remaining lines with Turkish diacritic characters (justification: inside fences diagram/bash comments, inside inline code identifiers/placeholders/example inputs, or inside quotes user-surface/bot-output text; no residue in body prose — lines outside code/quotes suspected are below):
 
-### bot-cekirdek.md: 37 satir
+### bot-cekirdek.md: 37 lines
 
 - L7: Line references (`dosya:satır`) refer to the current state in this worktree; they may
 - L37: main.py                         süreç, bot örneği, help, hata hattı, cog yükleyici
@@ -3145,7 +3145,7 @@ overall: PASS
 - L605: | `on_invite_delete(invite)` (`:46-47`) | Listener | `Invite` → `None` | Refreshes cache; **again logs the `invite_create` event** (`:51`) | **Bug:** the deletion is logged as "Davet Oluşturuldu"; same 7-argument mismatc
 - L784: | 1 | Argument mismatch in invite log calls (7 arguments vs the 6-parameter signature) + the delete event logged as "oluşturuldu" | `Events/invites.py:44,51`; signature `core/database.py:423-430` | `on_invite_create`/`on
 
-### isletme.md: 14 satir
+### isletme.md: 14 lines
 
 - L51: Discord kullanıcı mesajı (f. prefix)
 - L53:   ├─► main.py:769 on_message ──► bot_bans SQL kontrolü (fail-open, bkz §14)
@@ -3162,7 +3162,7 @@ overall: PASS
 - L109: pip install -r requirements-dev.txt                  # yalnızca test için, STATE.md:69
 - L127: cd web/landing   && npm ci && npm run dev     # landing (oxlint kullanır, eslint değil)
 
-### komutlar.md: 218 satir
+### komutlar.md: 218 lines
 
 - L5: > Scope: all cogs under `Commands/` — primary (`economy`, `leveling`, `fun`, `nsfw`, `utils`, `owner`, `role_sync`, `automod`, `tickets`, `forms`, `private_voice`, `giveaways`, `suggestions`, `forums`) and the `Commands/
 - L9: - **Loading:** In `main.py` in `load_cogs()`, every `BASE_DIR / "Commands"` file under `_` that does not start with `.py` is loaded first as a `Commands.<modül>` extension; `moderation` is skipped because of a legacy con
@@ -3383,12 +3383,12 @@ overall: PASS
 - L3321:   6. Result message: `msg.edit(content="✅ Başarıyla **{member_count}** üyede toplam **{role_count}** rol senkronize edildi. (Web UI barları oluşturuldu.)")` (`Commands/role_sync.py:67`).
 - L3395: - While writing, the parts were produced separately and passed a full-coverage audit: all `*.py:<satır>` references in the parts (3.720 unique references) were resolved in terms of file/line range, no broken references w
 
-### veri-katmani.md: 2 satir
+### veri-katmani.md: 2 lines
 
 - L5: **Method:** This document was written by reading code only; every claim has been verified with a `dosya:satır` reference. No code was changed (only this `.md` was added). Column lists were derived from `INSERT` / `UPDATE
 - L250: 1. **LIMIT → FETCH FIRST** (275-282): `LIMIT <sayı>` → `FETCH FIRST <sayı> ROWS ONLY`; `LIMIT ?` → `FETCH FIRST ? ROWS ONLY`.
 
-### web-api.md: 37 satir
+### web-api.md: 37 lines
 
 - L8: worktree directly. Every section has `dosya:satır` references; line
 - L62:   └─ verify_token          (:290-298)  access JWT doğrular, payload döner
@@ -3428,7 +3428,7 @@ overall: PASS
 - L686:     → token doğrula + tüket (:2156-2174) → dosya/magic-boyut kontrolleri
 - L687:     → Pillow ile 900x250 işle → foxy-bg/{user_id}.png kaydet (:2211-2214)
 
-### web-panel.md: 33 satir
+### web-panel.md: 33 lines
 
 - L45: Kimlik doğrulama:
 - L48:   -> discord.com/api/oauth2/authorize (scope=identify guilds, S256) -> tarayıcı yönlendirmesi
@@ -3464,51 +3464,51 @@ overall: PASS
 - L602: `@kullanıcı-{id[0:4]}` (`:40-42`). Context: `GuildContext.channelMap/roleMap` (`:5-7`).
 - L661: | `channelDisplayLabel(channel, {hashPrefix})` (`:19-24`) | if no name (or name==id) → "Bilinmeyen Kanal"; deleted+named → `Silinmiş kanal (<ad>)`; active → name or `# ad` |
 
-Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2811,L3270 (curly-quote/docstring alintilari), web-api L73-74,L165-166,L170,L356,L531 (cok satirli tirnakli hata metinleri), web-panel L181,L343 (inline-code icinde literal) — tamami alinti/literal gerekceli.
+- Suspect (outside code/quotes) TR lines: komutlar L2253,L2332,L2365,L2458,L2586,L2811,L3270 (curly-quote/docstring excerpts), web-api L73-74,L165-166,L170,L356,L531 (multi-line quoted error texts), web-panel L181,L343 (literals inside inline code) — all justified as excerpts/literals.
 
 
-- Tam pytest -q: 1681 passed, 7 skipped, 0 failed (docs-only, yeni fail yok).
-## EN-DOC-T2 (t_20c0d594): night-shift raporlari md cevirileri (STATE/WALKTHROUGH HARIC)
-- 13:50 Ilk adim: `git merge main` (yerel main 8596405) -> STATE.md tek bolge cakismasi (HEAD 13:3x satiri vs main 18:19..EMU-DM bloklari), isaretciler kaldirilarak iki taraf korunarak cozuldu; merge commit 289ec67. Push yok.
-- Kapsam (`git ls-files 'docs/night-shift/**/*.md' 'docs/night-shift/*.md'` = 67 dosya uzerinden filtrelendi; **globgeni 53'e duser, ust seviye dosyalari icin ikinci kalip gerekli**): ust seviye docs/night-shift/*.md (STATE/WALKTHROUGH haric, 12) + slash-grouping/*.md (7) + i18n-research/*.md (6) + ux-sim/*.md yalniz PERSONAS/RUBRIC/EVALUATION*/SCENARIOS*/LOOP (9) = toplam 34 dosya. HARIC: STATE.md, WALKTHROUGH.md, ux-sim/DASHBOARD-I18N-PLAN.md, ux-sim/SURFACE-{tr,en,de}.md (snapshot uretimi - yuzey metni, ceviri testleri bozar), ux-sim/persona-p*-report*.md (25, kosan persona raporlari), ux-sim/emu/{README,walkthrough}.md, ux-sim/emu-runs/.
-- Kapsam listesi (TR-satirli olcum oncesi): docs/night-shift/WALLET-ROTATE.md, WEB_SESSIONS_DESIGN.md, analysis-2026-12-11.md, bare-except-webapi-2026-12-11.md, bot-deploy-2026-12-11.md, dashboard-audit-2026-12-11.md, deleted-channel-name-2026-12-11.md, discord-ux-2026-12-11.md, mod-panel-ux-2026-12-11.md, rank-panel-ux-2026-12-11.md, slash-ticket-form-2026-12-11.md, ux-d-inventory-2026-12-11.md, i18n-research/{01-mimari,02-prefix-ingilizce,03-ux-dil-secimi,04-admin-sunucu-dili,05-goc-plani,ROADMAP}.md, slash-grouping/{INDEX,ekonomi-giveaway,fun-nsfw-utils,leveling-ses,moderasyon-automod,owner-setup-rol,ticket-form-forum-oneri}.md, ux-sim/{PERSONAS,RUBRIC,LOOP,EVALUATION,EVALUATION-R2,EVALUATION-R3,EVALUATION-R4,EVALUATION-R5,SCENARIOS-25}.md.
-- Ceviri kurallari: kod bloklari/komutlar/yollar/tanimlayicilar/URL'ler/tablo sutunlari/markdown yapisi aynen; alinti icindeki kullanici-yuzeyi metinleri (bot embed vb.) orijinal dilde; ozel isimler (Kumiho, foxy-bot.duckdns.org, kanal/rol ornek adlari) kalir; baslik cevrilirse sayfa-ici anchor'lar guncellenir; dosya adlari degismez.
+- Full pytest -q: 1681 passed, 7 skipped, 0 failed (docs-only, no new failures).
+## EN-DOC-T2 (t_20c0d594): night-shift reports md translations (STATE/WALKTHROUGH EXCLUDED)
+- 13:50 First step: `git merge main` (local main 8596405) -> STATE.md single-region conflict (HEAD 13:3x line vs main 18:19..EMU-DM blocks), resolved keeping both sides with markers removed; merge commit 289ec67. No push.
+- Scope (filtered over `git ls-files 'docs/night-shift/**/*.md' 'docs/night-shift/*.md'` = 67 files; **the glob alone drops to 53, a second pattern is needed for top-level files**): top-level docs/night-shift/*.md (excluding STATE/WALKTHROUGH, 12) + slash-grouping/*.md (7) + i18n-research/*.md (6) + ux-sim/*.md only PERSONAS/RUBRIC/EVALUATION*/SCENARIOS*/LOOP (9) = 34 files total. EXCLUDED: STATE.md, WALKTHROUGH.md, ux-sim/DASHBOARD-I18N-PLAN.md, ux-sim/SURFACE-{tr,en,de}.md (snapshot generation - surface text, translation would break tests), ux-sim/persona-p*-report*.md (25 running persona reports), ux-sim/emu/{README,walkthrough}.md, ux-sim/emu-runs/.
+- Scope list (before measuring TR-bearing lines): docs/night-shift/WALLET-ROTATE.md, WEB_SESSIONS_DESIGN.md, analysis-2026-12-11.md, bare-except-webapi-2026-12-11.md, bot-deploy-2026-12-11.md, dashboard-audit-2026-12-11.md, deleted-channel-name-2026-12-11.md, discord-ux-2026-12-11.md, mod-panel-ux-2026-12-11.md, rank-panel-ux-2026-12-11.md, slash-ticket-form-2026-12-11.md, ux-d-inventory-2026-12-11.md, i18n-research/{01-mimari,02-prefix-ingilizce,03-ux-dil-secimi,04-admin-sunucu-dili,05-goc-plani,ROADMAP}.md, slash-grouping/{INDEX,ekonomi-giveaway,fun-nsfw-utils,leveling-ses,moderasyon-automod,owner-setup-rol,ticket-form-forum-oneri}.md, ux-sim/{PERSONAS,RUBRIC,LOOP,EVALUATION,EVALUATION-R2,EVALUATION-R3,EVALUATION-R4,EVALUATION-R5,SCENARIOS-25}.md.
+- Translation rules: code blocks/commands/paths/identifiers/URLs/table columns/markdown structure unchanged; user-surface texts inside quotes (bot embeds etc.) in original language; proper names (Kumiho, foxy-bot.duckdns.org, example channel/role names) stay; if a heading is translated, in-page anchors are updated; file names do not change.
 
-- 13:5x Ceviri: 34 dosya yerinde Ingilizceye cevrildi (12 ust seviye rapor + 7 slash-grouping + 6 i18n-research + 9 ux-sim PERSONAS/RUBRIC/LOOP/EVALUATION*/SCENARIOS-25). Duzey notu: bazi dosyalarda paragraf devam satirlari tek satirda birlestirildi (mod-panel 135->92, RUBRIC 100->75, PERSONAS 220->210 satir; bos satir/paragraf sayisi korundu, baslik/tablo/fence sayilari scriptle birebir dogrulandi - asagida). Inline-code sapmalari (bilincli kozmetik): cumle parcasi iceren eski backtick span'leri duzyazi olarak cevrildi (02-prefix 2, ekonomi-giveaway 1, fun-nsfw-utils 1 span); analysis'deki eski `("./Events")` yazim hatasi duzeltildi; EVALUATION.md'de 210 adet gereksiz `\"` kacisi temizlendi; PERSONAS basliklarindaki persona adlari Ingilizce (tablolardaki P1 Acemi Uye vb. adlandirmalar ozel isim olarak korundu).
-- Dogrulama scripti (parent, HEAD karsilastirmali): 34/34 dosyada fenced kod bloklari birebir ayni (ticket-form fence'indeki `(mevcut)`->`(current)` cevrilmis halleri geri alindi; 03-ux C2 bolumundeki fence kapanisi `> ``` ` ozgun bicimine geri cekildi), baslik sayilari birebir, tablo satir sayilari ve satir-basi pipe sayilari birebir (EVALUATION-R4 E4-3 satirina eklenmis fazladan sondaki pipe geri alindi - eski satir kesik haliyle korundu). Link kontrolu: kapsamdaki 34 dosyada markdown linki/anchor/href/reference-tanimi toplam 0 (HEAD'de de 0) - goreli link ve sayfa-ici anchor bulunmadigindan cozulecek hedef yok, anchor guncellemesi gerekmiyor.
-- Kalan TR-karakterli [çğıöşüÇĞİÖŞÜ] satir listesi (script ciktisi, gerekcelerle; toplam 315 satir: fence-code = kod blogu icerigi aynen, inline-code = backtick icerigi/tanimlayici/komut adi, quote = alintilanan bot/UI/locale metni orijinal dilde, labels/names/charset override ile elle siniflandi):
-- `docs/night-shift/WALLET-ROTATE.md` (0 satir):
-- `docs/night-shift/WEB_SESSIONS_DESIGN.md` (5 satir):
+- 13:5x Translation: 34 files translated to English in place (12 top-level reports + 7 slash-grouping + 6 i18n-research + 9 ux-sim PERSONAS/RUBRIC/LOOP/EVALUATION*/SCENARIOS-25). Level note: in some files paragraph continuation lines were merged into a single line (mod-panel 135->92, RUBRIC 100->75, PERSONAS 220->210 lines; blank-line/paragraph counts preserved, heading/table/fence counts script-verified identical - below). Inline-code deviations (deliberate cosmetic): old backtick spans containing sentence fragments were translated as plain prose (02-prefix 2, ekonomi-giveaway 1, fun-nsfw-utils 1 span); the old `("./Events")` typo in analysis was fixed; in EVALUATION.md 210 unnecessary `\"` escapes were cleaned; persona names in PERSONAS headings are English (names such as P1 Acemi Uye in tables kept as proper names).
+- Verification script (parent, vs HEAD): in 34/34 files fenced code blocks identical (translated `(mevcut)`->`(current)` inside ticket-form fence reverted; fence closure in 03-ux C2 section restored to original `> ``` ` form), heading counts identical, table row counts and leading-pipe counts identical (extra trailing pipe added to EVALUATION-R4 E4-3 line reverted - the old truncated form preserved). Link check: markdown links/anchors/href/reference definitions total 0 in the 34 in-scope files (0 in HEAD too) - with no relative links or in-page anchors there is no target to resolve and no anchor update needed.
+- Remaining lines with Turkish diacritic characters (script output, with justifications; 315 lines total: fence-code = code-block content unchanged, inline-code = backtick content/identifier/command name, quote = quoted bot/UI/locale text in original language, labels/names/charset classified manually with override):
+- `docs/night-shift/WALLET-ROTATE.md` (0 lines):
+- `docs/night-shift/WEB_SESSIONS_DESIGN.md` (5 lines):
   - L33 [fence-code] sid               VARCHAR2(64)  NOT NULL,           -- uuid4 hex (32); JWT'deki sid ile aynı değer
   - L35 [fence-code] access_token_enc  VARCHAR2(1024) NOT NULL,          -- AES-256-GCM, base64(nonce||ct||tag), sürüm prefix'li
   - L36 [fence-code] refresh_token_enc VARCHAR2(1024),                    -- aynı biçimde; Discord refresh tokeni
   - L37 [fence-code] access_expires_at TIMESTAMP     NOT NULL,           -- callback/refresh cevabındaki expires_in'den
   - L38 [fence-code] expires_at        TIMESTAMP     NOT NULL,           -- refresh JWT exp'i ile aynı (7 gün)
-- `docs/night-shift/analysis-2026-12-11.md` (1 satir):
+- `docs/night-shift/analysis-2026-12-11.md` (1 line):
   - L43 [inline-code] - **Impact:** Since the block is a single `try`, the error occurs at `CREATE`; `DELETE FROM bot_commands_registry` and the entire 
-- `docs/night-shift/bare-except-webapi-2026-12-11.md` (1 satir):
+- `docs/night-shift/bare-except-webapi-2026-12-11.md` (1 line):
   - L28 [quote] "başarıyla silindi"; the row remains in the DB. If desired, returning `{"error": ...}` on error
-- `docs/night-shift/bot-deploy-2026-12-11.md` (5 satir):
+- `docs/night-shift/bot-deploy-2026-12-11.md` (5 lines):
   - L9 [quote] - `f.rankpanel` → "Komut bulunamadı"
   - L10 [quote] - `f.history` → "Komut bulunamadı"
   - L81 [quote] | Bot startup log | "Oracle Autonomous DB bağlantı havuzu başarıyla oluşturuldu!" → "Bot hazır: foxy" → "Sunucu sayısı: 2" → "Web 
   - L84 [quote: backtick-quote bot log line] The bot log has a single ERROR at startup: `[Commands.private_voice] Boş oda temizliği sırasında hata:
   - L104 [fence-code] git checkout -- Commands/administration/moderation.py   # içerik main'de zaten var
-- `docs/night-shift/dashboard-audit-2026-12-11.md` (5 satir):
+- `docs/night-shift/dashboard-audit-2026-12-11.md` (5 lines):
   - L14 [quote] 2. **"Form Yönetimine Git" dead button.** `SettingsPage.jsx:752` goes to `/dashboard/forms`;
   - L23 [quote] 5. **Stuck on "yükleniyor".** `SettingsPage.jsx:184-186` after `setLoading(true)`:
   - L41 [quote] `FormManagementPage.jsx:50` fetch error falls into the "Henüz Form Yok" empty state;
   - L42 [quote] `OverviewPage` on fetch error `stats=null` → endless "Defter açılıyor…".
   - L72 [quote] purple gradient, blur-20px glass) — the whole DESIGN "Yapılmayacaklar" list.
-- `docs/night-shift/deleted-channel-name-2026-12-11.md` (0 satir):
-- `docs/night-shift/discord-ux-2026-12-11.md` (6 satir):
+- `docs/night-shift/deleted-channel-name-2026-12-11.md` (0 lines):
+- `docs/night-shift/discord-ux-2026-12-11.md` (6 lines):
   - L52 [quote] - **Status: Remaining work** (together with finding 4). Suggested pattern: in `on_timeout`, edit the message to say "süre doldu, `
   - L64 [inline-code] - **Status: Remaining work.** Suggestion: add a `**Log Kanalı:** <#...>` line to the embed in the callback and call `edit_original
   - L91 [quote] - **impact: low** — `LimitModal` on 429 said "isimler en fazla 10 dakikada 2 kez değiştirilebilir" (this is the rename limit; unre
   - L95 [quote] - **impact: low** — `permissions.py` success messages are public, errors ephemeral (the reverse would be consistent); no range val
   - L120 [quote] 1. **Opening a ticket:** Press the button on the panel → reason modal → send. Now the "düşünüyor" state is visible as soon as the 
   - L122 [quote] 3. **Private voice room:** "Odayı Zorla Sil" on the panel → first a brief "düşünüyor" state, then the ephemeral result. "Ses Kalit
-- `docs/night-shift/i18n-research/01-mimari.md` (39 satir):
+- `docs/night-shift/i18n-research/01-mimari.md` (39 lines):
   - L30 [quote: Turkish charset listed as data] - Reply texts are hardcoded Turkish string literals everywhere: **~1856 lines** containing Turkish characters (çğıöşü…) in `Comman
   - L36 [inline-code] | Prefix error handler | `main.py:745` `_handle_command_error` (~10 branches) | All hardcoded TR: `"❌ Komut bulunamadı!"`, `f"❌ Ek
   - L37 [inline-code] | Slash error handler | `main.py:826` `on_app_command_error` | `"❌ Bu komutu kullanmak için yetkiniz yok."`, general error message
@@ -3548,14 +3548,14 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L308 [quote] - Parameterless call: also shows the source of the preference ("Türkçe (seçiminiz)" / "Türkçe (Discord istemci dilinizden alındı)"
   - L326 [fence-code] # name bağlamında: komut adları EN kalır -> string.message'ı aynen dön
   - L327 [fence-code] # description/parameter bağlamında: locales/{locale}.json'dan anahtar -> metin
-- `docs/night-shift/i18n-research/02-prefix-ingilizce.md` (6 satir):
+- `docs/night-shift/i18n-research/02-prefix-ingilizce.md` (6 lines):
   - L31 [inline-code] Turkish classification was done manually with a dictionary (the `ğüşöçıİ` character alone is not enough: false positives such as `
   - L70 [inline-code] `command-disable/enable` preserves the hyphenated structure and alphabetical neighbourhood of the `komut-kapat/aç` pair.
   - L102 [names: TR command names (identifiers)] | yetki/panel-yetki/komut-kapat-aç | none (`permissions.py` is entirely slash) | TR names | slash-only |
   - L106 [names: TR command name (identifier)] | suggest gönder | `f.suggest gonder` | `/suggest gonder` | full, subcommand name TR |
   - L194 [quote] a one-time ephemeral hint: "Bu komutun yeni adı: `f.room-setup`" (1 per session).
   - L215 [inline-code] (`yetki`, `form oluştur`, `oda kurulum`). The causal harm concentrates here; mitigation: prefix
-- `docs/night-shift/i18n-research/03-ux-dil-secimi.md` (48 satir):
+- `docs/night-shift/i18n-research/03-ux-dil-secimi.md` (48 lines):
   - L24 [quote] (`docs/slash-migration/SUPERVISOR.md` P2-8: "Yerelleştirme (locale) yok").
   - L48 [fence-code] çözümlenen dil =
   - L49 [fence-code] 1. kullanıcı tercihi (kayıtlı, source='user' — /language veya turdan)
@@ -3604,7 +3604,7 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L357 [quote] bakiyeni görürsün."
   - L361 [quote] "`f.balance` mı demek istediniz?" — this message is also in the user's language.
   - L370 [quote] | Mixed TR/EN history (`/komut-kapat` era) | While migration cards convert names to English, help texts are updated at the same ti
-- `docs/night-shift/i18n-research/04-admin-sunucu-dili.md` (8 satir):
+- `docs/night-shift/i18n-research/04-admin-sunucu-dili.md` (8 lines):
   - L23 [quote] | Reset behavior | The "Fabrika Ayarları" row **deletes**: `DELETE FROM log_settings` + `db_log_settings` | `Commands/administrati
   - L38 [quote] - Two-option `Select`: 🇬🇧 English / 🇹🇷 Türkçe; underneath an "Aktif dil: …" row (the `**Aktif Kanal:**` pattern in the existing `L
   - L39 [quote] - Callback: `defer` → `INSERT OR IGNORE INTO guild_settings` → `UPDATE language` → confirmation embed **in the new language** (the
@@ -3613,14 +3613,14 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L165 [quote] > Bot artık **[Sunucu dili]** ile konuşacak; komut adları aynı kaldı, `/language` ile kendi dilinizi ayrıca seçebilirsiniz.
   - L178 [quote] One-line note proposal for the language confirmation embed in the panel: *"Mevcut kanallar ve kaydedilmiş metinler olduğu gibi kal
   - L199 [quote] - Log "Fabrika Ayarları" does **not** delete the language (separate table = natural immunity). This is a feature: even if the admi
-- `docs/night-shift/i18n-research/05-goc-plani.md` (4 satir):
+- `docs/night-shift/i18n-research/05-goc-plani.md` (4 lines):
   - L20 [quote: charset definition (ğüşöçıİ)] | `trD` | **Distinct** strings containing Turkish characters (ğüşöçıİ) | Existing Turkish text load |
   - L42 [inline-code] | `Commands/administration/db_settings.py` | 322 | 215 | 68 | 62 | 71 | 2 | 0 | Short status texts such as the "`🟢 Açık`/`🔴 Kapalı
   - L46 [inline-code] | `Commands/automod.py` | 437 | 198 | 42 | 47 | 67 | 4 | 0 | `Choice(name="Aç"/"Kapat")`. |
   - L78 [inline-code] - Cog category names (`category = "Eğlence ve Araçlar"` etc.) appear in the help panel → they must be catalog keys; `main.py:687` 
-- `docs/night-shift/i18n-research/ROADMAP.md` (1 satir):
+- `docs/night-shift/i18n-research/ROADMAP.md` (1 line):
   - L25 [quote] 1. **On first slash contact:** a one-click ephemeral suggestion after the reply for a user with no preference ("Discord dilin Türk
-- `docs/night-shift/mod-panel-ux-2026-12-11.md` (7 satir):
+- `docs/night-shift/mod-panel-ux-2026-12-11.md` (7 lines):
   - L45 [labels: Onayla/Vazgec button labels] - **`ModConfirmView`** (new) — single confirmation view: ✅ Onayla / ❌ Vazgeç, `timeout=120`. It cannot be used by anyone other tha
   - L46 [quote] - **`PurgeModal`** — `defer()` is the first line; the count is validated with `parse_purge_amount` (1–500); it no longer deletes d
   - L72 [labels: Vazgec button label] 4. The confirmation button runs purge exactly once; Vazgeç never runs it.
@@ -3628,7 +3628,7 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L85 [quote] 3. The admin types `50` and submits → the bot re-checks permission and shows **confirmation**: *"Bu kanaldan 50 mesaj toplu siline
   - L86 [labels: Onayla/Vazgec button labels] 4. Onayla → deletion is performed via the same path as `f.purge 50`, and the result and mod log are written as usual. Vazgeç → not
   - L92 [inline-code] No push, deploy, SSH, `.env` or DB schema changes were made. Text commands (`f.kick @üye sebep` etc.) continue to work backward co
-- `docs/night-shift/rank-panel-ux-2026-12-11.md` (11 satir):
+- `docs/night-shift/rank-panel-ux-2026-12-11.md` (11 lines):
   - L11 [inline-code] | `rank[@üye]` | 461 | `kumiho_check("public")`, 5s cd | Pillow rank card; embed fallback if absent (490-498) |
   - L20 [inline-code] | `level add @üye <miktar>` | 888 | `administrator` | Manual XP addition (with level overflow) |
   - L21 [inline-code] | `level remove @üye <miktar>` | 913 | `administrator` | Manual XP removal (lowers level when negative, 0 floor) |
@@ -3640,12 +3640,12 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L65 [quote] - "Rank Kartım": ephemeral rank-card PNG (XP embed if Pillow is absent).
   - L67 [quote] - "Renk Değiştir": modal → HEX is asked, invalid → error, valid → applied immediately. "Arkaplan Yükle": the same 15-minute single
   - L68 [quote] - (Admin) "Rol Ödülü Ekle": modal (level + role) → confirmation embed → if ✅ is written the reward is saved and the cache refreshe
-- `docs/night-shift/slash-grouping/INDEX.md` (0 satir):
-- `docs/night-shift/slash-grouping/ekonomi-giveaway.md` (1 satir):
+- `docs/night-shift/slash-grouping/INDEX.md` (0 lines):
+- `docs/night-shift/slash-grouping/ekonomi-giveaway.md` (1 line):
   - L11 [quote] record: "Global slash sync tamamlandı: 100 komut", "Guild slash sync …
-- `docs/night-shift/slash-grouping/fun-nsfw-utils.md` (1 satir):
+- `docs/night-shift/slash-grouping/fun-nsfw-utils.md` (1 line):
   - L110 [quote] | `howgay, howaustic, iq, love` | MEDIUM | "Ölçer" family; all are joke measurements with a `uye` parameter (a second member in lo
-- `docs/night-shift/slash-grouping/leveling-ses.md` (18 satir):
+- `docs/night-shift/slash-grouping/leveling-ses.md` (18 lines):
   - L29 [inline-code] | 1 | `/rank [üye]` | `rank` | hybrid_command | `public` | 1/5s user | 751 |
   - L68 [labels: panel button labels] - Owner panel — **9 actions**: Kilitle, Gizle, İsim Değiştir (modal),
   - L69 [labels: panel button labels] Kişi Limiti (modal), Ses Kalitesi, Üye Çıkar (select), Odayı Devret
@@ -3664,19 +3664,19 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L168 [labels: XP Ekle/XP Cikar button labels (table)] | ⚡ XP Ekle / ➖ XP Çıkar (admin) | `/level add` / `/level remove` | MEDIUM |
   - L191 [inline-code] The member enters the command, fills the `üye` parameter (empty = self), and the card is printed.
   - L217 [labels: Kaydet/Hizli/Sifirla button labels] idempotent; the panel's Kaydet/Hızlı/Sıfırla flow is good for bulk setup but
-- `docs/night-shift/slash-grouping/moderasyon-automod.md` (5 satir):
+- `docs/night-shift/slash-grouping/moderasyon-automod.md` (5 lines):
   - L69 [labels: Ac/Kapat choice labels] | `automod antilink` | 295 | leaf | `action` Aç/Kapat choice |
   - L70 [labels: Ac/Kapat choice labels] | `automod antispam` | 308 | leaf | `action` Aç/Kapat choice |
   - L71 [labels: Ac/Kapat choice labels] | `automod antiprofanity` | 321 | leaf | `action` Aç/Kapat choice |
   - L72 [labels: Ac/Kapat choice labels] | `automod antizalgo` | 334 | leaf | `action` Aç/Kapat choice |
   - L77 [quote] So the "automod aç/kapa en az 5" in the card text: **4 toggle leaves + whitelist add/remove = 6 leaves**,
-- `docs/night-shift/slash-grouping/owner-setup-rol.md` (5 satir):
+- `docs/night-shift/slash-grouping/owner-setup-rol.md` (5 lines):
   - L52 [quote] "Bu modül (app) henüz yüklenmedi!" (the `else` branch). The Application setup panel is currently inaccessible.
   - L67 [quote] the level/form/forum/giveaway "Detaylı Ayarlar" options directly redirect to the "Web Dashboard" embed
   - L111 [fence-code] /sync   (olduğu gibi üst düzey kalır — bkz. §4)
   - L116 [fence-code] /help   (REVİZE: mevcut MyHelp paneline bağlı slash; f.help prefix kalır)        ← help (+1 slot)
   - L117 [fence-code] /tur    (mevcut HelpTourView paneline bağlı slash; f.tur prefix kalır)           ← tur (+1 slot)
-- `docs/night-shift/slash-grouping/ticket-form-forum-oneri.md` (7 satir):
+- `docs/night-shift/slash-grouping/ticket-form-forum-oneri.md` (7 lines):
   - L47 [inline-code] | 3 | `/ticket add` | `f.ticket add <@üye>` | owner + in-handler owner/team check | none | `member` (native member picker) |
   - L48 [inline-code] | 4 | `/ticket remove` | `f.ticket remove <@üye>` | owner + in-handler owner/team check | none | `member` |
   - L55 [inline-code] | 11 | `/forum mesaj` | `f.forum mesaj <#forum> "başlık" <içerik>` | owner | none | `forum` picker + `baslik` + `icerik` |
@@ -3684,11 +3684,11 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L135 [fence-code] /form sil          ← /form_sil taşındı
   - L136 [fence-code] /form mesaj        ← /form_mesaji_gonder taşındı (isim kısaltması)
   - L191 [quote] | `/ticket` | Parameterless `/ticket` opens the `TicketSetupView` panel (category/log/role selects + quick setup + send-panel butt
-- `docs/night-shift/slash-ticket-form-2026-12-11.md` (1 satir):
+- `docs/night-shift/slash-ticket-form-2026-12-11.md` (1 line):
   - L46 [inline-code] are opened in the form `001-kullanıcı`, the command never worked.
-- `docs/night-shift/ux-d-inventory-2026-12-11.md` (1 satir):
+- `docs/night-shift/ux-d-inventory-2026-12-11.md` (1 line):
   - L47 [inline-code] - Missing `ticket add/remove <üye>` → **Add/Remove buttons on TicketCloseView → UserSelect → confirmation**.
-- `docs/night-shift/ux-sim/EVALUATION-R2.md` (29 satir):
+- `docs/night-shift/ux-sim/EVALUATION-R2.md` (29 lines):
   - L24 [quote] - `cmd.*.help` keys: TR=EN=DE parity complete at **143 each**. Despite this, the "**Açıklama yok.**" line
   - L28 [quote] - Result fixtures: "**Örnek sonuç (statik fixture)**" on **372** lines in SURFACE-tr;
   - L29 [quote] the generic moderation template ("`{cmd}` işlemi uygulandı ve #mod-log kanalına
@@ -3718,7 +3718,7 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L170 [quote] If a template stays, its text should be neutral ("{cmd} çalıştırıldı; sonuç gösterildi" —
   - L182 [quote] `<form_turu>` choice names) and a "(boş → panel/kullanım)" note should be attachable
   - L194 [quote] (after the merge, `SURFACE-tr.md`: "Açıklama yok." 78, fixtures 372).
-- `docs/night-shift/ux-sim/EVALUATION-R3.md` (24 satir):
+- `docs/night-shift/ux-sim/EVALUATION-R3.md` (24 lines):
   - L29 [quote] - In SURFACE-tr/en, "Açıklama yok."/"No description." = **0** (F1-R2 confirmation).
   - L30 [quote] - The "işlemi uygulandı ve #mod-log kanalına kaydedildi" template = **0** (E2-7 gone);
   - L31 [quote] instead the neutral "`{cmd}` çalıştırıldı; sonuç gösterildi" = 82 (tr) / 83 (en).
@@ -3743,7 +3743,7 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L142 [names: persona name P1 Acemi Uye] | P1 Acemi Üye | 8/14 | 9/14 | **12/14** | Repeat: P1-1/3/7 Completed; the remaining partial = E3-12 (C) + E3-9 (A3) |
   - L144 [names: persona name P3 Moderator] | P3 Moderatör | 8/14 | 9/14 | **13/14** | Repeat set 4/10→5/10→9/10; the only partial P3-7 = E3-11 (B) |
   - L146 [names: persona name P5 Etkinlik Yoneticisi] | P5 Etkinlik Yöneticisi | 6/14 (%43) | 6/14 (%43) | **13/14 (%93)** | The only partial P5-3 = E3-12 (C) + E3-5 (A3) |
-- `docs/night-shift/ux-sim/EVALUATION-R4.md` (7 satir):
+- `docs/night-shift/ux-sim/EVALUATION-R4.md` (7 lines):
   - L36 [quote] "Belirtilen metin kanalını kalıcı olarak siler" (= bare `cmd.sil.help`).
   - L50 [quote] | F2-R3 bare-fallback | **PARTIAL** | Examples fixed: `cmd.rage-set.help` = "Bir üyenin rage puanını belirtilen değere ayarlar." (
   - L51 [quote] | F3-R3 role hierarchy | **FIXED** (product; surface C) | The audit helper `_role_above_bot` (`Commands/leveling.py:116-129`). Bot
@@ -3751,7 +3751,7 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L66 [quote] | E4-1 | P5 remaining-2: `form sil` page says "metin kanalını kalıcı olarak siler" | **A sev-2.** Root cause is the same bare-fall
   - L67 [inline-code] | E4-2 | P4-7R: `level reward_add` parameter descriptions in Turkish on the EN surface | **A sev-2.** Root cause: `@app_commands.d
   - L73 [quote] | E4-3 | P5 remaining-3/6: `f.form_create` shortcut page generic+EN; `form mesaj` summary EN | **A sev-3.** Two separate gaps: (a)
-- `docs/night-shift/ux-sim/EVALUATION-R5.md` (19 satir):
+- `docs/night-shift/ux-sim/EVALUATION-R5.md` (19 lines):
   - L42 [inline-code] page; hierarchy error branch 1; `Rol Ödülü Kaldırıldı` 1; `Form Silindi`
   - L43 [quote] 2; product daily text ("Bir sonraki ödül için yarın") **0** (fixture old — E5-C1).
   - L44 [inline-code] - SURFACE-en: leveling TR describe leak (`Ödülün verileceği seviye`) 0;
@@ -3771,7 +3771,7 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L113 [inline-code] | E5-C2 | P1 V-2/NV-R5-1, P3-3: example card/balance always alex, role always <@&4003> | The fixture server is fixed to a single m
   - L116 [quote] | E5-C5 | P5-B5, P4-2 remainder: no closure line in the `room-setup` detail + EN/DE hub literal TR | The detail fixture summarizes
   - L117 [quote] | E5-C6 | P1 NV-R5-2: `pazar`/econpanel in-panel product-list screen absent | The snapshot only renders the panel entrance (`snaps
-- `docs/night-shift/ux-sim/EVALUATION.md` (35 satir):
+- `docs/night-shift/ux-sim/EVALUATION.md` (35 lines):
   - L16 [inline-code] **M1 — `cmd.<çıplak-isim>.help` flat namespace + coverage gap.** The help summary `_cmd_help_summary` (`main.py:98-105`) looks up 
   - L18 [quote] **M2 — Bare-name collisions (parentless key).** Multiple nodes under the same bare name (64 names; `add`×9, `remove`×9, `create`×7
   - L24 [inline-code] **M5 — Category map incomplete.** `_HELP_CATEGORY_KEYS` (`main.py:76-87`) maps 10 categories; the cog categories are 9, and only *
@@ -3807,11 +3807,11 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L119 [inline-code] ### Theme 6 — `[@üye]` placeholder
   - L120 [inline-code] Usage lines are **static literals; there is no parameter-name generation by locale.** Evidence: `leveling.py:830` `[@üye]` in both
   - L173 [quote] - Work: an 11th "Karşılama" system in setup (text + channel; default the current fixed text/auto channel); `build_welcome_embed`/`
-- `docs/night-shift/ux-sim/LOOP.md` (2 satir):
+- `docs/night-shift/ux-sim/LOOP.md` (2 lines):
   - L32 [quote] - **R2 evaluation (EVALUATION-R2):** R1 regression 8 FIXED / 3 PARTIAL (F4 log-db scope, F10 category map, F11 queue) / 1 GAP (cat
   - L34 [quote] - **R2 fix integration:** F1-R2..F6-R2 + Harness v3 merged to local main. Acceptance evidence: in the SURFACEs \"Açıklama yok.\"/\
-- `docs/night-shift/ux-sim/PERSONAS.md` (0 satir):
-- `docs/night-shift/ux-sim/RUBRIC.md` (9 satir):
+- `docs/night-shift/ux-sim/PERSONAS.md` (0 lines):
+- `docs/night-shift/ux-sim/RUBRIC.md` (9 lines):
   - L24 [inline-code] - Record example: `Adım: 5 (optimal yol: 3)`.
   - L35 [inline-code] - Record example: `Yanlış yol: 2 (P3-2 adım 3: geçmişi DM'de aradı; adım 6: yanlış sekme)`.
   - L51 [fence-code] Görev:      P3-1
@@ -3821,19 +3821,19 @@ Supheli (kod/tirnak disi) TR satirlar: komutlar L2253,L2332,L2365,L2458,L2586,L2
   - L55 [fence-code] Takılma:    yok / <adım no>: "<personanın cümlesi>" | ekran alıntısı: "<...>"
   - L56 [fence-code] 0 bilgiyle: Evet / Kısmen / Hayır — <eksik bilgi, varsa>
   - L57 [fence-code] Kanıt:      <kriteri karşılayan onay/sonuç metninden alıntı>
-- `docs/night-shift/ux-sim/SCENARIOS-25.md` (4 satir):
+- `docs/night-shift/ux-sim/SCENARIOS-25.md` (4 lines):
   - L14 [quote] | S4 | Mentions the bot and writes a question ("merhaba bot nasılsın"), tries a command without prefix | P1 | Silence, helpful ans
   - L49 [names: persona name P1 Acemi Uye] - **P1 Acemi Üye:** G1, G2, G10, G13, S1, S3, S4
   - L51 [names: persona name P3 Moderator] - **P3 Moderatör:** Y1, Y2, Y5, S5
   - L53 [names: persona name P5 Etkinlik Yoneticisi] - **P5 Etkinlik Yöneticisi:** G3–G9, G14, S5
-- Tam test: pytest -q -> 1681 passed, 7 skipped, 606 subtests (EMU-DM baziyla ayni; docs-only, SURFACE snapshot'i etkilemedi). Push YOK, commit: night(docs-en): night-shift raporlari md cevirileri (34 dosya).
+- Full test: pytest -q -> 1681 passed, 7 skipped, 606 subtests (same as EMU-DM baseline; docs-only, SURFACE snapshot unaffected). No push; commit: night(docs-en): night-shift reports md translations (34 files).
 
 
-## EN-DOC-T3 (t_e187ce10) — slash-migration + kok docs raporlari md cevirileri
-- 1) `git merge main` yapildi; tek cakisma docs/night-shift/STATE.md (iki taraf korunarak cozuldu, merge commit 40199e5). Kapsam envanteri: docs/*.md (10 dosya) + docs/slash-migration/*.md (11 dosya), toplam ~3290 satir, ~1350 TR-karakterli satir. STATE/WALKTHROUGH (canli, docs/night-shift/) ceviri kapsami disi; docs/slash-migration/WALKTHROUGH.md arsiv oldugu icin cevrilecek dosyalar arasinda.
-- 2) Ceviri (3 paralel grup, yalniz kapsam dosyalari): docs/*.md (10 dosya: DEVELOPER_GUIDE, Project_Report, Setup_Optimization_Report + 7 tarihli rapor) + docs/slash-migration/*.md (11 dosya: PLAN 1401 satir + audit/duzeltme/ekonomi/F1-eglence/moderasyon/ozel-ses/SUPERVISOR/test-raporu/ux-duzeltme/WALKTHROUGH arsiv). Kod fence'lari, inline code, komutlar, yollar, tanimlayicilar, URL'ler, tablo sutunlari korundu; basliklar cevrildi (sayfa-ici anchor linki hicbir dosyada yoktu, guncelleme gerekmedi); dosya adlari/path'ler ayni; alintidaki bot embed/kullanici metinleri ve ozel isimler (Kumiho, foxy-bot.duckdns.org, Abdullah Gul) orijinal birakildi. Satir sayilari tum dosyalarda aynen korundu.
-- 3) Bitis dogrulamasi (script, bu calisma): (1) Kalan TR-karakterli satir toplami 159 (once ~1350): dagilim DEVELOPER_GUIDE 52, PLAN 53, test-raporu 17, WALKTHROUGH(arsiv) 10, 004d74d 5, SUPERVISOR 5, audit 4, duzeltme 3, 2f946ef 3, ozel-ses 2, c971ed0 2, moderasyon 1, vpn 1, Project_Report 1; kalan 8 dosyada 0. Hepsi gerekceli: fence/inline-code icerigi (or. DEVELOPER_GUIDE'daki gercek category stringleri `Yonetim ve Ayarlar`, bash yorumlari, markdown sablon fence'i), alinti bot/embed metinleri (or. "Komut bulunamadi!", `Islem Tamamlandi`) ve ozel isim; fence/code disindaki 6 satirin tamami ozel isim (Abdullah Gul University) veya tirnakli ornek yuzey metni (PLAN 480/484/655/1378, test-raporu 83). Kod fence bloklari HEAD'e gore birebir ayni (3 dosyada fence-ici bash yorumlarina ceviri sizintisi tespit edilip HEAD bloklari geri yuklendi). (2) Goreli linkler: kirik link 0 (tum relative hedefler cozultu).
-- 4) Tam test: `pytest -q` -> 1681 passed, 7 skipped, 606 subtests (baseline ile ayni, yeni fail yok). Docs-only; yuzey snapshot testleri etkilenmedi. Push YOK; commit: night(docs-en): slash-migration + kok docs raporlari EN cevirisi.
+## EN-DOC-T3 (t_e187ce10) — slash-migration + root docs reports md translations
+- 1) `git merge main` done; single conflict docs/night-shift/STATE.md (resolved keeping both sides, merge commit 40199e5). Scope inventory: docs/*.md (10 files) + docs/slash-migration/*.md (11 files), ~3290 lines, ~1350 TR-character lines total. STATE/WALKTHROUGH (live, docs/night-shift/) out of translation scope; docs/slash-migration/WALKTHROUGH.md is an archive, so it is among the files to translate.
+- 2) Translation (3 parallel groups, scope files only): docs/*.md (10 files: DEVELOPER_GUIDE, Project_Report, Setup_Optimization_Report + 7 dated reports) + docs/slash-migration/*.md (11 files: PLAN 1401 lines + audit/duzeltme/ekonomi/F1-eglence/moderasyon/ozel-ses/SUPERVISOR/test-raporu/ux-duzeltme/WALKTHROUGH archive). Code fences, inline code, commands, paths, identifiers, URLs and table columns preserved; headings translated (no in-page anchor links existed in any file, no update needed); file names/paths unchanged; bot embed/user texts in quotes and proper names (Kumiho, foxy-bot.duckdns.org, Abdullah Gul) left in original. Line counts preserved exactly in all files.
+- 3) Final verification (script, this run): (1) Remaining TR-character line total 159 (was ~1350): distribution DEVELOPER_GUIDE 52, PLAN 53, test-raporu 17, WALKTHROUGH(archive) 10, 004d74d 5, SUPERVISOR 5, audit 4, duzeltme 3, 2f946ef 3, ozel-ses 2, c971ed0 2, moderasyon 1, vpn 1, Project_Report 1; 0 in the remaining 8 files. All justified: fence/inline-code content (e.g. real category strings `Yonetim ve Ayarlar` in DEVELOPER_GUIDE, bash comments, markdown template fence), quoted bot/embed texts (e.g. "Komut bulunamadi!", `Islem Tamamlandi`) and proper names; all 6 lines outside fence/code are proper names (Abdullah Gul University) or quoted example surface texts (PLAN 480/484/655/1378, test-raporu 83). Code fence blocks byte-identical vs HEAD (in 3 files translation leaks into fence-internal bash comments were detected and HEAD blocks restored). (2) Relative links: 0 broken links (all relative targets resolved).
+- 4) Full test: `pytest -q` -> 1681 passed, 7 skipped, 606 subtests (same as baseline, no new failures). Docs-only; surface snapshot tests unaffected. No push; commit: night(docs-en): slash-migration + root docs reports EN translation.
 
 
 ## EN-DOC-T4 (t_db8d6ac0) — web md + root README/STATE/AGENTS translations
@@ -3866,14 +3866,14 @@ Script-verified that every fenced code block in all 10 files is byte-identical t
 ### Tests
 Full suite `py -3 -m pytest tests/ -q`: **1681 passed, 7 skipped, 0 failed** (same count as the EMU-DM baseline recorded in docs/night-shift/STATE.md) — no new failures; docs-only change, no SURFACE snapshot impact.
 
-## EMU-EVAL (t_584817ef): canli emulator bulgularinin kaynak dogrulamasi
+## EMU-EVAL (t_584817ef): live emulator findings source verification
 
-- `git merge main` (STATE.md cakismasi iki taraf korunarak, merge commit b82505c). Urun kodu/test/emulator degismedi; cikti yalniz `docs/night-shift/ux-sim/EVALUATION-EMU.md` + bu kayit.
-- 25 bulgu (EMU-01..25) A/B/C + siddet sinifli, her birinde dosya:satir kanit. Ozet: A sev1=1, sev2=3 kok kart, sev3=7; B sev2=5, sev3=4; C sev3=3.
-- En agir bulgu urunden: `core/database.py:586-592` `execute()` None donuyor ama `Commands/economy.py` 13 noktada `res.rowcount` okuyor (buy/sell/pay/deposit/withdraw/gamble ailesi) — UPDATE commit edildikten sonra AttributeError; pay'de aliciya yazma hic kosmuyor, para kayboluyor (EMU-07, FIX-EMU-A1). Emulatorun sessiz act-hatasi birebir gercekti; testler mock rowcount ile maskeliyor.
-- S1 DM help spam'i + daily cift hata ayni kok: `filter_commands->can_run->cog_check` yan etkili gonderiyor (`economy.py:626-638`); fix keyed CommandNotAllowed + keyed baslik (FIX-EMU-A2). "No command called X found." locale paritesi tamken MyHelp override yoklugundan EN siziyor (FIX-EMU-A3). Panel retleri ciplak metin (FIX-EMU-A4).
-- P2/P4/P5 "yetki duvari" cogunlukla harness: p1-p5 persona haritasi yok, hepsi uye sablonu; `_PRIVILEGED` sentetik reddi gercek kapiyi bypass ediyor. Gercek Discord'da sunucu sahibi panelleri acar (`setup.py:64-68`, `checks.py:131-133`). P3'un R5'ten tasidigi donem filtresi/panel gecmis/warn Geri Al ucunun de urunde VAR oldugu dogrulandi (NEXT-B) — tekrarlari yuzey/harness kaynakli.
-- FIXLIST-EMU: urun A1-A5b (dosya-gruplu 6 kart) + HARNESS-EMU-1..4 (persona esi, gercek dispatch, mesaj-bagli kontroller, durumlu FakeDB/slash-edit-reply-mention act'leri). Push yok.
+- `git merge main` done first (STATE.md conflict resolved keeping both sides, merge commit b82505c). Product code/tests/emulator unchanged; output is only `docs/night-shift/ux-sim/EVALUATION-EMU.md` + this record.
+- 25 findings (EMU-01..25) A/B/C + severity classed, each with file:line evidence. Summary: A sev1=1, sev2=3 root cards, sev3=7; B sev2=5, sev3=4; C sev3=3.
+- Heaviest product finding: `core/database.py:586-592` `execute()` returns None but `Commands/economy.py` reads `res.rowcount` at 13 sites (buy/sell/pay/deposit/withdraw/gamble family) — AttributeError after the UPDATE commits; in pay the recipient write never runs at all, money is lost (EMU-07, FIX-EMU-A1). The emulator's silent act error was exactly real; tests mask it with a mock rowcount.
+- S1 DM help spam + daily double error share the same root: `filter_commands->can_run->cog_check` sends side-effectfully (`economy.py:626-638`); fix keyed CommandNotAllowed + keyed title (FIX-EMU-A2). "No command called X found." locale parity is full, but leaks EN because there is no MyHelp override (FIX-EMU-A3). Panel denials are bare text (FIX-EMU-A4).
+- P2/P4/P5 "permission wall" is mostly harness: no p1-p5 persona map, all member templates; `_PRIVILEGED` synthetic denial bypasses the real gate. On real Discord the server owner can open panels (`setup.py:64-68`, `checks.py:131-133`). The period filter/panel history/warn Undo trio carried from R5 to P3 was also verified to EXIST in the product (NEXT-B) — repetitions are surface/harness-sourced.
+- FIXLIST-EMU: product A1-A5b (6 file-grouped cards) + HARNESS-EMU-1..4 (persona matching, real dispatch, message-bound controls, stateful FakeDB/slash-edit-reply-mention acts). No push.
 
 - Prior impact: `git merge main` (STATE.md conflict resolved preserving both sides, f2553ca). New files only: `docs/night-shift/ux-sim/emu/{__init__,fakes,engine,server}.py`, `tests/test_ux_emulator.py`. Snapshot harness patterns reused: `fixtures.make_example_server/FakeDB/pin_fake_latency`, `_CaptureDest`, `MyHelp.command_callback` path, `build_error_message` error renders.
 - Engine: with fake token `main.bot` + `load_cogs` (login NEVER); each session separate fake server (general/announcements/mod-log + tickets) and persona member (founder/moderator/member/mert/unknown name). `f.` messages drive real cog callbacks (help/tur/ping/modpanel/setup/language + others with argument conversion); if callback produces no output stub embed with locale text (`cmd.<name>.help` -> short_doc; no invented text). Unknown command and privileged persona's privileged commands print real `build_error_message` embed.
@@ -4483,4 +4483,14 @@ this log.
 - Step 2 (mostly-English reports): the other 12 files needed only targeted fixes — `NE OLMASINI BEKLERDIM` headings/labels (32 occurrences across p2-r2, p3-r2, p3-r3, p4-r2, p5-r2, p5-r3, p5-r4, p5-r5) translated, plus the hypothetical expected wordings inside those expectation lines rendered in English (e.g. `"kaydedildi/tüm kanallar açıldı"` -> `"saved / all channels opened"`, `"miktar pozitif bir sayı olmalı"` -> `"the amount must be a positive number"`), the p3-r3 title and its `Doğrudan f.warn notu:` lead-in, p5-r5's title/purpose tag/closing headings, and the persona's own quoted thoughts in p4-report-emu. Five reports (p1, p2, p3, p4, p5 originals) needed no edits — their prose was already English. 12 files changed, 203 insertions / 203 deletions.
 - Step 3 (kept verbatim, by design): bot-surface quotes (embed titles/bodies, button and category labels such as `Geri Al`/`Geçmiş`/`Örnekle Dene`, field names such as `Hedef Üye`/`Cüzdan`/`Toplam Uyarı`, confirmation/error strings), transcript tokens (`act hatasi`, `duz mesaj (bot yaniti yok)`), example user inputs in backticks (`f.pay uye 10`, `"tekrar eden spam"`), period-token examples (`bu hafta`/`hepsi`), and all code/commands/paths/identifiers — including every appendix transcript block embedded in the reports.
 - Step 4 (verification): (a) appendix slices byte-identical to HEAD in all 17 files (slice from the `## APPENDIX` / `## Transcript (ek)` / `## Ek A` heading to EOF; pre-appendix line counts unchanged in every file); transcript files untouched (not in `git status`). (b) TR-char scan `[çÇğĞıİöÖşŞüÜ]` over pre-appendix regions: 326 lines still contain Turkish characters, every one classified as a kept quote/label/token per Step 3 — per file: p1-report-r2 4, p1-report 33, p2-report-r2 17, p2-report 41, p3-report-r2 21, p3-report-r3 38, p3-report-r4 33, p3-report-r5 25, p3-report 32, p4-report-emu 1, p4-report-r2 3, p4-report 8, p5-report-r2 11, p5-report-r3 12, p5-report-r4 13, p5-report-r5 11, p5-report 23. (c) Stripped-prose re-scan (backticks, double quotes and italic quotes removed): every remaining candidate is a label/field/category name or an example input, none is author prose. No push (local-only branch).
+
+
+## EN-CLEAN-5 (t_58dc13d2) — live log TR residue cleanup (WALKTHROUGH + STATE)
+
+- Step 0 (gate + merge): ran `git merge main` first — fast-forward to local main e12a95a, no conflicts. Note: parent EN-CLEAN-1 is not yet on main (its commits live on its own worktree branch), so its walkthrough steps integrate at wave-merge time, not here. No push.
+- Step 1 (scope): plain Turkish prose in the post-T5 WALKTHROUGH entries (file lines 3101-3885, plus the EMU-CORE block at 3094-3099 sitting just before them) and in STATE.md. Date/time headings, commands, code blocks, paths, identifiers, task IDs, branch names and numbers kept verbatim; quoted bot/UI output, transcript lines and code literals kept in original language per card rule.
+- Step 2 (WALKTHROUGH, framing prose translated): EN-DOC-T1 intro bullets + 6 file headings ("satir" -> "lines"), EN-DOC-T2 scope/rules/verification bullets + 34 file headings ("(N satir)" -> "(N lines)"), EN-DOC-T3 heading + 4 bullets, EMU-EVAL heading + 6 bullets, EMU-CORE 6-line block replaced with its existing English duplicate (3878-3883). The T1/T2 listings themselves are verbatim excerpts quoted from developer-guide/night-shift docs as evidence of what remained Turkish at that time — kept original, since translating them would falsify the historical scan lists and their counts.
+- Step 3 (STATE): 41 Turkish prose lines translated by reusing the English duplicate entries already present in the file (457-492 <-> 493-528 timestamp-aligned pairs, 550<->529, 551<->558, 601<->617, 604<->626, 605<->627; earlier merges had preserved both TR and EN copies). The diacritic scan showed 12 lines, but the same blocks contained ASCII-ized Turkish prose (no diacritics on many words) — those lines are translated too. Rule note added at the top of STATE.md: new entries are written in English; quoted bot/UI output stays in its original language. Pre-existing duplicate pairs are preserved, not deduplicated.
+- Step 4 (verification scan, script): WALKTHROUGH TR-character lines 780 -> 779 (the translated framing was mostly ASCII-ized Turkish, so the diacritic count barely moves; an ASCII-Turkish phrase heuristic over non-excerpt lines is now clean except quoted template strings at 2764-2765, plus identifier hits `kullanici` at 2920/4413). Remaining 779 classified: 142 in the pre-3101 range (EN-DOC-T5-justified residue: quoted bot/UI strings, code literals, identifiers, branch/file names, proper/UI names), 306 T1 excerpt lines, 241 T2 excerpt lines, 6 EN-DOC-T4 verification lines (quoted strings / charset listing / filesystem path), 84 after line 3886 (quoted bot output, transcript lines, identifiers, endonyms). STATE.md TR-character lines 12 -> 9, all classified: 2 quoted panel titles in the done-table, 1 code-span placeholder pair (`<tur>` / `<#kanal>` written with Turkish letters), 6 quoted/code-literal strings inside English lines (the "no description" and help-category quotes, "(Baglanti)" test string, "... okuma hatasi: %s" log-format literal).
+- Step 5 (tests + commit): full `C:/Python314/python.exe -m pytest -q` -> 1820 passed, 7 skipped, 627 subtests passed, 0 failed (identical to the EN-CLEAN-1 merged-main baseline; docs-only change, no SURFACE snapshot churn). Commit: night(docs-en): live log TR residue cleanup (WALKTHROUGH framing + STATE). No push.
 
