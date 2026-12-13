@@ -675,7 +675,10 @@
     "entry_modpanel": "Butonlu moderasyon paneli; Geçmiş butonundan son işlemlere bak (yetki gerekir).",
     "entry_kick": "Üyeyi sunucudan atmak (yetki gerekir).",
     "entry_ban": "Üyeyi yasaklamak (yetki gerekir).",
-    "entry_purge": "Mesajları toplu silmek (yetki gerekir)."
+    "entry_purge": "Mesajları toplu silmek (yetki gerekir).",
+    "entry_automod": "Otomatik filtreler (bağlantı engelleme, spam engelleme, küfür ve zalgo) ile izin listesi tek panelden veya alt komutlarla açılır kapatılır (yetki gerekir).",
+    "entry_giveaway": "Yöneticiler çekilişi bu komutla başlatır; diğer herkes çekiliş mesajına 🎉 tepkisi vererek katılır (başlatmak için yetki gerekir).",
+    "entry_oda_kurulum": "Yöneticiler özel ses odalarını bu komutla kurar; her üye sonrasında oda oluşturma ses kanalına girerek yalnızca sahibinin kullanabildiği bir kontrol paneline sahip kişisel bir oda alır."
   },
   "lang": {
     "audit_changed_by": "Değiştiren",
