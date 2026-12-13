@@ -178,9 +178,9 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 
 **Befehlsliste:**
 - `f.[form|basvuru|app] `: Öffnet das Einrichtungs-Panel für das Formular-System.
-- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut).
-- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut).
-- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut).
+- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Erstellt ein neues benutzerdefiniertes Formular (Textkürzel)
+- `f.[form_delete|form_sil] <form_id>`: Löscht ein Formular und seine Fragen aus der Datenbank (Textkürzel)
+- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können (Textkürzel)
 - `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 1
@@ -339,9 +339,9 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **📝 Bewerbungen & Formulare 📝**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.[form|basvuru|app] `: Öffnet das Einrichtungs-Panel für das Formular-System.
-- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut).
-- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut).
-- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut).
+- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Erstellt ein neues benutzerdefiniertes Formular (Textkürzel)
+- `f.[form_delete|form_sil] <form_id>`: Löscht ein Formular und seine Fragen aus der Datenbank (Textkürzel)
+- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können (Textkürzel)
 - `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
@@ -545,7 +545,7 @@ Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kan
 - Basissignatur der Gruppe: ```json
 f.[category-permissions|kategori-izinleri] ```
 - Verfügbare Unterbefehle: `category-permissions set-role` - Wendet die Sichtbarkeits-Überschreibung einer Rolle auf die Kategorie und alle Kanäle darunter an.
-`category-permissions sync` - Synchronisiert die Slash-Befehle mit diesem Server.
+`category-permissions sync` - Kopiert die Berechtigungsüberschreibungen einer Kategorie in die Kategorie und alle Kanäle darunter.
 
 - Kurzform-Aliase: `kategori-izinleri`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -597,9 +597,9 @@ f.farm ```
 Öffnet das Einrichtungs-Panel für das Formular-System.
 - Basissignatur der Gruppe: ```json
 f.[form|basvuru|app] ```
-- Verfügbare Unterbefehle: `form mesaj` - Posts the form trigger message to the channel.
+- Verfügbare Unterbefehle: `form mesaj` - Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können
 `form olustur` - Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular).
-`form sil` - Löscht den angegebenen Textkanal dauerhaft
+`form sil` - Löscht ein Formular und seine Fragen aus der Datenbank
 
 - Kurzform-Aliase: `basvuru` `app`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -847,7 +847,7 @@ Opens the support ticket setup panel.
 f.[ticket|bilet] ```
 - Verfügbare Unterbefehle: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
-`ticket setup` - Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
+`ticket setup` - Sendet das Support-Panel (die Nachricht mit der Schaltfläche „Ticket öffnen“) in diesen Kanal
 
 - Kurzform-Aliase: `bilet`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -1325,7 +1325,7 @@ Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kan
 - Basissignatur der Gruppe: ```json
 f.[category-permissions|kategori-izinleri] ```
 - Verfügbare Unterbefehle: `category-permissions set-role` - Wendet die Sichtbarkeits-Überschreibung einer Rolle auf die Kategorie und alle Kanäle darunter an.
-`category-permissions sync` - Synchronisiert die Slash-Befehle mit diesem Server.
+`category-permissions sync` - Kopiert die Berechtigungsüberschreibungen einer Kategorie in die Kategorie und alle Kanäle darunter.
 
 - Kurzform-Aliase: `kategori-izinleri`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -1349,7 +1349,7 @@ f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>
 
 #### `f.category-permissions sync`
 **🛡️ category-permissions sync 🛡️**
-Synchronisiert die Slash-Befehle mit diesem Server.
+Kopiert die Berechtigungsüberschreibungen einer Kategorie in die Kategorie und alle Kanäle darunter.
 - Syntaxformat: ```
 f.category-permissions [sync|senkronize|senkron] <kategori>```
 <> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
@@ -1999,9 +1999,9 @@ f.farm water ```
 Öffnet das Einrichtungs-Panel für das Formular-System.
 - Basissignatur der Gruppe: ```json
 f.[form|basvuru|app] ```
-- Verfügbare Unterbefehle: `form mesaj` - Posts the form trigger message to the channel.
+- Verfügbare Unterbefehle: `form mesaj` - Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können
 `form olustur` - Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular).
-`form sil` - Löscht den angegebenen Textkanal dauerhaft
+`form sil` - Löscht ein Formular und seine Fragen aus der Datenbank
 
 - Kurzform-Aliase: `basvuru` `app`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -2012,9 +2012,7 @@ f.[form|basvuru|app] ```
 
 #### `f.form mesaj`
 **📝 form mesaj 📝**
-Posts the form trigger message to the channel.
-
-**Usage:** `/form mesaj form_id:<id>` • `{prefix}form mesaj <id>` • `{prefix}form_send_message <id>`
+Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können
 - Syntaxformat: ```
 f.form [mesaj|send_message] <form_id>```
 <> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
@@ -2053,7 +2051,7 @@ f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [s
 
 #### `f.form sil`
 **📝 form sil 📝**
-Löscht den angegebenen Textkanal dauerhaft
+Löscht ein Formular und seine Fragen aus der Datenbank
 - Syntaxformat: ```
 f.form [sil|delete] <form_id>```
 <> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
@@ -2064,9 +2062,7 @@ f.form [sil|delete] <form_id>```
 
 #### `f.form_create`
 **📝 form_create 📝**
-Creates a new custom form (prefix shortcut).
-
-**Usage:** `{prefix}form_create <form_id> <title> <type> <question_1>` • `/form olustur ...`
+Erstellt ein neues benutzerdefiniertes Formular (Textkürzel)
 - Syntaxformat: ```
 f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
 <> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
@@ -2078,9 +2074,7 @@ f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kana
 
 #### `f.form_delete`
 **📝 form_delete 📝**
-Deletes a form from the database (prefix shortcut).
-
-**Usage:** `{prefix}form_delete <id>` • `/form sil form_id:<id>`
+Löscht ein Formular und seine Fragen aus der Datenbank (Textkürzel)
 - Syntaxformat: ```
 f.[form_delete|form_sil] <form_id>```
 <> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
@@ -2092,9 +2086,7 @@ f.[form_delete|form_sil] <form_id>```
 
 #### `f.form_send_message`
 **📝 form_send_message 📝**
-Posts the form trigger message to the channel (prefix shortcut).
-
-**Usage:** `{prefix}form_send_message <id>` • `/form mesaj form_id:<id>`
+Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können (Textkürzel)
 - Syntaxformat: ```
 f.[form_send_message|form_mesaji_gonder] <form_id>```
 <> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
@@ -4133,7 +4125,7 @@ Opens the support ticket setup panel.
 f.[ticket|bilet] ```
 - Verfügbare Unterbefehle: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
-`ticket setup` - Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
+`ticket setup` - Sendet das Support-Panel (die Nachricht mit der Schaltfläche „Ticket öffnen“) in diesen Kanal
 
 - Kurzform-Aliase: `bilet`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -4168,7 +4160,7 @@ f.ticket remove [member]```
 
 #### `f.ticket setup`
 **🎫 ticket setup 🎫**
-Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
+Sendet das Support-Panel (die Nachricht mit der Schaltfläche „Ticket öffnen“) in diesen Kanal
 - Syntaxformat: ```
 f.ticket setup ```
 <> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen

@@ -914,6 +914,30 @@
     "form-olustur": {
       "help": "Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu)."
     },
+    "ticket-setup": {
+      "help": "Destek panelini (Ticket Aç butonlu mesajı) bu kanala gönderir"
+    },
+    "category-permissions-sync": {
+      "help": "Kategorinin izin overwrite'larını kategoriye ve altındaki tüm kanallara kopyalar."
+    },
+    "gamble-gamble": {
+      "help": "Yazı tura ile bahis oynar."
+    },
+    "form-sil": {
+      "help": "Bir formu ve sorularını veritabanından siler"
+    },
+    "form-mesaj": {
+      "help": "Form tetik mesajını bu kanala gönderir"
+    },
+    "form_create": {
+      "help": "Yeni bir özel form oluşturur (metin kısayolu)"
+    },
+    "form_delete": {
+      "help": "Bir formu ve sorularını veritabanından siler (metin kısayolu)"
+    },
+    "form_send_message": {
+      "help": "Form tetik mesajını bu kanala gönderir (metin kısayolu)"
+    },
     "forum": {
       "help": "Forum kanallarını oluşturur ve yönetir"
     },

@@ -137,20 +137,110 @@ def _qualified_cmd_name(command):
     return " ".join(reversed(parts))
 
 
-def _cmd_help_key_candidates(name, parent_name=None, grandparent_name=None):
+def _command_bot(command):
+    """Komut nesnesinden bot'a ulasma (cog/binding/_state zinciri); yoksa None."""
+    node = command
+    seen = set()
+    while node is not None and id(node) not in seen:
+        seen.add(id(node))
+        bot = getattr(node, "bot", None)
+        if bot is not None:
+            return bot
+        cog = getattr(node, "cog", None)
+        if cog is not None:
+            bot = getattr(cog, "bot", None)
+            if bot is not None:
+                return bot
+        binding = getattr(node, "binding", None)
+        if binding is not None:
+            bot = getattr(binding, "bot", None)
+            if bot is not None:
+                return bot
+        state = getattr(node, "_state", None)
+        if state is not None:
+            bot = getattr(state, "client", None) or getattr(state, "bot", None)
+            if bot is not None:
+                return bot
+        node = getattr(node, "parent", None)
+    return None
+
+
+def _leaf_qualified_paths(bot):
+    """{leaf_adi: {nitelikli_yollar}} — prefix + slash kayitlarindan (unique'lenir)."""
+    paths = {}
+    found = []
+
+    def _collect(cmds):
+        for cmd in cmds or []:
+            found.append(cmd)
+
+    try:
+        walker = getattr(bot, "walk_commands", None)
+        if callable(walker):
+            _collect(list(walker()))
+        if not found:
+            stack = list(getattr(bot, "commands", None) or [])
+            while stack:
+                node = stack.pop(0)
+                found.append(node)
+                stack.extend(getattr(node, "commands", None) or [])
+        tree = getattr(bot, "tree", None)
+        tree_walker = getattr(tree, "walk_commands", None) if tree is not None else None
+        if callable(tree_walker):
+            _collect(list(tree_walker()))
+    except Exception:
+        return {}
+    for cmd in found:
+        name = getattr(cmd, "name", None)
+        if not isinstance(name, str) or not name:
+            continue
+        qualified = getattr(cmd, "qualified_name", None) or name
+        if not isinstance(qualified, str) or not qualified:
+            qualified = name
+        paths.setdefault(name, set()).add(qualified)
+    return paths
+
+
+def _bare_help_should_skip(command, name, parent_name):
+    """UX-R4FIX1 kok onlem: parent'li komutta bare `cmd.{name}.help` adayi,
+    leaf adi birden cok nitelikli yolda geciyorsa atlanir.
+
+    Ornek: `form sil` icin bare `cmd.sil.help` aslinda `kanal sil`'in
+    anahtari; parent'li anahtar yokken bare baska komutun ozetini basar.
+    Istisnalar (bare korunur): komutun kendi description'i bare anahtara
+    isaret ediyorsa (kanal sil deseni), leaf tekilse (wallet deposit
+    deseni; 81 komut yalniz bare ile yerellesiyor) ya da bot kaydi
+    bulunamiyorsa (sahte/test nesneleri — eski davranis).
+    """
+    if not parent_name or not name or isinstance(command, str):
+        return False
+    bare_key = f"cmd.{name}.help"
+    desc = getattr(command, "description", None)
+    desc_message = getattr(desc, "message", desc) if desc is not None else None
+    if desc_message == bare_key:
+        return False
+    bot = _command_bot(command)
+    if bot is None:
+        return False
+    return len(_leaf_qualified_paths(bot).get(name, set())) >= 2
+
+
+def _cmd_help_key_candidates(name, parent_name=None, grandparent_name=None,
+                             skip_bare=False):
     """Ogul once: cmd.{grandparent}-{parent}-{name}.help, sonra parent'li
     (cmd.{parent}.{name}.help / cmd.{parent}-{name}.help), en son bare.
 
     Grandparent'li aday once denenir ki `log warn` gibi dugumler bare
     `cmd.warn.help`'e dusup baska komutun ozetini basmasin ve
     `log mod role` ile `db mod role` ayni parent'li anahtara dusmesin.
+    `skip_bare` yalniz parent varken gecerlidir (bkz. _bare_help_should_skip).
     """
     if grandparent_name and parent_name and name:
         yield f"cmd.{grandparent_name}-{parent_name}-{name}.help"
     if parent_name and name:
         yield f"cmd.{parent_name}.{name}.help"
         yield f"cmd.{parent_name}-{name}.help"
-    if name:
+    if name and not (parent_name and skip_bare):
         yield f"cmd.{name}.help"
 
 
@@ -164,7 +254,12 @@ def _localized_cmd_help(command, locale=None):
     else:
         parent_name = _cmd_parent_name(command)
         grandparent_name = _cmd_grandparent_name(command)
-    for key in _cmd_help_key_candidates(name, parent_name, grandparent_name):
+    skip_bare = (
+        not isinstance(command, str)
+        and _bare_help_should_skip(command, name, parent_name)
+    )
+    for key in _cmd_help_key_candidates(name, parent_name, grandparent_name,
+                                        skip_bare=skip_bare):
         if has_key(key, "en") or has_key(key, "tr") or has_key(key, "de"):
             return _t(key, locale)
     return None
@@ -702,7 +797,9 @@ class KumihoTranslator(app_commands.Translator):
             # cmd.{parent}-{name}.help), yoksa bare cmd.{name}.help.
             parent_name = _cmd_parent_name(ctx_obj)
             grandparent_name = _cmd_grandparent_name(ctx_obj)
-            for key in _cmd_help_key_candidates(cmd_name, parent_name, grandparent_name):
+            skip_bare = _bare_help_should_skip(ctx_obj, cmd_name, parent_name)
+            for key in _cmd_help_key_candidates(cmd_name, parent_name, grandparent_name,
+                                                skip_bare=skip_bare):
                 if has_key(key, "en") or has_key(key, "tr") or has_key(key, "de"):
                     return _t(key, locale)
         return None

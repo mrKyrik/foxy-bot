@@ -914,6 +914,30 @@
     "form-olustur": {
       "help": "Creates a new custom form (log, role application, or confession form)."
     },
+    "ticket-setup": {
+      "help": "Sends the support panel (the message with the Open Ticket button) to this channel"
+    },
+    "category-permissions-sync": {
+      "help": "Copy a category's permission overwrites to all channels under it."
+    },
+    "gamble-gamble": {
+      "help": "Plays heads-or-tails with a bet."
+    },
+    "form-sil": {
+      "help": "Deletes a form and its questions from the database"
+    },
+    "form-mesaj": {
+      "help": "Posts the form button/menu in this channel so users can fill it out"
+    },
+    "form_create": {
+      "help": "Creates a new custom form (prefix shortcut)"
+    },
+    "form_delete": {
+      "help": "Deletes a form from the database (prefix shortcut)"
+    },
+    "form_send_message": {
+      "help": "Posts the form trigger message to the channel (prefix shortcut)"
+    },
     "forum": {
       "help": "Creates and manages forum channels"
     },
