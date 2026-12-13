@@ -1,19 +1,19 @@
 ---
-title: Özel Geçici Ses Odaları (Private Voice)
+title: Private Temporary Voice Rooms (Private Voice)
 sidebar_position: 1
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🎙️ Özel Geçici Ses Odaları Mimarisi (`oda-kurulum`)
+# 🎙️ Private Temporary Voice Architecture (`oda-kurulum`)
 
-Kumiho Bot, sunucularda kanal kirliliğini önlemek amacıyla dinamik olarak açılan ve son kişi ayrıldığında otomatik olarak imha edilen **Özel Ses Odaları (Private Voice)** motoruna sahiptir.
+Kumiho Bot has a **Private Voice Rooms** engine that is opened dynamically to prevent channel clutter in servers and is automatically destroyed when the last person leaves.
 
 ---
 
-## ⚙️ Olay Durum Makinesi ve Oda Yaşam Döngüsü (Lifecycle)
+## ⚙️ Event State Machine and Room Lifecycle
 
-Özel ses odası süreci `on_voice_state_update` dinleyicisi üzerinden yönetilen 7 aşamalı bir durum makinesidir (State Machine):
+The private voice room process is a 7-stage state machine managed via the `on_voice_state_update` listener:
 
 ```
 [ Kullanıcı ➕ "Oda Oluştur" Hub Kanalına Tıklar ]
@@ -58,7 +58,7 @@ Kumiho Bot, sunucularda kanal kirliliğini önlemek amacıyla dinamik olarak aç
 └────────────────────────────────────────────────────────┘
 ```
 
-### 👁️ Discord Embed Önizlemesi (Ses Odası Kontrol Paneli):
+### 👁️ Discord Embed Preview (Voice Room Control Panel):
 <DiscordEmbed 
   color="#5865F2" 
   title="🔊 Özel Ses Odası Kontrol Paneli" 
@@ -71,7 +71,7 @@ Kumiho Bot, sunucularda kanal kirliliğini önlemek amacıyla dinamik olarak aç
   *Butonlar: [🔒 Kilitle] [👁️ Gizle] [✏️ İsim] [👥 Limit] [👢 Üye At]*
 </DiscordEmbed>
 
-Kaynak Kodu İncele: [Commands/private_voice.py#L527-L600](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/private_voice.py#L527-L600)
+View source code: [Commands/private_voice.py#L527-L600](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/private_voice.py#L527-L600)
 
 ```python
 # Commands/private_voice.py dosyasından oda boşalma ve silinme algoritması
@@ -97,19 +97,19 @@ if before.channel:
 
 ---
 
-## ⏱️ İsim Değiştirme Rate Limit Koruması (`_rename_history`)
+## ⏱️ Rename Rate Limit Protection (`_rename_history`)
 
-Discord API kurallarına göre, bir ses kanalının ismi **10 dakika içinde en fazla 2 kez** değiştirilebilir. Üçüncü istek Discord tarafından 429 Too Many Requests ile reddedilir.
+According to Discord API rules, the name of a voice channel can be changed at most **2 times within 10 minutes**. A third request is rejected by Discord with 429 Too Many Requests.
 
-Kumiho Bot, `_rename_history: dict[int, list[float]]` önbelleği ile kullanıcının kanal adını 10 dakikada 2 kereden fazla değiştirmesini bot seviyesinde engelleyerek API sınırlarını korur.
+Kumiho Bot protects the API limits by preventing the user from changing the channel name more than 2 times in 10 minutes at the bot level, using the `_rename_history: dict[int, list[float]]` cache.
 
-Kaynak Kodu İncele: [Commands/private_voice.py#L12-L14](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/private_voice.py#L12-L14)
+View source code: [Commands/private_voice.py#L12-L14](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/private_voice.py#L12-L14)
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Dinamik Geçici Ses Kanalı Ekleyin
+## 💻 Copy-Paste: Add a Dynamic Temporary Voice Channel to Your Own Bot
 
-Yeni başlayanlar için `on_voice_state_update` dinleyicisi ile çalışan eksiksiz geçici ses odası Cog'u:
+A complete temporary voice room Cog that works with the `on_voice_state_update` listener, for beginners:
 
 ```python
 """

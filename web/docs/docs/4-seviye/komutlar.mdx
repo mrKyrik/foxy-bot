@@ -1,27 +1,27 @@
 ---
-title: Seviye Komutları & Liderlik Tablosu
+title: Level Commands & Leaderboard
 sidebar_position: 2
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🌟 Seviye Komutları, Rank Kartı ve Liderlik Tablosu
+# 🌟 Level Commands, Rank Card and Leaderboard
 
-Kumiho Bot, kullanıcıların seviyelerini görsel kartlarla sergilemelerini, sunucudaki en aktif üyeler arasında yarışmalarını ve yöneticilerin XP çarpanlarını, rol ödüllerini ve kanal istisnalarını yapılandırmalarını sağlayan zengin bir komut setine sahiptir.
+Kumiho Bot has a rich command set that lets users show off their levels with visual cards, compete among the server's most active members, and lets administrators configure XP multipliers, role rewards and channel exemptions.
 
 ---
 
-## 🎖️ Seviye Kartı (`f.rank`)
+## 🎖️ Level Card (`f.rank`)
 
-Kullanıcının seviyesini, toplam XP'sini ve sunucu sıralamasını özel bir görsel kart veya Discord Embed'i ile gösterir.
+Shows the user's level, total XP and server ranking with a custom visual card or Discord Embed.
 
-### 📌 Kullanım
+### 📌 Usage
 `f.rank [@kullanıcı]`
 
-### 🖼️ Görsel Çıktı ve Pillow Entegrasyonu
-Eğer sunucuda `Pillow` görsel kütüphanesi aktifse, kullanıcının avatarını yuvarlak kesen (masking) ve özel arka plan ile birleştiren bir PNG kartı üretilir. Pillow kurulu değilse otomatik olarak hafif bir Discord Embed'ine düşer.
+### 🖼️ Visual Output and Pillow Integration
+If the `Pillow` image library is active on the server, a PNG card is generated that crops (masking) the user's avatar into a circle and combines it with a custom background. If Pillow is not installed, it automatically falls back to a lightweight Discord Embed.
 
-Kaynak Kodu İncele: [Commands/leveling.py#L465-L515](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L465-L515)
+View Source Code: [Commands/leveling.py#L465-L515](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L465-L515)
 
 ```python
 # Commands/leveling.py dosyasından rank sorgusu ve O(log N) sıralama hesabı
@@ -41,7 +41,7 @@ rank_row = await self.db.fetchone(
 rank_pos = (rank_row["rank"] if rank_row else 0) + 1
 ```
 
-### 👁️ Discord Embed Önizlemesi (Rank Çıktısı):
+### 👁️ Discord Embed Preview (Rank Output):
 <DiscordEmbed 
   color="#3498DB" 
   title="🎖️ Kullanıcı's Rank" 
@@ -53,14 +53,14 @@ rank_pos = (rank_row["rank"] if rank_row else 0) + 1
 
 ---
 
-## 🎙️ Ses Liderlik Tablosu (`f.lb_vc`)
+## 🎙️ Voice Leaderboard (`f.lb_vc`)
 
-Kullanıcıların ses kanallarında geçirdikleri toplam süreyi (dakika) baz alan bağımsız sıralama tablosudur.
+A separate ranking table based on the total time (minutes) users spend in voice channels.
 
-### 📌 Kullanım
-- `f.lb_vc` (veya `f.leaderboard_voice`, `f.sestop`, `f.ses_rank`)
+### 📌 Usage
+- `f.lb_vc` (or `f.leaderboard_voice`, `f.sestop`, `f.ses_rank`)
 
-Kaynak Kodu İncele: [Commands/leveling.py#L869-L886](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L869-L886)
+View Source Code: [Commands/leveling.py#L869-L886](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L869-L886)
 
 ```python
 # Commands/leveling.py ses liderlik tablosu sorgusu
@@ -84,23 +84,23 @@ async def lb_vc(self, ctx: commands.Context) -> None:
 
 ---
 
-## 🏆 Yazılı Liderlik Tablosu ve "Beni Bul" (`f.leaderboard` / `f.lb`)
+## 🏆 Written Leaderboard and "Find Me" (`f.leaderboard` / `f.lb`)
 
-Sunucudaki en aktif üyeleri sayfalar halinde listeleyen interaktif bir liderlik tablosudur. Tablonun altındaki **"🔍 Beni Bul"** butonuna tıklandığında kullanıcının bulunduğu sayfa O(1) matematiksel indeksleme ile anında ekrana gelir.
+An interactive leaderboard that lists the server's most active members page by page. When the **"🔍 Beni Bul"** button under the table is clicked, the page the user is on appears on screen instantly with O(1) mathematical indexing.
 
-Kaynak Kodu İncele: [Commands/leveling.py#L847-L868](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L847-L868)
+View Source Code: [Commands/leveling.py#L847-L868](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L847-L868)
 
 ---
 
-## ⚡ XP Yönetimi: Ekleme & Silme (`f.level add`, `f.level remove`)
+## ⚡ XP Management: Adding & Removing (`f.level add`, `f.level remove`)
 
-Yöneticilerin belirli bir üyeye manuel olarak XP vermesini veya ceza/düzeltme amacıyla XP eksiltmesini sağlar.
+Lets administrators manually give XP to a specific member, or deduct XP for punishment/correction purposes.
 
-### 📌 Kullanım
-- `f.level add @kullanıcı <miktar>`: Üyeye belirtilen miktarda XP ekler. Gerektiğinde otomatik seviye atlatır.
-- `f.level remove @kullanıcı <miktar>`: Üyeden XP siler. Gerektiğinde seviyesini düşürür.
+### 📌 Usage
+- `f.level add @kullanıcı <miktar>`: Adds the specified amount of XP to the member. Automatically levels them up if needed.
+- `f.level remove @kullanıcı <miktar>`: Removes XP from the member. Lowers their level if needed.
 
-Kaynak Kodu İncele: [Commands/leveling.py#L888-L941](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L888-L941)
+View Source Code: [Commands/leveling.py#L888-L941](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L888-L941)
 
 ```python
 # Commands/leveling.py manuel XP ekleme algoritması
@@ -120,7 +120,7 @@ async def addxp_cmd(self, ctx: commands.Context, member: discord.Member, amount:
     await ctx.send(f"✅ {member.mention} kullanıcısına başarıyla **{amount} XP** eklendi! (Yeni Seviye: {current_level})")
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#57F287" 
   title="✅ XP Eklendi" 
@@ -131,26 +131,26 @@ async def addxp_cmd(self, ctx: commands.Context, member: discord.Member, amount:
 
 ---
 
-## 🎖️ Seviye Rol Ödülleri (`f.level reward`)
+## 🎖️ Level Role Rewards (`f.level reward`)
 
-Belirli bir seviyeye ulaşan üyelere otomatik Discord rolü vermek için kullanılır:
-- `f.level reward_add <seviye> <@rol>` (veya `f.level reward <seviye> <@rol>`): Örn: `f.level reward_add 10 @Kıdemli`
-- `f.level reward_list` (veya `f.level rewards`): Ayarlanmış seviye ödüllerini gösterir.
-- `f.level reward_remove <seviye>`: Belirtilen seviyedeki rol ödülünü iptal eder.
+Used to automatically give a Discord role to members who reach a specific level:
+- `f.level reward_add <seviye> <@rol>` (or `f.level reward <seviye> <@rol>`): E.g.: `f.level reward_add 10 @Kıdemli`
+- `f.level reward_list` (or `f.level rewards`): Shows the configured level rewards.
+- `f.level reward_remove <seviye>`: Cancels the role reward at the specified level.
 
-Kaynak Kodu İncele: [Commands/leveling.py#L626-L660](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L626-L660)
+View Source Code: [Commands/leveling.py#L626-L660](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L626-L660)
 
 ---
 
-## 🚫 XP Kazanımını Yoksayma (`f.level ignore`)
+## 🚫 Ignoring XP Gains (`f.level ignore`)
 
-Bot komut kanallarında veya spam odalarında XP kazanılmasını engellemek için kanal veya rolleri yoksayabilirsiniz.
+You can ignore channels or roles to prevent XP from being earned in bot command channels or spam rooms.
 
-### 📌 Komutlar ve Kullanım
-- `f.level ignore_add <#kanal | @rol>` (veya `f.level ignore <#kanal | @rol>`): Belirtilen kanalı veya rolü XP kazanımından muaf tutar.
-- `f.level ignore_remove <#kanal | @rol>` (veya `f.level unignore <#kanal | @rol>`): Muafiyeti kaldırır.
+### 📌 Commands and Usage
+- `f.level ignore_add <#kanal | @rol>` (or `f.level ignore <#kanal | @rol>`): Exempts the specified channel or role from earning XP.
+- `f.level ignore_remove <#kanal | @rol>` (or `f.level unignore <#kanal | @rol>`): Removes the exemption.
 
-Kaynak Kodu İncele: [Commands/leveling.py#L720-L745](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L720-L745)
+View Source Code: [Commands/leveling.py#L720-L745](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L720-L745)
 
 ```python
 # Commands/leveling.py ignore denetimi
@@ -168,11 +168,11 @@ async def ignore_add_cmd(self, ctx: commands.Context, target: discord.TextChanne
 
 ---
 
-## ⚡ XP Boost ve Rol Çarpanları Yönetimi (`f.level multiplier`)
+## ⚡ XP Boost and Role Multiplier Management (`f.level multiplier`)
 
-Sunucudaki belirli rollere ekstra XP çarpanı tanımlamak için kullanılır:
-- `f.level multiplier_add @rol <çarpan>` -> Role çarpan ekler (Örn: `f.level multiplier_add @VIP 1.5`).
-- `f.level multiplier_list` -> Sunucudaki tüm aktif XP boost rollerini listeler.
-- `f.level multiplier_remove @rol` -> Rolün çarpanını kaldırır.
+Used to define an extra XP multiplier for specific roles on the server:
+- `f.level multiplier_add @rol <çarpan>` -> Adds a multiplier to the role (E.g.: `f.level multiplier_add @VIP 1.5`).
+- `f.level multiplier_list` -> Lists all active XP boost roles on the server.
+- `f.level multiplier_remove @rol` -> Removes the role's multiplier.
 
-Kaynak Kodu İncele: [Commands/leveling.py#L674-L715](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L674-L715)
+View Source Code: [Commands/leveling.py#L674-L715](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L674-L715)

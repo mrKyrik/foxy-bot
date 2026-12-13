@@ -1,46 +1,46 @@
 ---
-title: Market, Envanter & Sosyal Ekonomi
+title: Market, Inventory & Social Economy
 sidebar_position: 3
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🛒 Market, Envanter ve Sosyal Ekonomi
+# 🛒 Market, Inventory and Social Economy
 
-Kumiho Bot ekonomi sisteminde kazandığınız paraları markette ekipmanlara, koruma kalkanlarına ve özel eşyalara dönüştürebilir; toplayıcılık veya tarım ürünlerinizi satabilir, diğer oyunculara para transferi yapabilir ve evlilik sistemiyle sosyal profilinizi zenginleştirebilirsiniz.
+In the Kumiho Bot economy system, you can turn the money you earn into equipment, protection shields and special items at the market; sell your gathering or farming products, transfer money to other players, and enrich your social profile with the marriage system.
 
 ---
 
-## 🏪 Market Kataloğu (`f.shop`)
+## 🏪 Market Catalog (`f.shop`)
 
-Market verileri [`SHOP_ITEMS`](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L28-L45) sözlüğünden çekilir. Aletler tekil (`NON_STACKABLE`) olup birden fazla alınamazken, tohumlar ve tüketilebilir eşyalar sınırsız biriktirilebilir.
+Market data is pulled from the [`SHOP_ITEMS`](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L28-L45) dictionary. Tools are single (`NON_STACKABLE`) and cannot be bought more than once, while seeds and consumable items can be accumulated without limit.
 
-| Eşya Adı | ID | Fiyat | İşlev & Özellik |
+| Item Name | ID | Price | Function & Feature |
 |:---|:---|:---:|:---|
-| **Fishing Rod 🎣** | `fishing_rod` | 500 | Balık tutma komutunu (`f.fish`) aktif eder. |
-| **Hunting Rifle 🎯** | `hunting_rifle` | 1,000 | Avlanma komutunu (`f.hunt`) aktif eder. |
-| **Steel Pickaxe ⛏️** | `pickaxe` | 2,000 | Madencilik komutunu (`f.mine`) aktif eder. |
-| **Lucky Gem 💎** | `lucky_gem` | 2,500 | Çalışma (`f.work`) ve suç kazançlarını **+%25** artırır. |
-| **Gold Bank Card 💳** | `bank_card` | 3,000 | Çalışma kazançlarını ekstra **+%15** artırır. |
-| **Four-Leaf Clover 🍀** | `clover` | 800 | Kumar kazançlarını **+%10** artırır. |
-| **Shield Padlock 🔒** | `padlock` | 1,500 | Cüzdanınızı bir sonraki soygun (`f.rob`) girişimine karşı korur. |
-| **Engagement Ring 💍** | `ring` | 50,000 | Başka bir üyeyle evlenmenizi sağlar (`f.marry`). |
-| **Buğday / Havuç / Karpuz Tohumu 🌱** | `wheat_seeds` vb. | 50 - 200 | Tarlaya ekim yapmanızı sağlar (`f.farm plant`). |
+| **Fishing Rod 🎣** | `fishing_rod` | 500 | Activates the fishing command (`f.fish`). |
+| **Hunting Rifle 🎯** | `hunting_rifle` | 1,000 | Activates the hunting command (`f.hunt`). |
+| **Steel Pickaxe ⛏️** | `pickaxe` | 2,000 | Activates the mining command (`f.mine`). |
+| **Lucky Gem 💎** | `lucky_gem` | 2,500 | Increases work (`f.work`) and crime earnings by **+25%**. |
+| **Gold Bank Card 💳** | `bank_card` | 3,000 | Additionally increases work earnings by **+15%**. |
+| **Four-Leaf Clover 🍀** | `clover` | 800 | Increases gambling earnings by **+10%**. |
+| **Shield Padlock 🔒** | `padlock` | 1,500 | Protects your wallet against the next robbery (`f.rob`) attempt. |
+| **Engagement Ring 💍** | `ring` | 50,000 | Allows you to marry another member (`f.marry`). |
+| **Wheat / Carrot / Melon Seeds 🌱** | `wheat_seeds` etc. | 50 - 200 | Allows you to plant in the field (`f.farm plant`). |
 
-Kaynak Kodu İncele: [Commands/economy.py#L28-L45](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L28-L45)
+View Source Code: [Commands/economy.py#L28-L45](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L28-L45)
 
 ---
 
-## 🎒 Envanter ve Eşya Satışı (`f.inventory`, `f.sell`)
+## 🎒 Inventory and Item Sales (`f.inventory`, `f.sell`)
 
-Toplayıcılık veya çiftçilikten elde ettiğiniz madenleri, balıkları, av hayvanlarını ve ekinleri doğrudan markete satarak nakite dönüştürebilirsiniz.
+You can convert the ores, fish, game animals and crops you obtain from gathering or farming into cash by selling them directly to the market.
 
-### 📌 Komutlar ve Kullanım
-- `f.inventory` (veya `f.inv`): Sahip olduğunuz eşyaları ve miktarlarını listeler.
-- `f.sell <eşya_kodu> [miktar | all]`: Envanterinizdeki ürünleri satar.
-  - Örnek: `f.sell diamond 2` veya `f.sell all`
+### 📌 Commands and Usage
+- `f.inventory` (or `f.inv`): Lists the items you own and their quantities.
+- `f.sell <eşya_kodu> [miktar | all]`: Sells the products in your inventory.
+  - Example: `f.sell diamond 2` or `f.sell all`
 
-Kaynak Kodu İncele: [Commands/economy.py#L631-L681](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L631-L681)
+View Source Code: [Commands/economy.py#L631-L681](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L631-L681)
 
 ```python
 # Commands/economy.py eşya satış algoritması
@@ -56,7 +56,7 @@ if res.rowcount > 0:
     await ctx.send(f"💰 Satış başarılı! **{qty}x {item['name']}** satıldı, **{earnings:,} coin** kazandınız.")
 ```
 
-### 👁️ Discord Embed Önizlemesi (Envanter):
+### 👁️ Discord Embed Preview (Inventory):
 <DiscordEmbed 
   color="#E67E22" 
   title="Kullanıcı'nın Envanteri" 
@@ -69,17 +69,17 @@ if res.rowcount > 0:
 
 ---
 
-## 💍 Evlilik & Sosyal Ekonomi (`f.marry`, `f.divorce`)
+## 💍 Marriage & Social Economy (`f.marry`, `f.divorce`)
 
-Sunucudaki diğer üyelerle evlenebilir, özel unvanlar kazanabilir ve evlilik durumunuzu profilinizde sergileyebilirsiniz.
+You can marry other members on the server, earn special titles, and display your marital status on your profile.
 
-### 📌 Komutlar ve Kullanım
-- `f.marry @üye`: Belirtilen üyeye evlenme teklif eder.
-  - **Gereksinim:** Teklifi eden kişinin envanterinde marketten alınmış bir **Engagement Ring 💍** (50,000 coin) bulunmalıdır.
-  - Karşı tarafa `yes`/`no` (evet/hayır) yanıtı vermesi için 30 saniye süre tanınır.
-- `f.divorce`: Mevcut evliliğinizi sonlandırır ve sizi tekrar bekar durumuna getirir.
+### 📌 Commands and Usage
+- `f.marry @üye`: Proposes marriage to the specified member.
+  - **Requirement:** The person making the proposal must have an **Engagement Ring 💍** (50,000 coins) purchased from the market in their inventory.
+  - The other party is given 30 seconds to respond with `yes`/`no` (evet/hayır).
+- `f.divorce`: Ends your current marriage and returns you to single status.
 
-Kaynak Kodu İncele: [Commands/economy.py#L1197-L1265](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1197-L1265)
+View Source Code: [Commands/economy.py#L1197-L1265](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1197-L1265)
 
 ```python
 # Commands/economy.py evlilik teklifi onay döngüsü
@@ -99,17 +99,17 @@ if reply.content.lower() in ("yes", "evet"):
 
 ---
 
-## 👑 Oyuncu Profili & Para Transferi (`f.profile`, `f.pay`)
+## 👑 Player Profile & Money Transfer (`f.profile`, `f.pay`)
 
-### 📌 Para Transferi (`f.pay @üye <miktar>`)
-Cüzdanınızdaki nakit paradan başka bir üyeye doğrudan komisyonsuz aktarım yapmanızı sağlar.
+### 📌 Money Transfer (`f.pay @üye <miktar>`)
+Allows you to transfer cash from your wallet directly to another member, commission-free.
 
-### 📌 Oyuncu Profili (`f.profile [@üye]`)
-Kullanıcının cüzdan, banka, net servet (net worth), evlilik durumu, aktif koruma kalkanı ve çantasındaki değerli eşyaları gösteren zengin kimlik kartıdır.
+### 📌 Player Profile (`f.profile [@üye]`)
+A rich identity card showing the user's wallet, bank, net worth, marital status, active protection shield and valuable items in their bag.
 
-Kaynak Kodu İncele: [Commands/economy.py#L1173-L1300](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1173-L1300)
+View Source Code: [Commands/economy.py#L1173-L1300](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L1173-L1300)
 
-### 👁️ Discord Embed Önizlemesi (Profil Kartı):
+### 👁️ Discord Embed Preview (Profile Card):
 <DiscordEmbed 
   color="#F1C40F" 
   title="🎖️ Oyuncu Profili" 
@@ -126,11 +126,11 @@ Kaynak Kodu İncele: [Commands/economy.py#L1173-L1300](https://github.com/mrKyri
 
 ---
 
-## 🛡️ Kalkan Mekanizması (`f.use padlock`)
+## 🛡️ Shield Mechanism (`f.use padlock`)
 
-Soygunlara karşı sigorta sağlar. Kullanıcı `f.use padlock` yazdığında:
-- Envanterden 1 adet `padlock` tüketilir.
-- `economy` tablosundaki `padlock_active` bayrağı `1` yapılır.
-- Başka bir oyuncu bu kullanıcıyı soymaya (`f.rob`) çalıştığında soygun otomatik olarak engellenir ve soyguncu para cezasına çarptırılır.
+Provides insurance against robberies. When the user types `f.use padlock`:
+- 1 `padlock` is consumed from the inventory.
+- The `padlock_active` flag in the `economy` table is set to `1`.
+- When another player tries to rob (`f.rob`) this user, the robbery is automatically blocked and the robber is fined.
 
-Kaynak Kodu İncele: [Commands/economy.py#L685-L717](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L685-L717)
+View Source Code: [Commands/economy.py#L685-L717](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L685-L717)

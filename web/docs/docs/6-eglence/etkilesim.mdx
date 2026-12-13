@@ -1,24 +1,24 @@
 ---
-title: Etkileşim ve Tepkiler
+title: Interaction and Reactions
 sidebar_position: 1
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 👋 Etkileşim ve Sosyal Anime GIF Komutları
+# 👋 Interaction and Social Anime GIF Commands
 
-Kumiho Bot, sunucu üyelerinin birbirleriyle eğlenceli ve samimi bir iletişim kurabilmesi için Nekos.best ve Otakugifs REST API'lerini entegre eden zengin bir etkileşim motoruna sahiptir.
+Kumiho Bot has a rich interaction engine integrating the Nekos.best and Otakugifs REST APIs so that server members can communicate with each other in a fun and friendly way.
 
 ---
 
-## 🫂 Sosyal Eylemler ve Akıllı Açılır Menü (`MemberSelectView`)
+## 🫂 Social Actions and Smart Dropdown Menu (`MemberSelectView`)
 
-Kullanıcı birini etiketleyerek komut çalıştırabileceği gibi (`f.hug @üye`), **hiç kimseyi etiketlemeden** de komutu yazabilir. Bu durumda bot kullanıcıyı azarlamak yerine Discord'un interaktif `discord.ui.UserSelect` menüsünü sunar!
+A user can run the command by tagging someone (`f.hug @üye`), or they can also write the command **without tagging anyone**. In this case, instead of scolding the user, the bot presents Discord's interactive `discord.ui.UserSelect` menu!
 
-### Desteklenen Eylemler:
-`hug` (sarıl), `kiss` (öp), `slap` (tokatla), `pat` (okşa), `cuddle` (kucakla), `bite` (ısır), `punch` (yumrukla), `poke` (dürt), `lick` (yala), `boop` (buruna dokun), `tickle` (gıdıkla), `wave` (el salla), `highfive` (beşlik çak), `yeet` (fırlat).
+### Supported Actions:
+`hug` (hug), `kiss` (kiss), `slap` (slap), `pat` (pat), `cuddle` (cuddle), `bite` (bite), `punch` (punch), `poke` (poke), `lick` (lick), `boop` (touch the nose), `tickle` (tickle), `wave` (wave), `highfive` (high five), `yeet` (throw).
 
-Kaynak Kodu İncele: [Commands/fun.py#L280-L330](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L280-L330)
+View source code: [Commands/fun.py#L280-L330](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L280-L330)
 
 ```python
 # Commands/fun.py dosyasından anime GIF çekme ve fallback algoritması
@@ -45,7 +45,7 @@ async def get_reaction_gif(self, action: str) -> str:
     return fallbacks.get(action, "https://media.giphy.com/media/V8E0wV5D1fSSY/giphy.gif")
 ```
 
-### 👁️ Discord Embed Önizlemesi (Sosyal Etkileşim):
+### 👁️ Discord Embed Preview (Social Interaction):
 <DiscordEmbed 
   color="#E91E63" 
   title="🤗 Sımsıkı Sarılma!" 
@@ -55,19 +55,19 @@ async def get_reaction_gif(self, action: str) -> str:
 
 ---
 
-## 🎭 Bireysel Duygu İfadeleri
+## 🎭 Individual Emotion Expressions
 
-Kimseyi etiketlemeden sadece kendi anlık duygunuzu kanala yansıtmak için:
-- `f.cry` (Ağlama)
-- `f.laugh` (Gülme)
-- `f.dance` (Dans Etme)
-- `f.blush` (Kızarma/Utanma)
+To reflect only your own momentary emotion to the channel without tagging anyone:
+- `f.cry` (Crying)
+- `f.laugh` (Laughing)
+- `f.dance` (Dancing)
+- `f.blush` (Blushing/Embarrassment)
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Anime GIF Reaksiyon Komutu Ekleyin
+## 💻 Copy-Paste: Add an Anime GIF Reaction Command to Your Own Bot
 
-Yeni başlayan yazılımcılar için asenkron `aiohttp` ile Nekos.best API'sinden GIF çeken çalışan bağımsız Cog:
+A working standalone Cog for beginner developers that fetches GIFs from the Nekos.best API with async `aiohttp`:
 
 ```python
 """

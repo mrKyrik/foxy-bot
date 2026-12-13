@@ -1,21 +1,21 @@
 ---
-title: Komut Yönetimi & İzin Matrisi
+title: Command Management & Permission Matrix
 sidebar_position: 3
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🛡️ Komut Yönetimi & İzin Matrisi
+# 🛡️ Command Management & Permission Matrix
 
-Kumiho Bot'un web paneli, sunucu yöneticilerine tüm bot komutlarını tek tek inceleme, sunucu genelinde tamamen açıp kapatma ve hangi rollerin veya kanalların bu komutları kullanabileceğini belirleme imkânı tanır.
+The Kumiho Bot web panel lets server administrators review every bot command one by one, turn commands fully on or off across the server, and determine which roles or channels can use them.
 
 ---
 
-## 🏛️ Mimari ve Veritabanı Tablosu
+## 🏛️ Architecture and Database Table
 
-Komut izinleri, Oracle Cloud DB üzerinde `command_permissions` tablosunda saklanır.
+Command permissions are stored in the `command_permissions` table in Oracle Cloud DB.
 
-Kaynak Kodu İncele: [web/dashboard/src/pages/CommandManagementPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/CommandManagementPage.jsx) ve [Commands/administration/permissions.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py)
+View Source Code: [web/dashboard/src/pages/CommandManagementPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/CommandManagementPage.jsx) and [Commands/administration/permissions.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/permissions.py)
 
 ```sql
 -- Oracle Autonomous DB: command_permissions tablosu
@@ -31,12 +31,12 @@ CREATE TABLE command_permissions (
 
 ---
 
-## 🎛️ Sayfa Özellikleri (`CommandManagementPage.jsx`)
+## 🎛️ Page Features (`CommandManagementPage.jsx`)
 
-1. **Canlı Arama ve Kategori Filtresi:** Botun onlarca komutu arasından isim veya kategoriye göre anında arama yapabilirsiniz (örn: Ekonomi, Moderasyon, Seviye).
-2. **Genel Aç/Kapa Şalteri (`is_enabled`):** Bir komutu sunucu genelinde tamamen devre dışı bırakır. Kapalı bir komut çağrıldığında bot işlem yapmaz ve bilgilendirme mesajı döner.
-3. **Rol Bazlı İzinler (`allowed_roles`):** Komutu sadece belirli rollere (örneğin "Moderatör" veya "VIP") tahsis edebilirsiniz. Eğer liste boşsa, komutun varsayılan Discord izinleri geçerli olur.
-4. **Kanal Kısıtlamaları (`allowed_channels`):** Komutun yalnızca belirli kanallarda (örneğin `#bot-komut`) kullanılmasına izin verilir.
+1. **Live Search and Category Filter:** Search instantly by name or category among the bot's dozens of commands (e.g. Economy, Moderation, Leveling).
+2. **Global On/Off Switch (`is_enabled`):** Completely disables a command across the server. When a disabled command is called, the bot does nothing and returns an informational message.
+3. **Role-Based Permissions (`allowed_roles`):** You can restrict a command to specific roles (for example "Moderatör" or "VIP"). If the list is empty, the command's default Discord permissions apply.
+4. **Channel Restrictions (`allowed_channels`):** Allows a command to be used only in specific channels (for example `#bot-komut`).
 
 ```javascript
 // web/dashboard/src/pages/CommandManagementPage.jsx içerisinden komut durumu güncelleme
@@ -58,9 +58,9 @@ const toggleCommand = async (commandName, currentState) => {
 
 ---
 
-## 👁️ Discord Embed Önizlemesi: Kapatılmış Komut
+## 👁️ Discord Embed Preview: Disabled Command
 
-Bir kullanıcı panelden kapatılmış bir komutu çalıştırmayı denediğinde Discord'da beliren yanıt:
+The response that appears on Discord when a user tries to run a command disabled in the panel:
 
 <DiscordEmbed 
   color="#ED4245" 
@@ -73,9 +73,9 @@ Bir kullanıcı panelden kapatılmış bir komutu çalıştırmayı denediğinde
 
 ---
 
-## 💻 Geliştirici Kılavuzu: Komut İzin Denetimi Middleware Örneği
+## 💻 Developer Guide: Command Permission Check Middleware Example
 
-Kendi bot projelerinizde veritabanı kontrollü komut engelleme mekanizmasını uygulamak için örnek bir `check`:
+An example `check` for implementing a database-controlled command blocking mechanism in your own bot projects:
 
 ```python
 # permission_check_example.py

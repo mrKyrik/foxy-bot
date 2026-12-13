@@ -1,29 +1,29 @@
 ---
-title: Kumiho Bot Hakkında ve Mimari Tasarım
+title: About Kumiho Bot and Architectural Design
 sidebar_position: 2
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🦊 Kumiho Bot Hakkında ve Mimari Tasarım
+# 🦊 About Kumiho Bot and Architectural Design
 
-**Kumiho Bot**, moderasyondan ekonomiye, özel ses sistemlerinden eğlenceli oyunlara kadar bir Discord sunucusunun ihtiyaç duyabileceği her şeyi tek bir pakette sunan **modern, modüler ve yüksek performanslı** bir çok amaçlı Discord botudur.
+**Kumiho Bot** is a **modern, modular and high-performance** multi-purpose Discord bot that offers everything a Discord server might need, from moderation to economy, from custom voice systems to fun games, in a single package.
 
-Açık kaynaklı kod tabanı [mrKyrik/foxy-bot](https://github.com/mrKyrik/foxy-bot) GitHub deposunda yer almaktadır.
+The open-source codebase is located in the [mrKyrik/foxy-bot](https://github.com/mrKyrik/foxy-bot) GitHub repository.
 
 ---
 
-## 🏛️ Neden Oracle Autonomous Database (Thin Mode)?
+## 🏛️ Why Oracle Autonomous Database (Thin Mode)?
 
-Geleneksel Discord botları çoğunlukla yerel SQLite (`sqlite3` veya `aiosqlite`) kullanır. Ancak büyük ölçekli ve birden fazla süreç (Bot, Web API, Admin Dashboard) ile çalışan botlarda SQLite şu kritik sorunlara yol açar:
+Traditional Discord bots mostly use local SQLite (`sqlite3` or `aiosqlite`). However, in bots running at large scale and with multiple processes (Bot, Web API, Admin Dashboard), SQLite leads to the following critical problems:
 
-1. **Veritabanı Kilitlenmesi (Database Locked):** Aynı anda hem bot mesaj işlerken hem de web dashboard bir ayarı değiştirmek istediğinde SQLite kilitlenir.
-2. **Kayıp ve Bozulma Riski:** Sunucu aniden kapandığında SQLite dosyalarında bozulma (corruption) meydana gelebilir.
-3. **Senkronizasyon Zorluğu:** Web sitesi ve bot farklı makinelerde veya kapsayıcılarda (Docker) çalıştığında SQLite dosyasını paylaşmak imkansızlaşır.
+1. **Database Locking (Database Locked):** When the bot is processing a message and the web dashboard wants to change a setting at the same time, SQLite locks.
+2. **Loss and Corruption Risk:** When the server suddenly shuts down, corruption can occur in SQLite files.
+3. **Synchronization Difficulty:** When the website and the bot run on different machines or containers (Docker), sharing the SQLite file becomes impossible.
 
-Kumiho Bot, bu sorunları çözmek için **Oracle Autonomous Cloud Database** mimarisine geçmiştir. Üstelik Oracle Client C kütüphanesi gerektirmeyen **Thin Mode** ile çalışır.
+Kumiho Bot has switched to the **Oracle Autonomous Cloud Database** architecture to solve these problems. Moreover, it runs in **Thin Mode**, which does not require the Oracle Client C library.
 
-Kaynak Kodu İncele: [core/database.py#L77-L127](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L77-L127)
+View source code: [core/database.py#L77-L127](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L77-L127)
 
 ```python
 # core/database.py dosyasından bağlantı havuzu başlatma algoritması
@@ -42,7 +42,7 @@ self.pool = oracledb.create_pool_async(
 )
 ```
 
-### 👁️ Mimari Durum Önizlemesi:
+### 👁️ Architecture Status Preview:
 <DiscordEmbed 
   color="#2ECC71" 
   title="🏛️ Oracle Autonomous DB — Thin Mode Status" 
@@ -55,18 +55,18 @@ self.pool = oracledb.create_pool_async(
 
 ---
 
-## 🔄 Otomatik SQL Sorgu Dönüştürme Algoritması (`_translate_query`)
+## 🔄 Automatic SQL Query Translation Algorithm (`_translate_query`)
 
-Geliştiricilerin SQLite benzeri basit sözdizimi ile kod yazabilmesini sağlamak için Kumiho Bot, gelen sorguları çalışma anında Oracle uyumlu SQL'e çeviren dinamik bir `_translate_query` motoruna sahiptir.
+To allow developers to write code with simple SQLite-like syntax, Kumiho Bot has a dynamic `_translate_query` engine that translates incoming queries at runtime into Oracle-compatible SQL.
 
-Kaynak Kodu İncele: [core/database.py#L128-L200](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L128-L200)
+View source code: [core/database.py#L128-L200](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L128-L200)
 
-### Dönüştürme Kuralları:
-1. **Soru İşareti Yerine İsimli/Sayısal Parametreler:** `?` yerine `:1, :2` parametreleri bağlanır.
-2. **Limit İfadeleri:** `LIMIT 1` -> `FETCH FIRST 1 ROWS ONLY` biçimine çevrilir.
-3. **Upsert (Ekle ya da Güncelle):** `INSERT OR REPLACE INTO` veya `ON CONFLICT` ifadeleri, Oracle'ın yüksek performanslı `MERGE INTO ... USING (SELECT ... FROM DUAL) ON (...) WHEN MATCHED THEN UPDATE WHEN NOT MATCHED THEN INSERT` sözdizimine dönüştürülür.
-4. **Çakışmaları Yoksayma:** `INSERT OR IGNORE` ifadeleri PL/SQL `BEGIN ... EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL; END;` bloğuna sarılır.
-5. **Ayrılmış Kelimeler:** Oracle'da `level` ayrılmış bir anahtar kelime olduğundan otomatik olarak `"LEVEL"` olarak tırnaklanır.
+### Translation Rules:
+1. **Named/Numeric Parameters Instead of Question Marks:** `:1, :2` parameters are bound instead of `?`.
+2. **Limit Expressions:** `LIMIT 1` is converted to the form `FETCH FIRST 1 ROWS ONLY`.
+3. **Upsert (Insert or Update):** `INSERT OR REPLACE INTO` or `ON CONFLICT` expressions are converted to Oracle's high-performance `MERGE INTO ... USING (SELECT ... FROM DUAL) ON (...) WHEN MATCHED THEN UPDATE WHEN NOT MATCHED THEN INSERT` syntax.
+4. **Ignoring Conflicts:** `INSERT OR IGNORE` expressions are wrapped in a PL/SQL `BEGIN ... EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL; END;` block.
+5. **Reserved Words:** Since `level` is a reserved keyword in Oracle, it is automatically quoted as `"LEVEL"`.
 
 ```python
 # core/database.py içerisindeki MERGE dönüşüm mantığı
@@ -94,20 +94,20 @@ if "INSERT OR REPLACE INTO" in query.upper():
 
 ---
 
-## 🛠️ Teknoloji Yığını (Tech Stack)
+## 🛠️ Tech Stack
 
-- **Discord Bot Kütüphanesi:** Python 3.11+, `discord.py 2.3+`
-- **Veritabanı Sürücüsü:** `python-oracledb` (Thin Mode, Wallet destekli)
-- **Görsel İşleme Motoru:** `Pillow (PIL)` (Özel Seviye Kartı ve Liderlik Tablosu üretimi)
+- **Discord Bot Library:** Python 3.11+, `discord.py 2.3+`
+- **Database Driver:** `python-oracledb` (Thin Mode, Wallet support)
+- **Image Processing Engine:** `Pillow (PIL)` (Custom Level Card and Leaderboard generation)
 - **Web Dashboard:** React 19, TailwindCSS, Vite
-- **Web API Sunucusu:** Python `aiohttp` / REST API
-- **Dokümantasyon Portalı:** Docusaurus v3 (Modern MDX ve Arayüz Bileşenleri)
+- **Web API Server:** Python `aiohttp` / REST API
+- **Documentation Portal:** Docusaurus v3 (Modern MDX and UI Components)
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Projenizde Oracle DB Asenkron Havuzunu Kullanın
+## 💻 Copy-Paste: Use the Oracle DB Asynchronous Pool in Your Own Project
 
-Kendi Discord botunuzda veya Python projenizde Oracle Cloud Autonomous Database ile asenkron bağlantı havuzu oluşturmak için bu kodu kullanabilirsiniz:
+You can use this code to create an asynchronous connection pool with Oracle Cloud Autonomous Database in your own Discord bot or Python project:
 
 ```python
 """

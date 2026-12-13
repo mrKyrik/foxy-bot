@@ -1,36 +1,36 @@
 ---
-title: 🔞 NSFW Modülü ve Yaş Doğrulama Mimarisi
+title: 🔞 NSFW Module and Age Verification Architecture
 sidebar_position: 1
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🔞 NSFW Modülü ve Yaş Doğrulama Mimarisi
+# 🔞 NSFW Module and Age Verification Architecture
 
-Kumiho Bot, topluluk kurallarını ve güvenliğini korumak amacıyla tasarlanmış esprili bir anti-NSFW koruma modülüne sahiptir.
+Kumiho Bot has a playful anti-NSFW protection module designed to protect community rules and safety.
 
 ---
 
-## 📋 NSFW Komutları Referans Tablosu
+## 📋 NSFW Commands Reference Table
 
-Kumiho Bot'un yetişkin içerik arayan kullanıcılara karşı sunduğu 4 alt komut:
+The 4 subcommands Kumiho Bot offers users seeking adult content:
 
-| Komut | Kullanım | Bekleme (Cooldown) | Botun Yanıt Davranışı |
+| Command | Usage | Cooldown | Bot's Response Behavior |
 |:---|:---|:---:|:---|
-| `f.nsfw bdsm` | `f.nsfw bdsm` | 5.0 saniye | Rastgele eşek uyarısı ve "iş bul/dışarı çık" azarlaması 🐴 |
-| `f.nsfw hentai` | `f.nsfw hentai` | 5.0 saniye | Veritabanının saf olduğunu hatırlatan parodi yanıt 🐴 |
-| `f.nsfw feet` | `f.nsfw feet` | 5.0 saniye | Çimlere basmayı tavsiye eden horny jail uyarısı 🐴 |
-| `f.nsfw rule34` | `f.nsfw rule34` | 5.0 saniye | "Horny donkey" uyarısı ve yardım arama tavsiyesi 🐴 |
+| `f.nsfw bdsm` | `f.nsfw bdsm` | 5.0 seconds | Random donkey warning and a "iş bul/dışarı çık" scolding 🐴 |
+| `f.nsfw hentai` | `f.nsfw hentai` | 5.0 seconds | Parody response reminding that its database is pure 🐴 |
+| `f.nsfw feet` | `f.nsfw feet` | 5.0 seconds | "horny jail" warning advising them to go touch grass 🐴 |
+| `f.nsfw rule34` | `f.nsfw rule34` | 5.0 seconds | "Horny donkey" warning and advice to seek help 🐴 |
 
-Kaynak Kodu İncele: [Commands/nsfw.py#L44-L77](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/nsfw.py#L44-L77)
+View Source Code: [Commands/nsfw.py#L44-L77](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/nsfw.py#L44-L77)
 
 ---
 
-## 🐴 Troll Tasarım Felsefesi ve `HORNY_DONKEY_QUOTES`
+## 🐴 Troll Design Philosophy and `HORNY_DONKEY_QUOTES`
 
-Geleneksel botların aksine Kumiho Bot sunucularda müstehcen içerik yaymak yerine, NSFW komutlarını kullanan üyelere esprili ve ders verici "Troll" yanıtlar verir.
+Unlike traditional bots, instead of spreading obscene content in servers, Kumiho Bot gives playful and lesson-giving "Troll" responses to members who use NSFW commands.
 
-Kaynak Kodu İncele: [Commands/nsfw.py#L13-L58](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/nsfw.py#L13-L58)
+View Source Code: [Commands/nsfw.py#L13-L58](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/nsfw.py#L13-L58)
 
 ```python
 # Commands/nsfw.py dosyasından troll yanıt havuzu ve komut yapısı
@@ -56,7 +56,7 @@ async def nsfw_bdsm(self, ctx: commands.Context) -> None:
     await ctx.send(random.choice(HORNY_DONKEY_QUOTES))
 ```
 
-### 👁️ Discord Embed Önizlemesi (Troll Uyarı):
+### 👁️ Discord Embed Preview (Troll Warning):
 <DiscordEmbed 
   color="#F1C40F" 
   title="🐴 Horny Donkey Alert!" 
@@ -67,12 +67,12 @@ async def nsfw_bdsm(self, ctx: commands.Context) -> None:
 
 ---
 
-## 🛡️ Geliştiriciler İçin: Discord NSFW Kanal Denetimi (`is_nsfw()`)
+## 🛡️ For Developers: Discord NSFW Channel Check (`is_nsfw()`)
 
-Eğer kendi botunuzda 18+ içerik veya yaş sınırına tabi özellikler barındırmak istiyorsanız, Discord API'sinin güvenlik şartı olan **NSFW Kanal Kontrolünü** zorunlu kılmalısınız.
+If you want to host 18+ content or age-restricted features in your own bot, you must enforce Discord's required safety measure, the **NSFW Channel Check**.
 
-### Algoritma Kuralı:
-Normal bir metin kanalında 18+ içerik paylaşmak Discord Hizmet Şartları'na (ToS) aykırıdır ve botunuzun Discord tarafından kalıcı olarak kapatılmasına yol açabilir!
+### Algorithm Rule:
+Sharing 18+ content in a normal text channel violates Discord's Terms of Service (ToS) and can get your bot permanently shut down by Discord!
 
 ```python
 # Discord.py dahili kanal denetimi
@@ -85,7 +85,7 @@ if not ctx.channel.is_nsfw():
     return await ctx.send(embed=embed)
 ```
 
-### 👁️ Discord Embed Önizlemesi (Kanal Güvenlik Kapısı):
+### 👁️ Discord Embed Preview (Channel Security Gate):
 <DiscordEmbed 
   color="#ED4245" 
   title="⛔ Erişim Reddedildi (18+)" 
@@ -94,7 +94,7 @@ if not ctx.channel.is_nsfw():
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Güvenli Yaş Sınırlı (NSFW) Kontrolü Ekleyin
+## 💻 Copy-Paste: Add a Safe Age-Gated (NSFW) Check to Your Own Bot
 
 ```python
 """

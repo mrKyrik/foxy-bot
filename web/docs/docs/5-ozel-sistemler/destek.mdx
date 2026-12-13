@@ -1,26 +1,26 @@
 ---
-title: Destek Talebi (Ticket) Sistemi
+title: Support Ticket System
 sidebar_position: 2
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🎫 Destek Talebi (Ticket) ve HTML Transkript Mimarisi
+# 🎫 Support Ticket and HTML Transcript Architecture
 
-Kumiho Bot, sunucu üyelerinin yetkili ekiple gizli ve düzenli bir şekilde iletişim kurmasını sağlayan, Discord Modalleri (Açılır Pencereler), Base64 gömülü HTML transkript ve Hayalet Bilet Temizleme motoruna sahip bir destek bilet sistemine sahiptir.
+Kumiho Bot has a support ticket system that allows server members to communicate privately and in an organized way with the staff team, with Discord Modals (Pop-ups), Base64-embedded HTML transcripts, and a Ghost Ticket Cleanup engine.
 
 ---
 
-## 📌 Destek Komutları & Kurulum
+## 📌 Support Commands & Setup
 
-Destek bilet sistemi hem interaktif kurulum paneli hem de hızlı komutlar üzerinden yönetilebilir:
+The support ticket system can be managed both through the interactive setup panel and through quick commands:
 
-- `f.ticket`: İnteraktif bilet kurulum menüsünü açar (`TicketSetupView`).
-- `f.ticket setup`: Kullanıcıların destek talebi açabileceği bilet panel mesajını mevcut kanala gönderir.
-- `f.ticket add <@kullanıcı>`: Mevcut bilet kanalına başka bir üyeyi veya uzman yetkiliyi davet eder (kanalı görme ve yazma izni verir).
-- `f.ticket remove <@kullanıcı>`: Bilet kanalından daha önce eklenmiş bir üyeyi çıkarır.
+- `f.ticket`: Opens the interactive ticket setup menu (`TicketSetupView`).
+- `f.ticket setup`: Sends the ticket panel message where users can open a support request to the current channel.
+- `f.ticket add <@kullanıcı>`: Invites another member or expert staff member to the current ticket channel (gives permission to view and write in the channel).
+- `f.ticket remove <@kullanıcı>`: Removes a member previously added from the ticket channel.
 
-Kaynak Kodu İncele: [Commands/tickets.py#L550-L660](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py#L550-L660)
+View source code: [Commands/tickets.py#L550-L660](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py#L550-L660)
 
 ```python
 # Commands/tickets.py içerisinden bilete üye ekleme algoritması
@@ -38,7 +38,7 @@ async def ticket_add(self, ctx: commands.Context, member: discord.Member = None)
     await ctx.send(f"✅ {member.mention} bu bilete eklendi.")
 ```
 
-### 👁️ Discord Embed Önizlemesi (Üye Eklendi):
+### 👁️ Discord Embed Preview (Member Added):
 <DiscordEmbed 
   color="#57F287" 
   title="✅ Kullanıcı Bilete Eklendi" 
@@ -48,27 +48,27 @@ async def ticket_add(self, ctx: commands.Context, member: discord.Member = None)
 
 ---
 
-## ⚙️ Destek Talebi Yaşam Döngüsü (Ticket Lifecycle)
+## ⚙️ Support Ticket Lifecycle
 
-1. **Açılış:** Kullanıcı bilet oluşturma butonuna tıklar. Karşısına bir `discord.ui.Modal` açılır ve talebin konusu istenir.
-2. **Limit Denetimi:** Bir kullanıcının aynı anda en fazla **3 aktif bileti** olabilir (`len(active) >= 3` kontrolü).
-3. **Kanal İsimlendirme:** `f"{ticket_num:03d}-{user.name}"` biçiminde sıralı ve benzersiz kanal açılır (Örn: `#004-kyrik`).
-4. **İzin Matrisi:** `@everyone` rolüne kanal tamamen gizlenir; yalnızca bilet sahibi ve ayarlanmış Destek Yetkilisi Rolü kanalı görebilir ve mesaj yazabilir.
-5. **Yönetim Paneli:** Bilet kanalına 4 butonlu bir arayüz gönderilir:
-   - `🔒 Kapat`: Bileti kilitler ve arşive çeker.
-   - `👤 Kullanıcı Ekle/Çıkar`: Bilete harici bir üyeyi davet eder.
-   - `💾 Transkript Al`: Konuşmaları HTML dosyası olarak indirir.
-   - `🗑️ Kanalı Sil`: Bilet kanalını siler ve veritabanını günceller.
+1. **Opening:** The user clicks the ticket creation button. A `discord.ui.Modal` opens in front of them and asks for the subject of the request.
+2. **Limit Check:** A user can have at most **3 active tickets** at the same time (`len(active) >= 3` check).
+3. **Channel Naming:** A sequential and unique channel is opened in the form `f"{ticket_num:03d}-{user.name}"` (e.g.: `#004-kyrik`).
+4. **Permission Matrix:** The channel is completely hidden from the `@everyone` role; only the ticket owner and the configured Support Staff Role can see the channel and write messages.
+5. **Management Panel:** A 4-button interface is sent to the ticket channel:
+   - `🔒 Kapat`: Locks the ticket and pulls it into the archive.
+   - `👤 Kullanıcı Ekle/Çıkar`: Invites an external member to the ticket.
+   - `💾 Transkript Al`: Downloads the conversations as an HTML file.
+   - `🗑️ Kanalı Sil`: Deletes the ticket channel and updates the database.
 
 ---
 
-## 💾 Kalıcı HTML Transkript Motoru (`generate_html_transcript`)
+## 💾 Persistent HTML Transcript Engine (`generate_html_transcript`)
 
-Discord'un dosya URL'leri bir süre sonra sona erebildiğinden (CDN URL expiration), Kumiho Bot bilet transkriptlerinde devrimsel bir yöntem kullanır: **Görselleri Base64 formatına çevirip HTML içine gömer!**
+Since Discord's file URLs can expire after a while (CDN URL expiration), Kumiho Bot uses a revolutionary method in ticket transcripts: **It converts images to Base64 format and embeds them inside the HTML!**
 
-Böylece oluşturulan HTML dosyası 10 yıl sonra bile internet bağlantısına ihtiyaç duymadan tüm ekran görüntüleri ve konuşmalarla birlikte açılabilir.
+Thus, the generated HTML file can be opened even 10 years later, together with all screenshots and conversations, without needing an internet connection.
 
-Kaynak Kodu İncele: [Commands/tickets.py#L21-L64](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py#L21-L64)
+View source code: [Commands/tickets.py#L21-L64](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py#L21-L64)
 
 ```python
 # Commands/tickets.py dosyasından Base64 gömülü HTML transkript motoru
@@ -90,10 +90,10 @@ async for m in channel.history(limit=1000, oldest_first=True):
 
 ---
 
-## 👻 Hayalet Bilet Temizleme Algoritması (Ghost Ticket Cleaner)
+## 👻 Ghost Ticket Cleanup Algorithm (Ghost Ticket Cleaner)
 
-Eğer bir yetkili bilet kanalını botun "Kanalı Sil" butonu yerine Discord masaüstü uygulamasından doğrudan sağ tıklayıp silerse, veritabanında bilet açık kalabilir ve kullanıcının 3 biletlik hakkı bloke olabilir.
+If a staff member deletes a ticket channel directly by right-clicking from the Discord desktop application instead of the bot's "Kanalı Sil" button, the ticket may remain open in the database and the user's right to 3 tickets may be blocked.
 
-Kumiho Bot, her 30 dakikada bir çalışan arka plan görevi ile sunucudaki aktif bilet kanallarını Discord API ile çapraz sorgular (`guild.get_channel(channel_id)`). Kanal Discord'da silinmişse veritabanındaki durumu otomatik olarak `'closed'` yapar ve üyenin hakkını serbest bırakır.
+Kumiho Bot cross-checks the active ticket channels on the server with the Discord API (`guild.get_channel(channel_id)`) with a background task that runs every 30 minutes. If the channel has been deleted on Discord, it automatically sets its status in the database to `'closed'` and releases the member's right.
 
-Kaynak Kodu İncele: [Commands/tickets.py#L600-L640](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py#L600-L640)
+View source code: [Commands/tickets.py#L600-L640](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/tickets.py#L600-L640)
