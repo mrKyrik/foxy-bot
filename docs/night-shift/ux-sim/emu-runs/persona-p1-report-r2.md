@@ -1,110 +1,110 @@
-# Persona P1 — Acemi Üye, Emulator Tur-2 Doğrulaması (EMU-R2-P1)
+# Persona P1 — New Member, Emulator Tour-2 Verification (EMU-R2-P1)
 
-- Görev: `t_c5e33d3c` · Oturum: `emu-6` (persona `p1`, locale `tr` istendi; transcript başlığı `Dil: en` diyor — oturum dili keşfi TRANSCRIPT'te `en` görünüyor, aşağıda not edildi)
-- Sıfır bilgi kuralı: bot hakkında bilinen tek şeyler `f.help` ve `f.tur`. Kaynak kod (Commands/, core/, main.py, tests/) açılmadı; yalnızca emulator README + client.py kullanıldı.
-- Toplam: **38 aksiyon** (en az 12 şartının üzerinde). Her adımda gerekçe `docs/night-shift/WALKTHROUGH.md` sonuna `[EMU-R2-P1 step N]` satırı olarak İngilizce eklendi ve adım başına `night(ux-sim): R2-P1 step N` commit'i atıldı (push yok). Tam tur kaydı ekte (Ek A) ve ayrı dosyada: `persona-p1-transcript-r2.md`.
+- Task: `t_c5e33d3c` · Session: `emu-6` (persona `p1`, locale `tr` requested; transcript header says `Dil: en` — the session-language discovery appears as `en` in the TRANSCRIPT, noted below)
+- Zero-knowledge rule: the only things known about the bot are `f.help` and `f.tur`. Source code (Commands/, core/, main.py, tests/) was not opened; only the emulator README + client.py were used.
+- Total: **38 actions** (above the minimum of 12). For each step, a rationale was added in English at the end of `docs/night-shift/WALKTHROUGH.md` as an `[EMU-R2-P1 step N]` line, and a `night(ux-sim): R2-P1 step N` commit was made per step (no push). Full tour record in the appendix (Appendix A) and in a separate file: `persona-p1-transcript-r2.md`.
 
-## R1 sürtünme doğrulama özeti
+## R1 friction verification summary
 
-| R1 sürtünmesi | Tur-2 kararı | Kanıt |
+| R1 friction | Tour-2 verdict | Evidence |
 |---|---|---|
-| **DM spam** (`f.help` DM'de 12× "Sunucu Gerekli") | **DÜZELDİ** | Adım 26: DM'de `f.help` → tek "Interactive Help Center" embed'i, 0 hata embed'i, "Add to your server" butonu var. Adım 38: DM'de bilinmeyen komut da tek öneri embed'i. |
-| **Çift hata** (aynı hatanın iki kez basılması) | **DÜZELDİ** (bilinmeyen komutlarda) | Adımlar 19/21/22/38: `f.hepl`, `f.blabla`, `f.rankk` → her birinde tam 1 bot mesajı / 1 embed. Ancak `f.userinfo`/`f.banner` ilk denemede genel hata + cooldown kilidi üretiyor (aşağıda G10). |
-| **Yetki stub'ları** (yetkisizde anlamsız/ölü stub) | **KISMEN** | Rank panelindeki yönetici butonları (`Add Role Reward`, `Add XP`, `Remove XP`) `disabled` — tıklanamıyor, açıklama da yok; yeni üye için "neden gri?" cevapsız. Tur moderasyon kategorisi yetkili olmadığını dürüstçe söylüyor ("yetkin yoksa bot sana 'yetkin yok' der"). |
+| **DM spam** (`f.help` in DM 12× "Sunucu Gerekli") | **FIXED** | Step 26: `f.help` in DM → a single "Interactive Help Center" embed, 0 error embeds, "Add to your server" button present. Step 38: an unknown command in DM also produced a single suggestion embed. |
+| **Double error** (the same error posted twice) | **FIXED** (for unknown commands) | Steps 19/21/22/38: `f.hepl`, `f.blabla`, `f.rankk` → exactly 1 bot message / 1 embed in each case. However `f.userinfo`/`f.banner` produce a generic error + cooldown lock on the first attempt (see G10 below). |
+| **Permission stubs** (meaningless/dead stubs when unauthorized) | **PARTIALLY** | The admin buttons in the rank panel (`Add Role Reward`, `Add XP`, `Remove XP`) are `disabled` — they cannot be clicked and there is no explanation; for a new member, "why is it grey?" goes unanswered. The tour's moderation category honestly says you are not authorized ("yetkin yoksa bot sana 'yetkin yok' der"). |
 
-Ek not (dil): Tur tamamen Türkçe gelirken rank paneli ve yardım merkezi İngilizce geliyor (`Rank Panel`, `Interactive Help Center`, adım 11/26/34). Sunucu dili TR ise bu tutarsızlık yeni üyede kafa karıştırabilir. Transcript ayrıca oturum dilini `en` kaydediyor.
+Additional note (language): While the tour arrives entirely in Turkish, the rank panel and help center arrive in English (`Rank Panel`, `Interactive Help Center`, steps 11/26/34). If the server language is TR, this inconsistency may confuse a new member. The transcript also records the session language as `en`.
 
 ---
 
-## G1 — Turu baştan sona (adımlar 1–9)
+## G1 — The tour start to finish (steps 1–9)
 
-| Adım | Aksiyon | Neden / gözlem |
+| Step | Action | Why / observation |
 |---|---|---|
-| 1 | `f.tur` | Bildiğim tek iki komuttan biri. "Kategoriler" paneli + "Sunucuna Ekle" butonu geldi; tüm yanıtların ephemeral olduğu yazıyor. |
-| 2 | `tur:category:genel` | Yeni üye olarak ilk kategoriye tıkladım. `/ping`, `/about`, `/avatar`, `/userinfo`, `/owners` listelendi. |
-| 3 | `tur:try` (Örnekle Dene) | Güvenli örneği merak ettim. Canlı gecikme (`42 ms`) + çevrimiçi durumu gösterdi; kimseye bir şey göndermediğini söyledi. |
-| 4 | `tur:next` | Örnek önizlemesinden sonra "Sonraki" hâlâ çalışıyor (ephemeral yanıt ana paneli ezmiyor — HE-2 düzeltmesi doğrulanıyor). Eğlence kategorisine geçti. |
-| 5–7 | `tur:next` ×3 | Ekonomi → Seviye → Bilet. Seviye kategorisi G2 için anahtardı: "`/level` = Butonlu rank paneli; kendi kartını düzenle". |
-| 8 | `tur:next` | Moderasyon kategorisi: komutlar bu kez `f.` prefix'li yazılmış (`f.modpanel`, `f.kick`...), ötekiler `/` slash formundaydı — tutarsız gösterim. Buton artık "Turu Bitir". |
-| 9 | `tur:next` (Turu Bitir) | "🎉 Tur tamam!" — koşulsuz "tüm kategorileri gördün" demiyor (A5b nötr kapanış doğrulandı); `/` yazıp deneyebileceğimi, takıldığım yerde `f.help`e bakabileceğimi söylüyor. |
+| 1 | `f.tur` | One of the only two commands I knew. The "Kategoriler" panel + "Sunucuna Ekle" button appeared; it says all responses are ephemeral. |
+| 2 | `tur:category:genel` | As a new member I clicked the first category. `/ping`, `/about`, `/avatar`, `/userinfo`, `/owners` were listed. |
+| 3 | `tur:try` (Örnekle Dene) | I was curious about the safe example. It showed live latency (`42 ms`) + online status; it said it had not sent anything to anyone. |
+| 4 | `tur:next` | After the example preview, "Sonraki" still works (the ephemeral reply does not overwrite the main panel — the HE-2 fix is verified). It moved to the fun category. |
+| 5–7 | `tur:next` ×3 | Ekonomi → Seviye → Bilet. The level category was the key for G2: "`/level` = Butonlu rank paneli; kendi kartını düzenle". |
+| 8 | `tur:next` | Moderation category: this time the commands were written with the `f.` prefix (`f.modpanel`, `f.kick`...), the others were in `/` slash form — inconsistent display. The button is now "Turu Bitir". |
+| 9 | `tur:next` (Turu Bitir) | "🎉 Tur tamam!" — it does not unconditionally say "you saw all categories" (the A5b neutral closing is verified); it says I can type `/` and try things, and check `f.help` where I get stuck. |
 
-**NE OLMASINI BEKLERDIM:** Tur başından sonuna sorunsuz ilerledim; beklediğim gibiydi. İki küçük sürpriz: (1) kategorilerde komutlar bazen `/rank` bazen `f.kick` diye yazılıyor — yeni üye hangisini yazacağını bilemez; (2) tur Türkçe, ama turda keşfettiğim paneller (rank/yardım) İngilizce açıldı. İkisi de "çalışıyor" ama ilk gün güveni zedeliyor.
+**WHAT I WOULD HAVE EXPECTED:** I went through the tour from start to finish without problems; it was as I expected. Two small surprises: (1) in the categories, commands are sometimes written `/rank` and sometimes `f.kick` — a new member would not know which to type; (2) the tour is in Turkish, but the panels I discovered in the tour (rank/help) opened in English. Both "work", but they undermine trust on day one.
 
-## G2 — Rank kartı keşfi + düzenleme (adımlar 10–14)
+## G2 — Rank card discovery + editing (steps 10–14)
 
-| Adım | Aksiyon | Neden / gözlem |
+| Step | Action | Why / observation |
 |---|---|---|
-| 10 | `f.rank` | Turda gördüğüm `/rank`i bildiğim `f.` prefix'iyle denedim. Kart PNG olarak geldi ama **üzerinde düzenleme butonu yok** — kartı gördüm, değiştiremedim. |
-| 11 | `f.level` | Tur "`/level` butonlu rank paneli, kendi kartını düzenle" demişti. Panel geldi: My Rank Card / My XP Status / Leaderboard / Change Color / Upload Background + 3 disabled yönetici butonu. Panel İngilizce. |
-| 12 | `rankpanel:btn_color` | Kartımı düzenlemem istendiği için Change Color'a bastım; HEX isteyen modal açıldı (`#FF5733 or #F53` yer tutucusuyla). |
-| 13 | modal submit `#5865F2` | Renk gönderdim; "✅ Color updated" onayı geldi, yeni kartı 🎖️ butonuyla görebileceğim yazıyordu. |
-| 14 | `rankpanel:btn_card` | Yeni kartı doğruladım; aynı PNG geldi. |
+| 10 | `f.rank` | I tried the `/rank` I saw in the tour with the `f.` prefix I knew. The card arrived as a PNG but **there is no edit button on it** — I saw the card, I could not change it. |
+| 11 | `f.level` | The tour had said "`/level` butonlu rank paneli, kendi kartını düzenle". The panel arrived: My Rank Card / My XP Status / Leaderboard / Change Color / Upload Background + 3 disabled admin buttons. The panel is in English. |
+| 12 | `rankpanel:btn_color` | Asked to edit my card, I pressed Change Color; a modal asking for HEX opened (with the `#FF5733 or #F53` placeholder). |
+| 13 | modal submit `#5865F2` | I sent the color; the "✅ Color updated" confirmation arrived, saying I could see the new card with the 🎖️ button. |
+| 14 | `rankpanel:btn_card` | I verified the new card; the same PNG arrived. |
 
-**NE OLMASINI BEKLERDIM:** Arkadaşımın kartını görüp "benimki nerde, nasıl değiştiririm?" diye arıyordum. Keşif yolu tur içinden geçti ve çalıştı; ama iki sürtünme var: (1) `f.rank` kartı veriyor fakat düzenleme yolu sunmuyor — keşif kör bir sokağa sapıyor, "kartını düzenlemek için f.level" gibi tek satırlık bir yönlendirme beklerdim; (2) disabled yönetici butonlarının (rol ödülü/XP ekle) neden gri olduğu panelde yazmıyor, yalnızca footer'da "admin-only" geçtiğini panel metninde okudum — butonların üzerinde kilit/alt açıklama beklerdim. Renk düzenlemesinin kendisi (modal → onay → yeniden kart) pürüzsüzdü.
+**WHAT I WOULD HAVE EXPECTED:** Seeing my friend's card, I was looking for "where is mine, how do I change it?" The discovery path went through the tour and worked; but there are two frictions: (1) `f.rank` gives the card but offers no way to edit it — discovery takes a dead-end turn, and I would have expected a one-line pointer like "to edit your card, use f.level"; (2) why the disabled admin buttons (role reward/add XP) are grey is not written in the panel; I only read in the panel text that "admin-only" appears in the footer — I would have expected a lock/sub-label on the buttons. The color editing itself (modal → confirmation → card again) was smooth.
 
-## G10 — avatar / userinfo / banner (adımlar 15–18, 24–25, 30–37)
+## G10 — avatar / userinfo / banner (steps 15–18, 24–25, 30–37)
 
-| Adım | Aksiyon | Neden / gözlem |
+| Step | Action | Why / observation |
 |---|---|---|
-| 15 | `f.avatar` | Turda listeleniyordu. "alex's Avatar" embed'i + Display/Global Avatar linkleri geldi. **Çalışıyor.** |
-| 16 | `f.userinfo` | ❌ "Something went wrong" genel hatası + "Type `f.help userinfo`" yönlendirmesi. Tek hata embed'i (çift hata yok) ama sebep belirsiz. |
-| 17 | `f.help userinfo` | Hatanın önerisini izledim. Sözdizimi `f.[userinfo\|ui\|whois] [member]` — `[member]` opsiyonel gösteriliyor (köşeli parantez), aliaslar `ui`/`whois`. |
-| 18 | `/userinfo` (slash) | Tur slash formunu gösterdiği için slash denedim; bu kez ⏳ "Please wait a moment — 5 seconds" cooldown'ı yedim. |
-| 24–25 | `f.userinfo` tekrar + `helpbutton:_help_button` | Cooldown bildirimi içindeki "❓ Example usage" butonu çalışıyor (adım 25): `f.userinfo [member]` örneğini verdi. |
-| 30–33 | `f.userinfo`, `f.whois`, `f.userinfo alex`, `/userinfo alex` | Dört farklı form da aynı 5sn cooldown duvarına takıldı; gerçek 6 saniye bekleyip de denedim (adım 32), hâlâ cooldown. Emulator saatinde zaman ilerlemediği için kilit hiç açılmadı — emu artefaktı olabilir ama ürün tarafında da ilk hatanın cooldown başlatması yeni üyeyi kilitliyor. |
-| 36–37 | `f.banner`, `/banner` | Yardım kategorisinde keşfettiğim `f.banner` da aynı desen: önce genel hata, sonra cooldown kilidi. Hiçbir zaman banner gösterilemedi. |
+| 15 | `f.avatar` | It was listed in the tour. The "alex's Avatar" embed + Display/Global Avatar links arrived. **Works.** |
+| 16 | `f.userinfo` | ❌ "Something went wrong" generic error + "Type `f.help userinfo`" pointer. A single error embed (no double error) but the cause is unclear. |
+| 17 | `f.help userinfo` | I followed the error's suggestion. Syntax `f.[userinfo\|ui\|whois] [member]` — `[member]` is shown as optional (square brackets), aliases `ui`/`whois`. |
+| 18 | `/userinfo` (slash) | Since the tour showed the slash form, I tried slash; this time I hit the ⏳ "Please wait a moment — 5 seconds" cooldown. |
+| 24–25 | `f.userinfo` again + `helpbutton:_help_button` | The "❓ Example usage" button inside the cooldown notice works (step 25): it gave the `f.userinfo [member]` example. |
+| 30–33 | `f.userinfo`, `f.whois`, `f.userinfo alex`, `/userinfo alex` | All four forms hit the same 5-second cooldown wall; I also tried waiting a real 6 seconds (step 32), still cooldown. Because time does not advance in the emulator clock, the lock never cleared — this may be an emu artifact, but on the product side too, the first error starting a cooldown locks out a new member. |
+| 36–37 | `f.banner`, `/banner` | `f.banner`, which I discovered in the help category, shows the same pattern: first a generic error, then a cooldown lock. A banner was never shown. |
 
-**NE OLMASINI BEKLERDIM:** `avatar` sorunsuz çalıştı. `userinfo` için ise: argümansız ilk denemede genel hata yerine "kendin için mi, birini mi yazacaksın?" gibi anlaşılır bir kullanım mesajı, ve hatalı bir denemenin ardından komutun tamamına 5 saniyelik (sonrası açılmayan) kilit yerine hemen yeniden deneme hakkı beklerdim. Ayrıca hatadaki `f.help userinfo` yönlendirmesi ve "Example usage" butonu iyi çalışıyor — takip yolu var ama varış noktası kapalı.
+**WHAT I WOULD HAVE EXPECTED:** `avatar` worked without problems. For `userinfo`, though: instead of a generic error on the first attempt without an argument, I would have expected an understandable usage message like "is this for yourself, or will you type someone?" and, after a failed attempt, an immediate right to retry instead of a 5-second lock on the whole command (that never clears afterwards). Also, the `f.help userinfo` pointer in the error and the "Example usage" button work well — there is a path to follow but the destination is closed.
 
-## G13 — Yazım hatası kurtarma (adımlar 19–23, 34)
+## G13 — Typo recovery (steps 19–23, 34)
 
-| Adım | Aksiyon | Neden / gözlem |
+| Step | Action | Why / observation |
 |---|---|---|
-| 19 | `f.hepl` | Yanlış yazdım; tek embed: "🤔 Did you mean this? No command named `hepl`. Did you mean `f.help`?" + Dene butonu. Çift hata yok. |
-| 20 | `commandsuggestion:try_again` (Dene) | Öneriyi takip etmek için bastım; **görünürde hiçbir şey olmadı**. Transcript: `act hatasi -> AttributeError("'FakeMessage' object has no attribute 'delete'")` — yani buton, öneri mesajını silip yeniden denemeye çalışıyor ama emulator FakeMessage'da `delete` yok. Ürün davranışı gerçek Discord'da çalışıyor olabilir; emulator bu akışı maskeliyor (harness eksigi). |
-| 22 | `f.rankk` | Az önce kullandığım komutun yazım hatası; öneri doğru: `f.rank`. |
-| 23 | Dene (tekrar) | Yine aynı act hatası, görünür değişiklik yok. |
-| 34 | `f.help` (elle düzeltme) | Buton ölü olduğu için komutu kendim doğru yazdım; yardım merkezi açıldı. Kurtarma toplam 3 adımda (hata → öneri → elle yeniden yazma) tamamlandı. |
+| 19 | `f.hepl` | I mistyped it; a single embed: "🤔 Did you mean this? No command named `hepl`. Did you mean `f.help`?" + "Dene" button. No double error. |
+| 20 | `commandsuggestion:try_again` (Dene) | I pressed it to follow the suggestion; **visibly nothing happened**. Transcript: `act hatasi -> AttributeError("'FakeMessage' object has no attribute 'delete'")` — i.e. the button tries to delete the suggestion message and retry, but the emulator's FakeMessage has no `delete`. The product behavior may work on real Discord; the emulator masks this flow (a harness gap). |
+| 22 | `f.rankk` | A typo of the command I had just used; the suggestion is correct: `f.rank`. |
+| 23 | Dene (again) | Again the same act error, no visible change. |
+| 34 | `f.help` (manual correction) | Since the button was dead, I typed the command correctly myself; the help center opened. Recovery completed in 3 steps total (error → suggestion → manual retype). |
 
-**NE OLMASINI BEKLERDIM:** Öneri metni tek ve doğruydu — R1'deki çift hata burada yok. Ama önerinin "Dene" butonunun beni doğru komuta götürmesini beklerdim; emulatorde hata veriyor. Bu bir ürün kusuru olarak işaretlenemez (FakeMessage eksikliği), ama harness giderilince bu buton yeniden doğrulanmalı. Ayrıca `f.blabla` gibi tamamen alakasız yazımlarda bile öneri geliyor (`f.bal`?? Adım 21) — eşik biraz gevşek; yanlış öneri yeni üyeyi yanlış komuta götürebilir.
+**WHAT I WOULD HAVE EXPECTED:** The suggestion text was single and correct — the double error from R1 is not here. But I would have expected the suggestion's "Dene" button to take me to the correct command; in the emulator it errors. This cannot be marked as a product defect (a FakeMessage gap), but once the harness is fixed this button should be re-verified. Also, suggestions come even for completely unrelated typos like `f.blabla` (`f.bal`?? Step 21) — the threshold is a bit loose; a wrong suggestion could send a new member to the wrong command.
 
-## S1 — DM'de `f.help` (adımlar 26, 38)
+## S1 — `f.help` in DM (steps 26, 38)
 
-| Adım | Aksiyon | Neden / gözlem |
+| Step | Action | Why / observation |
 |---|---|---|
-| 26 | DM'de `f.help` | R1'de 12× "Sunucu Gerekli" spam'i ölçülmüştü. Bu tur: **tek** "Interactive Help Center" embed'i, **0** hata embed'i, kategori select'i ve "Add to your server" butonu geldi. |
-| 38 | DM'de `f.blabla` | Tek öneri embed'i, spam yok. |
+| 26 | `f.help` in DM | In R1, 12× "Sunucu Gerekli" spam had been measured. This tour: a **single** "Interactive Help Center" embed, **0** error embeds, the category select, and the "Add to your server" button arrived. |
+| 38 | `f.blabla` in DM | A single suggestion embed, no spam. |
 
-**NE OLMASINI BEKLERDIM:** R1 beklentisi "tek mesaj + sunucuna ekle daveti"ydi — tam olarak o oldu. DM spam düzeltmesi senaryo bazında **doğrulandı**.
+**WHAT I WOULD HAVE EXPECTED:** The R1 expectation was "a single message + an add-to-your-server invite" — that is exactly what happened. The DM spam fix is **verified** scenario by scenario.
 
-## S3 — Bilinmeyen komutlar (adımlar 19, 21, 22)
+## S3 — Unknown commands (steps 19, 21, 22)
 
-| Adım | Aksiyon | Gözlem |
+| Step | Action | Observation |
 |---|---|---|
-| 19 | `f.hepl` | Tek embed, doğru öneri `f.help`, footer "For the command list: f.help". |
-| 21 | `f.blabla` | Tek embed, öneri `f.bal` (alakasız ama tek). |
-| 22 | `f.rankk` | Tek embed, doğru öneri `f.rank`. |
+| 19 | `f.hepl` | Single embed, correct suggestion `f.help`, footer "For the command list: f.help". |
+| 21 | `f.blabla` | Single embed, suggestion `f.bal` (unrelated but single). |
+| 22 | `f.rankk` | Single embed, correct suggestion `f.rank`. |
 
-**NE OLMASINI BEKLERDIM:** Her bilinmeyende tek, sakin bir öneri embed'i — çift hata/sihir yok. Tek eleştirim: tamamen yabancı kelimelerde bile öneri üretilmesi (`blabla → bal`); eşik "yakın değilse sadece `f.help`e bak" dese daha güvenli olurdu.
+**WHAT I WOULD HAVE EXPECTED:** For every unknown, a single, calm suggestion embed — no double error/magic. My only criticism: suggestions are generated even for completely foreign words (`blabla → bal`); it would be safer if the threshold said "if not close, just check `f.help`".
 
-## S4 — Botu etiketleme (adımlar 27–29)
+## S4 — Mentioning the bot (steps 27–29)
 
-| Adım | Aksiyon | Gözlem |
+| Step | Action | Observation |
 |---|---|---|
-| 27 | mention: "merhaba bot nasılsın" | Sessizlik. Bot cevap vermedi, hata da basmadı. |
-| 28 | `<@bot> f.help` | Sessizlik — mention prefix olarak tanınmıyor. |
-| 29 | düz metin `help` | Sessizlik (beklendiği gibi, prefix yok). |
+| 27 | mention: "merhaba bot nasılsın" | Silence. The bot did not reply and did not post an error either. |
+| 28 | `<@bot> f.help` | Silence — mention is not recognized as a prefix. |
+| 29 | plain text `help` | Silence (as expected, no prefix). |
 
-**NE OLMASINI BEKLERDIM:** En azından mention'lı selamlamada tek satırlık bir yönlendirme ("komutlar için f.help yaz") beklerdim; tamamen sessiz kalmak yeni üyenin "bot öldü mü?" demesine yol açar. README'deki davranış (yalnız `f.` prefix, `when_mentioned` yok) aynen doğrulandı — ürün kararı olarak duruyor, R2'de değişmemiş.
+**WHAT I WOULD HAVE EXPECTED:** At least for a mention greeting I would have expected a one-line pointer ("type f.help for commands"); staying completely silent leads a new member to say "did the bot die?" The behavior in the README (only the `f.` prefix, no `when_mentioned`) is verified exactly as-is — it stands as a product decision, unchanged in R2.
 
 ---
 
-## Genel değerlendirme (Tur-2 doğrulaması)
+## Overall assessment (Tour-2 verification)
 
-1. **DM spam: düzeltildi** — S1 adım 26/38 net kanıt.
-2. **Çift hata: düzeltildi** — bilinmeyen komutlarda her turda tam 1 bot mesajı (adımlar 19/21/22/38). İstisna: geçerli komutlardaki ilk-başarısızlık genel hatası + cooldown zinciri (G10 `userinfo`/`banner`) — bu çift hata değil, tek hata + kilit; ama yeni üyeyi aynı kapıya ikinci kez çıkaramıyor.
-3. **Yetki stub'ları: kısmen** — disabled yönetici butonları tıklanamaz durumda (iyi) ama neden gri oldukları açıklanmıyor.
-4. **Yeni bulunan sürtünmeler:** (a) tur: slash/prefix gösterimi tutarsız (`/rank` vs `f.kick`) ve tur dışı paneller İngilizce; (b) `f.rank` kartı düzenleme yolu sunmuyor, keşif kör sokak; (c) `userinfo`/`banner` ilk denemede genel hata + açılmayan cooldown; (d) öneri "Dene" butonu emulator'de FakeMessage.delete eksikliğiyle hata veriyor (harness eksiği — ürün akışı bu bulguyla doğrulanamadı, harness düzeltmesi sonrası tekrar koşulmalı); (e) mention tamamen sessiz.
+1. **DM spam: fixed** — clear evidence in S1 steps 26/38.
+2. **Double error: fixed** — for unknown commands, exactly 1 bot message every time (steps 19/21/22/38). Exception: the first-failure generic error + cooldown chain on valid commands (G10 `userinfo`/`banner`) — this is not a double error, it is a single error + lock; but it cannot bring a new member to the same door a second time.
+3. **Permission stubs: partially** — the disabled admin buttons cannot be clicked (good) but why they are grey is not explained.
+4. **Newly found frictions:** (a) tour: slash/prefix display is inconsistent (`/rank` vs `f.kick`) and panels outside the tour are in English; (b) `f.rank` offers no way to edit the card, discovery is a dead end; (c) `userinfo`/`banner` produce a generic error + a cooldown that never clears on the first attempt; (d) the suggestion "Dene" button errors in the emulator due to the missing FakeMessage.delete (a harness gap — the product flow could not be verified with this finding, it must be re-run after the harness fix); (e) mention is completely silent.
 
 ## Ek A — Transcript
 

@@ -38,7 +38,7 @@
 
 **Y1 result: Failed (unchanged from R1, slash dispatch fixed but irrelevant behind the wall).** I never reached an amount/starting-message/confirmation surface.
 
-**NE OLMASINI BEKLERDIM (Y1):** As a moderator opening purge, I expected to pick/identify the starting message (or at least type an amount) and see a confirmation ("20 mesaj siliniyor, emin misin?"). Instead: no starting-message path in the syntax, and a permission denial before any input — identical via prefix and slash.
+**WHAT I WOULD HAVE EXPECTED (Y1):** As a moderator opening purge, I expected to pick/identify the starting message (or at least type an amount) and see a confirmation ("deleting 20 messages, are you sure?"). Instead: no starting-message path in the syntax, and a permission denial before any input — identical via prefix and slash.
 
 ### Y2 — warn + Geri Al (undo) + warning history
 
@@ -51,7 +51,7 @@
 
 **Y2 result: Failed (discovery improved, operation still walled).** R2 improvements: `kayit` group exists and is findable by guessing the Turkish name; help not-found is localized; tour text now promises "Geri Al". But warn cannot be issued, undo cannot be opened, subcommand help is flat, and history (`uyarilar`) is behind the same wall.
 
-**NE OLMASINI BEKLERDIM (Y2):** Issue a warn → confirmation embed with a **Geri Al** button on it (as the tour text implies) → clicking it removes the warn and the member's history list shows the removal. Instead: warn denied at entry, undo name absent from help search results, and the `kayit` group that holds `uyari-sil` is gated with help that never shows subcommand syntax.
+**WHAT I WOULD HAVE EXPECTED (Y2):** Issue a warn → confirmation embed with a **Geri Al** button on it (as the tour text implies) → clicking it removes the warn and the member's history list shows the removal. Instead: warn denied at entry, undo name absent from help search results, and the `kayit` group that holds `uyari-sil` is gated with help that never shows subcommand syntax.
 
 ### Y5 — entire record + "bu hafta" in one place
 
@@ -62,7 +62,7 @@
 
 **Y5 result: Partial (syntax promise added, surface still gated; fallback unchanged).** `modlogs [donem=hepsi]` is exactly the "tüm kayıtlar / bu hafta" shape Y5 asks for — but unreachable. The reachable `dblog` still requires knowing internal type names, one type at a time, with no period filter.
 
-**NE OLMASINI BEKLERDIM (Y5):** One command/panel listing a member's warnings + actions with a period choice (bu hafta / hepsi), empty-state text when there is nothing. The `[donem=hepsi]` syntax matches that expectation — but the permission wall makes it theoretical, and the fallback (`dblog`) still forces type-name guessing with no period option.
+**WHAT I WOULD HAVE EXPECTED (Y5):** One command/panel listing a member's warnings + actions with a period choice (bu hafta / hepsi), empty-state text when there is nothing. The `[donem=hepsi]` syntax matches that expectation — but the permission wall makes it theoretical, and the fallback (`dblog`) still forces type-name guessing with no period option.
 
 ### S5 — message edit / command via reply
 
@@ -73,7 +73,7 @@
 
 **S5 result: Passed where measurable; one dead button.** Edit = safe no-op, reply = normal dispatch, typo = suggestion embed. The suggestion's own Dene button is the remaining friction.
 
-**NE OLMASINI BEKLERDIM (S5):** Edit a typo'd command → expect no silent double-run (met). Send a command as a reply → expect normal execution (met). Click "Dene" on a suggestion → expect the suggested command to run (not met: nothing happens, button remains clickable).
+**WHAT I WOULD HAVE EXPECTED (S5):** Edit a typo'd command → expect no silent double-run (met). Send a command as a reply → expect normal execution (met). Click "Dene" on a suggestion → expect the suggested command to run (not met: nothing happens, button remains clickable).
 
 ### DM regressions (round-2 specific checks)
 
