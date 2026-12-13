@@ -1278,6 +1278,12 @@
     "level": {
       "help": "Open the setup panel for admins; the member rank panel for regular members."
     },
+    "level-add": {
+      "help": "Manually adds XP to a member."
+    },
+    "level-remove": {
+      "help": "Manually removes XP from a member."
+    },
     "multiplier_add": {
       "help": "Adds an XP multiplier to a role."
     },

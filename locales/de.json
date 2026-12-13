@@ -3475,6 +3475,12 @@
     "level": {
       "help": "Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder."
     },
+    "level-add": {
+      "help": "Fügt einem Mitglied manuell XP hinzu."
+    },
+    "level-remove": {
+      "help": "Entfernt manuell XP von einem Mitglied."
+    },
     "multiplier_add": {
       "help": "Fügt einer Rolle einen XP-Multiplikator hinzu."
     },
