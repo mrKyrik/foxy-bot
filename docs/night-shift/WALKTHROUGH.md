@@ -2952,3 +2952,20 @@ VERIFY PASS
 - Not: EN'deki `setup.reset.confirm_body_suffix` icindeki `(geri alınamaz)` ve `setup.voice.quick_done_body` code-span'indeki `➕ Create Room` kaynaktaki gibi korundu (code-span icerigi kuralı).
 - BITIS: yalniz locales/fr.json + bu walkthrough kaydi commit'lendi (`night(i18n-fr): setup+tour+help`); push YOK.
 
+- I18N-FR mod+automod+perm (t_12a1e5c3): `git merge main` yapildi (merge a9e297e, docs/night-shift/STATE.md cakismasi iki taraf korunarak cozuldu; push YOK). Yalniz locales/fr.json olusturuldu: mod (283 anahtar) + automod (81) + perm (67) = 431 deger dogal Fransizca'ya cevrildi; en.json anahtar yapisi/plural _one/_other ciftleri birebir korundu. {param}/format spec'leri, emoji, markdown, code-span icerigi (`Active`/`Disabled`, `enable`/`disable`, `ac`/`kapat`, `read`/`write`, `google.com` vb.), URL/mention desenleri ve komut adlari (/ban, /yetki, /automod whitelist... usage satirlari) cevrilmedi; kod dosyasina dokunulmadi. EN ile birebir ayni kalan 30 deger: Ban/Softban/Nuke/Purge/Unban/Timeout/Zalgo gibi odunc terimler, usage sozdizim satirlari, placeholder-only sablonlar ve FR/EN yazimi ayni olanlar (5 minutes, 1 minute, minutes). Dogrulama scripti ciktisi:
+```
+=== VALID JSON: fr.json loads OK ===
+top-level fr: ['mod', 'automod', 'perm']
+[mod] en=283 fr=283 equal=True
+[mod] placeholder mismatches=0
+[mod] identical-to-en values=21: ['action_label_ban', 'action_label_softban', 'modal_reason_title', 'modal_timeout_title', 'panel_btn_ban', 'panel_btn_nuke', 'panel_btn_purge', 'panel_btn_softban', 'panel_btn_unban', 'slowmode_choice_300s', 'slowmode_choice_60s', 'timeout_duration_value', 'timeout_log_reason', 'usage_ban', 'usage_kick', 'usage_purge', 'usage_slowmode', 'usage_softban', 'usage_timeout', 'usage_untimeout', 'usage_warns']
+[automod] en=81 fr=81 equal=True
+[automod] placeholder mismatches=0
+[automod] identical-to-en values=8: ['filter_zalgo', 'status_active', 'status_disabled', 'toggle_usage_line', 'whitelist_add_usage_line', 'whitelist_field_add_value', 'whitelist_field_remove_value', 'whitelist_remove_usage_line']
+[perm] en=67 fr=67 equal=True
+[perm] placeholder mismatches=0
+[perm] identical-to-en values=1: ['failure_line']
+overall: PASS
+```
+- BITIS: `python -c json load` OK + yukaridaki dogrulama PASS (gecerli JSON; kapsam alanlarinda en<->fr anahtar kumesi birebir ayni 283/81/67; placeholder kumesi her anahtarda ayni, uyumsuzluk 0). Commit: night(i18n-fr): mod+automod+perm.
+
