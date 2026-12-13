@@ -1279,7 +1279,7 @@
     "try_button": "Essayer un exemple",
     "back_button": "Catégories",
     "complete_button": "Terminer la visite",
-    "done_body": "Vous avez vu toutes les catégories. Tapez maintenant `/` et essayez les commandes vous-même ; si vous bloquez, consultez `f.help`.",
+    "done_body": "La visite s'arrête ici pour le moment. Tapez maintenant `/` et essayez les commandes vous-même ; si vous bloquez, consultez `f.help`. Vous pouvez toujours revenir à une catégorie depuis la visite.",
     "done_title": "🎉 Visite terminée !",
     "next_button": "Suivant",
     "invite_button": "Ajouter à votre serveur",
@@ -1320,6 +1320,7 @@
     "entry_wallet": "Voir votre propre solde (vous pouvez aussi regarder celui des autres).",
     "entry_leaderboard": "Le classement XP du serveur.",
     "entry_level": "Panneau de rang à boutons ; modifiez votre propre carte.",
+    "entry_warn": "Avertit un membre ; une erreur peut être annulée avec Annuler (autorisation requise).",
     "entry_work": "Travaillez et gagnez de l'argent virtuel.",
     "entry_profile": "Votre profil économique et vos statistiques.",
     "entry_rank": "Votre propre carte de niveau et votre statut XP.",
@@ -1327,7 +1328,8 @@
     "entry_rankpanel": "Panneau de rang à boutons ; modifiez votre propre carte.",
     "entry_ticket": "Infos sur le système de tickets : comment ouvrir un ticket, qui vous aide.",
     "entry_ticket_setup": "Envoie le panneau de tickets dans le salon pour les administrateurs (permission requise).",
-    "entry_modpanel": "Panneau de modération à boutons (permission requise).",
+    "entry_modlogs": "Affiche l'historique de modération ; filtrez par période (7/30 derniers jours ou tout) (autorisation requise).",
+    "entry_modpanel": "Panneau de modération par boutons ; consultez les actions récentes via son bouton Historique (autorisation requise).",
     "entry_kick": "Retirer un membre du serveur (permission requise).",
     "entry_ban": "Bannir un membre (permission requise).",
     "entry_purge": "Supprimer des messages en masse (permission requise)."
@@ -3567,6 +3569,237 @@
     },
     "level-remove": {
       "help": "Retire manuellement de l'XP d'un membre."
+    },
+    "8ball": {
+      "help": "Pose une question à la boule magique 8."
+    },
+    "automod-whitelist-add": {
+      "help": "Ajoute un domaine à la liste blanche."
+    },
+    "automod-whitelist-remove": {
+      "help": "Retire un domaine de la liste blanche."
+    },
+    "bite": {
+      "help": "Mord quelqu'un."
+    },
+    "blush": {
+      "help": "Rougit."
+    },
+    "boop": {
+      "help": "Tapote le nez de quelqu'un."
+    },
+    "carpanpanel": {
+      "help": "Ouvre le panneau de suppression du multiplicateur d'XP (Select au lieu de taper un rôle)."
+    },
+    "cat": {
+      "help": "Affiche une image de chat aléatoire."
+    },
+    "choose": {
+      "help": "Laisse le bot choisir entre les options."
+    },
+    "clearwarn": {
+      "help": "Alias de préfixe hérité pour `/kayit uyari-sil` (même fonction)."
+    },
+    "coinflip": {
+      "help": "Lance une pièce."
+    },
+    "create_channel": {
+      "help": "Alias de préfixe hérité pour `/kanal olustur` (même fonction)."
+    },
+    "cry": {
+      "help": "Pleure."
+    },
+    "cuddle": {
+      "help": "Fait un câlin à quelqu'un."
+    },
+    "dance": {
+      "help": "Danse."
+    },
+    "delete_channel": {
+      "help": "Alias de préfixe hérité pour `/kanal sil` (même fonction)."
+    },
+    "dog": {
+      "help": "Affiche une image de chien aléatoire."
+    },
+    "fact": {
+      "help": "Donne un fait intéressant aléatoire."
+    },
+    "farm-harvest": {
+      "help": "Récolte les cultures mûres."
+    },
+    "farm-plant": {
+      "help": "Plante des graines dans ta ferme."
+    },
+    "farm-status": {
+      "help": "Affiche l'état de ta ferme."
+    },
+    "farm-water": {
+      "help": "Arrose ta ferme."
+    },
+    "formpanel": {
+      "help": "Ouvre le panneau de suppression de formulaires (choix par Select, sans saisir d'ID)."
+    },
+    "forum-create": {
+      "help": "Crée un nouveau salon forum."
+    },
+    "forum-delete": {
+      "help": "Supprime un salon forum."
+    },
+    "forum-post": {
+      "help": "Ouvre un nouveau sujet dans un salon forum."
+    },
+    "forum_create": {
+      "help": "Crée un nouveau salon forum (raccourci préfixe)."
+    },
+    "forum_delete": {
+      "help": "Supprime un salon forum (raccourci préfixe)."
+    },
+    "forum_post": {
+      "help": "Ouvre un nouveau sujet dans un salon forum (raccourci préfixe)."
+    },
+    "forumpanel": {
+      "help": "Ouvre le panneau de suppression de forums : choisissez un salon, confirmez par le nom, supprimez."
+    },
+    "funpanel": {
+      "help": "Ouvre le panneau fun : sélection d'action et de membre, modals 8-ball et dé."
+    },
+    "highfive": {
+      "help": "Tape dans la main de quelqu'un."
+    },
+    "howaustic": {
+      "help": "Mesure le côté autistique de quelqu'un."
+    },
+    "howgay": {
+      "help": "Mesure le côté gay de quelqu'un."
+    },
+    "hug": {
+      "help": "Câline quelqu'un."
+    },
+    "inventory-use": {
+      "help": "Utilise un objet utilisable de l'inventaire."
+    },
+    "iq": {
+      "help": "Mesure le QI de quelqu'un."
+    },
+    "joke": {
+      "help": "Raconte une blague aléatoire."
+    },
+    "kiss": {
+      "help": "Embrasse quelqu'un."
+    },
+    "laugh": {
+      "help": "Rit."
+    },
+    "lick": {
+      "help": "Lèche quelqu'un."
+    },
+    "love": {
+      "help": "Mesure l'amour entre deux utilisateurs."
+    },
+    "meme": {
+      "help": "Affiche un meme aléatoire de Reddit."
+    },
+    "mock": {
+      "help": "Se moque d'un message."
+    },
+    "modlogs": {
+      "help": "Alias de préfixe hérité pour `/kayit liste` (même fonction)."
+    },
+    "owner-ban": {
+      "help": "Bannit ou débannit un utilisateur dans le système eco ou bot."
+    },
+    "panel-permission-add": {
+      "help": "Alias préfixe anglais pour `/yetki panel-ekle` ; l'ancien `f.panel-yetki ekle` reste actif."
+    },
+    "panel-permission-list": {
+      "help": "Alias préfixe anglais pour `/yetki panel-liste` ; l'ancien `f.panel-yetki listele` reste actif."
+    },
+    "panel-permission-remove": {
+      "help": "Alias préfixe anglais pour `/yetki panel-sil` ; l'ancien `f.panel-yetki sil` reste actif."
+    },
+    "pat": {
+      "help": "Caresse quelqu'un."
+    },
+    "perk-color": {
+      "help": "Change la couleur de ton rôle le plus élevé."
+    },
+    "perk-title": {
+      "help": "Personnalise le titre de ton solde."
+    },
+    "poke": {
+      "help": "Donne un petit coup à quelqu'un."
+    },
+    "punch": {
+      "help": "Frappe quelqu'un."
+    },
+    "rage": {
+      "help": "Donne des points ragebait à un utilisateur."
+    },
+    "rage-add": {
+      "help": "Ajoute des points ragebait à un utilisateur."
+    },
+    "rage-list": {
+      "help": "Liste les éléments configurés."
+    },
+    "rage-remove": {
+      "help": "Retire des points ragebait à un utilisateur."
+    },
+    "roll": {
+      "help": "Lance un dé."
+    },
+    "rps": {
+      "help": "Joue au pierre-feuille-ciseaux."
+    },
+    "say": {
+      "help": "Fait dire quelque chose au bot."
+    },
+    "slap": {
+      "help": "Gifle quelqu'un."
+    },
+    "ticket": {
+      "help": "Ouvre le panneau de configuration des tickets d'assistance."
+    },
+    "ticket-add": {
+      "help": "Ajoute un membre au ticket."
+    },
+    "ticket-remove": {
+      "help": "Retire un membre du ticket."
+    },
+    "tickle": {
+      "help": "Chatouille quelqu'un."
+    },
+    "trivia": {
+      "help": "Pose une question de quiz."
+    },
+    "vdeafen": {
+      "help": "Alias de préfixe hérité pour `/ses deafen` (même fonction)."
+    },
+    "vdisconnect": {
+      "help": "Alias de préfixe hérité pour `/ses disconnect` (même fonction)."
+    },
+    "vmove": {
+      "help": "Alias de préfixe hérité pour `/ses move` (même fonction)."
+    },
+    "vmute": {
+      "help": "Alias de préfixe hérité pour `/ses mute` (même fonction)."
+    },
+    "vundeafen": {
+      "help": "Alias de préfixe hérité pour `/ses undeafen` (même fonction)."
+    },
+    "vunmute": {
+      "help": "Alias de préfixe hérité pour `/ses unmute` (même fonction)."
+    },
+    "warns": {
+      "help": "Alias de préfixe hérité pour `/kayit uyarilar` (même fonction)."
+    },
+    "wave": {
+      "help": "Fait signe à quelqu'un."
+    },
+    "whitelistpanel": {
+      "help": "Gère les domaines de la liste blanche depuis un panneau (bouton/modal/select)."
+    },
+    "yeet": {
+      "help": "Lance quelqu'un au loin."
     }
   },
   "logsys": {

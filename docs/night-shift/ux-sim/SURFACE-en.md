@@ -212,7 +212,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **Fun & Tools commands.**
 
 **Command List:**
-- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals.
 - `f.highfive [member]`: High-five someone.
 - `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
 - `f.howgay [user]`: Measure how gay someone is.
@@ -366,7 +366,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.dance [member]`: Dance.
 - `f.[dog|woof] `: Get a random dog picture.
 - `f.fact `: Get a random interesting fact.
-- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals.
 - `f.highfive [member]`: High-five someone.
 - `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
 - `f.howgay [user]`: Measure how gay someone is.
@@ -779,12 +779,11 @@ f.perk ```
 #### `f.rage`
 **🎮 RAGE 🎮**
 Gives ragebait points to a user.
-Usage: `{prefix}rage @user [amount]`
 - Base Group Signature: ```json
 f.[rage|ragebait|rb] [member] [amount=5]```
-- Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
+- Available Subcommands: `rage add` - Adds ragebait points to a user.
 `rage list` - List the configured items.
-`rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+`rage remove` - Removes rage points from a user.
 `rage set` - Sets a member's rage points to the specified value.
 
 - Shortcut Aliases: `ragebait` `rb`
@@ -841,8 +840,6 @@ f.[suggest|oneri] [text]```
 #### `f.ticket`
 **🎫 TICKET 🎫**
 Opens the support ticket setup panel.
-
-**Usage:** `{prefix}ticket` • `/ticket`
 - Base Group Signature: ```json
 f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
@@ -1027,10 +1024,12 @@ This command only shows information. Tickets are opened with the button on the p
 ### Category step: 🛡️
 **🛡️ Moderation Commands🛡️**
 Only authorized members use this; if you don't have permission the bot will say so, don't worry.
-- `f.modpanel`: Button moderation panel (permission required).
-- `/kick`: Remove a member from the server (permission required).
-- `/ban`: Ban a member (permission required).
-- `/purge`: Bulk-delete messages (permission required).
+- `f.modpanel`: Button-based moderation panel; see recent actions via its History button (permission required).
+- `f.kick`: Remove a member from the server (permission required).
+- `f.ban`: Ban a member (permission required).
+- `f.purge`: Bulk-delete messages (permission required).
+- `f.warn`: Warns a member; undo a mistaken warn with Undo (permission required).
+- `f.modlogs`: Shows moderation history; filter by period (last 7/30 days or all) (permission required).
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
@@ -1046,7 +1045,7 @@ Opening the panel alone affects nobody; actions go through separate confirmation
 *This preview is only visible to you • Kumiho Tour*
 ### Tour completion
 **🎉 Tour complete!**
-You've seen every category. Now type `/` and try the commands yourself; if you get stuck, check `f.help`.
+That's the tour for now. Type `/` and try the commands yourself; if you get stuck, check `f.help`. You can always come back to a category from the tour.
 *Answers are only visible to you • Kumiho Tour*
 ### Unmeasured-latency branch (offline example)
 **▶️ Try Example: 🔧 General**
@@ -1068,8 +1067,6 @@ Each command is shown exactly as on its help page: name, description, syntax, an
 #### `f.8ball`
 **🎮 8ball 🎮**
 Ask the magic 8ball a question.
-
-**Usage:** `{prefix}8ball`
 - Syntax Format: ```
 f.8ball [question]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1232,8 +1229,6 @@ f.banner [member]```
 #### `f.bite`
 **🎮 bite 🎮**
 Bite someone.
-
-**Usage:** `{prefix}bite`
 - Syntax Format: ```
 f.bite [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1245,8 +1240,6 @@ f.bite [member]```
 #### `f.blush`
 **🎮 blush 🎮**
 Blush.
-
-**Usage:** `{prefix}blush`
 - Syntax Format: ```
 f.blush [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1258,8 +1251,6 @@ f.blush [member]```
 #### `f.boop`
 **🎮 boop 🎮**
 Boop someone.
-
-**Usage:** `{prefix}boop`
 - Syntax Format: ```
 f.boop [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1295,8 +1286,6 @@ f.[botunban|unbanbot] [target]```
 #### `f.carpanpanel`
 **⭐ carpanpanel ⭐**
 Opens the XP multiplier removal panel (Select instead of typing a role).
-
-**Usage:** `{prefix}carpanpanel`
 - Syntax Format: ```
 f.[carpanpanel|multiplierpanel|carpan_panel] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1309,8 +1298,6 @@ f.[carpanpanel|multiplierpanel|carpan_panel] ```
 #### `f.cat`
 **🎮 cat 🎮**
 Get a random cat picture.
-
-**Usage:** `{prefix}cat`
 - Syntax Format: ```
 f.[cat|meow] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1363,8 +1350,6 @@ f.category-permissions [sync|senkronize|senkron] <kategori>```
 #### `f.choose`
 **🎮 choose 🎮**
 Let the bot choose between options.
-
-**Usage:** `{prefix}choose`
 - Syntax Format: ```
 f.[choose|choice] [choices]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1390,8 +1375,6 @@ f.clearwarn <warn_id>```
 #### `f.coinflip`
 **🎮 coinflip 🎮**
 Flip a coin.
-
-**Usage:** `{prefix}coinflip`
 - Syntax Format: ```
 f.[coinflip|cf] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1440,8 +1423,6 @@ f.create_channel <channel_name>```
 #### `f.cry`
 **🎮 cry 🎮**
 Cry.
-
-**Usage:** `{prefix}cry`
 - Syntax Format: ```
 f.cry [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1453,8 +1434,6 @@ f.cry [member]```
 #### `f.cuddle`
 **🎮 cuddle 🎮**
 Cuddle with someone.
-
-**Usage:** `{prefix}cuddle`
 - Syntax Format: ```
 f.cuddle [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1478,8 +1457,6 @@ f.daily ```
 #### `f.dance`
 **🎮 dance 🎮**
 Dance.
-
-**Usage:** `{prefix}dance`
 - Syntax Format: ```
 f.dance [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1812,8 +1789,6 @@ f.delete_channel <channel>```
 #### `f.dog`
 **🎮 dog 🎮**
 Get a random dog picture.
-
-**Usage:** `{prefix}dog`
 - Syntax Format: ```
 f.[dog|woof] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1925,8 +1900,6 @@ f.[ecounban|economyunban] [target]```
 #### `f.fact`
 **🎮 fact 🎮**
 Get a random interesting fact.
-
-**Usage:** `{prefix}fact`
 - Syntax Format: ```
 f.fact ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1954,8 +1927,6 @@ f.farm ```
 #### `f.farm harvest`
 **💰 farm harvest 💰**
 Harvests ripe crops.
-
-Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
 - Syntax Format: ```
 f.farm harvest ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1965,8 +1936,6 @@ f.farm harvest ```
 #### `f.farm plant`
 **💰 farm plant 💰**
 Plants seeds in your farm.
-
-Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
 - Syntax Format: ```
 f.farm plant [urun]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1977,8 +1946,6 @@ f.farm plant [urun]```
 #### `f.farm status`
 **💰 farm status 💰**
 Shows your farm status.
-
-Usage: `/farm status` (prefix: `{prefix}farm status`)
 - Syntax Format: ```
 f.farm status ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1988,8 +1955,6 @@ f.farm status ```
 #### `f.farm water`
 **💰 farm water 💰**
 Waters your farm.
-
-Usage: `/farm water` (prefix: `{prefix}farm water`)
 - Syntax Format: ```
 f.farm water ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2117,8 +2082,6 @@ f.[form_send_message|form_mesaji_gonder] <form_id>```
 #### `f.formpanel`
 **📝 formpanel 📝**
 Opens the form deletion panel (pick via Select, no ID typing).
-
-**Usage:** `{prefix}formpanel`
 - Syntax Format: ```
 f.[formpanel|form_panel] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2146,9 +2109,6 @@ f.forum ```
 #### `f.forum create`
 **⚙️ forum create ⚙️**
 Creates a new forum channel.
-
-**Usage:** `{prefix}forum create <isim>` • `/forum create isim:<name>`
-**Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.forum [create|olustur] <isim>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2160,9 +2120,6 @@ f.forum [create|olustur] <isim>```
 #### `f.forum delete`
 **⚙️ forum delete ⚙️**
 Deletes a forum channel.
-
-**Usage:** `{prefix}forum delete <#forum>` • `/forum delete forum:#forum`
-**Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.forum [delete|sil] <forum>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2174,9 +2131,6 @@ f.forum [delete|sil] <forum>```
 #### `f.forum post`
 **⚙️ forum post ⚙️**
 Opens a new post in a forum channel.
-
-**Usage:** `{prefix}forum post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
-**Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.forum [post|mesaj] <forum> <baslik> <icerik>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2190,9 +2144,6 @@ f.forum [post|mesaj] <forum> <baslik> <icerik>```
 #### `f.forum_create`
 **⚙️ forum_create ⚙️**
 Creates a new forum channel (prefix shortcut).
-
-**Usage:** `{prefix}forum_create <isim>` • `/forum create isim:<name>`
-**Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2205,9 +2156,6 @@ f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
 #### `f.forum_delete`
 **⚙️ forum_delete ⚙️**
 Deletes a forum channel (prefix shortcut).
-
-**Usage:** `{prefix}forum_delete <#forum>` • `/forum delete forum:#forum`
-**Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2220,9 +2168,6 @@ f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
 #### `f.forum_post`
 **⚙️ forum_post ⚙️**
 Opens a new post in a forum channel (prefix shortcut).
-
-**Usage:** `{prefix}forum_post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
-**Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2235,9 +2180,6 @@ f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
 #### `f.forumpanel`
 **⚙️ forumpanel ⚙️**
 Opens the forum delete panel: pick a channel, confirm by name, delete.
-
-**Usage:** `{prefix}forumpanel`
-**Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.[forumpanel|forum_panel|forumpaneli] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2249,7 +2191,7 @@ f.[forumpanel|forum_panel|forumpaneli] ```
 
 #### `f.funpanel`
 **🎮 funpanel 🎮**
-Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+Opens the fun panel: action+member select, 8-ball and dice modals.
 - Syntax Format: ```
 f.[funpanel|eglencepanel] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2462,8 +2404,6 @@ f.[help|h] [command]```
 #### `f.highfive`
 **🎮 highfive 🎮**
 High-five someone.
-
-**Usage:** `{prefix}highfive`
 - Syntax Format: ```
 f.highfive [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2475,8 +2415,6 @@ f.highfive [member]```
 #### `f.howaustic`
 **🎮 howaustic 🎮**
 Measure how autistic someone is.
-
-**Usage:** `{prefix}howaustic`
 - Syntax Format: ```
 f.[howaustic|howautistic] [user]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2489,8 +2427,6 @@ f.[howaustic|howautistic] [user]```
 #### `f.howgay`
 **🎮 howgay 🎮**
 Measure how gay someone is.
-
-**Usage:** `{prefix}howgay`
 - Syntax Format: ```
 f.howgay [user]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2502,8 +2438,6 @@ f.howgay [user]```
 #### `f.hug`
 **🎮 hug 🎮**
 Hug someone.
-
-**Usage:** `{prefix}hug`
 - Syntax Format: ```
 f.hug [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2539,8 +2473,6 @@ f.inventory use [esya]```
 #### `f.iq`
 **🎮 iq 🎮**
 Measure someone's IQ.
-
-**Usage:** `{prefix}iq`
 - Syntax Format: ```
 f.iq [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2552,8 +2484,6 @@ f.iq [member]```
 #### `f.joke`
 **🎮 joke 🎮**
 Get a random joke.
-
-**Usage:** `{prefix}joke`
 - Syntax Format: ```
 f.joke ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2700,8 +2630,6 @@ f.kick [user] [reason]```
 #### `f.kiss`
 **🎮 kiss 🎮**
 Kiss someone.
-
-**Usage:** `{prefix}kiss`
 - Syntax Format: ```
 f.kiss [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2722,8 +2650,6 @@ f.kiss [member]```
 #### `f.laugh`
 **🎮 laugh 🎮**
 Laugh.
-
-**Usage:** `{prefix}laugh`
 - Syntax Format: ```
 f.laugh [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2970,8 +2896,6 @@ f.level xp_rate_set <min_xp> <max_xp>```
 #### `f.lick`
 **🎮 lick 🎮**
 Lick someone.
-
-**Usage:** `{prefix}lick`
 - Syntax Format: ```
 f.lick [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3294,7 +3218,6 @@ f.log warn remove <state>```
 #### `f.love`
 **🎮 love 🎮**
 Measures the love between two users.
-Usage: `{prefix}love <user> [user2]`
 - Syntax Format: ```
 f.love [user] [user2]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3349,8 +3272,6 @@ f.market sell [esya] [adet=1]```
 #### `f.meme`
 **🎮 meme 🎮**
 Get a random meme from Reddit.
-
-**Usage:** `{prefix}meme`
 - Syntax Format: ```
 f.meme ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3363,8 +3284,6 @@ f.meme ```
 #### `f.mock`
 **🎮 mock 🎮**
 Mock a user's message.
-
-**Usage:** `{prefix}mock`
 - Syntax Format: ```
 f.mock [message]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3575,8 +3494,6 @@ f.panel-permission [remove|sil] <hedef>```
 #### `f.pat`
 **🎮 pat 🎮**
 Pat someone.
-
-**Usage:** `{prefix}pat`
 - Syntax Format: ```
 f.pat [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3617,8 +3534,6 @@ f.perk ```
 #### `f.perk color`
 **💰 perk color 💰**
 Changes the color of your top role.
-
-Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
 - Syntax Format: ```
 f.perk color [renk]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3629,8 +3544,6 @@ f.perk color [renk]```
 #### `f.perk title`
 **💰 perk title 💰**
 Customizes your balance title.
-
-Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
 - Syntax Format: ```
 f.perk title [baslik]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3653,8 +3566,6 @@ f.ping ```
 #### `f.poke`
 **🎮 poke 🎮**
 Poke someone.
-
-**Usage:** `{prefix}poke`
 - Syntax Format: ```
 f.poke [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3666,8 +3577,6 @@ f.poke [member]```
 #### `f.punch`
 **🎮 punch 🎮**
 Punch someone.
-
-**Usage:** `{prefix}punch`
 - Syntax Format: ```
 f.punch [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3692,12 +3601,11 @@ f.purge [amount]```
 #### `f.rage`
 **🎮 RAGE 🎮**
 Gives ragebait points to a user.
-Usage: `{prefix}rage @user [amount]`
 - Base Group Signature: ```json
 f.[rage|ragebait|rb] [member] [amount=5]```
-- Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
+- Available Subcommands: `rage add` - Adds ragebait points to a user.
 `rage list` - List the configured items.
-`rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+`rage remove` - Removes rage points from a user.
 `rage set` - Sets a member's rage points to the specified value.
 
 - Shortcut Aliases: `ragebait` `rb`
@@ -3709,7 +3617,7 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 
 #### `f.rage add`
 **🎮 rage add 🎮**
-Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
+Adds ragebait points to a user.
 - Syntax Format: ```
 f.rage [add|ver] [member] [amount=5]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3722,8 +3630,6 @@ f.rage [add|ver] [member] [amount=5]```
 #### `f.rage list`
 **🎮 rage list 🎮**
 List the configured items.
-
-**Usage:** `{prefix}list`
 - Syntax Format: ```
 f.rage list ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3732,7 +3638,7 @@ f.rage list ```
 
 #### `f.rage remove`
 **🎮 rage remove 🎮**
-Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+Removes rage points from a user.
 - Syntax Format: ```
 f.rage remove [member] [amount]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3769,8 +3675,6 @@ f.rank [member]```
 #### `f.roll`
 **🎮 roll 🎮**
 Roll a dice.
-
-**Usage:** `{prefix}roll`
 - Syntax Format: ```
 f.[roll|dice] [sides=6]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3801,8 +3705,6 @@ f.[room-setup|oda|oda-kurulum] ```
 #### `f.rps`
 **🎮 rps 🎮**
 Play Rock Paper Scissors.
-
-**Usage:** `{prefix}rps`
 - Syntax Format: ```
 f.rps [choice]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3816,8 +3718,6 @@ f.rps [choice]```
 #### `f.say`
 **🎮 say 🎮**
 Make the bot say something.
-
-**Usage:** `{prefix}say <message>` or `{prefix}say @user <message>`
 - Syntax Format: ```
 f.say [target] [message]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3945,8 +3845,6 @@ f.setup sync-roles ```
 #### `f.slap`
 **🎮 slap 🎮**
 Slap someone.
-
-**Usage:** `{prefix}slap`
 - Syntax Format: ```
 f.slap [member] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4150,8 +4048,6 @@ f.[takemoney|ecotake] [target] [amount]```
 #### `f.ticket`
 **🎫 TICKET 🎫**
 Opens the support ticket setup panel.
-
-**Usage:** `{prefix}ticket` • `/ticket`
 - Base Group Signature: ```json
 f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
@@ -4168,8 +4064,6 @@ f.[ticket|bilet] ```
 #### `f.ticket add`
 **🎫 ticket add 🎫**
 Adds a member to the ticket.
-
-**Usage:** `{prefix}ticket add <@member>` • `/ticket add member:@member`
 - Syntax Format: ```
 f.ticket add [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4180,8 +4074,6 @@ f.ticket add [member]```
 #### `f.ticket remove`
 **🎫 ticket remove 🎫**
 Removes a member from the ticket.
-
-**Usage:** `{prefix}ticket remove <@member>` • `/ticket remove member:@member`
 - Syntax Format: ```
 f.ticket remove [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4201,8 +4093,6 @@ f.ticket setup ```
 #### `f.tickle`
 **🎮 tickle 🎮**
 Tickle someone.
-
-**Usage:** `{prefix}tickle`
 - Syntax Format: ```
 f.tickle [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4257,8 +4147,6 @@ f.timeout untimeout [user] [reason]```
 #### `f.trivia`
 **🎮 trivia 🎮**
 Play a trivia question.
-
-**Usage:** `{prefix}trivia`
 - Syntax Format: ```
 f.trivia ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4497,8 +4385,6 @@ f.[warns|warnlist] [user]```
 #### `f.wave`
 **🎮 wave 🎮**
 Wave at someone.
-
-**Usage:** `{prefix}wave`
 - Syntax Format: ```
 f.wave [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4510,11 +4396,6 @@ f.wave [member]```
 #### `f.whitelistpanel`
 **🛡️ whitelistpanel 🛡️**
 Manages whitelist domains from a panel (button/modal/select).
-
-        Instead of typing a domain, the Add button opens a modal and the
-        Remove button picks from the list. Prefix-only; adds no slash node.
-
-**Usage:** `{prefix}whitelistpanel`
 - Syntax Format: ```
 f.whitelistpanel ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4535,8 +4416,6 @@ f.work ```
 #### `f.yeet`
 **🎮 yeet 🎮**
 Yeet someone.
-
-**Usage:** `{prefix}yeet`
 - Syntax Format: ```
 f.yeet [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -5261,6 +5140,8 @@ Pick a language or reset yours.
 **Controls:**
 - Türkçe
 - English ✅ [disabled]
+- Deutsch
+- Français
 - Reset
 
 ### Personal language panel (admin view)
@@ -5271,8 +5152,12 @@ Pick a language or reset yours.
 **Controls:**
 - Türkçe
 - English ✅ [disabled]
+- Deutsch
+- Français
 - Reset
 - Server: Türkçe
 - Server: English ✅ [disabled]
+- Server: Deutsch
+- Server: Français
 
 After the choice, the tour opens in the selected language (see section 2).

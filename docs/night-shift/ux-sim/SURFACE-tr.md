@@ -45,10 +45,10 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 
 **Komut Listesi:**
 - `f.forum `: Forum kanallarını oluşturur ve yönetir
-- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Creates a new forum channel (prefix shortcut).
-- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Deletes a forum channel (prefix shortcut).
-- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Opens a new post in a forum channel (prefix shortcut).
-- `f.[forumpanel|forum_panel|forumpaneli] `: Opens the forum delete panel: pick a channel, confirm by name, delete.
+- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Yeni bir forum kanalı oluşturur (prefix kısayolu).
+- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Forum kanalını siler (prefix kısayolu).
+- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Forum kanalında yeni gönderi açar (prefix kısayolu).
+- `f.[forumpanel|forum_panel|forumpaneli] `: Forum silme panelini açar: kanal seç, adıyla onayla, sil.
 - `f.[givemoney|ecogive|mint] [target] [amount]`: Bir kullanıcıya ekonomi bakiyesi ekler (eski prefix yolu).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Yönetim ve Ayarlar — Sayfa 3
@@ -77,9 +77,9 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 **Komut Listesi:**
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
 - `f.ban [user] [reason]`: Bir üyeyi sunucudan kalıcı olarak banlar
-- `f.clearwarn <warn_id>`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
-- `f.create_channel <channel_name>`: Legacy prefix alias for `/kanal olustur` (same leaf body).
-- `f.delete_channel <channel>`: Legacy prefix alias for `/kanal sil` (same leaf body).
+- `f.clearwarn <warn_id>`: `/kayit uyari-sil` için eski prefix takma adı (aynı işlev).
+- `f.create_channel <channel_name>`: `/kanal olustur` için eski prefix takma adı (aynı işlev).
+- `f.delete_channel <channel>`: `/kanal sil` için eski prefix takma adı (aynı işlev).
 - `f.kanal `: Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 2
@@ -89,7 +89,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 **Komut Listesi:**
 - `f.kayit `: Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)
 - `f.kick [user] [reason]`: Bir üyeyi sunucudan atar (kick)
-- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: `/kayit liste` için eski prefix takma adı (aynı işlev).
 - `f.[modpanel|mod_panel] `: Butonlu moderatör kontrol panelini açar
 - `f.nuke [channel]`: Kanalı klonlayıp eski kanalı silerek sıfırlar
 - `f.purge [amount]`: Kanaldan belirtilen sayıda mesajı toplu olarak siler
@@ -111,12 +111,12 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 **Moderasyon komutları.**
 
 **Komut Listesi:**
-- `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
-- `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
-- `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
-- `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
-- `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
-- `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
+- `f.vdeafen <user> [reason]`: `/ses deafen` için eski prefix takma adı (aynı işlev).
+- `f.vdisconnect <user> [reason]`: `/ses disconnect` için eski prefix takma adı (aynı işlev).
+- `f.vmove <user> <channel> [reason]`: `/ses move` için eski prefix takma adı (aynı işlev).
+- `f.vmute <user> [reason]`: `/ses mute` için eski prefix takma adı (aynı işlev).
+- `f.vundeafen <user> [reason]`: `/ses undeafen` için eski prefix takma adı (aynı işlev).
+- `f.vunmute <user> [reason]`: `/ses unmute` için eski prefix takma adı (aynı işlev).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Moderasyon — Sayfa 5
 **🔨 Moderasyon 🔨**
@@ -124,8 +124,8 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 
 **Komut Listesi:**
 - `f.warn <user> [reason]`: Bir üyeye uyarı verir ve veritabanına kaydeder
-- `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.[warns|warnlist] [user]`: `/kayit uyarilar` için eski prefix takma adı (aynı işlev).
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Yetkilendirme — Sayfa 1
 **🛡️ Yetkilendirme 🛡️**
@@ -143,7 +143,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 **Gelişim ve Ekonomi komutları.**
 
 **Komut Listesi:**
-- `f.[carpanpanel|multiplierpanel|carpan_panel] `: Opens the XP multiplier removal panel (Select instead of typing a role).
+- `f.[carpanpanel|multiplierpanel|carpan_panel] `: XP çarpanı kaldırma panelini açar (rol yazmak yerine Select).
 - `f.daily `: Günlük ödülünüzü alır.
 - `f.earn `: Küçük işler ve toplama ile coin kazanma komutları.
 - `f.[econpanel|marketpanel|pazar] `: Butonlu ekonomi panelini açar (eşya al/sat).
@@ -181,87 +181,87 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Yeni bir özel form oluşturur (metin kısayolu)
 - `f.[form_delete|form_sil] <form_id>`: Bir formu ve sorularını veritabanından siler (metin kısayolu)
 - `f.[form_send_message|form_mesaji_gonder] <form_id>`: Form tetik mesajını bu kanala gönderir (metin kısayolu)
-- `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
+- `f.[formpanel|form_panel] `: Form silme panelini açar (Select ile seç, ID yazmadan).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 1
 **🎮 Eğlence ve Araçlar 🎮**
 **Eğlence ve Araçlar komutları.**
 
 **Komut Listesi:**
-- `f.8ball [question]`: Ask the magic 8ball a question.
-- `f.bite [member]`: Bite someone.
-- `f.blush [member]`: Blush.
-- `f.boop [member]`: Boop someone.
-- `f.[cat|meow] `: Get a random cat picture.
-- `f.[choose|choice] [choices]`: Let the bot choose between options.
+- `f.8ball [question]`: Sihirli 8 topuna soru sorar.
+- `f.bite [member]`: Birini ısırır.
+- `f.blush [member]`: Utanır.
+- `f.boop [member]`: Birinin burnuna dokunur.
+- `f.[cat|meow] `: Rastgele bir kedi fotoğrafı getirir.
+- `f.[choose|choice] [choices]`: Botun seçenekler arasından seçmesini sağlar.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 2
 **🎮 Eğlence ve Araçlar 🎮**
 **Eğlence ve Araçlar komutları.**
 
 **Komut Listesi:**
-- `f.[coinflip|cf] `: Flip a coin.
-- `f.cry [member]`: Cry.
-- `f.cuddle [member]`: Cuddle with someone.
-- `f.dance [member]`: Dance.
-- `f.[dog|woof] `: Get a random dog picture.
-- `f.fact `: Get a random interesting fact.
+- `f.[coinflip|cf] `: Yazı tura atar.
+- `f.cry [member]`: Ağlar.
+- `f.cuddle [member]`: Birine sokulur.
+- `f.dance [member]`: Dans eder.
+- `f.[dog|woof] `: Rastgele bir köpek fotoğrafı getirir.
+- `f.fact `: Rastgele ilginç bir bilgi verir.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 3
 **🎮 Eğlence ve Araçlar 🎮**
 **Eğlence ve Araçlar komutları.**
 
 **Komut Listesi:**
-- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
-- `f.highfive [member]`: High-five someone.
-- `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
-- `f.howgay [user]`: Measure how gay someone is.
-- `f.hug [member]`: Hug someone.
-- `f.iq [member]`: Measure someone's IQ.
+- `f.[funpanel|eglencepanel] `: Eğlence panelini açar: eylem+üye seçimi, 8-ball ve zar modalları.
+- `f.highfive [member]`: Birine çak yapar.
+- `f.[howaustic|howautistic] [user]`: Birinin otizm ölçümünü yapar.
+- `f.howgay [user]`: Birinin 'gay' ölçümünü yapar.
+- `f.hug [member]`: Birine sarılır.
+- `f.iq [member]`: Birinin IQ'sunu ölçer.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 4
 **🎮 Eğlence ve Araçlar 🎮**
 **Eğlence ve Araçlar komutları.**
 
 **Komut Listesi:**
-- `f.joke `: Get a random joke.
-- `f.kiss [member]`: Kiss someone.
-- `f.laugh [member]`: Laugh.
-- `f.lick [member]`: Lick someone.
-- `f.love [user] [user2]`: Measures the love between two users.
-- `f.meme `: Get a random meme from Reddit.
+- `f.joke `: Rastgele bir şaka yapar.
+- `f.kiss [member]`: Birini öper.
+- `f.laugh [member]`: Güler.
+- `f.lick [member]`: Birini yalar.
+- `f.love [user] [user2]`: İki kullanıcı arasındaki sevgiyi ölçer.
+- `f.meme `: Reddit'ten rastgele bir meme getirir.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 5
 **🎮 Eğlence ve Araçlar 🎮**
 **Eğlence ve Araçlar komutları.**
 
 **Komut Listesi:**
-- `f.mock [message]`: Mock a user's message.
+- `f.mock [message]`: Bir kullanıcının mesajıyla dalga geçer.
 - `f.nsfw `: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
-- `f.pat [member]`: Pat someone.
-- `f.poke [member]`: Poke someone.
-- `f.punch [member]`: Punch someone.
-- `f.[rage|ragebait|rb] [member] [amount=5]`: Gives ragebait points to a user.
+- `f.pat [member]`: Birini okşar.
+- `f.poke [member]`: Birini dürter.
+- `f.punch [member]`: Birine yumruk atar.
+- `f.[rage|ragebait|rb] [member] [amount=5]`: Kullanıcıya ragebait puanı verir.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 6
 **🎮 Eğlence ve Araçlar 🎮**
 **Eğlence ve Araçlar komutları.**
 
 **Komut Listesi:**
-- `f.[roll|dice] [sides=6]`: Roll a dice.
-- `f.rps [choice]`: Play Rock Paper Scissors.
-- `f.say [target] [message]`: Make the bot say something.
-- `f.slap [member] [reason]`: Slap someone.
-- `f.tickle [member]`: Tickle someone.
-- `f.trivia `: Play a trivia question.
+- `f.[roll|dice] [sides=6]`: Zar atar.
+- `f.rps [choice]`: Taş-kağıt-makas oynar.
+- `f.say [target] [message]`: Bota bir şey söyletir.
+- `f.slap [member] [reason]`: Birine tokat atar.
+- `f.tickle [member]`: Birini gıdıklar.
+- `f.trivia `: Bilgi yarışması sorusu sorar.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 7
 **🎮 Eğlence ve Araçlar 🎮**
 **Eğlence ve Araçlar komutları.**
 
 **Komut Listesi:**
-- `f.wave [member]`: Wave at someone.
-- `f.yeet [member]`: Yeet someone.
+- `f.wave [member]`: Birine el sallar.
+- `f.yeet [member]`: Birini fırlatır.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Genel Araçlar — Sayfa 1
 **🎉 Genel Araçlar 🎉**
@@ -298,7 +298,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 **Destek ve İletişim komutları.**
 
 **Komut Listesi:**
-- `f.[ticket|bilet] `: Opens the support ticket setup panel.
+- `f.[ticket|bilet] `: Destek bileti kurulum panelini açar.
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### General — Sayfa 1
 **📜 General 📜**
@@ -314,7 +314,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
@@ -342,55 +342,55 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Yeni bir özel form oluşturur (metin kısayolu)
 - `f.[form_delete|form_sil] <form_id>`: Bir formu ve sorularını veritabanından siler (metin kısayolu)
 - `f.[form_send_message|form_mesaji_gonder] <form_id>`: Form tetik mesajını bu kanala gönderir (metin kısayolu)
-- `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
+- `f.[formpanel|form_panel] `: Form silme panelini açar (Select ile seç, ID yazmadan).
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.forum `: Forum kanallarını oluşturur ve yönetir
-- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Creates a new forum channel (prefix shortcut).
-- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Deletes a forum channel (prefix shortcut).
-- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Opens a new post in a forum channel (prefix shortcut).
-- `f.[forumpanel|forum_panel|forumpaneli] `: Opens the forum delete panel: pick a channel, confirm by name, delete.
+- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Yeni bir forum kanalı oluşturur (prefix kısayolu).
+- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Forum kanalını siler (prefix kısayolu).
+- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Forum kanalında yeni gönderi açar (prefix kısayolu).
+- `f.[forumpanel|forum_panel|forumpaneli] `: Forum silme panelini açar: kanal seç, adıyla onayla, sil.
 
 **🎮 Eğlence ve Araçlar 🎮**
 *Kategori açıklaması belirtilmemiş.*
-- `f.8ball [question]`: Ask the magic 8ball a question.
-- `f.bite [member]`: Bite someone.
-- `f.blush [member]`: Blush.
-- `f.boop [member]`: Boop someone.
-- `f.[cat|meow] `: Get a random cat picture.
-- `f.[choose|choice] [choices]`: Let the bot choose between options.
-- `f.[coinflip|cf] `: Flip a coin.
-- `f.cry [member]`: Cry.
-- `f.cuddle [member]`: Cuddle with someone.
-- `f.dance [member]`: Dance.
-- `f.[dog|woof] `: Get a random dog picture.
-- `f.fact `: Get a random interesting fact.
-- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
-- `f.highfive [member]`: High-five someone.
-- `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
-- `f.howgay [user]`: Measure how gay someone is.
-- `f.hug [member]`: Hug someone.
-- `f.iq [member]`: Measure someone's IQ.
-- `f.joke `: Get a random joke.
-- `f.kiss [member]`: Kiss someone.
-- `f.laugh [member]`: Laugh.
-- `f.lick [member]`: Lick someone.
-- `f.love [user] [user2]`: Measures the love between two users.
-- `f.meme `: Get a random meme from Reddit.
-- `f.mock [message]`: Mock a user's message.
-- `f.pat [member]`: Pat someone.
-- `f.poke [member]`: Poke someone.
-- `f.punch [member]`: Punch someone.
-- `f.[rage|ragebait|rb] [member] [amount=5]`: Gives ragebait points to a user.
-- `f.[roll|dice] [sides=6]`: Roll a dice.
-- `f.rps [choice]`: Play Rock Paper Scissors.
-- `f.say [target] [message]`: Make the bot say something.
-- `f.slap [member] [reason]`: Slap someone.
-- `f.tickle [member]`: Tickle someone.
-- `f.trivia `: Play a trivia question.
-- `f.wave [member]`: Wave at someone.
-- `f.yeet [member]`: Yeet someone.
+- `f.8ball [question]`: Sihirli 8 topuna soru sorar.
+- `f.bite [member]`: Birini ısırır.
+- `f.blush [member]`: Utanır.
+- `f.boop [member]`: Birinin burnuna dokunur.
+- `f.[cat|meow] `: Rastgele bir kedi fotoğrafı getirir.
+- `f.[choose|choice] [choices]`: Botun seçenekler arasından seçmesini sağlar.
+- `f.[coinflip|cf] `: Yazı tura atar.
+- `f.cry [member]`: Ağlar.
+- `f.cuddle [member]`: Birine sokulur.
+- `f.dance [member]`: Dans eder.
+- `f.[dog|woof] `: Rastgele bir köpek fotoğrafı getirir.
+- `f.fact `: Rastgele ilginç bir bilgi verir.
+- `f.[funpanel|eglencepanel] `: Eğlence panelini açar: eylem+üye seçimi, 8-ball ve zar modalları.
+- `f.highfive [member]`: Birine çak yapar.
+- `f.[howaustic|howautistic] [user]`: Birinin otizm ölçümünü yapar.
+- `f.howgay [user]`: Birinin 'gay' ölçümünü yapar.
+- `f.hug [member]`: Birine sarılır.
+- `f.iq [member]`: Birinin IQ'sunu ölçer.
+- `f.joke `: Rastgele bir şaka yapar.
+- `f.kiss [member]`: Birini öper.
+- `f.laugh [member]`: Güler.
+- `f.lick [member]`: Birini yalar.
+- `f.love [user] [user2]`: İki kullanıcı arasındaki sevgiyi ölçer.
+- `f.meme `: Reddit'ten rastgele bir meme getirir.
+- `f.mock [message]`: Bir kullanıcının mesajıyla dalga geçer.
+- `f.pat [member]`: Birini okşar.
+- `f.poke [member]`: Birini dürter.
+- `f.punch [member]`: Birine yumruk atar.
+- `f.[rage|ragebait|rb] [member] [amount=5]`: Kullanıcıya ragebait puanı verir.
+- `f.[roll|dice] [sides=6]`: Zar atar.
+- `f.rps [choice]`: Taş-kağıt-makas oynar.
+- `f.say [target] [message]`: Bota bir şey söyletir.
+- `f.slap [member] [reason]`: Birine tokat atar.
+- `f.tickle [member]`: Birini gıdıklar.
+- `f.trivia `: Bilgi yarışması sorusu sorar.
+- `f.wave [member]`: Birine el sallar.
+- `f.yeet [member]`: Birini fırlatır.
 
 **🎉 Genel Araçlar 🎉**
 *Kategori açıklaması belirtilmemiş.*
@@ -406,7 +406,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 
 **⭐ Gelişim ve Ekonomi ⭐**
 *Kategori açıklaması belirtilmemiş.*
-- `f.[carpanpanel|multiplierpanel|carpan_panel] `: Opens the XP multiplier removal panel (Select instead of typing a role).
+- `f.[carpanpanel|multiplierpanel|carpan_panel] `: XP çarpanı kaldırma panelini açar (rol yazmak yerine Select).
 - `f.leaderboard `: XP ve ses süresi liderlik tablolarını gösterir: /leaderboard xp veya /leaderboard voice
 - `f.level `: Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar.
 - `f.rank [member]`: Bir üyenin seviye kartını gösterir.
@@ -420,13 +420,13 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 **🔨 Moderasyon 🔨**
 **Server moderation commands. Every action is logged to the database.**
 - `f.ban [user] [reason]`: Bir üyeyi sunucudan kalıcı olarak banlar
-- `f.clearwarn <warn_id>`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
-- `f.create_channel <channel_name>`: Legacy prefix alias for `/kanal olustur` (same leaf body).
-- `f.delete_channel <channel>`: Legacy prefix alias for `/kanal sil` (same leaf body).
+- `f.clearwarn <warn_id>`: `/kayit uyari-sil` için eski prefix takma adı (aynı işlev).
+- `f.create_channel <channel_name>`: `/kanal olustur` için eski prefix takma adı (aynı işlev).
+- `f.delete_channel <channel>`: `/kanal sil` için eski prefix takma adı (aynı işlev).
 - `f.kanal `: Kanal komutlarini yonetir (olustur, sil, nuke, slowmode)
 - `f.kayit `: Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)
 - `f.kick [user] [reason]`: Bir üyeyi sunucudan atar (kick)
-- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]`: `/kayit liste` için eski prefix takma adı (aynı işlev).
 - `f.[modpanel|mod_panel] `: Butonlu moderatör kontrol panelini açar
 - `f.nuke [channel]`: Kanalı klonlayıp eski kanalı silerek sıfırlar
 - `f.purge [amount]`: Kanaldan belirtilen sayıda mesajı toplu olarak siler
@@ -436,14 +436,14 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.timeout [user] [minutes] [reason]`: Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
 - `f.unban <user_id> [reason]`: Banlı bir kullanıcının sunucu banını kaldırır
 - `f.untimeout [user] [reason]`: Bir üyenin susturmasını (timeout) kaldırır
-- `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
-- `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
-- `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
-- `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
-- `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
-- `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
+- `f.vdeafen <user> [reason]`: `/ses deafen` için eski prefix takma adı (aynı işlev).
+- `f.vdisconnect <user> [reason]`: `/ses disconnect` için eski prefix takma adı (aynı işlev).
+- `f.vmove <user> <channel> [reason]`: `/ses move` için eski prefix takma adı (aynı işlev).
+- `f.vmute <user> [reason]`: `/ses mute` için eski prefix takma adı (aynı işlev).
+- `f.vundeafen <user> [reason]`: `/ses undeafen` için eski prefix takma adı (aynı işlev).
+- `f.vunmute <user> [reason]`: `/ses unmute` için eski prefix takma adı (aynı işlev).
 - `f.warn <user> [reason]`: Bir üyeye uyarı verir ve veritabanına kaydeder
-- `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
+- `f.[warns|warnlist] [user]`: `/kayit uyarilar` için eski prefix takma adı (aynı işlev).
 
 **📜 ModerationEvents 📜**
 **Captures manual (right-click) moderation actions from the audit log and logs them.**
@@ -507,7 +507,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 
 **🎫 Destek ve İletişim 🎫**
 *Kategori açıklaması belirtilmemiş.*
-- `f.[ticket|bilet] `: Opens the support ticket setup panel.
+- `f.[ticket|bilet] `: Destek bileti kurulum panelini açar.
 
 **🔧 Genel Araçlar 🔧**
 *Kategori açıklaması belirtilmemiş.*
@@ -526,7 +526,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 
 #### `f.ban`
 **🔨 BAN 🔨**
@@ -585,10 +585,10 @@ f.earn ```
 Sanal tarlanızı yönetir.
 - Grup Temel İmzası: ```json
 f.farm ```
-- Kullanılabilir Alt Komutlar: `farm harvest` - Harvests ripe crops.
-`farm plant` - Plants seeds in your farm.
-`farm status` - Shows your farm status.
-`farm water` - Waters your farm.
+- Kullanılabilir Alt Komutlar: `farm harvest` - Olgunlaşmış ürünleri hasat eder.
+`farm plant` - Çiftliğine tohum eker.
+`farm status` - Çiftlik durumunu gösterir.
+`farm water` - Çiftliğini sular.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
@@ -609,9 +609,9 @@ f.[form|basvuru|app] ```
 Forum kanallarını oluşturur ve yönetir
 - Grup Temel İmzası: ```json
 f.forum ```
-- Kullanılabilir Alt Komutlar: `forum create` - Creates a new forum channel.
-`forum delete` - Deletes a forum channel.
-`forum post` - Opens a new post in a forum channel.
+- Kullanılabilir Alt Komutlar: `forum create` - Yeni bir forum kanalı oluşturur.
+`forum delete` - Forum kanalını siler.
+`forum post` - Forum kanalında yeni gönderi açar.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
@@ -647,7 +647,7 @@ f.[giveaway|gway|cekilis] ```
 Envanterinizi gösterir.
 - Grup Temel İmzası: ```json
 f.[inventory|inv] [kullanici]```
-- Kullanılabilir Alt Komutlar: `inventory use` - Uses a usable item from inventory.
+- Kullanılabilir Alt Komutlar: `inventory use` - Envanterdeki kullanılabilir öğeyi kullanır.
 
 - Kısayol Takma Adları: `inv`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -759,9 +759,9 @@ f.[market|shop|store] ```
 Web paneli erişim yetkilerini yönetin (prefix)
 - Grup Temel İmzası: ```json
 f.[panel-permission|panel-yetki] ```
-- Kullanılabilir Alt Komutlar: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
-`panel-permission list` - Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
-`panel-permission remove` - Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
+- Kullanılabilir Alt Komutlar: `panel-permission add` - `/yetki panel-ekle` için İngilizce prefix takma adı (eski `f.panel-yetki ekle` de çalışır).
+`panel-permission list` - `/yetki panel-liste` için İngilizce prefix takma adı (eski `f.panel-yetki listele` de çalışır).
+`panel-permission remove` - `/yetki panel-sil` için İngilizce prefix takma adı (eski `f.panel-yetki sil` de çalışır).
 
 - Kısayol Takma Adları: `panel-yetki`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -771,20 +771,19 @@ f.[panel-permission|panel-yetki] ```
 Satın alınan ekonomik ayrıcalıkları yönetir.
 - Grup Temel İmzası: ```json
 f.perk ```
-- Kullanılabilir Alt Komutlar: `perk color` - Changes the color of your top role.
-`perk title` - Customizes your balance title.
+- Kullanılabilir Alt Komutlar: `perk color` - En üst rolünün rengini değiştirir.
+`perk title` - Bakiye başlığını özelleştirir.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
 #### `f.rage`
 **🎮 RAGE 🎮**
-Gives ragebait points to a user.
-Usage: `{prefix}rage @user [amount]`
+Kullanıcıya ragebait puanı verir.
 - Grup Temel İmzası: ```json
 f.[rage|ragebait|rb] [member] [amount=5]```
-- Kullanılabilir Alt Komutlar: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
-`rage list` - List the configured items.
-`rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+- Kullanılabilir Alt Komutlar: `rage add` - Kullanıcıya ragebait puanı ekler.
+`rage list` - Yapılandırılmış öğeleri listeler.
+`rage remove` - Kullanıcının ragebait puanını çıkarır.
 `rage set` - Bir üyenin rage puanını belirtilen değere ayarlar.
 
 - Kısayol Takma Adları: `ragebait` `rb`
@@ -840,13 +839,11 @@ f.[suggest|oneri] [text]```
 
 #### `f.ticket`
 **🎫 TICKET 🎫**
-Opens the support ticket setup panel.
-
-**Usage:** `{prefix}ticket` • `/ticket`
+Destek bileti kurulum panelini açar.
 - Grup Temel İmzası: ```json
 f.[ticket|bilet] ```
-- Kullanılabilir Alt Komutlar: `ticket add` - Adds a member to the ticket.
-`ticket remove` - Removes a member from the ticket.
+- Kullanılabilir Alt Komutlar: `ticket add` - Bilete üye ekler.
+`ticket remove` - Biletten üyeyi çıkarır.
 `ticket setup` - Destek panelini (Ticket Aç butonlu mesajı) bu kanala gönderir
 
 - Kısayol Takma Adları: `bilet`
@@ -1027,10 +1024,12 @@ Bu komut yalnızca bilgi gösterir. Bilet paneldeki butona basılarak açılır.
 ### Kategori adımı: 🛡️
 **🛡️ Moderasyon Komutları🛡️**
 Yalnızca yetkili üyeler kullanır; yetkin yoksa bot sana 'yetkin yok' der, korkma.
-- `f.modpanel`: Butonlu moderasyon paneli (yetki gerekir).
-- `/kick`: Üyeyi sunucudan atmak (yetki gerekir).
-- `/ban`: Üyeyi yasaklamak (yetki gerekir).
-- `/purge`: Mesajları toplu silmek (yetki gerekir).
+- `f.modpanel`: Butonlu moderasyon paneli; Geçmiş butonundan son işlemlere bak (yetki gerekir).
+- `f.kick`: Üyeyi sunucudan atmak (yetki gerekir).
+- `f.ban`: Üyeyi yasaklamak (yetki gerekir).
+- `f.purge`: Mesajları toplu silmek (yetki gerekir).
+- `f.warn`: Üyeyi uyarır; yanlışsa Geri Al ile geri alınır (yetki gerekir).
+- `f.modlogs`: Moderasyon geçmişini gösterir; dönem filtresiyle son 7/30 günü veya tümünü seç (yetki gerekir).
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
 - ▶️ Örnekle Dene
@@ -1046,7 +1045,7 @@ Paneli açmak tek başına kimseyi etkilemez; işlemler ayrı onay adımlarında
 *Bu önizleme yalnızca sana görünür • Kumiho Turu*
 ### Tur kapanışı
 **🎉 Tur tamam!**
-Tüm kategorileri gördün. Artık `/` yazıp komutları kendin dene; takıldığın yerde `f.help` yardımına bakabilirsin.
+Tur burada bitti. Artık `/` yazıp komutları kendin dene; takıldığın yerde `f.help` yardımına bakabilirsin. İstediğin kategoriye turdan da dönebilirsin.
 *Yanıtlar yalnızca sana görünür • Kumiho Turu*
 ### Ölçülemeyen gecikme dalı (çevrimdışı örnek)
 **▶️ Örnekle Dene: 🔧 Genel**
@@ -1067,9 +1066,7 @@ Her komut için yardım sayfasında gösterilen metnin aynısı verilmiştir: ad
 
 #### `f.8ball`
 **🎮 8ball 🎮**
-Ask the magic 8ball a question.
-
-**Usage:** `{prefix}8ball`
+Sihirli 8 topuna soru sorar.
 - Sözdizimi Biçimi: ```
 f.8ball [question]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1096,7 +1093,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 - Eğik çizgili kullanım: `/automod`
 - **Örnek sonuç (statik fixture):**
   - **✅ Sonuç**
@@ -1106,7 +1103,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 - Eğik çizgili kullanım: `/automod antilink [action: Aç|Kapat]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
 
@@ -1114,7 +1111,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 - Eğik çizgili kullanım: `/automod antiprofanity [action: Aç|Kapat]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
 
@@ -1122,7 +1119,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 - Eğik çizgili kullanım: `/automod antispam [action: Aç|Kapat]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
 
@@ -1130,7 +1127,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 - Eğik çizgili kullanım: `/automod antizalgo [action: Aç|Kapat]` (boş → panel/kullanım açılır)
   - `action`: Filtre durumu: Aç veya Kapat
 
@@ -1138,14 +1135,14 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 - Eğik çizgili kullanım: `/automod whitelist`
 
 #### `f.automod whitelist add`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 - Eğik çizgili kullanım: `/automod whitelist add [domain]` (boş → panel/kullanım açılır)
   - `domain`: İzin verilecek alan adı (örn. google.com)
 
@@ -1153,7 +1150,7 @@ f.[about|botinfo|stats] ```
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod `: Otomatik moderasyon filtrelerini yönetir.
-- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
+- `f.whitelistpanel `: Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 - Eğik çizgili kullanım: `/automod whitelist remove [domain]` (boş → panel/kullanım açılır)
   - `domain`: Kaldırılacak alan adı (örn. google.com)
 
@@ -1231,9 +1228,7 @@ f.banner [member]```
 
 #### `f.bite`
 **🎮 bite 🎮**
-Bite someone.
-
-**Usage:** `{prefix}bite`
+Birini ısırır.
 - Sözdizimi Biçimi: ```
 f.bite [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1244,9 +1239,7 @@ f.bite [member]```
 
 #### `f.blush`
 **🎮 blush 🎮**
-Blush.
-
-**Usage:** `{prefix}blush`
+Utanır.
 - Sözdizimi Biçimi: ```
 f.blush [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1257,9 +1250,7 @@ f.blush [member]```
 
 #### `f.boop`
 **🎮 boop 🎮**
-Boop someone.
-
-**Usage:** `{prefix}boop`
+Birinin burnuna dokunur.
 - Sözdizimi Biçimi: ```
 f.boop [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1294,9 +1285,7 @@ f.[botunban|unbanbot] [target]```
 
 #### `f.carpanpanel`
 **⭐ carpanpanel ⭐**
-Opens the XP multiplier removal panel (Select instead of typing a role).
-
-**Usage:** `{prefix}carpanpanel`
+XP çarpanı kaldırma panelini açar (rol yazmak yerine Select).
 - Sözdizimi Biçimi: ```
 f.[carpanpanel|multiplierpanel|carpan_panel] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1308,9 +1297,7 @@ f.[carpanpanel|multiplierpanel|carpan_panel] ```
 
 #### `f.cat`
 **🎮 cat 🎮**
-Get a random cat picture.
-
-**Usage:** `{prefix}cat`
+Rastgele bir kedi fotoğrafı getirir.
 - Sözdizimi Biçimi: ```
 f.[cat|meow] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1362,9 +1349,7 @@ f.category-permissions [sync|senkronize|senkron] <kategori>```
 
 #### `f.choose`
 **🎮 choose 🎮**
-Let the bot choose between options.
-
-**Usage:** `{prefix}choose`
+Botun seçenekler arasından seçmesini sağlar.
 - Sözdizimi Biçimi: ```
 f.[choose|choice] [choices]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1378,7 +1363,7 @@ f.[choose|choice] [choices]```
 
 #### `f.clearwarn`
 **🔨 clearwarn 🔨**
-Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
+`/kayit uyari-sil` için eski prefix takma adı (aynı işlev).
 - Sözdizimi Biçimi: ```
 f.clearwarn <warn_id>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1389,9 +1374,7 @@ f.clearwarn <warn_id>```
 
 #### `f.coinflip`
 **🎮 coinflip 🎮**
-Flip a coin.
-
-**Usage:** `{prefix}coinflip`
+Yazı tura atar.
 - Sözdizimi Biçimi: ```
 f.[coinflip|cf] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1428,7 +1411,7 @@ f.[command-enable|komut-ac] <komut_adi>```
 
 #### `f.create_channel`
 **🔨 create_channel 🔨**
-Legacy prefix alias for `/kanal olustur` (same leaf body).
+`/kanal olustur` için eski prefix takma adı (aynı işlev).
 - Sözdizimi Biçimi: ```
 f.create_channel <channel_name>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1439,9 +1422,7 @@ f.create_channel <channel_name>```
 
 #### `f.cry`
 **🎮 cry 🎮**
-Cry.
-
-**Usage:** `{prefix}cry`
+Ağlar.
 - Sözdizimi Biçimi: ```
 f.cry [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1452,9 +1433,7 @@ f.cry [member]```
 
 #### `f.cuddle`
 **🎮 cuddle 🎮**
-Cuddle with someone.
-
-**Usage:** `{prefix}cuddle`
+Birine sokulur.
 - Sözdizimi Biçimi: ```
 f.cuddle [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1477,9 +1456,7 @@ f.daily ```
 
 #### `f.dance`
 **🎮 dance 🎮**
-Dance.
-
-**Usage:** `{prefix}dance`
+Dans eder.
 - Sözdizimi Biçimi: ```
 f.dance [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1800,7 +1777,7 @@ f.dblog [event_type] [user] [limit=10]```
 
 #### `f.delete_channel`
 **🔨 delete_channel 🔨**
-Legacy prefix alias for `/kanal sil` (same leaf body).
+`/kanal sil` için eski prefix takma adı (aynı işlev).
 - Sözdizimi Biçimi: ```
 f.delete_channel <channel>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1811,9 +1788,7 @@ f.delete_channel <channel>```
 
 #### `f.dog`
 **🎮 dog 🎮**
-Get a random dog picture.
-
-**Usage:** `{prefix}dog`
+Rastgele bir köpek fotoğrafı getirir.
 - Sözdizimi Biçimi: ```
 f.[dog|woof] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1924,9 +1899,7 @@ f.[ecounban|economyunban] [target]```
 
 #### `f.fact`
 **🎮 fact 🎮**
-Get a random interesting fact.
-
-**Usage:** `{prefix}fact`
+Rastgele ilginç bir bilgi verir.
 - Sözdizimi Biçimi: ```
 f.fact ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1940,10 +1913,10 @@ f.fact ```
 Sanal tarlanızı yönetir.
 - Grup Temel İmzası: ```json
 f.farm ```
-- Kullanılabilir Alt Komutlar: `farm harvest` - Harvests ripe crops.
-`farm plant` - Plants seeds in your farm.
-`farm status` - Shows your farm status.
-`farm water` - Waters your farm.
+- Kullanılabilir Alt Komutlar: `farm harvest` - Olgunlaşmış ürünleri hasat eder.
+`farm plant` - Çiftliğine tohum eker.
+`farm status` - Çiftlik durumunu gösterir.
+`farm water` - Çiftliğini sular.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/farm`
@@ -1953,9 +1926,7 @@ f.farm ```
 
 #### `f.farm harvest`
 **💰 farm harvest 💰**
-Harvests ripe crops.
-
-Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
+Olgunlaşmış ürünleri hasat eder.
 - Sözdizimi Biçimi: ```
 f.farm harvest ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1964,9 +1935,7 @@ f.farm harvest ```
 
 #### `f.farm plant`
 **💰 farm plant 💰**
-Plants seeds in your farm.
-
-Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
+Çiftliğine tohum eker.
 - Sözdizimi Biçimi: ```
 f.farm plant [urun]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1976,9 +1945,7 @@ f.farm plant [urun]```
 
 #### `f.farm status`
 **💰 farm status 💰**
-Shows your farm status.
-
-Usage: `/farm status` (prefix: `{prefix}farm status`)
+Çiftlik durumunu gösterir.
 - Sözdizimi Biçimi: ```
 f.farm status ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1987,9 +1954,7 @@ f.farm status ```
 
 #### `f.farm water`
 **💰 farm water 💰**
-Waters your farm.
-
-Usage: `/farm water` (prefix: `{prefix}farm water`)
+Çiftliğini sular.
 - Sözdizimi Biçimi: ```
 f.farm water ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2116,9 +2081,7 @@ f.[form_send_message|form_mesaji_gonder] <form_id>```
 
 #### `f.formpanel`
 **📝 formpanel 📝**
-Opens the form deletion panel (pick via Select, no ID typing).
-
-**Usage:** `{prefix}formpanel`
+Form silme panelini açar (Select ile seç, ID yazmadan).
 - Sözdizimi Biçimi: ```
 f.[formpanel|form_panel] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2133,9 +2096,9 @@ f.[formpanel|form_panel] ```
 Forum kanallarını oluşturur ve yönetir
 - Grup Temel İmzası: ```json
 f.forum ```
-- Kullanılabilir Alt Komutlar: `forum create` - Creates a new forum channel.
-`forum delete` - Deletes a forum channel.
-`forum post` - Opens a new post in a forum channel.
+- Kullanılabilir Alt Komutlar: `forum create` - Yeni bir forum kanalı oluşturur.
+`forum delete` - Forum kanalını siler.
+`forum post` - Forum kanalında yeni gönderi açar.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/forum`
@@ -2145,10 +2108,7 @@ f.forum ```
 
 #### `f.forum create`
 **⚙️ forum create ⚙️**
-Creates a new forum channel.
-
-**Usage:** `{prefix}forum create <isim>` • `/forum create isim:<name>`
-**Required permission:** Server owner or administrator
+Yeni bir forum kanalı oluşturur.
 - Sözdizimi Biçimi: ```
 f.forum [create|olustur] <isim>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2159,10 +2119,7 @@ f.forum [create|olustur] <isim>```
 
 #### `f.forum delete`
 **⚙️ forum delete ⚙️**
-Deletes a forum channel.
-
-**Usage:** `{prefix}forum delete <#forum>` • `/forum delete forum:#forum`
-**Required permission:** Server owner or administrator
+Forum kanalını siler.
 - Sözdizimi Biçimi: ```
 f.forum [delete|sil] <forum>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2173,10 +2130,7 @@ f.forum [delete|sil] <forum>```
 
 #### `f.forum post`
 **⚙️ forum post ⚙️**
-Opens a new post in a forum channel.
-
-**Usage:** `{prefix}forum post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
-**Required permission:** Server owner or administrator
+Forum kanalında yeni gönderi açar.
 - Sözdizimi Biçimi: ```
 f.forum [post|mesaj] <forum> <baslik> <icerik>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2189,10 +2143,7 @@ f.forum [post|mesaj] <forum> <baslik> <icerik>```
 
 #### `f.forum_create`
 **⚙️ forum_create ⚙️**
-Creates a new forum channel (prefix shortcut).
-
-**Usage:** `{prefix}forum_create <isim>` • `/forum create isim:<name>`
-**Required permission:** Server owner or administrator
+Yeni bir forum kanalı oluşturur (prefix kısayolu).
 - Sözdizimi Biçimi: ```
 f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2204,10 +2155,7 @@ f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
 
 #### `f.forum_delete`
 **⚙️ forum_delete ⚙️**
-Deletes a forum channel (prefix shortcut).
-
-**Usage:** `{prefix}forum_delete <#forum>` • `/forum delete forum:#forum`
-**Required permission:** Server owner or administrator
+Forum kanalını siler (prefix kısayolu).
 - Sözdizimi Biçimi: ```
 f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2219,10 +2167,7 @@ f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
 
 #### `f.forum_post`
 **⚙️ forum_post ⚙️**
-Opens a new post in a forum channel (prefix shortcut).
-
-**Usage:** `{prefix}forum_post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
-**Required permission:** Server owner or administrator
+Forum kanalında yeni gönderi açar (prefix kısayolu).
 - Sözdizimi Biçimi: ```
 f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2234,10 +2179,7 @@ f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
 
 #### `f.forumpanel`
 **⚙️ forumpanel ⚙️**
-Opens the forum delete panel: pick a channel, confirm by name, delete.
-
-**Usage:** `{prefix}forumpanel`
-**Required permission:** Server owner or administrator
+Forum silme panelini açar: kanal seç, adıyla onayla, sil.
 - Sözdizimi Biçimi: ```
 f.[forumpanel|forum_panel|forumpaneli] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2249,7 +2191,7 @@ f.[forumpanel|forum_panel|forumpaneli] ```
 
 #### `f.funpanel`
 **🎮 funpanel 🎮**
-Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+Eğlence panelini açar: eylem+üye seçimi, 8-ball ve zar modalları.
 - Sözdizimi Biçimi: ```
 f.[funpanel|eglencepanel] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2461,9 +2403,7 @@ f.[help|h] [command]```
 
 #### `f.highfive`
 **🎮 highfive 🎮**
-High-five someone.
-
-**Usage:** `{prefix}highfive`
+Birine çak yapar.
 - Sözdizimi Biçimi: ```
 f.highfive [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2474,9 +2414,7 @@ f.highfive [member]```
 
 #### `f.howaustic`
 **🎮 howaustic 🎮**
-Measure how autistic someone is.
-
-**Usage:** `{prefix}howaustic`
+Birinin otizm ölçümünü yapar.
 - Sözdizimi Biçimi: ```
 f.[howaustic|howautistic] [user]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2488,9 +2426,7 @@ f.[howaustic|howautistic] [user]```
 
 #### `f.howgay`
 **🎮 howgay 🎮**
-Measure how gay someone is.
-
-**Usage:** `{prefix}howgay`
+Birinin 'gay' ölçümünü yapar.
 - Sözdizimi Biçimi: ```
 f.howgay [user]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2501,9 +2437,7 @@ f.howgay [user]```
 
 #### `f.hug`
 **🎮 hug 🎮**
-Hug someone.
-
-**Usage:** `{prefix}hug`
+Birine sarılır.
 - Sözdizimi Biçimi: ```
 f.hug [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2517,7 +2451,7 @@ f.hug [member]```
 Envanterinizi gösterir.
 - Grup Temel İmzası: ```json
 f.[inventory|inv] [kullanici]```
-- Kullanılabilir Alt Komutlar: `inventory use` - Uses a usable item from inventory.
+- Kullanılabilir Alt Komutlar: `inventory use` - Envanterdeki kullanılabilir öğeyi kullanır.
 
 - Kısayol Takma Adları: `inv`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -2528,7 +2462,7 @@ f.[inventory|inv] [kullanici]```
 
 #### `f.inventory use`
 **💰 inventory use 💰**
-Uses a usable item from inventory.
+Envanterdeki kullanılabilir öğeyi kullanır.
 - Sözdizimi Biçimi: ```
 f.inventory use [esya]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2538,9 +2472,7 @@ f.inventory use [esya]```
 
 #### `f.iq`
 **🎮 iq 🎮**
-Measure someone's IQ.
-
-**Usage:** `{prefix}iq`
+Birinin IQ'sunu ölçer.
 - Sözdizimi Biçimi: ```
 f.iq [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2551,9 +2483,7 @@ f.iq [member]```
 
 #### `f.joke`
 **🎮 joke 🎮**
-Get a random joke.
-
-**Usage:** `{prefix}joke`
+Rastgele bir şaka yapar.
 - Sözdizimi Biçimi: ```
 f.joke ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2699,9 +2629,7 @@ f.kick [user] [reason]```
 
 #### `f.kiss`
 **🎮 kiss 🎮**
-Kiss someone.
-
-**Usage:** `{prefix}kiss`
+Birini öper.
 - Sözdizimi Biçimi: ```
 f.kiss [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2721,9 +2649,7 @@ f.kiss [member]```
 
 #### `f.laugh`
 **🎮 laugh 🎮**
-Laugh.
-
-**Usage:** `{prefix}laugh`
+Güler.
 - Sözdizimi Biçimi: ```
 f.laugh [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2969,9 +2895,7 @@ f.level xp_rate_set <min_xp> <max_xp>```
 
 #### `f.lick`
 **🎮 lick 🎮**
-Lick someone.
-
-**Usage:** `{prefix}lick`
+Birini yalar.
 - Sözdizimi Biçimi: ```
 f.lick [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3293,8 +3217,7 @@ f.log warn remove <state>```
 
 #### `f.love`
 **🎮 love 🎮**
-Measures the love between two users.
-Usage: `{prefix}love <user> [user2]`
+İki kullanıcı arasındaki sevgiyi ölçer.
 - Sözdizimi Biçimi: ```
 f.love [user] [user2]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3348,9 +3271,7 @@ f.market sell [esya] [adet=1]```
 
 #### `f.meme`
 **🎮 meme 🎮**
-Get a random meme from Reddit.
-
-**Usage:** `{prefix}meme`
+Reddit'ten rastgele bir meme getirir.
 - Sözdizimi Biçimi: ```
 f.meme ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3362,9 +3283,7 @@ f.meme ```
 
 #### `f.mock`
 **🎮 mock 🎮**
-Mock a user's message.
-
-**Usage:** `{prefix}mock`
+Bir kullanıcının mesajıyla dalga geçer.
 - Sözdizimi Biçimi: ```
 f.mock [message]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3375,7 +3294,7 @@ f.mock [message]```
 
 #### `f.modlogs`
 **🔨 modlogs 🔨**
-Legacy prefix alias for `/kayit liste` (same leaf body).
+`/kayit liste` için eski prefix takma adı (aynı işlev).
 - Sözdizimi Biçimi: ```
 f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3535,9 +3454,9 @@ f.owners ```
 Web paneli erişim yetkilerini yönetin (prefix)
 - Grup Temel İmzası: ```json
 f.[panel-permission|panel-yetki] ```
-- Kullanılabilir Alt Komutlar: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
-`panel-permission list` - Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
-`panel-permission remove` - Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
+- Kullanılabilir Alt Komutlar: `panel-permission add` - `/yetki panel-ekle` için İngilizce prefix takma adı (eski `f.panel-yetki ekle` de çalışır).
+`panel-permission list` - `/yetki panel-liste` için İngilizce prefix takma adı (eski `f.panel-yetki listele` de çalışır).
+`panel-permission remove` - `/yetki panel-sil` için İngilizce prefix takma adı (eski `f.panel-yetki sil` de çalışır).
 
 - Kısayol Takma Adları: `panel-yetki`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -3547,7 +3466,7 @@ f.[panel-permission|panel-yetki] ```
 
 #### `f.panel-permission add`
 **🛡️ panel-permission add 🛡️**
-Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
+`/yetki panel-ekle` için İngilizce prefix takma adı (eski `f.panel-yetki ekle` de çalışır).
 - Sözdizimi Biçimi: ```
 f.panel-permission [add|ekle] <hedef> [seviye=read]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3556,7 +3475,7 @@ f.panel-permission [add|ekle] <hedef> [seviye=read]```
 
 #### `f.panel-permission list`
 **🛡️ panel-permission list 🛡️**
-Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
+`/yetki panel-liste` için İngilizce prefix takma adı (eski `f.panel-yetki listele` de çalışır).
 - Sözdizimi Biçimi: ```
 f.panel-permission [list|listele] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3565,7 +3484,7 @@ f.panel-permission [list|listele] ```
 
 #### `f.panel-permission remove`
 **🛡️ panel-permission remove 🛡️**
-Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
+`/yetki panel-sil` için İngilizce prefix takma adı (eski `f.panel-yetki sil` de çalışır).
 - Sözdizimi Biçimi: ```
 f.panel-permission [remove|sil] <hedef>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3574,9 +3493,7 @@ f.panel-permission [remove|sil] <hedef>```
 
 #### `f.pat`
 **🎮 pat 🎮**
-Pat someone.
-
-**Usage:** `{prefix}pat`
+Birini okşar.
 - Sözdizimi Biçimi: ```
 f.pat [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3605,8 +3522,8 @@ f.[pay|give] [kullanici] [miktar]```
 Satın alınan ekonomik ayrıcalıkları yönetir.
 - Grup Temel İmzası: ```json
 f.perk ```
-- Kullanılabilir Alt Komutlar: `perk color` - Changes the color of your top role.
-`perk title` - Customizes your balance title.
+- Kullanılabilir Alt Komutlar: `perk color` - En üst rolünün rengini değiştirir.
+`perk title` - Bakiye başlığını özelleştirir.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/perk`
@@ -3616,9 +3533,7 @@ f.perk ```
 
 #### `f.perk color`
 **💰 perk color 💰**
-Changes the color of your top role.
-
-Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
+En üst rolünün rengini değiştirir.
 - Sözdizimi Biçimi: ```
 f.perk color [renk]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3628,9 +3543,7 @@ f.perk color [renk]```
 
 #### `f.perk title`
 **💰 perk title 💰**
-Customizes your balance title.
-
-Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
+Bakiye başlığını özelleştirir.
 - Sözdizimi Biçimi: ```
 f.perk title [baslik]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3652,9 +3565,7 @@ f.ping ```
 
 #### `f.poke`
 **🎮 poke 🎮**
-Poke someone.
-
-**Usage:** `{prefix}poke`
+Birini dürter.
 - Sözdizimi Biçimi: ```
 f.poke [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3665,9 +3576,7 @@ f.poke [member]```
 
 #### `f.punch`
 **🎮 punch 🎮**
-Punch someone.
-
-**Usage:** `{prefix}punch`
+Birine yumruk atar.
 - Sözdizimi Biçimi: ```
 f.punch [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3691,13 +3600,12 @@ f.purge [amount]```
 
 #### `f.rage`
 **🎮 RAGE 🎮**
-Gives ragebait points to a user.
-Usage: `{prefix}rage @user [amount]`
+Kullanıcıya ragebait puanı verir.
 - Grup Temel İmzası: ```json
 f.[rage|ragebait|rb] [member] [amount=5]```
-- Kullanılabilir Alt Komutlar: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
-`rage list` - List the configured items.
-`rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+- Kullanılabilir Alt Komutlar: `rage add` - Kullanıcıya ragebait puanı ekler.
+`rage list` - Yapılandırılmış öğeleri listeler.
+`rage remove` - Kullanıcının ragebait puanını çıkarır.
 `rage set` - Bir üyenin rage puanını belirtilen değere ayarlar.
 
 - Kısayol Takma Adları: `ragebait` `rb`
@@ -3709,7 +3617,7 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 
 #### `f.rage add`
 **🎮 rage add 🎮**
-Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
+Kullanıcıya ragebait puanı ekler.
 - Sözdizimi Biçimi: ```
 f.rage [add|ver] [member] [amount=5]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3721,9 +3629,7 @@ f.rage [add|ver] [member] [amount=5]```
 
 #### `f.rage list`
 **🎮 rage list 🎮**
-List the configured items.
-
-**Usage:** `{prefix}list`
+Yapılandırılmış öğeleri listeler.
 - Sözdizimi Biçimi: ```
 f.rage list ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3732,7 +3638,7 @@ f.rage list ```
 
 #### `f.rage remove`
 **🎮 rage remove 🎮**
-Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+Kullanıcının ragebait puanını çıkarır.
 - Sözdizimi Biçimi: ```
 f.rage remove [member] [amount]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3768,9 +3674,7 @@ f.rank [member]```
 
 #### `f.roll`
 **🎮 roll 🎮**
-Roll a dice.
-
-**Usage:** `{prefix}roll`
+Zar atar.
 - Sözdizimi Biçimi: ```
 f.[roll|dice] [sides=6]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3800,9 +3704,7 @@ f.[room-setup|oda|oda-kurulum] ```
 
 #### `f.rps`
 **🎮 rps 🎮**
-Play Rock Paper Scissors.
-
-**Usage:** `{prefix}rps`
+Taş-kağıt-makas oynar.
 - Sözdizimi Biçimi: ```
 f.rps [choice]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3815,9 +3717,7 @@ f.rps [choice]```
 
 #### `f.say`
 **🎮 say 🎮**
-Make the bot say something.
-
-**Usage:** `{prefix}say <message>` or `{prefix}say @user <message>`
+Bota bir şey söyletir.
 - Sözdizimi Biçimi: ```
 f.say [target] [message]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3944,9 +3844,7 @@ f.setup sync-roles ```
 
 #### `f.slap`
 **🎮 slap 🎮**
-Slap someone.
-
-**Usage:** `{prefix}slap`
+Birine tokat atar.
 - Sözdizimi Biçimi: ```
 f.slap [member] [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4149,13 +4047,11 @@ f.[takemoney|ecotake] [target] [amount]```
 
 #### `f.ticket`
 **🎫 TICKET 🎫**
-Opens the support ticket setup panel.
-
-**Usage:** `{prefix}ticket` • `/ticket`
+Destek bileti kurulum panelini açar.
 - Grup Temel İmzası: ```json
 f.[ticket|bilet] ```
-- Kullanılabilir Alt Komutlar: `ticket add` - Adds a member to the ticket.
-`ticket remove` - Removes a member from the ticket.
+- Kullanılabilir Alt Komutlar: `ticket add` - Bilete üye ekler.
+`ticket remove` - Biletten üyeyi çıkarır.
 `ticket setup` - Destek panelini (Ticket Aç butonlu mesajı) bu kanala gönderir
 
 - Kısayol Takma Adları: `bilet`
@@ -4167,9 +4063,7 @@ f.[ticket|bilet] ```
 
 #### `f.ticket add`
 **🎫 ticket add 🎫**
-Adds a member to the ticket.
-
-**Usage:** `{prefix}ticket add <@member>` • `/ticket add member:@member`
+Bilete üye ekler.
 - Sözdizimi Biçimi: ```
 f.ticket add [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4179,9 +4073,7 @@ f.ticket add [member]```
 
 #### `f.ticket remove`
 **🎫 ticket remove 🎫**
-Removes a member from the ticket.
-
-**Usage:** `{prefix}ticket remove <@member>` • `/ticket remove member:@member`
+Biletten üyeyi çıkarır.
 - Sözdizimi Biçimi: ```
 f.ticket remove [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4200,9 +4092,7 @@ f.ticket setup ```
 
 #### `f.tickle`
 **🎮 tickle 🎮**
-Tickle someone.
-
-**Usage:** `{prefix}tickle`
+Birini gıdıklar.
 - Sözdizimi Biçimi: ```
 f.tickle [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4256,9 +4146,7 @@ f.timeout untimeout [user] [reason]```
 
 #### `f.trivia`
 **🎮 trivia 🎮**
-Play a trivia question.
-
-**Usage:** `{prefix}trivia`
+Bilgi yarışması sorusu sorar.
 - Sözdizimi Biçimi: ```
 f.trivia ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4319,7 +4207,7 @@ f.[userinfo|ui|whois] [member]```
 
 #### `f.vdeafen`
 **🔨 vdeafen 🔨**
-Legacy prefix alias for `/ses deafen` (same leaf body).
+`/ses deafen` için eski prefix takma adı (aynı işlev).
 - Sözdizimi Biçimi: ```
 f.vdeafen <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4330,7 +4218,7 @@ f.vdeafen <user> [reason]```
 
 #### `f.vdisconnect`
 **🔨 vdisconnect 🔨**
-Legacy prefix alias for `/ses disconnect` (same leaf body).
+`/ses disconnect` için eski prefix takma adı (aynı işlev).
 - Sözdizimi Biçimi: ```
 f.vdisconnect <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4341,7 +4229,7 @@ f.vdisconnect <user> [reason]```
 
 #### `f.vmove`
 **🔨 vmove 🔨**
-Legacy prefix alias for `/ses move` (same leaf body).
+`/ses move` için eski prefix takma adı (aynı işlev).
 - Sözdizimi Biçimi: ```
 f.vmove <user> <channel> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4352,7 +4240,7 @@ f.vmove <user> <channel> [reason]```
 
 #### `f.vmute`
 **🔨 vmute 🔨**
-Legacy prefix alias for `/ses mute` (same leaf body).
+`/ses mute` için eski prefix takma adı (aynı işlev).
 - Sözdizimi Biçimi: ```
 f.vmute <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4363,7 +4251,7 @@ f.vmute <user> [reason]```
 
 #### `f.vundeafen`
 **🔨 vundeafen 🔨**
-Legacy prefix alias for `/ses undeafen` (same leaf body).
+`/ses undeafen` için eski prefix takma adı (aynı işlev).
 - Sözdizimi Biçimi: ```
 f.vundeafen <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4374,7 +4262,7 @@ f.vundeafen <user> [reason]```
 
 #### `f.vunmute`
 **🔨 vunmute 🔨**
-Legacy prefix alias for `/ses unmute` (same leaf body).
+`/ses unmute` için eski prefix takma adı (aynı işlev).
 - Sözdizimi Biçimi: ```
 f.vunmute <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4482,7 +4370,7 @@ f.warn <user> [reason]```
 
 #### `f.warns`
 **🔨 warns 🔨**
-Legacy prefix alias for `/kayit uyarilar` (same leaf body).
+`/kayit uyarilar` için eski prefix takma adı (aynı işlev).
 - Sözdizimi Biçimi: ```
 f.[warns|warnlist] [user]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4496,9 +4384,7 @@ f.[warns|warnlist] [user]```
 
 #### `f.wave`
 **🎮 wave 🎮**
-Wave at someone.
-
-**Usage:** `{prefix}wave`
+Birine el sallar.
 - Sözdizimi Biçimi: ```
 f.wave [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4509,12 +4395,7 @@ f.wave [member]```
 
 #### `f.whitelistpanel`
 **🛡️ whitelistpanel 🛡️**
-Manages whitelist domains from a panel (button/modal/select).
-
-        Instead of typing a domain, the Add button opens a modal and the
-        Remove button picks from the list. Prefix-only; adds no slash node.
-
-**Usage:** `{prefix}whitelistpanel`
+Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
 - Sözdizimi Biçimi: ```
 f.whitelistpanel ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4534,9 +4415,7 @@ f.work ```
 
 #### `f.yeet`
 **🎮 yeet 🎮**
-Yeet someone.
-
-**Usage:** `{prefix}yeet`
+Birini fırlatır.
 - Sözdizimi Biçimi: ```
 f.yeet [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -5261,6 +5140,8 @@ Bir dil seç veya kendi tercihini sıfırla.
 **Kontroller:**
 - Türkçe ✅ [disabled]
 - English
+- Deutsch
+- Français
 - Sıfırla
 
 ### Kişisel dil paneli (yönetici gözünden)
@@ -5271,8 +5152,12 @@ Bir dil seç veya kendi tercihini sıfırla.
 **Kontroller:**
 - Türkçe ✅ [disabled]
 - English
+- Deutsch
+- Français
 - Sıfırla
 - Sunucu: Türkçe
 - Sunucu: English ✅ [disabled]
+- Sunucu: Deutsch
+- Sunucu: Français
 
 Seçimden sonra tur, seçilen dilde açılır (bkz. bölüm 2).
