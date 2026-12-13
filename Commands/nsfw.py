@@ -78,19 +78,8 @@ class Nsfw(commands.Cog):
         self.bot = bot
 
 
-    async def cog_command_error(self, ctx: commands.Context, error: Exception) -> None:
-        # UX-B: central formatter (localized embed + ❓ Help); raw error goes to the log only.
-        from core.command_errors import build_error_message
-
-        embed, view, kind = build_error_message(ctx, error)
-        if kind in ("unexpected", "db_error"):
-            log.error(
-                "Nsfw command error [%s]: %s",
-                getattr(ctx, "command", None),
-                error,
-                exc_info=(type(error), error, error.__traceback__),
-            )
-        await ctx.send(embed=embed, view=view)
+    # No cog_command_error override: rendering is central
+    # (main.on_command_error); a cog handler would duplicate the embed.
 
     @commands.group(name="nsfw", invoke_without_command=True)
     @commands.cooldown(1, 5.0, commands.BucketType.user)

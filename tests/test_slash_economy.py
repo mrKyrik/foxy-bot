@@ -326,7 +326,8 @@ class TestEconomyLifecycle(unittest.TestCase):
         asyncio.run(cog.cog_before_invoke(ctx))
         asyncio.run(cog.cog_command_error(ctx, RuntimeError("beklenmeyen")))
         self.assertFalse(cog._get_lock(42).locked())
-        self.assertEqual(len(response.sent), 1)
+        # Rendering is central (tree/on_command_error); cog releases lock only.
+        self.assertEqual(response.sent, [])
 
 
 if __name__ == "__main__":

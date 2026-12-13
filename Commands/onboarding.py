@@ -86,9 +86,11 @@ For the full list use `{prefix}help` or `/help`."""
                 "sonra tekrar açabilirsin. Panel zaten açık kaldıysa "
                 "butonlarından devam edebilirsin."
             )
+            # Cog-specific guidance already rendered; central handler stands down.
+            ctx.error_already_rendered = True
             return
         log.exception("Onboarding tour command error (%s)", ctx.command, exc_info=error)
-        await ctx.send("❌ Tur açılırken bir hata oldu, birazdan tekrar dene.")
+        # Other errors render centrally (main.on_command_error).
 
 
 async def setup(bot: commands.Bot) -> None:

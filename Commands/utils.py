@@ -600,20 +600,6 @@ class Utils(commands.Cog):
         embed = builder.set_footer(t("utils.footer", loc)).set_timestamp().build()
         await interaction.followup.send(embed=embed)
 
-    async def cog_command_error(self, ctx, error):
-        # Central formatter (localized embed + help button); raw error goes to the log only.
-        from core.command_errors import build_error_message
-
-        loc = await self._resolve_locale(ctx, interaction=getattr(ctx, "interaction", None))
-        embed, view, kind = build_error_message(ctx, error, locale=loc)
-        if kind in ("unexpected", "db_error"):
-            log.error(
-                "Utils command error [%s]: %s",
-                getattr(ctx, "command", None),
-                error,
-                exc_info=(type(error), error, error.__traceback__),
-            )
-        await ctx.send(embed=embed, view=view)
 
 
 async def setup(bot):

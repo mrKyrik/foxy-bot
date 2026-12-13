@@ -642,24 +642,10 @@ class Economy(commands.Cog, name="Economy"):
         return True
 
     async def cog_command_error(self, ctx: commands.Context, exc: Exception) -> None:
-        # If the callback raises on a slash hybrid call, after_invoke does not run;
-        # close the lock leak here.
+        # Lock release only. User-facing rendering is central
+        # (main.on_command_error): discord.py invokes BOTH this handler and
+        # the bot handler, so responding here duplicates the embed.
         self._release_lock(ctx)
-
-        # UX-B: central formatter (localized embed + help button, slash
-        # defer-aware via respond()). The old str(exc) branch is gone;
-        # CommandInvokeError unwrapping and logging live in the formatter.
-        from core.command_errors import build_error_message
-
-        embed, view, kind = build_error_message(ctx, exc)
-        if kind in ("unexpected", "db_error"):
-            log.error(
-                "economy command error [%s]: %s",
-                getattr(ctx, "command", None),
-                exc,
-                exc_info=(type(exc), exc, exc.__traceback__),
-            )
-        await respond(ctx, embed=embed, view=view, ephemeral=True)
 
 
     # -- on_message (master_crown) -----------------------------------------------
