@@ -79,6 +79,7 @@ STRINGS = {
         "panel_setup": "Sunucu kurulum ana menüsü",
         "panel_econ": "Ekonomi paneli girişi",
         "panel_econ_sub": "Ekonomi paneli iç akışları (Satın Al ürün listesi, onay)",
+        "panel_status_after": "Durum özeti — kayıt sonrası hâli",
         "panel_ticket": "Destek bileti paneli girişi",
         "panel_ticket_info": "Destek bileti bilgi paneli",
         "panel_form": "Başvuru formu girişleri",
@@ -144,6 +145,7 @@ STRINGS = {
         "panel_setup": "Server setup main menu",
         "panel_econ": "Economy panel entry",
         "panel_econ_sub": "Economy panel inner flow (Buy item list, confirmation)",
+        "panel_status_after": "Status summary — after saving",
         "panel_ticket": "Support ticket panel entry",
         "panel_ticket_info": "Support ticket info panel",
         "panel_form": "Application form entries",
@@ -210,6 +212,7 @@ STRINGS = {
         "panel_setup": "Hauptmenü der Server-Einrichtung",
         "panel_econ": "Einstieg zum Wirtschaftspanel",
         "panel_econ_sub": "Innere Abläufe des Wirtschaftspanels (Kaufliste, Bestätigung)",
+        "panel_status_after": "Statusübersicht — nach dem Speichern",
         "panel_ticket": "Einstieg zum Support-Ticket-Panel",
         "panel_ticket_info": "Info-Panel zu Support-Tickets",
         "panel_form": "Einstiege zu Bewerbungsformularen",
@@ -1134,6 +1137,36 @@ class _Snapshot:
                 lines.append(f"**{S['panel_saved_example']}**")
                 lines += _saved_rows
             rendered += 1
+        # Harness v6 (E5-C8): durum ozetinin "sonrasi" hali de basilir.
+        # Alt gorunumler baslangic (sahte guild) durumuyla render edilir;
+        # urun ozeti kayit sonrasi flip'ler (SetupMenuView durum satirlari).
+        # Ikinci hal, urunun kendi formatter'i (_format_system_status)
+        # tumu kurulu durumla calistirilerek basilir ve etiketlenir.
+        try:
+            import discord as _discord4
+
+            from Commands.administration.setup import (
+                _SYSTEM_STATUS_ORDER,
+                _format_system_status,
+            )
+            from core.i18n import t as _loc_t5
+
+            _after_status = {key: True for key in _SYSTEM_STATUS_ORDER}
+            _after_emb = _discord4.Embed(
+                title=_loc_t5("setup.common.main_title", loc),
+                description=(
+                    _loc_t5("setup.common.main_desc", loc)
+                    + "\n\n"
+                    + _format_system_status(_after_status, loc)
+                ),
+            )
+            _after_rows = fmt_embed(_after_emb)
+            if _after_rows:
+                lines.append(f"**{S['panel_status_after']}**")
+                lines += _after_rows
+                rendered += 1
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] setup status-after failed: {exc!r}", file=sys.stderr)
         if not rendered:
             lines.append(S["panel_sub_note"])
         lines.append("")
