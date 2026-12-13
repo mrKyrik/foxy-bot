@@ -21,6 +21,7 @@ Kullanım:
 import datetime
 import discord
 
+from core.i18n import has_key
 from core.i18n import t as _t
 
 
@@ -206,3 +207,40 @@ def usage_embed(
         footer=_t("embed.usage_footer", loc, bot=BOT_NAME),
         fields=[(_t("embed.usage_command_field", loc), f"`{usage}`", False)],
     )
+
+
+def _panel_permission_label(permission: str, locale: str) -> str:
+    """Discord yetki bayrağını `command_errors` ile aynı yoldan etikete çevirir."""
+    key = f"errors.permissions.{permission}"
+    if has_key(key, locale) or has_key(key, "en"):
+        return f"`{_t(key, locale)}`"
+    return f"`{str(permission).replace('_', ' ').title()}`"
+
+
+def panel_denial_text(
+    headline_key: str,
+    locale: str | None = None,
+    *,
+    permission: str | None = None,
+    required_key: str | None = None,
+) -> str:
+    """Panel yetki reddi metni (FIX-EMU-A4): çıplak başlık yerine
+    gereken yetki/rol adı + kime sorulacağı satırı.
+
+    Satırlar: başlık anahtarı, ``errors.panel_required`` (etiket:
+    ``required_key`` yerelleştirilmiş metni, yoksa ``permission`` Discord
+    bayrağının etiketi, yoksa genel yetki adı) ve komut kapısıyla aynı
+    ``errors.missing_permissions_hint`` ("yöneticiden iste") satırı.
+    """
+    loc = locale or "tr"
+    if required_key:
+        label = _t(required_key, loc)
+    elif permission:
+        label = _panel_permission_label(permission, loc)
+    else:
+        label = _t("errors.generic_permissions", loc)
+    lines = [_t(headline_key, loc), _t("errors.panel_required", loc, permission=label)]
+    hint_key = "errors.missing_permissions_hint"
+    if has_key(hint_key, loc) or has_key(hint_key, "en"):
+        lines.append(_t(hint_key, loc))
+    return "\n".join(lines)

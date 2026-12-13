@@ -14,7 +14,7 @@ Prefix names and aliases are preserved.
 """
 
 from core.checks import evaluate_kumiho_permissions, kumiho_check
-from core.embed import EmbedBuilder, bot_thumbnail, standard_embed, usage_embed
+from core.embed import EmbedBuilder, bot_thumbnail, panel_denial_text, standard_embed, usage_embed
 from core.i18n import normalize_locale, t
 from discord.app_commands import locale_str
 import datetime
@@ -610,7 +610,7 @@ class _WhitelistDomainModal(discord.ui.Modal, title="Add Domain to Whitelist"):
             return await interaction.followup.send(
                 embed=_whitelist_panel_embed(
                     t("automod.unauthorized_title", self.locale),
-                    t("automod.unauthorized_body", self.locale),
+                    panel_denial_text("automod.unauthorized_body", self.locale, required_key="errors.panel_required_admin_role"),
                     discord.Color.red(), bot=self.bot, locale=self.locale),
                 ephemeral=True)
         domain = _normalize_whitelist_domain(self.domain_input.value)
@@ -662,7 +662,7 @@ class _WhitelistRemoveSelect(discord.ui.Select):
             return await interaction.followup.send(
                 embed=_whitelist_panel_embed(
                     t("automod.unauthorized_title", self.locale),
-                    t("automod.unauthorized_body", self.locale),
+                    panel_denial_text("automod.unauthorized_body", self.locale, required_key="errors.panel_required_admin_role"),
                     discord.Color.red(), bot=self.bot, locale=self.locale),
                 ephemeral=True)
         domain = self.values[0] if self.values else None
@@ -714,7 +714,7 @@ class _WhitelistRemoveConfirmView(discord.ui.View):
             return await interaction.followup.send(
                 embed=_whitelist_panel_embed(
                     t("automod.unauthorized_title", self.locale),
-                    t("automod.unauthorized_body", self.locale),
+                    panel_denial_text("automod.unauthorized_body", self.locale, required_key="errors.panel_required_admin_role"),
                     discord.Color.red(), bot=self.bot, locale=self.locale),
                 ephemeral=True)
         data = _load()
@@ -773,7 +773,7 @@ class AutoModWhitelistPanelView(discord.ui.View):
             return await interaction.response.send_message(
                 embed=_whitelist_panel_embed(
                     t("automod.unauthorized_title", self.locale),
-                    t("automod.unauthorized_body", self.locale),
+                    panel_denial_text("automod.unauthorized_body", self.locale, required_key="errors.panel_required_admin_role"),
                     discord.Color.red(), bot=self.bot, locale=self.locale),
                 ephemeral=True)
         await interaction.response.send_modal(
@@ -786,7 +786,7 @@ class AutoModWhitelistPanelView(discord.ui.View):
             return await interaction.followup.send(
                 embed=_whitelist_panel_embed(
                     t("automod.unauthorized_title", self.locale),
-                    t("automod.unauthorized_body", self.locale),
+                    panel_denial_text("automod.unauthorized_body", self.locale, required_key="errors.panel_required_admin_role"),
                     discord.Color.red(), bot=self.bot, locale=self.locale),
                 ephemeral=True)
         domains = _whitelist_domains(self.guild_id)
