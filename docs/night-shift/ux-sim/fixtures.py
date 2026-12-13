@@ -21,6 +21,7 @@ BOT_USER_NAME = "Kumiho"  # ornek bot kullanici adi (fixture)
 KURUCU_ID = 1001
 MOD_ID = 1002
 UYE_ID = 1003
+UYE2_ID = 1004
 BOT_MEMBER_ID = 1009
 
 
@@ -145,6 +146,9 @@ def make_example_server():
     rol_kurucu = FakeRole(4001, "Kurucu")
     rol_mod = FakeRole(4002, "Moderatör")
     rol_uye = FakeRole(4003, "Üye")
+    # Harness v6 (E5-C2): ikinci ornek rol — alex/4003 tekduzeligini kirar;
+    # hiyerarsi hata dali bu rol ile orneklenir (snapshot errors_section).
+    rol_uye2 = FakeRole(4004, "Destek")
 
     uye_perms = discord.Permissions(
         send_messages=True, view_channel=True, connect=True, read_message_history=True
@@ -165,6 +169,8 @@ def make_example_server():
     )
     moderator = FakeMember(MOD_ID, "deniz", [rol_mod], mod_perms)
     uye = FakeMember(UYE_ID, "alex", [rol_uye], uye_perms)
+    # Harness v6 (E5-C2): ikinci ornek uye (alex'in disinda bir ornek uye).
+    uye2 = FakeMember(UYE2_ID, "mert", [rol_uye2], uye_perms)
     bot_uye = FakeMember(
         BOT_MEMBER_ID, BOT_USER_NAME, [], discord.Permissions.all(), bot=True
     )
@@ -178,9 +184,9 @@ def make_example_server():
         GUILD_ID,
         GUILD_NAME,
         owner_id=KURUCU_ID,
-        roles=[rol_kurucu, rol_mod, rol_uye],
+        roles=[rol_kurucu, rol_mod, rol_uye, rol_uye2],
         channels=kanallar,
-        members=[kurucu, moderator, uye, bot_uye],
+        members=[kurucu, moderator, uye, uye2, bot_uye],
     )
     for kanal in kanallar:
         kanal.guild = guild
@@ -191,13 +197,15 @@ def make_example_server():
         kanal_genel=kanal_genel,
         kanal_duyurular=kanal_duyurular,
         kanal_mod_log=kanal_mod_log,
-        roller=[rol_kurucu, rol_mod, rol_uye],
+        roller=[rol_kurucu, rol_mod, rol_uye, rol_uye2],
         rol_kurucu=rol_kurucu,
         rol_mod=rol_mod,
         rol_uye=rol_uye,
+        rol_uye2=rol_uye2,
         kurucu=kurucu,
         moderator=moderator,
         uye=uye,
+        uye2=uye2,
         bot_uye=bot_uye,
     )
 
@@ -257,6 +265,12 @@ def unpin_fake_latency(bot):
 # (forms.send.success_*); prefix kisayollari form_create/form_delete/
 # form_send_message ayni govdeleri calistirdigi icin kanonik fixture'i
 # paylasir (jenerik cog sablonu basilmaz).
+# Harness v6 (E5-C1/C5): daily kapanislari urun metniyle
+# (economy.daily_success_*), room-setup kapanisi (setup.voice.saved_*)
+# ve EN/DE hub literali urun degeriyle (setup.voice.hub_channel_name).
+# Harness v6 (E5-C4): suggest approve/consider/deny kapanislari
+# (suggestions.update_success_* + status_*) ve suggest send gonderimi
+# (suggestions.submit_success_*).
 # ---------------------------------------------------------------------------
 
 RESULT_EXAMPLES = {
@@ -280,7 +294,7 @@ RESULT_EXAMPLES = {
         "setup": ["**⚙️ Kumiho Sistem Kurulum Menüsü**", "- Bir sistem seçip ayarlarına geçebilirsiniz."],
         "language": ["**🌐 Dil**", "- Dil tercihiniz kaydedildi."],
         "tur": ["**🧭 Tur**", "- Adım adım tur başlatıldı."],
-        "daily": ["**🎁 Günlük ödül**", "- **+500** coin hesabınıza eklendi. Yarın tekrar gelin!"],
+        "daily": ["**🎁 Günlük Ödül Alındı**", "- **500 coin** kazandınız! Bir sonraki ödül için yarın tekrar uğrayın."],
         "wallet": ["**💰 alex Bakiyesi**", "- 🪙 Cüzdan: `1.250` coin", "- 🏦 Banka: `750` coin", "- 💰 Toplam: `2.000` coin"],
         "inventory": ["**🎒 Envanter**", "- 🗡️ Demir Kılıç x1"],
         "market": ["**🛒 Sunucu Mağazası**", "- Ekipman, kalkan, ayrıcalık ve daha fazlasını satın alın.", "- Fishing Rod 🎣 — 500 coin (`ID: fishing_rod`)", "- Steel Pickaxe ⛏️ — 2.000 coin (`ID: pickaxe`)", "- Gold Bank Card 💳 — 3.000 coin (`ID: bank_card`)"],
@@ -316,6 +330,10 @@ RESULT_EXAMPLES = {
         "leaderboard voice": ["**🏆 Ses Süresi Liderlik Tablosu**", "- **#1** deniz — `12s 30dk`", "- **#2** alex — `9s 15dk`", "- **#3** mayasem — `7s 05dk`"],
         "wallet leaderboard": ["**🏆 Sunucu Zenginlik Sıralaması**", "- **#1** mayasem — `12.500` coin", "- **#2** alex — `2.000` coin", "- **#3** deniz — `900` coin"],
         "suggest channel": ["✅ **Öneri Kanalı Ayarlandı**", "- Öneri panosu artık <#2001> kanalı.", "- Kanal: <#2001>"],
+        "suggest approve": ["✅ **Öneri Durumu Güncellendi**", "- Öneri #1 artık **✅ Onaylandı** olarak işaretli."],
+        "suggest consider": ["✅ **Öneri Durumu Güncellendi**", "- Öneri #1 artık **🔵 Değerlendiriliyor** olarak işaretli."],
+        "suggest deny": ["✅ **Öneri Durumu Güncellendi**", "- Öneri #1 artık **❌ Reddedildi** olarak işaretli."],
+        "suggest send": ["**✅ Öneriniz Gönderildi**", "- Öneri #1 <#2001> kanalında yayınlandı. 👍 / 👎 ile oylayabilirsiniz."],
         "level reward_add": ["**Rol Ödülü Tanımlandı**", "- Seviye **10** ödülü <@&4003> olarak ayarlandı."],
         "level reward_remove": ["**Rol Ödülü Kaldırıldı**", "- Seviye **10** için tanımlı rol ödülü silindi."],
         "level reward_list": ["**Seviye Rol Ödülleri**", "- • **Seviye 10** ➡️ <@&4003>", "- • **Seviye 20** ➡️ <@&4002>"],
@@ -331,7 +349,7 @@ RESULT_EXAMPLES = {
         "wallet deposit": ["**💰 Para Yatırıldı**", "- **500 coin** bankanıza yatırıldı.", "- 🏦 Banka: `1.250` coin", "- 🪙 Cüzdan: `750` coin"],
         "market buy": ["**🛒 Satın Alma Tamamlandı**", "- **Fishing Rod 🎣** satın alındı.", "- 🪙 Cüzdan: `750` coin"],
         "giveawaypanel": ["**🎉 Çekiliş Başlat**", "- Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın. Komut veya süre biçimi yazmanız gerekmez.", "- Kanal: <#2001>"],
-        "room-setup": ["**🎙️ Özel Ses Odası Kurulumu**", "- **Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz.", "- Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.", "- Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur.", "- Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz."],
+        "room-setup": ["**🎙️ Özel Ses Odası Kurulumu**", "- **Hızlı Kurulum** ile anında gerekli kategoriyi ve kanalı oluşturabilirsiniz.", "- Var olan bir ses kanalını ayarlamak için **Mevcut Kanalı Ayarla** butonunu kullanabilirsiniz.", "- Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur.", "- Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz.", "- ✅ Özel kurulum tamamlandı!"],
     },
     "en": {
         "ping": ["**🏓 Pong!**", "- Bot latency: `42 ms`"],
@@ -353,7 +371,7 @@ RESULT_EXAMPLES = {
         "setup": ["**⚙️ Kumiho System Setup Menu**", "- Pick a system to open its settings."],
         "language": ["**🌐 Language**", "- Your language preference was saved."],
         "tour": ["**🧭 Tour**", "- The step-by-step tour started."],
-        "daily": ["**🎁 Daily reward**", "- **+500** coins added to your account. Come back tomorrow!"],
+        "daily": ["**🎁 Daily Reward Claimed**", "- **500 coin** earned! Come back tomorrow for your next reward."],
         "wallet": ["**💰 alex Balance**", "- 🪙 Wallet: `1,250` coins", "- 🏦 Bank: `750` coins", "- 💰 Total: `2,000` coins"],
         "inventory": ["**🎒 Inventory**", "- 🗡️ Iron Sword x1"],
         "market": ["**🛒 Server Shop**", "- Buy gear, shields, perks and more.", "- Fishing Rod 🎣 — 500 coins (`ID: fishing_rod`)", "- Steel Pickaxe ⛏️ — 2,000 coins (`ID: pickaxe`)", "- Gold Bank Card 💳 — 3.000 coins (`ID: bank_card`)"],
@@ -389,6 +407,10 @@ RESULT_EXAMPLES = {
         "leaderboard voice": ["**🏆 Voice Time Leaderboard**", "- **#1** deniz — `12h 30m`", "- **#2** alex — `9h 15m`", "- **#3** mayasem — `7h 05m`"],
         "wallet leaderboard": ["**🏆 Server Wealth Ranking**", "- **#1** mayasem — `12,500` coins", "- **#2** alex — `2,000` coins", "- **#3** deniz — `900` coins"],
         "suggest channel": ["✅ **Suggestion Channel Set**", "- The suggestion board is now the <#2001> channel.", "- Channel: <#2001>"],
+        "suggest approve": ["✅ **Suggestion Status Updated**", "- Suggestion #1 is now marked as **✅ Approved**."],
+        "suggest consider": ["✅ **Suggestion Status Updated**", "- Suggestion #1 is now marked as **🔵 Under Consideration**."],
+        "suggest deny": ["✅ **Suggestion Status Updated**", "- Suggestion #1 is now marked as **❌ Rejected**."],
+        "suggest send": ["**✅ Your Suggestion Was Sent**", "- Suggestion #1 was published in the <#2001> channel. You can vote with 👍 / 👎."],
         "level reward_add": ["**Role Reward Set**", "- The reward for level **10** was set to <@&4003>."],
         "level reward_remove": ["**Role Reward Removed**", "- The role reward defined for level **10** was deleted."],
         "level reward_list": ["**Level Role Rewards**", "- • **Level 10** ➡️ <@&4003>", "- • **Level 20** ➡️ <@&4002>"],
@@ -404,7 +426,7 @@ RESULT_EXAMPLES = {
         "wallet deposit": ["**💰 Money Deposited**", "- **500 coins** was deposited into your bank.", "- 🏦 Bank: `1,250` coins", "- 🪙 Wallet: `750` coins"],
         "market buy": ["**🛒 Purchase Complete**", "- **Fishing Rod 🎣** purchased.", "- 🪙 Wallet: `750` coins"],
         "giveawaypanel": ["**🎉 Start Giveaway**", "- Click the button below, enter the duration and prize in the form, confirm, and the giveaway starts. You don't need to type a command or duration format.", "- Channel: <#2001>"],
-        "room-setup": ["**🎙️ Private Voice Room Setup**", "- Use **Quick Setup** to create the required category and channel instantly.", "- To configure an existing voice channel, use the **Set Existing Channel** button.", "- Quick Setup: The category and the `➕ Oda Oluştur` hub channel are created automatically.", "- Existing Channel: You can select a ready voice channel as the hub."],
+        "room-setup": ["**🎙️ Private Voice Room Setup**", "- Use **Quick Setup** to create the required category and channel instantly.", "- To configure an existing voice channel, use the **Set Existing Channel** button.", "- Quick Setup: The category and the `➕ Create Room` hub channel are created automatically.", "- Existing Channel: You can select a ready voice channel as the hub.", "- ✅ Custom setup complete!"],
     },
     "de": {
         "ping": ["**🏓 Pong!**", "- Bot-Latenz: `42 ms`"],
@@ -426,7 +448,7 @@ RESULT_EXAMPLES = {
         "setup": ["**⚙️ Kumiho System-Einrichtungsmenü**", "- Wählen Sie ein System, um seine Einstellungen zu öffnen."],
         "language": ["**🌐 Sprache**", "- Ihre Spracheinstellung wurde gespeichert."],
         "tour": ["**🧭 Tour**", "- Die Schritt-für-Schritt-Tour wurde gestartet."],
-        "daily": ["**🎁 Tagesbonus**", "- **+500** Münzen gutgeschrieben. Kommen Sie morgen wieder!"],
+        "daily": ["**🎁 Tagesbelohnung abgeholt**", "- **500 Münzen** verdient! Komm morgen für deine nächste Belohnung wieder."],
         "wallet": ["**💰 Guthaben von alex**", "- 🪙 Brieftasche: `1.250` Münzen", "- 🏦 Bank: `750` Münzen", "- 💰 Gesamt: `2.000` Münzen"],
         "inventory": ["**🎒 Inventar**", "- 🗡️ Eisenschwert x1"],
         "market": ["**🛒 Server-Shop**", "- Kaufe Ausrüstung, Schilde, Perks und mehr.", "- Fishing Rod 🎣 — 500 Münzen (`ID: fishing_rod`)", "- Steel Pickaxe ⛏️ — 2.000 Münzen (`ID: pickaxe`)", "- Gold Bank Card 💳 — 3.000 Münzen (`ID: bank_card`)"],
@@ -462,6 +484,10 @@ RESULT_EXAMPLES = {
         "leaderboard voice": ["**🏆 Rangliste der Sprachzeit**", "- **#1** deniz — `12 Std. 30 Min.`", "- **#2** alex — `9 Std. 15 Min.`", "- **#3** mayasem — `7 Std. 05 Min.`"],
         "wallet leaderboard": ["**🏆 Server-Reichtumsrangliste**", "- **#1** mayasem — `12.500` Münzen", "- **#2** alex — `2.000` Münzen", "- **#3** deniz — `900` Münzen"],
         "suggest channel": ["✅ **Vorschlags-Kanal festgelegt**", "- Die Vorschlags-Tafel ist jetzt der Kanal <#2001>.", "- Kanal: <#2001>"],
+        "suggest approve": ["✅ **Vorschlagsstatus aktualisiert**", "- Vorschlag #1 ist jetzt als **✅ Genehmigt** markiert."],
+        "suggest consider": ["✅ **Vorschlagsstatus aktualisiert**", "- Vorschlag #1 ist jetzt als **🔵 Wird erwogen** markiert."],
+        "suggest deny": ["✅ **Vorschlagsstatus aktualisiert**", "- Vorschlag #1 ist jetzt als **❌ Abgelehnt** markiert."],
+        "suggest send": ["**✅ Dein Vorschlag wurde gesendet**", "- Vorschlag #1 wurde im Kanal <#2001> veröffentlicht. Du kannst mit 👍 / 👎 abstimmen."],
         "level reward_add": ["**Belohnungsrolle gesetzt**", "- Die Belohnung für Level **10** wurde auf <@&4003> gesetzt."],
         "level reward_remove": ["**Belohnungsrolle entfernt**", "- Die für Level **10** definierte Belohnungsrolle wurde gelöscht."],
         "level reward_list": ["**Level-Belohnungsrollen**", "- • **Level 10** ➡️ <@&4003>", "- • **Level 20** ➡️ <@&4002>"],
@@ -477,7 +503,7 @@ RESULT_EXAMPLES = {
         "wallet deposit": ["**💰 Geld eingezahlt**", "- **500 Münzen** wurden auf deine Bank eingezahlt.", "- 🏦 Bank: `1.250` Münzen", "- 🪙 Brieftasche: `750` Münzen"],
         "market buy": ["**🛒 Kauf abgeschlossen**", "- **Fishing Rod 🎣** gekauft.", "- 🪙 Brieftasche: `750` Münzen"],
         "giveawaypanel": ["**🎉 Verlosung starten**", "- Klicke auf die Schaltfläche unten, gib Dauer und Gewinn im Formular ein, bestätige, und die Verlosung startet. Du musst keinen Befehl oder ein Dauerformat eingeben.", "- Kanal: <#2001>"],
-        "room-setup": ["**🎙️ Einrichtung privater Voice-Räume**", "- Verwende **Schnelleinrichtung**, um die erforderliche Kategorie und den Kanal sofort zu erstellen.", "- Um einen vorhandenen Voice-Kanal zu konfigurieren, verwende die Schaltfläche **Vorhandenen Kanal setzen**.", "- Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Oda Oluştur` werden automatisch erstellt.", "- Vorhandener Kanal: Du kannst einen fertigen Voice-Kanal als Hub auswählen."],
+        "room-setup": ["**🎙️ Einrichtung privater Voice-Räume**", "- Verwende **Schnelleinrichtung**, um die erforderliche Kategorie und den Kanal sofort zu erstellen.", "- Um einen vorhandenen Voice-Kanal zu konfigurieren, verwende die Schaltfläche **Vorhandenen Kanal setzen**.", "- Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Raum erstellen` werden automatisch erstellt.", "- Vorhandener Kanal: Du kannst einen fertigen Voice-Kanal als Hub auswählen.", "- ✅ Benutzerdefinierte Einrichtung abgeschlossen!"],
     },
 }
 
@@ -652,6 +678,7 @@ __all__ = [
     "FakeGuild",
     "FakeMember",
     "FakeRole",
+    "UYE2_ID",
     "capture_send",
     "make_example_server",
     "pin_fake_latency",

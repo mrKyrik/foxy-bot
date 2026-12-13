@@ -78,6 +78,8 @@ STRINGS = {
         "panel_saved_example": "Kayıt sonrası örnek",
         "panel_setup": "Sunucu kurulum ana menüsü",
         "panel_econ": "Ekonomi paneli girişi",
+        "panel_econ_sub": "Ekonomi paneli iç akışları (Satın Al ürün listesi, onay)",
+        "panel_status_after": "Durum özeti — kayıt sonrası hâli",
         "panel_ticket": "Destek bileti paneli girişi",
         "panel_ticket_info": "Destek bileti bilgi paneli",
         "panel_form": "Başvuru formu girişleri",
@@ -142,6 +144,8 @@ STRINGS = {
         "panel_saved_example": "After-save example",
         "panel_setup": "Server setup main menu",
         "panel_econ": "Economy panel entry",
+        "panel_econ_sub": "Economy panel inner flow (Buy item list, confirmation)",
+        "panel_status_after": "Status summary — after saving",
         "panel_ticket": "Support ticket panel entry",
         "panel_ticket_info": "Support ticket info panel",
         "panel_form": "Application form entries",
@@ -207,6 +211,8 @@ STRINGS = {
         "panel_saved_example": "Beispiel nach dem Speichern",
         "panel_setup": "Hauptmenü der Server-Einrichtung",
         "panel_econ": "Einstieg zum Wirtschaftspanel",
+        "panel_econ_sub": "Innere Abläufe des Wirtschaftspanels (Kaufliste, Bestätigung)",
+        "panel_status_after": "Statusübersicht — nach dem Speichern",
         "panel_ticket": "Einstieg zum Support-Ticket-Panel",
         "panel_ticket_info": "Info-Panel zu Support-Tickets",
         "panel_form": "Einstiege zu Bewerbungsformularen",
@@ -679,10 +685,36 @@ class _Snapshot:
         return msg
 
     @classmethod
-    def _slash_usage(cls, app_cmd, loc=None) -> str:
+    def _prefix_fallback_params(cls, prefix_cmd):
+        """Grup slash komutunun dusen parametreleri icin prefix imzasi fallback'i.
+
+        Harness v6 (E5-C7): hybrid grup komutlarinda (orn. wallet) app_commands
+        Group nesnesi callback parametrelerini tasimaz (`parameters` bos);
+        `/wallet` satirindaki `[kullanici]` yalniz prefix HybridGroup
+        imzasinda (`cmd.params`) durur. Parametre yoksa bos liste doner.
+        """
+        out = []
+        params = getattr(prefix_cmd, "params", None) or {}
+        for pname in params:
+            pobj = params[pname]
+            out.append(
+                SimpleNamespace(
+                    name=str(pname),
+                    required=bool(getattr(pobj, "required", True)),
+                    description="",
+                    choices=[],
+                )
+            )
+        return out
+
+    @classmethod
+    def _slash_usage(cls, app_cmd, loc=None, fallback_params=None) -> str:
         parts = []
         has_optional = False
-        for param in getattr(app_cmd, "parameters", []) or []:
+        _params = list(getattr(app_cmd, "parameters", []) or [])
+        if not _params and fallback_params:
+            _params = list(fallback_params)
+        for param in _params:
             pname = getattr(param, "name", "arg")
             required = bool(getattr(param, "required", True))
             if not required:
@@ -711,10 +743,13 @@ class _Snapshot:
         return f"`/{qname}{suffix}`{note}"
 
     @classmethod
-    def _slash_param_details(cls, app_cmd, loc) -> list[str]:
+    def _slash_param_details(cls, app_cmd, loc, fallback_params=None) -> list[str]:
         """Parametre describe metinleri (E2-18): form_id bicimi vb."""
         out: list[str] = []
-        for param in getattr(app_cmd, "parameters", []) or []:
+        _params = list(getattr(app_cmd, "parameters", []) or [])
+        if not _params and fallback_params:
+            _params = list(fallback_params)
+        for param in _params:
             desc = cls._param_text(getattr(param, "description", None), loc)
             if desc:
                 pname = getattr(param, "name", "arg")
@@ -746,8 +781,15 @@ class _Snapshot:
             app_cmd = slash.get(cmd.qualified_name)
             if app_cmd is not None:
                 seen_slash_qnames.add(cmd.qualified_name)
-                lines.append(f"- {S['slash_usage']}: {self._slash_usage(app_cmd, loc)}")
-                lines += self._slash_param_details(app_cmd, loc)
+                _fb = (
+                    self._prefix_fallback_params(cmd)
+                    if not (getattr(app_cmd, "parameters", None) or [])
+                    else None
+                )
+                lines.append(
+                    f"- {S['slash_usage']}: {self._slash_usage(app_cmd, loc, fallback_params=_fb)}"
+                )
+                lines += self._slash_param_details(app_cmd, loc, fallback_params=_fb)
             # Harness v2 notu 3: her komut icin 1 statik sonuc embed
             # fixture'i (fixtures.result_example) sayfaya eklenir.
             import fixtures as fx
@@ -774,8 +816,14 @@ class _Snapshot:
                     desc_text = _t(msg, loc)
                 else:
                     desc_text = str(msg)
-                lines.append(f"- {self._slash_usage(app_cmd, loc)} — {desc_text}")
-                lines += self._slash_param_details(app_cmd, loc)
+                _pfx = self.bot.get_command(getattr(app_cmd, "qualified_name", app_cmd.name))
+                _fb2 = (
+                    self._prefix_fallback_params(_pfx)
+                    if _pfx is not None and not (getattr(app_cmd, "parameters", None) or [])
+                    else None
+                )
+                lines.append(f"- {self._slash_usage(app_cmd, loc, fallback_params=_fb2)} — {desc_text}")
+                lines += self._slash_param_details(app_cmd, loc, fallback_params=_fb2)
                 # Slash-only komutlar da ayni sonuc fixture'ini alir.
                 import fixtures as fx
 
@@ -927,6 +975,31 @@ class _Snapshot:
                 lines.append("**undo**")
                 lines += _undo_rows
                 rendered += 1
+            # Harness v6 (E5-C3): timeout undo kapanisi da render edilir.
+            # Urunde timeout undo var (`_undo_timeout` + ModUndoView
+            # cmd_name="untimeout", moderation.py:703-728); onay metni
+            # "Geri Al"i vadeder ama ekran yalniz ban icin basiliyordu.
+            _tundo_emb = _discord2.Embed(
+                title=_loc_t2("mod.timeout_done_title", loc),
+                description=_loc_t2(
+                    "mod.timeout_done_body", loc, mention=uye.mention, minutes=10, reason=_reason_ex
+                ),
+            )
+            _tundo_rows = fmt_embed(_tundo_emb)
+            _tundo_rows += fmt_view(
+                ModUndoView(
+                    cog,
+                    owner_id=owner_id,
+                    on_undo=None,
+                    summary=_loc_t2("mod.timeout_undo_summary", loc, mention=uye.mention),
+                    cmd_name="untimeout",
+                    loc=loc,
+                )
+            )
+            if _tundo_rows:
+                lines.append("**timeout undo**")
+                lines += _tundo_rows
+                rendered += 1
         except Exception as exc:  # pragma: no cover - savunma
             print(f"[snapshot] modpanel undo view failed: {exc!r}", file=sys.stderr)
         if not rendered:
@@ -1064,6 +1137,36 @@ class _Snapshot:
                 lines.append(f"**{S['panel_saved_example']}**")
                 lines += _saved_rows
             rendered += 1
+        # Harness v6 (E5-C8): durum ozetinin "sonrasi" hali de basilir.
+        # Alt gorunumler baslangic (sahte guild) durumuyla render edilir;
+        # urun ozeti kayit sonrasi flip'ler (SetupMenuView durum satirlari).
+        # Ikinci hal, urunun kendi formatter'i (_format_system_status)
+        # tumu kurulu durumla calistirilerek basilir ve etiketlenir.
+        try:
+            import discord as _discord4
+
+            from Commands.administration.setup import (
+                _SYSTEM_STATUS_ORDER,
+                _format_system_status,
+            )
+            from core.i18n import t as _loc_t5
+
+            _after_status = {key: True for key in _SYSTEM_STATUS_ORDER}
+            _after_emb = _discord4.Embed(
+                title=_loc_t5("setup.common.main_title", loc),
+                description=(
+                    _loc_t5("setup.common.main_desc", loc)
+                    + "\n\n"
+                    + _format_system_status(_after_status, loc)
+                ),
+            )
+            _after_rows = fmt_embed(_after_emb)
+            if _after_rows:
+                lines.append(f"**{S['panel_status_after']}**")
+                lines += _after_rows
+                rendered += 1
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] setup status-after failed: {exc!r}", file=sys.stderr)
         if not rendered:
             lines.append(S["panel_sub_note"])
         lines.append("")
@@ -1123,6 +1226,72 @@ class _Snapshot:
         if rows:
             lines += rows
             rendered += 1
+        if not rendered:
+            lines.append(S["panel_sub_note"])
+        lines.append("")
+        return lines
+
+
+    async def _econpanel_subviews(self, loc, S, cog):
+        """Ekonomi paneli ic akisi: Satin Al -> urun listesi -> onay (E5-C6).
+
+        Gercek view siniflari (EconItemSelectView/EconConfirmView) loc ile
+        kurulur; metinler urun anahtarlarindan uretilir. Urun akisi:
+        btn_buy panel_shop_choose metni + SHOP_ITEMS secim menusunu acar,
+        secim panel_buy_confirm kapanis/onayini gosterir.
+        """
+        lines: list[str] = [f"#### {S['panel_econ_sub']}"]
+        rendered = 0
+        try:
+            import discord as _discord3
+
+            from Commands.economy import (
+                SHOP_ITEMS,
+                EconConfirmView,
+                EconItemSelectView,
+                _fmt_num,
+            )
+            from core.i18n import t as _loc_t4
+
+            owner_id = self.server.uye.id
+            guild_id = self.server.guild.id
+            options = [
+                _discord3.SelectOption(
+                    label=f"{it['name'][:100]}",
+                    description=_loc_t4(
+                        "economy.shop_price_only", loc, price=_fmt_num(it["price"], loc)
+                    ),
+                    value=k,
+                )
+                for k, it in SHOP_ITEMS.items()
+            ][:25]
+            lines.append(_loc_t4("economy.panel_shop_choose", loc))
+            rows = fmt_view(
+                EconItemSelectView(cog, owner_id, guild_id, "buy", options, loc=loc)
+            )
+            if rows:
+                lines += rows
+                rendered += 1
+            _first_key = next(iter(SHOP_ITEMS))
+            _first = SHOP_ITEMS[_first_key]
+            _cemb = _discord3.Embed(
+                title=_loc_t4("economy.panel_buy_confirm_title", loc),
+                description=_loc_t4(
+                    "economy.panel_buy_confirm_body",
+                    loc,
+                    item=_first["name"],
+                    price=_fmt_num(_first["price"], loc),
+                ),
+            )
+            rows = fmt_embed(_cemb)
+            rows += fmt_view(
+                EconConfirmView(cog, owner_id, "buy", _first_key, loc=loc)
+            )
+            if rows:
+                lines += rows
+                rendered += 1
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] econpanel subviews failed: {exc!r}", file=sys.stderr)
         if not rendered:
             lines.append(S["panel_sub_note"])
         lines.append("")
@@ -1198,6 +1367,8 @@ class _Snapshot:
                 lambda ctx, cog=cog: cog.econpanel.callback(cog, ctx),
                 self.server.uye,
             )
+            # Harness v6 (E5-C6): econpanel ic akisi (Satın Al -> urun listesi).
+            lines += await self._econpanel_subviews(loc, S, cog)
         # Çekiliş paneli: giriş + iç akış (buton -> form -> onay)
         give_cmd = self.bot.get_command("giveawaypanel")
         if give_cmd is not None and give_cmd.cog is not None:
@@ -1292,11 +1463,14 @@ class _Snapshot:
                 _commands.MissingRequiredArgument(warn_param),
                 command=warn_cmd,
             )
-        cooldown_obj = _commands.Cooldown(1, 10)
+        # Harness v6 (E5-C1b): cooldown ornegi gunluk olcekli sureyle
+        # basilir (urun daily cooldown'i 86400 sn; 37 sn ornegi
+        # "yarin tekrar" kapanisi ile celisir gorunuyordu).
+        cooldown_obj = _commands.Cooldown(1, 86400)
         render(
             S["err_cooldown"],
             _commands.CommandOnCooldown(
-                cooldown_obj, retry_after=37, type=BucketType.user
+                cooldown_obj, retry_after=12 * 3600, type=BucketType.user
             ),
             command=daily,
         )
@@ -1311,7 +1485,9 @@ class _Snapshot:
             from Commands.leveling import _err as _level_err
             from core.i18n import t as _loc_t3
 
-            _role = self.server.rol_uye
+            # Harness v6 (E5-C2): hata dali ikinci ornek rolu kullanir
+            # (basari orneklerindeki 4003 ile ayni ID cakismasin).
+            _role = getattr(self.server, "rol_uye2", self.server.rol_uye)
             _hier_embed = _level_err(
                 _loc_t3("leveling.reward.above_bot_title", loc),
                 _loc_t3(
