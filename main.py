@@ -95,13 +95,48 @@ def _help_category_name(raw, locale=None):
     return raw
 
 
-def _cmd_help_summary(command, locale=None, fallback_key="help.no_description"):
-    """Ozet: t('cmd.<name>.help', loc) varsa o, yoksa short_doc / fallback."""
-    name = getattr(command, "name", None)
+def _cmd_parent_name(command):
+    """Komutun immediate parent grubunun adi (yoksa None).
+
+    ext.commands dugumlerinde ``.parent`` grup komutudur; app_commands
+    ``Command``'larinda da ``.parent`` (Group ya da None) vardir.
+    Sahte/test nesnelerinde attributelar yoksa None doner.
+    """
+    parent = getattr(command, "parent", None)
+    if parent is None:
+        return None
+    return getattr(parent, "name", None) or None
+
+
+def _cmd_help_key_candidates(name, parent_name=None):
+    """Parent'li once: cmd.{parent}.{name}.help, cmd.{parent}-{name}.help, sonra bare."""
+    if parent_name and name:
+        yield f"cmd.{parent_name}.{name}.help"
+        yield f"cmd.{parent_name}-{name}.help"
     if name:
-        key = f"cmd.{name}.help"
-        if has_key(key, "en") or has_key(key, "tr"):
+        yield f"cmd.{name}.help"
+
+
+def _localized_cmd_help(command, locale=None):
+    """Yerellestirilmis cmd yardim ozeti; anahtar yoksa None (docstring fallback'i cagirana birakir)."""
+    name = getattr(command, "name", None)
+    if not name and not isinstance(command, str):
+        return None
+    if isinstance(command, str):
+        name, parent_name = command, None
+    else:
+        parent_name = _cmd_parent_name(command)
+    for key in _cmd_help_key_candidates(name, parent_name):
+        if has_key(key, "en") or has_key(key, "tr") or has_key(key, "de"):
             return _t(key, locale)
+    return None
+
+
+def _cmd_help_summary(command, locale=None, fallback_key="help.no_description"):
+    """Ozet: parent'li/yada bare cmd.*.help anahtari varsa o, yoksa short_doc / fallback."""
+    localized = _localized_cmd_help(command, locale)
+    if localized:
+        return localized
     return getattr(command, "short_doc", None) or _t(fallback_key, locale)
 
 
@@ -421,7 +456,12 @@ class MyHelp(commands.DefaultHelpCommand):
     async def send_group_help(self, group):
         _loc = await self._locale()
         filtered = await self.filter_commands(group.commands, sort=True)
-        description = group.help or _t("help.group_no_description", _loc)
+        # UX-FIX1/F2: once yerellestirilmis ozet; docstring yalniz anahtarsiz fallback.
+        description = (
+            _localized_cmd_help(group, _loc)
+            or group.help
+            or _t("help.group_no_description", _loc)
+        )
 
         emoji = getattr(group.cog, 'category_emoji', "📜") if group.cog else "📜"
         embed = discord.Embed(
@@ -458,7 +498,13 @@ class MyHelp(commands.DefaultHelpCommand):
 
     async def send_command_help(self, command):
         _loc = await self._locale()
-        description = _cmd_help_summary(command, _loc, fallback_key="help.group_no_description") if not command.help else command.help
+        # UX-FIX1/F2: once yerellestirilmis ozet (parent'li de denenir);
+        # docstring yalniz anahtarsiz komutta fallback.
+        description = (
+            _localized_cmd_help(command, _loc)
+            or command.help
+            or _cmd_help_summary(command, _loc, fallback_key="help.group_no_description")
+        )
 
         emoji = getattr(command.cog, 'category_emoji', "📜") if command.cog else "📜"
         embed = discord.Embed(
@@ -608,9 +654,12 @@ class KumihoTranslator(app_commands.Translator):
         ctx_obj = getattr(context, "context", None)
         cmd_name = getattr(ctx_obj, "name", None)
         if cmd_name:
-            key = f"cmd.{cmd_name}.help"
-            if has_key(key, "en") or has_key(key, "tr"):
-                return _t(key, locale)
+            # UX-FIX1/F1: parent'li anahtar once (cmd.{parent}.{name}.help /
+            # cmd.{parent}-{name}.help), yoksa bare cmd.{name}.help.
+            parent_name = _cmd_parent_name(ctx_obj)
+            for key in _cmd_help_key_candidates(cmd_name, parent_name):
+                if has_key(key, "en") or has_key(key, "tr") or has_key(key, "de"):
+                    return _t(key, locale)
         return None
 
 
