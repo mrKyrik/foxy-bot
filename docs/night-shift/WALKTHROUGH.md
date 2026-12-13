@@ -4515,3 +4515,5 @@ this log.
 - EMU-R6-P1 N1-step9-name-no-at: N1: last natural-chat variant: I address the bot by plain name without @ or prefix, how people actually talk in chat -> 1 new message(s), first bot reply id=m10
 
 - EMU-R6-P1 N5-step10-emoji-reply-bot-msg: N5: no reaction control exists on any message in STATE; closest newcomer gesture is replying with an emoji to the bot tour message (m6) -> 1 new message(s), first bot reply id=m11
+
+- EMU-R6-P1 N5-step11-emoji-own-msg: N5: I also try an emoji reply on my own f.tur message (m5), in case reactions only attach to own messages -> 1 new message(s), first bot reply id=m12
