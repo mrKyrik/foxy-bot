@@ -3865,25 +3865,25 @@ Gib `f.help kick` für die richtige Verwendung ein.
 - Geç/Skip
 
 ### Persönliches Sprachpanel (Mitgliedssicht)
-**🌐 Dilin / Your language**
-Şu an: **de** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
+**🌐 Deine Sprache**
+Aktuell: **de** (deine Präferenz) · Server-Standard: **English**
 
-Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
+Wähle eine Sprache oder setze deine zurück.
 **Steuerung:**
 - Türkçe
 - English
-- Sıfırla / Reset
+- Zurücksetzen
 
 ### Persönliches Sprachpanel (Adminsicht)
-**🌐 Dilin / Your language**
-Şu an: **de** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
+**🌐 Deine Sprache**
+Aktuell: **de** (deine Präferenz) · Server-Standard: **English**
 
-Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
+Wähle eine Sprache oder setze deine zurück.
 **Steuerung:**
 - Türkçe
 - English
-- Sıfırla / Reset
-- Sunucu: Türkçe
-- Sunucu: English ✅ [disabled]
+- Zurücksetzen
+- Server: Türkçe
+- Server: English ✅ [disabled]
 
 Nach der Auswahl öffnet sich die Tour in der gewählten Sprache (siehe Abschnitt 2).
