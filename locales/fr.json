@@ -2603,6 +2603,8 @@
     "edit_past_duration_body": "Cette durée serait déjà écoulée à l'heure actuelle, rien n'a donc été modifié. Choisissez une durée totale plus longue ou terminez le tirage plus tôt avec `/giveaway end`.",
     "edit_past_duration_title": "❌ Durée déjà écoulée",
     "edit_usage_line": "{prefix}giveaway edit <message_id> [durée] [nombre_de_gagnants] [lot]",
+    "end_announcement_missing_body": "L'annonce du tirage au sort pour `{message_id}` est introuvable (elle a peut-être été supprimée), aucun gagnant n'a donc été annoncé. L'enregistrement du tirage a été déplacé dans l'historique.",
+    "end_announcement_missing_title": "⚠️ Annonce introuvable",
     "end_done_body": "Le tirage au sort avec l’ID `{message_id}` a été terminé plus tôt et le gagnant annoncé.",
     "end_done_title": "✅ Tirage au sort terminé",
     "end_not_found_body": "Il n’y a aucun tirage au sort actif avec l’ID `{message_id}`.",

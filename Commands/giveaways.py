@@ -301,22 +301,30 @@ class Giveaways(commands.Cog):
             data["active"] = updated_active
             json_save(DB_FILE, data)
 
-    async def _end_giveaway(self, gw: dict, data: dict) -> None:
+    async def _end_giveaway(self, gw: dict, data: dict):
+        """End one giveaway and move its record to history.
+
+        Returns ``"announcement_missing"`` when the announcement message
+        could not be reached (guild/channel gone, message deleted, or the
+        fetch failed) so callers do not claim a winner was announced; the
+        record still moves to history either way. Returns ``None`` when
+        the announcement was reached and handled (winner or no-entry).
+        """
         loc = await _resolve_loc(self.bot, guild_id=gw.get("guild_id"))
         footer = t("giveaway.footer", loc)
         guild = self.bot.get_guild(gw["guild_id"])
         if not guild:
             data["history"].append(gw)
-            return
+            return "announcement_missing"
         channel = guild.get_channel(gw["channel_id"])
         if not channel:
             data["history"].append(gw)
-            return
+            return "announcement_missing"
         try:
             msg = await channel.fetch_message(gw["message_id"])
         except discord.NotFound:
             data["history"].append(gw)
-            return
+            return "announcement_missing"
         except Exception:
             log.exception(
                 "_end_giveaway: giveaway message could not be fetched, "
@@ -325,7 +333,7 @@ class Giveaways(commands.Cog):
                 gw.get("prize"),
             )
             data["history"].append(gw)
-            return
+            return "announcement_missing"
 
         reaction = discord.utils.get(msg.reactions, emoji="🎉")
         no_entry_embed = standard_embed(
@@ -526,9 +534,23 @@ The message ID is required — copy it from the start confirmation's
             )
 
         target["end_time"] = time.time()
-        await self._end_giveaway(target, data)
+        outcome = await self._end_giveaway(target, data)
         data["active"].remove(target)
         json_save(DB_FILE, data)
+        if outcome == "announcement_missing":
+            # Honest confirmation: the announcement could not be reached
+            # (deleted?), so no winner was announced; the record is in
+            # history either way.
+            return await ctx.send(
+                embed=standard_embed(
+                    t("giveaway.end_announcement_missing_title", loc),
+                    t("giveaway.end_announcement_missing_body", loc, message_id=message_id),
+                    discord.Color.orange(),
+                    thumbnail_url=thumb,
+                    footer=t("giveaway.footer", loc),
+                    fields=[(t("giveaway.field_prize", loc), target.get("prize", "—"), True)],
+                )
+            )
         await ctx.send(
             embed=success_embed(
                 t("giveaway.end_done_title", loc),
