@@ -932,7 +932,10 @@ class Leveling(commands.Cog):
     @level_group.command(name="reward_add", aliases=["add_reward", "reward"], description="Bir seviye için rol ödülü tanımlar.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(level="Ödülün verileceği seviye", role="Seviyede verilecek rol")
+    @app_commands.describe(
+        level=app_commands.locale_str("leveling.reward.param_level"),
+        role=app_commands.locale_str("leveling.reward.param_role"),
+    )
     async def level_reward_add(
         self, ctx: commands.Context, level: int = None, role: discord.Role = None
     ) -> None:
@@ -979,7 +982,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="reward_remove", aliases=["remove_reward"], description="Bir seviyenin rol ödülünü kaldırır.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(level="Ödülü kaldırılacak seviye")
+    @app_commands.describe(level=app_commands.locale_str("leveling.reward.param_level_remove"))
     async def level_reward_remove(self, ctx: commands.Context, level: int = None) -> None:
         """Removes a level's role reward.
 
@@ -1034,7 +1037,10 @@ class Leveling(commands.Cog):
     @level_group.command(name="multiplier_add", description="Bir role XP çarpanı ekler.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(role="Çarpan uygulanacak rol", multiplier="XP çarpanı (0'dan büyük, örn. 1.5)")
+    @app_commands.describe(
+        role=app_commands.locale_str("leveling.multiplier.param_role"),
+        multiplier=app_commands.locale_str("leveling.multiplier.param_multiplier"),
+    )
     async def level_multiplier_add(self, ctx: commands.Context, role: discord.Role, multiplier: float):
         """Adds an XP multiplier to a role.
 
@@ -1062,7 +1068,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="multiplier_remove", description="Bir rolün XP çarpanını kaldırır.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(role="Çarpanı kaldırılacak rol")
+    @app_commands.describe(role=app_commands.locale_str("leveling.multiplier.param_role_remove"))
     async def level_multiplier_remove(self, ctx: commands.Context, role: discord.Role):
         """Removes a role's XP multiplier.
 

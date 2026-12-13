@@ -355,5 +355,60 @@ class TestRankLocalizedUsage(unittest.TestCase):
             self.assertIn(marker, t("leveling.rank.usage_line", loc, prefix="/"))
 
 
+class TestRewardMultiplierDescribeLocaleStr(unittest.TestCase):
+    """E4-2 (R4FIX2): reward/multiplier parametre açıklamaları locale_str olmalı;
+    EN yüzeyde sabit Türkçe basmamalı, anahtarlar 3 dilde bulunmalı."""
+
+    EXPECTED = {
+        "reward_add": {
+            "level": "leveling.reward.param_level",
+            "role": "leveling.reward.param_role",
+        },
+        "reward_remove": {
+            "level": "leveling.reward.param_level_remove",
+        },
+        "multiplier_add": {
+            "role": "leveling.multiplier.param_role",
+            "multiplier": "leveling.multiplier.param_multiplier",
+        },
+        "multiplier_remove": {
+            "role": "leveling.multiplier.param_role_remove",
+        },
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        async def _build():
+            bot = commands.Bot(command_prefix="f.", intents=discord.Intents.all())
+            bot.db = _StubDB()
+            try:
+                await bot.add_cog(Leveling(bot))
+                for cmd in bot.tree.get_commands():
+                    if cmd.name == "level":
+                        return {sub.name: sub for sub in getattr(cmd, "commands", [])}
+                return {}
+            finally:
+                await bot.close()
+
+        cls.subs = asyncio.run(_build())
+
+    def test_describe_keys_are_locale_str_in_three_languages(self):
+        from core.i18n import has_key, t
+
+        for sub_name, params in self.EXPECTED.items():
+            self.assertIn(sub_name, self.subs, sub_name)
+            by_name = {p.name: p for p in self.subs[sub_name].parameters}
+            for pname, expected_key in params.items():
+                self.assertIn(pname, by_name, f"{sub_name}.{pname}")
+                desc = by_name[pname].description
+                # LocaleStr ise .key; translator çözmüşse düz anahtar metni döner.
+                key = getattr(desc, "key", None) or (desc if isinstance(desc, str) else None)
+                self.assertEqual(key, expected_key, f"{sub_name}.{pname}: {desc!r}")
+                for loc in ("tr", "en", "de"):
+                    self.assertTrue(has_key(expected_key, loc), f"{expected_key} eksik: {loc}")
+                # EN yüzeyde Türkçe literal basmamalı
+                self.assertNotEqual(t(expected_key, "en"), t(expected_key, "tr"))
+
+
 if __name__ == "__main__":
     unittest.main()
