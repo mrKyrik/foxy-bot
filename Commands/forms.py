@@ -1,5 +1,5 @@
 from __future__ import annotations
-from core.checks import kumiho_check, kumiho_app_check
+from core.checks import kumiho_check, kumiho_app_check, evaluate_kumiho_permissions
 from core.embed import (
     bot_thumbnail,
     error_embed,
@@ -18,15 +18,115 @@ import logging
 
 log = logging.getLogger(__name__)
 
+from core.i18n import DEFAULT_LOCALE, normalize_locale
+from core.i18n import plural as _plural
+from core.i18n import t as _t
+
 _form_cooldowns: dict[int, float] = {}
+
+
+def _loc_or_default(locale) -> str:
+    """Component locale: explicit value normalized, else the legacy Turkish default."""
+    return normalize_locale(locale) if locale else "tr"
+
+
+def _interaction_ids(interaction):
+    """Best-effort (user_id, guild_id) from an interaction; non-scalar values dropped."""
+    user = getattr(interaction, "user", None)
+    user_id = getattr(user, "id", None) if user is not None else None
+    if not isinstance(user_id, (int, str)):
+        user_id = None
+    guild_id = getattr(interaction, "guild_id", None)
+    if not isinstance(guild_id, (int, str)):
+        guild = getattr(interaction, "guild", None)
+        guild_id = getattr(guild, "id", None) if guild is not None else None
+    if not isinstance(guild_id, (int, str)):
+        guild_id = None
+    return user_id, guild_id
+
+
+async def _resolve_loc(db, user_id=None, guild_id=None, interaction=None) -> str:
+    """Resolve the effective locale once per handler.
+
+    Chain: stored user preference > guild default > "tr" (legacy
+    default, matching core/embed.py and core/command_errors.py).
+    resolve_locale returns "en" both for an explicit en choice and
+    for "nothing stored"; peek at the stored rows to tell them
+    apart so unset users keep Turkish. Never raises.
+    """
+    if db is None:
+        return "tr"
+    try:
+        from core.i18n_store import resolve_locale
+
+        loc = await resolve_locale(
+            db, user_id=user_id, guild_id=guild_id, interaction=interaction
+        )
+    except Exception:
+        log.exception("forms: locale resolution failed; falling back to tr")
+        return "tr"
+    if loc != DEFAULT_LOCALE:
+        return loc
+    try:
+        get_user_locale = getattr(db, "get_user_locale", None)
+        if user_id is not None and get_user_locale is not None:
+            entry = await get_user_locale(str(user_id))
+            if entry:
+                return normalize_locale(entry[0] if not isinstance(entry, str) else entry)
+        get_guild_locale = getattr(db, "get_guild_locale", None)
+        if guild_id is not None and get_guild_locale is not None:
+            stored = await get_guild_locale(str(guild_id))
+            if isinstance(stored, str) and stored:
+                return normalize_locale(stored)
+    except Exception:
+        pass
+    return "tr"
+
+
+async def _resolve_loc_for_interaction(interaction, db=None) -> str:
+    user_id, guild_id = _interaction_ids(interaction)
+    if db is None:
+        db = getattr(getattr(interaction, "client", None), "db", None)
+    return await _resolve_loc(db, user_id=user_id, guild_id=guild_id, interaction=interaction)
+
+
+async def _resolve_loc_for_ctx(ctx) -> str:
+    db = getattr(getattr(ctx, "bot", None), "db", None)
+    author = getattr(ctx, "author", None)
+    user_id = getattr(author, "id", None)
+    if not isinstance(user_id, (int, str)):
+        user_id = None
+    guild = getattr(ctx, "guild", None)
+    guild_id = getattr(guild, "id", None) if guild is not None else None
+    if not isinstance(guild_id, (int, str)):
+        guild_id = None
+    interaction = getattr(ctx, "interaction", None)
+    return await _resolve_loc(
+        db, user_id=user_id, guild_id=guild_id, interaction=interaction
+    )
+
+
+def _set_labels(view, labels_by_custom_id) -> None:
+    """Re-label decorator buttons by custom_id (decorators run at import time)."""
+    for child in view.children:
+        label = labels_by_custom_id.get(getattr(child, "custom_id", None))
+        if label:
+            child.label = label
 
 # ---------------------------------------------------------
 # UI COMPONENTS
 # ---------------------------------------------------------
 
 class ReasonModal(discord.ui.Modal):
-    def __init__(self, action: str, submitter_id: int, original_message: discord.Message, form_data: dict, selected_role_id: str = None, bot=None):
-        super().__init__(title=f"{'Onay' if action == 'approve' else 'Red'} Sebebi")
+    def __init__(self, action: str, submitter_id: int, original_message: discord.Message, form_data: dict, selected_role_id: str = None, bot=None, publish_mode: str = "now", locale=None):
+        self.locale = _loc_or_default(locale)
+        self.publish_mode = publish_mode
+        title_key = (
+            "forms.reason_modal.approve_title"
+            if action == "approve"
+            else "forms.reason_modal.reject_title"
+        )
+        super().__init__(title=_t(title_key, self.locale))
         self.action = action
         self.submitter_id = submitter_id
         self.original_message = original_message
@@ -35,23 +135,30 @@ class ReasonModal(discord.ui.Modal):
         self.bot = bot
 
         self.reason_input = discord.ui.TextInput(
-            label="Sebep (Opsiyonel)",
+            label=_t("forms.reason_modal.reason_label", self.locale),
             style=discord.TextStyle.paragraph,
             required=False,
-            placeholder="Bir sebep belirtmek isterseniz buraya yazın..."
+            placeholder=_t("forms.reason_modal.reason_placeholder", self.locale),
         )
         self.add_item(self.reason_input)
 
     async def on_submit(self, interaction: discord.Interaction):
         await interaction.response.defer()
-        
-        reason = self.reason_input.value or "Belirtilmedi"
+        loc = self.locale
+
+        reason = self.reason_input.value or _t("forms.reason_modal.not_specified", loc)
         embed = self.original_message.embeds[0]
-        
+
         if self.action == "approve":
-            karar = f"✅ Onaylandı • {interaction.user.mention}"
-            renk = discord.Color.green()
-            dm_baslik = f"🎉 Form Başvurunuz Onaylandı: {self.form_data['title']}"
+            decision = _t(
+                "forms.reason_modal.approved", loc, user=interaction.user.mention
+            )
+            decision_color = discord.Color.green()
+            dm_title = _t(
+                "forms.reason_modal.dm_approved_title",
+                loc,
+                title=self.form_data["title"],
+            )
             
             form_type = self.form_data.get("form_type", 1)
                 
@@ -62,11 +169,26 @@ class ReasonModal(discord.ui.Modal):
                 role = guild.get_role(int(self.selected_role_id))
                 if role:
                     try:
-                        await user.add_roles(role, reason="Form Onaylandı")
-                        embed.add_field(name="Sistem", value=f"{role.mention} rolü verildi.", inline=False)
+                        await user.add_roles(
+                            role,
+                            reason=_t("forms.audit_role_approved_reason", loc),
+                        )
+                        embed.add_field(
+                            name=_t("forms.reason_modal.system_field", loc),
+                            value=_t(
+                                "forms.reason_modal.role_granted_body",
+                                loc,
+                                role=role.mention,
+                            ),
+                            inline=False,
+                        )
                     except Exception:
-                        log.exception("Form onayinda rol verilemedi")
-                        embed.add_field(name="Sistem", value="Rol verilemedi. Lütfen daha sonra tekrar deneyin.", inline=False)
+                        log.exception("Role could not be granted on form approval")
+                        embed.add_field(
+                            name=_t("forms.reason_modal.system_field", loc),
+                            value=_t("forms.role_grant_failed_body", loc),
+                            inline=False,
+                        )
                         
             if form_type == 4:
                 publish_channel_id = self.form_data.get("action_target")
@@ -74,69 +196,135 @@ class ReasonModal(discord.ui.Modal):
                     pub_channel = interaction.client.get_channel(int(publish_channel_id))
                     if pub_channel:
                         answers = []
+                        # Skip skeleton fields in the current locale and
+                        # in legacy Turkish (older messages predate i18n).
+                        skip_fields = {
+                            _t("forms.reason_modal.decision_field", loc),
+                            _t("forms.reason_modal.reason_field", loc),
+                            _t("forms.reason_modal.system_field", loc),
+                            "Karar",
+                            "Sebep",
+                            "Sistem",
+                        }
                         for field in embed.fields:
-                            if field.name not in ["Karar", "Sebep", "Sistem"]:
+                            if field.name not in skip_fields:
                                 answers.append(field.value)
                         content = "\n\n".join(answers)
                         
                         pub_embed = discord.Embed(
-                            description=f"📢 **{self.form_data['title']} ile bir itiraf!**\n\n{content}",
-                            color=discord.Color.purple()
+                            description=_t(
+                                "forms.confession_published_description",
+                                loc,
+                                title=self.form_data["title"],
+                                content=content,
+                            ),
+                            color=discord.Color.purple(),
                         )
                         
                         pub_view = discord.ui.View()
                         pub_view.add_item(discord.ui.Button(
-                            label="İtiraf Et",
+                            label=_t("forms.confess_button", loc),
                             style=discord.ButtonStyle.primary,
                             custom_id=f"trigger_btn_{self.form_data['form_id']}"
                         ))
 
                         try:
                             await pub_channel.send(embed=pub_embed, view=pub_view)
-                            embed.add_field(name="Sistem", value=f"İçerik {pub_channel.mention} kanalında yayınlandı.", inline=False)
+                            embed.add_field(
+                                name=_t("forms.reason_modal.system_field", loc),
+                                value=_t(
+                                    "forms.reason_modal.published_in_channel_body",
+                                    loc,
+                                    channel=pub_channel.mention,
+                                ),
+                                inline=False,
+                            )
                         except Exception:
-                            log.exception("Form yayinlama basarisiz")
-                            embed.add_field(name="Sistem", value="Yayınlama başarısız. Lütfen daha sonra tekrar deneyin.", inline=False)
+                            log.exception("Form publishing failed")
+                            embed.add_field(
+                                name=_t("forms.reason_modal.system_field", loc),
+                                value=_t(
+                                    "forms.reason_modal.publish_failed_body", loc
+                                ),
+                                inline=False,
+                            )
 
         else:
-            karar = f"❌ Reddedildi • {interaction.user.mention}"
-            renk = discord.Color.red()
-            dm_baslik = f"😔 Form Başvurunuz Reddedildi: {self.form_data['title']}"
+            decision = _t(
+                "forms.reason_modal.rejected", loc, user=interaction.user.mention
+            )
+            decision_color = discord.Color.red()
+            dm_title = _t(
+                "forms.reason_modal.dm_rejected_title",
+                loc,
+                title=self.form_data["title"],
+            )
 
-        embed.color = renk
-        embed.add_field(name="Karar", value=karar, inline=False)
-        embed.add_field(name="Sebep", value=reason, inline=False)
+        embed.color = decision_color
+        embed.add_field(
+            name=_t("forms.reason_modal.decision_field", loc),
+            value=decision,
+            inline=False,
+        )
+        embed.add_field(
+            name=_t("forms.reason_modal.reason_field", loc),
+            value=reason,
+            inline=False,
+        )
 
         await self.original_message.edit(embed=embed, view=None)
 
         dm_user = interaction.client.get_user(self.submitter_id)
         if dm_user:
-            dm_embed = discord.Embed(title=dm_baslik, color=renk)
-            dm_embed.add_field(name="Sebep", value=reason, inline=False)
+            dm_embed = discord.Embed(title=dm_title, color=decision_color)
+            dm_embed.add_field(
+                name=_t("forms.reason_modal.reason_field", loc),
+                value=reason,
+                inline=False,
+            )
             try:
                 await dm_user.send(embed=dm_embed)
             except discord.Forbidden:
-                pass
+                log.warning("form DM could not be sent, DMs may be closed (submitter_id=%s)", self.submitter_id)
 
 
 class FormAdminSettingsView(discord.ui.View):
-    def __init__(self, bot):
+    def __init__(self, bot, locale=None):
         super().__init__(timeout=300)
         self.bot = bot
+        self.locale = _loc_or_default(locale)
+        for child in self.children:
+            if isinstance(child, discord.ui.RoleSelect):
+                child.placeholder = _t(
+                    "forms.admin_settings.select_role_placeholder", self.locale
+                )
 
     @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="Form Onay Yetkilisi Rolünü Seçin", min_values=1, max_values=1)
     async def select_role(self, interaction: discord.Interaction, select: discord.ui.RoleSelect):
         await interaction.response.defer(ephemeral=True)
+        loc = await _resolve_loc_for_interaction(
+            interaction, db=getattr(self.bot, "db", None)
+        )
         role = select.values[0]
         await self.bot.db.execute("INSERT OR REPLACE INTO form_admin_roles (guild_id, role_id) VALUES (?, ?)", str(interaction.guild_id), str(role.id))
-        await interaction.edit_original_response(content=f"✅ Form yönetici yetkisi {role.mention} rolüne verildi. Artık bu role sahip olanlar formları onaylayıp reddedebilecek.")
+        await interaction.edit_original_response(content=_t("forms.admin_settings.role_granted_content", loc, role=role.mention))
 
 
 
 class AdminReviewView(discord.ui.View):
-    def __init__(self, bot):
+    def __init__(self, bot, locale=None):
         super().__init__(timeout=None)
         self.bot = bot
+        self.locale = _loc_or_default(locale)
+        _set_labels(
+            self,
+            {
+                "form_approve_adv": _t("forms.review.approve_button", self.locale),
+                "form_reject_adv": _t("forms.review.reject_button", self.locale),
+                "form_ticket_adv": _t("forms.review.ticket_button", self.locale),
+                "form_settings_adv": _t("forms.review.settings_button", self.locale),
+            },
+        )
 
     async def _check_permissions(self, interaction: discord.Interaction) -> bool:
         if interaction.user.guild_permissions.administrator:
@@ -150,32 +338,41 @@ class AdminReviewView(discord.ui.View):
 
     @discord.ui.button(label="Onayla", style=discord.ButtonStyle.success, custom_id="form_approve_adv")
     async def approve_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        loc = await _resolve_loc_for_interaction(
+            interaction, db=getattr(self.bot, "db", None)
+        )
         if not await self._check_permissions(interaction):
-            return await interaction.response.send_message("Bunu yapmaya yetkiniz yok.", ephemeral=True)
+            return await interaction.response.send_message(_t("forms.review.no_permission_body", loc), ephemeral=True)
             
         submitter_id, form_data, selected_role_id, publish_mode = await self._parse_state(interaction)
         if not form_data:
-            return await interaction.response.send_message("Form veritabanında bulunamadı.", ephemeral=True)
+            return await interaction.response.send_message(_t("forms.review.form_not_found_body", loc), ephemeral=True)
             
-        modal = ReasonModal("approve", submitter_id, interaction.message, form_data, selected_role_id, self.bot, publish_mode=publish_mode)
+        modal = ReasonModal("approve", submitter_id, interaction.message, form_data, selected_role_id, self.bot, publish_mode=publish_mode, locale=loc)
         await interaction.response.send_modal(modal)
 
     @discord.ui.button(label="Reddet", style=discord.ButtonStyle.danger, custom_id="form_reject_adv")
     async def reject_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        loc = await _resolve_loc_for_interaction(
+            interaction, db=getattr(self.bot, "db", None)
+        )
         if not await self._check_permissions(interaction):
-            return await interaction.response.send_message("Bunu yapmaya yetkiniz yok.", ephemeral=True)
+            return await interaction.response.send_message(_t("forms.review.no_permission_body", loc), ephemeral=True)
             
         submitter_id, form_data, selected_role_id, _ = await self._parse_state(interaction)
         if not form_data:
-            return await interaction.response.send_message("Form veritabanında bulunamadı.", ephemeral=True)
+            return await interaction.response.send_message(_t("forms.review.form_not_found_body", loc), ephemeral=True)
             
-        modal = ReasonModal("reject", submitter_id, interaction.message, form_data, selected_role_id, self.bot)
+        modal = ReasonModal("reject", submitter_id, interaction.message, form_data, selected_role_id, self.bot, locale=loc)
         await interaction.response.send_modal(modal)
         
     @discord.ui.button(label="🎫 Ticket Aç", style=discord.ButtonStyle.secondary, custom_id="form_ticket_adv")
     async def ticket_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        loc = await _resolve_loc_for_interaction(
+            interaction, db=getattr(self.bot, "db", None)
+        )
         if not await self._check_permissions(interaction):
-            return await interaction.response.send_message("Bunu yapmaya yetkiniz yok.", ephemeral=True)
+            return await interaction.response.send_message(_t("forms.review.no_permission_body", loc), ephemeral=True)
             
         submitter_id, form_data, _, _ = await self._parse_state(interaction)
             
@@ -184,15 +381,15 @@ class AdminReviewView(discord.ui.View):
         guild = interaction.guild
         submitter = guild.get_member(submitter_id)
         if not submitter:
-            return await interaction.followup.send("Başvuran kullanıcı artık sunucuda değil.", ephemeral=True)
+            return await interaction.followup.send(_t("forms.review.submitter_gone_body", loc), ephemeral=True)
             
         category = discord.utils.get(guild.categories, name="TICKETLAR")
         if not category:
             try:
                 category = await guild.create_category("TICKETLAR")
             except Exception:
-                log.exception("Ticket kategorisi olusturulamadi")
-                return await interaction.followup.send("Kategori oluşturulamadı. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
+                log.exception("Ticket category could not be created")
+                return await interaction.followup.send(_t("forms.review.category_create_failed_body", loc), ephemeral=True)
                 
         overwrites = {
             guild.default_role: discord.PermissionOverwrite(read_messages=False),
@@ -201,7 +398,7 @@ class AdminReviewView(discord.ui.View):
         }
         
         try:
-            # Ticket sayacını al ve artır
+            # Fetch and increment the ticket counter
             ticket_settings = await self.bot.db.fetchone("SELECT ticket_counter FROM ticket_settings WHERE guild_id=?", str(guild.id))
             ticket_num = (ticket_settings[0] if ticket_settings else 0) + 1
             
@@ -222,23 +419,26 @@ class AdminReviewView(discord.ui.View):
             except ImportError:
                 close_view = None
 
-            await ticket_channel.send(f"{submitter.mention} | {interaction.user.mention}\nForm başvurusu hakkında görüşme kanalı:", embed=embed, view=close_view)
+            await ticket_channel.send(_t("forms.review.ticket_channel_intro", loc, submitter=submitter.mention, reviewer=interaction.user.mention), embed=embed, view=close_view)
             
             button.disabled = True
             await interaction.message.edit(view=self)
             
-            await interaction.followup.send(f"✅ Ticket kanalı açıldı: {ticket_channel.mention}", ephemeral=True)
+            await interaction.followup.send(_t("forms.review.ticket_opened_body", loc, channel=ticket_channel.mention), ephemeral=True)
         except Exception:
-            log.exception("Form ticket kanali acilamadi")
-            await interaction.followup.send("❌ Kanal açılamadı. Lütfen daha sonra tekrar deneyin.", ephemeral=True)
+            log.exception("Form ticket channel could not be opened")
+            await interaction.followup.send(_t("forms.review.channel_open_failed_body", loc), ephemeral=True)
 
     @discord.ui.button(label="⚙️ Ayarlar", style=discord.ButtonStyle.secondary, custom_id="form_settings_adv")
     async def settings_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        loc = await _resolve_loc_for_interaction(
+            interaction, db=getattr(self.bot, "db", None)
+        )
         if not interaction.user.guild_permissions.administrator:
-            return await interaction.response.send_message("Sadece sunucu yöneticileri ayarları değiştirebilir.", ephemeral=True)
+            return await interaction.response.send_message(_t("forms.review.admin_only_body", loc), ephemeral=True)
         
-        view = FormAdminSettingsView(self.bot)
-        await interaction.response.send_message("Lütfen form işlemlerini yapabilecek (onayla, reddet, ticket aç) yetkili rolünü seçin:", view=view, ephemeral=True)
+        view = FormAdminSettingsView(self.bot, locale=loc)
+        await interaction.response.send_message(_t("forms.review.select_role_prompt", loc), view=view, ephemeral=True)
 
     async def _parse_state(self, interaction: discord.Interaction):
         import re
@@ -252,7 +452,7 @@ class AdminReviewView(discord.ui.View):
         
         form_data_row = await self.bot.db.fetchone("SELECT * FROM custom_forms WHERE form_id=? AND guild_id=?", form_id, str(interaction.guild_id))
         if not form_data_row:
-            return submitter_id, None, None
+            return submitter_id, None, None, "now"
             
         form_data = dict(form_data_row)
         
@@ -269,7 +469,8 @@ class AdminReviewView(discord.ui.View):
 
 
 class DynamicFormModal(discord.ui.Modal):
-    def __init__(self, form_data: dict, questions: list, bot_db, bot, selected_role_id: str = None, publish_mode: str = "now"):
+    def __init__(self, form_data: dict, questions: list, bot_db, bot, selected_role_id: str = None, publish_mode: str = "now", locale=None):
+        self.locale = _loc_or_default(locale)
         super().__init__(title=form_data["title"])
         self.form_data = form_data
         self.questions = questions
@@ -291,34 +492,44 @@ class DynamicFormModal(discord.ui.Modal):
             self.add_item(inp)
 
     async def on_submit(self, interaction: discord.Interaction):
+        loc = self.locale
         user_id = interaction.user.id
         now = time.time()
         last_submit = _form_cooldowns.get(user_id, 0.0)
-        
+
         if now - last_submit < 20.0:
             remaining = int(20.0 - (now - last_submit))
-            return await interaction.response.send_message(f"⏳ Çok hızlı işlem yapıyorsunuz! Lütfen yeni bir form göndermek için **{remaining} saniye** bekleyin.", ephemeral=True)
+            return await interaction.response.send_message(_plural("forms.cooldown_wait", remaining, loc), ephemeral=True)
             
         _form_cooldowns[user_id] = now
+        await interaction.response.defer(ephemeral=True)
 
         guild = interaction.guild
         target_channel = interaction.client.get_channel(int(self.form_data["channel_id"]))
         
         embed = discord.Embed(
-            title="Yeni Form Yanıtı",
-            color=discord.Color.blue()
+            title=_t("forms.submission.title_new_response", loc),
+            color=discord.Color.blue(),
         )
-        embed.description = f"**Gönderen:** {interaction.user.mention} ({interaction.user.id})\n**Form:** {self.form_data['title']}"
+        embed.description = _t(
+            "forms.submission.description",
+            loc,
+            user=interaction.user.mention,
+            user_id=interaction.user.id,
+            title=self.form_data["title"],
+        )
         
         if self.selected_role_id:
             role = guild.get_role(int(self.selected_role_id))
             if role:
-                embed.description += f"\n**Seçilen Rol:** {role.mention}"
+                embed.description += _t(
+                    "forms.submission.selected_role_line", loc, role=role.mention
+                )
         
         for i, q in enumerate(self.questions):
-            soru = q["question_text"]
-            cevap = self.inputs[i].value
-            embed.add_field(name=soru, value=cevap, inline=False)
+            question = q["question_text"]
+            answer = self.inputs[i].value
+            embed.add_field(name=question, value=answer, inline=False)
             
         now = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
         embed.set_footer(text=f"Form ID: {self.form_data['form_id']} • {now}")
@@ -332,29 +543,36 @@ class DynamicFormModal(discord.ui.Modal):
             answers_text += f"\n**{q['question_text']}**\n{self.inputs[i].value}\n"
         
         emoji = "📝"
-        form_isim = "Başvuru Yapıldı"
+        form_name = _t("forms.submission.log_name_application", loc)
         if form_type == 4:
             emoji = "🕵️"
-            form_isim = "İtiraf Gönderildi"
+            form_name = _t("forms.submission.log_name_confession", loc)
         elif form_type == 2:
             emoji = "🛡️"
-            form_isim = "Rol Başvurusu Yapıldı"
-            
-        log_text = f"{emoji} {form_isim}\n**Form:** {self.form_data['title']}\n{answers_text}"
+            form_name = _t("forms.submission.log_name_role_application", loc)
+
+        log_text = _t(
+            "forms.submission.log_text",
+            loc,
+            emoji=emoji,
+            name=form_name,
+            title=self.form_data["title"],
+            answers=answers_text,
+        )
 
         if form_type == 4 and self.form_data.get("auto_approve", 1) == 1:
             if self.publish_mode == "offline":
-                user_embed.title = "Kumiho - İtirafınız Alındı (Çevrimdışı Bekliyor)"
+                user_embed.title = _t("forms.confession.received_offline_title", loc)
                 user_embed.color = discord.Color.orange()
-                await interaction.response.send_message("İtirafınız kaydedildi. Siz Discord'da çevrimdışı olduğunuzda otomatik olarak paylaşılacaktır.", embed=user_embed, ephemeral=True)
+                await interaction.followup.send(_t("forms.confession.saved_offline_body", loc), embed=user_embed, ephemeral=True)
             elif self.publish_mode == "random":
-                user_embed.title = "Kumiho - İtirafınız Alındı (Rastgele Zaman Bekliyor)"
+                user_embed.title = _t("forms.confession.received_random_title", loc)
                 user_embed.color = discord.Color.orange()
-                await interaction.response.send_message("İtirafınız kaydedildi. Önümüzdeki 1 saat içinde rastgele bir zamanda paylaşılacaktır.", embed=user_embed, ephemeral=True)
+                await interaction.followup.send(_t("forms.confession.saved_random_body", loc), embed=user_embed, ephemeral=True)
             else:
-                user_embed.title = "Kumiho Oto-Onay - Yanıtınız Alındı ve Yayınlandı"
+                user_embed.title = _t("forms.confession.auto_approved_title", loc)
                 user_embed.color = discord.Color.green()
-                await interaction.response.send_message("İtirafınız otomatik olarak onaylandı ve paylaşıldı!", embed=user_embed, ephemeral=True)
+                await interaction.followup.send(_t("forms.confession.auto_approved_body", loc), embed=user_embed, ephemeral=True)
             
             publish_channel_id = self.form_data.get("action_target")
             if publish_channel_id:
@@ -364,8 +582,13 @@ class DynamicFormModal(discord.ui.Modal):
                     content = "\n\n".join(answers)
                     
                     publish_embed = discord.Embed(
-                        description=f"📢 **{self.form_data['title']} ile bir itiraf!**\n\n{content}",
-                        color=discord.Color.purple()
+                        description=_t(
+                            "forms.confession_published_description",
+                            loc,
+                            title=self.form_data["title"],
+                            content=content,
+                        ),
+                        color=discord.Color.purple(),
                     )
                     now_str = datetime.datetime.now().strftime("%d.%m.%Y %H:%M")
                     publish_embed.set_footer(text=f"Form ID: {self.form_data['form_id']} • {now_str}")
@@ -373,7 +596,7 @@ class DynamicFormModal(discord.ui.Modal):
                     if self.publish_mode == "now":
                         pub_view = discord.ui.View()
                         pub_view.add_item(discord.ui.Button(
-                            label="İtiraf Et",
+                            label=_t("forms.confess_button", loc),
                             style=discord.ButtonStyle.primary,
                             custom_id=f"trigger_btn_{self.form_data['form_id']}"
                         ))
@@ -393,42 +616,42 @@ class DynamicFormModal(discord.ui.Modal):
                         )
                         
             if target_channel:
-                await target_channel.send(f"✅ Otomatik onaylanan form logu (Mod: {self.publish_mode}):", embed=embed)
+                await target_channel.send(_t("forms.confession.log_auto_approved", loc, mode=self.publish_mode), embed=embed)
         elif form_type == 2 and self.form_data.get("auto_approve", 1) == 1:
             if self.selected_role_id:
                 role = guild.get_role(int(self.selected_role_id))
                 if role:
                     try:
-                        await interaction.user.add_roles(role, reason="Form Otomatik Onaylandı")
-                        embed.add_field(name="Sistem", value=f"{role.mention} rolü başarıyla verildi (Oto Onay).", inline=False)
-                        
-                        user_embed.title = "Kumiho - Rol Başvurunuz Onaylandı"
+                        await interaction.user.add_roles(role, reason=_t("forms.audit_role_auto_approved_reason", loc))
+                        embed.add_field(name=_t("forms.reason_modal.system_field", loc), value=_t("forms.role_auto.granted_field_body", loc, role=role.mention), inline=False)
+
+                        user_embed.title = _t("forms.role_auto.approved_title", loc)
                         user_embed.color = discord.Color.green()
-                        user_embed.add_field(name="Sistem", value=f"{role.name} rolü hesabınıza tanımlandı.", inline=False)
-                        
-                        await interaction.response.send_message("Başvurunuz otomatik onaylandı ve rolünüz verildi!", embed=user_embed, ephemeral=True)
-                        
+                        user_embed.add_field(name=_t("forms.reason_modal.system_field", loc), value=_t("forms.role_auto.granted_user_body", loc, role=role.name), inline=False)
+
+                        await interaction.followup.send(_t("forms.role_auto.approved_body", loc), embed=user_embed, ephemeral=True)
+
                         if target_channel:
-                            await target_channel.send("✅ Otomatik onaylanan rol formu logu:", embed=embed)
+                            await target_channel.send(_t("forms.role_auto.log_approved", loc), embed=embed)
                             
                     except Exception:
-                        log.exception("Oto onayda rol verilemedi")
-                        embed.add_field(name="Sistem Hata", value="Rol verilemedi. Lütfen daha sonra tekrar deneyin.", inline=False)
-                        user_embed.title = "Kumiho - Rol Verilirken Hata Oluştu"
+                        log.exception("Role could not be granted during auto-approval")
+                        embed.add_field(name=_t("forms.reason_modal.system_error_field", loc), value=_t("forms.role_grant_failed_body", loc), inline=False)
+                        user_embed.title = _t("forms.role_auto.grant_error_title", loc)
                         user_embed.color = discord.Color.red()
-                        await interaction.response.send_message("Başvurunuz alındı fakat rol verilirken hata oluştu. Lütfen daha sonra tekrar deneyin.", embed=user_embed, ephemeral=True)
+                        await interaction.followup.send(_t("forms.role_auto.grant_error_body", loc), embed=user_embed, ephemeral=True)
                         if target_channel:
-                            await target_channel.send("❌ Oto onay sırasında rol verme hatası:", embed=embed)
+                            await target_channel.send(_t("forms.role_auto.log_grant_error", loc), embed=embed)
                 else:
-                    await interaction.response.send_message("Başvurunuz alındı ancak seçilen rol sunucuda bulunamadı.", ephemeral=True)
+                    await interaction.followup.send(_t("forms.role_auto.role_not_found_body", loc), ephemeral=True)
                     if target_channel:
-                        await target_channel.send("❌ Oto onay başarısız: Rol bulunamadı.", embed=embed)
+                        await target_channel.send(_t("forms.role_auto.log_role_not_found", loc), embed=embed)
             else:
-                await interaction.response.send_message("Başvurunuz alındı ancak rol seçilmemiş.", ephemeral=True)
+                await interaction.followup.send(_t("forms.role_auto.no_role_selected_body", loc), ephemeral=True)
         else:
-            user_embed.title = "Yanıtınız Alındı - Admin Onayı Bekliyor"
+            user_embed.title = _t("forms.submission.received_pending_title", loc)
             user_embed.color = discord.Color.orange()
-            await interaction.response.send_message("Form başarıyla gönderildi! Admin onayından sonra işleme alınacaktır.", embed=user_embed, ephemeral=True)
+            await interaction.followup.send(_t("forms.submission.received_pending_body", loc), embed=user_embed, ephemeral=True)
             
             if target_channel:
                 view = AdminReviewView(bot=self.bot)
@@ -451,17 +674,18 @@ class DynamicFormModal(discord.ui.Modal):
 import re
 
 class DynamicFormRoleSelect(discord.ui.DynamicItem[discord.ui.Select], template=r'select_form_(?P<id>[a-zA-Z0-9_-]+)'):
-    def __init__(self, form_id: str, form_data: dict, questions: list, roles: list[discord.Role], bot):
+    def __init__(self, form_id: str, form_data: dict, questions: list, roles: list[discord.Role], bot, locale=None):
         self.form_id = form_id
         self.form_data = form_data
         self.questions = questions
         self.bot = bot
+        self.locale = _loc_or_default(locale)
         options = [
-            discord.SelectOption(label=r.name, value=str(r.id), description="Bu role başvurmak için seçin")
+            discord.SelectOption(label=r.name, value=str(r.id), description=_t("forms.role_select.option_description", self.locale))
             for r in roles
         ]
         super().__init__(discord.ui.Select(
-            placeholder="Başvuracağınız Rolü Seçin...", 
+            placeholder=_t("forms.role_select.placeholder", self.locale), 
             min_values=1, 
             max_values=1, 
             options=options, 
@@ -488,49 +712,69 @@ class DynamicFormRoleSelect(discord.ui.DynamicItem[discord.ui.Select], template=
             
         if not roles:
             return None
-            
-        return cls(form_id, form_data, qs, roles, bot)
+
+        loc = await _resolve_loc_for_interaction(interaction)
+        return cls(form_id, form_data, qs, roles, bot, locale=loc)
 
     async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
         selected_role_id = self.item.values[0]
-        modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, selected_role_id=selected_role_id)
+        modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, selected_role_id=selected_role_id, locale=loc)
         await interaction.response.send_modal(modal)
 
 
 class PublishModeView(discord.ui.View):
-    def __init__(self, form_data: dict, questions: list, bot):
+    def __init__(self, form_data: dict, questions: list, bot, locale=None):
         super().__init__(timeout=300)
         self.form_data = form_data
         self.questions = questions
         self.bot = bot
+        self.locale = _loc_or_default(locale)
+        _set_labels(
+            self,
+            {
+                "pub_now": _t("forms.publish_mode.now_button", self.locale),
+                "pub_offline": _t("forms.publish_mode.offline_button", self.locale),
+                "pub_random": _t("forms.publish_mode.random_button", self.locale),
+            },
+        )
 
     @discord.ui.button(label="Hemen Paylaş", style=discord.ButtonStyle.primary, custom_id="pub_now")
     async def btn_now(self, interaction: discord.Interaction, button: discord.ui.Button):
-        modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, publish_mode="now")
+        loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
+        modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, publish_mode="now", locale=loc)
         await interaction.response.send_modal(modal)
 
     @discord.ui.button(label="Çevrimdışı Olunca", style=discord.ButtonStyle.secondary, custom_id="pub_offline")
     async def btn_offline(self, interaction: discord.Interaction, button: discord.ui.Button):
-        modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, publish_mode="offline")
+        loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
+        modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, publish_mode="offline", locale=loc)
         await interaction.response.send_modal(modal)
 
     @discord.ui.button(label="1 Saat İçinde Rastgele", style=discord.ButtonStyle.secondary, custom_id="pub_random")
     async def btn_random(self, interaction: discord.Interaction, button: discord.ui.Button):
-        modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, publish_mode="random")
+        loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
+        modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, publish_mode="random", locale=loc)
         await interaction.response.send_modal(modal)
 
     async def callback(self, interaction: discord.Interaction):
-        pass # Not used directly on View
+        pass  # Not used directly on View
 
 
 class DynamicFormTriggerButton(discord.ui.DynamicItem[discord.ui.Button], template=r'trigger_btn_(?P<id>[a-zA-Z0-9_-]+)'):
-    def __init__(self, form_id: str, form_data: dict, questions: list, bot):
+    def __init__(self, form_id: str, form_data: dict, questions: list, bot, locale=None):
         self.form_id = form_id
         self.form_data = form_data
         self.questions = questions
         self.bot = bot
+        self.locale = _loc_or_default(locale)
+        button_key = (
+            "forms.confess_button"
+            if form_data.get("form_type") == 4
+            else "forms.trigger.fill_button"
+        )
         super().__init__(discord.ui.Button(
-            label="İtiraf Et" if form_data.get("form_type") == 4 else "Formu Doldur",
+            label=_t(button_key, self.locale),
             style=discord.ButtonStyle.primary,
             custom_id=f"trigger_btn_{form_id}"
         ))
@@ -546,27 +790,250 @@ class DynamicFormTriggerButton(discord.ui.DynamicItem[discord.ui.Button], templa
         
         questions = await bot.db.fetchall("SELECT question_text FROM form_questions WHERE form_id=? AND guild_id=?", form_id, str(interaction.guild_id))
         qs = [dict(q) for q in questions]
-        
-        return cls(form_id, form_data, qs, bot)
+
+        loc = await _resolve_loc_for_interaction(interaction)
+        return cls(form_id, form_data, qs, bot, locale=loc)
 
     async def callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
         if self.form_data.get("form_type") == 4:
-            view = PublishModeView(self.form_data, self.questions, self.bot)
-            await interaction.response.send_message("İtirafınız ne zaman paylaşılsın? Bir seçenek belirleyin, ardından itiraf formunuz açılacaktır.", view=view, ephemeral=True)
+            view = PublishModeView(self.form_data, self.questions, self.bot, locale=loc)
+            await interaction.response.send_message(_t("forms.trigger.confession_when_prompt", loc), view=view, ephemeral=True)
         else:
-            modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot)
+            modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, locale=loc)
             await interaction.response.send_modal(modal)
 
 
 class FormTriggerViewSelect(discord.ui.View):
-    def __init__(self, form_data: dict, questions: list, roles: list[discord.Role], bot):
+    def __init__(self, form_data: dict, questions: list, roles: list[discord.Role], bot, locale=None):
         super().__init__(timeout=None)
-        self.add_item(DynamicFormRoleSelect(str(form_data['form_id']), form_data, questions, roles, bot))
+        self.add_item(DynamicFormRoleSelect(str(form_data['form_id']), form_data, questions, roles, bot, locale=locale))
 
 class FormTriggerViewButton(discord.ui.View):
-    def __init__(self, form_data: dict, questions: list, bot):
+    def __init__(self, form_data: dict, questions: list, bot, locale=None):
         super().__init__(timeout=None)
-        self.add_item(DynamicFormTriggerButton(str(form_data['form_id']), form_data, questions, bot))
+        self.add_item(DynamicFormTriggerButton(str(form_data['form_id']), form_data, questions, bot, locale=locale))
+
+# ---------------------------------------------------------
+# Form deletion panel (UX-M): prefix-only f.formpanel entry.
+# Flow: panel button -> form Select -> confirmation view -> existing DELETE.
+# No new hybrid/slash node; no schema/DB change.
+# ---------------------------------------------------------
+
+async def _can_delete_form(interaction: discord.Interaction) -> bool:
+    """Re-checks the `form_sil` owner permission at confirmation time."""
+    if not getattr(interaction, "guild", None):
+        return False
+    try:
+        return bool(await evaluate_kumiho_permissions(interaction, "form_sil", "owner"))
+    except Exception:
+        return False
+
+
+def _form_row_value(row, key):
+    try:
+        return row[key]
+    except Exception:
+        return getattr(row, key, None)
+
+
+class FormDeleteConfirmView(discord.ui.View):
+    """Confirmation for deleting the selected form. Non-owner interactions are rejected."""
+
+    def __init__(self, bot, owner_id: int, guild_id: str, form_id: str, title: str = "", locale=None):
+        super().__init__(timeout=180)
+        self.bot = bot
+        self.owner_id = owner_id
+        self.guild_id = str(guild_id)
+        self.form_id = form_id
+        self.title = title
+        self.locale = _loc_or_default(locale)
+        _set_labels(
+            self,
+            {
+                "form_delete_confirm": _t("forms.delete.confirm_button", self.locale),
+                "form_delete_cancel": _t("forms.delete.cancel_button", self.locale),
+            },
+        )
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+    def _disable_all(self):
+        for child in self.children:
+            child.disabled = True
+
+    async def _finish(self, interaction: discord.Interaction):
+        self._disable_all()
+        message = getattr(interaction, "message", None)
+        if message is not None:
+            try:
+                await message.edit(view=self)
+            except Exception:
+                pass
+        self.stop()
+
+    @discord.ui.button(label="Evet, Sil", emoji="🗑️", style=discord.ButtonStyle.danger, row=0, custom_id="form_delete_confirm")
+    async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
+        thumb = bot_thumbnail(self.bot)
+        if not await _can_delete_form(interaction):
+            await interaction.followup.send(embed=error_embed(
+                _t("forms.delete.unauthorized_title", loc),
+                _t("forms.delete.unauthorized_body", loc),
+                thumbnail_url=thumb,
+            ), ephemeral=True)
+            await self._finish(interaction)
+            return
+        existing = await self.bot.db.fetchone(
+            "SELECT form_id, title FROM custom_forms WHERE form_id=? AND guild_id=?",
+            self.form_id, self.guild_id,
+        )
+        if not existing:
+            await interaction.followup.send(embed=error_embed(
+                _t("forms.delete.not_found_title", loc),
+                _t("forms.delete.not_found_body", loc, form_id=self.form_id),
+                thumbnail_url=thumb,
+            ), ephemeral=True)
+            await self._finish(interaction)
+            return
+        # Same DELETE path as form_sil (custom_forms row only).
+        await self.bot.db.execute("DELETE FROM custom_forms WHERE form_id=? AND guild_id=?", self.form_id, self.guild_id)
+        await interaction.followup.send(embed=success_embed(
+            _t("forms.delete.deleted_title", loc),
+            _t("forms.delete.deleted_body", loc, form_id=self.form_id),
+            thumbnail_url=thumb,
+            footer=_t("forms.footer", loc),
+            fields=[(_t("forms.field_form", loc), f"`{self.form_id}` — {_form_row_value(existing, 'title')}", False)],
+        ), ephemeral=True)
+        await self._finish(interaction)
+
+    @discord.ui.button(label="Vazgeç", emoji="↩️", style=discord.ButtonStyle.secondary, row=0, custom_id="form_delete_cancel")
+    async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
+        await interaction.followup.send(embed=standard_embed(
+            title=_t("forms.delete.cancelled_title", loc),
+            description=_t("forms.delete.cancelled_body", loc, form_id=self.form_id),
+            color=discord.Color.greyple(),
+            thumbnail_url=bot_thumbnail(self.bot),
+            footer=_t("forms.footer", loc),
+        ), ephemeral=True)
+        await self._finish(interaction)
+
+
+class _FormDeleteSelect(discord.ui.Select):
+    def __init__(self, bot, owner_id: int, guild_id: str, rows, locale=None):
+        self.bot = bot
+        self.owner_id = owner_id
+        self.guild_id = str(guild_id)
+        self.locale = _loc_or_default(locale)
+        self._titles = {}
+        options = []
+        for row in rows[:25]:
+            form_id = str(_form_row_value(row, "form_id") or "")
+            title = str(_form_row_value(row, "title") or form_id)
+            if not form_id:
+                continue
+            self._titles[form_id] = title
+            options.append(discord.SelectOption(
+                label=f"{form_id} - {title}"[:100],
+                value=form_id[:100],
+                description=title[:100],
+            ))
+        super().__init__(
+            placeholder=_t("forms.delete.select_placeholder", self.locale),
+            min_values=1,
+            max_values=1,
+            options=options or [discord.SelectOption(label=_t("forms.delete.no_forms_option", self.locale), value="__none__")],
+        )
+
+    async def callback(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
+        loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
+        form_id = self.values[0] if self.values else None
+        if not form_id or form_id == "__none__" or form_id not in self._titles:
+            await interaction.followup.send(embed=error_embed(
+                _t("forms.delete.no_selection_title", loc),
+                _t("forms.delete.no_selection_body", loc),
+                thumbnail_url=bot_thumbnail(self.bot),
+            ), ephemeral=True)
+            return
+        title = self._titles[form_id]
+        view = self.view
+        await interaction.followup.send(embed=standard_embed(
+            title=_t("forms.delete.confirm_title", loc),
+            description=_t("forms.delete.confirm_body", loc, form_id=form_id, title=title),
+            color=discord.Color.red(),
+            thumbnail_url=bot_thumbnail(self.bot),
+            footer=_t("forms.footer", loc),
+        ), ephemeral=True, view=FormDeleteConfirmView(self.bot, self.owner_id, self.guild_id, form_id, title, locale=loc))
+        if view is not None:
+            view.stop()
+
+
+class FormDeleteSelectView(discord.ui.View):
+    """Lets the user pick a registered form via Select (no ID typing)."""
+
+    def __init__(self, bot, owner_id: int, guild_id: str, rows, locale=None):
+        super().__init__(timeout=180)
+        self.bot = bot
+        self.owner_id = owner_id
+        self.guild_id = str(guild_id)
+        self.locale = _loc_or_default(locale)
+        self.add_item(_FormDeleteSelect(bot, owner_id, guild_id, rows, locale=self.locale))
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+
+class FormDeletePanelView(discord.ui.View):
+    """`f.formpanel` entry panel: button -> Select -> confirmation -> delete."""
+
+    def __init__(self, bot, owner_id: int, locale=None):
+        super().__init__(timeout=180)
+        self.bot = bot
+        self.owner_id = owner_id
+        self.locale = _loc_or_default(locale)
+        _set_labels(
+            self, {"form_panel_delete": _t("forms.delete.panel_button", self.locale)}
+        )
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+    @discord.ui.button(label="Form Sil", emoji="🗑️", style=discord.ButtonStyle.danger, row=0, custom_id="form_panel_delete")
+    async def btn_delete_form(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.defer(ephemeral=True)
+        loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
+        thumb = bot_thumbnail(self.bot)
+        if not interaction.guild:
+            await interaction.followup.send(embed=error_embed(
+                _t("forms.delete.guild_only_title", loc),
+                _t("forms.delete.guild_only_body", loc),
+                thumbnail_url=thumb,
+            ), ephemeral=True)
+            return
+        rows = await self.bot.db.fetchall(
+            "SELECT form_id, title FROM custom_forms WHERE guild_id=? ORDER BY form_id",
+            str(interaction.guild.id),
+        )
+        if not rows:
+            await interaction.followup.send(embed=error_embed(
+                _t("forms.delete.not_found_title", loc),
+                _t("forms.delete.no_forms_body", loc),
+                thumbnail_url=thumb,
+            ), ephemeral=True)
+            return
+        await interaction.followup.send(embed=standard_embed(
+            title=_t("forms.delete.select_title", loc),
+            description=_t("forms.delete.select_body", loc),
+            color=discord.Color.red(),
+            thumbnail_url=thumb,
+            footer=_t("forms.footer", loc),
+        ), ephemeral=True, view=FormDeleteSelectView(self.bot, self.owner_id, str(interaction.guild.id), rows, locale=loc))
+
 
 # ---------------------------------------------------------
 # COG
@@ -586,28 +1053,26 @@ class FormsCog(commands.Cog):
         name="form",
         aliases=["basvuru", "app"],
         invoke_without_command=True,
-        description="Özel form sistemini kurar ve yönetir",
+        description="Sets up and manages the custom form system",
     )
     @kumiho_check(default_access="owner")
     async def form_group(self, ctx: commands.Context):
-        """Form sistemi kurulum panelini açar.
+        """Opens the form system setup panel.
 
-**Kullanım:** `{prefix}form` • `/form`"""
+**Usage:** `{prefix}form` • `/form`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         from Commands.administration.setup import FormSetupView
         embed = standard_embed(
-            title="📝 Özel Form Sistemi",
-            description=(
-                "Sunucunuz için özel formlar oluşturun ve başvuruları kolayca toplayın.\n\n"
-                "**Özel Form Oluştur** butonuna tıklayarak sihirbazı başlatabilirsiniz."
-            ),
+            title=_t("forms.setup.title", loc),
+            description=_t("forms.setup.body", loc),
             color=discord.Color.blurple(),
             thumbnail_url=bot_thumbnail(ctx.bot),
-            footer="Kumiho • Başvuru ve Formlar",
+            footer=_t("forms.footer", loc),
             fields=[
-                ("Form Oluştur (slash)", "`/form_olustur`", True),
-                ("Form Sil (slash)", "`/form_sil`", True),
-                ("Form Paneli Gönder (slash)", "`/form_mesaji_gonder`", True),
+                (_t("forms.setup.field_create", loc), "`/form olustur`", True),
+                (_t("forms.setup.field_delete", loc), "`/form sil`", True),
+                (_t("forms.setup.field_send", loc), "`/form mesaj`", True),
             ],
         )
         await ctx.send(embed=embed, view=FormSetupView(self.bot))
@@ -622,7 +1087,7 @@ class FormsCog(commands.Cog):
     @tasks.loop(seconds=5, reconnect=True)
     async def web_actions_loop(self):
         try:
-            # Sadece summon_form eylemlerini çek
+            # Fetch pending summon_form actions only
             actions = await self.bot.db.fetchall("SELECT * FROM web_actions WHERE status='pending' AND action_type='summon_form'")
             for action in actions:
                 guild_id = action['guild_id']
@@ -647,9 +1112,10 @@ class FormsCog(commands.Cog):
                         questions = await self.bot.db.fetchall("SELECT question_text FROM form_questions WHERE form_id=? AND guild_id=?", form_id, guild_id)
                         qs = [dict(q) for q in questions]
                         
+                        loc = await _resolve_loc(self.bot.db, guild_id=guild_id)
                         embed = discord.Embed(
                             title=form_data["title"],
-                            description="Lütfen aşağıdaki arayüzü kullanarak form/başvuru işleminizi başlatın.",
+                            description=_t("forms.trigger.intro_body", loc),
                             color=discord.Color.blurple()
                         )
                         
@@ -661,47 +1127,48 @@ class FormsCog(commands.Cog):
                                 if r: roles.append(r)
                             
                             if not roles:
-                                await channel.send(f"⚠️ **Sistem Uyarı**: `{form_data['title']}` formu için seçilen roller sunucuda bulunamadığı için form oluşturulamadı. Lütfen paneli kontrol edin.")
+                                await channel.send(_t("forms.web_action.roles_missing_warning", loc, title=form_data['title']))
                                 continue
                                 
-                            view = FormTriggerViewSelect(form_data, qs, roles, self.bot)
+                            view = FormTriggerViewSelect(form_data, qs, roles, self.bot, locale=loc)
                         else:
-                            view = FormTriggerViewButton(form_data, qs, self.bot)
+                            view = FormTriggerViewButton(form_data, qs, self.bot, locale=loc)
                         
                         if isinstance(channel, discord.ForumChannel):
                             await channel.create_thread(name=form_data["title"], embed=embed, view=view)
                         else:
                             await channel.send(embed=embed, view=view)
                 except Exception:
-                    log.exception("Web Action hatasi")
+                    log.exception("Web action error")
                 finally:
-                    # İşlendi olarak işaretle
+                    # Mark as processed
                     await self.bot.db.execute("UPDATE web_actions SET status='completed' WHERE action_id=?", action_id)
-        except Exception as e:
-            pass
+        except Exception:
+            log.exception("Web action loop error")
 
-    @commands.hybrid_command(
-        name="form_olustur",
-        description="Yeni bir özel form oluşturur (log, rol başvurusu veya itiraf formu)",
+    @form_group.command(
+        name="olustur",
+        aliases=["create"],
+        description="Creates a new custom form (log, role application, or confession form)",
     )
     @kumiho_check("owner")
     @app_commands.describe(
-        form_id="Formun benzersiz kimliği (ör. itiraf, kayit)",
-        baslik="Formun panelde görünecek başlığı",
-        form_turu="Form türü: sadece log, rol seçimli veya otomatik yayın",
-        soru_1="Formdaki 1. soru (zorunlu)",
-        soru_2="Formdaki 2. soru (opsiyonel)",
-        soru_3="Formdaki 3. soru (opsiyonel)",
-        soru_4="Formdaki 4. soru (opsiyonel)",
-        soru_5="Formdaki 5. soru (opsiyonel)",
-        hedef_kanal="Başvuruların/logların gideceği kanal (log ve rol formları için zorunlu)",
-        hedef_roller="Rol seçimli form için rol ID'leri (virgülle, en fazla 5)",
-        yayin_kanali="Otomatik yayın formu için yayın kanalı",
+        form_id="Unique ID of the form (e.g. confession, signup)",
+        baslik="Title shown on the form panel",
+        form_turu="Form type: log only, role selection, or auto-publish",
+        soru_1="Question 1 of the form (required)",
+        soru_2="Question 2 of the form (optional)",
+        soru_3="Question 3 of the form (optional)",
+        soru_4="Question 4 of the form (optional)",
+        soru_5="Question 5 of the form (optional)",
+        hedef_kanal="Channel applications/logs go to (required for log and role forms)",
+        hedef_roller="Role IDs for a role-selection form (comma-separated, at most 5)",
+        yayin_kanali="Publish channel for an auto-publish form",
     )
     @app_commands.choices(form_turu=[
-        app_commands.Choice(name="Normal / Sadece Log", value=1),
-        app_commands.Choice(name="Rol Seçimli Form", value=2),
-        app_commands.Choice(name="Otomatik Yayın (İtiraf vb.)", value=4),
+        app_commands.Choice(name="Normal / Log Only", value=1),
+        app_commands.Choice(name="Role Selection Form", value=2),
+        app_commands.Choice(name="Auto-Publish (Confession, etc.)", value=4),
     ])
     async def form_olustur(
         self,
@@ -718,23 +1185,24 @@ class FormsCog(commands.Cog):
         hedef_roller: str = None,
         yayin_kanali: discord.TextChannel = None,
     ):
-        """Yeni bir özel form oluşturur.
+        """Creates a new custom form.
 
-**Kullanım:** `/form_olustur form_id:<id> baslik:<başlık> form_turu:<tür> soru_1:<soru>` • `{prefix}form_olustur`"""
+**Usage:** `/form olustur form_id:<id> baslik:<title> form_turu:<type> soru_1:<question>` • `{prefix}form olustur` • `{prefix}form_create`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         g_id = str(ctx.guild.id)
-        sorular = [{"question_text": soru_1}]
-        if soru_2: sorular.append({"question_text": soru_2})
-        if soru_3: sorular.append({"question_text": soru_3})
-        if soru_4: sorular.append({"question_text": soru_4})
-        if soru_5: sorular.append({"question_text": soru_5})
-        
-        mevcut = await self.bot.db.fetchone("SELECT form_id FROM custom_forms WHERE form_id=? AND guild_id=?", form_id, g_id)
-        if mevcut:
+        question_list = [{"question_text": soru_1}]
+        if soru_2: question_list.append({"question_text": soru_2})
+        if soru_3: question_list.append({"question_text": soru_3})
+        if soru_4: question_list.append({"question_text": soru_4})
+        if soru_5: question_list.append({"question_text": soru_5})
+
+        existing = await self.bot.db.fetchone("SELECT form_id FROM custom_forms WHERE form_id=? AND guild_id=?", form_id, g_id)
+        if existing:
             return await ctx.send(embed=error_embed(
-                "❌ Form Zaten Var",
-                f"`{form_id}` ID'sine sahip bir form zaten mevcut. Lütfen farklı bir ID seçin.",
+                _t("forms.create.already_exists_title", loc),
+                _t("forms.create.already_exists_body", loc, form_id=form_id),
                 thumbnail_url=thumb,
             ))
             
@@ -744,132 +1212,164 @@ class FormsCog(commands.Cog):
         if form_turu.value == 2:
             if not hedef_roller:
                 return await ctx.send(embed=usage_embed(
-                    f"/form_olustur ... hedef_roller:<rol_id,rol_id>",
-                    description="Rol seçimli form için `hedef_roller` parametresine rol ID'lerini virgülle girmelisiniz.",
+                    f"/form olustur ... hedef_roller:<rol_id,rol_id>",
+
+                    description=_t("forms.create.roles_required_body", loc),
                     thumbnail_url=thumb,
+                    locale=loc,
                 ))
             r_ids = re.findall(r'\d+', hedef_roller)
             if not r_ids:
                 return await ctx.send(embed=error_embed(
-                    "❌ Geçersiz Rol ID",
-                    "Geçerli bir rol ID bulunamadı. Lütfen sayısal ID'leri girin.",
+                    _t("forms.create.invalid_role_id_title", loc),
+                    _t("forms.create.invalid_role_id_body", loc),
                     thumbnail_url=thumb,
                 ))
             if len(r_ids) > 5:
                 return await ctx.send(embed=error_embed(
-                    "❌ Çok Fazla Rol",
-                    "En fazla 5 rol ID'si belirtebilirsiniz.",
+                    _t("forms.create.too_many_roles_title", loc),
+                    _t("forms.create.too_many_roles_body", loc),
                     thumbnail_url=thumb,
                 ))
             
         if form_turu.value in [1, 2] and not hedef_kanal:
             return await ctx.send(embed=usage_embed(
-                "/form_olustur ... hedef_kanal:#kanal",
-                description="Normal başvuru ve rol formları için bir hedef/log kanalı seçmek zorunludur.",
+                "/form olustur ... hedef_kanal:#kanal",
+                description=_t("forms.create.target_channel_required_body", loc),
                 thumbnail_url=thumb,
+                locale=loc,
             ))
             
         if form_turu.value == 4:
             if not yayin_kanali:
                 return await ctx.send(embed=usage_embed(
-                    "/form_olustur ... yayin_kanali:#kanal",
-                    description="Otomatik yayın formu için `yayin_kanali` belirtmelisiniz.",
+                    "/form olustur ... yayin_kanali:#kanal",
+                    description=_t("forms.create.publish_channel_required_body", loc),
                     thumbnail_url=thumb,
+                    locale=loc,
                 ))
             action_target = str(yayin_kanali.id)
 
         channel_id_str = str(hedef_kanal.id) if hedef_kanal else "0"
 
-        # 1. Forma kayıt ekle
+        # 1. Insert the form record
         await self.bot.db.execute(
             "INSERT INTO custom_forms (form_id, guild_id, title, channel_id, form_type, action_target) VALUES (?, ?, ?, ?, ?, ?)",
             form_id, g_id, baslik[:45], channel_id_str, form_turu.value, action_target
         )
         
-        # 2. Soruları ekle
-        q_data = [(form_id, g_id, q["question_text"]) for q in sorular]
+        # 2. Insert the questions
+        q_data = [(form_id, g_id, q["question_text"]) for q in question_list]
         await self.bot.db.executemany("INSERT INTO form_questions (form_id, guild_id, question_text) VALUES (?, ?, ?)", q_data)
         
-        # 3. Rolleri ekle
+        # 3. Insert the roles
         if form_turu.value == 2 and r_ids:
             r_data = [(form_id, g_id, rid) for rid in r_ids]
             await self.bot.db.executemany("INSERT INTO form_roles (form_id, guild_id, role_id) VALUES (?, ?, ?)", r_data)
         
-        # Arayüze trigger ekle
+        # Register the trigger view
         form_data = {
             "form_id": form_id, "guild_id": g_id, "title": baslik[:45],
             "channel_id": channel_id_str, "form_type": form_turu.value, "action_target": action_target
         }
         
         if form_turu.value in [1, 4]:
-            self.bot.add_view(FormTriggerViewButton(form_data, sorular, self.bot))
-        
+            self.bot.add_view(FormTriggerViewButton(form_data, question_list, self.bot, locale=loc))
+
         await ctx.send(embed=success_embed(
-            "✅ Form Oluşturuldu",
-            f"**{baslik}** formu başarıyla oluşturuldu. Formu göndermek için `/form_mesaji_gonder` komutunu kullanın.",
+            _t("forms.create.success_title", loc),
+            _t("forms.create.success_body", loc, title=baslik),
             thumbnail_url=thumb,
-            footer="Kumiho • Başvuru ve Formlar",
+            footer=_t("forms.footer", loc),
             fields=[
-                ("Form ID", f"`{form_id}`", True),
-                ("Form Türü", form_turu.name, True),
-                ("Soru Sayısı", str(len(sorular)), True),
-                ("Hedef Kanal", hedef_kanal.mention if hedef_kanal else "—", True),
-                ("Yayın Kanalı", yayin_kanali.mention if yayin_kanali else "—", True),
+                (_t("forms.field_form_id", loc), f"`{form_id}`", True),
+                (_t("forms.create.field_form_type", loc), form_turu.name, True),
+                (_t("forms.field_question_count", loc), str(len(question_list)), True),
+                (_t("forms.create.field_target_channel", loc), hedef_kanal.mention if hedef_kanal else "—", True),
+                (_t("forms.create.field_publish_channel", loc), yayin_kanali.mention if yayin_kanali else "—", True),
             ],
         ))
 
-    @commands.hybrid_command(
-        name="form_sil",
-        description="Bir formu ve sorularını veritabanından siler",
+    @form_group.command(
+        name="sil",
+        aliases=["delete"],
+        description="Deletes a form and its questions from the database",
     )
     @kumiho_check("owner")
-    @app_commands.describe(form_id="Silinecek formun ID'si (yazarken öneriler gelir)")
+    @app_commands.describe(form_id="ID of the form to delete (suggestions appear while typing)")
     async def form_sil(self, ctx: commands.Context, form_id: str):
-        """Bir formu veritabanından siler.
+        """Deletes a form from the database.
 
-**Kullanım:** `/form_sil form_id:<id>` • `{prefix}form_sil <id>`"""
+**Usage:** `/form sil form_id:<id>` • `{prefix}form sil <id>` • `{prefix}form_delete <id>`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         g_id = str(ctx.guild.id)
-        mevcut = await self.bot.db.fetchone("SELECT form_id, title FROM custom_forms WHERE form_id=? AND guild_id=?", form_id, g_id)
-        if not mevcut:
+        existing = await self.bot.db.fetchone("SELECT form_id, title FROM custom_forms WHERE form_id=? AND guild_id=?", form_id, g_id)
+        if not existing:
             return await ctx.send(embed=error_embed(
-                "❌ Form Bulunamadı",
-                f"`{form_id}` ID'li bir form bu sunucuda kayıtlı değil.",
+                _t("forms.delete.not_found_title", loc),
+                _t("forms.delete.not_found_body", loc, form_id=form_id),
                 thumbnail_url=thumb,
             ))
 
         await self.bot.db.execute("DELETE FROM custom_forms WHERE form_id=? AND guild_id=?", form_id, g_id)
         await ctx.send(embed=success_embed(
-            "🗑️ Form Silindi",
-            f"`{form_id}` ID'li form veritabanından kaldırıldı.",
+            _t("forms.delete.deleted_title", loc),
+            _t("forms.delete.deleted_body", loc, form_id=form_id),
             thumbnail_url=thumb,
-            footer="Kumiho • Başvuru ve Formlar",
-            fields=[("Form", f"`{form_id}` — {mevcut['title']}", False)],
+            footer=_t("forms.footer", loc),
+            fields=[(_t("forms.field_form", loc), f"`{form_id}` — {existing['title']}", False)],
         ))
 
-    @commands.hybrid_command(
-        name="form_mesaji_gonder",
-        description="Kullanıcıların formu doldurması için butonu/menüyü bu kanala gönderir",
+    @commands.command(name="formpanel", aliases=["form_panel"])
+    @kumiho_check("owner")
+    async def form_panel(self, ctx: commands.Context):
+        """Opens the form deletion panel (pick via Select, no ID typing).
+
+**Usage:** `{prefix}formpanel`"""
+        await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
+        thumb = bot_thumbnail(ctx.bot)
+        if not ctx.guild:
+            return await ctx.send(embed=error_embed(
+                _t("forms.delete.guild_only_title", loc),
+                _t("forms.delete.guild_only_body", loc),
+                thumbnail_url=thumb,
+            ), ephemeral=True)
+        await ctx.send(embed=standard_embed(
+            title=_t("forms.delete.panel_title", loc),
+            description=_t("forms.delete.panel_body", loc),
+            color=discord.Color.red(),
+            thumbnail_url=thumb,
+            footer=_t("forms.footer", loc),
+        ), view=FormDeletePanelView(self.bot, ctx.author.id, locale=loc), ephemeral=True)
+
+    @form_group.command(
+        name="mesaj",
+        aliases=["send_message"],
+        description="Posts the form button/menu in this channel so users can fill it out",
+
     )
     @kumiho_check("owner")
-    @app_commands.describe(form_id="Gönderilecek formun ID'si (yazarken öneriler gelir)")
+    @app_commands.describe(form_id="ID of the form to post (suggestions appear while typing)")
     async def form_mesaji_gonder(self, ctx: commands.Context, form_id: str):
-        """Form tetikleyici mesajını kanala gönderir.
+        """Posts the form trigger message to the channel.
 
-**Kullanım:** `/form_mesaji_gonder form_id:<id>` • `{prefix}form_mesaji_gonder <id>`"""
+**Usage:** `/form mesaj form_id:<id>` • `{prefix}form mesaj <id>` • `{prefix}form_send_message <id>`"""
         await ctx.defer(ephemeral=True)
+        loc = await _resolve_loc_for_ctx(ctx)
         thumb = bot_thumbnail(ctx.bot)
         g_id = str(ctx.guild.id)
         form_data_row = await self.bot.db.fetchone(
             "SELECT * FROM custom_forms WHERE form_id = ? AND guild_id = ?",
             form_id, g_id
         )
-        
+
         if not form_data_row:
             return await ctx.send(embed=error_embed(
-                "❌ Form Bulunamadı",
-                "Böyle bir form bulunamadı. Önce `/form_olustur` ile form oluşturun.",
+                _t("forms.send.not_found_title", loc),
+                _t("forms.send.not_found_body", loc),
                 thumbnail_url=thumb,
             ))
             
@@ -881,11 +1381,11 @@ class FormsCog(commands.Cog):
         
         embed = standard_embed(
             title=form_data["title"],
-            description="Lütfen aşağıdaki arayüzü kullanarak form/başvuru işleminizi başlatın.",
+            description=_t("forms.trigger.intro_body", loc),
             color=discord.Color.blurple(),
             thumbnail_url=thumb,
-            footer="Kumiho • Başvuru ve Formlar",
-            fields=[("Soru Sayısı", str(len(qs)), True), ("Form ID", f"`{form_id}`", True)],
+            footer=_t("forms.footer", loc),
+            fields=[(_t("forms.field_question_count", loc), str(len(qs)), True), (_t("forms.field_form_id", loc), f"`{form_id}`", True)],
         )
         
         if form_type == 2:
@@ -897,38 +1397,97 @@ class FormsCog(commands.Cog):
                 
             if not roles:
                 return await ctx.send(embed=error_embed(
-                    "❌ Rol Bulunamadı",
-                    "Formda belirtilen roller sunucuda bulunamadı. Paneli kontrol edin.",
+                    _t("forms.send.role_not_found_title", loc),
+                    _t("forms.send.role_not_found_body", loc),
                     thumbnail_url=thumb,
                 ))
-                
-            view = FormTriggerViewSelect(form_data, qs, roles, self.bot)
+
+            view = FormTriggerViewSelect(form_data, qs, roles, self.bot, locale=loc)
         else:
-            view = FormTriggerViewButton(form_data, qs, self.bot)
+            view = FormTriggerViewButton(form_data, qs, self.bot, locale=loc)
         
         if isinstance(ctx.channel, discord.ForumChannel):
             thread = await ctx.channel.create_thread(name=form_data["title"], embed=embed, view=view)
-            hedef = getattr(thread, "thread", thread)
-            hedef_text = f"<#{hedef.id}>"
+            target = getattr(thread, "thread", thread)
+            target_text = f"<#{target.id}>"
         else:
             await ctx.channel.send(embed=embed, view=view)
-            hedef_text = ctx.channel.mention
+            target_text = ctx.channel.mention
 
         await ctx.send(embed=success_embed(
-            "✅ Form Mesajı Gönderildi",
-            f"`{form_id}` ID'li formun butonu {hedef_text} kanalına gönderildi.",
+            _t("forms.send.success_title", loc),
+            _t("forms.send.success_body", loc, form_id=form_id, target=target_text),
             thumbnail_url=thumb,
-            footer="Kumiho • Başvuru ve Formlar",
-            fields=[("Form", form_data["title"], True), ("Kanal", hedef_text, True)],
+            footer=_t("forms.footer", loc),
+            fields=[(_t("forms.field_form", loc), form_data["title"], True), (_t("forms.send.field_channel", loc), target_text, True)],
         ))
 
 
+    # ── Prefix-only shortcuts (never added to slash; same bodies as /form subcommands) ──
+
+    @commands.hybrid_command(
+        name="form_create",
+        aliases=["form_olustur"],
+        with_app_command=False,
+        description="Creates a new custom form (prefix shortcut)",
+    )
+    @kumiho_check("owner")
+    async def form_create(
+        self,
+        ctx: commands.Context,
+        form_id: str,
+        baslik: str,
+        form_turu: app_commands.Choice[int],
+        soru_1: str,
+        hedef_kanal: discord.TextChannel = None,
+        soru_2: str = None,
+        soru_3: str = None,
+        soru_4: str = None,
+        soru_5: str = None,
+        hedef_roller: str = None,
+        yayin_kanali: discord.TextChannel = None,
+    ):
+        """Creates a new custom form (prefix shortcut).
+
+**Usage:** `{prefix}form_create <form_id> <title> <type> <question_1>` • `/form olustur ...`"""
+        await FormsCog.form_olustur.callback(
+            self, ctx, form_id, baslik, form_turu, soru_1,
+            hedef_kanal, soru_2, soru_3, soru_4, soru_5, hedef_roller, yayin_kanali,
+        )
+
+    @commands.hybrid_command(
+        name="form_delete",
+        aliases=["form_sil"],
+        with_app_command=False,
+        description="Deletes a form from the database (prefix shortcut)",
+    )
+    @kumiho_check("owner")
+    async def form_delete(self, ctx: commands.Context, form_id: str):
+        """Deletes a form from the database (prefix shortcut).
+
+**Usage:** `{prefix}form_delete <id>` • `/form sil form_id:<id>`"""
+        await FormsCog.form_sil.callback(self, ctx, form_id)
+
+    @commands.hybrid_command(
+        name="form_send_message",
+        aliases=["form_mesaji_gonder"],
+        with_app_command=False,
+        description="Posts the form trigger message to the channel (prefix shortcut)",
+    )
+    @kumiho_check("owner")
+    async def form_send_message(self, ctx: commands.Context, form_id: str):
+        """Posts the form trigger message to the channel (prefix shortcut).
+
+**Usage:** `{prefix}form_send_message <id>` • `/form mesaj form_id:<id>`"""
+        await FormsCog.form_mesaji_gonder.callback(self, ctx, form_id)
+
+
 # ---------------------------------------------------------------------------
-# Autocomplete'ler (hibrit komutlara sınıf tanımından sonra bağlanır)
+# Autocompletes (bound after the class definition for hybrid commands)
 # ---------------------------------------------------------------------------
 
 async def _form_id_autocomplete(interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
-    """Form ID parametresi için kayıtlı formları öner."""
+    """Suggests registered forms for the form ID parameter."""
     if not interaction.guild_id:
         return []
     forms = await interaction.client.db.fetchall(
@@ -938,7 +1497,7 @@ async def _form_id_autocomplete(interaction: discord.Interaction, current: str) 
     for f in forms:
         f_id = f["form_id"]
         f_title = f["title"]
-        match_str = f"{f_id} - {f_title}"
+        match_str = f"{f_id} - {f_title}".replace("\n", " ").replace("\r", " ")
         if current.lower() in match_str.lower():
             choices.append(app_commands.Choice(name=match_str[:100], value=f_id))
     return choices[:25]
