@@ -174,6 +174,95 @@ def test_transcript_records_actions(emu):
 # EMU-DM: DM baglami (channel_id="dm") — gercek DM davranisi pinli.
 # Kusurlar gizlenmez: DM'de bugun ne oluyorsa test onu sabitler.
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# HARNESS-EMU-1: persona uyelikleri + gercek dispatch pinleri.
+# ---------------------------------------------------------------------------
+def test_persona_memberships_p1_to_p5(emu):
+    owner_id = None
+    members = {}
+    for pid in ("p1", "p2", "p3", "p4", "p5"):
+        s = emu.create_session(pid, "tr")
+        members[pid] = s.member
+        owner_id = s.server.guild.owner_id
+    p1, p2, p3, p4, p5 = (members[p] for p in ("p1", "p2", "p3", "p4", "p5"))
+    # p1: duz uye
+    assert p1.id != owner_id
+    assert not p1.guild_permissions.administrator
+    assert not p1.guild_permissions.moderate_members
+    # p2: kurucu — owner_id eslesmeli + administrator
+    assert p2.id == owner_id
+    assert p2.guild_permissions.administrator
+    # p3: moderator — mod yetkileri var, administrator/sahip degil
+    assert p3.id != owner_id
+    assert p3.guild_permissions.moderate_members
+    assert p3.guild_permissions.manage_messages
+    assert not p3.guild_permissions.administrator
+    # p4: administrator sablonu (sahip degil)
+    assert p4.id != owner_id
+    assert p4.guild_permissions.administrator
+    # p5: etkinlik sablonu — manage_guild/manage_channels, administrator degil
+    assert p5.id != owner_id
+    assert p5.guild_permissions.manage_guild
+    assert p5.guild_permissions.manage_channels
+    assert not p5.guild_permissions.administrator
+    # bes persona da ayri uyeler
+    assert len({m.id for m in members.values()}) == 5
+
+
+def test_p2_setup_panel_opens_real_dispatch(emu):
+    # EMU-05 kaniti: kurucu persona gercek check zincirinden gecip paneli acar.
+    s = emu.create_session("p2", "tr")
+    _act(s, {"type": "message", "content": "f.setup"})
+    embed = _last_bot_embed(s)
+    assert "Kurulum" in embed["title"]
+    assert any(sel["id"] == "setup:menu" for sel in embed["selects"])
+    assert "STUB" not in emu.transcript(s)
+
+
+def test_suggest_text_path_real_error(emu):
+    # EMU-10/§2.5: keyword-only metin yolu gercek callback'e ulasir; kanal
+    # kurulu degilse urunun kendi hata embed'i basilir (stub degil).
+    s = emu.create_session("p2", "tr")
+    _act(s, {"type": "message", "content": "f.suggest guzel bir ozellik ekleyin"})
+    embed = _last_bot_embed(s)
+    assert "Öneri Kanalı Ayarlanmamış" in embed["title"]
+    md = emu.transcript(s)
+    assert "gercek dispatch" in md and "STUB" not in md
+
+
+def test_rank_reaches_real_callback_not_stub(emu):
+    # rank: gercek callback kosar; FakeDB fetchone roundtrip'i HE-2'de
+    # oldugu icin kart yerine urunun merkezi hata embed'i gorunur.
+    # Stub (jenerik "rank" baslikli locale embed'i) KESINLIKLE olmamali.
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "message", "content": "f.rank"})
+    embed = _last_bot_embed(s)
+    assert embed["title"] != "rank"
+    assert "Bir şeyler ters gitti" in embed["title"]
+    md = emu.transcript(s)
+    assert "gercek dispatch" in md and "STUB" not in md
+
+
+def test_group_subcommand_real_dispatch(emu):
+    # Grup/alt-komut yonlendirmesi gercek invoke yolundan gecer.
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "message", "content": "f.giveaway list"})
+    embed = _last_bot_embed(s)
+    assert "Çekiliş Yok" in embed["title"]
+    assert "STUB" not in emu.transcript(s)
+
+
+def test_moderator_real_check_chain(emu):
+    # p3: purge/modpanel sentetik etikete degil, urunun gercek yetki
+    # reddine takilir (moderator DB ozel rolu yokken urun kapisi owner'dir).
+    s = emu.create_session("p3", "tr")
+    _act(s, {"type": "message", "content": "f.purge 5"})
+    embed = _last_bot_embed(s)
+    assert "Yetki" in embed["title"]
+    md = emu.transcript(s)
+    assert "gercek dispatch" in md and "STUB" not in md
+
+
 def test_dm_channel_in_state(emu):
     s = emu.create_session("uye", "tr")
     channels = s.state()["guild"]["channels"]
@@ -227,6 +316,14 @@ def test_dm_daily_pinned(emu):
     s = emu.create_session("uye", "tr")
     state = _act_dm(s, "f.daily")
     assert _bot_titles(state) == ["Sunucu Gerekli"]
+    # f.daily DM (gercek dispatch pini): economy cog_check "Sunucu Gerekli"
+    # basip reddeder; ardindan dispatch_error zinciri cog'un kendi
+    # cog_command_error embed'ini VE merkezi on_command_error embed'ini
+    # basar (3 mesaj — gercek cift/uc hata davranisi, bkz. HE-1 notu).
+    s = emu.create_session("uye", "tr")
+    state = _act_dm(s, "f.daily")
+    assert _bot_titles(state) == ["❌ Sunucu Gerekli", "❌ İşlem yapılamadı", "❌ İşlem yapılamadı"]
+
 
 
 def test_no_channel_id_guild_behavior_regression(emu):
