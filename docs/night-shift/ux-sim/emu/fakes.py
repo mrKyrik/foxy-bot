@@ -103,6 +103,158 @@ class FakeInteraction:
         return None
 
 
+class _TypingCM:
+    """Async context manager returned by fake ``channel.typing()``."""
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+
+def make_capture_send(outputs, *, sent_log=None):
+    """Channel/member ``send`` replacement capturing into ``outputs``.
+
+    Accepts the full discord.py ``Messageable.send`` kwarg surface
+    (Context.send forwards tts/embeds=None/... defaults); only the
+    fields the emulator renders (content/embed/embeds/view) are kept.
+    Returns a FakeMessage like a real send would.
+    """
+
+    async def _send(content=None, *args, **kwargs):
+        if content is None and args:
+            content = args[0]
+        if sent_log is not None:
+            sent_log.append(
+                (((content,), kwargs) if content is not None else ((), kwargs))
+            )
+        outputs.append(
+            {
+                "kind": "send",
+                "content": content,
+                "embed": kwargs.get("embed"),
+                "embeds": kwargs.get("embeds"),
+                "view": kwargs.get("view"),
+                "modal": kwargs.get("modal"),
+            }
+        )
+        return FakeMessage(outputs)
+
+    return _send
+
+
+class InboundMessage:
+    """Stand-in for a real inbound discord.Message.
+
+    Carries only what ``Bot.get_context``/``Context``/converters read:
+    content, author, channel, guild and ``_state`` (Context stores it
+    verbatim). ``reply``/``edit`` capture into the act outputs exactly
+    like a channel send would.
+    """
+
+    _seq = 0
+
+    def __init__(self, *, content, author, channel, guild, outputs=None):
+        InboundMessage._seq += 1
+        self.id = 88000 + InboundMessage._seq
+        self.content = content
+        self.author = author
+        self.channel = channel
+        self.guild = guild
+        self.outputs = outputs if outputs is not None else []
+        self._state = SimpleNamespace(
+            http=SimpleNamespace(), allowed_mentions=None)
+        self.clean_content = content
+        self.mentions = []
+        self.attachments = []
+        self.reactions = []
+        # Callback/global-check'lerin okudugu standart Message alanlari.
+        from datetime import datetime, timezone
+
+        self.created_at = datetime(2026, 12, 13, 12, 0, 0, tzinfo=timezone.utc)
+        self.edited_at = None
+        self.flags = SimpleNamespace(value=0)
+        try:
+            import discord
+
+            self.type = discord.MessageType.default
+        except Exception:
+            self.type = "default"
+
+    @property
+    def jump_url(self):
+        gid = self.guild.id if self.guild is not None else 0
+        cid = getattr(self.channel, "id", 0)
+        return f"https://discord.invalid/channels/{gid}/{cid}/{self.id}"
+
+    async def reply(self, content=None, *args, **kwargs):
+        return await make_capture_send(self.outputs)(content, *args, **kwargs)
+
+    async def edit(self, content=None, embed=None, view=None, **kwargs):
+        self.outputs.append(
+            {"kind": "edit", "content": content, "embed": embed,
+             "embeds": kwargs.get("embeds"), "view": view, "modal": None}
+        )
+        return self
+
+    async def delete(self, **kwargs):
+        return None
+
+    async def add_reaction(self, *args, **kwargs):
+        return None
+
+    async def remove_reaction(self, *args, **kwargs):
+        return None
+
+
+try:
+    from discord.ext import commands as _commands_mod
+
+    class EmuContext(_commands_mod.Context):
+        """Real Context whose send/reply capture into the act outputs.
+
+        discord.py 2.7 ``Messageable.send`` serializes through
+        ``state.http.send_message`` (embed/view objects would be lost as
+        payload dicts), so the emulator captures at the Context seam --
+        the seam discord.py itself documents for custom context classes
+        (``Bot.get_context(cls=...)``). Checks, converters, groups and
+        error dispatch all stay on the real invoke path.
+        """
+
+        def _capture(self, content, kwargs):
+            outputs = getattr(self.message, "outputs", None)
+            if outputs is None:
+                outputs = []
+                self.message.outputs = outputs
+            outputs.append(
+                {
+                    "kind": "send",
+                    "content": content,
+                    "embed": kwargs.get("embed"),
+                    "embeds": kwargs.get("embeds"),
+                    "view": kwargs.get("view"),
+                    "modal": kwargs.get("modal"),
+                }
+            )
+            return FakeMessage(outputs)
+
+        async def send(self, content=None, **kwargs):
+            return self._capture(content, kwargs)
+
+        async def reply(self, content=None, *args, **kwargs):
+            return self._capture(content, kwargs)
+
+        def typing(self, *args, **kwargs):
+            return _TypingCM()
+
+        async def trigger_typing(self, *args, **kwargs):
+            return None
+
+except Exception:  # pragma: no cover - discord.py unavailable
+    EmuContext = None
+
+
 class FakeDMChannel:
     """Stand-in for discord.DMChannel: guild'i olmayan ozel mesaj kanali.
 
