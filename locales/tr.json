@@ -1278,6 +1278,12 @@
     "level": {
       "help": "Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar."
     },
+    "level-add": {
+      "help": "Bir üyeye manuel XP ekler."
+    },
+    "level-remove": {
+      "help": "Bir üyeden manuel XP siler."
+    },
     "multiplier_add": {
       "help": "Bir role XP çarpanı ekler."
     },
