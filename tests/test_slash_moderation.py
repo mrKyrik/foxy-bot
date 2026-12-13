@@ -38,30 +38,50 @@ from discord.ext import commands  # noqa: E402
 MODULES = ["Commands.administration.moderation"]
 FILES = {"moderation": "Commands/administration/moderation.py"}
 
-# Slash ağacında bulunması zorunlu 22 kök komut (grup yok).
+# FINAL5-G1 sonrasi slash agaci: 9 kok (kick, ban, timeout, purge, kanal,
+# warn, kayit, ses, modpanel). Grup degerleri yaprak -> parametre kumesi;
+# duz yaprak degerleri parametre kumesi.
 EXPECTED_SLASH = {
     "kick": {"user", "reason"},
-    "ban": {"user", "reason"},
-    "unban": {"user_id", "reason"},
-    "softban": {"user", "days", "reason"},
-    "timeout": {"user", "minutes", "reason"},
-    "untimeout": {"user", "reason"},
+    "ban": {
+        "ban": {"user", "reason"},
+        "unban": {"user_id", "reason"},
+        "softban": {"user", "days", "reason"},
+    },
+    "timeout": {
+        "timeout": {"user", "minutes", "reason"},
+        "untimeout": {"user", "reason"},
+    },
     "purge": {"amount"},
-    "slowmode": {"seconds", "channel"},
+    "kanal": {
+        "slowmode": {"seconds", "channel"},
+        "olustur": {"channel_name"},
+        "sil": {"channel"},
+        "nuke": {"channel"},
+    },
     "warn": {"user", "reason"},
-    "warns": {"user"},
-    "clearwarn": {"warn_id"},
-    "vmute": {"user", "reason"},
-    "vunmute": {"user", "reason"},
-    "vdeafen": {"user", "reason"},
-    "vundeafen": {"user", "reason"},
-    "vdisconnect": {"user", "reason"},
-    "vmove": {"user", "channel", "reason"},
-    "create_channel": {"channel_name"},
-    "delete_channel": {"channel"},
-    "nuke": {"channel"},
-    "modlogs": {"user", "limit"},
+    "kayit": {
+        "uyarilar": {"user"},
+        "uyari-sil": {"warn_id"},
+        "liste": {"user", "limit", "donem"},
+    },
+    "ses": {
+        "mute": {"user", "reason"},
+        "unmute": {"user", "reason"},
+        "deafen": {"user", "reason"},
+        "undeafen": {"user", "reason"},
+        "disconnect": {"user", "reason"},
+        "move": {"user", "channel", "reason"},
+    },
     "modpanel": set(),
+}
+
+# Prefix tarafinda korunan eski kok adlar (legacy shim'ler dahil).
+EXPECTED_PREFIX = {
+    "kick", "ban", "unban", "softban", "timeout", "untimeout", "purge",
+    "slowmode", "warn", "warns", "clearwarn", "vmute", "vunmute",
+    "vdeafen", "vundeafen", "vdisconnect", "vmove", "create_channel",
+    "delete_channel", "nuke", "modlogs", "modpanel",
 }
 
 # Geriye dönük uyumluluk: prefix komut adları ve alias'ları korunmalı.
@@ -169,15 +189,22 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
         await self.bot.close()
 
     def test_01_expected_slash_commands_registered(self):
-        for name, params in EXPECTED_SLASH.items():
-            cmd = self.bot.tree.get_command(name)
-            self.assertIsNotNone(cmd, f"/{name} slash ağacında yok")
+        def check(cmd, expected, path):
+            self.assertIsNotNone(cmd, f"/{path} slash ağacında yok")
+            if isinstance(expected, dict):
+                children = {c.name: c for c in getattr(cmd, "commands", [])}
+                for leaf, leaf_params in expected.items():
+                    check(children.get(leaf), leaf_params, f"{path} {leaf}")
+                return
             registered = {p.name for p in getattr(cmd, "parameters", [])}
             self.assertEqual(
                 registered,
-                params,
-                f"/{name} parametreleri beklenenden farklı: {sorted(registered)} != {sorted(params)}",
+                expected,
+                f"/{path} parametreleri beklenenden farklı: {sorted(registered)} != {sorted(expected)}",
             )
+
+        for name, expected in EXPECTED_SLASH.items():
+            check(self.bot.tree.get_command(name), expected, name)
 
     def test_02_every_slash_command_has_turkish_description(self):
         def walk(cmd, path):
@@ -203,7 +230,7 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
             self.assertLessEqual(len(cmd.name), 32, f"slash adı 32 karakterden uzun: {cmd.name}")
 
     def test_04_prefix_commands_preserved(self):
-        for name in EXPECTED_SLASH:
+        for name in EXPECTED_PREFIX:
             self.assertIsNotNone(self.bot.get_command(name), f"prefix komutu kayboldu: {name}")
 
     def test_05_legacy_prefix_aliases_kept(self):
@@ -237,9 +264,11 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
                 self.assertIsNotNone(cmd.app_command, f"{func_name} slash varyantı üretmemiş")
 
     def test_08_slowmode_has_autocomplete(self):
-        cmd = self.bot.tree.get_command("slowmode")
+        kanal = self.bot.tree.get_command("kanal")
+        self.assertIsNotNone(kanal, "/kanal grubu slash ağacında yok")
+        cmd = next(c for c in getattr(kanal, "commands", []) if c.name == "slowmode")
         param = {p.name: p for p in cmd.parameters}["seconds"]
-        self.assertTrue(param.autocomplete, "slowmode.seconds autocomplete taşımıyor")
+        self.assertTrue(param.autocomplete, "kanal slowmode.seconds autocomplete taşımıyor")
 
 
 # ---------------------------------------------------------------------------
@@ -308,7 +337,10 @@ class TestEmbedStandard(unittest.TestCase):
         self.assertTrue(allowed & imported, f"core.embed yardımcıları import edilmiyor: {imported}")
 
     def test_02_target_handlers_use_standard_embeds(self):
-        allowed = {"standard_embed", "success_embed", "error_embed", "usage_embed"}
+        # NEXT-B: `modlogs` govdesi `_modlogs_embed` yardimcisina tasindi
+        # (panel + komut paylasimi); delegasyon da gecerli sayilir.
+        allowed = {"standard_embed", "success_embed", "error_embed", "usage_embed",
+                   "_modlogs_embed", "_warns_embed"}
         for class_name, func_name in EMBED_TARGETS:
             with self.subTest(func=f"{class_name}.{func_name}"):
                 func = _find_func(self.tree, class_name, func_name)
@@ -317,6 +349,10 @@ class TestEmbedStandard(unittest.TestCase):
                     node.func.id
                     for node in ast.walk(func)
                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                } | {
+                    node.func.attr
+                    for node in ast.walk(func)
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 }
                 self.assertTrue(
                     allowed & used,
@@ -605,6 +641,7 @@ class TestHandlerRuntime(unittest.TestCase):
         db = _FakeDB()
         cog = self._cog(db)
         ctx = _FakeCtx(cog.bot)
+        ctx._kumiho_confirmed = True  # UX-E: dogrudan komut onay kapisi atlandi (yurutme testi)
         asyncio.run(cog.purge.callback(cog, ctx, 5))
 
         embed = ctx.sent[-1]["embed"]
@@ -620,7 +657,7 @@ class TestHandlerRuntime(unittest.TestCase):
 
         embed = ctx.sent[-1]["embed"]
         self.assertIn("Kullanım", embed.title)
-        self.assertIn("/slowmode", embed.fields[0].value)
+        self.assertIn("/kanal slowmode", embed.fields[0].value)
 
     def test_05_clearwarn_unknown_id_returns_error(self):
         cog = self._cog(_FakeDB(row=None))
@@ -681,6 +718,7 @@ class TestHandlerRuntime(unittest.TestCase):
             return None
 
         member.kick = _kick
+        ctx._kumiho_confirmed = True  # UX-E: dogrudan komut onay kapisi atlandi (yurutme testi)
         asyncio.run(cog.kick.callback(cog, ctx, member, reason="spam"))
 
         embed = ctx.sent[-1]["embed"]
