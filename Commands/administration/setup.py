@@ -2790,7 +2790,7 @@ class PermissionSetupView(_GuardedSetupView):
         self.grants = await _fetch_command_grants(self.bot.db, guild_id)
         self._saved_line = t(
             "setup.permissions.saved_body", loc,
-            command=command_name, role=f"<@&{role_id}>",
+            command=command_name, role=role_id,
         )
         self.role_id = None
         self.command_name = None
