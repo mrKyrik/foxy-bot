@@ -405,6 +405,92 @@ def test_fakedb_insert_or_ignore_fetchone_roundtrip_and_rowcount():
     asyncio.run(scenario())
 
 
+# ---------------------------------------------------------------------------
+# HARNESS-EMU-2/2: message-bound controls, ephemeral isolation, select
+# option passthrough + native Channel/Role selects (EMU-08/12/25).
+# ---------------------------------------------------------------------------
+def _bot_messages(session):
+    return [m for m in session.state()["messages"] if m["author"]["bot"]]
+
+
+def test_tour_flow_completes_without_loop(emu):
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "message", "content": "f.tur"})
+    _act(s, {"type": "button", "button_id": "tur:category:genel"})
+    titles = []
+    for _ in range(10):
+        emb = _bot_messages(s)[-1]["embeds"][0]
+        titles.append(emb["title"])
+        if "tamam" in emb["title"]:
+            break
+        assert any(b["id"] == "tur:next" for b in emb["buttons"])
+        _act(s, {"type": "button", "button_id": "tur:next"})
+    else:
+        raise AssertionError(f"tour did not finish: {titles}")
+    # Linear: every category exactly once, no repeated title while advancing
+    assert len(titles) == len(set(titles)), titles
+    assert "tamam" in titles[-1]
+
+
+def test_stopped_tour_control_refused_by_message_id(emu):
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "message", "content": "f.tur"})
+    _act(s, {"type": "button", "button_id": "tur:category:genel"})
+    cat_msg = _bot_messages(s)[-1]
+    _act(s, {"type": "button", "button_id": "tur:next"})
+    before = len(_bot_messages(s))
+    # The retired panel's next button (bound to the old message) is dead:
+    # Discord refuses it, and so must the emulator.
+    _act(s, {"type": "button", "button_id": "tur:next",
+             "message_id": cat_msg["id"]})
+    assert len(_bot_messages(s)) == before
+    assert "stopped/disabled" in emu.transcript(s)
+
+
+def test_tour_try_demo_ephemeral_keeps_main_panel(emu):
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "message", "content": "f.tur"})
+    _act(s, {"type": "button", "button_id": "tur:category:genel"})
+    main_msg = _bot_messages(s)[-1]
+    _act(s, {"type": "button", "button_id": "tur:try"})
+    preview = _bot_messages(s)[-1]
+    assert preview.get("ephemeral") is True
+    # Main panel untouched: still its own message, buttons enabled.
+    main_now = [m for m in s.state()["messages"] if m["id"] == main_msg["id"]][0]
+    assert not main_now["embeds"][0]["buttons"][0]["disabled"]
+    # ...and its Next still advances from the main message.
+    _act(s, {"type": "button", "button_id": "tur:next",
+             "message_id": main_msg["id"]})
+    assert _bot_messages(s)[-1]["embeds"][0]["title"] != main_msg["embeds"][0]["title"]
+
+
+def test_select_options_description_emoji_passthrough(emu):
+    s = emu.create_session("p2", "tr")
+    _act(s, {"type": "message", "content": "f.setup"})
+    _act(s, {"type": "select", "select_id": "setup:menu", "values": ["log"]})
+    opts = _bot_messages(s)[-1]["embeds"][0]["selects"][0]["options"]
+    assert opts, "log setup select options expected"
+    assert all("description" in o and "emoji" in o for o in opts)
+    assert any(o["description"] and o["emoji"] for o in opts)
+
+
+def test_native_channel_role_selects_filled_from_fake_guild(emu):
+    s = emu.create_session("p2", "tr")
+    _act(s, {"type": "message", "content": "f.setup"})
+    _act(s, {"type": "select", "select_id": "setup:menu", "values": ["ticket"]})
+    selects = _bot_messages(s)[-1]["embeds"][0]["selects"]
+    assert len(selects) >= 3
+    chan_vals = {o["value"] for o in selects[0]["options"]}
+    assert {"2001", "2002", "2003"} <= chan_vals
+    role_vals = {o["value"] for o in selects[2]["options"]}
+    assert {"4001", "4002", "4003"} <= role_vals
+    # Selecting a channel resolves to the fake channel object the
+    # product callback reads (values[0].id) — no crash, panel updates.
+    _act(s, {"type": "select", "select_id": selects[1]["id"],
+             "values": ["2003"]})
+    assert "STUB" not in emu.transcript(s)
+
+
 def test_http_contract(emu):
     from server import make_server
 

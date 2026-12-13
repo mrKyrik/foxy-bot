@@ -3944,3 +3944,39 @@ query, conditional wallet update rowcount 1/0 with balance intact).
 Post-change scan: session.controls/_set_session_locale callers and
 payload types re-grepped; no other FakeDB consumer changed shape
 (get/set locale dicts unchanged).
+
+## HARNESS-EMU-2 step 2: message-bound controls, ephemeral isolation, select passthrough
+Pre-change scan: session.controls was a single dict overwritten per
+render (engine.py _view_controls), _handle_button/_handle_select never
+checked view.is_stopped()/child.disabled, FakeInteraction always
+created a fresh FakeMessage (fakes.py:83), and _outputs_to_messages
+edited "the pre-act last message". Probe reproduced the EMU-08 loop:
+tour Next repeated the Eglence step forever because _retire's
+view-only edit of the stopped old view re-registered tur:next onto
+the dead view.
+Change: controls are now per-id entry lists bound to the STATE
+message they were rendered on (message_id set when the message is
+created/edited); resolution picks the newest LIVE entry, and an
+explicit message_id refuses stopped/disabled controls exactly like
+Discord. FakeMessage carries state_message_id, so interaction.message
+edits (tour _retire) land on their own panel. Ephemeral is tracked
+through _Response/_Followup kwargs and defer(ephemeral=True):
+ephemeral outputs append their own ephemeral-flagged STATE message
+and ephemeral edits target it — the main panel is never overwritten
+(tour "Try demo" now stays a preview; Next from the main panel still
+advances). Select options pass description+emoji through (EMU-12);
+ChannelSelect/RoleSelect (and User/Member) are filled from the fake
+guild, honouring channel_types when such channels exist with an
+all-channels fallback, and select values resolve to fake
+channel/role/member objects as real discord.py dispatch does
+(setup.py callbacks read values[0].id). Generic "callback"
+control ids now fall back to the child index so sibling native
+selects (ticket setup) stay individually addressable.
+Verification: pytest tests/test_ux_emulator.py -q -> 30 passed (5 new:
+tour completes linearly with unique titles to the done panel,
+stopped control refused by message_id, try-demo ephemeral keeps the
+main panel live, description/emoji passthrough on the log-setup
+select, native channel/role selects filled from the fake guild).
+Post-change scan: controls dict consumers confined to engine.py
+(grep clean); _embed_dict/_view_controls return-shape changes are
+internal-only.
