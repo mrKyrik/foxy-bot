@@ -1055,6 +1055,8 @@ Tüm kategorileri gördün. Artık `/` yazıp komutları kendin dene; takıldı�
 /ping
 ```
 Bu örnek yalnızca sana botun gecikmesini gösterir; kimseye bir şey göndermez.
+
+⚪ Gecikme ölçülemiyor: bot çevrimdışı olabilir veya bağlantı henüz kurulmamıştır. Birkaç saniye sonra tekrar deneyin; düzelmezse sunucu sahibine haber verin.
 - 🏓 Bot gecikmesi (canlı): `ölçülemiyor`
 - Durum: ⚪ Ölçülemiyor
 *Bu önizleme yalnızca sana görünür • Kumiho Turu*
@@ -4901,6 +4903,8 @@ Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
 **🎫 Ticket Sistemi**
 **🎫 Ticket Sistemi Kurulumu**
 Destek talepleri sistemini kurabilirsiniz.
+
+💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır.
 **Kontroller:**
 - 📁 Biletlerin Açılacağı Kategoriyi Seç
 - 📝 Ticket Log Kanalını Seç
@@ -4919,6 +4923,8 @@ Destek talepleri sistemini kurabilirsiniz.
 **🎙️ Özel Ses Odaları**
 **🎙️ Özel Ses Odaları Kurulumu**
 Kullanıcıların kendi ses odalarını oluşturabileceği sistemi kurabilirsiniz.
+
+💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır.
 - Hızlı Kurulum: Kategori ve `➕ Oda Oluştur` hub kanalı otomatik oluşturulur.
 - Mevcut Kanal: Hazır bir ses kanalını hub olarak seçebilirsiniz.
 **Kontroller:**
@@ -4936,6 +4942,8 @@ Kullanıcıların kendi ses odalarını oluşturabileceği sistemi kurabilirsini
 **📈 Seviye Sistemi**
 **📈 Seviye Sistemi Kurulumu**
 XP ve seviye atlama duyuru sistemini kurabilirsiniz.
+
+💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır.
 **Kontroller:**
 - 📢 Seviye Atlama Bildirim Kanalını Seç
 - 🚫 XP Kazanılmayacak Kanalları Seç (Opsiyonel)
@@ -4970,6 +4978,8 @@ Başvuruların düşeceği log kanalı: <#2001>. Yetkili başvuru formu aktif ed
 **💡 Öneri Sistemi**
 **💡 Öneri Sistemi Kurulumu**
 Üyelerin fikirlerini belirteceği öneri kanalını kurabilirsiniz.
+
+💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır.
 **Kontroller:**
 - 💡 Önerilerin Atılacağı Kanalı Seç
 - 💾 Kaydet [disabled]
@@ -4982,6 +4992,8 @@ Başvuruların düşeceği log kanalı: <#2001>. Yetkili başvuru formu aktif ed
 **🛡️ Otomoderasyon**
 **🛡️ Otomoderasyon Sistemi Kurulumu**
 Spam, küfür ve reklam korumalarını yapılandırabilirsiniz.
+
+💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır.
 **Kontroller:**
 - 📝 AutoMod Log Kanalını Seç (Opsiyonel)
 - 🛡️ Beyaz Liste (Whitelist) Rolünü Seç
@@ -5041,6 +5053,8 @@ Kanal: **Otomatik** (sistem kanalı / ilk uygun kanal)
 Metin: **Varsayılan** sabit karşılama metni
 
 İpucu: metinde member, guild ve mention yer tutucularını süslü parantezle kullanabilirsin (ör. {member}).
+
+💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır.
 **Kontroller:**
 - 👋 Karşılama Kanalı Seç
 - ✏️ Metni Düzenle
@@ -5084,6 +5098,8 @@ Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çek
 **Destek Paneli Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.
 
 Kategori, yetkili rolleri ve log kanalını aşağıdaki panelden veya **Web Dashboard** üzerinden yapılandırabilirsiniz.
+
+💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır.
 - Kurulum Paneli: `/ticket` • `f.ticket`
 - Destek Paneli Gönder: `/ticket setup` • `f.ticket setup`
 - Bilete Üye Ekle / Çıkar: `/ticket add|remove`

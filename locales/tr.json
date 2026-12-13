@@ -598,6 +598,7 @@
     "demo_status_label": "Durum",
     "demo_status_online": "🟢 Çevrimiçi",
     "demo_status_unknown": "⚪ Ölçülemiyor",
+    "demo_offline_hint": "⚪ Gecikme ölçülemiyor: bot çevrimdışı olabilir veya bağlantı henüz kurulmamıştır. Birkaç saniye sonra tekrar deneyin; düzelmezse sunucu sahibine haber verin.",
     "demo_latency_unmeasured": "ölçülemiyor",
     "try_button": "Örnekle Dene",
     "back_button": "Kategorilere Dön",
@@ -1383,6 +1384,7 @@
       "module_not_loaded": "Bu modül ({module}) henüz yüklenmedi!",
       "quick_setup": "✨ Hızlı Kurulum",
       "save": "💾 Kaydet",
+      "save_hint": "💾 Kaydet ilk anda pasiftir; yukarıdan seçimlerinizi yapınca açılır.",
       "web_dashboard_option_desc": "Gelişmiş ayarlar web panelindedir",
       "web_dashboard_option_label": "Web Dashboard Ayarları",
       "web_dashboard_title": "🌐 Web Dashboard"

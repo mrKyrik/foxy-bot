@@ -332,7 +332,7 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
 
         if not text:
             if ctx.author.guild_permissions.manage_guild:
-                from Commands.administration.setup import SuggestionSetupView
+                from Commands.administration.setup import SuggestionSetupView, with_save_hint
                 embed = standard_embed(
                     title=t("suggestions.setup_title", loc),
                     description=t("suggestions.setup_body", loc),
@@ -340,7 +340,7 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
                     thumbnail_url=thumb,
                     footer=t("suggestions.footer", loc),
                 )
-                return await ctx.send(embed=embed, view=SuggestionSetupView(self.bot, loc=loc))
+                return await ctx.send(embed=with_save_hint(embed, loc), view=SuggestionSetupView(self.bot, loc=loc))
             await ctx.defer(ephemeral=True)
             return await ctx.send(
                 embed=usage_embed(

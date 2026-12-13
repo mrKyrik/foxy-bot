@@ -340,8 +340,13 @@ def build_demo_embed(key: str, bot=None, locale=None) -> discord.Embed | None:
         embed.add_field(name=_t("tour.demo_latency_label", loc), value=f"`{latency_text}`", inline=True)
         # R4FIX3 F4: gecikme olculemiyorsa durum satiri da "Cevrimici" demesin
         # (P2-6 V2 celiskisi); olculen yol aynen korundu.
-        _status_key = "tour.demo_status_online" if latency_text != _t("tour.demo_latency_unmeasured", loc) else "tour.demo_status_unknown"
+        _unmeasured = latency_text == _t("tour.demo_latency_unmeasured", loc)
+        _status_key = "tour.demo_status_unknown" if _unmeasured else "tour.demo_status_online"
         embed.add_field(name=_t("tour.demo_status_label", loc), value=_t(_status_key, loc), inline=True)
+        # E5-B8: olculemeyen durumda "ne yapmaliyim / kime soylemeliyim"
+        # yonlendirmesi; olculen yolda ipucu gosterilmez.
+        if _unmeasured:
+            embed.description = f"{embed.description}\n\n{_t('tour.demo_offline_hint', loc)}"
     embed.set_footer(text=_t("tour.demo_footer", loc))
     return embed
 
