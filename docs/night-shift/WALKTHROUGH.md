@@ -2720,3 +2720,7 @@ VERIFY PASS
 - Rapor: docs/night-shift/ux-sim/persona-p4-report-r2.md (Ingilizce); yalniz SURFACE-en.md (guncel snapshot v2) + PERSONAS.md P4 bolumu + R1 raporu + RUBRIC.md kullanildi; kaynak kod (Commands/, core/, main.py, tests/) okunmadi, kod degisikligi yok. Ilk adim `git merge main` (STATE.md cakismasi iki taraf korunarak cozuldu).
 - Puanlar (RUBRIC): tekrarlar P4-1 Tamamlandi (2), P4-2 Kismi (1), P4-3 Kismi (1), P4-5 Kismi (1), P4-6 Kismi (1) — alt toplam 6/10 (R1 ayni kumede 4/10). Varyasyonlar: P4-2V ticket panel gonderme Kismi (1), P4-7V baskasinin seviyesi Tamamlandi (2) — 3/4. P4-4/P4-7 orijinali yeniden kosulmadi (R1'de Tamamlandi).
 
+## 2026-12-13 UX-P5-R2 persona tur 2 (t_62760909)
+- `git merge main` yapıldı (STATE.md çakışması iki taraf korunarak çözüldü); kaynak kod açılmadı, yalnız SURFACE-tr/PERSONAS P5/R1 raporu/RUBRIC kullanıldı. Fix öncesi yazılmış eski R2 taslağı güncel yüzey (snapshot v2) karşısında geçersiz olduğu için atıldı, rapor güncel yüzeyden yeniden koşuldu: `docs/night-shift/ux-sim/persona-p5-report-r2.md`.
+- Sonuç: ana görevler 6/14 = %43 (R1 ile aynı sayı; P5-1..6 Kısmi, P5-7 Başarısız) + 2 varyasyon (V1 panel, V2 setup) 2/4 Kısmi. Etiket/çelişki düzeltmeleri ve kurulum içi paneller görünür; kalan takılma komuta özel olmayan statik fixture örnek sonuçları (end/list'te başlatma şablonu, xp/voice'ta "en zengin", suggest channel'da paylaşım şablonu), köşeli-parantez zorunluluk belirsizliği ve çekiliş paneli içinin hâlâ görünmemesi. Kod değişikliği yok; yalnız rapor + bu satır. Push yok.
+
