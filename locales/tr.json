@@ -19,7 +19,7 @@
     "command_disabled_body": "Bu komut web panelinden kapatılmıştır.",
     "command_disabled_server": "Bu komut bu sunucuda tamamen devre dışı bırakılmıştır.",
     "permission_denied_title": "❌ Yetki Reddedildi",
-    "permission_denied_body": "Bu komutu kullanmak için gerekli role sahip değilsiniz.",
+    "permission_denied_body": "Bu komutu kullanmak için gerekli role sahip değilsin. Sende olması gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.",
     "permission_required": "❌ Bu komutu kullanmak için yetkiniz yok.",
     "missing_permissions": "❌ Bu komutu kullanabilmek için şu yetkilere sahip olmalısınız: **{perms}**",
     "member_not_found_title": "❌ Üye bulunamadı",
@@ -542,29 +542,29 @@
     }
   },
   "help": {
-    "title": "{emoji} Interactive Help Center {emoji}",
-    "welcome_body": "Welcome! Use the selection box menu below to seamlessly flip through available toolsets and modules.\n\n**Quick Navigation:**\nSkip this menu entirely at any time using explicitly: `{prefix}help [command]`",
-    "select_placeholder": "Select a category to view commands...",
-    "category_option_description": "{count} commands in {category}.",
-    "prev": "⬅️ Prev",
-    "next": "➡️ Next",
-    "page": "Page {current}/{total}",
+    "title": "{emoji} Etkileşimli Yardım Merkezi {emoji}",
+    "welcome_body": "Hoş geldin! Kullanılabilir araç setlerini ve modülleri aşağıdaki seçim menüsünden rahatça gezebilirsin.\n\n**Hızlı Gezinme:**\nBu menüyü istediğin zaman tamamen atlayabilirsin: `{prefix}help [command]`",
+    "select_placeholder": "Komutları görmek için bir kategori seç...",
+    "category_option_description": "{category} kategorisinde {count} komut.",
+    "prev": "⬅️ Önceki",
+    "next": "➡️ Sonraki",
+    "page": "Sayfa {current}/{total}",
     "invite_button": "Sunucuna Ekle",
-    "only_owner_can_interact": "Only {mention} can interact with this help menu.",
-    "category_commands_description": "**{category} commands.**\n\n**Command List:**",
+    "only_owner_can_interact": "Bu yardım menüsüyle yalnızca {mention} etkileşime geçebilir.",
+    "category_commands_description": "**{category} komutları.**\n\n**Komut Listesi:**",
     "no_commands_in_category": "Bu kategoride komut bulunmuyor.",
-    "footer_hint": "Use f.help [command] for precise argument rules.",
-    "no_summary": "No summary description provided.",
-    "no_description": "No description.",
-    "no_category_description": "*No category description specified.*",
-    "owner_only_category": "❌ Only authorized administrators/owners can view this category.",
-    "group_signature": "Base Group Signature",
-    "available_subcommands": "Available Subcommands",
-    "shortcut_aliases": "Shortcut Aliases",
-    "group_no_description": "No comprehensive description provided.",
-    "group_footer": "Type f.help <command> [subcommand] for detailed parameter instructions.",
-    "syntax_format": "Syntax Format",
-    "command_footer": "Parameters Notation: <required_argument> | [optional_argument]",
+    "footer_hint": "Kesin argüman kuralları için f.help [command] kullan.",
+    "no_summary": "Özet açıklama belirtilmemiş.",
+    "no_description": "Açıklama yok.",
+    "no_category_description": "*Kategori açıklaması belirtilmemiş.*",
+    "owner_only_category": "❌ Bu kategoriyi yalnızca yetkili yöneticiler/sahipler görüntüleyebilir.",
+    "group_signature": "Grup Temel İmzası",
+    "available_subcommands": "Kullanılabilir Alt Komutlar",
+    "shortcut_aliases": "Kısayol Takma Adları",
+    "group_no_description": "Kapsamlı bir açıklama belirtilmemiş.",
+    "group_footer": "Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.",
+    "syntax_format": "Sözdizimi Biçimi",
+    "command_footer": "Parametre Gösterimi: <required_argument> | [optional_argument]",
     "category_general": "Genel",
     "category_genel_araclar": "Genel Araçlar",
     "category_yonetim_ayarlar": "Yönetim ve Ayarlar",
@@ -615,7 +615,7 @@
     "category_genel_intro": "Botun durumu ve kendi profilin hakkında güvenli bilgiler.",
     "category_eglence_intro": "Soru sor, fal baktır, meme gör — hepsi eğlencelik.",
     "category_ekonomi_intro": "Sanal para kazan, bakiyeni gör. Gerçek para değil.",
-    "category_seviye_intro": "Konuşarak XP kazan, liderlik tablosunda yüksel.",
+    "category_seviye_intro": "Konuşarak XP kazan, liderlik tablosunda yüksel. XP, sohbet ettikçe biriken puandır; seviye atlamak için XP toplarsın.",
     "category_bilet_intro": "Yardım almak için destek bileti açabilirsin.",
     "category_moderasyon_intro": "Yalnızca yetkili üyeler kullanır; yetkin yoksa bot sana 'yetkin yok' der, korkma.",
     "demo_note_genel": "Bu örnek yalnızca sana botun gecikmesini gösterir; kimseye bir şey göndermez.",
@@ -751,7 +751,7 @@
       "help": "Envanterinizi gösterir."
     },
     "leaderboard": {
-      "help": "Sunucunun en zengin üyelerini listeler."
+      "help": "XP ve ses süresi liderlik tablolarını gösterir: /leaderboard xp veya /leaderboard voice"
     },
     "market": {
       "help": "Ekonomi mağazasındaki eşyaları listeler."
@@ -904,7 +904,7 @@
       "help": "Forum kanallarını oluşturur ve yönetir"
     },
     "suggest": {
-      "help": "Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları"
+      "help": "Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar."
     },
     "db": {
       "help": "Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir."
@@ -1225,15 +1225,15 @@
       "web_desc": "Çekiliş yöneticisi rolleri (Giveaway Manager) ve çekilişe katılması yasaklanan rolleri (Blacklist) Web Dashboard üzerinden ayarlayabilirsiniz."
     },
     "language": {
-      "active_line_set": "**Aktif dil / Active language:** {name} (`{code}`)",
-      "active_line_unset": "**Aktif dil / Active language:** Ayarlanmamış — zincir İngilizceye düşer / Not set — the chain falls back to English",
-      "body": "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.\nPick the server default language. Members without a preference will see this language; those with a preference keep their own.",
+      "active_line_set": "**Aktif dil:** {name} (`{code}`)",
+      "active_line_unset": "**Aktif dil:** Ayarlanmamış — zincir İngilizceye düşer",
+      "body": "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.",
       "invalid_value": "Geçerli bir dil seçin.",
       "opt_en_desc": "Sunucu varsayılanı: English",
       "opt_tr_desc": "Sunucu varsayılanı: Türkçe",
-      "placeholder": "🌐 Sunucu dilini seç / Pick the server language",
-      "reset_note": "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.\nNote: factory reset does not delete the server language; it is stored in its own table. Members can pick their own language with `/language`.",
-      "title": "🌐 Dil / Language"
+      "placeholder": "🌐 Sunucu dilini seç",
+      "reset_note": "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.",
+      "title": "🌐 Dil"
     },
     "level": {
       "blocked_channels_label": "**🚫 Yasaklı Kanallar:**\n",
@@ -1360,8 +1360,8 @@
       "opt_forum_label": "Forum Sistemleri",
       "opt_giveaway_desc": "Çekiliş yöneticisi ayarları",
       "opt_giveaway_label": "Çekiliş Sistemi",
-      "opt_language_desc": "Sunucu varsayılan dili / Server default language",
-      "opt_language_label": "Dil / Language",
+      "opt_language_desc": "Sunucu varsayılan dili",
+      "opt_language_label": "Dil",
       "opt_level_desc": "XP ve rol ödül sistemi",
       "opt_level_label": "Seviye Sistemi",
       "opt_log_desc": "Log kanalları ve şalter ayarları",
@@ -2797,7 +2797,7 @@
     "remove_usage": "{prefix}ticket remove <@üye>",
     "removed_description": "{member} artık bu bilet kanalını göremeyecek.",
     "removed_title": "✅ Üye Biletten Çıkarıldı",
-    "setup_description": "**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\nKategori, yetkili rolleri ve log kanalı **Web Dashboard** üzerinden yapılandırılır.",
+    "setup_description": "**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\nKategori, yetkili rolleri ve log kanalını aşağıdaki panelden veya **Web Dashboard** üzerinden yapılandırabilirsiniz.",
     "setup_title": "🎫 Ticket Sistemi Kurulumu",
     "transcript_attachment": "[Attachment: {filename}]",
     "transcript_doc_title": "Transcript: {channel}",
@@ -3055,7 +3055,7 @@
     "panel_body_cmd": "Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın. Komut veya süre biçimi yazmanız gerekmez.",
     "panel_title_cmd": "🎉 Çekiliş Başlat",
     "param_duration": "Çekiliş süresi (örn. 30s, 15m, 2h, 1d)",
-    "param_message_id_end": "Bitirilecek çekiliş mesajının ID'si (yazarken aktif çekilişler gelir)",
+    "param_message_id_end": "Zorunlu. Mesaj ID başlatma onayından veya /giveaway list'ten alınır (yazarken öneriler görünür)",
     "param_message_id_reroll": "Yeniden çekilecek çekiliş mesajının ID'si (yazarken geçmiş çekilişler gelir)",
     "param_prize": "Verilecek ödül",
     "param_winners": "Kaç kazanan seçilecek (varsayılan 1)",

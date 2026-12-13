@@ -156,7 +156,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 
 **Command List:**
 - `f.[inventory|inv]`: Shows your inventory.
-- `f.leaderboard`: Lists the richest members of the server.
+- `f.leaderboard`: Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice
 - `f.level`: Open the setup panel for admins; the member rank panel for regular members.
 - `f.[market|shop|store]`: Lists the items in the economy shop.
 - `f.[pay|give]`: Sends money to another member.
@@ -273,7 +273,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.banner`: Shows a user's profile banner image.
 - `f.[giveaway|gway|cekilis]`: Starts and manages giveaways.
 - `f.[giveawaypanel|cekilispanel]`: Opens the giveaway start panel.
-- `f.[oneripanel|suggestpanel]`: Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar
+- `f.[oneripanel|suggestpanel]`: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
 *Use f.help [command] for precise argument rules.*
 #### General Tools — Page 2
 **🎉 General Tools 🎉**
@@ -282,7 +282,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **Command List:**
 - `f.owners`: Lists the bot owners.
 - `f.ping`: Measures the bot's response latency.
-- `f.[suggest|oneri]`: Suggestion system: panel, channel setup and suggestion review commands
+- `f.[suggest|oneri]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
 - `f.[tur|yardim-panel|rehber|baslangic]`: Opens the button help tour for new members.
 - `f.[userinfo|ui|whois]`: Shows detailed information about a user.
 *Use f.help [command] for precise argument rules.*
@@ -407,7 +407,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **⭐ Growth & Economy ⭐**
 *No category description specified.*
 - `f.[carpanpanel|multiplierpanel|carpan_panel]`: Opens the XP multiplier removal panel (Select instead of typing a role).
-- `f.leaderboard`: Lists the richest members of the server.
+- `f.leaderboard`: Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice
 - `f.level`: Open the setup panel for admins; the member rank panel for regular members.
 - `f.rank`: Shows a member's level card.
 
@@ -502,8 +502,8 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 
 **💡 General Tools 💡**
 *No category description specified.*
-- `f.[oneripanel|suggestpanel]`: Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar
-- `f.[suggest|oneri]`: Suggestion system: panel, channel setup and suggestion review commands
+- `f.[oneripanel|suggestpanel]`: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
+- `f.[suggest|oneri]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
 
 **🎫 Destek ve İletişim 🎫**
 *No category description specified.*
@@ -530,13 +530,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 
 #### `f.ban`
 **🔨 BAN 🔨**
-Ban group entry point.
-
-Slash: pick a sub-command (`/ban ban|unban|softban`). Legacy
-prefix: bare `f.ban <@member> [reason]` keeps working by
-delegating to the ban leaf with the same parameters.
-
-**Usage:** `{prefix}ban <@member> [reason]` • `/ban ban user:@member reason:reason`
+Permanently ban a member from the server
 - Base Group Signature: ```json
 f.ban```
 - Available Subcommands: `ban ban` - Permanently ban a member from the server
@@ -547,12 +541,7 @@ f.ban```
 
 #### `f.category-permissions`
 **🛡️ CATEGORY-PERMISSIONS 🛡️**
-Category permission management entry point: list the sub-commands.
-
-**Usage:** `{prefix}category-permissions sync <kategori>` •
-`{prefix}category-permissions set-role <kategori> <@rol> ac|kapat`
-TR alias: `f.kategori-izinleri senkronize <kategori>` •
-`f.kategori-izinleri rol-ayarla <kategori> <@rol> ac`
+Syncs a category's permission overwrites to its channels / sets a role's visibility.
 - Base Group Signature: ```json
 f.[category-permissions|kategori-izinleri]```
 - Available Subcommands: `category-permissions set-role` - Applies a role's visibility overwrite to the category and all channels under it.
@@ -563,7 +552,7 @@ f.[category-permissions|kategori-izinleri]```
 
 #### `f.db`
 **⚙️ DB ⚙️**
-Database log system panel. Shows the record switch states for the web dashboard.
+Shows the database & dashboard log switches.
 - Base Group Signature: ```json
 f.db```
 - Available Subcommands: `db app` - No description.
@@ -580,7 +569,7 @@ f.db```
 
 #### `f.earn`
 **💰 EARN 💰**
-Earns coins with small jobs and gathering.
+Commands to earn coins with small jobs and gathering.
 - Base Group Signature: ```json
 f.earn```
 - Available Subcommands: `earn beg` - Earns a small amount of money by begging.
@@ -606,12 +595,10 @@ f.farm```
 #### `f.form`
 **📝 FORM 📝**
 Opens the form system setup panel.
-
-**Usage:** `{prefix}form` • `/form`
 - Base Group Signature: ```json
 f.[form|basvuru|app]```
 - Available Subcommands: `form mesaj` - Posts the form trigger message to the channel.
-`form olustur` - Creates a new text channel in the server
+`form olustur` - Creates a new custom form (log, role application, or confession form).
 `form sil` - Permanently deletes the given text channel
 
 - Shortcut Aliases: `basvuru` `app`
@@ -619,9 +606,7 @@ f.[form|basvuru|app]```
 
 #### `f.forum`
 **⚙️ FORUM ⚙️**
-Opens the forum system setup menu.
-
-**Usage:** `{prefix}forum` • `/forum`
+Creates and manages forum channels
 - Base Group Signature: ```json
 f.forum```
 - Available Subcommands: `forum create` - Creates a new forum channel.
@@ -632,7 +617,7 @@ f.forum```
 
 #### `f.gamble`
 **💰 GAMBLE 💰**
-Betting games: slots, roulette, blackjack and more.
+Plays heads-or-tails with a bet.
 - Base Group Signature: ```json
 f.gamble```
 - Available Subcommands: `gamble blackjack` - Plays blackjack.
@@ -646,9 +631,7 @@ f.gamble```
 
 #### `f.giveaway`
 **🎉 GIVEAWAY 🎉**
-Opens the giveaway system setup menu.
-
-**Usage:** `{prefix}giveaway` • `/giveaway`
+Starts and manages giveaways.
 - Base Group Signature: ```json
 f.[giveaway|gway|cekilis]```
 - Available Subcommands: `giveaway end` - Ends an active giveaway early.
@@ -671,9 +654,7 @@ f.[inventory|inv]```
 
 #### `f.kanal`
 **🔨 KANAL 🔨**
-Channel group entry point: list sub-commands.
-
-**Usage:** `{prefix}kanal <olustur|sil|nuke|slowmode>` • `/kanal slowmode seconds:10`
+Manages channel commands (create, delete, nuke, slowmode)
 - Base Group Signature: ```json
 f.kanal```
 - Available Subcommands: `kanal nuke` - Resets a channel by cloning it and deleting the old one
@@ -685,12 +666,10 @@ f.kanal```
 
 #### `f.kayit`
 **🔨 KAYIT 🔨**
-Records group entry point: list sub-commands.
-
-**Usage:** `{prefix}kayit <liste|uyarilar|uyari-sil>` • `/kayit liste limit:10`
+Manages record commands (list, warnings, delete-warning)
 - Base Group Signature: ```json
 f.kayit```
-- Available Subcommands: `kayit liste` - Lists the server's moderation action history
+- Available Subcommands: `kayit liste` - Lists the server's moderation action history.
 `kayit uyari-sil` - Deletes a single warning record from the system
 `kayit uyarilar` - Lists a member's warning records
 
@@ -698,9 +677,7 @@ f.kayit```
 
 #### `f.leaderboard`
 **⭐ LEADERBOARD ⭐**
-Show usage for the leaderboard subcommands.
-
-**Usage:** `{prefix}leaderboard xp` • `{prefix}leaderboard voice` • `/leaderboard xp` • `/leaderboard voice`
+Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice
 - Base Group Signature: ```json
 f.leaderboard```
 - Available Subcommands: `leaderboard voice` - Show the voice-time leaderboard.
@@ -711,8 +688,6 @@ f.leaderboard```
 #### `f.level`
 **⭐ LEVEL ⭐**
 Open the setup panel for admins; the member rank panel for regular members.
-
-**Usage:** `{prefix}level` • `/level`
 - Base Group Signature: ```json
 f.level```
 - Available Subcommands: `level add` - Manually adds XP to a member.
@@ -724,7 +699,7 @@ f.level```
 `level multiplier_list` - Lists the defined XP multipliers.
 `level multiplier_remove` - Removes a role's XP multiplier.
 `level rank_bg` - Creates a temporary link to change your rank background on the web.
-`level rank_color` - Changes your rank theme color. E.g.: #FF0000
+`level rank_color` - Changes your rank theme color.
 `level remove` - Manually removes XP from a member.
 `level reward_add` - Defines a role reward for a level.
 `level reward_list` - Lists the defined level role rewards.
@@ -735,7 +710,7 @@ f.level```
 
 #### `f.log`
 **⚙️ LOG ⚙️**
-Safely performs the log operation. Usage: `f.log`
+Opens the log system setup panel.
 - Base Group Signature: ```json
 f.log```
 - Available Subcommands: `log app` - No description.
@@ -743,7 +718,7 @@ f.log```
 `log mod` - No description.
 `log role` - No description.
 `log server` - No description.
-`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
+`log set` - Sets the channel for a log type.
 `log text` - No description.
 `log ticket` - No description.
 `log voice` - No description.
@@ -753,7 +728,7 @@ f.log```
 
 #### `f.market`
 **💰 MARKET 💰**
-Lists items in the economy shop.
+Lists the items in the economy shop.
 - Base Group Signature: ```json
 f.[market|shop|store]```
 - Available Subcommands: `market buy` - Buys an item from the shop.
@@ -781,9 +756,7 @@ f.[market|shop|store]```
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
-Prefix (EN) panel-permission group; legacy `f.panel-yetki ...` kept as alias.
-
-**Usage:** `{prefix}panel-permission add|remove|list ...`
+Manages web panel access permissions (prefix).
 - Base Group Signature: ```json
 f.[panel-permission|panel-yetki]```
 - Available Subcommands: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
@@ -795,7 +768,7 @@ f.[panel-permission|panel-yetki]```
 
 #### `f.perk`
 **💰 PERK 💰**
-Manages purchased economy perks.
+Manages your purchased economy perks.
 - Base Group Signature: ```json
 f.perk```
 - Available Subcommands: `perk color` - Changes the color of your top role.
@@ -812,17 +785,14 @@ f.[rage|ragebait|rb]```
 - Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
+`rage set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.ses`
 **🔨 SES 🔨**
-Voice group entry point: list sub-commands.
-
-**Usage:** `{prefix}ses <mute|unmute|deafen|undeafen|disconnect|move>`
-• `/ses mute user:@member reason:reason`
+Manages voice channel commands (mute, deafen, move, etc.)
 - Base Group Signature: ```json
 f.ses```
 - Available Subcommands: `ses deafen` - Deafens a member in a voice channel
@@ -836,9 +806,7 @@ f.ses```
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
-Open the server setup and management panel.
-
-**Usage:** `{prefix}setup` • `/setup`
+Opens the server setup and management panel.
 - Base Group Signature: ```json
 f.setup```
 - Available Subcommands: `setup sync-roles` - Syncs member roles with the database.
@@ -858,9 +826,7 @@ f.social```
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
-Submits a suggestion to the server (prefix) or opens the setup panel.
-
-**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`
+Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
 - Base Group Signature: ```json
 f.[suggest|oneri]```
 - Available Subcommands: `suggest approve` - Approves a suggestion.
@@ -888,13 +854,7 @@ f.[ticket|bilet]```
 
 #### `f.timeout`
 **🔨 TIMEOUT 🔨**
-Timeout group entry point.
-
-Slash: pick a sub-command (`/timeout timeout|untimeout`). Legacy
-prefix: bare `f.timeout <@member> [minutes] [reason]` keeps
-working by delegating to the timeout leaf.
-
-**Usage:** `{prefix}timeout <@member> [minutes] [reason]` • `/timeout timeout user:@member minutes:10 reason:reason`
+Times a member out for the given duration
 - Base Group Signature: ```json
 f.timeout```
 - Available Subcommands: `timeout timeout` - Times a member out for the given duration
@@ -904,7 +864,7 @@ f.timeout```
 
 #### `f.wallet`
 **💰 WALLET 💰**
-Shows wallet and bank balance.
+Shows your wallet and bank balance.
 - Base Group Signature: ```json
 f.[wallet|balance|bal]```
 - Available Subcommands: `wallet cooldowns` - Shows your economy cooldowns.
@@ -918,15 +878,12 @@ f.[wallet|balance|bal]```
 
 #### `f.yetki`
 **🛡️ YETKI 🛡️**
-Permission group entry point: list the sub-commands.
-
-**Usage:** `{prefix}permission add <komut> <@rol>` • `/yetki rol-ekle komut_adi:<komut> rol:<rol>`
-Legacy Turkish prefix names (`f.yetki ekle ...`) stay as aliases.
+Manages command and panel permissions.
 - Base Group Signature: ```json
 f.[yetki|permission]```
 - Available Subcommands: `yetki komut-ac` - Re-enables a disabled command server-wide.
 `yetki komut-kapat` - Disables a command server-wide.
-`yetki liste` - Lists the server's moderation action history
+`yetki liste` - Lists this server's custom command permissions.
 `yetki panel-ekle` - Grants web panel access to a role or member.
 `yetki panel-liste` - Lists people and roles with web panel access.
 `yetki panel-sil` - Removes a role or member's web panel access.
@@ -976,6 +933,7 @@ Safe information about the bot's status and your own profile.
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
+- ➡️ Next
 - ↩️ Categories
 ### Try-it demo step: 🔧
 **▶️ Try Example: 🔧 General**
@@ -999,6 +957,7 @@ Ask questions, get fortunes, see memes — all for fun.
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
+- ➡️ Next
 - ↩️ Categories
 ### Try-it demo step: 🎮
 **▶️ Try Example: 🎮 Fun**
@@ -1018,6 +977,7 @@ Earn virtual money, see your balance. Not real money.
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
+- ➡️ Next
 - ↩️ Categories
 ### Try-it demo step: 💰
 **▶️ Try Example: 💰 Economy**
@@ -1029,13 +989,14 @@ The balance query only shows information; it spends no money.
 *This preview is only visible to you • Kumiho Tour*
 ### Category step: 📈
 **📈 Leveling Commands📈**
-Earn XP by talking, climb the leaderboard.
+Earn XP by talking and climb the leaderboard. XP is points you collect as you chat; gather XP to level up.
 - `/rank`: Your own level card and XP status.
-- `/leaderboard`: The server's XP leaderboard.
+- `/leaderboard xp`: The server's XP leaderboard.
 - `/level`: Button rank panel; edit your own card.
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
+- ➡️ Next
 - ↩️ Categories
 ### Try-it demo step: 📈
 **▶️ Try Example: 📈 Leveling**
@@ -1053,6 +1014,7 @@ You can open a support ticket to get help.
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
+- ➡️ Next
 - ↩️ Categories
 ### Try-it demo step: 🎫
 **▶️ Try Example: 🎫 Tickets**
@@ -1072,6 +1034,7 @@ Only authorized members use this; if you don't have permission the bot will say 
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
+- 🎉 Finish Tour
 - ↩️ Categories
 ### Try-it demo step: 🛡️
 **▶️ Try Example: 🛡️ Moderation**
@@ -1101,9 +1064,7 @@ f.8ball```
 
 #### `f.about`
 **🔧 about 🔧**
-Get information about the bot.
-
-**Usage:** `{prefix}about`
+Shows the bot's version, latency and system usage info.
 - Syntax Format: ```
 f.[about|botinfo|stats]```
 - Shortcut Aliases: `botinfo` `stats`
@@ -1194,9 +1155,7 @@ f.[about|botinfo|stats]```
 
 #### `f.avatar`
 **🔧 avatar 🔧**
-View a user's avatar.
-
-**Usage:** `{prefix}avatar [@user]`
+Shows a user's avatar.
 - Syntax Format: ```
 f.[avatar|pfp|profile picture]```
 - Shortcut Aliases: `pfp` `profile picture`
@@ -1207,13 +1166,7 @@ f.[avatar|pfp|profile picture]```
 
 #### `f.ban`
 **🔨 BAN 🔨**
-Ban group entry point.
-
-Slash: pick a sub-command (`/ban ban|unban|softban`). Legacy
-prefix: bare `f.ban <@member> [reason]` keeps working by
-delegating to the ban leaf with the same parameters.
-
-**Usage:** `{prefix}ban <@member> [reason]` • `/ban ban user:@member reason:reason`
+Permanently ban a member from the server
 - Base Group Signature: ```json
 f.ban```
 - Available Subcommands: `ban ban` - Permanently ban a member from the server
@@ -1228,10 +1181,7 @@ f.ban```
 
 #### `f.ban ban`
 **🔨 ban 🔨**
-Ban a member from the server.
-
-**Usage:** `{prefix}ban ban <@member> [reason]` • `/ban ban user:@member reason:reason`
-Legacy prefix `f.ban <@member> [reason]` also works (group callback delegates here).
+Permanently ban a member from the server
 - Syntax Format: ```
 f.ban```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -1242,10 +1192,7 @@ f.ban```
 
 #### `f.ban softban`
 **🔨 softban 🔨**
-Ban a member, delete their recent messages, then instantly unban.
-
-**Usage:** `{prefix}ban softban <@member> [days] [reason]` • `/ban softban user:@member days:7 reason:reason`
-Legacy prefix `f.softban` kept via prefix-only shim below.
+Bans a member, deletes their recent messages, then instantly unbans
 - Syntax Format: ```
 f.softban```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -1256,10 +1203,7 @@ f.softban```
 
 #### `f.ban unban`
 **🔨 unban 🔨**
-Remove a member's ban.
-
-**Usage:** `{prefix}ban unban <user_id> [reason]` • `/ban unban user_id:123456789 reason:reason`
-Legacy prefix `f.unban` kept via prefix-only shim below.
+Removes a banned user's server ban
 - Syntax Format: ```
 f.unban```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -1270,9 +1214,7 @@ f.unban```
 
 #### `f.banner`
 **🔧 banner 🔧**
-View a user's banner.
-
-**Usage:** `{prefix}banner [@user]`
+Shows a user's profile banner image.
 - Syntax Format: ```
 f.banner```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -1318,9 +1260,7 @@ f.boop```
 
 #### `f.botban`
 **⚙️ botban ⚙️**
-Ban a user from using the bot (legacy prefix path).
-
-**Usage:** `{prefix}botban <@user/ID/username>` • `/owner ban target:<user> system:bot action:ban`
+Bans a user from using the bot (legacy prefix path).
 - Syntax Format: ```
 f.[botban|banbot]```
 - Shortcut Aliases: `banbot`
@@ -1331,9 +1271,7 @@ f.[botban|banbot]```
 
 #### `f.botunban`
 **⚙️ botunban ⚙️**
-Remove a user's bot ban (legacy prefix path).
-
-**Usage:** `{prefix}botunban <@user/ID/username>` • `/owner ban target:<user> system:bot action:unban`
+Removes a user's bot ban (legacy prefix path).
 - Syntax Format: ```
 f.[botunban|unbanbot]```
 - Shortcut Aliases: `unbanbot`
@@ -1371,12 +1309,7 @@ f.[cat|meow]```
 
 #### `f.category-permissions`
 **🛡️ CATEGORY-PERMISSIONS 🛡️**
-Category permission management entry point: list the sub-commands.
-
-**Usage:** `{prefix}category-permissions sync <kategori>` •
-`{prefix}category-permissions set-role <kategori> <@rol> ac|kapat`
-TR alias: `f.kategori-izinleri senkronize <kategori>` •
-`f.kategori-izinleri rol-ayarla <kategori> <@rol> ac`
+Syncs a category's permission overwrites to its channels / sets a role's visibility.
 - Base Group Signature: ```json
 f.[category-permissions|kategori-izinleri]```
 - Available Subcommands: `category-permissions set-role` - Applies a role's visibility overwrite to the category and all channels under it.
@@ -1391,11 +1324,7 @@ f.[category-permissions|kategori-izinleri]```
 
 #### `f.category-permissions set-role`
 **🛡️ set-role 🛡️**
-Set a role's view_channel overwrite on a category and all its channels.
-
-**Usage:** `{prefix}category-permissions set-role <kategori> <@rol> ac|kapat` •
-`/category-permissions set-role kategori:<kategori> rol:<rol> gorunum:ac`
-TR alias: `f.kategori-izinleri rol-ayarla <kategori> <@rol> kapat`.
+Applies a role's visibility overwrite to the category and all channels under it.
 - Syntax Format: ```
 f.[set-role|rol-ayarla|set_role]```
 - Shortcut Aliases: `rol-ayarla` `set_role`
@@ -1407,12 +1336,7 @@ f.[set-role|rol-ayarla|set_role]```
 
 #### `f.category-permissions sync`
 **🛡️ sync 🛡️**
-Copy a category's permission overwrites to all channels under it.
-
-**Usage:** `{prefix}category-permissions sync <kategori>` •
-`/category-permissions sync kategori:<kategori>`
-TR alias: `f.kategori-izinleri senkronize <kategori>`. Nothing changes
-until the ephemeral confirmation is approved.
+Syncs slash commands to this server.
 - Syntax Format: ```
 f.[sync|senkronize|senkron]```
 - Shortcut Aliases: `senkronize` `senkron`
@@ -1462,7 +1386,7 @@ f.[coinflip|cf]```
 
 #### `f.command-disable`
 **🛡️ command-disable 🛡️**
-Prefix (EN) alias for `/yetki komut-kapat`; legacy `f.komut-kapat` kept.
+Disables a command server-wide. (prefix)
 - Syntax Format: ```
 f.[command-disable|komut-kapat]```
 - Shortcut Aliases: `komut-kapat`
@@ -1473,7 +1397,7 @@ f.[command-disable|komut-kapat]```
 
 #### `f.command-enable`
 **🛡️ command-enable 🛡️**
-Prefix (EN) alias for `/yetki komut-ac`; legacy `f.komut-ac` kept.
+Re-enables a disabled command server-wide. (prefix)
 - Syntax Format: ```
 f.[command-enable|komut-ac]```
 - Shortcut Aliases: `komut-ac`
@@ -1541,7 +1465,7 @@ f.dance```
 
 #### `f.db`
 **⚙️ DB ⚙️**
-Database log system panel. Shows the record switch states for the web dashboard.
+Shows the database & dashboard log switches.
 - Base Group Signature: ```json
 f.db```
 - Available Subcommands: `db app` - No description.
@@ -1880,7 +1804,7 @@ f.switch```
 
 #### `f.db warn`
 **⚙️ WARN ⚙️**
-No comprehensive description provided.
+Warns a member and records it in the database
 - Base Group Signature: ```json
 f.warn```
 - Available Subcommands: `warn add` - No description.
@@ -1913,7 +1837,7 @@ f.remove```
 
 #### `f.dblog`
 **⚙️ dblog ⚙️**
-Lists recent db_event_logs records. Usage: `{prefix}dblog <type> [@user] [limit]`
+Lists recent db_event_logs records.
 - Syntax Format: ```
 f.dblog```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -1947,7 +1871,7 @@ f.[dog|woof]```
 
 #### `f.earn`
 **💰 EARN 💰**
-Earns coins with small jobs and gathering.
+Commands to earn coins with small jobs and gathering.
 - Base Group Signature: ```json
 f.earn```
 - Available Subcommands: `earn beg` - Earns a small amount of money by begging.
@@ -1964,7 +1888,7 @@ f.earn```
 
 #### `f.earn beg`
 **💰 beg 💰**
-Earns a small amount by begging.
+Earns a small amount of money by begging.
 - Syntax Format: ```
 f.beg```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -1975,7 +1899,7 @@ f.beg```
 
 #### `f.earn crime`
 **💰 crime 💰**
-Commits a risky crime to earn money.
+Earns money by committing a high-risk crime.
 - Syntax Format: ```
 f.crime```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -1986,7 +1910,7 @@ f.crime```
 
 #### `f.earn fish`
 **💰 fish 💰**
-Goes fishing and adds the catch to inventory.
+Catches fish and adds them to your inventory.
 - Syntax Format: ```
 f.fish```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -1997,7 +1921,7 @@ f.fish```
 
 #### `f.earn hunt`
 **💰 hunt 💰**
-Hunts and adds game to inventory.
+Hunts and adds game to your inventory.
 - Syntax Format: ```
 f.hunt```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2008,7 +1932,7 @@ f.hunt```
 
 #### `f.earn mine`
 **💰 mine 💰**
-Mines and adds ore to inventory.
+Mines and adds ore to your inventory.
 - Syntax Format: ```
 f.mine```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2019,9 +1943,7 @@ f.mine```
 
 #### `f.ecoban`
 **⚙️ ecoban ⚙️**
-Ban a user from the economy system (legacy prefix path).
-
-**Usage:** `{prefix}ecoban <@user/ID/username>` • `/owner ban target:<user> system:eco action:ban`
+Bans a user from the economy system (legacy prefix path).
 - Syntax Format: ```
 f.[ecoban|economyban]```
 - Shortcut Aliases: `economyban`
@@ -2033,8 +1955,6 @@ f.[ecoban|economyban]```
 #### `f.econpanel`
 **💰 econpanel 💰**
 Opens the button economy panel (buy/sell items).
-
-Prefix-only: no new hybrid node is added because of the 100 global slash limit.
 - Syntax Format: ```
 f.[econpanel|marketpanel|pazar]```
 - Shortcut Aliases: `marketpanel` `pazar`
@@ -2045,9 +1965,7 @@ f.[econpanel|marketpanel|pazar]```
 
 #### `f.ecounban`
 **⚙️ ecounban ⚙️**
-Remove a user's economy ban (legacy prefix path).
-
-**Usage:** `{prefix}ecounban <@user/ID/username>` • `/owner ban target:<user> system:eco action:unban`
+Removes a user's economy ban (legacy prefix path).
 - Syntax Format: ```
 f.[ecounban|economyunban]```
 - Shortcut Aliases: `economyunban`
@@ -2139,12 +2057,10 @@ f.water```
 #### `f.form`
 **📝 FORM 📝**
 Opens the form system setup panel.
-
-**Usage:** `{prefix}form` • `/form`
 - Base Group Signature: ```json
 f.[form|basvuru|app]```
 - Available Subcommands: `form mesaj` - Posts the form trigger message to the channel.
-`form olustur` - Creates a new text channel in the server
+`form olustur` - Creates a new custom form (log, role application, or confession form).
 `form sil` - Permanently deletes the given text channel
 
 - Shortcut Aliases: `basvuru` `app`
@@ -2170,9 +2086,7 @@ f.[mesaj|send_message]```
 
 #### `f.form olustur`
 **📝 olustur 📝**
-Creates a new custom form.
-
-**Usage:** `/form olustur form_id:<id> baslik:<title> form_turu:<type> soru_1:<question>` • `{prefix}form olustur` • `{prefix}form_create`
+Creates a new custom form (log, role application, or confession form).
 - Syntax Format: ```
 f.[olustur|create]```
 - Shortcut Aliases: `create`
@@ -2184,9 +2098,7 @@ f.[olustur|create]```
 
 #### `f.form sil`
 **📝 sil 📝**
-Deletes a form from the database.
-
-**Usage:** `/form sil form_id:<id>` • `{prefix}form sil <id>` • `{prefix}form_delete <id>`
+Permanently deletes the given text channel
 - Syntax Format: ```
 f.[sil|delete]```
 - Shortcut Aliases: `delete`
@@ -2250,9 +2162,7 @@ f.[formpanel|form_panel]```
 
 #### `f.forum`
 **⚙️ FORUM ⚙️**
-Opens the forum system setup menu.
-
-**Usage:** `{prefix}forum` • `/forum`
+Creates and manages forum channels
 - Base Group Signature: ```json
 f.forum```
 - Available Subcommands: `forum create` - Creates a new forum channel.
@@ -2369,8 +2279,6 @@ f.[forumpanel|forum_panel|forumpaneli]```
 #### `f.funpanel`
 **🎮 funpanel 🎮**
 Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
-
-Prefix-only: no new hybrid node is added because of the 100 global slash limit.
 - Syntax Format: ```
 f.[funpanel|eglencepanel]```
 - Shortcut Aliases: `eglencepanel`
@@ -2381,7 +2289,7 @@ f.[funpanel|eglencepanel]```
 
 #### `f.gamble`
 **💰 GAMBLE 💰**
-Betting games: slots, roulette, blackjack and more.
+Plays heads-or-tails with a bet.
 - Base Group Signature: ```json
 f.gamble```
 - Available Subcommands: `gamble blackjack` - Plays blackjack.
@@ -2468,9 +2376,7 @@ f.slots```
 
 #### `f.giveaway`
 **🎉 GIVEAWAY 🎉**
-Opens the giveaway system setup menu.
-
-**Usage:** `{prefix}giveaway` • `/giveaway`
+Starts and manages giveaways.
 - Base Group Signature: ```json
 f.[giveaway|gway|cekilis]```
 - Available Subcommands: `giveaway end` - Ends an active giveaway early.
@@ -2488,12 +2394,10 @@ f.[giveaway|gway|cekilis]```
 #### `f.giveaway end`
 **🎉 end 🎉**
 Ends an active giveaway early.
-
-**Usage:** `{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`
 - Syntax Format: ```
 f.end```
 *Parameters Notation: <required_argument> | [optional_argument]*
-- Slash usage: `/giveaway end [message_id]`
+- Slash usage: `/giveaway end <message_id>`
 - **Example result (static fixture):**
   - **🎉 Giveaway**
   - - Giveaway started; react to enter.
@@ -2501,8 +2405,6 @@ f.end```
 #### `f.giveaway list`
 **🎉 list 🎉**
 Lists the active giveaways on this server.
-
-**Usage:** `{prefix}giveaway list` • `/giveaway list`
 - Syntax Format: ```
 f.list```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2514,8 +2416,6 @@ f.list```
 #### `f.giveaway reroll`
 **🎉 reroll 🎉**
 Picks a new winner for a finished giveaway.
-
-**Usage:** `{prefix}giveaway reroll <message_id>` • `/giveaway reroll message_id:<id>`
 - Syntax Format: ```
 f.reroll```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2527,8 +2427,6 @@ f.reroll```
 #### `f.giveaway start`
 **🎉 start 🎉**
 Starts a giveaway in the current channel.
-
-**Usage:** `{prefix}giveaway start <duration> <prize>` • `/giveaway start duration:<10m> prize:<Prize>`
 - Syntax Format: ```
 f.start```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2539,9 +2437,7 @@ f.start```
 
 #### `f.giveawaypanel`
 **🎉 giveawaypanel 🎉**
-Opens the giveaway start panel (button -> form -> confirm).
-
-**Usage:** `{prefix}giveawaypanel`
+Opens the giveaway start panel.
 - Syntax Format: ```
 f.[giveawaypanel|cekilispanel]```
 - Shortcut Aliases: `cekilispanel`
@@ -2552,9 +2448,7 @@ f.[giveawaypanel|cekilispanel]```
 
 #### `f.givemoney`
 **⚙️ givemoney ⚙️**
-Add economy balance to a user (legacy prefix path).
-
-**Usage:** `{prefix}givemoney <@user/ID/username> <amount>` • `/owner eco-give target:<user> amount:<amount>`
+Adds economy balance to a user (legacy prefix path).
 - Syntax Format: ```
 f.[givemoney|ecogive|mint]```
 - Shortcut Aliases: `ecogive` `mint`
@@ -2565,7 +2459,7 @@ f.[givemoney|ecogive|mint]```
 
 #### `f.help`
 **📜 help 📜**
-Open the interactive MyHelp panel (slash) or the same panel (prefix).
+Opens the help panel.
 - Syntax Format: ```
 f.[help|h]```
 - Shortcut Aliases: `h`
@@ -2675,9 +2569,7 @@ f.joke```
 
 #### `f.kanal`
 **🔨 KANAL 🔨**
-Channel group entry point: list sub-commands.
-
-**Usage:** `{prefix}kanal <olustur|sil|nuke|slowmode>` • `/kanal slowmode seconds:10`
+Manages channel commands (create, delete, nuke, slowmode)
 - Base Group Signature: ```json
 f.kanal```
 - Available Subcommands: `kanal nuke` - Resets a channel by cloning it and deleting the old one
@@ -2693,10 +2585,7 @@ f.kanal```
 
 #### `f.kanal nuke`
 **🔨 nuke 🔨**
-Reset a channel (clone + delete the old channel).
-
-**Usage:** `{prefix}kanal nuke [#channel]` • `/kanal nuke channel:#channel`
-Legacy prefix `f.nuke` kept via prefix-only shim below.
+Resets a channel by cloning it and deleting the old one
 - Syntax Format: ```
 f.nuke```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2707,10 +2596,7 @@ f.nuke```
 
 #### `f.kanal olustur`
 **🔨 olustur 🔨**
-Create a new text channel in the server.
-
-**Usage:** `{prefix}kanal olustur <channel-name>` • `/kanal olustur channel_name:announcements`
-Legacy prefix `f.create_channel` kept via prefix-only shim below.
+Creates a new text channel in the server
 - Syntax Format: ```
 f.[olustur|create_channel]```
 - Shortcut Aliases: `create_channel`
@@ -2722,10 +2608,7 @@ f.[olustur|create_channel]```
 
 #### `f.kanal sil`
 **🔨 sil 🔨**
-Delete a text channel.
-
-**Usage:** `{prefix}kanal sil <#channel>` • `/kanal sil channel:#channel`
-Legacy prefix `f.delete_channel` kept via prefix-only shim below.
+Permanently deletes the given text channel
 - Syntax Format: ```
 f.[sil|delete_channel]```
 - Shortcut Aliases: `delete_channel`
@@ -2737,10 +2620,7 @@ f.[sil|delete_channel]```
 
 #### `f.kanal slowmode`
 **🔨 slowmode 🔨**
-Set the channel slowmode delay.
-
-**Usage:** `{prefix}kanal slowmode <seconds/off> [#channel]` • `/kanal slowmode seconds:10 channel:#channel`
-Legacy prefix `f.slowmode` kept via prefix-only shim below.
+Sets the channel slowmode delay
 - Syntax Format: ```
 f.[slowmode|yavasmod|slow]```
 - Shortcut Aliases: `yavasmod` `slow`
@@ -2752,12 +2632,10 @@ f.[slowmode|yavasmod|slow]```
 
 #### `f.kayit`
 **🔨 KAYIT 🔨**
-Records group entry point: list sub-commands.
-
-**Usage:** `{prefix}kayit <liste|uyarilar|uyari-sil>` • `/kayit liste limit:10`
+Manages record commands (list, warnings, delete-warning)
 - Base Group Signature: ```json
 f.kayit```
-- Available Subcommands: `kayit liste` - Lists the server's moderation action history
+- Available Subcommands: `kayit liste` - Lists the server's moderation action history.
 `kayit uyari-sil` - Deletes a single warning record from the system
 `kayit uyarilar` - Lists a member's warning records
 
@@ -2769,10 +2647,7 @@ f.kayit```
 
 #### `f.kayit liste`
 **🔨 liste 🔨**
-Show the server's moderation action history.
-
-**Usage:** `{prefix}kayit liste [@member] [limit]` • `/kayit liste user:@member limit:10`
-Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below.
+Lists the server's moderation action history.
 - Syntax Format: ```
 f.[liste|modlogs|history|modlog]```
 - Shortcut Aliases: `modlogs` `history` `modlog`
@@ -2784,10 +2659,7 @@ f.[liste|modlogs|history|modlog]```
 
 #### `f.kayit uyari-sil`
 **🔨 uyari-sil 🔨**
-Delete a warning record.
-
-**Usage:** `{prefix}kayit uyari-sil <warn_id>` • `/kayit uyari-sil warn_id:12`
-Legacy prefix `f.clearwarn` kept via prefix-only shim below.
+Deletes a single warning record from the system
 - Syntax Format: ```
 f.[uyari-sil|clearwarn]```
 - Shortcut Aliases: `clearwarn`
@@ -2799,10 +2671,7 @@ f.[uyari-sil|clearwarn]```
 
 #### `f.kayit uyarilar`
 **🔨 uyarilar 🔨**
-List a member's warnings.
-
-**Usage:** `{prefix}kayit uyarilar [@member]` • `/kayit uyarilar user:@member`
-Legacy prefix `f.warns` kept via prefix-only shim below.
+Lists a member's warning records
 - Syntax Format: ```
 f.[uyarilar|warns|warnlist]```
 - Shortcut Aliases: `warns` `warnlist`
@@ -2814,9 +2683,7 @@ f.[uyarilar|warns|warnlist]```
 
 #### `f.kick`
 **🔨 kick 🔨**
-Kick a user from the server.
-
-**Usage:** `{prefix}kick <@member> [reason]` • `/kick user:@member reason:reason`
+Kick a member from the server
 - Syntax Format: ```
 f.kick```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2860,9 +2727,7 @@ f.laugh```
 
 #### `f.leaderboard`
 **⭐ LEADERBOARD ⭐**
-Show usage for the leaderboard subcommands.
-
-**Usage:** `{prefix}leaderboard xp` • `{prefix}leaderboard voice` • `/leaderboard xp` • `/leaderboard voice`
+Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice
 - Base Group Signature: ```json
 f.leaderboard```
 - Available Subcommands: `leaderboard voice` - Show the voice-time leaderboard.
@@ -2903,8 +2768,6 @@ f.xp```
 #### `f.level`
 **⭐ LEVEL ⭐**
 Open the setup panel for admins; the member rank panel for regular members.
-
-**Usage:** `{prefix}level` • `/level`
 - Base Group Signature: ```json
 f.level```
 - Available Subcommands: `level add` - Manually adds XP to a member.
@@ -2916,7 +2779,7 @@ f.level```
 `level multiplier_list` - Lists the defined XP multipliers.
 `level multiplier_remove` - Removes a role's XP multiplier.
 `level rank_bg` - Creates a temporary link to change your rank background on the web.
-`level rank_color` - Changes your rank theme color. E.g.: #FF0000
+`level rank_color` - Changes your rank theme color.
 `level remove` - Manually removes XP from a member.
 `level reward_add` - Defines a role reward for a level.
 `level reward_list` - Lists the defined level role rewards.
@@ -2945,8 +2808,6 @@ f.add```
 #### `f.level channel_remove`
 **⭐ channel_remove ⭐**
 Disable the level-up announcement channel.
-
-**Usage:** `{prefix}level channel_remove` • `/level channel_remove`
 - Syntax Format: ```
 f.channel_remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2958,8 +2819,6 @@ f.channel_remove```
 #### `f.level channel_set`
 **⭐ channel_set ⭐**
 Set the level-up announcement channel.
-
-**Usage:** `{prefix}level channel_set <#kanal>` • `/level channel_set kanal:<#kanal>`
 - Syntax Format: ```
 f.channel_set```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2971,8 +2830,6 @@ f.channel_set```
 #### `f.level ignore_add`
 **⭐ ignore_add ⭐**
 Exempts a channel from XP gain.
-
-**Usage:** `{prefix}level ignore_add [<#kanal>]` • `/level ignore_add [kanal:<#kanal>]`
 - Syntax Format: ```
 f.[ignore_add|ignore]```
 - Shortcut Aliases: `ignore`
@@ -2985,8 +2842,6 @@ f.[ignore_add|ignore]```
 #### `f.level ignore_remove`
 **⭐ ignore_remove ⭐**
 Removes a channel's XP exemption.
-
-**Usage:** `{prefix}level ignore_remove [<#kanal>]` • `/level ignore_remove [kanal:<#kanal>]`
 - Syntax Format: ```
 f.[ignore_remove|unignore]```
 - Shortcut Aliases: `unignore`
@@ -2999,8 +2854,6 @@ f.[ignore_remove|unignore]```
 #### `f.level multiplier_add`
 **⭐ multiplier_add ⭐**
 Adds an XP multiplier to a role.
-
-**Usage:** `{prefix}level multiplier_add <@rol> <çarpan>` • `/level multiplier_add rol:<@rol> çarpan:<çarpan>`
 - Syntax Format: ```
 f.multiplier_add```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3012,8 +2865,6 @@ f.multiplier_add```
 #### `f.level multiplier_list`
 **⭐ multiplier_list ⭐**
 Lists the defined XP multipliers.
-
-**Usage:** `{prefix}level multiplier_list` • `/level multiplier_list`
 - Syntax Format: ```
 f.multiplier_list```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3025,8 +2876,6 @@ f.multiplier_list```
 #### `f.level multiplier_remove`
 **⭐ multiplier_remove ⭐**
 Removes a role's XP multiplier.
-
-**Usage:** `{prefix}level multiplier_remove <@rol>` • `/level multiplier_remove rol:<@rol>`
 - Syntax Format: ```
 f.multiplier_remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3038,8 +2887,6 @@ f.multiplier_remove```
 #### `f.level rank_bg`
 **⭐ rank_bg ⭐**
 Creates a temporary link to change your rank background on the web.
-
-**Usage:** `{prefix}level rank_bg` • `/level rank_bg`
 - Syntax Format: ```
 f.rank_bg```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3050,9 +2897,7 @@ f.rank_bg```
 
 #### `f.level rank_color`
 **⭐ rank_color ⭐**
-Changes your rank theme color. E.g.: #FF0000
-
-**Usage:** `{prefix}level rank_color <hex_kodu>` • `/level rank_color hex_code:<hex_kodu>`
+Changes your rank theme color.
 - Syntax Format: ```
 f.rank_color```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3077,8 +2922,6 @@ f.remove```
 #### `f.level reward_add`
 **⭐ reward_add ⭐**
 Defines a role reward for a level.
-
-**Usage:** `{prefix}level reward_add <seviye> <@rol>` • `/level reward_add seviye:<seviye> rol:<@rol>`
 - Syntax Format: ```
 f.[reward_add|add_reward|reward]```
 - Shortcut Aliases: `add_reward` `reward`
@@ -3091,8 +2934,6 @@ f.[reward_add|add_reward|reward]```
 #### `f.level reward_list`
 **⭐ reward_list ⭐**
 Lists the defined level role rewards.
-
-**Usage:** `{prefix}level reward_list` • `/level reward_list`
 - Syntax Format: ```
 f.[reward_list|rewards]```
 - Shortcut Aliases: `rewards`
@@ -3105,8 +2946,6 @@ f.[reward_list|rewards]```
 #### `f.level reward_remove`
 **⭐ reward_remove ⭐**
 Removes a level's role reward.
-
-**Usage:** `{prefix}level reward_remove <seviye>` • `/level reward_remove seviye:<seviye>`
 - Syntax Format: ```
 f.[reward_remove|remove_reward]```
 - Shortcut Aliases: `remove_reward`
@@ -3119,8 +2958,6 @@ f.[reward_remove|remove_reward]```
 #### `f.level xp_rate_set`
 **⭐ xp_rate_set ⭐**
 Set the per-message XP range for the server.
-
-**Usage:** `{prefix}level xp_rate_set <min> <max>` • `/level xp_rate_set min_xp:<min> max_xp:<max>`
 - Syntax Format: ```
 f.xp_rate_set```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3143,7 +2980,7 @@ f.lick```
 
 #### `f.log`
 **⚙️ LOG ⚙️**
-Safely performs the log operation. Usage: `f.log`
+Opens the log system setup panel.
 - Base Group Signature: ```json
 f.log```
 - Available Subcommands: `log app` - No description.
@@ -3151,7 +2988,7 @@ f.log```
 `log mod` - No description.
 `log role` - No description.
 `log server` - No description.
-`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
+`log set` - Sets the channel for a log type.
 `log text` - No description.
 `log ticket` - No description.
 `log voice` - No description.
@@ -3373,7 +3210,7 @@ f.update```
 
 #### `f.log set`
 **⚙️ set ⚙️**
-Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
+Sets the channel for a log type.
 - Syntax Format: ```
 f.set```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3493,7 +3330,7 @@ f.switch```
 
 #### `f.log warn`
 **⚙️ WARN ⚙️**
-No comprehensive description provided.
+Warns a member and records it in the database
 - Base Group Signature: ```json
 f.warn```
 - Available Subcommands: `warn add` - No description.
@@ -3537,7 +3374,7 @@ f.love```
 
 #### `f.market`
 **💰 MARKET 💰**
-Lists items in the economy shop.
+Lists the items in the economy shop.
 - Base Group Signature: ```json
 f.[market|shop|store]```
 - Available Subcommands: `market buy` - Buys an item from the shop.
@@ -3563,7 +3400,7 @@ f.buy```
 
 #### `f.market sell`
 **💰 sell 💰**
-Sells an item from inventory.
+Sells an item from your inventory.
 - Syntax Format: ```
 f.sell```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3610,9 +3447,7 @@ f.[modlogs|history|modlog]```
 
 #### `f.modpanel`
 **🔨 modpanel 🔨**
-Opens the moderator control panel.
-
-**Usage:** `{prefix}modpanel` • `/modpanel`
+Opens the button moderator control panel
 - Syntax Format: ```
 f.[modpanel|mod_panel]```
 - Shortcut Aliases: `mod_panel`
@@ -3669,7 +3504,7 @@ f.[modpanel|mod_panel]```
 
 #### `f.nuke`
 **🔨 nuke 🔨**
-Legacy prefix alias for `/kanal nuke` (same leaf body).
+Resets a channel by cloning it and deleting the old one
 - Syntax Format: ```
 f.nuke```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3679,7 +3514,7 @@ f.nuke```
 
 #### `f.oneripanel`
 **💡 oneripanel 💡**
-Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar
+Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
 - Syntax Format: ```
 f.[oneripanel|suggestpanel]```
 - Shortcut Aliases: `suggestpanel`
@@ -3754,9 +3589,7 @@ f.[oneripanel|suggestpanel]```
 
 #### `f.owners`
 **🔧 owners 🔧**
-List the bot owners.
-
-**Usage:** `{prefix}owners`
+Lists the bot owners.
 - Syntax Format: ```
 f.owners```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3766,9 +3599,7 @@ f.owners```
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
-Prefix (EN) panel-permission group; legacy `f.panel-yetki ...` kept as alias.
-
-**Usage:** `{prefix}panel-permission add|remove|list ...`
+Manages web panel access permissions (prefix).
 - Base Group Signature: ```json
 f.[panel-permission|panel-yetki]```
 - Available Subcommands: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
@@ -3840,7 +3671,7 @@ f.[pay|give]```
 
 #### `f.perk`
 **💰 PERK 💰**
-Manages purchased economy perks.
+Manages your purchased economy perks.
 - Base Group Signature: ```json
 f.perk```
 - Available Subcommands: `perk color` - Changes the color of your top role.
@@ -3880,9 +3711,7 @@ f.title```
 
 #### `f.ping`
 **🔧 ping 🔧**
-Check the bot's latency.
-
-**Usage:** `{prefix}ping`
+Measures the bot's response latency.
 - Syntax Format: ```
 f.ping```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3917,9 +3746,7 @@ f.punch```
 
 #### `f.purge`
 **🔨 purge 🔨**
-Bulk-deletes messages in the channel.
-
-**Usage:** `{prefix}purge [amount]` • `/purge amount:25`
+Bulk-deletes the given number of messages from the channel
 - Syntax Format: ```
 f.purge```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3937,7 +3764,7 @@ f.[rage|ragebait|rb]```
 - Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
+`rage set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -3984,7 +3811,7 @@ f.remove```
 
 #### `f.rage set`
 **🎮 set 🎮**
-Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
+Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 - Syntax Format: ```
 f.set```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -3996,8 +3823,6 @@ f.set```
 #### `f.rank`
 **⭐ rank ⭐**
 Shows a member's level card.
-
-**Usage:** `{prefix}rank [@üye]` • `/rank [@üye]`
 - Syntax Format: ```
 f.rank```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4023,10 +3848,6 @@ f.[roll|dice]```
 #### `f.room-setup`
 **🎙️ room-setup 🎙️**
 Set up the private voice room system.
-
-Quick setup creates the category and hub channel; an existing voice channel can be configured too.
-
-**Usage:** `{prefix}room-setup` • `/oda-kurulum`
 - Syntax Format: ```
 f.[room-setup|oda|oda-kurulum]```
 - Shortcut Aliases: `oda` `oda-kurulum`
@@ -4063,10 +3884,7 @@ f.say```
 
 #### `f.ses`
 **🔨 SES 🔨**
-Voice group entry point: list sub-commands.
-
-**Usage:** `{prefix}ses <mute|unmute|deafen|undeafen|disconnect|move>`
-• `/ses mute user:@member reason:reason`
+Manages voice channel commands (mute, deafen, move, etc.)
 - Base Group Signature: ```json
 f.ses```
 - Available Subcommands: `ses deafen` - Deafens a member in a voice channel
@@ -4084,10 +3902,7 @@ f.ses```
 
 #### `f.ses deafen`
 **🔨 deafen 🔨**
-Deafen a member in a voice channel.
-
-**Usage:** `{prefix}ses deafen <@member> [reason]` • `/ses deafen user:@member reason:reason`
-Legacy prefix `f.vdeafen` kept via prefix-only shim below.
+Deafens a member in a voice channel
 - Syntax Format: ```
 f.[deafen|vdeafen]```
 - Shortcut Aliases: `vdeafen`
@@ -4099,10 +3914,7 @@ f.[deafen|vdeafen]```
 
 #### `f.ses disconnect`
 **🔨 disconnect 🔨**
-Disconnect a member from their voice channel.
-
-**Usage:** `{prefix}ses disconnect <@member> [reason]` • `/ses disconnect user:@member reason:reason`
-Legacy prefix `f.vdisconnect` kept via prefix-only shim below.
+Disconnects a member from their voice channel
 - Syntax Format: ```
 f.[disconnect|vdisconnect]```
 - Shortcut Aliases: `vdisconnect`
@@ -4114,10 +3926,7 @@ f.[disconnect|vdisconnect]```
 
 #### `f.ses move`
 **🔨 move 🔨**
-Move a member to another voice channel.
-
-**Usage:** `{prefix}ses move <@member> <#voice-channel> [reason]` • `/ses move user:@member channel:voice reason:reason`
-Legacy prefix `f.vmove` kept via prefix-only shim below.
+Moves a member to another voice channel
 - Syntax Format: ```
 f.[move|vmove]```
 - Shortcut Aliases: `vmove`
@@ -4129,10 +3938,7 @@ f.[move|vmove]```
 
 #### `f.ses mute`
 **🔨 mute 🔨**
-Mute a member in a voice channel.
-
-**Usage:** `{prefix}ses mute <@member> [reason]` • `/ses mute user:@member reason:reason`
-Legacy prefix `f.vmute` kept via prefix-only shim below.
+Mutes a member in a voice channel
 - Syntax Format: ```
 f.[mute|vmute]```
 - Shortcut Aliases: `vmute`
@@ -4144,10 +3950,7 @@ f.[mute|vmute]```
 
 #### `f.ses undeafen`
 **🔨 undeafen 🔨**
-Undeafen a member in a voice channel.
-
-**Usage:** `{prefix}ses undeafen <@member> [reason]` • `/ses undeafen user:@member reason:reason`
-Legacy prefix `f.vundeafen` kept via prefix-only shim below.
+Removes a member's voice deafen
 - Syntax Format: ```
 f.[undeafen|vundeafen]```
 - Shortcut Aliases: `vundeafen`
@@ -4159,10 +3962,7 @@ f.[undeafen|vundeafen]```
 
 #### `f.ses unmute`
 **🔨 unmute 🔨**
-Unmute a member in a voice channel.
-
-**Usage:** `{prefix}ses unmute <@member> [reason]` • `/ses unmute user:@member reason:reason`
-Legacy prefix `f.vunmute` kept via prefix-only shim below.
+Removes a member's voice mute
 - Syntax Format: ```
 f.[unmute|vunmute]```
 - Shortcut Aliases: `vunmute`
@@ -4174,9 +3974,7 @@ f.[unmute|vunmute]```
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
-Open the server setup and management panel.
-
-**Usage:** `{prefix}setup` • `/setup`
+Opens the server setup and management panel.
 - Base Group Signature: ```json
 f.setup```
 - Available Subcommands: `setup sync-roles` - Syncs member roles with the database.
@@ -4189,10 +3987,7 @@ f.setup```
 
 #### `f.setup sync-roles`
 **⚙️ sync-roles ⚙️**
-Sync member roles with the database.
-
-**Usage:** `{prefix}setup sync-roles` • `/setup sync-roles`
-Legacy prefix `f.sync_roles` also works (prefix-only shim in Commands/role_sync.py).
+Syncs member roles with the database.
 - Syntax Format: ```
 f.sync-roles```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4215,7 +4010,7 @@ f.slap```
 
 #### `f.slowmode`
 **🔨 slowmode 🔨**
-Legacy prefix alias for `/kanal slowmode` (same leaf body).
+Sets the channel slowmode delay
 - Syntax Format: ```
 f.[slowmode|yavasmod|slow]```
 - Shortcut Aliases: `yavasmod` `slow`
@@ -4275,7 +4070,7 @@ f.[rob|steal]```
 
 #### `f.softban`
 **🔨 softban 🔨**
-Legacy prefix alias for `/ban softban` (same leaf body).
+Bans a member, deletes their recent messages, then instantly unbans
 - Syntax Format: ```
 f.softban```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4285,9 +4080,7 @@ f.softban```
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
-Submits a suggestion to the server (prefix) or opens the setup panel.
-
-**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`
+Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
 - Base Group Signature: ```json
 f.[suggest|oneri]```
 - Available Subcommands: `suggest approve` - Approves a suggestion.
@@ -4306,8 +4099,6 @@ f.[suggest|oneri]```
 #### `f.suggest approve`
 **💡 approve 💡**
 Approves a suggestion.
-
-**Usage:** `{prefix}suggest approve <id> [reason]` • `/suggest approve suggestion_id:<id> reason:<note>`
 - Syntax Format: ```
 f.approve```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4319,8 +4110,6 @@ f.approve```
 #### `f.suggest channel`
 **💡 channel 💡**
 Sets the server's suggestion channel.
-
-**Usage:** `{prefix}suggest channel <#kanal>` • `/suggest channel channel:#kanal`
 - Syntax Format: ```
 f.channel```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4332,8 +4121,6 @@ f.channel```
 #### `f.suggest consider`
 **💡 consider 💡**
 Takes a suggestion under consideration.
-
-**Usage:** `{prefix}suggest consider <id> [reason]` • `/suggest consider suggestion_id:<id> reason:<note>`
 - Syntax Format: ```
 f.consider```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4345,8 +4132,6 @@ f.consider```
 #### `f.suggest deny`
 **💡 deny 💡**
 Rejects a suggestion.
-
-**Usage:** `{prefix}suggest deny <id> [reason]` • `/suggest deny suggestion_id:<id> reason:<note>`
 - Syntax Format: ```
 f.deny```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4358,8 +4143,6 @@ f.deny```
 #### `f.suggest send`
 **💡 send 💡**
 Submits a new suggestion to the server.
-
-**Usage:** `/suggest send metin:<your suggestion>` • `{prefix}suggest <your suggestion>` • `{prefix}suggest gonder <your suggestion>`
 - Syntax Format: ```
 f.[send|gonder]```
 - Shortcut Aliases: `gonder`
@@ -4372,8 +4155,6 @@ f.[send|gonder]```
 #### `f.sync`
 **⚙️ sync ⚙️**
 Syncs slash commands to this server.
-
-**Usage:** `{prefix}sync` • `/sync`
 - Syntax Format: ```
 f.sync```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4384,9 +4165,7 @@ f.sync```
 
 #### `f.sync_roles`
 **⚙️ sync_roles ⚙️**
-Sync member roles with the database (legacy prefix path).
-
-**Usage:** `{prefix}sync_roles` • `/setup sync-roles`
+Syncs user roles with the database (legacy prefix path).
 - Syntax Format: ```
 f.[sync_roles|rol_senkronize|rolesync]```
 - Shortcut Aliases: `rol_senkronize` `rolesync`
@@ -4397,9 +4176,7 @@ f.[sync_roles|rol_senkronize|rolesync]```
 
 #### `f.takemoney`
 **⚙️ takemoney ⚙️**
-Remove economy balance from a user (legacy prefix path).
-
-**Usage:** `{prefix}takemoney <@user/ID/username> <amount>` • `/owner eco-take target:<user> amount:<amount>`
+Removes economy balance from a user (legacy prefix path).
 - Syntax Format: ```
 f.[takemoney|ecotake]```
 - Shortcut Aliases: `ecotake`
@@ -4454,9 +4231,7 @@ f.remove```
 
 #### `f.ticket setup`
 **🎫 setup 🎫**
-Sends the support panel to the current channel.
-
-**Usage:** `{prefix}ticket setup` • `/ticket setup`
+Opens the server setup and management panel.
 - Syntax Format: ```
 f.setup```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4479,13 +4254,7 @@ f.tickle```
 
 #### `f.timeout`
 **🔨 TIMEOUT 🔨**
-Timeout group entry point.
-
-Slash: pick a sub-command (`/timeout timeout|untimeout`). Legacy
-prefix: bare `f.timeout <@member> [minutes] [reason]` keeps
-working by delegating to the timeout leaf.
-
-**Usage:** `{prefix}timeout <@member> [minutes] [reason]` • `/timeout timeout user:@member minutes:10 reason:reason`
+Times a member out for the given duration
 - Base Group Signature: ```json
 f.timeout```
 - Available Subcommands: `timeout timeout` - Times a member out for the given duration
@@ -4499,10 +4268,7 @@ f.timeout```
 
 #### `f.timeout timeout`
 **🔨 timeout 🔨**
-Timeout a member for the given duration.
-
-**Usage:** `{prefix}timeout timeout <@member> <minutes> [reason]` • `/timeout timeout user:@member minutes:10 reason:reason`
-Legacy prefix `f.timeout <@member> [minutes] [reason]` also works (group callback).
+Times a member out for the given duration
 - Syntax Format: ```
 f.timeout```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4513,10 +4279,7 @@ f.timeout```
 
 #### `f.timeout untimeout`
 **🔨 untimeout 🔨**
-Remove a member's timeout.
-
-**Usage:** `{prefix}timeout untimeout <@member> [reason]` • `/timeout untimeout user:@member reason:reason`
-Legacy prefix `f.untimeout` kept via prefix-only shim below.
+Removes a member's timeout
 - Syntax Format: ```
 f.untimeout```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4540,12 +4303,7 @@ f.trivia```
 
 #### `f.tur`
 **🧭 tur 🧭**
-Button help tour for new members: pick a category, try an example.
-
-**Usage:** `{prefix}tur` • `/tur`
-
-Responses are visible only to you; a wrong button breaks nothing.
-For the full list use `{prefix}help` or `/help`.
+Opens the button help tour for new members.
 - Syntax Format: ```
 f.[tur|yardim-panel|rehber|baslangic]```
 - Shortcut Aliases: `yardim-panel` `rehber` `baslangic`
@@ -4557,7 +4315,7 @@ f.[tur|yardim-panel|rehber|baslangic]```
 
 #### `f.unban`
 **🔨 unban 🔨**
-Legacy prefix alias for `/ban unban` (same leaf body).
+Removes a banned user's server ban
 - Syntax Format: ```
 f.unban```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4567,7 +4325,7 @@ f.unban```
 
 #### `f.untimeout`
 **🔨 untimeout 🔨**
-Legacy prefix alias for `/timeout untimeout` (same leaf body).
+Removes a member's timeout
 - Syntax Format: ```
 f.untimeout```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4577,9 +4335,7 @@ f.untimeout```
 
 #### `f.userinfo`
 **🔧 userinfo 🔧**
-View detailed information about a user.
-
-**Usage:** `{prefix}userinfo [@user]`
+Shows detailed information about a user.
 - Syntax Format: ```
 f.[userinfo|ui|whois]```
 - Shortcut Aliases: `ui` `whois`
@@ -4651,7 +4407,7 @@ f.vunmute```
 
 #### `f.wallet`
 **💰 WALLET 💰**
-Shows wallet and bank balance.
+Shows your wallet and bank balance.
 - Base Group Signature: ```json
 f.[wallet|balance|bal]```
 - Available Subcommands: `wallet cooldowns` - Shows your economy cooldowns.
@@ -4681,7 +4437,7 @@ f.[cooldowns|cd]```
 
 #### `f.wallet deposit`
 **💰 deposit 💰**
-Deposits money from wallet to bank.
+Deposits money from your wallet to your bank.
 - Syntax Format: ```
 f.[deposit|dep]```
 - Shortcut Aliases: `dep`
@@ -4717,7 +4473,7 @@ f.[profile|prof]```
 
 #### `f.wallet withdraw`
 **💰 withdraw 💰**
-Withdraws money from bank to wallet.
+Withdraws money from your bank to your wallet.
 - Syntax Format: ```
 f.[withdraw|with]```
 - Shortcut Aliases: `with`
@@ -4729,9 +4485,7 @@ f.[withdraw|with]```
 
 #### `f.warn`
 **🔨 warn 🔨**
-Warn a user and record it in the database.
-
-**Usage:** `{prefix}warn <@member> [reason]` • `/warn user:@member reason:reason`
+Warns a member and records it in the database
 - Syntax Format: ```
 f.warn```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4803,15 +4557,12 @@ f.yeet```
 
 #### `f.yetki`
 **🛡️ YETKI 🛡️**
-Permission group entry point: list the sub-commands.
-
-**Usage:** `{prefix}permission add <komut> <@rol>` • `/yetki rol-ekle komut_adi:<komut> rol:<rol>`
-Legacy Turkish prefix names (`f.yetki ekle ...`) stay as aliases.
+Manages command and panel permissions.
 - Base Group Signature: ```json
 f.[yetki|permission]```
 - Available Subcommands: `yetki komut-ac` - Re-enables a disabled command server-wide.
 `yetki komut-kapat` - Disables a command server-wide.
-`yetki liste` - Lists the server's moderation action history
+`yetki liste` - Lists this server's custom command permissions.
 `yetki panel-ekle` - Grants web panel access to a role or member.
 `yetki panel-liste` - Lists people and roles with web panel access.
 `yetki panel-sil` - Removes a role or member's web panel access.
@@ -4827,10 +4578,7 @@ f.[yetki|permission]```
 
 #### `f.yetki komut-ac`
 **🛡️ komut-ac 🛡️**
-Re-enable a command server-wide.
-
-**Usage:** `{prefix}command-enable <komut>` • `/yetki komut-ac komut_adi:<komut>`
-Legacy prefix `f.komut-ac` kept as alias (top-level shim below).
+Re-enables a disabled command server-wide.
 - Syntax Format: ```
 f.[komut-ac|command-enable]```
 - Shortcut Aliases: `command-enable`
@@ -4842,10 +4590,7 @@ f.[komut-ac|command-enable]```
 
 #### `f.yetki komut-kapat`
 **🛡️ komut-kapat 🛡️**
-Disable a command server-wide.
-
-**Usage:** `{prefix}command-disable <komut>` • `/yetki komut-kapat komut_adi:<komut>`
-Legacy prefix `f.komut-kapat` kept as alias (top-level shim below).
+Disables a command server-wide.
 - Syntax Format: ```
 f.[komut-kapat|command-disable]```
 - Shortcut Aliases: `command-disable`
@@ -4857,10 +4602,7 @@ f.[komut-kapat|command-disable]```
 
 #### `f.yetki liste`
 **🛡️ liste 🛡️**
-List this server's custom command permissions.
-
-**Usage:** `{prefix}permission list` • `/yetki liste`
-Legacy prefix `f.yetki listele` kept as alias.
+Lists this server's custom command permissions.
 - Syntax Format: ```
 f.[liste|list|listele]```
 - Shortcut Aliases: `list` `listele`
@@ -4872,9 +4614,7 @@ f.[liste|list|listele]```
 
 #### `f.yetki panel-ekle`
 **🛡️ panel-ekle 🛡️**
-Grant a role/member web-panel access.
-
-**Usage:** `{prefix}panel-permission add <hedef> <read|write>` • `/yetki panel-ekle hedef:<hedef> seviye:<seviye>`
+Grants web panel access to a role or member.
 - Syntax Format: ```
 f.panel-ekle```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4885,9 +4625,7 @@ f.panel-ekle```
 
 #### `f.yetki panel-liste`
 **🛡️ panel-liste 🛡️**
-List web-panel permission holders.
-
-**Usage:** `{prefix}panel-permission list` • `/yetki panel-liste`
+Lists people and roles with web panel access.
 - Syntax Format: ```
 f.panel-liste```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4898,9 +4636,7 @@ f.panel-liste```
 
 #### `f.yetki panel-sil`
 **🛡️ panel-sil 🛡️**
-Remove a role/member's web-panel access.
-
-**Usage:** `{prefix}panel-permission remove <hedef>` • `/yetki panel-sil hedef:<hedef>`
+Removes a role or member's web panel access.
 - Syntax Format: ```
 f.panel-sil```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -4911,10 +4647,7 @@ f.panel-sil```
 
 #### `f.yetki rol-ekle`
 **🛡️ rol-ekle 🛡️**
-Grant a role permission to use a command.
-
-**Usage:** `{prefix}permission add <komut> <@rol>` • `/yetki rol-ekle komut_adi:<komut> rol:<rol>`
-Legacy prefix `f.yetki ekle ...` kept as alias.
+Grants a role permission to use a command.
 - Syntax Format: ```
 f.[rol-ekle|add|ekle]```
 - Shortcut Aliases: `add` `ekle`
@@ -4926,10 +4659,7 @@ f.[rol-ekle|add|ekle]```
 
 #### `f.yetki rol-kaldir`
 **🛡️ rol-kaldir 🛡️**
-Remove a role's permission for a command.
-
-**Usage:** `{prefix}permission remove <komut> <@rol>` • `/yetki rol-kaldir komut_adi:<komut> rol:<rol>`
-Legacy prefix `f.yetki kaldir ...` kept as alias.
+Removes a role's permission for a command.
 - Syntax Format: ```
 f.[rol-kaldir|remove|kaldir]```
 - Shortcut Aliases: `remove` `kaldir`
@@ -5052,8 +4782,8 @@ f.[rol-kaldir|remove|kaldir]```
 ### Moderation panel entry
 **🛡️ Moderator Control Panel**
 Please choose the action you want from the buttons below. Destructive actions go through a confirmation step.
-- Member Actions: Kick • Ban • Softban • Mute/Unmute • Unban
-- Channel Actions: Purge • Nuke • Lock/Unlock • Slowmode
+- Member Actions: Kick • Ban • Softban • Mute/Unmute • Unban • Warn
+- Channel Actions: Purge • Nuke • Lock / Unlock • Slowmode
 *Kumiho • /modpanel*
 **Controls:**
 - 👢 Kick
@@ -5065,6 +4795,7 @@ Please choose the action you want from the buttons below. Destructive actions go
 - ☢️ Nuke
 - 🔒 Lock / Unlock
 - ⏳ Slowmode
+- ⚠️ Warn
 
 #### Moderation panel inner flows (member select, forms, confirmation)
 **kick**
@@ -5095,6 +4826,19 @@ Please choose the action you want from the buttons below. Destructive actions go
 ### Server setup main menu
 **⚙️ Kumiho System Setup Menu**
 Please select the system you want to configure from the menu below.
+
+📊 System Status
+
+- Log System: ⬜ Not installed
+- Ticket System: ⬜ Not installed
+- Private Voice Rooms: ⬜ Not installed
+- Level System: ⬜ Not installed
+- Application System: ⬜ Not installed
+- Suggestion System: ⬜ Not installed
+- AutoMod: ⬜ Not installed
+- Forum Systems: ⬜ Not installed
+- Giveaway System: ⬜ Not installed
+- Language: ✅ Installed
 **Controls:**
 - 🛠️ Select a System...
   - 📝 Log System — Log channels and toggle settings
@@ -5106,7 +4850,8 @@ Please select the system you want to configure from the menu below.
   - 🛡️ AutoMod — Profanity, spam and link filters
   - 💬 Forum Systems — Server forum setup
   - 🎉 Giveaway System — Giveaway manager settings
-  - 🌐 Dil / Language — Sunucu varsayılan dili / Server default language
+  - 🌐 Language — Server default language
+  - 👋 Welcome — New member welcome text and channel
 
 #### Setup sub-views
 **📝 Log System**
@@ -5203,20 +4948,32 @@ Set up the giveaway channel and infrastructure.
 - ⚙️ Detailed Settings (Giveaway)...
   - 🌐 Web Dashboard Settings — Advanced settings are in the web panel
 - ✨ Quick Setup
-**🌐 Dil / Language**
-**🌐 Dil / Language**
-Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.
+**🌐 Language**
+**🌐 Language**
 Pick the server default language. Members without a preference will see this language; those with a preference keep their own.
 
-**Aktif dil / Active language:** English (`en`)
+**Active language:** English (`en`)
 
-Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.
-Note: factory reset does not delete the server language; it is stored in its own table. Members can pick their own language with `/language`.
+Note: factory reset does not delete the server language; it is stored in its own `guild_preferences` table. Members can pick their own language with `/language`.
 **Controls:**
-- 🌐 Sunucu dilini seç / Pick the server language
+- 🌐 Pick the server language
   - 🇬🇧 English — Server default: English
   - 🇹🇷 Türkçe — Server default: Turkish
 - 🔙 Back to Main Menu
+**👋 Welcome**
+**👋 Welcome Settings**
+Set up the new member welcome. If a channel is set, the welcome goes there; otherwise a DM is tried first, then an automatic channel.
+
+Channel: **Automatic** (system channel / first suitable channel)
+Text: **Default** fixed welcome text
+
+Tip: you can use member, guild and mention placeholders in braces in the text (e.g. {member}).
+**Controls:**
+- 👋 Select Welcome Channel
+- ✏️ Edit Text
+- 🤖 Automatic Channel
+- 💾 Save [disabled]
+- 🗑️
 
 ### Economy panel entry
 **ℹ️ Economy Panel**
@@ -5232,19 +4989,19 @@ Press **Buy** to buy an item and **Sell Item** to sell one; item selection, quan
 **🎫 Ticket System Setup**
 Click the **Send Ticket Menu** button to send the panel where users can open support requests to this channel.
 
-Configure the category, staff roles, and log channel via the **Web Dashboard**.
+Configure the category, staff roles, and log channel from this panel or via the **Web Dashboard**.
 - Setup Panel: `/ticket` • `f.ticket`
 - Send Support Panel: `/ticket setup` • `f.ticket setup`
 - Add / Remove Member: `/ticket add|remove`
 *Kumiho • Support & Communication*
 **Controls:**
-- 📁 Biletlerin Açılacağı Kategoriyi Seç
-- 📝 Ticket Log Kanalını Seç
-- 🛡️ Yetkili (Destek) Rolünü Seç
-- 💾 Kaydet [disabled]
-- ✨ Hızlı Kurulum
+- 📁 Select the category tickets will open in
+- 📝 Select the Ticket Log Channel
+- 🛡️ Select the Support Role
+- 💾 Save [disabled]
+- ✨ Quick Setup
 - 🗑️
-- 📩 Destek Paneli Gönder
+- 📩 Send Support Panel
 
 ### Support ticket panel entry
 **🎟️ Support Center**
@@ -5278,7 +5035,8 @@ Type `f.help` for correct usage.
 
 ### When permission is missing
 **❌ Permission denied**
-To use this command you need the following permission(s): `ban_members`.
+To use this command you need the following permission(s): `Ban Members`.
+This permission usually belongs to a role — if you think you should have it, ask a server administrator.
 Type `f.help ban` for correct usage.
 **Controls:**
 - ❓ Help
@@ -5321,25 +5079,25 @@ Type `f.help daily` for correct usage.
 - Geç/Skip
 
 ### Personal language panel (member view)
-**🌐 Dilin / Your language**
-Şu an: **English** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
+**🌐 Your language**
+Currently: **English** (your preference) · Server default: **English**
 
-Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
+Pick a language or reset yours.
 **Controls:**
 - Türkçe
 - English ✅ [disabled]
-- Sıfırla / Reset
+- Reset
 
 ### Personal language panel (admin view)
-**🌐 Dilin / Your language**
-Şu an: **English** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
+**🌐 Your language**
+Currently: **English** (your preference) · Server default: **English**
 
-Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
+Pick a language or reset yours.
 **Controls:**
 - Türkçe
 - English ✅ [disabled]
-- Sıfırla / Reset
-- Sunucu: Türkçe
-- Sunucu: English ✅ [disabled]
+- Reset
+- Server: Türkçe
+- Server: English ✅ [disabled]
 
 After the choice, the tour opens in the selected language (see section 2).
