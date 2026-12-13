@@ -682,10 +682,36 @@ class _Snapshot:
         return msg
 
     @classmethod
-    def _slash_usage(cls, app_cmd, loc=None) -> str:
+    def _prefix_fallback_params(cls, prefix_cmd):
+        """Grup slash komutunun dusen parametreleri icin prefix imzasi fallback'i.
+
+        Harness v6 (E5-C7): hybrid grup komutlarinda (orn. wallet) app_commands
+        Group nesnesi callback parametrelerini tasimaz (`parameters` bos);
+        `/wallet` satirindaki `[kullanici]` yalniz prefix HybridGroup
+        imzasinda (`cmd.params`) durur. Parametre yoksa bos liste doner.
+        """
+        out = []
+        params = getattr(prefix_cmd, "params", None) or {}
+        for pname in params:
+            pobj = params[pname]
+            out.append(
+                SimpleNamespace(
+                    name=str(pname),
+                    required=bool(getattr(pobj, "required", True)),
+                    description="",
+                    choices=[],
+                )
+            )
+        return out
+
+    @classmethod
+    def _slash_usage(cls, app_cmd, loc=None, fallback_params=None) -> str:
         parts = []
         has_optional = False
-        for param in getattr(app_cmd, "parameters", []) or []:
+        _params = list(getattr(app_cmd, "parameters", []) or [])
+        if not _params and fallback_params:
+            _params = list(fallback_params)
+        for param in _params:
             pname = getattr(param, "name", "arg")
             required = bool(getattr(param, "required", True))
             if not required:
@@ -714,10 +740,13 @@ class _Snapshot:
         return f"`/{qname}{suffix}`{note}"
 
     @classmethod
-    def _slash_param_details(cls, app_cmd, loc) -> list[str]:
+    def _slash_param_details(cls, app_cmd, loc, fallback_params=None) -> list[str]:
         """Parametre describe metinleri (E2-18): form_id bicimi vb."""
         out: list[str] = []
-        for param in getattr(app_cmd, "parameters", []) or []:
+        _params = list(getattr(app_cmd, "parameters", []) or [])
+        if not _params and fallback_params:
+            _params = list(fallback_params)
+        for param in _params:
             desc = cls._param_text(getattr(param, "description", None), loc)
             if desc:
                 pname = getattr(param, "name", "arg")
@@ -749,8 +778,15 @@ class _Snapshot:
             app_cmd = slash.get(cmd.qualified_name)
             if app_cmd is not None:
                 seen_slash_qnames.add(cmd.qualified_name)
-                lines.append(f"- {S['slash_usage']}: {self._slash_usage(app_cmd, loc)}")
-                lines += self._slash_param_details(app_cmd, loc)
+                _fb = (
+                    self._prefix_fallback_params(cmd)
+                    if not (getattr(app_cmd, "parameters", None) or [])
+                    else None
+                )
+                lines.append(
+                    f"- {S['slash_usage']}: {self._slash_usage(app_cmd, loc, fallback_params=_fb)}"
+                )
+                lines += self._slash_param_details(app_cmd, loc, fallback_params=_fb)
             # Harness v2 notu 3: her komut icin 1 statik sonuc embed
             # fixture'i (fixtures.result_example) sayfaya eklenir.
             import fixtures as fx
@@ -777,8 +813,14 @@ class _Snapshot:
                     desc_text = _t(msg, loc)
                 else:
                     desc_text = str(msg)
-                lines.append(f"- {self._slash_usage(app_cmd, loc)} — {desc_text}")
-                lines += self._slash_param_details(app_cmd, loc)
+                _pfx = self.bot.get_command(getattr(app_cmd, "qualified_name", app_cmd.name))
+                _fb2 = (
+                    self._prefix_fallback_params(_pfx)
+                    if _pfx is not None and not (getattr(app_cmd, "parameters", None) or [])
+                    else None
+                )
+                lines.append(f"- {self._slash_usage(app_cmd, loc, fallback_params=_fb2)} — {desc_text}")
+                lines += self._slash_param_details(app_cmd, loc, fallback_params=_fb2)
                 # Slash-only komutlar da ayni sonuc fixture'ini alir.
                 import fixtures as fx
 
