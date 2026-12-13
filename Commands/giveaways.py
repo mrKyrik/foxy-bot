@@ -338,7 +338,7 @@ class Giveaways(commands.Cog):
         view = GiveawayStartPanelView(
             self.bot, owner_id=ctx.author.id, channel=ctx.channel, locale=loc
         )
-        for item in GiveawaySetupView(self.bot).children:
+        for item in GiveawaySetupView(self.bot, loc=loc).children:
             view.add_item(item)
         await ctx.send(embed=embed, view=view)
 

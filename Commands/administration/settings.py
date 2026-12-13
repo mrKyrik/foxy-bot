@@ -64,7 +64,7 @@ class Settings(commands.Cog):
             description=t("logsys.log_description", loc),
             color=discord.Color.blurple()
         )
-        await ctx.send(embed=embed, view=LogSetupView(self.bot))
+        await ctx.send(embed=embed, view=LogSetupView(self.bot, loc=loc))
 
 
     @log.command(name="set")

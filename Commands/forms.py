@@ -1075,7 +1075,7 @@ class FormsCog(commands.Cog):
                 (_t("forms.setup.field_send", loc), "`/form mesaj`", True),
             ],
         )
-        await ctx.send(embed=embed, view=FormSetupView(self.bot))
+        await ctx.send(embed=embed, view=FormSetupView(self.bot, loc=loc))
 
     async def cog_load(self):
         if not self.web_actions_loop.is_running():

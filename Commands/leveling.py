@@ -892,7 +892,7 @@ class Leveling(commands.Cog):
             .set_timestamp()
             .build()
         )
-        await _level_send(ctx, ephemeral=True, embed=embed, view=LevelSetupView(self.bot))
+        await _level_send(ctx, ephemeral=True, embed=embed, view=LevelSetupView(self.bot, loc=loc))
 
     # REWARDS
     @level_group.command(name="reward_add", aliases=["add_reward", "reward"], description="Bir seviye için rol ödülü tanımlar.")
