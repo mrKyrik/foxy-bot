@@ -523,16 +523,21 @@ def test_reply_meta_carried_on_message_act(emu):
     assert "Pong" in _last_bot_embed(s)["title"]
 
 
-def test_mention_act_product_silence_pinned(emu):
-    # EMU-18: product prefix is plain "f." (no when_mentioned), so
-    # "<@bot> f.help" dispatches to nothing — faithful silence, and
-    # the transcript says so instead of looking like a harness gap.
+def test_mention_act_dispatches_via_when_mentioned_or(emu):
+    # DEC-D1: product prefix is when_mentioned_or("f."), so a mention
+    # act now dispatches through the real get_context. The double
+    # prefix form "<@bot> f.help" invokes the word "f.help", which is
+    # not a command; the existing CommandNotFound suggestion embed
+    # answers it (suggesting "help") instead of staying silent.
     s = emu.create_session("p1", "tr")
     _act(s, {"type": "mention", "content": "f.help"})
-    # FIX-R6-HB (H5): the only bot message is the join welcome DM;
-    # the mention act itself stays silent.
+    # FIX-R6-HB (H5): session creation fires on_member_join -> welcome DM
+    # is the first bot message. DEC-D1: the mention act now dispatches
+    # via when_mentioned_or and the CommandNotFound suggestion embed
+    # answers it (no silence).
     bots = _bot_messages(s)
-    assert len(bots) == 1 and bots[0].get("channel_id") == "dm"
+    assert bots and bots[0].get("channel_id") == "dm"
+    assert "help" in _all_text(s)
     user_msgs = [m for m in s.state()["messages"] if not m["author"]["bot"]]
     assert user_msgs[0]["content"].startswith("<@")
     assert "mention" in emu.transcript(s)
@@ -1348,3 +1353,51 @@ def test_h6_second_session_accepted_and_isolated(emu):
     emu.act(s1, {"type": "message", "content": "f.ping"})
     assert emu_engine._HANDLE.bot.db is db1
     assert s1.locale == "en"
+def test_dec_d1_mention_known_command_dispatches(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "mention", "content": "ping"})
+    assert "Pong" in _all_text(s)
+
+
+def test_dec_d1_mention_help_dispatches(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "mention", "content": "help"})
+    assert _bot_messages(s), "mention help must open the help center"
+
+
+def test_dec_d1_mention_typo_shows_suggestion_embed(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "mention", "content": "pnig"})
+    text = _all_text(s)
+    # The existing CommandNotFound suggestion embed, not silence.
+    assert "Bunu mu demek istediniz?" in text
+    assert "ping" in text
+
+
+def test_dec_d1_mention_unknown_command_shows_not_found(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "mention", "content": "bilinmeyenxyzqq"})
+    assert _bot_messages(s), "unknown mention command must not be silent"
+    assert "bulunamadı" in _all_text(s)
+
+
+def test_dec_d1_plain_greeting_mention_takes_command_not_found_path(emu):
+    # Accepted behaviour (owner decision): "@bot merhaba" is treated
+    # as an unknown command word and answered by the existing
+    # CommandNotFound path instead of a greeting reply.
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "mention", "content": "merhaba"})
+    assert _bot_messages(s)
+    assert "bulunamadı" in _all_text(s)
+
+
+def test_dec_d1_f_prefix_regression(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.ping"})
+    assert "Pong" in _all_text(s)
+
+
+def test_dec_d1_slash_regression(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "slash", "content": "ping"})
+    assert "Pong" in _all_text(s)
