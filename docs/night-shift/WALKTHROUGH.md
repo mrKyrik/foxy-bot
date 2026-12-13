@@ -4509,3 +4509,6 @@ this log.
 - N15 step 1: f.tur bilet page + f.help ticket — only info/setup advertised; f.ticket, f.bilet, slash /ticket all permission-denied for p3.
 - N15 step 2: f.help ticket <word> probes (add-user/claim/sahiplen/devral/al/ustlen/assign/unclaim/close/kapat/ekle/cikar/list/panel all not-found; add/remove/setup exist, gated).
 - N15 step 3: f.ticket add / add alex / remove alex — all denied before any ticket-context handling. No claim command under any probed name; no reachable claim button. Report section written.
+- N20 step 1: f.dil panel — pref TR wins over guild default EN (verified in panel + f.tur output); lang_en switch works fully.
+- N20 step 2: lang_reset contradicts itself (TR as "server default" vs default EN) and does not stick — next f.dil resurrects "(your preference)"; fallback link unreachable.
+- N20 step 3: probe sessions emu-20/21/22 — one fake guild per session, default follows session locale; guild_* default-setter buttons only in p2 panel. Two-guild leg unexercisable in emu. DM f.dil still reports a server default. Report + transcript appendix complete.
