@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kumiho EMU — Sohbet Önizleme</title>
+<style>
+  :root{
+    --bg:#313338; --bg2:#2b2d31; --bg3:#1e1f22; --bg4:#232428;
+    --text:#dbdee1; --muted:#949ba4; --faint:#6d6f78;
+    --blurple:#5865f2; --blurple-h:#4752c4;
+    --green:#248046; --red:#da373c; --grey:#4e5058;
+    --border:#3f4147; --card:#2b2d31;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    background:var(--bg3); color:var(--text); font-size:15px;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  button{font-family:inherit; cursor:pointer}
+  button:disabled{cursor:not-allowed}
+
+  /* ---------- üst hata bandı ---------- */
+  #errbar{display:none; background:#7a1f1f; color:#fff; padding:8px 14px; font-size:13px;}
+  #errbar.show{display:block}
+  #errbar button{background:transparent;border:1px solid #fff;color:#fff;border-radius:4px;margin-left:10px;padding:2px 10px}
+
+  #app{display:flex; flex:1; min-height:0; visibility:hidden}
+  #app.on{visibility:visible}
+
+  /* ---------- sol: sunucu + kanallar ---------- */
+  #side{width:248px; flex:0 0 248px; background:var(--bg3); display:flex; flex-direction:column; min-height:0}
+  #guild-head{padding:14px 12px; border-bottom:1px solid #141518; font-weight:700; font-size:16px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  #guild-head small{display:block; font-weight:400; color:var(--muted); font-size:12px; margin-top:2px}
+  #channels{flex:1; overflow-y:auto; padding:10px 8px}
+  #channels h4{margin:4px 6px 6px; font-size:12px; text-transform:uppercase; color:var(--muted); letter-spacing:.4px}
+  .chan{display:flex; align-items:center; gap:6px; width:100%; text-align:left; background:none; border:0;
+    color:var(--muted); padding:6px 8px; border-radius:6px; font-size:15px; margin-bottom:1px}
+  .chan:hover{background:#2e3035; color:var(--text)}
+  .chan.active{background:#404249; color:#fff}
+  .chan .hash{color:var(--faint); font-size:17px; line-height:1}
+  .chan.active .hash{color:var(--text)}
+  #roles{padding:8px 14px 4px; color:var(--muted); font-size:12px; line-height:1.7; overflow:hidden;
+    max-height:120px; text-overflow:ellipsis}
+  #roles b{color:var(--muted); text-transform:uppercase; font-size:11px; letter-spacing:.4px}
+  .role{display:inline-block; border:1px solid var(--border); border-radius:20px; padding:0 8px; margin:2px 2px 0 0; color:var(--text)}
+
+  /* session linki */
+  #linkbox{border-top:1px solid #141518; padding:10px 12px; background:var(--bg4)}
+  #linkbox label{display:block; font-size:11px; text-transform:uppercase; color:var(--muted); margin-bottom:6px; letter-spacing:.4px}
+  #linkrow{display:flex; gap:6px}
+  #linkinput{flex:1; min-width:0; background:var(--bg3); color:var(--muted); border:1px solid var(--border);
+    border-radius:6px; padding:6px 8px; font-size:12px}
+  .btn{background:var(--blurple); color:#fff; border:0; border-radius:6px; padding:7px 12px; font-size:13px; font-weight:600}
+  .btn:hover{background:var(--blurple-h)}
+  .btn.ghost{background:var(--grey)} .btn.ghost:hover{background:#6d6f78}
+  #linkbox .row2{display:flex; gap:6px; margin-top:8px}
+  #linkbox .row2 .btn{flex:1; font-size:12px; padding:6px 8px}
+
+  /* ---------- orta: sohbet ---------- */
+  #main{flex:1; display:flex; flex-direction:column; min-width:0; background:var(--bg)}
+  #chat-head{height:48px; flex:0 0 48px; display:flex; align-items:center; gap:8px; padding:0 14px;
+    border-bottom:1px solid #232428; font-weight:700}
+  #chat-head .hash{color:var(--muted); font-size:20px}
+  #chat-head .topic{font-weight:400; color:var(--muted); font-size:13px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; border-left:1px solid var(--border); padding-left:12px; margin-left:4px}
+  #hintbar{display:none; background:#3a3d2b; color:#e8e6c8; padding:6px 14px; font-size:13px; border-bottom:1px solid #232428}
+  #hintbar.show{display:block}
+  #messages{flex:1; overflow-y:auto; padding:18px 14px 8px}
+  .empty{color:var(--muted); text-align:center; margin-top:40px}
+  .msg{display:flex; gap:12px; padding:6px 4px; border-radius:6px}
+  .msg:hover{background:#2e3035}
+  .avatar{flex:0 0 40px; width:40px; height:40px; border-radius:50%; color:#fff; font-weight:700;
+    display:flex; align-items:center; justify-content:center; font-size:16px; text-transform:uppercase}
+  .avatar.bot{background:var(--blurple)}
+  .msg-body{min-width:0; flex:1}
+  .msg-head{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
+  .author{font-weight:600; color:#fff}
+  .botbadge{background:var(--blurple); color:#fff; font-size:10px; font-weight:700; border-radius:4px; padding:1px 5px; text-transform:uppercase}
+  .ts{color:var(--muted); font-size:12px}
+  .content{white-space:pre-wrap; word-break:break-word; line-height:1.45; margin-top:2px}
+
+  /* embed kartları */
+  .embedrow{margin-top:6px}
+  .embed{background:var(--card); border:1px solid #232428; border-left:4px solid var(--blurple);
+    border-radius:6px; padding:10px 12px; max-width:560px}
+  .embed .etitle{font-weight:700; color:#fff; margin-bottom:4px}
+  .embed .edesc{white-space:pre-wrap; color:var(--text); line-height:1.45; font-size:14px}
+  .efields{display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; margin-top:8px}
+  .efields.one{grid-template-columns:1fr}
+  .field .fname{font-weight:700; font-size:13px; color:#fff}
+  .field .fval{white-space:pre-wrap; font-size:14px; margin-top:2px; word-break:break-word}
+  .efooter{margin-top:10px; color:var(--muted); font-size:12px}
+  .econtrols{margin-top:8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; max-width:560px}
+  .cbtn{border:0; border-radius:6px; color:#fff; font-weight:600; font-size:14px; padding:7px 14px;
+    background:var(--blurple)}
+  .cbtn:hover:not(:disabled){filter:brightness(1.15)}
+  .cbtn.primary,.cbtn.blurple{background:var(--blurple)}
+  .cbtn.secondary,.cbtn.grey,.cbtn.gray{background:var(--grey)}
+  .cbtn.success,.cbtn.green{background:var(--green)}
+  .cbtn.danger,.cbtn.red{background:var(--red)}
+  .cbtn.link{background:transparent; color:#00a8fc; text-decoration:underline}
+  .cbtn:disabled{opacity:.45}
+  .sel{background:var(--bg3); color:var(--text); border:1px solid var(--border); border-radius:6px;
+    padding:7px 10px; font-size:14px; min-width:180px; max-width:100%}
+
+  /* mesaj kutusu */
+  #composer{padding:6px 14px 18px; flex:0 0 auto}
+  #composer-box{background:#383a40; border-radius:10px; display:flex; align-items:flex-end; gap:8px; padding:6px 8px 6px 14px}
+  #msginput{flex:1; background:transparent; border:0; outline:none; color:var(--text); font-size:15px;
+    font-family:inherit; resize:none; max-height:120px; padding:8px 0; line-height:1.4}
+  #msginput::placeholder{color:var(--muted)}
+  #sendbtn{background:transparent; border:0; color:var(--muted); font-size:20px; padding:6px 8px; border-radius:6px}
+  #sendbtn:hover:not(:disabled){color:var(--blurple)}
+  #sendbtn:disabled{opacity:.4}
+  #composer .keys{color:var(--faint); font-size:12px; margin-top:6px; padding-left:2px}
+
+  /* ---------- persona seçici / modal ---------- */
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.72); display:flex; align-items:center; justify-content:center; z-index:50}
+  .overlay.hide{display:none}
+  .card{background:var(--bg2); border-radius:12px; padding:26px 28px; width:440px; max-width:92vw; box-shadow:0 12px 40px rgba(0,0,0,.5)}
+  .card h1{font-size:22px; margin:0 0 6px; text-align:center}
+  .card p.sub{color:var(--muted); text-align:center; margin:0 0 18px; font-size:14px; line-height:1.5}
+  .card label{display:block; font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); margin:14px 0 6px}
+  .card input[type=text], .card select{width:100%; background:var(--bg3); border:1px solid #141518;
+    border-radius:6px; color:var(--text); padding:11px 12px; font-size:15px; outline:none}
+  .card input[type=text]:focus, .card select:focus{border-color:var(--blurple)}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+  .chip{background:var(--bg4); border:1px solid var(--border); color:var(--text); border-radius:20px; padding:4px 12px; font-size:13px}
+  .chip:hover{background:var(--grey)}
+  #startbtn{width:100%; margin-top:22px; padding:12px; font-size:15px}
+  #startbtn:disabled{opacity:.5}
+  #startmsg{color:#ff8f8f; font-size:13px; margin-top:10px; min-height:18px; text-align:center}
+  .wide{background:var(--bg2); width:720px; max-width:94vw; max-height:86vh; display:flex; flex-direction:column}
+  .wide pre{overflow:auto; background:var(--bg3); border-radius:8px; padding:14px; font-size:13px;
+    white-space:pre-wrap; word-break:break-word; flex:1; margin:0}
+  .wide .x{align-self:flex-end; margin-bottom:10px}
+  .modal-fields .mfield{margin-bottom:12px}
+  .modal-fields label{text-transform:none; font-size:14px; color:var(--text)}
+</style>
+</head>
+<body>
+
+<div id="errbar"><span id="errtext"></span><button id="errretry" type="button">Tekrar dene</button></div>
+
+<div id="app">
+  <!-- SOL -->
+  <aside id="side">
+    <div id="guild-head">…</div>
+    <nav id="channels"><h4>Kanallar</h4><div id="chanlist"></div></nav>
+    <div id="roles"></div>
+    <div id="linkbox">
+      <label for="linkinput">Oturum bağlantısı</label>
+      <div id="linkrow">
+        <input id="linkinput" readonly title="Bu bağlantıyı paylaşırsan aynı oturum açılır">
+        <button id="copybtn" class="btn" type="button">Kopyala</button>
+      </div>
+      <div class="row2">
+        <button id="transcriptbtn" class="btn ghost" type="button">Transcript</button>
+        <button id="newbtn" class="btn ghost" type="button">Yeni oturum</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ORTA -->
+  <main id="main">
+    <div id="chat-head"><span class="hash">#</span><span id="chat-title">kanal</span><span class="topic" id="chat-topic"></span></div>
+    <div id="hintbar"></div>
+    <div id="messages"><div class="empty">Henüz mesaj yok.</div></div>
+    <div id="composer">
+      <div id="composer-box">
+        <textarea id="msginput" rows="1" placeholder="Mesaj yaz… (Enter gönder, Shift+Enter satır atla)"></textarea>
+        <button id="sendbtn" type="button" title="Gönder" disabled>➤</button>
+      </div>
+      <div class="keys">Örn: <code>f.help</code> yazıp Enter'a bas — bot komutu gibi işlenir.</div>
+    </div>
+  </main>
+</div>
+
+<!-- PERSONA SEÇİCİ -->
+<div id="start-overlay" class="overlay">
+  <div class="card">
+    <h1>Kumiho EMU</h1>
+    <p class="sub">Discord sohbet görünümünün simülasyonu.<br>Persona + dil seç, oturumu başlat.</p>
+    <label for="persona-input">Persona</label>
+    <input id="persona-input" type="text" list="persona-list" placeholder="örn. member" autocomplete="off">
+    <datalist id="persona-list">
+      <option value="admin"></option><option value="moderator"></option>
+      <option value="member"></option><option value="newbie"></option><option value="tester"></option>
+    </datalist>
+    <div class="chips" id="persona-chips">
+      <button class="chip" type="button" data-p="admin">👑 admin</button>
+      <button class="chip" type="button" data-p="moderator">🛡 moderator</button>
+      <button class="chip" type="button" data-p="member">👤 member</button>
+      <button class="chip" type="button" data-p="newbie">🌱 newbie</button>
+      <button class="chip" type="button" data-p="tester">🧪 tester</button>
+    </div>
+    <label for="locale-select">Dil</label>
+    <select id="locale-select">
+      <option value="tr" selected>Türkçe (tr)</option>
+      <option value="en">English (en)</option>
+      <option value="de">Deutsch (de)</option>
+      <option value="fr">Français (fr)</option>
+    </select>
+    <button id="startbtn" class="btn" type="button" disabled>Oturumu Başlat</button>
+    <div id="startmsg"></div>
+  </div>
+</div>
+
+<!-- TRANSCRIPT -->
+<div id="transcript-overlay" class="overlay hide">
+  <div class="card wide">
+    <button id="transcript-close" class="btn ghost x" type="button">Kapat ✕</button>
+    <pre id="transcript-text">yükleniyor…</pre>
+  </div>
+</div>
+
+<!-- MODAL (sunucu modal tanımlarsa) -->
+<div id="modal-overlay" class="overlay hide">
+  <div class="card">
+    <h1 id="modal-title" style="text-align:left;font-size:18px">Form</h1>
+    <form id="modal-form" class="modal-fields"></form>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button id="modal-cancel" class="btn ghost" type="button" style="flex:1">Vazgeç</button>
+      <button id="modal-submit" class="btn" type="button" style="flex:1">Gönder</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Sabit API sözleşmesi (EMU-CORE):
+   POST /api/session {persona_id, locale} -> {session_id, state}
+   GET  /api/session/{id}/state -> STATE
+   POST /api/session/{id}/act {type:message|button|select|modal_submit, ...} -> {ok, state}
+   GET  /api/session/{id}/transcript -> markdown
+   Sunucu bu dosyayı statik servis eder (aynı origin); file:// altında HTTP API'ye
+   doğrudan 127.0.0.1:8799'a gidilir. */
+const API = (location.protocol === "http:" || location.protocol === "https:")
+  ? location.origin
+  : "http://127.0.0.1:8799";
+
+const $ = (s) => document.querySelector(s);
+const els = {
+  app: $("#app"), errbar: $("#errbar"), errtext: $("#errtext"),
+  guildHead: $("#guild-head"), chanlist: $("#chanlist"), roles: $("#roles"),
+  chatTitle: $("#chat-title"), chatTopic: $("#chat-topic"), hintbar: $("#hintbar"),
+  messages: $("#messages"), msginput: $("#msginput"), sendbtn: $("#sendbtn"),
+  linkinput: $("#linkinput"),
+  startOverlay: $("#start-overlay"), personaInput: $("#persona-input"),
+  localeSelect: $("#locale-select"), startbtn: $("#startbtn"), startmsg: $("#startmsg"),
+  transcriptOverlay: $("#transcript-overlay"), transcriptText: $("#transcript-text"),
+  modalOverlay: $("#modal-overlay"), modalTitle: $("#modal-title"), modalForm: $("#modal-form"),
+};
+
+let sessionId = null;
+let currentState = null;
+let activeChannel = null;      // seçili kanal id (null = ilk kanal / filtre yok)
+let pollTimer = null;
+let lastSignature = "";
+let pendingModal = null;       // {modal_id, fields:[{id,label}]}
+
+function esc(s){
+  return String(s == null ? "" : s)
+    .replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;").replaceAll("'","&#39;");
+}
+function fmtTs(t){
+  if (!t) return "";
+  const d = new Date(t);
+  if (isNaN(d)) return String(t);
+  return d.toLocaleString(undefined, {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
+}
+function avatarColor(name){
+  let h = 0; const s = String(name || "?");
+  for (let i=0;i<s.length;i++) h = (h*31 + s.charCodeAt(i)) >>> 0;
+  const hues = [202, 262, 339, 16, 120, 45, 190];
+  return "hsl(" + hues[h % hues.length] + ",55%,42%)";
+}
+function showError(msg){
+  els.errtext.textContent = msg || "Bağlantı hatası";
+  els.errbar.classList.add("show");
+}
+function hideError(){ els.errbar.classList.remove("show"); }
+
+async function apiFetch(path, opts){
+  const r = await fetch(API + path, opts);
+  if (!r.ok) throw new Error("HTTP " + r.status + " " + path);
+  return r;
+}
+async function apiJson(path, opts){
+  const r = await apiFetch(path, opts);
+  return await r.json();
+}
+
+/* ---------- state render ---------- */
+function stateSignature(st){
+  try { return JSON.stringify(st.messages || []) + "|" + JSON.stringify(st.guild || {}); }
+  catch(e){ return String(Date.now()); }
+}
+
+function buttonStyleClass(style){
+  const s = String(style || "primary").toLowerCase();
+  return ["primary","blurple","secondary","grey","gray","success","green","danger","red","link"].includes(s) ? s : "primary";
+}
+
+function embedHtml(embed){
+  let h = '<div class="embed">';
+  if (embed.title) h += '<div class="etitle">' + esc(embed.title) + "</div>";
+  if (embed.description) h += '<div class="edesc">' + esc(embed.description) + "</div>";
+  const fields = embed.fields || [];
+  if (fields.length){
+    h += '<div class="efields' + (fields.length === 1 ? " one" : "") + '">';
+    for (const f of fields){
+      h += '<div class="field"><div class="fname">' + esc(f.name) + '</div><div class="fval">' + esc(f.value) + "</div></div>";
+    }
+    h += "</div>";
+  }
+  if (embed.footer) h += '<div class="efooter">' + esc(embed.footer) + "</div>";
+  h += "</div>";
+  return h;
+}
+
+function controlsHtml(owner){
+  const buttons = owner.buttons || [];
+  const selects = owner.selects || [];
+  if (!buttons.length && !selects.length) return "";
+  let h = '<div class="econtrols">';
+  for (const b of buttons){
+    const dis = b.disabled ? " disabled" : "";
+    h += '<button type="button" class="cbtn ' + buttonStyleClass(b.style) + '" data-button-id="' + esc(b.id) + '"' + dis +
+         ' title="' + esc(b.id) + '">' + esc(b.label || b.id) + "</button>";
+  }
+  for (const s of selects){
+    h += '<select class="sel" data-select-id="' + esc(s.id) + '" title="' + esc(s.id) + '">';
+    h += '<option value="" selected disabled>' + esc(s.placeholder || "Seç…") + "</option>";
+    for (const o of (s.options || [])){
+      h += '<option value="' + esc(o.value) + '">' + esc(o.label || o.value) + "</option>";
+    }
+    h += "</select>";
+  }
+  h += "</div>";
+  return h;
+}
+
+function messageHtml(m){
+  const a = m.author || {};
+  const name = a.name || "?";
+  let h = '<div class="msg">';
+  h += '<div class="avatar' + (a.bot ? " bot" : "") + '" style="background:' + avatarColor(name) + '">' + esc(name.slice(0,1)) + "</div>";
+  h += '<div class="msg-body"><div class="msg-head">';
+  h += '<span class="author">' + esc(name) + "</span>";
+  if (a.bot) h += '<span class="botbadge">BOT</span>';
+  if (m.timestamp) h += '<span class="ts">' + esc(fmtTs(m.timestamp)) + "</span>";
+  h += "</div>";
+  if (m.content) h += '<div class="content">' + esc(m.content) + "</div>";
+  for (const e of (m.embeds || [])){
+    h += '<div class="embedrow">' + embedHtml(e) + controlsHtml(e) + "</div>";
+  }
+  h += controlsHtml(m); // mesaj-seviyesi buton/select gelirse (savunma)
+  h += "</div></div>";
+  return h;
+}
+
+function visibleMessages(st){
+  const msgs = st.messages || [];
+  const hasChan = msgs.some(m => m.channel_id != null);
+  if (!hasChan || !activeChannel) return msgs;
+  return msgs.filter(m => String(m.channel_id) === String(activeChannel));
+}
+
+function render(st, force){
+  if (!st) return;
+  const sig = stateSignature(st);
+  if (!force && sig === lastSignature) return;
+  const wasBottom = els.messages.scrollHeight - els.messages.scrollTop - els.messages.clientHeight < 60;
+  lastSignature = sig;
+  currentState = st;
+  if (st.session_id) sessionId = st.session_id;
+
+  const g = st.guild || {};
+  els.guildHead.innerHTML = esc(g.name || "Sunucu") +
+    (g.name ? "" : "") ;
+  const chans = g.channels || [];
+  if (!activeChannel && chans.length) activeChannel = chans[0].id;
+  const active = chans.find(c => String(c.id) === String(activeChannel)) || chans[0];
+  if (active){
+    els.chatTitle.textContent = active.name || "";
+    els.chatTopic.textContent = active.topic || "";
+  }
+  els.chanlist.innerHTML = chans.map(c =>
+    '<button type="button" class="chan' + (active && String(c.id) === String(active.id) ? " active" : "") +
+    '" data-channel-id="' + esc(c.id) + '" title="' + esc(c.topic || "") + '"><span class="hash">#</span>' + esc(c.name) + "</button>"
+  ).join("");
+  const roles = g.roles || [];
+  els.roles.innerHTML = roles.length
+    ? "<b>Roller</b><br>" + roles.map(r => {
+        const name = (r && typeof r === "object") ? (r.name || r.id || "") : String(r);
+        return '<span class="role">' + esc(name) + "</span>";
+      }).join("")
+    : "";
+
+  if (st.hint){ els.hintbar.textContent = st.hint; els.hintbar.classList.add("show"); }
+  else els.hintbar.classList.remove("show");
+
+  const vis = visibleMessages(st);
+  els.messages.innerHTML = vis.length
+    ? vis.map(messageHtml).join("")
+    : '<div class="empty">Bu kanalda henüz mesaj yok.</div>';
+
+  if (wasBottom) els.messages.scrollTop = els.messages.scrollHeight;
+}
+
+/* ---------- aksiyonlar ---------- */
+async function act(payload){
+  if (!sessionId) return;
+  hideError();
+  try {
+    const data = await apiJson("/api/session/" + encodeURIComponent(sessionId) + "/act", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(payload),
+    });
+    const st = data.state || data;
+    render(st, true);
+  } catch(e){
+    showError("Sunucuya ulaşılamadı (" + e.message + "). EMU sunucusu (8799) çalışıyor mu?");
+  }
+}
+
+function sendMessage(){
+  const v = els.msginput.value.trim();
+  if (!v || !sessionId) return;
+  els.msginput.value = "";
+  autoGrow();
+  act({type: "message", content: v});
+}
+
+function openModalForButton(btn){
+  // Savunma: sunucu butona modal tanımı gömmüşse küçük form aç.
+  const modal = btn.modal || null;
+  pendingModal = {
+    modal_id: btn.modal_id || (modal && modal.id) || btn.id,
+    fields: (modal && modal.fields) || [{id: "text", label: btn.label || "Değer"}],
+  };
+  els.modalTitle.textContent = (modal && modal.title) || btn.label || "Form";
+  els.modalForm.innerHTML = pendingModal.fields.map(f =>
+    '<div class="mfield"><label for="mf-' + esc(f.id) + '">' + esc(f.label || f.id) + "</label>" +
+    '<input type="text" id="mf-' + esc(f.id) + '" data-mfield="' + esc(f.id) + '" autocomplete="off"></div>'
+  ).join("");
+  els.modalOverlay.classList.remove("hide");
+  const first = els.modalForm.querySelector("input");
+  if (first) first.focus();
+}
+
+/// mesaj akışı: buton tıklama + select değişimi (event delegation)
+els.messages.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-button-id]");
+  if (btn && !btn.disabled){
+    const id = btn.getAttribute("data-button-id");
+    // modal tanımlı buton mu? state'ten bul
+    let found = null;
+    for (const m of (currentState && currentState.messages || [])){
+      for (const e of (m.embeds || [])) for (const b of (e.buttons || [])) if (b.id === id) found = b;
+      for (const b of (m.buttons || [])) if (b.id === id) found = b;
+    }
+    if (found && (found.modal_id || found.modal)) openModalForButton(found);
+    else act({type: "button", button_id: id});
+  }
+  const chan = ev.target.closest("[data-channel-id]");
+  if (chan){
+    activeChannel = chan.getAttribute("data-channel-id");
+    if (currentState) render(currentState, true);
+  }
+});
+els.chanlist.addEventListener("click", (ev) => {
+  const chan = ev.target.closest("[data-channel-id]");
+  if (chan){
+    activeChannel = chan.getAttribute("data-channel-id");
+    if (currentState) render(currentState, true);
+  }
+});
+els.messages.addEventListener("change", (ev) => {
+  const sel = ev.target.closest("[data-select-id]");
+  if (sel && sel.value){
+    act({type: "select", select_id: sel.getAttribute("data-select-id"), values: [sel.value]});
+  }
+});
+
+/* ---------- mesaj kutusu ---------- */
+function autoGrow(){
+  els.msginput.style.height = "auto";
+  els.msginput.style.height = Math.min(els.msginput.scrollHeight, 120) + "px";
+  els.sendbtn.disabled = !els.msginput.value.trim() || !sessionId;
+}
+els.msginput.addEventListener("input", autoGrow);
+els.msginput.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && !ev.shiftKey){
+    ev.preventDefault();
+    sendMessage();
+  }
+});
+els.sendbtn.addEventListener("click", sendMessage);
+
+/* ---------- session linki ---------- */
+function refreshLink(){
+  if (!sessionId) return;
+  const url = location.origin + location.pathname + "?session_id=" + encodeURIComponent(sessionId);
+  els.linkinput.value = url;
+}
+$("#copybtn").addEventListener("click", async () => {
+  const btn = $("#copybtn");
+  try {
+    await navigator.clipboard.writeText(els.linkinput.value);
+  } catch(e){
+    els.linkinput.select();
+    document.execCommand("copy");
+  }
+  const old = btn.textContent;
+  btn.textContent = "Kopyalandı ✓";
+  setTimeout(() => btn.textContent = old, 1500);
+});
+
+/* ---------- transcript ---------- */
+$("#transcriptbtn").addEventListener("click", async () => {
+  if (!sessionId) return;
+  els.transcriptOverlay.classList.remove("hide");
+  els.transcriptText.textContent = "yükleniyor…";
+  try {
+    const r = await apiFetch("/api/session/" + encodeURIComponent(sessionId) + "/transcript");
+    els.transcriptText.textContent = await r.text();
+  } catch(e){
+    els.transcriptText.textContent = "Transcript alınamadı: " + e.message;
+  }
+});
+$("#transcript-close").addEventListener("click", () => els.transcriptOverlay.classList.add("hide"));
+els.transcriptOverlay.addEventListener("click", (ev) => {
+  if (ev.target === els.transcriptOverlay) els.transcriptOverlay.classList.add("hide");
+});
+
+/* ---------- modal ---------- */
+$("#modal-cancel").addEventListener("click", () => {
+  pendingModal = null;
+  els.modalOverlay.classList.add("hide");
+});
+$("#modal-submit").addEventListener("click", () => {
+  if (!pendingModal) return;
+  const values = {};
+  els.modalForm.querySelectorAll("[data-mfield]").forEach(inp => {
+    values[inp.getAttribute("data-mfield")] = inp.value;
+  });
+  act({type: "modal_submit", modal_id: pendingModal.modal_id, values});
+  pendingModal = null;
+  els.modalOverlay.classList.add("hide");
+});
+
+/* ---------- oturum ---------- */
+function startPolling(){
+  stopPolling();
+  pollTimer = setInterval(async () => {
+    if (!sessionId || document.hidden) return;
+    try {
+      const st = await apiJson("/api/session/" + encodeURIComponent(sessionId) + "/state");
+      hideError();
+      render(st);
+    } catch(e){
+      showError("Sunucuya ulaşılamadı (" + e.message + "). EMU sunucusunu (8799) kontrol et.");
+    }
+  }, 2000);
+}
+function stopPolling(){
+  if (pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+}
+
+async function startSession(persona_id, locale){
+  els.startbtn.disabled = true;
+  els.startmsg.textContent = "";
+  try {
+    const data = await apiJson("/api/session", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({persona_id, locale}),
+    });
+    sessionId = data.session_id || (data.state && data.state.session_id);
+    if (!sessionId) throw new Error("Sunucu session_id dönmedi");
+    hideError();
+    els.startOverlay.classList.add("hide");
+    els.app.classList.add("on");
+    refreshLink();
+    // URL'ye session_id işle (yenileme/paylaşım aynı oturuma döner)
+    const u = new URL(location.href);
+    u.searchParams.set("session_id", sessionId);
+    history.replaceState(null, "", u.toString());
+    render(data.state || {}, true);
+    autoGrow();
+    startPolling();
+    els.msginput.focus();
+  } catch(e){
+    els.startmsg.textContent = "Oturum açılamadı: " + e.message + " — sunucu 127.0.0.1:8799'da çalışıyor mu?";
+    els.startbtn.disabled = false;
+  }
+}
+
+async function resumeSession(id){
+  try {
+    const st = await apiJson("/api/session/" + encodeURIComponent(id) + "/state");
+    sessionId = id;
+    els.startOverlay.classList.add("hide");
+    els.app.classList.add("on");
+    refreshLink();
+    render(st, true);
+    autoGrow();
+    startPolling();
+  } catch(e){
+    // oturum yok/geçersiz → persona seçiciye düş
+    sessionId = null;
+    els.personaInput.focus();
+  }
+}
+
+$("#newbtn").addEventListener("click", () => {
+  stopPolling();
+  sessionId = null;
+  lastSignature = "";
+  const u = new URL(location.href);
+  u.searchParams.delete("session_id");
+  history.replaceState(null, "", u.toString());
+  els.app.classList.remove("on");
+  els.startOverlay.classList.remove("hide");
+  els.personaInput.focus();
+});
+
+els.personaInput.addEventListener("input", () => {
+  els.startbtn.disabled = !els.personaInput.value.trim();
+});
+els.personaInput.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && els.personaInput.value.trim()) $("#startbtn").click();
+});
+$("#persona-chips").addEventListener("click", (ev) => {
+  const chip = ev.target.closest("[data-p]");
+  if (!chip) return;
+  els.personaInput.value = chip.getAttribute("data-p");
+  els.startbtn.disabled = false;
+  els.startbtn.click();
+});
+$("#startbtn").addEventListener("click", () => {
+  const p = els.personaInput.value.trim();
+  if (p) startSession(p, els.localeSelect.value);
+});
+$("#errretry").addEventListener("click", () => {
+  if (sessionId) startSession; // poll zaten deniyor; bandı kapat
+  hideError();
+});
+
+/* ---------- açılış ---------- */
+(function init(){
+  const q = new URLSearchParams(location.search);
+  const sid = q.get("session_id") || q.get("session");
+  if (q.get("persona")) els.personaInput.value = q.get("persona");
+  if (q.get("locale")) els.localeSelect.value = q.get("locale");
+  els.startbtn.disabled = !els.personaInput.value.trim();
+  if (sid) resumeSession(sid); else els.personaInput.focus();
+})();
+</script>
+</body>
+</html>

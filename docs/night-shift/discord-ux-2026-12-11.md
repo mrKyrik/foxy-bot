@@ -1,132 +1,132 @@
-# Discord İçi Bot Kullanımı — Verimlilik ve Anlaşılabilirlik Araştırması
+# In-Discord Bot Usage — Efficiency and Understandability Research
 
-**Tarih + Saat:** 2026-12-11 09:16 (Asia/Istanbul)
-**Branch:** `night/discord-ux` (main'e merge yok, push yok)
-**Kapsam:** `Commands/`, `Events/`, `core/embed.py`, interaktif paneller (buton/select/modal), `f.` prefix komut akışları.
+**Date + Time:** 2026-12-11 09:16 (Asia/Istanbul)
+**Branch:** `night/discord-ux` (no merge to main, no push)
+**Scope:** `Commands/`, `Events/`, `core/embed.py`, interactive panels (button/select/modal), `f.` prefix command flows.
 
-## Yöntem
+## Method
 
-1. Üç paralel sub-agent ile dilim dilim envanter: (A) `Commands/administration/*`, `automod`, `tickets`, `giveaways`, `forms`, `suggestions`, `forums`; (B) `economy`, `leveling`, `fun`, `nsfw`, `utils`, `owner`, `private_voice`, `role_sync`; (C) `core/*`, `main.py`, `Events/*`.
-2. Her bulgu ana oturumda dosya:satır ile yeniden doğrulandı; uygulanacak düzeltmeler için komut kaydı / çağıran / string-dispatch etki analizi ayrıca grep ile çıkarıldı.
-3. Kurallar korundu: yeni slash komut eklenmedi, `f.` prefix + mevcut yardımcılar kullanıldı, interaction callback'lerinde ilk satır `defer()` deseni uygulandı. (Not: Kod tabanında önceden var olan slash/app-command'lar — örn. form ve yetki komutları — bu görevde silinmedi; yeni slash eklenmedi.)
+1. Slice-by-slice inventory with three parallel sub-agents: (A) `Commands/administration/*`, `automod`, `tickets`, `giveaways`, `forms`, `suggestions`, `forums`; (B) `economy`, `leveling`, `fun`, `nsfw`, `utils`, `owner`, `private_voice`, `role_sync`; (C) `core/*`, `main.py`, `Events/*`.
+2. Each finding was re-verified with file:line in the main session; for fixes to be applied, command registration / callers / string-dispatch impact analysis was additionally extracted via grep.
+3. Rules were preserved: no new slash command added, `f.` prefix + existing helpers used, the first-line `defer()` pattern applied in interaction callbacks. (Note: pre-existing slash/app-commands in the codebase — e.g. form and permission commands — were not deleted in this task; no new slash commands were added.)
 
-## Komut/panel yüzeyi (özet)
+## Command/panel surface (summary)
 
-| Alan | Tipik akış (adım) | Hata davranışı (genel) | Not |
+| Area | Typical flow (steps) | Error behavior (general) | Note |
 |---|---|---|---|
-| `f.setup` panel ağacı | dropdown → alt panel → kaydet (2+) | Kayıt butonları seçim tamamlanmadan disabled (iyi desen); reset'lerde onay yok | Wizard adımları uzun ama başlıklı |
-| Mod prefix (`kick/ban/timeout/purge/...`) + `f.modpanel` | 1 adım / panel 2–3 adım | Kırmızı hata embed'leri; bazı API hataları ham `{e}` ile kullanıcıya gidiyor | Nuke/Lock tek tık, onaysız |
-| Ticket paneli | buton → modal sebep (2) → kapatma onayı (3) | Max 3 aktif bilet; modalde defer yoktu (düzeltildi) | Kapatma onayı herkese açık + yetki kontrolsüz (bkz. bulgu 7) |
-| Formlar (`f.form` + wizard) | setup wizard 5 adım / parametreli komut 1 adım | Parametre bazlı ephemeral doğrulama en iyi örneklerden | Adım 3'te seçim geri bildirimi yok (bulgu 8) |
-| Ekonomi (`f.highlow`, `f.blackjack`, ...) | 1 adım + `wait_for` mesaj cevabı | Blackjack timeout'ta otomatik stand; **highlow'da bahis yanıyordu (düzeltildi)** | `marry` teklifi timeout'ta yüzüğü koruyor (iyi desen) |
-| Eğlence tepki komutları (`f.slap/hug/...`) | argümansızsa select paneli (2 adım) | Seçim callback'inde defer yoktu (düzeltildi); timeout'ta ölü select kalıyordu (düzeltildi) | `trivia` timeout davranışı model örnek |
-| Leveling leaderboard | sayfalı view, 180 sn | Butonlar timeout'ta ölü kalıyordu (düzeltildi) | `find_me` ephemeral hata iyi |
-| Private voice panelleri | kalıcı buton/select/modal (2 adım) | Birkaç callback defer'sızdı (düzeltildi); limit modalı 429'da yanlış gerekçe söylüyordu (düzeltildi) | Lock/hide desenleri model örnek |
-| Öneri/çekiliş/forum/automod prefix komutları | 1 adım | Kullanım embed'leri tutarlı; dil tutarsızlığı var (bulgu 11) | Forum silme onaysız |
-| Events log embed'leri | otomatik | EmbedBuilder fiilen kullanılmıyor, 23 doğrudan `discord.Embed` (bulgu 12) | Sessiz yutulan hatalar yaygın (bulgu 13) |
+| `f.setup` panel tree | dropdown → sub-panel → save (2+) | Save buttons disabled until selection complete (good pattern); no confirmation on resets | Wizard steps long but headed |
+| Mod prefix (`kick/ban/timeout/purge/...`) + `f.modpanel` | 1 step / panel 2–3 steps | Red error embeds; some API errors go to the user raw as `{e}` | Nuke/Lock single-click, no confirmation |
+| Ticket panel | button → modal reason (2) → close confirmation (3) | Max 3 active tickets; no defer in modal (fixed) | Close confirmation is public to everyone + no permission check (see finding 7) |
+| Forms (`f.form` + wizard) | setup wizard 5 steps / parameterized command 1 step | Parameter-based ephemeral validation among the best examples | No selection feedback at step 3 (finding 8) |
+| Economy (`f.highlow`, `f.blackjack`, ...) | 1 step + `wait_for` message answer | Blackjack auto-stands on timeout; **in highlow the bet was lost (fixed)** | `marry` offer preserves the ring on timeout (good pattern) |
+| Fun reaction commands (`f.slap/hug/...`) | If no argument, select panel (2 steps) | No defer in selection callback (fixed); dead select remained on timeout (fixed) | `trivia` timeout behavior is a model example |
+| Leveling leaderboard | Paginated view, 180 sec | Buttons stayed dead on timeout (fixed) | `find_me` ephemeral error is good |
+| Private voice panels | Persistent button/select/modal (2 steps) | A few callbacks had no defer (fixed); limit modal gave a wrong reason on 429 (fixed) | Lock/hide patterns are model examples |
+| Suggestion/giveaway/forum/automod prefix commands | 1 step | Usage embeds consistent; language inconsistency exists (finding 11) | Forum deletion without confirmation |
+| Events log embeds | Automatic | EmbedBuilder is effectively unused, 23 direct `discord.Embed` (finding 12) | Silently swallowed errors are widespread (finding 13) |
 
-Genel tarama: `wait_for` yalnızca ekonomi/fun oyunlarında (timeout davranışı blackjack/trivia/marry'de doğru, highlow'da yanlıştı); panel akışları `discord.ui.View` timeout'una dayanıyor. `asyncio.sleep` kullanımları: ticket kapatma geri sayımı (5 sn, amaçlı), setup kanal oluşturma arası (0,5 sn, rate-limit — meşru), oyun animasyonları (amaçlı). Gereksiz kullanıcı beklemesi bulunamadı.
+General scan: `wait_for` appears only in economy/fun games (timeout behavior correct in blackjack/trivia/marry, wrong in highlow); panel flows rely on `discord.ui.View` timeouts. `asyncio.sleep` uses: ticket close countdown (5 sec, intentional), between setup channel creations (0.5 sec, rate-limit — legitimate), game animations (intentional). No unnecessary user waiting was found.
 
-## Bulgular (öncelik sırasıyla)
+## Findings (in priority order)
 
-Her bulguda **etki** notu vardır. "Uygulandı" işaretli olanlar bu branch'te commit'lendi; diğerleri bilinçli olarak sonraki işe bırakıldı (gerekçesiyle).
+Each finding has an **impact** note. Those marked "Applied" were committed on this branch; the others were deliberately left for later work (with justification).
 
-### 1. Ticket modalında defer yok — 3 saniye penceresi aşılabilir
-- **etki: yuksek** — `Commands/tickets.py` `TicketReasonModal.on_submit`: DB sorgusu + sayaç güncellemesi + `create_text_channel` sonrası ilk yanıt veriliyordu; yavaş API'de "interaction failed" ve sayaç atlaması riski.
-- **Durum: Uygulandı.** İlk satıra `defer(ephemeral=True)`, yanıtlar `followup.send`'e taşındı (commit `751444e`). Etki analizi: modal yalnızca `tickets.py:476`'da `send_modal` ile açılıyor; string dispatch yok.
+### 1. No defer in the ticket modal — the 3-second window can be exceeded
+- **impact: high** — `Commands/tickets.py` `TicketReasonModal.on_submit`: the first response was given only after DB query + counter update + `create_text_channel`; on a slow API there is a risk of "interaction failed" and counter skipping.
+- **Status: Applied.** `defer(ephemeral=True)` on the first line, responses moved to `followup.send` (commit `751444e`). Impact analysis: the modal is opened only via `send_modal` at `tickets.py:476`; there is no string dispatch.
 
-### 2. High-Low oyununda timeout'ta bahis yanıyor
-- **etki: yuksek** — `Commands/economy.py` `highlow`: bahis başta düşülüyor, 20 sn içinde cevap gelmezse kullanıcı parasını kaybediyordu. Aynı dosyadaki blackjack timeout'ta oyunu bitiriyor, marry teklifi timeout'ta yüzüğü koruyor — highlow tutarsızdı.
-- **Durum: Uygulandı.** Timeout dalında bahis `add_wallet` ile iade ediliyor, embed "bet was refunded" diyor (commit `f9f0d54`). Etki analizi: `add_wallet` mevcut ortak yardımcı (win dalında da kullanılıyor); komut kaydı/dispatch değişmedi.
+### 2. In High-Low, the bet is lost on timeout
+- **impact: high** — `Commands/economy.py` `highlow`: the bet is deducted up front; if no answer came within 20 sec the user lost their money. Blackjack in the same file ends the game on timeout, the marry offer preserves the ring on timeout — highlow was inconsistent.
+- **Status: Applied.** On the timeout branch the bet is refunded via `add_wallet`, and the embed says "bet was refunded" (commit `f9f0d54`). Impact analysis: `add_wallet` is an existing shared helper (also used in the win branch); command registration/dispatch unchanged.
 
-### 3. Defer'sız/geç interaction callback'leri (private_voice, fun)
-- **etki: yuksek** — `Commands/private_voice.py`: `force_delete` kanal silmeden önce, `bitrate_room` kanal düzenlemeden önce yanıt vermiyordu; `LimitModal.on_submit` de kanal edit'i öncesi yanıtsızdı. `Commands/fun.py` `FunMemberSelectView.select_user`: GIF isteği (5 sn timeout) 3 sn interaction penceresini aşabiliyordu.
-- **Durum: Uygulandı.** Üç callback de ilk satırda `defer(...)` + `followup.send`/`edit_original_response`; select'te sahiplik/üye kontrolleri defer sonrası followup ile veriliyor (commitler `59b0c69`, `3149a9e`). Çağıran analizi: `FunMemberSelectView` yalnızca aynı dosyada iki noktadan (`slap`, `_send_reaction`) kuruluyor; byte-for-byte davranış (mesaj silme + `ctx.send` tabanlı callback) korundu.
+### 3. Interaction callbacks without/late defer (private_voice, fun)
+- **impact: high** — `Commands/private_voice.py`: `force_delete` did not respond before deleting the channel, `bitrate_room` did not respond before editing the channel; `LimitModal.on_submit` was also unresponsive before the channel edit. `Commands/fun.py` `FunMemberSelectView.select_user`: the GIF request (5 sec timeout) could exceed the 3-second interaction window.
+- **Status: Applied.** All three callbacks now do `defer(...)` on the first line + `followup.send`/`edit_original_response`; in the select, ownership/member checks are given via followup after the defer (commits `59b0c69`, `3149a9e`). Caller analysis: `FunMemberSelectView` is constructed only from two points in the same file (`slap`, `_send_reaction`); byte-for-byte behavior (message deletion + `ctx.send`-based callback) was preserved.
 
-### 4. `timeout=None` paneller restart'a dayanıksız; timeout'lu view'larda `on_timeout` yok
-- **etki: yuksek** — Ticket paneli/kapat-sahiplen, form review ve setup panelleri kalıcı (`timeout=None`) tanımlı ama cog yüklenirken `bot.add_view` ile yeniden kaydedilmiyor; restart sonrası eski mesaj butonları sessizce ölür. Öte yandan 60/120/180/300 sn'lik view'ların hiçbiri `on_timeout` tanımlamıyor: select/butonlar görünür kalıyor, tıklayan kullanıcı hatayla karşılaşıyor.
-- **Durum: Kısmen uygulandı.** `FunMemberSelectView` (60 sn) ve `LeaderboardView` (180 sn) için `on_timeout` eklendi: kontroller disable edilip mesaj güncelleniyor (commitler `3149a9e`, `98bd878`). **Kalan iş:** kalıcı paneller için `cog_load`'da `add_view` kaydı ve diğer wizard view'larına `on_timeout` — her panelin kurulum noktasını tek tek doğrulamak gerektiğinden bu dilimde yapılmadı.
+### 4. `timeout=None` panels do not survive restart; views with timeouts have no `on_timeout`
+- **impact: high** — The ticket panel/close-claim, form review and setup panels are defined as persistent (`timeout=None`) but are not re-registered with `bot.add_view` when the cog loads; after a restart, buttons on old messages die silently. On the other hand, none of the 60/120/180/300-sec views define `on_timeout`: selects/buttons remain visible and the clicking user encounters an error.
+- **Status: Partially applied.** `on_timeout` added for `FunMemberSelectView` (60 sec) and `LeaderboardView` (180 sec): controls are disabled and the message is updated (commits `3149a9e`, `98bd878`). **Remaining work:** `add_view` registration in `cog_load` for persistent panels and `on_timeout` for the other wizard views — not done in this slice because each panel's setup point had to be verified one by one.
 
-### 5. Wizard/panel timeout'larında sessiz ölüm
-- **etki: orta** — Mod paneli üye seçimi (120 sn), form summon (120 sn), form wizard adımları (300 sn): süre dolunca seçim ekranı kalıyor, kullanıcı baştan başlaması gerektiğini bilmiyor.
-- **Durum: Kalan iş** (bulgu 4 ile birlikte). Önerilen desen: `on_timeout`'ta mesajı düzenleyip "süre doldu, `f.setup` ile yeniden başlatın" demek.
+### 5. Silent death on wizard/panel timeouts
+- **impact: medium** — Mod panel member selection (120 sec), form summon (120 sec), form wizard steps (300 sec): when time expires the selection screen remains and the user does not know they must start over.
+- **Status: Remaining work** (together with finding 4). Suggested pattern: in `on_timeout`, edit the message to say "süre doldu, `f.setup` ile yeniden başlatın".
 
-### 6. Mod panelinde defer, `get_context` sonrasında
-- **etki: orta** — `Commands/administration/moderation.py`: Nuke/Lock butonları ve üye seçim timeout-kaldırma dalı, bir API çağrısı olan `bot.get_context(...)`'i defer'dan önce yapıyor.
-- **Durum: Kalan iş.** Küçük ve güvenli bir dönüşüm; düzeltme dilimine alınmadı çünkü panel akışının tamamı (modal desenleri doğru sırada olan örneklerle birlikte) ayrıca gözden geçirilmelidir.
+### 6. In the mod panel, defer comes after `get_context`
+- **impact: medium** — `Commands/administration/moderation.py`: the Nuke/Lock buttons and the member-selection timeout-removal branch call `bot.get_context(...)`, an API call, before deferring.
+- **Status: Remaining work.** A small and safe transformation; not taken into the fix slice because the whole panel flow (together with examples whose modal patterns are in the correct order) must be reviewed separately.
 
-### 7. Ticket kapatma onayında yetki kontrolü yok; onay herkese açık
-- **etki: orta** — `close_ticket`: kanalı görebilen herkes onay istemini açabiliyor (sahiplenmedeki kontrol burada yok), onay mesajı ephemeral değil. 5 sn'lik geri sayımda iptal edilemiyor; silme hatası `except: pass` ile sessiz.
-- **Durum: Kalan iş.** Öneri: ephemeral onay + sahiplenmedeki yetki kontrolünün aynısı + hata durumunda kanalda görünür mesaj.
+### 7. No permission check in ticket close confirmation; confirmation is public
+- **impact: medium** — `close_ticket`: anyone who can see the channel can open the confirmation prompt (the check present in claiming is absent here), the confirmation message is not ephemeral. It cannot be cancelled during the 5-sec countdown; a deletion error is silent via `except: pass`.
+- **Status: Remaining work.** Suggestion: ephemeral confirmation + the same permission check as in claiming + a visible message in the channel on error.
 
-### 8. Form wizard adım 3'te seçim geri bildirimi yok
-- **etki: orta** — Kanal seçimleri kaydedilip sessizce `defer()` yapılıyor; kullanıcı hangi kanalın seçildiğini görmüyor, eksik seçim ancak "Devam"da anlaşılıyor (hata metinleri iyi ama geç).
-- **Durum: Kalan iş.** Öneri: callback'te embed'e `**Log Kanalı:** <#...>` satırı ekleyip `edit_original_response`.
+### 8. No selection feedback at form wizard step 3
+- **impact: medium** — Channel selections are saved and silently `defer()`ed; the user does not see which channel was selected, a missing selection is only noticed at "Devam" (error texts are good but late).
+- **Status: Remaining work.** Suggestion: add a `**Log Kanalı:** <#...>` line to the embed in the callback and call `edit_original_response`.
 
-### 9. Onaysız yıkıcı işlemler
-- **etki: orta** — Mod paneli Nuke, `f.forum_sil`, setup reset butonları tek tıkla/komutla çalışıyor; ticket kapatmadaki onay view'ı deseni mevcutken buralarda yok.
-- **Durum: Kalan iş.** Davranış değişikliği (kullanıcı alışkanlığı) gerektirdiğinden onay deseni ayrıca tasarlanmalı.
+### 9. Destructive operations without confirmation
+- **impact: medium** — Mod panel Nuke, `f.forum_sil`, setup reset buttons run with a single click/command; although the confirmation view pattern exists in ticket closing, it is absent here.
+- **Status: Remaining work.** Since it requires a behavior change (user habit), the confirmation pattern must be designed separately.
 
-### 10. Prefix toggle komutlarında tutarsız hata yolu + sessiz senkron
-- **etki: orta** — `settings.py`/`db_settings.py` alt komutları argümansız çağrılınca dosya-içi kullanım mesajı yerine global handler'a düşüyor; iki ağaç arası senkron yazma `except: pass` ile yutuluyor (kullanıcı "açıldı" görürken DB sessizce başarısız olabilir).
-- **Durum: Kalan iş.**
+### 10. Inconsistent error path in prefix toggle commands + silent sync
+- **impact: medium** — When `settings.py`/`db_settings.py` subcommands are called without arguments, instead of the in-file usage message they fall through to the global handler; the write syncing the two trees is swallowed via `except: pass` (the DB may fail silently while the user sees "opened").
+- **Status: Remaining work.**
 
-### 11. Dil tutarsızlığı (TR/EN karışımı)
-- **etki: orta** — Öneri ve çekiliş hata/başarı metinleri İngilizce (`suggestions.py`, `giveaways.py`; ayrıca `giveaway list` docstring'i yanlış kullanım veriyor: `{prefix}list`), AutoMod kullanıcı uyarıları İngilizce, forum docstring'leri İngilizce. Bonus: öneri metni sabit `f.` yazıyor, `ctx.prefix` kullanmıyor.
-- **Durum: Kalan iş** (toplu metin çevirisi ayrı iş). Bu dilimde yalnızca docstring hatası taşıyan nsfw kullanımları düzeltildi (bulgu 14).
+### 11. Language inconsistency (TR/EN mix)
+- **impact: medium** — Suggestion and giveaway error/success texts are in English (`suggestions.py`, `giveaways.py`; also the `giveaway list` docstring gives wrong usage: `{prefix}list`), AutoMod user warnings are in English, forum docstrings are in English. Bonus: the suggestion text hardcodes `f.`, does not use `ctx.prefix`.
+- **Status: Remaining work** (bulk text translation is separate work). In this slice only the nsfw usages carrying a docstring error were fixed (finding 14).
 
-### 12. EmbedBuilder fiilen kullanılmıyor; görsel dil tutarsız
-- **etki: orta** — `core/embed.py` docstring'i "tüm cog'lar bunu import eder" diyor ama `Events/*` içinde 0 kullanım, 23 doğrudan `discord.Embed`; `main.py` help embed'leri de Builder'sız. Builder timestamp/footer eklemediği için mesajlar arası görünüm farkı oluşuyor.
-- **Durum: Kalan iş.** Öneri: Builder'a `success/error/log` hazır fabrika metotları + kademeli geçiş. Tek seferde tüm embed'leri değiştirmek regresyon riski taşıdığından bu dilimde dokunulmadı.
+### 12. EmbedBuilder is effectively unused; visual language is inconsistent
+- **impact: medium** — The `core/embed.py` docstring says "all cogs import this" but there are 0 uses in `Events/*`, 23 direct `discord.Embed`; the `main.py` help embeds are also Builder-less. Since the Builder adds no timestamp/footer, appearance differs between messages.
+- **Status: Remaining work.** Suggestion: ready factory methods `success/error/log` on the Builder + gradual migration. Changing all embeds at once carries regression risk, so it was not touched in this slice.
 
-### 13. Hata mesajları yarı-merkezî; bazı hatalar kullanıcıya hiç ulaşmıyor
-- **etki: orta** — `main.py` prefix/slash hata işleyicileri aynı kod tabanında farklı formatlar (düz metin / embed) üretiyor; `checks.py` özgül mesajları prefix'te genel metne çevriliyor; erişilemez ölü dal var; bilinmeyen hatalarda `CheckFailure`'da kullanıcıya mesaj gitmiyor, sadece log yazılıyor. Ayrıca `leveling`, `owner`, `private_voice`, `role_sync` cog'larında `cog_command_error` yok — argüman/izin hataları global handler'ın ham metnine düşüyor. Ham hata sızıntısı örnekleri: `economy.py`, `fun.py`, `utils.py`, `nsfw.py` ("An error occurred: {error}"), `private_voice` limit modalı.
-- **Durum: Kalan iş** (limit modalındaki ham hata bu dilimde temizlendi, bulgu 3). Merkezî formatlayıcı + ölü dal temizliği ayrı, dikkatli iş.
+### 13. Error messages are semi-central; some errors never reach the user
+- **impact: medium** — The `main.py` prefix/slash error handlers produce different formats (plain text / embed) in the same codebase; `checks.py` specific messages are converted to generic text in prefix; there is an unreachable dead branch; for unknown errors in `CheckFailure` no message goes to the user, only a log is written. Also, the `leveling`, `owner`, `private_voice`, `role_sync` cogs have no `cog_command_error` — argument/permission errors fall to the global handler's raw text. Raw error leak examples: `economy.py`, `fun.py`, `utils.py`, `nsfw.py` ("An error occurred: {error}"), `private_voice` limit modal.
+- **Status: Remaining work** (the raw error in the limit modal was cleaned in this slice, finding 3). Central formatter + dead-branch cleanup is separate, careful work.
 
-### 14. Yanlış usage docstring'leri (help'ten komutu bulamama)
-- **etki: dusuk** — `Commands/nsfw.py`: `hentai`/`feet`/`rule34` alt komutlarının docstring'leri `{prefix}hentai` yazıyordu; gerçek kullanım `{prefix}nsfw hentai`. Benzer yanlışlar leveling (`level_reward_add`), owner ve utils docstring'lerinde de var.
-- **Durum: nsfw düzeltildi** (commit `a136442`). leveling/owner/utils docstring'leri kalan iş.
+### 14. Wrong usage docstrings (cannot find the command from help)
+- **impact: low** — `Commands/nsfw.py`: the docstrings of the `hentai`/`feet`/`rule34` subcommands wrote `{prefix}hentai`; the real usage is `{prefix}nsfw hentai`. Similar errors also exist in leveling (`level_reward_add`), owner and utils docstrings.
+- **Status: nsfw fixed** (commit `a136442`). leveling/owner/utils docstrings remain.
 
-### 15. Limit modalında 429 mesajı yanlış gerekçe söylüyordu
-- **etki: dusuk** — `LimitModal` 429'da "isimler en fazla 10 dakikada 2 kez değiştirilebilir" diyordu (bu, rename limiti; kişi limiti düzenlemesiyle ilgisiz) ve diğer hatalarda `type(e).__name__ - {e}`'yi kullanıcıya gösteriyordu.
-- **Durum: Uygulandı.** 429'da "biraz bekleyip tekrar deneyin", diğerinde jenerik mesaj + `log.warning` (commit `59b0c69`).
+### 15. The 429 message in the limit modal gave a wrong reason
+- **impact: low** — `LimitModal` on 429 said "isimler en fazla 10 dakikada 2 kez değiştirilebilir" (this is the rename limit; unrelated to editing the person limit) and in other errors showed `type(e).__name__ - {e}` to the user.
+- **Status: Applied.** On 429, "biraz bekleyip tekrar deneyin", otherwise a generic message + `log.warning` (commit `59b0c69`).
 
-### 16. Küçük tutarlılık notları
-- **etki: dusuk** — `permissions.py` başarı mesajları herkese açık, hatalar ephemeral (tersi tutarlı olurdu); purge modalında aralık doğrulaması yok (sonuç yine de followup ile gidiyor); AutoMod spam uyarısında `delete_after` yok; `yetki` grubu komutlarını top-level isimle aradığı için alt komut adı verilirse "bulunamadı" diyor ve autocomplete yok; `utils.about` 0,5 sn'lik ölçümde ara mesaj yok (prefix komut, sorun değil); `role_sync` uzun taramada ilerleme güncellemesi yok (baş/son mesaj var, model desen).
-- **Durum: Kalan iş** (rapor kaydı yeterli).
+### 16. Small consistency notes
+- **impact: low** — `permissions.py` success messages are public, errors ephemeral (the reverse would be consistent); no range validation in the purge modal (the result still goes via followup); no `delete_after` in the AutoMod spam warning; the `yetki` group looks commands up by top-level name, so giving a subcommand name says "bulunamadı" and there is no autocomplete; `utils.about` has no interim message at the 0.5-sec measurement (prefix command, not a problem); `role_sync` has no progress update during a long scan (start/end messages exist, model pattern).
+- **Status: Remaining work** (recording in the report is sufficient).
 
-## Uygulanan düzeltmeler (bu branch)
+## Applied fixes (this branch)
 
-| Commit | Değişiklik | Etki |
+| Commit | Change | Impact |
 |---|---|---|
-| `751444e` | `TicketReasonModal.on_submit` ilk satır defer + followup yanıtları | yuksek |
-| `f9f0d54` | `f.highlow` timeout'ta bahis iadesi | yuksek |
-| `59b0c69` | `private_voice`: `force_delete`/`bitrate_room`/`LimitModal` defer + limit hata metinleri temizliği | yuksek/dusuk |
-| `3149a9e` | `fun`: member-select defer + 60 sn timeout'ta select disable | yuksek/orta |
-| `98bd878` | `leveling`: leaderboard 180 sn timeout'ta buton disable | orta |
-| `a136442` | `nsfw` docstring usage'ları `nsfw <alt>` olarak düzeltildi | dusuk |
-| `b16d0ff` | `tests/test_discord_ux.py` regresyon testleri | — |
+| `751444e` | `TicketReasonModal.on_submit` first-line defer + followup responses | high |
+| `f9f0d54` | `f.highlow` bet refund on timeout | high |
+| `59b0c69` | `private_voice`: `force_delete`/`bitrate_room`/`LimitModal` defer + limit error text cleanup | high/low |
+| `3149a9e` | `fun`: member-select defer + select disable on 60-sec timeout | high/medium |
+| `98bd878` | `leveling`: button disable on leaderboard 180-sec timeout | medium |
+| `a136442` | `nsfw` docstring usages fixed as `nsfw <alt>` | low |
+| `b16d0ff` | `tests/test_discord_ux.py` regression tests | — |
 
-Her düzeltmede: öncesi/sonrası etki analizi (komut kaydı, çağıranlar, string dispatch grep'i), ilgili modül import smoke kontrolü, kırılma kanıtı olmadan devam edilmedi. Bilinen ortam notu: `Commands/tickets.py` tek başına import edilirse `discord.ext.tasks` öznitelik hatası veriyor (önceden var olan durum; `import discord.ext.tasks` sonrası sorunsuz — bu görev kapsamı dışı, test bunu açıkça yapıyor).
+For each fix: before/after impact analysis (command registration, callers, string-dispatch grep), import smoke check of the relevant module, and no continuation without breakage evidence. Known environment note: if `Commands/tickets.py` is imported alone it raises a `discord.ext.tasks` attribute error (pre-existing; fine after `import discord.ext.tasks` — outside this task's scope, the test does this explicitly).
 
-## Doğrulama
+## Verification
 
-- `python -m pytest tests/test_discord_ux.py -q` → **6 passed** (AST defer-sırası, highlow iade dalı, `on_timeout` varlığı, nsfw usage metinleri, import smoke).
-- Değiştirilen her modül (`tickets`, `economy`, `private_voice`, `fun`, `leveling`, `nsfw`) ayrıca `python -c "import ..."` ile smoke edildi.
-- Mevcut `tests/test_api_endpoints.py` / `test_backend_oracle.py` bu değişikliklere dokunmuyor (web/api yüzeyi); çalıştırılmadı.
+- `python -m pytest tests/test_discord_ux.py -q` → **6 passed** (AST defer order, highlow refund branch, `on_timeout` presence, nsfw usage texts, import smoke).
+- Each modified module (`tickets`, `economy`, `private_voice`, `fun`, `leveling`, `nsfw`) was additionally smoke-tested with `python -c "import ..."`.
+- The existing `tests/test_api_endpoints.py` / `test_backend_oracle.py` do not touch these changes (web/api surface); not run.
 
 ## Walkthrough
 
-1. **Ticket açma:** Paneldeki butona bas → sebep modalı → gönder. Artık modal gönderildiği anda "düşünüyor" durumu görünür; kanal oluşumu sürerken pencere dolmaz. Kanal açılınca ephemeral onay mesajı + kanalda bilet embed'i gelir. 3 aktif bilete ulaşıldıysa aynı ephemeral hata mesajı (artık followup üzerinden) görünür.
-2. **High-Low:** `f.highlow 100` → 20 sn içinde `higher`/`lower` yazılmazsa embed turuncu olur: "Timed out! Your 100 coins bet was refunded." ve bakiye 100 geri yazılır. Cevap verilirse önceki akış aynen (doğru tahmin 2×, yanlışta kayıp).
-3. **Özel ses odası:** Panelde "Odayı Zorla Sil" → önce kısa "düşünüyor" durumu, sonra ephemeral sonuç. "Ses Kalitesi" → buton etiketi yeni kbps ile güncellenir (önceki panel mesajı düzenlenir). "Kişi Limiti" modalında geçersiz sayı hâlâ anında söylenir; geçerli sayıda işlem defer sonrası followup ile onaylanır; API limiti (429) artık isim değişikliğiyle karıştırılmaz, ham hata metni kullanıcıya gitmez (log'a yazılır).
-4. **Tepki seçimi:** `f.slap` argümansız → üye seçimi. Seçim yapıldığında defer sonrası seçim menüsü silinir, GIF'li sonuç kanala basılır. 60 sn seçim yapılmazsa menü pasifleşir (tıklanamaz/dead select kalmaz).
-5. **Leaderboard:** `f.leaderboard_xp` sayfaları 180 sn kullanılabilir; süre dolunca prev/next/bul butonları pasif görünür, yanlışlıkla tıklama hatası oluşmaz.
+1. **Opening a ticket:** Press the button on the panel → reason modal → send. Now the "düşünüyor" state is visible as soon as the modal is submitted; the window does not fill up while the channel is being created. When the channel opens, an ephemeral confirmation message + a ticket embed in the channel arrive. If 3 active tickets have been reached, the same ephemeral error message appears (now via followup).
+2. **High-Low:** If `higher`/`lower` is not typed within 20 sec of `f.highlow 100`, the embed turns orange: "Timed out! Your 100 coins bet was refunded." and 100 is written back to the balance. If answered, the previous flow is unchanged (correct guess 2×, loss on wrong).
+3. **Private voice room:** "Odayı Zorla Sil" on the panel → first a brief "düşünüyor" state, then the ephemeral result. "Ses Kalitesi" → the button label is updated with the new kbps (the previous panel message is edited). In the "Kişi Limiti" modal an invalid number is still reported immediately; a valid number is confirmed via followup after defer; the API limit (429) is no longer confused with a name change, and raw error text does not go to the user (it is written to the log).
+4. **Reaction selection:** `f.slap` without arguments → member selection. When a selection is made, after defer the selection menu is deleted and the result with the GIF is posted to the channel. If no selection is made within 60 sec, the menu goes passive (no clicking/no dead select remains).
+5. **Leaderboard:** `f.leaderboard_xp` pages usable for 180 sec; when time expires the prev/next/find buttons look passive, and accidental-click errors do not occur.
 
-## Kalan iş önerisi (sırayla)
+## Remaining work suggestion (in order)
 
-1. Kalıcı paneller için `cog_load` + `add_view` kaydı ve kalan wizard view'larına `on_timeout` (bulgu 4–5).
-2. Mod paneli `get_context`/defer sırası + Nuke/Lock/forum_sil onay desenleri (bulgu 6, 9).
-3. Ticket kapatma onayı ephemeral + yetki kontrolü (bulgu 7).
-4. Merkezî hata formatlayıcısı: ham `{error}` sızıntılarını temizleme, `leveling`/`owner` cog'larına handler, ölü dal temizliği (bulgu 13).
-5. EmbedBuilder fabrika metotları ve Events geçişi (bulgu 12); dil birliği çevirisi (bulgu 11).
+1. `cog_load` + `add_view` registration for persistent panels and `on_timeout` for the remaining wizard views (findings 4–5).
+2. Mod panel `get_context`/defer order + Nuke/Lock/forum_sil confirmation patterns (findings 6, 9).
+3. Ticket close confirmation ephemeral + permission check (finding 7).
+4. Central error formatter: clean up raw `{error}` leaks, handlers for the `leveling`/`owner` cogs, dead-branch cleanup (finding 13).
+5. EmbedBuilder factory methods and Events migration (finding 12); language unification translation (finding 11).

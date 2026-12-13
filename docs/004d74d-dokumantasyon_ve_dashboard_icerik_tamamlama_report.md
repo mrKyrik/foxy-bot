@@ -1,113 +1,113 @@
-# Geliştirme Raporu: Dokümantasyon Portalı & Web Dashboard İçerik Tamamlama
-**Tarih ve Saat:** 16 Ekim 2026, 18:45 (UTC+3)  
+# Development Report: Documentation Portal & Web Dashboard Content Completion
+**Date and Time:** October 16, 2026, 18:45 (UTC+3)  
 **Commit Hash:** `004d74d`  
-**Geliştirici Rolü:** Full-Stack Yazılım Mimarı ve Dokümantasyon Uzmanı  
+**Developer Role:** Full-Stack Software Architect and Documentation Specialist  
 
 ---
 
-## 1. Yönetici Özeti (Executive Summary)
+## 1. Executive Summary
 
-Kumiho Bot dokümantasyon portalı (`web/docs`), tanıtım sayfası (`web/landing`) ve yönetim paneli (`web/dashboard`) genelinde kapsamlı bir içerik tamamlama, temizlik ve mimari belgelendirme çalışması yürütülmüştür:
-- **Tüm Taslak ve Şablon (Boilerplate) Sayfalar Temizlendi:** `markdown-page.mdx` ve `web/docs/blog/` altındaki 4 adet sahte (lorem ipsum) dosya kaldırıldı. `HomepageFeatures` bileşeni Oracle DB Thin Mode, Web Dashboard, Seviye & Ekonomi ve Oto-Moderasyon gibi gerçek bot yetenekleriyle yenilendi.
-- **Tüm README Dosyaları Profesyonelleştirildi:** `web/dashboard/README.md`, `web/landing/README.md` ve `web/docs/README.md` generic React/Docusaurus şablonlarından arındırılarak kapsamlı mimari, kurulum ve dizin rehberlerine dönüştürüldü.
-- **Kategori 8 (Web Dashboard) Sıfırdan İnşa Edildi:** 5 kapsamlı kılavuz sayfası (`genel-bakis.mdx`, `sunucu-ayarlari.mdx`, `komut-yonetimi.mdx`, `form-yonetimi.mdx`, `denetim-ve-loglar.mdx`) ve `_category_.json` oluşturuldu.
-- **Yönetim ve İzin Modülleri Tamamlandı:** `Commands/administration/permissions.py` için `yetki-yonetimi.mdx` ve `db_settings.py` / `settings.py` için 34 granular Oracle DB ve Discord kanal log şalterini belgeleyen `veritabani-ayarlari.mdx` eklendi.
-- **Mevcut Tüm Sayfalardaki Eksik Komutlar Eklendi:** Moderasyonda `f.modpanel`, `f.kick`, `f.nuke`, `f.modlogs`, 6 ses moderasyon komutu; AutoMod'da `antiprofanity`, `antizalgo`, `whitelist remove`; Ekonomide `f.beg`, `f.crime`, `f.marry`, `f.divorce`, `f.profile`, `f.pay`, `f.sell`, `f.inventory`, çiftçilikte (`plant`, `water`, `harvest`, `status`); şans oyunlarında `f.roulette`, `f.scratch`, `f.highlow`, `f.gamble`; Seviyede `f.level reward`, `f.level ignore`, `f.level add/remove`, `f.lb_vc`; Destekte `f.ticket setup/add/remove`; Formlarda `/form_olustur`, `/form_sil`, `/form_mesaji_gonder`; Çekiliş ve önerilerde `f.giveaway reroll/end/list`, `f.suggest channel`; Forumlarda `f.forum_sil`; Eğlencede 15 mini komut ve araç; NSFW'de 4 parodi alt komutu tablosu; Başlangıçta `f.owners`, `f.banner`, `f.avatar` eklendi.
-- `web/docs/docs/intro.md` tüm yeni modülleri indeksleyecek şekilde güncellendi.
+A comprehensive content completion, cleanup and architectural documentation effort was carried out across the Kumiho Bot documentation portal (`web/docs`), landing page (`web/landing`) and management panel (`web/dashboard`):
+- **All Draft and Boilerplate Pages Cleaned:** The 4 fake (lorem ipsum) files under `markdown-page.mdx` and `web/docs/blog/` were removed. The `HomepageFeatures` component was renewed with real bot capabilities such as Oracle DB Thin Mode, Web Dashboard, Level & Economy and Auto-Moderation.
+- **All README Files Professionalized:** `web/dashboard/README.md`, `web/landing/README.md` and `web/docs/README.md` were stripped of generic React/Docusaurus templates and turned into comprehensive architecture, installation and directory guides.
+- **Category 8 (Web Dashboard) Built from Scratch:** 5 comprehensive guide pages (`genel-bakis.mdx`, `sunucu-ayarlari.mdx`, `komut-yonetimi.mdx`, `form-yonetimi.mdx`, `denetim-ve-loglar.mdx`) and `_category_.json` created.
+- **Management and Permission Modules Completed:** Added `yetki-yonetimi.mdx` for `Commands/administration/permissions.py` and `veritabani-ayarlari.mdx` for `db_settings.py` / `settings.py`, documenting 34 granular Oracle DB and Discord channel log switches.
+- **Missing Commands Added to All Existing Pages:** In moderation `f.modpanel`, `f.kick`, `f.nuke`, `f.modlogs`, 6 voice moderation commands; in AutoMod `antiprofanity`, `antizalgo`, `whitelist remove`; in Economy `f.beg`, `f.crime`, `f.marry`, `f.divorce`, `f.profile`, `f.pay`, `f.sell`, `f.inventory`, in farming (`plant`, `water`, `harvest`, `status`); in games of chance `f.roulette`, `f.scratch`, `f.highlow`, `f.gamble`; in Level `f.level reward`, `f.level ignore`, `f.level add/remove`, `f.lb_vc`; in Support `f.ticket setup/add/remove`; in Forms `/form_olustur`, `/form_sil`, `/form_mesaji_gonder`; in Giveaways and suggestions `f.giveaway reroll/end/list`, `f.suggest channel`; in Forums `f.forum_sil`; in Fun 15 mini commands and tools; in NSFW a 4 parody subcommand table; at the start `f.owners`, `f.banner`, `f.avatar` added.
+- `web/docs/docs/intro.md` updated to index all new modules.
 
 ---
 
-## 2. Gerçekleştirilen Değişiklikler ve Yeni Modüller
+## 2. Changes Made and New Modules
 
-### 2.1. 🌐 Kategori 8: Web Dashboard (`web/docs/docs/8-web-dashboard/`)
+### 2.1. 🌐 Category 8: Web Dashboard (`web/docs/docs/8-web-dashboard/`)
 1. **`genel-bakis.mdx`:**
-   - React 19 + Vite mimarisi, FastAPI backend REST haberleşmesi.
-   - Discord OAuth2 yetkilendirme akışı (`LoginPage.jsx`, `CallbackPage.jsx`).
-   - `GuildContext.jsx` ile sunucu yetki filtrelemesi.
-   - `OverviewPage.jsx` canlı sayaçları ve olay zaman çizelgesi (Event Timeline).
+   - React 19 + Vite architecture, FastAPI backend REST communication.
+   - Discord OAuth2 authorization flow (`LoginPage.jsx`, `CallbackPage.jsx`).
+   - Server permission filtering with `GuildContext.jsx`.
+   - `OverviewPage.jsx` live counters and event timeline (Event Timeline).
 2. **`sunucu-ayarlari.mdx`:**
-   - Prefix yapılandırması ve `MultiSelectDropdown` bileşeni.
-   - 10 bağımsız log kanalı eşleştirmesi (`msg_channel`, `ses_channel`, `mod_channel`, vb.).
-   - Granüler aç/kapa şalterleri ve çift yönlü Oracle DB (`log_settings` <-> `db_log_settings`) senkronizasyonu.
+   - Prefix configuration and `MultiSelectDropdown` component.
+   - 10 independent log channel mappings (`msg_channel`, `ses_channel`, `mod_channel`, etc.).
+   - Granular on/off switches and bidirectional Oracle DB (`log_settings` <-> `db_log_settings`) synchronization.
 3. **`komut-yonetimi.mdx`:**
-   - `CommandManagementPage.jsx` arayüzü ve `command_permissions` Oracle DB tablosu.
-   - Sunucu genelinde komut açma/kapatma şalteri (`is_enabled`).
-   - Rol ve kanal bazlı izin matrisi (`allowed_roles`).
+   - `CommandManagementPage.jsx` interface and `command_permissions` Oracle DB table.
+   - Server-wide command enable/disable switch (`is_enabled`).
+   - Role and channel based permission matrix (`allowed_roles`).
 4. **`form-yonetimi.mdx`:**
-   - Dinamik modal başvuru oluşturucu (`FormManagementPage.jsx`).
-   - Standart Log (Tip 1), Rol Seçimli (Tip 2) ve Otomatik Yayın/İtiraf (Tip 4) form tipleri.
-   - `web_actions` kuyruğu üzerinden Discord'a form çağırma (Summon Form).
+   - Dynamic modal application builder (`FormManagementPage.jsx`).
+   - Standard Log (Type 1), Role-Selected (Type 2) and Automatic Publish/Confession (Type 4) form types.
+   - Summoning a form to Discord via the `web_actions` queue (Summon Form).
 5. **`denetim-ve-loglar.mdx`:**
-   - 10 bağımsız log sayfası (`MessageLogPage`, `VoiceLogPage`, `ModLogPage`, `RoleLogPage`, `ServerLogPage`, `InviteLogPage`, `TicketLogPage`, `WarnLogPage`, `OdaLogPage`, `AppLogPage`).
-   - `useLogFilter` kancası, interaktif zaman çizelgesi kaydırıcısı ve etiket bazlı filtreleme.
+   - 10 independent log pages (`MessageLogPage`, `VoiceLogPage`, `ModLogPage`, `RoleLogPage`, `ServerLogPage`, `InviteLogPage`, `TicketLogPage`, `WarnLogPage`, `OdaLogPage`, `AppLogPage`).
+   - `useLogFilter` hook, interactive timeline slider and tag-based filtering.
 
-### 2.2. 🛡️ Yönetim ve Sistem Ayarları
+### 2.2. 🛡️ Management and System Settings
 1. **`web/docs/docs/2-yonetim/yetki-yonetimi.mdx`:**
-   - `Commands/administration/permissions.py` tam dokümantasyonu.
+   - Full documentation of `Commands/administration/permissions.py`.
    - `/yetki ekle`, `/yetki kaldir`, `/yetki listele`.
    - `/komut-kapat`, `/komut-ac`.
    - `/panel-yetki ekle`, `/panel-yetki sil`, `/panel-yetki listele`.
-   - `command_permissions` ve `panel_access_controls` tabloları.
+   - `command_permissions` and `panel_access_controls` tables.
 2. **`web/docs/docs/2-yonetim/veritabani-ayarlari.mdx`:**
-   - `Commands/administration/db_settings.py` (34 granular `f.db` şalteri ve `f.dblog <tür>`).
-   - `Commands/administration/settings.py` (`f.log set <tür> <#kanal>`, kanal açma/kapama şalterleri).
+   - `Commands/administration/db_settings.py` (34 granular `f.db` switches and `f.dblog <tür>`).
+   - `Commands/administration/settings.py` (`f.log set <tür> <#kanal>`, channel open/close switches).
 3. **`web/docs/docs/2-yonetim/moderasyon.mdx`:**
-   - `f.modpanel` (ModPanelView ve Discord modal entegrasyonu).
-   - `f.kick` (sunucudan atma).
-   - 6 ses moderasyon komutu: `f.vmute`, `f.vunmute`, `f.vdeafen`, `f.vundeafen`, `f.vdisconnect`, `f.vmove`.
-   - `f.modlogs` (geçmiş ceza sorgusu).
-   - `f.nuke` (klonlayarak kanal sıfırlama).
+   - `f.modpanel` (ModPanelView and Discord modal integration).
+   - `f.kick` (kick from the server).
+   - 6 voice moderation commands: `f.vmute`, `f.vunmute`, `f.vdeafen`, `f.vundeafen`, `f.vdisconnect`, `f.vmove`.
+   - `f.modlogs` (past punishment query).
+   - `f.nuke` (channel reset by cloning).
 4. **`web/docs/docs/2-yonetim/automod.mdx`:**
-   - `f.automod antiprofanity` (küfür/uygunsuz dil filtresi).
-   - `f.automod antizalgo` (glitch/zalgo metin koruması).
-   - `f.automod whitelist remove <domain>` (alan adı muafiyetini kaldırma).
+   - `f.automod antiprofanity` (profanity/inappropriate language filter).
+   - `f.automod antizalgo` (glitch/zalgo text protection).
+   - `f.automod whitelist remove <domain>` (removing a domain exemption).
 
-### 2.3. 🪙 Ekonomi ve Ticaret
+### 2.3. 🪙 Economy and Trade
 1. **`web/docs/docs/3-ekonomi/2-kazanc.mdx`:**
-   - `f.beg` (dilenme: %60 şans, 15-80 coin).
-   - `f.crime` (suç: %60 şans, 400-1200 coin, ceza riski, Lucky Gem & Bank Card boostları).
-   - Çiftçilik modülü tamamlama (`f.farm plant`, `water`, `status`, `harvest` ve büyüme süreleri).
+   - `f.beg` (begging: 60% chance, 15-80 coins).
+   - `f.crime` (crime: 60% chance, 400-1200 coins, penalty risk, Lucky Gem & Bank Card boosts).
+   - Farming module completion (`f.farm plant`, `water`, `status`, `harvest` and growth times).
 2. **`web/docs/docs/3-ekonomi/3-harcama.mdx`:**
-   - Envanter satışı (`f.sell <eşya> [miktar | all]`) ve envanter listesi (`f.inventory`).
-   - Sosyal ekonomi: `f.marry @üye` (Engagement Ring 💍), `f.divorce`, `f.pay @üye <miktar>`, `f.profile`.
+   - Inventory sale (`f.sell <eşya> [miktar | all]`) and inventory list (`f.inventory`).
+   - Social economy: `f.marry @üye` (Engagement Ring 💍), `f.divorce`, `f.pay @üye <miktar>`, `f.profile`.
 3. **`web/docs/docs/3-ekonomi/4-sans-oyunlari.mdx`:**
-   - Fransız Ruleti (`f.roulette <red|black|green|0-36> <bet | all>`).
-   - Yüksek-Alçak Tahmin (`f.highlow <bet | all>`).
-   - Kazı-Kazan (`f.scratch`).
-   - Yazı-Tura Kumarı (`f.gamble <heads|tails> <bet | all>`).
+   - French Roulette (`f.roulette <red|black|green|0-36> <bet | all>`).
+   - High-Low Guess (`f.highlow <bet | all>`).
+   - Scratch Card (`f.scratch`).
+   - Heads-Tails Gamble (`f.gamble <heads|tails> <bet | all>`).
 
-### 2.4. 🌟 Seviye, Özel Sistemler, Eğlence ve Başlangıç
+### 2.4. 🌟 Level, Special Systems, Fun and Getting Started
 1. **`web/docs/docs/4-seviye/komutlar.mdx`:**
-   - `f.lb_vc` (sesli liderlik tablosu).
-   - Admin XP yönetimi (`f.level add` ve `f.level remove`).
-   - Rol ödülleri (`f.level reward_add/list/remove`).
-   - Muafiyetler (`f.level ignore_add/remove`).
+   - `f.lb_vc` (voice leaderboard).
+   - Admin XP management (`f.level add` and `f.level remove`).
+   - Role rewards (`f.level reward_add/list/remove`).
+   - Exemptions (`f.level ignore_add/remove`).
 2. **`web/docs/docs/5-ozel-sistemler/`:**
    - `destek.mdx`: `f.ticket setup`, `f.ticket add <@üye>`, `f.ticket remove <@üye>`.
    - `formlar.mdx`: `/form_olustur`, `/form_sil`, `/form_mesaji_gonder`.
    - `cekilis-ve-oneriler.mdx`: `f.giveaway reroll/end/list`, `f.suggest channel #kanal`.
    - `forum-kanallari.mdx`: `f.forum_sil <#forum>`.
 3. **`web/docs/docs/6-eglence/oyunlar.mdx`:**
-   - 15 mini komut referans tablosu: `say`, `joke`, `mock`, `love`, `rage`, `howgay`, `howaustic`, `iq`, `meme`, `cat`, `dog`, `coinflip`, `roll`, `choose`, `fact`.
+   - 15 mini command reference table: `say`, `joke`, `mock`, `love`, `rage`, `howgay`, `howaustic`, `iq`, `meme`, `cat`, `dog`, `coinflip`, `roll`, `choose`, `fact`.
 4. **`web/docs/docs/7-nsfw/genel.mdx`:**
-   - 4 NSFW parodi alt komutu tablosu: `bdsm`, `hentai`, `feet`, `rule34`.
+   - 4 NSFW parody subcommand table: `bdsm`, `hentai`, `feet`, `rule34`.
 5. **`web/docs/docs/1-baslangic/araclar-ve-istatistik.mdx`:**
    - `f.owners`, `f.banner`, `f.avatar`.
 6. **`web/docs/docs/intro.md`:**
-   - Tüm yeni sistemleri kapsayan güncellenmiş mimari şeması, kaynak kodu tablosu ve kategori fihristi.
+   - Updated architectural diagram, source code table and category index covering all new systems.
 
 ---
 
-## 3. Doğrulama ve Test Kayıtları
+## 3. Verification and Test Records
 
-- **Docusaurus 3.10.x Üretim Derleme Testi (Deep Verification):**
-  WSL Linux ortamında Node.js 22.x ile tam `docusaurus build` çalıştırıldı.
-  - Server ve Client derlemesi 0 hata ile tamamlandı (`✔ Server: Compiled successfully in 2.11s`, `✔ Client: Compiled successfully in 2.52s`).
-  - Statik HTML/CSS/JS varlıkları eksiksiz üretilerek `web/docs/build/` dizinine yerleştirildi.
-- **Giderilen MDX & Bağlantı Hataları:**
-  - `web/docs/docs/4-seviye/genel.mdx`: MDX v3 parser'ını kilitleyen ve `acorn: Could not parse expression` hatasına yol açan süslü parantezli LaTeX matematik ifadeleri (`\text{Gereken XP}` vb.) temiz kod blokları ve markdown formatına dönüştürüldü.
-  - `web/docs/docs/intro.md`: Docusaurus numara önek temizleme mekanizmasıyla uyuşmayan 11 adet dahili bağlantı (`/1-baslangic/hakkinda` vb.) geçerli rotalara (`/baslangic/hakkinda`, `/yonetim/genel`, `/ekonomi/temel` vb.) güncellendi; 0 kırık link uyarısı sağlandı.
-- **MDX & Markdown Doğrulama Testi:**
-  Python tabanlı otomatik AST ve regex tarama testi çalıştırıldı (`scratch/validate_docs.py`). Toplam 30 döküman taranarak tüm `<DiscordEmbed>` açılış/kapanış etiketleri, JSX sözdizimi ve kod blokları (```) teyit edildi (30/30 geçerli, 0 hata).
-- **Sayfa Hacim ve İçerik Kontrolü:**
-  Tüm sayfaların satır ve bayt hacimleri kontrol edildi. En kısa sayfa 90 satır (4,054 bayt), en uzun sayfa 310 satır (11,647 bayt) olup hiçbir sayfada sahte metin veya boş şablon kalmadığı kanıtlandı.
+- **Docusaurus 3.10.x Production Build Test (Deep Verification):**
+  A full `docusaurus build` was run with Node.js 22.x in the WSL Linux environment.
+  - Server and Client builds completed with 0 errors (`✔ Server: Compiled successfully in 2.11s`, `✔ Client: Compiled successfully in 2.52s`).
+  - Static HTML/CSS/JS assets were generated completely and placed in the `web/docs/build/` directory.
+- **Fixed MDX & Link Errors:**
+  - `web/docs/docs/4-seviye/genel.mdx`: Curly-brace LaTeX math expressions (`\\text{Gereken XP}` etc.) that locked the MDX v3 parser and caused the `acorn: Could not parse expression` error were converted to clean code blocks and markdown format.
+  - `web/docs/docs/intro.md`: 11 internal links (`/1-baslangic/hakkinda` etc.) incompatible with Docusaurus's number-prefix cleaning mechanism were updated to valid routes (`/baslangic/hakkinda`, `/yonetim/genel`, `/ekonomi/temel` etc.); 0 broken link warnings achieved.
+- **MDX & Markdown Verification Test:**
+  A Python-based automated AST and regex scan test was run (`scratch/validate_docs.py`). A total of 30 documents were scanned and all `<DiscordEmbed>` open/close tags, JSX syntax and code blocks (```) were confirmed (30/30 valid, 0 errors).
+- **Page Volume and Content Check:**
+  Line and byte volumes of all pages were checked. The shortest page is 90 lines (4,054 bytes), the longest is 310 lines (11,647 bytes), proving that no fake text or empty template remains on any page.
