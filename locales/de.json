@@ -1165,6 +1165,8 @@
       "opt_ticket_label": "Ticket-System",
       "opt_voice_desc": "System zur Erstellung von eigenen Voice-Räumen durch Nutzer",
       "opt_voice_label": "Private Voice-Räume",
+      "opt_welcome_desc": "Willkommenstext und -kanal für neue Mitglieder",
+      "opt_welcome_label": "Begrüßung",
       "placeholder": "🛠️ Wähle ein System..."
     },
     "reset": {
@@ -1221,6 +1223,28 @@
       "saved_title": "🎙️ Private Voice-Räume",
       "setup_desc": "Richte das System ein, in dem Nutzer ihre eigenen Voice-Räume erstellen können.",
       "setup_title": "🎙️ Private Voice-Räume einrichten"
+    },
+    "welcome": {
+      "auto_btn": "Automatischer Kanal",
+      "channel_auto": "Kanal: **Automatisch** (Systemkanal / erster geeigneter Kanal)",
+      "channel_line": "Kanal: {channel}",
+      "channel_placeholder": "👋 Begrüßungskanal wählen",
+      "edit_text_btn": "Text bearbeiten",
+      "message_default": "Text: **Standard** fester Begrüßungstext",
+      "message_line": "Text: {message}",
+      "modal_label": "Eigener Begrüßungstext",
+      "modal_placeholder": "Leer lassen für Standardtext. Du kannst {member}, {guild}, {mention} verwenden.",
+      "modal_title": "Begrüßungstext",
+      "panel_desc": "Richte die Begrüßung für neue Mitglieder ein. Ist ein Kanal gesetzt, geht die Begrüßung dorthin; sonst wird zuerst eine DM versucht, dann ein automatischer Kanal.",
+      "panel_title": "👋 Begrüßungseinstellungen",
+      "placeholder_hint": "Tipp: Du kannst die Platzhalter `{member}`, `{guild}` und `{mention}` im Text verwenden.",
+      "reset_confirm_body": "Die eigene Begrüßungseinstellung (Text + Kanal) wird gelöscht; fester Text und automatischer Kanal kommen zurück.",
+      "reset_confirm_title": "Begrüßung zurücksetzen?",
+      "reset_done_body": "✅ Begrüßungseinstellung zurückgesetzt; Standardtext und automatischer Kanal werden verwendet.",
+      "reset_done_title": "Begrüßung zurückgesetzt",
+      "saved_body": "✅ Begrüßungseinstellung gespeichert.",
+      "saved_title": "Begrüßung gespeichert",
+      "text_ready": "✅ Text bereit — drücke 💾 Speichern im Panel, um ihn dauerhaft zu speichern."
     }
   },
   "tour": {
