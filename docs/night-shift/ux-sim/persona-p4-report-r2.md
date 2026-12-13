@@ -6,7 +6,7 @@ code (no `Commands/`, `core/`, `main.py`, `tests/`). First step, as instructed:
 sides' lines, no duplicates). Then I used only: `SURFACE-en.md` (current
 snapshot v2), `PERSONAS.md` (my P4 section), my round-1 report
 (`persona-p4-report.md`), and `RUBRIC.md`. RUBRIC labels below are given in
-English: Completed (Tamamlandı, 2) · Partial (Kısmi, 1) · Failed (Başarısız, 0).
+English: Completed (2) · Partial (1) · Failed (0).
 
 **How I scored:** only what this round's snapshot shows me, quoted. Snapshot v2
 now includes example-result embeds and panel inner flows, so several outcomes

@@ -43,8 +43,8 @@ DM'de uretilen mesajlar "channel_id": "dm" etiketi tasir; guild
 mesajlarinda bu alan yoktur. ``act_message(..., channel_id="dm")``
 DM baglaminda calistirir: ctx.guild=None olur ve gercek kontroller
 (guild_only, cog_check) + gercek hata embed'leri gorunur — kusurlar
-gizlenmez (ornegin f.help DM'de ekonomi komutlari icin ayri ayri
-"Sunucu Gerekli" hatasi basar).
+gizlenmez (FIX-EMU-A2 sonrasi: f.help DM'de spam'siz yardim merkezi,
+f.daily DM'de tek "Sunucu Gerekli" embed'i).
 
 Buton/select id'leri tur-kararli deterministiktir ("tur:next",
 "modpanel:warn", "help:page:2"); ayni id ayni kontrolu temsil eder.

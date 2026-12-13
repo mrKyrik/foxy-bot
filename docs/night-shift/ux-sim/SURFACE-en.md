@@ -212,7 +212,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **Fun & Tools commands.**
 
 **Command List:**
-- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals.
 - `f.highfive [member]`: High-five someone.
 - `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
 - `f.howgay [user]`: Measure how gay someone is.
@@ -366,7 +366,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.dance [member]`: Dance.
 - `f.[dog|woof] `: Get a random dog picture.
 - `f.fact `: Get a random interesting fact.
-- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals.
 - `f.highfive [member]`: High-five someone.
 - `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
 - `f.howgay [user]`: Measure how gay someone is.
@@ -779,12 +779,11 @@ f.perk ```
 #### `f.rage`
 **🎮 RAGE 🎮**
 Gives ragebait points to a user.
-Usage: `{prefix}rage @user [amount]`
 - Base Group Signature: ```json
 f.[rage|ragebait|rb] [member] [amount=5]```
-- Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
+- Available Subcommands: `rage add` - Adds ragebait points to a user.
 `rage list` - List the configured items.
-`rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+`rage remove` - Removes rage points from a user.
 `rage set` - Sets a member's rage points to the specified value.
 
 - Shortcut Aliases: `ragebait` `rb`
@@ -841,8 +840,6 @@ f.[suggest|oneri] [text]```
 #### `f.ticket`
 **🎫 TICKET 🎫**
 Opens the support ticket setup panel.
-
-**Usage:** `{prefix}ticket` • `/ticket`
 - Base Group Signature: ```json
 f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
@@ -1027,10 +1024,12 @@ This command only shows information. Tickets are opened with the button on the p
 ### Category step: 🛡️
 **🛡️ Moderation Commands🛡️**
 Only authorized members use this; if you don't have permission the bot will say so, don't worry.
-- `f.modpanel`: Button moderation panel (permission required).
-- `/kick`: Remove a member from the server (permission required).
-- `/ban`: Ban a member (permission required).
-- `/purge`: Bulk-delete messages (permission required).
+- `f.modpanel`: Button-based moderation panel; see recent actions via its History button (permission required).
+- `f.kick`: Remove a member from the server (permission required).
+- `f.ban`: Ban a member (permission required).
+- `f.purge`: Bulk-delete messages (permission required).
+- `f.warn`: Warns a member; undo a mistaken warn with Undo (permission required).
+- `f.modlogs`: Shows moderation history; filter by period (last 7/30 days or all) (permission required).
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
@@ -1046,7 +1045,7 @@ Opening the panel alone affects nobody; actions go through separate confirmation
 *This preview is only visible to you • Kumiho Tour*
 ### Tour completion
 **🎉 Tour complete!**
-You've seen every category. Now type `/` and try the commands yourself; if you get stuck, check `f.help`.
+That's the tour for now. Type `/` and try the commands yourself; if you get stuck, check `f.help`. You can always come back to a category from the tour.
 *Answers are only visible to you • Kumiho Tour*
 ### Unmeasured-latency branch (offline example)
 **▶️ Try Example: 🔧 General**
@@ -1068,8 +1067,6 @@ Each command is shown exactly as on its help page: name, description, syntax, an
 #### `f.8ball`
 **🎮 8ball 🎮**
 Ask the magic 8ball a question.
-
-**Usage:** `{prefix}8ball`
 - Syntax Format: ```
 f.8ball [question]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1187,6 +1184,8 @@ f.ban [user] [reason]```
 #### `f.ban ban`
 **🔨 ban ban 🔨**
 Permanently ban a member from the server
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ban ban [user] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1198,6 +1197,8 @@ f.ban ban [user] [reason]```
 #### `f.ban softban`
 **🔨 ban softban 🔨**
 Bans a member, deletes their recent messages, then instantly unbans
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ban softban [user] [days=7] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1210,6 +1211,8 @@ f.ban softban [user] [days=7] [reason]```
 #### `f.ban unban`
 **🔨 ban unban 🔨**
 Removes a banned user's server ban
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ban unban <user_id> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1232,8 +1235,6 @@ f.banner [member]```
 #### `f.bite`
 **🎮 bite 🎮**
 Bite someone.
-
-**Usage:** `{prefix}bite`
 - Syntax Format: ```
 f.bite [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1245,8 +1246,6 @@ f.bite [member]```
 #### `f.blush`
 **🎮 blush 🎮**
 Blush.
-
-**Usage:** `{prefix}blush`
 - Syntax Format: ```
 f.blush [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1258,8 +1257,6 @@ f.blush [member]```
 #### `f.boop`
 **🎮 boop 🎮**
 Boop someone.
-
-**Usage:** `{prefix}boop`
 - Syntax Format: ```
 f.boop [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1296,7 +1293,7 @@ f.[botunban|unbanbot] [target]```
 **⭐ carpanpanel ⭐**
 Opens the XP multiplier removal panel (Select instead of typing a role).
 
-**Usage:** `{prefix}carpanpanel`
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[carpanpanel|multiplierpanel|carpan_panel] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1309,8 +1306,6 @@ f.[carpanpanel|multiplierpanel|carpan_panel] ```
 #### `f.cat`
 **🎮 cat 🎮**
 Get a random cat picture.
-
-**Usage:** `{prefix}cat`
 - Syntax Format: ```
 f.[cat|meow] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1339,6 +1334,8 @@ f.[category-permissions|kategori-izinleri] ```
 #### `f.category-permissions set-role`
 **🛡️ category-permissions set-role 🛡️**
 Applies a role's visibility overwrite to the category and all channels under it.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1352,6 +1349,8 @@ f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>
 #### `f.category-permissions sync`
 **🛡️ category-permissions sync 🛡️**
 Copy a category's permission overwrites to all channels under it.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.category-permissions [sync|senkronize|senkron] <kategori>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1363,8 +1362,6 @@ f.category-permissions [sync|senkronize|senkron] <kategori>```
 #### `f.choose`
 **🎮 choose 🎮**
 Let the bot choose between options.
-
-**Usage:** `{prefix}choose`
 - Syntax Format: ```
 f.[choose|choice] [choices]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1379,6 +1376,8 @@ f.[choose|choice] [choices]```
 #### `f.clearwarn`
 **🔨 clearwarn 🔨**
 Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.clearwarn <warn_id>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1390,8 +1389,6 @@ f.clearwarn <warn_id>```
 #### `f.coinflip`
 **🎮 coinflip 🎮**
 Flip a coin.
-
-**Usage:** `{prefix}coinflip`
 - Syntax Format: ```
 f.[coinflip|cf] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1405,6 +1402,8 @@ f.[coinflip|cf] ```
 #### `f.command-disable`
 **🛡️ command-disable 🛡️**
 Disables a command server-wide. (prefix)
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[command-disable|komut-kapat] <komut_adi>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1417,6 +1416,8 @@ f.[command-disable|komut-kapat] <komut_adi>```
 #### `f.command-enable`
 **🛡️ command-enable 🛡️**
 Re-enables a disabled command server-wide. (prefix)
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[command-enable|komut-ac] <komut_adi>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1429,6 +1430,8 @@ f.[command-enable|komut-ac] <komut_adi>```
 #### `f.create_channel`
 **🔨 create_channel 🔨**
 Legacy prefix alias for `/kanal olustur` (same leaf body).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.create_channel <channel_name>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1440,8 +1443,6 @@ f.create_channel <channel_name>```
 #### `f.cry`
 **🎮 cry 🎮**
 Cry.
-
-**Usage:** `{prefix}cry`
 - Syntax Format: ```
 f.cry [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1453,8 +1454,6 @@ f.cry [member]```
 #### `f.cuddle`
 **🎮 cuddle 🎮**
 Cuddle with someone.
-
-**Usage:** `{prefix}cuddle`
 - Syntax Format: ```
 f.cuddle [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1478,8 +1477,6 @@ f.daily ```
 #### `f.dance`
 **🎮 dance 🎮**
 Dance.
-
-**Usage:** `{prefix}dance`
 - Syntax Format: ```
 f.dance [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1801,6 +1798,8 @@ f.dblog [event_type] [user] [limit=10]```
 #### `f.delete_channel`
 **🔨 delete_channel 🔨**
 Legacy prefix alias for `/kanal sil` (same leaf body).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.delete_channel <channel>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1812,8 +1811,6 @@ f.delete_channel <channel>```
 #### `f.dog`
 **🎮 dog 🎮**
 Get a random dog picture.
-
-**Usage:** `{prefix}dog`
 - Syntax Format: ```
 f.[dog|woof] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1925,8 +1922,6 @@ f.[ecounban|economyunban] [target]```
 #### `f.fact`
 **🎮 fact 🎮**
 Get a random interesting fact.
-
-**Usage:** `{prefix}fact`
 - Syntax Format: ```
 f.fact ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1954,8 +1949,6 @@ f.farm ```
 #### `f.farm harvest`
 **💰 farm harvest 💰**
 Harvests ripe crops.
-
-Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
 - Syntax Format: ```
 f.farm harvest ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1965,8 +1958,6 @@ f.farm harvest ```
 #### `f.farm plant`
 **💰 farm plant 💰**
 Plants seeds in your farm.
-
-Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
 - Syntax Format: ```
 f.farm plant [urun]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1977,8 +1968,6 @@ f.farm plant [urun]```
 #### `f.farm status`
 **💰 farm status 💰**
 Shows your farm status.
-
-Usage: `/farm status` (prefix: `{prefix}farm status`)
 - Syntax Format: ```
 f.farm status ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -1988,8 +1977,6 @@ f.farm status ```
 #### `f.farm water`
 **💰 farm water 💰**
 Waters your farm.
-
-Usage: `/farm water` (prefix: `{prefix}farm water`)
 - Syntax Format: ```
 f.farm water ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2015,6 +2002,8 @@ f.[form|basvuru|app] ```
 #### `f.form mesaj`
 **📝 form mesaj 📝**
 Posts the form button/menu in this channel so users can fill it out
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.form [mesaj|send_message] <form_id>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2031,6 +2020,8 @@ f.form [mesaj|send_message] <form_id>```
 #### `f.form olustur`
 **📝 form olustur 📝**
 Creates a new custom form (log, role application, or confession form).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2059,6 +2050,8 @@ f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [s
 #### `f.form sil`
 **📝 form sil 📝**
 Deletes a form and its questions from the database
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.form [sil|delete] <form_id>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2074,6 +2067,8 @@ f.form [sil|delete] <form_id>```
 #### `f.form_create`
 **📝 form_create 📝**
 Creates a new custom form (prefix shortcut)
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2090,6 +2085,8 @@ f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kana
 #### `f.form_delete`
 **📝 form_delete 📝**
 Deletes a form from the database (prefix shortcut)
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[form_delete|form_sil] <form_id>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2103,6 +2100,8 @@ f.[form_delete|form_sil] <form_id>```
 #### `f.form_send_message`
 **📝 form_send_message 📝**
 Posts the form trigger message to the channel (prefix shortcut)
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[form_send_message|form_mesaji_gonder] <form_id>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2118,7 +2117,7 @@ f.[form_send_message|form_mesaji_gonder] <form_id>```
 **📝 formpanel 📝**
 Opens the form deletion panel (pick via Select, no ID typing).
 
-**Usage:** `{prefix}formpanel`
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[formpanel|form_panel] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2147,8 +2146,7 @@ f.forum ```
 **⚙️ forum create ⚙️**
 Creates a new forum channel.
 
-**Usage:** `{prefix}forum create <isim>` • `/forum create isim:<name>`
-**Required permission:** Server owner or administrator
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.forum [create|olustur] <isim>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2161,8 +2159,7 @@ f.forum [create|olustur] <isim>```
 **⚙️ forum delete ⚙️**
 Deletes a forum channel.
 
-**Usage:** `{prefix}forum delete <#forum>` • `/forum delete forum:#forum`
-**Required permission:** Server owner or administrator
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.forum [delete|sil] <forum>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2175,8 +2172,7 @@ f.forum [delete|sil] <forum>```
 **⚙️ forum post ⚙️**
 Opens a new post in a forum channel.
 
-**Usage:** `{prefix}forum post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
-**Required permission:** Server owner or administrator
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.forum [post|mesaj] <forum> <baslik> <icerik>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2191,8 +2187,7 @@ f.forum [post|mesaj] <forum> <baslik> <icerik>```
 **⚙️ forum_create ⚙️**
 Creates a new forum channel (prefix shortcut).
 
-**Usage:** `{prefix}forum_create <isim>` • `/forum create isim:<name>`
-**Required permission:** Server owner or administrator
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2206,8 +2201,7 @@ f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
 **⚙️ forum_delete ⚙️**
 Deletes a forum channel (prefix shortcut).
 
-**Usage:** `{prefix}forum_delete <#forum>` • `/forum delete forum:#forum`
-**Required permission:** Server owner or administrator
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2221,8 +2215,7 @@ f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
 **⚙️ forum_post ⚙️**
 Opens a new post in a forum channel (prefix shortcut).
 
-**Usage:** `{prefix}forum_post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
-**Required permission:** Server owner or administrator
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2236,8 +2229,7 @@ f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
 **⚙️ forumpanel ⚙️**
 Opens the forum delete panel: pick a channel, confirm by name, delete.
 
-**Usage:** `{prefix}forumpanel`
-**Required permission:** Server owner or administrator
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[forumpanel|forum_panel|forumpaneli] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2249,7 +2241,7 @@ f.[forumpanel|forum_panel|forumpaneli] ```
 
 #### `f.funpanel`
 **🎮 funpanel 🎮**
-Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+Opens the fun panel: action+member select, 8-ball and dice modals.
 - Syntax Format: ```
 f.[funpanel|eglencepanel] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2361,6 +2353,8 @@ f.[giveaway|gway|cekilis] ```
 #### `f.giveaway end`
 **🎉 giveaway end 🎉**
 Ends an active giveaway early.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.giveaway end <message_id>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2377,6 +2371,8 @@ f.giveaway end <message_id>```
 #### `f.giveaway list`
 **🎉 giveaway list 🎉**
 Lists the active giveaways on this server.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.giveaway list ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2392,6 +2388,8 @@ f.giveaway list ```
 #### `f.giveaway reroll`
 **🎉 giveaway reroll 🎉**
 Picks a new winner for a finished giveaway.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.giveaway reroll [message_id]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2405,6 +2403,8 @@ f.giveaway reroll [message_id]```
 #### `f.giveaway start`
 **🎉 giveaway start 🎉**
 Starts a giveaway in the current channel.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.giveaway start [duration] [prize] [winners_count=1]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2423,6 +2423,8 @@ f.giveaway start [duration] [prize] [winners_count=1]```
 #### `f.giveawaypanel`
 **🎉 giveawaypanel 🎉**
 Opens the giveaway start panel.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[giveawaypanel|cekilispanel] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2462,8 +2464,6 @@ f.[help|h] [command]```
 #### `f.highfive`
 **🎮 highfive 🎮**
 High-five someone.
-
-**Usage:** `{prefix}highfive`
 - Syntax Format: ```
 f.highfive [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2475,8 +2475,6 @@ f.highfive [member]```
 #### `f.howaustic`
 **🎮 howaustic 🎮**
 Measure how autistic someone is.
-
-**Usage:** `{prefix}howaustic`
 - Syntax Format: ```
 f.[howaustic|howautistic] [user]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2489,8 +2487,6 @@ f.[howaustic|howautistic] [user]```
 #### `f.howgay`
 **🎮 howgay 🎮**
 Measure how gay someone is.
-
-**Usage:** `{prefix}howgay`
 - Syntax Format: ```
 f.howgay [user]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2502,8 +2498,6 @@ f.howgay [user]```
 #### `f.hug`
 **🎮 hug 🎮**
 Hug someone.
-
-**Usage:** `{prefix}hug`
 - Syntax Format: ```
 f.hug [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2539,8 +2533,6 @@ f.inventory use [esya]```
 #### `f.iq`
 **🎮 iq 🎮**
 Measure someone's IQ.
-
-**Usage:** `{prefix}iq`
 - Syntax Format: ```
 f.iq [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2552,8 +2544,6 @@ f.iq [member]```
 #### `f.joke`
 **🎮 joke 🎮**
 Get a random joke.
-
-**Usage:** `{prefix}joke`
 - Syntax Format: ```
 f.joke ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2581,6 +2571,8 @@ f.kanal ```
 #### `f.kanal nuke`
 **🔨 kanal nuke 🔨**
 Resets a channel by cloning it and deleting the old one
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.kanal nuke [channel]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2591,6 +2583,8 @@ f.kanal nuke [channel]```
 #### `f.kanal olustur`
 **🔨 kanal olustur 🔨**
 Creates a new text channel in the server
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.kanal [olustur|create_channel] <channel_name>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2602,6 +2596,8 @@ f.kanal [olustur|create_channel] <channel_name>```
 #### `f.kanal sil`
 **🔨 kanal sil 🔨**
 Permanently deletes the given text channel
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.kanal [sil|delete_channel] <channel>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2613,6 +2609,8 @@ f.kanal [sil|delete_channel] <channel>```
 #### `f.kanal slowmode`
 **🔨 kanal slowmode 🔨**
 Sets the channel slowmode delay
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.kanal [slowmode|yavasmod|slow] [seconds=0] [channel]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2640,6 +2638,8 @@ f.kayit ```
 #### `f.kayit liste`
 **🔨 kayit liste 🔨**
 Lists the server's moderation action history.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.kayit [liste|modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2659,6 +2659,8 @@ f.kayit [liste|modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 #### `f.kayit uyari-sil`
 **🔨 kayit uyari-sil 🔨**
 Deletes a single warning record from the system
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.kayit [uyari-sil|clearwarn] <warn_id>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2670,6 +2672,8 @@ f.kayit [uyari-sil|clearwarn] <warn_id>```
 #### `f.kayit uyarilar`
 **🔨 kayit uyarilar 🔨**
 Lists a member's warning records
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.kayit [uyarilar|warns|warnlist] [user]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2686,6 +2690,8 @@ f.kayit [uyarilar|warns|warnlist] [user]```
 #### `f.kick`
 **🔨 kick 🔨**
 Kick a member from the server
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.kick [user] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2700,8 +2706,6 @@ f.kick [user] [reason]```
 #### `f.kiss`
 **🎮 kiss 🎮**
 Kiss someone.
-
-**Usage:** `{prefix}kiss`
 - Syntax Format: ```
 f.kiss [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2722,8 +2726,6 @@ f.kiss [member]```
 #### `f.laugh`
 **🎮 laugh 🎮**
 Laugh.
-
-**Usage:** `{prefix}laugh`
 - Syntax Format: ```
 f.laugh [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2804,6 +2806,8 @@ f.level ```
 #### `f.level add`
 **⭐ level add ⭐**
 Manually adds XP to a member.
+
+🔒 Only server administrators can use this command.
 - Syntax Format: ```
 f.level add <member> <amount>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2815,6 +2819,8 @@ f.level add <member> <amount>```
 #### `f.level channel_remove`
 **⭐ level channel_remove ⭐**
 Disable the level-up announcement channel.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.level channel_remove ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2824,6 +2830,8 @@ f.level channel_remove ```
 #### `f.level channel_set`
 **⭐ level channel_set ⭐**
 Set the level-up announcement channel.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.level channel_set <channel>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2834,6 +2842,8 @@ f.level channel_set <channel>```
 #### `f.level ignore_add`
 **⭐ level ignore_add ⭐**
 Exempts a channel from XP gain.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.level [ignore_add|ignore] [channel]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2845,6 +2855,8 @@ f.level [ignore_add|ignore] [channel]```
 #### `f.level ignore_remove`
 **⭐ level ignore_remove ⭐**
 Removes a channel's XP exemption.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.level [ignore_remove|unignore] [channel]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2856,6 +2868,8 @@ f.level [ignore_remove|unignore] [channel]```
 #### `f.level multiplier_add`
 **⭐ level multiplier_add ⭐**
 Adds an XP multiplier to a role.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.level multiplier_add <role> <multiplier>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2867,6 +2881,8 @@ f.level multiplier_add <role> <multiplier>```
 #### `f.level multiplier_list`
 **⭐ level multiplier_list ⭐**
 Lists the defined XP multipliers.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.level multiplier_list ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2876,6 +2892,8 @@ f.level multiplier_list ```
 #### `f.level multiplier_remove`
 **⭐ level multiplier_remove ⭐**
 Removes a role's XP multiplier.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.level multiplier_remove <role>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2905,6 +2923,8 @@ f.level rank_color <hex_code>```
 #### `f.level remove`
 **⭐ level remove ⭐**
 Manually removes XP from a member.
+
+🔒 Only server administrators can use this command.
 - Syntax Format: ```
 f.level remove <member> <amount>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2916,6 +2936,8 @@ f.level remove <member> <amount>```
 #### `f.level reward_add`
 **⭐ level reward_add ⭐**
 Defines a role reward for a level.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.level [reward_add|add_reward|reward] [level] [role]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2931,6 +2953,8 @@ f.level [reward_add|add_reward|reward] [level] [role]```
 #### `f.level reward_list`
 **⭐ level reward_list ⭐**
 Lists the defined level role rewards.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.level [reward_list|rewards] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2945,6 +2969,8 @@ f.level [reward_list|rewards] ```
 #### `f.level reward_remove`
 **⭐ level reward_remove ⭐**
 Removes a level's role reward.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.level [reward_remove|remove_reward] [level]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2959,6 +2985,8 @@ f.level [reward_remove|remove_reward] [level]```
 #### `f.level xp_rate_set`
 **⭐ level xp_rate_set ⭐**
 Set the per-message XP range for the server.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.level xp_rate_set <min_xp> <max_xp>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -2970,8 +2998,6 @@ f.level xp_rate_set <min_xp> <max_xp>```
 #### `f.lick`
 **🎮 lick 🎮**
 Lick someone.
-
-**Usage:** `{prefix}lick`
 - Syntax Format: ```
 f.lick [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3294,7 +3320,6 @@ f.log warn remove <state>```
 #### `f.love`
 **🎮 love 🎮**
 Measures the love between two users.
-Usage: `{prefix}love <user> [user2]`
 - Syntax Format: ```
 f.love [user] [user2]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3349,8 +3374,6 @@ f.market sell [esya] [adet=1]```
 #### `f.meme`
 **🎮 meme 🎮**
 Get a random meme from Reddit.
-
-**Usage:** `{prefix}meme`
 - Syntax Format: ```
 f.meme ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3363,8 +3386,6 @@ f.meme ```
 #### `f.mock`
 **🎮 mock 🎮**
 Mock a user's message.
-
-**Usage:** `{prefix}mock`
 - Syntax Format: ```
 f.mock [message]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3376,6 +3397,8 @@ f.mock [message]```
 #### `f.modlogs`
 **🔨 modlogs 🔨**
 Legacy prefix alias for `/kayit liste` (same leaf body).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3391,6 +3414,8 @@ f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 #### `f.modpanel`
 **🔨 modpanel 🔨**
 Opens the button moderator control panel
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[modpanel|mod_panel] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3437,6 +3462,8 @@ f.[modpanel|mod_panel] ```
 #### `f.nuke`
 **🔨 nuke 🔨**
 Resets a channel by cloning it and deleting the old one
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.nuke [channel]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3448,6 +3475,8 @@ f.nuke [channel]```
 #### `f.oneripanel`
 **💡 oneripanel 💡**
 Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[oneripanel|suggestpanel] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3548,6 +3577,8 @@ f.[panel-permission|panel-yetki] ```
 #### `f.panel-permission add`
 **🛡️ panel-permission add 🛡️**
 Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.panel-permission [add|ekle] <hedef> [seviye=read]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3557,6 +3588,8 @@ f.panel-permission [add|ekle] <hedef> [seviye=read]```
 #### `f.panel-permission list`
 **🛡️ panel-permission list 🛡️**
 Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.panel-permission [list|listele] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3566,6 +3599,8 @@ f.panel-permission [list|listele] ```
 #### `f.panel-permission remove`
 **🛡️ panel-permission remove 🛡️**
 Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.panel-permission [remove|sil] <hedef>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3575,8 +3610,6 @@ f.panel-permission [remove|sil] <hedef>```
 #### `f.pat`
 **🎮 pat 🎮**
 Pat someone.
-
-**Usage:** `{prefix}pat`
 - Syntax Format: ```
 f.pat [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3617,8 +3650,6 @@ f.perk ```
 #### `f.perk color`
 **💰 perk color 💰**
 Changes the color of your top role.
-
-Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
 - Syntax Format: ```
 f.perk color [renk]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3629,8 +3660,6 @@ f.perk color [renk]```
 #### `f.perk title`
 **💰 perk title 💰**
 Customizes your balance title.
-
-Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
 - Syntax Format: ```
 f.perk title [baslik]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3653,8 +3682,6 @@ f.ping ```
 #### `f.poke`
 **🎮 poke 🎮**
 Poke someone.
-
-**Usage:** `{prefix}poke`
 - Syntax Format: ```
 f.poke [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3666,8 +3693,6 @@ f.poke [member]```
 #### `f.punch`
 **🎮 punch 🎮**
 Punch someone.
-
-**Usage:** `{prefix}punch`
 - Syntax Format: ```
 f.punch [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3679,6 +3704,8 @@ f.punch [member]```
 #### `f.purge`
 **🔨 purge 🔨**
 Bulk-deletes the given number of messages from the channel
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.purge [amount]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3692,12 +3719,11 @@ f.purge [amount]```
 #### `f.rage`
 **🎮 RAGE 🎮**
 Gives ragebait points to a user.
-Usage: `{prefix}rage @user [amount]`
 - Base Group Signature: ```json
 f.[rage|ragebait|rb] [member] [amount=5]```
-- Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
+- Available Subcommands: `rage add` - Adds ragebait points to a user.
 `rage list` - List the configured items.
-`rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+`rage remove` - Removes rage points from a user.
 `rage set` - Sets a member's rage points to the specified value.
 
 - Shortcut Aliases: `ragebait` `rb`
@@ -3709,7 +3735,7 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 
 #### `f.rage add`
 **🎮 rage add 🎮**
-Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
+Adds ragebait points to a user.
 - Syntax Format: ```
 f.rage [add|ver] [member] [amount=5]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3722,8 +3748,6 @@ f.rage [add|ver] [member] [amount=5]```
 #### `f.rage list`
 **🎮 rage list 🎮**
 List the configured items.
-
-**Usage:** `{prefix}list`
 - Syntax Format: ```
 f.rage list ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3732,7 +3756,7 @@ f.rage list ```
 
 #### `f.rage remove`
 **🎮 rage remove 🎮**
-Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
+Removes rage points from a user.
 - Syntax Format: ```
 f.rage remove [member] [amount]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3769,8 +3793,6 @@ f.rank [member]```
 #### `f.roll`
 **🎮 roll 🎮**
 Roll a dice.
-
-**Usage:** `{prefix}roll`
 - Syntax Format: ```
 f.[roll|dice] [sides=6]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3785,6 +3807,8 @@ f.[roll|dice] [sides=6]```
 #### `f.room-setup`
 **🎙️ room-setup 🎙️**
 Set up the private voice room system.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[room-setup|oda|oda-kurulum] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3801,8 +3825,6 @@ f.[room-setup|oda|oda-kurulum] ```
 #### `f.rps`
 **🎮 rps 🎮**
 Play Rock Paper Scissors.
-
-**Usage:** `{prefix}rps`
 - Syntax Format: ```
 f.rps [choice]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3817,7 +3839,7 @@ f.rps [choice]```
 **🎮 say 🎮**
 Make the bot say something.
 
-**Usage:** `{prefix}say <message>` or `{prefix}say @user <message>`
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.say [target] [message]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3850,6 +3872,8 @@ f.ses ```
 #### `f.ses deafen`
 **🔨 ses deafen 🔨**
 Deafens a member in a voice channel
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ses [deafen|vdeafen] <user> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3862,6 +3886,8 @@ f.ses [deafen|vdeafen] <user> [reason]```
 #### `f.ses disconnect`
 **🔨 ses disconnect 🔨**
 Disconnects a member from their voice channel
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ses [disconnect|vdisconnect] <user> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3874,6 +3900,8 @@ f.ses [disconnect|vdisconnect] <user> [reason]```
 #### `f.ses move`
 **🔨 ses move 🔨**
 Moves a member to another voice channel
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ses [move|vmove] <user> <channel> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3887,6 +3915,8 @@ f.ses [move|vmove] <user> <channel> [reason]```
 #### `f.ses mute`
 **🔨 ses mute 🔨**
 Mutes a member in a voice channel
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ses [mute|vmute] <user> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3899,6 +3929,8 @@ f.ses [mute|vmute] <user> [reason]```
 #### `f.ses undeafen`
 **🔨 ses undeafen 🔨**
 Removes a member's voice deafen
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ses [undeafen|vundeafen] <user> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3911,6 +3943,8 @@ f.ses [undeafen|vundeafen] <user> [reason]```
 #### `f.ses unmute`
 **🔨 ses unmute 🔨**
 Removes a member's voice mute
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ses [unmute|vunmute] <user> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3936,6 +3970,8 @@ f.setup ```
 #### `f.setup sync-roles`
 **⚙️ setup sync-roles ⚙️**
 Syncs member roles with the database.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.setup sync-roles ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3945,8 +3981,6 @@ f.setup sync-roles ```
 #### `f.slap`
 **🎮 slap 🎮**
 Slap someone.
-
-**Usage:** `{prefix}slap`
 - Syntax Format: ```
 f.slap [member] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -3958,6 +3992,8 @@ f.slap [member] [reason]```
 #### `f.slowmode`
 **🔨 slowmode 🔨**
 Sets the channel slowmode delay
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[slowmode|yavasmod|slow] [seconds=0] [channel]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4015,6 +4051,8 @@ f.social [rob|steal] [kullanici]```
 #### `f.softban`
 **🔨 softban 🔨**
 Bans a member, deletes their recent messages, then instantly unbans
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.softban [user] [days=7] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4044,6 +4082,8 @@ f.[suggest|oneri] [text]```
 #### `f.suggest approve`
 **💡 suggest approve 💡**
 Approves a suggestion.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.suggest approve [suggestion_id] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4058,6 +4098,8 @@ f.suggest approve [suggestion_id] [reason]```
 #### `f.suggest channel`
 **💡 suggest channel 💡**
 Sets the server's suggestion channel.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.suggest channel [channel]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4072,6 +4114,8 @@ f.suggest channel [channel]```
 #### `f.suggest consider`
 **💡 suggest consider 💡**
 Takes a suggestion under consideration.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.suggest consider [suggestion_id] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4086,6 +4130,8 @@ f.suggest consider [suggestion_id] [reason]```
 #### `f.suggest deny`
 **💡 suggest deny 💡**
 Rejects a suggestion.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.suggest deny [suggestion_id] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4126,6 +4172,8 @@ f.sync ```
 #### `f.sync_roles`
 **⚙️ sync_roles ⚙️**
 Syncs user roles with the database (legacy prefix path).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[sync_roles|rol_senkronize|rolesync] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4150,8 +4198,6 @@ f.[takemoney|ecotake] [target] [amount]```
 #### `f.ticket`
 **🎫 TICKET 🎫**
 Opens the support ticket setup panel.
-
-**Usage:** `{prefix}ticket` • `/ticket`
 - Base Group Signature: ```json
 f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
@@ -4169,7 +4215,7 @@ f.[ticket|bilet] ```
 **🎫 ticket add 🎫**
 Adds a member to the ticket.
 
-**Usage:** `{prefix}ticket add <@member>` • `/ticket add member:@member`
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ticket add [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4181,7 +4227,7 @@ f.ticket add [member]```
 **🎫 ticket remove 🎫**
 Removes a member from the ticket.
 
-**Usage:** `{prefix}ticket remove <@member>` • `/ticket remove member:@member`
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ticket remove [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4192,6 +4238,8 @@ f.ticket remove [member]```
 #### `f.ticket setup`
 **🎫 ticket setup 🎫**
 Sends the support panel (the message with the Open Ticket button) to this channel
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.ticket setup ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4201,8 +4249,6 @@ f.ticket setup ```
 #### `f.tickle`
 **🎮 tickle 🎮**
 Tickle someone.
-
-**Usage:** `{prefix}tickle`
 - Syntax Format: ```
 f.tickle [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4228,6 +4274,8 @@ f.timeout [user] [minutes] [reason]```
 #### `f.timeout timeout`
 **🔨 timeout timeout 🔨**
 Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.timeout timeout [user] [minutes] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4243,6 +4291,8 @@ f.timeout timeout [user] [minutes] [reason]```
 #### `f.timeout untimeout`
 **🔨 timeout untimeout 🔨**
 Removes a member's timeout
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.timeout untimeout [user] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4257,8 +4307,6 @@ f.timeout untimeout [user] [reason]```
 #### `f.trivia`
 **🎮 trivia 🎮**
 Play a trivia question.
-
-**Usage:** `{prefix}trivia`
 - Syntax Format: ```
 f.trivia ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4284,6 +4332,8 @@ f.[tur|yardim-panel|rehber|baslangic] ```
 #### `f.unban`
 **🔨 unban 🔨**
 Removes a banned user's server ban
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.unban <user_id> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4295,6 +4345,8 @@ f.unban <user_id> [reason]```
 #### `f.untimeout`
 **🔨 untimeout 🔨**
 Removes a member's timeout
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.untimeout [user] [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4320,6 +4372,8 @@ f.[userinfo|ui|whois] [member]```
 #### `f.vdeafen`
 **🔨 vdeafen 🔨**
 Legacy prefix alias for `/ses deafen` (same leaf body).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.vdeafen <user> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4331,6 +4385,8 @@ f.vdeafen <user> [reason]```
 #### `f.vdisconnect`
 **🔨 vdisconnect 🔨**
 Legacy prefix alias for `/ses disconnect` (same leaf body).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.vdisconnect <user> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4342,6 +4398,8 @@ f.vdisconnect <user> [reason]```
 #### `f.vmove`
 **🔨 vmove 🔨**
 Legacy prefix alias for `/ses move` (same leaf body).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.vmove <user> <channel> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4353,6 +4411,8 @@ f.vmove <user> <channel> [reason]```
 #### `f.vmute`
 **🔨 vmute 🔨**
 Legacy prefix alias for `/ses mute` (same leaf body).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.vmute <user> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4364,6 +4424,8 @@ f.vmute <user> [reason]```
 #### `f.vundeafen`
 **🔨 vundeafen 🔨**
 Legacy prefix alias for `/ses undeafen` (same leaf body).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.vundeafen <user> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4375,6 +4437,8 @@ f.vundeafen <user> [reason]```
 #### `f.vunmute`
 **🔨 vunmute 🔨**
 Legacy prefix alias for `/ses unmute` (same leaf body).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.vunmute <user> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4469,6 +4533,8 @@ f.wallet [withdraw|with] [miktar]```
 #### `f.warn`
 **🔨 warn 🔨**
 Warns a member and records it in the database
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.warn <user> [reason]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4483,6 +4549,8 @@ f.warn <user> [reason]```
 #### `f.warns`
 **🔨 warns 🔨**
 Legacy prefix alias for `/kayit uyarilar` (same leaf body).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.[warns|warnlist] [user]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4497,8 +4565,6 @@ f.[warns|warnlist] [user]```
 #### `f.wave`
 **🎮 wave 🎮**
 Wave at someone.
-
-**Usage:** `{prefix}wave`
 - Syntax Format: ```
 f.wave [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4511,10 +4577,7 @@ f.wave [member]```
 **🛡️ whitelistpanel 🛡️**
 Manages whitelist domains from a panel (button/modal/select).
 
-        Instead of typing a domain, the Add button opens a modal and the
-        Remove button picks from the list. Prefix-only; adds no slash node.
-
-**Usage:** `{prefix}whitelistpanel`
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.whitelistpanel ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4535,8 +4598,6 @@ f.work ```
 #### `f.yeet`
 **🎮 yeet 🎮**
 Yeet someone.
-
-**Usage:** `{prefix}yeet`
 - Syntax Format: ```
 f.yeet [member]```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4569,6 +4630,8 @@ f.[yetki|permission] ```
 #### `f.yetki komut-ac`
 **🛡️ yetki komut-ac 🛡️**
 Re-enables a disabled command server-wide.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.yetki [komut-ac|command-enable] <komut_adi>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4580,6 +4643,8 @@ f.yetki [komut-ac|command-enable] <komut_adi>```
 #### `f.yetki komut-kapat`
 **🛡️ yetki komut-kapat 🛡️**
 Disables a command server-wide.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.yetki [komut-kapat|command-disable] <komut_adi>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4591,6 +4656,8 @@ f.yetki [komut-kapat|command-disable] <komut_adi>```
 #### `f.yetki liste`
 **🛡️ yetki liste 🛡️**
 Lists this server's custom command permissions.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.yetki [liste|list|listele] ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4605,6 +4672,8 @@ f.yetki [liste|list|listele] ```
 #### `f.yetki panel-ekle`
 **🛡️ yetki panel-ekle 🛡️**
 Grants web panel access to a role or member (not bot command permission; use role-add for that).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.yetki panel-ekle <hedef> <seviye>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4616,6 +4685,8 @@ f.yetki panel-ekle <hedef> <seviye>```
 #### `f.yetki panel-liste`
 **🛡️ yetki panel-liste 🛡️**
 Lists people and roles with web panel access.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.yetki panel-liste ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4625,6 +4696,8 @@ f.yetki panel-liste ```
 #### `f.yetki panel-sil`
 **🛡️ yetki panel-sil 🛡️**
 Removes a role or member's web panel access.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.yetki panel-sil <hedef>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4635,6 +4708,8 @@ f.yetki panel-sil <hedef>```
 #### `f.yetki rol-ekle`
 **🛡️ yetki rol-ekle 🛡️**
 Grants a role permission to use bot commands (not web panel access; use panel-add for that).
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -4647,6 +4722,8 @@ f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
 #### `f.yetki rol-kaldir`
 **🛡️ yetki rol-kaldir 🛡️**
 Removes a role's permission for a command.
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
@@ -5201,7 +5278,7 @@ The panel was sent to the <#2002> channel. Users can now open tickets via the bu
 The command you are looking for was not found. Check your spelling and try again.
 Type `f.help` for correct usage.
 **Controls:**
-- ❓ Help
+- ❓ Example usage
 
 ### When permission is missing
 **❌ Permission denied**
@@ -5209,14 +5286,14 @@ To use this command you need the following permission(s): `Ban Members`.
 This permission usually belongs to a role — if you think you should have it, ask a server administrator.
 Type `f.help ban` for correct usage.
 **Controls:**
-- ❓ Help
+- ❓ Example usage
 
 ### When a special role is required
 **❌ Permission denied**
 You do not have the special role assigned via the Web Panel required to use this command. If you think you should have it, ask a server administrator.
 Type `f.help timeout` for correct usage.
 **Controls:**
-- ❓ Help
+- ❓ Example usage
 
 ### When a required argument is missing
 **❌ Missing information**
@@ -5225,14 +5302,14 @@ The `user` information is missing. Fill in the command correctly and try again.
 **Example usage:** `f.warn <user> [reason]`
 Type `f.help warn` for correct usage.
 **Controls:**
-- ❓ Help
+- ❓ Example usage
 
 ### When used too often (cooldown)
 **⏳ Please wait a moment**
 You need to wait **720 minutes** before using this command again.
 Type `f.help daily` for correct usage.
 **Controls:**
-- ❓ Help
+- ❓ Example usage
 
 ### When the role is at or above the bot (reward cannot be saved)
 **❌ Role Above the Bot**
@@ -5261,6 +5338,8 @@ Pick a language or reset yours.
 **Controls:**
 - Türkçe
 - English ✅ [disabled]
+- Deutsch
+- Français
 - Reset
 
 ### Personal language panel (admin view)
@@ -5271,8 +5350,12 @@ Pick a language or reset yours.
 **Controls:**
 - Türkçe
 - English ✅ [disabled]
+- Deutsch
+- Français
 - Reset
 - Server: Türkçe
 - Server: English ✅ [disabled]
+- Server: Deutsch
+- Server: Français
 
 After the choice, the tour opens in the selected language (see section 2).

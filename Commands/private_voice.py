@@ -7,7 +7,7 @@ import asyncio
 from discord import app_commands
 from core import i18n_store
 from core.checks import kumiho_app_check, kumiho_check
-from core.embed import bot_thumbnail, standard_embed
+from core.embed import bot_thumbnail, panel_denial_text, standard_embed
 from core.i18n import plural, t
 
 log = logging.getLogger("Commands.private_voice")
@@ -126,7 +126,7 @@ class AdminActionView(discord.ui.View):
         await interaction.response.defer(ephemeral=True)
         loc = await _pv_loc_for_interaction(interaction)
         if not await self.interaction_check(interaction):
-            return await interaction.followup.send(t("voice.admin_no_permission", loc), ephemeral=True)
+            return await interaction.followup.send(panel_denial_text("voice.admin_no_permission", loc, permission="manage_channels"), ephemeral=True)
         channel = interaction.guild.get_channel(self.channel_id)
         if channel:
             await channel.delete(reason=t("voice.force_delete_reason", loc, user=interaction.user))
@@ -144,7 +144,7 @@ class AdminVoicePanelView(discord.ui.View):
     async def open_panel(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _pv_loc_for_interaction(interaction)
         if not interaction.user.guild_permissions.manage_channels:
-            return await interaction.response.send_message(t("voice.panel_no_permission", loc), ephemeral=True)
+            return await interaction.response.send_message(panel_denial_text("voice.panel_no_permission", loc, permission="manage_channels"), ephemeral=True)
             
         row = await interaction.client.db.fetchone("SELECT channel_id FROM private_voice_rooms WHERE log_message_id=?", str(interaction.message.id))
         if not row:

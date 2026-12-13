@@ -21,6 +21,7 @@ from core.checks import evaluate_kumiho_permissions, kumiho_check
 from core.embed import (
     bot_thumbnail,
     error_embed,
+    panel_denial_text,
     standard_embed,
     success_embed,
     usage_embed,
@@ -158,7 +159,7 @@ class SuggestionReasonModal(discord.ui.Modal, title="Öneri Notu"):
             )
         if not await panel.cog._can_use_suggest_panel(interaction):
             return await interaction.followup.send(
-                t("suggestions.panel_permission_denied", loc), ephemeral=True
+                panel_denial_text("suggestions.panel_permission_denied", loc, required_key="errors.panel_required_admin_role"), ephemeral=True
             )
         mapping = _SUGGESTION_STATUS_ACTIONS.get(self.action)
         if mapping is None or panel.selected_id is None:
@@ -216,7 +217,7 @@ class SuggestionReviewSelect(discord.ui.Select):
             )
         if not await panel.cog._can_use_suggest_panel(interaction):
             return await interaction.response.send_message(
-                t("suggestions.panel_permission_denied", loc), ephemeral=True
+                panel_denial_text("suggestions.panel_permission_denied", loc, required_key="errors.panel_required_admin_role"), ephemeral=True
             )
         await interaction.response.defer(ephemeral=True)
         panel.selected_id = int(self.values[0])
@@ -268,7 +269,7 @@ class SuggestionReviewPanel(discord.ui.View):
             )
         if not await self.cog._can_use_suggest_panel(interaction):
             return await interaction.response.send_message(
-                t("suggestions.panel_permission_denied", loc), ephemeral=True
+                panel_denial_text("suggestions.panel_permission_denied", loc, required_key="errors.panel_required_admin_role"), ephemeral=True
             )
         await interaction.response.send_modal(
             SuggestionReasonModal(self, action, panel_message=interaction.message, locale=loc)

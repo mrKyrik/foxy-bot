@@ -1,19 +1,19 @@
-# EMU Protokolü — UX emülatörü ajan sürücü istemcisi
+# EMU Protocol — UX emulator agent driver client
 
-Bu dizin, botun kullanıcı yüzeyini **canlı Discord olmadan** botu simüle
-eden sunucuyla konuşan ajanlar içindir. Ajan döngüsü:
+This directory is for agents that talk to a server that simulates the bot's
+user surface **without live Discord**. The agent loop:
 
 ```
 state oku -> karar ver -> act -> tekrar (state act yanıtında gelir)
 ```
 
-Tüm parçalar aşağıdaki **sabit sözleşmeye** uyar; sunucu tarafı
-(stdlib `http.server`, `127.0.0.1:8799`) ve bu istemci
-(`client.py`, stdlib `urllib`) bu sözleşmenin iki ucudur.
+All parts follow the **fixed contract** below; the server side
+(stdlib `http.server`, `127.0.0.1:8799`) and this client
+(`client.py`, stdlib `urllib`) are the two ends of this contract.
 
-## Sabit API sözleşmesi
+## Fixed API contract
 
-### Oturum aç
+### Open a session
 
 ```
 POST /api/session
@@ -21,14 +21,14 @@ Body: {"persona_id": "...", "locale": "tr|en|de|fr"}
 -> {"session_id": "...", "state": STATE}
 ```
 
-### Durumu oku
+### Read the state
 
 ```
 GET /api/session/{id}/state
 -> STATE
 ```
 
-### Eylem yap (tur başına bir act)
+### Take an action (one act per turn)
 
 ```
 POST /api/session/{id}/act
@@ -41,45 +41,53 @@ Body (birinden biri):
 -> {"ok": true, "state": STATE_FULL}
 ```
 
-### Tur kaydını al
+### Get the turn record
 
 ```
 GET /api/session/{id}/transcript
 -> markdown metin (tur tur kayıt)
 ```
 
-## DM bağlamı
+## DM context
 
-Her oturumun kanallarında guild kanallarına ek olarak bir DM kanalı
-vardır:
+In addition to guild channels, each session's channels include a DM channel:
 
 ```json
 {"id": "dm", "name": "DM — Kumiho", "topic": "", "type": "dm", "guild_id": null}
 ```
 
-Persona DM'e mesaj atabilir; `channel_id` verilmeyen turlar varsayılan
-guild kanalında çalışır (davranış değişmez):
+The persona can message the DM; turns without a `channel_id` run in the default
+guild channel (behavior unchanged):
 
 ```python
 state = act_message(s, "f.help", channel_id="dm")
 state = s_client.act_message(s, "f.tur", channel_id="dm")  # EmuClient üzerinden de
 ```
 
-DM turunda `ctx.guild is None` ve kanal DM fake kanalıdır; buton/select
-turları da kontrolün açıldığı bağlamı (DM/guild) korur. DM'de üretilen
-mesajlar `"channel_id": "dm"` ve `"channel_name": "DM — Kumiho"`
-etiketlerini taşır; guild mesajlarında bu alanlar yoktur.
+In a DM turn, `ctx.guild is None` and the channel is the fake DM channel; button/select
+turns also preserve the context in which the control was opened (DM/guild). Messages produced in
+DM carry the `"channel_id": "dm"` and `"channel_name": "DM — Kumiho"`
+fields; guild messages do not have these fields.
 
 **DM davranışı gerçek kodun ürünüdür — kusurlar gizlenmez.**
-`f.ping` ve `f.tur` DM'de normal çalışır; `f.help` DM'de ekonomi
-komutları için ayrı ayrı **12 adet** "❌ Sunucu Gerekli" hatası basıp
-sonra gerçek yardım merkezini açar (hata spam'i aynen görünür,
-sayısı/sırası ölçülür). `@commands.guild_only()` komutlar (örn.
-`f.rank`) callback'e hiç girmeden tek hata embed'iyle reddedilir;
-`f.daily` gibi economy komutlarında cog kontrolünün
-"Sunucu Gerekli" mesajı + hata embed'i birlikte görünür. Bilinmeyen
+`f.ping` ve `f.tur` DM'de normal çalışır; FIX-EMU-A2 sonrası
+`f.help` DM'de tek yardım merkezi embed'i açar (yan etkisiz
+cog_check, spam yok), `f.daily` tek "Sunucu Gerekli" embed'iyle
+reddedilir. `@commands.guild_only()` komutlar (örn.
+`f.rank`) callback'e hiç girmeden tek hata embed'iyle reddedilir.
+Bilinmeyen
 `channel_id` oturumu düşürmez: kullanıcı mesajı STATE'e eklenir,
 bot yanıtı yazılmaz ve tur kaydı bunu not eder.
+**DM behavior is a product of the real code — flaws are not hidden.**
+`f.ping` and `f.tur` work normally in DM; `f.help` in DM prints **12**
+separate "❌ Sunucu Gerekli" errors for economy commands and then opens
+the real help center (the error spam is visible as-is, and its count/order
+are measured). Commands with `@commands.guild_only()` (e.g.
+`f.rank`) are rejected with a single error embed without ever entering the
+callback; in economy commands such as `f.daily`, the cog check's
+"Sunucu Gerekli" message and the error embed appear together. An unknown
+`channel_id` does not drop the session: the user message is added to STATE,
+no bot reply is written, and the turn record notes this.
 
 ## Act tipleri: slash / mention / edit / reply (HE-2)
 
@@ -120,7 +128,7 @@ kontrol, açıldığı mesajdaki view'a bağlanır; durdurulmuş
 Ephemeral yanıtlar ayrı, `ephemeral: true` işaretli mesajlar olarak
 STATE'e düşer; ana panel mesajını ezmez.
 
-## STATE şekli
+## STATE shape
 
 ```json
 {
@@ -152,37 +160,36 @@ STATE'e düşer; ana panel mesajını ezmez.
 }
 ```
 
-- Buton/select id'leri **tur-kararlı deterministiktir**
-  (örn. `tur:next`, `modpanel:warn`, `help:page:2`): aynı id aynı
-  kontrolü temsil eder. Ajan, id'leri **STATE'te gördüğü şekliyle**
-  kullanır; uydurmaz.
-- `disabled: true` buton tıklanamaz — karar verirken atla.
-- `hint` alanı varsa önce onu oku: sunucunun "şu an beklenen eylem"
-  notudur.
+- Button/select ids are **turn-stable and deterministic**
+  (e.g. `tur:next`, `modpanel:warn`, `help:page:2`): the same id represents the same
+  control. The agent uses ids **exactly as seen in STATE**;
+  it does not invent them.
+- A button with `disabled: true` cannot be clicked — skip it when deciding.
+- If there is a `hint` field, read it first: it is the server's note on the
+  "currently expected action".
 
-## İstemci (`client.py`)
+## Client (`client.py`)
 
-Stdlib-only (`urllib`). İki kullanım biçimi var:
+Stdlib-only (`urllib`). There are two ways to use it:
 
-1. **Modül fonksiyonları** (tek sunucu, varsayılan `http://127.0.0.1:8799`):
+1. **Module functions** (single server, default `http://127.0.0.1:8799`):
    `create_session(persona_id, locale)`, `state(session)`,
    `act_message(session, text)`, `act_button(session, button_id)`,
    `act_select(session, select_id, values)`,
    `act_modal(session, modal_id, values)`, `transcript(session)`,
-   `print_state_human(state)`. `act_message`'a `channel_id="dm"`
-   verilirse tur DM bağlamında çalışır (bkz. "DM bağlamı").
-2. **`EmuClient` sınıfı**: `base_url` / `timeout` / enjekte edilebilir
-   `transport` ile. Testler mock transport kullanır; ajan işi için
-   gerekmez. `create_session` bir `EmuSession` döner
-   (`session_id` + son bilinen `state`); bu nesneyi `session`
-   argümanı olarak vermek yeterlidir (string id veya
-   `{"session_id": ...}` sözlüğü de kabul edilir).
+   `print_state_human(state)`. If `channel_id="dm"` is given to `act_message`,
+   the turn runs in DM context (see "DM context").
+2. **`EmuClient` class**: with `base_url` / `timeout` / an injectable
+   `transport`. Tests use a mock transport; it is not needed for
+   agent work. `create_session` returns an `EmuSession`
+   (`session_id` + last known `state`); passing this object as the `session`
+   argument is enough (a string id or a `{"session_id": ...}` dict is also accepted).
 
-Hatalar `EmuError` olarak yükselir (`status` ve `detail` alanlarıyla):
-HTTP hata kodu, bozuk JSON ve `ok: false` act yanıtları buraya düşer.
-Geçersiz `locale` istemcide `ValueError` üretir (istek bile gitmez).
+Errors are raised as `EmuError` (with `status` and `detail` fields):
+HTTP error codes, broken JSON, and `ok: false` act responses land here.
+An invalid `locale` raises `ValueError` in the client (the request is not even sent).
 
-### Ajan döngüsü örneği
+### Agent loop example
 
 ```python
 import sys
@@ -211,16 +218,16 @@ except EmuError as e:
 open("transcript.md", "w", encoding="utf-8").write(transcript(session))
 ```
 
-Her `act_*` çağrısı yeni `STATE_FULL` sözlüğünü döner **ve**
-`session.state`'i günceller; tur başına ayrıca `state(session)`
-çağırman gerekmez.
+Each `act_*` call returns the new `STATE_FULL` dict **and**
+updates `session.state`; you do not need to call `state(session)`
+separately each turn.
 
-### `print_state_human(state)` çıktısı
+### `print_state_human(state)` output
 
-Ajanın okuyacağı kompakt metin: sunucu/kanal/rol başlığı, `hint`,
-zaman damgalı mesajlar (bot işaretiyle), embed başlık + açıklama +
-alanlar + altbilgi ve **id + etiketleriyle** buton/select listeleri
-(`disabled` işaretli). Örnek (kısaltılmış):
+Compact text the agent reads: server/channel/role header, `hint`,
+timestamped messages (with bot mark), embed title + description +
+fields + footer, and button/select lists **with id + label**
+(marked `disabled`). Example (abridged):
 
 ```
 Sunucu: Örnek Sunucu
@@ -236,28 +243,28 @@ Mesajlar:
   - select id="lang:pick" placeholder="Dil seç" secenekler: [Türkçe=tr, English=en]
 ```
 
-`format_state_human(state)` aynı metni **basmadan** `str` olarak
-döndürür (test/rapor üretimi için).
+`format_state_human(state)` returns the same text as a `str` **without printing it**
+(for tests/report generation).
 
-## Ajan kuralları
+## Agent rules
 
-1. **Sadece STATE'teki id'leri kullan.** Buton/select id'sini uydurma;
-   listede yoksa o kontrol bu turda yok demektir.
-2. **`disabled` butona tıklama.** Ajan kararı verirken onu seçenek
-   sayma.
-3. **Tek tur = tek act.** Karar için gerekli bilgi STATE'te yoksa önce
-   `state(session)` ile durumu tazele, sonra eylem yap.
-4. **Her turu kaydet.** Görev sonunda `transcript(session)` çıktısını
-   markdown artefakt olarak sakla; raporlar bu kayda dayanır.
-5. **Hata = gözlem.** `EmuError` turu bitirmez: hata metnini/state'i
-   oku, kararını ona göre ver (örn. yanlış id → STATE'ten doğrusunu bul).
+1. **Use only ids from STATE.** Do not invent button/select ids;
+   if it is not in the list, that control does not exist this turn.
+2. **Do not click a `disabled` button.** Do not count it as an option
+   when deciding.
+3. **One turn = one act.** If the information needed for the decision is not in STATE, first
+   refresh the state with `state(session)`, then act.
+4. **Record every turn.** At the end of the task, save the `transcript(session)` output
+   as a markdown artifact; reports are based on this record.
+5. **Error = observation.** `EmuError` does not end the turn: read the
+   error text/state and decide accordingly (e.g. wrong id → find the correct one in STATE).
 
-## Testler
+## Tests
 
 ```
 pytest tests/test_ux_emulator_client.py -q
 ```
 
-Mock transport ile: sözleşme (istek yolu gövdesi, zarf açma, tur
-kaydı), hata yolları (HTTP hatası, bozuk JSON, `ok: false`) ve human
-format kapsanır. Canlı sunucu gerektirmez.
+With a mock transport: the contract (request path/body, envelope unwrapping, turn
+record), error paths (HTTP error, broken JSON, `ok: false`), and the human
+format are covered. No live server required.

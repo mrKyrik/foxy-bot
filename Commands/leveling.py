@@ -14,7 +14,7 @@ If Pillow is not installed, the rank command returns a text embed.
 """
 
 from core.checks import kumiho_check, evaluate_kumiho_permissions
-from core.embed import EmbedBuilder
+from core.embed import EmbedBuilder, panel_denial_text
 from core import i18n_store
 from core.i18n import normalize_locale, t
 import io
@@ -1965,7 +1965,7 @@ class MultiplierRemoveConfirmView(discord.ui.View):
         if not await _can_remove_multiplier(interaction):
             await interaction.followup.send(embed=_err(
                 t("leveling.remove_panel.unauthorized_title", loc),
-                t("leveling.remove_panel.unauthorized_body", loc),
+                panel_denial_text("leveling.remove_panel.unauthorized_body", loc, required_key="errors.panel_required_admin_role"),
                 "/level multiplier_remove",
             ), ephemeral=True)
             await self._finish()

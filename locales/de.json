@@ -1279,7 +1279,7 @@
     "try_button": "Beispiel ausprobieren",
     "back_button": "Kategorien",
     "complete_button": "Tour beenden",
-    "done_body": "Du hast alle Kategorien gesehen. Tippe jetzt `/` und probiere die Befehle selbst aus; wenn du nicht weiterkommst, schau in `f.help`.",
+    "done_body": "Die Tour endet hier vorerst. Tippe jetzt `/` und probiere die Befehle selbst aus; wenn du nicht weiterkommst, schau in `f.help`. Du kannst jederzeit über die Tour zu einer Kategorie zurückkehren.",
     "done_title": "🎉 Tour fertig!",
     "next_button": "Weiter",
     "invite_button": "Zu deinem Server hinzufügen",
@@ -1320,6 +1320,7 @@
     "entry_wallet": "Sieh dir dein eigenes Guthaben an (du kannst auch das anderer ansehen).",
     "entry_leaderboard": "Die XP-Rangliste des Servers.",
     "entry_level": "Button-Rang-Panel; bearbeite deine eigene Karte.",
+    "entry_warn": "Verwarnt ein Mitglied; eine falsche Verwarnung wird mit Rückgängig zurückgenommen (Berechtigung erforderlich).",
     "entry_work": "Arbeite und verdiene virtuelles Geld.",
     "entry_profile": "Dein Wirtschaftsprofil und deine Statistiken.",
     "entry_rank": "Deine eigene Level-Karte und dein XP-Status.",
@@ -1327,7 +1328,8 @@
     "entry_rankpanel": "Button-Rang-Panel; bearbeite deine eigene Karte.",
     "entry_ticket": "Infos zum Ticket-System: So öffnest du ein Ticket, wer hilft.",
     "entry_ticket_setup": "Sendet das Ticket-Panel für Admins in den Kanal (Berechtigung erforderlich).",
-    "entry_modpanel": "Button-Moderations-Panel (Berechtigung erforderlich).",
+    "entry_modlogs": "Zeigt den Moderationsverlauf; nach Zeitraum (letzte 7/30 Tage oder alle) filtern (Berechtigung erforderlich).",
+    "entry_modpanel": "Moderationspanel mit Schaltflächen; letzte Aktionen über die Schaltfläche Verlauf ansehen (Berechtigung erforderlich).",
     "entry_kick": "Entferne ein Mitglied vom Server (Berechtigung erforderlich).",
     "entry_ban": "Banne ein Mitglied (Berechtigung erforderlich).",
     "entry_purge": "Nachrichten in Masse löschen (Berechtigung erforderlich)."
@@ -1349,14 +1351,19 @@
     "no_description": "Keine Beschreibung.",
     "no_category_description": "*Keine Kategorie-Beschreibung angegeben.*",
     "owner_only_category": "❌ Nur berechtigte Administratoren/Besitzer können diese Kategorie ansehen.",
+    "permission_admin_or_owner": "🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.",
+    "permission_administrator_only": "🔒 Nur Server-Administratoren können diesen Befehl verwenden.",
+    "permission_required": "🔒 Für diesen Befehl ist folgende Berechtigung erforderlich: {permissions}.",
     "group_signature": "Basissignatur der Gruppe",
     "available_subcommands": "Verfügbare Unterbefehle",
     "shortcut_aliases": "Kurzform-Aliase",
     "group_no_description": "Keine umfassende Beschreibung vorhanden.",
     "group_footer": "Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.",
+    "subcommand_not_found": "❌ Der Befehl `{command}` hat keinen Unterbefehl namens `{subcommand}`.",
     "syntax_format": "Syntaxformat",
     "syntax_legend": "<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung",
     "command_footer": "Parameter-Notation: <required_argument> | [optional_argument]",
+    "command_not_found": "❌ Befehl `{command}` nicht gefunden.",
     "category_general": "Allgemeines",
     "category_genel_araclar": "Allgemeine Tools",
     "category_yonetim_ayarlar": "Verwaltung & Einstellungen",
@@ -2751,6 +2758,9 @@
     "admin_or_special_role_required": "Dieser Befehl kann nur von Administratoren oder speziell berechtigten, im Panel zugewiesenen Rollen verwendet werden.",
     "permission_read_failed": "Beim Lesen der Befehlsberechtigungen ist ein Fehler aufgetreten.",
     "permission_verify_failed": "Beim Prüfen der Berechtigungen ist ein Fehler aufgetreten; dieser Befehl ist vorübergehend nicht verfügbar.",
+    "panel_required": "Erforderliche Berechtigung: {permission}.",
+    "panel_required_admin_role": "Administrator-Berechtigung oder eine im Panel zugewiesene berechtigte Rolle",
+    "panel_required_form_admin_role": "Administrator-Berechtigung oder die Rolle der Formular-Administratoren",
     "permissions": {
       "add_reactions": "Reaktionen hinzufügen",
       "administrator": "Administrator",
@@ -2843,7 +2853,7 @@
     "help_hint_command": "Gib `{prefix}help {command}` für die richtige Verwendung ein.",
     "help_hint_generic": "Gib `{prefix}help` für die richtige Verwendung ein.",
     "help_all_commands": "Gib `f.help` für die vollständige Befehlsliste ein.",
-    "help_button": "❓ Hilfe",
+    "help_button": "❓ Beispielverwendung",
     "help_button_owner_only": "❌ Nur der Benutzer, der diesen Fehler erhalten hat, kann diese Hilfe verwenden.",
     "duration_few_seconds": "ein paar Sekunden",
     "duration_less_than_second": "weniger als 1 Sekunde",
@@ -3559,6 +3569,237 @@
     },
     "start": {
       "help": "Startet ein Gewinnspiel im aktuellen Kanal."
+    },
+    "8ball": {
+      "help": "Fragt die magische 8-Kugel."
+    },
+    "automod-whitelist-add": {
+      "help": "Fügt eine Domain zur Whitelist hinzu."
+    },
+    "automod-whitelist-remove": {
+      "help": "Entfernt eine Domain von der Whitelist."
+    },
+    "bite": {
+      "help": "Beißt jemanden."
+    },
+    "blush": {
+      "help": "Errötet."
+    },
+    "boop": {
+      "help": "Tippt jemandem auf die Nase."
+    },
+    "carpanpanel": {
+      "help": "Öffnet das Panel zum Entfernen des XP-Multiplikators (Select statt Rolle tippen)."
+    },
+    "cat": {
+      "help": "Holt ein zufälliges Katzenbild."
+    },
+    "choose": {
+      "help": "Lässt den Bot zwischen Optionen wählen."
+    },
+    "clearwarn": {
+      "help": "Legacy-Prefix-Alias für `/kayit uyari-sil` (gleiche Funktion)."
+    },
+    "coinflip": {
+      "help": "Wirft eine Münze."
+    },
+    "create_channel": {
+      "help": "Legacy-Prefix-Alias für `/kanal olustur` (gleiche Funktion)."
+    },
+    "cry": {
+      "help": "Weint."
+    },
+    "cuddle": {
+      "help": "Kuschelt mit jemandem."
+    },
+    "dance": {
+      "help": "Tanzt."
+    },
+    "delete_channel": {
+      "help": "Legacy-Prefix-Alias für `/kanal sil` (gleiche Funktion)."
+    },
+    "dog": {
+      "help": "Holt ein zufälliges Hundebild."
+    },
+    "fact": {
+      "help": "Zeigt einen zufälligen interessanten Fakt."
+    },
+    "farm-harvest": {
+      "help": "Erntet reife Pflanzen."
+    },
+    "farm-plant": {
+      "help": "Pflanzt Samen auf deiner Farm."
+    },
+    "farm-status": {
+      "help": "Zeigt den Status deiner Farm."
+    },
+    "farm-water": {
+      "help": "Bewässert deine Farm."
+    },
+    "formpanel": {
+      "help": "Öffnet das Panel zum Löschen von Formularen (Auswahl per Select, ohne ID-Eingabe)."
+    },
+    "forum-create": {
+      "help": "Erstellt einen neuen Forum-Kanal."
+    },
+    "forum-delete": {
+      "help": "Löscht einen Forum-Kanal."
+    },
+    "forum-post": {
+      "help": "Öffnet einen neuen Beitrag in einem Forum-Kanal."
+    },
+    "forum_create": {
+      "help": "Erstellt einen neuen Forum-Kanal (Prefix-Verknüpfung)."
+    },
+    "forum_delete": {
+      "help": "Löscht einen Forum-Kanal (Prefix-Verknüpfung)."
+    },
+    "forum_post": {
+      "help": "Öffnet einen neuen Beitrag in einem Forum-Kanal (Prefix-Verknüpfung)."
+    },
+    "forumpanel": {
+      "help": "Öffnet das Panel zum Löschen von Foren: Kanal wählen, per Name bestätigen, löschen."
+    },
+    "funpanel": {
+      "help": "Öffnet das Spaß-Panel: Aktion+Mitglied-Auswahl, 8-Ball- und Würfel-Modals."
+    },
+    "highfive": {
+      "help": "Gibt jemandem ein High Five."
+    },
+    "howaustic": {
+      "help": "Misst, wie autistisch jemand ist."
+    },
+    "howgay": {
+      "help": "Misst, wie schwul jemand ist."
+    },
+    "hug": {
+      "help": "Umarms jemanden."
+    },
+    "inventory-use": {
+      "help": "Verwendet einen nutzbaren Gegenstand aus dem Inventar."
+    },
+    "iq": {
+      "help": "Misst den IQ von jemandem."
+    },
+    "joke": {
+      "help": "Erzählt einen zufälligen Witz."
+    },
+    "kiss": {
+      "help": "Küsst jemanden."
+    },
+    "laugh": {
+      "help": "Lacht."
+    },
+    "lick": {
+      "help": "Leckt jemanden ab."
+    },
+    "love": {
+      "help": "Misst die Liebe zwischen zwei Nutzern."
+    },
+    "meme": {
+      "help": "Holt ein zufälliges Meme von Reddit."
+    },
+    "mock": {
+      "help": "Macht sich über eine Nachricht lustig."
+    },
+    "modlogs": {
+      "help": "Legacy-Prefix-Alias für `/kayit liste` (gleiche Funktion)."
+    },
+    "owner-ban": {
+      "help": "Bant oder entbannt einen Nutzer im Economy- oder Bot-System."
+    },
+    "panel-permission-add": {
+      "help": "Englischer Prefix-Alias für `/yetki panel-ekle`; altes `f.panel-yetki ekle` bleibt."
+    },
+    "panel-permission-list": {
+      "help": "Englischer Prefix-Alias für `/yetki panel-liste`; altes `f.panel-yetki listele` bleibt."
+    },
+    "panel-permission-remove": {
+      "help": "Englischer Prefix-Alias für `/yetki panel-sil`; altes `f.panel-yetki sil` bleibt."
+    },
+    "pat": {
+      "help": "Tätschelt jemanden."
+    },
+    "perk-color": {
+      "help": "Ändert die Farbe deiner obersten Rolle."
+    },
+    "perk-title": {
+      "help": "Passt deinen Kontotitel an."
+    },
+    "poke": {
+      "help": "Stupst jemanden an."
+    },
+    "punch": {
+      "help": "Schlägt jemanden."
+    },
+    "rage": {
+      "help": "Gibt einem Nutzer Ragebait-Punkte."
+    },
+    "rage-add": {
+      "help": "Fügt einem Nutzer Ragebait-Punkte hinzu."
+    },
+    "rage-list": {
+      "help": "Listet die konfigurierten Elemente auf."
+    },
+    "rage-remove": {
+      "help": "Entfernt Ragebait-Punkte von einem Nutzer."
+    },
+    "roll": {
+      "help": "Würfelt."
+    },
+    "rps": {
+      "help": "Spielt Schere-Stein-Papier."
+    },
+    "say": {
+      "help": "Lässt den Bot etwas sagen."
+    },
+    "slap": {
+      "help": "Ohrfeigt jemanden."
+    },
+    "ticket": {
+      "help": "Öffnet das Panel zur Einrichtung von Support-Tickets."
+    },
+    "ticket-add": {
+      "help": "Fügt ein Mitglied zum Ticket hinzu."
+    },
+    "ticket-remove": {
+      "help": "Entfernt ein Mitglied aus dem Ticket."
+    },
+    "tickle": {
+      "help": "Kitzelt jemanden."
+    },
+    "trivia": {
+      "help": "Stellt eine Quizfrage."
+    },
+    "vdeafen": {
+      "help": "Legacy-Prefix-Alias für `/ses deafen` (gleiche Funktion)."
+    },
+    "vdisconnect": {
+      "help": "Legacy-Prefix-Alias für `/ses disconnect` (gleiche Funktion)."
+    },
+    "vmove": {
+      "help": "Legacy-Prefix-Alias für `/ses move` (gleiche Funktion)."
+    },
+    "vmute": {
+      "help": "Legacy-Prefix-Alias für `/ses mute` (gleiche Funktion)."
+    },
+    "vundeafen": {
+      "help": "Legacy-Prefix-Alias für `/ses undeafen` (gleiche Funktion)."
+    },
+    "vunmute": {
+      "help": "Legacy-Prefix-Alias für `/ses unmute` (gleiche Funktion)."
+    },
+    "warns": {
+      "help": "Legacy-Prefix-Alias für `/kayit uyarilar` (gleiche Funktion)."
+    },
+    "wave": {
+      "help": "Winkt jemandem."
+    },
+    "whitelistpanel": {
+      "help": "Verwaltet Whitelist-Domains über ein Panel (Button/Modal/Select)."
+    },
+    "yeet": {
+      "help": "Wirft jemanden."
     }
   },
   "logsys": {

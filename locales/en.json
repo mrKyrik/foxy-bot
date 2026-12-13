@@ -25,6 +25,9 @@
     "member_not_found_title": "❌ Member Not Found",
     "member_not_found_body": "The specified user could not be found on this server.",
     "owner_only": "This command can only be used by the bot owner.",
+    "panel_required": "Required permission: {permission}.",
+    "panel_required_admin_role": "Administrator permission or an authorized role assigned in the panel",
+    "panel_required_form_admin_role": "Administrator permission or the form-admin role",
     "special_role_required": "You do not have the special role assigned via the Web Panel required to use this command. If you think you should have it, ask a server administrator.",
     "admin_or_special_role_required": "This command can only be used by administrators or specially authorized roles assigned from the panel.",
     "permission_read_failed": "An error occurred while reading command permissions.",
@@ -121,7 +124,7 @@
     "help_hint_command": "Type `{prefix}help {command}` for correct usage.",
     "help_hint_generic": "Type `{prefix}help` for correct usage.",
     "help_all_commands": "Type `f.help` for the full command list.",
-    "help_button": "❓ Help",
+    "help_button": "❓ Example usage",
     "help_button_owner_only": "❌ Only the user who received this error can use this help.",
     "duration_few_seconds": "a few seconds",
     "duration_less_than_second": "less than 1 second",
@@ -558,14 +561,19 @@
     "no_description": "No description.",
     "no_category_description": "*No category description specified.*",
     "owner_only_category": "❌ Only authorized administrators/owners can view this category.",
+    "permission_admin_or_owner": "🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.",
+    "permission_administrator_only": "🔒 Only server administrators can use this command.",
+    "permission_required": "🔒 This command requires the following permission: {permissions}.",
     "group_signature": "Base Group Signature",
     "available_subcommands": "Available Subcommands",
     "shortcut_aliases": "Shortcut Aliases",
     "group_no_description": "No comprehensive description provided.",
     "group_footer": "Type f.help <command> [subcommand] for detailed parameter instructions.",
+    "subcommand_not_found": "❌ Command `{command}` has no subcommand named `{subcommand}`.",
     "syntax_format": "Syntax Format",
     "syntax_legend": "<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info",
     "command_footer": "Parameters Notation: <required_argument> | [optional_argument]",
+    "command_not_found": "❌ Command `{command}` not found.",
     "category_general": "General",
     "category_genel_araclar": "General Tools",
     "category_yonetim_ayarlar": "Management & Settings",
@@ -603,7 +611,7 @@
     "try_button": "Try Example",
     "back_button": "Categories",
     "complete_button": "Finish Tour",
-    "done_body": "You've seen every category. Now type `/` and try the commands yourself; if you get stuck, check `f.help`.",
+    "done_body": "That's the tour for now. Type `/` and try the commands yourself; if you get stuck, check `f.help`. You can always come back to a category from the tour.",
     "done_title": "🎉 Tour complete!",
     "next_button": "Next",
     "invite_button": "Add to your server",
@@ -644,6 +652,7 @@
     "entry_wallet": "See your own balance (you can look at others' too).",
     "entry_leaderboard": "The server's XP leaderboard.",
     "entry_level": "Button rank panel; edit your own card.",
+    "entry_warn": "Warns a member; undo a mistaken warn with Undo (permission required).",
     "entry_work": "Work and earn virtual money.",
     "entry_profile": "Your economy profile and statistics.",
     "entry_rank": "Your own level card and XP status.",
@@ -651,7 +660,8 @@
     "entry_rankpanel": "Button rank panel; edit your own card.",
     "entry_ticket": "Ticket system info: how to open a ticket, who helps.",
     "entry_ticket_setup": "Sends the ticket panel to the channel for admins (permission required).",
-    "entry_modpanel": "Button moderation panel (permission required).",
+    "entry_modlogs": "Shows moderation history; filter by period (last 7/30 days or all) (permission required).",
+    "entry_modpanel": "Button-based moderation panel; see recent actions via its History button (permission required).",
     "entry_kick": "Remove a member from the server (permission required).",
     "entry_ban": "Ban a member (permission required).",
     "entry_purge": "Bulk-delete messages (permission required)."
@@ -1353,6 +1363,237 @@
     },
     "start": {
       "help": "Starts a giveaway in the current channel."
+    },
+    "8ball": {
+      "help": "Ask the magic 8ball a question."
+    },
+    "automod-whitelist-add": {
+      "help": "Adds a domain to the whitelist."
+    },
+    "automod-whitelist-remove": {
+      "help": "Removes a domain from the whitelist."
+    },
+    "bite": {
+      "help": "Bite someone."
+    },
+    "blush": {
+      "help": "Blush."
+    },
+    "boop": {
+      "help": "Boop someone."
+    },
+    "carpanpanel": {
+      "help": "Opens the XP multiplier removal panel (Select instead of typing a role)."
+    },
+    "cat": {
+      "help": "Get a random cat picture."
+    },
+    "choose": {
+      "help": "Let the bot choose between options."
+    },
+    "clearwarn": {
+      "help": "Legacy prefix alias for `/kayit uyari-sil` (same leaf body)."
+    },
+    "coinflip": {
+      "help": "Flip a coin."
+    },
+    "create_channel": {
+      "help": "Legacy prefix alias for `/kanal olustur` (same leaf body)."
+    },
+    "cry": {
+      "help": "Cry."
+    },
+    "cuddle": {
+      "help": "Cuddle with someone."
+    },
+    "dance": {
+      "help": "Dance."
+    },
+    "delete_channel": {
+      "help": "Legacy prefix alias for `/kanal sil` (same leaf body)."
+    },
+    "dog": {
+      "help": "Get a random dog picture."
+    },
+    "fact": {
+      "help": "Get a random interesting fact."
+    },
+    "farm-harvest": {
+      "help": "Harvests ripe crops."
+    },
+    "farm-plant": {
+      "help": "Plants seeds in your farm."
+    },
+    "farm-status": {
+      "help": "Shows your farm status."
+    },
+    "farm-water": {
+      "help": "Waters your farm."
+    },
+    "formpanel": {
+      "help": "Opens the form deletion panel (pick via Select, no ID typing)."
+    },
+    "forum-create": {
+      "help": "Creates a new forum channel."
+    },
+    "forum-delete": {
+      "help": "Deletes a forum channel."
+    },
+    "forum-post": {
+      "help": "Opens a new post in a forum channel."
+    },
+    "forum_create": {
+      "help": "Creates a new forum channel (prefix shortcut)."
+    },
+    "forum_delete": {
+      "help": "Deletes a forum channel (prefix shortcut)."
+    },
+    "forum_post": {
+      "help": "Opens a new post in a forum channel (prefix shortcut)."
+    },
+    "forumpanel": {
+      "help": "Opens the forum delete panel: pick a channel, confirm by name, delete."
+    },
+    "funpanel": {
+      "help": "Opens the fun panel: action+member select, 8-ball and dice modals."
+    },
+    "highfive": {
+      "help": "High-five someone."
+    },
+    "howaustic": {
+      "help": "Measure how autistic someone is."
+    },
+    "howgay": {
+      "help": "Measure how gay someone is."
+    },
+    "hug": {
+      "help": "Hug someone."
+    },
+    "inventory-use": {
+      "help": "Uses a usable item from inventory."
+    },
+    "iq": {
+      "help": "Measure someone's IQ."
+    },
+    "joke": {
+      "help": "Get a random joke."
+    },
+    "kiss": {
+      "help": "Kiss someone."
+    },
+    "laugh": {
+      "help": "Laugh."
+    },
+    "lick": {
+      "help": "Lick someone."
+    },
+    "love": {
+      "help": "Measures the love between two users."
+    },
+    "meme": {
+      "help": "Get a random meme from Reddit."
+    },
+    "mock": {
+      "help": "Mock a user's message."
+    },
+    "modlogs": {
+      "help": "Legacy prefix alias for `/kayit liste` (same leaf body)."
+    },
+    "owner-ban": {
+      "help": "Ban or unban a user in the eco or bot system."
+    },
+    "panel-permission-add": {
+      "help": "Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept."
+    },
+    "panel-permission-list": {
+      "help": "Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept."
+    },
+    "panel-permission-remove": {
+      "help": "Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept."
+    },
+    "pat": {
+      "help": "Pat someone."
+    },
+    "perk-color": {
+      "help": "Changes the color of your top role."
+    },
+    "perk-title": {
+      "help": "Customizes your balance title."
+    },
+    "poke": {
+      "help": "Poke someone."
+    },
+    "punch": {
+      "help": "Punch someone."
+    },
+    "rage": {
+      "help": "Gives ragebait points to a user."
+    },
+    "rage-add": {
+      "help": "Adds ragebait points to a user."
+    },
+    "rage-list": {
+      "help": "List the configured items."
+    },
+    "rage-remove": {
+      "help": "Removes rage points from a user."
+    },
+    "roll": {
+      "help": "Roll a dice."
+    },
+    "rps": {
+      "help": "Play Rock Paper Scissors."
+    },
+    "say": {
+      "help": "Make the bot say something."
+    },
+    "slap": {
+      "help": "Slap someone."
+    },
+    "ticket": {
+      "help": "Opens the support ticket setup panel."
+    },
+    "ticket-add": {
+      "help": "Adds a member to the ticket."
+    },
+    "ticket-remove": {
+      "help": "Removes a member from the ticket."
+    },
+    "tickle": {
+      "help": "Tickle someone."
+    },
+    "trivia": {
+      "help": "Play a trivia question."
+    },
+    "vdeafen": {
+      "help": "Legacy prefix alias for `/ses deafen` (same leaf body)."
+    },
+    "vdisconnect": {
+      "help": "Legacy prefix alias for `/ses disconnect` (same leaf body)."
+    },
+    "vmove": {
+      "help": "Legacy prefix alias for `/ses move` (same leaf body)."
+    },
+    "vmute": {
+      "help": "Legacy prefix alias for `/ses mute` (same leaf body)."
+    },
+    "vundeafen": {
+      "help": "Legacy prefix alias for `/ses undeafen` (same leaf body)."
+    },
+    "vunmute": {
+      "help": "Legacy prefix alias for `/ses unmute` (same leaf body)."
+    },
+    "warns": {
+      "help": "Legacy prefix alias for `/kayit uyarilar` (same leaf body)."
+    },
+    "wave": {
+      "help": "Wave at someone."
+    },
+    "whitelistpanel": {
+      "help": "Manages whitelist domains from a panel (button/modal/select)."
+    },
+    "yeet": {
+      "help": "Yeet someone."
     }
   },
   "setup": {

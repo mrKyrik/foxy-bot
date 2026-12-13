@@ -30,10 +30,10 @@ decisions I actually made from STATE, in order.
 4. `f.language` → "🌐 Your language — Currently: **English** (your preference) ·
    Server default: **English**", with buttons `Türkçe`, `English ✅` [disabled], `Reset`.
    The disabled English button told me English was already my setting, so to *test* a
-   switch I picked Türkçe.
+   switch I picked Turkish.
 5. `lang_tr` → panel flipped to Turkish: "🌐 Dilin — Şu an: **Türkçe** (tercihin) ·
    Sunucu varsayılanı: **English**", confirmation "✅ Dil Türkçe olarak ayarlandı." plus a
-   second line "✅ Language set to English." Buttons flipped (Türkçe now disabled/green,
+   second line "✅ Language set to English." Buttons flipped (Turkish now disabled/green,
    English enabled), and a new `↩️ Önceki dile dön` (undo) button appeared.
 6. `lang_en` → panel back in English: "Currently: **English** (your preference)",
    "✅ Language set to English." — but the stale opposite line "✅ Dil Türkçe olarak

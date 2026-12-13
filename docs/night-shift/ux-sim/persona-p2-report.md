@@ -1,274 +1,271 @@
-# P2 — Sunucu Sahibi simulasyonu raporu
+# P2 — Server Owner simulation report
 
-Ben P2'yim: sunucuyu yeni kurdum, teknik biri değilim, masaüstünden bakıyorum.
-Önümde yalnız botun kullanıcıya gösterdiği metinler vardı. Kaynak kod açmadım,
-snapshot'ta görmediğim bir şeyi görmüş gibi yazmıyorum. Takıldığım yerde
-tahmin ettiysem bunu açıkça işaretledim.
+I'm P2: I just set up the server, I'm not a technical person, and I'm looking at it from the desktop.
+I only had the texts the bot shows to users in front of me. I didn't open source code,
+and I'm not writing as if I had seen something I didn't see in the snapshot. Where I got stuck,
+if I guessed, I marked that clearly.
 
-Genel başlangıç varsayımım (bütün görevler için): Bot sunucumda, ben sunucu
-sahibi olarak ilk kez bakıyorum. Metinlerin başı bunu söylüyor:
+My general starting assumption (for all tasks): The bot is on my server, and I'm looking at it
+for the first time as the server owner. The start of the texts says this:
 
 > "Aşağıdaki sayfalar sunucu kurucusu gözünden render edildi; komut listesinde
 > herkesin görebileceği tüm komutlar yer alır."
 
-## P2-1 Sunucumu botla kurma
+## P2-1 Setting up my server with the bot
 
-- **Başlangıç durumu varsayımı:** Bot sunucuda var, kurulumu hiç yapmadım.
-- **Adım adım izim:**
-  1. Yardım menüsüne baktım. Başlık "**❓ Interactive Help Center ❓**" ve
-     altında "*Welcome! Use the selection box menu below to seamlessly flip
-     through available toolsets and modules.*" yazıyor. Türkçeyi seçtiğimi
-     sanıyordum ama ilk ekran İngilizceydi; yine de menüden
-     "⚙️ Yönetim ve Ayarlar — 19 commands in Yönetim ve Ayarlar" satırını
-     seçtim çünkü kurulumun ayarla ilgili olduğunu düşündüm.
-  2. Sayfa 3'te şunu gördüm: "`f.setup`: Sunucu kurulum ve yonetim panelini
-     acar." Bunu seçtim. Komut sayfasında da "**Usage:** `{prefix}setup` •
-     `/setup`" yazıyor.
-  3. Panel girişine geldim: "**⚙️ Kumiho Sistem Kurulum Menüsü**" ve
+- **Starting-state assumption:** The bot is on the server; I have never done the setup.
+- **My step-by-step trace:**
+  1. I looked at the help menu. The heading "**❓ Interactive Help Center ❓**" and
+     underneath "*Welcome! Use the selection box menu below to seamlessly flip
+     through available toolsets and modules.*" is written. I thought I had selected Turkish,
+     but the first screen was in English; I still chose the
+     "⚙️ Yönetim ve Ayarlar — 19 commands in Yönetim ve Ayarlar" line from the menu
+     because I thought setup was related to settings.
+  2. On page 3 I saw this: "`f.setup`: Sunucu kurulum ve yonetim panelini
+     acar." I selected it. On the command page it also says "**Usage:** `{prefix}setup` •
+     `/setup`".
+  3. I reached the panel entry: "**⚙️ Kumiho Sistem Kurulum Menüsü**" and
      "*Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.*"
-     Menüde "🛠️ Bir Sistem Seçin..." altında on sistem var: Log, Ticket,
-     Özel Ses Odaları, Seviye, Başvuru, Öneri, Otomoderasyon, Forum, Çekiliş,
-     Dil.
-- **Takıldığım yer:** Burada takıldım, çünkü metin "*yapılandırmak istediğiniz
-  sistemi seçin*" diyor ama bana hangi sırayla, kaç adımda ilerleyeceğimi,
-  kaçıncı adımda olduğumu ve sonunda "*kurulum bitti*" diyen bir mesajı hiç
-  göstermiyor. Önümdeki metinlerde alt paneller, "ileri/bitir" gibi adımlar
-  ve kapanış mesajı yok. Tahminim şu oldu: her sistemi tek tek gezeceğim.
-  Ama "hepsini bitirdim, sunucum kurulu" diyebileceğim bir son ekranı
-  göremedim.
-- **Sonuç: Kısmi.** Ölçüt (P2-1 başarı kriteri): "Kurulumu başlatan yüzeye
+     In the menu, under "🛠️ Bir Sistem Seçin..." there are ten systems: Log, Ticket,
+     Custom Voice Rooms, Level, Application, Suggestion, Automoderation, Forum, Giveaway,
+     Language.
+- **Where I got stuck:** I got stuck here, because the text says "*yapılandırmak istediğiniz
+  sistemi seçin*" but it never shows me in what order, in how many steps I will proceed,
+  which step I am on, and in the end a message saying "*kurulum bitti*". In the texts in front of me
+  there are no sub-panels, no "ileri/bitir" steps
+  and no closing message. My guess was: I will go through each system one by one.
+  But I could not see a final screen where I could say
+  "hepsini bitirdim, sunucum kurulu".
+- **Result: Partial.** Criterion (P2-1 success criterion): "Kurulumu başlatan yüzeye
   ulaştı, akıştaki soru/adımları cevapladı ve kurulumun bittiğini söyleyen
-  kapanış mesajını gördü." Başlatan yüzeye ulaştım; adımları cevaplayıp
-  kapanışı gördüğümü metinden söyleyemem.
-- **İstediğim iyileştirme:** Kurulum ana menüsünde istenen akış:
+  kapanış mesajını gördü." I reached the starting surface; from the text I cannot say that I
+  answered the steps and saw the closing.
+- **Improvement I want:** The desired flow in the setup main menu:
   "**⚙️ Sunucu Kurulumu — Adım 1/3: Önce kayıtların gideceği kanalı seçin.**
   [Kanal seç] [Sonraki adım] ... **✅ Kurulum tamamlandı.** Log kanalı:
   #mod-log · Karşılama: açık · Sonra değiştirmek istersen **/setup** ile
   bu menüye geri dönebilirsin."
 
-## P2-2 Kimin girip çıktığını ve silinen mesajları görmek için günlük kanalı
+## P2-2 A log channel for seeing who joins and leaves and deleted messages
 
-- **Başlangıç durumu varsayımı:** Kurulum ana menüsündeyim; günlük kanalı
-  hiç ayarlanmamış.
-- **Adım adım izim:**
-  1. Kurulum menüsünde "📝 Log Sistemi — Log kanalları ve şalter ayarları"
-     satırını gördüm; bunu seçtim. Yardım listesinde de aynı işi anlatan
-     satır vardı: "`f.log`: Log sistemi kurulum panelini açar."
-  2. Komut sayfasına bakınca iki farklı anlatım gördüm. Biri İngilizce:
-     "*Safely performs the log operation. Usage: `f.log`*". Altında alt
-     seçeneklerin çoğu "*No description.*" yazıyor. **Tahminle ilerledim:**
-     açıklamasız satırların arasında açıklanan tek satırı seçtim:
+- **Starting-state assumption:** I am in the setup main menu; the log channel
+  has never been set.
+- **My step-by-step trace:**
+  1. In the setup menu I saw the "📝 Log Sistemi — Log kanalları ve şalter ayarları"
+     line; I selected it. In the help list there was also a line describing the same job:
+     "`f.log`: Log sistemi kurulum panelini açar."
+  2. When I looked at the command page I saw two different descriptions. One is in English:
+     "*Safely performs the log operation. Usage: `f.log`*". Underneath, most of the
+     sub-options say "*No description.*". **I proceeded by guessing:**
+     I selected the only described line among the undescribed ones:
      "`log set` - Sets the channel for a log type. Usage:
      `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket,
      mod, basvuru, davet, sunucu, rol)".
-  3. Görevim "kimin girip çıktığı ve mesaj silinirse ne olduğu" olduğu için
-     hangi türü seçeceğimi metinden eşleştirmeye çalıştım: mesaj silme için
-     "mesaj", girip çıkma için "sunucu" mu "davet" mi, emin olamadım.
-- **Takıldığım yerler:**
-  - Burada takıldım: "*Safely performs the log operation*" ne demek,
-    buradan anlayamadım; üstelik seçeneklerin çoğu "*No description.*" diyor.
-  - Burada takıldım: "*types: mesaj, ses, uyari, ticket, mod, basvuru, davet,
-    sunucu, rol*" listesinde "kim girdi çıktı" için hangi kelimeyi
-    yazacağım belli değil. İstenen davranış için her türün sade karşılığını
-    ("sunucuya giriş/çıkış", "silinen mesajlar") beklerdim.
-  - Burada takıldım: Bilet panelinde "*Kategori, yetkili rolleri ve log
-    kanalı **Web Dashboard** üzerinden yapılandırılır.*" yazıyor. Yani log
-    için bir yerde bu panel, bir yerde web tarafı mı, hangisine gideceğimi
-    bilemedim.
-  - Kanalı seçtikten sonra "kaydedildi" diyen bir onay metnini
-    önümdeki metinlerde göremedim.
-- **Sonuç: Kısmi.** Ölçüt (P2-2 başarı kriteri): "Log/günlük ayarının olduğu
+  3. Because my task was "kimin girip çıktığı ve mesaj silinirse ne olduğu", I tried
+     to match from the text which type to choose: for message deletion
+     "mesaj", for coming and going whether "sunucu" or "davet", I was not sure.
+- **Where I got stuck:**
+  - I got stuck here: "*Safely performs the log operation*" what does that mean,
+    I could not understand from here; moreover most options say "*No description.*".
+  - I got stuck here: in the "*types: mesaj, ses, uyari, ticket, mod, basvuru, davet,
+    sunucu, rol*" list, which word I will write
+    for "kim girdi çıktı" is not clear. For the wanted behaviour I would expect the plain equivalent for each type
+    ("sunucuya giriş/çıkış", "silinen mesajlar").
+  - I got stuck here: In the ticket panel it says "*Kategori, yetkili rolleri ve log
+    kanalı **Web Dashboard** üzerinden yapılandırılır.*". So for the log,
+    in one place this panel, in another place the web side — which one I should go to
+    I did not know.
+  - After choosing the channel, a confirmation text saying "kaydedildi"
+    I could not see in the texts in front of me.
+- **Result: Partial.** Criterion (P2-2 success criterion): "Log/günlük ayarının olduğu
   yüzeye ulaştı, bir kanal seçti ve ayarın kaydedildiğini gösteren onayı
-  gördü." Yüzeye ve kanal seçme sözdizimine ulaştım; kaydedildi onayını
-  alıntılayabilecek bir metin görmedim, o yüzden ölçütün son kısmı için
-  "tamam" diyemem.
-- **İstediğim iyileştirme:** Seçeneklerin sade adı ve sonucu şöyle olmalı:
+  gördü." I reached the surface and the channel-selection syntax; I did not see a text I could quote
+  for the saved confirmation, so for the last part of the criterion
+  I cannot say "tamam".
+- **Improvement I want:** The plain name and result of the option should be like this:
   "**📝 Günlük kanalı — Sunucuya giriş/çıkışlar, silinen mesajlar ve
   moderasyon işlemleri buraya yazılır.** [Kanal seç: #mod-log] **✅ Kaydedildi.**
   Giriş/çıkış ve silinen mesaj kayıtları artık #mod-log kanalına gidecek."
-  Tek kanalı her tür için ayrı ayrı yazmam gerekip gerekmediği de bu ekranda
-  tek cümleyle yazılmalı.
+  Whether I need to write the single channel separately for each type should also be written
+  in one sentence on this screen.
 
-## P2-3 Birisi kuralları bozarsa bot üzerinden nereden müdahale edeceğim
+## P2-3 If someone breaks the rules, where do I intervene through the bot
 
-- **Başlangıç durumu varsayımı:** Kimseyi cezalandırmayacağım, sadece
-  panelin yerini ve içindekileri öğrenmek istiyorum.
-- **Adım adım izim:**
-  1. Yardım menüsünden "🔨 Moderasyon — 27 commands in Moderasyon"
-     kategorisini seçtim. Sayfa 2'de şunu gördüm: "`f.[modpanel|mod_panel]`:
-     Butonlu moderatör kontrol panelini açar". Tur ekranında da "`f.modpanel`:
-     Butonlu moderasyon paneli (yetki gerekir)." yazıyor. Panelin buradan
-     açılacağını anladım.
-  2. Panel girişine geldim: "**🛡️ Moderatör Kontrol Paneli**" ve "*Lütfen
+- **Starting-state assumption:** I will not punish anyone, I just
+  want to learn where the panel is and what is in it.
+- **My step-by-step trace:**
+  1. From the help menu I selected the "🔨 Moderasyon — 27 commands in Moderasyon"
+     category. On page 2 I saw this: "`f.[modpanel|mod_panel]`:
+     Butonlu moderatör kontrol panelini açar". On the tour screen it also says "`f.modpanel`:
+     Butonlu moderasyon paneli (yetki gerekir)." I understood that the panel
+     would open from here.
+  2. I reached the panel entry: "**🛡️ Moderatör Kontrol Paneli**" and "*Lütfen
      yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. Yıkıcı işlemler
-     onay aşamasından geçer.*" Butonlar: "👢 Kick", "🔨 Ban", "🧹 Softban",
+     onay aşamasından geçer.*" The buttons: "👢 Kick", "🔨 Ban", "🧹 Softban",
      "⏱️ Mute/Unmute", "✅ Unban", "🧹 Purge", "☢️ Nuke", "🔒 Lock / Unlock",
-     "⏳ Slowmode". Altında da "*Kumiho • /modpanel*" yazıyor.
-- **Takıldığım yer:** Burada takıldım: Panel metninde "Üye İşlemleri: Kick •
-  Ban • Softban • Mute/Unmute • Unban" sayılıyor; uyarma butonunu
-  göremedim. Botun başka yerinde "`f.warn`: Bir üyeye uyarı verir ve
-  veritabanına kaydeder" satırı var ama panelde uyarmanın olup olmadığını
-  panel metninden anlayamadım. Görevim yalnızca yeri öğrenmek olduğu için
-  ilerleyebildim.
-- **Sonuç: Tamamlandı.** Ölçüt (P2-3 başarı kriteri): "Moderasyon panelinin
+     "⏳ Slowmode". Underneath it also says "*Kumiho • /modpanel*".
+- **Where I got stuck:** I got stuck here: In the panel text "Üye İşlemleri: Kick •
+  Ban • Softban • Mute/Unmute • Unban" are listed; I could not see a warn button.
+  Elsewhere in the bot there is a "`f.warn`: Bir üyeye uyarı verir ve
+  veritabanına kaydeder" line, but whether warn is in the panel
+  I could not understand from the panel text. Since my task was only to learn where it is, I
+  was able to proceed.
+- **Result: Completed.** Criterion (P2-3 success criterion): "Moderasyon panelinin
   girişine ulaştı ve panel açıldığında görünen eylem seçeneklerini
-  (uyarma, susturma vb.) listelebildi." Panel girişine ulaştım ve buton
-  listesini yukarıda tek tek yazabildim; susturmayı da gördüm. Uyarma
-  butonunun panelde olmayışı ayrı bir eksiklik olarak kalıyor.
-- **İstediğim iyileştirme:** Panelde üye işlemlerinin başına uyarma da
-  konulmalı: "Üye İşlemleri: **⚠️ Uyar** • Kick • Ban • Softban • …" ve
-  panelin en üstünde "*Kimi, neden cezalandırıyorsan burada seç; yıkıcı
-  işlemler önce onayını ister.*" yazmalı.
+  (uyarma, susturma vb.) listelebildi." I reached the panel entry and above
+  I was able to list the button list one by one; I also saw mute. The warn
+  button not being in the panel remains as a separate shortcoming.
+- **Improvement I want:** Warn should also be put at the head of the member actions in the panel:
+  "Üye İşlemleri: **⚠️ Uyar** • Kick • Ban • Softban • …" and
+  at the very top of the panel "*Kimi, neden cezalandırıyorsan burada seç; yıkıcı
+  işlemler önce onayını ister.*" should be written.
 
-## P2-4 Sunucuya yeni geleni karşılayan, kendim yazdığım mesaj
+## P2-4 A welcome message for a newcomer to the server, written by me
 
-- **Başlangıç durumu varsayımı:** Sunucuma yeni gelen biri için kendi
-  yazacağım bir karşılama metni istiyorum.
-- **Adım adım izim:**
-  1. Önce kurulum menüsüne baktım. Menüde Log, Ticket, Özel Ses Odaları,
-     Seviye, Başvuru, Öneri, Otomoderasyon, Forum, Çekiliş ve Dil var;
-     karşılama diye bir satır yok.
-  2. Sonra yardım listelerinde "karşılama" aradım. Bulduğum tek şey botun
-     kendi hazır mesajıydı: "**🎉 Example Community sunucusuna hoş geldin,
-     alex!**" ve "*Ben **Kumiho** 🤖 Topluluğu yönetmek, eğlenmek ve seviye
-     atlamak için buradayım.*" Bu, botun kendi tur mesajı; benim yazdığım
-     metin değil.
-  3. Bir yerde "*[iç ayrıntı gizlendi] — **Yeni üye karşılama olayları.**"*
-     satırını gördüm ama satırın başında komut/panel adı yok; içinin
-     gizlendiği yazıyor. **Tahminle ilerleyemedim**, çünkü hangi butona ya da
-     komuta basacağım metinde yok.
-- **Takıldığım yer:** Burada takıldım: Metin "*Yeni üye karşılama olayları*"
-  diyor ama bunu nereden ayarlayacağımı, metni nereye yazacağımı ve hangi
-  kanala gideceğini gösteren hiçbir satır yok. Hazır karşılama mesajını
-  görünce "acaba ben de kanala böyle bir mesaj yazsam yeterli mi" diye
-  düşündüm ama bunu doğrulayan bir metin göremedim.
-- **Sonuç: Başarısız.** Ölçüt (P2-4 başarı kriteri): "Karşılama/hoş geldin
+- **Starting-state assumption:** For someone new to my server I want a welcome text
+  that I will write myself.
+- **My step-by-step trace:**
+  1. First I looked at the setup menu. In the menu there are Log, Ticket, Custom Voice Rooms,
+     Level, Application, Suggestion, Automoderation, Forum, Giveaway and Language;
+     there is no line saying welcome.
+  2. Then I searched the help lists for "karşılama". The only thing I found was the bot's
+     own ready-made message: "**🎉 Example Community sunucusuna hoş geldin,
+     alex!**" and "*Ben **Kumiho** 🤖 Topluluğu yönetmek, eğlenmek ve seviye
+     atlamak için buradayım.*" This is the bot's own tour message; it is not a text
+     I wrote.
+  3. In one place I saw the "*[iç ayrıntı gizlendi] — **Yeni üye karşılama olayları.**"*
+     line but at the start of the line there is no command/panel name; it says the
+     inside is hidden. **I could not proceed by guessing**, because which button or
+     command to press is not in the text.
+- **Where I got stuck:** I got stuck here: The text says "*Yeni üye karşılama olayları*"
+  but there is no line showing where I would set this, where I would write the text, and which
+  channel it would go to. When I saw the ready-made welcome message I thought
+  "acaba ben de kanala böyle bir mesaj yazsam yeterli mi" but I could not see a text confirming this.
+- **Result: Failed.** Criterion (P2-4 success criterion): "Karşılama/hoş geldin
   ayarına ulaştı, bir metin yazdı ve kaydettiğini gösteren onayı gördü."
-  Ayar yüzeyine ulaşamadım, metin yazma ve onay adımlarını hiç göremedim.
-- **İstediğim iyileştirme:** Kurulum menüsüne bir satır eklenmeli:
+  I could not reach the settings surface, and I never saw the text-writing and confirmation steps.
+- **Improvement I want:** A line should be added to the setup menu:
   "💬 Karşılama Mesajı — Yeni üyeye gidecek karşılama metni ve kanalı".
-  Açınca da: "**Sunucuya yeni gelen üyeye şu mesaj gidecek:** [metin alanı:
+  And when opened: "**Sunucuya yeni gelen üyeye şu mesaj gidecek:** [metin alanı:
   Hoş geldin! Kuralları #kurallar kanalından okuyabilirsin.] **Gideceği
   kanal:** #genel [Değiştir] **✅ Kaydedildi.** Yeni üye katıldığında bu
   mesaj gönderilecek."
 
-## P2-5 Yönetime yardım edecek bir arkadaşımı sorumlu yapma
+## P2-5 Making a friend who will help with management responsible
 
-- **Başlangıç durumu varsayımı:** Arkadaşım üye olarak sunucuda; ona
-  yönetimde yardım edebileceği bir sorumluluk vermek istiyorum, kaydetmek
-  bu görevde şart değil.
-- **Adım adım izim:**
-  1. Yardım menüsünden "🛡️ Yetkilendirme — 5 commands in Yetkilendirme"
-     kategorisini açtım. Listede "`f.[yetki|permission]`: Komut ve panel
-     yetkilerini yönetin" ve "`f.[panel-permission|panel-yetki]`: Web paneli
-     erişim yetkilerini yönetin" satırlarını gördüm.
-  2. Ayrıntı sayfasında alt seçenekleri okudum: "`yetki rol-ekle` - Bir komutu
-     kullanabilmesi için belirli bir role yetki verir" ve kullanımı
-     "`/yetki rol-ekle komut_adi:<komut> rol:<rol>`". Ayrıca "`yetki
+- **Starting-state assumption:** My friend is in the server as a member; I want to give them
+  a responsibility where they can help with management; saving
+  is not required in this task.
+- **My step-by-step trace:**
+  1. From the help menu I opened the "🛡️ Yetkilendirme — 5 commands in Yetkilendirme"
+     category. In the list I saw "`f.[yetki|permission]`: Komut ve panel
+     yetkilerini yönetin" and "`f.[panel-permission|panel-yetki]`: Web paneli
+     erişim yetkilerini yönetin" lines.
+  2. On the detail page I read the sub-options: "`yetki rol-ekle` - Bir komutu
+     kullanabilmesi için belirli bir role yetki verir" and its usage
+     "`/yetki rol-ekle komut_adi:<komut> rol:<rol>`". Also "`yetki
      panel-ekle` - Belirli bir role veya üyeye web panel yetkisi tanımlar"
-     ve kullanımı "`/yetki panel-ekle hedef:<hedef> seviye:<seviye>`" var.
-  3. **Tahminle ilerledim:** Arkadaşımı "sorumlu yapmak" dediğimde aklıma
-     genel yönetici yardımcılığı geldi; ama metin iki ayrı yol gösteriyor.
-     Komut başına rol yetkisini mi, web paneli yetkisini mi seçeceğimi
-     bilemedim. Rol seçme adımına geldiğimi varsayarak söyleyeceğim şey:
-     "Moderatör" rolü.
-- **Takıldığım yer:** Burada takıldım: Metin "*Bir komutu kullanabilmesi için
-  belirli bir role yetki verir*" diyor; yani yetki komut başına veriliyor.
-  Arkadaşıma bütün yönetimi tek seferde verebileceğim, "sorumlu/yardımcı"
-  diye bir hazır seçim bulamadım. Hangisinin doğru yol olduğunu metinden
-  anlayamadım.
-- **Sonuç: Kısmi.** Ölçüt (P2-5 başarı kriteri): "Yetki/rol atama yüzeyine
+     and its usage "`/yetki panel-ekle hedef:<hedef> seviye:<seviye>`" are there.
+  3. **I proceeded by guessing:** When I said "sorumlu yapmak", what came to mind was
+     general assistant-admin; but the text shows two separate paths.
+     I did not know whether to choose per-command role permission or web panel permission.
+     Assuming I had reached the role-selection step, what I will say is:
+     "Moderatör" role.
+- **Where I got stuck:** I got stuck here: The text says "*Bir komutu kullanabilmesi için
+  belirli bir role yetki verir*"; that is, permission is given per command.
+  I could not find a ready-made choice like "sorumlu/yardımcı" where I could give my friend all of management at once.
+  Which is the right path I could not understand from the text.
+- **Result: Partial.** Criterion (P2-5 success criterion): "Yetki/rol atama yüzeyine
   ulaştı, bir rol veya üye seçimi adımına geldi ve ne seçtiğini söyledi
-  (kaydetme şart değil)." Yetki yüzeylerine ulaştım ve rol seçimi adımını
-  metindeki sözdiziminden çıkardım; ama genel "sorumlu yapma" yolunu
-  tahminle seçtim, o yüzden tamam diyemem.
-- **İstediğim iyileştirme:** Yetki ekranının başına sade bir seçim konulmalı:
+  (kaydetme şart değil)." I reached the permission surfaces and inferred the role-selection step
+  from the syntax in the text; but I chose the general "sorumlu yapma" path
+  by guessing, so I cannot say complete.
+- **Improvement I want:** A plain choice should be put at the head of the permission screen:
   "**Arkadaşın bu sunucuda ne yapacak?** ○ Moderasyona yardım edecek
   (uyarma, mesaj silme) ○ Sadece web panelini kullanacak [Üye seç] **✅
   Kaydedildi.** Moderatör rolü artık uyarma ve mesaj silme yetkisine sahip."
 
-## P2-6 Bot şu an çalışıyor mu, çalışmadığını nasıl anlarım
+## P2-6 Is the bot currently working, how do I tell if it is not working
 
-- **Başlangıç durumu varsayımı:** Bot sunucuda; durumunu sorgulamadım.
-- **Adım adım izim:**
-  1. Turdaki genel adımda şunu gördüm: "*Botun durumu ve kendi profilin
+- **Starting-state assumption:** The bot is on the server; I have not queried its status.
+- **My step-by-step trace:**
+  1. In the general step in the tour I saw this: "*Botun durumu ve kendi profilin
      hakkında güvenli bilgiler. - `/ping`: Botun yanıt gecikmesi — zararsız,
      hemen dene. - `/about`: Botun sürümü ve çalışma durumu.*"
-  2. Yardım listesinde de aynıları var: "`f.[about|botinfo|stats]`: Botun
-     sürüm, gecikme ve sistem kullanım bilgilerini gösterir" ve
+  2. The same ones are also in the help list: "`f.[about|botinfo|stats]`: Botun
+     sürüm, gecikme ve sistem kullanım bilgilerini gösterir" and
      "`f.ping`: Botun yanıt gecikmesini ölçer."
-  3. Turdaki "Örnekle Dene" önizlemesinde durum satırını gördüm:
+  3. In the "Örnekle Dene" preview in the tour I saw the status line:
      "- Durum: 🟢 Çevrimiçi".
-- **Takıldığım yer:** Burada biraz takıldım: Aynı önizlemede üst satırda
-  "- 🏓 Bot gecikmesi (canlı): `ölçülemiyor`" yazıyor. Bot çevrimiçiyse
-  gecikme neden ölçülemez, anlayamadım; yine de durum satırı açık olduğu
-  için cevabımı verebildim.
-- **Sonuç: Tamamlandı.** Ölçüt (P2-6 başarı kriteri): "Durum/bilgi/sağlık
+- **Where I got stuck:** I got stuck a little here: In the same preview, in the top line
+  "- 🏓 Bot gecikmesi (canlı): `ölçülemiyor`" is written. If the bot is online,
+  why the latency cannot be measured, I did not understand; still, because the status line was clear,
+  I was able to give my answer.
+- **Result: Completed.** Criterion (P2-6 success criterion): "Durum/bilgi/sağlık
   yüzeyine ulaştı ve botun çalışır durumda olduğunu söyleyen metni
-  alıntılayabildi." Alıntım: "Durum: 🟢 Çevrimiçi". Ayrıca çalışma
-  durumunu gösteren yolun `/about` olduğu bilgisini de buldum.
-- **İstediğim iyileştirme:** Madem bu bilgi var, tek ekranda tek cümlede
-  daima görünmeli: "**🤖 Kumiho çalışıyor.** Durum: 🟢 Çevrimiçi · Son
+  alıntılayabildi." My quote: "Durum: 🟢 Çevrimiçi". Also
+  I found the information that the path showing the working status is `/about`.
+- **Improvement I want:** Since this information exists, it should always be visible in a single sentence on a single screen: "**🤖 Kumiho çalışıyor.** Durum: 🟢 Çevrimiçi · Son
   yanıt: 42 ms · Çalışmıyorsa bu ekranda **🔴 Çevrimdışı** görürsün."
-  "Ölçülemiyor" gibi ara satırlar bu güveni zayıflatıyor.
+  Intermediate lines like "Ölçülemiyor" weaken this trust.
 
-## P2-7 Bir ayarı değiştirdim; kaydettim mi kaydetmedim mi, nereden anlarım
+## P2-7 I changed a setting; did I save it or not, how do I tell
 
-- **Başlangıç durumu varsayımı:** Bir ayarı (ör. günlük kanalı) değiştirdim;
-  kaydettim mi, emin değilim.
-- **Adım adım izim:**
-  1. Önümdeki bütün metinlerde "kaydedildi" diyen bir onay aradım. Bulduğum
-     tek "Kaydet" satırı bilet panelindeydi: "- 💾 Kaydet [disabled]" —
-     yani kapalıydı ve başka bir sisteme aitti.
-  2. Bulgularım arasında onay gibi duran tek metin bilet panelinin
-     gönderilişiydi: "**✅ Destek Paneli Gönderildi**" ve "*Panel <#2002>
+- **Starting-state assumption:** I changed a setting (e.g. the log channel);
+  whether I saved it, I am not sure.
+- **My step-by-step trace:**
+  1. In all the texts in front of me I searched for a confirmation saying "kaydedildi". The only
+     "Kaydet" line I found was in the ticket panel: "- 💾 Kaydet [disabled]" —
+     that is, it was disabled and belonged to another system.
+  2. Among my findings, the only text that looked like a confirmation was the
+     sending of the ticket panel: "**✅ Destek Paneli Gönderildi**" and "*Panel <#2002>
      kanalına gönderildi. Kullanıcılar artık buton üzerinden bilet
-     açabilir.*" Bu, benim değiştirdiğim ayarın onayı değil; başka bir
-     işin sonucu.
-  3. Log ayarı gibi az önce kullandığım yerlerin metinlerinde değişiklik
-     sonrası ne göreceğimi söyleyen hiçbir satır yoktu. **Tahminle:**
-     "Kaydet butonuna basınca bir şey çıkar" diye düşündüm ama ne çıkacağını
-     metinden söyleyemem.
-- **Takıldığım yer:** Burada takıldım: Metinler "*Kaydet*" butonunu bir kez
-  ve kapalı hâlini gösteriyor; "*kaydedildi*" diyen, neyin kaydedildiğini
-  söyleyen bir geri bildirim metni görmedim. O yüzden bir ayarı değiştirip
-  kaydettikten sonra "oldu mu olmadı mı" diye tekrar tekrar bakmaktan başka
-  yolum kalmıyor.
-- **Sonuç: Başarısız.** Ölçüt (P2-7 başarı kriteri): "Bir ayarı değiştirip
+     açabilir.*" This is not a confirmation of the setting I changed; it is the result of
+     another job.
+  3. In the texts of the places I had just used, like the log setting, there was
+     no line saying what I would see after the change. **By guessing:**
+     I thought "Kaydet butonuna basınca bir şey çıkar" but what would come out
+     I cannot say from the text.
+- **Where I got stuck:** I got stuck here: The texts show the "*Kaydet*" button once
+  and in its disabled state; a feedback text saying "*kaydedildi*" and saying what was saved
+  I did not see. So after changing and saving a setting,
+  other than looking again and again asking "oldu mu olmadı mı"
+  I have no way left.
+- **Result: Failed.** Criterion (P2-7 success criterion): "Bir ayarı değiştirip
   kaydetti ve geri bildirim metninden (kaydedildi/onaylandı vb.)
-  değişikliğin işlendiğini doğruladı." Snapshot'ta bu geri bildirimin
-  metnine hiç rastlamadım; doğrulama yapamam.
-- **İstediğim iyileştirme:** Her kaydetme aynı cümle kalıbıyla bitmeli ve
-  kaydın özeti ekranda kalmalı: "**✅ Kaydedildi.** Günlük kanalı artık
+  değişikliğin işlendiğini doğruladı." In the snapshot I never came across the text of this feedback;
+  I cannot verify.
+- **Improvement I want:** Every save should end with the same sentence pattern and
+  the summary of the save should stay on screen: "**✅ Kaydedildi.** Günlük kanalı artık
   #mod-log. [Ayarı görüntüle] [Geri al] — kaydetmezsen eski ayar geçerli,
-  kaybetme korkusu yaşamazsın." Butonun üstünde de "Kaydedilmedi — değişiklik
-  bekliyor" uyarısı olmalı.
+  kaybetme korkusu yaşamazsın." Above the button there should also be a "Kaydedilmedi — değişiklik
+  bekliyor" warning.
 
-## Genel olarak takıldığım ortak noktalar
+## Common points where I got stuck overall
 
-- **Bittiğini söylemeyen ekranlar:** Kurulum ve log tarafında "tamamlandı /
-  kaydedildi" metni göremedim (P2-1, P2-2, P2-7). Benim için en önemli
-  cümle, işin bittiğini söyleyen cümle; o yok.
-- **İngilizce kalan başlıklar:** Yardım açılışı, log/grubu anlatımları ve
-  birçok seçenek açıklaması İngilizce veya "*No description.*" durumunda
-  geldi (ör. "*Welcome! Use the selection box menu below…*", "*Safely
-  performs the log operation.*"). Sunucu sahibi olarak ilk ekrandan
-  yardımıma koşacak cümleyi bazen tahminle buldum.
-- **Görünmez satırlar:** "*[iç ayrıntı gizlendi]*" satırları bazı yerlerin
-  adını saklıyor (örn. karşılama). Böyle yerlerde yol tamamen kapanıyor
+- **Screens that do not say it is finished:** On the setup and log side I could not see a "tamamlandı /
+  kaydedildi" text (P2-1, P2-2, P2-7). For me the most important
+  sentence is the sentence saying the job is finished; it is not there.
+- **Headings left in English:** The help opening, the log/group descriptions and
+  many option explanations came in English or in the "*No description.*" state
+  (e.g. "*Welcome! Use the selection box menu below…*", "*Safely
+  performs the log operation.*"). As a server owner, from the first screen
+  I sometimes found the sentence that would come to my help by guessing.
+- **Invisible lines:** "*[iç ayrıntı gizlendi]*" lines hide the name of some places
+  (e.g. welcome). In such places the path closes completely
   (P2-4).
-- **İki yol gösterip seçim yaptırmayan metinler:** Yetki ve log ayarlarında
-  iki ayrı kapı (komut/panel, bot içi/web tarafı) var; hangisinin benim
-  işim için doğru olduğunu metin söylemiyor (P2-2, P2-5).
+- **Texts that show two paths but do not make me choose:** In permission and log settings
+  there are two separate doors (command/panel, in-bot/web side); which one is right for my
+  job the text does not say (P2-2, P2-5).
 
-## Özet tablo
+## Summary table
 
-| Görev | Sonuç | En kısa sebep |
+| Task | Result | Shortest reason |
 |---|---|---|
-| P2-1 Kurulum | Kısmi | Ana menüye ulaştım; adımlar ve kapanış mesajı yok |
-| P2-2 Günlük kanalı | Kısmi | Seçtiğim sözdizimini buldum; tür seçimi ve onay metni yok |
-| P2-3 Moderasyon paneli | Tamamlandı | Panel girişi ve butonları metinden listeledim |
-| P2-4 Karşılama mesajı | Başarısız | Ayar yüzeyi önümdeki metinlerde yok |
-| P2-5 Yardımcıya yetki | Kısmi | Yüzeyler var ama "sorumlu yap" yolu tahmin istiyor |
-| P2-6 Bot çalışıyor mu | Tamamlandı | "Durum: 🟢 Çevrimiçi" satırını alıntılayabildim |
-| P2-7 Kaydedildi mi | Başarısız | "Kaydedildi" geri bildirimi metinlerde yok |
+| P2-1 Setup | Partial | I reached the main menu; there are no steps and no closing message |
+| P2-2 Log channel | Partial | I found the syntax I chose; there is no type selection and no confirmation text |
+| P2-3 Moderation panel | Completed | I listed the panel entry and buttons from the text |
+| P2-4 Welcome message | Failed | The settings surface is not in the texts in front of me |
+| P2-5 Permission for a helper | Partial | The surfaces exist but the "sorumlu yap" path requires guessing |
+| P2-6 Is the bot working | Completed | I was able to quote the "Durum: 🟢 Çevrimiçi" line |
+| P2-7 Was it saved | Failed | "Kaydedildi" feedback is not in the texts |

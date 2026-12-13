@@ -1,98 +1,98 @@
-# EMU-P4 Raporu — English Admin (sıfır bilgi, canlı emulator)
+# EMU-P4 Report — English Admin (zero knowledge, live emulator)
 
-- Persona: `p4`, locale `en`, oturum: `emu-3`, sunucu: `http://127.0.0.1:8799`
-- Başlangıç bilgim (rol gereği): sadece bir Discord botu olduğu ve `f.help` / `f.tur` komutlarının var olduğu. Kaynak kod okunmadı; yalnızca emulator STATE çıktıları kullanıldı.
-- Toplam aksiyon: **17** (mesaj + buton + select). Koşul ≥12 sağlandı.
-- Akış: `git merge main` yapıldı (STATE.md çakışması iki taraf korunarak, merge commit `a914f9e`). `emu/README.md` + `client.py` protokolü (EMU-PROTOCOL dalı, main'e henüz merge edilmediği için o daldan) okundu; istemci scratch'e alınıp çalıştırıldı, repoya kod girmedi.
+- Persona: `p4`, locale `en`, session: `emu-3`, server: `http://127.0.0.1:8799`
+- Starting knowledge (by role): only that it is a Discord bot and that the `f.help` / `f.tur` commands exist. No source code was read; only emulator STATE outputs were used.
+- Total actions: **17** (message + button + select). The ≥12 condition was met.
+- Flow: `git merge main` was done (STATE.md conflict preserving both sides, merge commit `a914f9e`). The `emu/README.md` + `client.py` protocol was read (from the EMU-PROTOCOL branch, since it had not yet been merged to main); the client was taken to scratch and run, and no code entered the repo.
 
-## Dış sesle düşünme günlüğü (özet)
+## Think-aloud diary (summary)
 
-- THINK-0/1: "Botu hiç tanımıyorum... ekranda ne var göreceğim." Oturum boş ekranla açıldı; ipucu notu `f.help, f.tur, f.ping, f.modpanel` denememi söyledi. Önce `f.help` yazdım.
-- THINK-2/3: Yardım İngilizce açıldı. Kurulum/dil ayarı için `Management & Settings` kategorisini seçtim, sayfada dil komutu görünmeyince Next ile 2. sayfaya geçtim.
-- THINK-4: Sayfa 2'de `f.[language|dil]` satırını gördüm; P4-1 için olduğu gibi yazdım.
-- THINK-5/6: P4-2 kurulum için komut adını tahmin etmedim; yardımın kendi ipucuyla `f.help setup` sorguladım, dönen `f.setup` komutunu çalıştırdım.
-- THINK-7/8: Setup `Permission denied` verdi. Hata üzerindeki Help düğmesini denedim (yalnız kullanım örneği verdi), sonra `f.tur` ile tur üzerinden yol aradım.
-- THINK-9..11: P4-5 için yardımda gördüğüm `f.log` panelini açtım; Moderation Log seçimi ve Quick Setup düğmesi de yetki istedi.
-- THINK-12: P4-6 için ipucundaki `f.modpanel` denedim; yine yetki hatası.
-- THINK-13/14: Yetki duvarına takılan admin yazma panelleri yerine okuma yüzeylerinden P4-7 leveling'e turdaki Leveling düğmesiyle ulaştım; Try Example örneğini açtım.
-- THINK-15: P4-4 için bilerek yanlış komut `f.asdfqwerxyz` yazdım.
-- THINK-16/17: Son deneme olarak turu tekrar açıp General kategorisinde setup anlatımı var mı baktım; yoktu (ping/about/avatar/userinfo/owners).
+- THINK-0/1: "Botu hiç tanımıyorum... ekranda ne var göreceğim." The session opened on a blank screen; a hint note told me to try `f.help, f.tur, f.ping, f.modpanel`. I typed `f.help` first.
+- THINK-2/3: Help opened in English. For setup/language settings I chose the `Management & Settings` category, and when no language command was visible on the page I moved to page 2 with Next.
+- THINK-4: On page 2 I saw the `f.[language|dil]` line; for P4-1 I typed it as-is.
+- THINK-5/6: For the P4-2 setup I did not guess the command name; using help's own hint I queried `f.help setup` and ran the returned `f.setup` command.
+- THINK-7/8: Setup gave `Permission denied`. I tried the Help button on the error (it only gave a usage example), then looked for a way through the tour with `f.tur`.
+- THINK-9..11: For P4-5 I opened the `f.log` panel I had seen in help; both the Moderation Log selection and the Quick Setup button also demanded permission.
+- THINK-12: For P4-6 I tried the `f.modpanel` from the hint; again a permission error.
+- THINK-13/14: Instead of the admin write panels blocked by the permission wall, I reached P4-7 leveling from the read surfaces via the Leveling button in the tour; I opened the Try Example example.
+- THINK-15: For P4-4 I deliberately typed the wrong command `f.asdfqwerxyz`.
+- THINK-16/17: As a last attempt I reopened the tour and checked whether there was a setup explanation in the General category; there was none (ping/about/avatar/userinfo/owners).
 
-## Görev sonuçları
+## Task results
 
-### P4-1 Verify language via /language — Tamamlandı
+### P4-1 Verify language via /language — Completed
 
-`f.help` → Management & Settings sayfa 2 → `f.language` paneli açıldı. Görünen metin (alıntı):
+`f.help` → Management & Settings page 2 → the `f.language` panel opened. Visible text (quote):
 
-> 🌐 Your language — "Currently: **English** (your preference) · Server default: **English**" / "Pick a language or reset yours." English düğmesi `English ✅` ve disabled (zaten seçili).
+> 🌐 Your language — "Currently: **English** (your preference) · Server default: **English**" / "Pick a language or reset yours." The English button `English ✅` is disabled (already selected).
 
-- Takılma noktası: Yok. Hafif belirsizlik: panel kişisel tercih ile sunucu varsayılanını aynı ekranda gösteriyor; ikisi de English olduğu için kriter "confirmed already English" ile karşılandı.
-- 0 bilgiyle çalışır mıydı? **Evet.** Yol tamamen yardım sayfalarından bulundu.
+- Sticking point: None. Slight ambiguity: the panel shows personal preference and server default on the same screen; since both were English, the criterion was met with "confirmed already English".
+- Would it work with 0 knowledge? **Yes.** The path was found entirely from the help pages.
 
-### P4-2 Complete the full setup in English — Başarısız (denendi)
+### P4-2 Complete the full setup in English — Failed (attempted)
 
-`f.help setup` → `f.setup` çalıştırıldı, panel hiç açılmadı. Alıntı:
+`f.help setup` → `f.setup` was run, the panel never opened. Quote:
 
 > ❌ Permission denied — "To use this command you need the following permission(s): `Administrator`. This permission usually belongs to a role — if you think you should have it, ask a server administrator. Type `f.help setup` for correct usage."
 
-Hatadaki Help düğmesi yalnızca "**Example usage:** `f.setup`" döndü; turda da setup kategorisi yok (`f.tur` kategorileri: General/Fun/Economy/Leveling/Tickets/Moderation), General altında setup anlatımı çıkmadı.
+The Help button on the error only returned "**Example usage:** `f.setup`"; there was also no setup category in the tour (`f.tur` categories: General/Fun/Economy/Leveling/Tickets/Moderation), and no setup explanation appeared under General.
 
-- Takılma noktası: `f.setup` yetki hatası paneli tamamen kapattı; kurulum adımları bu oturumda hiç görülemedi (dolayısıyla "her adım İngilizce mi" doğrulanamadı — hata metninin kendisi İngilizceydi).
-- 0 bilgiyle çalışır mıydı? **Hayır.** Komut `f.help setup` ile bulundu ama yetki duvarı aşılamadı; sıfır bilgili admin personasının bu emülatörde setup'ı tamamlaması mümkün olmadı.
+- Sticking point: the `f.setup` permission error blocked the panel completely; the setup steps were never seen in this session (so "her adım İngilizce mi" could not be verified — the error text itself was in English).
+- Would it work with 0 knowledge? **No.** The command was found with `f.help setup` but the permission wall could not be passed; it was not possible for the zero-knowledge admin persona to complete setup in this emulator.
 
-### P4-3 Find help in English — Tamamlandı
+### P4-3 Find help in English — Completed
 
-`f.help` ana sayfası ve `Management & Settings` kategori listesi (2 sayfa) tamamen İngilizce etiketlerle açıldı: "❓ Interactive Help Center ❓", "Select a category to view commands...", "⬅️ Prev / ➡️ Next", komut açıklamaları İngilizce.
+`f.help` home page and the `Management & Settings` category list (2 pages) opened with entirely English labels: "❓ Interactive Help Center ❓", "Select a category to view commands...", "⬅️ Prev / ➡️ Next", the command descriptions were in English.
 
-- Takılma noktası: Yok (görünürde). Not: select seçeneklerinin arka plandaki value'ları Türkçe (`Yönetim ve Ayarlar` vb.) ama Discord'da kullanıcıya görünen label'lar İngilizce; ayrıca sunucu kanal/rol adları (`#genel`, `Moderatör`) sunucu verisi, bot metni değil.
-- 0 bilgiyle çalışır mıydı? **Evet.** `f.help` tek bilinen komutla doğrudan ulaşıldı.
+- Sticking point: None (apparently). Note: the select options' underlying values are Turkish (`Yönetim ve Ayarlar`, etc.) but the labels shown to the user in Discord are in English; also, server channel/role names (`#genel`, `Moderatör`) are server data, not bot text.
+- Would it work with 0 knowledge? **Yes.** It was reached directly with the single known command `f.help`.
 
-### P4-4 Error message language — Tamamlandı
+### P4-4 Error message language — Completed
 
-İki hata da tam İngilizce ve düzeltici sonraki adımı söylüyor. Alıntılar:
+Both errors were fully in English and pointed to a corrective next step. Quotes:
 
-- Bilinmeyen komutta: "❌ Command not found — The command you are looking for was not found. Check your spelling and try again. Type `f.help` for correct usage."
-- Yetki hatasında: "if you think you should have it, ask a server administrator. Type `f.help modpanel` for correct usage." + ❓ Help düğmesi.
+- On an unknown command: "❌ Command not found — The command you are looking for was not found. Check your spelling and try again. Type `f.help` for correct usage."
+- On a permission error: "if you think you should have it, ask a server administrator. Type `f.help modpanel` for correct usage." + ❓ Help button.
 
-- Takılma noktası: Yok; hata ölü uç değil, yönlendirme var.
-- 0 bilgiyle çalışır mıydı? **Evet** (yanlış komut yazmak yeterliydi; yetki hataları da kendiliğinden karşıma çıktı).
+- Sticking point: None; the error was not a dead end, there was guidance.
+- Would it work with 0 knowledge? **Yes** (typing a wrong command was enough; the permission errors also came up on their own).
 
-### P4-5 Set up the log channel in English — Kısmi
+### P4-5 Set up the log channel in English — Partial
 
-`f.log` paneli İngilizce açıldı ("📝 Log System Setup", Quick Setup / Detailed Settings, toggle seçenekleri Message/Voice/Moderation... log). Ancak Moderation Log seçimi ve Quick Setup düğmesi ikisi de aynı mesajı verdi: "You don't have permission to use this panel." Kanal seçilemedi, kayıt onayı görülemedi.
+`f.log` panel opened in English ("📝 Log System Setup", Quick Setup / Detailed Settings, toggle options Message/Voice/Moderation... log). However both the Moderation Log selection and the Quick Setup button gave the same message: "You don't have permission to use this panel." No channel could be selected and no save confirmation was seen.
 
-- Takılma noktası: "You don't have permission to use this panel." (hem select hem buton)
-- 0 bilgiyle çalışır mıydı? **Kısmen.** Yüzey yardım üzerinden bulundu ve İngilizceydi; fakat yetki duvarı kanal seçimini/kaydı engelledi.
+- Sticking point: "You don't have permission to use this panel." (both select and button)
+- Would it work with 0 knowledge? **Partially.** The surface was found via help and was in English; but the permission wall blocked channel selection/saving.
 
-### P4-6 Warn a member in English — Başarısız (denendi)
+### P4-6 Warn a member in English — Failed (attempted)
 
-`f.modpanel` → "❌ Permission denied ... you need the following permission(s): `Timeout Members`." Panel hiç açılmadı; üye seçimi / warn / reason akışı görülemedi.
+`f.modpanel` → "❌ Permission denied ... you need the following permission(s): `Timeout Members`." The panel never opened; the member selection / warn / reason flow could not be seen.
 
-- Takılma noktası: Timeout Members yetki hatası.
-- 0 bilgiyle çalışır mıydı? **Hayır.** Panel açılmadan İngilizce etiketler de doğrulanamadı (hatanın kendisi İngilizceydi).
+- Sticking point: Timeout Members permission error.
+- Would it work with 0 knowledge? **No.** Without the panel opening, the English labels could not be verified either (the error itself was in English).
 
-### P4-7 Leveling surface in English — Tamamlandı
+### P4-7 Leveling surface in English — Completed
 
-`f.tur` → Leveling kategorisi İngilizce açıldı. Somut okunan bilgiler: "Earn XP by talking and climb the leaderboard", "`/rank` = Your own level card and XP status", "`/leaderboard xp`", "`/level` = Button rank panel". Try Example alt adımı da İngilizce: "You can type like this: `/rank` — The rank query only shows information; your XP does not change."
+`f.tur` → the Leveling category opened in English. Concrete information read: "Earn XP by talking and climb the leaderboard", "`/rank` = Your own level card and XP status", "`/leaderboard xp`", "`/level` = Button rank panel". The Try Example sub-step was also in English: "You can type like this: `/rank` — The rank query only shows information; your XP does not change."
 
-- Takılma noktası: Yok.
-- 0 bilgiyle çalışır mıydı? **Evet.** Tur kategorisi düğmesinden tek adımda ulaşıldı.
+- Sticking point: None.
+- Would it work with 0 knowledge? **Yes.** It was reached in a single step from the tour category button.
 
-## Örüntü notu
+## Pattern note
 
-Bu oturumda `p4` kullanıcısı Administrator / Timeout Members / panel-manage yetkilerine sahip görünmedi: okuma yüzeyleri (help, tur, language paneli, log panel kabuğu) İngilizce ve çalışırken, yazma gerektiren admin panelleri (setup, modpanel, log kayıt) yetki hatasıyla kapandı. Hata metinlerinin tamamı İngilizce ve düzeltici yönlendirmeliydi. "English Admin" personasının bu fixture ile kurulum görevini bitirememesi, ürünün dilinden çok emülatör persona/yetki eşlemesi bulgusu olarak okunmalıdır (manager kararı).
+In this session the `p4` user did not appear to have Administrator / Timeout Members / panel-manage permissions: while the read surfaces (help, tour, language panel, log panel shell) were in English and working, the admin panels requiring writes (setup, modpanel, log saving) were closed by permission errors. All error texts were in English and gave corrective guidance. "English Admin" persona's inability to finish the setup task with this fixture should be read as a finding about the emulator persona/permission mapping rather than the product's language (manager's decision).
 
 ---
 
-## EKLENTİ — Transcript (client ile alındı, aynen)
+## APPENDIX — Transcript (taken with the client, verbatim)
 
 # Emulator transcript — emu-3
 
 - Persona: `p4` (p4)
-- Dil: `en`
-- Sunucu: Example Community
+- Language: `en`
+- Server: Example Community
 
-## Turlar
+## Rounds
 
 - **2026-12-13T12:00:01+00:00** `session acildi` -> persona=p4 locale=en
 - **2026-12-13T12:00:05+00:00** `message @ 2026-12-13T12:00:02+00:00` -> bot: ❓ Interactive Help Center ❓
