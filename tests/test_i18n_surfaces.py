@@ -242,6 +242,35 @@ class TestHelpSurfaces(unittest.TestCase):
         self.assertEqual(main._help_category_name("Moderasyon", "en"), "Moderation")
         self.assertEqual(main._help_category_name("BilinmeyenKategori", "en"), "BilinmeyenKategori")
 
+    def test_destek_category_localized(self):
+        # F3-R2/E2-3: cog kategorisi haritada + 3 dilde anahtar.
+        self.assertEqual(
+            main._HELP_CATEGORY_KEYS.get("Destek ve İletişim"),
+            "help.category_destek",
+        )
+        self.assertEqual(main._help_category_name("Destek ve İletişim", "tr"), "Destek ve İletişim")
+        self.assertEqual(main._help_category_name("Destek ve İletişim", "en"), "Support & Contact")
+        self.assertEqual(main._help_category_name("Destek ve İletişim", "de"), "Support & Kontakt")
+
+    def test_cog_categories_all_in_help_map(self):
+        # Parite: Commands/** cog `category = "..."` literalleri haritada olmali;
+        # haritadaki her anahtar 3 dilde de cozunmeli.
+        import glob
+        import re
+
+        found = set()
+        for path in glob.glob(os.path.join(PROJECT_ROOT, "Commands", "**", "*.py"), recursive=True):
+            with open(path, encoding="utf-8") as fh:
+                found.update(
+                    re.findall(r'^\s*(?:self\.)?category\s*=\s*"([^"]+)"', fh.read(), re.M)
+                )
+        self.assertTrue(found, "cog kategorisi taranamadi")
+        missing = found - set(main._HELP_CATEGORY_KEYS)
+        self.assertEqual(missing, set(), f"haritada olmayan cog kategorileri: {sorted(missing)}")
+        for key in main._HELP_CATEGORY_KEYS.values():
+            for loc in ("tr", "en", "de"):
+                self.assertTrue(has_key(key, loc), f"{key} {loc} dilinde yok")
+
     def test_cmd_help_summary_prefers_catalog(self):
         cmd = SimpleNamespace(name="ping", short_doc="eski ozet")
         self.assertEqual(main._cmd_help_summary(cmd, "tr"), t("cmd.ping.help", "tr"))
