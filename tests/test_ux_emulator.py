@@ -504,13 +504,16 @@ def test_reply_meta_carried_on_message_act(emu):
     assert "Pong" in _last_bot_embed(s)["title"]
 
 
-def test_mention_act_product_silence_pinned(emu):
-    # EMU-18: product prefix is plain "f." (no when_mentioned), so
-    # "<@bot> f.help" dispatches to nothing — faithful silence, and
-    # the transcript says so instead of looking like a harness gap.
+def test_mention_act_dispatches_via_when_mentioned_or(emu):
+    # DEC-D1: product prefix is when_mentioned_or("f."), so a mention
+    # act now dispatches through the real get_context. The double
+    # prefix form "<@bot> f.help" invokes the word "f.help", which is
+    # not a command; the existing CommandNotFound suggestion embed
+    # answers it (suggesting "help") instead of staying silent.
     s = emu.create_session("p1", "tr")
     _act(s, {"type": "mention", "content": "f.help"})
-    assert _bot_messages(s) == []
+    assert _bot_messages(s)
+    assert "help" in _all_text(s)
     assert s.state()["messages"][0]["content"].startswith("<@")
     assert "mention" in emu.transcript(s)
 
