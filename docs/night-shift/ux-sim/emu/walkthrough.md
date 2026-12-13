@@ -290,3 +290,10 @@ __str__; pins + README snowflake note last. No push.
 - Step 21 button `tur:try` on m27: new message m28 "▶️ Try Example: 🔧 General", msg-level and embed `ephemeral=True` — second positive ephemeral sighting.
 - Report written: `emu-runs/persona-p4-report-r7.md` (21 acts, full emu-6 transcript appended). Verdicts: N13d OPEN/fixed (cooldown holds across EN→DE, wallet=729 single claim), N13a OPEN/fixed (DE retry "Versuchen", EN "Try", click opens suggested help), N14 PARTIAL (ephemeral=True visible at msg+embed level on tour interaction followups m27/m28 and embed-level false everywhere else; residues: msg-level absent on public replies, welcome/tour opening panels claim "only you" while flagged false).
 
+
+## EMU-R9-P2 step 1 (full ring, leg 1: grantless baseline, session emu-1) — 2026-12-14
+- New p3 session (emu-1, locale tr, NO moderator_grant flag — the FIX-R8-H1 grantless default). `f.help` opens the Interactive Help Center (m3) and `f.tur` opens the quick-tour panel (m5) normally; the hint suggests f.help/f.tur/f.ping/f.modpanel.
+- `f.modpanel`: exactly ONE new bot embed, "❌ Yetki reddedildi" (m7) — "Bu komut sadece yöneticiler veya panelden atanmış özel yetkili roller tarafından kullanılabilir" + `f.help modpanel` pointer; its only button is `helpbutton:_help_button`. The mod panel does NOT open.
+- `f.purge 1`: likewise exactly ONE denial embed (m9, `f.help purge` pointer), no confirmation panel, no buttons beyond the help button.
+- Why this leg matters: this is the causal zero-point of the ring — with the default seed the Moderator role holds no /modpanel or /purge row, so both commands die at the same permission gate before any panel code runs. Any later opening in leg 4 can therefore only be attributed to the leg-2 panel grant (same grantless template).
+- Transcript: emu-runs/persona-p2-transcript-r9-ring1.md (session emu-1, 0 act-error lines).
