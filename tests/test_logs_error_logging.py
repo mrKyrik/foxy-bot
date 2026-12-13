@@ -196,8 +196,8 @@ class TestLogsErrorLogging(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(len(logs.records), 1)
         self._assert_error_record(
-            logs.records[0], "db_event_logs okuma hatası", "general boom")
-        self.assertNotIn("db_event_logs okuma hatası", stdout)
+            logs.records[0], "db_event_logs read error", "general boom")
+        self.assertNotIn("db_event_logs read error", stdout)
 
     async def test_admin_db_error_logs_and_returns_general_rows(self):
         db = _FakeDb(general_rows=[_general_row()], fail_admin=True)
@@ -212,8 +212,8 @@ class TestLogsErrorLogging(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(len(logs.records), 1)
         self._assert_error_record(
-            logs.records[0], "admin_events okuma hatası", "admin boom")
-        self.assertNotIn("admin_events okuma hatası", stdout)
+            logs.records[0], "admin_events read error", "admin boom")
+        self.assertNotIn("admin_events read error", stdout)
 
     async def test_both_db_errors_log_twice_and_return_empty(self):
         db = _FakeDb(fail_general=True, fail_admin=True)
@@ -225,10 +225,10 @@ class TestLogsErrorLogging(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(len(logs.records), 2)
         self._assert_error_record(
-            logs.records[0], "db_event_logs okuma hatası", "general boom")
+            logs.records[0], "db_event_logs read error", "general boom")
         self._assert_error_record(
-            logs.records[1], "admin_events okuma hatası", "admin boom")
-        self.assertNotIn("okuma hatası", stdout)
+            logs.records[1], "admin_events read error", "admin boom")
+        self.assertNotIn("read error", stdout)
 
     async def test_happy_path_has_no_error_logs(self):
         db = _FakeDb(general_rows=[_general_row()],
@@ -238,7 +238,7 @@ class TestLogsErrorLogging(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(res.status_code, 200)
         self.assertEqual(len(res.json()["logs"]), 2)
-        self.assertNotIn("okuma hatası", stdout)
+        self.assertNotIn("read error", stdout)
 
 
 if __name__ == "__main__":

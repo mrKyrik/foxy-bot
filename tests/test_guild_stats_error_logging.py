@@ -100,7 +100,7 @@ class GetGuildStatsErrorLoggingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cursor.executed, [])
         self.assertEqual(len(logs.records), 1)
         self.assertEqual(logs.records[0].levelno, logging.WARNING)
-        self.assertIn("stats: Oracle bağlantısı yok", logs.output[0])
+        self.assertIn("stats: no Oracle connection", logs.output[0])
 
     async def test_none_connection_logs_warning_and_returns_zeros(self):
         with self.assertLogs(api_main.logger, level="WARNING") as logs:
@@ -109,7 +109,7 @@ class GetGuildStatsErrorLoggingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result, ZERO_RESULT)
         self.assertEqual(len(logs.records), 1)
         self.assertEqual(logs.records[0].levelno, logging.WARNING)
-        self.assertIn("stats: Oracle bağlantısı yok", logs.output[0])
+        self.assertIn("stats: no Oracle connection", logs.output[0])
 
     async def test_first_query_failure_logs_error_exc_info_and_returns_zeros(self):
         cursor = _FakeCursor(fail_on=lambda sql: "db_event_logs" in sql and "UNION" not in sql)

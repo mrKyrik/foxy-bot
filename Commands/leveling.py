@@ -941,7 +941,7 @@ class Leveling(commands.Cog):
     ) -> None:
         """Defines a role reward for a level.
 
-**Usage:** `{prefix}level reward_add <seviye> <@rol>` • `/level reward_add seviye:<seviye> rol:<@rol>`"""
+**Usage:** `{prefix}level reward_add <level> <@role>` • `/level reward_add level:<level> role:<@role>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         if level is None or not role:
@@ -986,7 +986,7 @@ class Leveling(commands.Cog):
     async def level_reward_remove(self, ctx: commands.Context, level: int = None) -> None:
         """Removes a level's role reward.
 
-**Usage:** `{prefix}level reward_remove <seviye>` • `/level reward_remove seviye:<seviye>`"""
+**Usage:** `{prefix}level reward_remove <level>` • `/level reward_remove level:<level>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         if level is None:
@@ -1072,7 +1072,7 @@ class Leveling(commands.Cog):
     async def level_multiplier_remove(self, ctx: commands.Context, role: discord.Role):
         """Removes a role's XP multiplier.
 
-**Usage:** `{prefix}level multiplier_remove <@rol>` • `/level multiplier_remove rol:<@rol>`"""
+**Usage:** `{prefix}level multiplier_remove <@role>` • `/level multiplier_remove role:<@role>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         await self.db.execute(
@@ -1144,7 +1144,7 @@ class Leveling(commands.Cog):
     ) -> None:
         """Exempts a channel from XP gain.
 
-**Usage:** `{prefix}level ignore_add [<#kanal>]` • `/level ignore_add [kanal:<#kanal>]`"""
+**Usage:** `{prefix}level ignore_add [<#channel>]` • `/level ignore_add [channel:<#channel>]`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         channel = channel or ctx.channel
@@ -1168,7 +1168,7 @@ class Leveling(commands.Cog):
     ) -> None:
         """Removes a channel's XP exemption.
 
-**Usage:** `{prefix}level ignore_remove [<#kanal>]` • `/level ignore_remove [kanal:<#kanal>]`"""
+**Usage:** `{prefix}level ignore_remove [<#channel>]` • `/level ignore_remove [channel:<#channel>]`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         channel = channel or ctx.channel
@@ -1191,7 +1191,7 @@ class Leveling(commands.Cog):
     async def level_channel_set(self, ctx: commands.Context, channel: discord.TextChannel):
         """Set the level-up announcement channel.
 
-**Usage:** `{prefix}level channel_set <#kanal>` • `/level channel_set kanal:<#kanal>`"""
+**Usage:** `{prefix}level channel_set <#channel>` • `/level channel_set channel:<#channel>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         await self.db.execute(
@@ -1311,7 +1311,7 @@ class Leveling(commands.Cog):
     async def level_rank_color(self, ctx: commands.Context, hex_code: str):
         """Changes your rank theme color. E.g.: #FF0000
 
-**Usage:** `{prefix}level rank_color <hex_kodu>` • `/level rank_color hex_code:<hex_kodu>`"""
+**Usage:** `{prefix}level rank_color <hex_code>` • `/level rank_color hex_code:<hex_code>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         normalized = parse_hex_color(hex_code)

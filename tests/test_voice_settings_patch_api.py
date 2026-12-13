@@ -203,8 +203,8 @@ class TestPatchVoiceSettings(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(upsert_params, (USER_ID, "Loglu Oda", 5, 32000, 1, 1))
 
         expected_details = (
-            "Admin Panelinden Güncelleme - Odanın yeni ayarları: "
-            "Loglu Oda, Limit: 5, Bitrate: 32000, Kilitli: True, Gizli: True"
+            "Update from Admin Panel - Room's new settings: "
+            "Loglu Oda, Limit: 5, Bitrate: 32000, Locked: True, Hidden: True"
         )
         admin_sql, admin_params = db.cur.executed[2]
         self.assertIn("INSERT INTO admin_events", admin_sql)
