@@ -4854,3 +4854,8 @@ this log.
 - Server-created channel names (🎙️ Özel Odalar / ➕ Oda Oluştur) are referenced as locale keys with the identical literal in all four locales (the API creates them in Turkish regardless of panel language) and interpolated into the setup note — no translated duplicates of server behavior.
 - Verification: generator parity assert (identical key sets, 144 keys/locale); after-change scan — 141 keys used by SettingsPage, 0 missing definitions, 0 page keys unused; TR-character scan of SettingsPage.jsx: 0 lines. `i18n.test.mjs` extended with the new keys + a locale-parity test importing all 8 dicts.
 - Results: `npm test` 15/15 pass, `npm run build` OK, `npm run lint` 0 errors (11 pre-existing warnings in other pages; the one new exhaustive-deps warning was fixed by adding `t` to the effect deps). Language panel already renders SUPPORTED_LOCALES (tr/en/de/fr) — unchanged, covered by tests.
+
+### Step 3: final verification
+- Dashboard (web/dashboard): `npm test` 15/15 pass (incl. extended i18n parity test), `npm run build` OK, `npm run lint` 0 errors / 11 pre-existing warnings (none in changed lines).
+- Backend regression: full `pytest -q` -> 1990 passed, 7 skipped, 0 failed (same counts as integrated main; change touches no Python).
+- No push performed (branch `kumiho/t_06ed66ce-lang-3-dashboard-i18n-faz-1-settingspage`, local commits only).
