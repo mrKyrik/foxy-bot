@@ -111,3 +111,12 @@ __str__; pins + README snowflake note last. No push.
   convert by name; mention (`<@&4002>`, `<#2001>`) and bare-id (`4002`,
   `2001`) forms still miss discord.py's 15-20 digit snowflake regexes —
   documented boundary, name is the emu-provable form. tests/test_ux_emulator.py: 65 passed.
+
+- H2 step: FakeChannel.send now returns FakeSentMessage (id counter seeded
+  at 7700+channel_id, unique per send) with recorded add_reaction (accrues
+  FakeReaction rows so discord.utils.get(..., emoji=...) finds them),
+  edit/delete/pin/reply, and FakeChannel.fetch_message(message_id) backed
+  by the sent registry (unknown/deleted ids raise discord.NotFound).
+  Probe: two sends get distinct ids, fetch returns the same object,
+  reaction counts accumulate, edit records, deleted ids 404. Tests:
+  test_ux_emulator + giveaway-end + suggestion-panel: 92 passed.
