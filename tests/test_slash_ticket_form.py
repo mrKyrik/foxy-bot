@@ -49,29 +49,30 @@ FILES = {
 }
 
 # Slash ağacında bulunması zorunlu komutlar (grup + alt komutlar)
+# FINAL5-G5: form leaves live under /form (olustur|sil|mesaj); forum leaves
+# are create|post|delete; suggest's send leaf keeps "gonder" as prefix alias.
 EXPECTED_SLASH = {
     "ticket": {"setup", "add", "remove"},
-    "form": set(),
-    "form_olustur": set(),
-    "form_sil": set(),
-    "form_mesaji_gonder": set(),
-    "forum": {"olustur", "mesaj", "sil"},
-    "suggest": {"gonder", "channel", "approve", "deny", "consider"},
+    "form": {"olustur", "sil", "mesaj"},
+    "forum": {"create", "post", "delete"},
+    "suggest": {"send", "channel", "approve", "deny", "consider"},
     "giveaway": {"start", "end", "reroll", "list"},
 }
 
 # Geriye dönük uyumluluk: prefix komut adları korunmalı
+# FINAL5-G5: EN primaries (form_create/forum_create/...) with the legacy
+# Turkish names kept as aliases, so get_command() still resolves them.
 EXPECTED_PREFIX = {
     "ticket": {"setup", "add", "remove"},
-    "form": set(),
+    "form": {"olustur", "sil", "mesaj"},
     "form_olustur": set(),
     "form_sil": set(),
     "form_mesaji_gonder": set(),
-    "forum": {"olustur", "mesaj", "sil"},
+    "forum": {"create", "post", "delete"},
     "forum_olustur": set(),
     "forum_mesaj": set(),
     "forum_sil": set(),
-    "suggest": {"channel", "approve", "deny", "consider", "gonder"},
+    "suggest": {"channel", "approve", "deny", "consider", "send"},
     "giveaway": {"start", "end", "reroll", "list"},
 }
 
@@ -227,9 +228,9 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
 
     def test_05_legacy_prefix_aliases_kept(self):
         aliases = {
-            "forum_olustur": {"forumkur", "createforum"},
-            "forum_mesaj": {"forum_post", "forumpost"},
-            "forum_sil": {"forumkapat", "deleteforum"},
+            "forum_create": {"forumkur", "createforum", "forum_olustur"},
+            "forum_post": {"forum_mesaj", "forumpost"},
+            "forum_delete": {"forumkapat", "deleteforum", "forum_sil"},
             "giveaway": {"gway", "cekilis"},
             "suggest": {"oneri"},
         }
