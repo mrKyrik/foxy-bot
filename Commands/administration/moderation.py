@@ -854,7 +854,20 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
         try:
             deleted = await ctx.channel.purge(limit=amount + 1)
             deleted_count = len(deleted) - 1
-            await self._log(ctx, "PURGE", ctx.channel.id, _plural("mod.purge_log_reason", deleted_count, loc))
+            # The mod-log row must carry the channel target plus capped
+            # deleted-message samples (author + truncated content), not
+            # just the count; the invoking command message is excluded.
+            invoke_msg = getattr(ctx, "message", None)
+            exclude_ids = {invoke_msg.id} if invoke_msg is not None else set()
+            purge_reason = format_purge_log_reason(
+                _plural("mod.purge_log_reason", deleted_count, loc),
+                deleted,
+                exclude_ids=exclude_ids,
+                loc=loc,
+                channel_label=format_modlog_target(
+                    getattr(ctx, "guild", None), "PURGE", ctx.channel.id),
+            )
+            await self._log(ctx, "PURGE", ctx.channel.id, purge_reason)
 
             embed = success_embed(
                 _t("mod.purge_done_title", loc),
@@ -1925,9 +1938,12 @@ Legacy prefix `f.nuke` kept via prefix-only shim below."""
         description = ""
         for row in rows:
             admin = guild.get_member(int(row["admin_id"])) or f"<@{row['admin_id']}>"
+            # Channel-target actions (PURGE/SLOWMODE/...) must render as
+            # `#name`/`<#id>`; member targets keep the `<@id>` mention.
+            target = format_modlog_target(guild, row["action_type"], row["target_id"])
             description += (
                 f"**{row['action_type']}** • {row['timestamp'][:16]}\n"
-                f"{_t('mod.modlogs_line_target', loc, admin=admin, target_id=row['target_id'])}\n"
+                f"{_t('mod.modlogs_line_target', loc, admin=admin, target=target)}\n"
                 f"{_t('mod.modlogs_line_reason', loc, reason=row['reason'])}\n\n"
             )
 
@@ -2131,6 +2147,105 @@ def parse_purge_amount(value: str) -> typing.Optional[int]:
 # Discord bulk-delete limit: messages older than 14 days are deleted one
 # by one; pinned messages may be excluded from bulk deletion.
 PURGE_OLD_THRESHOLD = timedelta(days=14)
+
+# Mod-log actions whose target_id is a channel id, not a member id.
+CHANNEL_TARGET_ACTIONS = frozenset(
+    {"PURGE", "SLOWMODE", "CREATE_CHANNEL", "DELETE_CHANNEL", "NUKE"}
+)
+
+
+def format_modlog_target(guild, action_type, target_id) -> str:
+    """Render a mod-log target for display.
+
+    Channel-target actions render as ``#name`` when the channel is still
+    resolvable on the guild, otherwise as the ``<#id>`` channel mention;
+    member targets keep the ``<@id>`` user mention. A channel target must
+    never be rendered with the user-mention syntax.
+    """
+    if str(action_type or "").upper() in CHANNEL_TARGET_ACTIONS:
+        channel = None
+        get_channel = getattr(guild, "get_channel", None)
+        if callable(get_channel):
+            try:
+                channel = get_channel(int(target_id))
+            except (TypeError, ValueError):
+                channel = None
+        name = getattr(channel, "name", None) if channel is not None else None
+        if isinstance(name, str) and name.strip():
+            return f"#{name.strip()}"
+        return f"<#{target_id}>"
+    return f"<@{target_id}>"
+
+
+# Caps for the deleted-message samples embedded in the PURGE log reason:
+# at most 5 samples, each content truncated, and the whole stored reason
+# bounded so a large purge cannot bloat the admin-events row.
+PURGE_LOG_SAMPLE_LIMIT = 5
+PURGE_LOG_CONTENT_CAP = 120
+PURGE_LOG_REASON_CAP = 900
+
+
+def _purge_sample_line(message, content_cap: int = PURGE_LOG_CONTENT_CAP):
+    """One ``author: content`` sample line, or None for a contentless message."""
+    author = getattr(message, "author", None)
+    author_name = getattr(author, "display_name", None)
+    if not isinstance(author_name, str) or not author_name.strip():
+        author_name = getattr(author, "name", None)
+    if not isinstance(author_name, str) or not author_name.strip():
+        author_name = str(author) if author is not None else "unknown"
+    author_name = " ".join(author_name.split()) or "unknown"
+
+    content = " ".join(str(getattr(message, "content", "") or "").split())
+    if not content:
+        attachments = getattr(message, "attachments", None)
+        first = attachments[0] if isinstance(attachments, (list, tuple)) and attachments else None
+        filename = getattr(first, "filename", None) if first is not None else None
+        if not isinstance(filename, str) or not filename.strip():
+            return None
+        content = f"[{filename.strip()}]"
+    if len(content) > content_cap:
+        content = content[: max(content_cap - 3, 0)].rstrip() + "..."
+    return f"{author_name}: {content}"
+
+
+def purge_deleted_samples(messages, exclude_ids=None,
+                          limit: int = PURGE_LOG_SAMPLE_LIMIT,
+                          content_cap: int = PURGE_LOG_CONTENT_CAP) -> list:
+    """Return up to `limit` ``author: content`` samples from deleted messages.
+
+    Messages whose id is in `exclude_ids` (e.g. the invoking purge command
+    message itself) and contentless messages without attachments are skipped.
+    """
+    excluded = {str(item) for item in (exclude_ids or ())}
+    samples = []
+    for message in messages or []:
+        if len(samples) >= limit:
+            break
+        if str(getattr(message, "id", "")) in excluded:
+            continue
+        line = _purge_sample_line(message, content_cap=content_cap)
+        if line:
+            samples.append(line)
+    return samples
+
+
+def format_purge_log_reason(base_reason, messages, exclude_ids=None,
+                            loc: str = "tr", channel_label=None) -> str:
+    """Build the stored PURGE log reason: count, channel label, samples.
+
+    The result always starts with `base_reason` (the localized count line),
+    then the rendered channel target when given, then the localized samples
+    header and up to `PURGE_LOG_SAMPLE_LIMIT` deleted-message samples. The
+    whole text is capped at `PURGE_LOG_REASON_CAP` characters.
+    """
+    lines = [str(base_reason)]
+    if channel_label:
+        lines.append(str(channel_label))
+    samples = purge_deleted_samples(messages, exclude_ids=exclude_ids)
+    if samples:
+        lines.append(_t("mod.purge_log_samples", loc))
+        lines.extend(f"- {sample}" for sample in samples)
+    return "\n".join(lines)[:PURGE_LOG_REASON_CAP]
 
 
 def purge_preview_counts(messages, now=None) -> dict:
