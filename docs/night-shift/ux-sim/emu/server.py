@@ -44,6 +44,14 @@ class EmuHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _send_html(self, code, text):
+        body = text.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def _read_json(self):
         try:
             length = int(self.headers.get("Content-Length") or 0)
@@ -64,6 +72,12 @@ class EmuHandler(BaseHTTPRequestHandler):
     # -- routes ------------------------------------------------------------
     def do_GET(self):
         parts = [p for p in self.path.split("/") if p]
+        if parts == []:
+            index = os.path.join(EMU_DIR, "index.html")
+            if os.path.isfile(index):
+                with open(index, encoding="utf-8") as fh:
+                    return self._send_html(200, fh.read())
+            return self._send_json(404, {"ok": False, "error": "index_missing"})
         if parts[:2] == ["api", "session"] and len(parts) == 4:
             sid, tail = parts[2], parts[3]
             session = EMULATOR.get_session(sid)
