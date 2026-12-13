@@ -142,6 +142,31 @@ _FAKE_COLUMN_DEFAULTS = {
 }
 
 
+# FIX-R4-H (F1/F2a): first-touch column definitions the product code
+# presupposes but never writes. ``warn()`` inserts only
+# ``(guild_id, user_id, mod_id, reason)`` (moderation.py:1065-1071) and
+# then reads the generated identity back (``SELECT warn_id ...``,
+# ``:1075-1091``), deletes by it on undo/clearwarn (``:1110-1112``,
+# ``:1285``) and prints ``#<warn_id>`` + ``timestamp[:10]`` unguarded
+# (``:1158-1159``). The real Oracle DDL is external to this repo (no
+# ``CREATE TABLE warns`` anywhere in-tree), so the presupposition
+# evidence is product-code consistency: every warn path assumes a
+# DB-generated ``warn_id`` and a DB-defaulted ``timestamp``. These defs
+# apply ONLY at first-touch table creation: a column ALTER-added later
+# can never become a PRIMARY KEY, so the "no such column" retry must
+# not introduce them (see ``_add_column``).
+_FAKE_FIRST_TOUCH_DEFS = {
+    "warns": {
+        "warn_id": '"warn_id" INTEGER PRIMARY KEY AUTOINCREMENT',
+        "timestamp": '"timestamp" DEFAULT CURRENT_TIMESTAMP',
+    },
+}
+# Columns the retry path must never ALTER in (generated at creation).
+_FAKE_FIRST_TOUCH_ONLY = {
+    table: frozenset(cols) for table, cols in _FAKE_FIRST_TOUCH_DEFS.items()
+}
+
+
 def _fake_col_def(table, col):
     """Column definition for a lazy schema, with registry DEFAULT if any.
 
@@ -256,11 +281,27 @@ class FakeDB:
         # carrying the real schema's DEFAULTs on ``SELECT *``.
         registered = _FAKE_COLUMN_DEFAULTS.get(str(table).lower(), {})
         merged = list(dict.fromkeys([*cols, *registered]))
-        defs = ", ".join(_fake_col_def(table, c) for c in merged)
+        # FIX-R4-H (F1/F2a): first-touch-only generated columns (warns
+        # warn_id PK + timestamp default) join the creation column
+        # list here — never via ALTER in _add_column.
+        first_touch = _FAKE_FIRST_TOUCH_DEFS.get(str(table).lower(), {})
+        merged = list(dict.fromkeys([*merged, *first_touch]))
+        defs = ", ".join(
+            first_touch.get(str(c).lower()) or _fake_col_def(table, c)
+            for c in merged)
         self._conn.execute(f'CREATE TABLE IF NOT EXISTS "{table}" ({defs})')
 
     def _add_column(self, table, col):
         if not re.fullmatch(r"\w+", col or ""):
+            return False
+        # FIX-R4-H (F1/F2a): first-touch-only generated columns must
+        # never be ALTER-added by the "no such column" retry — an
+        # ALTER-added warn_id can never become the PRIMARY KEY the
+        # product presupposes, and a late timestamp would leave
+        # existing rows NULL. _create_table always seeds them, so
+        # refusing here only fires for a table that bypassed creation.
+        if str(col).lower() in _FAKE_FIRST_TOUCH_ONLY.get(
+                str(table).lower(), frozenset()):
             return False
         existing = {r[1] for r in self._conn.execute(
             f'PRAGMA table_info("{table}")').fetchall()}
