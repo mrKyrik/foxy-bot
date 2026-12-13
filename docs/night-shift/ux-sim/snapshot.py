@@ -101,6 +101,7 @@ STRINGS = {
         "panel_setup_sub": "Kurulum alt görünümleri",
         "panel_sub_note": "(Alt görünümler bu çalıştırmada render edilemedi; bu bölüm yalnız panel girişini gösterir.)",
         "err_missing_arg": "Gerekli argüman eksikken",
+        "err_role_hierarchy": "Rol botun üstündeyken (ödül kaydedilemezken)",
     },
     "en": {
         "title": "User surface snapshot",
@@ -164,6 +165,7 @@ STRINGS = {
         "panel_setup_sub": "Setup sub-views",
         "panel_sub_note": "(Sub-views could not be rendered in this run; this section shows only the panel entry.)",
         "err_missing_arg": "When a required argument is missing",
+        "err_role_hierarchy": "When the role is at or above the bot (reward cannot be saved)",
     },
     "de": {
         "title": "Momentaufnahme der Benutzeroberfläche",
@@ -228,6 +230,7 @@ STRINGS = {
         "panel_setup_sub": "Unteransichten der Einrichtung",
         "panel_sub_note": "(Unteransichten konnten in diesem Lauf nicht gerendert werden; dieser Abschnitt zeigt nur den Panel-Einstieg.)",
         "err_missing_arg": "Wenn ein erforderliches Argument fehlt",
+        "err_role_hierarchy": "Wenn die Rolle auf oder über dem Bot liegt (Belohnung kann nicht gespeichert werden)",
     },
 }
 
@@ -1287,6 +1290,32 @@ class _Snapshot:
             ),
             command=daily,
         )
+        # Harness v5 (E4-19/C): leveling rol-hiyerarsi hata dali. Urun,
+        # botun ustundeki rol reward_add ile kaydedilmek istenirse
+        # `leveling.reward.above_bot_*` hata embed'i basiyor
+        # (Commands/leveling.py:956-967); bu yol onceden snapshot'ta
+        # hic render edilmedigi icin P5 "uyari yok" bulgusu cikiyordu.
+        # Metin gercek urun yardimcilariyla uretilir (leveling._err +
+        # core.i18n.t), ornek rol fixture sunucusunun Uye roludur.
+        try:
+            from Commands.leveling import _err as _level_err
+            from core.i18n import t as _loc_t3
+
+            _role = self.server.rol_uye
+            _hier_embed = _level_err(
+                _loc_t3("leveling.reward.above_bot_title", loc),
+                _loc_t3(
+                    "leveling.reward.above_bot_body", loc, role=_role.mention
+                ),
+                "/level reward_add",
+            )
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] role hierarchy error failed: {exc!r}", file=sys.stderr)
+            _hier_embed = None
+        if _hier_embed is not None:
+            lines.append(f"### {S['err_role_hierarchy']}")
+            lines.extend(fmt_embed(_hier_embed))
+            lines.append("")
         return lines
 
     def language_section(self, loc, S):
