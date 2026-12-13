@@ -2944,3 +2944,11 @@ VERIFY PASS
 - Ozdes kalan 22 degerin tamami mesru: Question/Verdict/Total/Avatar (FR'de ayni yazilis), ozel adlar (Paris, Mars, Shakespeare...), korunan komut literalleri, ID/N/A.
 - BITIS: dogrulama gecti. Push yok.
 
+
+## 2026-12-13 I18N-FR setup+tour+help (t_4a232b8b)
+- Adim 0: `git merge main` yapildi; STATE.md cakismasi iki taraf korunarak cozuldu (merge commit f6631a0). Push YOK. Kapsam olculdu: help=35, tour=75, setup=313 (toplam 423 dize, tumu str, liste yok).
+- Adim 1 (ceviri): yalniz `setup`+`tour`+`help` alanlari dogal Fransizcaya cevrildi, `locales/fr.json` olusturuldu (baska locale alani yok, kod dosyasi yok). {param}/format-spec/emoji/markdown/code-span/URL-mention desenleri ve komut adlari (`/language`, `f.help`, `f.tur`, `f.giveaway`) korundu.
+- Adim 2 (dogrulama scripti): (1) gecerli JSON + `python -c json load` OK; (2) anahtar kumeleri: setup en=313 fr=313 missing=0 extra=0 / tour en=75 fr=75 missing=0 extra=0 / help en=35 fr=35 missing=0 extra=0; (3) placeholder kumesi her anahtarda ayni: setup 0 / tour 0 / help 0 uyumsuzluk. RESULT PASS.
+- Not: EN'deki `setup.reset.confirm_body_suffix` icindeki `(geri alınamaz)` ve `setup.voice.quick_done_body` code-span'indeki `➕ Create Room` kaynaktaki gibi korundu (code-span icerigi kuralı).
+- BITIS: yalniz locales/fr.json + bu walkthrough kaydi commit'lendi (`night(i18n-fr): setup+tour+help`); push YOK.
+
