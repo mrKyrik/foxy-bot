@@ -30,6 +30,7 @@
     "panel_required_form_admin_role": "Yönetici yetkisi veya form yöneticisi rolü",
     "special_role_required": "Bu komutu kullanmak için Web Panel üzerinden atanan özel role sahip değilsiniz. Sende olması gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.",
     "admin_or_special_role_required": "Bu komut sadece yöneticiler veya panelden atanmış özel yetkili roller tarafından kullanılabilir.",
+    "admin_or_special_role_required_dm": "Bu komut sadece bir sunucuda yöneticiler veya panelden atanmış özel yetkili roller tarafından kullanılabilir.",
     "permission_read_failed": "Komut yetkileri okunurken hata oluştu.",
     "permission_verify_failed": "Komut yetkileri doğrulanırken hata oluştu; komut geçici olarak kullanılamıyor.",
     "permissions": {

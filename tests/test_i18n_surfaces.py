@@ -172,9 +172,20 @@ class TestChecksCarryKeys(unittest.TestCase):
         )
         with self.assertRaises(CommandNotAllowed) as cm:
             run(evaluate_kumiho_permissions(ctx, "ping", "owner"))
-        self.assertEqual(cm.exception.key, "errors.owner_only")
-        # Handler metni locale ile basar.
-        self.assertEqual(t(cm.exception.key, "en"), t("errors.owner_only", "en"))
+        # FIX-R2-A3/R2-06: DM denial names the guild-side mechanism
+        # (admin / panel special role), identical meaning to the guild
+        # text — not "bot owner only", which misleads moderators who
+        # may hold a special role in a server.
+        self.assertEqual(cm.exception.key, "errors.admin_or_special_role_required_dm")
+        for loc in ("tr", "en", "de", "fr"):
+            with self.subTest(locale=loc):
+                self.assertEqual(
+                    t(cm.exception.key, loc), t("errors.admin_or_special_role_required_dm", loc)
+                )
+                self.assertNotEqual(
+                    t(cm.exception.key, loc), t("errors.admin_or_special_role_required", loc)
+                )
+                self.assertNotEqual(t(cm.exception.key, loc), t("errors.owner_only", loc))
 
 
 class TestUsageEmbed(unittest.TestCase):
