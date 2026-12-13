@@ -229,6 +229,23 @@ def _keyed_body(err, loc, fallback_key):
     return _t(fallback_key, loc)
 
 
+def _keyed_title(err, loc, fallback_key):
+    """Title sibling of `_keyed_body` (FIX-EMU-A2).
+
+    When the carried key ends in `_body` and its `_title` counterpart
+    exists (e.g. `economy.cog_banned_body` -> `economy.cog_banned_title`),
+    the title comes from that key; otherwise the branch fallback title
+    is kept, so existing keys without a title pair are unchanged.
+    """
+    key = getattr(err, "key", None)
+    params = getattr(err, "params", None) or {}
+    if key and key.endswith("_body"):
+        title_key = key[: -len("_body")] + "_title"
+        if has_key(title_key, loc) or has_key(title_key, "en"):
+            return _t(title_key, loc, **params)
+    return _t(fallback_key, loc)
+
+
 def classify_error(ctx, error, locale=None):
     """(kind, title, description) — description'a ham hata metni ASLA girmez."""
     loc = _loc(locale)
@@ -248,13 +265,13 @@ def classify_error(ctx, error, locale=None):
     if isinstance(err, CommandDisabled):
         return (
             "disabled",
-            _t("errors.command_disabled_title", loc),
+            _keyed_title(err, loc, "errors.command_disabled_title"),
             _keyed_body(err, loc, "errors.command_disabled_body") + hint_line,
         )
     if isinstance(err, CommandNotAllowed):
         return (
             "not_allowed",
-            _t("errors.not_allowed_title", loc),
+            _keyed_title(err, loc, "errors.not_allowed_title"),
             _keyed_body(err, loc, "errors.not_allowed_body") + hint_line,
         )
     if isinstance(err, commands.NotOwner):
