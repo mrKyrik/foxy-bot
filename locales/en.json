@@ -587,6 +587,30 @@
     "entry_ban": "Ban a member (permission required).",
     "entry_purge": "Bulk-delete messages (permission required)."
   },
+  "lang": {
+    "audit_changed_by": "Changed by",
+    "audit_title": "🌐 Server language changed",
+    "confirm_already_used": "This confirmation was already used.",
+    "guild_button_label": "Server: {name}",
+    "guild_confirm_body": "Everyone without a personal preference will see **{target}**.\n\n**{other}** will be replaced by **{target}** as the server default.\n\nConfirm?",
+    "guild_confirm_cancel": "Cancel",
+    "guild_confirm_done": "✅ Server default: **{name}**",
+    "guild_confirm_title": "🌐 Change the server default?",
+    "guild_confirm_yes": "Yes, make it {name}",
+    "guild_no_permission": "You don't have permission to change the server default.",
+    "only_confirmer": "Only the person who opened this panel can use this confirmation.",
+    "only_owner": "Only you can use this panel.",
+    "panel_current_default": "Currently: **{name}** (default) · Server default: **{guild}**",
+    "panel_current_preference": "Currently: **{name}** (your preference) · Server default: **{guild}**",
+    "panel_current_server": "Currently: **{name}** (server default) · Server default: **{guild}**",
+    "panel_pick": "Pick a language or reset yours.",
+    "panel_title": "🌐 Your language",
+    "reset_button": "Reset",
+    "reset_notice": "Your preference was deleted; the server default now applies: **{guild}**.",
+    "undo_button": "↩️ Switch back to the previous language",
+    "undo_notice": "↩️ Switched back to the previous language.",
+    "undo_unavailable": "There's no change to undo."
+  },
   "locale_prompt": {
     "ask_tr": "💬 Bu sunucuda bot {resolved} konuşuyor. Türkçe mi konuşalım?\n💬 This server's bot speaks {resolved}. Shall we switch to Turkish?",
     "ask_en": "💬 This server's bot speaks {resolved}. Shall we switch to English?\n💬 Bu sunucuda bot {resolved} konuşuyor. İngilizce mi konuşalım?",
@@ -1136,15 +1160,15 @@
       "web_desc": "Giveaway manager roles and blacklisted roles can be configured via the Web Dashboard."
     },
     "language": {
-      "active_line_set": "**Aktif dil / Active language:** {name} (`{code}`)",
-      "active_line_unset": "**Aktif dil / Active language:** Ayarlanmamış — zincir İngilizceye düşer / Not set — the chain falls back to English",
-      "body": "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.\nPick the server default language. Members without a preference will see this language; those with a preference keep their own.",
+      "active_line_set": "**Active language:** {name} (`{code}`)",
+      "active_line_unset": "**Active language:** Not set — the chain falls back to English",
+      "body": "Pick the server default language. Members without a preference will see this language; those with a preference keep their own.",
       "invalid_value": "Please select a valid language.",
       "opt_en_desc": "Server default: English",
       "opt_tr_desc": "Server default: Turkish",
-      "placeholder": "🌐 Sunucu dilini seç / Pick the server language",
-      "reset_note": "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.\nNote: factory reset does not delete the server language; it is stored in its own table. Members can pick their own language with `/language`.",
-      "title": "🌐 Dil / Language"
+      "placeholder": "🌐 Pick the server language",
+      "reset_note": "Note: factory reset does not delete the server language; it is stored in its own `guild_preferences` table. Members can pick their own language with `/language`.",
+      "title": "🌐 Language"
     },
     "level": {
       "blocked_channels_label": "**🚫 Blocked Channels:**\n",
@@ -1271,8 +1295,8 @@
       "opt_forum_label": "Forum Systems",
       "opt_giveaway_desc": "Giveaway manager settings",
       "opt_giveaway_label": "Giveaway System",
-      "opt_language_desc": "Sunucu varsayılan dili / Server default language",
-      "opt_language_label": "Dil / Language",
+      "opt_language_desc": "Server default language",
+      "opt_language_label": "Language",
       "opt_level_desc": "XP and role reward system",
       "opt_level_label": "Level System",
       "opt_log_desc": "Log channels and toggle settings",
