@@ -4535,3 +4535,5 @@ this log.
 - EMU-R6-P1 N2-step19-ftur-nodot: N2: I forget the dot entirely (ftur) -> 1 new message(s), first bot reply id=m7
 
 - EMU-R6-P1 N2-step20-f.tur-bang: N2: enthusiastic punctuation stuck to command (f.tur!) -> 2 new message(s), first bot reply id=m9
+
+- EMU-R6-P1 N2-step21-suggestion-dene: N2: the typo suggestion embed offers a Dene (Try) button; as a newcomer I press it expecting it to run the suggested f.tur -> 1 new message(s), first bot reply id=m10
