@@ -26,7 +26,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+os.environ.setdefault("JWT_SECRET", "kumiho-test-jwt-secret-not-for-production-0123456789abcdef")  # noqa: E402 (eski dbtools yan etkisi: web.api.main import'undan önce test varsayılanı)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import JWT_SECRET, app  # noqa: E402
 
