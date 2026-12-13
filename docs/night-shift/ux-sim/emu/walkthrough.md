@@ -83,3 +83,87 @@ contain Turkish characters. The mock server was shut down after verification; no
 - N17 step: empty-bag use gave a clear `Not in Inventory`; earned via daily+work, bought `scratch_card` (200), `inventory use scratch_card` consumed it (blank result) and the bag emptied — use flow works end-to-end.
 - N18 step: as p5, `f.suggest <text>` failed with Suggestion Channel Not Set; bare `f.suggest` opened the admin setup panel to a non-admin, but select/save were rejected (permission) — panel visibility leaks past the role gate.
 - N18 step: owner panel Save set #genel, but `suggest send` then produced `Suggestion #None` + "could not be sent"; approve #1 = Not Found. Voting is reaction-only (no buttons in STATE, no reaction act in protocol), so vote + status-change notice are unreachable in emu.
+
+## FIX-R6-HA (emu-fix) — 2026-12-13
+
+Impact pre-scan (before changes): searched consumers of FakeGuild/FakeChannel/
+FakeMember/FakeDB across emu engine, snapshot, and tests; read the installed
+discord.py 2.7.1 converter sources (RoleConverter reads guild._roles.values();
+GuildChannelConverter._resolve_channel reads guild.<attr> by name and then
+requires isinstance(result, discord.<Channel>) — a plain fake channel can never
+pass that check) and the real-DB locale contract (core/database.py
+get_user_locale returns None when unset; core/i18n_store.py:223-228 deletes via
+SQL DELETE FROM user_preferences). Plan: H1 guild/channel surface (with discord
+subclass instances so converter isinstance checks pass), H2 sent-message
+object, H3 suggestions first-touch column, H4 locale coherence, H9 member
+__str__; pins + README snowflake note last. No push.
+
+- H1+H9 step: FakeGuild gained a live `_roles` view (roles + @everyone) and
+  type-filtered `text_channels`/`voice_channels`/`categories` properties.
+  FakeChannel now allocates a cached discord-subclass stand-in per kind
+  (FakeTextChannel/FakeVoiceChannel/FakeCategoryChannel) via `__new__`,
+  because GuildChannelConverter's isinstance check rejects plain fakes even
+  by name; a property mixin stores mention/type/category/channels/
+  overwrites/members/threads/last_message over the read-only discord
+  properties. FakeMember.__str__ is the name (repr stays debug-shaped);
+  FakeChannel.__str__ is the name too. Probe (direct discord.py converters
+  over a fake ctx): Role/TextChannel/VoiceChannel/CategoryChannel all
+  convert by name; mention (`<@&4002>`, `<#2001>`) and bare-id (`4002`,
+  `2001`) forms still miss discord.py's 15-20 digit snowflake regexes —
+  documented boundary, name is the emu-provable form. tests/test_ux_emulator.py: 65 passed.
+
+- H2 step: FakeChannel.send now returns FakeSentMessage (id counter seeded
+  at 7700+channel_id, unique per send) with recorded add_reaction (accrues
+  FakeReaction rows so discord.utils.get(..., emoji=...) finds them),
+  edit/delete/pin/reply, and FakeChannel.fetch_message(message_id) backed
+  by the sent registry (unknown/deleted ids raise discord.NotFound).
+  Probe: two sends get distinct ids, fetch returns the same object,
+  reaction counts accumulate, edit records, deleted ids 404. Tests:
+  test_ux_emulator + giveaway-end + suggestion-panel: 92 passed.
+
+- H3 step: _FAKE_FIRST_TOUCH_DEFS gained suggestions.suggestion_id
+  (INTEGER PRIMARY KEY AUTOINCREMENT, first-touch only like warns).
+  Probe mirroring suggestions.py:397-404: insert then read back yields
+  suggestion_id=1, second insert 2, no recorded SQL errors — the card
+  renders "#1", not "#None".
+
+- H4 step: FakeDB.get_user_locale returns None when unset (real-DB
+  contract); FakeDB.execute intercepts DELETE FROM user_preferences and
+  drops the users-dict entry (numbered binds reordered via
+  _fake_translate); delete_user_locale added for direct callers.
+  N20 reset probe re-run (direct): unset -> None; store set -> ('tr',
+  'explicit'); i18n_store.delete_user_locale -> None and dict empty;
+  raw SQL DELETE -> None; resolve falls through to guild ('de') / 'en'.
+  N20 engine probe re-run (session uye/tr): f.dil panel, lang_en ->
+  English (your preference); lang_reset -> "Şu an: Türkçe (sunucu
+  varsayılanı)", and reopening f.dil keeps the server-default
+  attribution — the preference no longer resurrects. Tests: emu +
+  i18n store/surfaces + language cog + snapshot + onboarding: 210 passed.
+
+- Pins step: tests/test_emu_r6_ha_pins.py (12 tests) — converter resolves
+  by name for Role/TextChannel/VoiceChannel/CategoryChannel (mention and
+  bare-id forms pinned as RoleNotFound/ChannelNotFound snowflake
+  boundary), FakeSentMessage reaction/edit/fetch surface, FakeMember str,
+  suggestions first-touch id, locale None + delete sync, and engine acts:
+  panel-yetki add by role name, log set by channel name, kategori-
+  izinleri sync by category name, giveaway start creates its record,
+  suggest card shows #1 (not #None), language reset sticks. The engine
+  capture layer (emu/fakes.py FakeMessage) gained the same reaction
+  surface because patched channel.send returns it in emu; capture sends
+  now mint unique ids from 99001. Emu README documents the 4-digit /
+  snowflake-regex boundary. All 12 passed.
+
+- Ordering fix: the pins file was renamed tests/test_emu_r6_ha_pins.py ->
+  tests/test_ux_r6_ha_pins.py. Full-suite baseline (merge point) passes
+  1821/7-skipped, but with the old name the pins' first engine act loaded
+  cogs early: discord.py load_extension re-execs already-imported
+  Commands.* modules, so later tests comparing class identity
+  (test_level_reward_hierarchy RankConfirmView) and the shared bot.db
+  state broke (59 failures, all downstream of the early load). Sorting
+  after test_ux_emulator.py keeps the one-time cog load at the point the
+  suite already expects; the file carries an ordering comment.
+
+- Final verification: compileall clean on fixtures.py, emu/fakes.py and
+  the pins file. Full suite: 1833 passed, 7 skipped, 0 failed
+  (baseline at the merge point: 1821 passed, 7 skipped — delta is the
+  12 pins, no new failures). No push.
