@@ -1,253 +1,253 @@
-# I18N-4 — Admin sunucu dili ve geçiş politikası araştırması
+# I18N-4 — Research on admin server language and migration policy
 
-> Durum: araştırma tamam (doc-only). Kod değişikliği bu kartta yapılmadı; §9 uygulama taslağı sonraki kartlara girdidir.
-> Kapsam: adminin sunucu varsayılan dilini seçmesi (setup paneli + yetki), web panelden dil ayarı, ziyaretçi kullanıcının gördüğü dil, mevcut guild'ler için geçiş, log/settings DB etkisi.
+> Status: research complete (doc-only). No code change was made in this card; the §9 implementation draft is input to later cards.
+> Scope: the admin choosing the server default language (setup panel + authorization), language setting from the web panel, the language a visiting user sees, migration for existing guilds, log/settings DB effect.
 
-## TASARIM BAŞKENTİ (değişmez, tüm I18N kartları)
+## DESIGN CAPITAL (unchanging, all I18N cards)
 
-- Tüm komut adları (prefix + slash) **İngilizce** kalacak; açıklamalar ve bot yanıtları kullanıcının dilinde olacak.
-- Dil zinciri: **kullanıcı tercihi** (`/language` ile seçer) **> sunucu varsayılan dili** (admin seçer) **> İngilizce**.
-- Slash'ta `interaction.locale`, kullanıcı tercihine otomatik kaydedilebilir (ayrıntı ve karar I18N-3'te; bu belgedeki tek temas §5.3).
+- All command names (prefix + slash) will stay **English**; descriptions and bot replies will be in the user's language.
+- Language chain: **user preference** (chosen with `/language`) **> server default language** (chosen by the admin) **> English**.
+- In slash, `interaction.locale` can be automatically saved as the user preference (details and decision in I18N-3; the only touchpoint in this document is §5.3).
 
-**Bu belgenin tek cümlelik önerisi:** Sunucu dili, log/settings'e yeni bir küçük `guild_settings(guild_id, language)` tablosunda tutulur; Discord'da `f.setup` paneline yeni bir "Dil" alt görünümü, web'de `SettingsPage`'e bir blok eklenir; mevcut guild'ler geçişte sessizce EN'e düşmek yerine **`tr` olarak backfill edilir** ve tek seferlik çift dilli bir duyuru atılır.
+**This document's one-sentence recommendation:** Server language is kept in log/settings in a new small `guild_settings(guild_id, language)` table; in Discord a new "Dil" sub-view is added to the `f.setup` panel, on the web a block is added to `SettingsPage`; existing guilds are **backfilled as `tr`** at migration instead of silently falling back to EN, and a one-time bilingual announcement is sent.
 
 ---
 
-## 1. Mevcut durum (kod kanıtlı)
+## 1. Current state (code-evidenced)
 
-| Konu | Bugünkü hâl | Kanıt |
+| Topic | Current state | Evidence |
 |---|---|---|
-| Bot dili | Tamamı sabit Türkçe; kodda `locale`/`language` kullanımı **sıfır** | repo geneli tarama: `interaction.locale`/`preferred_locale` kullanımı yok (yalnız `docs/slash-migration/supervisor_check.py:91-92,263-265` TR-only uyarısı) |
-| Genel guild ayar tablosu | **Yok.** Her modül kendi tablosuna guild bazında yazıyor: `log_settings`, `db_log_settings`, `ticket_settings`, `level_settings`, `suggestion_config`, `private_voice_hubs`… | `core/database.py:52-74` (`TABLE_PRIMARY_KEYS`, hepsi `guild_id` anahtarlı) |
-| `log_settings` ↔ `db_log_settings` | İkili senkron: Discord tarafı kanalları, web tarafı şalterleri taşıyor; her yazma ikisine de gidiyor (hata yutulup loglanıyor) | `Commands/administration/setup.py:58-62,80-84`; `web/api/main.py:1681-1693` |
-| Reset davranışı | "Fabrika Ayarları" satırı **siliyor**: `DELETE FROM log_settings` + `db_log_settings` | `Commands/administration/setup.py:207-218` |
-| Şema (DDL) | Bu tabloların `CREATE TABLE`'ı repoda yok (Oracle'da önceden var). Kolon ekleme deseni: açılışta idempotent `ALTER … ADD`, `ORA-00955` yutulur | `core/database.py:218-219,230-240` (`_ensure_channel_cache_columns`); istisna: `main.py:670-684` registry tablosu |
-| Setup paneli girişi | `f.setup` prefix komutu, `@kumiho_check("owner")`; altında 9 seçenekli tek `Select` + her sistem için ayrı kalıcı (`timeout=None`) View | `Commands/administration/setup.py:1400-1413,1494-1521` |
-| Web ayarları | `GET /api/settings/{guild}` (şalter+kanal+ticket birleşik), yazmalar `verify_write_access` ile | `web/api/main.py:1520-1575,1667-1731` |
+| Bot language | Entirely fixed Turkish; `locale`/`language` usage in code is **zero** | repo-wide scan: no `interaction.locale`/`preferred_locale` usage (only the TR-only warning at `docs/slash-migration/supervisor_check.py:91-92,263-265`) |
+| General guild settings table | **None.** Every module writes to its own table per guild: `log_settings`, `db_log_settings`, `ticket_settings`, `level_settings`, `suggestion_config`, `private_voice_hubs`… | `core/database.py:52-74` (`TABLE_PRIMARY_KEYS`, all keyed by `guild_id`) |
+| `log_settings` ↔ `db_log_settings` | Bilateral sync: the Discord side carries the channels, the web side carries the switches; every write goes to both (errors swallowed and logged) | `Commands/administration/setup.py:58-62,80-84`; `web/api/main.py:1681-1693` |
+| Reset behavior | The "Fabrika Ayarları" row **deletes**: `DELETE FROM log_settings` + `db_log_settings` | `Commands/administration/setup.py:207-218` |
+| Schema (DDL) | There is no `CREATE TABLE` for these tables in the repo (pre-existing in Oracle). Column-adding pattern: idempotent `ALTER … ADD` at startup, `ORA-00955` swallowed | `core/database.py:218-219,230-240` (`_ensure_channel_cache_columns`); exception: `main.py:670-684` registry table |
+| Setup panel entry | `f.setup` prefix command, `@kumiho_check("owner")`; underneath a single 9-option `Select` + a separate permanent (`timeout=None`) View per system | `Commands/administration/setup.py:1400-1413,1494-1521` |
+| Web settings | `GET /api/settings/{guild}` (switch+channel+ticket combined), writes with `verify_write_access` | `web/api/main.py:1520-1575,1667-1731` |
 
-Önemli sonuç: "sunucu dili" için doğal bir ev yok; ya mevcut bir modül tablosuna kolon eklenir ya yeni tablo açılır. §7'de tartışıp yeni tablo öneriliyor.
-
----
-
-## 2. Admin sunucu dilini nasıl seçer — setup paneli entegrasyonu
-
-### 2.1 Önerilen yüzey (yeni slash komutu yok)
-
-1. `SetupDropdown`'a (`setup.py:1400-1413`, bugün 9 seçenek) tek seçenek eklenir: `🌐 Dil / Language`, `value="language"`. Discord `Select` üst sınırı 25 olduğu için alan sorunu yok; mevcut desen (`SetupMainView` → sistem View'ı) birebir izlenir.
-2. Yeni `LanguageSetupView` (kalıcı, `timeout=None` — diğer tüm setup görünümleri gibi):
-   - İki seçenekli `Select`: 🇬🇧 English / 🇹🇷 Türkçe; altında "Aktif dil: …" satırı (mevcut `LogToggleView`'deki `**Aktif Kanal:**` deseni, `setup.py:64-72`).
-   - Callback: `defer` → `INSERT OR IGNORE INTO guild_settings` → `UPDATE language` → onay embed'i **yeni dilde** (değişimin kanıtı ekranda görülür) + tek satır çift dilli ipucu: *"Kişisel tercihiniz için `/language` · For your personal preference use `/language`"*.
-3. Etiket/description metinleri, çözücü (resolver) hazır olduktan sonra adminin kendi dilinde render edilir. Geçiş döneminde etiket çift dilli kalabilir; bu, panelin kendi kendisini açıklayabilmesi için kabul edilebilir tek istisna.
-
-### 2.2 Neden yeni komut değil
-
-- GRUP kart serisinin ruhu komut slotlarını korumak; dil, zaten admin-only bir yapılandırma yüzeyi. `f.setup` tek giriş noktası olarak kalırsa yetki denetimi tek yerde toplanır (§3).
-- `/language` kullanıcı komutu (I18N-3) ile ad çakışması da olmaz: biri kişisel tercih, biri sunucu varsayılanı; ikisi de aynı panelde görünür olursa kullanıcı karıştırabilir. Ayrım onay embed'inde tek cümleyle söylenir.
-
-### 2.3 İlk seçimde öneri (seed)
-
-Discord guild'inin kendi ayarı `guild.preferred_locale` (discord.py `Guild` alanı; `en-US`, `tr` vb. döner) admin paneli ilk açtığında **önerilen seçenek olarak işaretlenebilir** — Discord sunucu ayarlarında adminin zaten seçtiği topluluk dili budur, saygı duyulması ucuz bir kazanımdır. Ama sessizce uygulanmamalı: admin onayı + log kaydı (§7.4) şart. Karar sahibi: owner (§8).
+Key conclusion: there is no natural home for "server language"; either a column is added to an existing module table or a new table is opened. §7 discusses this and proposes a new table.
 
 ---
 
-## 3. Yetki sınırları — "sadece adminler", fiilen ne demek?
+## 2. How does the admin choose the server language — setup panel integration
 
-### 3.1 Discord tarafı: `f.setup` kapısı
+### 2.1 Proposed surface (no new slash command)
 
-`setup_cmd` `@kumiho_check("owner")` taşır (`setup.py:1511-1513`). Etiket "owner" ama fiilî kapsam `core/checks.py:20-98` (`evaluate_kumiho_permissions`) gereği:
+1. A single option is added to `SetupDropdown` (`setup.py:1400-1413`, 9 options today): `🌐 Dil / Language`, `value="language"`. Since Discord's `Select` limit is 25 there is no field problem; the existing pattern (`SetupMainView` → system View) is followed one-to-one.
+2. New `LanguageSetupView` (permanent, `timeout=None` — like all other setup views):
+   - Two-option `Select`: 🇬🇧 English / 🇹🇷 Türkçe; underneath an "Aktif dil: …" row (the `**Aktif Kanal:**` pattern in the existing `LogToggleView`, `setup.py:64-72`).
+   - Callback: `defer` → `INSERT OR IGNORE INTO guild_settings` → `UPDATE language` → confirmation embed **in the new language** (the change's proof is visible on screen) + a single-line bilingual hint: *"Kişisel tercihiniz için `/language` · For your personal preference use `/language`"*.
+3. Label/description texts are rendered in the admin's own language once the resolver is ready. During the migration period labels may stay bilingual; this is the only acceptable exception so the panel can explain itself.
 
-1. Bot sahibi (`OWNER_ID` env) — her zaman geçer.
-2. Sunucu sahibi (`guild.owner_id`) — her zaman geçer.
-3. `command_permissions` tablosunda `setup` için özel rol/`is_enabled=0` kaydı varsa o — rol yoksa adım 4'e düşülür.
-4. `guild_permissions.administrator` olan herkes.
-5. Bunların hiçbiri yoksa reddedilir.
+### 2.2 Why not a new command
 
-Yani bugün paneli **yönetici (Administrator) olan herkes + panelden `setup`'a rol atanmış kişiler** açabiliyor. **Öneri: dil görünümü bu kapının arkasında kalsın, yeni rol tanımı icat edilmesin.** "Sadece adminler" isteği mevcut davranışla zaten karşılanıyor.
+- The spirit of the GRUP card series is protecting command slots; language is already an admin-only configuration surface. If `f.setup` stays the single entry point, authorization control is centralized in one place (§3).
+- There is also no name collision with the `/language` user command (I18N-3): one is a personal preference, the other a server default; if both appeared in the same panel the user could confuse them. The distinction is stated in one sentence in the confirmation embed.
 
-⚠️ Mevcut zaaf (yeni görünümde tekrarlanmamalı): alt görünümlerin callback'leri kullanıcıyı yeniden denetlemiyor (`LogToggleView` vb. — `setup.py:53-97`). Panel mesajına her üye tıklayabilir; koruma yalnızca komutu çalıştıran kişinin yetkisine dayanıyor. Dil, tüm guild'i etkileyen tek tıklık bir yazma olduğu için yeni callback'te ucuz bir ikinci denetim önerilir: `evaluate_kumiho_permissions(..., "setup", "owner")` (veya en azından `interaction.user.guild_permissions.administrator`). Diğer görünümlerin sıkılaştırılması bu kartın kapsamı dışı, ayrı kart konusu.
+### 2.3 Suggestion on first selection (seed)
 
-### 3.2 Web tarafı: iki farklı kapı
+A Discord guild's own setting `guild.preferred_locale` (discord.py `Guild` field; returns `en-US`, `tr`, etc.) — when the admin panel is first opened this **can be marked as the suggested option** — this is the community language the admin already chose in Discord server settings, and respecting it is a cheap win. But it must not be applied silently: admin confirmation + a log record (§7.4) are required. Decision owner: owner (§8).
 
-| İşlem | Kapı | Kim | Kanıt |
+---
+
+## 3. Authorization boundaries — what does "admins only" actually mean?
+
+### 3.1 Discord side: the `f.setup` gate
+
+`setup_cmd` carries `@kumiho_check("owner")` (`setup.py:1511-1513`). The label is "owner" but the effective scope, per `core/checks.py:20-98` (`evaluate_kumiho_permissions`), is:
+
+1. Bot owner (`OWNER_ID` env) — always passes.
+2. Server owner (`guild.owner_id`) — always passes.
+3. The special role/`is_enabled=0` record for `setup` in the `command_permissions` table, if any — if there is no role, fall through to step 4.
+4. Everyone with `guild_permissions.administrator`.
+5. If none of these, rejected.
+
+So today **everyone with Administrator + people assigned the `setup` role from the panel** can open the panel. **Recommendation: keep the language view behind this gate, do not invent a new role definition.** The "admins only" request is already satisfied by existing behavior.
+
+⚠️ Existing weakness (must not be repeated in the new view): sub-view callbacks do not re-audit the user (`LogToggleView` etc. — `setup.py:53-97`). Every member can click the panel message; protection rests only on the authority of the person who ran the command. Since language is a one-click write affecting the whole guild, a cheap second audit is recommended in the new callback: `evaluate_kumiho_permissions(..., "setup", "owner")` (or at least `interaction.user.guild_permissions.administrator`). Tightening the other views is out of this card's scope, a separate card topic.
+
+### 3.2 Web side: two different gates
+
+| Action | Gate | Who | Evidence |
 |---|---|---|---|
-| Ayarları **okuma** | `verify_guild_access` | Token'daki `allowed_guilds` içinde olan; guild sahibi ya da `panel_access_controls`'ta `read`/`write` atanmış kullanıcı/rol; hiçbiri yoksa varsayılan `read` | `web/api/main.py:300-351` |
-| Ayarları **yazma** | `verify_write_access` | `guild_permission ∈ {write, owner}` | `web/api/main.py:353-356` |
-| Owner-only | `verify_owner_access` | Yalnız guild sahibi | `web/api/main.py:358-361` |
+| **Reading** settings | `verify_guild_access` | Anyone in `allowed_guilds` in the token; guild owner or a user/role assigned `read`/`write` in `panel_access_controls`; default `read` if neither | `web/api/main.py:300-351` |
+| **Writing** settings | `verify_write_access` | `guild_permission ∈ {write, owner}` | `web/api/main.py:353-356` |
+| Owner-only | `verify_owner_access` | Guild owner only | `web/api/main.py:358-361` |
 
-Asimetri notu (kabul edilebilir, belgelemek yeterli):
+Asymmetry note (acceptable, documenting is enough):
 
-- Discord'da Administrator olan ama panelde `read` kalan kişi dilini Discord'dan değiştirebilir, web'den değiştiremez.
-- Panelde `write` rolü verilip Discord'da admin olmayan kişi web'den değiştirebilir, `f.setup`'ı açamaz (`setup`'a özel rol atanmadıysa).
+- A person who is an Administrator on Discord but left at `read` in the panel can change the language from Discord, cannot from the web.
+- A person given the `write` role in the panel but not an admin on Discord can change it from the web, cannot open `f.setup` (unless specially assigned the `setup` role).
 
-İkisi de "yetkili" sayılır; dilden öte tüm ayarlar için geçerli mevcut model bu. **Dil için owner-only (`verify_owner_access`) önerilmez** — şalter/kanal yazan `write` kullanıcının dili de yazabilmesi tutarlıdır; Discord tarafındaki Administrator genişliğiyle de daha yakın durur. Okuma kapısı (`read`) yazma için asla yeterli olmamalı — §4'teki endpoint bu yüzden write kapısına bağlanır.
+Both count as "authorized"; this is the existing model valid for all settings beyond language. **Owner-only (`verify_owner_access`) is not recommended for language** — it is consistent for a `write` user who writes switches/channels to also be able to write the language; it also sits closer to the Administrator breadth on the Discord side. The read gate (`read`) must never be sufficient for writing — that is why the §4 endpoint binds to the write gate.
 
-### 3.3 DM / guild dışı
+### 3.3 DM / outside guild
 
-Prefix `f.setup` guild dışında zaten anlamsız (guild tablosuna yazıyor); mevcut akışta DM'de `setup_cmd` guild'siz embed atar ama callback'ler `interaction.guild.id` varsayar — dil görünümü de yalnızca guild bağlamında çalışacak şekilde yazılmalı, DM'de graceful ret. Slash karşılığı bugün yok; eklenirse de aynı kural.
-
----
-
-## 4. Web panelden dil ayarı ihtimali — evet, desene oturuyor
-
-Mevcut desenle birebir uyumlu, yeni mimari gerekmez:
-
-1. **Okuma:** `GET /api/settings/{guild_id}` yanıtına additive `"language": "en"|"tr"|null` alanı eklenir (eski dashboard alanları yok sayar; `web/api/main.py:1575`). `null` = hiç seçilmemiş → zincirde EN'e düşülür (§6'daki backfill sonrası var olan guild'lerde normalde `null` kalmaz).
-2. **Yazma:** Yeni `POST /api/settings/language/{guild_id}` (mevcut toggle/channel/ticket POST'larının yanına, `web/api/main.py:1587,1667,1704`), `verify_write_access` ile. Payload `{ "language": "tr" }`; sunucu tarafında **whitelist doğrulaması** (`"en"|"tr"` dışında 400) — `TOGGLE_COLUMNS`/`CHANNEL_COLUMNS` whitelist deseninin aynısı (`web/api/main.py:1670-1671,1710-1711`). String kolon adını asla istemciden alma.
-3. **UI:** `SettingsPage.jsx` (774 satır; bugün log şalterleri + private voice + ticket blokları) içine küçük bir "Sunucu Dili / Server Language" bloğu (iki butonlu seçim). `SettingsModal.jsx`'e eklemek şart değil; sayfa yeterli.
-4. **Tek doğruluk kaynağı:** Web de Discord da aynı `guild_settings` tablosuna yazar (§7). `log_settings`/`db_log_settings`'deki ikili senkron borcu buraya taşınmaz — dil tek tabloda, tek satır.
-
-Maliyet notu: dashboard bugün tamamı Türkçe sabit metinli (`SettingsPage.jsx` etiketleri). Dil ayarını web'e koymak, panelin kendisini çok dilli yapmaz; yalnızca botun guild varsayılanını değiştirir. **Panelin kendi dili ayrı iş** (I18N-1 mimari kartı) — bu kartta kapsam dışı, karışıklık olmasın diye panel bloğu çift dilli etiketle çıkar (§2.1'dekiyle aynı gerekçe).
+Prefix `f.setup` is already meaningless outside a guild (it writes to the guild table); in the existing flow in DM `setup_cmd` sends a guild-less embed but callbacks assume `interaction.guild.id` — the language view must likewise be written to work only in guild context, with a graceful rejection in DM. There is no slash counterpart today; if one is added, the same rule applies.
 
 ---
 
-## 5. Ziyaretçi hangi dili görür? — kullanıcının kendi tercihi mi, sunucu dili mi?
+## 4. Possibility of a language setting from the web panel — yes, it fits the pattern
 
-Tasarım başkenti zinciri net: kullanıcı tercihi > sunucu dili > EN. Ama Discord'da "görmek" tek tip değil; yüzey tipine göre kural değişmezse pratik sorunlar çıkar. Tartışma:
+Fully compatible with the existing pattern, no new architecture needed:
 
-### 5.1 Bire bir yüzeyler (ephemeral yanıt, DM, prefix hata/cevap mesajları)
+1. **Read:** an additive `"language": "en"|"tr"|null` field is added to the `GET /api/settings/{guild_id}` response (old dashboards ignore the field; `web/api/main.py:1575`). `null` = never selected → falls back to EN in the chain (after the §6 backfill, `null` normally does not remain in existing guilds).
+2. **Write:** new `POST /api/settings/language/{guild_id}` (next to the existing toggle/channel/ticket POSTs, `web/api/main.py:1587,1667,1704`), with `verify_write_access`. Payload `{ "language": "tr" }`; server-side **whitelist validation** (400 outside `"en"|"tr"`) — exactly the `TOGGLE_COLUMNS`/`CHANNEL_COLUMNS` whitelist pattern (`web/api/main.py:1670-1671,1710-1711`). Never take a column name from the client as a string.
+3. **UI:** a small "Sunucu Dili / Server Language" block (two-button selection) inside `SettingsPage.jsx` (774 lines; today log switches + private voice + ticket blocks). Adding it to `SettingsModal.jsx` is not required; the page is enough.
+4. **Single source of truth:** both web and Discord write to the same `guild_settings` table (§7). The bilateral-sync debt in `log_settings`/`db_log_settings` is not carried here — language is one table, one row.
 
-- **Kural önerisi: zincir aynen uygulanır.** Ziyaretçi kendi `/language` tercihini yaptıysa EN guild'de bile Türkçe görür; yapmadıysa guild dilini görür. Bu, başkentin zaten söylediği şey ve doğru olanı: tercihini beyan etmiş kişiyi sunucu dili ezmemelidir.
-- Artı: TR kullanıcı yabancı guild'de botu kendi dilinde kullanabilir; guild'in dili yalnızca "henüz seçim yapmamışların" varsayılanı olur.
-- Eksi: Aynı kanalda iki üye botun iki farklı dilde konuştuğunu görür. Prefix komut cevapları kanala herkese açık yazıldığı için bu çelişki görünür olur — ama bu, kişiselleştirmenin doğal bedeli; vazgeçmek zinciri bozar.
+Cost note: the dashboard today is entirely fixed Turkish text (`SettingsPage.jsx` labels). Putting the language setting on the web does not make the panel itself multilingual; it only changes the bot's guild default. **The panel's own language is separate work** (I18N-1 architecture card) — out of scope in this card, and to avoid confusion the panel block ships with a bilingual label (same rationale as §2.1).
 
-### 5.2 Herkese açık / paylaşılan yüzeyler (asıl tartışma burada)
+---
 
-Ticket paneli, başvuru formu embed'i, öneri paneli, seviye atlama duyurusu, çekiliş duyurusu, ses odası isimleri, **log kanalına giden embed'ler**: Discord tek mesaj gönderir, herkese aynı payload gider. Burada:
+## 5. Which language does a visitor see? — the user's own preference or the server language?
 
-- **Kullanıcı tercihi baskın olamaz** — teknik olarak imkânsız (izleyici başına mesaj yok) ve akılcı da değil: paneli kim yenilerse (butona basan ilk kişi) dil herkes için değişirdi; kalıcı view'lar (`setup.py`'deki gibi `timeout=None`) her etkileşimde kendini yeniden çizdiği için dil titrerdi.
-- **Öneri — "yüzey kuralı":** Paylaşılan yüzeylerde yalnızca **sunucu dili** (yoksa EN) kullanılır. Zincir bire bir yüzeyler için geçerlidir; paylaşılan yüzeyler zincirin istisnası değil, tanımıdır: orada "kullanıcı" tek kişi değildir.
-- Log embed'leri de bu kategoridedir: log, personele yönelik ortak kayıttır; olayı tetikleyen üyenin tercihi log dilini belirlememeli (denetim tutarlılığı). §7.3.
+The design-capital chain is clear: user preference > server language > EN. But "seeing" on Discord is not uniform; if the rule does not change by surface type, practical problems arise. Discussion:
 
-### 5.3 `interaction.locale` otomatik kaydının zincire etkisi (I18N-3 ile kesişim)
+### 5.1 One-to-one surfaces (ephemeral reply, DM, prefix error/reply messages)
 
-Başkent: slash'ta `interaction.locale` alınıp kullanıcı tercihine kaydedilebilir. Bunun ziyaretçi davranışına sonucu: **hiç `/language` dememiş bir ziyaretçi bile ilk slash kullanımında Discord istemci diliyle kişisel tercih kazanır.** Etkiler:
+- **Rule proposal: the chain applies as-is.** If a visitor made their own `/language` choice, they see Turkish even in an EN guild; if not, they see the guild language. This is what the capital already says and it is the right thing: the server language must not override a person who declared a preference.
+- Plus: a TR user can use the bot in their own language in a foreign guild; the guild language becomes only the default for "those who have not chosen yet".
+- Minus: in the same channel two members see the bot speaking two different languages. Since prefix command replies are written publicly to the channel, this contradiction becomes visible — but this is the natural cost of personalization; giving it up would break the chain.
 
-- Artı: TR guild'de Discord'u İngilizce kullanan ziyaretçi, bot cevaplarını EN görür — kendi ortamına uyar.
-- Eksi / dikkat: Bu, pratikte "sunucu dili"nin yalnızca prefix komutlarında ve hiç slash kullanmamış üyelerde devrede olması demek. Guild dilinin etkisi sanıldığından daralır; admin panelden dili `tr` yapsa bile üyelerin çoğu istemci dilini görür. Bu yanlış değil ama **adminin beklentisiyle çelişebilir** ("dili Türkçe yaptım, herkes İngilizce görüyor"). Panel onay metni bunu tek satırla açıklamalı (örn. *"Üyeler `/language` ile kendi dilini seçebilir"*).
-- Karar burada değil (I18N-3); bu belge yalnızca admin beklentisi açısından bayrak koyar: otomatik kayıt uygulanırsa sunucu dili, §5.2'deki paylaşılan yüzeylerde hâlâ tek belirleyici olduğu için önemini korur.
+### 5.2 Public / shared surfaces (the real debate is here)
 
-### 5.4 Özet matris
+Ticket panel, application form embed, suggestion panel, level-up announcement, giveaway announcement, voice room names, **embeds going to the log channel**: Discord sends a single message, everyone gets the same payload. Here:
 
-| Yüzey | Kazanan dil | Gerekçe |
+- **User preference cannot dominate** — technically impossible (no per-viewer message) and not rational either: whoever refreshed the panel (the first person to press the button) would change the language for everyone; persistent views (like `timeout=None` in `setup.py`) redraw themselves on every interaction, so the language would flicker.
+- **Proposal — "surface rule":** on shared surfaces only the **server language** (EN if none) is used. The chain is valid for one-to-one surfaces; shared surfaces are not an exception to the chain, they are its definition: there "the user" is not a single person.
+- Log embeds are also in this category: a log is a shared record for staff; the preference of the member who triggered the event must not determine the log language (audit consistency). §7.3.
+
+### 5.3 Effect of automatic `interaction.locale` saving on the chain (intersection with I18N-3)
+
+Capital: in slash, `interaction.locale` can be taken and saved as the user preference. Its consequence for visitor behavior: **even a visitor who never said `/language` gains a personal preference from their Discord client language on first slash use.** Effects:
+
+- Plus: a visitor using Discord in English in a TR guild sees bot replies in EN — adapted to their own environment.
+- Minus / caution: in practice this means "server language" is in play only in prefix commands and for members who have never used slash. The guild language's effect narrows more than assumed; even if the admin sets the language to `tr` from the panel, most members see their client language. This is not wrong but **may contradict the admin's expectation** ("dili Türkçe yaptım, herkes İngilizce görüyor" — "I set the language to Turkish, everyone sees English"). The panel confirmation text should explain this in one line (e.g. *"Üyeler `/language` ile kendi dilini seçebilir"*).
+- The decision is not here (I18N-3); this document only flags it from the admin-expectation angle: if automatic saving is applied, server language retains its importance because it is still the sole determinant on the §5.2 shared surfaces.
+
+### 5.4 Summary matrix
+
+| Surface | Winning language | Rationale |
 |---|---|---|
-| Ephemeral slash yanıtı, hata mesajı | Kişisel tercih > guild > EN | Tek izleyici |
-| DM yanıtları | Kişisel tercih > guild > EN | Tek izleyici; guild bağlamı yoksa kişisel > EN |
-| Prefix komut cevabı (kanalda açık) | Kişisel tercih > guild > EN | Zincir; çelişki kabul edilir |
-| Ticket/form/öneri panelleri, seviye & çekiliş duyurusu, oda isimleri | **Guild dili** > EN | Tek payload, çok izleyici |
-| Log embed'leri (mod/msg/…) | **Guild dili** > EN | Ortak denetim kaydı, §7.3 |
-| Setup paneli (adminin kendisi) | Komutu çalıştıranın zinciri | Admin kendi dilinde yönetmeli; ama panel, ayarlanacak dili temsil ettiği için onay embed'i yeni dilde (§2.1) |
+| Ephemeral slash reply, error message | Personal preference > guild > EN | Single viewer |
+| DM replies | Personal preference > guild > EN | Single viewer; if no guild context, personal > EN |
+| Prefix command reply (public in channel) | Personal preference > guild > EN | Chain; contradiction accepted |
+| Ticket/form/suggestion panels, level & giveaway announcements, room names | **Guild language** > EN | Single payload, many viewers |
+| Log embeds (mod/msg/…) | **Guild language** > EN | Shared audit record, §7.3 |
+| Setup panel (the admin themself) | The command runner's chain | The admin must manage in their own language; but since the panel represents the language to be set, the confirmation embed is in the new language (§2.1) |
 
 ---
 
-## 6. Mevcut guild'ler için geçiş: varsayılan EN olursa ne olur?
+## 6. Migration for existing guilds: what happens if the default is EN?
 
-### 6.1 Bugünkü gerçek
+### 6.1 Today's reality
 
-Bot bugün **tamamen Türkçe** ve mevcut guild'ler/kullanıcılar bu hâliyle alışmış durumda. Zincirin son halkası EN olduğu için, hiç ayar yapmamış bir guild'de satır yoksa dil EN'e düşer. Geçiş kartında hiçbir şey yapılmazsa:
+The bot today is **entirely Turkish** and existing guilds/users are accustomed to it as-is. Since the chain's last link is EN, in a guild with no setting ever made and no row, the language falls to EN. If nothing is done in the migration card:
 
-- Mevcut TR guild'ler bir gecede EN'e döner: adminler `f.setup` panelini okuyamaz olur, üyeler şaşırır, "bot bozuldu" algısı ve terk riski.
-- Kişisel tercih hiç kaydedilmemiş üyeler (hepsi — bugün tercih kavramı yok) korummasız kalır; zincirin ilk halkası geçiş anında boştur.
+- Existing TR guilds turn EN overnight: admins cannot read the `f.setup` panel, members are surprised, "the bot broke" perception and churn risk.
+- Members with no personal preference ever saved (all of them — today there is no preference concept) are left unprotected; the chain's first link is empty at migration moment.
 
-### 6.2 Önerilen politika: mevcut guild'leri `tr` backfill et
+### 6.2 Proposed policy: backfill existing guilds as `tr`
 
-1. **Backfill (tek seferlik, idempotent):** i18n motoru canlıya çıkarken, bilinen tüm guild'lere `language='tr'` satırı yazılır. "Bilinen guild" = herhangi bir ayar tablosunda satırı olanlar (`log_settings ∪ db_log_settings ∪ ticket_settings ∪ level_settings ∪ suggestion_config ∪ private_voice_hubs`) **veya** botun o an üye olduğu guild'ler (`bot.guilds` açılış süpürmesi). İkisi birlikte en güvenlisi.
-2. **Yeni guild'ler:** Satırı olmayan guild zincirde EN'e düşer (başkent gereği). İsteğe bağlı §2.3'teki `preferred_locale` önerisi admin ilk panelde görebilir.
-3. **Tek seferlik işareti:** Backfill'in tekrar koşulup koşulmaması bir sürüm damgasıyla izlenmeli (örn. `guild_settings`'e dokunmayan, açılışta bir kez çalışan süpürme + log satırı; desen için `core/database.py:230-240` idempotent ensure örneği). Aksi hâlde her açılışta, yönetimin bilinçli EN seçtiği guild yanlışlıkla TR'ye çekilebilir — backfill yalnızca **satırı olmayan** guild'e yazdığı için bu zaten güvenli, ama yine de tek seferlik niyet loglanır.
-4. **Kapsam dışı kalan guild'ler:** Hiçbir ayar satırı olmayan ve bot o an çevrimdışıyken çıkan guild backfill'i kaçırır — ama zaten botu fiilen kullanmayan guild'dir; EN görmesi kabul edilebilir, §8'e açık soru olarak not düşüldü.
+1. **Backfill (one-time, idempotent):** as the i18n engine goes live, a `language='tr'` row is written to all known guilds. "Known guild" = those with a row in any settings table (`log_settings ∪ db_log_settings ∪ ticket_settings ∪ level_settings ∪ suggestion_config ∪ private_voice_hubs`) **or** guilds the bot is currently a member of (`bot.guilds` startup sweep). Both together are safest.
+2. **New guilds:** a guild with no row falls to EN in the chain (per the capital). The optional §2.3 `preferred_locale` suggestion may be shown to the admin on first panel.
+3. **One-time marker:** whether the backfill ran must be tracked with a version stamp (e.g. a sweep that does not touch `guild_settings`, runs once at startup + a log line; see the `core/database.py:230-240` idempotent ensure example for the pattern). Otherwise, at every startup a guild where management consciously chose EN could be pulled back to TR by mistake — since the backfill only writes to guilds **without a row** this is already safe, but the one-time intent is still logged.
+4. **Guilds left out of scope:** a guild with no settings row at all that left while the bot was offline misses the backfill — but it is a guild not actually using the bot anyway; seeing EN is acceptable, noted as an open question in §8.
 
-Reddedilen alternatif: *"EN varsayılan kalsın, mevcutlar duyuruyla alışsın"* — sessiz dil değişimi, kullanıcının alıştığı arayüzü elinden alır; duyuru okunmasa bile etki olur. Backfill'in maliyeti tek `INSERT OR IGNORE` süpürmesidir; kazancı geçişin görünmez olmasıdır.
+Rejected alternative: *"EN stays the default, the existing ones will get used to it via the announcement"* — a silent language change takes away the interface the user is used to; even if the announcement is unread, the effect happens. The backfill's cost is a single `INSERT OR IGNORE` sweep; its gain is that the migration is invisible.
 
-### 6.3 Geçiş mesajı (taslak)
+### 6.3 Migration message (draft)
 
-Hedef: her guild'e **bir kez**, botun yazabildiği ilk uygun kanala. Kanal seçim sırası önerisi: sistem kanalı (`guild.system_channel`) varsa o; yoksa ayarlı mod log kanalı; yoksa guild sahibine DM. İzin yoksa sessizce geç (hata spam'i üretme). Metin çift dilli — mesajın kendisi de geçişin kanıtı:
+Target: **once** per guild, to the first suitable channel the bot can write to. Channel selection order proposal: system channel (`guild.system_channel`) if any; otherwise the configured mod log channel; otherwise DM to the guild owner. If no permission, skip silently (do not produce error spam). The text is bilingual — the message itself is also proof of the migration:
 
 > 🌐 **Dil seçimi geldi / Language selection is here**
 > Bot artık **[Sunucu dili]** ile konuşacak; komut adları aynı kaldı, `/language` ile kendi dilinizi ayrıca seçebilirsiniz.
 > The bot will now speak **[server language]**; command names stay the same, and you can pick your own language with `/language`.
 
-Zamanlama: backfill ile **aynı dağıtımda** atılır; duyurudan önce EN cevaplar görmeye başlanmamalı (yani duyuru, yeni dil davranışının ilk görüldüğü andır). Kişisel tercihini erken ayarlayan küçük bir kitle için mesajdaki köprü cümlesi yeterlidir.
+Timing: sent in the **same release** as the backfill; EN replies must not start appearing before the announcement (i.e. the announcement is the first moment the new language behavior is seen). For the small audience that set a personal preference early, the bridging sentence in the message is enough.
 
-### 6.4 Saklı içerik çevrilmez — admin beklentisi yönetimi
+### 6.4 Stored content is not translated — admin expectation management
 
-Dil değişimi yalnızca **bundan sonra üretilecek** bot metinlerini etkiler. Zaten yazılmış TR içerik yerinde kalır:
+A language change affects only bot texts **produced from now on**. Already-written TR content stays in place:
 
-- Hızlı kurulumla açılmış kanal isimleri (`setup.py:157-167`: "📝-mesaj-log" vb.) — yeni dilde hızlı kurulum tekrar çalıştırılırsa Discord'da kanal **yeniden adlandırılmaz**, yeni kategori/kanallar açılır (mükerrer riski). Belgede admini uyarmak gerekir; otomatik rename bu kartın işi değil.
-- Ticket panel başlığı/açıklaması varsayılanları (`setup.py:338-340` TR) ve kayıtlı `panel_title`/`panel_desc` değerleri.
-- Form başlıkları, öneri kanalı metinleri gibi DB'ye yazılmış kullanıcı/admin içerikleri.
+- Channel names opened by quick setup (`setup.py:157-167`: "📝-mesaj-log" etc.) — if quick setup runs again in the new language, channels in Discord are **not renamed**, new categories/channels are opened (duplication risk). The admin must be warned in the document; automatic rename is not this card's job.
+- Ticket panel title/description defaults (`setup.py:338-340` TR) and stored `panel_title`/`panel_desc` values.
+- User/admin contents written to the DB such as form titles, suggestion channel texts.
 
-Paneldeki dil onay embed'ine tek satır not önerisi: *"Mevcut kanallar ve kaydedilmiş metinler olduğu gibi kalır."*
+One-line note proposal for the language confirmation embed in the panel: *"Mevcut kanallar ve kaydedilmiş metinler olduğu gibi kalır."*
 
 ---
 
-## 7. Dil seçiminin log/settings DB'sine etkisi
+## 7. Effect of the language choice on the log/settings DB
 
-### 7.1 Önerilen tablo: `guild_settings(guild_id PK, language VARCHAR2(10))`
+### 7.1 Proposed table: `guild_settings(guild_id PK, language VARCHAR2(10))`
 
-| Ölçüt | Yeni `guild_settings` tablosu (önerilen) | `log_settings`'e kolon |
+| Criterion | New `guild_settings` table (proposed) | Column in `log_settings` |
 |---|---|---|
-| Alan sahipliği | Dil, log modülünün değil guild'in ayarıdır; ticket/level tablolarıyla aynı desen (`core/database.py:64-67`) | Log reset'i (`DELETE FROM log_settings`, `setup.py:210`) dili de siler — kullanıcı logları sıfırlayıp dili kaybetmeyi beklemez |
-| Senkron borcu | Tek tablo, tek yazıcı kuralı (Discord+web aynı tablo) | `log_settings`↔`db_log_settings` ikili senkronuna bir kolon daha; kanal kolonlarında görünen asimetri (`web/api/main.py:1704-1731` yalnız `log_settings`'e yazar) burada da tekrarlanır |
-| Satır varlığı | `INSERT OR IGNORE … (guild_id)` deseni her yerde hazır (`setup.py:176`, `web/api/main.py:1682`) | Her modül satırı ayrı yaratıyor; dilin tek sahibi olmalı |
-| `TABLE_PRIMARY_KEYS` kaydı | `guild_settings: [guild_id]` eklenir (`core/database.py:52-74`); Oracle MERGE upsert'i bu listeyi kullanıyor (`core/database.py:294`) | Değişiklik gerekmez |
+| Ownership | Language is a guild setting, not the log module's; same pattern as ticket/level tables (`core/database.py:64-67`) | Log reset (`DELETE FROM log_settings`, `setup.py:210`) would also delete the language — the user does not expect resetting logs to lose the language |
+| Sync debt | One table, one-writer rule (Discord+web same table) | One more column in the `log_settings`↔`db_log_settings` bilateral sync; the asymmetry seen in channel columns (`web/api/main.py:1704-1731` writes only to `log_settings`) would repeat here |
+| Row existence | `INSERT OR IGNORE … (guild_id)` pattern ready everywhere (`setup.py:176`, `web/api/main.py:1682`) | Every module creates its row separately; language must have a single owner |
+| `TABLE_PRIMARY_KEYS` entry | Add `guild_settings: [guild_id]` (`core/database.py:52-74`); the Oracle MERGE upsert uses this list (`core/database.py:294`) | No change needed |
 
-Değer `VARCHAR2(10)`: Discord locale dizgileri (`en-US`, `en-GB`, `pt-BR`…) kısa; ama **kaydedilen değer normalize edilmiş kod olmalı** (`en`/`tr`), ham locale değil. Çözücü, `interaction.locale` veya `guild.preferred_locale` geldiğinde taban dil koduna indirger (bilinmeyen taban → zincirde bir alta düş). Böylece katalog anahtarı (I18N-1) ile depolanan değer hep aynı uzayda olur.
+Value `VARCHAR2(10)`: Discord locale strings (`en-US`, `en-GB`, `pt-BR`…) are short; but **the stored value must be the normalized code** (`en`/`tr`), not the raw locale. The resolver reduces `interaction.locale` or `guild.preferred_locale` to the base language code when they arrive (unknown base → fall one step down the chain). Thus the stored value always stays in the same space as the catalog key (I18N-1).
 
-Şema oluşturma: repoda bu tabloların DDL'i yok (§1); yeni tabloda iki yol var — (a) açılışta `CREATE TABLE IF NOT EXISTS` + idempotent ensure (`main.py:670` deseni), (b) migration kartına bırakılan manuel DDL. **Bu belge yalnızca önerir; DDL kararı ve zamanlaması I18N-5 (göç planı) kartına aittir.** Var olan tablolara kolon eklenmeyecek olması, canlı Oracle'a dokunma yüzeyini en aza indirir.
+Schema creation: these tables have no DDL in the repo (§1); for the new table there are two paths — (a) `CREATE TABLE IF NOT EXISTS` at startup + idempotent ensure (`main.py:670` pattern), (b) manual DDL left to a migration card. **This document only recommends; the DDL decision and its timing belong to the I18N-5 (migration plan) card.** Not adding columns to existing tables minimizes the touch surface on the live Oracle.
 
-### 7.2 Reset etkileşimi
+### 7.2 Reset interaction
 
-- Log "Fabrika Ayarları" dili **silmez** (ayrı tablo = doğal bağışıklık). Bu bir özellik: admin logları sıfırlasa bile sunucu dili kalır; panel metninde belirtilirse sürpriz olmaz.
-- Dilin kendi "sıfırla" davranışı gerekmez: varsayılana dönmek, adminin panelden EN seçmesiyle aynı şeydir. Satır silmek = EN'e düşmek, ama sessiz bir satır silme yolu bırakmamak daha iyidir (kazara reset → toplu dil değişimi).
+- Log "Fabrika Ayarları" does **not** delete the language (separate table = natural immunity). This is a feature: even if the admin resets the logs, the server language stays; if stated in the panel text, no surprise.
+- No separate "reset" behavior is needed for language: returning to default is the same as the admin choosing EN from the panel. Deleting the row = falling to EN, but it is better not to leave a silent row-deletion path (accidental reset → mass language change).
 
-### 7.3 Log kayıtlarına etkisi
+### 7.3 Effect on log records
 
-- **Tarihsel loglar değişmez:** DB log satırları ve o an üretilmiş embed metinleri olay anındaki dilde kalır; geriye dönük çeviri yok (hem maliyetli hem denetim kaydının sadakati açısından yanlış).
-- **Yeni log embed'leri:** §5.2 yüzey kuralı gereği guild dilinde yazılır — olayı tetikleyen üyenin kişisel tercihi loga sızmaz. Böylece log kanalı tek dilde tutarlı kalır.
-- **Log satırına dil kolonu eklenmez:** Log satırları ağırlıklı kod/ID taşır; insan metni `details` alanında. Okuyucuya faydası olmayan bir kolon, her insert'e yük bindirir. Dil değişiminin kendisi olay olarak kaydedilir (aşağıda), satır bazında dil damgası gerekmez.
+- **Historical logs do not change:** DB log rows and embed texts produced at the time stay in the language of the moment; no retroactive translation (both costly and wrong for audit-record fidelity).
+- **New log embeds:** written in the guild language per the §5.2 surface rule — the personal preference of the member who triggered the event does not leak into the log. Thus the log channel stays consistent in a single language.
+- **No language column is added to the log row:** log rows mostly carry code/IDs; human text is in the `details` field. A column with no reader benefit burdens every insert. The language change itself is recorded as an event (below), no per-row language stamp is needed.
 
-### 7.4 Dil değişiminin denetimi (audit)
+### 7.4 Auditing the language change (audit)
 
-Değişiklik, mevcut kanallarla loglanır; yeni audit tablosu gerekmez:
+The change is logged through existing channels; no new audit table is needed:
 
-- Discord panelinden değişimde: ayarlıysa mod log kanalına *"Sunucu dili {eski} → {yeni} ({actor})"* embed'i (yeni dilde + çift dilli başlık).
-- Web panelinden değişimde: aynı kayıt web tarafında da yazılmalı (aynı tabloya yazan iki yüzeyden biri sessiz kalırsa denetim eksik olur). Pratik yol: değişimi yapan yüzey, log embed'ini Discord botu üzerinden değil doğrudan kanalına yazamaz — web API bot token'ıyla mesaj atabildiği için (`web/api/main.py:1636-1637` REST deseni) mümkün; ama sadelik için ilk sürümde web değişimi yalnızca DB'ye yazıp loglamayı sonraki iyileştirmeye bırakmak da savunulabilir. §8 açık soru.
-- Kayıt yoksa (log kanalı ayarlanmamış guild) değişiklik yine başarılı olur; loglama best-effort, akışı bloklamaz (mevcut senkron hata desenleriyle tutarlı: `setup.py:61-62`).
+- On change from the Discord panel: if configured, an embed *"Sunucu dili {eski} → {yeni} ({actor})"* to the mod log channel (in the new language + bilingual title).
+- On change from the web panel: the same record must also be written on the web side (if one of the two surfaces writing to the same table stays silent, the audit is incomplete). Practical path: the changing surface cannot write the log embed directly to its channel except through the Discord bot — since the web API can send messages with the bot token (`web/api/main.py:1636-1637` REST pattern) it is possible; but for simplicity, in the first version having the web change write only to the DB and leaving logging to a later improvement is also defensible. §8 open question.
+- If there is no record (guild with no log channel configured) the change still succeeds; logging is best-effort, does not block the flow (consistent with existing sync error patterns: `setup.py:61-62`).
 
-### 7.5 Performans / okuma yolu
+### 7.5 Performance / read path
 
-Bugün her panel callback'i taze `fetchone` yapıyor; önbellek katmanı yok. Çözücü de etkileşim başına tek sorgu yapacak (`guild_settings` PK lookup'ı) — mevcut desenle aynı maliyet sınıfı. İleride önbellek eklenirse tek kural: **dil değişimi cache'i anında geçersiz kılar** (değişimi yapan callback kendi guild cache'ini düşürür), yoksa admin "yaptım ama olmadı" görür.
+Today every panel callback does a fresh `fetchone`; there is no cache layer. The resolver will also make a single query per interaction (`guild_settings` PK lookup) — same cost class as the existing pattern. If a cache is added later, one rule: **a language change invalidates the cache immediately** (the changing callback drops its own guild cache), otherwise the admin sees "I did it but it didn't work".
 
-### 7.6 Kullanıcı tercihi tablosuyla ilişki (I18N-3)
+### 7.6 Relation to the user preference table (I18N-3)
 
-İki tablo ayrıdır ve birbirine yazmaz:
+The two tables are separate and do not write to each other:
 
-- `guild_settings.language` — adminin seçtiği varsayılan; kullanıcı tablosuna **kopyalanmaz** (kopyalanırsa ziyaretçi guild diline kilitlenir, §5.1'deki esneklik ölür).
-- Kullanıcı tablosu (I18N-3'ün konusu) — çözücünün ilk halkası; `interaction.locale` otomatik kaydı oraya yazılır (§5.3).
-- Çözücü sırası: kullanıcı satırı → `guild_settings` satırı → EN. Satır yokluğu her düzeyde "bir alta düş" demektir; hata değil.
-
----
-
-## 8. Karar gerektiren açık sorular (owner)
-
-1. **Backfill kapsamı:** §6.2'deki gibi "herhangi bir ayar satırı olan + botun üye olduğu" guild'lerin tamamı `tr` mi? (Öneri: evet.)
-2. **`guild.preferred_locale` seed'i:** Panelde önerilen seçenek olarak göstermek yeterli mi, yoksa yeni guild'de admin hiç seçmeden otomatik mi uygulanmalı? (Öneri: göster, uygulama onayla.)
-3. **Yüzey kuralı (§5.2):** Paylaşılan yüzeylerde guild dilinin kazanması onayı — zincirin tek istisnası olarak standartlaştırılacak mı?
-4. **Web'den değişimde audit logu:** İlk sürümde DB-only mi, yoksa REST ile mod log kanalına mesaj da ilk sürüme dahil mi?
-5. **Geçiş duyurusu kanalı:** Sistem kanalı → mod log → sahip DM sırası uygun mu (§6.3)?
-6. **`interaction.locale` otomatik kayıt** (I18N-3 kararı) uygulanırsa panel onay metnine §5.3'teki açıklama satırı eklenecek mi?
+- `guild_settings.language` — the admin's chosen default; **not copied** to the user table (if copied, the visitor would be locked to the guild language, killing the §5.1 flexibility).
+- User table (I18N-3's subject) — the resolver's first link; automatic `interaction.locale` saving writes there (§5.3).
+- Resolver order: user row → `guild_settings` row → EN. Absence of a row at any level means "fall one step down"; not an error.
 
 ---
 
-## 9. Uygulama taslağı (sonraki kartlara girdi — bu kartta kod yok)
+## 8. Open questions requiring a decision (owner)
 
-Sıra önerisi (her adım kendi kartı; DDL adımı I18N-5 göç planına bağlanır):
-
-1. **Çözücü + tablo:** `guild_settings` ensure (idempotent, `core/database.py:230-240` deseni), `TABLE_PRIMARY_KEYS` kaydı, `resolve_language(user_id, guild_id)` yardımcısı (kullanıcı → guild → `en`; bilinmeyen kod indirgeme). Test: zincir önceliği + satır yokluğu + normalize birim testleri.
-2. **Discord paneli:** `SetupDropdown`'a "Dil" seçeneği + `LanguageSetupView` (§2.1), callback'te ikinci yetki denetimi (§3.1 uyarısı), onay embed'i yeni dilde. Test: yetkisiz üye tıklaması reddi, `INSERT OR IGNORE`→`UPDATE` akışı.
-3. **Web:** `GET /api/settings/{guild}`'e `language` alanı + `POST /api/settings/language/{guild_id}` (`verify_write_access`, whitelist 400), `SettingsPage.jsx`'e dil bloğu. Test: `read` kullanıcısına 403, geçersiz dil 400, geçerli yazma 200 (mevcut settings test desenleriyle aynı).
-4. **Backfill + duyuru:** Tek seferlik idempotent süpürme (§6.2) ve çift dilli duyuru (§6.3), aynı dağıtımda. Test: satırı olan guild `tr`, olmayan `en`; süpürme ikinci koşuda mevcut EN seçimini ezmez.
-5. **Yüzey kuralı uygulaması:** Paylaşılan yüzey üreticileri guild dilini, bire bir yanıtlar zinciri kullanacak şekilde bağlanır (asıl i18n motoru I18N-1/2/3 kapsamı; burası yalnızca hangi çözümün çağrılacağını belirler).
+1. **Backfill scope:** as in §6.2, is it **all** guilds with "a row in any settings table + the bot is a member of" → `tr`? (Recommendation: yes.)
+2. **`guild.preferred_locale` seed:** is showing it as the suggested option in the panel enough, or should it be applied automatically in a new guild without the admin choosing anything? (Recommendation: show it, apply on confirmation.)
+3. **Surface rule (§5.2):** will the guild language winning on shared surfaces be standardized as the chain's single exception?
+4. **Audit log on web change:** DB-only in the first version, or is a REST message to the mod log channel also included in the first version?
+5. **Migration announcement channel:** is the system channel → mod log → owner DM order suitable (§6.3)?
+6. **`interaction.locale` automatic saving** (I18N-3 decision): if applied, will the §5.3 explanation line be added to the panel confirmation text?
 
 ---
 
-*Araştırma kartı I18N-4 (t_847504b5). Kaynaklar: `Commands/administration/setup.py`, `core/checks.py`, `core/database.py`, `web/api/main.py`, `web/dashboard/src/pages/SettingsPage.jsx`, `main.py`. Push/deploy yok, ürün kodu değişmedi.*
+## 9. Implementation draft (input to later cards — no code in this card)
+
+Order proposal (each step its own card; the DDL step binds to the I18N-5 migration plan):
+
+1. **Resolver + table:** `guild_settings` ensure (idempotent, `core/database.py:230-240` pattern), `TABLE_PRIMARY_KEYS` entry, `resolve_language(user_id, guild_id)` helper (user → guild → `en`; unknown-code reduction). Test: chain priority + row absence + normalization unit tests.
+2. **Discord panel:** "Dil" option in `SetupDropdown` + `LanguageSetupView` (§2.1), second authorization audit in the callback (§3.1 warning), confirmation embed in the new language. Test: unauthorized member click rejection, `INSERT OR IGNORE`→`UPDATE` flow.
+3. **Web:** `language` field on `GET /api/settings/{guild}` + `POST /api/settings/language/{guild_id}` (`verify_write_access`, whitelist 400), language block in `SettingsPage.jsx`. Test: 403 for `read` user, 400 for invalid language, 200 for valid write (same as existing settings test patterns).
+4. **Backfill + announcement:** one-time idempotent sweep (§6.2) and bilingual announcement (§6.3), in the same release. Test: guild with a row `tr`, without `en`; sweep in a second run does not overwrite an existing EN choice.
+5. **Surface rule implementation:** shared-surface producers are bound to use the guild language, one-to-one replies the chain (the main i18n engine is I18N-1/2/3 scope; here only which resolution to call is determined).
+
+---
+
+*Research card I18N-4 (t_847504b5). Sources: `Commands/administration/setup.py`, `core/checks.py`, `core/database.py`, `web/api/main.py`, `web/dashboard/src/pages/SettingsPage.jsx`, `main.py`. No push/deploy, no product code changed.*

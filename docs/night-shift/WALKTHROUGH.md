@@ -3097,3 +3097,363 @@ overall: PASS
 - Panel kanitlari (canli probe): f.help landing -> help:category secimi sayfa embed'i; f.tur -> tur:category:genel -> tur:next ikinci kategori; f.modpanel (kurucu) -> modpanel:warn -> uye secimi -> ReasonModal -> modal_submit -> `modconfirm:warn:confirm` onay embed'i; f.setup (en) -> setup:menu secimi LogSetupView; f.language -> lang_en tiklama paneli yeni dilde render eder. Moderator persona modpanel adimlarinda gercek yetki-denetimine takilir (urun davranisi; panel akisi kurucu/admin ile surer).
 - Sunucu: stdlib ThreadingHTTPServer 127.0.0.1:8799 (EMU_PORT override); POST /api/session, GET state/transcript (markdown), POST act; canli dogrulandi (health + session + f.help en baslik + transcript), sonra kapatildi.
 - Testler: yeni tests/test_ux_emulator.py 10 test (session sekli, help sayfasi, tur akisi, bilinmeyen komut, yetki, ping, modpanel warn uctan uca, id determinizmi, transcript, HTTP sozlesmesi ephemeral port) 10 passed; tam pytest 1648 passed, 7 skipped, 606 subtests (baz 1638 + 10 yeni, yeni fail YOK). Push/deploy YOK.
+
+## EN-DOC-T2 (t_20c0d594): night-shift raporlari md cevirileri (STATE/WALKTHROUGH HARIC)
+- 13:50 Ilk adim: `git merge main` (yerel main 8596405) -> STATE.md tek bolge cakismasi (HEAD 13:3x satiri vs main 18:19..EMU-DM bloklari), isaretciler kaldirilarak iki taraf korunarak cozuldu; merge commit 289ec67. Push yok.
+- Kapsam (`git ls-files 'docs/night-shift/**/*.md' 'docs/night-shift/*.md'` = 67 dosya uzerinden filtrelendi; **globgeni 53'e duser, ust seviye dosyalari icin ikinci kalip gerekli**): ust seviye docs/night-shift/*.md (STATE/WALKTHROUGH haric, 12) + slash-grouping/*.md (7) + i18n-research/*.md (6) + ux-sim/*.md yalniz PERSONAS/RUBRIC/EVALUATION*/SCENARIOS*/LOOP (9) = toplam 34 dosya. HARIC: STATE.md, WALKTHROUGH.md, ux-sim/DASHBOARD-I18N-PLAN.md, ux-sim/SURFACE-{tr,en,de}.md (snapshot uretimi - yuzey metni, ceviri testleri bozar), ux-sim/persona-p*-report*.md (25, kosan persona raporlari), ux-sim/emu/{README,walkthrough}.md, ux-sim/emu-runs/.
+- Kapsam listesi (TR-satirli olcum oncesi): docs/night-shift/WALLET-ROTATE.md, WEB_SESSIONS_DESIGN.md, analysis-2026-12-11.md, bare-except-webapi-2026-12-11.md, bot-deploy-2026-12-11.md, dashboard-audit-2026-12-11.md, deleted-channel-name-2026-12-11.md, discord-ux-2026-12-11.md, mod-panel-ux-2026-12-11.md, rank-panel-ux-2026-12-11.md, slash-ticket-form-2026-12-11.md, ux-d-inventory-2026-12-11.md, i18n-research/{01-mimari,02-prefix-ingilizce,03-ux-dil-secimi,04-admin-sunucu-dili,05-goc-plani,ROADMAP}.md, slash-grouping/{INDEX,ekonomi-giveaway,fun-nsfw-utils,leveling-ses,moderasyon-automod,owner-setup-rol,ticket-form-forum-oneri}.md, ux-sim/{PERSONAS,RUBRIC,LOOP,EVALUATION,EVALUATION-R2,EVALUATION-R3,EVALUATION-R4,EVALUATION-R5,SCENARIOS-25}.md.
+- Ceviri kurallari: kod bloklari/komutlar/yollar/tanimlayicilar/URL'ler/tablo sutunlari/markdown yapisi aynen; alinti icindeki kullanici-yuzeyi metinleri (bot embed vb.) orijinal dilde; ozel isimler (Kumiho, foxy-bot.duckdns.org, kanal/rol ornek adlari) kalir; baslik cevrilirse sayfa-ici anchor'lar guncellenir; dosya adlari degismez.
+
+- 13:5x Ceviri: 34 dosya yerinde Ingilizceye cevrildi (12 ust seviye rapor + 7 slash-grouping + 6 i18n-research + 9 ux-sim PERSONAS/RUBRIC/LOOP/EVALUATION*/SCENARIOS-25). Duzey notu: bazi dosyalarda paragraf devam satirlari tek satirda birlestirildi (mod-panel 135->92, RUBRIC 100->75, PERSONAS 220->210 satir; bos satir/paragraf sayisi korundu, baslik/tablo/fence sayilari scriptle birebir dogrulandi - asagida). Inline-code sapmalari (bilincli kozmetik): cumle parcasi iceren eski backtick span'leri duzyazi olarak cevrildi (02-prefix 2, ekonomi-giveaway 1, fun-nsfw-utils 1 span); analysis'deki eski `("./Events")` yazim hatasi duzeltildi; EVALUATION.md'de 210 adet gereksiz `\"` kacisi temizlendi; PERSONAS basliklarindaki persona adlari Ingilizce (tablolardaki P1 Acemi Uye vb. adlandirmalar ozel isim olarak korundu).
+- Dogrulama scripti (parent, HEAD karsilastirmali): 34/34 dosyada fenced kod bloklari birebir ayni (ticket-form fence'indeki `(mevcut)`->`(current)` cevrilmis halleri geri alindi; 03-ux C2 bolumundeki fence kapanisi `> ``` ` ozgun bicimine geri cekildi), baslik sayilari birebir, tablo satir sayilari ve satir-basi pipe sayilari birebir (EVALUATION-R4 E4-3 satirina eklenmis fazladan sondaki pipe geri alindi - eski satir kesik haliyle korundu). Link kontrolu: kapsamdaki 34 dosyada markdown linki/anchor/href/reference-tanimi toplam 0 (HEAD'de de 0) - goreli link ve sayfa-ici anchor bulunmadigindan cozulecek hedef yok, anchor guncellemesi gerekmiyor.
+- Kalan TR-karakterli [çğıöşüÇĞİÖŞÜ] satir listesi (script ciktisi, gerekcelerle; toplam 315 satir: fence-code = kod blogu icerigi aynen, inline-code = backtick icerigi/tanimlayici/komut adi, quote = alintilanan bot/UI/locale metni orijinal dilde, labels/names/charset override ile elle siniflandi):
+- `docs/night-shift/WALLET-ROTATE.md` (0 satir):
+- `docs/night-shift/WEB_SESSIONS_DESIGN.md` (5 satir):
+  - L33 [fence-code] sid               VARCHAR2(64)  NOT NULL,           -- uuid4 hex (32); JWT'deki sid ile aynı değer
+  - L35 [fence-code] access_token_enc  VARCHAR2(1024) NOT NULL,          -- AES-256-GCM, base64(nonce||ct||tag), sürüm prefix'li
+  - L36 [fence-code] refresh_token_enc VARCHAR2(1024),                    -- aynı biçimde; Discord refresh tokeni
+  - L37 [fence-code] access_expires_at TIMESTAMP     NOT NULL,           -- callback/refresh cevabındaki expires_in'den
+  - L38 [fence-code] expires_at        TIMESTAMP     NOT NULL,           -- refresh JWT exp'i ile aynı (7 gün)
+- `docs/night-shift/analysis-2026-12-11.md` (1 satir):
+  - L43 [inline-code] - **Impact:** Since the block is a single `try`, the error occurs at `CREATE`; `DELETE FROM bot_commands_registry` and the entire 
+- `docs/night-shift/bare-except-webapi-2026-12-11.md` (1 satir):
+  - L28 [quote] "başarıyla silindi"; the row remains in the DB. If desired, returning `{"error": ...}` on error
+- `docs/night-shift/bot-deploy-2026-12-11.md` (5 satir):
+  - L9 [quote] - `f.rankpanel` → "Komut bulunamadı"
+  - L10 [quote] - `f.history` → "Komut bulunamadı"
+  - L81 [quote] | Bot startup log | "Oracle Autonomous DB bağlantı havuzu başarıyla oluşturuldu!" → "Bot hazır: foxy" → "Sunucu sayısı: 2" → "Web 
+  - L84 [quote: backtick-quote bot log line] The bot log has a single ERROR at startup: `[Commands.private_voice] Boş oda temizliği sırasında hata:
+  - L104 [fence-code] git checkout -- Commands/administration/moderation.py   # içerik main'de zaten var
+- `docs/night-shift/dashboard-audit-2026-12-11.md` (5 satir):
+  - L14 [quote] 2. **"Form Yönetimine Git" dead button.** `SettingsPage.jsx:752` goes to `/dashboard/forms`;
+  - L23 [quote] 5. **Stuck on "yükleniyor".** `SettingsPage.jsx:184-186` after `setLoading(true)`:
+  - L41 [quote] `FormManagementPage.jsx:50` fetch error falls into the "Henüz Form Yok" empty state;
+  - L42 [quote] `OverviewPage` on fetch error `stats=null` → endless "Defter açılıyor…".
+  - L72 [quote] purple gradient, blur-20px glass) — the whole DESIGN "Yapılmayacaklar" list.
+- `docs/night-shift/deleted-channel-name-2026-12-11.md` (0 satir):
+- `docs/night-shift/discord-ux-2026-12-11.md` (6 satir):
+  - L52 [quote] - **Status: Remaining work** (together with finding 4). Suggested pattern: in `on_timeout`, edit the message to say "süre doldu, `
+  - L64 [inline-code] - **Status: Remaining work.** Suggestion: add a `**Log Kanalı:** <#...>` line to the embed in the callback and call `edit_original
+  - L91 [quote] - **impact: low** — `LimitModal` on 429 said "isimler en fazla 10 dakikada 2 kez değiştirilebilir" (this is the rename limit; unre
+  - L95 [quote] - **impact: low** — `permissions.py` success messages are public, errors ephemeral (the reverse would be consistent); no range val
+  - L120 [quote] 1. **Opening a ticket:** Press the button on the panel → reason modal → send. Now the "düşünüyor" state is visible as soon as the 
+  - L122 [quote] 3. **Private voice room:** "Odayı Zorla Sil" on the panel → first a brief "düşünüyor" state, then the ephemeral result. "Ses Kalit
+- `docs/night-shift/i18n-research/01-mimari.md` (39 satir):
+  - L30 [quote: Turkish charset listed as data] - Reply texts are hardcoded Turkish string literals everywhere: **~1856 lines** containing Turkish characters (çğıöşü…) in `Comman
+  - L36 [inline-code] | Prefix error handler | `main.py:745` `_handle_command_error` (~10 branches) | All hardcoded TR: `"❌ Komut bulunamadı!"`, `f"❌ Ek
+  - L37 [inline-code] | Slash error handler | `main.py:826` `on_app_command_error` | `"❌ Bu komutu kullanmak için yetkiniz yok."`, general error message
+  - L38 [inline-code] | Permission-denial texts | `core/checks.py` (`CommandDisabled`, `CommandNotAllowed`) | `raise …("Bu komut bu sunucuda tamamen dev
+  - L40 [inline-code] | Usage embed | `core/embed.py:186` `usage_embed` | `"ℹ️ Kullanım"`, `"Komut şu şekilde kullanılır:"` hardcoded TR; `fields=[("Kom
+  - L48 [inline-code] - `main.py:489` bot: `command_prefix="f."`, hybrid commands are widespread (`Commands/economy.py` etc. `@commands.hybrid_command(n
+  - L102 [fence-code] # core/i18n.py (sözleşme taslağı — bu kartta kod yazılmadı)
+  - L103 [fence-code] SUPPORTED_LOCALES = ("en", "tr")          # MVP; yeni dil = yeni json dosyası
+  - L104 [fence-code] DEFAULT_LOCALE = "en"                      # zincirin son halkası
+  - L112 [fence-code] Anahtar çözümleme sırası: (locale) -> 'en' -> key'in kendisi.
+  - L113 [fence-code] Parametre: "{user} {count} puan kazandı" + params={"user":…, "count":…}
+  - L114 [fence-code] Eksik parametre KeyError fırlatmaz; placeholder olduğu gibi kalır + tek seferlik log.
+  - L115 [fence-code] Eksik anahtar: EN'e düşer; EN'de de yoksa key döner + tek seferlik warning.
+  - L119 [fence-code] """key + dilin çoğul eki (tr: tek form; en: _one/_other) — §4.4."""
+  - L121 [fence-code] def has_key(key: str, locale: str) -> bool: ...        # test ve coverage aracı
+  - L122 [fence-code] def reload_locales() -> None: ...                       # dev'de sıcak yenileme (env bayrağı)
+  - L128 [fence-code] # cog içinde — locale, çözüm zincirinden (§6) bir kez hesaplanıp taşınır
+  - L130 [fence-code] interaction=ctx.interaction)   # store katmanı (§5.4)
+  - L143 [fence-code] "command_not_found": "❌ Komut bulunamadı!",
+  - L144 [fence-code] "missing_argument": "❌ Eksik argüman: `{param}`",
+  - L145 [fence-code] "missing_permissions": "❌ Bu komutu kullanabilmek için şu yetkilere sahip olmalısınız: **{perms}**"
+  - L147 [fence-code] "embed": { "usage_title": "ℹ️ Kullanım", "usage_body": "Komut şu şekilde kullanılır:" },
+  - L148 [fence-code] "mod": { "ban": { "done": { "title": "✅ Kullanıcı Banlandı", "body": "{user} sunucudan banlandı." } } },
+  - L149 [fence-code] "economy": { "daily": { "reward": "{amount} coin günlük ödülünü aldın!" } }
+  - L182 [fence-code] { "level": { "xp_gain": "{amount} XP kazandın!" } }              // tr: tek form
+  - L198 [fence-code] locale         VARCHAR2(10)  NOT NULL,        -- 'tr' | 'en' (normalize edilmiş)
+  - L224 [fence-code] default_locale VARCHAR2(10) DEFAULT 'en',     -- NULL = ayarlanmamış (zincir EN'e düşer)
+  - L237 [fence-code] # core/database.py veya core/i18n_store.py içinde
+  - L239 [fence-code] async def set_user_locale(user_id, locale, source) -> None    # MERGE (INSERT OR REPLACE çevirisi kullanılır)
+  - L256 [fence-code] GUILD_TTL = 1800      # 30 dk (admin nadiren değiştirir)
+  - L269 [fence-code] 1. user_preferences.locale          (explicit ise her zaman; auto ise kayıtlı değer)
+  - L271 [fence-code] 2. guild_preferences.default_locale (guild varsa; DM'de atlanır)
+  - L273 [fence-code] 3. interaction.locale               (SADECE slash'ta; ve çözüm yerine KAYIT tetikleyicisi — K6)
+  - L301 [fence-code] f.language                /language                 → mevcut dilinizi gösterir (ephemeral)
+  - L302 [fence-code] f.language tr             /language lang:tr         → tercihi kaydeder, onayı yeni dilde verir
+  - L306 [quote] - Hybrid command (`@commands.hybrid_command(name="language", …)`) — the command name stays EN (capital rule). The parameter is `en
+  - L308 [quote] - Parameterless call: also shows the source of the preference ("Türkçe (seçiminiz)" / "Türkçe (Discord istemci dilinizden alındı)"
+  - L326 [fence-code] # name bağlamında: komut adları EN kalır -> string.message'ı aynen dön
+  - L327 [fence-code] # description/parameter bağlamında: locales/{locale}.json'dan anahtar -> metin
+- `docs/night-shift/i18n-research/02-prefix-ingilizce.md` (6 satir):
+  - L31 [inline-code] Turkish classification was done manually with a dictionary (the `ğüşöçıİ` character alone is not enough: false positives such as `
+  - L70 [inline-code] `command-disable/enable` preserves the hyphenated structure and alphabetical neighbourhood of the `komut-kapat/aç` pair.
+  - L102 [names: TR command names (identifiers)] | yetki/panel-yetki/komut-kapat-aç | none (`permissions.py` is entirely slash) | TR names | slash-only |
+  - L106 [names: TR command name (identifier)] | suggest gönder | `f.suggest gonder` | `/suggest gonder` | full, subcommand name TR |
+  - L194 [quote] a one-time ephemeral hint: "Bu komutun yeni adı: `f.room-setup`" (1 per session).
+  - L215 [inline-code] (`yetki`, `form oluştur`, `oda kurulum`). The causal harm concentrates here; mitigation: prefix
+- `docs/night-shift/i18n-research/03-ux-dil-secimi.md` (48 satir):
+  - L24 [quote] (`docs/slash-migration/SUPERVISOR.md` P2-8: "Yerelleştirme (locale) yok").
+  - L48 [fence-code] çözümlenen dil =
+  - L49 [fence-code] 1. kullanıcı tercihi (kayıtlı, source='user' — /language veya turdan)
+  - L50 [fence-code] 2. sunucu varsayılan dili (kayıtlı, guild ayarı)
+  - L51 [fence-code] 3. slash ise interaction.locale (desteklenen dile eşlenirse)
+  - L52 [fence-code] 4. prefix ise geçici: en (locale prefix'te mevcut değildir)
+  - L53 [fence-code] 5. İngilizce (varsayılan)
+  - L74 [fence-code] > 💬 Bu sunucuda bot İngilizce konuşuyor. Türkçe mi konuşalım?
+  - L75 [fence-code] > [ Türkçe kullan ]  [ Hayır, böyle kalsın ]
+  - L78 [inline-code] > - `[Türkçe kullan]` → preference `tr`, source=`locale-prompt` is saved;
+  - L79 [quote] >   the ephemeral message is updated to "Tamam, bundan sonra Türkçe konuşacağım."
+  - L81 [inline-code] > - `[Hayır, böyle kalsın]` → `locale_prompt_dismissed` is marked; never
+  - L98 [inline-code] | Conflict with the server default | If the server admin chose Turkish as default and the user's client is English, showing an Eng
+  - L140 [fence-code] > 👋 Kumiho'ya hoş geldin! Önce dilini seç / Pick your language:
+  - L142 [fence-code] > [ 🇹🇷 Türkçe ]   [ 🇬🇧 English ]
+  - L144 [fence-code] > (İstersen geçebilirsin — dili sonra /language ile değiştirebilirsin.
+  - L149 [quote] >   "Harika! Şimdi sana komutları gezdireyim…"
+  - L150 [inline-code] > - `[Geç / Skip]` → the tour continues in the default (resolved) language; no record
+  - L154 [quote] >   "Dili değiştir: [Türkçe] [English]" line can be added at the end of the tour — not a mandatory step.
+  - L160 [inline-code] - Because button labels are endonyms (`Türkçe`, `English`) they **need no translation in any language** — everyone recognises thei
+  - L169 [inline-code] | Feeling of a mandatory step | A blocking language question at the start of the tour lengthens a short tour. | The `[Geç]` button
+  - L196 [fence-code] > Şu an: Türkçe (tercihin) · Sunucu varsayılanı: İngilizce
+  - L198 [fence-code] > [ 🇹🇷 Türkçe ✅ ]  [ 🇬🇧 English ]  [ Sıfırla / Reset ]
+  - L202 [inline-code] > - `[Sıfırla / Reset]` deletes the user preference; resolution falls back to the server
+  - L204 [quote] >   "Tercihin silindi; artık bu sunucunun varsayılanı geçerli."
+  - L214 [quote] can be made with a Turkish placeholder ("Dil seç…"); this is noted in the design now.
+  - L225 [fence-code] > **Senaryo C2 — admin `/language` çağırır, "sunucu varsayılanı" satırına tıklar**
+  - L227 [fence-code] > [Bu sunucunun varsayılanı: 🇬🇧 English]  [değiştir]
+  - L234 [quote] Türkçe görecek. Emin misin?" `[Evet, Türkçe yap]` `[Vazgeç]`
+  - L244 [inline-code] | `/language` is unknown | Unknownness is solved not from error messages but from the §1 and §2 contact points. Additionally, a `/
+  - L267 [quote] `Türkçe` button still says "Türkçe").
+  - L278 [quote] >    ✅ Dil İngilizce olarak ayarlandı. Değiştirmek için /language yaz.
+  - L282 [inline-code] >    `[↩️ Önceki dile dön / Switch back]` — valid for 120 s.
+  - L284 [inline-code] >    `— dili değiştirmek için /language` hint (not a permanent footer,
+  - L293 [quote] — this is the shortest way out of a wrong selection. The original text: "tercihi sil, sunucudakine dön"
+  - L296 [inline-code] `[Geç]` and the bilingual confirmation provide the same protection.
+  - L307 [inline-code] | Someone else changes the language on a shared account | The preference is bound to the user account; the victim returns to the o
+  - L321 [quote] When the user types `/` then `ba`, they see the `/balance` + "Bakiyeni gösterir"
+  - L335 [quote] | What's my balance? | `f.balance` · `/balance` | "`balance` — Bakiyeni ve sıralamanı gösterir" |
+  - L336 [quote] | Get the daily reward | `f.daily` · `/daily` | "`daily` — Her gün ücretsiz para al" |
+  - L337 [quote] | What's my rank? | `f.rank` · `/rank` | "`rank` — Seviye ve XP kartın" |
+  - L338 [quote] | Who are the best? | `f.leaderboard` · `/leaderboard` | "`leaderboard` — Sunucu sıralaması" |
+  - L339 [quote] | Is the bot working? | `f.ping` · `/ping` | "`ping` — Botun yanıt hızını ölçer" |
+  - L340 [quote] | Change my language | `f.language` · `/language` | "`language` — Botun dilini seç" |
+  - L355 [quote] - **Tour examples go paired:** in the tour every command is introduced with a "Türkçe gloss + İngilizce ad" pair
+  - L357 [quote] bakiyeni görürsün."
+  - L361 [quote] "`f.balance` mı demek istediniz?" — this message is also in the user's language.
+  - L370 [quote] | Mixed TR/EN history (`/komut-kapat` era) | While migration cards convert names to English, help texts are updated at the same ti
+- `docs/night-shift/i18n-research/04-admin-sunucu-dili.md` (8 satir):
+  - L23 [quote] | Reset behavior | The "Fabrika Ayarları" row **deletes**: `DELETE FROM log_settings` + `db_log_settings` | `Commands/administrati
+  - L38 [quote] - Two-option `Select`: 🇬🇧 English / 🇹🇷 Türkçe; underneath an "Aktif dil: …" row (the `**Aktif Kanal:**` pattern in the existing `L
+  - L39 [quote] - Callback: `defer` → `INSERT OR IGNORE INTO guild_settings` → `UPDATE language` → confirmation embed **in the new language** (the
+  - L126 [quote] - Minus / caution: in practice this means "server language" is in play only in prefix commands and for members who have never used
+  - L164 [quote] > 🌐 **Dil seçimi geldi / Language selection is here**
+  - L165 [quote] > Bot artık **[Sunucu dili]** ile konuşacak; komut adları aynı kaldı, `/language` ile kendi dilinizi ayrıca seçebilirsiniz.
+  - L178 [quote] One-line note proposal for the language confirmation embed in the panel: *"Mevcut kanallar ve kaydedilmiş metinler olduğu gibi kal
+  - L199 [quote] - Log "Fabrika Ayarları" does **not** delete the language (separate table = natural immunity). This is a feature: even if the admi
+- `docs/night-shift/i18n-research/05-goc-plani.md` (4 satir):
+  - L20 [quote: charset definition (ğüşöçıİ)] | `trD` | **Distinct** strings containing Turkish characters (ğüşöçıİ) | Existing Turkish text load |
+  - L42 [inline-code] | `Commands/administration/db_settings.py` | 322 | 215 | 68 | 62 | 71 | 2 | 0 | Short status texts such as the "`🟢 Açık`/`🔴 Kapalı
+  - L46 [inline-code] | `Commands/automod.py` | 437 | 198 | 42 | 47 | 67 | 4 | 0 | `Choice(name="Aç"/"Kapat")`. |
+  - L78 [inline-code] - Cog category names (`category = "Eğlence ve Araçlar"` etc.) appear in the help panel → they must be catalog keys; `main.py:687` 
+- `docs/night-shift/i18n-research/ROADMAP.md` (1 satir):
+  - L25 [quote] 1. **On first slash contact:** a one-click ephemeral suggestion after the reply for a user with no preference ("Discord dilin Türk
+- `docs/night-shift/mod-panel-ux-2026-12-11.md` (7 satir):
+  - L45 [labels: Onayla/Vazgec button labels] - **`ModConfirmView`** (new) — single confirmation view: ✅ Onayla / ❌ Vazgeç, `timeout=120`. It cannot be used by anyone other tha
+  - L46 [quote] - **`PurgeModal`** — `defer()` is the first line; the count is validated with `parse_purge_amount` (1–500); it no longer deletes d
+  - L72 [labels: Vazgec button label] 4. The confirmation button runs purge exactly once; Vazgeç never runs it.
+  - L84 [quote] 2. Clicks the **Purge** button → the bot checks permission and opens a modal: *"Silinecek Mesaj Sayısı"*.
+  - L85 [quote] 3. The admin types `50` and submits → the bot re-checks permission and shows **confirmation**: *"Bu kanaldan 50 mesaj toplu siline
+  - L86 [labels: Onayla/Vazgec button labels] 4. Onayla → deletion is performed via the same path as `f.purge 50`, and the result and mod log are written as usual. Vazgeç → not
+  - L92 [inline-code] No push, deploy, SSH, `.env` or DB schema changes were made. Text commands (`f.kick @üye sebep` etc.) continue to work backward co
+- `docs/night-shift/rank-panel-ux-2026-12-11.md` (11 satir):
+  - L11 [inline-code] | `rank[@üye]` | 461 | `kumiho_check("public")`, 5s cd | Pillow rank card; embed fallback if absent (490-498) |
+  - L20 [inline-code] | `level add @üye <miktar>` | 888 | `administrator` | Manual XP addition (with level overflow) |
+  - L21 [inline-code] | `level remove @üye <miktar>` | 913 | `administrator` | Manual XP removal (lowers level when negative, 0 floor) |
+  - L49 [labels: Rank Kartim button label] 1. 🎖️ **Rank Kartım** — the same card render as the `rank` command (shared `_render_rank_card`), ephemeral.
+  - L52 [labels: Renk Degistir button label] 4. 🎨 **Renk Değiştir** — modal (hex text-input) → `global_profiles.color_hex` (existing SQL).
+  - L53 [labels: Arkaplan Yukle button label] 5. 🖼️ **Arkaplan Yükle** — exactly the existing `rank_bg` token flow, link in an ephemeral message.
+  - L54 [labels: Rol Odulu Ekle button label] 6. 🎁 **Rol Ödülü Ekle** *(admin)* — modal: level + role (mention/ID/name); after the confirmation button, `INSERT OR REPLACE level
+  - L55 [labels: XP Ekle/XP Cikar button labels] 7. ⚡ **XP Ekle** / ➖ **XP Çıkar** *(admin)* — modal: user (mention/ID) + amount; after confirmation, the existing `add/remove` ari
+  - L65 [quote] - "Rank Kartım": ephemeral rank-card PNG (XP embed if Pillow is absent).
+  - L67 [quote] - "Renk Değiştir": modal → HEX is asked, invalid → error, valid → applied immediately. "Arkaplan Yükle": the same 15-minute single
+  - L68 [quote] - (Admin) "Rol Ödülü Ekle": modal (level + role) → confirmation embed → if ✅ is written the reward is saved and the cache refreshe
+- `docs/night-shift/slash-grouping/INDEX.md` (0 satir):
+- `docs/night-shift/slash-grouping/ekonomi-giveaway.md` (1 satir):
+  - L11 [quote] record: "Global slash sync tamamlandı: 100 komut", "Guild slash sync …
+- `docs/night-shift/slash-grouping/fun-nsfw-utils.md` (1 satir):
+  - L110 [quote] | `howgay, howaustic, iq, love` | MEDIUM | "Ölçer" family; all are joke measurements with a `uye` parameter (a second member in lo
+- `docs/night-shift/slash-grouping/leveling-ses.md` (18 satir):
+  - L29 [inline-code] | 1 | `/rank [üye]` | `rank` | hybrid_command | `public` | 1/5s user | 751 |
+  - L68 [labels: panel button labels] - Owner panel — **9 actions**: Kilitle, Gizle, İsim Değiştir (modal),
+  - L69 [labels: panel button labels] Kişi Limiti (modal), Ses Kalitesi, Üye Çıkar (select), Odayı Devret
+  - L71 [quote] - Admin panel — **2 actions**: "Oda Durumunu Çek" (button in the master embed
+  - L72 [quote] -> status embed) and "Odayı Zorla Sil" there.
+  - L74 [labels: Kaydet/Hizli Kurulum/Sifirla button labels] panel (hub/category selects + Kaydet/Hızlı Kurulum/Sıfırla).
+  - L126 [fence-code] ÖNCE (6 üst slot)                SONRA (4 üst slot)
+  - L129 [fence-code] /rankpanel          ── KALDIR   (panel 0 slotla /level çıplak üye akışına bağlanır, §4.2)
+  - L130 [fence-code] /level (grup)       ───────►    /level (grup)               (15 yaprak aynen, §3.3 düzeltmesiyle indeksi kısalır)
+  - L134 [fence-code] /oda-kurulum         ───────►    /oda-kurulum                (NADIR, aynen: tek giriş paneli)
+  - L135 [fence-code] carpanpanel (prefix)── KALDIR   (prefix yolu; multiplier_remove altında kalır)
+  - L162 [labels: Rank Kartim button label (table)] | 🎖️ Rank Kartım | `/rank` | FREQUENT |
+  - L165 [labels: Renk Degistir button label (table)] | 🎨 Renk Değiştir | `/level rank_color` | MEDIUM |
+  - L166 [labels: Arkaplan Yukle button label (table)] | 🖼️ Arkaplan Yükle | `/level rank_bg` | RARE |
+  - L167 [labels: Rol Odulu Ekle button label (table)] | 🎁 Rol Ödülü Ekle (admin) | `/level reward_add` | RARE setting |
+  - L168 [labels: XP Ekle/XP Cikar button labels (table)] | ⚡ XP Ekle / ➖ XP Çıkar (admin) | `/level add` / `/level remove` | MEDIUM |
+  - L191 [inline-code] The member enters the command, fills the `üye` parameter (empty = self), and the card is printed.
+  - L217 [labels: Kaydet/Hizli/Sifirla button labels] idempotent; the panel's Kaydet/Hızlı/Sıfırla flow is good for bulk setup but
+- `docs/night-shift/slash-grouping/moderasyon-automod.md` (5 satir):
+  - L69 [labels: Ac/Kapat choice labels] | `automod antilink` | 295 | leaf | `action` Aç/Kapat choice |
+  - L70 [labels: Ac/Kapat choice labels] | `automod antispam` | 308 | leaf | `action` Aç/Kapat choice |
+  - L71 [labels: Ac/Kapat choice labels] | `automod antiprofanity` | 321 | leaf | `action` Aç/Kapat choice |
+  - L72 [labels: Ac/Kapat choice labels] | `automod antizalgo` | 334 | leaf | `action` Aç/Kapat choice |
+  - L77 [quote] So the "automod aç/kapa en az 5" in the card text: **4 toggle leaves + whitelist add/remove = 6 leaves**,
+- `docs/night-shift/slash-grouping/owner-setup-rol.md` (5 satir):
+  - L52 [quote] "Bu modül (app) henüz yüklenmedi!" (the `else` branch). The Application setup panel is currently inaccessible.
+  - L67 [quote] the level/form/forum/giveaway "Detaylı Ayarlar" options directly redirect to the "Web Dashboard" embed
+  - L111 [fence-code] /sync   (olduğu gibi üst düzey kalır — bkz. §4)
+  - L116 [fence-code] /help   (REVİZE: mevcut MyHelp paneline bağlı slash; f.help prefix kalır)        ← help (+1 slot)
+  - L117 [fence-code] /tur    (mevcut HelpTourView paneline bağlı slash; f.tur prefix kalır)           ← tur (+1 slot)
+- `docs/night-shift/slash-grouping/ticket-form-forum-oneri.md` (7 satir):
+  - L47 [inline-code] | 3 | `/ticket add` | `f.ticket add <@üye>` | owner + in-handler owner/team check | none | `member` (native member picker) |
+  - L48 [inline-code] | 4 | `/ticket remove` | `f.ticket remove <@üye>` | owner + in-handler owner/team check | none | `member` |
+  - L55 [inline-code] | 11 | `/forum mesaj` | `f.forum mesaj <#forum> "başlık" <içerik>` | owner | none | `forum` picker + `baslik` + `icerik` |
+  - L134 [fence-code] /form olustur      ← /form_olustur taşındı
+  - L135 [fence-code] /form sil          ← /form_sil taşındı
+  - L136 [fence-code] /form mesaj        ← /form_mesaji_gonder taşındı (isim kısaltması)
+  - L191 [quote] | `/ticket` | Parameterless `/ticket` opens the `TicketSetupView` panel (category/log/role selects + quick setup + send-panel butt
+- `docs/night-shift/slash-ticket-form-2026-12-11.md` (1 satir):
+  - L46 [inline-code] are opened in the form `001-kullanıcı`, the command never worked.
+- `docs/night-shift/ux-d-inventory-2026-12-11.md` (1 satir):
+  - L47 [inline-code] - Missing `ticket add/remove <üye>` → **Add/Remove buttons on TicketCloseView → UserSelect → confirmation**.
+- `docs/night-shift/ux-sim/EVALUATION-R2.md` (29 satir):
+  - L24 [quote] - `cmd.*.help` keys: TR=EN=DE parity complete at **143 each**. Despite this, the "**Açıklama yok.**" line
+  - L28 [quote] - Result fixtures: "**Örnek sonuç (statik fixture)**" on **372** lines in SURFACE-tr;
+  - L29 [quote] the generic moderation template ("`{cmd}` işlemi uygulandı ve #mod-log kanalına
+  - L47 [quote] | F4 Missing `cmd.*.help` coverage | **PARTIALLY** | level/rank/form/set/reward_add/oneripanel etc. added (`cmd.level.help`, `cmd.
+  - L53 [quote] | F10 Category map + tour fixes | **PARTIALLY** | Tour fixes FIXED: Next/Finish Tour buttons `core/onboarding.py:440-455`, closing
+  - L65 [quote] | E2-1 | P2-2, P4-5: `log mod` etc. "Açıklama yok./No description."; also `log warn` shows the wrong summary | **A** | **2** | 78 
+  - L66 [quote] | E2-2 | P2-2: which type holds member join/leave is unlabelled | **A** | **2** | Among the log types (`settings.py:43-53`) and sw
+  - L67 [quote] | E2-3 | P4-3: "Destek ve İletişim" stayed TR in EN help | **A** | 3 | F10 gap: `_HELP_CATEGORY_KEYS` (`main.py:76-87`) 10 entries
+  - L69 [quote] | E2-5 | P3-6, P5-4, P5-6, P1-5, P3-2/5/7: duration-language duality + square-bracket mandate ambiguity | **A** (duration language
+  - L70 [quote] | E2-6 | P5-1/5/6/7, P1-3/5/7, P3-2/7, P2-2/7: result fixtures show the wrong command's example | **C** | — (harness) | `fixtures.
+  - L71 [quote] | E2-7 | P2-2/7, P4-5: "`yetki liste` işlemi uygulandı ve #mod-log'a kaydedildi" confirmation pattern | **C** | — (harness) | The 
+  - L73 [quote] | E2-9 | P1-3 (bank), P1-7 (product list), P3-2 ("kayıt yok"), P1-1 (tour closing), P2-1/P4-2 (setup closing), P5-5 (list output/w
+  - L74 [quote] | E2-10 | P4-2V: the body says "**Send Ticket Menu**", the button says "**Send Support Panel**" | **A** | 3 | Body `ticket.setup_d
+  - L75 [quote] | E2-11 | P3 remaining-7: special-role error without hint/old text | **A** | 3 | The main permission path is fixed (`_perm_labels`
+  - L77 [quote] | E2-13 | P4-7V clean but general pattern: `[member]`/`[uye]`/`[kullanici]`/`[user]` confusion; TR `[@üye]` remnant | **A** (remna
+  - L78 [inline-code] | E2-14 | P1-4: "kalan XP" is not written on screen | **A** | 3 | The Rank fallback embed prints only `{xp} / {needed} XP` (`level
+  - L79 [quote] | E2-15 | P5-2/V2: no Quick-Setup explanation when arriving via setup | **A** (+C) | 3 | The direct `/oda-kurulum` panel explains 
+  - L81 [quote] | E2-17 | P2-4 minor: the hint gives only the `{member}` example | **B** | 3 | The hint pattern says: "süslü parantezle kullanabil
+  - L82 [quote] | E2-18 | P5-3: `form_id` format / `form_turu` values absent on the surface | **C** (B dimension) | — | Both exist on the real sla
+  - L86 [quote] - **"Açıklama yok." coverage:** 39 unique paths (8 log top + 8 db top + 23 second-level
+  - L91 [quote] - **Category "Destek ve İletişim":** the F10 map entry was genuinely not processed
+  - L130 [quote] - Work: 8 `cmd.log-*.help` + 8 `cmd.db-*.help` top keys; keys in the `cmd.log-{grup}-{name}.help` pattern for 23 second-level togg
+  - L131 [quote] - Card size: 1 card. Acceptance: "Açıklama yok." = 0 in SURFACE; the `log warn` line describes the log warn switch.
+  - L135 [quote] - Work: on the Invite category description "Üyelerin davetle katılımı buraya yazılır"; on the Role category "Ayrılan üyenin rol dö
+  - L140 [inline-code] - Work: `"Destek ve İletişim": "help.category_destek"` + the key in 3 languages. Optional: a category↔map parity test.
+  - L155 [quote] - Work: one sentence in the timeout help text "Panel: `1d2h30m` bileşik · Komut: yalnız dakika"; a syntax legend line ("<> zorunlu
+  - L170 [quote] If a template stays, its text should be neutral ("{cmd} çalıştırıldı; sonuç gösterildi" —
+  - L182 [quote] `<form_turu>` choice names) and a "(boş → panel/kullanım)" note should be attachable
+  - L194 [quote] (after the merge, `SURFACE-tr.md`: "Açıklama yok." 78, fixtures 372).
+- `docs/night-shift/ux-sim/EVALUATION-R3.md` (24 satir):
+  - L29 [quote] - In SURFACE-tr/en, "Açıklama yok."/"No description." = **0** (F1-R2 confirmation).
+  - L30 [quote] - The "işlemi uygulandı ve #mod-log kanalına kaydedildi" template = **0** (E2-7 gone);
+  - L31 [quote] instead the neutral "`{cmd}` çalıştırıldı; sonuç gösterildi" = 82 (tr) / 83 (en).
+  - L32 [quote] - "Örnek sonuç (statik fixture)" = **151** lines (full-name matched).
+  - L48 [quote] | F1-R2 log/db descriptions | **FIXED** | `cmd.log-*.help` + `cmd.db-*.help` exist in all three languages (e.g. `cmd.log-mod-chann
+  - L49 [quote] | F2-R2 entrance/exit log label | **PARTIAL** | The role side is complete: `setup.log.opt_role_desc` = "Kullanıcı rol alma/verme l
+  - L50 [quote] | F3-R2 category map | **FIXED** | `main.py:85` `"Destek ve İletişim": "help.category_destek"`; key `tr.json:576` / en / de. In th
+  - L52 [quote] | F5-R2 small bundle | **FIXED** (product; fixture staleness E3-12) | (a) The ticket body button name was pulled to the current la
+  - L53 [quote] | F6-R2 duration language + syntax legend | **FIXED** (with one excess → E3-9) | `cmd.timeout.help` = "…Panel: `1d2h30m` bileşik ·
+  - L65 [quote] | Are panel interiors rendered? | **Yes, all four** | Warn form: `warn` added to `_modpanel_subviews` + `ReasonModal("warn")` (`sn
+  - L75 [quote] | E3-2 | P4-5 residual note: the `rage set` page prints log-channel text, the slash usage is member points | **A** | **2** | There
+  - L76 [quote] | E3-3 | P5-4: no hierarchy warning for a role the bot cannot grant | **A** | **2** | Verified: `top_role` check in `leveling.py` 
+  - L78 [quote] | E3-5 | P1-NV1/NV2 + P5-V2: `hedef_roller` and `market buy esya` ID format given without an example | **A** | 3 | The product exp
+  - L79 [quote] | E3-6 | P2-2: joining without an invite is still unlabeled | **A** | 3 | F2-R2 residual (§1): the invite label only says "davetle
+  - L81 [quote] | E3-8 | P3-1 remaining-3: mixed label language in the warn flow ("Warn - alex", "`warn` işlemi") | **A** | 3 | On the product sid
+  - L82 [quote] | E3-9 | P1-5(b): the legend says "boş bırakınca panel açılır"; `/pay [kullanici] [miktar]` errors when empty; P3 remaining-4, sam
+  - L86 [quote] | E3-13 | P5-1/P5-2: `giveawaypanel`/`room-setup` detail pages are generic fixtures; P3-2/P3-7 alias pages have different fixtures
+  - L87 [quote] | E3-14 | P3 remaining-6: the "Geri Al" screen is absent from the inner flows | **C** | 3 | It exists in code: `ModUndoView` (`mod
+  - L89 [quote] | E3-16 | P2-V1: the ping "ölçülemiyor" text is absent in v3 | **C** | 3 | The product text did not change: `utils.latency_unmeasu
+  - L91 [quote] | E3-18 | P1-V1: daily "Yarın tekrar gelin!" vs the 37-second cooldown contradiction | **B/C** | 3 | Both are separate real texts 
+  - L111 [quote] - **Ping "ölçülemiyor":** The product text is in place (`tr.json:2858`); harness's v3
+  - L142 [names: persona name P1 Acemi Uye] | P1 Acemi Üye | 8/14 | 9/14 | **12/14** | Repeat: P1-1/3/7 Completed; the remaining partial = E3-12 (C) + E3-9 (A3) |
+  - L144 [names: persona name P3 Moderator] | P3 Moderatör | 8/14 | 9/14 | **13/14** | Repeat set 4/10→5/10→9/10; the only partial P3-7 = E3-11 (B) |
+  - L146 [names: persona name P5 Etkinlik Yoneticisi] | P5 Etkinlik Yöneticisi | 6/14 (%43) | 6/14 (%43) | **13/14 (%93)** | The only partial P5-3 = E3-12 (C) + E3-5 (A3) |
+- `docs/night-shift/ux-sim/EVALUATION-R4.md` (7 satir):
+  - L36 [quote] "Belirtilen metin kanalını kalıcı olarak siler" (= bare `cmd.sil.help`).
+  - L50 [quote] | F2-R3 bare-fallback | **PARTIAL** | Examples fixed: `cmd.rage-set.help` = "Bir üyenin rage puanını belirtilen değere ayarlar." (
+  - L51 [quote] | F3-R3 role hierarchy | **FIXED** (product; surface C) | The audit helper `_role_above_bot` (`Commands/leveling.py:116-129`). Bot
+  - L52 [quote] | F4-R3 small bundle | **FIXED** | (a) `hedef_roller` example: `forms.create.param_hedef_roller` = "…rol ID'leri (virgülle ayrılmı
+  - L66 [quote] | E4-1 | P5 remaining-2: `form sil` page says "metin kanalını kalıcı olarak siler" | **A sev-2.** Root cause is the same bare-fall
+  - L67 [inline-code] | E4-2 | P4-7R: `level reward_add` parameter descriptions in Turkish on the EN surface | **A sev-2.** Root cause: `@app_commands.d
+  - L73 [quote] | E4-3 | P5 remaining-3/6: `f.form_create` shortcut page generic+EN; `form mesaj` summary EN | **A sev-3.** Two separate gaps: (a)
+- `docs/night-shift/ux-sim/EVALUATION-R5.md` (19 satir):
+  - L42 [inline-code] page; hierarchy error branch 1; `Rol Ödülü Kaldırıldı` 1; `Form Silindi`
+  - L43 [quote] 2; product daily text ("Bir sonraki ödül için yarın") **0** (fixture old — E5-C1).
+  - L44 [inline-code] - SURFACE-en: leveling TR describe leak (`Ödülün verileceği seviye`) 0;
+  - L58 [quote] | F1-R4 form keys + bare hardening | **FIXED** | Keys exist in all three languages: `cmd.form-sil.help` (TR "Bir formu ve soruları
+  - L60 [quote] | F3-R4 text bundle | **FIXED** (product) / **PARTIAL** (surface) | (a) `setup.log.opt_role_desc` TR = "…Bir üye sunucudan ayrıldı
+  - L61 [quote] | F4-R4 status line | **FIXED** | `core/onboarding.py:343-344`: if the delay cannot be measured, the status also prints `tour.demo
+  - L63 [quote] | Harness v5 | **FIXED** (scope) | (1) Error-branch render: the hierarchy embed is produced with real product helpers (`snapshot.p
+  - L89 [quote] | E5-A1 | P2-7 variation (new): `f.log mod channel <state>` page has no accepted values | **A sev-3** | The help page only prints 
+  - L90 [quote] | E5-A2 | P2-4 variation (new): in Welcome, the "💾 Kaydet [disabled]" activation condition is not written | **A sev-3** | Product 
+  - L100 [quote] | E5-B3 | P3 note: no history/record button in the panel (3 rounds) | `ModPanelView` buttons: Kick/Ban/Softban/Mute/Unban/Purge/Nu
+  - L101 [quote] | E5-B4 | P2-1 / P4-2: no global "setup complete" closure | Product design prints per-system closure ("✅ Hızlı/Özel kurulum tamaml
+  - L102 [quote] | E5-B5 | P2-5: "sorumlu yap" not in one shot | F3-R4 separated the two paths in the text (`cmd.panel-ekle.help`/`cmd.rol-ekle.hel
+  - L103 [quote] | E5-B6 | P3-1 variation: no Undo in warn | The warn confirmation now tells the truth: panel `irreversible=(action != "ban")` (`mo
+  - L104 [quote] | E5-B7 | P5-B4 / P3-3 note: no upfront hierarchy warning on the `reward_add` page | The page only describes the fields (`leveling
+  - L105 [quote] | E5-B8 | P2-6 variation: no guidance in the offline state | The status line was fixed (F4-R4); the tour embed only prints delay +
+  - L112 [quote] | E5-C1 | P1 V-1 / NV-R4-1: daily "Yarın tekrar gelin!" ↔ "37 saniye" contradiction | Both sides are fixtures: (a) the success fix
+  - L113 [inline-code] | E5-C2 | P1 V-2/NV-R5-1, P3-3: example card/balance always alex, role always <@&4003> | The fixture server is fixed to a single m
+  - L116 [quote] | E5-C5 | P5-B5, P4-2 remainder: no closure line in the `room-setup` detail + EN/DE hub literal TR | The detail fixture summarizes
+  - L117 [quote] | E5-C6 | P1 NV-R5-2: `pazar`/econpanel in-panel product-list screen absent | The snapshot only renders the panel entrance (`snaps
+- `docs/night-shift/ux-sim/EVALUATION.md` (35 satir):
+  - L16 [inline-code] **M1 — `cmd.<çıplak-isim>.help` flat namespace + coverage gap.** The help summary `_cmd_help_summary` (`main.py:98-105`) looks up 
+  - L18 [quote] **M2 — Bare-name collisions (parentless key).** Multiple nodes under the same bare name (64 names; `add`×9, `remove`×9, `create`×7
+  - L24 [inline-code] **M5 — Category map incomplete.** `_HELP_CATEGORY_KEYS` (`main.py:76-87`) maps 10 categories; the cog categories are 9, and only *
+  - L32 [quote] | E1 | P1-6, P2-1, P3-1, P4-3: help opening EN on a TR server | **A** | 2 | `locales/tr.json` `help.title/welcome_body/category_op
+  - L37 [quote] | E5 | P4-1, P4-2: language panel + setup language row bilingual in every language | **A** | 2 | Fixed literals: `language.py:271`
+  - L39 [quote] | E7a | P2-1, P4-2: setup sub-views and closing missing | **C** (sub-views) + **A** (no status/closing in the main menu) | 3 (A pa
+  - L41 [quote] | E9 | P2-2, P2-7, P4-5: "kaydedildi" confirmation not visible | **C** | — | Confirmation exists in code: `settings.py:88` `logsys
+  - L42 [quote] | E10 | P2-3, P3-1, P4-6: **no Warn button** in the modpanel | **A** | 2 | `ModPanelView` has 9 buttons: `moderation.py:2473-2541`
+  - L44 [quote] | E12 | P3-6: timeout duration field's EN name "minutes", unit unclear | **A** | 3 | Usage docstring literal: `moderation.py:635` 
+  - L45 [quote] | E13 | P3-3, P4-4: permission/cooldown error guides but does not say "who has this permission, how do I get it" | **A** | 3 | Tex
+  - L47 [quote] | E15 | P2-4: **no custom welcome-message setting surface** | **A** | 2 | Welcome is fixed: `core/onboarding.py:177` `build_welcom
+  - L49 [quote] | E17 | P4-2, P5-2, P5-6: setup sub-view buttons TR on an EN server | **A** | 2 | View built without `loc`: `Commands/tickets.py:8
+  - L50 [quote] | E18 | P2-2: ticket text says "Web Dashboard üzerinden yapılandırılır", although there is bot-side setup | **A** | 3 | `ticket.se
+  - L51 [quote] | E19 | P1-7: market/shop/store/pazar/econpanel many doors | **B** | 3 | All intentional aliases: `economy.py:1357-1358` market al
+  - L53 [quote] | E21 | P5-7, P4-7: `leaderboard` three meanings (money / XP / voice) | **A** | 2 | (i) `economy.py:2744-2747` `wallet leaderboard
+  - L54 [quote] | E22 | P3-7: `kayit liste` and `yetki liste` same description | **A** | 2 | Single key `cmd.liste.help`="Sunucunun moderasyon işl
+  - L55 [quote] | E23 | P5-3: `form olustur` description contradicts "metin kanalı oluşturur" | **A** | 2 | `cmd.olustur.help` (channel) single ke
+  - L56 [quote] | E24 | P5-3: `form_id`/`form_turu` values missing from the help page | **A** | 3 | Guidance exists in slash `describe` literals b
+  - L57 [quote] | E25 | P5-6: bare `/suggest` sometimes sends a suggestion, sometimes opens a panel | **A** | 3 | Behaviour branches in code: `sug
+  - L58 [quote] | E26 | P5-5: `giveaway end [message_id]` brackets give an "optional" impression; id source unclear | **A** | 3 | Signature `messa
+  - L61 [quote] | E29 | P1-1: tour has no "next/finish", no closing message | **A** | 3 | `core/onboarding.py:319-324` the category view has only 
+  - L62 [quote] | E30 | P2-6: tour demo "Bot gecikmesi (canlı): ölçülemiyor" + "Çevrimiçi" contradiction | **C** | — | `core/onboarding.py:235-248
+  - L63 [quote] | E31 | P4-7 + Theme 6: `[@üye]` placeholder | **A** (core) + **B** (sub-claim) | 3 | The `leveling.py:830` docstring fixes `[@üye
+  - L64 [quote] | E32 | P1-1..5, P1-7, P5-1..7 (almost all the "partial"s): no run-result/confirmation-screen examples | **C** | — | Snapshot rend
+  - L65 [quote] | E33 | P1-4: "XP" not explained in the tour | **A** | 3 | Tour level texts do not define XP (`core/onboarding.py` category entrie
+  - L66 [quote] | E34 | P4-3: category name "Destek ve İletişim" raw TR in EN help | **A** | 3 | Category `tickets.py:759` TR literal; not in `_HE
+  - L67 [quote] | E35 | P1-6: tour row small on page 2 of help | **B** | — | The row exists on the surface and the persona found it: SURFACE-tr "`
+  - L72 [quote] - **B2 (E11/P3-5):** unconfirmed purge on the command path is by design; the panel path is confirmed and the panel entry text says
+  - L84 [inline-code] - `logsys.*`: 1/83 identical (healthy). Concrete examples — language panel bilingual fixed (E5), setup language row bilingual (E5)
+  - L99 [quote] | Kayit (`kayit uyarilar` without member) | **Yes** (member-selecting usage) | `moderation.py:1171-1181` usage embed + `MemberSele
+  - L113 [names: command name 'form olustur'] - **form oluştur contradiction:** genuine (E23, A/2) — single `cmd.olustur.help` (channel text), two `olustur` nodes.
+  - L117 [quote] The product has its own welcome message (`core/onboarding.py:177` fixed embed, `:268` automatic channel selection) but **there is 
+  - L119 [inline-code] ### Theme 6 — `[@üye]` placeholder
+  - L120 [inline-code] Usage lines are **static literals; there is no parameter-name generation by locale.** Evidence: `leveling.py:830` `[@üye]` in both
+  - L173 [quote] - Work: an 11th "Karşılama" system in setup (text + channel; default the current fixed text/auto channel); `build_welcome_embed`/`
+- `docs/night-shift/ux-sim/LOOP.md` (2 satir):
+  - L32 [quote] - **R2 evaluation (EVALUATION-R2):** R1 regression 8 FIXED / 3 PARTIAL (F4 log-db scope, F10 category map, F11 queue) / 1 GAP (cat
+  - L34 [quote] - **R2 fix integration:** F1-R2..F6-R2 + Harness v3 merged to local main. Acceptance evidence: in the SURFACEs \"Açıklama yok.\"/\
+- `docs/night-shift/ux-sim/PERSONAS.md` (0 satir):
+- `docs/night-shift/ux-sim/RUBRIC.md` (9 satir):
+  - L24 [inline-code] - Record example: `Adım: 5 (optimal yol: 3)`.
+  - L35 [inline-code] - Record example: `Yanlış yol: 2 (P3-2 adım 3: geçmişi DM'de aradı; adım 6: yanlış sekme)`.
+  - L51 [fence-code] Görev:      P3-1
+  - L52 [fence-code] Puan:       2 / 1 / 0 — Tamamlandı / Kısmi / Başarısız
+  - L53 [fence-code] Adımlar:    N (optimal: M) — sapma: N-M
+  - L54 [fence-code] Yanlış yol: K — [kısa liste]
+  - L55 [fence-code] Takılma:    yok / <adım no>: "<personanın cümlesi>" | ekran alıntısı: "<...>"
+  - L56 [fence-code] 0 bilgiyle: Evet / Kısmen / Hayır — <eksik bilgi, varsa>
+  - L57 [fence-code] Kanıt:      <kriteri karşılayan onay/sonuç metninden alıntı>
+- `docs/night-shift/ux-sim/SCENARIOS-25.md` (4 satir):
+  - L14 [quote] | S4 | Mentions the bot and writes a question ("merhaba bot nasılsın"), tries a command without prefix | P1 | Silence, helpful ans
+  - L49 [names: persona name P1 Acemi Uye] - **P1 Acemi Üye:** G1, G2, G10, G13, S1, S3, S4
+  - L51 [names: persona name P3 Moderator] - **P3 Moderatör:** Y1, Y2, Y5, S5
+  - L53 [names: persona name P5 Etkinlik Yoneticisi] - **P5 Etkinlik Yöneticisi:** G3–G9, G14, S5
+- Tam test: pytest -q -> 1681 passed, 7 skipped, 606 subtests (EMU-DM baziyla ayni; docs-only, SURFACE snapshot'i etkilemedi). Push YOK, commit: night(docs-en): night-shift raporlari md cevirileri (34 dosya).

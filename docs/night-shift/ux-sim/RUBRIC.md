@@ -1,69 +1,51 @@
-# UX-SIM2 — Puanlama Rubrigi
+# UX-SIM2 — Scoring Rubric
 
-PERSONAS.md'deki görevler bu rubrigle puanlanır. Puanlayıcı, persona kaydındaki
-**adım dökümü + alıntılar** üzerinden konuşur; kendi başına "olmuştur" demez.
-Kod incelenmez, snapshot metni esastır.
+The tasks in PERSONAS.md are scored with this rubric. The scorer speaks through the **step breakdown + quotes** in the persona record; it does not say "it happened" on its own. Code is not examined; the snapshot text is the basis.
 
-## Puanlar (görev başına)
+## Scores (per task)
 
-| Puan | Adı | Tanım |
+| Score | Name | Definition |
 |---|---|---|
-| 2 | **Tamamlandı** | Kriterde tanımlı ölçülebilir çıktı gerçekleşti: doğru komuta/Panele ulaşıldı, istenen seçim yapıldı, onay/sonuç mesajı görüldü. Persona bunu alıntıyla doğruladı. |
-| 1 | **Kısmi** | Kriterin çekirdek çıktısı gerçekleşti **ama** bunlardan en az biri var: (a) ≥1 yanlış yola girildi ve ancak geri dönüp toparlandı, (b) en az bir takılma noktası yaşandı (metni yanlış okuma, alanı bulamama, tereddüt edip geri adım atma), (c) kriterin ikincil parçası eksik (örn. sonucuna ulaşıldı ama onay geri bildirimi görülmedi/doğrulanamadı). |
-| 0 | **Başarısız** | Kriter karşılanmadı: hedef yüzeye ulaşılamadı, görev yarım bırakıldı, yanlış nesne üzerinde başarıldı (örn. başkasının bakiyesini kendi bakiyesi sanmak), veya persona doğru sonuca ulaşsa bile bunu snapshot metninden doğrulayamadı. |
+| 2 | **Completed** | The measurable output defined in the criterion occurred: the correct command/panel was reached, the desired selection was made, the confirmation/result message was seen. The persona verified this with a quote. |
+| 1 | **Partial** | The core output of the criterion occurred **but** at least one of the following is present: (a) ≥1 wrong path was entered and recovery was only possible by going back, (b) at least one stuck point was experienced (misreading text, not finding a field, hesitating and stepping back), (c) a secondary part of the criterion is missing (e.g. the result was reached but the confirmation feedback was not seen/could not be verified). |
+| 0 | **Failed** | The criterion was not met: the target surface was not reached, the task was left half done, it was accomplished on the wrong object (e.g. mistaking someone else's balance for one's own), or even if the persona reached the correct result, it could not verify this from the snapshot text. |
 
-**Sınır kuralları**
+**Boundary rules**
 
-- Ölçülebilir çıktı = kriter satırındaki en az bir somut olay (komut/pane/butona
-  ulaşma, seçim yapma, ekranda görünen onay metni). "Anladım/galiba oldu" puan değildir.
-- Persona doğru yere, yanlış gerekçeyle vardıysa ve bunu alıntıyla savunamıyorsa
-  en fazla **Kısmi** alır.
-- Bir görevde kriter **parçalı** yazılmışsa (iki koşul), çekirdek koşul + bir
-  ikincil koşul = Tamamlandı; yalnız çekirdek = Kısmi.
-- P4 görevlerinde dil koşulu kriterin parçasıdır: akış İngilizce metinlerle
-  bitmediyse sonuç alınmış görünse bile en fazla **Kısmi**; Türkçe bir adım
-  görevin kendisini bozuyorsa (P4-2) **Başarısız** olabilir.
+- Measurable output = at least one concrete event in the criterion line (reaching a command/panel/button, making a selection, confirmation text visible on screen). "I understood / I think it worked" is not a score.
+- If the persona arrived at the right place for the wrong reason and cannot defend this with a quote, it receives at most **Partial**.
+- If a criterion in a task is written in parts (two conditions), core condition + one secondary condition = Completed; core condition alone = Partial.
+- In P4 tasks the language condition is part of the criterion: if the flow did not finish with English texts, even if the result seems to have been obtained it receives at most **Partial**; if a Turkish step breaks the task itself (P4-2) it may be **Failed**.
 
-## Metrikler (her görev için doldurulur)
+## Metrics (filled in for each task)
 
-### 1. Adım sayısı
-- Tanım: Personanın kayda geçen her eylemi bir adımdır — komut yazma, buton/seçim
-  yapma, menü açma. Salt okuma adımı sayılmaz; seçim yapmadan aynı ekranda
-  durmak adım değildir.
-- Kayıt örneği: `Adım: 5 (optimal yol: 3)`.
-- Optimal yol: değerlendiricinin görev metnini okuyarak snapshot'lar üzerinden
-  tahmin ettiği en kısa yol. Sapma = adım − optimal.
+### 1. Step count
+- Definition: Every action recorded for the persona is one step — typing a command, making a button/selection, opening a menu. Pure reading does not count as a step; staying on the same screen without making a selection is not a step.
+- Record example: `Adım: 5 (optimal yol: 3)`.
+- Optimal path: the shortest path the evaluator estimates by reading the task text over the snapshots. Deviation = steps − optimal.
 
-### 2. Takılma noktası (alıntıyla)
-- Tanım: Personanın ilerleyemediği, yanlış seçim yaptığı veya tereddüt ettiği an.
-- Zorunlu kayıt: (a) personanın o anki cümlesi, (b) ekrandaki metinden **birebir
-  alıntı**, (c) neden takıldığı (metin belirsiz / etiket bulunamadı / iki seçenek
-  ayırt edilemedi vb.).
-- Alıntısız takılma kaydı geçersizdir; "zorlandı" demek puanlamada kullanılmaz.
+### 2. Stuck point (with quote)
+- Definition: The moment the persona could not proceed, made a wrong selection, or hesitated.
+- Mandatory record: (a) the persona's sentence at that moment, (b) a **verbatim quote** from the text on screen, (c) why they got stuck (text ambiguous / label not found / two options could not be distinguished etc.).
+- A stuck record without a quote is invalid; saying "they struggled" is not used in scoring.
 
-### 3. Yanlış yol sayısı
-- Tanım: Personanın seçtiği ama işe yaramayan seçenek sayısı. Her yanlış seçim
-  (geri dönülen menü, yanlış panele giriş, boşa gönderilen komut) bir yanlış
-  yoldur; aynı yanlışa tekrar düşmek ayrıca sayılır.
-- Beklentiden dönüş otomatik sayılmaz: persona yanlış yere gittiğini fark edip
-  kendisi döndüyse bu, yanlış yol + toparlanma olarak yazılır (Kısmi'ye etki eder).
-- Kayıt örneği: `Yanlış yol: 2 (P3-2 adım 3: geçmişi DM'de aradı; adım 6: yanlış sekme)`.
+### 3. Wrong path count
+- Definition: The number of options the persona selected that did not work. Each wrong selection (a menu returned from, entering the wrong panel, a command sent in vain) is one wrong path; falling into the same mistake again is counted separately.
+- Recovery from expectation is not automatically counted: if the persona realized they had gone to the wrong place and returned themselves, this is recorded as wrong path + recovery (affects Partial).
+- Record example: `Yanlış yol: 2 (P3-2 adım 3: geçmişi DM'de aradı; adım 6: yanlış sekme)`.
 
-### 4. "0 bilgiyle" testi
-Soru: **Bu görev, yalnız o an sunulan snapshot metinleri + görünür etiketlerle
-çözülebiliyor mu?** Persona snapshot'ta geçmeyen bir komut adı/terim/jargon
-bilerek başarılı olabildiyse cevap hayırdır.
+### 4. "0 knowledge" test
+Question: **Can this task be solved only with the snapshot texts presented at that moment + visible labels?** If the persona succeeded by knowing a command name/term/jargon that does not appear in the snapshot, the answer is no.
 
-| Sonuç | Anlamı |
+| Result | Meaning |
 |---|---|
-| **Evet** | Görev, snapshot'taki metin/etiketler üzerinden, dış bilgi olmadan yapılabiliyor. |
-| **Kısmen** | Görev yapılabiliyor ama kritik bir bilgi snapshot'ta dolaylı/belirsiz geçiyor (örn. komut adı var, neyi açacağı belirsiz). Eksik bilginin ne olduğu alıntıyla yazılır. |
-| **Hayır** | Başarı, snapshot'ta görünmeyen bir bilgiyi gerektiriyor (görünmez komut adı, snapshot'ta karşılığı geçmeyen terim, yardım dışı kısayol vb.). Bu, görev tanımının değil **yüzeyin** bulgusudur; görev kayda "Hayır — yüzey eksikliği" diye işlenir. |
+| **Yes** | The task can be done through the texts/labels in the snapshot, without external knowledge. |
+| **Partially** | The task can be done, but a critical piece of information appears indirectly/ambiguously in the snapshot (e.g. the command name exists, what it will open is unclear). What the missing information is is written with a quote. |
+| **No** | Success requires information not visible in the snapshot (invisible command name, term with no counterpart in the snapshot, shortcut outside help etc.). This is a finding about the **surface**, not the task definition; the task is recorded as "No — surface deficiency". |
 
-Değerlendirici bu testi her görev için ayrıca işaretler; persona başarısız olsa
-bile 0-bilgi testi "Evet" ise sorun yüzeyde değil persona kaydındadır — tersi de geçerlidir.
+The evaluator marks this test separately for each task; even if the persona failed, if the 0-knowledge test is "Yes" the problem is in the persona record, not the surface — and vice versa.
 
-## Görev kayıt formu (her görev için bir kopya)
+## Task record form (one copy per task)
 
 ```
 Görev:      P3-1
@@ -75,26 +57,19 @@ Takılma:    yok / <adım no>: "<personanın cümlesi>" | ekran alıntısı: "<.
 Kanıt:      <kriteri karşılayan onay/sonuç metninden alıntı>
 ```
 
-## Persona toplamı ve yorum eşikleri
+## Persona total and interpretation thresholds
 
-Persona puanı = görev puanları toplamı / (görev sayısı × 2). Bu bir **bulgu
-özeti**dir, hüküm değildir; eşikler yalnız hangi yüzeyin önce inceleneceğini
-gösterir:
+Persona score = sum of task scores / (number of tasks × 2). This is a **finding summary**, not a verdict; the thresholds only show which surface should be examined first:
 
-| Oran | Yorum |
+| Ratio | Interpretation |
 |---|---|
-| ≥ 0,85 | Yüzey bu persona için akıcı; kalan takılmalar tekil sürtünme olarak listelenir. |
-| 0,60–0,84 | Belirli adımlar (genelde ilk giriş / panel konumu) sistematik sürtünme üretiyor; takılma alıntıları adim adim incelenir. |
-| < 0,60 | Persona yüzeyi "0 bilgiyle" kullanamıyor; önce giriş noktası (tur/kurulum/yardım) ve hata dili gözden geçirilir. |
+| ≥ 0.85 | The surface is fluent for this persona; the remaining stuck points are listed as individual friction. |
+| 0.60–0.84 | Certain steps (generally the first entry / panel location) produce systematic friction; the stuck quotes are examined step by step. |
+| < 0.60 | The persona cannot use the surface with "0 knowledge"; first review the entry point (tour/setup/help) and the error language. |
 
-## Tutarlılık kuralları
+## Consistency rules
 
-1. Aynı takılma **iki farklı personada** da yaşandıysa bu bir yüzey bulgusudur;
-   tek personada yaşanırsa kayıt yalnız o personaya ait deneyim olarak geçer.
-2. Takılma alıntısı iki kayıtta aynı metne işaret ediyorsa ikisi de aynı bulgu
-   başlığı altında toplanır (metin tek, alıntı çift).
-3. "Hayır" 0-bilgi testi, puan ne olursa olsun ayrıca raporlanır: yüzeyin
-   snapshot'ında eksik olan bilgi açıkça yazılır.
-4. Puan, kayıt formundaki alıntılara dayanmak zorundadır; alıntısı olmayan
-   Tamamlandı kaydı Kısmi'ye, alıntısı olmayan Kısmi kaydı kayda puansız
-   ("kanıt yok") olarak düşürülür.
+1. If the same stuck point was experienced in **two different personas** too, this is a surface finding; if it was experienced in a single persona, the record counts only as that persona's experience.
+2. If a stuck quote points to the same text in two records, both are gathered under the same finding heading (single text, double quote).
+3. A "No" 0-knowledge test is reported separately regardless of the score: the information missing from the surface's snapshot is written explicitly.
+4. The score must be based on the quotes in the record form; a Completed record without a quote is downgraded to Partial, and a Partial record without a quote is dropped as score-less ("no evidence").
