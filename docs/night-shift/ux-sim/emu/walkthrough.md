@@ -223,3 +223,6 @@ __str__; pins + README snowflake note last. No push.
 - Full `pytest -q` = **1848 passed, 7 skipped, 0 failed** (merged HA+HB+main baseline 1841 = 1848 - 7 new HC pins; no new failures).
 - No push. No locale keys added (no product text changed).
 
+
+## EMU-R7-P4 (N13a/N13d/N14 re-verification) — 2026-12-13
+- Precondition: `git merge main` clean (branch to 18bcdb2, FIX-R6-HA/HB/HC on main); server 127.0.0.1:8799 alive. Own isolated session `emu-6` (persona p4, locale en) created; session-open fires the real `member_join` welcome DM (m1): embed-level `ephemeral=False`, message-level `ephemeral=None`, while its text claims "only you see the answers" — first N14 data point, recorded as-is.
