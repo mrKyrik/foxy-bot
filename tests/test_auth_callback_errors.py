@@ -1,17 +1,17 @@
 """POST /api/auth/discord/callback hata dalı testleri (t_1113b716).
 
 Kapsam: ``web/api/main.py:766-848`` ``discord_callback`` hata dalları:
-- code yok -> 400 "Code eksik" (:773-774)
+- code yok -> 400 "Code is missing." (:773-774)
 - token endpoint non-200 -> 400 jenerik mesaj; Discord gövdesi yanıt
   detail'ine sızmaz (:795-798, gövde yalnızca loglanır)
 - token bağlantı hatası (exception) -> 400 jenerik mesaj (:802-804)
 - token 200 ama ``access_token`` yok -> 400 (:806-808)
 - ``/users/@me`` non-200 -> 400 (:818-819); NOT: ``except Exception``
   (:821) HTTPException'ı da yakaladığı için asıl detail
-  "Kullanıcı bilgileri alınamadı (Bağlantı)" olur — test gerçek davranışı
+  "User information could not be obtained (connection error)." olur — test gerçek davranışı
   pinler.
 - ``/users/@me`` exception -> 400 "... (Bağlantı)" (:821-822)
-- ``/users/@me/guilds`` non-200 -> 400 "Sunucu bilgileri alınamadı"
+- ``/users/@me/guilds`` non-200 -> 400 "Server information could not be obtained."
   (:827-828; exception dalında :830-831 aynı detail)
 
 Happy path kapsam dışı: tüm dallar ``_issue_refresh_token`` (:846/:266)
@@ -43,7 +43,7 @@ TOKEN_URL = "https://discord.com/api/oauth2/token"
 ME_URL = "https://discord.com/api/v10/users/@me"
 GUILDS_URL = "https://discord.com/api/v10/users/@me/guilds"
 
-GENERIC_TOKEN_DETAIL = "Discord yetkilendirme hatası. Lütfen tekrar deneyin."
+GENERIC_TOKEN_DETAIL = "Discord authorization error. Please try again."
 SECRET_MARKER = "DISCORD_SECRET_BODY_xyzzy"
 SECRET_CONN_MARKER = "SECRET_CONN_xyzzy"
 FAKE_ACCESS_TOKEN = "fake-discord-access-token-for-test"
@@ -186,7 +186,7 @@ class TestDiscordCallbackErrors(unittest.IsolatedAsyncioTestCase):
             with self.subTest(body=body):
                 res, calls, _issue, resolve_mock = await self._post_callback(
                     {}, body=body)
-                self._assert_400(res, "Code eksik")
+                self._assert_400(res, "Code is missing.")
                 # Code kontrolü ClientSession'dan önce keser (:773 < :792).
                 self.assertEqual(calls, [])
                 resolve_mock.assert_not_awaited()
@@ -218,7 +218,7 @@ class TestDiscordCallbackErrors(unittest.IsolatedAsyncioTestCase):
         cfg = {"token_status": 200,
                "token_payload": {"token_type": "Bearer", "expires_in": 604800}}
         res, calls, _issue, resolve_mock = await self._post_callback(cfg)
-        self._assert_400(res, "Access token alınamadı")
+        self._assert_400(res, "Access token could not be obtained.")
         self._assert_token_call(calls)
         # access_token yoksa @me'ye hiç gidilmez (:806-808).
         self.assertEqual(self._get_urls(calls), [])
@@ -231,7 +231,7 @@ class TestDiscordCallbackErrors(unittest.IsolatedAsyncioTestCase):
         res, calls, _issue, resolve_mock = await self._post_callback(cfg)
         # :819'un HTTPException'ı :821'deki except Exception'a yakalanır;
         # asıl detail "(Bağlantı)" varyantıdır (pinlenen gerçek davranış).
-        self._assert_400(res, "Kullanıcı bilgileri alınamadı (Bağlantı)")
+        self._assert_400(res, "User information could not be obtained (connection error).")
         self._assert_no_leak(res, SECRET_MARKER)
         self._assert_token_call(calls)
         self.assertEqual(self._get_urls(calls), [ME_URL])
@@ -245,7 +245,7 @@ class TestDiscordCallbackErrors(unittest.IsolatedAsyncioTestCase):
         cfg = {"me_exc": api_main.aiohttp.ClientConnectionError(
             SECRET_CONN_MARKER)}
         res, calls, _issue, resolve_mock = await self._post_callback(cfg)
-        self._assert_400(res, "Kullanıcı bilgileri alınamadı (Bağlantı)")
+        self._assert_400(res, "User information could not be obtained (connection error).")
         self._assert_no_leak(res, SECRET_CONN_MARKER)
         self.assertEqual(self._get_urls(calls), [ME_URL])
         resolve_mock.assert_not_awaited()
@@ -256,7 +256,7 @@ class TestDiscordCallbackErrors(unittest.IsolatedAsyncioTestCase):
         cfg = {"guilds_status": 500,
                "guilds_payload": {"message": SECRET_MARKER}}
         res, calls, _issue, resolve_mock = await self._post_callback(cfg)
-        self._assert_400(res, "Sunucu bilgileri alınamadı")
+        self._assert_400(res, "Server information could not be obtained.")
         self._assert_no_leak(res, SECRET_MARKER)
         self.assertEqual(self._get_urls(calls), [ME_URL, GUILDS_URL])
         # guilds düşerse resolve/JWT aşamasına geçilmez (:828 < :833).
@@ -266,7 +266,7 @@ class TestDiscordCallbackErrors(unittest.IsolatedAsyncioTestCase):
         cfg = {"guilds_exc": api_main.aiohttp.ClientConnectionError(
             SECRET_CONN_MARKER)}
         res, calls, _issue, resolve_mock = await self._post_callback(cfg)
-        self._assert_400(res, "Sunucu bilgileri alınamadı")
+        self._assert_400(res, "Server information could not be obtained.")
         self._assert_no_leak(res, SECRET_CONN_MARKER)
         self.assertEqual(self._get_urls(calls), [ME_URL, GUILDS_URL])
         resolve_mock.assert_not_awaited()

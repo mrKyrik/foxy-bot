@@ -34,7 +34,7 @@ GUILD_ID = "999888777666555444"
 USER_ID = "111222333444555666"
 TARGET_ID = "222333444555666777"
 
-OWNER_REQUIRED_DETAIL = "Bu işlem için Sunucu Sahibi (Owner) yetkisi gereklidir."
+OWNER_REQUIRED_DETAIL = "Server Owner permission is required for this action."
 
 
 def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:

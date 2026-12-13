@@ -13,8 +13,8 @@ Kapsam (davranış main.py'den okunarak pinlenir, varsayım yok):
   ``username`` claim'inden (yoksa ``"Admin"``) gelir.
 - DELETE ``/api/notes/{guild_id}/{note_id}`` (main.py:1768):
   ``verify_write_access`` gerekir; not yoksa 200
-  ``{"error": "Not bulunamadı."}`` (main.py:1777), sahip/yazar değilse 200
-  ``{"error": "Bu notu sadece ekleyen veya sunucu sahibi silebilir."}``
+  ``{"error": "Note not found."}`` (main.py:1777), sahip/yazar değilse 200
+  ``{"error": "Only the author of this note or the server owner can delete it."}``
   (main.py:1781), aksi halde DELETE + commit + ``{"success": true}``.
 
 Desen: tests/test_panel_auth_api.py (ASGI + gerçek JWT +
@@ -46,9 +46,9 @@ TARGET_USER_ID = "222333444555666777"  # notu yazılan kullanıcı
 OTHER_ADMIN_ID = "333444555666777888"
 NOTE_ID = 42
 
-WRITE_REQUIRED_DETAIL = "Bu işlemi yapmak için düzenleme (yazma) yetkiniz yok."
-NOT_FOUND_ERROR = "Not bulunamadı."
-FORBIDDEN_ERROR = "Bu notu sadece ekleyen veya sunucu sahibi silebilir."
+WRITE_REQUIRED_DETAIL = "You do not have write permission to perform this action."
+NOT_FOUND_ERROR = "Note not found."
+FORBIDDEN_ERROR = "Only the author of this note or the server owner can delete it."
 DB_ERROR = "DB_CONNECTION_FAILED"
 
 NOTES_ROWS = (
@@ -414,7 +414,7 @@ class TestNotesAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self._notes_writes(db)), 1)
 
     async def test_delete_missing_note_returns_200_not_found_error(self):
-        """main.py:1776-1777: satır yoksa 200 {"error": "Not bulunamadı."}."""
+        """main.py:1776-1777: satır yoksa 200 {"error": "Note not found."}."""
         db = _FakeDb(note_row=None)
         ctx, _calls = _run_with_db(db)
         with ctx:

@@ -111,19 +111,19 @@ CASES = [
     (
         f"/api/settings/tickets/{GUILD_ID}",
         {"category_id": CHANNEL_ID},
-        "Ticket ayarları güncellenemedi",
+        "Ticket settings could not be updated.",
         "Ticket settings update error",
     ),
     (
         f"/api/settings/{GUILD_ID}",
         {"setting_name": "msg_delete_on", "state": "on"},
-        "Ayar kaydedilemedi",
+        "Settings could not be saved.",
         "Settings write error",
     ),
     (
         f"/api/channel-setting/{GUILD_ID}",
         {"column": "msg_channel", "channel_id": CHANNEL_ID},
-        "Kanal kaydedilemedi",
+        "Channel could not be saved.",
         "Channel write error",
     ),
 ]
