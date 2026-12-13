@@ -214,3 +214,9 @@ __str__; pins + README snowflake note last. No push.
 - Two existing asserts updated for the intentional shape change: the DM channel dict in `test_dm_channel_in_state` gains `category_id`/`hidden` keys (uniform channel shape), and `test_native_channel_role_selects_filled_from_fake_guild` now locates the channel/role selects by their options because the seeded category adds a category select to the ticket setup panel (asserted via the 2101 option).
 - New pins in `tests/test_ux_r6_hc_pins.py` (7 tests, sorts after the emulator tests like the HA pins): seeded category resolves via CategoryChannelConverter and through `f.kategori-izinleri senkronize topluluk` with no runtime-created category; ticket channel visible in STATE with its single open active_tickets row and a bot reply landing in it; hidden/forum absent by default and present (typed/hidden-flagged) only under opt-in, with hidden permission effects at unit level; automod negative pin (default p3 denied + no automod row), positive pin (flag seeds the row and opens the panel), and automod-only-row pin when moderator_grant=False.
 - Emu suites: tests/test_ux_emulator.py + HA pins + HC pins = 92 passed.
+
+## FIX-R6-HC step 5 (final verification) — 2026-12-13
+- Post-change impact scan: `automod_grant` wired fixtures seed -> engine `create_session` only (default False at every site); `MODERATOR_SPECIAL_ROLE_COMMANDS` unchanged at fixtures.py:34; `seed_example_ticket` called once per session creation; hidden/forum opt-ins reach the guild only via `include_hidden`/`include_forum`. HTTP layer (server.py/client.py) intentionally untouched — out of HC scope; flags are engine-level until a scenario runner wires them through.
+- `compileall` clean on fixtures.py, emu/engine.py and both test files.
+- Full `pytest -q` = **1848 passed, 7 skipped, 0 failed** (merged HA+HB+main baseline 1841 = 1848 - 7 new HC pins; no new failures).
+- No push. No locale keys added (no product text changed).
