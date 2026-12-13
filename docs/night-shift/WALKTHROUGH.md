@@ -2578,3 +2578,7 @@ VERIFY PASS
 - Etiketler: ModPanelView.__init__(loc="tr") 10 butonun label'ını mod.panel_btn_* ile set ediyor (ModConfirmView deseni); iki çağrı sitesi (modpanel :1925, purge usage :832) loc geçiriyor; panel embed'indeki üye/kanal eylem listeleri de panel_btn_* değerlerinden üretiliyor (Warn dahil).
 - Test: test_modpanel_ux.py TestWarnPanelFlow 5 yeni test (buton->select, select->ReasonModal, modal->confirm, confirm->cog.warn, yetki reddi) + etiket yerelleştirme testi (EN birebir eski etiketler, TR/DE farklı, 10 buton); select._values deseni (discord.py salt-okunur values). Koşu: test_modpanel_ux + test_interaction_ownership + test_moderation_defer_order = 55 OK, py_compile OK.
 - Sonrası etki: grep ModPanelView( üretimde yalnız iki site, ikisi de loc'lu; dekoratör label'ları yalnız fallback (loc verilmeyen test yapıları TR alır).
+
+## 2026-12-13 UX-FIX4 adım3: tam doğrulama (t_c6d9b9f8)
+- Tam paket: pytest -q -> 1484 passed, 7 skipped, 0 failed (583 subtests passed). compileall OK. Push/deploy yok.
+- Kapsam hatırlatma: yalnız Commands/administration/moderation.py + locales/*.json (+ test_modpanel_ux.py regresyon pinleri + bu kayıtlar). Yeni slash komutu yok (slot değişmedi), DB şema yok, çift warn kayıt yolu yok (panel cog.warn'a devreder).
