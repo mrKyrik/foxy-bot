@@ -3772,7 +3772,7 @@ Please select the system you want to configure from the menu below.
   - 🛡️ [internal detail hidden] — Profanity, spam and link filters
   - 💬 Forum Systems — Server forum setup
   - 🎉 Giveaway System — Giveaway manager settings
-  - 🌐 Dil / Language — Sunucu varsayılan dili / Server default language
+  - 🌐 Language — Server default language
 
 ### Economy panel entry
 **ℹ️ Economy Panel**
@@ -3865,25 +3865,25 @@ Type `f.help kick` for correct usage.
 - Geç/Skip
 
 ### Personal language panel (member view)
-**🌐 Dilin / Your language**
-Şu an: **English** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
+**🌐 Your language**
+Currently: **English** (your preference) · Server default: **English**
 
-Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
+Pick a language or reset yours.
 **Controls:**
 - Türkçe
 - English ✅ [disabled]
-- Sıfırla / Reset
+- Reset
 
 ### Personal language panel (admin view)
-**🌐 Dilin / Your language**
-Şu an: **English** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
+**🌐 Your language**
+Currently: **English** (your preference) · Server default: **English**
 
-Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
+Pick a language or reset yours.
 **Controls:**
 - Türkçe
 - English ✅ [disabled]
-- Sıfırla / Reset
-- Sunucu: Türkçe
-- Sunucu: English ✅ [disabled]
+- Reset
+- Server: Türkçe
+- Server: English ✅ [disabled]
 
 After the choice, the tour opens in the selected language (see section 2).

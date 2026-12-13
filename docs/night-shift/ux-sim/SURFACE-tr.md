@@ -3772,7 +3772,7 @@ Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
   - 🛡️ Otomoderasyon — Küfür, spam, link filtreleri
   - 💬 Forum Sistemleri — Sunucu forumları kurulumu
   - 🎉 Çekiliş Sistemi — Çekiliş yöneticisi ayarları
-  - 🌐 Dil / Language — Sunucu varsayılan dili / Server default language
+  - 🌐 Dil — Sunucu varsayılan dili
 
 ### Ekonomi paneli girişi
 **ℹ️ Ekonomi Paneli**
@@ -3865,24 +3865,24 @@ Doğru kullanım için `f.help kick` yazabilirsiniz.
 - Geç/Skip
 
 ### Kişisel dil paneli (üye gözünden)
-**🌐 Dilin / Your language**
-Şu an: **Türkçe** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
+**🌐 Dilin**
+Şu an: **Türkçe** (tercihin) · Sunucu varsayılanı: **English**
 
-Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
+Bir dil seç veya kendi tercihini sıfırla.
 **Kontroller:**
 - Türkçe ✅ [disabled]
 - English
-- Sıfırla / Reset
+- Sıfırla
 
 ### Kişisel dil paneli (yönetici gözünden)
-**🌐 Dilin / Your language**
-Şu an: **Türkçe** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
+**🌐 Dilin**
+Şu an: **Türkçe** (tercihin) · Sunucu varsayılanı: **English**
 
-Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
+Bir dil seç veya kendi tercihini sıfırla.
 **Kontroller:**
 - Türkçe ✅ [disabled]
 - English
-- Sıfırla / Reset
+- Sıfırla
 - Sunucu: Türkçe
 - Sunucu: English ✅ [disabled]
 
