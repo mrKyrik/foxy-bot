@@ -308,7 +308,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.[help|h]`: Yardım panelini açar.
 *Use f.help [command] for precise argument rules.*
 ### Kategori detay sayfaları
-**📜 [iç ayrıntı gizlendi] 📜**
+**📜 ApplicationEvents 📜**
 **Captures application outcomes (tag changes) in forum channels and posts them to the application log channel.**
 
 **🛡️ Moderasyon 🛡️**
@@ -397,7 +397,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.[giveaway|gway|cekilis]`: Çekilişleri başlatır ve yönetir
 - `f.[giveawaypanel|cekilispanel]`: Çekiliş başlatma panelini açar (buton -> form -> onay).
 
-**📜 [iç ayrıntı gizlendi] 📜**
+**📜 InviteEvents 📜**
 **Manages invite tracking and keeps the invite log (davet_channel).**
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
@@ -445,21 +445,21 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.warn`: Bir üyeye uyarı verir ve veritabanına kaydeder
 - `f.[warns|warnlist]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 
-**📜 [iç ayrıntı gizlendi] 📜**
+**📜 ModerationEvents 📜**
 **Captures manual (right-click) moderation actions from the audit log and logs them.**
 
 **🔞 Eğlence ve Araçlar 🔞**
 *No category description specified.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 
-**📜 [iç ayrıntı gizlendi] 📜**
+**📜 OfflineForms 📜**
 *No category description specified.*
 
 **🧭 Genel Araçlar 🧭**
 **Button help tour (f.tur / /tur).**
 - `f.[tur|yardim-panel|rehber|baslangic]`: Yeni üyeler için butonlu hızlı yardım turunu açar.
 
-**📜 [iç ayrıntı gizlendi] 📜**
+**📜 OnboardingEvents 📜**
 **Yeni üye karşılama olayları.**
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
@@ -489,7 +489,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 *No category description specified.*
 - `f.[sync_roles|rol_senkronize|rolesync]`: Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu).
 
-**📜 [iç ayrıntı gizlendi] 📜**
+**📜 ServerEvents 📜**
 **Captures server and moderator events and forwards them to log channels.**
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
@@ -518,15 +518,17 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.ping`: Botun yanıt gecikmesini ölçer.
 - `f.[userinfo|ui|whois]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
 
-**📜 [iç ayrıntı gizlendi] 📜**
+**📜 VoiceEvents 📜**
 **Logs voice join/leave/channel-switch events and computes durations.**
 
 ### Grup sayfaları
+#### `f.automod`
 **🛡️ Moderasyon 🛡️**
 *No category description specified.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 
+#### `f.ban`
 **🔨 BAN 🔨**
 Ban group entry point.
 
@@ -543,6 +545,7 @@ f.ban```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.category-permissions`
 **🛡️ CATEGORY-PERMISSIONS 🛡️**
 Category permission management entry point: list the sub-commands.
 
@@ -558,6 +561,7 @@ f.[category-permissions|kategori-izinleri]```
 - Shortcut Aliases: `kategori-izinleri`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.db`
 **⚙️ DB ⚙️**
 Database log system panel. Shows the record switch states for the web dashboard.
 - Base Group Signature: ```json
@@ -574,6 +578,7 @@ f.db```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.earn`
 **💰 EARN 💰**
 Earns coins with small jobs and gathering.
 - Base Group Signature: ```json
@@ -586,6 +591,7 @@ f.earn```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.farm`
 **💰 FARM 💰**
 Manages your virtual farm.
 - Base Group Signature: ```json
@@ -597,6 +603,7 @@ f.farm```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.form`
 **📝 FORM 📝**
 Opens the form system setup panel.
 
@@ -610,6 +617,7 @@ f.[form|basvuru|app]```
 - Shortcut Aliases: `basvuru` `app`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.forum`
 **⚙️ FORUM ⚙️**
 Opens the forum system setup menu.
 
@@ -622,6 +630,7 @@ f.forum```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.gamble`
 **💰 GAMBLE 💰**
 Betting games: slots, roulette, blackjack and more.
 - Base Group Signature: ```json
@@ -635,6 +644,7 @@ f.gamble```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.giveaway`
 **🎉 GIVEAWAY 🎉**
 Opens the giveaway system setup menu.
 
@@ -649,6 +659,7 @@ f.[giveaway|gway|cekilis]```
 - Shortcut Aliases: `gway` `cekilis`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.inventory`
 **💰 INVENTORY 💰**
 Shows your inventory.
 - Base Group Signature: ```json
@@ -658,6 +669,7 @@ f.[inventory|inv]```
 - Shortcut Aliases: `inv`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.kanal`
 **🔨 KANAL 🔨**
 Channel group entry point: list sub-commands.
 
@@ -671,6 +683,7 @@ f.kanal```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.kayit`
 **🔨 KAYIT 🔨**
 Records group entry point: list sub-commands.
 
@@ -683,6 +696,7 @@ f.kayit```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.leaderboard`
 **⭐ LEADERBOARD ⭐**
 Show usage for the leaderboard subcommands.
 
@@ -694,6 +708,7 @@ f.leaderboard```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.level`
 **⭐ LEVEL ⭐**
 Open the setup panel for admins; the member rank panel for regular members.
 
@@ -718,6 +733,7 @@ f.level```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.log`
 **⚙️ LOG ⚙️**
 Safely performs the log operation. Usage: `f.log`
 - Base Group Signature: ```json
@@ -735,6 +751,7 @@ f.log```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.market`
 **💰 MARKET 💰**
 Lists items in the economy shop.
 - Base Group Signature: ```json
@@ -745,10 +762,12 @@ f.[market|shop|store]```
 - Shortcut Aliases: `shop` `store`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.nsfw`
 **🔞 Eğlence ve Araçlar 🔞**
 *No category description specified.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 
+#### `f.owner`
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *No category description specified.*
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
@@ -760,6 +779,7 @@ f.[market|shop|store]```
 - `f.sync`: Slash komutlarını bu sunucuya senkronize eder.
 - `f.[takemoney|ecotake]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
 
+#### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
 Prefix (EN) panel-permission group; legacy `f.panel-yetki ...` kept as alias.
 
@@ -773,6 +793,7 @@ f.[panel-permission|panel-yetki]```
 - Shortcut Aliases: `panel-yetki`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.perk`
 **💰 PERK 💰**
 Manages purchased economy perks.
 - Base Group Signature: ```json
@@ -782,6 +803,7 @@ f.perk```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.rage`
 **🎮 RAGE 🎮**
 Gives ragebait points to a user.
 Usage: `{prefix}rage @user [amount]`
@@ -795,6 +817,7 @@ f.[rage|ragebait|rb]```
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.ses`
 **🔨 SES 🔨**
 Voice group entry point: list sub-commands.
 
@@ -811,6 +834,7 @@ f.ses```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.setup`
 **⚙️ SETUP ⚙️**
 Open the server setup and management panel.
 
@@ -821,6 +845,7 @@ f.setup```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.social`
 **💰 SOCIAL 💰**
 Social economy commands: robbery and marriage.
 - Base Group Signature: ```json
@@ -831,6 +856,7 @@ f.social```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.suggest`
 **💡 SUGGEST 💡**
 Submits a suggestion to the server (prefix) or opens the setup panel.
 
@@ -846,6 +872,7 @@ f.[suggest|oneri]```
 - Shortcut Aliases: `oneri`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.ticket`
 **🎫 TICKET 🎫**
 Opens the support ticket setup panel.
 
@@ -859,6 +886,7 @@ f.[ticket|bilet]```
 - Shortcut Aliases: `bilet`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.timeout`
 **🔨 TIMEOUT 🔨**
 Timeout group entry point.
 
@@ -874,6 +902,7 @@ f.timeout```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.wallet`
 **💰 WALLET 💰**
 Shows wallet and bank balance.
 - Base Group Signature: ```json
@@ -887,6 +916,7 @@ f.[wallet|balance|bal]```
 - Shortcut Aliases: `balance` `bal`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.yetki`
 **🛡️ YETKI 🛡️**
 Permission group entry point: list the sub-commands.
 
@@ -954,7 +984,7 @@ Botun durumu ve kendi profilin hakkında güvenli bilgiler.
 /ping
 ```
 Bu örnek yalnızca sana botun gecikmesini gösterir; kimseye bir şey göndermez.
-- 🏓 Bot gecikmesi (canlı): `ölçülemiyor`
+- 🏓 Bot gecikmesi (canlı): `42 ms`
 - Durum: 🟢 Çevrimiçi
 *Bu önizleme yalnızca sana görünür • Kumiho Turu*
 ### Kategori adımı: 🎮
@@ -1056,6 +1086,7 @@ Paneli açmak tek başına kimseyi etkilemez; işlemler ayrı onay adımlarında
 
 Her komut için yardım sayfasında gösterilen metnin aynısı verilmiştir: ad, açıklama, sözdizimi ve varsa kısayollar. Eğik çizgili kullanım satırı, komutun eğik çizgili hâli varsa eklenir.
 
+#### `f.8ball`
 **🎮 8ball 🎮**
 Ask the magic 8ball a question.
 
@@ -1065,6 +1096,7 @@ f.8ball```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/8ball <soru>`
 
+#### `f.about`
 **🔧 about 🔧**
 Get information about the bot.
 
@@ -1074,54 +1106,63 @@ f.[about|botinfo|stats]```
 - Shortcut Aliases: `botinfo` `stats`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.automod`
 **🛡️ Moderasyon 🛡️**
 *No category description specified.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod`
 
+#### `f.automod antilink`
 **🛡️ Moderasyon 🛡️**
 *No category description specified.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod antilink [action]`
 
+#### `f.automod antiprofanity`
 **🛡️ Moderasyon 🛡️**
 *No category description specified.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod antiprofanity [action]`
 
+#### `f.automod antispam`
 **🛡️ Moderasyon 🛡️**
 *No category description specified.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod antispam [action]`
 
+#### `f.automod antizalgo`
 **🛡️ Moderasyon 🛡️**
 *No category description specified.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod antizalgo [action]`
 
+#### `f.automod whitelist`
 **🛡️ Moderasyon 🛡️**
 *No category description specified.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod whitelist`
 
+#### `f.automod whitelist add`
 **🛡️ Moderasyon 🛡️**
 *No category description specified.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod whitelist add [domain]`
 
+#### `f.automod whitelist remove`
 **🛡️ Moderasyon 🛡️**
 *No category description specified.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod whitelist remove [domain]`
 
+#### `f.avatar`
 **🔧 avatar 🔧**
 View a user's avatar.
 
@@ -1131,6 +1172,7 @@ f.[avatar|pfp|profile picture]```
 - Shortcut Aliases: `pfp` `profile picture`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.ban`
 **🔨 BAN 🔨**
 Ban group entry point.
 
@@ -1148,6 +1190,7 @@ f.ban```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/ban`
 
+#### `f.ban ban`
 **🔨 ban 🔨**
 Ban a member from the server.
 
@@ -1158,6 +1201,7 @@ f.ban```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ban ban [user] [reason]`
 
+#### `f.ban softban`
 **🔨 softban 🔨**
 Ban a member, delete their recent messages, then instantly unban.
 
@@ -1168,6 +1212,7 @@ f.softban```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ban softban [user] [days] [reason]`
 
+#### `f.ban unban`
 **🔨 unban 🔨**
 Remove a member's ban.
 
@@ -1178,6 +1223,7 @@ f.unban```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ban unban <user_id> [reason]`
 
+#### `f.banner`
 **🔧 banner 🔧**
 View a user's banner.
 
@@ -1186,6 +1232,7 @@ View a user's banner.
 f.banner```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.bite`
 **🎮 bite 🎮**
 Bite someone.
 
@@ -1194,6 +1241,7 @@ Bite someone.
 f.bite```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.blush`
 **🎮 blush 🎮**
 Blush.
 
@@ -1202,6 +1250,7 @@ Blush.
 f.blush```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.boop`
 **🎮 boop 🎮**
 Boop someone.
 
@@ -1210,6 +1259,7 @@ Boop someone.
 f.boop```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.botban`
 **⚙️ botban ⚙️**
 Ban a user from using the bot (legacy prefix path).
 
@@ -1219,6 +1269,7 @@ f.[botban|banbot]```
 - Shortcut Aliases: `banbot`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.botunban`
 **⚙️ botunban ⚙️**
 Remove a user's bot ban (legacy prefix path).
 
@@ -1228,6 +1279,7 @@ f.[botunban|unbanbot]```
 - Shortcut Aliases: `unbanbot`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.carpanpanel`
 **⭐ carpanpanel ⭐**
 Opens the XP multiplier removal panel (Select instead of typing a role).
 
@@ -1237,6 +1289,7 @@ f.[carpanpanel|multiplierpanel|carpan_panel]```
 - Shortcut Aliases: `multiplierpanel` `carpan_panel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.cat`
 **🎮 cat 🎮**
 Get a random cat picture.
 
@@ -1247,6 +1300,7 @@ f.[cat|meow]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/cat`
 
+#### `f.category-permissions`
 **🛡️ CATEGORY-PERMISSIONS 🛡️**
 Category permission management entry point: list the sub-commands.
 
@@ -1263,6 +1317,7 @@ f.[category-permissions|kategori-izinleri]```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/category-permissions`
 
+#### `f.category-permissions set-role`
 **🛡️ set-role 🛡️**
 Set a role's view_channel overwrite on a category and all its channels.
 
@@ -1275,6 +1330,7 @@ f.[set-role|rol-ayarla|set_role]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/category-permissions set-role <kategori> <rol> <gorunum>`
 
+#### `f.category-permissions sync`
 **🛡️ sync 🛡️**
 Copy a category's permission overwrites to all channels under it.
 
@@ -1288,6 +1344,7 @@ f.[sync|senkronize|senkron]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/category-permissions sync <kategori>`
 
+#### `f.choose`
 **🎮 choose 🎮**
 Let the bot choose between options.
 
@@ -1298,12 +1355,14 @@ f.[choose|choice]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/choose <secenekler>`
 
+#### `f.clearwarn`
 **🔨 clearwarn 🔨**
 Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
 - Syntax Format: ```
 f.clearwarn```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.coinflip`
 **🎮 coinflip 🎮**
 Flip a coin.
 
@@ -1314,6 +1373,7 @@ f.[coinflip|cf]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/coinflip`
 
+#### `f.command-disable`
 **🛡️ command-disable 🛡️**
 Prefix (EN) alias for `/yetki komut-kapat`; legacy `f.komut-kapat` kept.
 - Syntax Format: ```
@@ -1321,6 +1381,7 @@ f.[command-disable|komut-kapat]```
 - Shortcut Aliases: `komut-kapat`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.command-enable`
 **🛡️ command-enable 🛡️**
 Prefix (EN) alias for `/yetki komut-ac`; legacy `f.komut-ac` kept.
 - Syntax Format: ```
@@ -1328,12 +1389,14 @@ f.[command-enable|komut-ac]```
 - Shortcut Aliases: `komut-ac`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.create_channel`
 **🔨 create_channel 🔨**
 Legacy prefix alias for `/kanal olustur` (same leaf body).
 - Syntax Format: ```
 f.create_channel```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.cry`
 **🎮 cry 🎮**
 Cry.
 
@@ -1342,6 +1405,7 @@ Cry.
 f.cry```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.cuddle`
 **🎮 cuddle 🎮**
 Cuddle with someone.
 
@@ -1350,6 +1414,7 @@ Cuddle with someone.
 f.cuddle```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.daily`
 **💰 daily 💰**
 Claims your daily reward.
 - Syntax Format: ```
@@ -1357,6 +1422,7 @@ f.daily```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/daily`
 
+#### `f.dance`
 **🎮 dance 🎮**
 Dance.
 
@@ -1365,6 +1431,7 @@ Dance.
 f.dance```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db`
 **⚙️ DB ⚙️**
 Database log system panel. Shows the record switch states for the web dashboard.
 - Base Group Signature: ```json
@@ -1381,6 +1448,7 @@ f.db```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.db app`
 **⚙️ APP ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -1391,24 +1459,28 @@ f.app```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.db app accept`
 **⚙️ accept ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.accept```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db app create`
 **⚙️ create ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db app reject`
 **⚙️ reject ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.reject```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db invite`
 **⚙️ INVITE ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -1418,18 +1490,21 @@ f.invite```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.db invite create`
 **⚙️ create ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db invite use`
 **⚙️ use ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.use```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db mod`
 **⚙️ MOD ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -1440,24 +1515,28 @@ f.mod```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.db mod channel`
 **⚙️ channel ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.channel```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db mod msg`
 **⚙️ msg ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.msg```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db mod role`
 **⚙️ role ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.role```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db role`
 **⚙️ ROLE ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -1467,18 +1546,21 @@ f.role```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.db role add`
 **⚙️ add ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db role remove`
 **⚙️ remove ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db server`
 **⚙️ SERVER ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -1490,30 +1572,35 @@ f.server```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.db server emoji`
 **⚙️ emoji ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.emoji```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db server perm`
 **⚙️ perm ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.perm```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db server role`
 **⚙️ role ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.role```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db server update`
 **⚙️ update ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.update```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db text`
 **⚙️ TEXT ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -1523,18 +1610,21 @@ f.text```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.db text delete`
 **⚙️ delete ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.delete```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db text edit`
 **⚙️ edit ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.edit```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db ticket`
 **⚙️ TICKET ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -1544,18 +1634,21 @@ f.ticket```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.db ticket close`
 **⚙️ close ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.close```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db ticket create`
 **⚙️ create ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db voice`
 **⚙️ VOICE ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -1566,24 +1659,28 @@ f.voice```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.db voice join`
 **⚙️ join ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.join```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db voice stream`
 **⚙️ stream ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.stream```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db voice switch`
 **⚙️ switch ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.switch```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db warn`
 **⚙️ WARN ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -1593,30 +1690,35 @@ f.warn```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.db warn add`
 **⚙️ add ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.db warn remove`
 **⚙️ remove ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.dblog`
 **⚙️ dblog ⚙️**
 Lists recent db_event_logs records. Usage: `{prefix}dblog <type> [@user] [limit]`
 - Syntax Format: ```
 f.dblog```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.delete_channel`
 **🔨 delete_channel 🔨**
 Legacy prefix alias for `/kanal sil` (same leaf body).
 - Syntax Format: ```
 f.delete_channel```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.dog`
 **🎮 dog 🎮**
 Get a random dog picture.
 
@@ -1627,6 +1729,7 @@ f.[dog|woof]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/dog`
 
+#### `f.earn`
 **💰 EARN 💰**
 Earns coins with small jobs and gathering.
 - Base Group Signature: ```json
@@ -1640,6 +1743,7 @@ f.earn```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/earn`
 
+#### `f.earn beg`
 **💰 beg 💰**
 Earns a small amount by begging.
 - Syntax Format: ```
@@ -1647,6 +1751,7 @@ f.beg```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn beg`
 
+#### `f.earn crime`
 **💰 crime 💰**
 Commits a risky crime to earn money.
 - Syntax Format: ```
@@ -1654,6 +1759,7 @@ f.crime```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn crime`
 
+#### `f.earn fish`
 **💰 fish 💰**
 Goes fishing and adds the catch to inventory.
 - Syntax Format: ```
@@ -1661,6 +1767,7 @@ f.fish```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn fish`
 
+#### `f.earn hunt`
 **💰 hunt 💰**
 Hunts and adds game to inventory.
 - Syntax Format: ```
@@ -1668,6 +1775,7 @@ f.hunt```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn hunt`
 
+#### `f.earn mine`
 **💰 mine 💰**
 Mines and adds ore to inventory.
 - Syntax Format: ```
@@ -1675,6 +1783,7 @@ f.mine```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn mine`
 
+#### `f.ecoban`
 **⚙️ ecoban ⚙️**
 Ban a user from the economy system (legacy prefix path).
 
@@ -1684,6 +1793,7 @@ f.[ecoban|economyban]```
 - Shortcut Aliases: `economyban`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.econpanel`
 **💰 econpanel 💰**
 Opens the button economy panel (buy/sell items).
 
@@ -1693,6 +1803,7 @@ f.[econpanel|marketpanel|pazar]```
 - Shortcut Aliases: `marketpanel` `pazar`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.ecounban`
 **⚙️ ecounban ⚙️**
 Remove a user's economy ban (legacy prefix path).
 
@@ -1702,6 +1813,7 @@ f.[ecounban|economyunban]```
 - Shortcut Aliases: `economyunban`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.fact`
 **🎮 fact 🎮**
 Get a random interesting fact.
 
@@ -1710,6 +1822,7 @@ Get a random interesting fact.
 f.fact```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.farm`
 **💰 FARM 💰**
 Manages your virtual farm.
 - Base Group Signature: ```json
@@ -1722,6 +1835,7 @@ f.farm```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/farm`
 
+#### `f.farm harvest`
 **💰 harvest 💰**
 Harvests ripe crops.
 
@@ -1731,6 +1845,7 @@ f.harvest```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm harvest`
 
+#### `f.farm plant`
 **💰 plant 💰**
 Plants seeds in your farm.
 
@@ -1740,6 +1855,7 @@ f.plant```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm plant [urun]`
 
+#### `f.farm status`
 **💰 status 💰**
 Shows your farm status.
 
@@ -1749,6 +1865,7 @@ f.status```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm status`
 
+#### `f.farm water`
 **💰 water 💰**
 Waters your farm.
 
@@ -1758,6 +1875,7 @@ f.water```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm water`
 
+#### `f.form`
 **📝 FORM 📝**
 Opens the form system setup panel.
 
@@ -1772,6 +1890,7 @@ f.[form|basvuru|app]```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/form`
 
+#### `f.form mesaj`
 **📝 mesaj 📝**
 Posts the form trigger message to the channel.
 
@@ -1782,6 +1901,7 @@ f.[mesaj|send_message]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/form mesaj <form_id>`
 
+#### `f.form olustur`
 **📝 olustur 📝**
 Creates a new custom form.
 
@@ -1792,6 +1912,7 @@ f.[olustur|create]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/form olustur <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`
 
+#### `f.form sil`
 **📝 sil 📝**
 Deletes a form from the database.
 
@@ -1802,6 +1923,7 @@ f.[sil|delete]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/form sil <form_id>`
 
+#### `f.form_create`
 **📝 form_create 📝**
 Creates a new custom form (prefix shortcut).
 
@@ -1811,6 +1933,7 @@ f.[form_create|form_olustur]```
 - Shortcut Aliases: `form_olustur`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.form_delete`
 **📝 form_delete 📝**
 Deletes a form from the database (prefix shortcut).
 
@@ -1820,6 +1943,7 @@ f.[form_delete|form_sil]```
 - Shortcut Aliases: `form_sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.form_send_message`
 **📝 form_send_message 📝**
 Posts the form trigger message to the channel (prefix shortcut).
 
@@ -1829,6 +1953,7 @@ f.[form_send_message|form_mesaji_gonder]```
 - Shortcut Aliases: `form_mesaji_gonder`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.formpanel`
 **📝 formpanel 📝**
 Opens the form deletion panel (pick via Select, no ID typing).
 
@@ -1838,6 +1963,7 @@ f.[formpanel|form_panel]```
 - Shortcut Aliases: `form_panel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.forum`
 **⚙️ FORUM ⚙️**
 Opens the forum system setup menu.
 
@@ -1851,6 +1977,7 @@ f.forum```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/forum`
 
+#### `f.forum create`
 **⚙️ create ⚙️**
 Creates a new forum channel.
 
@@ -1862,6 +1989,7 @@ f.[create|olustur]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum create <isim>`
 
+#### `f.forum delete`
 **⚙️ delete ⚙️**
 Deletes a forum channel.
 
@@ -1873,6 +2001,7 @@ f.[delete|sil]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum delete <forum>`
 
+#### `f.forum post`
 **⚙️ post ⚙️**
 Opens a new post in a forum channel.
 
@@ -1884,6 +2013,7 @@ f.[post|mesaj]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum post <forum> <baslik> <icerik>`
 
+#### `f.forum_create`
 **⚙️ forum_create ⚙️**
 Creates a new forum channel (prefix shortcut).
 
@@ -1894,6 +2024,7 @@ f.[forum_create|forum_olustur|forumkur|createforum]```
 - Shortcut Aliases: `forum_olustur` `forumkur` `createforum`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.forum_delete`
 **⚙️ forum_delete ⚙️**
 Deletes a forum channel (prefix shortcut).
 
@@ -1904,6 +2035,7 @@ f.[forum_delete|forum_sil|forumkapat|deleteforum]```
 - Shortcut Aliases: `forum_sil` `forumkapat` `deleteforum`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.forum_post`
 **⚙️ forum_post ⚙️**
 Opens a new post in a forum channel (prefix shortcut).
 
@@ -1914,6 +2046,7 @@ f.[forum_post|forum_mesaj|forumpost]```
 - Shortcut Aliases: `forum_mesaj` `forumpost`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.forumpanel`
 **⚙️ forumpanel ⚙️**
 Opens the forum delete panel: pick a channel, confirm by name, delete.
 
@@ -1924,6 +2057,7 @@ f.[forumpanel|forum_panel|forumpaneli]```
 - Shortcut Aliases: `forum_panel` `forumpaneli`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.funpanel`
 **🎮 funpanel 🎮**
 Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
 
@@ -1933,6 +2067,7 @@ f.[funpanel|eglencepanel]```
 - Shortcut Aliases: `eglencepanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.gamble`
 **💰 GAMBLE 💰**
 Betting games: slots, roulette, blackjack and more.
 - Base Group Signature: ```json
@@ -1947,6 +2082,7 @@ f.gamble```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/gamble`
 
+#### `f.gamble blackjack`
 **💰 blackjack 💰**
 Plays blackjack.
 - Syntax Format: ```
@@ -1955,6 +2091,7 @@ f.[blackjack|bj]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble blackjack [bahis]`
 
+#### `f.gamble gamble`
 **💰 gamble 💰**
 Plays heads-or-tails with a bet.
 - Syntax Format: ```
@@ -1963,6 +2100,7 @@ f.[gamble|cfg]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble gamble [secim] [bahis]`
 
+#### `f.gamble highlow`
 **💰 highlow 💰**
 Plays the high-low card game.
 - Syntax Format: ```
@@ -1971,6 +2109,7 @@ f.[highlow|hl]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble highlow [bahis]`
 
+#### `f.gamble roulette`
 **💰 roulette 💰**
 Plays roulette.
 - Syntax Format: ```
@@ -1978,6 +2117,7 @@ f.roulette```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble roulette [tahmin] [bahis]`
 
+#### `f.gamble scratch`
 **💰 scratch 💰**
 Opens a scratch card.
 - Syntax Format: ```
@@ -1985,6 +2125,7 @@ f.scratch```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble scratch`
 
+#### `f.gamble slots`
 **💰 slots 💰**
 Plays the slot machine with a bet.
 - Syntax Format: ```
@@ -1992,6 +2133,7 @@ f.slots```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble slots [bahis]`
 
+#### `f.giveaway`
 **🎉 GIVEAWAY 🎉**
 Opens the giveaway system setup menu.
 
@@ -2007,6 +2149,7 @@ f.[giveaway|gway|cekilis]```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/giveaway`
 
+#### `f.giveaway end`
 **🎉 end 🎉**
 Ends an active giveaway early.
 
@@ -2016,6 +2159,7 @@ f.end```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway end [message_id]`
 
+#### `f.giveaway list`
 **🎉 list 🎉**
 Lists the active giveaways on this server.
 
@@ -2025,6 +2169,7 @@ f.list```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway list`
 
+#### `f.giveaway reroll`
 **🎉 reroll 🎉**
 Picks a new winner for a finished giveaway.
 
@@ -2034,6 +2179,7 @@ f.reroll```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway reroll [message_id]`
 
+#### `f.giveaway start`
 **🎉 start 🎉**
 Starts a giveaway in the current channel.
 
@@ -2043,6 +2189,7 @@ f.start```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway start [duration] [prize] [winners_count]`
 
+#### `f.giveawaypanel`
 **🎉 giveawaypanel 🎉**
 Opens the giveaway start panel (button -> form -> confirm).
 
@@ -2052,6 +2199,7 @@ f.[giveawaypanel|cekilispanel]```
 - Shortcut Aliases: `cekilispanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.givemoney`
 **⚙️ givemoney ⚙️**
 Add economy balance to a user (legacy prefix path).
 
@@ -2061,14 +2209,16 @@ f.[givemoney|ecogive|mint]```
 - Shortcut Aliases: `ecogive` `mint`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.help`
 **📜 help 📜**
-Open the interactive [iç ayrıntı gizlendi] panel (slash) or the same panel (prefix).
+Open the interactive MyHelp panel (slash) or the same panel (prefix).
 - Syntax Format: ```
 f.[help|h]```
 - Shortcut Aliases: `h`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/help [command]`
 
+#### `f.highfive`
 **🎮 highfive 🎮**
 High-five someone.
 
@@ -2077,6 +2227,7 @@ High-five someone.
 f.highfive```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.howaustic`
 **🎮 howaustic 🎮**
 Measure how autistic someone is.
 
@@ -2086,6 +2237,7 @@ f.[howaustic|howautistic]```
 - Shortcut Aliases: `howautistic`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.howgay`
 **🎮 howgay 🎮**
 Measure how gay someone is.
 
@@ -2094,6 +2246,7 @@ Measure how gay someone is.
 f.howgay```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.hug`
 **🎮 hug 🎮**
 Hug someone.
 
@@ -2102,6 +2255,7 @@ Hug someone.
 f.hug```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.inventory`
 **💰 INVENTORY 💰**
 Shows your inventory.
 - Base Group Signature: ```json
@@ -2112,6 +2266,7 @@ f.[inventory|inv]```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/inventory`
 
+#### `f.inventory use`
 **💰 use 💰**
 Uses a usable item from inventory.
 - Syntax Format: ```
@@ -2119,6 +2274,7 @@ f.use```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/inventory use [esya]`
 
+#### `f.iq`
 **🎮 iq 🎮**
 Measure someone's IQ.
 
@@ -2127,6 +2283,7 @@ Measure someone's IQ.
 f.iq```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.joke`
 **🎮 joke 🎮**
 Get a random joke.
 
@@ -2135,6 +2292,7 @@ Get a random joke.
 f.joke```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.kanal`
 **🔨 KANAL 🔨**
 Channel group entry point: list sub-commands.
 
@@ -2149,6 +2307,7 @@ f.kanal```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/kanal`
 
+#### `f.kanal nuke`
 **🔨 nuke 🔨**
 Reset a channel (clone + delete the old channel).
 
@@ -2159,6 +2318,7 @@ f.nuke```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal nuke [channel]`
 
+#### `f.kanal olustur`
 **🔨 olustur 🔨**
 Create a new text channel in the server.
 
@@ -2170,6 +2330,7 @@ f.[olustur|create_channel]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal olustur <channel_name>`
 
+#### `f.kanal sil`
 **🔨 sil 🔨**
 Delete a text channel.
 
@@ -2181,6 +2342,7 @@ f.[sil|delete_channel]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal sil <channel>`
 
+#### `f.kanal slowmode`
 **🔨 slowmode 🔨**
 Set the channel slowmode delay.
 
@@ -2192,6 +2354,7 @@ f.[slowmode|yavasmod|slow]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal slowmode [seconds] [channel]`
 
+#### `f.kayit`
 **🔨 KAYIT 🔨**
 Records group entry point: list sub-commands.
 
@@ -2205,6 +2368,7 @@ f.kayit```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/kayit`
 
+#### `f.kayit liste`
 **🔨 liste 🔨**
 Show the server's moderation action history.
 
@@ -2216,6 +2380,7 @@ f.[liste|modlogs|history|modlog]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kayit liste [user] [limit]`
 
+#### `f.kayit uyari-sil`
 **🔨 uyari-sil 🔨**
 Delete a warning record.
 
@@ -2227,6 +2392,7 @@ f.[uyari-sil|clearwarn]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kayit uyari-sil <warn_id>`
 
+#### `f.kayit uyarilar`
 **🔨 uyarilar 🔨**
 List a member's warnings.
 
@@ -2238,6 +2404,7 @@ f.[uyarilar|warns|warnlist]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kayit uyarilar [user]`
 
+#### `f.kick`
 **🔨 kick 🔨**
 Kick a user from the server.
 
@@ -2247,6 +2414,7 @@ f.kick```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kick [user] [reason]`
 
+#### `f.kiss`
 **🎮 kiss 🎮**
 Kiss someone.
 
@@ -2255,11 +2423,13 @@ Kiss someone.
 f.kiss```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.language`
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *No category description specified.*
 - `f.[language|dil]`: Open the language panel (ephemeral).
 - Eğik çizgili kullanım: `/language`
 
+#### `f.laugh`
 **🎮 laugh 🎮**
 Laugh.
 
@@ -2268,6 +2438,7 @@ Laugh.
 f.laugh```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.leaderboard`
 **⭐ LEADERBOARD ⭐**
 Show usage for the leaderboard subcommands.
 
@@ -2280,6 +2451,7 @@ f.leaderboard```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/leaderboard`
 
+#### `f.leaderboard voice`
 **⭐ voice ⭐**
 Show the voice-time leaderboard.
 
@@ -2289,6 +2461,7 @@ f.voice```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/leaderboard voice`
 
+#### `f.leaderboard xp`
 **⭐ xp ⭐**
 Show the XP leaderboard.
 
@@ -2298,6 +2471,7 @@ f.xp```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/leaderboard xp`
 
+#### `f.level`
 **⭐ LEVEL ⭐**
 Open the setup panel for admins; the member rank panel for regular members.
 
@@ -2323,6 +2497,7 @@ f.level```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/level`
 
+#### `f.level add`
 **⭐ add ⭐**
 Manually adds XP to a member.
 
@@ -2332,6 +2507,7 @@ f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level add <member> <amount>`
 
+#### `f.level channel_remove`
 **⭐ channel_remove ⭐**
 Disable the level-up announcement channel.
 
@@ -2341,6 +2517,7 @@ f.channel_remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level channel_remove`
 
+#### `f.level channel_set`
 **⭐ channel_set ⭐**
 Set the level-up announcement channel.
 
@@ -2350,6 +2527,7 @@ f.channel_set```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level channel_set <channel>`
 
+#### `f.level ignore_add`
 **⭐ ignore_add ⭐**
 Exempts a channel from XP gain.
 
@@ -2360,6 +2538,7 @@ f.[ignore_add|ignore]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level ignore_add [channel]`
 
+#### `f.level ignore_remove`
 **⭐ ignore_remove ⭐**
 Removes a channel's XP exemption.
 
@@ -2370,6 +2549,7 @@ f.[ignore_remove|unignore]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level ignore_remove [channel]`
 
+#### `f.level multiplier_add`
 **⭐ multiplier_add ⭐**
 Adds an XP multiplier to a role.
 
@@ -2379,6 +2559,7 @@ f.multiplier_add```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_add <role> <multiplier>`
 
+#### `f.level multiplier_list`
 **⭐ multiplier_list ⭐**
 Lists the defined XP multipliers.
 
@@ -2388,6 +2569,7 @@ f.multiplier_list```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_list`
 
+#### `f.level multiplier_remove`
 **⭐ multiplier_remove ⭐**
 Removes a role's XP multiplier.
 
@@ -2397,6 +2579,7 @@ f.multiplier_remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_remove <role>`
 
+#### `f.level rank_bg`
 **⭐ rank_bg ⭐**
 Creates a temporary link to change your rank background on the web.
 
@@ -2406,6 +2589,7 @@ f.rank_bg```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level rank_bg`
 
+#### `f.level rank_color`
 **⭐ rank_color ⭐**
 Changes your rank theme color. E.g.: #FF0000
 
@@ -2415,6 +2599,7 @@ f.rank_color```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level rank_color <hex_code>`
 
+#### `f.level remove`
 **⭐ remove ⭐**
 Manually removes XP from a member.
 
@@ -2424,6 +2609,7 @@ f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level remove <member> <amount>`
 
+#### `f.level reward_add`
 **⭐ reward_add ⭐**
 Defines a role reward for a level.
 
@@ -2434,6 +2620,7 @@ f.[reward_add|add_reward|reward]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level reward_add [level] [role]`
 
+#### `f.level reward_list`
 **⭐ reward_list ⭐**
 Lists the defined level role rewards.
 
@@ -2444,6 +2631,7 @@ f.[reward_list|rewards]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level reward_list`
 
+#### `f.level reward_remove`
 **⭐ reward_remove ⭐**
 Removes a level's role reward.
 
@@ -2454,6 +2642,7 @@ f.[reward_remove|remove_reward]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level reward_remove [level]`
 
+#### `f.level xp_rate_set`
 **⭐ xp_rate_set ⭐**
 Set the per-message XP range for the server.
 
@@ -2463,6 +2652,7 @@ f.xp_rate_set```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level xp_rate_set <min_xp> <max_xp>`
 
+#### `f.lick`
 **🎮 lick 🎮**
 Lick someone.
 
@@ -2471,6 +2661,7 @@ Lick someone.
 f.lick```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log`
 **⚙️ LOG ⚙️**
 Safely performs the log operation. Usage: `f.log`
 - Base Group Signature: ```json
@@ -2488,6 +2679,7 @@ f.log```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.log app`
 **⚙️ APP ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -2498,24 +2690,28 @@ f.app```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.log app accept`
 **⚙️ accept ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.accept```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log app create`
 **⚙️ create ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log app reject`
 **⚙️ reject ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.reject```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log invite`
 **⚙️ INVITE ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -2525,18 +2721,21 @@ f.invite```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.log invite create`
 **⚙️ create ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log invite use`
 **⚙️ use ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.use```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log mod`
 **⚙️ MOD ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -2547,24 +2746,28 @@ f.mod```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.log mod channel`
 **⚙️ channel ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.channel```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log mod msg`
 **⚙️ msg ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.msg```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log mod role`
 **⚙️ role ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.role```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log role`
 **⚙️ ROLE ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -2574,18 +2777,21 @@ f.role```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.log role add`
 **⚙️ add ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log role remove`
 **⚙️ remove ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log server`
 **⚙️ SERVER ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -2597,36 +2803,42 @@ f.server```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.log server emoji`
 **⚙️ emoji ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.emoji```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log server perm`
 **⚙️ perm ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.perm```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log server role`
 **⚙️ role ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.role```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log server update`
 **⚙️ update ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.update```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log set`
 **⚙️ set ⚙️**
 Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
 - Syntax Format: ```
 f.set```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log text`
 **⚙️ TEXT ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -2636,18 +2848,21 @@ f.text```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.log text delete`
 **⚙️ delete ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.delete```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log text edit`
 **⚙️ edit ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.edit```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log ticket`
 **⚙️ TICKET ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -2657,18 +2872,21 @@ f.ticket```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.log ticket close`
 **⚙️ close ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.close```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log ticket create`
 **⚙️ create ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log voice`
 **⚙️ VOICE ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -2679,24 +2897,28 @@ f.voice```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.log voice join`
 **⚙️ join ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.join```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log voice stream`
 **⚙️ stream ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.stream```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log voice switch`
 **⚙️ switch ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.switch```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log warn`
 **⚙️ WARN ⚙️**
 No comprehensive description provided.
 - Base Group Signature: ```json
@@ -2706,18 +2928,21 @@ f.warn```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.log warn add`
 **⚙️ add ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.log warn remove`
 **⚙️ remove ⚙️**
 No comprehensive description provided.
 - Syntax Format: ```
 f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.love`
 **🎮 love 🎮**
 Measures the love between two users.
 Usage: `{prefix}love <user> [user2]`
@@ -2725,6 +2950,7 @@ Usage: `{prefix}love <user> [user2]`
 f.love```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.market`
 **💰 MARKET 💰**
 Lists items in the economy shop.
 - Base Group Signature: ```json
@@ -2736,6 +2962,7 @@ f.[market|shop|store]```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/market`
 
+#### `f.market buy`
 **💰 buy 💰**
 Buys an item from the shop.
 - Syntax Format: ```
@@ -2743,6 +2970,7 @@ f.buy```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/market buy [esya]`
 
+#### `f.market sell`
 **💰 sell 💰**
 Sells an item from inventory.
 - Syntax Format: ```
@@ -2750,6 +2978,7 @@ f.sell```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/market sell [esya] [adet]`
 
+#### `f.meme`
 **🎮 meme 🎮**
 Get a random meme from Reddit.
 
@@ -2759,6 +2988,7 @@ f.meme```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/meme`
 
+#### `f.mock`
 **🎮 mock 🎮**
 Mock a user's message.
 
@@ -2767,6 +2997,7 @@ Mock a user's message.
 f.mock```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.modlogs`
 **🔨 modlogs 🔨**
 Legacy prefix alias for `/kayit liste` (same leaf body).
 - Syntax Format: ```
@@ -2774,6 +3005,7 @@ f.[modlogs|history|modlog]```
 - Shortcut Aliases: `history` `modlog`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.modpanel`
 **🔨 modpanel 🔨**
 Opens the moderator control panel.
 
@@ -2784,37 +3016,44 @@ f.[modpanel|mod_panel]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/modpanel`
 
+#### `f.nsfw`
 **🔞 Eğlence ve Araçlar 🔞**
 *No category description specified.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw`
 
+#### `f.nsfw bdsm`
 **🔞 Eğlence ve Araçlar 🔞**
 *No category description specified.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw bdsm`
 
+#### `f.nsfw feet`
 **🔞 Eğlence ve Araçlar 🔞**
 *No category description specified.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw feet`
 
+#### `f.nsfw hentai`
 **🔞 Eğlence ve Araçlar 🔞**
 *No category description specified.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw hentai`
 
+#### `f.nsfw rule34`
 **🔞 Eğlence ve Araçlar 🔞**
 *No category description specified.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw rule34`
 
+#### `f.nuke`
 **🔨 nuke 🔨**
 Legacy prefix alias for `/kanal nuke` (same leaf body).
 - Syntax Format: ```
 f.nuke```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.oneripanel`
 **💡 oneripanel 💡**
 Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar
 - Syntax Format: ```
@@ -2822,6 +3061,7 @@ f.[oneripanel|suggestpanel]```
 - Shortcut Aliases: `suggestpanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.owner`
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *No category description specified.*
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
@@ -2834,6 +3074,7 @@ f.[oneripanel|suggestpanel]```
 - `f.[takemoney|ecotake]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
 - Eğik çizgili kullanım: `/owner`
 
+#### `f.owner ban`
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *No category description specified.*
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
@@ -2846,6 +3087,7 @@ f.[oneripanel|suggestpanel]```
 - `f.[takemoney|ecotake]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
 - Eğik çizgili kullanım: `/owner ban [target] [system] [action]`
 
+#### `f.owner eco-give`
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *No category description specified.*
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
@@ -2858,6 +3100,7 @@ f.[oneripanel|suggestpanel]```
 - `f.[takemoney|ecotake]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
 - Eğik çizgili kullanım: `/owner eco-give [target] [amount]`
 
+#### `f.owner eco-take`
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *No category description specified.*
 - `f.[botban|banbot]`: Kullanıcıyı botu kullanmaktan yasaklar (eski prefix yolu).
@@ -2870,6 +3113,7 @@ f.[oneripanel|suggestpanel]```
 - `f.[takemoney|ecotake]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
 - Eğik çizgili kullanım: `/owner eco-take [target] [amount]`
 
+#### `f.owners`
 **🔧 owners 🔧**
 List the bot owners.
 
@@ -2878,6 +3122,7 @@ List the bot owners.
 f.owners```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
 Prefix (EN) panel-permission group; legacy `f.panel-yetki ...` kept as alias.
 
@@ -2891,6 +3136,7 @@ f.[panel-permission|panel-yetki]```
 - Shortcut Aliases: `panel-yetki`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
+#### `f.panel-permission add`
 **🛡️ add 🛡️**
 Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 - Syntax Format: ```
@@ -2898,6 +3144,7 @@ f.[add|ekle]```
 - Shortcut Aliases: `ekle`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.panel-permission list`
 **🛡️ list 🛡️**
 Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 - Syntax Format: ```
@@ -2905,6 +3152,7 @@ f.[list|listele]```
 - Shortcut Aliases: `listele`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.panel-permission remove`
 **🛡️ remove 🛡️**
 Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
 - Syntax Format: ```
@@ -2912,6 +3160,7 @@ f.[remove|sil]```
 - Shortcut Aliases: `sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.pat`
 **🎮 pat 🎮**
 Pat someone.
 
@@ -2920,6 +3169,7 @@ Pat someone.
 f.pat```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.pay`
 **💰 pay 💰**
 Sends money to another member.
 - Syntax Format: ```
@@ -2928,6 +3178,7 @@ f.[pay|give]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/pay [kullanici] [miktar]`
 
+#### `f.perk`
 **💰 PERK 💰**
 Manages purchased economy perks.
 - Base Group Signature: ```json
@@ -2938,6 +3189,7 @@ f.perk```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/perk`
 
+#### `f.perk color`
 **💰 color 💰**
 Changes the color of your top role.
 
@@ -2947,6 +3199,7 @@ f.color```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/perk color [renk]`
 
+#### `f.perk title`
 **💰 title 💰**
 Customizes your balance title.
 
@@ -2956,6 +3209,7 @@ f.title```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/perk title [baslik]`
 
+#### `f.ping`
 **🔧 ping 🔧**
 Check the bot's latency.
 
@@ -2965,6 +3219,7 @@ f.ping```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ping`
 
+#### `f.poke`
 **🎮 poke 🎮**
 Poke someone.
 
@@ -2973,6 +3228,7 @@ Poke someone.
 f.poke```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.punch`
 **🎮 punch 🎮**
 Punch someone.
 
@@ -2981,6 +3237,7 @@ Punch someone.
 f.punch```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.purge`
 **🔨 purge 🔨**
 Bulk-deletes messages in the channel.
 
@@ -2990,6 +3247,7 @@ f.purge```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/purge [amount]`
 
+#### `f.rage`
 **🎮 RAGE 🎮**
 Gives ragebait points to a user.
 Usage: `{prefix}rage @user [amount]`
@@ -3004,6 +3262,7 @@ f.[rage|ragebait|rb]```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/rage`
 
+#### `f.rage add`
 **🎮 add 🎮**
 Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 - Syntax Format: ```
@@ -3012,6 +3271,7 @@ f.[add|ver]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage add <uye> [miktar]`
 
+#### `f.rage list`
 **🎮 list 🎮**
 List the configured items.
 
@@ -3021,6 +3281,7 @@ f.list```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage list`
 
+#### `f.rage remove`
 **🎮 remove 🎮**
 Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
 - Syntax Format: ```
@@ -3028,6 +3289,7 @@ f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage remove <uye> <miktar>`
 
+#### `f.rage set`
 **🎮 set 🎮**
 Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
 - Syntax Format: ```
@@ -3035,6 +3297,7 @@ f.set```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage set <uye> <miktar>`
 
+#### `f.rank`
 **⭐ rank ⭐**
 Shows a member's level card.
 
@@ -3044,6 +3307,7 @@ f.rank```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rank [member]`
 
+#### `f.roll`
 **🎮 roll 🎮**
 Roll a dice.
 
@@ -3054,6 +3318,7 @@ f.[roll|dice]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/roll [yuz]`
 
+#### `f.room-setup`
 **🎙️ room-setup 🎙️**
 Set up the private voice room system.
 
@@ -3065,6 +3330,7 @@ f.[room-setup|oda|oda-kurulum]```
 - Shortcut Aliases: `oda` `oda-kurulum`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.rps`
 **🎮 rps 🎮**
 Play Rock Paper Scissors.
 
@@ -3074,6 +3340,7 @@ f.rps```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rps <secim>`
 
+#### `f.say`
 **🎮 say 🎮**
 Make the bot say something.
 
@@ -3083,6 +3350,7 @@ f.say```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/say <mesaj> [hedef]`
 
+#### `f.ses`
 **🔨 SES 🔨**
 Voice group entry point: list sub-commands.
 
@@ -3100,6 +3368,7 @@ f.ses```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/ses`
 
+#### `f.ses deafen`
 **🔨 deafen 🔨**
 Deafen a member in a voice channel.
 
@@ -3111,6 +3380,7 @@ f.[deafen|vdeafen]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses deafen <user> [reason]`
 
+#### `f.ses disconnect`
 **🔨 disconnect 🔨**
 Disconnect a member from their voice channel.
 
@@ -3122,6 +3392,7 @@ f.[disconnect|vdisconnect]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses disconnect <user> [reason]`
 
+#### `f.ses move`
 **🔨 move 🔨**
 Move a member to another voice channel.
 
@@ -3133,6 +3404,7 @@ f.[move|vmove]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses move <user> <channel> [reason]`
 
+#### `f.ses mute`
 **🔨 mute 🔨**
 Mute a member in a voice channel.
 
@@ -3144,6 +3416,7 @@ f.[mute|vmute]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses mute <user> [reason]`
 
+#### `f.ses undeafen`
 **🔨 undeafen 🔨**
 Undeafen a member in a voice channel.
 
@@ -3155,6 +3428,7 @@ f.[undeafen|vundeafen]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses undeafen <user> [reason]`
 
+#### `f.ses unmute`
 **🔨 unmute 🔨**
 Unmute a member in a voice channel.
 
@@ -3166,6 +3440,7 @@ f.[unmute|vunmute]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ses unmute <user> [reason]`
 
+#### `f.setup`
 **⚙️ SETUP ⚙️**
 Open the server setup and management panel.
 
@@ -3177,16 +3452,18 @@ f.setup```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/setup`
 
+#### `f.setup sync-roles`
 **⚙️ sync-roles ⚙️**
 Sync member roles with the database.
 
 **Usage:** `{prefix}setup sync-roles` • `/setup sync-roles`
-Legacy prefix `f.sync_roles` also works (prefix-only shim in [iç ayrıntı gizlendi]).
+Legacy prefix `f.sync_roles` also works (prefix-only shim in Commands/role_sync.py).
 - Syntax Format: ```
 f.sync-roles```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/setup sync-roles`
 
+#### `f.slap`
 **🎮 slap 🎮**
 Slap someone.
 
@@ -3195,6 +3472,7 @@ Slap someone.
 f.slap```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.slowmode`
 **🔨 slowmode 🔨**
 Legacy prefix alias for `/kanal slowmode` (same leaf body).
 - Syntax Format: ```
@@ -3202,6 +3480,7 @@ f.[slowmode|yavasmod|slow]```
 - Shortcut Aliases: `yavasmod` `slow`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.social`
 **💰 SOCIAL 💰**
 Social economy commands: robbery and marriage.
 - Base Group Signature: ```json
@@ -3213,6 +3492,7 @@ f.social```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/social`
 
+#### `f.social divorce`
 **💰 divorce 💰**
 Ends your marriage.
 - Syntax Format: ```
@@ -3220,6 +3500,7 @@ f.divorce```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/social divorce`
 
+#### `f.social marry`
 **💰 marry 💰**
 Proposes marriage to a member.
 - Syntax Format: ```
@@ -3227,6 +3508,7 @@ f.marry```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/social marry [kullanici]`
 
+#### `f.social rob`
 **💰 rob 💰**
 Attempts to rob another member.
 - Syntax Format: ```
@@ -3235,12 +3517,14 @@ f.[rob|steal]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/social rob [kullanici]`
 
+#### `f.softban`
 **🔨 softban 🔨**
 Legacy prefix alias for `/ban softban` (same leaf body).
 - Syntax Format: ```
 f.softban```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.suggest`
 **💡 SUGGEST 💡**
 Submits a suggestion to the server (prefix) or opens the setup panel.
 
@@ -3257,6 +3541,7 @@ f.[suggest|oneri]```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/suggest`
 
+#### `f.suggest approve`
 **💡 approve 💡**
 Approves a suggestion.
 
@@ -3266,6 +3551,7 @@ f.approve```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest approve [suggestion_id] [reason]`
 
+#### `f.suggest channel`
 **💡 channel 💡**
 Sets the server's suggestion channel.
 
@@ -3275,6 +3561,7 @@ f.channel```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest channel [channel]`
 
+#### `f.suggest consider`
 **💡 consider 💡**
 Takes a suggestion under consideration.
 
@@ -3284,6 +3571,7 @@ f.consider```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest consider [suggestion_id] [reason]`
 
+#### `f.suggest deny`
 **💡 deny 💡**
 Rejects a suggestion.
 
@@ -3293,6 +3581,7 @@ f.deny```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest deny [suggestion_id] [reason]`
 
+#### `f.suggest send`
 **💡 send 💡**
 Submits a new suggestion to the server.
 
@@ -3303,6 +3592,7 @@ f.[send|gonder]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest send <metin>`
 
+#### `f.sync`
 **⚙️ sync ⚙️**
 Syncs slash commands to this server.
 
@@ -3312,6 +3602,7 @@ f.sync```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/sync`
 
+#### `f.sync_roles`
 **⚙️ sync_roles ⚙️**
 Sync member roles with the database (legacy prefix path).
 
@@ -3321,6 +3612,7 @@ f.[sync_roles|rol_senkronize|rolesync]```
 - Shortcut Aliases: `rol_senkronize` `rolesync`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.takemoney`
 **⚙️ takemoney ⚙️**
 Remove economy balance from a user (legacy prefix path).
 
@@ -3330,6 +3622,7 @@ f.[takemoney|ecotake]```
 - Shortcut Aliases: `ecotake`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.ticket`
 **🎫 TICKET 🎫**
 Opens the support ticket setup panel.
 
@@ -3344,6 +3637,7 @@ f.[ticket|bilet]```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/ticket`
 
+#### `f.ticket add`
 **🎫 add 🎫**
 Adds a member to the ticket.
 
@@ -3353,6 +3647,7 @@ f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket add [member]`
 
+#### `f.ticket remove`
 **🎫 remove 🎫**
 Removes a member from the ticket.
 
@@ -3362,6 +3657,7 @@ f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket remove [member]`
 
+#### `f.ticket setup`
 **🎫 setup 🎫**
 Sends the support panel to the current channel.
 
@@ -3371,6 +3667,7 @@ f.setup```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket setup`
 
+#### `f.tickle`
 **🎮 tickle 🎮**
 Tickle someone.
 
@@ -3379,6 +3676,7 @@ Tickle someone.
 f.tickle```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.timeout`
 **🔨 TIMEOUT 🔨**
 Timeout group entry point.
 
@@ -3395,6 +3693,7 @@ f.timeout```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/timeout`
 
+#### `f.timeout timeout`
 **🔨 timeout 🔨**
 Timeout a member for the given duration.
 
@@ -3405,6 +3704,7 @@ f.timeout```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/timeout timeout [user] [minutes] [reason]`
 
+#### `f.timeout untimeout`
 **🔨 untimeout 🔨**
 Remove a member's timeout.
 
@@ -3415,6 +3715,7 @@ f.untimeout```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/timeout untimeout [user] [reason]`
 
+#### `f.trivia`
 **🎮 trivia 🎮**
 Play a trivia question.
 
@@ -3424,6 +3725,7 @@ f.trivia```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/trivia`
 
+#### `f.tur`
 **🧭 tur 🧭**
 Button help tour for new members: pick a category, try an example.
 
@@ -3437,18 +3739,21 @@ f.[tur|yardim-panel|rehber|baslangic]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/tur`
 
+#### `f.unban`
 **🔨 unban 🔨**
 Legacy prefix alias for `/ban unban` (same leaf body).
 - Syntax Format: ```
 f.unban```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.untimeout`
 **🔨 untimeout 🔨**
 Legacy prefix alias for `/timeout untimeout` (same leaf body).
 - Syntax Format: ```
 f.untimeout```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.userinfo`
 **🔧 userinfo 🔧**
 View detailed information about a user.
 
@@ -3459,42 +3764,49 @@ f.[userinfo|ui|whois]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/userinfo [uye]`
 
+#### `f.vdeafen`
 **🔨 vdeafen 🔨**
 Legacy prefix alias for `/ses deafen` (same leaf body).
 - Syntax Format: ```
 f.vdeafen```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.vdisconnect`
 **🔨 vdisconnect 🔨**
 Legacy prefix alias for `/ses disconnect` (same leaf body).
 - Syntax Format: ```
 f.vdisconnect```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.vmove`
 **🔨 vmove 🔨**
 Legacy prefix alias for `/ses move` (same leaf body).
 - Syntax Format: ```
 f.vmove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.vmute`
 **🔨 vmute 🔨**
 Legacy prefix alias for `/ses mute` (same leaf body).
 - Syntax Format: ```
 f.vmute```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.vundeafen`
 **🔨 vundeafen 🔨**
 Legacy prefix alias for `/ses undeafen` (same leaf body).
 - Syntax Format: ```
 f.vundeafen```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.vunmute`
 **🔨 vunmute 🔨**
 Legacy prefix alias for `/ses unmute` (same leaf body).
 - Syntax Format: ```
 f.vunmute```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.wallet`
 **💰 WALLET 💰**
 Shows wallet and bank balance.
 - Base Group Signature: ```json
@@ -3509,6 +3821,7 @@ f.[wallet|balance|bal]```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/wallet`
 
+#### `f.wallet cooldowns`
 **💰 cooldowns 💰**
 Shows your economy cooldowns.
 - Syntax Format: ```
@@ -3517,6 +3830,7 @@ f.[cooldowns|cd]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet cooldowns`
 
+#### `f.wallet deposit`
 **💰 deposit 💰**
 Deposits money from wallet to bank.
 - Syntax Format: ```
@@ -3525,6 +3839,7 @@ f.[deposit|dep]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet deposit [miktar]`
 
+#### `f.wallet leaderboard`
 **💰 leaderboard 💰**
 Lists the richest members of the server.
 - Syntax Format: ```
@@ -3533,6 +3848,7 @@ f.[leaderboard|lb|richest]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet leaderboard`
 
+#### `f.wallet profile`
 **💰 profile 💰**
 Shows your economy profile.
 - Syntax Format: ```
@@ -3541,6 +3857,7 @@ f.[profile|prof]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet profile [kullanici]`
 
+#### `f.wallet withdraw`
 **💰 withdraw 💰**
 Withdraws money from bank to wallet.
 - Syntax Format: ```
@@ -3549,6 +3866,7 @@ f.[withdraw|with]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet withdraw [miktar]`
 
+#### `f.warn`
 **🔨 warn 🔨**
 Warn a user and record it in the database.
 
@@ -3558,6 +3876,7 @@ f.warn```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/warn <user> [reason]`
 
+#### `f.warns`
 **🔨 warns 🔨**
 Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 - Syntax Format: ```
@@ -3565,6 +3884,7 @@ f.[warns|warnlist]```
 - Shortcut Aliases: `warnlist`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.wave`
 **🎮 wave 🎮**
 Wave at someone.
 
@@ -3573,6 +3893,7 @@ Wave at someone.
 f.wave```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.whitelistpanel`
 **🛡️ whitelistpanel 🛡️**
 Manages whitelist domains from a panel (button/modal/select).
 
@@ -3584,6 +3905,7 @@ Manages whitelist domains from a panel (button/modal/select).
 f.whitelistpanel```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.work`
 **💰 work 💰**
 Earns money by working.
 - Syntax Format: ```
@@ -3591,6 +3913,7 @@ f.work```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/work`
 
+#### `f.yeet`
 **🎮 yeet 🎮**
 Yeet someone.
 
@@ -3599,6 +3922,7 @@ Yeet someone.
 f.yeet```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
+#### `f.yetki`
 **🛡️ YETKI 🛡️**
 Permission group entry point: list the sub-commands.
 
@@ -3619,6 +3943,7 @@ f.[yetki|permission]```
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Eğik çizgili kullanım: `/yetki`
 
+#### `f.yetki komut-ac`
 **🛡️ komut-ac 🛡️**
 Re-enable a command server-wide.
 
@@ -3630,6 +3955,7 @@ f.[komut-ac|command-enable]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki komut-ac <komut_adi>`
 
+#### `f.yetki komut-kapat`
 **🛡️ komut-kapat 🛡️**
 Disable a command server-wide.
 
@@ -3641,6 +3967,7 @@ f.[komut-kapat|command-disable]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki komut-kapat <komut_adi>`
 
+#### `f.yetki liste`
 **🛡️ liste 🛡️**
 List this server's custom command permissions.
 
@@ -3652,6 +3979,7 @@ f.[liste|list|listele]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki liste`
 
+#### `f.yetki panel-ekle`
 **🛡️ panel-ekle 🛡️**
 Grant a role/member web-panel access.
 
@@ -3661,6 +3989,7 @@ f.panel-ekle```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki panel-ekle <hedef> <seviye>`
 
+#### `f.yetki panel-liste`
 **🛡️ panel-liste 🛡️**
 List web-panel permission holders.
 
@@ -3670,6 +3999,7 @@ f.panel-liste```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki panel-liste`
 
+#### `f.yetki panel-sil`
 **🛡️ panel-sil 🛡️**
 Remove a role/member's web-panel access.
 
@@ -3679,6 +4009,7 @@ f.panel-sil```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki panel-sil <hedef>`
 
+#### `f.yetki rol-ekle`
 **🛡️ rol-ekle 🛡️**
 Grant a role permission to use a command.
 
@@ -3690,6 +4021,7 @@ f.[rol-ekle|add|ekle]```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki rol-ekle <komut_adi> <rol>`
 
+#### `f.yetki rol-kaldir`
 **🛡️ rol-kaldir 🛡️**
 Remove a role's permission for a command.
 
@@ -3831,22 +4163,31 @@ Doğru kullanım için `f.help` yazabilirsiniz.
 
 ### Yetki yetersizken
 **❌ Yetki reddedildi**
-Bu komutu kullanabilmek için şu yetki(ler) gerekiyor: `kick_members`.
-Doğru kullanım için `f.help kick` yazabilirsiniz.
+Bu komutu kullanabilmek için şu yetki(ler) gerekiyor: `ban_members`.
+Doğru kullanım için `f.help ban` yazabilirsiniz.
 **Kontroller:**
 - ❓ Yardım
 
 ### Özel rol gerekirken
 **❌ Yetki reddedildi**
 Bu komutu kullanmak için Web Panel üzerinden atanan özel role sahip değilsiniz.
-Doğru kullanım için `f.help kick` yazabilirsiniz.
+Doğru kullanım için `f.help timeout` yazabilirsiniz.
+**Kontroller:**
+- ❓ Yardım
+
+### Gerekli argüman eksikken
+**❌ Eksik bilgi**
+`user` bilgisi eksik. Komutu doğru şekilde doldurup tekrar deneyin.
+
+**Örnek kullanım:** `f.warn <user> [reason]`
+Doğru kullanım için `f.help warn` yazabilirsiniz.
 **Kontroller:**
 - ❓ Yardım
 
 ### Çok sık kullanıldığında (bekleme süresi)
 **⏳ Biraz bekleyin**
 Bu komutu tekrar kullanabilmek için ****37 saniye**** beklemelisiniz.
-Doğru kullanım için `f.help kick` yazabilirsiniz.
+Doğru kullanım için `f.help daily` yazabilirsiniz.
 **Kontroller:**
 - ❓ Yardım
 
