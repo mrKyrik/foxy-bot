@@ -349,13 +349,14 @@ class TestHelpSurfaces(unittest.TestCase):
             cmd = SimpleNamespace(
                 name="ping", help="EN docstring bypass metni",
                 short_doc="EN docstring bypass metni", aliases=[],
-                cog=None, parent=None,
+                cog=None, parent=None, signature="",
             )
             await help_cmd.send_command_help(cmd)
             desc_keyed = sent["embed"].description
             cmd2 = SimpleNamespace(
                 name="yokboylecmd", help="keyless docstring",
                 short_doc="keyless docstring", aliases=[], cog=None, parent=None,
+                signature="",
             )
             await help_cmd.send_command_help(cmd2)
             return desc_keyed, sent["embed"].description
@@ -363,6 +364,87 @@ class TestHelpSurfaces(unittest.TestCase):
         desc_keyed, desc_keyless = run(_run())
         self.assertEqual(desc_keyed, t("cmd.ping.help", "tr"))
         self.assertEqual(desc_keyless, "keyless docstring")
+
+    def test_help_signature_fully_qualified(self):
+        # UX-R3FIX1 (F1-R3/E3-1): alt-komut imzasi parent zincirini atmaz
+        # (`f.log mod channel`, `f.channel` degil) ve parametreleri basar.
+        async def _cb(ctx):
+            pass
+
+        async def _param_cb(ctx, kanal: str, adet: int = 1):
+            pass
+
+        log = commands.Group(_cb, name="log")
+        mod = commands.Group(_cb, name="mod")
+        channel = commands.Command(_param_cb, name="channel")
+        log.add_command(mod)
+        mod.add_command(channel)
+        market = commands.Group(_cb, name="market")
+        buy = commands.Command(_cb, name="buy", aliases=["b"])
+        market.add_command(buy)
+        ping = commands.Command(_cb, name="ping")
+
+        help_cmd = main.MyHelp()
+        self.assertFalse(help_cmd.show_parameter_descriptions)
+        help_cmd.context = SimpleNamespace(clean_prefix="f.", prefix="f.")
+
+        sig = help_cmd.get_command_signature(channel).strip()
+        self.assertEqual(sig, "f.log mod channel <kanal> [adet=1]")
+        self.assertNotEqual(sig, "f.channel")
+        self.assertEqual(
+            help_cmd.get_command_signature(mod).strip(), "f.log mod"
+        )
+        self.assertEqual(
+            help_cmd.get_command_signature(log).strip(), "f.log"
+        )
+        self.assertEqual(
+            help_cmd.get_command_signature(ping).strip(), "f.ping"
+        )
+        alias_sig = help_cmd.get_command_signature(buy).strip()
+        self.assertEqual(alias_sig, "f.market [buy|b]")
+        # Detay basligi + grup sayfasi da tam nitelikli yol basar.
+        self.assertEqual(main._qualified_cmd_name(channel), "log mod channel")
+        self.assertEqual(main._qualified_cmd_name(mod), "log mod")
+        sent = {}
+
+        class _Dest:
+            async def send(self, embed=None, **kw):
+                sent["embed"] = embed
+
+        help_cmd._locale = AsyncMock(return_value="tr")
+        help_cmd.get_destination = lambda: _Dest()
+        help_cmd.filter_commands = AsyncMock(return_value=[channel])
+
+        async def _run():
+            await help_cmd.send_command_help(channel)
+            cmd_embed = sent["embed"]
+            await help_cmd.send_group_help(mod)
+            return cmd_embed, sent["embed"]
+
+        cmd_embed, group_embed = run(_run())
+        self.assertEqual(cmd_embed.title, "📜 log mod channel 📜")
+        self.assertIn(
+            "f.log mod channel <kanal> [adet=1]",
+            cmd_embed.fields[0].value,
+        )
+        self.assertEqual(group_embed.title, "📜 LOG MOD 📜")
+        self.assertIn("f.log mod", group_embed.fields[0].value)
+        subcommands_field = group_embed.fields[1].value
+        self.assertIn("`log mod channel`", subcommands_field)
+        self.assertNotIn("`mod channel`", subcommands_field)
+
+    def test_qualified_cmd_name_fallback_walks_parent_chain(self):
+        # Sahte nesnelerde qualified_name yoksa parent zinciri kullanilir.
+        fake = SimpleNamespace(
+            name="channel",
+            parent=SimpleNamespace(
+                name="mod",
+                parent=SimpleNamespace(name="log", parent=None),
+            ),
+        )
+        self.assertEqual(main._qualified_cmd_name(fake), "log mod channel")
+        top = SimpleNamespace(name="ping", parent=None)
+        self.assertEqual(main._qualified_cmd_name(top), "ping")
 
     def test_help_pages_view_button_labels_localized(self):
         view = main.HelpPagesView(MagicMock(), {}, locale="en")
