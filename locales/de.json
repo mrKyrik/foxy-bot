@@ -2751,6 +2751,9 @@
     "admin_or_special_role_required": "Dieser Befehl kann nur von Administratoren oder speziell berechtigten, im Panel zugewiesenen Rollen verwendet werden.",
     "permission_read_failed": "Beim Lesen der Befehlsberechtigungen ist ein Fehler aufgetreten.",
     "permission_verify_failed": "Beim Prüfen der Berechtigungen ist ein Fehler aufgetreten; dieser Befehl ist vorübergehend nicht verfügbar.",
+    "panel_required": "Erforderliche Berechtigung: {permission}.",
+    "panel_required_admin_role": "Administrator-Berechtigung oder eine im Panel zugewiesene berechtigte Rolle",
+    "panel_required_form_admin_role": "Administrator-Berechtigung oder die Rolle der Formular-Administratoren",
     "permissions": {
       "add_reactions": "Reaktionen hinzufügen",
       "administrator": "Administrator",
