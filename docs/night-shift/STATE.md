@@ -634,3 +634,4 @@
 
 
 
+- (2026-12-13 ~15:35) FIX-EMU-A1..A5b + HARNESS-EMU-1 + EN-DOC-T6 integrated to local main; full suite 1752 passed. Manager integration fix: cog_command_error handlers (economy/fun/nsfw/utils) also rendered embeds — discord.py calls cog + bot handlers, so economy-class errors double-sent live; cogs now render nothing (economy lock release only, onboarding cooldown flags ctx.error_already_rendered, central guard). Live emulator smoke: DM f.help spam 12x -> 0, DM f.daily single embed. HARNESS-EMU-2 running. Local main 92 commits ahead of origin; ship (push+deploy) ready pending user approval.
