@@ -244,6 +244,25 @@ class TestTranslator(unittest.TestCase):
         )
         self.assertIsNone(out)
 
+    def test_long_descriptions_capped_at_100(self):
+        # Discord slash descriptions/localizations must be 1-100 chars;
+        # longer catalog strings (e.g. cmd.suggest.help) must be capped or
+        # the whole sync payload is rejected (50035).
+        for loc_enum, code in (
+            (discord.Locale.american_english, "en"),
+            (discord.Locale.turkish, "tr"),
+            (discord.Locale.german, "de"),
+            (discord.Locale.french, "fr"),
+        ):
+            full = t("cmd.suggest.help", code)
+            self.assertGreater(len(full), 100, code)
+            out = self._translate(
+                locale_str("cmd.suggest.help"), loc_enum,
+                TranslationContextLocation.command_description,
+            )
+            self.assertLessEqual(len(out), 100, code)
+            self.assertTrue(out.endswith("…"), code)
+
 
 class TestHelpSurfaces(unittest.TestCase):
     def test_category_names_map_to_catalog(self):

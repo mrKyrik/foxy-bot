@@ -896,6 +896,18 @@ async def _resolve_ctx_locale(ctx_or_interaction) -> str:
 _NAME_CONTEXTS = frozenset({"command_name", "group_name", "parameter_name", "choice_name"})
 
 
+def _fit_slash_description(text: str) -> str:
+    """Discord slash descriptions/localizations must be 1-100 chars.
+
+    Locale help strings (cmd.*.help) can exceed that; Discord rejects the
+    whole sync payload (50035) if any localization is too long, so every
+    translated description is capped here. Help pages use the full strings.
+    """
+    if len(text) <= 100:
+        return text
+    return text[:97].rstrip() + "…"
+
+
 class KumihoTranslator(app_commands.Translator):
     """discord.py Translator bridge: command NAMES are never translated.
 
@@ -914,7 +926,7 @@ class KumihoTranslator(app_commands.Translator):
         # Dotted catalog key passed directly, e.g. locale_str("cmd.ping.help")
         if "." in message and all(part for part in message.split(".")):
             if has_key(message, "en") or has_key(message, "tr"):
-                return _t(message, locale)
+                return _fit_slash_description(_t(message, locale))
         ctx_obj = getattr(context, "context", None)
         cmd_name = getattr(ctx_obj, "name", None)
         if cmd_name:
@@ -926,7 +938,7 @@ class KumihoTranslator(app_commands.Translator):
             for key in _cmd_help_key_candidates(cmd_name, parent_name, grandparent_name,
                                                 skip_bare=skip_bare):
                 if has_key(key, "en") or has_key(key, "tr") or has_key(key, "de"):
-                    return _t(key, locale)
+                    return _fit_slash_description(_t(key, locale))
         return None
 
 
