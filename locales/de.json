@@ -69,7 +69,7 @@
     "crown_praise_5": "Der alleinige Herrscher dieses Servers, unser Herr {user}, ist hier! 👑",
     "crown_praise_6": "Willkommen zurück, unser Herr {user}! Der Chat hat dich vermisst. 👑",
     "daily_cooldown_body": "Warte **{time}**, um deine Tagesbelohnung erneut abzuholen.",
-    "daily_success_body": "**{amount} Münzen** verdient! Komm morgen wieder.",
+    "daily_success_body": "**{amount} Münzen** verdient! Komm morgen für deine nächste Belohnung wieder.",
     "daily_success_title": "Tagesbelohnung abgeholt",
     "deposit_amount_positive": "Der Einzahlungsbetrag muss größer als null sein.",
     "deposit_insufficient_body": "Du hast nicht genug Münzen in deiner Brieftasche. Aktuell: `{wallet}` Münzen.",
@@ -1097,7 +1097,7 @@
       "opt_invite_label": "Einladungs-Log",
       "opt_mod_desc": "Logs zu Mitarbeiteraktionen",
       "opt_mod_label": "Moderations-Log",
-      "opt_role_desc": "Rollen geben/entfernen. Rollen austretender Mitglieder werden hier eingetragen",
+      "opt_role_desc": "Rollen geben/entfernen. Wenn ein Mitglied den Server verlässt, werden sein Austritt und seine Rollen hier eingetragen",
       "opt_role_label": "Rollen-Log",
       "opt_server_desc": "Logs zu Rollen, Berechtigungen und Servereinstellungen",
       "opt_server_label": "Server-Log",
@@ -1216,9 +1216,11 @@
       "setup_title": "🎫 Ticket-System einrichten"
     },
     "voice": {
+      "category_name": "🎙️ Private Räume",
       "cat_placeholder": "📁 Wähle die Kategorie, in der Räume geöffnet werden",
+      "hub_channel_name": "➕ Raum erstellen",
       "hub_placeholder": "🎙️ Raum-Hub-Kanal auswählen",
-      "quick_done_body": "✅ Schnelleinrichtung abgeschlossen!\n\nWenn Nutzer dem Kanal `➕ Oda Oluştur` beitreten, öffnen sich automatisch ihre eigenen, verwaltbaren Räume.",
+      "quick_done_body": "✅ Schnelleinrichtung abgeschlossen!\n\nWenn Nutzer dem Kanal `➕ Raum erstellen` beitreten, öffnen sich automatisch ihre eigenen, verwaltbaren Räume.",
       "reset_confirm_body": "Die Verknüpfung zum privaten Voice-Raum (Hub) wird aus der Datenbank gelöscht.",
       "reset_confirm_title": "🗑️ Privates Voice-System zurücksetzen?",
       "reset_done_body": "Die Verknüpfung zum privaten Voice-Raum (Hub) wurde aus der Datenbank gelöscht.",
@@ -1270,6 +1272,7 @@
     "demo_latency_label": "🏓 Bot-Latenz (live)",
     "demo_status_label": "Status",
     "demo_status_online": "🟢 Online",
+    "demo_status_unknown": "⚪ Nicht gemessen",
     "demo_latency_unmeasured": "nicht gemessen",
     "try_button": "Beispiel ausprobieren",
     "back_button": "Kategorien",
@@ -1350,7 +1353,7 @@
     "group_no_description": "Keine umfassende Beschreibung vorhanden.",
     "group_footer": "Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.",
     "syntax_format": "Syntaxformat",
-    "syntax_legend": "<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen",
+    "syntax_legend": "<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung",
     "command_footer": "Parameter-Notation: <required_argument> | [optional_argument]",
     "category_general": "Allgemeines",
     "category_genel_araclar": "Allgemeine Tools",
@@ -2272,7 +2275,7 @@
     "setup_existing_field_value": "Du kannst einen fertigen Voice-Kanal als Hub auswählen.",
     "setup_footer": "Kumiho • /oda-kurulum",
     "setup_quick_field_name": "Schnelleinrichtung",
-    "setup_quick_field_value": "Die Kategorie und der Hub-Kanal `➕ Oda Oluştur` werden automatisch erstellt.",
+    "setup_quick_field_value": "Die Kategorie und der Hub-Kanal `➕ Raum erstellen` werden automatisch erstellt.",
     "setup_title": "🎙️ Einrichtung privater Voice-Räume",
     "show_button": "Raum anzeigen",
     "tl_camera_off": "📵 Kamera ausgeschaltet.",
@@ -3346,7 +3349,7 @@
       "help": "Deaktiviert einen Befehl serverweit."
     },
     "panel-ekle": {
-      "help": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel."
+      "help": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehlsberechtigung; dafür Rolle hinzufügen)."
     },
     "panel-liste": {
       "help": "Listet Personen und Rollen mit Zugriff aufs Webpanel auf."
@@ -3358,7 +3361,7 @@
       "help": "Entzieht einer Rolle oder einem Mitglied den Zugriff aufs Webpanel."
     },
     "rol-ekle": {
-      "help": "Gewährt einer Rolle die Berechtigung, einen Befehl zu verwenden."
+      "help": "Gewährt einer Rolle die Berechtigung, Bot-Befehle zu verwenden (kein Webpanel-Zugriff; dafür Panel hinzufügen)."
     },
     "rol-kaldir": {
       "help": "Entzieht einer Rolle die Berechtigung für einen Befehl."
@@ -3520,7 +3523,7 @@
       "help": "Legt den Kanal für Vorschläge des Servers fest."
     },
     "log-set": {
-      "help": "Legt den Kanal für einen Log-Typ fest."
+      "help": "Legt den Kanal für einen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
     },
     "end": {
       "help": "Beendet ein aktives Gewinnspiel vorzeitig."

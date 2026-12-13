@@ -564,7 +564,7 @@
     "group_no_description": "Kapsamlı bir açıklama belirtilmemiş.",
     "group_footer": "Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.",
     "syntax_format": "Sözdizimi Biçimi",
-    "syntax_legend": "<> zorunlu, [] isteğe bağlı; boş bırakılırsa seçim/kullanım paneli açılabilir ya da kullanım gösterilir",
+    "syntax_legend": "<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir",
     "command_footer": "Parametre Gösterimi: <required_argument> | [optional_argument]",
     "category_general": "Genel",
     "category_genel_araclar": "Genel Araçlar",
@@ -597,6 +597,7 @@
     "demo_latency_label": "🏓 Bot gecikmesi (canlı)",
     "demo_status_label": "Durum",
     "demo_status_online": "🟢 Çevrimiçi",
+    "demo_status_unknown": "⚪ Ölçülemiyor",
     "demo_latency_unmeasured": "ölçülemiyor",
     "try_button": "Örnekle Dene",
     "back_button": "Kategorilere Dön",
@@ -1161,7 +1162,7 @@
       "help": "Belirtilen komutu sunucu genelinde kapatır."
     },
     "panel-ekle": {
-      "help": "Belirli bir role veya üyeye web panel yetkisi tanımlar."
+      "help": "Belirli bir role veya üyeye web paneli yetkisi tanımlar (bot komut yetkisi değildir; komutlar için rol-ekle)."
     },
     "panel-liste": {
       "help": "Web panel yetkisi olan kişi ve rolleri listeler."
@@ -1173,7 +1174,7 @@
       "help": "Belirli bir rolün veya üyenin web panel yetkisini kaldırır."
     },
     "rol-ekle": {
-      "help": "Bir komutu kullanabilmesi için belirli bir role yetki verir"
+      "help": "Bir role bot komutlarını kullanma yetkisi verir (web paneli yetkisi değildir; panel için panel-ekle)"
     },
     "rol-kaldir": {
       "help": "Bir komutun yetkisini belirli bir rolden alır"
@@ -1335,7 +1336,7 @@
       "help": "Önerilerin gönderileceği kanalı ayarlar."
     },
     "log-set": {
-      "help": "Bir log türü için kanal ayarlar."
+      "help": "Bir log türü için kanal ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
     },
     "end": {
       "help": "Aktif bir çekilişi erken bitirir."
@@ -1534,7 +1535,7 @@
       "opt_invite_label": "Davet Log",
       "opt_mod_desc": "Yetkili işlemleri logları",
       "opt_mod_label": "Moderasyon Log",
-      "opt_role_desc": "Kullanıcı rol alma/verme logları. Ayrılan üyenin rol dökümü buraya yazılır",
+      "opt_role_desc": "Kullanıcı rol alma/verme logları. Bir üye sunucudan ayrıldığında üyenin ayrılışı ve rolleri buraya yazılır",
       "opt_role_label": "Rol Log",
       "opt_server_desc": "Rol, izin ve sunucu ayar logları",
       "opt_server_label": "Sunucu Log",
@@ -1653,7 +1654,9 @@
       "setup_title": "🎫 Ticket Sistemi Kurulumu"
     },
     "voice": {
+      "category_name": "🎙️ Özel Odalar",
       "cat_placeholder": "📁 Odaların Açılacağı Kategoriyi Seç",
+      "hub_channel_name": "➕ Oda Oluştur",
       "hub_placeholder": "🎙️ Oda Oluşturma (Hub) Kanalı Seç",
       "quick_done_body": "✅ Hızlı kurulum tamamlandı!\n\nKullanıcılar `➕ Oda Oluştur` kanalına katıldığında otomatik olarak kendilerine ait yönetilebilir odalar açılacaktır.",
       "reset_confirm_body": "Özel ses odası (hub) bağlantısı veritabanından silinecek.",
@@ -1968,7 +1971,7 @@
     "crown_praise_5": "Bu sunucunun tek hükümdarı, efendim {user} burada! 👑",
     "crown_praise_6": "Tekrar hoş geldiniz efendim {user}! Sohbet sizi özledi. 👑",
     "daily_cooldown_body": "Günlük ödülü tekrar almak için **{time}** bekleyin.",
-    "daily_success_body": "**{amount} coin** kazandınız! Yarın tekrar uğrayın.",
+    "daily_success_body": "**{amount} coin** kazandınız! Bir sonraki ödül için yarın tekrar uğrayın.",
     "daily_success_title": "Günlük Ödül Alındı",
     "deposit_amount_positive": "Yatırılacak miktar sıfırdan büyük olmalı.",
     "deposit_insufficient_body": "Cüzdanınızda yeterli coin yok. Mevcut: `{wallet}` coin.",
@@ -2076,7 +2079,7 @@
     "hunt_item_required_body": "Avlanmak için **Hunting Rifle** gerekli. `/market` üzerinden satın alın.",
     "hunt_success_body": "**{name}** avladınız!\n`/market sell {key}` ile satabilirsiniz.",
     "hunt_success_title": "Av Başarılı",
-    "invalid_amount_body": "Bir sayı, `all` veya `half` girin.",
+    "invalid_amount_body": "Bir sayı, `all` (tümü) veya `half` (yarısı) girin.",
     "invalid_bet_body": "Geçerli bir bahis miktarı girin.",
     "inventory_empty_body": "Çanta boş. `/market` üzerinden eşya alabilirsiniz.",
     "inventory_title": "{name} Envanteri",
@@ -2146,7 +2149,7 @@
     "param_bet_amount": "Bahis miktarı: sayı, all veya half",
     "param_buy_item": "Satın alınacak eşya (market listesindeki ID; ör. fishing_rod)",
     "param_coinflip_choice": "Tahmininiz: heads (yazı) veya tails (tura)",
-    "param_deposit_amount": "Yatırılacak miktar: sayı, all veya half",
+    "param_deposit_amount": "Yatırılacak miktar: sayı, all (tümü) veya half (yarısı)",
     "param_farm_crop": "Ekilacak ürün: wheat, carrot veya melon",
     "param_inventory_user": "Envanteri görüntülenecek üye (boş bırakılırsa siz)",
     "param_marry_user": "Evlenme teklifi edilecek üye",
@@ -2161,7 +2164,7 @@
     "param_sell_qty": "Satılacak adet: sayı veya all",
     "param_use_item": "Kullanılacak eşya: padlock veya scratch_card",
     "param_wallet_user": "Bakiyesi görüntülenecek üye (boş bırakılırsa siz)",
-    "param_withdraw_amount": "Çekilecek miktar: sayı, all veya half",
+    "param_withdraw_amount": "Çekilecek miktar: sayı, all (tümü) veya half (yarısı)",
     "pay_insufficient_body": "Cüzdanınızda **{amount} coin** yok. Mevcut: `{wallet}` coin.",
     "pay_invalid_bot_body": "Botlara para gönderemezsiniz.",
     "pay_invalid_self_body": "Kendinize para gönderemezsiniz.",

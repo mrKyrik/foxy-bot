@@ -338,7 +338,10 @@ def build_demo_embed(key: str, bot=None, locale=None) -> discord.Embed | None:
         except (TypeError, ValueError, OverflowError):
             latency_text = _t("tour.demo_latency_unmeasured", loc)
         embed.add_field(name=_t("tour.demo_latency_label", loc), value=f"`{latency_text}`", inline=True)
-        embed.add_field(name=_t("tour.demo_status_label", loc), value=_t("tour.demo_status_online", loc), inline=True)
+        # R4FIX3 F4: gecikme olculemiyorsa durum satiri da "Cevrimici" demesin
+        # (P2-6 V2 celiskisi); olculen yol aynen korundu.
+        _status_key = "tour.demo_status_online" if latency_text != _t("tour.demo_latency_unmeasured", loc) else "tour.demo_status_unknown"
+        embed.add_field(name=_t("tour.demo_status_label", loc), value=_t(_status_key, loc), inline=True)
     embed.set_footer(text=_t("tour.demo_footer", loc))
     return embed
 
