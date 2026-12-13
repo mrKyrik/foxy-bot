@@ -1270,6 +1270,7 @@
     "demo_latency_label": "🏓 Bot-Latenz (live)",
     "demo_status_label": "Status",
     "demo_status_online": "🟢 Online",
+    "demo_status_unknown": "⚪ Nicht gemessen",
     "demo_latency_unmeasured": "nicht gemessen",
     "try_button": "Beispiel ausprobieren",
     "back_button": "Kategorien",
