@@ -564,7 +564,7 @@
     "group_no_description": "No comprehensive description provided.",
     "group_footer": "Type f.help <command> [subcommand] for detailed parameter instructions.",
     "syntax_format": "Syntax Format",
-    "syntax_legend": "<> required, [] optional; leaving it empty may open a picker/usage panel or show usage",
+    "syntax_legend": "<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info",
     "command_footer": "Parameters Notation: <required_argument> | [optional_argument]",
     "category_general": "General",
     "category_genel_araclar": "General Tools",
@@ -597,6 +597,7 @@
     "demo_latency_label": "🏓 Bot latency (live)",
     "demo_status_label": "Status",
     "demo_status_online": "🟢 Online",
+    "demo_status_unknown": "⚪ Unmeasured",
     "demo_latency_unmeasured": "unmeasured",
     "try_button": "Try Example",
     "back_button": "Categories",
@@ -1161,7 +1162,7 @@
       "help": "Disables a command server-wide."
     },
     "panel-ekle": {
-      "help": "Grants web panel access to a role or member."
+      "help": "Grants web panel access to a role or member (not bot command permission; use role-add for that)."
     },
     "panel-liste": {
       "help": "Lists people and roles with web panel access."
@@ -1173,7 +1174,7 @@
       "help": "Removes a role or member's web panel access."
     },
     "rol-ekle": {
-      "help": "Grants a role permission to use a command."
+      "help": "Grants a role permission to use bot commands (not web panel access; use panel-add for that)."
     },
     "rol-kaldir": {
       "help": "Removes a role's permission for a command."
@@ -1335,7 +1336,7 @@
       "help": "Sets the server's suggestion channel."
     },
     "log-set": {
-      "help": "Sets the channel for a log type."
+      "help": "Sets the channel for a log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
     },
     "end": {
       "help": "Ends an active giveaway early."
@@ -1534,7 +1535,7 @@
       "opt_invite_label": "Invite Log",
       "opt_mod_desc": "Staff action logs",
       "opt_mod_label": "Moderation Log",
-      "opt_role_desc": "Member role give/take logs. The roles of a departing member are written here",
+      "opt_role_desc": "Member role give/take logs. When a member leaves the server, their departure and roles are written here",
       "opt_role_label": "Role Log",
       "opt_server_desc": "Role, permission and server setting logs",
       "opt_server_label": "Server Log",
@@ -1653,9 +1654,11 @@
       "setup_title": "🎫 Ticket System Setup"
     },
     "voice": {
+      "category_name": "🎙️ Private Rooms",
       "cat_placeholder": "📁 Select the category rooms will open in",
+      "hub_channel_name": "➕ Create Room",
       "hub_placeholder": "🎙️ Select the Room Hub Channel",
-      "quick_done_body": "✅ Quick setup complete!\n\nWhen users join the `➕ Oda Oluştur` channel, manageable rooms of their own will open automatically.",
+      "quick_done_body": "✅ Quick setup complete!\n\nWhen users join the `➕ Create Room` channel, manageable rooms of their own will open automatically.",
       "reset_confirm_body": "The private voice room (hub) link will be deleted from the database.",
       "reset_confirm_title": "🗑️ Reset the Private Voice System?",
       "reset_done_body": "The private voice room (hub) link was deleted from the database.",
@@ -1968,7 +1971,7 @@
     "crown_praise_5": "The sole ruler of this server, our lord {user} is here! 👑",
     "crown_praise_6": "Welcome back, our lord {user}! The chat missed you. 👑",
     "daily_cooldown_body": "Wait **{time}** to claim your daily reward again.",
-    "daily_success_body": "**{amount} coin** earned! Come back tomorrow.",
+    "daily_success_body": "**{amount} coin** earned! Come back tomorrow for your next reward.",
     "daily_success_title": "Daily Reward Claimed",
     "deposit_amount_positive": "The amount to deposit must be greater than zero.",
     "deposit_insufficient_body": "You don't have enough coin in your wallet. Current: `{wallet}` coin.",
@@ -2842,7 +2845,7 @@
     "setup_existing_field_value": "You can select a ready voice channel as the hub.",
     "setup_footer": "Kumiho • /oda-kurulum",
     "setup_quick_field_name": "Quick Setup",
-    "setup_quick_field_value": "The category and the `➕ Oda Oluştur` hub channel are created automatically.",
+    "setup_quick_field_value": "The category and the `➕ Create Room` hub channel are created automatically.",
     "setup_title": "🎙️ Private Voice Room Setup",
     "show_button": "Show Room",
     "tl_camera_off": "📵 turned off their camera.",
