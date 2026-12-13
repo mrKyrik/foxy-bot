@@ -1,0 +1,128 @@
+# Emulator transcript — emu-3
+
+- Persona: `p2` (mayasem)
+- Dil: `tr`
+- Sunucu: Example Community
+
+## Turlar
+
+- **2026-12-13T12:00:02+00:00** `session acildi` -> persona=p2 locale=tr; on_member_join dispatched; bot: 🎉 Example Community sunucusuna hoş geldin, mayasem!
+- **2026-12-13T12:00:06+00:00** `message @ 2026-12-13T12:00:03+00:00` -> gercek dispatch (process_commands); bot: ❓ Etkileşimli Yardım Merkezi ❓
+- **2026-12-13T12:00:08+00:00** `select @ 2026-12-13T12:00:07+00:00` -> mesaj guncellendi: ⚙️ Yönetim ve Ayarlar ⚙️
+- **2026-12-13T12:00:10+00:00** `select @ 2026-12-13T12:00:09+00:00` -> mesaj guncellendi: 🔨 Moderasyon 🔨
+- **2026-12-13T12:00:12+00:00** `select @ 2026-12-13T12:00:11+00:00` -> mesaj guncellendi: 🛡️ Yetkilendirme 🛡️
+- **2026-12-13T12:00:16+00:00** `message @ 2026-12-13T12:00:13+00:00` -> gercek dispatch (process_commands); bot: ❓ Etkileşimli Yardım Merkezi ❓
+- **2026-12-13T12:00:18+00:00** `select @ 2026-12-13T12:00:17+00:00` -> mesaj guncellendi: ⚙️ Yönetim ve Ayarlar ⚙️
+- **2026-12-13T12:00:20+00:00** `button @ 2026-12-13T12:00:19+00:00` -> mesaj guncellendi: ⚙️ Yönetim ve Ayarlar ⚙️
+- **2026-12-13T12:00:24+00:00** `message @ 2026-12-13T12:00:21+00:00` -> gercek dispatch (process_commands); bot: ⚙️ SETUP ⚙️
+- **2026-12-13T12:00:28+00:00** `message @ 2026-12-13T12:00:25+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Yetkilendirme 🛡️
+- **2026-12-13T12:00:32+00:00** `message @ 2026-12-13T12:00:29+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:00:36+00:00** `message @ 2026-12-13T12:00:33+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Yetki Yönetimi
+- **2026-12-13T12:00:40+00:00** `message @ 2026-12-13T12:00:37+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Panel Yetkileri
+- **2026-12-13T12:00:44+00:00** `message @ 2026-12-13T12:00:41+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Yetki Yönetimi
+- **2026-12-13T12:00:48+00:00** `message @ 2026-12-13T12:00:45+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:00:50+00:00** `select @ 2026-12-13T12:00:49+00:00` -> mesaj guncellendi: 🛡️ Otomoderasyon Sistemi Kurulumu
+- **2026-12-13T12:00:54+00:00** `message @ 2026-12-13T12:00:51+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:00:56+00:00** `select @ 2026-12-13T12:00:55+00:00` -> mesaj guncellendi: 🎉 Çekiliş Sistemi Kurulumu
+- **2026-12-13T12:01:00+00:00** `message @ 2026-12-13T12:00:57+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:01:02+00:00** `select @ 2026-12-13T12:01:01+00:00` -> mesaj guncellendi: 📝 Log Sistemi Kurulumu
+- **2026-12-13T12:01:06+00:00** `message @ 2026-12-13T12:01:03+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:01:08+00:00** `select @ 2026-12-13T12:01:07+00:00` -> mesaj guncellendi: 📋 Başvuru Sistemi Kurulumu
+- **2026-12-13T12:01:12+00:00** `message @ 2026-12-13T12:01:09+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:01:14+00:00** `select @ 2026-12-13T12:01:13+00:00` -> mesaj guncellendi: 🎫 Ticket Sistemi Kurulumu
+- **2026-12-13T12:01:18+00:00** `message @ 2026-12-13T12:01:15+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:01:20+00:00** `select @ 2026-12-13T12:01:19+00:00` -> mesaj guncellendi: 🎙️ Özel Ses Odaları Kurulumu
+- **2026-12-13T12:01:24+00:00** `message @ 2026-12-13T12:01:21+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:01:26+00:00** `select @ 2026-12-13T12:01:25+00:00` -> mesaj guncellendi: 📈 Seviye Sistemi Kurulumu
+- **2026-12-13T12:01:30+00:00** `message @ 2026-12-13T12:01:27+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:01:32+00:00** `select @ 2026-12-13T12:01:31+00:00` -> mesaj guncellendi: 💡 Öneri Sistemi Kurulumu
+- **2026-12-13T12:01:36+00:00** `message @ 2026-12-13T12:01:33+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:01:38+00:00** `select @ 2026-12-13T12:01:37+00:00` -> mesaj guncellendi: 💬 Forum Sistemi Kurulumu
+- **2026-12-13T12:01:42+00:00** `message @ 2026-12-13T12:01:39+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:01:44+00:00** `select @ 2026-12-13T12:01:43+00:00` -> mesaj guncellendi: 🌐 Dil
+- **2026-12-13T12:01:48+00:00** `message @ 2026-12-13T12:01:45+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:01:50+00:00** `select @ 2026-12-13T12:01:49+00:00` -> mesaj guncellendi: 👋 Karşılama Ayarları
+- **2026-12-13T12:01:54+00:00** `message @ 2026-12-13T12:01:51+00:00` -> gercek dispatch (process_commands); bot: 🔨 purge 🔨
+- **2026-12-13T12:01:58+00:00** `message @ 2026-12-13T12:01:55+00:00` -> gercek dispatch (process_commands); bot: 🔨 modpanel 🔨
+- **2026-12-13T12:02:02+00:00** `message @ 2026-12-13T12:01:59+00:00` -> gercek dispatch (process_commands); bot: 🛡️ YETKI 🛡️
+- **2026-12-13T12:02:06+00:00** `message @ 2026-12-13T12:02:03+00:00` -> gercek dispatch (process_commands); bot: 🛡️ PANEL-PERMISSION 🛡️
+- **2026-12-13T12:02:10+00:00** `slash @ 2026-12-13T12:02:07+00:00` -> slash interaction (/setup): gercek dispatch (process_commands); bot: ⚙️ Kumiho Sistem Kurulum Menüsü
+- **2026-12-13T12:02:14+00:00** `slash @ 2026-12-13T12:02:11+00:00` -> slash interaction (/yetki): gercek dispatch (process_commands); bot: 🛡️ Yetki Yönetimi
+- **2026-12-13T12:02:18+00:00** `slash @ 2026-12-13T12:02:15+00:00` -> slash interaction (/permission): gercek dispatch (process_commands); bot: 🛡️ Yetki Yönetimi
+- **2026-12-13T12:02:22+00:00** `message @ 2026-12-13T12:02:19+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Kategori İzinleri
+- **2026-12-13T12:02:26+00:00** `message @ 2026-12-13T12:02:23+00:00` -> gercek dispatch (process_commands); bot: 🗄️ Veritabanı & Dashboard Log Şalterleri
+- **2026-12-13T12:02:30+00:00** `message @ 2026-12-13T12:02:27+00:00` -> gercek dispatch (process_commands); bot: 📝 Log Sistemi Kurulumu
+- **2026-12-13T12:02:34+00:00** `message @ 2026-12-13T12:02:31+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Moderatör Kontrol Paneli
+- **2026-12-13T12:02:38+00:00** `message @ 2026-12-13T12:02:35+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Özel Komut Yetkileri
+- **2026-12-13T12:02:42+00:00** `message @ 2026-12-13T12:02:39+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Panel Yetkileri
+- **2026-12-13T12:02:46+00:00** `message @ 2026-12-13T12:02:43+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Panel Yetkileri
+
+## Mesajlar
+
+- `2026-12-13T12:00:01+00:00` **Kumiho (bot)**: 🎉 Example Community sunucusuna hoş geldin, mayasem!
+- `2026-12-13T12:00:04+00:00` **mayasem**: f.help
+- `2026-12-13T12:00:05+00:00` **Kumiho (bot)**: 🛡️ Yetkilendirme 🛡️
+- `2026-12-13T12:00:14+00:00` **mayasem**: f.help
+- `2026-12-13T12:00:15+00:00` **Kumiho (bot)**: ⚙️ Yönetim ve Ayarlar ⚙️
+- `2026-12-13T12:00:22+00:00` **mayasem**: f.help setup
+- `2026-12-13T12:00:23+00:00` **Kumiho (bot)**: ⚙️ SETUP ⚙️
+- `2026-12-13T12:00:26+00:00` **mayasem**: f.help permissions
+- `2026-12-13T12:00:27+00:00` **Kumiho (bot)**: 🛡️ Yetkilendirme 🛡️
+- `2026-12-13T12:00:30+00:00` **mayasem**: f.setup
+- `2026-12-13T12:00:31+00:00` **Kumiho (bot)**: ⚙️ Kumiho Sistem Kurulum Menüsü
+- `2026-12-13T12:00:34+00:00` **mayasem**: f.yetki
+- `2026-12-13T12:00:35+00:00` **Kumiho (bot)**: 🛡️ Yetki Yönetimi
+- `2026-12-13T12:00:38+00:00` **mayasem**: f.panel-yetki
+- `2026-12-13T12:00:39+00:00` **Kumiho (bot)**: 🛡️ Panel Yetkileri
+- `2026-12-13T12:00:42+00:00` **mayasem**: f.permission
+- `2026-12-13T12:00:43+00:00` **Kumiho (bot)**: 🛡️ Yetki Yönetimi
+- `2026-12-13T12:00:46+00:00` **mayasem**: f.setup
+- `2026-12-13T12:00:47+00:00` **Kumiho (bot)**: 🛡️ Otomoderasyon Sistemi Kurulumu
+- `2026-12-13T12:00:52+00:00` **mayasem**: f.setup
+- `2026-12-13T12:00:53+00:00` **Kumiho (bot)**: 🎉 Çekiliş Sistemi Kurulumu
+- `2026-12-13T12:00:58+00:00` **mayasem**: f.setup
+- `2026-12-13T12:00:59+00:00` **Kumiho (bot)**: 📝 Log Sistemi Kurulumu
+- `2026-12-13T12:01:04+00:00` **mayasem**: f.setup
+- `2026-12-13T12:01:05+00:00` **Kumiho (bot)**: 📋 Başvuru Sistemi Kurulumu
+- `2026-12-13T12:01:10+00:00` **mayasem**: f.setup
+- `2026-12-13T12:01:11+00:00` **Kumiho (bot)**: 🎫 Ticket Sistemi Kurulumu
+- `2026-12-13T12:01:16+00:00` **mayasem**: f.setup
+- `2026-12-13T12:01:17+00:00` **Kumiho (bot)**: 🎙️ Özel Ses Odaları Kurulumu
+- `2026-12-13T12:01:22+00:00` **mayasem**: f.setup
+- `2026-12-13T12:01:23+00:00` **Kumiho (bot)**: 📈 Seviye Sistemi Kurulumu
+- `2026-12-13T12:01:28+00:00` **mayasem**: f.setup
+- `2026-12-13T12:01:29+00:00` **Kumiho (bot)**: 💡 Öneri Sistemi Kurulumu
+- `2026-12-13T12:01:34+00:00` **mayasem**: f.setup
+- `2026-12-13T12:01:35+00:00` **Kumiho (bot)**: 💬 Forum Sistemi Kurulumu
+- `2026-12-13T12:01:40+00:00` **mayasem**: f.setup
+- `2026-12-13T12:01:41+00:00` **Kumiho (bot)**: 🌐 Dil
+- `2026-12-13T12:01:46+00:00` **mayasem**: f.setup
+- `2026-12-13T12:01:47+00:00` **Kumiho (bot)**: 👋 Karşılama Ayarları
+- `2026-12-13T12:01:52+00:00` **mayasem**: f.help purge
+- `2026-12-13T12:01:53+00:00` **Kumiho (bot)**: 🔨 purge 🔨
+- `2026-12-13T12:01:56+00:00` **mayasem**: f.help modpanel
+- `2026-12-13T12:01:57+00:00` **Kumiho (bot)**: 🔨 modpanel 🔨
+- `2026-12-13T12:02:00+00:00` **mayasem**: f.help yetki
+- `2026-12-13T12:02:01+00:00` **Kumiho (bot)**: 🛡️ YETKI 🛡️
+- `2026-12-13T12:02:04+00:00` **mayasem**: f.help panel-yetki
+- `2026-12-13T12:02:05+00:00` **Kumiho (bot)**: 🛡️ PANEL-PERMISSION 🛡️
+- `2026-12-13T12:02:08+00:00` **mayasem**: /setup
+- `2026-12-13T12:02:09+00:00` **Kumiho (bot)**: ⚙️ Kumiho Sistem Kurulum Menüsü
+- `2026-12-13T12:02:12+00:00` **mayasem**: /yetki
+- `2026-12-13T12:02:13+00:00` **Kumiho (bot)**: 🛡️ Yetki Yönetimi
+- `2026-12-13T12:02:16+00:00` **mayasem**: /permission
+- `2026-12-13T12:02:17+00:00` **Kumiho (bot)**: 🛡️ Yetki Yönetimi
+- `2026-12-13T12:02:20+00:00` **mayasem**: f.kategori-izinleri
+- `2026-12-13T12:02:21+00:00` **Kumiho (bot)**: 🛡️ Kategori İzinleri
+- `2026-12-13T12:02:24+00:00` **mayasem**: f.db
+- `2026-12-13T12:02:25+00:00` **Kumiho (bot)**: 🗄️ Veritabanı & Dashboard Log Şalterleri
+- `2026-12-13T12:02:28+00:00` **mayasem**: f.log
+- `2026-12-13T12:02:29+00:00` **Kumiho (bot)**: 📝 Log Sistemi Kurulumu
+- `2026-12-13T12:02:32+00:00` **mayasem**: f.modpanel
+- `2026-12-13T12:02:33+00:00` **Kumiho (bot)**: 🛡️ Moderatör Kontrol Paneli
+- `2026-12-13T12:02:36+00:00` **mayasem**: f.yetki liste
+- `2026-12-13T12:02:37+00:00` **Kumiho (bot)**: 🛡️ Özel Komut Yetkileri
+- `2026-12-13T12:02:40+00:00` **mayasem**: f.yetki panel-liste
+- `2026-12-13T12:02:41+00:00` **Kumiho (bot)**: 🛡️ Panel Yetkileri
+- `2026-12-13T12:02:44+00:00` **mayasem**: f.panel-yetki list
+- `2026-12-13T12:02:45+00:00` **Kumiho (bot)**: 🛡️ Panel Yetkileri
