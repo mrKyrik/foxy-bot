@@ -1838,6 +1838,8 @@
   "leveling": {
     "card": {
       "hours": "{hours} Std.",
+      "progress_percent": "{percent} %",
+      "voice_messages_line": "🎧 {voice} • 💬 {messages}",
       "lb_title_voice": "{guild} – Voice-Rangliste",
       "lb_title_xp": "{guild} – XP-Rangliste",
       "level_reached": "{name}\nhat Level {level} erreicht!",
@@ -1966,7 +1968,14 @@
       "field_xp": "XP-Fortschritt",
       "param_member": "Mitglied, dessen Levelkarte angezeigt wird (leer = du)",
       "usage_line": "{prefix}rank [@Mitglied]",
-      "xp_value": "`{xp} / {needed} XP — {remaining} übrig`"
+      "xp_value": "`{xp} / {needed} XP — {remaining} übrig`",
+      "field_messages": "Nachrichten",
+      "field_top5": "Top 5",
+      "field_voice": "Sprachzeit",
+      "top5_empty": "Es gibt noch keine eingestuften Mitglieder auf diesem Server.",
+      "top5_line": "`#{rank}` {name} — St {level} ({xp} XP)",
+      "voice_value": "`{hours}h {minutes}m`",
+      "voice_value_days": "`{days}d {hours}h {minutes}m`"
     },
     "rank_bg": {
       "choose_button": "Hintergrund auswählen",
