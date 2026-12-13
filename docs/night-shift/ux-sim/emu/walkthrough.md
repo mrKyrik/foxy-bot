@@ -223,3 +223,47 @@ __str__; pins + README snowflake note last. No push.
 - Full `pytest -q` = **1848 passed, 7 skipped, 0 failed** (merged HA+HB+main baseline 1841 = 1848 - 7 new HC pins; no new failures).
 - No push. No locale keys added (no product text changed).
 
+
+## EMU-R7-P3 step 1 (N7 opening: help/log discovery, session emu-5) — 2026-12-13
+- Session created (persona p3, locale tr). First bot message is the member_join welcome DM (`channel_id=dm`, "Example Community sunucusuna hos geldin, deniz!") — FIX-R6-HB lifecycle dispatch visible at session open, where R6 had no event leg at all.
+- `f.help` opens the help center; `f.help log` shows the LOG group page (subcommands app/invite/mod/role/...). `f.log` opens the setup panel with quick-setup/reset buttons and a type select (text/voice/mod/server/warn/ticket/app/invite/role).
+- Why: N7 starts from discoverability — can a moderator find the log toggles and the log-channel setting from help alone, as in R6?
+
+## EMU-R7-P3 step 2 (N7 setup: toggles + `f.log set` channel, post-FIX-R6-HA) — 2026-12-13
+- `f.log text edit on` and `f.log text delete on` both accepted with the synchronized channel+DB confirmation (same as R6).
+- `f.log set mod mod-log` (channel **name** form) now succeeds: "Mod Log kanali basariyla <#2003> olarak ayarlandi." In R6 both argument forms generic-errored ("Bir seyler ters gitti"); the name form is the FIX-R6-HA emu-provable converter path.
+- `f.log set mod <#2003>` and `f.log set mod 2003` now fail with a proper converter embed ("Gecersiz bilgi", example usage `f.log set <log_type> <channel>`) instead of the R6 generic crash. Per the emu README converter note, 4-digit fake ids cannot snowflake-convert in emu; on real Discord these forms convert — not reported as product bugs.
+
+## EMU-R7-P3 step 3 (N7 edit leg: act_edit -> log embed, post-FIX-R6-HB H5) — 2026-12-13
+- First edit attempt after only `f.log set mod mod-log` + `f.log text edit on`: `act_edit` on "r7 orijinal mesaj metni ABC123" produced **no new message at all** (STATE only marks the edit); `f.kayit liste` still empty. Same surface as R6.
+- Discovery via `f.help log set`: valid log types are mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role — so the message-edit channel is the separate `mesaj` type. (`f.log set text mod-log` correctly rejected with the valid-type list.)
+- `f.log set mesaj mod-log` accepted ("Mesaj Log kanali basariyla <#2003> olarak ayarlandi"). Re-post + `act_edit` ("r7 ucuncu orijinal metin JKL012" -> "r7 ucuncu duzenlenmis MNO345") now fires the real listener: bot embed m29 with old-message field = exact old text and new-message field = exact new text (endpoint evidence: old/new both present in STATE). In R6 this leg produced nothing in any configuration tried.
+- Defect in the opened leg: the embed's title/description/field names render as raw i18n keys (`events.messages.edited_title`, `events.messages.old_message_field`, ...) instead of localized text in this TR session. The log message also carries no channel tag in STATE, so its destination (#mod-log 2003 vs default channel capture) cannot be distinguished from STATE alone.
+- `f.kayit liste` after the logged edit: still "Hicbir kayit bulunamadi" — the edit log is a channel embed only; no mod-log DB row is readable on that surface.
+
+## EMU-R7-P3 step 4 (N7 delete leg: purge + kayit rendering, post-FIX-R6-HA) — 2026-12-13
+- Posted "r7 silinecek mesaj icerigi DEL456", ran `f.purge 1`. The confirm embed offers both buttons; an accidental click on `modconfirm:purge:cancel` (driver picked the last confirm-like button) verified the cancel path: "Islem iptal edildi", no deletion, `f.kayit liste` still empty afterwards.
+- Re-ran `f.purge 1` + explicit `modconfirm:purge:confirm`: result embed is count-only ("1 mesaj basariyla silindi") as in R6. Search of full STATE for DEL456 finds it **only** in the original user message (which remains visible in STATE); no bot log embed carries the deleted content, despite `f.log text delete on` and the `mesaj` log channel being set. The delete-content leg is still absent on the purge path.
+- `f.kayit liste` now renders the PURGE row readably: "Yetkili: deniz • Hedef: #genel • Sebep: 1 mesaj silindi". In R6 the same row leaked `<fixtures.FakeMember object at 0x...>` as actor and `<@2001>` as target — the FIX-R6-HA fake-surface fix is visible end-to-end here (endpoint 3). The row appears after this single purge (R6's first purge left no row).
+
+## EMU-R7-P3 step 5 (N7 toggle control: off blocks, on restores) — 2026-12-13
+- `f.log text edit off` accepted ("kapatildi"). Posted "r7 toggleoff orijinal OFF111" and edited it: **no bot message at all** (search for the new text in bot output: none). The toggle genuinely gates the listener.
+- `f.log text edit on` again, posted "r7 toggleon orijinal ON111", edited: bot log embed m50 appears with old/new fields exact. On/off causality is proven from the persona seat, not just the confirmation text.
+- `f.kayit liste` still shows only the single PURGE row — edit logs never become kayit rows.
+
+## EMU-R7-P3 step 6 (N20 leg 1: TR session, reset behaviour post-FIX) — 2026-12-13
+- `f.dil` (locale tr session): "Su an: Turkce (tercihin) · Sunucu varsayilani: Turkce", lang_tr disabled with checkmark, lang_reset enabled. `f.tur` renders the full Turkish tour.
+- `lang_reset` updates the same panel coherently this time: "Su an: Turkce (sunucu varsayilani)" + "Tercihin silindi; artik sunucu varsayilani gecerli: Turkce" and the reset button becomes **disabled**. In R6 the reset embed contradicted itself (current=Turkce-as-default vs default=English) and the next open resurrected the preference.
+- Reopened `f.dil`: still "(sunucu varsayilani)", reset still disabled — **no resurrection on panel reopen** in this session.
+- BUT the next `f.tur` does not fall back to the guild default (Turkce); it shows the language gate ("Once dilini sec / Pick your language first", `languagegate:` buttons TR/EN/skip). So the panel claims the guild default applies while the tour asks for a language first — the fallback leg is replaced by a gate in this no-pref state. Weakness of this leg: pref and guild default are both TR here, so the informative pref-vs-default contrast needs the EN-default probe (step 7).
+
+## EMU-R7-P3 step 7 (N20 leg 2: EN-default probe + reset in the informative condition + session isolation) — 2026-12-13
+- Second session (p3, locale en; emu-10) created while the first session lives. `f.dil`: "Currently: English (your preference) · Server default: English". Clicked `lang_tr`: panel re-renders in Turkish — "Su an: Turkce (tercihin) · Sunucu varsayilani: English" — and `f.tur` renders the **full Turkish tour**. User-pref > guild-default verified under the exact card condition (TR pref, EN guild default), in panel attribution and in output language.
+- `f.dil` in DM (`channel_id="dm"`) still reports the TR preference against the English server default; `f.ping` in DM works.
+- `lang_reset` under this informative condition, then reopened `f.dil`: "Currently: English (server default)", checkmark on English, reset button disabled. **No resurrection and no self-contradicting reset embed** — the R6-broken link is fixed at panel level in both sessions tried.
+- Remaining friction in the same leg: the first `f.tur` after reset shows the language gate instead of falling back to the guild-default (English) tour, and a second immediate `f.tur` hits the 6-second tour cooldown. Clicking `languagegate:_skip` opens the tour in English (the guild default), and the panel still reads "(server default)" with reset disabled afterwards. So the fallback is reachable via Skip; the gate-first behaviour is a UX inconsistency with the panel's "server default applies" claim, not a resurrection.
+- Session isolation (FIX-R6-HB H6): after all emu-10 activity, returning to the first session shows its Turkish-default panel with the reset state intact and its PURGE kayit row intact. Creating/using a second session no longer wipes the first (the R6-era shared-DB reset contamination is gone).
+
+## EMU-R7-P3 step 8 (report + transcripts) — 2026-12-13
+- Report written to `docs/night-shift/ux-sim/emu-runs/persona-p3-report-r7.md` with the three-point R6-vs-R7 evidence table, per-scenario "NE OLMASINI BEKLERDIM" sections, and verdicts (edit/log-set/reset legs opened; purge delete-content still absent; edit embed raw i18n keys; tour gate-first after reset).
+- Transcripts saved verbatim: `persona-p3-transcript-r7.md` (emu-5, 41 turns) + `persona-p3-transcript-r7-s2.md` (emu-10, 13 turns); 0 `act hatasi` lines in either. No push.

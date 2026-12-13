@@ -1,0 +1,118 @@
+# Emulator transcript — emu-5
+
+- Persona: `p3` (deniz)
+- Dil: `tr`
+- Sunucu: Example Community
+
+## Turlar
+
+- **2026-12-13T12:00:02+00:00** `session acildi` -> persona=p3 locale=tr; on_member_join dispatched; bot: 🎉 Example Community sunucusuna hoş geldin, deniz!
+- **2026-12-13T12:00:06+00:00** `message @ 2026-12-13T12:00:03+00:00` -> gercek dispatch (process_commands); bot: ❓ Etkileşimli Yardım Merkezi ❓
+- **2026-12-13T12:00:10+00:00** `message @ 2026-12-13T12:00:07+00:00` -> gercek dispatch (process_commands); bot: ⚙️ LOG ⚙️
+- **2026-12-13T12:00:14+00:00** `message @ 2026-12-13T12:00:11+00:00` -> gercek dispatch (process_commands); bot: 📝 Log Sistemi Kurulumu
+- **2026-12-13T12:00:18+00:00** `message @ 2026-12-13T12:00:15+00:00` -> gercek dispatch (process_commands); bot: ✅ Düzenlenen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **aç
+- **2026-12-13T12:00:22+00:00** `message @ 2026-12-13T12:00:19+00:00` -> gercek dispatch (process_commands); bot: ✅ Silinen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **açıld
+- **2026-12-13T12:00:26+00:00** `message @ 2026-12-13T12:00:23+00:00` -> gercek dispatch (process_commands); bot: ✅ **Mod Log** kanalı başarıyla <#2003> olarak ayarlandı.
+- **2026-12-13T12:00:30+00:00** `message @ 2026-12-13T12:00:27+00:00` -> gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:00:34+00:00** `message @ 2026-12-13T12:00:31+00:00` -> gercek dispatch (process_commands); bot: ❌ Geçersiz bilgi
+- **2026-12-13T12:00:37+00:00** `message @ 2026-12-13T12:00:35+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:00:40+00:00** `edit @ 2026-12-13T12:00:38+00:00` -> mesaj edit: m18 (urun=no-op: komut tekrar kosulmadi; on_message_edit listener'lari tetiklendi)
+- **2026-12-13T12:00:44+00:00** `message @ 2026-12-13T12:00:41+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:00:48+00:00** `message @ 2026-12-13T12:00:45+00:00` -> gercek dispatch (process_commands); bot: ⚙️ log set ⚙️
+- **2026-12-13T12:00:52+00:00** `message @ 2026-12-13T12:00:49+00:00` -> gercek dispatch (process_commands); bot: ❌ Geçersiz log türü! Geçerli türler:
+`mesaj, message, ses, voice, uyari, warning
+- **2026-12-13T12:00:55+00:00** `message @ 2026-12-13T12:00:53+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:00:58+00:00** `edit @ 2026-12-13T12:00:56+00:00` -> mesaj edit: m25 (urun=no-op: komut tekrar kosulmadi; on_message_edit listener'lari tetiklendi)
+- **2026-12-13T12:01:02+00:00** `message @ 2026-12-13T12:00:59+00:00` -> gercek dispatch (process_commands); bot: ✅ **Mesaj Log** kanalı başarıyla <#2003> olarak ayarlandı.
+- **2026-12-13T12:01:05+00:00** `message @ 2026-12-13T12:01:03+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:01:09+00:00** `edit @ 2026-12-13T12:01:06+00:00` -> mesaj edit: m28 (urun=no-op: komut tekrar kosulmadi; on_message_edit listener'lari tetiklendi); bot: events.messages.edited_title
+- **2026-12-13T12:01:13+00:00** `message @ 2026-12-13T12:01:10+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:01:16+00:00** `message @ 2026-12-13T12:01:14+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:01:20+00:00** `message @ 2026-12-13T12:01:17+00:00` -> gercek dispatch (process_commands); bot: ⚠️ İşlem Onayı
+- **2026-12-13T12:01:23+00:00** `button @ 2026-12-13T12:01:21+00:00` -> bot: ↩️ İşlem iptal edildi: <#2001> kanalından mesajlar silinecek
+- **2026-12-13T12:01:27+00:00** `message @ 2026-12-13T12:01:24+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:01:31+00:00** `message @ 2026-12-13T12:01:28+00:00` -> gercek dispatch (process_commands); bot: ⚠️ İşlem Onayı
+- **2026-12-13T12:01:35+00:00** `button @ 2026-12-13T12:01:32+00:00` -> bot: 🗑️ Mesajlar Silindi; bot: ✅ İşlem uygulandı: <#2001> kanalından mesajlar silinecek
+- **2026-12-13T12:01:39+00:00** `message @ 2026-12-13T12:01:36+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:01:43+00:00** `message @ 2026-12-13T12:01:40+00:00` -> gercek dispatch (process_commands); bot: ✅ Düzenlenen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **ka
+- **2026-12-13T12:01:46+00:00** `message @ 2026-12-13T12:01:44+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:01:49+00:00** `edit @ 2026-12-13T12:01:47+00:00` -> mesaj edit: m46 (urun=no-op: komut tekrar kosulmadi; on_message_edit listener'lari tetiklendi)
+- **2026-12-13T12:01:53+00:00** `message @ 2026-12-13T12:01:50+00:00` -> gercek dispatch (process_commands); bot: ✅ Düzenlenen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **aç
+- **2026-12-13T12:01:56+00:00** `message @ 2026-12-13T12:01:54+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:02:00+00:00** `edit @ 2026-12-13T12:01:57+00:00` -> mesaj edit: m49 (urun=no-op: komut tekrar kosulmadi; on_message_edit listener'lari tetiklendi); bot: events.messages.edited_title
+- **2026-12-13T12:02:04+00:00** `message @ 2026-12-13T12:02:01+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:02:08+00:00** `message @ 2026-12-13T12:02:05+00:00` -> gercek dispatch (process_commands); bot: 🌐 Dilin
+- **2026-12-13T12:02:12+00:00** `message @ 2026-12-13T12:02:09+00:00` -> gercek dispatch (process_commands); bot: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- **2026-12-13T12:02:14+00:00** `button @ 2026-12-13T12:02:13+00:00` -> mesaj guncellendi: 🌐 Dilin
+- **2026-12-13T12:02:18+00:00** `message @ 2026-12-13T12:02:15+00:00` -> gercek dispatch (process_commands); bot: 🌐 Dilin
+- **2026-12-13T12:02:22+00:00** `message @ 2026-12-13T12:02:19+00:00` -> gercek dispatch (process_commands); bot: 👋 Kumiho'ya hoş geldin! / 👋 Welcome to Kumiho!
+- **2026-12-13T12:02:26+00:00** `message @ 2026-12-13T12:02:23+00:00` -> gercek dispatch (process_commands); bot: 🌐 Dilin
+- **2026-12-13T12:02:30+00:00** `message @ 2026-12-13T12:02:27+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+
+## Mesajlar
+
+- `2026-12-13T12:00:01+00:00` **Kumiho (bot)**: 🎉 Example Community sunucusuna hoş geldin, deniz!
+- `2026-12-13T12:00:04+00:00` **deniz**: f.help
+- `2026-12-13T12:00:05+00:00` **Kumiho (bot)**: ❓ Etkileşimli Yardım Merkezi ❓
+- `2026-12-13T12:00:08+00:00` **deniz**: f.help log
+- `2026-12-13T12:00:09+00:00` **Kumiho (bot)**: ⚙️ LOG ⚙️
+- `2026-12-13T12:00:12+00:00` **deniz**: f.log
+- `2026-12-13T12:00:13+00:00` **Kumiho (bot)**: 📝 Log Sistemi Kurulumu
+- `2026-12-13T12:00:16+00:00` **deniz**: f.log text edit on
+- `2026-12-13T12:00:17+00:00` **Kumiho (bot)**: ✅ Düzenlenen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **açıldı**.
+- `2026-12-13T12:00:20+00:00` **deniz**: f.log text delete on
+- `2026-12-13T12:00:21+00:00` **Kumiho (bot)**: ✅ Silinen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **açıldı**.
+- `2026-12-13T12:00:24+00:00` **deniz**: f.log set mod mod-log
+- `2026-12-13T12:00:25+00:00` **Kumiho (bot)**: ✅ **Mod Log** kanalı başarıyla <#2003> olarak ayarlandı.
+- `2026-12-13T12:00:28+00:00` **deniz**: f.log set mod <#2003>
+- `2026-12-13T12:00:29+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:00:32+00:00` **deniz**: f.log set mod 2003
+- `2026-12-13T12:00:33+00:00` **Kumiho (bot)**: ❌ Geçersiz bilgi
+- `2026-12-13T12:00:39+00:00` **deniz**: r7 duzenlenmis yeni metin XYZ789
+- `2026-12-13T12:00:42+00:00` **deniz**: f.kayit liste
+- `2026-12-13T12:00:43+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:00:46+00:00` **deniz**: f.help log set
+- `2026-12-13T12:00:47+00:00` **Kumiho (bot)**: ⚙️ log set ⚙️
+- `2026-12-13T12:00:50+00:00` **deniz**: f.log set text mod-log
+- `2026-12-13T12:00:51+00:00` **Kumiho (bot)**: ❌ Geçersiz log türü! Geçerli türler:
+`mesaj, message, ses, voice, uyari, warning, ticket, mod, basvuru, application, davet, invite, sunucu, server, rol, role`
+- `2026-12-13T12:00:57+00:00` **deniz**: r7 ikinci duzenlenmis GHI789
+- `2026-12-13T12:01:00+00:00` **deniz**: f.log set mesaj mod-log
+- `2026-12-13T12:01:01+00:00` **Kumiho (bot)**: ✅ **Mesaj Log** kanalı başarıyla <#2003> olarak ayarlandı.
+- `2026-12-13T12:01:07+00:00` **deniz**: r7 ucuncu duzenlenmis MNO345
+- `2026-12-13T12:01:08+00:00` **Kumiho (bot)**: events.messages.edited_title
+- `2026-12-13T12:01:11+00:00` **deniz**: f.kayit liste
+- `2026-12-13T12:01:12+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:01:15+00:00` **deniz**: r7 silinecek mesaj icerigi DEL456
+- `2026-12-13T12:01:18+00:00` **deniz**: f.purge 1
+- `2026-12-13T12:01:19+00:00` **Kumiho (bot)**: ⚠️ İşlem Onayı
+- `2026-12-13T12:01:22+00:00` **Kumiho (bot)**: ↩️ İşlem iptal edildi: <#2001> kanalından mesajlar silinecek
+- `2026-12-13T12:01:25+00:00` **deniz**: f.kayit liste
+- `2026-12-13T12:01:26+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:01:29+00:00` **deniz**: f.purge 1
+- `2026-12-13T12:01:30+00:00` **Kumiho (bot)**: ⚠️ İşlem Onayı
+- `2026-12-13T12:01:33+00:00` **Kumiho (bot)**: 🗑️ Mesajlar Silindi
+- `2026-12-13T12:01:34+00:00` **Kumiho (bot)**: ✅ İşlem uygulandı: <#2001> kanalından mesajlar silinecek
+- `2026-12-13T12:01:37+00:00` **deniz**: f.kayit liste
+- `2026-12-13T12:01:38+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:01:41+00:00` **deniz**: f.log text edit off
+- `2026-12-13T12:01:42+00:00` **Kumiho (bot)**: ✅ Düzenlenen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **kapatıldı**.
+- `2026-12-13T12:01:48+00:00` **deniz**: r7 toggleoff duzenlenmis OFF222
+- `2026-12-13T12:01:51+00:00` **deniz**: f.log text edit on
+- `2026-12-13T12:01:52+00:00` **Kumiho (bot)**: ✅ Düzenlenen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **açıldı**.
+- `2026-12-13T12:01:58+00:00` **deniz**: r7 toggleon duzenlenmis ON222
+- `2026-12-13T12:01:59+00:00` **Kumiho (bot)**: events.messages.edited_title
+- `2026-12-13T12:02:02+00:00` **deniz**: f.kayit liste
+- `2026-12-13T12:02:03+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:02:06+00:00` **deniz**: f.dil
+- `2026-12-13T12:02:07+00:00` **Kumiho (bot)**: 🌐 Dilin
+- `2026-12-13T12:02:10+00:00` **deniz**: f.tur
+- `2026-12-13T12:02:11+00:00` **Kumiho (bot)**: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- `2026-12-13T12:02:16+00:00` **deniz**: f.dil
+- `2026-12-13T12:02:17+00:00` **Kumiho (bot)**: 🌐 Dilin
+- `2026-12-13T12:02:20+00:00` **deniz**: f.tur
+- `2026-12-13T12:02:21+00:00` **Kumiho (bot)**: 👋 Kumiho'ya hoş geldin! / 👋 Welcome to Kumiho!
+- `2026-12-13T12:02:24+00:00` **deniz**: f.dil
+- `2026-12-13T12:02:25+00:00` **Kumiho (bot)**: 🌐 Dilin
+- `2026-12-13T12:02:28+00:00` **deniz**: f.kayit liste
+- `2026-12-13T12:02:29+00:00` **Kumiho (bot)**: 📜 Mod Log
