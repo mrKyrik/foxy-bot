@@ -241,6 +241,8 @@ def test_panel_texts_follow_active_locale_single_language():
 
 
 def test_select_language_writes_explicit_and_confirms_bilingual():
+    # EMU-16: onay TEK satir (yeni dilde); eski dilin onay satiri yok.
+    # (Test adi historically "bilingual" idi; davranis artik tek-satir.)
     db = FakeDB()
     db.users["1"] = ("tr", "explicit")
     db.guilds["9"] = "en"
@@ -253,10 +255,10 @@ def test_select_language_writes_explicit_and_confirms_bilingual():
     run(_button(view, "lang_en").callback(ix))
     assert db.users["1"] == ("en", "explicit")
     embed = ix.last_embed()
-    # New language first, old language one line after.
+    # EMU-16: new language first AND only; previous-language line removed.
     assert "✅ Language set to English." in embed.description
-    assert "✅ Dil Türkçe olarak ayarlandı." in embed.description
-    assert embed.description.index("Language set") < embed.description.index("Dil Türkçe")
+    assert "✅ Dil Türkçe olarak ayarlandı." not in embed.description
+    assert embed.description.count("✅") == 1
     # English button now the disabled/active one; undo appears.
     assert _button(view, "lang_en").disabled is True
     undo = _button(view, "lang_undo")
