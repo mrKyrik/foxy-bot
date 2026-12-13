@@ -210,13 +210,17 @@ class TestCommandRegistryUnchanged(unittest.TestCase):
     def test_old_commands_still_registered_and_panel_added(self):
         cog = Leveling.__new__(Leveling)
         names = {c.name for c in cog.__cog_commands__}
-        for expected in ("rank", "level", "leaderboard_xp", "leaderboard_voice",
+        # FINAL5-G3: leaderboard_xp/leaderboard_voice tek /leaderboard
+        # grubunun xp/voice yapraklari oldu; rankpanel kalkti (cplak /level
+        # uye paneli acar). Eski kok adlar yalniz grup adi olarak durur.
+        for expected in ("rank", "level", "leaderboard",
                          "reward_add", "reward_remove", "rank_color", "rank_bg",
                          "add", "remove"):
             self.assertIn(expected, names)
-        self.assertIn("rankpanel", names)
-        rankpanel = next(c for c in cog.__cog_commands__ if c.name == "rankpanel")
-        self.assertIn("rank_panel", rankpanel.aliases)
+        leaderboard = next(c for c in cog.__cog_commands__ if c.name == "leaderboard")
+        self.assertEqual({c.name for c in leaderboard.commands}, {"xp", "voice"})
+        self.assertNotIn("leaderboard_xp", names)
+        self.assertNotIn("rankpanel", names)
 
 
 if __name__ == "__main__":
