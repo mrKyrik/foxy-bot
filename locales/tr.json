@@ -587,6 +587,30 @@
     "entry_ban": "Üyeyi yasaklamak (yetki gerekir).",
     "entry_purge": "Mesajları toplu silmek (yetki gerekir)."
   },
+  "lang": {
+    "audit_changed_by": "Değiştiren",
+    "audit_title": "🌐 Sunucu dili değişti",
+    "confirm_already_used": "Bu onay zaten kullanıldı.",
+    "guild_button_label": "Sunucu: {name}",
+    "guild_confirm_body": "Bu sunucuda tercihini seçmemiş herkes **{target}** görecek.\n\n**{other}**, sunucu varsayılanı olarak **{target}** ile değiştirilecek.\n\nOnaylıyor musunuz?",
+    "guild_confirm_cancel": "Vazgeç",
+    "guild_confirm_done": "✅ Sunucu varsayılanı: **{name}**",
+    "guild_confirm_title": "🌐 Sunucu varsayılanı değişsin mi?",
+    "guild_confirm_yes": "Evet, {name} yap",
+    "guild_no_permission": "Sunucu varsayılanını değiştirme yetkiniz yok.",
+    "only_confirmer": "Bu onayı yalnızca paneli açan kişi kullanabilir.",
+    "only_owner": "Bu paneli yalnızca sen kullanabilirsin.",
+    "panel_current_default": "Şu an: **{name}** (varsayılan) · Sunucu varsayılanı: **{guild}**",
+    "panel_current_preference": "Şu an: **{name}** (tercihin) · Sunucu varsayılanı: **{guild}**",
+    "panel_current_server": "Şu an: **{name}** (sunucu varsayılanı) · Sunucu varsayılanı: **{guild}**",
+    "panel_pick": "Bir dil seç veya kendi tercihini sıfırla.",
+    "panel_title": "🌐 Dilin",
+    "reset_button": "Sıfırla",
+    "reset_notice": "Tercihin silindi; artık sunucu varsayılanı geçerli: **{guild}**.",
+    "undo_button": "↩️ Önceki dile dön",
+    "undo_notice": "↩️ Önceki dile dönüldü.",
+    "undo_unavailable": "Geri alınacak bir değişiklik yok."
+  },
   "locale_prompt": {
     "ask_tr": "💬 Bu sunucuda bot {resolved} konuşuyor. Türkçe mi konuşalım?\n💬 This server's bot speaks {resolved}. Shall we switch to Turkish?",
     "ask_en": "💬 Bu sunucuda bot {resolved} konuşuyor. İngilizce mi konuşalım?\n💬 This server's bot speaks {resolved}. Shall we switch to English?",
@@ -1136,15 +1160,15 @@
       "web_desc": "Çekiliş yöneticisi rolleri (Giveaway Manager) ve çekilişe katılması yasaklanan rolleri (Blacklist) Web Dashboard üzerinden ayarlayabilirsiniz."
     },
     "language": {
-      "active_line_set": "**Aktif dil / Active language:** {name} (`{code}`)",
-      "active_line_unset": "**Aktif dil / Active language:** Ayarlanmamış — zincir İngilizceye düşer / Not set — the chain falls back to English",
-      "body": "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.\nPick the server default language. Members without a preference will see this language; those with a preference keep their own.",
+      "active_line_set": "**Aktif dil:** {name} (`{code}`)",
+      "active_line_unset": "**Aktif dil:** Ayarlanmamış — zincir İngilizceye düşer",
+      "body": "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.",
       "invalid_value": "Geçerli bir dil seçin.",
       "opt_en_desc": "Sunucu varsayılanı: English",
       "opt_tr_desc": "Sunucu varsayılanı: Türkçe",
-      "placeholder": "🌐 Sunucu dilini seç / Pick the server language",
-      "reset_note": "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.\nNote: factory reset does not delete the server language; it is stored in its own table. Members can pick their own language with `/language`.",
-      "title": "🌐 Dil / Language"
+      "placeholder": "🌐 Sunucu dilini seç",
+      "reset_note": "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.",
+      "title": "🌐 Dil"
     },
     "level": {
       "blocked_channels_label": "**🚫 Yasaklı Kanallar:**\n",
@@ -1271,8 +1295,8 @@
       "opt_forum_label": "Forum Sistemleri",
       "opt_giveaway_desc": "Çekiliş yöneticisi ayarları",
       "opt_giveaway_label": "Çekiliş Sistemi",
-      "opt_language_desc": "Sunucu varsayılan dili / Server default language",
-      "opt_language_label": "Dil / Language",
+      "opt_language_desc": "Sunucu varsayılan dili",
+      "opt_language_label": "Dil",
       "opt_level_desc": "XP ve rol ödül sistemi",
       "opt_level_label": "Seviye Sistemi",
       "opt_log_desc": "Log kanalları ve şalter ayarları",
