@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import threading
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -402,6 +403,23 @@ class FakeRole:
         return f"<FakeRole {self.name}>"
 
 
+class _FakeBannerAsset:
+    """Banner asset stand-in: product calls ``with_format(fmt).url``
+    and ``is_animated()`` (Commands/utils.py banner paths)."""
+
+    def __init__(self, user_id):
+        self._user_id = user_id
+        self.url = f"https://example.invalid/banner-{user_id}.png"
+
+    def is_animated(self):
+        return False
+
+    def with_format(self, fmt):
+        return SimpleNamespace(
+            url=f"https://example.invalid/banner-{self._user_id}.{fmt}"
+        )
+
+
 class FakeMember:
     def __init__(self, user_id, name, roles, guild_permissions, bot=False):
         self.id = user_id
@@ -415,6 +433,22 @@ class FakeMember:
             url=f"https://example.invalid/avatar-{user_id}.png"
         )
         self.avatar = self.display_avatar
+        # FIX-R2-B4 (R2-08): fields userinfo/banner read unguarded
+        # (Commands/utils.py: member.status/.activity/.created_at/
+        # .joined_at/.color, user.banner). Fixed timestamps keep the
+        # rendered <t:...> stamps deterministic across sessions.
+        try:
+            import discord
+
+            self.status = discord.Status.online
+            self.color = discord.Color.blurple()
+        except Exception:  # pragma: no cover - discord.py yoksa
+            self.status = "online"
+            self.color = SimpleNamespace(value=0x5865F2)
+        self.activity = None
+        self.created_at = datetime(2023, 5, 17, 12, 0, tzinfo=timezone.utc)
+        self.joined_at = datetime(2024, 3, 2, 9, 30, tzinfo=timezone.utc)
+        self.banner = _FakeBannerAsset(user_id)
 
 
 class FakeChannel:
@@ -608,12 +642,88 @@ def pin_fake_latency(bot):
     "olculemiyor" diye basar. Snapshot subprocess'inde bot sinifina sonlu
     degerli property takilir (canli bot etkilenmez). Basarisiz olursa
     sessizce gecilir.
+
+    FIX-R2-B4: this is also the one bot-setup seam both harnesses call
+    (engine.py / snapshot.py), so the fake ``fetch_user`` and the
+    default-context ``get_context`` pins ride along here — the banner
+    command dies at ``bot.fetch_user`` (unconnected http) before it
+    ever reads ``user.banner``, and the suggestion Dene retry calls
+    ``bot.process_commands`` which dispatches with the plain Context
+    class instead of the emulator's capture context.
     """
     try:
         type(bot).latency = property(lambda self: FAKE_LATENCY_SECONDS)
     except Exception:  # pragma: no cover - savunma
         pass
+    _pin_fake_fetch_user(bot)
+    _pin_fake_get_context(bot)
     return bot
+
+
+_FETCH_USER_MEMBERS = None
+
+
+def _fake_fetch_user(user_id):
+    """Known fake member for ``user_id``, else a banner-carrying stub."""
+    global _FETCH_USER_MEMBERS
+    if _FETCH_USER_MEMBERS is None:
+        _FETCH_USER_MEMBERS = {
+            m.id: m for m in make_example_server().guild.members}
+    member = _FETCH_USER_MEMBERS.get(user_id)
+    if member is not None:
+        return member
+    return SimpleNamespace(
+        id=user_id, name=str(user_id), display_name=str(user_id),
+        mention=f"<@{user_id}>", banner=_FakeBannerAsset(user_id),
+        avatar=SimpleNamespace(
+            url=f"https://example.invalid/avatar-{user_id}.png"),
+    )
+
+
+def _pin_fake_fetch_user(bot):
+    try:
+        current = bot.__dict__.get("fetch_user")
+        if getattr(current, "_fake_pinned", False):
+            return
+
+        async def _fetch_user(user_id):
+            return _fake_fetch_user(int(user_id))
+
+        _fetch_user._fake_pinned = True
+        bot.fetch_user = _fetch_user
+    except Exception:  # pragma: no cover - savunma
+        pass
+
+
+def _pin_fake_get_context(bot):
+    """Route default-class ``get_context`` through the emu capture ctx.
+
+    Only the implicit/plain ``discord.ext.commands.Context`` case is
+    swapped; explicit classes (the engine passes ``EmuContext``
+    itself) pass through untouched. Lazy import: snapshot runs
+    without the emu dir on sys.path simply skip this pin.
+    """
+    try:
+        from fakes import EmuContext
+
+        if EmuContext is None:
+            return
+        current = bot.__dict__.get("get_context")
+        if getattr(current, "_fake_pinned", False):
+            return
+        from discord.ext import commands as _commands
+
+        orig_get_context = bot.get_context
+
+        async def _get_context(message, *, cls=None):
+            if cls is None or cls is _commands.Context:
+                cls = EmuContext
+            return await orig_get_context(message, cls=cls)
+
+        _get_context._fake_pinned = True
+        bot.get_context = _get_context
+    except Exception:  # pragma: no cover - savunma
+        pass
 
 
 def unpin_fake_latency(bot):
@@ -627,6 +737,15 @@ def unpin_fake_latency(bot):
     try:
         if "latency" in vars(type(bot)):
             del type(bot).latency
+    except Exception:  # pragma: no cover - savunma
+        pass
+    # FIX-R2-B4: drop the fetch_user/get_context instance pins too
+    # (only when they are ours); pin_fake_latency re-installs them.
+    try:
+        for attr in ("fetch_user", "get_context"):
+            current = bot.__dict__.get(attr)
+            if getattr(current, "_fake_pinned", False):
+                del bot.__dict__[attr]
     except Exception:  # pragma: no cover - savunma
         pass
     return bot
