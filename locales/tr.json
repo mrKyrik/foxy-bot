@@ -1896,6 +1896,8 @@
       "opt_level_label": "Seviye Sistemi",
       "opt_log_desc": "Log kanalları ve şalter ayarları",
       "opt_log_label": "Log Sistemi",
+      "opt_permissions_desc": "Rollere özel komut yetkileri",
+      "opt_permissions_label": "Yetkiler",
       "opt_suggestion_desc": "Öneri alma ve oylama sistemi",
       "opt_suggestion_label": "Öneri Sistemi",
       "opt_ticket_desc": "Destek talebi sistemi ayarları",
@@ -1966,6 +1968,17 @@
       "saved_title": "🎙️ Özel Ses Odaları",
       "setup_desc": "Kullanıcıların kendi ses odalarını oluşturabileceği sistemi kurabilirsiniz.",
       "setup_title": "🎙️ Özel Ses Odaları Kurulumu"
+    },
+    "permissions": {
+      "command_placeholder": "🔑 Bir Komut Seçin",
+      "grants_empty": "Henüz özel komut yetkisi verilmemiş.",
+      "grants_title": "Özel Komut Yetkileri",
+      "panel_desc": "Bir role komut kullanma yetkisi vermek için rolü seçip komutu seçerek Kaydet'e basın. Bu işlem, `permission add` komutunun yazdığı komut yetkisinin aynısını yazar; web paneli erişimi vermez, o yetki `panel-permission add` altında kalır.",
+      "panel_title": "🔑 Komut Yetkileri",
+      "role_placeholder": "🎭 Bir Rol Seçin",
+      "save_failed": "Yetki kaydedilemedi. Lütfen tekrar deneyin.",
+      "saved_body": "Kaydedildi: <@&{role}> rolü artık `/{command}` komutunu kullanabilir.",
+      "select_both": "Kaydetmeden önce hem bir rol hem de bir komut seçin."
     },
     "welcome": {
       "auto_btn": "Otomatik Kanal",

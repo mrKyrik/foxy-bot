@@ -2,9 +2,10 @@ from __future__ import annotations
 import discord
 from discord import app_commands
 from discord.ext import commands
+import json
 import logging
 import asyncio
-from core.checks import evaluate_kumiho_permissions, kumiho_check
+from core.checks import canonical_permission_key, evaluate_kumiho_permissions, kumiho_check
 from core import i18n_store
 from core.embed import panel_denial_text
 from core.i18n import normalize_locale, t
@@ -2528,6 +2529,279 @@ class WelcomeSetupView(_GuardedSetupView):
             "setup.welcome.reset_confirm_body")
 
 
+# --- Permissions category (FIX-R8-A1): select/button grant flow ---------
+# The owner previously could only grant a special role permission with the
+# subcommand syntax (`f.permission add <command> <@role>` /
+# `/yetki rol-ekle`). This panel writes the exact same
+# ``command_permissions`` row through selects + a Save button, so both
+# paths share one record shape (see ``_grant_command_permission``). It is
+# a Discord *command* permission, not the web-panel
+# ``panel_access_controls`` grant behind `panel-permission add`.
+
+#: Moderation-root commands owners most often grant; listed first in the
+#: command select (Discord caps a select at 25 options) and used as the
+#: fallback catalogue when the bot exposes no command list (test fakes).
+_PERMISSION_GRANT_PRIORITY = (
+    "purge", "modpanel", "warn", "kick", "ban", "timeout", "kayit",
+    "modlogs", "giveaway", "ticket", "automod", "form", "forum",
+    "level", "setup",
+)
+
+
+def _permission_root_names(bot) -> list:
+    """Canonical root command names offered by the grant panel.
+
+    Names are collected from the prefix tree and the slash tree, reduced
+    to their root key and canonicalized exactly like the permission
+    check does (``core.checks.canonical_permission_key``), so a stored
+    grant always matches the key ``evaluate_kumiho_permissions`` probes.
+    Priority moderation roots come first, then the rest alphabetically;
+    the result is capped at Discord's 25-option select limit. Bots that
+    expose no usable command list (fakes) fall back to the priority
+    catalogue.
+    """
+    seen = {}
+    sources = []
+    get_commands = getattr(bot, "get_commands", None)
+    if callable(get_commands):
+        sources.append(get_commands)
+    tree = getattr(bot, "tree", None)
+    tree_commands = getattr(tree, "get_commands", None)
+    if callable(tree_commands):
+        sources.append(tree_commands)
+    for source in sources:
+        try:
+            commands_iter = iter(source() or [])
+        except Exception:
+            continue
+        for cmd in commands_iter:
+            root = getattr(cmd, "root_parent", None) or cmd
+            for raw in (getattr(root, "qualified_name", None),
+                        getattr(root, "name", None),
+                        getattr(cmd, "name", None)):
+                if isinstance(raw, str) and raw.strip():
+                    key = canonical_permission_key(raw.strip())
+                    if key:
+                        seen[key] = True
+    if not seen:
+        return list(_PERMISSION_GRANT_PRIORITY)
+    priority = [canonical_permission_key(name) for name in _PERMISSION_GRANT_PRIORITY]
+    ordered = [name for name in priority if name in seen]
+    ordered += sorted(name for name in seen if name not in ordered)
+    return ordered[:25]
+
+
+def _parse_allowed_role_ids(raw) -> list:
+    """Tolerant ``allowed_roles`` parse mirroring the prefix grant body:
+    corrupt JSON falls back to an empty list (with a warning)."""
+    if not raw:
+        return []
+    if isinstance(raw, (list, tuple)):
+        return [str(item) for item in raw]
+    try:
+        parsed = json.loads(raw)
+    except (json.JSONDecodeError, TypeError, ValueError):
+        log.warning("Corrupt allowed_roles JSON (setup permission grant), falling back to []: %s", raw)
+        return []
+    if not isinstance(parsed, list):
+        return []
+    return [str(item) for item in parsed]
+
+
+def _row_cell(row, key, index):
+    """One cell from a DB row that may be dict-like or a plain tuple."""
+    if row is None:
+        return None
+    try:
+        return row[key]
+    except (KeyError, IndexError, TypeError):
+        pass
+    try:
+        return row[index]
+    except (KeyError, IndexError, TypeError):
+        return getattr(row, key, None)
+
+
+async def _grant_command_permission(db, guild_id, command_name, role_id) -> list:
+    """Write one ``command_permissions`` grant — the panel twin of the
+    prefix/slash `permission add` body: append the role id to the row's
+    JSON ``allowed_roles`` list when missing, then INSERT-or-update with
+    ``is_enabled=1``. Returns the final allowed-role id list."""
+    key = canonical_permission_key(str(command_name))
+    role_id = str(role_id)
+    row = await db.fetchone(
+        "SELECT allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?",
+        str(guild_id), key,
+    )
+    allowed_roles = _parse_allowed_role_ids(_row_cell(row, "allowed_roles", 0))
+    if role_id not in allowed_roles:
+        allowed_roles.append(role_id)
+    await db.execute(
+        """INSERT INTO command_permissions (guild_id, command_name, is_enabled, allowed_roles)
+           VALUES (?, ?, 1, ?)
+           ON CONFLICT(guild_id, command_name)
+           DO UPDATE SET allowed_roles=excluded.allowed_roles""",
+        str(guild_id), key, json.dumps(allowed_roles),
+    )
+    return allowed_roles
+
+
+async def _fetch_command_grants(db, guild_id) -> list:
+    """``[(command_name, [role_id, ...]), ...]`` for one guild, rows with
+    roles only, in command-name order. Unreadable DB -> empty list."""
+    fetchall = getattr(db, "fetchall", None) if db is not None else None
+    if not callable(fetchall):
+        return []
+    try:
+        rows = await fetchall(
+            "SELECT command_name, allowed_roles FROM command_permissions WHERE guild_id = ? ORDER BY command_name",
+            str(guild_id),
+        )
+    except Exception:
+        log.warning("setup permission list could not be read", exc_info=True)
+        return []
+    grants = []
+    for row in rows or []:
+        name = _row_cell(row, "command_name", 0)
+        roles = _parse_allowed_role_ids(_row_cell(row, "allowed_roles", 1))
+        if name and roles:
+            grants.append((str(name), roles))
+    return grants
+
+
+class PermissionRoleSelect(discord.ui.RoleSelect):
+    def __init__(self, parent_view: "PermissionSetupView"):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
+        super().__init__(
+            placeholder=t("setup.permissions.role_placeholder", loc),
+            min_values=1, max_values=1, row=0,
+        )
+        self.parent_view = parent_view
+
+    async def callback(self, interaction: discord.Interaction):
+        self.parent_view.role_id = str(self.values[0].id)
+        await self.parent_view.refresh_panel(interaction)
+
+
+class PermissionCommandSelect(discord.ui.Select):
+    def __init__(self, parent_view: "PermissionSetupView", bot):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
+        options = [
+            discord.SelectOption(label=f"/{name}", value=name)
+            for name in _permission_root_names(bot)
+        ]
+        super().__init__(
+            placeholder=t("setup.permissions.command_placeholder", loc),
+            min_values=1, max_values=1, options=options, row=1,
+        )
+        self.parent_view = parent_view
+
+    async def callback(self, interaction: discord.Interaction):
+        self.parent_view.command_name = self.values[0]
+        await self.parent_view.refresh_panel(interaction)
+
+
+class PermissionSetupView(_GuardedSetupView):
+    """Permissions category: role select -> command select -> Save.
+
+    Saving writes through ``_grant_command_permission`` (the same
+    ``command_permissions`` row the prefix `permission add` command
+    writes) and re-renders the panel with the refreshed grant list, so
+    the owner sees who holds what without leaving the panel.
+    """
+
+    def __init__(self, bot: commands.Bot, loc=None, grants=None):
+        super().__init__(timeout=None)
+        self.bot = bot
+        self.loc = _initial_loc(loc)
+        self.role_id = None
+        self.command_name = None
+        self.grants = list(grants or [])
+        self._saved_line = None
+
+        self.add_item(PermissionRoleSelect(self))
+        self.add_item(PermissionCommandSelect(self, bot))
+
+        self._save_button = discord.ui.Button(
+            label=t("setup.common.save", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="💾", row=2, disabled=True,
+        )
+        self._save_button.callback = self.save_setup
+        self.add_item(self._save_button)
+
+        self._back_button = discord.ui.Button(
+            label=t("setup.common.back_main", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="🔙", row=2,
+        )
+        self._back_button.callback = self.back_callback
+        self.add_item(self._back_button)
+
+    def build_embed(self) -> discord.Embed:
+        loc = self.loc
+        lines = [t("setup.permissions.panel_desc", loc)]
+        if self._saved_line:
+            lines.append(f"\n✅ {self._saved_line}")
+        lines.append(f"\n**{t('setup.permissions.grants_title', loc)}**")
+        if self.grants:
+            for command_name, role_ids in self.grants:
+                mentions = ", ".join(f"<@&{role_id}>" for role_id in role_ids)
+                lines.append(f"`/{command_name}`: {mentions}")
+        else:
+            lines.append(t("setup.permissions.grants_empty", loc))
+        embed = discord.Embed(
+            title=t("setup.permissions.panel_title", loc),
+            description="\n".join(lines),
+            color=discord.Color.blurple(),
+        )
+        if not (self.role_id and self.command_name):
+            with_save_hint(embed, loc)
+        return embed
+
+    def _update_save_button_state(self) -> None:
+        ready = bool(self.role_id and self.command_name)
+        self._save_button.disabled = not ready
+        self._save_button.style = (
+            discord.ButtonStyle.success if ready else discord.ButtonStyle.secondary
+        )
+
+    async def refresh_panel(self, interaction: discord.Interaction):
+        self._update_save_button_state()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    async def save_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        if not (self.role_id and self.command_name):
+            return await interaction.response.send_message(
+                t("setup.permissions.select_both", loc), ephemeral=True
+            )
+        await interaction.response.defer()
+        guild_id = str(interaction.guild.id)
+        command_name, role_id = self.command_name, self.role_id
+        try:
+            await _grant_command_permission(self.bot.db, guild_id, command_name, role_id)
+        except Exception:
+            log.warning("setup permission grant could not be saved", exc_info=True)
+            return await interaction.followup.send(
+                t("setup.permissions.save_failed", loc), ephemeral=True
+            )
+        self.grants = await _fetch_command_grants(self.bot.db, guild_id)
+        self._saved_line = t(
+            "setup.permissions.saved_body", loc,
+            command=command_name, role=f"<@&{role_id}>",
+        )
+        self.role_id = None
+        self.command_name = None
+        self._update_save_button_state()
+        await interaction.edit_original_response(embed=self.build_embed(), view=self)
+
+    async def back_callback(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        embed = await _build_main_menu_embed(
+            self.bot, loc, getattr(interaction.guild, "id", None), guild=interaction.guild
+        )
+        await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
+
+
 class SetupDropdown(discord.ui.Select):
     def __init__(self, bot: commands.Bot, loc=None):
         loc = _initial_loc(loc)
@@ -2543,6 +2817,7 @@ class SetupDropdown(discord.ui.Select):
             discord.SelectOption(label=t("setup.main.opt_giveaway_label", loc), description=t("setup.main.opt_giveaway_desc", loc), emoji="🎉", value="giveaway"),
             discord.SelectOption(label=t("setup.main.opt_language_label", loc), description=t("setup.main.opt_language_desc", loc), emoji="🌐", value="language"),
             discord.SelectOption(label=t("setup.main.opt_welcome_label", loc), description=t("setup.main.opt_welcome_desc", loc), emoji="👋", value="welcome"),
+            discord.SelectOption(label=t("setup.main.opt_permissions_label", loc), description=t("setup.main.opt_permissions_desc", loc), emoji="🔑", value="permissions"),
         ]
         super().__init__(placeholder=t("setup.main.placeholder", loc), min_values=1, max_values=1, options=options)
         self.bot = bot
@@ -2622,6 +2897,10 @@ class SetupDropdown(discord.ui.Select):
                 self.bot, loc=loc,
                 channel_id=existing_channel, custom_message=existing_message,
             )
+            await interaction.response.edit_message(embed=view.build_embed(), view=view)
+        elif sys_type == "permissions":
+            grants = await _fetch_command_grants(getattr(self.bot, "db", None), str(interaction.guild.id))
+            view = PermissionSetupView(self.bot, loc=loc, grants=grants)
             await interaction.response.edit_message(embed=view.build_embed(), view=view)
         else:
             await interaction.response.send_message(t("setup.common.module_not_loaded", loc, module=sys_type), ephemeral=True)
