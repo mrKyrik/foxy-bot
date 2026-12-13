@@ -8,6 +8,7 @@ determinizmi; HTTP sozlesmesi (ephemeral port).
 
 import json
 import os
+import re
 import sys
 import threading
 import urllib.request
@@ -19,7 +20,7 @@ EMU_DIR = os.path.join(REPO_ROOT, "docs", "night-shift", "ux-sim", "emu")
 if EMU_DIR not in sys.path:
     sys.path.insert(0, EMU_DIR)
 
-from engine import EMULATOR  # noqa: E402
+from engine import EMULATOR, _HANDLE  # noqa: E402
 
 
 def _last_bot_embed(session):
@@ -1052,4 +1053,124 @@ def test_r3h2_fresh_session_not_cooldown_blocked(emu):
     s2 = emu.create_session("uye", "tr")  # buckets reset per session
     _act(s2, {"type": "message", "content": "f.pay uye 10"})
     assert "beklemelisiniz" not in _last_bot_text(s2)
+
+
+# ---------------------------------------------------------------------------
+# FIX-R4-H pins (F1/F2a/F2b/F3): FakeDB warns schema (generated warn_id +
+# timestamp), sqlite-backed admin_events, FakeGuild.icon.
+# ---------------------------------------------------------------------------
+def _fake_db():
+    return _HANDLE.bot.db
+
+
+def _warn_rows():
+    with _fake_db()._lock:
+        return _fake_db()._conn.execute(
+            "SELECT warn_id, timestamp FROM warns ORDER BY warn_id").fetchall()
+
+
+def test_r4h_warn_row_generated_id_timestamp_and_undo_deletes_it(emu):
+    s = emu.create_session("p3", "tr")
+    _act(s, {"type": "message", "content": "f.warn alex tekrar eden spam"})
+    embed = _last_bot_embed(s)
+    assert "Uyarı Verildi" in embed["title"]
+    assert "Toplam Uyarı:** 1" in embed["description"]
+    rows = _warn_rows()
+    assert len(rows) == 1
+    warn_id, ts = rows[0]
+    assert warn_id is not None and int(warn_id) >= 1
+    assert ts and re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", str(ts))
+    # warn_id is the PRIMARY KEY (first-touch creation, never ALTER-added)
+    with _fake_db()._lock:
+        info = _fake_db()._conn.execute(
+            "PRAGMA table_info(warns)").fetchall()
+    pk_cols = [r[1] for r in info if r[5]]
+    assert pk_cols == ["warn_id"]
+    _act(s, {"type": "button", "button_id": "modundo:btn_undo"})
+    assert _warn_rows() == []
+    assert "Geri alma uygulanamadı" not in _all_text(s)
+    # counter really dropped: empty list now, next warn counts from 1
+    _act(s, {"type": "message", "content": "f.kayit uyarilar alex"})
+    assert "uyarısı yok" in _last_bot_embed(s)["description"]
+    _act(s, {"type": "message", "content": "f.warn alex ikinci spam"})
+    assert "Toplam Uyarı:** 1" in _last_bot_embed(s)["description"]
+    assert "act hatasi" not in emu.transcript(s)
+
+
+def test_r4h_kayit_uyarilar_typed_and_select_paths_render_dated_list(emu):
+    s = emu.create_session("p3", "tr")
+    _act(s, {"type": "message", "content": "f.warn alex spam sebebi"})
+    _act(s, {"type": "message", "content": "f.kayit uyarilar alex"})
+    embed = _last_bot_embed(s)
+    assert "Uyarılar (1 toplam)" in embed["title"]
+    assert "**#1**" in embed["description"]
+    assert "spam sebebi" in embed["description"]
+    assert re.search(r"\d{4}-\d{2}-\d{2}", embed["description"])
+    assert "Bir şeyler ters gitti" not in _all_text(s)
+    # no-arg select path renders the same dated list (was an act error)
+    _act(s, {"type": "message", "content": "f.kayit uyarilar"})
+    usage = _last_bot_embed(s)
+    assert usage["selects"]
+    _act(s, {"type": "select", "select_id": usage["selects"][0]["id"],
+             "values": ["1003"]})
+    embed = _last_bot_embed(s)
+    assert "Uyarılar (1 toplam)" in embed["title"]
+    assert "**#1**" in embed["description"]
+    assert re.search(r"\d{4}-\d{2}-\d{2}", embed["description"])
+    assert "act hatasi" not in emu.transcript(s)
+
+
+def test_r4h_warn_visible_panel_history_modlogs_and_ages_out_7g(emu):
+    s = emu.create_session("p3", "tr")
+    _act(s, {"type": "message", "content": "f.warn alex spam sebebi"})
+    # panel Gecmis shows the recorded WARN (admin_events row)
+    _act(s, {"type": "message", "content": "f.modpanel"})
+    _act(s, {"type": "button", "button_id": "modpanel:history"})
+    hist = _last_bot_embed(s)
+    assert hist["selects"]
+    _act(s, {"type": "select", "select_id": hist["selects"][0]["id"],
+             "values": ["1003"]})
+    embed = _last_bot_embed(s)
+    assert "Mod Log" in embed["title"]
+    assert "WARN" in embed["description"]
+    assert "spam sebebi" in embed["description"]
+    # f.modlogs (hepsi) shows it too
+    _act(s, {"type": "message", "content": "f.modlogs alex 10 hepsi"})
+    embed = _last_bot_embed(s)
+    assert "WARN" in embed["description"]
+    assert "spam sebebi" in embed["description"]
+    # age every admin_events row: the 7g window must exclude it
+    db = _fake_db()
+    with db._lock:
+        db._conn.execute(
+            "UPDATE admin_events SET timestamp='2020-01-01 00:00:00'")
+        db._conn.commit()
+    _act(s, {"type": "message", "content": "f.modlogs alex 10 7g"})
+    embed = _last_bot_embed(s)
+    assert "Son 7 günde kayıt bulunamadı" in embed["description"]
+    assert "spam sebebi" not in embed["description"]
+    assert "act hatasi" not in emu.transcript(s)
+
+
+def test_r4h_wallet_leaderboard_prefix_and_slash_ranked_empty_neutral(emu):
+    s = emu.create_session("p5", "tr")
+    # empty economy: neutral embed preserved (no icon crash either way)
+    _act(s, {"type": "message", "content": "f.wallet leaderboard"})
+    embed = _last_bot_embed(s)
+    assert "Liderlik Tablosu Boş" in embed["title"]
+    assert "henüz ekonomi profili yok" in embed["description"]
+    # funded guild: ranked embed, prefix spelling
+    _act(s, {"type": "message", "content": "f.daily"})
+    _act(s, {"type": "message", "content": "f.wallet leaderboard"})
+    embed = _last_bot_embed(s)
+    assert "Zenginlik Sıralaması" in embed["title"]
+    assert "**#1**" in embed["description"] and "coin" in embed["description"]
+    # slash spelling (este cooldown penceresi disina advance ile)
+    _act(s, {"type": "advance_time", "seconds": 6})
+    _act(s, {"type": "slash", "command": "wallet leaderboard"})
+    embed = _last_bot_embed(s)
+    assert "Zenginlik Sıralaması" in embed["title"]
+    assert "**#1**" in embed["description"]
+    assert "Bir şeyler ters gitti" not in _all_text(s)
+    assert "act hatasi" not in emu.transcript(s)
 
