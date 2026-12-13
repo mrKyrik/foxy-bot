@@ -160,6 +160,14 @@ _FAKE_FIRST_TOUCH_DEFS = {
         "warn_id": '"warn_id" INTEGER PRIMARY KEY AUTOINCREMENT',
         "timestamp": '"timestamp" DEFAULT CURRENT_TIMESTAMP',
     },
+    # FIX-R6-HA (H3): suggestions.py inserts (guild_id, author_id, text,
+    # status, reason) and reads suggestion_id back (suggestions.py:
+    # 397-404) to print "Suggestion #<id>"; without a generated column
+    # the lazy schema ALTER-adds a plain nullable suggestion_id and the
+    # card renders "#None". Same first-touch-only treatment as warns.
+    "suggestions": {
+        "suggestion_id": '"suggestion_id" INTEGER PRIMARY KEY AUTOINCREMENT',
+    },
 }
 # Columns the retry path must never ALTER in (generated at creation).
 _FAKE_FIRST_TOUCH_ONLY = {

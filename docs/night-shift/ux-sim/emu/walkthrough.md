@@ -120,3 +120,9 @@ __str__; pins + README snowflake note last. No push.
   Probe: two sends get distinct ids, fetch returns the same object,
   reaction counts accumulate, edit records, deleted ids 404. Tests:
   test_ux_emulator + giveaway-end + suggestion-panel: 92 passed.
+
+- H3 step: _FAKE_FIRST_TOUCH_DEFS gained suggestions.suggestion_id
+  (INTEGER PRIMARY KEY AUTOINCREMENT, first-touch only like warns).
+  Probe mirroring suggestions.py:397-404: insert then read back yields
+  suggestion_id=1, second insert 2, no recorded SQL errors — the card
+  renders "#1", not "#None".
