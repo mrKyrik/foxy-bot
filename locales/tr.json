@@ -2251,6 +2251,10 @@
     "work_success_title": "Vardiya Tamamlandı"
   },
   "mod": {
+    "action_label_ban": "Yasaklama",
+    "action_label_kick": "Atma",
+    "action_label_softban": "Softban",
+    "action_label_warn": "Uyarı",
     "ban_confirm_preview": "Kullanıcı sunucuya geri dönemez; ban Geri Al ile kaldırılabilir.",
     "ban_confirm_summary": "{mention} sunucudan banlanacak (Sebep: {reason})",
     "ban_done_body": "{mention} sunucudan banlandı.\n**Sebep:** {reason}\nYanlışlık olduysa aşağıdaki **Geri Al** ile banı kaldırabilirsiniz.",
