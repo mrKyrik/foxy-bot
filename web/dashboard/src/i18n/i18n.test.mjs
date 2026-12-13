@@ -4,6 +4,14 @@ import {
   SUPPORTED_LOCALES, LANGUAGE_NAMES, normalizeLocale, detectLocale,
   getLocale, setLocale, resetLocale, t,
 } from './i18n.js';
+import commonTr from './locales/tr/common.js';
+import commonEn from './locales/en/common.js';
+import commonDe from './locales/de/common.js';
+import commonFr from './locales/fr/common.js';
+import settingsTr from './locales/tr/settings.js';
+import settingsEn from './locales/en/settings.js';
+import settingsDe from './locales/de/settings.js';
+import settingsFr from './locales/fr/settings.js';
 
 test('normalizeLocale: bolge kodu ve buyuk harf indirgenir', () => {
   assert.equal(normalizeLocale('tr-TR'), 'tr');
@@ -52,6 +60,17 @@ test('tum desteklenen dillerde settings anahtarlari eksiksiz + endonym adlar', (
     'settings.language.save_failed', 'settings.language.invalid',
     'settings.language.read_only', 'settings.language.not_loaded',
     'common.loading', 'common.save', 'common.saved',
+    'common.cancel', 'common.saving', 'common.clear', 'common.selected_channel_id',
+    'common.toggle_switch', 'common.no_channel_selected', 'common.channel_list_empty',
+    'common.not_found_or_loading',
+    'settings.page.title', 'settings.page.subtitle', 'settings.page.settings_loading',
+    'settings.page.log_switches', 'settings.page.switches_desc',
+    'settings.category.mesaj', 'settings.category.oda',
+    'settings.toggle.msg_delete_on.label', 'settings.toggle.msg_delete_on.desc',
+    'settings.toggle.oda_update_on.label', 'settings.toggle.oda_update_on.desc',
+    'settings.private_room.auto_setup_note', 'settings.private_room.active',
+    'settings.ticket.setup_title', 'settings.ticket.save_settings',
+    'settings.application.desc', 'settings.application.go_form_management',
   ];
   for (const loc of SUPPORTED_LOCALES) {
     setLocale(loc);
@@ -59,4 +78,22 @@ test('tum desteklenen dillerde settings anahtarlari eksiksiz + endonym adlar', (
     assert.ok(LANGUAGE_NAMES[loc], `${loc} endonym`);
   }
   resetLocale();
+});
+
+test('locale parity: identical key sets across tr/en/de/fr (common + settings)', () => {
+  const commons = { tr: commonTr, en: commonEn, de: commonDe, fr: commonFr };
+  const settings = { tr: settingsTr, en: settingsEn, de: settingsDe, fr: settingsFr };
+  const sorted = (o) => Object.keys(o).sort();
+  assert.deepEqual(sorted(commons.en), sorted(commons.tr));
+  assert.deepEqual(sorted(commons.de), sorted(commons.tr));
+  assert.deepEqual(sorted(commons.fr), sorted(commons.tr));
+  assert.deepEqual(sorted(settings.en), sorted(settings.tr));
+  assert.deepEqual(sorted(settings.de), sorted(settings.tr));
+  assert.deepEqual(sorted(settings.fr), sorted(settings.tr));
+  for (const dict of [...Object.values(commons), ...Object.values(settings)]) {
+    for (const [k, v] of Object.entries(dict)) {
+      assert.equal(typeof v, 'string', `${k} must be a string`);
+      assert.ok(v.trim().length > 0, `${k} must not be empty`);
+    }
+  }
 });
