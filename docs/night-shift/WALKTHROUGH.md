@@ -3097,3 +3097,34 @@ overall: PASS
 - Panel kanitlari (canli probe): f.help landing -> help:category secimi sayfa embed'i; f.tur -> tur:category:genel -> tur:next ikinci kategori; f.modpanel (kurucu) -> modpanel:warn -> uye secimi -> ReasonModal -> modal_submit -> `modconfirm:warn:confirm` onay embed'i; f.setup (en) -> setup:menu secimi LogSetupView; f.language -> lang_en tiklama paneli yeni dilde render eder. Moderator persona modpanel adimlarinda gercek yetki-denetimine takilir (urun davranisi; panel akisi kurucu/admin ile surer).
 - Sunucu: stdlib ThreadingHTTPServer 127.0.0.1:8799 (EMU_PORT override); POST /api/session, GET state/transcript (markdown), POST act; canli dogrulandi (health + session + f.help en baslik + transcript), sonra kapatildi.
 - Testler: yeni tests/test_ux_emulator.py 10 test (session sekli, help sayfasi, tur akisi, bilinmeyen komut, yetki, ping, modpanel warn uctan uca, id determinizmi, transcript, HTTP sozlesmesi ephemeral port) 10 passed; tam pytest 1648 passed, 7 skipped, 606 subtests (baz 1638 + 10 yeni, yeni fail YOK). Push/deploy YOK.
+
+
+## EN-DOC-T4 (t_db8d6ac0) — web md + root README/STATE/AGENTS translations
+
+- Step 1 (2026-12-13): git merge main done; single conflict docs/night-shift/STATE.md resolved keeping both sides (HEAD EMU-builder line + main log lines), merge commit a2de3af. Scope inventory: 7 web/**/*.md (dashboard DESIGN/README, docs intro/README/VISION, landing DESIGN/README) + README.md + STATE.md + .agents/AGENTS.md = 10 files, 958 lines. mdx files out of scope. No intra-page #anchor links found (only /route links in intro.md, kept as-is).
+
+
+## EN-DOC-T4 (t_db8d6ac0) — step 2: translation + verification
+
+- Translated (prose only; fenced code blocks, commands, paths, identifiers, URLs, table columns, markdown structure untouched): web/dashboard/DESIGN.md, web/dashboard/README.md, web/docs/docs/intro.md, web/docs/README.md, web/docs/VISION.md, web/landing/DESIGN.md (frontmatter description translated, token values untouched), web/landing/README.md, README.md, STATE.md, .agents/AGENTS.md. mdx files untouched (out of scope). Quoted user-surface strings kept in original language and marked as quoted (e.g. "Defter açılıyor…", "Discord / Bağlı", "Keşfetmek için kaydır", Onayla/Reddet/Yanıtla button labels, `büyürken` example word). No intra-page #anchor links existed, so no anchor rewrites needed; file names/paths unchanged; intro.md site-route link targets unchanged (only link text translated).
+
+### Verification (1): remaining TR-character [çğıöşüÇĞİÖŞÜ] lines (92 lines, all justified)
+Script-verified that every fenced code block in all 10 files is byte-identical to HEAD (blocks SAME for all 10). Remaining TR lines by file and reason:
+- web/dashboard/DESIGN.md:77 — quoted user-surface loading text "Defter açılıyor…".
+- web/dashboard/README.md:25-47 (21 lines) — inside fenced directory-tree block (code block, kept verbatim).
+- web/docs/docs/intro.md:33,46,98,132,154,165,170 (7 lines) — inside fenced blocks (architecture diagram + python examples, kept verbatim; incl. quoted bot output strings inside code).
+- web/docs/README.md:22,26-28,30-32,34-37,39-41,42,44-46,47-49,50-51,52-54,55-57,58 (30 lines) — inside fenced documentation-tree block (kept verbatim).
+- web/docs/VISION.md:16 (1 line) — inline-code usage identifier `f.komutadı <zorunlu_argüman> [opsiyonel_argüman]` (identifier example, kept).
+- web/landing/DESIGN.md:118,147,173 (3 lines) — quoted example/UI strings (`büyürken`, "Discord / Bağlı", "Keşfetmek için kaydır").
+- web/landing/README.md:22-28 (7 lines) — inside fenced component-tree block (kept verbatim).
+- README.md:40,44,46,48,51,54,55,57,60,78,81,90,101-103,105-108,111 (20 lines) — inside fenced bash/env/tree blocks (kept verbatim).
+- STATE.md:68,77 (2 lines) — inside fenced bash block (kept verbatim).
+- .agents/AGENTS.md:34 (1 line) — local filesystem path `C:\Users\kIrik\...\Masaüstü\kumiho` (path, kept). Note: `<ozellik>` placeholder in line 30 is inside a code-span path template and kept as-is (no TR characters).
+
+### Verification (2): relative links
+- STATE.md → requirements.txt resolves OK.
+- intro.md site-routes (targets unchanged, all resolve to existing mdx files): /baslangic/hakkinda → 1-baslangic/hakkinda.mdx; /yonetim/genel → 2-yonetim/genel.mdx; /yonetim/yetki-yonetimi → 2-yonetim/yetki-yonetimi.mdx; /yonetim/veritabani-ayarlari → 2-yonetim/veritabani-ayarlari.mdx; /ekonomi/temel → 3-ekonomi/temel.mdx; /ekonomi/sans-oyunlari → 3-ekonomi/4-sans-oyunlari.mdx; /seviye/genel → 4-seviye/genel.mdx; /ozel-sistemler/ozel-ses → 5-ozel-sistemler/ozel-ses.mdx; /eglence/etkilesim → 6-eglence/etkilesim.mdx; /nsfw/genel → 7-nsfw/genel.mdx; /web-dashboard/genel-bakis → 8-web-dashboard/genel-bakis.mdx.
+- Heading counts old→new identical in all 10 files (markdown structure preserved).
+
+### Tests
+Full suite `py -3 -m pytest tests/ -q`: **1681 passed, 7 skipped, 0 failed** (same count as the EMU-DM baseline recorded in docs/night-shift/STATE.md) — no new failures; docs-only change, no SURFACE snapshot impact.
