@@ -927,6 +927,31 @@ class _Snapshot:
                 lines.append("**undo**")
                 lines += _undo_rows
                 rendered += 1
+            # Harness v6 (E5-C3): timeout undo kapanisi da render edilir.
+            # Urunde timeout undo var (`_undo_timeout` + ModUndoView
+            # cmd_name="untimeout", moderation.py:703-728); onay metni
+            # "Geri Al"i vadeder ama ekran yalniz ban icin basiliyordu.
+            _tundo_emb = _discord2.Embed(
+                title=_loc_t2("mod.timeout_done_title", loc),
+                description=_loc_t2(
+                    "mod.timeout_done_body", loc, mention=uye.mention, minutes=10, reason=_reason_ex
+                ),
+            )
+            _tundo_rows = fmt_embed(_tundo_emb)
+            _tundo_rows += fmt_view(
+                ModUndoView(
+                    cog,
+                    owner_id=owner_id,
+                    on_undo=None,
+                    summary=_loc_t2("mod.timeout_undo_summary", loc, mention=uye.mention),
+                    cmd_name="untimeout",
+                    loc=loc,
+                )
+            )
+            if _tundo_rows:
+                lines.append("**timeout undo**")
+                lines += _tundo_rows
+                rendered += 1
         except Exception as exc:  # pragma: no cover - savunma
             print(f"[snapshot] modpanel undo view failed: {exc!r}", file=sys.stderr)
         if not rendered:
