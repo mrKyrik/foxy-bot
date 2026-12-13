@@ -308,8 +308,6 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.[help|h] [command]`: Yardım panelini açar.
 *Kesin argüman kuralları için f.help [command] kullan.*
 ### Kategori detay sayfaları
-**📜 ApplicationEvents 📜**
-**Captures application outcomes (tag changes) in forum channels and posts them to the application log channel.**
 
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
@@ -397,8 +395,6 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.[giveaway|gway|cekilis] `: Çekilişleri başlatır ve yönetir
 - `f.[giveawaypanel|cekilispanel] `: Çekiliş başlatma panelini açar (buton -> form -> onay).
 
-**📜 InviteEvents 📜**
-**Manages invite tracking and keeps the invite log (davet_channel).**
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
@@ -411,11 +407,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.level `: Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar.
 - `f.rank [member]`: Bir üyenin seviye kartını gösterir.
 
-**📜 Members 📜**
-**Member leave/join events and role management.**
 
-**📜 Messages 📜**
-**Captures and logs message deletion and edit events.**
 
 **🔨 Moderasyon 🔨**
 **Server moderation commands. Every action is logged to the database.**
@@ -445,22 +437,16 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.warn <user> [reason]`: Bir üyeye uyarı verir ve veritabanına kaydeder
 - `f.[warns|warnlist] [user]`: `/kayit uyarilar` için eski prefix takma adı (aynı işlev).
 
-**📜 ModerationEvents 📜**
-**Captures manual (right-click) moderation actions from the audit log and logs them.**
 
 **🔞 Eğlence ve Araçlar 🔞**
 *Kategori açıklaması belirtilmemiş.*
 - `f.nsfw `: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 
-**📜 OfflineForms 📜**
-*Kategori açıklaması belirtilmemiş.*
 
 **🧭 Genel Araçlar 🧭**
 **Button help tour (f.tur / /tur).**
 - `f.[tur|yardim-panel|rehber|baslangic] `: Yeni üyeler için butonlu hızlı yardım turunu açar.
 
-**📜 OnboardingEvents 📜**
-**New-member welcome events.**
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
@@ -489,8 +475,6 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 *Kategori açıklaması belirtilmemiş.*
 - `f.[sync_roles|rol_senkronize|rolesync] `: Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu).
 
-**📜 ServerEvents 📜**
-**Captures server and moderator events and forwards them to log channels.**
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
@@ -518,8 +502,6 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.ping `: Botun yanıt gecikmesini ölçer.
 - `f.[userinfo|ui|whois] [member]`: Bir kullanıcı hakkında ayrıntılı bilgi gösterir
 
-**📜 VoiceEvents 📜**
-**Logs voice join/leave/channel-switch events and computes durations.**
 
 ### Grup sayfaları
 #### `f.automod`

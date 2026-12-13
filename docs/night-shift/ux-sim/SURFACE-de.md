@@ -308,8 +308,6 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 - `f.[help|h] [command]`: Öffnet das Hilfe-Panel.
 *Nutze f.help [command] für genaue Argumentregeln.*
 ### Detailseiten der Kategorien
-**📜 ApplicationEvents 📜**
-**Captures application outcomes (tag changes) in forum channels and posts them to the application log channel.**
 
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -397,8 +395,6 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 - `f.[giveaway|gway|cekilis] `: Startet und verwaltet Gewinnspiele.
 - `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
 
-**📜 InviteEvents 📜**
-**Manages invite tracking and keeps the invite log (davet_channel).**
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -411,11 +407,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 - `f.level `: Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.
 - `f.rank [member]`: Zeigt die Level-Karte eines Mitglieds.
 
-**📜 Members 📜**
-**Member leave/join events and role management.**
 
-**📜 Messages 📜**
-**Captures and logs message deletion and edit events.**
 
 **🔨 Moderation 🔨**
 **Server moderation commands. Every action is logged to the database.**
@@ -445,22 +437,16 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 - `f.warn <user> [reason]`: Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
 - `f.[warns|warnlist] [user]`: Legacy-Prefix-Alias für `/kayit uyarilar` (gleiche Funktion).
 
-**📜 ModerationEvents 📜**
-**Captures manual (right-click) moderation actions from the audit log and logs them.**
 
 **🔞 Spaß & Tools 🔞**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
 
-**📜 OfflineForms 📜**
-*Keine Kategorie-Beschreibung angegeben.*
 
 **🧭 Allgemeine Tools 🧭**
 **Button help tour (f.tur / /tur).**
 - `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 
-**📜 OnboardingEvents 📜**
-**New-member welcome events.**
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -489,8 +475,6 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.[sync_roles|rol_senkronize|rolesync] `: Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg).
 
-**📜 ServerEvents 📜**
-**Captures server and moderator events and forwards them to log channels.**
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -518,8 +502,6 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 - `f.ping `: Misst die Antwortlatenz des Bots.
 - `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
 
-**📜 VoiceEvents 📜**
-**Logs voice join/leave/channel-switch events and computes durations.**
 
 ### Gruppenseiten
 #### `f.automod`
