@@ -1279,6 +1279,12 @@
     "level": {
       "help": "Open the setup panel for admins; the member rank panel for regular members."
     },
+    "level-add": {
+      "help": "Manually adds XP to a member."
+    },
+    "level-remove": {
+      "help": "Manually removes XP from a member."
+    },
     "multiplier_add": {
       "help": "Adds an XP multiplier to a role."
     },
@@ -1703,6 +1709,7 @@
       "unknown_member": "Unknown (ID: {user_id})"
     },
     "channel": {
+      "param_channel": "Channel where level-up messages will be sent",
       "removed_body": "Custom level channel removed. Messages will be sent to the channel where XP is earned.",
       "removed_title": "Announcement Channel Removed",
       "set_body": "Level-up messages will now be sent to {channel}.",
@@ -1711,6 +1718,8 @@
     "ignore": {
       "added_body": "XP gain stopped in {channel}.",
       "added_title": "Channel Ignored",
+      "param_channel_add": "Channel to exempt from XP gain (empty = this channel)",
+      "param_channel_remove": "Channel whose XP exemption will be removed (empty = this channel)",
       "removed_body": "XP gain reopened in {channel}.",
       "removed_title": "Channel Active Again"
     },
@@ -1838,6 +1847,7 @@
     "rank_color": {
       "invalid_body": "Please enter a valid HEX code. E.g.: `#FF5733` or `#F53`",
       "invalid_title": "Invalid HEX Code",
+      "param_hex_code": "Theme color HEX code (e.g. #FF5733 or #F53)",
       "success_body": "The main color of your rank card theme was set to **{hex}**! Type `/rank` to see it.",
       "success_title": "Theme Color Updated"
     },
@@ -1893,12 +1903,18 @@
       "invalid_amount_title": "Invalid Amount",
       "not_found_body": "{member} has no XP in the system.",
       "not_found_title": "XP Not Found",
+      "param_amount_add": "Amount of XP to add (greater than 0)",
+      "param_amount_remove": "Amount of XP to remove (greater than 0)",
+      "param_member_add": "Member to add XP to",
+      "param_member_remove": "Member to remove XP from",
       "remove_body": "**{amount} XP** was removed from {member}!\nNew level: **{level}** · XP: `{xp}/{needed}`",
       "remove_title": "XP Removed"
     },
     "xp_rate": {
       "invalid_body": "min_xp must be 0 or greater, and max_xp must not be smaller than min_xp.",
       "invalid_title": "Invalid XP Values",
+      "param_max_xp": "Maximum XP earned per message",
+      "param_min_xp": "Minimum XP earned per message",
       "set_body": "Per-message XP limit for this server updated to **{min_xp} - {max_xp}**.",
       "set_title": "XP Range Updated"
     }
