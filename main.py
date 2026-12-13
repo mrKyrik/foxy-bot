@@ -652,7 +652,9 @@ class MyHelp(commands.DefaultHelpCommand):
                 cog_name = cog.qualified_name if cog else "General"
                 if cog_name == "Owner" and not has_owner_access:
                     continue
-                valid_mapping[cog] = cmd_list
+                # Store the filtered list so the category option counts
+                # match the commands the viewer can actually see (RC-4).
+                valid_mapping[cog] = filtered
 
         emoji = "❓"
         embed_landing = discord.Embed(
@@ -688,6 +690,17 @@ class MyHelp(commands.DefaultHelpCommand):
                 )
 
         filtered = await self.filter_commands(cog.get_commands(), sort=True)
+
+        # RC-4: no visible command left in this category (e.g. every
+        # command is permission-gated for this viewer) — send a localized
+        # not-available message instead of an empty category embed.
+        if not filtered:
+            _empty_cat_label = _help_category_name(
+                getattr(cog, "category", None) or cog.qualified_name, _loc
+            )
+            return await self.get_destination().send(
+                _t("help.category_not_available", _loc, category=_empty_cat_label)
+            )
 
         emoji = getattr(cog, 'category_emoji', "📜")
         _cat_label = _help_category_name(getattr(cog, "category", None) or cog.qualified_name, _loc)
