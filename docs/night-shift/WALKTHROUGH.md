@@ -2773,3 +2773,5 @@ VERIFY PASS
 - `git merge main` (STATE.md iki taraf korunarak); kaynak kod açılmadı, yalnız SURFACE-tr v3 + PERSONAS/RUBRIC/R2 raporu. R2'de kısmi kalan 5 görev tekrar koşuldu (P3-1/2/5/6 Tamamlandı, P3-7 Kısmi — "bu hafta" filtresi yok) + 2 yeni varyasyon (P3-3 özel-rol yetki hatası, P3-5 amount boş bırakma; ikisi de Tamamlandı). Rapor: `docs/night-shift/ux-sim/persona-p3-report-r3.md` (tekrarlar R1 4/10 → R2 5/10 → R3 9/10). Kod değişikliği yok, push yok.
 
 
+- (04:4x) UX-P4-R3 (t_1f5460b3): English Admin persona tur 3 raporu docs/night-shift/ux-sim/persona-p4-report-r3.md (yalniz rapor). R2 retry: P4-2 Partial (sistem-basina kapanislar var, global tamamlanma + AutoMod after-save + durum flipi yok), P4-3/P4-5/P4-6 Completed + P4-2V Completed; yeni varyasyonlar P4-4V (missing-arg hatasi) + P4-7LB (leaderboard xp) Completed. Retry seti R1 3/8 -> R2 4/8 -> R3 7/8. Kalanlar raporda alintili (dil kapisi iki dilli, TR ticket paneli giveaway basligi altinda, rage set celiskisi, kesik imzalar).
+
