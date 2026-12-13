@@ -1279,6 +1279,12 @@
     "level": {
       "help": "Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar."
     },
+    "level-add": {
+      "help": "Bir üyeye manuel XP ekler."
+    },
+    "level-remove": {
+      "help": "Bir üyeden manuel XP siler."
+    },
     "multiplier_add": {
       "help": "Bir role XP çarpanı ekler."
     },
@@ -1703,6 +1709,7 @@
       "unknown_member": "Bilinmeyen (ID: {user_id})"
     },
     "channel": {
+      "param_channel": "Seviye atlama mesajlarının gönderileceği kanal",
       "removed_body": "Özel seviye kanalı kaldırıldı. Mesajlar kazanıldığı kanala gönderilecek.",
       "removed_title": "Duyuru Kanalı Kaldırıldı",
       "set_body": "Seviye atlama mesajları artık {channel} kanalına gönderilecek.",
@@ -1711,6 +1718,8 @@
     "ignore": {
       "added_body": "{channel} kanalında XP kazanımı durduruldu.",
       "added_title": "Kanal Yok Sayılıyor",
+      "param_channel_add": "XP kazanımından muaf tutulacak kanal (boşsa bu kanal)",
+      "param_channel_remove": "XP muafiyeti kaldırılacak kanal (boşsa bu kanal)",
       "removed_body": "{channel} kanalında XP kazanımı yeniden açıldı.",
       "removed_title": "Kanal Tekrar Aktif"
     },
@@ -1838,6 +1847,7 @@
     "rank_color": {
       "invalid_body": "Lütfen geçerli bir HEX kodu gir. Örn: `#FF5733` veya `#F53`",
       "invalid_title": "Geçersiz HEX Kodu",
+      "param_hex_code": "Tema rengi HEX kodu (örn. #FF5733 veya #F53)",
       "success_body": "Rank kartı temanın ana rengi **{hex}** olarak güncellendi! Görmek için `/rank` yazabilirsin.",
       "success_title": "Tema Rengi Güncellendi"
     },
@@ -1893,12 +1903,18 @@
       "invalid_amount_title": "Geçersiz Miktar",
       "not_found_body": "{member} kullanıcısının sistemde hiç XP'si yok.",
       "not_found_title": "XP Bulunamadı",
+      "param_amount_add": "Eklenecek XP miktarı (0'dan büyük)",
+      "param_amount_remove": "Silinecek XP miktarı (0'dan büyük)",
+      "param_member_add": "XP eklenecek üye",
+      "param_member_remove": "XP silinecek üye",
       "remove_body": "{member} kullanıcısından **{amount} XP** silindi!\nYeni Seviye: **{level}** · XP: `{xp}/{needed}`",
       "remove_title": "XP Silindi"
     },
     "xp_rate": {
       "invalid_body": "min_xp 0 veya daha büyük, max_xp ise min_xp'den küçük olmamalı.",
       "invalid_title": "Geçersiz XP Değerleri",
+      "param_max_xp": "Mesaj başına en çok kazanılacak XP",
+      "param_min_xp": "Mesaj başına en az kazanılacak XP",
       "set_body": "Bu sunucu için mesaj başına kazanılacak XP limiti **{min_xp} - {max_xp}** olarak güncellendi.",
       "set_title": "XP Aralığı Güncellendi"
     }

@@ -1138,7 +1138,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="ignore_add", aliases=["ignore"], description="Bir kanalı XP kazanımından muaf tutar.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(channel="XP kazanımından muaf tutulacak kanal (boşsa bu kanal)")
+    @app_commands.describe(channel=app_commands.locale_str("leveling.ignore.param_channel_add"))
     async def level_ignore_add(
         self, ctx: commands.Context, channel: discord.TextChannel = None
     ) -> None:
@@ -1162,7 +1162,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="ignore_remove", aliases=["unignore"], description="Bir kanalın XP muafiyetini kaldırır.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(channel="XP muafiyeti kaldırılacak kanal (boşsa bu kanal)")
+    @app_commands.describe(channel=app_commands.locale_str("leveling.ignore.param_channel_remove"))
     async def level_ignore_remove(
         self, ctx: commands.Context, channel: discord.TextChannel = None
     ) -> None:
@@ -1187,7 +1187,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="channel_set", description="Seviye atlama duyuruları için kanal ayarlar.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(channel="Seviye atlama mesajlarının gönderileceği kanal")
+    @app_commands.describe(channel=app_commands.locale_str("leveling.channel.param_channel"))
     async def level_channel_set(self, ctx: commands.Context, channel: discord.TextChannel):
         """Set the level-up announcement channel.
 
@@ -1228,7 +1228,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="xp_rate_set", description="Sunucunun mesaj başına XP aralığını ayarlar.")
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(min_xp="Mesaj başına en az kazanılacak XP", max_xp="Mesaj başına en çok kazanılacak XP")
+    @app_commands.describe(min_xp=app_commands.locale_str("leveling.xp_rate.param_min_xp"), max_xp=app_commands.locale_str("leveling.xp_rate.param_max_xp"))
     async def level_xp_rate_set(self, ctx: commands.Context, min_xp: int, max_xp: int):
         """Set the per-message XP range for the server.
 
@@ -1307,7 +1307,7 @@ class Leveling(commands.Cog):
 
     @level_group.command(name="rank_color", description="Rank kartı tema rengini değiştirir.")
     @kumiho_check("public")
-    @app_commands.describe(hex_code="Tema rengi HEX kodu (örn. #FF5733 veya #F53)")
+    @app_commands.describe(hex_code=app_commands.locale_str("leveling.rank_color.param_hex_code"))
     async def level_rank_color(self, ctx: commands.Context, hex_code: str):
         """Changes your rank theme color. E.g.: #FF0000
 
@@ -1414,7 +1414,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="add", description="Bir üyeye manuel XP ekler.")
     @commands.has_permissions(administrator=True)
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(member="XP eklenecek üye", amount="Eklenecek XP miktarı (0'dan büyük)")
+    @app_commands.describe(member=app_commands.locale_str("leveling.xp_add.param_member_add"), amount=app_commands.locale_str("leveling.xp_add.param_amount_add"))
     async def addxp_cmd(self, ctx: commands.Context, member: discord.Member, amount: int):
         """Manually adds XP to a member.
 
@@ -1439,7 +1439,7 @@ class Leveling(commands.Cog):
     @level_group.command(name="remove", description="Bir üyeden manuel XP siler.")
     @commands.has_permissions(administrator=True)
     @app_commands.default_permissions(administrator=True)
-    @app_commands.describe(member="XP silinecek üye", amount="Silinecek XP miktarı (0'dan büyük)")
+    @app_commands.describe(member=app_commands.locale_str("leveling.xp_add.param_member_remove"), amount=app_commands.locale_str("leveling.xp_add.param_amount_remove"))
     async def removexp_cmd(self, ctx: commands.Context, member: discord.Member, amount: int):
         """Manually removes XP from a member.
 
