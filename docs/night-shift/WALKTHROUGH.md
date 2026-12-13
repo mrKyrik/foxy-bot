@@ -4253,3 +4253,47 @@ this log.
 - Step S2-1..3 (p4 session, channel_id="dm"): WHY f.ping in DM — simplest harmless command, count replies; result exactly 1 bot reply, English pong embed. WHY f.daily in DM — guild-only economy command; result exactly 1 bot reply: "Server Required / Economy commands can only be used in a server channel." (R1 double-message fixed). WHY f.help in DM — the R1 12x "Sunucu Gerekli" spam case; result exactly 1 English help-center panel (spam fixed).
 - Step S2-4..7: WHY f.tur in DM (p4) — single reply but it is a cooldown notice, and it is in TURKISH despite the English session ("Biraz bekle, turu 10.0 saniye sonra tekrar açabilirsin...") and claims the panel is already open (in DM no panel was open). Retried 3x (real 11s sleep + emulator turns + 4 intervening pings): always exactly "10.0 saniye" — every retry appears to re-arm the bucket; a DM user who just toured in guild cannot tell when/how to resume. WHY f.tur in DM on the fresh p1 session — clean first attempt for a user with no tour history; result: tour opens in DM, English, single panel; WHY click tur:category:seviye there — DM button must stay in DM context; result: updates in place, channel_id stays "dm", English Leveling embed. DM tour works; only the cooldown text/behaviour is broken for EN users.
 
+
+## EMU-R2-P5 (t_00fa2e8a) — live tour-2 verification, session emu-3, persona p5/tr
+- Step 1 f.tur -> tour panel; chose Ekonomi category (G3 entry) because economy is the first-money path named in the tour.
+- Step 2 tur:category:ekonomi -> /daily /wallet /work /profile listed; chose tur:try (safe example) over guessing a command.
+- Step 3 tur:try -> example shows `/wallet` slash form, info-only.
+- Step 4 f.daily -> single generic error embed "Bir şeyler ters gitti" (R1: stub description only; now a crash surfaced as one error, no amount).
+- Step 5 f.wallet -> same single generic error (no balance shown; R1 stub not fixed, failure mode changed).
+- Step 6 f.help daily -> help syntax `f.daily` confirms prefix spelling is valid, so step 4 is not a spelling mistake.
+- Steps 7-8 slash /daily and /wallet -> same single generic error; prefix/slash duality is not the cause.
+- Step 9-10 f.help + select Gelisim ve Ekonomi -> `f.[econpanel|marketpanel|pazar]` listed as the button panel.
+- Step 11 f.pazar -> Ekonomi Paneli opened (Satın Al / Eşya Sat / Bakiye / Envanter).
+- Step 12 econpanel:btn_balance -> no visible reply; transcript records `act hatasi -> KeyError('wallet')` (silent to the user).
+- Step 13 Satın Al -> item select opened; prices now visible in option descriptions (R1 friction fixed here).
+- Step 14 select wheat_seeds -> confirmation "50 coin" shown.
+- Step 15 econconfirm:confirm -> no visible reply; transcript `act hatasi -> KeyError('wallet')` (R1 was rowcount AttributeError; still silent, inventory stays empty).
+- Step 16 f.inv -> "Çanta boş." confirms the purchase did not land.
+- Step 17 f.help pay -> syntax `f.[pay|give] [kullanici] [miktar]`.
+- Step 18 f.pay @uye -5 (wrong amount) -> single generic "Bir şeyler ters gitti" embed; it does NOT say the amount is invalid (R1: generic Eksik Parametre for every mistake; still no field-level fix).
+- Step 19 f.pay uye 10 -> cooldown embed "Biraz bekleyin 5 saniye" (immediate repeat too soon in sim time).
+- Step 20 slash /pay uye 10 -> same cooldown.
+- Steps 21-24 interleaved G5 checks; Step 24 f.pay uye 10 retry after cooldown -> single generic error again. Correct syntax crashes the same way as the wrong amount, and no confirmation/balance is ever shown.
+- Step 21 f.help oda -> help now carries a lock line naming who may use it (admins/owner/bot owner/special-role holders).
+- Step 22 f.oda -> single "Yetki reddedildi" embed: "sadece yöneticiler veya panelden atanmış özel yetkili roller" (R1: panel opened, then button denied with a bare stub; denial now happens at the command gate with who-class named, but still no specific permission name).
+- Step 23 f.help ses -> group help lists mute/deafen/move; no user-level room creation path shown.
+- Step 25 f.ses -> same single permission denial; no lock/name/invite feature surface reached.
+- Step 26 f.help cekilis -> only subcommand listed is `giveaway list`; chose list next because start is hidden.
+- Step 27 f.giveaway list -> "Aktif Çekiliş Yok" empty-state (R1 FIXED: list no longer opens the setup panel).
+- Step 28 f.cekilis (bare) -> single permission denial at the gate (R1: setup panel, then Yetkisiz on start button); clearer who-class, still no named permission, and no participation path exists to react to.
+- Step 29 f.help ticket -> TR help text now ("Destek bileti kurulum panelini açar."; R1 help was English).
+- Step 30 f.ticket -> single permission denial at gate (R1: panel opened, buttons denied bare).
+- Step 31 f.help form -> TR help; Step 32 f.form -> same single gate denial.
+- Step 33 f.help oneri -> help promises "Metinle yazarsan önerin gönderilir".
+- Step 34 f.oneri Hafta sonu etkinlikleri artsin -> "Öneri Kanalı Ayarlanmamış ... Bir yönetici `f.suggest channel #kanal` kullanmalı." (R1 dead loop FIXED: reason + owner + exact fix named.)
+- Step 35 f.suggest same text -> cooldown embed (repeat too soon).
+- Step 36 f.suggest channel #genel (the error's own fix) -> permission denial (I am not the admin it names).
+- Step 37 retry suggestion -> cooldown again; submission remains blocked until an admin sets the channel, but the state is now fully explained.
+- Step 38 f.help rank; Step 39 f.rank -> rank card now renders as a file attachment (`[dosya eklentisi: rank-1006.png]`; R1 stub description FIXED at surface level, though the PNG's XP/level text is not readable in the emu text surface).
+- Step 40 f.help seviye -> localized TR "❌ `seviye` adında bir komut bulunamadı." (R1 English "No command called..." FIXED).
+- Step 41 DM f.help -> single help center embed in DM, zero "Sunucu Gerekli" spam (R1 DM spam FIXED; economy category no longer listed in DM select).
+- Step 42 DM f.daily -> single "Sunucu Gerekli" embed (no double error).
+- Step 43 DM f.rank -> single "İşlem yapılamadı" embed; it does not say a server is required, only that a condition is unmet (vague).
+- Step 44 f.hepl -> single suggestion embed "Bunu mu demek istediniz? `f.help` mi demek istediniz?" (typo recovery works in one step).
+- Cross-cutting double-error check: every failure turn in this run produced exactly one bot embed (guild and DM); no turn duplicated an error.
+
