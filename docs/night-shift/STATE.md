@@ -517,3 +517,4 @@
 - (2026-12-13 00:46) t_fd8f72ef FIX translator: yerel==sunucu discord.py 2.7.1 ikisi de setter'siz property; dogru API await tree.set_translator. main._attach_translator helper'i (set_translator -> add_translator -> attr -> private) + setup_hook basari/hata logu duzeltildi; yeni tests/test_translator_attach.py 10 test (gercek 2.7.1 CommandTree dahil). Tam suite 1470 passed/7 skipped. Push/deploy YOK, canli dogrulama ayri FINAL'da. Detay: WALKTHROUGH t_fd8f72ef kaydi.
 
 - (2026-12-13) UX-R4FIX1 t_f867a49b: F1+E4-1/E4-3 — cmd.form-sil/form-mesaj + 3 kisayol locale_str anahtari (x3 dil), main.py bare-fallback sertlestirmesi (belirsiz leaf'te bare atlanir; kanal-sil sahibi/tekil leaf korunur) + ticket-setup/category-permissions-sync/gamble-gamble parent anahtarlari. SURFACE regen'de form sil/mesaj/kisayol sayfalari dogru metni basiyor. Tam test 1583 passed, EN=DE=2913. Push yok. Detay: WALKTHROUGH UX-R4FIX1 kaydi.
+
