@@ -1814,6 +1814,7 @@
       "unknown_member": "Unbekannt (ID: {user_id})"
     },
     "channel": {
+      "param_channel": "Kanal, in dem Level-up-Nachrichten gesendet werden",
       "removed_body": "Eigener Level-Up-Kanal entfernt. Nachrichten werden in dem Kanal gesendet, in dem XP gesammelt wird.",
       "removed_title": "Ankündigungs-Kanal entfernt",
       "set_body": "Level-Up-Nachrichten werden jetzt an {channel} gesendet.",
@@ -1822,6 +1823,8 @@
     "ignore": {
       "added_body": "XP-Sammeln in {channel} gestoppt.",
       "added_title": "Kanal ignoriert",
+      "param_channel_add": "Kanal, der vom XP-Gewinn ausgenommen wird (leer = dieser Kanal)",
+      "param_channel_remove": "Kanal, dessen XP-Ausnahme entfernt wird (leer = dieser Kanal)",
       "removed_body": "XP-Sammeln in {channel} wieder geöffnet.",
       "removed_title": "Kanal wieder aktiv"
     },
@@ -1949,6 +1952,7 @@
     "rank_color": {
       "invalid_body": "Bitte gib einen gültigen HEX-Code ein. Z. B.: `#FF5733` oder `#F53`",
       "invalid_title": "Ungültiger HEX-Code",
+      "param_hex_code": "HEX-Code der Themenfarbe (z. B. #FF5733 oder #F53)",
       "success_body": "Die Hauptfarbe deines Rang-Karten-Themes wurde auf **{hex}** gesetzt! Gib `/rank` ein, um sie zu sehen.",
       "success_title": "Theme-Farbe aktualisiert"
     },
@@ -2004,12 +2008,18 @@
       "invalid_amount_title": "Ungültiger Betrag",
       "not_found_body": "{member} hat keine XP im System.",
       "not_found_title": "XP nicht gefunden",
+      "param_amount_add": "Hinzuzufügende XP-Menge (größer als 0)",
+      "param_amount_remove": "Zu entfernende XP-Menge (größer als 0)",
+      "param_member_add": "Mitglied, dem XP hinzugefügt wird",
+      "param_member_remove": "Mitglied, von dem XP entfernt wird",
       "remove_body": "**{amount} XP** wurden {member} abgezogen!\nNeues Level: **{level}** · XP: `{xp}/{needed}`",
       "remove_title": "XP entfernt"
     },
     "xp_rate": {
       "invalid_body": "min_xp muss 0 oder größer sein, und max_xp darf nicht kleiner als min_xp sein.",
       "invalid_title": "Ungültige XP-Werte",
+      "param_max_xp": "Maximal-XP pro Nachricht",
+      "param_min_xp": "Mindest-XP pro Nachricht",
       "set_body": "XP-Limit pro Nachricht für diesen Server auf **{min_xp} - {max_xp}** aktualisiert.",
       "set_title": "XP-Bereich aktualisiert"
     }
