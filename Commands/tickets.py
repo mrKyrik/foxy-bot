@@ -677,12 +677,39 @@ class TicketConfirmCloseView(discord.ui.View):
         await interaction.message.delete()
 
 
+async def _send_ticket_view_error(interaction, locale) -> None:
+    """FIX-R2-A2: tek ephemeral genel-hata embed'i gönder.
+
+    Ham hata metni ASLA kullanıcıya gitmez; yalnızca mevcut
+    errors.unexpected_* anahtarları kullanılır. Error followup'ın kendisi
+    de başarısız olursa ikincil hata loglanır ve yutulur.
+    """
+    embed = error_embed(t("errors.unexpected_title", locale), t("errors.unexpected_body", locale))
+    try:
+        if interaction.response.is_done():
+            await interaction.followup.send(embed=embed, ephemeral=True)
+        else:
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+    except Exception:
+        log.exception("ticket open view: could not send the generic error message")
+
+
 class TicketOpenView(discord.ui.View):
     def __init__(self, cog: "Tickets", locale=None) -> None:
         super().__init__(timeout=None)
         self.locale = _loc(locale)
+        self._error_ix_id = None
         _set_button_labels(self, {"open_ticket_btn": t("ticket.open_button", self.locale)})
         self.cog = cog
+
+    async def on_error(self, interaction: discord.Interaction, error_: Exception, item=None) -> None:
+        # FIX-R2-A2: one ephemeral generic error; this persistent view is
+        # NOT stopped, so the open button keeps working afterwards.
+        log.error("ticket open view error", exc_info=error_)
+        if getattr(self, "_error_ix_id", None) == id(interaction):
+            return
+        self._error_ix_id = id(interaction)
+        await _send_ticket_view_error(interaction, self.locale)
 
     @discord.ui.button(
         label=t("ticket.open_button", "tr"),
