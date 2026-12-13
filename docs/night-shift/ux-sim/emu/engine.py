@@ -30,7 +30,7 @@ os.environ.setdefault("TOKEN", "emu-local-not-a-real-token")
 os.environ.setdefault("JWT_SECRET", "emu-local-not-a-real-secret-0123456789abcd")
 
 import fixtures as fx  # noqa: E402  (sibling harness fakes)
-from fakes import CaptureDest, FakeDMChannel, FakeInteraction, FakeMessage, EmuContext, InboundMessage, _TypingCM, capture_send, make_capture_send  # noqa: E402
+from fakes import FakeDMChannel, FakeInteraction, FakeMessage, EmuContext, InboundMessage, _TypingCM, capture_send, make_capture_send  # noqa: E402
 
 SUPPORTED_LOCALES = ("tr", "en", "de", "fr")
 BOT_NAME = "Kumiho"
