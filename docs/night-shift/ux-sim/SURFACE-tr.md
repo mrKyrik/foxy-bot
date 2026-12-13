@@ -555,15 +555,15 @@ f.[category-permissions|kategori-izinleri]```
 Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir.
 - Grup Temel İmzası: ```json
 f.db```
-- Kullanılabilir Alt Komutlar: `db app` - Açıklama yok.
-`db invite` - Açıklama yok.
-`db mod` - Açıklama yok.
-`db role` - Açıklama yok.
-`db server` - Açıklama yok.
-`db text` - Açıklama yok.
-`db ticket` - Açıklama yok.
-`db voice` - Açıklama yok.
-`db warn` - Bir üyeye uyarı verir ve veritabanına kaydeder
+- Kullanılabilir Alt Komutlar: `db app` - Veritabanı kaydı için başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
+`db invite` - Veritabanı kaydı için davet logları şalterlerini aç/kapat (alt komutlar: create/use).
+`db mod` - Veritabanı kaydı için moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
+`db role` - Veritabanı kaydı için rol logları şalterlerini aç/kapat (alt komutlar: add/remove).
+`db server` - Veritabanı kaydı için sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update).
+`db text` - Veritabanı kaydı için mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit).
+`db ticket` - Veritabanı kaydı için ticket logları şalterlerini aç/kapat (alt komutlar: close/create).
+`db voice` - Veritabanı kaydı için ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
+`db warn` - Veritabanı kaydı için uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove).
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
@@ -713,16 +713,16 @@ f.level```
 Log sistemi kurulum panelini açar.
 - Grup Temel İmzası: ```json
 f.log```
-- Kullanılabilir Alt Komutlar: `log app` - Açıklama yok.
-`log invite` - Açıklama yok.
-`log mod` - Açıklama yok.
-`log role` - Açıklama yok.
-`log server` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `log app` - Başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
+`log invite` - Davet logları şalterlerini aç/kapat (alt komutlar: create/use).
+`log mod` - Moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
+`log role` - Rol logları şalterlerini aç/kapat (alt komutlar: add/remove).
+`log server` - Sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update).
 `log set` - Bir log türü için kanal ayarlar.
-`log text` - Açıklama yok.
-`log ticket` - Açıklama yok.
-`log voice` - Açıklama yok.
-`log warn` - Bir üyeye uyarı verir ve veritabanına kaydeder
+`log text` - Mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit).
+`log ticket` - Ticket logları şalterlerini aç/kapat (alt komutlar: close/create).
+`log voice` - Ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
+`log warn` - Uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove).
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 
@@ -1044,6 +1044,10 @@ f.modpanel
 ```
 Paneli açmak tek başına kimseyi etkilemez; işlemler ayrı onay adımlarından geçer.
 *Bu önizleme yalnızca sana görünür • Kumiho Turu*
+### Tur kapanışı
+**🎉 Tur tamam!**
+Tüm kategorileri gördün. Artık `/` yazıp komutları kendin dene; takıldığın yerde `f.help` yardımına bakabilirsin.
+*Yanıtlar yalnızca sana görünür • Kumiho Turu*
 
 ## 3. Tüm komutlar (önek + eğik çizgi)
 
@@ -1059,6 +1063,7 @@ f.8ball```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/8ball <soru>`
+  - `soru`: 8-topa soracağın soru
 - **Örnek sonuç (statik fixture):**
   - **🎱 8-ball**
   - - Topun cevabı: Evet.
@@ -1082,48 +1087,40 @@ f.[about|botinfo|stats]```
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod`
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `automod` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `automod` çalıştırıldı; sonuç gösterildi.
 
 #### `f.automod antilink`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
-- Eğik çizgili kullanım: `/automod antilink [action]`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `automod antilink` başarıyla çalıştırıldı ve sonucu gösterildi.
+- Eğik çizgili kullanım: `/automod antilink [action: Aç|Kapat]` (boş → panel/kullanım açılır)
+  - `action`: Filtre durumu: Aç veya Kapat
 
 #### `f.automod antiprofanity`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
-- Eğik çizgili kullanım: `/automod antiprofanity [action]`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `automod antiprofanity` başarıyla çalıştırıldı ve sonucu gösterildi.
+- Eğik çizgili kullanım: `/automod antiprofanity [action: Aç|Kapat]` (boş → panel/kullanım açılır)
+  - `action`: Filtre durumu: Aç veya Kapat
 
 #### `f.automod antispam`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
-- Eğik çizgili kullanım: `/automod antispam [action]`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `automod antispam` başarıyla çalıştırıldı ve sonucu gösterildi.
+- Eğik çizgili kullanım: `/automod antispam [action: Aç|Kapat]` (boş → panel/kullanım açılır)
+  - `action`: Filtre durumu: Aç veya Kapat
 
 #### `f.automod antizalgo`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
-- Eğik çizgili kullanım: `/automod antizalgo [action]`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `automod antizalgo` başarıyla çalıştırıldı ve sonucu gösterildi.
+- Eğik çizgili kullanım: `/automod antizalgo [action: Aç|Kapat]` (boş → panel/kullanım açılır)
+  - `action`: Filtre durumu: Aç veya Kapat
 
 #### `f.automod whitelist`
 **🛡️ Moderasyon 🛡️**
@@ -1131,29 +1128,22 @@ f.[about|botinfo|stats]```
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Eğik çizgili kullanım: `/automod whitelist`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `automod whitelist` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.automod whitelist add`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
-- Eğik çizgili kullanım: `/automod whitelist add [domain]`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `automod whitelist add` başarıyla çalıştırıldı ve sonucu gösterildi.
+- Eğik çizgili kullanım: `/automod whitelist add [domain]` (boş → panel/kullanım açılır)
+  - `domain`: İzin verilecek alan adı (örn. google.com)
 
 #### `f.automod whitelist remove`
 **🛡️ Moderasyon 🛡️**
 *Kategori açıklaması belirtilmemiş.*
 - `f.automod`: Otomatik moderasyon filtrelerini yönetir.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
-- Eğik çizgili kullanım: `/automod whitelist remove [domain]`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `automod whitelist remove` başarıyla çalıştırıldı ve sonucu gösterildi.
+- Eğik çizgili kullanım: `/automod whitelist remove [domain]` (boş → panel/kullanım açılır)
+  - `domain`: Kaldırılacak alan adı (örn. google.com)
 
 #### `f.avatar`
 **🔧 avatar 🔧**
@@ -1189,10 +1179,9 @@ Bir üyeyi sunucudan kalıcı olarak banlar
 f.ban```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/ban ban [user] [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **🔨 Üye yasaklandı**
-  - - alex sunucudan yasaklandı. Sebep: örnek sebep
+- Eğik çizgili kullanım: `/ban ban [user] [reason]` (boş → panel/kullanım açılır)
+  - `user`: Sunucudan banlanacak üye (boş bırakılırsa seçim paneli açılır)
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 
 #### `f.ban softban`
 **🔨 softban 🔨**
@@ -1201,10 +1190,10 @@ f.ban```
 f.softban```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/ban softban [user] [days] [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **🔨 Üye yasaklandı**
-  - - alex sunucudan yasaklandı. Sebep: örnek sebep
+- Eğik çizgili kullanım: `/ban softban [user] [days] [reason]` (boş → panel/kullanım açılır)
+  - `user`: Softban uygulanacak üye (boş bırakılırsa seçim paneli açılır)
+  - `days`: Silinecek son mesaj gün sayısı (1-7, varsayılan 7)
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 
 #### `f.ban unban`
 **🔨 unban 🔨**
@@ -1213,10 +1202,9 @@ Banlı bir kullanıcının sunucu banını kaldırır
 f.unban```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/ban unban <user_id> [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **🔨 Üye yasaklandı**
-  - - alex sunucudan yasaklandı. Sebep: örnek sebep
+- Eğik çizgili kullanım: `/ban unban <user_id> [reason]` (boş → panel/kullanım açılır)
+  - `user_id`: Banı kaldırılacak kullanıcının Discord ID'si
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 
 #### `f.banner`
 **🔧 banner 🔧**
@@ -1226,8 +1214,8 @@ f.banner```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `banner` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `banner` çalıştırıldı; sonuç gösterildi.
 
 #### `f.bite`
 **🎮 bite 🎮**
@@ -1240,7 +1228,7 @@ f.bite```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `bite` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `bite` çalıştırıldı; sonuç gösterildi.
 
 #### `f.blush`
 **🎮 blush 🎮**
@@ -1253,7 +1241,7 @@ f.blush```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `blush` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `blush` çalıştırıldı; sonuç gösterildi.
 
 #### `f.boop`
 **🎮 boop 🎮**
@@ -1266,7 +1254,7 @@ f.boop```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `boop` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `boop` çalıştırıldı; sonuç gösterildi.
 
 #### `f.botban`
 **⚙️ botban ⚙️**
@@ -1277,8 +1265,8 @@ f.[botban|banbot]```
 - Kısayol Takma Adları: `banbot`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `botban` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `botban` çalıştırıldı; sonuç gösterildi.
 
 #### `f.botunban`
 **⚙️ botunban ⚙️**
@@ -1289,8 +1277,8 @@ f.[botunban|unbanbot]```
 - Kısayol Takma Adları: `unbanbot`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `botunban` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `botunban` çalıştırıldı; sonuç gösterildi.
 
 #### `f.carpanpanel`
 **⭐ carpanpanel ⭐**
@@ -1304,7 +1292,7 @@ f.[carpanpanel|multiplierpanel|carpan_panel]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye**
-  - - `carpanpanel` tamamlandı; XP ve seviye bilgisi güncellendi.
+  - - `carpanpanel` çalıştırıldı; sonuç gösterildi.
 
 #### `f.cat`
 **🎮 cat 🎮**
@@ -1334,7 +1322,7 @@ f.[category-permissions|kategori-izinleri]```
 - Eğik çizgili kullanım: `/category-permissions`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `category-permissions` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `category-permissions` çalıştırıldı; sonuç gösterildi.
 
 #### `f.category-permissions set-role`
 **🛡️ set-role 🛡️**
@@ -1344,10 +1332,10 @@ f.[set-role|rol-ayarla|set_role]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `rol-ayarla` `set_role`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/category-permissions set-role <kategori> <rol> <gorunum>`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `category-permissions set-role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+- Eğik çizgili kullanım: `/category-permissions set-role <kategori> <rol> <gorunum: aç|kapat>`
+  - `kategori`: Görünürlüğün uygulanacağı kategori
+  - `rol`: Görünürlüğü ayarlanacak rol
+  - `gorunum`: ac (True) veya kapat (False)
 
 #### `f.category-permissions sync`
 **🛡️ sync 🛡️**
@@ -1358,9 +1346,7 @@ f.[sync|senkronize|senkron]```
 - Kısayol Takma Adları: `senkronize` `senkron`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/category-permissions sync <kategori>`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `category-permissions sync` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - `kategori`: İzinleri kopyalanacak kategori
 
 #### `f.choose`
 **🎮 choose 🎮**
@@ -1373,6 +1359,7 @@ f.[choose|choice]```
 - Kısayol Takma Adları: `choice`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/choose <secenekler>`
+  - `secenekler`: Virgülle ayrılmış en az 2 seçenek
 - **Örnek sonuç (statik fixture):**
   - **🎲 Seçim**
   - - Seçildi: pizza
@@ -1413,7 +1400,7 @@ f.[command-disable|komut-kapat]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `command-disable` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `command-disable` çalıştırıldı; sonuç gösterildi.
 
 #### `f.command-enable`
 **🛡️ command-enable 🛡️**
@@ -1425,7 +1412,7 @@ f.[command-enable|komut-ac]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `command-enable` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `command-enable` çalıştırıldı; sonuç gösterildi.
 
 #### `f.create_channel`
 **🔨 create_channel 🔨**
@@ -1436,7 +1423,7 @@ f.create_channel```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `create_channel` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `create_channel` çalıştırıldı; sonuç gösterildi.
 
 #### `f.cry`
 **🎮 cry 🎮**
@@ -1449,7 +1436,7 @@ f.cry```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `cry` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `cry` çalıştırıldı; sonuç gösterildi.
 
 #### `f.cuddle`
 **🎮 cuddle 🎮**
@@ -1462,7 +1449,7 @@ f.cuddle```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `cuddle` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `cuddle` çalıştırıldı; sonuç gösterildi.
 
 #### `f.daily`
 **💰 daily 💰**
@@ -1487,402 +1474,306 @@ f.dance```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `dance` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `dance` çalıştırıldı; sonuç gösterildi.
 
 #### `f.db`
 **⚙️ DB ⚙️**
 Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir.
 - Grup Temel İmzası: ```json
 f.db```
-- Kullanılabilir Alt Komutlar: `db app` - Açıklama yok.
-`db invite` - Açıklama yok.
-`db mod` - Açıklama yok.
-`db role` - Açıklama yok.
-`db server` - Açıklama yok.
-`db text` - Açıklama yok.
-`db ticket` - Açıklama yok.
-`db voice` - Açıklama yok.
-`db warn` - Bir üyeye uyarı verir ve veritabanına kaydeder
+- Kullanılabilir Alt Komutlar: `db app` - Veritabanı kaydı için başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
+`db invite` - Veritabanı kaydı için davet logları şalterlerini aç/kapat (alt komutlar: create/use).
+`db mod` - Veritabanı kaydı için moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
+`db role` - Veritabanı kaydı için rol logları şalterlerini aç/kapat (alt komutlar: add/remove).
+`db server` - Veritabanı kaydı için sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update).
+`db text` - Veritabanı kaydı için mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit).
+`db ticket` - Veritabanı kaydı için ticket logları şalterlerini aç/kapat (alt komutlar: close/create).
+`db voice` - Veritabanı kaydı için ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
+`db warn` - Veritabanı kaydı için uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove).
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `db` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `db` çalıştırıldı; sonuç gösterildi.
 
 #### `f.db app`
 **⚙️ APP ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Veritabanı kaydı için başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
 - Grup Temel İmzası: ```json
 f.app```
-- Kullanılabilir Alt Komutlar: `app accept` - Açıklama yok.
-`app create` - Açıklama yok.
-`app reject` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `app accept` - Başvuru kabul şalterini aç/kapat.
+`app create` - Başvuru oluşturma şalterini aç/kapat.
+`app reject` - Başvuru red şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db app` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db app accept`
 **⚙️ accept ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Başvuru kabul şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.accept```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db app accept` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db app create`
 **⚙️ create ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Başvuru oluşturma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.create```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db app create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db app reject`
 **⚙️ reject ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Başvuru red şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.reject```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db app reject` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db invite`
 **⚙️ INVITE ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Veritabanı kaydı için davet logları şalterlerini aç/kapat (alt komutlar: create/use).
 - Grup Temel İmzası: ```json
 f.invite```
-- Kullanılabilir Alt Komutlar: `invite create` - Açıklama yok.
-`invite use` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `invite create` - Davet oluşturma şalterini aç/kapat.
+`invite use` - Davet kullanma şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db invite` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db invite create`
 **⚙️ create ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Davet oluşturma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.create```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db invite create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db invite use`
 **⚙️ use ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Davet kullanma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.use```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db invite use` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db mod`
 **⚙️ MOD ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Veritabanı kaydı için moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
 - Grup Temel İmzası: ```json
 f.mod```
-- Kullanılabilir Alt Komutlar: `mod channel` - Açıklama yok.
-`mod msg` - Açıklama yok.
-`mod role` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `mod channel` - Yetkili kanal oluşturma/silme şalterini aç/kapat.
+`mod msg` - Yetkili başkasının mesajını silme şalterini aç/kapat.
+`mod role` - Yetkili rol verme/alma şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db mod` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db mod channel`
 **⚙️ channel ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Yetkili kanal oluşturma/silme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.channel```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db mod channel` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db mod msg`
 **⚙️ msg ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Yetkili başkasının mesajını silme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.msg```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db mod msg` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db mod role`
 **⚙️ role ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Yetkili rol verme/alma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.role```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db mod role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db role`
 **⚙️ ROLE ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Veritabanı kaydı için rol logları şalterlerini aç/kapat (alt komutlar: add/remove).
 - Grup Temel İmzası: ```json
 f.role```
-- Kullanılabilir Alt Komutlar: `role add` - Açıklama yok.
-`role remove` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `role add` - Rol verilme şalterini aç/kapat.
+`role remove` - Rol alınma şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db role add`
 **⚙️ add ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Rol verilme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.add```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db role add` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db role remove`
 **⚙️ remove ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Rol alınma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.remove```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db role remove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db server`
 **⚙️ SERVER ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Veritabanı kaydı için sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update).
 - Grup Temel İmzası: ```json
 f.server```
-- Kullanılabilir Alt Komutlar: `server emoji` - Açıklama yok.
-`server perm` - Açıklama yok.
-`server role` - Açıklama yok.
-`server update` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `server emoji` - Emoji ekleme/çıkarma şalterini aç/kapat.
+`server perm` - Kanal izinleri güncelleme şalterini aç/kapat.
+`server role` - Sunucuda yeni rol oluşturma/silme şalterini aç/kapat.
+`server update` - Sunucu ayar şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db server` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db server emoji`
 **⚙️ emoji ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Emoji ekleme/çıkarma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.emoji```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db server emoji` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db server perm`
 **⚙️ perm ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Kanal izinleri güncelleme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.perm```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db server perm` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db server role`
 **⚙️ role ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Sunucuda yeni rol oluşturma/silme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.role```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db server role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db server update`
 **⚙️ update ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Sunucu ayar şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.update```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db server update` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db text`
 **⚙️ TEXT ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Veritabanı kaydı için mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit).
 - Grup Temel İmzası: ```json
 f.text```
-- Kullanılabilir Alt Komutlar: `text delete` - Açıklama yok.
-`text edit` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `text delete` - Silinen mesaj şalterini aç/kapat.
+`text edit` - Düzenlenen mesaj şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db text` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db text delete`
 **⚙️ delete ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Silinen mesaj şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.delete```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db text delete` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db text edit`
 **⚙️ edit ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Düzenlenen mesaj şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.edit```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db text edit` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db ticket`
 **⚙️ TICKET ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Veritabanı kaydı için ticket logları şalterlerini aç/kapat (alt komutlar: close/create).
 - Grup Temel İmzası: ```json
 f.ticket```
-- Kullanılabilir Alt Komutlar: `ticket close` - Açıklama yok.
-`ticket create` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `ticket close` - Ticket kapatma şalterini aç/kapat.
+`ticket create` - Ticket oluşturma şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db ticket` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db ticket close`
 **⚙️ close ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Ticket kapatma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.close```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db ticket close` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db ticket create`
 **⚙️ create ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Ticket oluşturma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.create```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db ticket create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db voice`
 **⚙️ VOICE ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Veritabanı kaydı için ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
 - Grup Temel İmzası: ```json
 f.voice```
-- Kullanılabilir Alt Komutlar: `voice join` - Açıklama yok.
-`voice stream` - Açıklama yok.
-`voice switch` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `voice join` - Sese giriş/çıkış şalterini aç/kapat.
+`voice stream` - Kamera/Yayın şalterini aç/kapat.
+`voice switch` - Kanal değiştirme şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db voice` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db voice join`
 **⚙️ join ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Sese giriş/çıkış şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.join```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db voice join` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db voice stream`
 **⚙️ stream ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Kamera/Yayın şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.stream```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db voice stream` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db voice switch`
 **⚙️ switch ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Kanal değiştirme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.switch```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db voice switch` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db warn`
 **⚙️ WARN ⚙️**
-Bir üyeye uyarı verir ve veritabanına kaydeder
+Veritabanı kaydı için uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove).
 - Grup Temel İmzası: ```json
 f.warn```
-- Kullanılabilir Alt Komutlar: `warn add` - Açıklama yok.
-`warn remove` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `warn add` - Uyarı ekleme şalterini aç/kapat.
+`warn remove` - Uyarı silme şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db warn` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db warn add`
 **⚙️ add ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Uyarı ekleme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.add```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db warn add` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.db warn remove`
 **⚙️ remove ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Uyarı silme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.remove```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `db warn remove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.dblog`
 **⚙️ dblog ⚙️**
@@ -1893,7 +1784,7 @@ f.dblog```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `dblog` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `dblog` çalıştırıldı; sonuç gösterildi.
 
 #### `f.delete_channel`
 **🔨 delete_channel 🔨**
@@ -1904,7 +1795,7 @@ f.delete_channel```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `delete_channel` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `delete_channel` çalıştırıldı; sonuç gösterildi.
 
 #### `f.dog`
 **🎮 dog 🎮**
@@ -1936,7 +1827,7 @@ f.earn```
 - Eğik çizgili kullanım: `/earn`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
-  - - `earn` tamamlandı, bakiyeniz güncellendi.
+  - - `earn` çalıştırıldı; sonuç gösterildi.
 
 #### `f.earn beg`
 **💰 beg 💰**
@@ -1946,9 +1837,6 @@ f.beg```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn beg`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `earn beg` tamamlandı, bakiyeniz güncellendi.
 
 #### `f.earn crime`
 **💰 crime 💰**
@@ -1958,9 +1846,6 @@ f.crime```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn crime`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `earn crime` tamamlandı, bakiyeniz güncellendi.
 
 #### `f.earn fish`
 **💰 fish 💰**
@@ -1970,9 +1855,6 @@ f.fish```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn fish`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `earn fish` tamamlandı, bakiyeniz güncellendi.
 
 #### `f.earn hunt`
 **💰 hunt 💰**
@@ -1982,9 +1864,6 @@ f.hunt```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn hunt`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `earn hunt` tamamlandı, bakiyeniz güncellendi.
 
 #### `f.earn mine`
 **💰 mine 💰**
@@ -1994,9 +1873,6 @@ f.mine```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/earn mine`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `earn mine` tamamlandı, bakiyeniz güncellendi.
 
 #### `f.ecoban`
 **⚙️ ecoban ⚙️**
@@ -2007,8 +1883,8 @@ f.[ecoban|economyban]```
 - Kısayol Takma Adları: `economyban`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `ecoban` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `ecoban` çalıştırıldı; sonuç gösterildi.
 
 #### `f.econpanel`
 **💰 econpanel 💰**
@@ -2020,7 +1896,7 @@ f.[econpanel|marketpanel|pazar]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
-  - - `econpanel` tamamlandı, bakiyeniz güncellendi.
+  - - `econpanel` çalıştırıldı; sonuç gösterildi.
 
 #### `f.ecounban`
 **⚙️ ecounban ⚙️**
@@ -2031,8 +1907,8 @@ f.[ecounban|economyunban]```
 - Kısayol Takma Adları: `economyunban`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `ecounban` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `ecounban` çalıştırıldı; sonuç gösterildi.
 
 #### `f.fact`
 **🎮 fact 🎮**
@@ -2061,7 +1937,7 @@ f.farm```
 - Eğik çizgili kullanım: `/farm`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
-  - - `farm` tamamlandı, bakiyeniz güncellendi.
+  - - `farm` çalıştırıldı; sonuç gösterildi.
 
 #### `f.farm harvest`
 **💰 harvest 💰**
@@ -2073,9 +1949,6 @@ f.harvest```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm harvest`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `farm harvest` tamamlandı, bakiyeniz güncellendi.
 
 #### `f.farm plant`
 **💰 plant 💰**
@@ -2086,10 +1959,8 @@ Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <whe
 f.plant```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/farm plant [urun]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `farm plant` tamamlandı, bakiyeniz güncellendi.
+- Eğik çizgili kullanım: `/farm plant [urun]` (boş → panel/kullanım açılır)
+  - `urun`: Ekilacak ürün: wheat, carrot veya melon
 
 #### `f.farm status`
 **💰 status 💰**
@@ -2101,9 +1972,6 @@ f.status```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm status`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `farm status` tamamlandı, bakiyeniz güncellendi.
 
 #### `f.farm water`
 **💰 water 💰**
@@ -2115,9 +1983,6 @@ f.water```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/farm water`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `farm water` tamamlandı, bakiyeniz güncellendi.
 
 #### `f.form`
 **📝 FORM 📝**
@@ -2133,7 +1998,7 @@ f.[form|basvuru|app]```
 - Eğik çizgili kullanım: `/form`
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
-  - - `form` tamamlandı; başvuru durumu güncellendi.
+  - - `form` çalıştırıldı; sonuç gösterildi.
 
 #### `f.form mesaj`
 **📝 mesaj 📝**
@@ -2146,9 +2011,7 @@ f.[mesaj|send_message]```
 - Kısayol Takma Adları: `send_message`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/form mesaj <form_id>`
-- **Örnek sonuç (statik fixture):**
-  - **📋 Başvuru**
-  - - `form mesaj` tamamlandı; başvuru durumu güncellendi.
+  - `form_id`: Yayınlanacak formun ID'si (yazarken öneriler görünür)
 
 #### `f.form olustur`
 **📝 olustur 📝**
@@ -2158,10 +2021,18 @@ f.[olustur|create]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `create`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/form olustur <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`
-- **Örnek sonuç (statik fixture):**
-  - **📋 Başvuru**
-  - - `form olustur` tamamlandı; başvuru durumu güncellendi.
+- Eğik çizgili kullanım: `/form olustur <form_id> <baslik> <form_turu: Normal / Yalnız Log|Rol Seçim Formu|Otomatik Yayın (İtiraf vb.)> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]` (boş → panel/kullanım açılır)
+  - `form_id`: Formun benzersiz ID'si (ör. itiraf, kayit)
+  - `baslik`: Form panelinde görünen başlık
+  - `form_turu`: Form türü: yalnız log, rol seçimi veya otomatik yayın
+  - `soru_1`: Formun 1. sorusu (zorunlu)
+  - `hedef_kanal`: Başvuruların/logların gideceği kanal (log ve rol formları için zorunlu)
+  - `soru_2`: Formun 2. sorusu (isteğe bağlı)
+  - `soru_3`: Formun 3. sorusu (isteğe bağlı)
+  - `soru_4`: Formun 4. sorusu (isteğe bağlı)
+  - `soru_5`: Formun 5. sorusu (isteğe bağlı)
+  - `hedef_roller`: Rol seçimi formu için rol ID'leri (virgülle ayrılmış, en fazla 5)
+  - `yayin_kanali`: Otomatik yayın formu için yayın kanalı
 
 #### `f.form sil`
 **📝 sil 📝**
@@ -2172,9 +2043,7 @@ f.[sil|delete]```
 - Kısayol Takma Adları: `delete`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/form sil <form_id>`
-- **Örnek sonuç (statik fixture):**
-  - **📋 Başvuru**
-  - - `form sil` tamamlandı; başvuru durumu güncellendi.
+  - `form_id`: Silinecek formun ID'si (yazarken öneriler görünür)
 
 #### `f.form_create`
 **📝 form_create 📝**
@@ -2188,7 +2057,7 @@ f.[form_create|form_olustur]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
-  - - `form_create` tamamlandı; başvuru durumu güncellendi.
+  - - `form_create` çalıştırıldı; sonuç gösterildi.
 
 #### `f.form_delete`
 **📝 form_delete 📝**
@@ -2202,7 +2071,7 @@ f.[form_delete|form_sil]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
-  - - `form_delete` tamamlandı; başvuru durumu güncellendi.
+  - - `form_delete` çalıştırıldı; sonuç gösterildi.
 
 #### `f.form_send_message`
 **📝 form_send_message 📝**
@@ -2216,7 +2085,7 @@ f.[form_send_message|form_mesaji_gonder]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
-  - - `form_send_message` tamamlandı; başvuru durumu güncellendi.
+  - - `form_send_message` çalıştırıldı; sonuç gösterildi.
 
 #### `f.formpanel`
 **📝 formpanel 📝**
@@ -2230,7 +2099,7 @@ f.[formpanel|form_panel]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **📋 Başvuru**
-  - - `formpanel` tamamlandı; başvuru durumu güncellendi.
+  - - `formpanel` çalıştırıldı; sonuç gösterildi.
 
 #### `f.forum`
 **⚙️ FORUM ⚙️**
@@ -2244,8 +2113,8 @@ f.forum```
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/forum`
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `forum` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `forum` çalıştırıldı; sonuç gösterildi.
 
 #### `f.forum create`
 **⚙️ create ⚙️**
@@ -2259,9 +2128,7 @@ f.[create|olustur]```
 - Kısayol Takma Adları: `olustur`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum create <isim>`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `forum create` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - `isim`: Oluşturulacak forum kanalının adı
 
 #### `f.forum delete`
 **⚙️ delete ⚙️**
@@ -2275,9 +2142,7 @@ f.[delete|sil]```
 - Kısayol Takma Adları: `sil`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum delete <forum>`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `forum delete` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - `forum`: Silinecek forum kanalı
 
 #### `f.forum post`
 **⚙️ post ⚙️**
@@ -2291,9 +2156,9 @@ f.[post|mesaj]```
 - Kısayol Takma Adları: `mesaj`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/forum post <forum> <baslik> <icerik>`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `forum post` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - `forum`: Gönderinin açılacağı forum kanalı
+  - `baslik`: Gönderinin başlığı
+  - `icerik`: Gönderinin ilk mesaj içeriği
 
 #### `f.forum_create`
 **⚙️ forum_create ⚙️**
@@ -2307,8 +2172,8 @@ f.[forum_create|forum_olustur|forumkur|createforum]```
 - Kısayol Takma Adları: `forum_olustur` `forumkur` `createforum`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `forum_create` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `forum_create` çalıştırıldı; sonuç gösterildi.
 
 #### `f.forum_delete`
 **⚙️ forum_delete ⚙️**
@@ -2322,8 +2187,8 @@ f.[forum_delete|forum_sil|forumkapat|deleteforum]```
 - Kısayol Takma Adları: `forum_sil` `forumkapat` `deleteforum`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `forum_delete` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `forum_delete` çalıştırıldı; sonuç gösterildi.
 
 #### `f.forum_post`
 **⚙️ forum_post ⚙️**
@@ -2337,8 +2202,8 @@ f.[forum_post|forum_mesaj|forumpost]```
 - Kısayol Takma Adları: `forum_mesaj` `forumpost`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `forum_post` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `forum_post` çalıştırıldı; sonuç gösterildi.
 
 #### `f.forumpanel`
 **⚙️ forumpanel ⚙️**
@@ -2352,8 +2217,8 @@ f.[forumpanel|forum_panel|forumpaneli]```
 - Kısayol Takma Adları: `forum_panel` `forumpaneli`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `forumpanel` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `forumpanel` çalıştırıldı; sonuç gösterildi.
 
 #### `f.funpanel`
 **🎮 funpanel 🎮**
@@ -2365,7 +2230,7 @@ f.[funpanel|eglencepanel]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `funpanel` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `funpanel` çalıştırıldı; sonuç gösterildi.
 
 #### `f.gamble`
 **💰 GAMBLE 💰**
@@ -2383,7 +2248,7 @@ f.gamble```
 - Eğik çizgili kullanım: `/gamble`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
-  - - `gamble` tamamlandı, bakiyeniz güncellendi.
+  - - `gamble` çalıştırıldı; sonuç gösterildi.
 
 #### `f.gamble blackjack`
 **💰 blackjack 💰**
@@ -2393,10 +2258,8 @@ f.[blackjack|bj]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `bj`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/gamble blackjack [bahis]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `gamble blackjack` tamamlandı, bakiyeniz güncellendi.
+- Eğik çizgili kullanım: `/gamble blackjack [bahis]` (boş → panel/kullanım açılır)
+  - `bahis`: Bahis miktarı: sayı, all veya half
 
 #### `f.gamble gamble`
 **💰 gamble 💰**
@@ -2406,10 +2269,9 @@ f.[gamble|cfg]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `cfg`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/gamble gamble [secim] [bahis]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `gamble gamble` tamamlandı, bakiyeniz güncellendi.
+- Eğik çizgili kullanım: `/gamble gamble [secim: Yazı (heads)|Tura (tails)] [bahis]` (boş → panel/kullanım açılır)
+  - `secim`: Tahmininiz: heads (yazı) veya tails (tura)
+  - `bahis`: Bahis miktarı: sayı, all veya half
 
 #### `f.gamble highlow`
 **💰 highlow 💰**
@@ -2419,10 +2281,8 @@ f.[highlow|hl]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `hl`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/gamble highlow [bahis]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `gamble highlow` tamamlandı, bakiyeniz güncellendi.
+- Eğik çizgili kullanım: `/gamble highlow [bahis]` (boş → panel/kullanım açılır)
+  - `bahis`: Bahis miktarı: sayı, all veya half
 
 #### `f.gamble roulette`
 **💰 roulette 💰**
@@ -2431,10 +2291,9 @@ Rulet oynar.
 f.roulette```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/gamble roulette [tahmin] [bahis]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `gamble roulette` tamamlandı, bakiyeniz güncellendi.
+- Eğik çizgili kullanım: `/gamble roulette [tahmin] [bahis]` (boş → panel/kullanım açılır)
+  - `tahmin`: Tahmin: red, black, green veya 0-36 arası sayı
+  - `bahis`: Bahis miktarı: sayı, all veya half
 
 #### `f.gamble scratch`
 **💰 scratch 💰**
@@ -2444,9 +2303,6 @@ f.scratch```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/gamble scratch`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `gamble scratch` tamamlandı, bakiyeniz güncellendi.
 
 #### `f.gamble slots`
 **💰 slots 💰**
@@ -2455,10 +2311,8 @@ Slot makinesinde bahis oynar.
 f.slots```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/gamble slots [bahis]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `gamble slots` tamamlandı, bakiyeniz güncellendi.
+- Eğik çizgili kullanım: `/gamble slots [bahis]` (boş → panel/kullanım açılır)
+  - `bahis`: Bahis miktarı: sayı, all veya half
 
 #### `f.giveaway`
 **🎉 GIVEAWAY 🎉**
@@ -2485,9 +2339,13 @@ f.end```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway end <message_id>`
+  - `message_id`: Zorunlu. Mesaj ID başlatma onayından veya /giveaway list'ten alınır (yazarken öneriler görünür)
 - **Örnek sonuç (statik fixture):**
-  - **🎉 Çekiliş**
-  - - Çekiliş başlatıldı; katılım için tepki bırakın.
+  - **🎊 ÇEKİLİŞ SONA ERDİ**
+  - - Ödül: **Nitro**
+  - - Kazanan(lar): <@1003>
+  - - Katılımcı Sayısı: 12
+  - - 🎉 Tebrikler <@1003>! **Nitro** çekilişini kazandınız!
 
 #### `f.giveaway list`
 **🎉 list 🎉**
@@ -2498,8 +2356,11 @@ f.list```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/giveaway list`
 - **Örnek sonuç (statik fixture):**
-  - **🎉 Çekiliş**
-  - - Çekiliş başlatıldı; katılım için tepki bırakın.
+  - **🎊 Aktif Sunucu Çekilişleri**
+  - - Kanal: <#2001>
+  - - Bitiş: örnek tarih
+  - - `Mesaj ID: 88001`
+  - - Kazanan: 1
 
 #### `f.giveaway reroll`
 **🎉 reroll 🎉**
@@ -2508,10 +2369,11 @@ Bitmiş bir çekiliş için yeniden kazanan seçer
 f.reroll```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/giveaway reroll [message_id]`
+- Eğik çizgili kullanım: `/giveaway reroll [message_id]` (boş → panel/kullanım açılır)
+  - `message_id`: Yeniden çekilecek çekiliş mesajının ID'si (yazarken geçmiş çekilişler gelir)
 - **Örnek sonuç (statik fixture):**
-  - **🎉 Çekiliş**
-  - - Çekiliş başlatıldı; katılım için tepki bırakın.
+  - **🎉 Yeni Kazanan**
+  - - **Nitro** için yeni kazanan <@1003>.
 
 #### `f.giveaway start`
 **🎉 start 🎉**
@@ -2520,10 +2382,16 @@ Aktif kanalda çekiliş başlatır.
 f.start```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/giveaway start [duration] [prize] [winners_count]`
+- Eğik çizgili kullanım: `/giveaway start [duration] [prize] [winners_count]` (boş → panel/kullanım açılır)
+  - `duration`: Çekiliş süresi (örn. 30s, 15m, 2h, 1d)
+  - `prize`: Verilecek ödül
+  - `winners_count`: Kaç kazanan seçilecek (varsayılan 1)
 - **Örnek sonuç (statik fixture):**
   - **🎉 Çekiliş**
-  - - Çekiliş başlatıldı; katılım için tepki bırakın.
+  - - Katılmak için 🎉 tepkisine basın!
+  - - Ödül: **Nitro**
+  - - Bitiş: örnek tarih
+  - - Kazanan sayısı: **1**
 
 #### `f.giveawaypanel`
 **🎉 giveawaypanel 🎉**
@@ -2535,7 +2403,7 @@ f.[giveawaypanel|cekilispanel]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎉 Çekiliş**
-  - - `giveawaypanel` tamamlandı.
+  - - `giveawaypanel` çalıştırıldı; sonuç gösterildi.
 
 #### `f.givemoney`
 **⚙️ givemoney ⚙️**
@@ -2546,8 +2414,8 @@ f.[givemoney|ecogive|mint]```
 - Kısayol Takma Adları: `ecogive` `mint`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `givemoney` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `givemoney` çalıştırıldı; sonuç gösterildi.
 
 #### `f.help`
 **📜 help 📜**
@@ -2557,7 +2425,8 @@ f.[help|h]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `h`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/help [command]`
+- Eğik çizgili kullanım: `/help [command]` (boş → panel/kullanım açılır)
+  - `command`: Detayı gösterilecek komut (boş bırakılırsa ana panel açılır)
 - **Örnek sonuç (statik fixture):**
   - **❓ Yardım**
   - - Komut listesi ve kategori secimi acildi.
@@ -2573,7 +2442,7 @@ f.highfive```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `highfive` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `highfive` çalıştırıldı; sonuç gösterildi.
 
 #### `f.howaustic`
 **🎮 howaustic 🎮**
@@ -2587,7 +2456,7 @@ f.[howaustic|howautistic]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `howaustic` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `howaustic` çalıştırıldı; sonuç gösterildi.
 
 #### `f.howgay`
 **🎮 howgay 🎮**
@@ -2600,7 +2469,7 @@ f.howgay```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `howgay` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `howgay` çalıştırıldı; sonuç gösterildi.
 
 #### `f.hug`
 **🎮 hug 🎮**
@@ -2613,7 +2482,7 @@ f.hug```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `hug` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `hug` çalıştırıldı; sonuç gösterildi.
 
 #### `f.inventory`
 **💰 INVENTORY 💰**
@@ -2636,10 +2505,8 @@ Uses a usable item from inventory.
 f.use```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/inventory use [esya]`
-- **Örnek sonuç (statik fixture):**
-  - **🎒 Envanter**
-  - - 🗡️ Demir Kılıç x1
+- Eğik çizgili kullanım: `/inventory use [esya]` (boş → panel/kullanım açılır)
+  - `esya`: Kullanılacak eşya: padlock veya scratch_card
 
 #### `f.iq`
 **🎮 iq 🎮**
@@ -2652,7 +2519,7 @@ f.iq```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `iq` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `iq` çalıştırıldı; sonuç gösterildi.
 
 #### `f.joke`
 **🎮 joke 🎮**
@@ -2681,7 +2548,7 @@ f.kanal```
 - Eğik çizgili kullanım: `/kanal`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `kanal` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `kanal` çalıştırıldı; sonuç gösterildi.
 
 #### `f.kanal nuke`
 **🔨 nuke 🔨**
@@ -2690,10 +2557,8 @@ Kanalı klonlayıp eski kanalı silerek sıfırlar
 f.nuke```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/kanal nuke [channel]`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `kanal nuke` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+- Eğik çizgili kullanım: `/kanal nuke [channel]` (boş → panel/kullanım açılır)
+  - `channel`: Sıfırlanacak kanal (boş bırakılırsa bu kanal)
 
 #### `f.kanal olustur`
 **🔨 olustur 🔨**
@@ -2704,9 +2569,7 @@ f.[olustur|create_channel]```
 - Kısayol Takma Adları: `create_channel`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal olustur <channel_name>`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `kanal olustur` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - `channel_name`: Oluşturulacak metin kanalının adı
 
 #### `f.kanal sil`
 **🔨 sil 🔨**
@@ -2717,9 +2580,7 @@ f.[sil|delete_channel]```
 - Kısayol Takma Adları: `delete_channel`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kanal sil <channel>`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `kanal sil` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - `channel`: Silinecek metin kanalı
 
 #### `f.kanal slowmode`
 **🔨 slowmode 🔨**
@@ -2729,10 +2590,9 @@ f.[slowmode|yavasmod|slow]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `yavasmod` `slow`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/kanal slowmode [seconds] [channel]`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `kanal slowmode` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+- Eğik çizgili kullanım: `/kanal slowmode [seconds] [channel]` (boş → panel/kullanım açılır)
+  - `seconds`: Bekleme süresi saniye cinsinden ya da 'off'
+  - `channel`: Ayarın uygulanacağı kanal (boş bırakılırsa bu kanal)
 
 #### `f.kayit`
 **🔨 KAYIT 🔨**
@@ -2747,7 +2607,7 @@ f.kayit```
 - Eğik çizgili kullanım: `/kayit`
 - **Örnek sonuç (statik fixture):**
   - **📝 Kayıt**
-  - - Üye kaydı oluşturuldu.
+  - - Moderasyon kayıtları grubu; geçmiş için `kayit liste`, uyarılar için `kayit uyarilar` kullanın.
 
 #### `f.kayit liste`
 **🔨 liste 🔨**
@@ -2757,10 +2617,15 @@ f.[liste|modlogs|history|modlog]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `modlogs` `history` `modlog`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/kayit liste [user] [limit]`
+- Eğik çizgili kullanım: `/kayit liste [user] [limit]` (boş → panel/kullanım açılır)
+  - `user`: Yalnızca bu üyeye ait kayıtları göster
+  - `limit`: Gösterilecek kayıt sayısı (en fazla 25)
 - **Örnek sonuç (statik fixture):**
-  - **📝 Kayıt**
-  - - Üye kaydı oluşturuldu.
+  - **📜 Mod Log — alex**
+  - - **warn** • 2026-12-01 12:00
+  - - › Yetkili: deniz • Hedef: <@1003>
+  - - › Sebep: örnek sebep
+  - - Boş durum: Hiçbir kayıt bulunamadı.
 
 #### `f.kayit uyari-sil`
 **🔨 uyari-sil 🔨**
@@ -2771,9 +2636,7 @@ f.[uyari-sil|clearwarn]```
 - Kısayol Takma Adları: `clearwarn`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/kayit uyari-sil <warn_id>`
-- **Örnek sonuç (statik fixture):**
-  - **📝 Kayıt**
-  - - Üye kaydı oluşturuldu.
+  - `warn_id`: Silinecek uyarının numarası (`/kayit uyarilar` çıktısındaki #ID)
 
 #### `f.kayit uyarilar`
 **🔨 uyarilar 🔨**
@@ -2783,10 +2646,13 @@ f.[uyarilar|warns|warnlist]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `warns` `warnlist`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/kayit uyarilar [user]`
+- Eğik çizgili kullanım: `/kayit uyarilar [user]` (boş → panel/kullanım açılır)
+  - `user`: Uyarıları listelenecek üye (boş bırakılırsa seçim paneli açılır)
 - **Örnek sonuç (statik fixture):**
-  - **📝 Kayıt**
-  - - Üye kaydı oluşturuldu.
+  - **📋 alex — Uyarılar (1 toplam)**
+  - - **#7** — örnek sebep
+  - - › Yetkili: deniz • 2026-12-01
+  - - Boş durum: Bu kullanıcının uyarısı yok.
 
 #### `f.kick`
 **🔨 kick 🔨**
@@ -2795,7 +2661,9 @@ Bir üyeyi sunucudan atar (kick)
 f.kick```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/kick [user] [reason]`
+- Eğik çizgili kullanım: `/kick [user] [reason]` (boş → panel/kullanım açılır)
+  - `user`: Sunucudan atılacak üye (boş bırakılırsa seçim paneli açılır)
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 - **Örnek sonuç (statik fixture):**
   - **👢 Üye uzaklaştırıldı**
   - - alex sunucudan uzaklaştırıldı. Sebep: örnek sebep
@@ -2811,7 +2679,7 @@ f.kiss```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `kiss` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `kiss` çalıştırıldı; sonuç gösterildi.
 
 #### `f.language`
 **⚙️ Yönetim ve Ayarlar ⚙️**
@@ -2833,7 +2701,7 @@ f.laugh```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `laugh` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `laugh` çalıştırıldı; sonuç gösterildi.
 
 #### `f.leaderboard`
 **⭐ LEADERBOARD ⭐**
@@ -2846,8 +2714,8 @@ f.leaderboard```
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/leaderboard`
 - **Örnek sonuç (statik fixture):**
-  - **🏆 Liderlik tablosu**
-  - - En zengin üyeler listelendi.
+  - **🏆 Liderlik Tablosu**
+  - - Kullanım: `/leaderboard xp` veya `/leaderboard voice`
 
 #### `f.leaderboard voice`
 **⭐ voice ⭐**
@@ -2860,8 +2728,10 @@ f.voice```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/leaderboard voice`
 - **Örnek sonuç (statik fixture):**
-  - **🏆 Liderlik tablosu**
-  - - En zengin üyeler listelendi.
+  - **🏆 Ses Süresi Liderlik Tablosu**
+  - - **#1** deniz — `12s 30dk`
+  - - **#2** alex — `9s 15dk`
+  - - **#3** mayasem — `7s 05dk`
 
 #### `f.leaderboard xp`
 **⭐ xp ⭐**
@@ -2874,8 +2744,10 @@ f.xp```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/leaderboard xp`
 - **Örnek sonuç (statik fixture):**
-  - **🏆 Liderlik tablosu**
-  - - En zengin üyeler listelendi.
+  - **🏆 XP Liderlik Tablosu**
+  - - **#1** mayasem — `1.250 XP`
+  - - **#2** alex — `980 XP`
+  - - **#3** deniz — `640 XP`
 
 #### `f.level`
 **⭐ LEVEL ⭐**
@@ -2914,9 +2786,8 @@ f.add```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level add <member> <amount>`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+  - `member`: XP eklenecek üye
+  - `amount`: Eklenecek XP miktarı (0'dan büyük)
 
 #### `f.level channel_remove`
 **⭐ channel_remove ⭐**
@@ -2926,9 +2797,6 @@ f.channel_remove```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level channel_remove`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
 
 #### `f.level channel_set`
 **⭐ channel_set ⭐**
@@ -2938,9 +2806,7 @@ f.channel_set```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level channel_set <channel>`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+  - `channel`: Seviye atlama mesajlarının gönderileceği kanal
 
 #### `f.level ignore_add`
 **⭐ ignore_add ⭐**
@@ -2950,10 +2816,8 @@ f.[ignore_add|ignore]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `ignore`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/level ignore_add [channel]`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+- Eğik çizgili kullanım: `/level ignore_add [channel]` (boş → panel/kullanım açılır)
+  - `channel`: XP kazanımından muaf tutulacak kanal (boşsa bu kanal)
 
 #### `f.level ignore_remove`
 **⭐ ignore_remove ⭐**
@@ -2963,10 +2827,8 @@ f.[ignore_remove|unignore]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `unignore`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/level ignore_remove [channel]`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+- Eğik çizgili kullanım: `/level ignore_remove [channel]` (boş → panel/kullanım açılır)
+  - `channel`: XP muafiyeti kaldırılacak kanal (boşsa bu kanal)
 
 #### `f.level multiplier_add`
 **⭐ multiplier_add ⭐**
@@ -2976,9 +2838,8 @@ f.multiplier_add```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_add <role> <multiplier>`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+  - `role`: Çarpan uygulanacak rol
+  - `multiplier`: XP çarpanı (0'dan büyük, örn. 1.5)
 
 #### `f.level multiplier_list`
 **⭐ multiplier_list ⭐**
@@ -2988,9 +2849,6 @@ f.multiplier_list```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_list`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
 
 #### `f.level multiplier_remove`
 **⭐ multiplier_remove ⭐**
@@ -3000,9 +2858,7 @@ f.multiplier_remove```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level multiplier_remove <role>`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+  - `role`: Çarpanı kaldırılacak rol
 
 #### `f.level rank_bg`
 **⭐ rank_bg ⭐**
@@ -3012,9 +2868,6 @@ f.rank_bg```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level rank_bg`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
 
 #### `f.level rank_color`
 **⭐ rank_color ⭐**
@@ -3024,9 +2877,7 @@ f.rank_color```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level rank_color <hex_code>`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+  - `hex_code`: Tema rengi HEX kodu (örn. #FF5733 veya #F53)
 
 #### `f.level remove`
 **⭐ remove ⭐**
@@ -3038,9 +2889,8 @@ f.remove```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level remove <member> <amount>`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+  - `member`: XP silinecek üye
+  - `amount`: Silinecek XP miktarı (0'dan büyük)
 
 #### `f.level reward_add`
 **⭐ reward_add ⭐**
@@ -3050,10 +2900,12 @@ f.[reward_add|add_reward|reward]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `add_reward` `reward`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/level reward_add [level] [role]`
+- Eğik çizgili kullanım: `/level reward_add [level] [role]` (boş → panel/kullanım açılır)
+  - `level`: Ödülün verileceği seviye
+  - `role`: Seviyede verilecek rol
 - **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+  - **Rol Ödülü Tanımlandı**
+  - - Seviye **10** ödülü <@&4003> olarak ayarlandı.
 
 #### `f.level reward_list`
 **⭐ reward_list ⭐**
@@ -3065,8 +2917,9 @@ f.[reward_list|rewards]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level reward_list`
 - **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+  - **Seviye Rol Ödülleri**
+  - - • **Seviye 10** ➡️ <@&4003>
+  - - • **Seviye 20** ➡️ <@&4002>
 
 #### `f.level reward_remove`
 **⭐ reward_remove ⭐**
@@ -3076,10 +2929,8 @@ f.[reward_remove|remove_reward]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `remove_reward`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/level reward_remove [level]`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+- Eğik çizgili kullanım: `/level reward_remove [level]` (boş → panel/kullanım açılır)
+  - `level`: Ödülü kaldırılacak seviye
 
 #### `f.level xp_rate_set`
 **⭐ xp_rate_set ⭐**
@@ -3089,9 +2940,8 @@ f.xp_rate_set```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/level xp_rate_set <min_xp> <max_xp>`
-- **Örnek sonuç (statik fixture):**
-  - **⭐ Seviye sistemi**
-  - - Seviye ayarları gösterildi.
+  - `min_xp`: Mesaj başına en az kazanılacak XP
+  - `max_xp`: Mesaj başına en çok kazanılacak XP
 
 #### `f.lick`
 **🎮 lick 🎮**
@@ -3104,251 +2954,194 @@ f.lick```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `lick` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `lick` çalıştırıldı; sonuç gösterildi.
 
 #### `f.log`
 **⚙️ LOG ⚙️**
 Log sistemi kurulum panelini açar.
 - Grup Temel İmzası: ```json
 f.log```
-- Kullanılabilir Alt Komutlar: `log app` - Açıklama yok.
-`log invite` - Açıklama yok.
-`log mod` - Açıklama yok.
-`log role` - Açıklama yok.
-`log server` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `log app` - Başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
+`log invite` - Davet logları şalterlerini aç/kapat (alt komutlar: create/use).
+`log mod` - Moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
+`log role` - Rol logları şalterlerini aç/kapat (alt komutlar: add/remove).
+`log server` - Sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update).
 `log set` - Bir log türü için kanal ayarlar.
-`log text` - Açıklama yok.
-`log ticket` - Açıklama yok.
-`log voice` - Açıklama yok.
-`log warn` - Bir üyeye uyarı verir ve veritabanına kaydeder
+`log text` - Mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit).
+`log ticket` - Ticket logları şalterlerini aç/kapat (alt komutlar: close/create).
+`log voice` - Ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
+`log warn` - Uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove).
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `log` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `log` çalıştırıldı; sonuç gösterildi.
 
 #### `f.log app`
 **⚙️ APP ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject).
 - Grup Temel İmzası: ```json
 f.app```
-- Kullanılabilir Alt Komutlar: `app accept` - Açıklama yok.
-`app create` - Açıklama yok.
-`app reject` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `app accept` - Başvuru kabul şalterini aç/kapat.
+`app create` - Başvuru oluşturma şalterini aç/kapat.
+`app reject` - Başvuru red şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log app` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log app accept`
 **⚙️ accept ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Başvuru kabul şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.accept```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log app accept` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log app create`
 **⚙️ create ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Başvuru oluşturma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.create```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log app create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log app reject`
 **⚙️ reject ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Başvuru red şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.reject```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log app reject` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log invite`
 **⚙️ INVITE ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Davet logları şalterlerini aç/kapat (alt komutlar: create/use).
 - Grup Temel İmzası: ```json
 f.invite```
-- Kullanılabilir Alt Komutlar: `invite create` - Açıklama yok.
-`invite use` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `invite create` - Davet oluşturma şalterini aç/kapat.
+`invite use` - Davet kullanma şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log invite` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log invite create`
 **⚙️ create ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Davet oluşturma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.create```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log invite create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log invite use`
 **⚙️ use ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Davet kullanma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.use```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log invite use` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log mod`
 **⚙️ MOD ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role).
 - Grup Temel İmzası: ```json
 f.mod```
-- Kullanılabilir Alt Komutlar: `mod channel` - Açıklama yok.
-`mod msg` - Açıklama yok.
-`mod role` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `mod channel` - Yetkili kanal oluşturma/silme şalterini aç/kapat.
+`mod msg` - Yetkili başkasının mesajını silme şalterini aç/kapat.
+`mod role` - Yetkili rol verme/alma şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log mod` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log mod channel`
 **⚙️ channel ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Yetkili kanal oluşturma/silme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.channel```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log mod channel` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log mod msg`
 **⚙️ msg ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Yetkili başkasının mesajını silme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.msg```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log mod msg` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log mod role`
 **⚙️ role ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Yetkili rol verme/alma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.role```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log mod role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log role`
 **⚙️ ROLE ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Rol logları şalterlerini aç/kapat (alt komutlar: add/remove).
 - Grup Temel İmzası: ```json
 f.role```
-- Kullanılabilir Alt Komutlar: `role add` - Açıklama yok.
-`role remove` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `role add` - Rol verilme şalterini aç/kapat.
+`role remove` - Rol alınma şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log role add`
 **⚙️ add ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Rol verilme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.add```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log role add` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log role remove`
 **⚙️ remove ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Rol alınma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.remove```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log role remove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log server`
 **⚙️ SERVER ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update).
 - Grup Temel İmzası: ```json
 f.server```
-- Kullanılabilir Alt Komutlar: `server emoji` - Açıklama yok.
-`server perm` - Açıklama yok.
-`server role` - Açıklama yok.
-`server update` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `server emoji` - Emoji ekleme/çıkarma şalterini aç/kapat.
+`server perm` - Kanal izinleri güncelleme şalterini aç/kapat.
+`server role` - Sunucuda yeni rol oluşturma/silme şalterini aç/kapat.
+`server update` - Sunucu ayar şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log server` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log server emoji`
 **⚙️ emoji ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Emoji ekleme/çıkarma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.emoji```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log server emoji` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log server perm`
 **⚙️ perm ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Kanal izinleri güncelleme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.perm```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log server perm` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log server role`
 **⚙️ role ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Sunucuda yeni rol oluşturma/silme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.role```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log server role` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log server update`
 **⚙️ update ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Sunucu ayar şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.update```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log server update` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log set`
 **⚙️ set ⚙️**
@@ -3358,160 +3151,121 @@ f.set```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log set` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - ✅ **Mod Log** kanalı başarıyla <#2003> olarak ayarlandı.
+  - - Tür: mod (Mod) → Kanal: #mod-log
 
 #### `f.log text`
 **⚙️ TEXT ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit).
 - Grup Temel İmzası: ```json
 f.text```
-- Kullanılabilir Alt Komutlar: `text delete` - Açıklama yok.
-`text edit` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `text delete` - Silinen mesaj şalterini aç/kapat.
+`text edit` - Düzenlenen mesaj şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log text` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log text delete`
 **⚙️ delete ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Silinen mesaj şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.delete```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log text delete` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log text edit`
 **⚙️ edit ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Düzenlenen mesaj şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.edit```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log text edit` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log ticket`
 **⚙️ TICKET ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Ticket logları şalterlerini aç/kapat (alt komutlar: close/create).
 - Grup Temel İmzası: ```json
 f.ticket```
-- Kullanılabilir Alt Komutlar: `ticket close` - Açıklama yok.
-`ticket create` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `ticket close` - Ticket kapatma şalterini aç/kapat.
+`ticket create` - Ticket oluşturma şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log ticket` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log ticket close`
 **⚙️ close ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Ticket kapatma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.close```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log ticket close` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log ticket create`
 **⚙️ create ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Ticket oluşturma şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.create```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log ticket create` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log voice`
 **⚙️ VOICE ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch).
 - Grup Temel İmzası: ```json
 f.voice```
-- Kullanılabilir Alt Komutlar: `voice join` - Açıklama yok.
-`voice stream` - Açıklama yok.
-`voice switch` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `voice join` - Sese giriş/çıkış şalterini aç/kapat.
+`voice stream` - Kamera/Yayın şalterini aç/kapat.
+`voice switch` - Kanal değiştirme şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log voice` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log voice join`
 **⚙️ join ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Sese giriş/çıkış şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.join```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log voice join` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log voice stream`
 **⚙️ stream ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Kamera/Yayın şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.stream```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log voice stream` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log voice switch`
 **⚙️ switch ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Kanal değiştirme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.switch```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log voice switch` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log warn`
 **⚙️ WARN ⚙️**
-Bir üyeye uyarı verir ve veritabanına kaydeder
+Uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove).
 - Grup Temel İmzası: ```json
 f.warn```
-- Kullanılabilir Alt Komutlar: `warn add` - Açıklama yok.
-`warn remove` - Açıklama yok.
+- Kullanılabilir Alt Komutlar: `warn add` - Uyarı ekleme şalterini aç/kapat.
+`warn remove` - Uyarı silme şalterini aç/kapat.
 
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log warn` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log warn add`
 **⚙️ add ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Uyarı ekleme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.add```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log warn add` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.log warn remove`
 **⚙️ remove ⚙️**
-Kapsamlı bir açıklama belirtilmemiş.
+Uyarı silme şalterini aç/kapat.
 - Sözdizimi Biçimi: ```
 f.remove```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `log warn remove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.love`
 **🎮 love 🎮**
@@ -3523,7 +3277,7 @@ f.love```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `love` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `love` çalıştırıldı; sonuç gösterildi.
 
 #### `f.market`
 **💰 MARKET 💰**
@@ -3537,8 +3291,11 @@ f.[market|shop|store]```
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/market`
 - **Örnek sonuç (statik fixture):**
-  - **🛒 Market**
-  - - Eşya listesi gösterildi; satın almak için paneli kullanın.
+  - **🛒 Sunucu Mağazası**
+  - - Ekipman, kalkan, ayrıcalık ve daha fazlasını satın alın.
+  - - Fishing Rod 🎣 — 500 coin (`ID: fishing_rod`)
+  - - Steel Pickaxe ⛏️ — 2.000 coin (`ID: pickaxe`)
+  - - Gold Bank Card 💳 — 3.000 coin (`ID: bank_card`)
 
 #### `f.market buy`
 **💰 buy 💰**
@@ -3547,10 +3304,8 @@ Mağazadan bir eşya satın alır.
 f.buy```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/market buy [esya]`
-- **Örnek sonuç (statik fixture):**
-  - **🛒 Market**
-  - - Eşya listesi gösterildi; satın almak için paneli kullanın.
+- Eğik çizgili kullanım: `/market buy [esya]` (boş → panel/kullanım açılır)
+  - `esya`: Satın alınacak eşya
 
 #### `f.market sell`
 **💰 sell 💰**
@@ -3559,10 +3314,9 @@ Envanterdeki bir eşyayı satar.
 f.sell```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/market sell [esya] [adet]`
-- **Örnek sonuç (statik fixture):**
-  - **🛒 Market**
-  - - Eşya listesi gösterildi; satın almak için paneli kullanın.
+- Eğik çizgili kullanım: `/market sell [esya] [adet]` (boş → panel/kullanım açılır)
+  - `esya`: Satılacak eşya
+  - `adet`: Satılacak adet: sayı veya all
 
 #### `f.meme`
 **🎮 meme 🎮**
@@ -3589,7 +3343,7 @@ f.mock```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `mock` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `mock` çalıştırıldı; sonuç gösterildi.
 
 #### `f.modlogs`
 **🔨 modlogs 🔨**
@@ -3622,44 +3376,32 @@ f.[modpanel|mod_panel]```
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw`
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `nsfw` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `nsfw` çalıştırıldı; sonuç gösterildi.
 
 #### `f.nsfw bdsm`
 **🔞 Eğlence ve Araçlar 🔞**
 *Kategori açıklaması belirtilmemiş.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw bdsm`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `nsfw bdsm` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.nsfw feet`
 **🔞 Eğlence ve Araçlar 🔞**
 *Kategori açıklaması belirtilmemiş.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw feet`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `nsfw feet` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.nsfw hentai`
 **🔞 Eğlence ve Araçlar 🔞**
 *Kategori açıklaması belirtilmemiş.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw hentai`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `nsfw hentai` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.nsfw rule34`
 **🔞 Eğlence ve Araçlar 🔞**
 *Kategori açıklaması belirtilmemiş.*
 - `f.nsfw`: 18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir
 - Eğik çizgili kullanım: `/nsfw rule34`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `nsfw rule34` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.nuke`
 **🔨 nuke 🔨**
@@ -3681,8 +3423,8 @@ f.[oneripanel|suggestpanel]```
 - Kısayol Takma Adları: `suggestpanel`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `oneripanel` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `oneripanel` çalıştırıldı; sonuç gösterildi.
 
 #### `f.owner`
 **⚙️ Yönetim ve Ayarlar ⚙️**
@@ -3697,8 +3439,8 @@ f.[oneripanel|suggestpanel]```
 - `f.[takemoney|ecotake]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
 - Eğik çizgili kullanım: `/owner`
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `owner` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `owner` çalıştırıldı; sonuç gösterildi.
 
 #### `f.owner ban`
 **⚙️ Yönetim ve Ayarlar ⚙️**
@@ -3711,10 +3453,10 @@ f.[oneripanel|suggestpanel]```
 - `f.owner`: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
 - `f.sync`: Slash komutlarını bu sunucuya senkronize eder.
 - `f.[takemoney|ecotake]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
-- Eğik çizgili kullanım: `/owner ban [target] [system] [action]`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `owner ban` başarıyla çalıştırıldı ve sonucu gösterildi.
+- Eğik çizgili kullanım: `/owner ban [target] [system: eco|bot] [action: ban|unban]` (boş → panel/kullanım açılır)
+  - `target`: Hedef kullanıcı (sunucudan seçin)
+  - `system`: Yasak sistemi: eco veya bot
+  - `action`: ban veya unban
 
 #### `f.owner eco-give`
 **⚙️ Yönetim ve Ayarlar ⚙️**
@@ -3727,10 +3469,9 @@ f.[oneripanel|suggestpanel]```
 - `f.owner`: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
 - `f.sync`: Slash komutlarını bu sunucuya senkronize eder.
 - `f.[takemoney|ecotake]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
-- Eğik çizgili kullanım: `/owner eco-give [target] [amount]`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `owner eco-give` başarıyla çalıştırıldı ve sonucu gösterildi.
+- Eğik çizgili kullanım: `/owner eco-give [target] [amount]` (boş → panel/kullanım açılır)
+  - `target`: Hedef kullanıcı (sunucudan seçin)
+  - `amount`: Eklenecek miktar (0'dan büyük tam sayı)
 
 #### `f.owner eco-take`
 **⚙️ Yönetim ve Ayarlar ⚙️**
@@ -3743,10 +3484,9 @@ f.[oneripanel|suggestpanel]```
 - `f.owner`: Bot sahibi yonetim komutlari (eko bakiye, yasaklar).
 - `f.sync`: Slash komutlarını bu sunucuya senkronize eder.
 - `f.[takemoney|ecotake]`: Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu).
-- Eğik çizgili kullanım: `/owner eco-take [target] [amount]`
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `owner eco-take` başarıyla çalıştırıldı ve sonucu gösterildi.
+- Eğik çizgili kullanım: `/owner eco-take [target] [amount]` (boş → panel/kullanım açılır)
+  - `target`: Hedef kullanıcı (sunucudan seçin)
+  - `amount`: Düşülecek miktar (0'dan büyük tam sayı)
 
 #### `f.owners`
 **🔧 owners 🔧**
@@ -3756,8 +3496,8 @@ f.owners```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `owners` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `owners` çalıştırıldı; sonuç gösterildi.
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
@@ -3772,7 +3512,7 @@ f.[panel-permission|panel-yetki]```
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `panel-permission` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `panel-permission` çalıştırıldı; sonuç gösterildi.
 
 #### `f.panel-permission add`
 **🛡️ add 🛡️**
@@ -3782,9 +3522,6 @@ f.[add|ekle]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `ekle`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `panel-permission add` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.panel-permission list`
 **🛡️ list 🛡️**
@@ -3794,9 +3531,6 @@ f.[list|listele]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `listele`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `panel-permission list` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.panel-permission remove`
 **🛡️ remove 🛡️**
@@ -3806,9 +3540,6 @@ f.[remove|sil]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `sil`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `panel-permission remove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.pat`
 **🎮 pat 🎮**
@@ -3821,7 +3552,7 @@ f.pat```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `pat` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `pat` çalıştırıldı; sonuç gösterildi.
 
 #### `f.pay`
 **💰 pay 💰**
@@ -3831,7 +3562,9 @@ f.[pay|give]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `give`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/pay [kullanici] [miktar]`
+- Eğik çizgili kullanım: `/pay [kullanici] [miktar]` (boş → panel/kullanım açılır)
+  - `kullanici`: Para gönderilecek üye
+  - `miktar`: Gönderilecek coin miktarı
 - **Örnek sonuç (statik fixture):**
   - **💸 Ödeme gönderildi**
   - - Belirtilen miktar karşı tarafa aktarıldı.
@@ -3848,7 +3581,7 @@ f.perk```
 - Eğik çizgili kullanım: `/perk`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
-  - - `perk` tamamlandı, bakiyeniz güncellendi.
+  - - `perk` çalıştırıldı; sonuç gösterildi.
 
 #### `f.perk color`
 **💰 color 💰**
@@ -3859,10 +3592,8 @@ Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
 f.color```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/perk color [renk]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `perk color` tamamlandı, bakiyeniz güncellendi.
+- Eğik çizgili kullanım: `/perk color [renk]` (boş → panel/kullanım açılır)
+  - `renk`: Yeni renk, örnek: #ff0000
 
 #### `f.perk title`
 **💰 title 💰**
@@ -3873,10 +3604,8 @@ Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
 f.title```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/perk title [baslik]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `perk title` tamamlandı, bakiyeniz güncellendi.
+- Eğik çizgili kullanım: `/perk title [baslik]` (boş → panel/kullanım açılır)
+  - `baslik`: Bakiye embed'inde görünecek başlık (en fazla 50 karakter)
 
 #### `f.ping`
 **🔧 ping 🔧**
@@ -3901,7 +3630,7 @@ f.poke```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `poke` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `poke` çalıştırıldı; sonuç gösterildi.
 
 #### `f.punch`
 **🎮 punch 🎮**
@@ -3914,7 +3643,7 @@ f.punch```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `punch` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `punch` çalıştırıldı; sonuç gösterildi.
 
 #### `f.purge`
 **🔨 purge 🔨**
@@ -3923,7 +3652,8 @@ Kanaldan belirtilen sayıda mesajı toplu olarak siler
 f.purge```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/purge [amount]`
+- Eğik çizgili kullanım: `/purge [amount]` (boş → panel/kullanım açılır)
+  - `amount`: Silinecek mesaj sayısı (1-500; boş bırakılırsa panel açılır)
 - **Örnek sonuç (statik fixture):**
   - **🧹 Temizlik tamamlandı**
   - - #genel kanalında 25 mesaj silindi.
@@ -3944,7 +3674,7 @@ f.[rage|ragebait|rb]```
 - Eğik çizgili kullanım: `/rage`
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `rage` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `rage` çalıştırıldı; sonuç gösterildi.
 
 #### `f.rage add`
 **🎮 add 🎮**
@@ -3954,10 +3684,9 @@ f.[add|ver]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `ver`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/rage add <uye> [miktar]`
-- **Örnek sonuç (statik fixture):**
-  - **🎮 Sonuç**
-  - - `rage add` çalıştırıldı; eğlenceli çıktı gösterildi.
+- Eğik çizgili kullanım: `/rage add <uye> [miktar]` (boş → panel/kullanım açılır)
+  - `uye`: Puan eklenecek üye
+  - `miktar`: Eklenecek puan, varsayılan 5
 
 #### `f.rage list`
 **🎮 list 🎮**
@@ -3969,9 +3698,6 @@ f.list```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage list`
-- **Örnek sonuç (statik fixture):**
-  - **🎮 Sonuç**
-  - - `rage list` çalıştırıldı; eğlenceli çıktı gösterildi.
 
 #### `f.rage remove`
 **🎮 remove 🎮**
@@ -3981,9 +3707,8 @@ f.remove```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage remove <uye> <miktar>`
-- **Örnek sonuç (statik fixture):**
-  - **🎮 Sonuç**
-  - - `rage remove` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - `uye`: Puanı düşürülecek üye
+  - `miktar`: Düşürülecek puan
 
 #### `f.rage set`
 **🎮 set 🎮**
@@ -3993,9 +3718,8 @@ f.set```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/rage set <uye> <miktar>`
-- **Örnek sonuç (statik fixture):**
-  - **🎮 Sonuç**
-  - - `rage set` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - `uye`: Puanı ayarlanacak üye
+  - `miktar`: Yeni puan değeri
 
 #### `f.rank`
 **⭐ rank ⭐**
@@ -4004,7 +3728,8 @@ Bir üyenin seviye kartını gösterir.
 f.rank```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/rank [member]`
+- Eğik çizgili kullanım: `/rank [member]` (boş → panel/kullanım açılır)
+  - `member`: Seviye kartı gösterilecek üye (boşsa siz)
 - **Örnek sonuç (statik fixture):**
   - **⭐ Seviye kartı**
   - - alex — Seviye 4, XP 320/500
@@ -4019,7 +3744,8 @@ f.[roll|dice]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `dice`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/roll [yuz]`
+- Eğik çizgili kullanım: `/roll [yuz]` (boş → panel/kullanım açılır)
+  - `yuz`: Zarın yüz sayısı, en az 2 (varsayılan 6)
 - **Örnek sonuç (statik fixture):**
   - **🎲 Zar**
   - - **42** geldi.
@@ -4034,7 +3760,7 @@ f.[room-setup|oda|oda-kurulum]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎙️ Ses**
-  - - `room-setup` uygulandı; ses odası durumu güncellendi.
+  - - `room-setup` çalıştırıldı; sonuç gösterildi.
 
 #### `f.rps`
 **🎮 rps 🎮**
@@ -4045,7 +3771,8 @@ Play Rock Paper Scissors.
 f.rps```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/rps <secim>`
+- Eğik çizgili kullanım: `/rps <secim: Taş 🪨|Kağıt 📄|Makas ✂️>`
+  - `secim`: Senin seçimin
 - **Örnek sonuç (statik fixture):**
   - **✂️ Taş kâğıt makas**
   - - Kazandınız!
@@ -4059,7 +3786,9 @@ Make the bot say something.
 f.say```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/say <mesaj> [hedef]`
+- Eğik çizgili kullanım: `/say <mesaj> [hedef]` (boş → panel/kullanım açılır)
+  - `mesaj`: Gönderilecek mesaj metni
+  - `hedef`: Mesajı bu üyenin adı ve avatarıyla gönderir
 - **Örnek sonuç (statik fixture):**
   - **💬 Mesaj**
   - - Metniniz kanala gönderildi.
@@ -4080,7 +3809,7 @@ f.ses```
 - Eğik çizgili kullanım: `/ses`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `ses` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `ses` çalıştırıldı; sonuç gösterildi.
 
 #### `f.ses deafen`
 **🔨 deafen 🔨**
@@ -4090,10 +3819,9 @@ f.[deafen|vdeafen]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vdeafen`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/ses deafen <user> [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `ses deafen` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+- Eğik çizgili kullanım: `/ses deafen <user> [reason]` (boş → panel/kullanım açılır)
+  - `user`: Sağırlaştırılacak üye
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 
 #### `f.ses disconnect`
 **🔨 disconnect 🔨**
@@ -4103,10 +3831,9 @@ f.[disconnect|vdisconnect]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vdisconnect`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/ses disconnect <user> [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `ses disconnect` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+- Eğik çizgili kullanım: `/ses disconnect <user> [reason]` (boş → panel/kullanım açılır)
+  - `user`: Ses kanalından çıkarılacak üye
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 
 #### `f.ses move`
 **🔨 move 🔨**
@@ -4116,10 +3843,10 @@ f.[move|vmove]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vmove`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/ses move <user> <channel> [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `ses move` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+- Eğik çizgili kullanım: `/ses move <user> <channel> [reason]` (boş → panel/kullanım açılır)
+  - `user`: Taşınacak üye
+  - `channel`: Hedef ses kanalı
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 
 #### `f.ses mute`
 **🔨 mute 🔨**
@@ -4129,10 +3856,9 @@ f.[mute|vmute]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vmute`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/ses mute <user> [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `ses mute` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+- Eğik çizgili kullanım: `/ses mute <user> [reason]` (boş → panel/kullanım açılır)
+  - `user`: Ses kanalında susturulacak üye
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 
 #### `f.ses undeafen`
 **🔨 undeafen 🔨**
@@ -4142,10 +3868,9 @@ f.[undeafen|vundeafen]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vundeafen`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/ses undeafen <user> [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `ses undeafen` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+- Eğik çizgili kullanım: `/ses undeafen <user> [reason]` (boş → panel/kullanım açılır)
+  - `user`: Sağırlaştırması kaldırılacak üye
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 
 #### `f.ses unmute`
 **🔨 unmute 🔨**
@@ -4155,10 +3880,9 @@ f.[unmute|vunmute]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `vunmute`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/ses unmute <user> [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `ses unmute` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+- Eğik çizgili kullanım: `/ses unmute <user> [reason]` (boş → panel/kullanım açılır)
+  - `user`: Ses susturması kaldırılacak üye
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
@@ -4181,9 +3905,6 @@ f.sync-roles```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/setup sync-roles`
-- **Örnek sonuç (statik fixture):**
-  - **⚙️ Kumiho Sistem Kurulum Menüsü**
-  - - Bir sistem seçip ayarlarına geçebilirsiniz.
 
 #### `f.slap`
 **🎮 slap 🎮**
@@ -4196,7 +3917,7 @@ f.slap```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `slap` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `slap` çalıştırıldı; sonuç gösterildi.
 
 #### `f.slowmode`
 **🔨 slowmode 🔨**
@@ -4223,7 +3944,7 @@ f.social```
 - Eğik çizgili kullanım: `/social`
 - **Örnek sonuç (statik fixture):**
   - **💰 Ekonomi**
-  - - `social` tamamlandı, bakiyeniz güncellendi.
+  - - `social` çalıştırıldı; sonuç gösterildi.
 
 #### `f.social divorce`
 **💰 divorce 💰**
@@ -4233,9 +3954,6 @@ f.divorce```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/social divorce`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `social divorce` tamamlandı, bakiyeniz güncellendi.
 
 #### `f.social marry`
 **💰 marry 💰**
@@ -4244,10 +3962,8 @@ Bir üyeye evlenme teklifi eder.
 f.marry```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/social marry [kullanici]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `social marry` tamamlandı, bakiyeniz güncellendi.
+- Eğik çizgili kullanım: `/social marry [kullanici]` (boş → panel/kullanım açılır)
+  - `kullanici`: Evlenme teklifi edilecek üye
 
 #### `f.social rob`
 **💰 rob 💰**
@@ -4257,10 +3973,8 @@ f.[rob|steal]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `steal`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/social rob [kullanici]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Ekonomi**
-  - - `social rob` tamamlandı, bakiyeniz güncellendi.
+- Eğik çizgili kullanım: `/social rob [kullanici]` (boş → panel/kullanım açılır)
+  - `kullanici`: Soyulacak üye
 
 #### `f.softban`
 **🔨 softban 🔨**
@@ -4298,10 +4012,9 @@ Bir öneriyi onaylar.
 f.approve```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/suggest approve [suggestion_id] [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **💡 Öneri**
-  - - Öneriniz öneri kanalında paylaşıldı.
+- Eğik çizgili kullanım: `/suggest approve [suggestion_id] [reason]` (boş → panel/kullanım açılır)
+  - `suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)
+  - `reason`: Öneri sahibine gösterilecek yetkili notu (opsiyonel)
 
 #### `f.suggest channel`
 **💡 channel 💡**
@@ -4310,10 +4023,12 @@ f.approve```
 f.channel```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/suggest channel [channel]`
+- Eğik çizgili kullanım: `/suggest channel [channel]` (boş → panel/kullanım açılır)
+  - `channel`: Öneri panosu olarak kullanılacak metin kanalı
 - **Örnek sonuç (statik fixture):**
-  - **💡 Öneri**
-  - - Öneriniz öneri kanalında paylaşıldı.
+  - ✅ **Öneri Kanalı Ayarlandı**
+  - - Öneri panosu artık <#2001> kanalı.
+  - - Kanal: <#2001>
 
 #### `f.suggest consider`
 **💡 consider 💡**
@@ -4322,10 +4037,9 @@ Bir öneriyi değerlendirmeye alır.
 f.consider```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/suggest consider [suggestion_id] [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **💡 Öneri**
-  - - Öneriniz öneri kanalında paylaşıldı.
+- Eğik çizgili kullanım: `/suggest consider [suggestion_id] [reason]` (boş → panel/kullanım açılır)
+  - `suggestion_id`: Değerlendirmeye alınacak önerinin numarası
+  - `reason`: Öneri sahibine gösterilecek not (opsiyonel)
 
 #### `f.suggest deny`
 **💡 deny 💡**
@@ -4334,10 +4048,9 @@ Bir öneriyi reddeder.
 f.deny```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/suggest deny [suggestion_id] [reason]`
-- **Örnek sonuç (statik fixture):**
-  - **💡 Öneri**
-  - - Öneriniz öneri kanalında paylaşıldı.
+- Eğik çizgili kullanım: `/suggest deny [suggestion_id] [reason]` (boş → panel/kullanım açılır)
+  - `suggestion_id`: Reddedilecek önerinin numarası (yazarken öneriler gelir)
+  - `reason`: Öneri sahibine gösterilecek ret sebebi (opsiyonel)
 
 #### `f.suggest send`
 **💡 send 💡**
@@ -4348,9 +4061,7 @@ f.[send|gonder]```
 - Kısayol Takma Adları: `gonder`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/suggest send <metin>`
-- **Örnek sonuç (statik fixture):**
-  - **💡 Öneri**
-  - - Öneriniz öneri kanalında paylaşıldı.
+  - `metin`: Öneri metni
 
 #### `f.sync`
 **⚙️ sync ⚙️**
@@ -4361,8 +4072,8 @@ f.sync```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/sync`
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `sync` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `sync` çalıştırıldı; sonuç gösterildi.
 
 #### `f.sync_roles`
 **⚙️ sync_roles ⚙️**
@@ -4373,8 +4084,8 @@ f.[sync_roles|rol_senkronize|rolesync]```
 - Kısayol Takma Adları: `rol_senkronize` `rolesync`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `sync_roles` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `sync_roles` çalıştırıldı; sonuç gösterildi.
 
 #### `f.takemoney`
 **⚙️ takemoney ⚙️**
@@ -4385,8 +4096,8 @@ f.[takemoney|ecotake]```
 - Kısayol Takma Adları: `ecotake`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `takemoney` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **✅ Sonuç**
+  - - `takemoney` çalıştırıldı; sonuç gösterildi.
 
 #### `f.ticket`
 **🎫 TICKET 🎫**
@@ -4415,10 +4126,8 @@ Adds a member to the ticket.
 f.add```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/ticket add [member]`
-- **Örnek sonuç (statik fixture):**
-  - **🎫 Destek bileti**
-  - - Biletiniz oluşturuldu; ekip en kısa sürede dönüş yapacak.
+- Eğik çizgili kullanım: `/ticket add [member]` (boş → panel/kullanım açılır)
+  - `member`: Bilete eklenecek sunucu üyesi
 
 #### `f.ticket remove`
 **🎫 remove 🎫**
@@ -4429,10 +4138,8 @@ Removes a member from the ticket.
 f.remove```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/ticket remove [member]`
-- **Örnek sonuç (statik fixture):**
-  - **🎫 Destek bileti**
-  - - Biletiniz oluşturuldu; ekip en kısa sürede dönüş yapacak.
+- Eğik çizgili kullanım: `/ticket remove [member]` (boş → panel/kullanım açılır)
+  - `member`: Biletten çıkarılacak sunucu üyesi
 
 #### `f.ticket setup`
 **🎫 setup 🎫**
@@ -4442,9 +4149,6 @@ f.setup```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/ticket setup`
-- **Örnek sonuç (statik fixture):**
-  - **🎫 Destek bileti**
-  - - Biletiniz oluşturuldu; ekip en kısa sürede dönüş yapacak.
 
 #### `f.tickle`
 **🎮 tickle 🎮**
@@ -4457,7 +4161,7 @@ f.tickle```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `tickle` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `tickle` çalıştırıldı; sonuç gösterildi.
 
 #### `f.timeout`
 **🔨 TIMEOUT 🔨**
@@ -4480,7 +4184,10 @@ Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut:
 f.timeout```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/timeout timeout [user] [minutes] [reason]`
+- Eğik çizgili kullanım: `/timeout timeout [user] [minutes] [reason]` (boş → panel/kullanım açılır)
+  - `user`: Susturulacak üye (boş bırakılırsa seçim paneli açılır)
+  - `minutes`: Susturma süresi (dakika, en fazla 40320)
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 - **Örnek sonuç (statik fixture):**
   - **⏱️ Üyeye zaman aşımı uygulandı**
   - - alex 10 dakika susturuldu. Sebep: örnek sebep
@@ -4492,10 +4199,12 @@ Bir üyenin susturmasını (timeout) kaldırır
 f.untimeout```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/timeout untimeout [user] [reason]`
+- Eğik çizgili kullanım: `/timeout untimeout [user] [reason]` (boş → panel/kullanım açılır)
+  - `user`: Susturması kaldırılacak üye (boş bırakılırsa seçim paneli açılır)
+  - `reason`: İşlem gerekçesi; denetim kaydına yazılır
 - **Örnek sonuç (statik fixture):**
-  - **⏱️ Üyeye zaman aşımı uygulandı**
-  - - alex 10 dakika susturuldu. Sebep: örnek sebep
+  - **⏱️ Zaman aşımı kaldırıldı**
+  - - alex tekrar konuşabilir.
 
 #### `f.trivia`
 **🎮 trivia 🎮**
@@ -4554,7 +4263,8 @@ f.[userinfo|ui|whois]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `ui` `whois`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/userinfo [uye]`
+- Eğik çizgili kullanım: `/userinfo [uye]` (boş → panel/kullanım açılır)
+  - `uye`: Bilgisi görüntülenecek üye (boş bırakılırsa sen)
 - **Örnek sonuç (statik fixture):**
   - **👤 Kullanıcı bilgisi**
   - - alex — katıldı: örnek tarih, roller: Üye
@@ -4568,7 +4278,7 @@ f.vdeafen```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `vdeafen` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `vdeafen` çalıştırıldı; sonuç gösterildi.
 
 #### `f.vdisconnect`
 **🔨 vdisconnect 🔨**
@@ -4579,7 +4289,7 @@ f.vdisconnect```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `vdisconnect` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `vdisconnect` çalıştırıldı; sonuç gösterildi.
 
 #### `f.vmove`
 **🔨 vmove 🔨**
@@ -4590,7 +4300,7 @@ f.vmove```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `vmove` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `vmove` çalıştırıldı; sonuç gösterildi.
 
 #### `f.vmute`
 **🔨 vmute 🔨**
@@ -4601,7 +4311,7 @@ f.vmute```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `vmute` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `vmute` çalıştırıldı; sonuç gösterildi.
 
 #### `f.vundeafen`
 **🔨 vundeafen 🔨**
@@ -4612,7 +4322,7 @@ f.vundeafen```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `vundeafen` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `vundeafen` çalıştırıldı; sonuç gösterildi.
 
 #### `f.vunmute`
 **🔨 vunmute 🔨**
@@ -4623,7 +4333,7 @@ f.vunmute```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `vunmute` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `vunmute` çalıştırıldı; sonuç gösterildi.
 
 #### `f.wallet`
 **💰 WALLET 💰**
@@ -4640,8 +4350,10 @@ f.[wallet|balance|bal]```
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
 - Eğik çizgili kullanım: `/wallet`
 - **Örnek sonuç (statik fixture):**
-  - **💰 Cüzdan**
-  - - Bakiye: **1.250** coin
+  - **💰 alex Bakiyesi**
+  - - 🪙 Cüzdan: `1.250` coin
+  - - 🏦 Banka: `750` coin
+  - - 💰 Toplam: `2.000` coin
 
 #### `f.wallet cooldowns`
 **💰 cooldowns 💰**
@@ -4652,9 +4364,6 @@ f.[cooldowns|cd]```
 - Kısayol Takma Adları: `cd`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet cooldowns`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Cüzdan**
-  - - Bakiye: **1.250** coin
 
 #### `f.wallet deposit`
 **💰 deposit 💰**
@@ -4664,10 +4373,8 @@ f.[deposit|dep]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `dep`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/wallet deposit [miktar]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Cüzdan**
-  - - Bakiye: **1.250** coin
+- Eğik çizgili kullanım: `/wallet deposit [miktar]` (boş → panel/kullanım açılır)
+  - `miktar`: Yatırılacak miktar: sayı, all veya half
 
 #### `f.wallet leaderboard`
 **💰 leaderboard 💰**
@@ -4679,8 +4386,10 @@ f.[leaderboard|lb|richest]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/wallet leaderboard`
 - **Örnek sonuç (statik fixture):**
-  - **💰 Cüzdan**
-  - - Bakiye: **1.250** coin
+  - **🏆 Sunucu Zenginlik Sıralaması**
+  - - **#1** mayasem — `12.500` coin
+  - - **#2** alex — `2.000` coin
+  - - **#3** deniz — `900` coin
 
 #### `f.wallet profile`
 **💰 profile 💰**
@@ -4690,10 +4399,8 @@ f.[profile|prof]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `prof`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/wallet profile [kullanici]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Cüzdan**
-  - - Bakiye: **1.250** coin
+- Eğik çizgili kullanım: `/wallet profile [kullanici]` (boş → panel/kullanım açılır)
+  - `kullanici`: Profili görüntülenecek üye (boş bırakılırsa siz)
 
 #### `f.wallet withdraw`
 **💰 withdraw 💰**
@@ -4703,10 +4410,8 @@ f.[withdraw|with]```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 - Kısayol Takma Adları: `with`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/wallet withdraw [miktar]`
-- **Örnek sonuç (statik fixture):**
-  - **💰 Cüzdan**
-  - - Bakiye: **1.250** coin
+- Eğik çizgili kullanım: `/wallet withdraw [miktar]` (boş → panel/kullanım açılır)
+  - `miktar`: Çekilecek miktar: sayı, all veya half
 
 #### `f.warn`
 **🔨 warn 🔨**
@@ -4715,7 +4420,9 @@ Bir üyeye uyarı verir ve veritabanına kaydeder
 f.warn```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/warn <user> [reason]`
+- Eğik çizgili kullanım: `/warn <user> [reason]` (boş → panel/kullanım açılır)
+  - `user`: Uyarılacak üye
+  - `reason`: Uyarı gerekçesi; kayda yazılır
 - **Örnek sonuç (statik fixture):**
   - **⚠️ Uyarı verildi**
   - - alex uyarıldı. Toplam uyarı: 1. Sebep: örnek sebep
@@ -4743,7 +4450,7 @@ f.wave```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `wave` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `wave` çalıştırıldı; sonuç gösterildi.
 
 #### `f.whitelistpanel`
 **🛡️ whitelistpanel 🛡️**
@@ -4757,9 +4464,6 @@ Manages whitelist domains from a panel (button/modal/select).
 f.whitelistpanel```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- **Örnek sonuç (statik fixture):**
-  - **✅ Tamamlandı**
-  - - `whitelistpanel` başarıyla çalıştırıldı ve sonucu gösterildi.
 
 #### `f.work`
 **💰 work 💰**
@@ -4784,7 +4488,7 @@ f.yeet```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - **Örnek sonuç (statik fixture):**
   - **🎮 Sonuç**
-  - - `yeet` çalıştırıldı; eğlenceli çıktı gösterildi.
+  - - `yeet` çalıştırıldı; sonuç gösterildi.
 
 #### `f.yetki`
 **🛡️ YETKI 🛡️**
@@ -4805,7 +4509,7 @@ f.[yetki|permission]```
 - Eğik çizgili kullanım: `/yetki`
 - **Örnek sonuç (statik fixture):**
   - **🛡️ Moderasyon**
-  - - `yetki` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - - `yetki` çalıştırıldı; sonuç gösterildi.
 
 #### `f.yetki komut-ac`
 **🛡️ komut-ac 🛡️**
@@ -4816,9 +4520,7 @@ f.[komut-ac|command-enable]```
 - Kısayol Takma Adları: `command-enable`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki komut-ac <komut_adi>`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `yetki komut-ac` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - `komut_adi`: Açılacak komutun adı
 
 #### `f.yetki komut-kapat`
 **🛡️ komut-kapat 🛡️**
@@ -4829,9 +4531,7 @@ f.[komut-kapat|command-disable]```
 - Kısayol Takma Adları: `command-disable`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki komut-kapat <komut_adi>`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `yetki komut-kapat` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - `komut_adi`: Kapatılacak komutun adı
 
 #### `f.yetki liste`
 **🛡️ liste 🛡️**
@@ -4843,8 +4543,9 @@ f.[liste|list|listele]```
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki liste`
 - **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `yetki liste` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - **🛡️ Özel Komut Yetkileri**
+  - - `ban`: <@&4002>
+  - - Boş durum: Bu sunucu için ayarlanmış özel bir komut yetkisi bulunmuyor.
 
 #### `f.yetki panel-ekle`
 **🛡️ panel-ekle 🛡️**
@@ -4853,10 +4554,9 @@ Belirli bir role veya üyeye web panel yetkisi tanımlar.
 f.panel-ekle```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/yetki panel-ekle <hedef> <seviye>`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `yetki panel-ekle` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+- Eğik çizgili kullanım: `/yetki panel-ekle <hedef> <seviye: Okuma (Read)|Yazma/Düzenleme (Write)>`
+  - `hedef`: Panel yetkisi verilecek rol veya üye
+  - `seviye`: Panel erişim seviyesi: Okuma veya Yazma/Düzenleme
 
 #### `f.yetki panel-liste`
 **🛡️ panel-liste 🛡️**
@@ -4866,9 +4566,6 @@ f.panel-liste```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki panel-liste`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `yetki panel-liste` işlemi uygulandı ve #mod-log kanalına kaydedildi.
 
 #### `f.yetki panel-sil`
 **🛡️ panel-sil 🛡️**
@@ -4878,9 +4575,7 @@ f.panel-sil```
 <> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki panel-sil <hedef>`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `yetki panel-sil` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - `hedef`: Panel yetkisi kaldırılacak rol veya üye
 
 #### `f.yetki rol-ekle`
 **🛡️ rol-ekle 🛡️**
@@ -4891,9 +4586,8 @@ f.[rol-ekle|add|ekle]```
 - Kısayol Takma Adları: `add` `ekle`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki rol-ekle <komut_adi> <rol>`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `yetki rol-ekle` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - `komut_adi`: Yetki verilecek komutun adı
+  - `rol`: Yetki verilecek rol
 
 #### `f.yetki rol-kaldir`
 **🛡️ rol-kaldir 🛡️**
@@ -4904,116 +4598,84 @@ f.[rol-kaldir|remove|kaldir]```
 - Kısayol Takma Adları: `remove` `kaldir`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
 - Eğik çizgili kullanım: `/yetki rol-kaldir <komut_adi> <rol>`
-- **Örnek sonuç (statik fixture):**
-  - **🛡️ Moderasyon**
-  - - `yetki rol-kaldir` işlemi uygulandı ve #mod-log kanalına kaydedildi.
+  - `komut_adi`: Yetkisi kaldırılacak komutun adı
+  - `rol`: Yetkisi kaldırılacak rol
 
 ### Eğik çizgi grupları (önek karşılığı başka adla olabilir)
 - `/bot` — Bot bilgisi: hakkında ve sahiplerini listeleme
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `bot` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **Örnek sonuç (statik fixture):** **✅ Sonuç**
+  - **Örnek sonuç (statik fixture):** - `bot` çalıştırıldı; sonuç gösterildi.
 - `/bot about` — Botun sürüm, gecikme ve sistem kullanım bilgilerini gösterir
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `bot about` başarıyla çalıştırıldı ve sonucu gösterildi.
 - `/bot owners` — Botun sahiplerini listeler
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `bot owners` başarıyla çalıştırıldı ve sonucu gösterildi.
 - `/etkilesim` — Sosyal etkileşim eylemleri: tokat, sarılma, dans ve benzeri
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim bite [uye]` — Bir üyeyi şakayla ısırır
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim bite` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim blush [uye]` — Kızarır (isteğe bağlı olarak bir üye yüzünden)
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim blush` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim boop [uye]` — Bir üyenin burnuna şakayla dokunur
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim boop` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim cry [uye]` — Ağlar (isteğe bağlı olarak bir üye yüzünden)
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim cry` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim cuddle [uye]` — Bir üyeyle kucaklaşır
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim cuddle` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim dance [uye]` — Dans eder (isteğe bağlı olarak bir üyeyle)
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim dance` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim highfive [uye]` — Bir üyeyle çak bir beşlik yapar
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim highfive` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim hug [uye]` — Bir üyeye sarılır
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim hug` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim kiss [uye]` — Bir üyeyi öper
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim kiss` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim laugh [uye]` — Kahkaha atar (isteğe bağlı olarak bir üyeye)
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim laugh` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim lick [uye]` — Bir üyeyi şakayla yalar
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim lick` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim pat [uye]` — Bir üyenin kafasını okşar
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim pat` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim poke [uye]` — Bir üyeyi şakayla dürtükler
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim poke` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim punch [uye]` — Bir üyeye şakayla yumruk atar
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim punch` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim slap [uye] [sebep]` — Bir üyeye şakayla tokat atar
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim slap` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim tickle [uye]` — Bir üyeyi şakayla gıdıklar
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim tickle` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim wave [uye]` — Bir üyeye el sallar
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim wave` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/etkilesim yeet [uye]` — Bir üyeyi şakayla uzaya fırlatır
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `etkilesim yeet` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **Örnek sonuç (statik fixture):** **✅ Sonuç**
+  - **Örnek sonuç (statik fixture):** - `etkilesim` çalıştırıldı; sonuç gösterildi.
+- `/etkilesim bite [uye]` (boş → panel/kullanım açılır) — Bir üyeyi şakayla ısırır
+  - `uye`: Isırılacak üye
+- `/etkilesim blush [uye]` (boş → panel/kullanım açılır) — Kızarır (isteğe bağlı olarak bir üye yüzünden)
+  - `uye`: Yüzünden kızarılan üye (isteğe bağlı)
+- `/etkilesim boop [uye]` (boş → panel/kullanım açılır) — Bir üyenin burnuna şakayla dokunur
+  - `uye`: Burnu dürtüklenecek üye
+- `/etkilesim cry [uye]` (boş → panel/kullanım açılır) — Ağlar (isteğe bağlı olarak bir üye yüzünden)
+  - `uye`: Yüzünden ağlanacak üye (isteğe bağlı)
+- `/etkilesim cuddle [uye]` (boş → panel/kullanım açılır) — Bir üyeyle kucaklaşır
+  - `uye`: Kucaklaşılacak üye
+- `/etkilesim dance [uye]` (boş → panel/kullanım açılır) — Dans eder (isteğe bağlı olarak bir üyeyle)
+  - `uye`: Birlikte dans edilecek üye (isteğe bağlı)
+- `/etkilesim highfive [uye]` (boş → panel/kullanım açılır) — Bir üyeyle çak bir beşlik yapar
+  - `uye`: Çak bir beşlik yapılacak üye
+- `/etkilesim hug [uye]` (boş → panel/kullanım açılır) — Bir üyeye sarılır
+  - `uye`: Sarılınacak üye
+- `/etkilesim kiss [uye]` (boş → panel/kullanım açılır) — Bir üyeyi öper
+  - `uye`: Öpülecek üye
+- `/etkilesim laugh [uye]` (boş → panel/kullanım açılır) — Kahkaha atar (isteğe bağlı olarak bir üyeye)
+  - `uye`: Kendisine gülünecek üye (isteğe bağlı)
+- `/etkilesim lick [uye]` (boş → panel/kullanım açılır) — Bir üyeyi şakayla yalar
+  - `uye`: Yalanacak üye
+- `/etkilesim pat [uye]` (boş → panel/kullanım açılır) — Bir üyenin kafasını okşar
+  - `uye`: Kafası okşanacak üye
+- `/etkilesim poke [uye]` (boş → panel/kullanım açılır) — Bir üyeyi şakayla dürtükler
+  - `uye`: Dürtüklenecek üye
+- `/etkilesim punch [uye]` (boş → panel/kullanım açılır) — Bir üyeye şakayla yumruk atar
+  - `uye`: Yumruk atılacak üye
+- `/etkilesim slap [uye] [sebep]` (boş → panel/kullanım açılır) — Bir üyeye şakayla tokat atar
+  - `uye`: Tokat atılacak üye
+  - `sebep`: İsteğe bağlı sebep
+- `/etkilesim tickle [uye]` (boş → panel/kullanım açılır) — Bir üyeyi şakayla gıdıklar
+  - `uye`: Gıdıklanacak üye
+- `/etkilesim wave [uye]` (boş → panel/kullanım açılır) — Bir üyeye el sallar
+  - `uye`: El sallanacak üye
+- `/etkilesim yeet [uye]` (boş → panel/kullanım açılır) — Bir üyeyi şakayla uzaya fırlatır
+  - `uye`: Fırlatılacak üye
 - `/oda-kurulum` — Özel ses odası sistemini kurar.
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `oda-kurulum` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **Örnek sonuç (statik fixture):** **✅ Sonuç**
+  - **Örnek sonuç (statik fixture):** - `oda-kurulum` çalıştırıldı; sonuç gösterildi.
 - `/olcu` — Şaka ölçüm komutları: gay, otizm, IQ ve aşk oranı ölçer
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `olcu` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/olcu howaustic [uye]` — Bir kişinin otizm oranını şakayla ölçer
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `olcu howaustic` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/olcu howgay [uye]` — Bir kişinin eşcinsellik oranını şakayla ölçer
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `olcu howgay` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/olcu iq [uye]` — Bir kişinin IQ değerini günlük olarak şakayla ölçer
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `olcu iq` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/olcu love <uye> [uye2]` — İki kişi arasındaki aşk oranını ölçer
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `olcu love` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **Örnek sonuç (statik fixture):** **✅ Sonuç**
+  - **Örnek sonuç (statik fixture):** - `olcu` çalıştırıldı; sonuç gösterildi.
+- `/olcu howaustic [uye]` (boş → panel/kullanım açılır) — Bir kişinin otizm oranını şakayla ölçer
+  - `uye`: Ölçülecek üye (boş bırakılırsa sen)
+- `/olcu howgay [uye]` (boş → panel/kullanım açılır) — Bir kişinin eşcinsellik oranını şakayla ölçer
+  - `uye`: Ölçülecek üye (boş bırakılırsa sen)
+- `/olcu iq [uye]` (boş → panel/kullanım açılır) — Bir kişinin IQ değerini günlük olarak şakayla ölçer
+  - `uye`: Ölçülecek üye (boş bırakılırsa sen)
+- `/olcu love <uye> [uye2]` (boş → panel/kullanım açılır) — İki kişi arasındaki aşk oranını ölçer
+  - `uye`: Aşkı ölçülecek ilk kişi
+  - `uye2`: İkinci kişi (boş bırakılırsa sen olursun)
 - `/profil` — Profil görselleri: avatar ve banner resmi
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `profil` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/profil avatar [uye]` — Bir kullanıcının avatarını gösterir
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `profil avatar` başarıyla çalıştırıldı ve sonucu gösterildi.
-- `/profil banner [uye]` — Bir kullanıcının profil banner görselini gösterir
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `profil banner` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **Örnek sonuç (statik fixture):** **✅ Sonuç**
+  - **Örnek sonuç (statik fixture):** - `profil` çalıştırıldı; sonuç gösterildi.
+- `/profil avatar [uye]` (boş → panel/kullanım açılır) — Bir kullanıcının avatarını gösterir
+  - `uye`: Avatarı görüntülenecek üye (boş bırakılırsa sen)
+- `/profil banner [uye]` (boş → panel/kullanım açılır) — Bir kullanıcının profil banner görselini gösterir
+  - `uye`: Banner'ı görüntülenecek üye (boş bırakılırsa sen)
 - `/rastgele` — Rastgele içerik komutları: şaka, ilginç bilgi ve alay yazısı
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `rastgele` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - **Örnek sonuç (statik fixture):** **✅ Sonuç**
+  - **Örnek sonuç (statik fixture):** - `rastgele` çalıştırıldı; sonuç gösterildi.
 - `/rastgele fact` — Rastgele ilginç bir bilgi gönderir
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `rastgele fact` başarıyla çalıştırıldı ve sonucu gösterildi.
 - `/rastgele joke` — Rastgele bir şaka getirir
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `rastgele joke` başarıyla çalıştırıldı ve sonucu gösterildi.
 - `/rastgele mock <mesaj>` — Yazdığın metni alaycı büyük-küçük harfe çevirir
-  - **Örnek sonuç (statik fixture):** **✅ Tamamlandı**
-  - **Örnek sonuç (statik fixture):** - `rastgele mock` başarıyla çalıştırıldı ve sonucu gösterildi.
+  - `mesaj`: Alay edilecek metin
 
 
 ## 4. Panel girişleri
@@ -5045,9 +4707,17 @@ Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. Yıkıcı i
 - İşlem yapılacak üyeyi seçin...
 **timeout**
 - İşlem yapılacak üyeyi seçin...
+**untimeout**
+- İşlem yapılacak üyeyi seçin...
+**warn**
+- İşlem yapılacak üyeyi seçin...
 **Kick - alex**
 - Sebep — Neden bu işlemi yapıyorsunuz? (İsteğe bağlı)
 **Ban - alex**
+- Sebep — Neden bu işlemi yapıyorsunuz? (İsteğe bağlı)
+**Softban - alex**
+- Sebep — Neden bu işlemi yapıyorsunuz? (İsteğe bağlı)
+**Warn - alex**
 - Sebep — Neden bu işlemi yapıyorsunuz? (İsteğe bağlı)
 **Susturma (Mute)**
 - Süre (w-d-h-m) — Örn: 1d 2h 30m
@@ -5059,6 +4729,67 @@ Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. Yıkıcı i
 - Silinecek Mesaj Sayısı — 1-500 arası bir sayı
 **Kanal Yavaş Modu**
 - Bekleme Süresi (Saniye veya "off") — Örn: 5, 10, 60 veya off
+**kick**
+**⚠️ İşlem Onayı**
+**<@1003> sunucudan atılacak (Sebep: örnek sebep)**
+
+Onaylarsanız işlem sonrası **Geri Al** seçeneği sunulacak.
+- ✅ Onayla
+- ❌ Vazgeç
+**ban**
+**⚠️ İşlem Onayı**
+**<@1003> sunucudan banlanacak (Sebep: örnek sebep)**
+
+⚠️ Bu işlem **geri alınamaz**. Emin değilseniz Vazgeç'e basın.
+- ✅ Onayla
+- ❌ Vazgeç
+**softban**
+**⚠️ İşlem Onayı**
+**<@1003> kullanıcısına softban uygulanacak (Sebep: örnek sebep)**
+
+Onaylarsanız işlem sonrası **Geri Al** seçeneği sunulacak.
+- ✅ Onayla
+- ❌ Vazgeç
+**warn**
+**⚠️ İşlem Onayı**
+**<@1003> için `warn` işlemi (Sebep: örnek sebep)**
+
+Onaylarsanız işlem sonrası **Geri Al** seçeneği sunulacak.
+- ✅ Onayla
+- ❌ Vazgeç
+**timeout**
+**⚠️ İşlem Onayı**
+**<@1003> 10 dakika susturulacak (Sebep: örnek sebep)**
+
+Onaylarsanız işlem sonrası **Geri Al** seçeneği sunulacak.
+- ✅ Onayla
+- ❌ Vazgeç
+**untimeout**
+**⚠️ İşlem Onayı**
+**<@1003> kullanıcısının susturması kaldırılacak**
+
+Onaylarsanız işlem sonrası **Geri Al** seçeneği sunulacak.
+- ✅ Onayla
+- ❌ Vazgeç
+**purge**
+**⚠️ İşlem Onayı**
+**<#2001> kanalından 25 mesaj toplu silinecek**
+
+⚠️ Bu işlem **geri alınamaz**. Emin değilseniz Vazgeç'e basın.
+- ✅ Onayla
+- ❌ Vazgeç
+**unban**
+**⚠️ İşlem Onayı**
+**<@1003> kullanıcısının banı kaldırılacak (Sebep: örnek sebep)**
+
+Onaylarsanız işlem sonrası **Geri Al** seçeneği sunulacak.
+- ✅ Onayla
+- ❌ Vazgeç
+**nuke**
+**⚠️ İşlem Onayı**
+**<#2001> kanalı sıfırlanacak (nuke)**
+
+⚠️ Bu işlem **geri alınamaz**. Emin değilseniz Vazgeç'e basın.
 - ✅ Onayla
 - ❌ Vazgeç
 
@@ -5106,11 +4837,14 @@ Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
   - ⚠️ Uyarı Log — Uyarı ekleme/kaldırma logları
   - 🎫 Ticket Log — Destek talebi açma/kapatma logları
   - 📋 Başvuru Log — Form onaylama/reddetme logları
-  - 💌 Davet Log — Davet oluşturma/kullanma logları
-  - 🎭 Rol Log — Kullanıcı rol alma/verme logları
+  - 💌 Davet Log — Davet oluşturma/kullanma logları. Üyelerin davetle katılımı buraya yazılır
+  - 🎭 Rol Log — Kullanıcı rol alma/verme logları. Ayrılan üyenin rol dökümü buraya yazılır
 - ✨ Hızlı Kurulum
 - 🗑️ Fabrika Ayarları
 - 🔙 Ana Menüye Dön
+**Kayıt sonrası örnek**
+**📝 Log Sistemi**
+✅ Hızlı kurulum tamamlandı! Tüm emojili log kanalları başarıyla oluşturuldu ve tüm log şalterleri açıldı.
 **🎫 Ticket Sistemi**
 **🎫 Ticket Sistemi Kurulumu**
 Destek talepleri sistemini kurabilirsiniz.
@@ -5122,6 +4856,13 @@ Destek talepleri sistemini kurabilirsiniz.
 - ✨ Hızlı Kurulum
 - 🗑️
 - 📩 Destek Paneli Gönder
+**Kayıt sonrası örnek**
+**🎫 Ticket Sistemi**
+✅ Özel kurulum tamamlandı!
+
+**Kategori:** <#2002>
+**Log Kanalı:** <#2003>
+**Yetkili Rolü:** <@&4002>
 **🎙️ Özel Ses Odaları**
 **🎙️ Özel Ses Odaları Kurulumu**
 Kullanıcıların kendi ses odalarını oluşturabileceği sistemi kurabilirsiniz.
@@ -5133,6 +4874,12 @@ Kullanıcıların kendi ses odalarını oluşturabileceği sistemi kurabilirsini
 - 💾 Kaydet [disabled]
 - ✨ Hızlı Kurulum
 - 🗑️
+**Kayıt sonrası örnek**
+**🎙️ Özel Ses Odaları**
+✅ Özel kurulum tamamlandı!
+
+**Hub Kanalı:** <#2001>
+**Kategori:** <#2002>
 **📈 Seviye Sistemi**
 **📈 Seviye Sistemi Kurulumu**
 XP ve seviye atlama duyuru sistemini kurabilirsiniz.
@@ -5146,6 +4893,13 @@ XP ve seviye atlama duyuru sistemini kurabilirsiniz.
 - 🎁 Ödül Ekle
 - ⚡ Çarpan Ekle
 - 📊 Ayarları Görüntüle
+**Kayıt sonrası örnek**
+**📈 Seviye (Leveling) Sistemi**
+✅ Özel kurulum tamamlandı!
+
+**Bildirim Kanalı:** <#2001>
+**Engellenen Kanal Sayısı:** 0
+*(Rol ödüllerini yönetmek için Web Panelini ziyaret edebilirsiniz)*
 **📋 Başvuru Sistemi**
 **📋 Başvuru Sistemi Kurulumu**
 Yetkili alım ve destek başvuru formlarını kurabilirsiniz.
@@ -5155,6 +4909,11 @@ Yetkili alım ve destek başvuru formlarını kurabilirsiniz.
 - ✨ Hızlı Kurulum
 - 🛠️ Özel Form Oluştur
 - 🗑️ Fabrika Ayarlarına Dön
+**Kayıt sonrası örnek**
+**📋 Başvuru (Form) Sistemi**
+✅ Hızlı kurulum tamamlandı!
+
+Başvuruların düşeceği log kanalı: <#2001>. Yetkili başvuru formu aktif edildi.
 **💡 Öneri Sistemi**
 **💡 Öneri Sistemi Kurulumu**
 Üyelerin fikirlerini belirteceği öneri kanalını kurabilirsiniz.
@@ -5163,6 +4922,10 @@ Yetkili alım ve destek başvuru formlarını kurabilirsiniz.
 - 💾 Kaydet [disabled]
 - ✨ Hızlı Kurulum
 - 🗑️
+**Kayıt sonrası örnek**
+**💡 Öneri Sistemi**
+✅ Özel kurulum tamamlandı!
+Öneriler <#2001> kanalına gönderilecek.
 **🛡️ Otomoderasyon**
 **🛡️ Otomoderasyon Sistemi Kurulumu**
 Spam, küfür ve reklam korumalarını yapılandırabilirsiniz.
@@ -5183,6 +4946,11 @@ Sunucu forumunu (Soru-Cevap vb.) tek tuşla kurabilirsiniz.
 - ⚙️ Detaylı Ayarlar (Forum)...
   - 🌐 Web Dashboard Ayarları — Gelişmiş ayarlar web panelindedir
 - ✨ Hızlı Kurulum
+**Kayıt sonrası örnek**
+**💬 Forum Sistemleri**
+✅ Hızlı kurulum tamamlandı!
+
+Forum kanalı oluşturuldu: <#2001>. Üyeleriniz artık burada konular (post) açabilir.
 **🎉 Çekiliş Sistemi**
 **🎉 Çekiliş Sistemi Kurulumu**
 Çekiliş kanalı ve altyapısını kurabilirsiniz.
@@ -5190,6 +4958,11 @@ Sunucu forumunu (Soru-Cevap vb.) tek tuşla kurabilirsiniz.
 - ⚙️ Detaylı Ayarlar (Çekiliş)...
   - 🌐 Web Dashboard Ayarları — Gelişmiş ayarlar web panelindedir
 - ✨ Hızlı Kurulum
+**Kayıt sonrası örnek**
+**🎉 Çekiliş Sistemi**
+✅ Hızlı kurulum tamamlandı!
+
+Çekilişler için <#2001> kanalı oluşturuldu. Çekiliş başlatmak için `f.giveaway` komutlarını kullanabilirsiniz.
 **🌐 Dil**
 **🌐 Dil**
 Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.
@@ -5216,6 +4989,11 @@ Metin: **Varsayılan** sabit karşılama metni
 - 🤖 Otomatik Kanal
 - 💾 Kaydet [disabled]
 - 🗑️
+**Karşılama Metni**
+- Özel karşılama metni — Boş bırakırsan varsayılan metin kullanılır. member, guild ve mention yer tutucularını kullanabilirsin.
+**Kayıt sonrası örnek**
+**Karşılama Kaydedildi**
+✅ Karşılama ayarı kaydedildi.
 
 ### Ekonomi paneli girişi
 **ℹ️ Ekonomi Paneli**
@@ -5226,6 +5004,22 @@ Eşya almak için **Satın Al**, satmak için **Eşya Sat** butonuna basın; eş
 - 🪙 Eşya Sat
 - 💰 Bakiye
 - 🎒 Envanter
+
+### Çekiliş paneli girişi
+**🎉 Çekiliş Başlat**
+Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın. Komut veya süre biçimi yazmanız gerekmez.
+- Kanal: <#2002>
+*Kumiho • Çekiliş Sistemi*
+**Kontroller:**
+- 🎉 Çekiliş Başlat
+
+#### Çekiliş paneli iç akışları (başlatma formu, onay)
+- 🎉 Çekiliş Başlat
+**🎉 Çekiliş Başlat**
+- Süre — Örn: 10m, 2h, 30s, 1d (birimsiz sayı dakika demektir)
+- Ödül — Örn: Nitro, 1000 puan...
+- ✅ Onayla ve Başlat
+- ❌ Vazgeç
 
 ### Destek bileti bilgi paneli
 **🎫 Ticket Sistemi Kurulumu**
