@@ -2881,3 +2881,5 @@ VERIFY PASS
 
 - UX-P4-R5 (t_ab9b62f0): English Admin persona tur 5 (SON OLCUM) raporu docs/night-shift/ux-sim/persona-p4-report-r5.md (yalniz rapor). R4 retry: P4-2 Partial (setup adimlari artik tumuyle EN, hub `Create Room`; global bitis + status flip hala yok, f.room-setup sayfasinda `Oda Olustur` kaldi), P4-7R Completed (reward parametreleri EN locale_str + hiyerarsi reddi ❌ Role Above the Bot yuzeyde). Yeni varyasyonlar P4-3V (hata->f.help zinciri) + P4-4V (4 hata sinifi supurmesi) Completed. Retry kumesi R4 2/4 -> R5 3/4. Kod degisikligi yok.
 
+- (05:5x) UX-P5-R5 t_9e4ef7e7 SON OLCUM: git merge main (STATE iki taraf korunarak). R4teki tek Kismi is (V2 reward_remove) yeniden kosuldu -> Tamamlandi (kapanis fixturei geldi); R4 surtunmelerinden form sil/form_create/form mesaj kapandi, hiyerarsi hata dali geldi (sayfada on uyari yok), room-setup detay kapanisi acik kaldi. Yeni varyasyonlar: suggest approve Kismi (kapanis yok), leaderboard voice Tamamlandi. Ana gorevler R5 14/14=%100 (R1 %43 -> R2 %43 -> R3 %93 -> R4 %100 -> R5 %100). Rapor: docs/night-shift/ux-sim/persona-p5-report-r5.md. Kod degisikligi yok, push yok.
+
