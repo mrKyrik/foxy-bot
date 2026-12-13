@@ -111,8 +111,22 @@ state = act_message(s, "f.ping", reply_to="m3")  # message with reply meta
   is real product behavior; if the product adds `when_mentioned`, the act
   starts working automatically.
 - **`edit`**: a message edit. In the product an edit does not rerun the
-  command (no-op); in STATE the target user message is updated
-  and gets `edited: true`; no bot reply is **written** (pinned behavior).
+  command (no-op, pinned); in STATE the target user message is updated
+  and gets `edited: true`. The real `on_message_edit` listeners DO fire
+  (before/after copies through the gateway dispatch path), so a
+  configured edit-log listener lands its log row in STATE and its DB
+  row in the session database — but the edited command never
+  re-dispatches. Opening a session likewise fires `on_member_join`:
+  the welcome DM is the first bot message of every session.
+- **`voice_join` / `voice_leave`**: `{"type": "voice_join", "channel_id": "..."}`.
+  Fires the real `on_voice_state_update` (voice-room and voice-XP
+  listeners run); `member.voice` mirrors the move. An unknown
+  `channel_id` is refused in the transcript without crashing.
+- **`reaction`**: `{"type": "reaction", "message_id": "mN", "emoji": "..."}`.
+  The reaction is recorded on the target STATE message's `reactions`
+  list (`{"emoji", "user", "user_id"}`) and both `raw_reaction_add` /
+  `reaction_add` are dispatched with the session member as reactor.
+  Unknown message ids are refused in the transcript.
 - **`reply_to`** (message act): the user message carries the `reply_to` field
   and dispatch runs with the reply meta.
 
@@ -127,6 +141,36 @@ the control binds to the view in the message it was opened from; a stopped
 (stopped) or disabled control cannot be called.
 Ephemeral replies land in STATE as separate messages marked `ephemeral: true`;
 they do not overwrite the main panel message.
+
+## Session isolation (H6 decision: per-session FakeDB)
+
+**Decision: every session owns its own `FakeDB`; a second concurrent
+session is accepted, never refused.** Creating a session used to reset
+the one shared FakeDB, so a persona created mid-run wiped every other
+live persona's economy/locale/permission rows (RC-3 in
+EVALUATION-EMU-R6). The engine now swaps the active session's DB onto
+the shared bot (`bot.db`) at act time — product code reads
+`self.bot.db` dynamically, so no product change is needed — and, when
+the active session changes, resets cooldown buckets and clears the
+i18n locale caches (the other shared mutable surfaces). Acts are
+serialized by the bot handle lock, so the swap is never observed
+mid-act.
+
+Why not refuse/warn on a second session?
+- There is no close-session intent in the protocol; refusing would
+  force clients to guess when a session is "done" and would break
+  every in-process caller that legitimately holds several sessions
+  (the test suite creates many).
+- A warning alone would not stop the contamination — the DB reset is
+  what corrupts neighbours, and that reset is gone.
+- Per-session DBs keep the single-session behaviour identical (a new
+  session still starts from a fresh, seeded database) while making
+  parallel persona runs on one server isolated by construction.
+
+Known residual sharing (accepted, documented): the bot/cog registry
+itself is a singleton, so cog-instance caches keyed by guild id (e.g.
+the invite cache) are shared across sessions — harmless because every
+session's fake guild carries the same ids by design.
 
 ## STATE shape
 
