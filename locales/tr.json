@@ -1988,6 +1988,8 @@
   "leveling": {
     "card": {
       "hours": "{hours} Saat",
+      "progress_percent": "%{percent}",
+      "voice_messages_line": "🎧 {voice} • 💬 {messages}",
       "lb_title_voice": "{guild} - Ses Sıralaması",
       "lb_title_xp": "{guild} - XP Sıralaması",
       "level_reached": "{name}\nSeviye {level} ulaştı!",
@@ -2116,7 +2118,14 @@
       "field_xp": "XP İlerlemesi",
       "param_member": "Seviye kartı gösterilecek üye (boşsa siz)",
       "usage_line": "{prefix}rank [@member]",
-      "xp_value": "`{xp} / {needed} XP — {remaining} kaldı`"
+      "xp_value": "`{xp} / {needed} XP — {remaining} kaldı`",
+      "field_messages": "Mesajlar",
+      "field_top5": "İlk 5",
+      "field_voice": "Ses Süresi",
+      "top5_empty": "Bu sunucuda henüz sıralamaya girmiş üye yok.",
+      "top5_line": "`#{rank}` {name} — Sv {level} ({xp} XP)",
+      "voice_value": "`{hours}sa {minutes}dk`",
+      "voice_value_days": "`{days}g {hours}sa {minutes}dk`"
     },
     "rank_bg": {
       "choose_button": "Arkaplan Seç",

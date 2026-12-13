@@ -1988,6 +1988,8 @@
   "leveling": {
     "card": {
       "hours": "{hours}h",
+      "progress_percent": "{percent}%",
+      "voice_messages_line": "🎧 {voice} • 💬 {messages}",
       "lb_title_voice": "{guild} - Voice Leaderboard",
       "lb_title_xp": "{guild} - XP Leaderboard",
       "level_reached": "{name}\nreached level {level}!",
@@ -2116,7 +2118,14 @@
       "field_xp": "XP Progress",
       "param_member": "Member whose level card to show (empty = you)",
       "usage_line": "{prefix}rank [@member]",
-      "xp_value": "`{xp} / {needed} XP — {remaining} left`"
+      "xp_value": "`{xp} / {needed} XP — {remaining} left`",
+      "field_messages": "Messages",
+      "field_top5": "Top 5",
+      "field_voice": "Voice Time",
+      "top5_empty": "No ranked members in this server yet.",
+      "top5_line": "`#{rank}` {name} — Lv {level} ({xp} XP)",
+      "voice_value": "`{hours}h {minutes}m`",
+      "voice_value_days": "`{days}d {hours}h {minutes}m`"
     },
     "rank_bg": {
       "choose_button": "Choose Background",
