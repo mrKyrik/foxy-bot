@@ -4159,3 +4159,4 @@ all HE-2 pins intact); full pytest -q -> 1768 passed, 7 skipped,
 0 failed; compileall clean. HE-2 diff vs main is now confined to
 emu engine/fakes/client/README, ux-sim fixtures.py, emu tests and
 this log.
+- [EMU-R2-P1 step 1] (msg ['f.tur']) Why: G1: only command besides help I know is f.tur, start the tour -> alex: f.tur | Kumiho:  |   EMBED title="🧭 Kumiho'ya Hoş Geldin — Hızlı Tur" |   EMBED desc='Korkmana gerek yok: aşağıdaki butonlardan bir kategori seç, komutların ne işe yaradığını gör, sonra **Örnekle Dene** ile güvenli bir örneğe bak.  🔒 Bu paneldeki tüm yanıtlar **yalnızca sana** görünür (ephemeral). Yanlış butona bassan bile bir şey bozulmaz; istediğin an **↩️ Kategoriler** ile geri dö' |   FOOTER 'Yanıtlar yalnızca sana görünür • Kumiho Turu' |   BTN id='tur:category:genel' label='Genel' disabled=False |   BTN id='tur:category:eglence' label='Eğlence' disabled=False |   BTN id='tur:catego
