@@ -2582,3 +2582,4 @@ VERIFY PASS
 ## 2026-12-13 UX-FIX4 adım3: tam doğrulama (t_c6d9b9f8)
 - Tam paket: pytest -q -> 1484 passed, 7 skipped, 0 failed (583 subtests passed). compileall OK. Push/deploy yok.
 - Kapsam hatırlatma: yalnız Commands/administration/moderation.py + locales/*.json (+ test_modpanel_ux.py regresyon pinleri + bu kayıtlar). Yeni slash komutu yok (slot değişmedi), DB şema yok, çift warn kayıt yolu yok (panel cog.warn'a devreder).
+- Not: tam pytest koşusu SURFACE-{tr,en,de}.md snapshot'larını yeniledi (test_ux_surface_snapshot) -- diff yalnız panel bölümünde: Warn butonu + yerelleştirilmiş etiketler (TR: Uyar/At/Yasakla..., DE: Verwarnen...). Snapshot'lar bu commit'e dahil.
