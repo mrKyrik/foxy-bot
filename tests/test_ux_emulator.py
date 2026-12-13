@@ -761,3 +761,64 @@ def test_p2_open_ticket_btn_opens_reason_modal(emu):
     _act(s, {"type": "button", "button_id": "open_ticket_btn"})
     assert "modal:ticketreason" in s.state()["modals"]
     assert "act hatasi" not in emu.transcript(s)
+
+
+# ---------------------------------------------------------------------------
+# FIX-R2-B3 pins (R2-05): FakeGuild mutation surface. setup.py
+# quick-setup chains call guild.create_category/create_text_channel/
+# create_voice_channel and category.set_permissions(guild.default_role).
+# ---------------------------------------------------------------------------
+def test_fakeguild_create_surface_unit():
+    import asyncio
+
+    import fixtures as fx
+
+    async def scenario():
+        server = fx.make_example_server()
+        guild = server.guild
+        before = len(guild.channels)
+        category = await guild.create_category("Kumiho Loglar",
+                                               reason="Log quick setup")
+        await category.set_permissions(guild.default_role,
+                                       view_channel=False)
+        text = await guild.create_text_channel(
+            name="ticket-log", category=category, topic="log")
+        voice = await guild.create_voice_channel(
+            name="hub", category=category)
+        via_category = await category.create_text_channel(name="alt")
+        assert guild.get_channel(category.id) is category
+        assert guild.get_channel(text.id) is text
+        assert text.category is category and voice.category is category
+        assert via_category.category is category
+        assert len(guild.channels) == before + 4
+        assert guild.default_role.name == "@everyone"
+        assert category.overwrites and \
+            category.overwrites[0][0] is guild.default_role
+
+    asyncio.run(scenario())
+
+
+def test_p2_log_and_ticket_quick_setup_complete_visibly(emu):
+    # R2-05 pin: both buttons used to die with AttributeError
+    # ('FakeGuild' object has no attribute 'create_category').
+    s = emu.create_session("p2", "tr")
+    _act(s, {"type": "message", "content": "f.log"})
+    _act(s, {"type": "button", "button_id": "logsetup:quick_setup"})
+    names = [c["name"] for c in s.state()["guild"]["channels"]]
+    # Log quick-setup creates its category + log channels and (product
+    # side, setup.py) builds the done embed without sending it; the
+    # created channels in guild state are the visible completion.
+    assert "Kumiho Loglar" in names
+    assert "📝-mesaj-log" in names
+    assert "AttributeError" not in emu.transcript(s)
+    assert "act hatasi" not in emu.transcript(s)
+
+    s2 = emu.create_session("p2", "tr")
+    _act(s2, {"type": "message", "content": "f.ticket"})
+    _act(s2, {"type": "button", "button_id": "ticketsetup:quick_setup"})
+    embed = _last_bot_embed(s2)
+    assert "Hızlı kurulum tamamlandı" in embed["description"]
+    names2 = [c["name"] for c in s2.state()["guild"]["channels"]]
+    assert "🎫 Ticket Sistemi" in names2
+    assert "📁・ticket-log" in names2
+    assert "act hatasi" not in emu.transcript(s2)

@@ -418,16 +418,49 @@ class FakeMember:
 
 
 class FakeChannel:
-    def __init__(self, channel_id, name, guild=None):
+    def __init__(self, channel_id, name, guild=None, topic="",
+                 category=None, channel_type=None):
         self.id = channel_id
         self.name = name
         self.mention = f"<#{channel_id}>"
         self.guild = guild
+        self.topic = topic or ""
+        self.category = category
         self.sent = []  # (args, kwargs) kaydi
+        self.overwrites = []  # (target, kwargs) set_permissions kaydi
+        if channel_type is None:
+            try:
+                import discord
+
+                channel_type = discord.ChannelType.text
+            except Exception:  # pragma: no cover - discord.py yoksa
+                channel_type = "text"
+        self.type = channel_type
 
     async def send(self, *args, **kwargs):
         self.sent.append((args, kwargs))
         return SimpleNamespace(id=7700 + self.id)
+
+    async def set_permissions(self, target, **kwargs):
+        # FIX-R2-B3: setup quick-setup closes the category to @everyone
+        # (guild.default_role) then grants admin visibility; record the
+        # overwrites instead of raising AttributeError.
+        self.overwrites.append((target, kwargs))
+        return None
+
+    async def create_text_channel(self, name=None, **kwargs):
+        # Real CategoryChannel.create_text_channel shape (setup chains
+        # may call it on the category instead of the guild).
+        if self.guild is None:
+            raise AttributeError("FakeChannel without guild cannot create")
+        kwargs.setdefault("category", self)
+        return await self.guild.create_text_channel(name=name, **kwargs)
+
+    async def create_voice_channel(self, name=None, **kwargs):
+        if self.guild is None:
+            raise AttributeError("FakeChannel without guild cannot create")
+        kwargs.setdefault("category", self)
+        return await self.guild.create_voice_channel(name=name, **kwargs)
 
     def permissions_for(self, member):
         import discord
@@ -445,6 +478,12 @@ class FakeGuild:
         self.members = list(members)
         self.me = next((m for m in members if m.bot), None)
         self._by_id = {item.id: item for item in (*roles, *channels, *members)}
+        # FIX-R2-B3: @everyone role (discord.py: id == guild id). Kept as
+        # an attribute only, not appended to ``roles``, so native role
+        # selects / state role lists stay exactly as before; setup code
+        # reads ``guild.default_role`` for the category overwrite.
+        self.default_role = FakeRole(guild_id, "@everyone")
+        self._next_channel_id = 9001
 
     def get_member(self, user_id):
         return next((m for m in self.members if m.id == user_id), None)
@@ -454,6 +493,38 @@ class FakeGuild:
 
     def get_channel(self, channel_id):
         return next((c for c in self.channels if c.id == channel_id), None)
+
+    # -- FIX-R2-B3: guild mutation surface (setup.py quick-setup chains)
+    def _new_channel(self, name, channel_type, category=None, topic=""):
+        try:
+            import discord
+
+            ctype = getattr(discord.ChannelType, channel_type)
+        except Exception:  # pragma: no cover - discord.py yoksa
+            ctype = channel_type
+        ch = FakeChannel(
+            self._next_channel_id, name, guild=self, topic=topic or "",
+            category=category, channel_type=ctype)
+        self._next_channel_id += 1
+        self.channels.append(ch)
+        self._by_id[ch.id] = ch
+        return ch
+
+    async def create_category(self, name=None, **kwargs):
+        return self._new_channel(
+            name or kwargs.get("name") or "category", "category")
+
+    async def create_text_channel(self, name=None, category=None,
+                                  topic=None, **kwargs):
+        return self._new_channel(
+            name or kwargs.get("name") or "text", "text",
+            category=category, topic=topic or kwargs.get("topic") or "")
+
+    async def create_voice_channel(self, name=None, category=None,
+                                   **kwargs):
+        return self._new_channel(
+            name or kwargs.get("name") or "voice", "voice",
+            category=category)
 
 
 def make_example_server():
