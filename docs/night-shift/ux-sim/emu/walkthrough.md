@@ -139,3 +139,16 @@ __str__; pins + README snowflake note last. No push.
   varsayılanı)", and reopening f.dil keeps the server-default
   attribution — the preference no longer resurrects. Tests: emu +
   i18n store/surfaces + language cog + snapshot + onboarding: 210 passed.
+
+- Pins step: tests/test_emu_r6_ha_pins.py (12 tests) — converter resolves
+  by name for Role/TextChannel/VoiceChannel/CategoryChannel (mention and
+  bare-id forms pinned as RoleNotFound/ChannelNotFound snowflake
+  boundary), FakeSentMessage reaction/edit/fetch surface, FakeMember str,
+  suggestions first-touch id, locale None + delete sync, and engine acts:
+  panel-yetki add by role name, log set by channel name, kategori-
+  izinleri sync by category name, giveaway start creates its record,
+  suggest card shows #1 (not #None), language reset sticks. The engine
+  capture layer (emu/fakes.py FakeMessage) gained the same reaction
+  surface because patched channel.send returns it in emu; capture sends
+  now mint unique ids from 99001. Emu README documents the 4-digit /
+  snowflake-regex boundary. All 12 passed.
