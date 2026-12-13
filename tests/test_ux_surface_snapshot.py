@@ -13,7 +13,11 @@ slash satirinda Choice/describe + opsiyonel notu. Harness v4
 giveawaypanel/room-setup el-fixture'lari, rank kalan-XP metni,
 warns/modlogs alias kanonik paylasimi, ModUndoView + AutoMod
 saved_body_base + latency-unmeasured render'lari, channel_store her
-render basinda temizligi.
+render basinda temizligi. Harness v5 (EVALUATION-R4 E4-19..E4-22):
+leveling rol-hiyerarsi hata dali (above_bot_*), modpanel confirm
+bayraklarinin urun gercegi (moderation.py:2269/2312/2344/2383/2443/
+2540), level reward_remove + form sil/mesaj kapanislari ve
+form_create/form_delete/form_send_message kisayol fixture'lari.
 
 TR hizli kontrol: SURFACE-en.md'de Turkce cumle/kelime iceren satirlar
 (BILINEN istisnalar haric) uyari olarak raporlanir — bu bir FAIL degildir;
@@ -23,6 +27,7 @@ liste walkthrough'a gercek yuzey bulgusu olarak tasinir.
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import subprocess
 import sys
@@ -229,6 +234,12 @@ PRIORITY_FIXTURES = (
     "wallet",
     "suggest channel",
     "level reward_add",
+    "level reward_remove",
+    "form sil",
+    "form mesaj",
+    "form_create",
+    "form_delete",
+    "form_send_message",
     "kayit liste",
     "kayit uyarilar",
     "timeout untimeout",
@@ -272,6 +283,36 @@ def test_result_example_exact_name_only():
         assert fx.result_example(loc, "warns") == fx.result_example(loc, "kayit uyarilar")
         assert fx.result_example(loc, "modlogs") == fx.result_example(loc, "kayit liste")
         assert fx.result_example(loc, "oda-kurulum") == fx.result_example(loc, "room-setup")
+    # Harness v5 (E4-20/E4-22): reward_remove kapanisi urun metniyle
+    # (leveling.reward.removed_*), form sil/mesaj kapanislari ve
+    # prefix kisayollarinin kanonik paylasimi (jenerik sablon yok).
+    rr_tr = "\n".join(fx.result_example("tr", "level reward_remove"))
+    assert "Rol Ödülü Kaldırıldı" in rr_tr and "silindi" in rr_tr, rr_tr
+    assert "Role Reward Removed" in "\n".join(fx.result_example("en", "level reward_remove"))
+    assert "Belohnungsrolle entfernt" in "\n".join(
+        fx.result_example("de", "level reward_remove")
+    )
+    # reward_remove, reward_add ornegini kopyalamaz
+    assert fx.result_example("tr", "level reward_remove") != fx.result_example(
+        "tr", "level reward_add"
+    )
+    sil_tr = "\n".join(fx.result_example("tr", "form sil"))
+    assert "Form Silindi" in sil_tr and "veritabanından kaldırıldı" in sil_tr, sil_tr
+    assert "Form Deleted" in "\n".join(fx.result_example("en", "form sil"))
+    assert "Formular gelöscht" in "\n".join(fx.result_example("de", "form sil"))
+    mesaj_tr = "\n".join(fx.result_example("tr", "form mesaj"))
+    assert "Form Mesajı Gönderildi" in mesaj_tr and "kanalına gönderildi" in mesaj_tr
+    for loc in LOCALES:
+        assert fx.result_example(loc, "form_create") == fx.result_example(loc, "form olustur")
+        assert fx.result_example(loc, "form_delete") == fx.result_example(loc, "form sil")
+        assert fx.result_example(loc, "form_send_message") == fx.result_example(
+            loc, "form mesaj"
+        )
+        for qname in ("form_create", "form_delete", "form_send_message", "form sil"):
+            blob = "\n".join(fx.result_example(loc, qname))
+            assert "çalıştırıldı; sonuç gösterildi" not in blob, (loc, qname)
+            assert "ran; the result was shown" not in blob, (loc, qname)
+            assert "wurde ausgeführt; das Ergebnis wurde gezeigt" not in blob, (loc, qname)
 
 
 def test_result_templates_denylist_and_neutral():
@@ -485,6 +526,92 @@ def test_harness_v4_panels_aliases_latency(generated):
     en_giveaway = en_giveaway[: en_giveaway.find("\n#### ")]
     assert "Start Giveaway" in en_giveaway, en_giveaway[:400]
     assert "Destek bileti" not in en_giveaway
+
+
+def test_harness_v5_hierarchy_confirm_and_form_fixtures(generated):
+    """Harness v5 (E4-19..E4-22): rol hiyerarsisi hata dali errors
+    bolumunde; modpanel confirm bayraklari urun gercegiyle ayni
+    (ban REVERSIBLE/undo, kick/softban/warn IRREVERSIBLE, timeout
+    reversible, untimeout/unban jenerik, purge/nuke irreversible);
+    form sil + kisayollar + reward_remove + giveaway end bolumlerinde
+    dogru kapanis ornekleri, jenerik cog sablonu yok."""
+    snap = _load_snapshot_module()
+    generic_needles = {
+        "tr": "çalıştırıldı; sonuç gösterildi",
+        "en": "ran; the result was shown",
+        "de": "wurde ausgeführt; das Ergebnis wurde gezeigt",
+    }
+    hier_needles = {
+        "tr": ("Rol Botun Üstünde", "ödül kaydedilmedi"),
+        "en": ("Role Above the Bot", "reward was not saved"),
+        "de": ("Rolle über dem Bot", "wurde die Belohnung nicht gespeichert"),
+    }
+    expected_confirm = {
+        "kick": "IRREV",
+        "ban": "REV",
+        "softban": "IRREV",
+        "warn": "IRREV",
+        "timeout": "REV",
+        "untimeout": "GEN",
+        "purge": "IRREV",
+        "unban": "GEN",
+        "nuke": "IRREV",
+    }
+    section_needles = {
+        # qname -> locale -> kapanis isareti
+        "form sil": {"tr": "Form Silindi", "en": "Form Deleted", "de": "Formular gelöscht"},
+        "form_delete": {"tr": "Form Silindi", "en": "Form Deleted", "de": "Formular gelöscht"},
+        "form_create": {"tr": "Form Oluşturuldu", "en": "Form Created", "de": "Formular erstellt"},
+        "form_send_message": {
+            "tr": "Form Mesajı Gönderildi",
+            "en": "Form Message Sent",
+            "de": "Formular-Nachricht gesendet",
+        },
+        "level reward_remove": {
+            "tr": "Rol Ödülü Kaldırıldı",
+            "en": "Role Reward Removed",
+            "de": "Belohnungsrolle entfernt",
+        },
+        "giveaway end": {"tr": "Kazanan(lar)", "en": "Winner(s)", "de": "Gewinner"},
+    }
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        S = snap.STRINGS[loc]
+        # (1) Hiyerarsi hata dali errors bolumunde basiliyor (E4-19).
+        errors_section = text.split(f"## {S['errors']}")[1].split(
+            f"## {S['language']}"
+        )[0]
+        assert S["err_role_hierarchy"] in errors_section, loc
+        title_needle, body_needle = hier_needles[loc]
+        assert title_needle in errors_section, (loc, title_needle)
+        assert body_needle in errors_section, (loc, body_needle)
+        # (2) Confirm bayraklari: urun locale metinleriyle siniflanir.
+        mod = json.loads((REPO_ROOT / "locales" / f"{loc}.json").read_text(encoding="utf-8"))["mod"]
+        chunks = re.split(
+            r"\n\*\*(kick|ban|softban|warn|timeout|untimeout|purge|unban|nuke|undo)\*\*\n",
+            text,
+        )
+        got = {}
+        for i in range(1, len(chunks) - 1, 2):
+            name, body = chunks[i], chunks[i + 1]
+            if mod["confirm_title"] in body:
+                if mod["confirm_irreversible"] in body:
+                    kind = "IRREV"
+                elif mod["confirm_reversible"] in body:
+                    kind = "REV"
+                elif mod["confirm_generic"] in body:
+                    kind = "GEN"
+                else:  # pragma: no cover - savunma
+                    kind = "?"
+                got.setdefault(name, []).append(kind)
+        assert got == {k: [v] for k, v in expected_confirm.items()}, (loc, got)
+        # (3) Kapanis/kisayol bolumleri dogru ornek basar, sablon yok.
+        for qname, needles in section_needles.items():
+            secs = _command_sections(text, qname)
+            assert secs, (loc, qname)
+            blob = "\n".join(secs)
+            assert needles[loc] in blob, (loc, qname, needles[loc])
+            assert generic_needles[loc] not in blob, (loc, qname)
 
 
 def test_errors_diversified(generated):

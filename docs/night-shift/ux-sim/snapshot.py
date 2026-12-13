@@ -101,6 +101,7 @@ STRINGS = {
         "panel_setup_sub": "Kurulum alt görünümleri",
         "panel_sub_note": "(Alt görünümler bu çalıştırmada render edilemedi; bu bölüm yalnız panel girişini gösterir.)",
         "err_missing_arg": "Gerekli argüman eksikken",
+        "err_role_hierarchy": "Rol botun üstündeyken (ödül kaydedilemezken)",
     },
     "en": {
         "title": "User surface snapshot",
@@ -164,6 +165,7 @@ STRINGS = {
         "panel_setup_sub": "Setup sub-views",
         "panel_sub_note": "(Sub-views could not be rendered in this run; this section shows only the panel entry.)",
         "err_missing_arg": "When a required argument is missing",
+        "err_role_hierarchy": "When the role is at or above the bot (reward cannot be saved)",
     },
     "de": {
         "title": "Momentaufnahme der Benutzeroberfläche",
@@ -228,6 +230,7 @@ STRINGS = {
         "panel_setup_sub": "Unteransichten der Einrichtung",
         "panel_sub_note": "(Unteransichten konnten in diesem Lauf nicht gerendert werden; dieser Abschnitt zeigt nur den Panel-Einstieg.)",
         "err_missing_arg": "Wenn ein erforderliches Argument fehlt",
+        "err_role_hierarchy": "Wenn die Rolle auf oder über dem Bot liegt (Belohnung kann nicht gespeichert werden)",
     },
 }
 
@@ -855,15 +858,25 @@ class _Snapshot:
             )
             _mention = uye.mention
             _chan = self.server.kanal_genel.mention
+            # Harness v5 (E4-21/C): irreversible bayraklari URUN gercegiyle
+            # ayni olmali. Panel yolu: ReasonModal
+            # `irreversible=(action != "ban")` (moderation.py:2269) ->
+            # kick/softban/warn True, ban False (ban sonrasi ModUndoView
+            # unban sunar); komut yollari da ayni (kick :332 True,
+            # ban :424 False, softban :557 True). TimeoutModal :2312
+            # False, PurgeModal :2344 True, nuke :2540 True; unban
+            # (:2383) ve untimeout (:2443) bayrak gecmez -> None (jenerik
+            # onay metni). Eskiden kick/softban/warn False ve ban True
+            # basilyordu (urunle ters).
             _flows = [
-                ("kick", _loc_t("mod.kick_confirm_summary", loc, mention=_mention, reason=_reason_ex), False),
-                ("ban", _loc_t("mod.ban_confirm_summary", loc, mention=_mention, reason=_reason_ex), True),
-                ("softban", _loc_t("mod.softban_confirm_summary", loc, mention=_mention, reason=_reason_ex), False),
-                ("warn", _loc_t("mod.summary_action_reason", loc, mention=_mention, action="warn", reason=_reason_ex), False),
+                ("kick", _loc_t("mod.kick_confirm_summary", loc, mention=_mention, reason=_reason_ex), True),
+                ("ban", _loc_t("mod.ban_confirm_summary", loc, mention=_mention, reason=_reason_ex), False),
+                ("softban", _loc_t("mod.softban_confirm_summary", loc, mention=_mention, reason=_reason_ex), True),
+                ("warn", _loc_t("mod.summary_action_reason", loc, mention=_mention, action="warn", reason=_reason_ex), True),
                 ("timeout", _loc_t("mod.summary_timeout", loc, mention=_mention, minutes=10, reason=_reason_ex), False),
-                ("untimeout", _loc_t("mod.summary_untimeout_panel", loc, mention=_mention), False),
+                ("untimeout", _loc_t("mod.summary_untimeout_panel", loc, mention=_mention), None),
                 ("purge", _loc_t("mod.summary_purge", loc, channel=_chan, amount=25), True),
-                ("unban", _loc_t("mod.summary_unban", loc, user_id=uye.id, reason=_reason_ex), False),
+                ("unban", _loc_t("mod.summary_unban", loc, user_id=uye.id, reason=_reason_ex), None),
                 ("nuke", _loc_t("mod.summary_nuke_panel", loc, channel=_chan), True),
             ]
             for _action, _summary, _irrev in _flows:
@@ -1287,6 +1300,32 @@ class _Snapshot:
             ),
             command=daily,
         )
+        # Harness v5 (E4-19/C): leveling rol-hiyerarsi hata dali. Urun,
+        # botun ustundeki rol reward_add ile kaydedilmek istenirse
+        # `leveling.reward.above_bot_*` hata embed'i basiyor
+        # (Commands/leveling.py:956-967); bu yol onceden snapshot'ta
+        # hic render edilmedigi icin P5 "uyari yok" bulgusu cikiyordu.
+        # Metin gercek urun yardimcilariyla uretilir (leveling._err +
+        # core.i18n.t), ornek rol fixture sunucusunun Uye roludur.
+        try:
+            from Commands.leveling import _err as _level_err
+            from core.i18n import t as _loc_t3
+
+            _role = self.server.rol_uye
+            _hier_embed = _level_err(
+                _loc_t3("leveling.reward.above_bot_title", loc),
+                _loc_t3(
+                    "leveling.reward.above_bot_body", loc, role=_role.mention
+                ),
+                "/level reward_add",
+            )
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] role hierarchy error failed: {exc!r}", file=sys.stderr)
+            _hier_embed = None
+        if _hier_embed is not None:
+            lines.append(f"### {S['err_role_hierarchy']}")
+            lines.extend(fmt_embed(_hier_embed))
+            lines.append("")
         return lines
 
     def language_section(self, loc, S):
