@@ -250,3 +250,9 @@ __str__; pins + README snowflake note last. No push.
 - `f.log text edit off` accepted ("kapatildi"). Posted "r7 toggleoff orijinal OFF111" and edited it: **no bot message at all** (search for the new text in bot output: none). The toggle genuinely gates the listener.
 - `f.log text edit on` again, posted "r7 toggleon orijinal ON111", edited: bot log embed m50 appears with old/new fields exact. On/off causality is proven from the persona seat, not just the confirmation text.
 - `f.kayit liste` still shows only the single PURGE row — edit logs never become kayit rows.
+
+## EMU-R7-P3 step 6 (N20 leg 1: TR session, reset behaviour post-FIX) — 2026-12-13
+- `f.dil` (locale tr session): "Su an: Turkce (tercihin) · Sunucu varsayilani: Turkce", lang_tr disabled with checkmark, lang_reset enabled. `f.tur` renders the full Turkish tour.
+- `lang_reset` updates the same panel coherently this time: "Su an: Turkce (sunucu varsayilani)" + "Tercihin silindi; artik sunucu varsayilani gecerli: Turkce" and the reset button becomes **disabled**. In R6 the reset embed contradicted itself (current=Turkce-as-default vs default=English) and the next open resurrected the preference.
+- Reopened `f.dil`: still "(sunucu varsayilani)", reset still disabled — **no resurrection on panel reopen** in this session.
+- BUT the next `f.tur` does not fall back to the guild default (Turkce); it shows the language gate ("Once dilini sec / Pick your language first", `languagegate:` buttons TR/EN/skip). So the panel claims the guild default applies while the tour asks for a language first — the fallback leg is replaced by a gate in this no-pref state. Weakness of this leg: pref and guild default are both TR here, so the informative pref-vs-default contrast needs the EN-default probe (step 7).
