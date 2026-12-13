@@ -927,6 +927,7 @@ Botun durumu ve kendi profilin hakkında güvenli bilgiler.
 - `/avatar`: Kendi avatarını büyütülmüş gör.
 - `/userinfo`: Kendi katılım tarihin ve rollerın.
 - `/owners`: Bot sahipleri kimler?
+- `/oda-kurulum`: Yöneticiler özel ses odalarını bu komutla kurar; her üye sonrasında oda oluşturma ses kanalına girerek yalnızca sahibinin kullanabildiği bir kontrol paneline sahip kişisel bir oda alır.
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
 - ▶️ Örnekle Dene
@@ -951,6 +952,7 @@ Soru sor, fal baktır, meme gör — hepsi eğlencelik.
 - `/meme`: Rastgele meme görseli.
 - `/dog`: Rastgele köpek fotoğrafı.
 - `/cat`: Rastgele kedi fotoğrafı.
+- `/giveaway`: Yöneticiler çekilişi bu komutla başlatır; diğer herkes çekiliş mesajına 🎉 tepkisi vererek katılır (başlatmak için yetki gerekir).
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
 - ▶️ Örnekle Dene
@@ -1030,6 +1032,7 @@ Yalnızca yetkili üyeler kullanır; yetkin yoksa bot sana 'yetkin yok' der, kor
 - `f.purge`: Mesajları toplu silmek (yetki gerekir).
 - `f.warn`: Üyeyi uyarır; yanlışsa Geri Al ile geri alınır (yetki gerekir).
 - `f.modlogs`: Moderasyon geçmişini gösterir; dönem filtresiyle son 7/30 günü veya tümünü seç (yetki gerekir).
+- `f.automod`: Otomatik filtreler (bağlantı engelleme, spam engelleme, küfür ve zalgo) ile izin listesi tek panelden veya alt komutlarla açılır kapatılır (yetki gerekir).
 *Örnekle Dene ile güvenli örneğe bakabilirsin • Kumiho Turu*
 **Kontroller:**
 - ▶️ Örnekle Dene
