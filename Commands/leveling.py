@@ -113,6 +113,22 @@ def _info(title: str, description: str, command: str) -> discord.Embed:
     return _level_embed("ℹ️", discord.Color.blurple(), title, description, command)
 
 
+def _role_above_bot(guild, role) -> bool:
+    """True when the bot cannot grant ``role`` (role at/above bot's top role).
+
+    Mirrors the moderation hierarchy check (``me.top_role.position <= target``):
+    Discord only lets the bot assign roles below its highest role. Unknown
+    hierarchy (no ``guild.me``/``top_role``/``position``, e.g. test fixtures)
+    returns False so the save is not blocked on missing data.
+    """
+    bot_pos = getattr(getattr(guild, "me", None), "top_role", None)
+    bot_pos = getattr(bot_pos, "position", None)
+    role_pos = getattr(role, "position", None)
+    if bot_pos is None or role_pos is None:
+        return False
+    return role_pos >= bot_pos
+
+
 def _neutral(title: str, description: str, command: str) -> discord.Embed:
     return _level_embed("•", discord.Color.greyple(), title, description, command)
 
@@ -744,6 +760,22 @@ class Leveling(commands.Cog):
                             "level reward role failed: guild_id=%s member_id=%s role_id=%s",
                             guild_id_str, user_id_str, role_id, exc_info=True,
                         )
+                        # Visible trace: the failure must not stay log-only.
+                        _notify_ch = target_channel or fallback_channel
+                        if _notify_ch:
+                            try:
+                                _grant_loc = await _resolve_loc(
+                                    self.db, user_id=member.id, guild_id=member.guild.id
+                                )
+                                await _notify_ch.send(t(
+                                    "leveling.reward.grant_failed_msg", _grant_loc,
+                                    member=member.mention, role=role.mention,
+                                ))
+                            except Exception:
+                                log.exception(
+                                    "level reward grant failure notice failed: guild_id=%s member_id=%s role_id=%s",
+                                    guild_id_str, user_id_str, role_id,
+                                )
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:
@@ -919,6 +951,18 @@ class Leveling(commands.Cog):
             return await _level_send(ctx, ephemeral=True, embed=_err(
                 t("leveling.reward.invalid_level_title", loc),
                 t("leveling.reward.invalid_level_body", loc),
+                "/level reward_add",
+            ))
+        if _role_above_bot(ctx.guild, role):
+            log.warning(
+                "level reward role above bot, save rejected: guild_id=%s role_id=%s bot_top_position=%s role_position=%s",
+                ctx.guild.id, role.id,
+                getattr(getattr(ctx.guild.me, "top_role", None), "position", None),
+                getattr(role, "position", None),
+            )
+            return await _level_send(ctx, ephemeral=True, embed=_err(
+                t("leveling.reward.above_bot_title", loc),
+                t("leveling.reward.above_bot_body", loc, role=role.mention),
                 "/level reward_add",
             ))
         await self.db.execute(
@@ -1661,6 +1705,16 @@ class RankRewardModal(discord.ui.Modal):
         role = parse_role_ref(self.role_input.value, interaction.guild)
         if role is None:
             return await interaction.response.send_message(t("leveling.modal.reward_role_not_found", loc), ephemeral=True)
+        if _role_above_bot(interaction.guild, role):
+            log.warning(
+                "level reward role above bot, save rejected (modal): guild_id=%s role_id=%s bot_top_position=%s role_position=%s",
+                interaction.guild.id, role.id,
+                getattr(getattr(getattr(interaction.guild, "me", None), "top_role", None), "position", None),
+                getattr(role, "position", None),
+            )
+            return await interaction.response.send_message(
+                t("leveling.modal.reward_role_above_bot_msg", loc, role=role.mention), ephemeral=True
+            )
 
         cog, guild_id = self.cog, str(interaction.guild.id)
 

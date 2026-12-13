@@ -1722,6 +1722,7 @@
       "reward_level_invalid": "❌ Level must be 0 or greater.",
       "reward_level_label": "Level",
       "reward_level_placeholder": "E.g.: 10",
+      "reward_role_above_bot_msg": "❌ {role} is at or above my top role, so I can't grant it — the reward was not saved. Pick a lower role.",
       "reward_role_label": "Role (mention, ID or role name)",
       "reward_role_not_found": "❌ Role not found. Type the role mention, ID or full name.",
       "reward_role_placeholder": "@role or 123456789012345678",
@@ -1832,8 +1833,11 @@
       "unauthorized_title": "Unauthorized"
     },
     "reward": {
+      "above_bot_body": "{role} is at or above my top role, so I can't grant it — the reward was not saved. Pick a lower role.",
+      "above_bot_title": "Role Above the Bot",
       "added_body": "The reward for level **{level}** was set to {role}.",
       "added_title": "Role Reward Set",
+      "grant_failed_msg": "⚠️ {member}, I couldn't grant your level reward role ({role}) (role hierarchy/permissions). An admin needs to move my top role above it.",
       "id_text": "ID: {role_id}",
       "invalid_level_body": "Level must be 0 or greater.",
       "invalid_level_title": "Invalid Level",
