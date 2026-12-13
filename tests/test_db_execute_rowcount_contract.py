@@ -610,6 +610,50 @@ class TestEconomyRealExecutePaths(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(wallet_of(self.raw, AUTHOR)[0], 100)
         self.assertEqual(wallet_of(self.raw, TARGET)[0], 500)
 
+    # -- pay amount validation text (FIX-R3-A1 / R3-04) ------------------------
+
+    async def test_pay_nonpositive_amount_names_amount_field(self):
+        # A valid member with -5/0 must get the field-specific invalid-amount
+        # error (deposit/withdraw shape), never the missing-parameter embed,
+        # and no money may move.
+        import json as _json
+        with open(os.path.join(PROJECT_ROOT, "locales", "en.json"),
+                  encoding="utf-8") as fh:
+            eco_loc = _json.load(fh)["economy"]
+        seed_economy(self.raw, AUTHOR, wallet=1000)
+        seed_economy(self.raw, TARGET, wallet=500)
+        for bad in (-5, 0):
+            ctx = make_ctx(self.bot)
+            await eco.Economy.pay.callback(
+                self.cog, ctx, make_member(TARGET), bad)
+            embed = ctx.send.call_args.kwargs["embed"]
+            self.assertIn(eco_loc["title_invalid_amount"], embed.title)
+            self.assertEqual(embed.description,
+                             eco_loc["pay_invalid_amount_body"])
+            self.assertNotIn(eco_loc["title_missing_param"], embed.title)
+        self.assertEqual(wallet_of(self.raw, AUTHOR)[0], 1000)
+        self.assertEqual(wallet_of(self.raw, TARGET)[0], 500)
+
+    async def test_pay_missing_params_keep_missing_param_embed(self):
+        # Missing member and/or missing amount keep the pre-existing
+        # missing-parameter embed unchanged.
+        import json as _json
+        with open(os.path.join(PROJECT_ROOT, "locales", "en.json"),
+                  encoding="utf-8") as fh:
+            eco_loc = _json.load(fh)["economy"]
+        seed_economy(self.raw, AUTHOR, wallet=1000)
+        seed_economy(self.raw, TARGET, wallet=500)
+        for member, amount in ((make_member(TARGET), None), (None, 10),
+                               (None, None)):
+            ctx = make_ctx(self.bot)
+            await eco.Economy.pay.callback(self.cog, ctx, member, amount)
+            embed = ctx.send.call_args.kwargs["embed"]
+            self.assertIn(eco_loc["title_missing_param"], embed.title)
+            self.assertEqual(embed.description,
+                             eco_loc["pay_missing_usage"])
+        self.assertEqual(wallet_of(self.raw, AUTHOR)[0], 1000)
+        self.assertEqual(wallet_of(self.raw, TARGET)[0], 500)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2428,6 +2428,7 @@
     "param_wallet_user": "Member whose balance to show (leave empty for yourself)",
     "param_withdraw_amount": "Amount to withdraw: number, all or half",
     "pay_insufficient_body": "Your wallet doesn't have **{amount} coin**. Current: `{wallet}` coin.",
+    "pay_invalid_amount_body": "The amount to send must be greater than zero.",
     "pay_invalid_bot_body": "You can't send money to bots.",
     "pay_invalid_self_body": "You can't send money to yourself.",
     "pay_missing_usage": "Usage: `/pay kullanici:@member miktar:<number>`",

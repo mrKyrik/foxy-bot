@@ -2517,12 +2517,23 @@ class Economy(commands.Cog, name="Economy"):
         """Sends money to another member."""
         await defer(ctx, ephemeral=True)
         loc = await self._loc(ctx)
-        if not kullanici or miktar is None or miktar <= 0:
+        if not kullanici or miktar is None:
             await respond(
                 ctx,
                 embed=error(
                     t("economy.title_missing_param", loc),
                     t("economy.pay_missing_usage", loc),
+                    command="pay",
+                ),
+                ephemeral=True,
+            )
+            return
+        if miktar <= 0:
+            await respond(
+                ctx,
+                embed=error(
+                    t("economy.title_invalid_amount", loc),
+                    t("economy.pay_invalid_amount_body", loc),
                     command="pay",
                 ),
                 ephemeral=True,

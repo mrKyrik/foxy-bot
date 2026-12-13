@@ -264,6 +264,7 @@
     "param_wallet_user": "Mitglied, dessen Guthaben angezeigt wird (leer lassen für dich)",
     "param_withdraw_amount": "Abhebungsbetrag: Zahl, all oder half",
     "pay_insufficient_body": "In deiner Brieftasche sind nicht **{amount} Münzen**. Aktuell: `{wallet}` Münzen.",
+    "pay_invalid_amount_body": "Der zu sendende Betrag muss größer als null sein.",
     "pay_invalid_bot_body": "Du kannst Bots kein Geld senden.",
     "pay_invalid_self_body": "Du kannst dir selbst kein Geld senden.",
     "pay_missing_usage": "Verwendung: `/pay kullanici:@member miktar:<number>`",
