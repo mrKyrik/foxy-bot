@@ -1279,6 +1279,8 @@
     "try_button": "Essayer un exemple",
     "back_button": "Catégories",
     "complete_button": "Terminer la visite",
+    "cooldown_body": "⏳ Patientez un instant — vous pourrez rouvrir la visite guidée dans **{seconds} secondes**.",
+    "cooldown_panel_hint": "Si le panneau est déjà ouvert, vous pouvez continuer avec ses boutons.",
     "done_body": "La visite s'arrête ici pour le moment. Tapez maintenant `/` et essayez les commandes vous-même ; si vous bloquez, consultez `f.help`. Vous pouvez toujours revenir à une catégorie depuis la visite.",
     "done_title": "🎉 Visite terminée !",
     "next_button": "Suivant",

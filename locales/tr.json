@@ -611,6 +611,8 @@
     "try_button": "Örnekle Dene",
     "back_button": "Kategorilere Dön",
     "complete_button": "Turu Bitir",
+    "cooldown_body": "⏳ Biraz bekle — turu **{seconds} saniye** sonra tekrar açabilirsin.",
+    "cooldown_panel_hint": "Panel zaten açık kaldıysa butonlarından devam edebilirsin.",
     "done_body": "Tur burada bitti. Artık `/` yazıp komutları kendin dene; takıldığın yerde `f.help` yardımına bakabilirsin. İstediğin kategoriye turdan da dönebilirsin.",
     "done_title": "🎉 Tur tamam!",
     "next_button": "Sonraki",
