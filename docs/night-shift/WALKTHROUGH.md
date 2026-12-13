@@ -4836,3 +4836,13 @@ this log.
 - Step 4 (final verification): emu test files (`test_ux_emulator` + client/r6-ha/r6-hc/h-independent/fix5/security/surface-snapshot) 181 passed; `compileall` clean on the touched files; full `pytest -q`: 1947 passed, 7 skipped, 0 failed (1944 baseline + the 3 new pins), working tree clean afterwards (giveaway-store guard holds, no SURFACE pollution). No push.
 
 
+
+## LANG-3 (t_06ed66ce): Dashboard i18n phase-1 — SettingsPage + common keys
+
+### Step 1: merge main + impact analysis (before-change scan)
+- `git merge main` done first (local main at 33e09f1; i18n skeleton files created by the merge).
+- Existing skeleton: `LocaleContext`/`useLocale` + singleton `t()` (flat dotted keys, `{param}` interpolation, active -> en -> key fallback). `settings.language.*` (12 keys) already used by the language block of SettingsPage; `common.*` has only loading/save/saved.
+- Impact scan (usage grep): `CATEGORIES`/`SETTINGS_MAP` in SettingsPage.jsx are file-local (the SettingsModal.jsx SETTINGS_MAP is a separate component-local constant, untouched). SettingsPage is routed at `settings` in LogSystemLayout.jsx only.
+- API message display: `getRequestError(err, fallback)` shows the server's string `error`/`detail` verbatim and uses the caller-supplied fallback otherwise. So localized fallbacks must be passed at each call site in SettingsPage; server messages themselves stay out of scope (shown as-is, unchanged behavior).
+- Setup names: the auto-setup category/hub channel names (`🎙️ Özel Odalar`, `➕ Oda Oluştur`) are created server-side in web/api/main.py and are Turkish regardless of panel language. The dashboard only describes them, so they become locale keys with the same literal value in all four locales (referenced by interpolation), not translated.
+- Plan: add reusable keys to `common.js` (cancel/saving/clear/selected-channel/toggle aria/no-channel/channel-list-empty/not-found), move all SettingsPage strings (page, 10 categories, 27 toggles x label+desc, private-room, ticket, application sections) into `settings.js` per locale with identical key sets, and render via `t()`. Module-level CATEGORIES/SETTINGS_MAP keep ids/channelKeys/icons and carry labelKey/descKey instead of literals.
