@@ -87,7 +87,7 @@ CATEGORIES: tuple[dict, ...] = (
             ("/meme", "A random meme image."),
             ("/dog", "A random dog photo."),
             ("/cat", "A random cat photo."),
-            ("/giveaway", "Admins start giveaways with this command; everyone else enters by reacting with 🎉 to the giveaway message (permission required to start one)."),
+            ("/giveaway", "Admins start giveaways with this command; everyone else enters by reacting with 🎉 to the giveaway message. An administrator can let an event role start giveaways with `f.permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant)."),
         ),
         "demo_usage": "/8ball will the weather be nice tomorrow?",
         "demo_kind": "usage",

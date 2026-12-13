@@ -935,7 +935,7 @@ Stelle Fragen, lass dir die Zukunft sagen, sieh dir Memes an — alles zum Spaß
 - `/meme`: Sieh dir ein zufälliges Meme an.
 - `/dog`: Ein zufälliges Hundefoto.
 - `/cat`: Ein zufälliges Katzenfoto.
-- `/giveaway`: Admins starten Gewinnspiele mit diesem Befehl; alle anderen nehmen teil, indem sie mit 🎉 auf die Gewinnspielnachricht reagieren (das Starten erfordert Berechtigung).
+- `/giveaway`: Administratoren starten Gewinnspiele mit diesem Befehl; alle anderen nehmen teil, indem sie mit 🎉 auf die Gewinnspielnachricht reagieren. Ein Administrator kann einer Event-Rolle das Starten von Gewinnspielen mit `f.permission add giveaway <role>` erlauben (eine Befehlsberechtigung, getrennt von der Webpanel-Berechtigung `panel-permission`).
 *Du kannst dir mit Beispiel ausprobieren ein sicheres Beispiel ansehen • Kumiho Tour*
 **Steuerung:**
 - ▶️ Beispiel ausprobieren
@@ -2341,6 +2341,9 @@ f.[giveaway|gway|cekilis] ```
 **🎉 giveaway edit 🎉**
 Edits an active giveaway before it ends.
 
+Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
+
+
 The message ID is required — copy it from the start confirmation's
 'Message ID' field or from `/giveaway list`. At least one of duration,
 winners_count or prize must be given. `duration` is the new TOTAL
@@ -2382,8 +2385,6 @@ f.giveaway end <message_id>```
 #### `f.giveaway list`
 **🎉 giveaway list 🎉**
 Listet die aktiven Gewinnspiele auf diesem Server auf.
-
-🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
 f.giveaway list ```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
