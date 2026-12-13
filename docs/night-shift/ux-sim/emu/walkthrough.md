@@ -203,3 +203,9 @@ __str__; pins + README snowflake note last. No push.
 - `seed_example_ticket(db, ...)`: inserts the one open active_tickets row ('001-alex', guild 3001, channel 2004, owner alex 1003) in the product insert shape. `seed_moderator_special_role_grants(..., automod_grant=False)`: default unchanged; True appends only the `automod` root row for role 4002 — MODERATOR_SPECIAL_ROLE_COMMANDS itself is untouched.
 - Forum kind added to the HA subclass map (incl. int value 15) plus `FakeGuild.forum_channels`; `FakeChannel(hidden=...)` with `permissions_for` denying plain members view/send/history while bot/admin/owner keep access.
 - Probe: category/forum isinstance pass, category.channels == [genel, duyurular], hidden perms deny uye but not the bot, default server has 5 channels and no hidden/forum, ticket + automod seed rows read back correctly.
+
+## FIX-R6-HC step 3 (engine seed points) — 2026-12-13
+- `create_session(..., automod_grant=False, hidden_channel=False, forum_channel=False)`: flags stored on the session, passed to `_make_server(include_hidden/include_forum)`; `seed_example_ticket` runs for every session DB; automod root joins the moderator seed only when `automod_grant=True` (and as a single row when `moderator_grant=False`).
+- `_make_server` no longer appends #ticketler itself (fixtures seed it) and no longer force-sets every channel type to text — only a missing type is filled, so category/forum types survive into the session.
+- `guild_dict` reports each channel's real type plus `category_id` and `hidden` (DM entry carries the same keys for a uniform shape).
+- Engine probe: `f.kategori-izinleri senkronize topluluk` resolves the seeded category (confirm prompt names #topluluk + its 2 channels, no AttributeError); p3 `f.automod` denied by default ("Yetki reddedildi") and opens the AutoMod setup panel with `automod_grant=True`; STATE shows category/forum/hidden types only under opt-in, ticket channel always present.
