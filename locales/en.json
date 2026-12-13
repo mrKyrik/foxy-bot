@@ -121,7 +121,7 @@
     "help_hint_command": "Type `{prefix}help {command}` for correct usage.",
     "help_hint_generic": "Type `{prefix}help` for correct usage.",
     "help_all_commands": "Type `f.help` for the full command list.",
-    "help_button": "❓ Help",
+    "help_button": "❓ Example usage",
     "help_button_owner_only": "❌ Only the user who received this error can use this help.",
     "duration_few_seconds": "a few seconds",
     "duration_less_than_second": "less than 1 second",

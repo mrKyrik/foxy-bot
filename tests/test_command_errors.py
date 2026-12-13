@@ -168,7 +168,7 @@ class TestKindsAndUsage(unittest.TestCase):
     def test_help_view_has_button(self):
         _e, view, _k = build_error_message(_ctx(), RuntimeError(SECRET))
         labels = [c.label for c in view.children]
-        self.assertIn("❓ Yardım", labels)
+        self.assertIn("❓ Örnek kullanım", labels)
 
     def test_classify_direct(self):
         kind, title, _desc = classify_error(_ctx(), CommandDisabled("x"))

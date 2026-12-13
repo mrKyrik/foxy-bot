@@ -2843,7 +2843,7 @@
     "help_hint_command": "Gib `{prefix}help {command}` für die richtige Verwendung ein.",
     "help_hint_generic": "Gib `{prefix}help` für die richtige Verwendung ein.",
     "help_all_commands": "Gib `f.help` für die vollständige Befehlsliste ein.",
-    "help_button": "❓ Hilfe",
+    "help_button": "❓ Beispielverwendung",
     "help_button_owner_only": "❌ Nur der Benutzer, der diesen Fehler erhalten hat, kann diese Hilfe verwenden.",
     "duration_few_seconds": "ein paar Sekunden",
     "duration_less_than_second": "weniger als 1 Sekunde",

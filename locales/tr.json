@@ -121,7 +121,7 @@
     "help_hint_command": "Doğru kullanım için `{prefix}help {command}` yazabilirsiniz.",
     "help_hint_generic": "Doğru kullanım için `{prefix}help` yazabilirsiniz.",
     "help_all_commands": "Komut listesinin tamamı için `f.help` yazabilirsiniz.",
-    "help_button": "❓ Yardım",
+    "help_button": "❓ Örnek kullanım",
     "help_button_owner_only": "❌ Bu yardımı yalnızca hatayı alan kişi kullanabilir.",
     "duration_few_seconds": "birkaç saniye",
     "duration_less_than_second": "1 saniyeden az",
