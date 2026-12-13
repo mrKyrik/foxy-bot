@@ -5201,7 +5201,7 @@ The panel was sent to the <#2002> channel. Users can now open tickets via the bu
 The command you are looking for was not found. Check your spelling and try again.
 Type `f.help` for correct usage.
 **Controls:**
-- ❓ Help
+- ❓ Example usage
 
 ### When permission is missing
 **❌ Permission denied**
@@ -5209,14 +5209,14 @@ To use this command you need the following permission(s): `Ban Members`.
 This permission usually belongs to a role — if you think you should have it, ask a server administrator.
 Type `f.help ban` for correct usage.
 **Controls:**
-- ❓ Help
+- ❓ Example usage
 
 ### When a special role is required
 **❌ Permission denied**
 You do not have the special role assigned via the Web Panel required to use this command. If you think you should have it, ask a server administrator.
 Type `f.help timeout` for correct usage.
 **Controls:**
-- ❓ Help
+- ❓ Example usage
 
 ### When a required argument is missing
 **❌ Missing information**
@@ -5225,14 +5225,14 @@ The `user` information is missing. Fill in the command correctly and try again.
 **Example usage:** `f.warn <user> [reason]`
 Type `f.help warn` for correct usage.
 **Controls:**
-- ❓ Help
+- ❓ Example usage
 
 ### When used too often (cooldown)
 **⏳ Please wait a moment**
 You need to wait **720 minutes** before using this command again.
 Type `f.help daily` for correct usage.
 **Controls:**
-- ❓ Help
+- ❓ Example usage
 
 ### When the role is at or above the bot (reward cannot be saved)
 **❌ Role Above the Bot**

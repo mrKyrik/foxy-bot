@@ -3907,3 +3907,33 @@ Full suite `py -3 -m pytest tests/ -q`: **1681 passed, 7 skipped, 0 failed** (sa
 - Step 6 (post-change impact scan): `.rowcount` readers in product code are exactly the 13 economy sites plus `core/database.py` itself (`ExecuteResult`) and the web-API layer's own cursors (`web/api/main.py:434/642/2634`, unaffected — they never consume `Database.execute()`'s return). No other caller changed behaviour: every non-economy `execute()`/`executemany()` caller ignores the return value (verified pre-change). No locale keys added (no user-facing text changes), so no locale merge needed.
 
 - Step 7 (full verification): `C:/Python314/python.exe -m pytest -q` -> **1704 passed, 7 skipped, 606 subtests passed, 0 failed** (merged-main baseline was 1681 passed; +23 = exactly the new contract tests, no new failures). `compileall` over core/Commands/Events + both touched test files OK. No push.
+## FIX-EMU-A2 (t_23a86afc) step 1: side-effect-free Economy cog_check
+
+- Pre-impact scan: `Economy.cog_check` is the cog gate run before every economy command and, via discord.py `can_run`, per command during help `filter_commands`; the only `respond()` senders were the DM branch (economy.py:626-638) and the eco-ban branch (:644-655). Locale keys `economy.cog_guild_required_{title,body}` and `economy.cog_banned_{title,body}` exist in all 4 locales (tr/en/de/fr).
+- Change: both branches now raise keyed `CommandNotAllowed` (`economy.cog_guild_required_body` / `economy.cog_banned_body`) instead of sending an embed and returning False. `can_run` swallows `CheckFailure` -> False, so help filtering stays silent; a real invocation renders one embed through the central formatter. Clean guild user still returns True; DM short-circuits before the ban DB lookup (unchanged order).
+- Tests: new `tests/test_economy_cog_check.py` (3 tests: DM raises keyed + sends nothing + no DB call; banned raises keyed + sends nothing; clean passes) — 3 passed.
+
+## FIX-EMU-A2 (t_23a86afc) step 2: keyed title sibling in command_errors
+
+- Pre-impact scan: `_keyed_body` is used only by the `CommandDisabled` and `CommandNotAllowed` branches of `classify_error` (command_errors.py:248-259); existing raised keys (`errors.owner_only`, `errors.special_role_required`, `errors.command_disabled_server`, ...) either do not end in `_body` or have no `_title` pair, so a title sibling gated on both conditions leaves them byte-identical.
+- Change: new `_keyed_title(err, loc, fallback_key)` mirrors `_keyed_body`: if the carried key ends in `_body` and the `_title` counterpart exists in the resolved locale (or en), the title is rendered from it (with the error's params); otherwise the branch fallback title is kept. Both keyed branches now use it.
+- Tests: 4 new pins in `tests/test_command_errors.py` (economy guild-required tr title/body, economy banned en title/body, existing `errors.owner_only` keeps fallback title, unknown `_body` key falls back). `test_command_errors + test_economy_cog_check + test_i18n_surfaces`: 57 passed, 52 subtests.
+
+## FIX-EMU-A2 (t_23a86afc) step 3: error-view button label matches its behavior
+
+- Pre-impact scan: the ❓ button's click handler sends only the usage example + help hint ephemerally (command_errors.py:137-141 region) — it never opened a help panel, so the "❓ Yardım" label over-promised. The only test pinning the literal label was `test_help_view_has_button`; `test_i18n_surfaces` pins the label indirectly via `t("errors.help_button", loc)`.
+- Change (smallest correct fix, per card design decision — no new panel flow): button label renamed to promise the example usage: decorator default `❓ Örnek kullanım`, and the existing `errors.help_button` locale values updated in place in all 4 locales (tr `❓ Örnek kullanım`, en `❓ Example usage`, de `❓ Beispielverwendung`, fr `❓ Exemple d'utilisation`); class docstring updated. Key names and structure unchanged (no key-merge needed for this step).
+
+## FIX-EMU-A2 (t_23a86afc) step 4: emulator acceptance pins updated
+
+- Post-change behavior measured through the real emulator dispatch (`tests/test_ux_emulator.py`): DM `f.help` now renders exactly one bot embed (the help center landing, no per-command "Sunucu Gerekli" spam); DM `f.daily` renders exactly one embed titled `Sunucu Gerekli` (keyed body + keyed title, no second generic check_failure embed).
+- Pins updated: `test_dm_help_works_session_alive_and_spam_pinned` -> `..._spam_free` asserting the single landing embed; `test_dm_daily_pinned` asserting `["Sunucu Gerekli"]`. Harness docs updated to match (`docs/night-shift/ux-sim/emu/client.py` docstring, `emu/README.md` DM section).
+- Post-impact scan: `cog_guild_required`/`cog_banned` keys now referenced only by the two raises + tests; `_keyed_title` used by both keyed branches; `help_button` label refs are the view re-label, 4 locale values and the indirect i18n pin. Related suite (command_errors, economy_cog_check, ux_emulator, i18n_surfaces, cog_error_handlers, command_error_main, ux_security_regressions): 99 passed, 52 subtests.
+
+## FIX-EMU-A2 (t_23a86afc) final verification
+
+- Full suite: `C:/Python314/python.exe -m pytest -q` -> 1688 passed, 7 skipped, 606 subtests, 0 failed (merged-main baseline 1681 passed + 3 new cog_check pins + 4 new keyed-title pins; emulator rename is net-zero). No new failures.
+- `compileall` over Commands/core/main.py and the touched test files: OK.
+- The full-suite run regenerated the SURFACE snapshots (`docs/night-shift/ux-sim/SURFACE-{tr,en,de}.md`): the only changes are the error-view button label `❓ Yardım/Help/...` -> `❓ Örnek kullanım/Example usage/...` (5 spots per locale), consistent with step 3. Included in this commit.
+- No push.
+
