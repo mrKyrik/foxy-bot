@@ -254,7 +254,7 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
             "Commands.forms": ("FormsCog", ["form_group", "form_olustur", "form_sil", "form_mesaji_gonder"]),
             "Commands.forums": ("Forums", ["forum_group", "forum_olustur_sub", "forum_mesaj_sub", "forum_sil_sub"]),
             "Commands.suggestions": ("Suggestions", ["suggest_channel", "suggest_approve", "suggest_deny", "suggest_consider"]),
-            "Commands.giveaways": ("Giveaways", ["giveaway_group", "giveaway_start", "giveaway_edit", "giveaway_end", "giveaway_reroll"]),
+            "Commands.giveaways": ("Giveaways", ["giveaway_start", "giveaway_edit", "giveaway_end", "giveaway_reroll"]),
         }
         for module_name, (class_name, funcs) in cases.items():
             module = importlib.import_module(module_name)
@@ -283,6 +283,17 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
                 self.assertIsInstance(cmd, commands.HybridCommand)
                 self.assertEqual(list(cmd.checks), [])
                 self.assertIsNotNone(cmd.app_command)
+        # The bare giveaway group intentionally carries no kumiho_check
+        # (FIX-R7-P24/P-R7-4): it is a read-only menu for non-managers,
+        # while every mutating leaf above stays owner-gated and the
+        # group callback itself withholds the action view from
+        # non-managers.
+        giveaways_mod = importlib.import_module("Commands.giveaways")
+        with self.subTest(module="Commands.giveaways", func="giveaway_group"):
+            cmd = giveaways_mod.Giveaways.giveaway_group
+            self.assertIsInstance(cmd, commands.HybridGroup)
+            self.assertEqual(list(cmd.checks), [])
+            self.assertIsNotNone(cmd.app_command)
 
 
 # ---------------------------------------------------------------------------

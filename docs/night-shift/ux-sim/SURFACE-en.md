@@ -935,7 +935,7 @@ Ask questions, get fortunes, see memes — all for fun.
 - `/meme`: See a random meme.
 - `/dog`: A random dog photo.
 - `/cat`: A random cat photo.
-- `/giveaway`: Admins start giveaways with this command; everyone else enters by reacting with 🎉 to the giveaway message (permission required to start one).
+- `/giveaway`: Admins start giveaways with this command; everyone else enters by reacting with 🎉 to the giveaway message. An administrator can let an event role start giveaways with `f.permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
 *You can look at a safe example with Try Example • Kumiho Tour*
 **Controls:**
 - ▶️ Try Example
@@ -2341,6 +2341,9 @@ f.[giveaway|gway|cekilis] ```
 **🎉 giveaway edit 🎉**
 Edits an active giveaway before it ends.
 
+Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
+
+
 The message ID is required — copy it from the start confirmation's
 'Message ID' field or from `/giveaway list`. At least one of duration,
 winners_count or prize must be given. `duration` is the new TOTAL
@@ -2382,8 +2385,6 @@ f.giveaway end <message_id>```
 #### `f.giveaway list`
 **🎉 giveaway list 🎉**
 Lists the active giveaways on this server.
-
-🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
 - Syntax Format: ```
 f.giveaway list ```
 <> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info

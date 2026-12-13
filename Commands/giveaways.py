@@ -301,22 +301,30 @@ class Giveaways(commands.Cog):
             data["active"] = updated_active
             json_save(DB_FILE, data)
 
-    async def _end_giveaway(self, gw: dict, data: dict) -> None:
+    async def _end_giveaway(self, gw: dict, data: dict):
+        """End one giveaway and move its record to history.
+
+        Returns ``"announcement_missing"`` when the announcement message
+        could not be reached (guild/channel gone, message deleted, or the
+        fetch failed) so callers do not claim a winner was announced; the
+        record still moves to history either way. Returns ``None`` when
+        the announcement was reached and handled (winner or no-entry).
+        """
         loc = await _resolve_loc(self.bot, guild_id=gw.get("guild_id"))
         footer = t("giveaway.footer", loc)
         guild = self.bot.get_guild(gw["guild_id"])
         if not guild:
             data["history"].append(gw)
-            return
+            return "announcement_missing"
         channel = guild.get_channel(gw["channel_id"])
         if not channel:
             data["history"].append(gw)
-            return
+            return "announcement_missing"
         try:
             msg = await channel.fetch_message(gw["message_id"])
         except discord.NotFound:
             data["history"].append(gw)
-            return
+            return "announcement_missing"
         except Exception:
             log.exception(
                 "_end_giveaway: giveaway message could not be fetched, "
@@ -325,7 +333,7 @@ class Giveaways(commands.Cog):
                 gw.get("prize"),
             )
             data["history"].append(gw)
-            return
+            return "announcement_missing"
 
         reaction = discord.utils.get(msg.reactions, emoji="🎉")
         no_entry_embed = standard_embed(
@@ -376,17 +384,33 @@ class Giveaways(commands.Cog):
         invoke_without_command=True,
         description="Starts and manages giveaways",
     )
-    @kumiho_check("owner")
     async def giveaway_group(self, ctx: commands.Context) -> None:
         """Opens the giveaway system setup menu.
+
+Viewing is open to everyone; starting, editing, ending or rerolling a
+giveaway requires administrator permission or a role granted with
+`{prefix}permission add giveaway <role>`. That command permission is
+separate from the web-panel `panel-permission` grant, which only
+controls dashboard access.
 
 **Usage:** `{prefix}giveaway` • `/giveaway`"""
         await ctx.defer(ephemeral=True)
         loc = await _ctx_loc(ctx)
-        from Commands.administration.setup import GiveawaySetupView
+        # Read-only group view (P-R7-4): the bare group is visible to
+        # everyone, but only managers get the action panel. Mutating
+        # leaves keep their own owner gates and every panel button
+        # re-checks permission, so non-managers cannot act from here.
+        try:
+            can_manage = bool(
+                await evaluate_kumiho_permissions(ctx, "giveaway", "owner")
+            )
+        except Exception:
+            can_manage = False
         embed = standard_embed(
             title=t("giveaway.group_title", loc),
-            description=t("giveaway.group_body", loc),
+            description=t("giveaway.group_body", loc)
+            if can_manage
+            else t("giveaway.group_readonly_body", loc),
             color=discord.Color.blurple(),
             thumbnail_url=bot_thumbnail(ctx.bot),
             footer=t("giveaway.footer", loc),
@@ -398,6 +422,9 @@ class Giveaways(commands.Cog):
                 (t("giveaway.field_active_list", loc), "`/giveaway list`", True),
             ],
         )
+        if not can_manage:
+            return await ctx.send(embed=embed)
+        from Commands.administration.setup import GiveawaySetupView
         # Panel button + the existing setup view's items (channel setup kept).
         view = GiveawayStartPanelView(
             self.bot, owner_id=ctx.author.id, channel=ctx.channel, locale=loc
@@ -425,6 +452,9 @@ class Giveaways(commands.Cog):
         winners_count: app_commands.Range[int, 1, 20] = 1,
     ) -> None:
         """Starts a giveaway in the current channel.
+
+Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
+
 
 **Usage:** `{prefix}giveaway start <duration> <prize>` • `/giveaway start duration:<10m> prize:<Prize>`
 """
@@ -497,6 +527,9 @@ class Giveaways(commands.Cog):
     ) -> None:
         """Ends an active giveaway early.
 
+Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
+
+
 The message ID is required — copy it from the start confirmation's
 'Message ID' field or from `/giveaway list`.
 
@@ -526,9 +559,23 @@ The message ID is required — copy it from the start confirmation's
             )
 
         target["end_time"] = time.time()
-        await self._end_giveaway(target, data)
+        outcome = await self._end_giveaway(target, data)
         data["active"].remove(target)
         json_save(DB_FILE, data)
+        if outcome == "announcement_missing":
+            # Honest confirmation: the announcement could not be reached
+            # (deleted?), so no winner was announced; the record is in
+            # history either way.
+            return await ctx.send(
+                embed=standard_embed(
+                    t("giveaway.end_announcement_missing_title", loc),
+                    t("giveaway.end_announcement_missing_body", loc, message_id=message_id),
+                    discord.Color.orange(),
+                    thumbnail_url=thumb,
+                    footer=t("giveaway.footer", loc),
+                    fields=[(t("giveaway.field_prize", loc), target.get("prize", "—"), True)],
+                )
+            )
         await ctx.send(
             embed=success_embed(
                 t("giveaway.end_done_title", loc),
@@ -560,6 +607,9 @@ The message ID is required — copy it from the start confirmation's
         prize: str | None = None,
     ) -> None:
         """Edits an active giveaway before it ends.
+
+Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
+
 
 The message ID is required — copy it from the start confirmation's
 'Message ID' field or from `/giveaway list`. At least one of duration,
@@ -758,6 +808,9 @@ changes. A finished giveaway cannot be edited.
     ) -> None:
         """Picks a new winner for a finished giveaway.
 
+Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
+
+
 **Usage:** `{prefix}giveaway reroll <message_id>` • `/giveaway reroll message_id:<id>`"""
         await ctx.defer(ephemeral=True)
         loc = await _ctx_loc(ctx)
@@ -905,6 +958,9 @@ changes. A finished giveaway cannot be edited.
     @kumiho_check("owner")
     async def giveaway_panel(self, ctx: commands.Context) -> None:
         """Opens the giveaway start panel (button -> form -> confirm).
+
+Requires administrator permission or a role granted with `{prefix}permission add giveaway <role>` (a command permission, separate from the web-panel `panel-permission` grant).
+
 
 **Usage:** `{prefix}giveawaypanel`"""
         await ctx.defer(ephemeral=True)

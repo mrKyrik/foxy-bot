@@ -823,7 +823,9 @@ class Permissions(commands.Cog):
     async def panel_permission_group(self, ctx: commands.Context):
         """Prefix (EN) panel-permission group; legacy `f.panel-yetki ...` kept as alias.
 
-        **Usage:** `{prefix}panel-permission add|remove|list ...`"""
+The target is a plain role name (e.g. `{prefix}panel-permission add Moderators read`) or a real `<@&snowflake>` mention carrying an actual role ID — an `@rol` form without a real ID does not convert.
+
+**Usage:** `{prefix}panel-permission add|remove|list ...`"""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_ctx_loc(ctx, bot=self.bot)
         await _send(ctx, embed=EmbedBuilder(
