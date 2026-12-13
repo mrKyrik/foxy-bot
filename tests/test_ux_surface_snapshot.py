@@ -373,7 +373,7 @@ def test_panel_inner_flows_v3(generated):
     Choice/describe (E2-8/E2-9/E2-18)."""
     expected = {
         "tr": {
-            "warn_modal": "Warn - alex",
+            "warn_modal": "Uyarı - alex",
             "purge_summary": "mesaj toplu silinecek",
             "giveaway_modal_title": "Çekiliş Başlat",
             "giveaway_prize_field": "Ödül",
@@ -389,7 +389,7 @@ def test_panel_inner_flows_v3(generated):
             "tour_done": "Tour complete",
         },
         "de": {
-            "warn_modal": "Warn - alex",
+            "warn_modal": "Verwarnung - alex",
             "purge_summary": "massenweise gelöscht",
             "giveaway_modal_title": "Verlosung starten",
             "giveaway_prize_field": "Gewinn",
