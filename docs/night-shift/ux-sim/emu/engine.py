@@ -1266,7 +1266,7 @@ class Emulator:
         self._seq = 0
         self._lock = threading.Lock()
 
-    def create_session(self, persona_id: str, locale: str) -> Session:
+    def create_session(self, persona_id: str, locale: str, *, moderator_grant: bool = True) -> Session:
         _HANDLE.ensure()
         _reset_cooldowns(_HANDLE.bot)
         # Stateful FakeDB (HE-2): each session is its own universe, so
@@ -1276,6 +1276,14 @@ class Emulator:
             _HANDLE.bot.db.reset()
         except Exception:
             pass
+        # FIX-R2-B2 (R2-03): the fixture guild already granted the
+        # Moderator role (4002) the moderation commands through the
+        # product's panel path -- a command_permissions seed, NOT
+        # administrator (which would open every owner gate, checks.py
+        # :181-182, and break the persona). moderator_grant=False
+        # opens an ungranted-moderator session for the negative pin.
+        if moderator_grant:
+            _HANDLE.run(fx.seed_moderator_special_role_grants(_HANDLE.bot.db))
         with self._lock:
             self._seq += 1
             sid = f"emu-{self._seq}"
