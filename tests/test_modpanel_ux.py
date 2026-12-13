@@ -215,13 +215,107 @@ class TestMemberActionFlow(unittest.IsolatedAsyncioTestCase):
         cog.unban.assert_called_once()
 
 
+class TestWarnPanelFlow(unittest.IsolatedAsyncioTestCase):
+    def make_member(self):
+        member = MagicMock(spec=discord.Member)
+        member.id = 222
+        member.display_name = "Hedef"
+        member.mention = "<@222>"
+        member.is_timed_out.return_value = False
+        return member
+
+    async def test_warn_button_opens_member_select_for_warn(self):
+        cog, bot, ctx = make_cog()
+        view = mod.ModPanelView(cog, owner_id=111, loc="en")
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await view.btn_warn.callback(interaction)
+        _, kwargs = interaction.followup.send.call_args
+        select_view = kwargs.get("view")
+        self.assertIsInstance(select_view, mod.MemberSelectView)
+        self.assertEqual(select_view.children[0].action_type, "warn")
+
+    async def test_member_select_warn_opens_reason_modal(self):
+        cog, bot, ctx = make_cog()
+        member = self.make_member()
+        select = mod.MemberSelect("warn", cog, owner_id=111)
+        select._values = [member]  # discord.py Select.values salt-okunur; _values kullan
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await select.callback(interaction)
+        interaction.response.send_modal.assert_called_once()
+        modal = interaction.response.send_modal.call_args[0][0]
+        self.assertIsInstance(modal, mod.ReasonModal)
+        self.assertEqual(modal.action, "warn")
+
+    async def test_reason_modal_warn_shows_confirm_not_direct(self):
+        cog, bot, ctx = make_cog()
+        cog.warn = AsyncMock()
+        member = self.make_member()
+        modal = mod.ReasonModal("warn", member, cog)
+        set_input(modal, 'reason', "spam")
+        interaction = make_interaction()
+        with allow_panel():
+            await modal.on_submit(interaction)
+        cog.warn.assert_not_called()
+        _, kwargs = interaction.followup.send.call_args
+        self.assertIsInstance(kwargs.get("view"), mod.ModConfirmView)
+        view = kwargs["view"]
+        self.assertEqual(view.action, "warn")
+        self.assertIs(view.payload.get("member"), member)
+        self.assertEqual(view.payload.get("reason"), "spam")
+
+    async def test_confirm_executes_warn_via_existing_command(self):
+        cog, bot, ctx = make_cog()
+        cog.warn = AsyncMock()
+        member = self.make_member()
+        view = mod.ModConfirmView(cog, owner_id=111, action="warn",
+                                   payload={"member": member, "reason": "spam"},
+                                   summary="uyari")
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await view.btn_confirm.callback(interaction)
+        cog.warn.assert_called_once()
+        args, kwargs = cog.warn.call_args
+        self.assertIs(args[1], member)
+        self.assertEqual(kwargs.get("reason"), "spam")
+
+    async def test_reason_modal_warn_permission_denied_no_confirm(self):
+        cog, bot, ctx = make_cog()
+        cog.warn = AsyncMock()
+        member = self.make_member()
+        modal = mod.ReasonModal("warn", member, cog)
+        set_input(modal, 'reason', "spam")
+        interaction = make_interaction()
+        with deny_panel():
+            await modal.on_submit(interaction)
+        cog.warn.assert_not_called()
+        for c in interaction.followup.send.call_args_list:
+            self.assertNotIsInstance(c.kwargs.get("view"), mod.ModConfirmView)
+
+
 class TestPanelStructure(unittest.IsolatedAsyncioTestCase):
     def test_panel_has_unban_and_purge_buttons(self):
         cog, bot, ctx = make_cog()
-        view = mod.ModPanelView(cog, owner_id=111)
+        view = mod.ModPanelView(cog, owner_id=111, loc="en")
         labels = [c.label for c in view.children]
-        for expected in ("Purge", "Unban", "Kick", "Ban", "Nuke"):
+        for expected in ("Purge", "Unban", "Kick", "Ban", "Nuke", "Warn"):
             self.assertIn(expected, labels)
+
+    def test_panel_button_labels_localized(self):
+        cog, bot, ctx = make_cog()
+        en = [c.label for c in mod.ModPanelView(cog, owner_id=111, loc="en").children]
+        tr = [c.label for c in mod.ModPanelView(cog, owner_id=111, loc="tr").children]
+        de = [c.label for c in mod.ModPanelView(cog, owner_id=111, loc="de").children]
+        self.assertEqual(len(en), 10)
+        self.assertEqual(en, ["Kick", "Ban", "Softban", "Mute/Unmute", "Unban",
+                              "Purge", "Nuke", "Lock / Unlock", "Slowmode", "Warn"])
+        self.assertEqual(len(tr), 10)
+        self.assertEqual(len(de), 10)
+        self.assertNotEqual(tr, en)
+        self.assertNotEqual(de, en)
+        self.assertIn("Uyar", tr)
+        self.assertIn("Verwarnen", de)
 
     async def test_panel_purge_button_permission_denied_no_modal(self):
         cog, bot, ctx = make_cog()
