@@ -9,6 +9,7 @@ Uye, ornek bot kullanici adi "Kumiho".
 
 from __future__ import annotations
 
+import json
 import re
 import sqlite3
 import threading
@@ -25,6 +26,11 @@ MOD_ID = 1002
 UYE_ID = 1003
 UYE2_ID = 1004
 BOT_MEMBER_ID = 1009
+
+MODERATOR_ROLE_ID = 4002
+# Root keys only: core/checks.py _permission_key resolves every
+# subcommand to its root, so panel rows are keyed by the root name.
+MODERATOR_SPECIAL_ROLE_COMMANDS = ("modpanel", "purge", "warn", "kayit", "modlogs")
 
 
 async def _noop(*args, **kwargs):
@@ -317,6 +323,27 @@ class FakeDB:
     def __getattr__(self, name):
         # Bilinmeyen DB yuzeyi: sessiz no-op coroutine (render kirilmaz).
         return _noop
+
+
+async def seed_moderator_special_role_grants(db, guild_id=GUILD_ID, role_id=MODERATOR_ROLE_ID):
+    """Seed the panel special-role grant for the Moderator role (R2-03).
+
+    Mirrors the product's own grant path (permissions.py yetki_ekle):
+    guild_id as text (checks.py queries str(guild.id)) and allowed_roles
+    as a JSON list of role-id *strings* (checks.py compares against
+    str(role.id); a bare ``[4002]`` int list would never match).
+    Plain INSERT: FakeDB.reset() drops the table per session, and
+    INSERT OR REPLACE would trip its guild_id-only id heuristic and
+    delete the previous command's row.
+    """
+    roles_json = json.dumps([str(role_id)])
+    for command_name in MODERATOR_SPECIAL_ROLE_COMMANDS:
+        await db.execute(
+            "INSERT INTO command_permissions "
+            "(guild_id, command_name, is_enabled, allowed_roles) "
+            "VALUES (?, ?, ?, ?)",
+            str(guild_id), command_name, 1, roles_json,
+        )
 
 
 class FakeRole:
