@@ -65,3 +65,165 @@
 - Fixed vs R1: instead of the repeating "metni komutla birlikte yazın" loop, the first submit now says "❌ Öneri Kanalı Ayarlanmamış / Bu sunucuda öneri kanalı tanımlı değil. Bir yönetici `f.suggest channel #kanal` komutunu kullanmalı." Reason, owner and exact command are all named. Applying that fix as p5 is correctly denied (admin-only subcommand), and repeats hit a clear cooldown embed.
 - Status tracking could not be exercised because no suggestion can be submitted until an admin sets the channel.
 - NE OLMASINI BEKLERDIM: exactly this error wording (delivered). After submission I would expect a confirmation with a suggestion id/link and a status query path (`f.help oneri` lists only `suggest send`; no status subcommand is shown).
+
+### G14 XP reward role — Partial (card renders; reward-role surface not observable)
+- Thought log: 38 `f.help rank`; 39 `f.rank`; 40 `f.help seviye` (my R1 Turkish guess for the leveling command).
+- Fixed vs R1: `f.rank` now renders the rank card file instead of the stub description, and `f.help seviye` returns a localized Turkish not-found line instead of English.
+- Not observable in emu: the card is a PNG marker (`rank-1006.png`) with no XP/level text in STATE, and no reward-role arrival notice appeared. Whether XP gain/reward role would be noticeable in real Discord cannot be verified from this text surface.
+- NE OLMASINI BEKLERDIM: a text accompaniment to the card (level + XP), and a level-up/reward-role message naming the role granted.
+
+### Cross-cutting R2 verification (the tour's stated purpose)
+- **DM spam: FIXED.** DM `f.help` opens one help center, no repeated "Sunucu Gerekli" lines; DM `f.daily` gives exactly one "Sunucu Gerekli" embed.
+- **Double errors: FIXED.** Every failed turn in this run (guild + DM) produced exactly one bot embed.
+- **Permission stubs: IMPROVED, not fully fixed.** Setup-style commands (oda/ses/cekilis bare/ticket/form/suggest channel) now deny once at the command gate naming who-class ("yöneticiler veya panelden atanmış özel yetkili roller") instead of opening a panel and denying bare on a button. But no denial names the concrete permission or a person/role to ask, which was R1's cheapest-fix recommendation (the f.modpanel pattern). Help details gained a lock line with the same who-class.
+- **Silent act failures: NOT fixed (economy).** Bakiye/Onayla hit `KeyError('wallet')` in the transcript with zero user-visible output; R1's rowcount crash became a different silent crash. Commands at least now surface one generic error embed.
+- **Shop prices: FIXED.** Select options carry `(50 coin)`-style descriptions now.
+- **Giveaway list: FIXED** (real empty state, no setup panel).
+- **Suggestion dead loop: FIXED** (unset-channel error names reason, owner role and exact fix command).
+- **Help not-found localization + typo suggestion: FIXED** (`f.help seviye` TR; `f.hepl` -> "Bunu mu demek istediniz?").
+- **Rank stub: FIXED** (card file renders). **Daily/wallet/pay stubs: replaced by generic crash embeds** — the illusion-of-information is gone, but so is the function.
+
+## Overall verdict
+Of the R1 frictions P5 measured, the presentation-layer ones are genuinely fixed: DM spam, double errors, shop prices, giveaway list, suggestion loop, help localization, typo suggestion, rank card. The functional layer is not: every money-moving path (daily, wallet, pay, panel balance, purchase confirm) fails — commands with a generic embed, panel buttons silently. Permission denials are honest about who-class but still never name the concrete permission or whom to ask, so an event manager with zero knowledge still hits walls in G5/G7/G8 and cannot start a giveaway (G6) or set the suggestion channel (G9). Net: R2 is a real improvement in error hygiene; scenario completion did not improve except G9's explainability and G6's list.
+
+- Action count (transcript turns): 44
+
+## APPENDIX — Transcript (emu-3)
+
+```markdown
+# Emulator transcript — emu-3
+
+- Persona: `p5` (etkinlik)
+- Dil: `tr`
+- Sunucu: Example Community
+
+## Turlar
+
+- **2026-12-13T12:00:01+00:00** `session acildi` -> persona=p5 locale=tr
+- **2026-12-13T12:00:05+00:00** `message @ 2026-12-13T12:00:02+00:00` -> gercek dispatch (process_commands); bot: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- **2026-12-13T12:00:08+00:00** `button @ 2026-12-13T12:00:06+00:00` -> bot: 💰 Ekonomi Komutları💰
+- **2026-12-13T12:00:11+00:00** `button @ 2026-12-13T12:00:09+00:00` -> bot: ▶️ Örnekle Dene: 💰 Ekonomi
+- **2026-12-13T12:00:15+00:00** `message @ 2026-12-13T12:00:12+00:00` -> gercek dispatch (process_commands); bot: ❌ Bir şeyler ters gitti
+- **2026-12-13T12:00:19+00:00** `message @ 2026-12-13T12:00:16+00:00` -> gercek dispatch (process_commands); bot: ❌ Bir şeyler ters gitti
+- **2026-12-13T12:00:23+00:00** `message @ 2026-12-13T12:00:20+00:00` -> gercek dispatch (process_commands); bot: 💰 daily 💰
+- **2026-12-13T12:00:27+00:00** `slash @ 2026-12-13T12:00:24+00:00` -> slash interaction (/daily): gercek dispatch (process_commands); bot: ❌ Bir şeyler ters gitti
+- **2026-12-13T12:00:31+00:00** `slash @ 2026-12-13T12:00:28+00:00` -> slash interaction (/wallet): gercek dispatch (process_commands); bot: ❌ Bir şeyler ters gitti
+- **2026-12-13T12:00:35+00:00** `message @ 2026-12-13T12:00:32+00:00` -> gercek dispatch (process_commands); bot: ❓ Etkileşimli Yardım Merkezi ❓
+- **2026-12-13T12:00:37+00:00** `select @ 2026-12-13T12:00:36+00:00` -> mesaj guncellendi: 💰 Gelişim ve Ekonomi 💰
+- **2026-12-13T12:00:41+00:00** `message @ 2026-12-13T12:00:38+00:00` -> gercek dispatch (process_commands); bot: ℹ️ Ekonomi Paneli
+- **2026-12-13T12:00:43+00:00** `act hatasi` -> KeyError('wallet')
+- **2026-12-13T12:00:46+00:00** `button @ 2026-12-13T12:00:44+00:00` -> bot: 🛒 Mağazadan bir eşya seçin:
+- **2026-12-13T12:00:49+00:00** `select @ 2026-12-13T12:00:47+00:00` -> bot: ℹ️ Satın Alma Onayı
+- **2026-12-13T12:00:51+00:00** `act hatasi` -> KeyError('wallet')
+- **2026-12-13T12:00:55+00:00** `message @ 2026-12-13T12:00:52+00:00` -> gercek dispatch (process_commands); bot: • etkinlik Envanteri
+- **2026-12-13T12:00:59+00:00** `message @ 2026-12-13T12:00:56+00:00` -> gercek dispatch (process_commands); bot: 💰 pay 💰
+- **2026-12-13T12:01:03+00:00** `message @ 2026-12-13T12:01:00+00:00` -> gercek dispatch (process_commands); bot: ❌ Bir şeyler ters gitti
+- **2026-12-13T12:01:07+00:00** `message @ 2026-12-13T12:01:04+00:00` -> gercek dispatch (process_commands); bot: ⏳ Biraz bekleyin
+- **2026-12-13T12:01:11+00:00** `slash @ 2026-12-13T12:01:08+00:00` -> slash interaction (/pay uye 10): gercek dispatch (process_commands); bot: ⏳ Biraz bekleyin
+- **2026-12-13T12:01:15+00:00** `message @ 2026-12-13T12:01:12+00:00` -> gercek dispatch (process_commands); bot: 🎙️ room-setup 🎙️
+- **2026-12-13T12:01:19+00:00** `message @ 2026-12-13T12:01:16+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:01:23+00:00** `message @ 2026-12-13T12:01:20+00:00` -> gercek dispatch (process_commands); bot: 🔨 SES 🔨
+- **2026-12-13T12:01:27+00:00** `message @ 2026-12-13T12:01:24+00:00` -> gercek dispatch (process_commands); bot: ❌ Bir şeyler ters gitti
+- **2026-12-13T12:01:31+00:00** `message @ 2026-12-13T12:01:28+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:01:35+00:00** `message @ 2026-12-13T12:01:32+00:00` -> gercek dispatch (process_commands); bot: 🎉 GIVEAWAY 🎉
+- **2026-12-13T12:01:39+00:00** `message @ 2026-12-13T12:01:36+00:00` -> gercek dispatch (process_commands); bot: 🎊 Aktif Çekiliş Yok
+- **2026-12-13T12:01:43+00:00** `message @ 2026-12-13T12:01:40+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:01:47+00:00** `message @ 2026-12-13T12:01:44+00:00` -> gercek dispatch (process_commands); bot: 🎫 TICKET 🎫
+- **2026-12-13T12:01:51+00:00** `message @ 2026-12-13T12:01:48+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:01:55+00:00** `message @ 2026-12-13T12:01:52+00:00` -> gercek dispatch (process_commands); bot: 📝 FORM 📝
+- **2026-12-13T12:01:59+00:00** `message @ 2026-12-13T12:01:56+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:02:03+00:00** `message @ 2026-12-13T12:02:00+00:00` -> gercek dispatch (process_commands); bot: 💡 SUGGEST 💡
+- **2026-12-13T12:02:07+00:00** `message @ 2026-12-13T12:02:04+00:00` -> gercek dispatch (process_commands); bot: ❌ Öneri Kanalı Ayarlanmamış
+- **2026-12-13T12:02:11+00:00** `message @ 2026-12-13T12:02:08+00:00` -> gercek dispatch (process_commands); bot: ⏳ Biraz bekleyin
+- **2026-12-13T12:02:15+00:00** `message @ 2026-12-13T12:02:12+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:02:19+00:00** `message @ 2026-12-13T12:02:16+00:00` -> gercek dispatch (process_commands); bot: ⏳ Biraz bekleyin
+- **2026-12-13T12:02:23+00:00** `message @ 2026-12-13T12:02:20+00:00` -> gercek dispatch (process_commands); bot: ⭐ rank ⭐
+- **2026-12-13T12:02:27+00:00** `message @ 2026-12-13T12:02:24+00:00` -> gercek dispatch (process_commands); bot: [dosya eklentisi: rank-1006.png]
+- **2026-12-13T12:02:31+00:00** `message @ 2026-12-13T12:02:28+00:00` -> gercek dispatch (process_commands); bot: ❌ `seviye` adında bir komut bulunamadı.
+- **2026-12-13T12:02:35+00:00** `message kanal=dm @ 2026-12-13T12:02:32+00:00` -> gercek dispatch (process_commands); bot: ❓ Etkileşimli Yardım Merkezi ❓
+- **2026-12-13T12:02:39+00:00** `message kanal=dm @ 2026-12-13T12:02:36+00:00` -> gercek dispatch (process_commands); bot: Sunucu Gerekli
+- **2026-12-13T12:02:43+00:00** `message kanal=dm @ 2026-12-13T12:02:40+00:00` -> gercek dispatch (process_commands); bot: ❌ İşlem yapılamadı
+- **2026-12-13T12:02:47+00:00** `message @ 2026-12-13T12:02:44+00:00` -> gercek dispatch (process_commands); bot: 🤔 Bunu mu demek istediniz?
+
+## Mesajlar
+
+- `2026-12-13T12:00:03+00:00` **etkinlik**: f.tur
+- `2026-12-13T12:00:04+00:00` **Kumiho (bot)**: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- `2026-12-13T12:00:07+00:00` **Kumiho (bot)**: 💰 Ekonomi Komutları💰
+- `2026-12-13T12:00:10+00:00` **Kumiho (bot)**: ▶️ Örnekle Dene: 💰 Ekonomi
+- `2026-12-13T12:00:13+00:00` **etkinlik**: f.daily
+- `2026-12-13T12:00:14+00:00` **Kumiho (bot)**: ❌ Bir şeyler ters gitti
+- `2026-12-13T12:00:17+00:00` **etkinlik**: f.wallet
+- `2026-12-13T12:00:18+00:00` **Kumiho (bot)**: ❌ Bir şeyler ters gitti
+- `2026-12-13T12:00:21+00:00` **etkinlik**: f.help daily
+- `2026-12-13T12:00:22+00:00` **Kumiho (bot)**: 💰 daily 💰
+- `2026-12-13T12:00:25+00:00` **etkinlik**: /daily
+- `2026-12-13T12:00:26+00:00` **Kumiho (bot)**: ❌ Bir şeyler ters gitti
+- `2026-12-13T12:00:29+00:00` **etkinlik**: /wallet
+- `2026-12-13T12:00:30+00:00` **Kumiho (bot)**: ❌ Bir şeyler ters gitti
+- `2026-12-13T12:00:33+00:00` **etkinlik**: f.help
+- `2026-12-13T12:00:34+00:00` **Kumiho (bot)**: 💰 Gelişim ve Ekonomi 💰
+- `2026-12-13T12:00:39+00:00` **etkinlik**: f.pazar
+- `2026-12-13T12:00:40+00:00` **Kumiho (bot)**: ℹ️ Ekonomi Paneli
+- `2026-12-13T12:00:45+00:00` **Kumiho (bot)**: 🛒 Mağazadan bir eşya seçin:
+- `2026-12-13T12:00:48+00:00` **Kumiho (bot)**: ℹ️ Satın Alma Onayı
+- `2026-12-13T12:00:53+00:00` **etkinlik**: f.inv
+- `2026-12-13T12:00:54+00:00` **Kumiho (bot)**: • etkinlik Envanteri
+- `2026-12-13T12:00:57+00:00` **etkinlik**: f.help pay
+- `2026-12-13T12:00:58+00:00` **Kumiho (bot)**: 💰 pay 💰
+- `2026-12-13T12:01:01+00:00` **etkinlik**: f.pay @uye -5
+- `2026-12-13T12:01:02+00:00` **Kumiho (bot)**: ❌ Bir şeyler ters gitti
+- `2026-12-13T12:01:05+00:00` **etkinlik**: f.pay uye 10
+- `2026-12-13T12:01:06+00:00` **Kumiho (bot)**: ⏳ Biraz bekleyin
+- `2026-12-13T12:01:09+00:00` **etkinlik**: /pay uye 10
+- `2026-12-13T12:01:10+00:00` **Kumiho (bot)**: ⏳ Biraz bekleyin
+- `2026-12-13T12:01:13+00:00` **etkinlik**: f.help oda
+- `2026-12-13T12:01:14+00:00` **Kumiho (bot)**: 🎙️ room-setup 🎙️
+- `2026-12-13T12:01:17+00:00` **etkinlik**: f.oda
+- `2026-12-13T12:01:18+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:01:21+00:00` **etkinlik**: f.help ses
+- `2026-12-13T12:01:22+00:00` **Kumiho (bot)**: 🔨 SES 🔨
+- `2026-12-13T12:01:25+00:00` **etkinlik**: f.pay uye 10
+- `2026-12-13T12:01:26+00:00` **Kumiho (bot)**: ❌ Bir şeyler ters gitti
+- `2026-12-13T12:01:29+00:00` **etkinlik**: f.ses
+- `2026-12-13T12:01:30+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:01:33+00:00` **etkinlik**: f.help cekilis
+- `2026-12-13T12:01:34+00:00` **Kumiho (bot)**: 🎉 GIVEAWAY 🎉
+- `2026-12-13T12:01:37+00:00` **etkinlik**: f.giveaway list
+- `2026-12-13T12:01:38+00:00` **Kumiho (bot)**: 🎊 Aktif Çekiliş Yok
+- `2026-12-13T12:01:41+00:00` **etkinlik**: f.cekilis
+- `2026-12-13T12:01:42+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:01:45+00:00` **etkinlik**: f.help ticket
+- `2026-12-13T12:01:46+00:00` **Kumiho (bot)**: 🎫 TICKET 🎫
+- `2026-12-13T12:01:49+00:00` **etkinlik**: f.ticket
+- `2026-12-13T12:01:50+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:01:53+00:00` **etkinlik**: f.help form
+- `2026-12-13T12:01:54+00:00` **Kumiho (bot)**: 📝 FORM 📝
+- `2026-12-13T12:01:57+00:00` **etkinlik**: f.form
+- `2026-12-13T12:01:58+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:02:01+00:00` **etkinlik**: f.help oneri
+- `2026-12-13T12:02:02+00:00` **Kumiho (bot)**: 💡 SUGGEST 💡
+- `2026-12-13T12:02:05+00:00` **etkinlik**: f.oneri Hafta sonu etkinlikleri artsin
+- `2026-12-13T12:02:06+00:00` **Kumiho (bot)**: ❌ Öneri Kanalı Ayarlanmamış
+- `2026-12-13T12:02:09+00:00` **etkinlik**: f.suggest Hafta sonu etkinlikleri artsin
+- `2026-12-13T12:02:10+00:00` **Kumiho (bot)**: ⏳ Biraz bekleyin
+- `2026-12-13T12:02:13+00:00` **etkinlik**: f.suggest channel #genel
+- `2026-12-13T12:02:14+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:02:17+00:00` **etkinlik**: f.suggest Hafta sonu etkinlikleri artsin
+- `2026-12-13T12:02:18+00:00` **Kumiho (bot)**: ⏳ Biraz bekleyin
+- `2026-12-13T12:02:21+00:00` **etkinlik**: f.help rank
+- `2026-12-13T12:02:22+00:00` **Kumiho (bot)**: ⭐ rank ⭐
+- `2026-12-13T12:02:25+00:00` **etkinlik**: f.rank
+- `2026-12-13T12:02:26+00:00` **Kumiho (bot)**: [dosya eklentisi: rank-1006.png]
+- `2026-12-13T12:02:29+00:00` **etkinlik**: f.help seviye
+- `2026-12-13T12:02:30+00:00` **Kumiho (bot)**: ❌ `seviye` adında bir komut bulunamadı.
+- `2026-12-13T12:02:33+00:00` **etkinlik**: f.help
+- `2026-12-13T12:02:34+00:00` **Kumiho (bot)**: ❓ Etkileşimli Yardım Merkezi ❓
+- `2026-12-13T12:02:37+00:00` **etkinlik**: f.daily
+- `2026-12-13T12:02:38+00:00` **Kumiho (bot)**: Sunucu Gerekli
+- `2026-12-13T12:02:41+00:00` **etkinlik**: f.rank
+- `2026-12-13T12:02:42+00:00` **Kumiho (bot)**: ❌ İşlem yapılamadı
+- `2026-12-13T12:02:45+00:00` **etkinlik**: f.hepl
+- `2026-12-13T12:02:46+00:00` **Kumiho (bot)**: 🤔 Bunu mu demek istediniz?
+
+```

@@ -4195,3 +4195,10 @@ this log.
 - Step 35 f.suggest same text -> cooldown embed (repeat too soon).
 - Step 36 f.suggest channel #genel (the error's own fix) -> permission denial (I am not the admin it names).
 - Step 37 retry suggestion -> cooldown again; submission remains blocked until an admin sets the channel, but the state is now fully explained.
+- Step 38 f.help rank; Step 39 f.rank -> rank card now renders as a file attachment (`[dosya eklentisi: rank-1006.png]`; R1 stub description FIXED at surface level, though the PNG's XP/level text is not readable in the emu text surface).
+- Step 40 f.help seviye -> localized TR "❌ `seviye` adında bir komut bulunamadı." (R1 English "No command called..." FIXED).
+- Step 41 DM f.help -> single help center embed in DM, zero "Sunucu Gerekli" spam (R1 DM spam FIXED; economy category no longer listed in DM select).
+- Step 42 DM f.daily -> single "Sunucu Gerekli" embed (no double error).
+- Step 43 DM f.rank -> single "İşlem yapılamadı" embed; it does not say a server is required, only that a condition is unmet (vague).
+- Step 44 f.hepl -> single suggestion embed "Bunu mu demek istediniz? `f.help` mi demek istediniz?" (typo recovery works in one step).
+- Cross-cutting double-error check: every failure turn in this run produced exactly one bot embed (guild and DM); no turn duplicated an error.
