@@ -1873,12 +1873,25 @@ Legacy prefix `f.nuke` kept via prefix-only shim below."""
 
         Single source for the list rendering: the command and the modpanel
         "History" button both end up here, so neither duplicates the query
-        or formatting logic. `donem` (`7g`/`30g`/`hepsi`/day count) filters
+        `donem` (`7g`/`30g`/`hepsi`/day count) filters
         by timestamp at the DB layer (`since`) and again here, so DB fakes
         that ignore `since` still get correct period results here.
+        An unknown `donem` returns an error embed naming the valid values
+        (central sentinel check — covers `liste`, the `f.modlogs` prefix
+        shim and the panel history button, which passes the valid
+        default) instead of silently meaning "hepsi".
         """
+        strict_days = parse_modlog_period_strict(donem)
+        if strict_days is MODLOG_PERIOD_INVALID:
+            return standard_embed(
+                _t("mod.modlogs_title", loc),
+                _t("mod.modlogs_invalid_period", loc, donem=donem, valid="7g, 30g, hepsi"),
+                COLOR_ERROR,
+                thumbnail_url=bot_thumbnail(self.bot),
+                footer=_footer("kayit liste"),
+            )
         cap = min(limit, 25)
-        days = parse_modlog_period(donem)
+        days = strict_days
         since = modlog_since(donem)
         kwargs = {
             "guild_id": guild.id,
@@ -2017,20 +2030,24 @@ def parse_timeout_duration(time_str: str) -> int:
     if m: total_minutes += int(m)
     return total_minutes
 
-def parse_modlog_period(donem) -> typing.Optional[int]:
-    """Parse a `/kayit liste` period value into a day count.
+MODLOG_PERIOD_INVALID = object()
+"""Sentinel for an unrecognized `donem` value (distinct from None = hepsi)."""
 
-    Accepts slash choices (`7g`/`30g`/`hepsi`), plain day numbers (`7`,
-    `7gun`, `7d`) and TR words (`bu hafta`->7, `bu ay`->30). `hepsi`/`all`
-    (and empty/unknown values) return None = no period filter, which keeps
-    the parameterless legacy behaviour intact.
+
+def parse_modlog_period_strict(donem):
+    """Strict `/kayit liste` period parse: days, None (= hepsi), or sentinel.
+
+    Same accepted spellings as `parse_modlog_period`; unlike it, an
+    unrecognized non-empty value (e.g. `xyzqq`, `0`, `True`) returns
+    `MODLOG_PERIOD_INVALID` instead of silently meaning "hepsi", so the
+    command layer can reject it and name the valid values.
     """
     if donem is None:
         return None
     if isinstance(donem, bool):
-        return None
+        return MODLOG_PERIOD_INVALID
     if isinstance(donem, int):
-        return donem if donem > 0 else None
+        return donem if donem > 0 else MODLOG_PERIOD_INVALID
     text = str(donem).strip().lower()
     for src, dst in (("ı", "i"), ("ş", "s"), ("ğ", "g"), ("ü", "u"),
                      ("ö", "o"), ("ç", "c"), ("â", "a"), ("î", "i"), ("û", "u")):
@@ -2047,8 +2064,22 @@ def parse_modlog_period(donem) -> typing.Optional[int]:
     m = re.fullmatch(r"(\d+)\s*(g|gun|d|day|days)?", text)
     if m:
         days = int(m.group(1))
-        return days if days > 0 else None
-    return None
+        return days if days > 0 else MODLOG_PERIOD_INVALID
+    return MODLOG_PERIOD_INVALID
+
+
+def parse_modlog_period(donem) -> typing.Optional[int]:
+    """Parse a `/kayit liste` period value into a day count.
+
+    Accepts slash choices (`7g`/`30g`/`hepsi`), plain day numbers (`7`,
+    `7gun`, `7d`) and TR words (`bu hafta`->7, `bu ay`->30). `hepsi`/`all`
+    (and empty/unknown values) return None = no period filter, which keeps
+    the parameterless legacy behaviour intact. Use
+    `parse_modlog_period_strict` where an unknown value must be rejected
+    instead of silently meaning "hepsi".
+    """
+    result = parse_modlog_period_strict(donem)
+    return None if result is MODLOG_PERIOD_INVALID else result
 
 
 def modlog_since(donem, now=None) -> typing.Optional[str]:
@@ -2274,12 +2305,19 @@ class ModConfirmView(discord.ui.View):
             return await interaction.followup.send(_t("mod.confirm_already_used", loc), ephemeral=True)
         if not await self._reauthorized(interaction):
             return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
+        # Build the execution ctx BEFORE claiming the view (R3-07): a
+        # ctx-build failure must leave the view usable (cancel still
+        # works) instead of stranding it as permanently "already used".
+        try:
+            ctx = await self.moderation_cog._panel_ctx(interaction)
+            # Mark the ctx as confirmed so the command method skips its gate (no double confirm).
+            ctx._kumiho_confirmed = True
+        except Exception:
+            log.exception("ModPanel confirm ctx build failed: %s", self.action)
+            return await interaction.followup.send(_t("mod.confirm_failed", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True
-        ctx = await self.moderation_cog._panel_ctx(interaction)
-        # Mark the ctx as confirmed so the command method skips its gate (no double confirm).
-        ctx._kumiho_confirmed = True
         try:
             await self._execute(ctx)
         except Exception:
@@ -2294,6 +2332,8 @@ class ModConfirmView(discord.ui.View):
         loc = await self._loc(interaction)
         if interaction.user.id != self.owner_id:
             return await interaction.followup.send(_t("mod.only_owner_confirm", loc), ephemeral=True)
+        if self.done:
+            return await interaction.followup.send(_t("mod.confirm_already_used", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True

@@ -1493,6 +1493,7 @@
     "modlogs_empty": "Keine Einträge gefunden.",
     "modlogs_empty_period": "Keine Einträge in den letzten {days} Tagen.",
     "modlogs_footer_count": "{count} Einträge",
+    "modlogs_invalid_period": "❌ Ungültiger Zeitraum: `{donem}`. Gültige Werte: {valid} (oder eine Tageszahl, z. B. 10).",
     "modlogs_line_reason": "› Grund: {reason}",
     "modlogs_line_target": "› Moderator: {admin} • Ziel: <@{target_id}>",
     "modlogs_period_suffix": " • Letzte {days} Tage",
