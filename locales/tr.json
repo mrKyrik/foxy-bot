@@ -1355,6 +1355,237 @@
     },
     "start": {
       "help": "Aktif kanalda çekiliş başlatır."
+    },
+    "8ball": {
+      "help": "Sihirli 8 topuna soru sorar."
+    },
+    "automod-whitelist-add": {
+      "help": "Beyaz listeye alan adı ekler."
+    },
+    "automod-whitelist-remove": {
+      "help": "Beyaz listeden alan adını çıkarır."
+    },
+    "bite": {
+      "help": "Birini ısırır."
+    },
+    "blush": {
+      "help": "Utanır."
+    },
+    "boop": {
+      "help": "Birinin burnuna dokunur."
+    },
+    "carpanpanel": {
+      "help": "XP çarpanı kaldırma panelini açar (rol yazmak yerine Select)."
+    },
+    "cat": {
+      "help": "Rastgele bir kedi fotoğrafı getirir."
+    },
+    "choose": {
+      "help": "Botun seçenekler arasından seçmesini sağlar."
+    },
+    "clearwarn": {
+      "help": "`/kayit uyari-sil` için eski prefix takma adı (aynı işlev)."
+    },
+    "coinflip": {
+      "help": "Yazı tura atar."
+    },
+    "create_channel": {
+      "help": "`/kanal olustur` için eski prefix takma adı (aynı işlev)."
+    },
+    "cry": {
+      "help": "Ağlar."
+    },
+    "cuddle": {
+      "help": "Birine sokulur."
+    },
+    "dance": {
+      "help": "Dans eder."
+    },
+    "delete_channel": {
+      "help": "`/kanal sil` için eski prefix takma adı (aynı işlev)."
+    },
+    "dog": {
+      "help": "Rastgele bir köpek fotoğrafı getirir."
+    },
+    "fact": {
+      "help": "Rastgele ilginç bir bilgi verir."
+    },
+    "farm-harvest": {
+      "help": "Olgunlaşmış ürünleri hasat eder."
+    },
+    "farm-plant": {
+      "help": "Çiftliğine tohum eker."
+    },
+    "farm-status": {
+      "help": "Çiftlik durumunu gösterir."
+    },
+    "farm-water": {
+      "help": "Çiftliğini sular."
+    },
+    "formpanel": {
+      "help": "Form silme panelini açar (Select ile seç, ID yazmadan)."
+    },
+    "forum-create": {
+      "help": "Yeni bir forum kanalı oluşturur."
+    },
+    "forum-delete": {
+      "help": "Forum kanalını siler."
+    },
+    "forum-post": {
+      "help": "Forum kanalında yeni gönderi açar."
+    },
+    "forum_create": {
+      "help": "Yeni bir forum kanalı oluşturur (prefix kısayolu)."
+    },
+    "forum_delete": {
+      "help": "Forum kanalını siler (prefix kısayolu)."
+    },
+    "forum_post": {
+      "help": "Forum kanalında yeni gönderi açar (prefix kısayolu)."
+    },
+    "forumpanel": {
+      "help": "Forum silme panelini açar: kanal seç, adıyla onayla, sil."
+    },
+    "funpanel": {
+      "help": "Eğlence panelini açar: eylem+üye seçimi, 8-ball ve zar modalları."
+    },
+    "highfive": {
+      "help": "Birine çak yapar."
+    },
+    "howaustic": {
+      "help": "Birinin otizm ölçümünü yapar."
+    },
+    "howgay": {
+      "help": "Birinin 'gay' ölçümünü yapar."
+    },
+    "hug": {
+      "help": "Birine sarılır."
+    },
+    "inventory-use": {
+      "help": "Envanterdeki kullanılabilir öğeyi kullanır."
+    },
+    "iq": {
+      "help": "Birinin IQ'sunu ölçer."
+    },
+    "joke": {
+      "help": "Rastgele bir şaka yapar."
+    },
+    "kiss": {
+      "help": "Birini öper."
+    },
+    "laugh": {
+      "help": "Güler."
+    },
+    "lick": {
+      "help": "Birini yalar."
+    },
+    "love": {
+      "help": "İki kullanıcı arasındaki sevgiyi ölçer."
+    },
+    "meme": {
+      "help": "Reddit'ten rastgele bir meme getirir."
+    },
+    "mock": {
+      "help": "Bir kullanıcının mesajıyla dalga geçer."
+    },
+    "modlogs": {
+      "help": "`/kayit liste` için eski prefix takma adı (aynı işlev)."
+    },
+    "owner-ban": {
+      "help": "Ekonomi veya bot sisteminde kullanıcıyı yasaklar/yasağı kaldırır."
+    },
+    "panel-permission-add": {
+      "help": "`/yetki panel-ekle` için İngilizce prefix takma adı (eski `f.panel-yetki ekle` de çalışır)."
+    },
+    "panel-permission-list": {
+      "help": "`/yetki panel-liste` için İngilizce prefix takma adı (eski `f.panel-yetki listele` de çalışır)."
+    },
+    "panel-permission-remove": {
+      "help": "`/yetki panel-sil` için İngilizce prefix takma adı (eski `f.panel-yetki sil` de çalışır)."
+    },
+    "pat": {
+      "help": "Birini okşar."
+    },
+    "perk-color": {
+      "help": "En üst rolünün rengini değiştirir."
+    },
+    "perk-title": {
+      "help": "Bakiye başlığını özelleştirir."
+    },
+    "poke": {
+      "help": "Birini dürter."
+    },
+    "punch": {
+      "help": "Birine yumruk atar."
+    },
+    "rage": {
+      "help": "Kullanıcıya ragebait puanı verir."
+    },
+    "rage-add": {
+      "help": "Kullanıcıya ragebait puanı ekler."
+    },
+    "rage-list": {
+      "help": "Yapılandırılmış öğeleri listeler."
+    },
+    "rage-remove": {
+      "help": "Kullanıcının ragebait puanını çıkarır."
+    },
+    "roll": {
+      "help": "Zar atar."
+    },
+    "rps": {
+      "help": "Taş-kağıt-makas oynar."
+    },
+    "say": {
+      "help": "Bota bir şey söyletir."
+    },
+    "slap": {
+      "help": "Birine tokat atar."
+    },
+    "ticket": {
+      "help": "Destek bileti kurulum panelini açar."
+    },
+    "ticket-add": {
+      "help": "Bilete üye ekler."
+    },
+    "ticket-remove": {
+      "help": "Biletten üyeyi çıkarır."
+    },
+    "tickle": {
+      "help": "Birini gıdıklar."
+    },
+    "trivia": {
+      "help": "Bilgi yarışması sorusu sorar."
+    },
+    "vdeafen": {
+      "help": "`/ses deafen` için eski prefix takma adı (aynı işlev)."
+    },
+    "vdisconnect": {
+      "help": "`/ses disconnect` için eski prefix takma adı (aynı işlev)."
+    },
+    "vmove": {
+      "help": "`/ses move` için eski prefix takma adı (aynı işlev)."
+    },
+    "vmute": {
+      "help": "`/ses mute` için eski prefix takma adı (aynı işlev)."
+    },
+    "vundeafen": {
+      "help": "`/ses undeafen` için eski prefix takma adı (aynı işlev)."
+    },
+    "vunmute": {
+      "help": "`/ses unmute` için eski prefix takma adı (aynı işlev)."
+    },
+    "warns": {
+      "help": "`/kayit uyarilar` için eski prefix takma adı (aynı işlev)."
+    },
+    "wave": {
+      "help": "Birine el sallar."
+    },
+    "whitelistpanel": {
+      "help": "Beyaz liste alan adlarını panelden yönetir (buton/modal/select)."
+    },
+    "yeet": {
+      "help": "Birini fırlatır."
     }
   },
   "setup": {
