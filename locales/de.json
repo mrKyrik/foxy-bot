@@ -69,7 +69,7 @@
     "crown_praise_5": "Der alleinige Herrscher dieses Servers, unser Herr {user}, ist hier! 👑",
     "crown_praise_6": "Willkommen zurück, unser Herr {user}! Der Chat hat dich vermisst. 👑",
     "daily_cooldown_body": "Warte **{time}**, um deine Tagesbelohnung erneut abzuholen.",
-    "daily_success_body": "**{amount} Münzen** verdient! Komm morgen wieder.",
+    "daily_success_body": "**{amount} Münzen** verdient! Komm morgen für deine nächste Belohnung wieder.",
     "daily_success_title": "Tagesbelohnung abgeholt",
     "deposit_amount_positive": "Der Einzahlungsbetrag muss größer als null sein.",
     "deposit_insufficient_body": "Du hast nicht genug Münzen in deiner Brieftasche. Aktuell: `{wallet}` Münzen.",
@@ -1097,7 +1097,7 @@
       "opt_invite_label": "Einladungs-Log",
       "opt_mod_desc": "Logs zu Mitarbeiteraktionen",
       "opt_mod_label": "Moderations-Log",
-      "opt_role_desc": "Rollen geben/entfernen. Rollen austretender Mitglieder werden hier eingetragen",
+      "opt_role_desc": "Rollen geben/entfernen. Wenn ein Mitglied den Server verlässt, werden sein Austritt und seine Rollen hier eingetragen",
       "opt_role_label": "Rollen-Log",
       "opt_server_desc": "Logs zu Rollen, Berechtigungen und Servereinstellungen",
       "opt_server_label": "Server-Log",
@@ -1350,7 +1350,7 @@
     "group_no_description": "Keine umfassende Beschreibung vorhanden.",
     "group_footer": "Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.",
     "syntax_format": "Syntaxformat",
-    "syntax_legend": "<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen",
+    "syntax_legend": "<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung",
     "command_footer": "Parameter-Notation: <required_argument> | [optional_argument]",
     "category_general": "Allgemeines",
     "category_genel_araclar": "Allgemeine Tools",
@@ -3316,7 +3316,7 @@
       "help": "Deaktiviert einen Befehl serverweit."
     },
     "panel-ekle": {
-      "help": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel."
+      "help": "Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehlsberechtigung; dafür Rolle hinzufügen)."
     },
     "panel-liste": {
       "help": "Listet Personen und Rollen mit Zugriff aufs Webpanel auf."
@@ -3328,7 +3328,7 @@
       "help": "Entzieht einer Rolle oder einem Mitglied den Zugriff aufs Webpanel."
     },
     "rol-ekle": {
-      "help": "Gewährt einer Rolle die Berechtigung, einen Befehl zu verwenden."
+      "help": "Gewährt einer Rolle die Berechtigung, Bot-Befehle zu verwenden (kein Webpanel-Zugriff; dafür Panel hinzufügen)."
     },
     "rol-kaldir": {
       "help": "Entzieht einer Rolle die Berechtigung für einen Befehl."
@@ -3490,7 +3490,7 @@
       "help": "Legt den Kanal für Vorschläge des Servers fest."
     },
     "log-set": {
-      "help": "Legt den Kanal für einen Log-Typ fest."
+      "help": "Legt den Kanal für einen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
     },
     "end": {
       "help": "Beendet ein aktives Gewinnspiel vorzeitig."

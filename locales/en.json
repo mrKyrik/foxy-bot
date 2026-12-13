@@ -564,7 +564,7 @@
     "group_no_description": "No comprehensive description provided.",
     "group_footer": "Type f.help <command> [subcommand] for detailed parameter instructions.",
     "syntax_format": "Syntax Format",
-    "syntax_legend": "<> required, [] optional; leaving it empty may open a picker/usage panel or show usage",
+    "syntax_legend": "<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info",
     "command_footer": "Parameters Notation: <required_argument> | [optional_argument]",
     "category_general": "General",
     "category_genel_araclar": "General Tools",
@@ -1137,7 +1137,7 @@
       "help": "Disables a command server-wide."
     },
     "panel-ekle": {
-      "help": "Grants web panel access to a role or member."
+      "help": "Grants web panel access to a role or member (not bot command permission; use role-add for that)."
     },
     "panel-liste": {
       "help": "Lists people and roles with web panel access."
@@ -1149,7 +1149,7 @@
       "help": "Removes a role or member's web panel access."
     },
     "rol-ekle": {
-      "help": "Grants a role permission to use a command."
+      "help": "Grants a role permission to use bot commands (not web panel access; use panel-add for that)."
     },
     "rol-kaldir": {
       "help": "Removes a role's permission for a command."
@@ -1311,7 +1311,7 @@
       "help": "Sets the server's suggestion channel."
     },
     "log-set": {
-      "help": "Sets the channel for a log type."
+      "help": "Sets the channel for a log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
     },
     "end": {
       "help": "Ends an active giveaway early."
@@ -1510,7 +1510,7 @@
       "opt_invite_label": "Invite Log",
       "opt_mod_desc": "Staff action logs",
       "opt_mod_label": "Moderation Log",
-      "opt_role_desc": "Member role give/take logs. The roles of a departing member are written here",
+      "opt_role_desc": "Member role give/take logs. When a member leaves the server, their departure and roles are written here",
       "opt_role_label": "Role Log",
       "opt_server_desc": "Role, permission and server setting logs",
       "opt_server_label": "Server Log",
@@ -1938,7 +1938,7 @@
     "crown_praise_5": "The sole ruler of this server, our lord {user} is here! 👑",
     "crown_praise_6": "Welcome back, our lord {user}! The chat missed you. 👑",
     "daily_cooldown_body": "Wait **{time}** to claim your daily reward again.",
-    "daily_success_body": "**{amount} coin** earned! Come back tomorrow.",
+    "daily_success_body": "**{amount} coin** earned! Come back tomorrow for your next reward.",
     "daily_success_title": "Daily Reward Claimed",
     "deposit_amount_positive": "The amount to deposit must be greater than zero.",
     "deposit_insufficient_body": "You don't have enough coin in your wallet. Current: `{wallet}` coin.",

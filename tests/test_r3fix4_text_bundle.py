@@ -73,7 +73,7 @@ def test_mod_action_label_unknown_falls_back_to_capitalized_token():
 
 
 def test_syntax_legend_softened_not_absolute_panel_claim():
-    softened = {"tr": "açılabilir ya da kullanım gösterilir", "en": "may open", "de": "kann"}
+    softened = {"tr": "fiilen zorunludur", "en": "required in practice", "de": "praktisch erforderlich"}
     for loc, needle in softened.items():
         legend = _loc_data(loc)["help"]["syntax_legend"]
         assert needle in legend, loc
