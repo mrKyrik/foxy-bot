@@ -552,3 +552,4 @@
 
 
 
+- (2026-12-13) DASH-IMPL-1 t_d87edfbf TAMAM (push yok): plan §5 dikey dilim + §4-A hafif altyapi — GET /api/settings additive `language` + GET/POST /api/settings/language/{guild_id} (whitelist tr|en|de|fr, 400 `invalid_language`, verify_write_access, kolon istemciden alinmaz); dashboard src/i18n singleton+LocaleProvider (main.jsx seviyesi, §3.4) + SettingsPage "Sunucu Dili" blogu (endonym, read-only korumali, kullanici dili secimi bu dilimde yok). Test: yeni API testi 18 + i18n node testi 6; tam pytest 1638 passed/0 failed, dashboard build+lint OK. Detay: WALKTHROUGH DASH-IMPL-1 kaydi.

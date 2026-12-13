@@ -1835,6 +1835,43 @@ class ChannelSettingUpdate(BaseModel):
     channel_id: Optional[str] = None  # None → kanalı temizle
 
 
+# Sunucu dili (guild default_locale) — bot core/i18n.py SUPPORTED_LOCALES ile ayni.
+SUPPORTED_GUILD_LANGUAGES = ("tr", "en", "de", "fr")
+
+
+def _normalize_guild_language(raw) -> str | None:
+    """core/i18n.py normalize deseninin GET tarafi: strip/lower + ilk parca.
+
+    Whitelist indirgemesi YAPILMAZ (depoda 'es' varsa 'es' doner, plan 5.1);
+    sadece bos/None -> None. Yazma whitelist'i ayri kontrol edilir.
+    """
+    if raw is None:
+        return None
+    code = str(raw).strip().lower()
+    code = code.replace("_", "-").split("-", 1)[0].strip()
+    return code or None
+
+
+async def _read_guild_language(cursor, guild_id: str) -> str | None:
+    """guild_preferences.default_locale okur; satir yoksa None.
+
+    Hata firlatmaz varsayimi CAGIRANINDIR: tablo yoksa SQL hatasi yukari
+    cikar, cagiran kendi try/blogunda None + log'a dondurur.
+    """
+    await cursor.execute(
+        "SELECT default_locale FROM guild_preferences WHERE guild_id = ?",
+        (guild_id,),
+    )
+    row = await cursor.fetchone()
+    if row is None:
+        return None
+    try:
+        value = row["default_locale"]
+    except (KeyError, IndexError, TypeError):
+        value = row[0]
+    return _normalize_guild_language(value)
+
+
 @app.get("/api/settings/{guild_id}")
 async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)):
     """
@@ -1843,6 +1880,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
     """
     settings = {}
     channels = {}
+    language = None
 
     user_conn = await get_db_connection()
     if user_conn:
@@ -1865,7 +1903,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
             row_ls = await c.fetchone() or {}
             for ck in CHANNEL_COLUMNS:
                 channels[ck] = row_ls.get(ck)  # None ise kanal seçilmemiş
-                
+
             # 3) Private Voice (Oda Sistemi) durumu
             await c.execute("SELECT hub_id, category_id FROM private_voice_hubs WHERE guild_id = ?", (guild_id,))
             pv_row = await c.fetchone()
@@ -1875,7 +1913,7 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
 
         except Exception as e:
             logger.error("Settings okuma hatası: %s", e, exc_info=True)
-            
+
         try:
             # 4) Ticket Settings
             await c.execute("SELECT * FROM ticket_settings WHERE guild_id = ?", (guild_id,))
@@ -1886,11 +1924,19 @@ async def get_log_settings(guild_id: str, _: dict = Depends(verify_guild_access)
         except Exception as e:
             logger.error("Ticket Settings okuma hatası: %s", e, exc_info=True)
             ticket_settings = {}
-            
+
+        try:
+            # 5) Sunucu dili — guild_preferences (additive "language" alani).
+            # Kendi try blogunda: tablo yoksa settings'in geri kalani olmez.
+            language = await _read_guild_language(c, guild_id)
+        except Exception as e:
+            logger.warning("Sunucu dili okuma hatasi (guild=%s): %s", guild_id, e, exc_info=True)
+            language = None
+
         finally:
             await user_conn.close()
 
-    return {"guild_id": guild_id, "settings": settings, "channels": channels, "private_voice": private_voice, "ticket_settings": ticket_settings}
+    return {"guild_id": guild_id, "settings": settings, "channels": channels, "private_voice": private_voice, "ticket_settings": ticket_settings, "language": language}
 
 class TicketSettingsUpdate(BaseModel):
     category_id: Optional[str] = None
@@ -1909,17 +1955,17 @@ async def update_ticket_settings(guild_id: str, update: TicketSettingsUpdate, _:
         raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
     try:
         c = user_conn.cursor()
-        
+
         # Ensure support_user_ids column exists
         try:
             await c.execute("ALTER TABLE ticket_settings ADD COLUMN support_user_ids TEXT DEFAULT '[]'")
         except Exception:
             pass  # Column might already exist
-            
+
         await c.execute("SELECT * FROM ticket_settings WHERE guild_id = ?", (guild_id,))
         if await c.fetchone() is None:
             await c.execute("INSERT INTO ticket_settings (guild_id) VALUES (?)", (guild_id,))
-            
+
         if update.category_id is not None:
             await c.execute("UPDATE ticket_settings SET category_id = ? WHERE guild_id = ?", (update.category_id, guild_id))
         if update.support_role_id is not None:
@@ -1936,7 +1982,7 @@ async def update_ticket_settings(guild_id: str, update: TicketSettingsUpdate, _:
             await c.execute("UPDATE ticket_settings SET panel_desc = ? WHERE guild_id = ?", (update.panel_desc, guild_id))
         if update.panel_channel_id is not None:
             await c.execute("UPDATE ticket_settings SET panel_channel_id = ? WHERE guild_id = ?", (update.panel_channel_id, guild_id))
-            
+
         await user_conn.commit()
     except Exception as e:
         logger.error("Ticket settings update error: %s", e, exc_info=True)
@@ -1944,6 +1990,64 @@ async def update_ticket_settings(guild_id: str, update: TicketSettingsUpdate, _:
     finally:
         await user_conn.close()
     return {"status": "ok"}
+
+
+class LanguageUpdate(BaseModel):
+    language: str
+
+
+@app.get("/api/settings/language/{guild_id}")
+async def get_guild_language(guild_id: str, _: dict = Depends(verify_guild_access)):
+    """Sunucu dilini tek sozlesmeyle dondurur (plan 5.2 opsiyonel simetri)."""
+    language = None
+    user_conn = await get_db_connection()
+    if user_conn:
+        try:
+            c = user_conn.cursor()
+            try:
+                language = await _read_guild_language(c, guild_id)
+            except Exception as e:
+                logger.warning("Sunucu dili okuma hatasi (guild=%s): %s", guild_id, e, exc_info=True)
+                language = None
+        finally:
+            await user_conn.close()
+    return {"guild_id": guild_id, "language": language,
+            "supported": list(SUPPORTED_GUILD_LANGUAGES)}
+
+
+@app.post("/api/settings/language/{guild_id}")
+async def update_guild_language(guild_id: str, update: LanguageUpdate, payload: dict = Depends(verify_write_access)):
+    """guild_preferences.default_locale yazar. Kolon adi istemciden ASLA alinmaz:
+    govde yalniz `language` tasir, SQL'deki kolon sabit kodlanmistir."""
+    code = _normalize_guild_language(update.language)
+    if code not in SUPPORTED_GUILD_LANGUAGES:
+        raise HTTPException(status_code=400, detail="invalid_language")
+
+    user_conn = await get_db_connection()
+    if not user_conn:
+        raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
+    try:
+        c = user_conn.cursor()
+        try:
+            old_language = await _read_guild_language(c, guild_id)
+        except Exception as e:
+            logger.warning("Sunucu dili eski deger okunamadi (guild=%s): %s", guild_id, e, exc_info=True)
+            old_language = None
+        await c.execute(
+            "INSERT OR REPLACE INTO guild_preferences "
+            "(guild_id, default_locale, updated_at) VALUES (?, ?, SYSTIMESTAMP)",
+            (guild_id, code),
+        )
+        await user_conn.commit()
+        logger.info("Sunucu dili guncellendi: guild=%s actor=%s %s->%s",
+                    guild_id, payload.get("user_id"), old_language, code)
+        return {"status": "ok", "guild_id": guild_id, "language": code}
+    except Exception as e:
+        logger.error("Sunucu dili yazma hatasi: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail="Sunucu dili kaydedilemedi")
+    finally:
+        await user_conn.close()
+
 
 @app.get("/api/discord-roles/{guild_id}")
 def get_discord_roles(guild_id: str, _: dict = Depends(verify_guild_access)):
