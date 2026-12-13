@@ -47,13 +47,13 @@ class TestVoiceOwnerFailClosed(unittest.TestCase):
         result = self._run_broken_db(
             lambda: delete_voice_room_force("chan-1", payload={"user_id": "user-1"})
         )
-        self.assertEqual(result, {"error": "Bu odayı silme yetkiniz yok."})
+        self.assertEqual(result, {"error": "You do not have permission to delete this room."})
 
     def test_kick_broken_db_unauthorized(self):
         result = self._run_broken_db(
             lambda: kick_voice_room_user("chan-1", "user-2", payload={"user_id": "user-1"})
         )
-        self.assertEqual(result, {"error": "Bu odadan kullanıcı atma yetkiniz yok."})
+        self.assertEqual(result, {"error": "You do not have permission to kick users from this room."})
 
 
 if __name__ == "__main__":

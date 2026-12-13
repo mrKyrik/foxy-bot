@@ -92,11 +92,12 @@ class TestSetupPrivateVoice(unittest.IsolatedAsyncioTestCase):
                 await api_main.setup_private_voice(GUILD_ID, {})
         self.assertEqual(cm.exception.status_code, 400)
         self.assertEqual(cm.exception.detail,
-                         "Kategori oluşturulamadı. Bot yetkilerini kontrol edin.")
+                         "The category could not be created. Check the bot's permissions.")
         self.assertEqual(mock_post.call_count, 1)
-        # Hub oluşturulamaz/yazılamaz: DB'ye hiç gidilmez.
-        self.assertEqual(calls, [])
-        self.assertEqual(conn.executed, [])
+        # Only the locale read touches the DB (one SELECT, no writes) before the POST.
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(conn.executed), 1)
+        self.assertIn("guild_preferences", conn.executed[0][0])
 
     async def test_hub_non_201_returns_400(self):
         conn = _FakeConn()
@@ -109,10 +110,12 @@ class TestSetupPrivateVoice(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(HTTPException) as cm:
                 await api_main.setup_private_voice(GUILD_ID, {})
         self.assertEqual(cm.exception.status_code, 400)
-        self.assertEqual(cm.exception.detail, "Ses kanalı oluşturulamadı.")
+        self.assertEqual(cm.exception.detail, "The voice channel could not be created.")
         self.assertEqual(mock_post.call_count, 2)
-        self.assertEqual(calls, [])
-        self.assertEqual(conn.executed, [])
+        # Only the locale read touches the DB (one SELECT, no writes).
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(conn.executed), 1)
+        self.assertIn("guild_preferences", conn.executed[0][0])
 
     async def test_happy_path_upserts_and_returns_ids(self):
         conn = _FakeConn()
@@ -133,23 +136,50 @@ class TestSetupPrivateVoice(unittest.IsolatedAsyncioTestCase):
         cat_call, vc_call = mock_post.call_args_list
         cat_url, cat_kw = cat_call.args[0], cat_call.kwargs
         self.assertTrue(cat_url.endswith(f"/guilds/{GUILD_ID}/channels"))
-        self.assertEqual(cat_kw["json"], {"name": "🎙️ Özel Odalar", "type": 4})
+        self.assertEqual(cat_kw["json"], {"name": "🎙️ Private Rooms", "type": 4})
         self.assertEqual(cat_kw["timeout"], 5)
         self.assertTrue(cat_kw["headers"]["Authorization"].startswith("Bot "))
 
         vc_url, vc_kw = vc_call.args[0], vc_call.kwargs
         self.assertTrue(vc_url.endswith(f"/guilds/{GUILD_ID}/channels"))
-        self.assertEqual(vc_kw["json"], {"name": "➕ Oda Oluştur", "type": 2,
+        self.assertEqual(vc_kw["json"], {"name": "➕ Create Room", "type": 2,
                                          "parent_id": CATEGORY_ID})
         self.assertEqual(vc_kw["timeout"], 5)
 
-        self.assertEqual(len(conn.executed), 1)
-        sql, params = conn.executed[0]
+        self.assertEqual(len(conn.executed), 2)
+        self.assertIn("guild_preferences", conn.executed[0][0])
+        sql, params = conn.executed[1]
         self.assertIn("INSERT INTO private_voice_hubs", sql)
         self.assertIn("ON CONFLICT(guild_id) DO UPDATE", sql)
         self.assertEqual(params, (GUILD_ID, str(HUB_ID), str(CATEGORY_ID)))
         self.assertTrue(conn.committed)
         self.assertTrue(conn.closed)
+
+
+    async def test_happy_path_uses_guild_locale_channel_names(self):
+        # Locale-aware pin (LANG-1): the created names come from
+        # locales/<guild locale>.json setup.voice -- the bot's own keys.
+        import json as _json
+        import os as _os
+
+        for locale in ("tr", "de"):
+            conn = _FakeConn(row={"default_locale": locale})
+            calls = []
+            responses = [_FakeResp(201, {"id": CATEGORY_ID}),
+                         _FakeResp(201, {"id": HUB_ID})]
+            with patch.object(api_main.requests, "post",
+                              side_effect=responses) as mock_post, \
+                 patch.object(api_main, "get_db_connection",
+                              _fake_connection_factory(conn, calls)):
+                result = await api_main.setup_private_voice(GUILD_ID, {})
+            self.assertEqual(result["status"], "success")
+            cat_kw = mock_post.call_args_list[0][1]
+            vc_kw = mock_post.call_args_list[1][1]
+            locale_path = _os.path.join(PROJECT_ROOT, "locales", f"{locale}.json")
+            with open(locale_path, encoding="utf-8") as fh:
+                voice = _json.load(fh)["setup"]["voice"]
+            self.assertEqual(cat_kw["json"]["name"], voice["category_name"])
+            self.assertEqual(vc_kw["json"]["name"], voice["hub_channel_name"])
 
 
 class TestDeletePrivateVoice(unittest.IsolatedAsyncioTestCase):

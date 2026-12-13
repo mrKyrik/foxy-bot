@@ -7,7 +7,7 @@ Kapsam (web/api/main.py):
                                      on/off çift tabloya yazılır: db_log_settings + log_settings)
 - POST /api/channel-setting/{guild} (:1704, verify_write_access — CHANNEL_COLUMNS dışı -> 400,
                                      channel_id=None kanalı temizler)
-- no-DB (get_db_connection -> None): üç POST da 500 "Veritabanına bağlanılamadı";
+- no-DB (get_db_connection -> None): üç POST da 500 "Could not connect to the database.";
   GET ise tanımsız ``private_voice``/``ticket_settings`` değişkeni nedeniyle NameError fırlatıp
   500 döner (main.py:1575'teki mevcut davranış pinlenir, ürün kodu bu kartta değişmez).
 
@@ -43,9 +43,9 @@ GUILD_ID = "999888777666555444"
 USER_ID = "111222333444555666"
 CHANNEL_ID = "333444555666777888"
 
-WRITE_REQUIRED_DETAIL = "Bu işlemi yapmak için düzenleme (yazma) yetkiniz yok."
-GUILD_FORBIDDEN_DETAIL = "Bu sunucuyu yönetme yetkiniz yok."
-NO_DB_DETAIL = "Veritabanına bağlanılamadı"
+WRITE_REQUIRED_DETAIL = "You do not have write permission to perform this action."
+GUILD_FORBIDDEN_DETAIL = "You do not have permission to manage this server."
+NO_DB_DETAIL = "Could not connect to the database."
 
 
 def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
@@ -363,7 +363,7 @@ class TestSettingsWriteAPI(unittest.IsolatedAsyncioTestCase):
                     json={"setting_name": bad, "state": "on"},
                     headers=_owner_headers())
                 self.assertEqual(res.status_code, 400)
-                self.assertEqual(res.json().get("detail"), "Geçersiz ayar sütunu")
+                self.assertEqual(res.json().get("detail"), "Invalid settings column.")
         # Whitelist kontrolü DB bağlantısından önce çalışır (main.py:1670-1673).
         self.assertEqual(calls, [])
 
@@ -452,7 +452,7 @@ class TestSettingsWriteAPI(unittest.IsolatedAsyncioTestCase):
                 json={"setting_name": "msg_delete_on", "state": "on"},
                 headers=_owner_headers())
         self.assertEqual(res.status_code, 500)
-        self.assertEqual(res.json().get("detail"), "Ayar kaydedilemedi")
+        self.assertEqual(res.json().get("detail"), "Settings could not be saved.")
         self.assertFalse(db.committed)
         self.assertTrue(db.closed)
 
@@ -467,7 +467,7 @@ class TestSettingsWriteAPI(unittest.IsolatedAsyncioTestCase):
                 json={"column": "msg_delete_on", "channel_id": CHANNEL_ID},
                 headers=_owner_headers())
         self.assertEqual(res.status_code, 400)
-        self.assertEqual(res.json().get("detail"), "Geçersiz kanal kolonu")
+        self.assertEqual(res.json().get("detail"), "Invalid channel column.")
         self.assertEqual(calls, [])  # whitelist DB'den önce (main.py:1710-1713)
 
     async def test_post_channel_success_upserts_and_commits(self):
@@ -540,7 +540,7 @@ class TestSettingsWriteAPI(unittest.IsolatedAsyncioTestCase):
                 json={"column": "msg_channel", "channel_id": CHANNEL_ID},
                 headers=_owner_headers())
         self.assertEqual(res.status_code, 500)
-        self.assertEqual(res.json().get("detail"), "Kanal kaydedilemedi")
+        self.assertEqual(res.json().get("detail"), "Channel could not be saved.")
         self.assertFalse(db.committed)
 
     # ------------------------------------------------------ POST /tickets
@@ -647,7 +647,7 @@ class TestSettingsWriteAPI(unittest.IsolatedAsyncioTestCase):
                 headers=_owner_headers())
         self.assertEqual(res.status_code, 500)
         self.assertEqual(res.json().get("detail"),
-                         "Ticket ayarları güncellenemedi")
+                         "Ticket settings could not be updated.")
         self.assertFalse(db.committed)
         self.assertTrue(db.closed)
 

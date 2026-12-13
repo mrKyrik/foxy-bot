@@ -75,7 +75,7 @@ class TestVoiceErrorLogging(unittest.TestCase):
                         "chan-1", payload={"user_id": "user-1"}
                     )
                 )
-        self.assertEqual(result, {"error": "Bu odayı silme yetkiniz yok."})
+        self.assertEqual(result, {"error": "You do not have permission to delete this room."})
         self.assertEqual(len(cm.records), 1)
         self.assertIs(cm.records[0].exc_info[0], RuntimeError)
         joined = "\n".join(cm.output)
@@ -90,7 +90,7 @@ class TestVoiceErrorLogging(unittest.TestCase):
                         "chan-1", "user-2", payload={"user_id": "user-1"}
                     )
                 )
-        self.assertEqual(result, {"error": "Bu odadan kullanıcı atma yetkiniz yok."})
+        self.assertEqual(result, {"error": "You do not have permission to kick users from this room."})
         self.assertEqual(len(cm.records), 1)
         self.assertIs(cm.records[0].exc_info[0], RuntimeError)
         joined = "\n".join(cm.output)
@@ -114,7 +114,7 @@ class TestVoiceErrorLogging(unittest.TestCase):
                     )
                 )
         self.assertEqual(
-            result, {"success": True, "message": "Oda başarıyla silindi."}
+            result, {"success": True, "message": "Room deleted successfully."}
         )
         self.assertEqual(len(cm.records), 1)
         self.assertIs(cm.records[0].exc_info[0], RuntimeError)

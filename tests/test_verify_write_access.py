@@ -18,7 +18,7 @@ from fastapi import HTTPException
 
 from web.api import main as api_main
 
-EXPECTED_FORBIDDEN_DETAIL = "Bu işlemi yapmak için düzenleme (yazma) yetkiniz yok."
+EXPECTED_FORBIDDEN_DETAIL = "You do not have write permission to perform this action."
 
 
 class TestVerifyWriteAccess(unittest.IsolatedAsyncioTestCase):

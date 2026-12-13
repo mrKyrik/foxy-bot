@@ -20,7 +20,7 @@ os.environ.setdefault("JWT_SECRET", "test-discord-channels-secret")
 from web.api import main as api_main
 
 
-GENERIC_ERROR = "Kanallar alınamadı. Lütfen daha sonra tekrar deneyin."
+GENERIC_ERROR = "Channels could not be obtained. Please try again later."
 
 
 class _FakeTimeout(Exception):
@@ -101,7 +101,7 @@ class TestDiscordChannelsException(unittest.TestCase):
         with patch.object(api_main, "DISCORD_TOKEN", None), \
              patch.dict(sys.modules, {"requests": mod}):
             result = api_main.get_discord_channels_live("g123", {})
-        self.assertEqual(result, {"error": "DISCORD_TOKEN bulunamadı."})
+        self.assertEqual(result, {"error": "DISCORD_TOKEN not found."})
 
     def test_non_200_preserved(self):
         def get(url, headers=None, **kw):

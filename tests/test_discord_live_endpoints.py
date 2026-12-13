@@ -148,14 +148,14 @@ class TestDiscordChannelsLive(_DiscordLiveBase):
                 patch.object(api_main.requests, "get") as mock_get:
             resp = await self.client.get(self.URL, headers=_owner_headers())
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json(), {"error": "DISCORD_TOKEN bulunamadı."})
+        self.assertEqual(resp.json(), {"error": "DISCORD_TOKEN not found."})
         mock_get.assert_not_called()
 
     async def test_empty_token_treated_as_missing(self):
         with patch.object(api_main, "DISCORD_TOKEN", ""), \
                 patch.object(api_main.requests, "get") as mock_get:
             resp = await self.client.get(self.URL, headers=_owner_headers())
-        self.assertEqual(resp.json(), {"error": "DISCORD_TOKEN bulunamadı."})
+        self.assertEqual(resp.json(), {"error": "DISCORD_TOKEN not found."})
         mock_get.assert_not_called()
 
     async def test_non_200_returns_error_dict(self):

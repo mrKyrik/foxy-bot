@@ -51,7 +51,7 @@ USER_ID = "111222333444555666"
 ROLE_A = "333444555666777888"
 ROLE_B = "444555666777888999"
 
-WRITE_REQUIRED_DETAIL = "Bu işlemi yapmak için düzenleme (yazma) yetkiniz yok."
+WRITE_REQUIRED_DETAIL = "You do not have write permission to perform this action."
 
 
 def _make_token(*, owned=False) -> str:
