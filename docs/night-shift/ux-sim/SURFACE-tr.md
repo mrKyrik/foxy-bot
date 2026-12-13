@@ -3744,19 +3744,20 @@ f.[rol-kaldir|remove|kaldir]```
 ### Moderasyon paneli girişi
 **🛡️ Moderatör Kontrol Paneli**
 Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. Yıkıcı işlemler onay aşamasından geçer.
-- Üye İşlemleri: Kick • Ban • Softban • Mute/Unmute • Unban
-- Kanal İşlemleri: Purge • Nuke • Lock/Unlock • Slowmode
+- Üye İşlemleri: At • Yasakla • Softban • Sustur/Susturmayı Kaldır • Yasağı Kaldır • Uyar
+- Kanal İşlemleri: Temizle • Nuke • Kilitle/Kilidi Aç • Yavaş Mod
 *Kumiho • /modpanel*
 **Kontroller:**
-- 👢 Kick
-- 🔨 Ban
+- 👢 At
+- 🔨 Yasakla
 - 🧹 Softban
-- ⏱️ Mute/Unmute
-- ✅ Unban
-- 🧹 Purge
+- ⏱️ Sustur/Susturmayı Kaldır
+- ✅ Yasağı Kaldır
+- 🧹 Temizle
 - ☢️ Nuke
-- 🔒 Lock / Unlock
-- ⏳ Slowmode
+- 🔒 Kilitle/Kilidi Aç
+- ⏳ Yavaş Mod
+- ⚠️ Uyar
 
 ### Sunucu kurulum ana menüsü
 **⚙️ Kumiho Sistem Kurulum Menüsü**

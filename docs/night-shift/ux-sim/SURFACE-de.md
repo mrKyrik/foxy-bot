@@ -3744,19 +3744,20 @@ f.[rol-kaldir|remove|kaldir]```
 ### Einstieg zum Moderationspanel
 **🛡️ Moderator-Steuerungspanel**
 Bitte wähle unten die gewünschte Aktion aus. Zerstörerische Aktionen durchlaufen einen Bestätigungsschritt.
-- Mitgliederaktionen: Kick • Ban • Softban • Mute/Unmute • Unban
-- Kanalaktionen: Purge • Nuke • Lock/Unlock • Slowmode
+- Mitgliederaktionen: Kicken • Sperren • Softban • Stumm/Stumm aufheben • Sperre aufheben • Verwarnen
+- Kanalaktionen: Bereinigen • Nuke • Sperren/Entsperren • Slowmode
 *Kumiho • /modpanel*
 **Steuerung:**
-- 👢 Kick
-- 🔨 Ban
+- 👢 Kicken
+- 🔨 Sperren
 - 🧹 Softban
-- ⏱️ Mute/Unmute
-- ✅ Unban
-- 🧹 Purge
+- ⏱️ Stumm/Stumm aufheben
+- ✅ Sperre aufheben
+- 🧹 Bereinigen
 - ☢️ Nuke
-- 🔒 Lock / Unlock
+- 🔒 Sperren/Entsperren
 - ⏳ Slowmode
+- ⚠️ Verwarnen
 
 ### Hauptmenü der Server-Einrichtung
 **⚙️ Kumiho System-Einrichtungsmenü**

@@ -3744,8 +3744,8 @@ f.[rol-kaldir|remove|kaldir]```
 ### Moderation panel entry
 **🛡️ Moderator Control Panel**
 Please choose the action you want from the buttons below. Destructive actions go through a confirmation step.
-- Member Actions: Kick • Ban • Softban • Mute/Unmute • Unban
-- Channel Actions: Purge • Nuke • Lock/Unlock • Slowmode
+- Member Actions: Kick • Ban • Softban • Mute/Unmute • Unban • Warn
+- Channel Actions: Purge • Nuke • Lock / Unlock • Slowmode
 *Kumiho • /modpanel*
 **Controls:**
 - 👢 Kick
@@ -3757,6 +3757,7 @@ Please choose the action you want from the buttons below. Destructive actions go
 - ☢️ Nuke
 - 🔒 Lock / Unlock
 - ⏳ Slowmode
+- ⚠️ Warn
 
 ### Server setup main menu
 **⚙️ Kumiho System Setup Menu**
