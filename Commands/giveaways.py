@@ -553,7 +553,7 @@ The message ID is required — copy it from the start confirmation's
     async def giveaway_edit(
         self,
         ctx: commands.Context,
-        message_id: int | None = None,
+        message_id: int,
         duration: str | None = None,
         winners_count: int | None = None,
         *,
