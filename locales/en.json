@@ -25,7 +25,7 @@
     "member_not_found_title": "❌ Member Not Found",
     "member_not_found_body": "The specified user could not be found on this server.",
     "owner_only": "This command can only be used by the bot owner.",
-    "special_role_required": "You do not have the special role assigned via the Web Panel required to use this command.",
+    "special_role_required": "You do not have the special role assigned via the Web Panel required to use this command. If you think you should have it, ask a server administrator.",
     "admin_or_special_role_required": "This command can only be used by administrators or specially authorized roles assigned from the panel.",
     "permission_read_failed": "An error occurred while reading command permissions.",
     "permission_verify_failed": "An error occurred while verifying permissions; this command is temporarily unavailable.",
@@ -125,9 +125,9 @@
     "help_button_owner_only": "❌ Only the user who received this error can use this help.",
     "duration_few_seconds": "a few seconds",
     "duration_less_than_second": "less than 1 second",
-    "duration_seconds": "**{count} seconds**",
-    "duration_minutes_seconds": "**{minutes} minutes {seconds} seconds**",
-    "duration_minutes": "**{minutes} minutes**",
+    "duration_seconds": "{count} seconds",
+    "duration_minutes_seconds": "{minutes} minutes {seconds} seconds",
+    "duration_minutes": "{minutes} minutes",
     "generic_permissions": "the required permission(s)",
     "generic_argument": "an argument",
     "suggestion_title": "🤔 Did you mean this?",
@@ -564,6 +564,7 @@
     "group_no_description": "No comprehensive description provided.",
     "group_footer": "Type f.help <command> [subcommand] for detailed parameter instructions.",
     "syntax_format": "Syntax Format",
+    "syntax_legend": "<> required, [] optional; leaving it empty opens a picker/usage panel",
     "command_footer": "Parameters Notation: <required_argument> | [optional_argument]",
     "category_general": "General",
     "category_genel_araclar": "General Tools",
@@ -815,7 +816,7 @@
       "help": "Bans a member, deletes their recent messages, then instantly unbans"
     },
     "timeout": {
-      "help": "Times a member out for the given duration"
+      "help": "Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only."
     },
     "unban": {
       "help": "Removes a banned user's server ban"
@@ -1775,7 +1776,7 @@
       "field_xp": "XP Progress",
       "param_member": "Member whose level card to show (empty = you)",
       "usage_line": "{prefix}rank [@member]",
-      "xp_value": "`{xp} / {needed} XP`"
+      "xp_value": "`{xp} / {needed} XP — {remaining} left`"
     },
     "rank_bg": {
       "choose_button": "Choose Background",
@@ -2506,7 +2507,7 @@
     "usage_softban": "/ban softban user:@member days:7 reason:reason",
     "usage_softban_desc": "Choose who to softban: pick a member from the list below.",
     "usage_timeout": "/timeout timeout user:@member minutes:10 reason:reason",
-    "usage_timeout_desc": "Choose who to mute: pick a member from the list below.",
+    "usage_timeout_desc": "Choose who to mute: pick a member from the list below. Panel: composite `1d2h30m` · Command: minutes only.",
     "usage_untimeout": "/timeout untimeout user:@member reason:reason",
     "usage_untimeout_desc": "Choose whose timeout to remove: pick a member from the list below.",
     "usage_warns": "/kayit uyarilar user:@member",
@@ -2997,7 +2998,7 @@
     "remove_usage": "{prefix}ticket remove <@member>",
     "removed_description": "{member} will no longer be able to see this ticket channel.",
     "removed_title": "✅ Member Removed from Ticket",
-    "setup_description": "Click the **Send Ticket Menu** button to send the panel where users can open support requests to this channel.\n\nConfigure the category, staff roles, and log channel from this panel or via the **Web Dashboard**.",
+    "setup_description": "Click the **Send Support Panel** button to send the panel where users can open support requests to this channel.\n\nConfigure the category, staff roles, and log channel from this panel or via the **Web Dashboard**.",
     "setup_title": "🎫 Ticket System Setup",
     "transcript_attachment": "[Attachment: {filename}]",
     "transcript_doc_title": "Transcript: {channel}",

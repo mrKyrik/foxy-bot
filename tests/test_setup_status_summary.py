@@ -74,6 +74,7 @@ def _installed_db():
         "custom_forms": {"form_id": "yetkili-alim-1"},
         "suggestion_config": {"channel_id": "777"},
         "guild_preferences": {"default_locale": "en"},
+        "welcome_settings": {"welcome_channel_id": "888", "welcome_message": None},
     })
 
 
@@ -107,6 +108,21 @@ def test_no_systems_installed(monkeypatch):
     assert text.count("Kurulu değil") == len(setup._SYSTEM_STATUS_ORDER)
 
 
+def test_welcome_row_with_null_fields_counts_as_installed(monkeypatch):
+    # Otomatik kanal + varsayilan metin secimi NULL'lu satir kaydeder;
+    # satir varligi tek basina "kurulu" sayilir (F4-R2).
+    _patch_json(monkeypatch)
+    db = FakeDB(rows={"welcome_settings": {"welcome_channel_id": None, "welcome_message": None}})
+    status = asyncio.run(setup._fetch_system_status(_bot(db), GUILD_ID, guild=_guild()))
+    assert status["welcome"] is True
+
+
+def test_no_welcome_row_is_not_installed(monkeypatch):
+    _patch_json(monkeypatch)
+    status = asyncio.run(setup._fetch_system_status(_bot(FakeDB()), GUILD_ID, guild=_guild()))
+    assert status["welcome"] is False
+
+
 def test_channel_less_log_row_is_not_installed(monkeypatch):
     # LogDetailedSettingsDropdown kanalsiz satir INSERT OR IGNORE yapar;
     # satir varligi tek basina "kurulu" sayilmaz.
@@ -138,7 +154,7 @@ def test_missing_db_and_guild_is_all_unknown(monkeypatch):
     assert status == {
         "log": None, "ticket": None, "voice": None, "level": None,
         "form": None, "suggestion": None, "automod": False,
-        "forum": None, "giveaway": False, "language": None,
+        "forum": None, "giveaway": False, "language": None, "welcome": None,
     }
     # guild_id de yoksa hicbir sorgu yapilmadan tamami bilinmiyor.
     status = asyncio.run(setup._fetch_system_status(_bot(None), None, guild=None))

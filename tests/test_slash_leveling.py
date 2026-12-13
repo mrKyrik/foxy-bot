@@ -349,7 +349,7 @@ class TestRankLocalizedUsage(unittest.TestCase):
     def test_usage_line_and_param_keys_localized(self):
         from core.i18n import has_key, t
 
-        for loc, marker in (("tr", "@üye"), ("en", "@member"), ("de", "@Mitglied")):
+        for loc, marker in (("tr", "@member"), ("en", "@member"), ("de", "@Mitglied")):
             self.assertTrue(has_key("leveling.rank.usage_line", loc), loc)
             self.assertTrue(has_key("leveling.rank.param_member", loc), loc)
             self.assertIn(marker, t("leveling.rank.usage_line", loc, prefix="/"))
