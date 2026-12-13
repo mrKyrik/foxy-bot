@@ -12,9 +12,12 @@ only to the caller) either way. For the full command list use
 from __future__ import annotations
 
 import logging
+import math
 
 import discord
 from discord.ext import commands
+
+from core.i18n import t as _t
 
 from core.onboarding import (
     HelpTourView,
@@ -36,6 +39,25 @@ class Onboarding(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
+    async def _resolve_tour_locale(self, ctx: commands.Context) -> str:
+        """Same resolution tur() has always used: user > guild, no
+        interaction auto-record (it must not pre-empt the language
+        gate), falling back to tr when there is no DB."""
+        db = getattr(self.bot, "db", None)
+        if db is None:
+            return "tr"
+        try:
+            from core.i18n_store import resolve_locale as _resolve_locale
+
+            return await _resolve_locale(
+                db,
+                user_id=getattr(ctx.author, "id", None),
+                guild_id=getattr(ctx.guild, "id", None) if getattr(ctx, "guild", None) else None,
+            )
+        except Exception:
+            log.exception("tur: locale resolution failed; continuing in tr")
+            return "tr"
+
     @commands.hybrid_command(
         name="tur",
         aliases=["yardim-panel", "rehber", "baslangic"],
@@ -53,19 +75,7 @@ For the full list use `{prefix}help` or `/help`."""
         interaction = getattr(ctx, "interaction", None)
         db = getattr(self.bot, "db", None)
         # Resolve WITHOUT interaction: auto-record must not pre-empt the gate.
-        loc = "tr"
-        if db is not None:
-            try:
-                from core.i18n_store import resolve_locale as _resolve_locale
-
-                loc = await _resolve_locale(
-                    db,
-                    user_id=getattr(ctx.author, "id", None),
-                    guild_id=getattr(ctx.guild, "id", None) if getattr(ctx, "guild", None) else None,
-                )
-            except Exception:
-                log.exception("tur: locale resolution failed; continuing in tr")
-                loc = "tr"
+        loc = await self._resolve_tour_locale(ctx)
         if await needs_language_gate(db, getattr(ctx.author, "id", None)):
             view = LanguageGateView(ctx.author.id, bot=self.bot, resolved_locale=loc)
             embed = build_language_gate_embed()
@@ -81,11 +91,14 @@ For the full list use `{prefix}help` or `/help`."""
 
     async def cog_command_error(self, ctx, error) -> None:
         if isinstance(error, commands.CommandOnCooldown):
-            await ctx.send(
-                f"⏳ Biraz bekle, turu **{error.retry_after:.1f} saniye** "
-                "sonra tekrar açabilirsin. Panel zaten açık kaldıysa "
-                "butonlarından devam edebilirsin."
-            )
+            loc = await self._resolve_tour_locale(ctx)
+            seconds = math.ceil(error.retry_after)
+            text = _t("tour.cooldown_body", loc, seconds=seconds)
+            # In DM there is no guild panel to point at; only guild
+            # contexts get the "panel already open" advice.
+            if getattr(ctx, "guild", None) is not None:
+                text = f"{text} {_t('tour.cooldown_panel_hint', loc)}"
+            await ctx.send(text)
             # Cog-specific guidance already rendered; central handler stands down.
             ctx.error_already_rendered = True
             return
