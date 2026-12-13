@@ -38,7 +38,7 @@ ANSWERS_FILE = Path("Data/answers.json")
 RAGE_FILE = Path("Data/ragepoints.json")
 
 # Shared embed standard for slash responses (title/color/footer/timestamp).
-# Footer text lives in the catalog: fun.footer ("Kumiho • Fun" / "Kumiho • Eğlence").
+# Footer text lives in the catalog: fun.footer.
 
 
 def build_fun_embed(
@@ -1853,9 +1853,9 @@ class Fun(commands.Cog):
     @app_commands.command(name="rps", description="fun.slashdesc.rps")
     @app_commands.describe(secim="fun.slashdesc.param_rps_secim")
     @app_commands.choices(secim=[
-        app_commands.Choice(name="Taş 🪨", value="rock"),
-        app_commands.Choice(name="Kağıt 📄", value="paper"),
-        app_commands.Choice(name="Makas ✂️", value="scissors"),
+        app_commands.Choice(name=app_commands.locale_str("fun.rps.rock"), value="rock"),
+        app_commands.Choice(name=app_commands.locale_str("fun.rps.paper"), value="paper"),
+        app_commands.Choice(name=app_commands.locale_str("fun.rps.scissors"), value="scissors"),
     ])
     @kumiho_app_check("public")
     async def slash_rps(

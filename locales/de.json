@@ -31,6 +31,8 @@
     "buy_owned_title": "Bereits im Besitz",
     "buy_success_body": "**{item}** gekauft.",
     "buy_success_title": "Kauf abgeschlossen",
+    "choice_heads": "Kopf",
+    "choice_tails": "Zahl",
     "cog_banned_body": "Du bist dauerhaft vom Wirtschaftssystem gesperrt. Wende dich für Hilfe an einen Server-Administrator.",
     "cog_banned_title": "Wirtschaft gesperrt",
     "cog_guild_required_body": "Wirtschaftsbefehle können nur in einem Server-Kanal verwendet werden.",
@@ -2560,6 +2562,14 @@
     "panel_select_first_above": "❌ Wähle zuerst einen Vorschlag oben aus.",
     "panel_select_placeholder": "Den zu prüfenden Vorschlag auswählen",
     "panel_title": "💡 Panel zur Vorschlagsprüfung",
+    "param_channel": "Textkanal als Vorschlagsboard",
+    "param_metin": "Vorschlagstext",
+    "param_reason_approve": "Den Vorschlaggebern gezeigte Moderatorennotiz (optional)",
+    "param_reason_consider": "Dem Vorschlaggeber gezeigte Notiz (optional)",
+    "param_reason_deny": "Dem Vorschlaggeber gezeigter Ablehnungsgrund (optional)",
+    "param_suggestion_id_approve": "Nummer des zu genehmigenden Vorschlags (Vorschläge erscheinen beim Tippen)",
+    "param_suggestion_id_consider": "Nummer des zu berücksichtigenden Vorschlags",
+    "param_suggestion_id_deny": "Nummer des abzulehnenden Vorschlags (Vorschläge erscheinen beim Tippen)",
     "send_failed_body": "Der Vorschlag konnte nicht in den Kanal geschrieben werden. Bitte versuche es später erneut.",
     "send_failed_title": "❌ Vorschlag konnte nicht gesendet werden",
     "setup_body": "Du kannst den Vorschlags-Kanal unten mit einem Klick schnell einrichten.\n\nUm einen Vorschlag einzureichen: `/suggest send text:<your suggestion>`",
@@ -2609,6 +2619,11 @@
     "panel_permission_body": "Du hast keine Berechtigung, dieses Panel zu verwenden.",
     "panel_permission_body_revoked": "Du hast keine Berechtigung, dieses Panel zu verwenden, oder deine Berechtigung wurde entzogen.",
     "panel_title": "🗑️ Panel zum Löschen des Forums",
+    "param_baslik": "Titel des Beitrags",
+    "param_forum_delete": "Zu löschender Forumskanal",
+    "param_forum_post": "Forumskanal, in dem der Beitrag eröffnet wird",
+    "param_icerik": "Erster Nachrichteninhalt des Beitrags",
+    "param_isim": "Name des zu erstellenden Forumskanals",
     "post_created_body": "Der Beitrag {mention} wurde erfolgreich erstellt.",
     "post_created_title": "✅ Beitrag erstellt",
     "post_failed_title": "❌ Beitrag konnte nicht geöffnet werden",
@@ -2905,6 +2920,7 @@
     "panel_title": "🌐 Deine Sprache",
     "reset_button": "Zurücksetzen",
     "reset_notice": "Deine Präferenz wurde gelöscht; der Server-Standard gilt jetzt: **{guild}**.",
+    "set_confirmed": "✅ Sprache auf Deutsch eingestellt.",
     "undo_button": "↩️ Zurück zur vorherigen Sprache",
     "undo_notice": "↩️ Zurück zur vorherigen Sprache gewechselt.",
     "undo_unavailable": "Es gibt keine Änderung zum Rückgängigmachen."
@@ -3511,8 +3527,41 @@
     "level-add": {
       "help": "Fügt einem Mitglied manuell XP hinzu."
     },
+    "level-channel_remove": {
+      "help": "Schaltet Level-up-Ankündigungen ab."
+    },
+    "level-channel_set": {
+      "help": "Legt den Kanal für Level-up-Ankündigungen fest."
+    },
+    "level-ignore_add": {
+      "help": "Nimmt einen Kanal vom XP-Gewinn aus."
+    },
+    "level-ignore_remove": {
+      "help": "Hebt die XP-Ausnahme eines Kanals auf."
+    },
+    "level-multiplier_add": {
+      "help": "Fügt einer Rolle einen XP-Multiplikator hinzu."
+    },
+    "level-multiplier_list": {
+      "help": "Listet die definierten XP-Multiplikatoren."
+    },
+    "level-multiplier_remove": {
+      "help": "Entfernt den XP-Multiplikator einer Rolle."
+    },
     "level-remove": {
       "help": "Entfernt manuell XP von einem Mitglied."
+    },
+    "level-reward_add": {
+      "help": "Definiert eine Rollenbelohnung für ein Level."
+    },
+    "level-reward_list": {
+      "help": "Listet die definierten Level-Rollenbelohnungen."
+    },
+    "level-reward_remove": {
+      "help": "Entfernt die Rollenbelohnung eines Levels."
+    },
+    "level-xp_rate_set": {
+      "help": "Legt den XP-Bereich pro Nachricht für den Server fest."
     },
     "multiplier_add": {
       "help": "Fügt einer Rolle einen XP-Multiplikator hinzu."

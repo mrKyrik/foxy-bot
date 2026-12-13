@@ -116,12 +116,12 @@ async def _grant_admin_visibility(guild, category):
 
 
 def with_save_hint(embed: discord.Embed, loc=None) -> discord.Embed:
-    """E5-A2: setup embed'ine Kaydet [disabled] ipucunu ekler (ortak metin).
+    """E5-A2: append the Save [disabled] hint to a setup embed (shared text).
 
-    Kaydet butonu seçimler tamamlanana dek disabled başlar; kullanıcı neden
-    pasif olduğunu bilmiyordu. İpucu koşul cümlesidir ("seçim yapınca
-    açılır"), buton açıldıktan sonra da yanlış bilgi vermez. Aynı ipucu
-    ikinci kez eklenmez.
+    The Save button starts disabled until selections are complete; users
+    did not know why it was inactive. The hint is a conditional sentence
+    ("enables once you make a selection"), so it stays true after the
+    button enables. The same hint is never appended twice.
     """
     hint = t("setup.common.save_hint", _initial_loc(loc))
     if embed.description:
@@ -2360,9 +2360,10 @@ class WelcomeChannelSelect(discord.ui.ChannelSelect):
 
 
 class WelcomeMessageModal(discord.ui.Modal):
-    """Özel karşılama metni girişi. Boş gönderilirse özel metin temizlenir
-    (varsayılan sabit metin). Yalnızca panel durumunu günceller; kalıcı
-    kayıt paneldeki Kaydet butonuyla olur (diğer setup görünümleri deseni)."""
+    """Custom welcome-text entry. Submitting empty clears the custom text
+    (back to the default fixed text). Only updates panel state; the
+    persistent save happens via the panel Save button (the pattern of
+    the other setup views)."""
 
     def __init__(self, parent_view: "WelcomeSetupView", loc=None):
         loc = _initial_loc(loc)
@@ -2390,11 +2391,12 @@ class WelcomeMessageModal(discord.ui.Modal):
 
 
 class WelcomeSetupView(_GuardedSetupView):
-    """11. sistem: Karşılama — kanal seçimi + özel metin (F9/E15).
+    """System 11: Welcome — channel selection + custom text (F9/E15).
 
-    Başlangıç durumu guild ayarından gelir (SetupDropdown'da okunur).
-    Kaydet, paneldeki mevcut seçimi yazar; Sıfırla satırı siler ve akış
-    varsayılan (sabit metin / otomatik kanal) davranışa döner.
+    The initial state comes from the guild setting (read in
+    SetupDropdown). Save writes the current panel selection; Reset
+    deletes the row and the flow returns to the default (fixed text /
+    auto channel) behavior.
     """
 
     def __init__(self, bot: commands.Bot, loc=None, channel_id=None, custom_message=None):
@@ -2486,7 +2488,7 @@ class WelcomeSetupView(_GuardedSetupView):
         setter = getattr(self.bot.db, "set_welcome_settings", None)
         if callable(setter):
             await setter(guild_id, self.channel_id, self.custom_message)
-        else:  # accessor'sız (eski/test) DB: diğer setup görünümleri deseni
+        else:  # DB without the accessor (legacy/test): the other setup views' pattern
             await self.bot.db.execute(
                 "INSERT OR IGNORE INTO welcome_settings (guild_id) VALUES (?)", guild_id
             )

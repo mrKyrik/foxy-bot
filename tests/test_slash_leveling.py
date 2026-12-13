@@ -31,33 +31,35 @@ from Commands.role_sync import RoleSync  # noqa: E402
 
 # FINAL5-G3: /rankpanel and /sync_roles are no longer top-level slash
 # nodes; the leaderboard is one /leaderboard group (xp|voice).
+# EN-CLEAN-1: descriptions are app_commands.locale_str catalog keys
+# (resolved by KumihoTranslator at sync); expectations pin the keys.
 EXPECTED_DESCRIPTIONS = {
-    "rank": "Üyenin seviye kartını gösterir.",
-    "level": "Seviye sistemini yönetir.",
-    "leaderboard": "Liderlik tablosunu gösterir.",
+    "rank": "cmd.rank.help",
+    "level": "cmd.level.help",
+    "leaderboard": "cmd.leaderboard.help",
 }
 
 EXPECTED_LEADERBOARD_SUBS = {
-    "xp": "XP sıralamasını gösterir.",
-    "voice": "Ses süresi sıralamasını gösterir.",
+    "xp": "cmd.leaderboard-xp.help",
+    "voice": "cmd.leaderboard-voice.help",
 }
 
 EXPECTED_LEVEL_SUBS = {
-    "reward_add": "Bir seviye için rol ödülü tanımlar.",
-    "reward_remove": "Bir seviyenin rol ödülünü kaldırır.",
-    "reward_list": "Tanımlı seviye rol ödüllerini listeler.",
-    "multiplier_add": "Bir role XP çarpanı ekler.",
-    "multiplier_remove": "Bir rolün XP çarpanını kaldırır.",
-    "multiplier_list": "Tanımlı XP çarpanlarını listeler.",
-    "ignore_add": "Bir kanalı XP kazanımından muaf tutar.",
-    "ignore_remove": "Bir kanalın XP muafiyetini kaldırır.",
-    "channel_set": "Seviye atlama duyuruları için kanal ayarlar.",
-    "channel_remove": "Seviye atlama duyurularını kapatır.",
-    "xp_rate_set": "Sunucunun mesaj başına XP aralığını ayarlar.",
-    "rank_bg": "Rank kartı arka planını web üzerinden değiştirir.",
-    "rank_color": "Rank kartı tema rengini değiştirir.",
-    "add": "Bir üyeye manuel XP ekler.",
-    "remove": "Bir üyeden manuel XP siler.",
+    "reward_add": "cmd.level-reward_add.help",
+    "reward_remove": "cmd.level-reward_remove.help",
+    "reward_list": "cmd.level-reward_list.help",
+    "multiplier_add": "cmd.level-multiplier_add.help",
+    "multiplier_remove": "cmd.level-multiplier_remove.help",
+    "multiplier_list": "cmd.level-multiplier_list.help",
+    "ignore_add": "cmd.level-ignore_add.help",
+    "ignore_remove": "cmd.level-ignore_remove.help",
+    "channel_set": "cmd.level-channel_set.help",
+    "channel_remove": "cmd.level-channel_remove.help",
+    "xp_rate_set": "cmd.level-xp_rate_set.help",
+    "rank_bg": "cmd.rank_bg.help",
+    "rank_color": "cmd.rank_color.help",
+    "add": "cmd.level-add.help",
+    "remove": "cmd.level-remove.help",
 }
 
 ADMIN_SUBS = {

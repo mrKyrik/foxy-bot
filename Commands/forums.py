@@ -84,7 +84,7 @@ def _disable_children(view) -> None:
 
 
 def _localize_buttons(view, loc: str, labels: dict[str, str]) -> None:
-    """Set button labels by custom_id (decorator labels stay as TR defaults)."""
+    """Set button labels by custom_id (decorator labels are English placeholders)."""
     for child in view.children:
         if isinstance(child, discord.ui.Button) and child.custom_id in labels:
             child.label = t(labels[child.custom_id], loc)
@@ -132,7 +132,7 @@ class ForumDeleteConfirmView(discord.ui.View):
     async def on_timeout(self) -> None:
         _disable_children(self)
 
-    @discord.ui.button(label="🗑️ Evet, forumu sil", custom_id="forum_delete_confirm", style=discord.ButtonStyle.danger)
+    @discord.ui.button(label="🗑️ Yes, delete forum", custom_id="forum_delete_confirm", style=discord.ButtonStyle.danger)
     async def confirm_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = self.locale
         await interaction.response.defer(ephemeral=True)
@@ -169,7 +169,7 @@ class ForumDeleteConfirmView(discord.ui.View):
         ctx.locale = loc
         await self.cog._delete_forum(ctx, self.forum)
 
-    @discord.ui.button(label="❌ Vazgeç", custom_id="forum_delete_cancel", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="❌ Cancel", custom_id="forum_delete_cancel", style=discord.ButtonStyle.secondary)
     async def cancel_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = self.locale
         await interaction.response.defer(ephemeral=True)
@@ -388,7 +388,7 @@ class Forums(commands.Cog):
     @commands.hybrid_group(
         name="forum",
         invoke_without_command=True,
-        description="Forum kanallarını oluşturur ve yönetir",
+        description=app_commands.locale_str("cmd.forum.help"),
     )
     @kumiho_check("owner")
     async def forum_group(self, ctx: commands.Context):
@@ -414,7 +414,7 @@ class Forums(commands.Cog):
 
     @forum_group.command(name="create", aliases=["olustur"], description="Creates a new forum channel")
     @kumiho_check("owner")
-    @app_commands.describe(isim="Oluşturulacak forum kanalının adı")
+    @app_commands.describe(isim=app_commands.locale_str("forums.param_isim"))
     async def forum_olustur_sub(self, ctx: commands.Context, *, isim: str):
         """Creates a new forum channel.
 
@@ -425,9 +425,9 @@ class Forums(commands.Cog):
     @forum_group.command(name="post", aliases=["mesaj"], description="Opens a new post in a forum channel")
     @kumiho_check("owner")
     @app_commands.describe(
-        forum="Gönderinin açılacağı forum kanalı",
-        baslik="Gönderinin başlığı",
-        icerik="Gönderinin ilk mesaj içeriği",
+        forum=app_commands.locale_str("forums.param_forum_post"),
+        baslik=app_commands.locale_str("forums.param_baslik"),
+        icerik=app_commands.locale_str("forums.param_icerik"),
     )
     async def forum_mesaj_sub(
         self,
@@ -445,7 +445,7 @@ class Forums(commands.Cog):
 
     @forum_group.command(name="delete", aliases=["sil"], description="Deletes a forum channel")
     @kumiho_check("owner")
-    @app_commands.describe(forum="Silinecek forum kanalı")
+    @app_commands.describe(forum=app_commands.locale_str("forums.param_forum_delete"))
     async def forum_sil_sub(self, ctx: commands.Context, forum: discord.ForumChannel):
         """Deletes a forum channel.
 
@@ -503,7 +503,7 @@ class Forums(commands.Cog):
     @commands.command(
         name="forumpanel",
         aliases=["forum_panel", "forumpaneli"],
-        description="Forum silme panelini açar (prefix-only, slash düğümü yok)",
+        description="Opens the forum delete panel (prefix-only, no slash node)",
     )
     @commands.guild_only()
     @kumiho_check("owner")

@@ -2412,7 +2412,7 @@ class ModUndoView(discord.ui.View):
 # E3-8 (F4-R3): localized display label for a modpanel action token.
 # The raw token (kick/ban/softban/warn) still drives dispatch; only the
 # user-visible modal title / confirmation summary go through this label,
-# so a TR panel no longer shows the EN token ("Warn - alex", "`warn` işlemi").
+# so a TR panel no longer shows the EN token (e.g. "Warn - alex" next to a TR action word).
 _MOD_ACTION_LABEL_KEYS = ("kick", "ban", "softban", "warn")
 
 

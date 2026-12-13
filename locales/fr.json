@@ -31,6 +31,8 @@
     "buy_owned_title": "Déjà possédé",
     "buy_success_body": "**{item}** acheté.",
     "buy_success_title": "Achat terminé",
+    "choice_heads": "Pile",
+    "choice_tails": "Face",
     "cog_banned_body": "Vous êtes banni définitivement du système économique. Contactez un administrateur du serveur pour obtenir de l’aide.",
     "cog_banned_title": "Ban de l’économie",
     "cog_guild_required_body": "Les commandes économiques ne peuvent être utilisées que dans un canal de serveur.",
@@ -2458,6 +2460,11 @@
     "panel_permission_body": "Vous n’avez pas la permission d’utiliser ce panneau.",
     "panel_permission_body_revoked": "Vous n’avez pas la permission d’utiliser ce panneau, ou votre permission a été retirée.",
     "panel_title": "🗑️ Panneau de suppression de forum",
+    "param_baslik": "Titre du message",
+    "param_forum_delete": "Canal de forum à supprimer",
+    "param_forum_post": "Canal de forum où le message sera publié",
+    "param_icerik": "Contenu du premier message",
+    "param_isim": "Nom du canal de forum à créer",
     "post_created_body": "Le sujet {mention} a été créé avec succès.",
     "post_created_title": "✅ Sujet créé",
     "post_failed_title": "❌ Impossible d’ouvrir le sujet",
@@ -2515,6 +2522,14 @@
     "panel_select_first_above": "❌ Sélectionnez d’abord une suggestion ci-dessus.",
     "panel_select_placeholder": "Sélectionnez la suggestion à examiner",
     "panel_title": "💡 Panneau d’examen des suggestions",
+    "param_channel": "Canal texte à utiliser comme tableau de suggestions",
+    "param_metin": "Texte de la suggestion",
+    "param_reason_approve": "Note du staff affichée au propriétaire de la suggestion (optionnel)",
+    "param_reason_consider": "Note affichée au propriétaire de la suggestion (optionnel)",
+    "param_reason_deny": "Motif de refus affiché au propriétaire de la suggestion (optionnel)",
+    "param_suggestion_id_approve": "Numéro de la suggestion à approuver (les suggestions apparaissent pendant la saisie)",
+    "param_suggestion_id_consider": "Numéro de la suggestion à prendre en considération",
+    "param_suggestion_id_deny": "Numéro de la suggestion à rejeter (les suggestions apparaissent pendant la saisie)",
     "send_failed_body": "La suggestion n’a pas pu être publiée dans le salon. Veuillez réessayer plus tard.",
     "send_failed_title": "❌ Suggestion impossible à envoyer",
     "setup_body": "Vous pouvez définir rapidement le salon des suggestions ci-dessous en un seul clic.\n\nPour soumettre une suggestion : `/suggest send text:<votre suggestion>`",
@@ -2915,6 +2930,7 @@
     "panel_title": "🌐 Ta langue",
     "reset_button": "Réinitialiser",
     "reset_notice": "Ta préférence a été supprimée ; la valeur par défaut du serveur s'applique maintenant : **{guild}**.",
+    "set_confirmed": "✅ Langue définie sur le français.",
     "undo_button": "↩️ Revenir à la langue précédente",
     "undo_notice": "↩️ Retour à la langue précédente effectué.",
     "undo_unavailable": "Il n'y a aucun changement à annuler."
@@ -3580,8 +3596,41 @@
     "level-add": {
       "help": "Ajoute manuellement de l'XP à un membre."
     },
+    "level-channel_remove": {
+      "help": "Désactive les annonces de montée de niveau."
+    },
+    "level-channel_set": {
+      "help": "Définit le canal pour les annonces de montée de niveau."
+    },
+    "level-ignore_add": {
+      "help": "Exempte un canal du gain d'XP."
+    },
+    "level-ignore_remove": {
+      "help": "Retire l'exemption d'XP d'un canal."
+    },
+    "level-multiplier_add": {
+      "help": "Ajoute un multiplicateur d'XP à un rôle."
+    },
+    "level-multiplier_list": {
+      "help": "Liste les multiplicateurs d'XP définis."
+    },
+    "level-multiplier_remove": {
+      "help": "Retire le multiplicateur d'XP d'un rôle."
+    },
     "level-remove": {
       "help": "Retire manuellement de l'XP d'un membre."
+    },
+    "level-reward_add": {
+      "help": "Définit une récompense de rôle pour un niveau."
+    },
+    "level-reward_list": {
+      "help": "Liste les récompenses de rôle de niveau définies."
+    },
+    "level-reward_remove": {
+      "help": "Retire la récompense de rôle d'un niveau."
+    },
+    "level-xp_rate_set": {
+      "help": "Définit la plage d'XP par message du serveur."
     },
     "8ball": {
       "help": "Pose une question à la boule magique 8."
