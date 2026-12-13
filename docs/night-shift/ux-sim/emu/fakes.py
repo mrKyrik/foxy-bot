@@ -83,6 +83,38 @@ class FakeMessage:
         self.deleted = True
         return None
 
+    # FIX-R6-HA (H2, emu layer): capture_send/make_capture_send return
+    # this FakeMessage for every bot send, including channel.send calls
+    # whose return value product code reacts to (giveaway start adds
+    # the entry reaction before writing its record; suggest send adds
+    # vote reactions). Record reactions like fixtures.FakeSentMessage
+    # so discord.utils.get(..., emoji=...) finds them on read-back.
+    async def add_reaction(self, emoji, **kwargs):
+        for reaction in self.reactions:
+            if reaction.emoji == emoji:
+                reaction.count += 1
+                return reaction
+        reaction = SimpleNamespace(emoji=emoji, count=1, me=True)
+        self.reactions.append(reaction)
+        return reaction
+
+    async def remove_reaction(self, emoji, member=None, **kwargs):
+        self.reactions = [r for r in self.reactions if r.emoji != emoji]
+        return None
+
+    async def clear_reactions(self, **kwargs):
+        self.reactions = []
+        return None
+
+    async def clear_reaction(self, emoji, **kwargs):
+        return await self.remove_reaction(emoji)
+
+    async def fetch_message(self, message_id, **kwargs):
+        channel = self.channel
+        if channel is not None and hasattr(channel, "fetch_message"):
+            return await channel.fetch_message(message_id, **kwargs)
+        raise LookupError(f"unknown message {message_id}")
+
 
 class _Response:
     def __init__(self, interaction):
@@ -193,6 +225,8 @@ def make_capture_send(outputs, *, sent_log=None):
     Returns a FakeMessage like a real send would.
     """
 
+    counter = [99001]
+
     async def _send(content=None, *args, **kwargs):
         if content is None and args:
             content = args[0]
@@ -211,7 +245,12 @@ def make_capture_send(outputs, *, sent_log=None):
                 "file": kwargs.get("file"),
             }
         )
-        return FakeMessage(outputs)
+        # FIX-R6-HA (H2): unique ids per captured send (first stays
+        # 99001) so stored message_ids (giveaway/suggest rows) do not
+        # collide across sends in one act.
+        message = FakeMessage(outputs, message_id=counter[0])
+        counter[0] += 1
+        return message
 
     return _send
 
