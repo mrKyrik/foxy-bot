@@ -3761,6 +3761,19 @@ Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. Yıkıcı i
 ### Sunucu kurulum ana menüsü
 **⚙️ Kumiho Sistem Kurulum Menüsü**
 Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
+
+📊 Sistem Durumu
+
+- Log Sistemi: ⬜ Kurulu değil
+- Ticket Sistemi: ⬜ Kurulu değil
+- Özel Ses Odaları: ⬜ Kurulu değil
+- Seviye Sistemi: ⬜ Kurulu değil
+- Başvuru Sistemi: ⬜ Kurulu değil
+- Öneri Sistemi: ⬜ Kurulu değil
+- Otomoderasyon: ⬜ Kurulu değil
+- Forum Sistemleri: ⬜ Kurulu değil
+- Çekiliş Sistemi: ⬜ Kurulu değil
+- Dil / Language: ✅ Kurulu
 **Kontroller:**
 - 🛠️ Bir Sistem Seçin...
   - 📝 Log Sistemi — Log kanalları ve şalter ayarları
