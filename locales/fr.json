@@ -2753,7 +2753,8 @@
       "switch_join_text": "Changement de salon (rejoint) : {channel}",
       "switch_leave_text": "Changement de salon (quitté) : {channel}",
       "switch_title": "🔀 Changement de salon vocal"
-    }
+    },
+    "welcome_ping": "Bienvenue {mention} ! Je t’ai préparé une petite visite 🧭"
   },
   "common": {
     "yes": "Oui",
