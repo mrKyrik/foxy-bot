@@ -137,6 +137,7 @@ def make_capture_send(outputs, *, sent_log=None):
                 "embeds": kwargs.get("embeds"),
                 "view": kwargs.get("view"),
                 "modal": kwargs.get("modal"),
+                "file": kwargs.get("file"),
             }
         )
         return FakeMessage(outputs)
@@ -235,6 +236,7 @@ try:
                     "embeds": kwargs.get("embeds"),
                     "view": kwargs.get("view"),
                     "modal": kwargs.get("modal"),
+                "file": kwargs.get("file"),
                 }
             )
             return FakeMessage(outputs)
@@ -300,6 +302,7 @@ def capture_send(outputs):
                 "embeds": kwargs.get("embeds"),
                 "view": kwargs.get("view"),
                 "modal": kwargs.get("modal"),
+                "file": kwargs.get("file"),
             }
         )
         return FakeMessage(outputs)
@@ -322,6 +325,7 @@ class CaptureDest:
                 "embeds": kwargs.get("embeds"),
                 "view": kwargs.get("view"),
                 "modal": kwargs.get("modal"),
+                "file": kwargs.get("file"),
             }
         )
         return FakeMessage(self.outputs)
