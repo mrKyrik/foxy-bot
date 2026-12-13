@@ -1292,11 +1292,14 @@ class _Snapshot:
                 _commands.MissingRequiredArgument(warn_param),
                 command=warn_cmd,
             )
-        cooldown_obj = _commands.Cooldown(1, 10)
+        # Harness v6 (E5-C1b): cooldown ornegi gunluk olcekli sureyle
+        # basilir (urun daily cooldown'i 86400 sn; 37 sn ornegi
+        # "yarin tekrar" kapanisi ile celisir gorunuyordu).
+        cooldown_obj = _commands.Cooldown(1, 86400)
         render(
             S["err_cooldown"],
             _commands.CommandOnCooldown(
-                cooldown_obj, retry_after=37, type=BucketType.user
+                cooldown_obj, retry_after=12 * 3600, type=BucketType.user
             ),
             command=daily,
         )
@@ -1311,7 +1314,9 @@ class _Snapshot:
             from Commands.leveling import _err as _level_err
             from core.i18n import t as _loc_t3
 
-            _role = self.server.rol_uye
+            # Harness v6 (E5-C2): hata dali ikinci ornek rolu kullanir
+            # (basari orneklerindeki 4003 ile ayni ID cakismasin).
+            _role = getattr(self.server, "rol_uye2", self.server.rol_uye)
             _hier_embed = _level_err(
                 _loc_t3("leveling.reward.above_bot_title", loc),
                 _loc_t3(

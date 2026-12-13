@@ -21,6 +21,7 @@ BOT_USER_NAME = "Kumiho"  # ornek bot kullanici adi (fixture)
 KURUCU_ID = 1001
 MOD_ID = 1002
 UYE_ID = 1003
+UYE2_ID = 1004
 BOT_MEMBER_ID = 1009
 
 
@@ -145,6 +146,9 @@ def make_example_server():
     rol_kurucu = FakeRole(4001, "Kurucu")
     rol_mod = FakeRole(4002, "Moderatör")
     rol_uye = FakeRole(4003, "Üye")
+    # Harness v6 (E5-C2): ikinci ornek rol — alex/4003 tekduzeligini kirar;
+    # hiyerarsi hata dali bu rol ile orneklenir (snapshot errors_section).
+    rol_uye2 = FakeRole(4004, "Destek")
 
     uye_perms = discord.Permissions(
         send_messages=True, view_channel=True, connect=True, read_message_history=True
@@ -165,6 +169,8 @@ def make_example_server():
     )
     moderator = FakeMember(MOD_ID, "deniz", [rol_mod], mod_perms)
     uye = FakeMember(UYE_ID, "alex", [rol_uye], uye_perms)
+    # Harness v6 (E5-C2): ikinci ornek uye (alex'in disinda bir ornek uye).
+    uye2 = FakeMember(UYE2_ID, "mert", [rol_uye2], uye_perms)
     bot_uye = FakeMember(
         BOT_MEMBER_ID, BOT_USER_NAME, [], discord.Permissions.all(), bot=True
     )
@@ -178,9 +184,9 @@ def make_example_server():
         GUILD_ID,
         GUILD_NAME,
         owner_id=KURUCU_ID,
-        roles=[rol_kurucu, rol_mod, rol_uye],
+        roles=[rol_kurucu, rol_mod, rol_uye, rol_uye2],
         channels=kanallar,
-        members=[kurucu, moderator, uye, bot_uye],
+        members=[kurucu, moderator, uye, uye2, bot_uye],
     )
     for kanal in kanallar:
         kanal.guild = guild
@@ -191,13 +197,15 @@ def make_example_server():
         kanal_genel=kanal_genel,
         kanal_duyurular=kanal_duyurular,
         kanal_mod_log=kanal_mod_log,
-        roller=[rol_kurucu, rol_mod, rol_uye],
+        roller=[rol_kurucu, rol_mod, rol_uye, rol_uye2],
         rol_kurucu=rol_kurucu,
         rol_mod=rol_mod,
         rol_uye=rol_uye,
+        rol_uye2=rol_uye2,
         kurucu=kurucu,
         moderator=moderator,
         uye=uye,
+        uye2=uye2,
         bot_uye=bot_uye,
     )
 
@@ -655,6 +663,7 @@ __all__ = [
     "FakeGuild",
     "FakeMember",
     "FakeRole",
+    "UYE2_ID",
     "capture_send",
     "make_example_server",
     "pin_fake_latency",
