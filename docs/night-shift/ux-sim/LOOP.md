@@ -1,0 +1,31 @@
+# UX LOOP — Persona Döngü Protokolü
+
+Son teslim: **2026-12-14 12:00** (yarın öğlen). Yönetici: ana oturum (Hermes, manager).
+Watchdog YOK — döngüyü yönetici dalga dalga sürer (izleyici + STATE). Her turda kanıt zorunlu: skorlar ve bulgu sınıfları dosyada.
+
+## Tur (cycle) tanımı
+
+1. **Snapshot yenile** — fix'ler local main'e merge edilince `docs/night-shift/ux-sim/snapshot.py` tekrar koşulur, SURFACE-*.md'ler güncellenir (manager commit, local main).
+2. **Persona turu (Round N)** — 5 kör persona (kaynak kodu okumak yasak, yalnızca SURFACE-<locale>.md + PERSONAS.md + kendi önceki raporu) görevleri tekrar koşar. Her persona kendi görev setinden + 2 yeni varyasyon görevi üretir. Çıktı: `persona-pX-report-r<N>.md` + RUBRIC puanı + önceki turla karşılaştırma.
+3. **Değerlendirici** — kaynak erişimli kart her bulguyu doğrular: (A) gerçek kusur / (B) persona yanılgısı / (C) snapshot artefaktı; şiddet 1-3; dosya-gruplu FIXLIST.
+4. **Fix turu** — FIXLIST maddeleri dosya-disjoint kartlara bölünür, paralel koşulur, yönetici entegrasyon dalına/main'e (local) merge eder, tam test yeşili kapısı.
+5. **Skor tablosu** — bu dosyaya tur başına persona yüzdeleri işlenir; trend yönetici raporuna girer.
+
+## Bitiş koşulları
+
+- **Zaman:** 14 Ara 12:00 — o noktada döngü durur, entegrasyon + tam test yapılır, ship kapısı (merge zaten main'de local; push+deploy) kullanıcıya sunulur.
+- **Kalite:** Bir turda şiddet-1/2 gerçek kusur (A) çıkmazsa döngü erken biter (çakma tur üretme: yeni görev varyasyonları o noktada uydurma olur).
+- **Bütçe:** Günlük 4M output; turlar arası yönetici tüketimi izler, sınır yakınsa dalga başlangıcı ertelenir (reset gece yarısı).
+
+## Skor tablosu
+
+| Tur | P1 Acemi | P2 Sahibi | P3 Moderatör | P4 English | P5 Etkinlik | Not |
+|---|---|---|---|---|---|---|
+| R1 | çoğunlukla kısmi | %57 (2T/3K/2B) | kısmi ağırlıklı | karışık-dil sızıntıları | %43 | ilk ölçüm, snapshot artefaktları dahil |
+
+## Turlar
+
+- **R1 (tamam):** SIM1 harness + SIM2 görevler → 5 persona → raporlar local main'de.
+- **R1-EVAL (running):** UX-EVAL t_e58b88fa — bulgu doğrulama + FIXLIST.
+- **R2 (hazır, kapıda):** 5 persona Round-2 kartları blocked; fix'ler main'e girip snapshot yenilenince bırakılacak.
+- **R1 fix entegrasyonu:** F1-F12 (11 kart) local main'e merge edildi; key-merge sirasinda ezilen anahtarlar (help.* TR, cmd.leaderboard.help, setup.language.*, tour.category_seviye_intro, ticket.setup_description, errors.permission_denied_body, cmd.suggest.help, giveaway.param_message_id_end) kaynak dallardan geri yuklendi (yonetici). Snapshot v2 uretildi (TR 179KB). Tam test: 1547 passed / 0 failed. EN=DE=2827 anahtar birebir.
