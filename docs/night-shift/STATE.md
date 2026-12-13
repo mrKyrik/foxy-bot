@@ -507,6 +507,7 @@
 
 
 
+
 - (18:19) t_2bc138d9: `resolve_allowed_guilds` (web/api/main.py:703-763) için yalnızca yeni `tests/test_resolve_allowed_guilds.py` eklendi (30 test); production/mevcut test diff'i 0. Etki: çağrılar main.py:833+882, string dispatch yok. pytest (yeni+panel_auth) 42 passed/17 subtest, unittest 30 OK, py_compile+import smoke OK. Push/deploy yok; dal `night/resolve-guilds-tests`.
 - (18:20) t_fa220482 TAMAM (branch night/dashboard-silent-load-errors, push/deploy yok): SettingsPage/UserLookPanel/FormManagementPage yukleme yollari tek loadError state + gorunur kirmizi banner (getRequestError) ile sessiz catch'ten cikarildi; basarili yuklemede temizlenir. Etki: SettingsPage LogSystemLayout :198, UserLookPanel LogSystemLayout :212, FormManagementPage App :42 render; import/API sozlesmesi degismedi. Dogrulama: npm run build OK, lint 0 error (10 on-hazir warning), grep: yukleme catch'lerinin tamami setLoadError, kalan console.error'lar alert/geri-alma esli (kapsam disi).
 - (18:20) t_9d13ece6 db_settings: `_toggle_db_log` legacy senkronunda sessiz `except: pass` kaldirildi — `log.exception` + basarisizda ⚠️ uyari, basarili yol aynen (yalniz Commands/administration/db_settings.py). Iki kat etki analizi temiz (23 prefix cagri ayni dosya; getattr/slash yok). Test: ilgili 8 passed, tum suite 159 passed/7 skipped, py_compile+import+mock probe OK. Push/deploy yok, dal: night/db-settings-sync-log.
@@ -546,23 +547,12 @@
 - (2026-12-13) UX-R4FIX1 t_f867a49b: F1+E4-1/E4-3 — cmd.form-sil/form-mesaj + 3 kisayol locale_str anahtari (x3 dil), main.py bare-fallback sertlestirmesi (belirsiz leaf'te bare atlanir; kanal-sil sahibi/tekil leaf korunur) + ticket-setup/category-permissions-sync/gamble-gamble parent anahtarlari. SURFACE regen'de form sil/mesaj/kisayol sayfalari dogru metni basiyor. Tam test 1583 passed, EN=DE=2913. Push yok. Detay: WALKTHROUGH UX-R4FIX1 kaydi.
 
 
-
-
-
-
-
-
 - (2026-12-13) DASH-SCOPE t_95d962b4 TAMAM (push yok): DASHBOARD-I18N-PLAN.md (docs/night-shift/ux-sim/) — dashboard envanteri olculdu (urun 47 dosya, TR-karakterli 38, gorunur 34; SettingsPage 80 gorunur satir en buyuk), bot guild-dili teshisi (/language+setup canli, web/api dil 0), panel dili onerisi localStorage>navigator>en (guild zincire girmez), yaklasim hafif context sozluk, ilk dikey dilim SettingsPage "Sunucu Dili" + GET additive/POST /api/settings/language/{guild_id} spec'i, DASH-I18N-0..14 faz plani + D1-D8 kararlar. Urun kodu degismedi.
-
-
-
-
-
-
 
 
 - (2026-12-13) DASH-IMPL-1 t_d87edfbf TAMAM (push yok): plan §5 dikey dilim + §4-A hafif altyapi — GET /api/settings additive `language` + GET/POST /api/settings/language/{guild_id} (whitelist tr|en|de|fr, 400 `invalid_language`, verify_write_access, kolon istemciden alinmaz); dashboard src/i18n singleton+LocaleProvider (main.jsx seviyesi, §3.4) + SettingsPage "Sunucu Dili" blogu (endonym, read-only korumali, kullanici dili secimi bu dilimde yok). Test: yeni API testi 18 + i18n node testi 6; tam pytest 1638 passed/0 failed, dashboard build+lint OK. Detay: WALKTHROUGH DASH-IMPL-1 kaydi.
 - (2026-12-13) EMU-DM t_53914bfa TAMAM (push yok): emulatorde DM baglami — STATE kanallarina `{id:"dm", name:"DM — Kumiho", type:"dm", guild_id:null}` eklendi (guild kanallarina additive type/guild_id); act payload `channel_id:"dm"` destegi (engine ctx guild=None + FakeDMChannel; buton/select/modal kontrolun acildigi baglami korur; DM mesajlari channel_id/channel_name etiketli, guild mesajlari etiketsiz birebir eski). DM'de gercek dispatch kontrolleri (cog_check + cmd.checks: guild_only/kumiho) kosulur ve callback hatalari gercek build_error_message embed'iyle gorunur — stub maskeleme yok: olculen gercekler pinlendi (f.help DM = 12x "Sunucu Gerekli" spam + gercek yardim; f.rank guild_only tek hata embed'i; f.daily 2 embed; f.ping/f.tur DM'de calisiyor). client.act_message(..., channel_id=None) + modul fonksiyonu + README DM bolumu. server.py degismedi (body oldugu gibi engine'e gidiyor). Test: 8 yeni DM testi; tam pytest 1681 passed/7 skipped/0 failed.
+
 
 
 
