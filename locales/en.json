@@ -1494,7 +1494,7 @@
       "instruction": "Select a channel from the menu below or toggle the logs with the buttons.",
       "opt_app_desc": "Form application approve/reject logs",
       "opt_app_label": "Application Log",
-      "opt_invite_desc": "Invite create/use logs. Members joining by invite are written here",
+      "opt_invite_desc": "Invite create/use logs. Members joining (by invite or without one) are written here",
       "opt_invite_label": "Invite Log",
       "opt_mod_desc": "Staff action logs",
       "opt_mod_label": "Moderation Log",
