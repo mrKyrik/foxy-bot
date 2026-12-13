@@ -16,7 +16,7 @@
 7. `lang_en` on the same (older) panel message — WHY: reversibility is the scenario's core. Result: that same message updated in place to English ("✅ Language set to English.") — no new spam message; the control stayed bound to its own message.
 8. `f.help` — WHY: final proof. Result: English again ("Welcome! Use the selection box menu below...").
 
-### NE OLMASINI BEKLERDIM (what I expected)
+### WHAT I WOULD HAVE EXPECTED
 Exactly this, and it happened: personal vs server-default clearly separated, confirmation in the *new* language, replies actually following the preference, and switching back without hunting for a new panel. One wish: the undo button ("Switch back to the previous language") is a nice surprise I only noticed because the panel stayed on screen.
 
 ## Y4 — Permission-denied guidance in English — Guidance works; R1 stubs gone
@@ -32,7 +32,7 @@ Second, Y4's actual subject — an unauthorized member — reproduced with the p
 4. Help button (`helpbutton:_help_button`) — WHY: follow the error's own guidance control. Result: only "**Example usage:** `f.modpanel`" and a repeat of "Type `f.help modpanel`...". It does not itself explain permissions — a small loop.
 5. `f.help modpanel` — WHY: follow the literal instruction to the end of the chain. Result: English detail page: "🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command." plus syntax and alias. The chain ends at a complete answer; it just takes one pointless hop through the button.
 
-### NE OLMASINI BEKLERDIM (what I expected)
+### WHAT I WOULD HAVE EXPECTED
 As the unauthorized user: one English message naming *who* is authorized and *what I can do next*. That is what I got, except the help button promised help and delivered an example. I expected that button to land on the detail page that step 5 found. As the admin: the panels opening now matches the persona; R1's refusals would have read as a broken bot.
 
 ## G1 — Guided tour in English — Completed linearly, no stuck controls
@@ -43,7 +43,7 @@ As the unauthorized user: one English message naming *who* is authorized and *wh
 4. `tur:next` x5 — WHY: continue the linear walk. Fun → Economy → Leveling → Tickets → Moderation, each a short English card with concrete command fields; Next kept working after the ephemeral try-example (HE-2 message-bound controls verified — this is the step that used to break the tour loop).
 5. `tur:next` on Moderation — WHY: complete instead of abandoning. The button relabels "Finish Tour"; completion embed: "🎉 Tour complete! That's the tour for now. Type `/` and try the commands yourself; if you get stuck, check `f.help`." Neutral wording (does not falsely claim every category was seen — A5b fix visible). The previous tour message's buttons turned disabled, so a stray click cannot resurrect a stopped view.
 
-### NE OLMASINI BEKLERDIM (what I expected)
+### WHAT I WOULD HAVE EXPECTED
 Press Next and move on; press Try Example and still be able to move on; a finish state that tells me where to go next. All happened. The only moment I paused was after Try Example, when no buttons were shown on the ephemeral message — I expected (and eventually found) that the panel below was still live.
 
 ## S2 — DM commands (`f.tur` / `f.ping` / `f.daily`, plus `f.help`) — Works in DM; one EN bug found
@@ -57,7 +57,7 @@ Each command was counted: new messages in STATE minus my own = bot replies.
 5. Retries of step 4 — WHY: wait out the announced 10s like a user would (real 11s sleep; then several intervening turns; then 4 guild pings to pass emulator time). Result: every retry answered the identical "10.0 saniye" — each attempt appears to re-arm the bucket, so a user who keeps trying never gets in, and the countdown never counts down.
 6. `f.tur` in DM (fresh-history user, emu-8) — WHY: isolate "tour in DM" from "my cooldown". Result: opens cleanly, English, single panel. Then `tur:category:seviye` — WHY: DM buttons must keep DM context. Result: updated in place, stayed `channel_id="dm"`, English Leveling card. So DM tour itself works; only the cooldown path is broken for an English user.
 
-### NE OLMASINI BEKLERDIM (what I expected)
+### WHAT I WOULD HAVE EXPECTED
 In DM, as an English speaker: `f.ping` works (✓), `f.daily` gets one polite "needs a server" (✓), `f.help` opens help once (✓), `f.tur` opens the tour (✓ for a fresh user). For the cooldown I expected an English sentence with a real countdown ("try again in 4s") and, if a panel is open somewhere, a pointer that makes sense in the channel I'm typing in. The always-fresh "10.0 saniye" in Turkish is the one R2 finding that is *not* a regression label — it is a remaining localization/behaviour defect on exactly the path a new DM user hits after trying the guild tour first.
 
 ## Verdict table (R1 friction → R2 observed)
