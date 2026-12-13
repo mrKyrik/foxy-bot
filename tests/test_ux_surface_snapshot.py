@@ -1,0 +1,463 @@
+"""UX-SIM1 snapshot ureteci testleri (Harness v2 guncellemesi).
+
+Generator gercekten calistirilir (subprocess: `python
+docs/night-shift/ux-sim/snapshot.py`), uc SURFACE dosyasi urettigi,
+tum bolumlerin bulundugu ve kaynak ic adinin kod baglamina sizmadigi
+dogrulanir. V2 politikalarina ek olarak Harness v3 (EVALUATION-R2
+E2-6..E2-9, E2-18): sonuc fixture'i yalniz TAM nitelikli adla eslesir
+(ilk-token fallback yok; alt-komut el-fixture'i yoksa satir basilmaz),
+cog sablonu denylist'li ve notr metinli, modpanelde warn akisi +
+akis-bazli onay ozetleri, giveawaypanel/Welcome modal render'lari,
+slash satirinda Choice/describe + opsiyonel notu.
+
+TR hizli kontrol: SURFACE-en.md'de Turkce cumle/kelime iceren satirlar
+(BILINEN istisnalar haric) uyari olarak raporlanir — bu bir FAIL degildir;
+liste walkthrough'a gercek yuzey bulgusu olarak tasinir.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+import subprocess
+import sys
+import warnings
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+UXSIM_DIR = REPO_ROOT / "docs" / "night-shift" / "ux-sim"
+SNAPSHOT_PY = UXSIM_DIR / "snapshot.py"
+
+LOCALES = ("tr", "en", "de")
+
+# Snapshot'in KOD baglamina (backtick ici / citli blok) hicbir sekilde
+# sizmemesi gereken ic adlar (sinif adlari, *.py dosya yollari). V2
+# politikasi: scrub yalniz kod baglamina uygulanir; duz metindeki
+# baslik/etiketler (ornegin setup secenegi "AutoMod") oldugu gibi kalir
+# cunku kullanici Discord'da aynisini gorur. Uretici kod baglamindakileri
+# yer tutucuyla degistirir; bu test regresyonu yakalar.
+INTERNAL_TOKENS = (
+    "MyHelp",
+    "HelpPagesView",
+    "HelpTourView",
+    "KumihoBot",
+    "ModerationEvents",
+    "OnboardingEvents",
+    "VoiceEvents",
+    "ServerEvents",
+    "InviteEvents",
+    "ApplicationEvents",
+    "OfflineForms",
+    "snapshot.py",
+    "fixtures.py",
+)
+
+
+def _load_snapshot_module():
+    spec = importlib.util.spec_from_file_location("uxsim_snapshot", SNAPSHOT_PY)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("uxsim_snapshot", module)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(scope="module")
+def generated():
+    """Generator'i bir kez calistirir; uc SURFACE dosyasini dondurur."""
+    assert SNAPSHOT_PY.is_file(), f"snapshot ureteci bulunamadi: {SNAPSHOT_PY}"
+    proc = subprocess.run(
+        [sys.executable, str(SNAPSHOT_PY)],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        timeout=900,
+    )
+    assert proc.returncode == 0, (
+        f"snapshot.py {proc.returncode} ile cikti\nSTDOUT:\n{proc.stdout[-4000:]}"
+        f"\nSTDERR:\n{proc.stderr[-4000:]}"
+    )
+    paths = {loc: UXSIM_DIR / f"SURFACE-{loc}.md" for loc in LOCALES}
+    for loc, path in paths.items():
+        assert path.is_file(), f"uretilemedi: {path}"
+        assert path.stat().st_size > 50_000, f"cok kucuk cikti ({loc}): {path.stat().st_size}"
+    return paths
+
+
+def _read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def _load_fixtures_module():
+    spec = importlib.util.spec_from_file_location(
+        "uxsim_fixtures", UXSIM_DIR / "fixtures.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules.setdefault("uxsim_fixtures", module)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _command_sections(text: str, qname: str) -> list[str]:
+    """`f.<qname>` baslikli tum bolumler (sonraki ####/### basligina dek)."""
+    out: list[str] = []
+    for m in re.finditer(rf"^#### `f\.{re.escape(qname)}`\s*$", text, re.M):
+        rest = text[m.end() :]
+        nxt = re.search(r"^#{2,4} ", rest, re.M)
+        out.append(rest[: nxt.start()] if nxt else rest)
+    return out
+
+
+def _code_context(text: str) -> str:
+    """Backtick-ici parcalar + citli kod bloklarindaki satirlar."""
+    spans: list[str] = []
+    in_fence = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            spans.append(line)
+            continue
+        spans += re.findall(r"`+[^`]*`+", line)
+    return "\n".join(spans)
+
+
+# ---------------------------------------------------------------------------
+# Uretim + bolum varligi
+# ---------------------------------------------------------------------------
+
+
+def test_generator_produces_three_surfaces(generated):
+    assert set(generated) == {"tr", "en", "de"}
+    for path in generated.values():
+        assert path.name.startswith("SURFACE-")
+
+
+def test_all_sections_present_each_locale(generated):
+    snap = _load_snapshot_module()
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        for key in ("help", "tour", "commands", "panels", "errors", "language"):
+            heading = snap.STRINGS[loc][key]
+            assert f"## {heading}" in text, f"{loc}: bolum basligi yok: {heading!r}"
+
+
+def test_core_surfaces_rendered_each_locale(generated):
+    # Her locale'de yardim / tur / komut / panel / hata / dil yuzeylerinden
+    # en az birer gercek render isareti bulunmali.
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        assert "f.help" in text, loc
+        assert "/ping" in text, loc  # tur demo adimi
+        assert "kick" in text and "/kick" in text, loc  # komut listesi + slash
+        assert "/modpanel" in text, loc  # moderasyon paneli girisi
+        assert "/setup" in text or "setup" in text, loc
+        assert "/language" in text, loc  # dil akisi
+
+
+# ---------------------------------------------------------------------------
+# Kaynak sizinti korumasi
+# ---------------------------------------------------------------------------
+
+
+def test_no_source_identifiers_in_code_context(generated):
+    # V2: ic adlar yalniz kod baglaminda yasak; duz metindeki gercek
+    # etiketler (AutoMod secenegi, cog basliklari) oldugu gibi kalir.
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        code = _code_context(text)
+        for token in INTERNAL_TOKENS:
+            assert token not in code, f"{loc}: ic ad kod baglamina sizdi: {token}"
+        assert ".py" not in code, f"{loc}: .py dosya yolu kod baglamina sizdi"
+
+
+def test_unavailable_placeholder_absent(generated):
+    """Hicbir bolum 'render edilemedi' yer tutucusuyla sessizce gecismemeli."""
+    snap = _load_snapshot_module()
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        assert snap.STRINGS[loc]["unavailable"] not in text, loc
+
+
+# ---------------------------------------------------------------------------
+# Harness v2 davranislari (notlar 1-6)
+# ---------------------------------------------------------------------------
+
+
+def test_scrub_only_in_code_context():
+    """Unit: scrub duz metne dokunmaz, backtick/cit ici gizler."""
+    snap = _load_snapshot_module()
+    lines = [
+        "AutoMod secenegi ve MyHelp basligi duz metinde kalir",
+        "Kod: `MyHelp` ve `foo.py` gizlenir",
+        "```",
+        "ICERIDE MyHelp ve bar.py gizlenir",
+        "```",
+        "Cikis bolumu MyHelp ile kalir",
+    ]
+    out, count = snap.scrub_lines(lines, "en", ["MyHelp"])
+    assert "AutoMod" in out[0] and "MyHelp" in out[0]
+    assert "MyHelp" not in out[1] and ".py" not in out[1]
+    assert "MyHelp" not in out[3] and ".py" not in out[3]
+    assert "MyHelp" in out[5]
+    assert count >= 4
+
+
+# ---------------------------------------------------------------------------
+# Harness v3 birim testleri (E2-6/E2-7): tam-ad esleme + denylist
+# ---------------------------------------------------------------------------
+
+PRIORITY_FIXTURES = (
+    "giveaway end",
+    "giveaway list",
+    "leaderboard xp",
+    "leaderboard voice",
+    "wallet",
+    "suggest channel",
+    "level reward_add",
+    "kayit liste",
+    "kayit uyarilar",
+    "timeout untimeout",
+    "yetki liste",
+    "log set",
+)
+
+
+def test_result_example_exact_name_only():
+    """Ilk-token fallback yok: alt-komut el-fixture'siz satir basilmaz."""
+    fx = _load_fixtures_module()
+    end_tr = fx.result_example("tr", "giveaway end")
+    blob = "\n".join(end_tr)
+    assert "Kazanan" in blob, end_tr
+    assert "başlatıldı" not in blob, end_tr
+    # el-fixture olmayan alt-komutlar bos doner (yanlis komut ornegi yok)
+    for qname in ("level channel_set", "giveaway bilinmeyen", "market buy", "wallet deposit"):
+        assert fx.result_example("tr", qname) == [], qname
+        assert fx.result_example("en", qname) == [], qname
+    # oncelikli set uc dilde de tam
+    for loc in LOCALES:
+        for key in PRIORITY_FIXTURES:
+            assert key in fx.RESULT_EXAMPLES[loc], (loc, key)
+    # wallet banka satiri icerir
+    assert "Banka" in "\n".join(fx.result_example("tr", "wallet"))
+    assert "Bank" in "\n".join(fx.result_example("en", "wallet"))
+
+
+def test_result_templates_denylist_and_neutral():
+    """Cog sablonu: liste/history/sorgu aileleri dislanir, metin notr."""
+    fx = _load_fixtures_module()
+    assert hasattr(fx, "_template_denylisted"), "denylist helper'i bekleniyor"
+    for qname in (
+        "yetki liste",
+        "x list",
+        "kayit uyarilar",
+        "history",
+        "modlogs",
+        "level reward_list",
+    ):
+        assert fx._template_denylisted(qname), qname
+    # hicbir sablon satiri "kaydedildi" iddiasi kurmaz
+    for loc, kinds in fx.RESULT_TEMPLATES.items():
+        for kind, rows in kinds.items():
+            for row in rows:
+                assert "kaydedildi" not in row, (loc, kind, row)
+                assert "was saved" not in row.lower(), (loc, kind, row)
+    # denylist komutlari yine de el-fixture'leriyle dogru ornegi gosterir
+    liste = "\n".join(fx.result_example("tr", "yetki liste", "Permissions"))
+    assert "Özel Komut Yetkileri" in liste
+    assert "kaydedildi" not in liste
+
+
+def test_slash_usage_choices_describe_and_optional_note():
+    """Slash satiri: Choice degerleri + describe + (bos -> panel) notu."""
+    snap = _load_snapshot_module()
+    from types import SimpleNamespace
+
+    param_form = SimpleNamespace(
+        name="form_turu",
+        required=True,
+        description="Formun benzersiz ID'si",
+        choices=[
+            SimpleNamespace(name="Normal", value=1),
+            SimpleNamespace(name="Log Only", value=2),
+        ],
+    )
+    param_opt = SimpleNamespace(
+        name="user", required=False, description="", choices=[]
+    )
+    app_cmd = SimpleNamespace(
+        qualified_name="form olustur",
+        name="olustur",
+        parameters=[param_form, param_opt],
+    )
+    usage = snap._Snapshot._slash_usage(app_cmd, "tr")
+    assert "<form_turu: Normal|Log Only>" in usage, usage
+    assert "[user]" in usage, usage
+    assert "boş" in usage, usage  # (boş -> panel/kullanım açılır) notu
+    details = snap._Snapshot._slash_param_details(app_cmd, "tr")
+    assert any("benzersiz ID" in row for row in details), details
+
+
+def test_parent_path_headings_present(generated):
+    """Alt-komut detay sayfalari parent yoluyla ayirt edilir."""
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        assert "#### `f.warn`" in text, loc
+        assert "#### `f.log warn`" in text, loc
+        assert "#### `f.db warn`" in text, loc
+        assert "#### `f.log warn add`" in text, loc
+
+
+def test_result_fixture_per_command(generated):
+    """Statik sonuc fixture'lari (Harness v3: tam-ad esleme).
+
+    v2'deki "her komuta fixture" (locale basina >=300) politikasi v3'te
+    kaldirildi: alt-komut el-fixture'i yoksa satir basilmaz. Sayi
+    ~151'e duser; canonical dogrulama asagidaki bolum testleridir.
+    """
+    snap = _load_snapshot_module()
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        heading = snap.STRINGS[loc]["result_example"]
+        count = text.count(heading)
+        assert 100 <= count < 300, (loc, count)
+        assert "`42 ms`" in text, loc  # ping fixture + tur demo
+    # Canonical ornek kontrolu (E2-6/E2-7): giveaway end kazanan ornegi,
+    # yetki liste "kaydedildi" GOSTERMEZ.
+    tr = _read(generated["tr"])
+    en = _read(generated["en"])
+    end_tr = "\n".join(_command_sections(tr, "giveaway end"))
+    assert "Kazanan(lar)" in end_tr, "tr giveaway end kazanan ornegi yok"
+    end_en = "\n".join(_command_sections(en, "giveaway end"))
+    assert "Winner(s)" in end_en, "en giveaway end kazanan ornegi yok"
+    for loc_text in (tr, en):
+        liste = "\n".join(_command_sections(loc_text, "yetki liste"))
+        assert liste, "yetki liste bolumu yok"
+        assert "kaydedildi" not in liste
+        assert "logged to #mod-log" not in liste
+    assert "Özel Komut Yetkileri" in "\n".join(_command_sections(tr, "yetki liste"))
+    assert "Custom Command Permissions" in "\n".join(
+        _command_sections(en, "yetki liste")
+    )
+    # leaderboard xp tablosu + wallet banka satiri
+    assert "#1" in "\n".join(_command_sections(tr, "leaderboard xp"))
+    assert "Banka" in "\n".join(_command_sections(tr, "wallet"))
+    # timeout untimeout ters fixture degil
+    untimeout_tr = "\n".join(_command_sections(tr, "timeout untimeout"))
+    assert "kaldırıldı" in untimeout_tr
+    assert "susturuldu" not in untimeout_tr
+
+
+def test_panel_inner_flows_rendered(generated):
+    """Modpanel + setup ic akislari render edilir; not dusmez (not 4)."""
+    snap = _load_snapshot_module()
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        S = snap.STRINGS[loc]
+        assert S["panel_mod_sub"] in text, loc
+        assert S["panel_giveaway_sub"] in text, loc
+        assert S["panel_setup_sub"] in text, loc
+        assert S["panel_sub_note"] not in text, loc
+    # Gercek etiketler: EN setup secenegi scrub yememeli.
+    assert "AutoMod" in _read(generated["en"]), "en AutoMod etiketi korunmali"
+
+
+def test_panel_inner_flows_v3(generated):
+    """Harness v3 panel icleri: warn akisi, akis-onay ozetleri, giveaway/
+
+    welcome modallari, tur kapanisi, setup kayit ornekleri, slash
+    Choice/describe (E2-8/E2-9/E2-18)."""
+    expected = {
+        "tr": {
+            "warn_modal": "Warn - alex",
+            "purge_summary": "mesaj toplu silinecek",
+            "giveaway_modal_title": "Çekiliş Başlat",
+            "giveaway_prize_field": "Ödül",
+            "welcome_modal_label": "Özel karşılama metni",
+            "tour_done": "Tur tamam",
+        },
+        "en": {
+            "warn_modal": "Warn - alex",
+            "purge_summary": "bulk-deleted",
+            "giveaway_modal_title": "Start Giveaway",
+            "giveaway_prize_field": "Prize",
+            "welcome_modal_label": "Custom welcome text",
+            "tour_done": "Tour complete",
+        },
+        "de": {
+            "warn_modal": "Warn - alex",
+            "purge_summary": "massenweise gelöscht",
+            "giveaway_modal_title": "Verlosung starten",
+            "giveaway_prize_field": "Gewinn",
+            "welcome_modal_label": "Eigener Begrüßungstext",
+            "tour_done": "Tour fertig",
+        },
+    }
+    snap = _load_snapshot_module()
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        S = snap.STRINGS[loc]
+        for key, needle in expected[loc].items():
+            assert needle in text, (loc, key, needle)
+        # setup kayit ornegi basligi + slash bos-notu gorunur
+        assert S["panel_saved_example"] in text, loc
+        assert S["slash_empty_note"] in text, loc
+        assert S["panel_sub_note"] not in text, loc
+    # slash Choice degerleri gercek yuzeyde (form_turu / seviye)
+    en = _read(generated["en"])
+    assert "form_turu:" in en and "Log Only" in en
+    assert "seviye: Read|Write" in en
+    tr = _read(generated["tr"])
+    assert "form_turu:" in tr and "Yalnız Log" in tr
+    # form_id describe'i E2-18: benzersiz ID bicimi yuzeyde
+    assert "benzersiz ID" in tr
+
+
+def test_errors_diversified(generated):
+    """Hata ornekleri tek fixture komutuna bagli degil (not 6)."""
+    snap = _load_snapshot_module()
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        S = snap.STRINGS[loc]
+        errors_section = text.split(f"## {S['errors']}")[1].split(
+            f"## {S['language']}"
+        )[0]
+        for cmd in ("ban", "timeout", "daily", "warn"):
+            assert f"f.help {cmd}" in errors_section, (loc, cmd)
+
+
+def test_finite_latency(generated):
+    """Sahte bot latency'si sonlu baslar: demo/ping 42 ms gosterir (not 5)."""
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        assert "`42 ms`" in text, loc
+        assert "inf ms" not in text and "Infinity" not in text, loc
+
+
+# ---------------------------------------------------------------------------
+# TR hizli kontrol (uyari, fail degil)
+# ---------------------------------------------------------------------------
+
+
+def test_turkish_in_english_surface_is_warning_only(generated):
+    snap = _load_snapshot_module()
+    text = _read(generated["en"])
+    hits = snap.find_turkish_lines(text)
+    assert isinstance(hits, list)
+    if hits:
+        sample = "\n".join(f"  satir {ln}: {line[:160]}" for ln, line in hits[:40])
+        warnings.warn(
+            UserWarning(
+                f"SURFACE-en.md icinde Turkce kalan {len(hits)} satir "
+                f"(bilinen ozel adlar haric; ilk 40'i):\n{sample}"
+            ),
+            stacklevel=2,
+        )
+        print(
+            f"\n[ux-sim TR uyari] SURFACE-en.md Turkce kalan satir sayisi: "
+            f"{len(hits)} (ayrinti warning'de; walkthrough'a islenir)"
+        )
