@@ -19,7 +19,7 @@
     "command_disabled_body": "Bu komut web panelinden kapatılmıştır.",
     "command_disabled_server": "Bu komut bu sunucuda tamamen devre dışı bırakılmıştır.",
     "permission_denied_title": "❌ Yetki Reddedildi",
-    "permission_denied_body": "Bu komutu kullanmak için gerekli role sahip değilsiniz.",
+    "permission_denied_body": "Bu komutu kullanmak için gerekli role sahip değilsin. Sende olması gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.",
     "permission_required": "❌ Bu komutu kullanmak için yetkiniz yok.",
     "missing_permissions": "❌ Bu komutu kullanabilmek için şu yetkilere sahip olmalısınız: **{perms}**",
     "member_not_found_title": "❌ Üye bulunamadı",
@@ -29,6 +29,66 @@
     "admin_or_special_role_required": "Bu komut sadece yöneticiler veya panelden atanmış özel yetkili roller tarafından kullanılabilir.",
     "permission_read_failed": "Komut yetkileri okunurken hata oluştu.",
     "permission_verify_failed": "Komut yetkileri doğrulanırken hata oluştu; komut geçici olarak kullanılamıyor.",
+    "permissions": {
+      "add_reactions": "Tepki Ekle",
+      "administrator": "Yönetici",
+      "attach_files": "Dosya Ekle",
+      "ban_members": "Üyeleri Yasakla",
+      "bypass_slowmode": "Yavaş Modu Atlama",
+      "change_nickname": "Rumuz Değiştir",
+      "connect": "Bağlan",
+      "create_events": "Etkinlik Oluştur",
+      "create_expressions": "İfade Oluştur",
+      "create_instant_invite": "Davet Oluştur",
+      "create_polls": "Anket Oluştur",
+      "create_private_threads": "Özel Konu Oluştur",
+      "create_public_threads": "Herkese Açık Konu Oluştur",
+      "deafen_members": "Üyelerin Sesini Kapat",
+      "embed_links": "Bağlantı Göm",
+      "external_emojis": "Harici Emojiler Kullan",
+      "external_stickers": "Harici Çıkartmalar Kullan",
+      "kick_members": "Üyeleri At",
+      "manage_channels": "Kanalları Yönet",
+      "manage_emojis": "Emojileri Yönet",
+      "manage_emojis_and_stickers": "Emojileri ve Çıkartmaları Yönet",
+      "manage_events": "Etkinlikleri Yönet",
+      "manage_expressions": "İfadeleri Yönet",
+      "manage_guild": "Sunucuyu Yönet",
+      "manage_messages": "Mesajları Yönet",
+      "manage_nicknames": "Rumuzları Yönet",
+      "manage_permissions": "İzinleri Yönet",
+      "manage_roles": "Rolleri Yönet",
+      "manage_threads": "Konuları Yönet",
+      "manage_webhooks": "Webhook'ları Yönet",
+      "mention_everyone": "@everyone, @here ve Tüm Rolleri Etiketle",
+      "moderate_members": "Üyeleri Zaman Aşımına Uğrat",
+      "move_members": "Üyeleri Taşı",
+      "mute_members": "Üyeleri Sustur",
+      "pin_messages": "Mesajları Sabitle",
+      "priority_speaker": "Öncelikli Konuşmacı",
+      "read_message_history": "Mesaj Geçmişini Oku",
+      "read_messages": "Kanalları Görüntüle",
+      "request_to_speak": "Konuşma İsteği Gönder",
+      "send_messages": "Mesaj Gönder",
+      "send_messages_in_threads": "Konularda Mesaj Gönder",
+      "send_polls": "Anket Gönder",
+      "send_tts_messages": "TTS Mesajları Gönder",
+      "send_voice_messages": "Sesli Mesaj Gönder",
+      "set_voice_channel_status": "Ses Kanalı Durumu Ayarla",
+      "speak": "Konuş",
+      "stream": "Video",
+      "use_application_commands": "Uygulama Komutlarını Kullan",
+      "use_embedded_activities": "Gömülü Aktiviteleri Kullan",
+      "use_external_apps": "Harici Uygulamalar Kullan",
+      "use_external_emojis": "Harici Emojiler Kullan",
+      "use_external_sounds": "Harici Sesler Kullan",
+      "use_soundboard": "Ses Panosunu Kullan",
+      "use_voice_activation": "Ses Etkinliği Kullan",
+      "view_audit_log": "Denetim Kaydını Görüntüle",
+      "view_channel": "Kanalı Görüntüle",
+      "view_creator_monetization_analytics": "İçerik Üreticisi Para Kazanma Analitiğini Görüntüle",
+      "view_guild_insights": "Sunucu İçgörülerini Görüntüle"
+    },
     "dm_fallback_no_send_permission": "❌ **{guild}** sunucusundaki `{channel}` kanalında mesaj gönderme veya embed yollama yetkim olmadığı için işlem sonucunu kanala iletemedim. Lütfen sunucu yöneticisine durumu bildirin.",
     "unexpected_error": "❌ Komut çalıştırılırken beklenmedik bir hata oluştu. Lütfen daha sonra tekrar deneyin.",
     "command_disabled": "⛔ Komut devre dışı",
@@ -42,6 +102,7 @@
     "cooldown_body": "Bu komutu tekrar kullanabilmek için **{wait}** beklemelisiniz.",
     "bot_missing_body_full": "Bu işlemi yapabilmem için şu yetki(ler) gerekiyor: {perms}. Yetkiyi sunucu ayarlarından verebilirsiniz.",
     "missing_permissions_body": "Bu komutu kullanabilmek için şu yetki(ler) gerekiyor: {perms}.",
+    "missing_permissions_hint": "Bu yetki genellikle bir rolde bulunur; sende olması gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.",
     "member_not_found_body_full": "Belirtilen kullanıcı bu sunucuda bulunamadı. Kullanıcıyı @etiket ile seçmeyi deneyin.",
     "missing_argument_title": "❌ Eksik bilgi",
     "missing_argument_body": "`{param}` bilgisi eksik. Komutu doğru şekilde doldurup tekrar deneyin.",
@@ -481,29 +542,29 @@
     }
   },
   "help": {
-    "title": "{emoji} Interactive Help Center {emoji}",
-    "welcome_body": "Welcome! Use the selection box menu below to seamlessly flip through available toolsets and modules.\n\n**Quick Navigation:**\nSkip this menu entirely at any time using explicitly: `{prefix}help [command]`",
-    "select_placeholder": "Select a category to view commands...",
-    "category_option_description": "{count} commands in {category}.",
-    "prev": "⬅️ Prev",
-    "next": "➡️ Next",
-    "page": "Page {current}/{total}",
+    "title": "{emoji} Etkileşimli Yardım Merkezi {emoji}",
+    "welcome_body": "Hoş geldin! Kullanılabilir araç setlerini ve modülleri aşağıdaki seçim menüsünden rahatça gezebilirsin.\n\n**Hızlı Gezinme:**\nBu menüyü istediğin zaman tamamen atlayabilirsin: `{prefix}help [command]`",
+    "select_placeholder": "Komutları görmek için bir kategori seç...",
+    "category_option_description": "{category} kategorisinde {count} komut.",
+    "prev": "⬅️ Önceki",
+    "next": "➡️ Sonraki",
+    "page": "Sayfa {current}/{total}",
     "invite_button": "Sunucuna Ekle",
-    "only_owner_can_interact": "Only {mention} can interact with this help menu.",
-    "category_commands_description": "**{category} commands.**\n\n**Command List:**",
+    "only_owner_can_interact": "Bu yardım menüsüyle yalnızca {mention} etkileşime geçebilir.",
+    "category_commands_description": "**{category} komutları.**\n\n**Komut Listesi:**",
     "no_commands_in_category": "Bu kategoride komut bulunmuyor.",
-    "footer_hint": "Use f.help [command] for precise argument rules.",
-    "no_summary": "No summary description provided.",
-    "no_description": "No description.",
-    "no_category_description": "*No category description specified.*",
-    "owner_only_category": "❌ Only authorized administrators/owners can view this category.",
-    "group_signature": "Base Group Signature",
-    "available_subcommands": "Available Subcommands",
-    "shortcut_aliases": "Shortcut Aliases",
-    "group_no_description": "No comprehensive description provided.",
-    "group_footer": "Type f.help <command> [subcommand] for detailed parameter instructions.",
-    "syntax_format": "Syntax Format",
-    "command_footer": "Parameters Notation: <required_argument> | [optional_argument]",
+    "footer_hint": "Kesin argüman kuralları için f.help [command] kullan.",
+    "no_summary": "Özet açıklama belirtilmemiş.",
+    "no_description": "Açıklama yok.",
+    "no_category_description": "*Kategori açıklaması belirtilmemiş.*",
+    "owner_only_category": "❌ Bu kategoriyi yalnızca yetkili yöneticiler/sahipler görüntüleyebilir.",
+    "group_signature": "Grup Temel İmzası",
+    "available_subcommands": "Kullanılabilir Alt Komutlar",
+    "shortcut_aliases": "Kısayol Takma Adları",
+    "group_no_description": "Kapsamlı bir açıklama belirtilmemiş.",
+    "group_footer": "Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.",
+    "syntax_format": "Sözdizimi Biçimi",
+    "command_footer": "Parametre Gösterimi: <required_argument> | [optional_argument]",
     "category_general": "Genel",
     "category_genel_araclar": "Genel Araçlar",
     "category_yonetim_ayarlar": "Yönetim ve Ayarlar",
@@ -537,6 +598,10 @@
     "demo_latency_unmeasured": "ölçülemiyor",
     "try_button": "Örnekle Dene",
     "back_button": "Kategorilere Dön",
+    "complete_button": "Turu Bitir",
+    "done_body": "Tüm kategorileri gördün. Artık `/` yazıp komutları kendin dene; takıldığın yerde `f.help` yardımına bakabilirsin.",
+    "done_title": "🎉 Tur tamam!",
+    "next_button": "Sonraki",
     "invite_button": "Sunucuna Ekle",
     "owner_only": "🔒 Bu tur yalnızca paneli açan kişiye özeldir. Kendi turunu açmak için `f.tur` yazabilirsin.",
     "category_not_found": "Bu kategori bulunamadı.",
@@ -550,7 +615,7 @@
     "category_genel_intro": "Botun durumu ve kendi profilin hakkında güvenli bilgiler.",
     "category_eglence_intro": "Soru sor, fal baktır, meme gör — hepsi eğlencelik.",
     "category_ekonomi_intro": "Sanal para kazan, bakiyeni gör. Gerçek para değil.",
-    "category_seviye_intro": "Konuşarak XP kazan, liderlik tablosunda yüksel.",
+    "category_seviye_intro": "Konuşarak XP kazan, liderlik tablosunda yüksel. XP, sohbet ettikçe biriken puandır; seviye atlamak için XP toplarsın.",
     "category_bilet_intro": "Yardım almak için destek bileti açabilirsin.",
     "category_moderasyon_intro": "Yalnızca yetkili üyeler kullanır; yetkin yoksa bot sana 'yetkin yok' der, korkma.",
     "demo_note_genel": "Bu örnek yalnızca sana botun gecikmesini gösterir; kimseye bir şey göndermez.",
@@ -586,6 +651,30 @@
     "entry_kick": "Üyeyi sunucudan atmak (yetki gerekir).",
     "entry_ban": "Üyeyi yasaklamak (yetki gerekir).",
     "entry_purge": "Mesajları toplu silmek (yetki gerekir)."
+  },
+  "lang": {
+    "audit_changed_by": "Değiştiren",
+    "audit_title": "🌐 Sunucu dili değişti",
+    "confirm_already_used": "Bu onay zaten kullanıldı.",
+    "guild_button_label": "Sunucu: {name}",
+    "guild_confirm_body": "Bu sunucuda tercihini seçmemiş herkes **{target}** görecek.\n\n**{other}**, sunucu varsayılanı olarak **{target}** ile değiştirilecek.\n\nOnaylıyor musunuz?",
+    "guild_confirm_cancel": "Vazgeç",
+    "guild_confirm_done": "✅ Sunucu varsayılanı: **{name}**",
+    "guild_confirm_title": "🌐 Sunucu varsayılanı değişsin mi?",
+    "guild_confirm_yes": "Evet, {name} yap",
+    "guild_no_permission": "Sunucu varsayılanını değiştirme yetkiniz yok.",
+    "only_confirmer": "Bu onayı yalnızca paneli açan kişi kullanabilir.",
+    "only_owner": "Bu paneli yalnızca sen kullanabilirsin.",
+    "panel_current_default": "Şu an: **{name}** (varsayılan) · Sunucu varsayılanı: **{guild}**",
+    "panel_current_preference": "Şu an: **{name}** (tercihin) · Sunucu varsayılanı: **{guild}**",
+    "panel_current_server": "Şu an: **{name}** (sunucu varsayılanı) · Sunucu varsayılanı: **{guild}**",
+    "panel_pick": "Bir dil seç veya kendi tercihini sıfırla.",
+    "panel_title": "🌐 Dilin",
+    "reset_button": "Sıfırla",
+    "reset_notice": "Tercihin silindi; artık sunucu varsayılanı geçerli: **{guild}**.",
+    "undo_button": "↩️ Önceki dile dön",
+    "undo_notice": "↩️ Önceki dile dönüldü.",
+    "undo_unavailable": "Geri alınacak bir değişiklik yok."
   },
   "locale_prompt": {
     "ask_tr": "💬 Bu sunucuda bot {resolved} konuşuyor. Türkçe mi konuşalım?\n💬 This server's bot speaks {resolved}. Shall we switch to Turkish?",
@@ -662,7 +751,7 @@
       "help": "Envanterinizi gösterir."
     },
     "leaderboard": {
-      "help": "Sunucunun en zengin üyelerini listeler."
+      "help": "XP ve ses süresi liderlik tablolarını gösterir: /leaderboard xp veya /leaderboard voice"
     },
     "market": {
       "help": "Ekonomi mağazasındaki eşyaları listeler."
@@ -691,6 +780,9 @@
     "sell": {
       "help": "Envanterdeki bir eşyayı satar."
     },
+    "set": {
+      "help": "Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+    },
     "slots": {
       "help": "Slot makinesinde bahis oynar."
     },
@@ -699,6 +791,9 @@
     },
     "wallet": {
       "help": "Cüzdan ve banka bakiyesini gösterir."
+    },
+    "wallet-leaderboard": {
+      "help": "Sunucunun en zengin üyelerini listeler."
     },
     "withdraw": {
       "help": "Parayı bankadan cüzdana çeker."
@@ -778,6 +873,9 @@
     "kayit": {
       "help": "Kayit komutlarini yonetir (liste, uyarilar, uyari-sil)"
     },
+    "kayit-liste": {
+      "help": "Sunucunun moderasyon işlem geçmişini listeler."
+    },
     "ses": {
       "help": "Ses kanali komutlarini yonetir (mute, deafen, move vb.)"
     },
@@ -799,11 +897,14 @@
     "userinfo": {
       "help": "Bir kullanıcı hakkında ayrıntılı bilgi gösterir"
     },
+    "form-olustur": {
+      "help": "Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu)."
+    },
     "forum": {
       "help": "Forum kanallarını oluşturur ve yönetir"
     },
     "suggest": {
-      "help": "Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları"
+      "help": "Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar."
     },
     "db": {
       "help": "Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir."
@@ -852,6 +953,9 @@
     },
     "yetki": {
       "help": "Komut ve panel yetkilerini yönetin"
+    },
+    "yetki-liste": {
+      "help": "Sunucunun özel komut izinlerini listeler."
     },
     "automod": {
       "help": "Otomatik moderasyon filtrelerini yönetir."
@@ -927,6 +1031,90 @@
     },
     "takemoney": {
       "help": "Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu)."
+    },
+    "channel_remove": {
+      "help": "Seviye atlama duyurularını kapatır."
+    },
+    "channel_set": {
+      "help": "Seviye atlama duyuruları için kanal ayarlar."
+    },
+    "ignore_add": {
+      "help": "Bir kanalı XP kazanımından muaf tutar."
+    },
+    "ignore_remove": {
+      "help": "Bir kanalın XP muafiyetini kaldırır."
+    },
+    "level": {
+      "help": "Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar."
+    },
+    "multiplier_add": {
+      "help": "Bir role XP çarpanı ekler."
+    },
+    "multiplier_list": {
+      "help": "Tanımlı XP çarpanlarını listeler."
+    },
+    "multiplier_remove": {
+      "help": "Bir rolün XP çarpanını kaldırır."
+    },
+    "rank": {
+      "help": "Bir üyenin seviye kartını gösterir."
+    },
+    "rank_bg": {
+      "help": "Rank kartı arka planını web üzerinden değiştirmek için geçici bağlantı oluşturur."
+    },
+    "rank_color": {
+      "help": "Rank kartı tema rengini değiştirir."
+    },
+    "reward_add": {
+      "help": "Bir seviye için rol ödülü tanımlar."
+    },
+    "reward_list": {
+      "help": "Tanımlı seviye rol ödüllerini listeler."
+    },
+    "reward_remove": {
+      "help": "Bir seviyenin rol ödülünü kaldırır."
+    },
+    "xp_rate_set": {
+      "help": "Sunucunun mesaj başına XP aralığını ayarlar."
+    },
+    "room-setup": {
+      "help": "Özel ses odası sistemini kurar."
+    },
+    "language": {
+      "help": "Dil panelini açar (yalnızca size görünür)."
+    },
+    "form": {
+      "help": "Form sisteminin kurulum panelini açar."
+    },
+    "approve": {
+      "help": "Bir öneriyi onaylar."
+    },
+    "consider": {
+      "help": "Bir öneriyi değerlendirmeye alır."
+    },
+    "deny": {
+      "help": "Bir öneriyi reddeder."
+    },
+    "oneripanel": {
+      "help": "Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar."
+    },
+    "send": {
+      "help": "Sunucuya yeni bir öneri gönderir."
+    },
+    "suggest-channel": {
+      "help": "Önerilerin gönderileceği kanalı ayarlar."
+    },
+    "log-set": {
+      "help": "Bir log türü için kanal ayarlar."
+    },
+    "end": {
+      "help": "Aktif bir çekilişi erken bitirir."
+    },
+    "giveaway-list": {
+      "help": "Bu sunucudaki aktif çekilişleri listeler."
+    },
+    "start": {
+      "help": "Aktif kanalda çekiliş başlatır."
     }
   },
   "setup": {
@@ -1037,15 +1225,15 @@
       "web_desc": "Çekiliş yöneticisi rolleri (Giveaway Manager) ve çekilişe katılması yasaklanan rolleri (Blacklist) Web Dashboard üzerinden ayarlayabilirsiniz."
     },
     "language": {
-      "active_line_set": "**Aktif dil / Active language:** {name} (`{code}`)",
-      "active_line_unset": "**Aktif dil / Active language:** Ayarlanmamış — zincir İngilizceye düşer / Not set — the chain falls back to English",
-      "body": "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.\nPick the server default language. Members without a preference will see this language; those with a preference keep their own.",
+      "active_line_set": "**Aktif dil:** {name} (`{code}`)",
+      "active_line_unset": "**Aktif dil:** Ayarlanmamış — zincir İngilizceye düşer",
+      "body": "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.",
       "invalid_value": "Geçerli bir dil seçin.",
       "opt_en_desc": "Sunucu varsayılanı: English",
       "opt_tr_desc": "Sunucu varsayılanı: Türkçe",
-      "placeholder": "🌐 Sunucu dilini seç / Pick the server language",
-      "reset_note": "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.\nNote: factory reset does not delete the server language; it is stored in its own table. Members can pick their own language with `/language`.",
-      "title": "🌐 Dil / Language"
+      "placeholder": "🌐 Sunucu dilini seç",
+      "reset_note": "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.",
+      "title": "🌐 Dil"
     },
     "level": {
       "blocked_channels_label": "**🚫 Yasaklı Kanallar:**\n",
@@ -1172,8 +1360,8 @@
       "opt_forum_label": "Forum Sistemleri",
       "opt_giveaway_desc": "Çekiliş yöneticisi ayarları",
       "opt_giveaway_label": "Çekiliş Sistemi",
-      "opt_language_desc": "Sunucu varsayılan dili / Server default language",
-      "opt_language_label": "Dil / Language",
+      "opt_language_desc": "Sunucu varsayılan dili",
+      "opt_language_label": "Dil",
       "opt_level_desc": "XP ve rol ödül sistemi",
       "opt_level_label": "Seviye Sistemi",
       "opt_log_desc": "Log kanalları ve şalter ayarları",
@@ -1184,7 +1372,13 @@
       "opt_ticket_label": "Ticket Sistemi",
       "opt_voice_desc": "Kullanıcı ses odası oluşturma sistemi",
       "opt_voice_label": "Özel Ses Odaları",
-      "placeholder": "🛠️ Bir Sistem Seçin..."
+      "opt_welcome_desc": "Yeni üye karşılama metni ve kanalı",
+      "opt_welcome_label": "Karşılama",
+      "placeholder": "🛠️ Bir Sistem Seçin...",
+      "status_installed": "✅ Kurulu",
+      "status_not_installed": "⬜ Kurulu değil",
+      "status_title": "📊 Sistem Durumu",
+      "status_unknown": "❔ Bilinmiyor"
     },
     "reset": {
       "already_used": "ℹ️ Bu onay zaten kullanıldı.",
@@ -1240,6 +1434,28 @@
       "saved_title": "🎙️ Özel Ses Odaları",
       "setup_desc": "Kullanıcıların kendi ses odalarını oluşturabileceği sistemi kurabilirsiniz.",
       "setup_title": "🎙️ Özel Ses Odaları Kurulumu"
+    },
+    "welcome": {
+      "auto_btn": "Otomatik Kanal",
+      "channel_auto": "Kanal: **Otomatik** (sistem kanalı / ilk uygun kanal)",
+      "channel_line": "Kanal: {channel}",
+      "channel_placeholder": "👋 Karşılama Kanalı Seç",
+      "edit_text_btn": "Metni Düzenle",
+      "message_default": "Metin: **Varsayılan** sabit karşılama metni",
+      "message_line": "Metin: {message}",
+      "modal_label": "Özel karşılama metni",
+      "modal_placeholder": "Boş bırakırsan varsayılan metin kullanılır. member, guild ve mention yer tutucularını kullanabilirsin.",
+      "modal_title": "Karşılama Metni",
+      "panel_desc": "Yeni üye karşılamasını ayarla. Ayarlı kanal varsa karşılama oraya gider; kanal yoksa DM denenir, olmazsa otomatik kanal seçilir.",
+      "panel_title": "👋 Karşılama Ayarları",
+      "placeholder_hint": "İpucu: metinde member, guild ve mention yer tutucularını süslü parantezle kullanabilirsin (ör. {member}).",
+      "reset_confirm_body": "Özel karşılama ayarı (metin + kanal) silinecek; sabit metin ve otomatik kanal geri dönecek.",
+      "reset_confirm_title": "Karşılama Sıfırlansın mı?",
+      "reset_done_body": "✅ Karşılama ayarı sıfırlandı; varsayılan metin ve otomatik kanal kullanılacak.",
+      "reset_done_title": "Karşılama Sıfırlandı",
+      "saved_body": "✅ Karşılama ayarı kaydedildi.",
+      "saved_title": "Karşılama Kaydedildi",
+      "text_ready": "✅ Metin hazırlandı — kalıcı kaydetmek için paneldeki 💾 Kaydet butonuna bas."
     }
   },
   "leveling": {
@@ -1364,6 +1580,8 @@
       "field_level": "Seviye",
       "field_rank": "Sıra",
       "field_xp": "XP İlerlemesi",
+      "param_member": "Seviye kartı gösterilecek üye (boşsa siz)",
+      "usage_line": "{prefix}rank [@üye]",
       "xp_value": "`{xp} / {needed} XP`"
     },
     "rank_bg": {
@@ -1962,10 +2180,21 @@
     "only_owner_undo": "❌ Bu geri almayı yalnızca işlemi yapan kişi kullanabilir.",
     "only_owner_view": "❌ Bu görünümü yalnızca işlemi yapan kişi kullanabilir.",
     "panel_body": "Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. Yıkıcı işlemler onay aşamasından geçer.",
+    "panel_btn_ban": "Yasakla",
+    "panel_btn_kick": "At",
+    "panel_btn_lock": "Kilitle/Kilidi Aç",
+    "panel_btn_mute": "Sustur/Susturmayı Kaldır",
+    "panel_btn_nuke": "Nuke",
+    "panel_btn_purge": "Temizle",
+    "panel_btn_slowmode": "Yavaş Mod",
+    "panel_btn_softban": "Softban",
+    "panel_btn_unban": "Yasağı Kaldır",
+    "panel_btn_warn": "Uyar",
     "panel_prompt_ban": "Kimi yasaklayacaksınız?",
     "panel_prompt_kick": "Kimi sunucudan atacaksınız?",
     "panel_prompt_softban": "Kime softban uygulayacaksınız (Mesajları silinip atılacak)?",
     "panel_prompt_timeout": "Kimi susturacaksınız (veya susturmasını kaldıracaksınız)?",
+    "panel_prompt_warn": "Kimi uyaracaksınız?",
     "panel_title": "🛡️ Moderatör Kontrol Paneli",
     "param_ban_user": "Sunucudan banlanacak üye (boş bırakılırsa seçim paneli açılır)",
     "param_clearwarn_warn_id": "Silinecek uyarının numarası (`/kayit uyarilar` çıktısındaki #ID)",
@@ -2136,13 +2365,29 @@
       "field_target_channel": "Hedef Kanal",
       "invalid_role_id_body": "Geçerli bir rol ID bulunamadı. Lütfen sayısal ID'leri girin.",
       "invalid_role_id_title": "❌ Geçersiz Rol ID",
+      "param_baslik": "Form panelinde görünen başlık",
+      "param_form_id": "Formun benzersiz ID'si (ör. itiraf, kayit)",
+      "param_form_id_delete": "Silinecek formun ID'si (yazarken öneriler görünür)",
+      "param_form_id_post": "Yayınlanacak formun ID'si (yazarken öneriler görünür)",
+      "param_form_turu": "Form türü: yalnız log, rol seçimi veya otomatik yayın",
+      "param_hedef_kanal": "Başvuruların/logların gideceği kanal (log ve rol formları için zorunlu)",
+      "param_hedef_roller": "Rol seçimi formu için rol ID'leri (virgülle ayrılmış, en fazla 5)",
+      "param_soru_1": "Formun 1. sorusu (zorunlu)",
+      "param_soru_2": "Formun 2. sorusu (isteğe bağlı)",
+      "param_soru_3": "Formun 3. sorusu (isteğe bağlı)",
+      "param_soru_4": "Formun 4. sorusu (isteğe bağlı)",
+      "param_soru_5": "Formun 5. sorusu (isteğe bağlı)",
+      "param_yayin_kanali": "Otomatik yayın formu için yayın kanalı",
       "publish_channel_required_body": "Otomatik yayın formu için `yayin_kanali` belirtmelisiniz.",
       "roles_required_body": "Rol seçimli form için `hedef_roller` parametresine rol ID'lerini virgülle girmelisiniz.",
       "success_body": "**{title}** formu başarıyla oluşturuldu. Formu göndermek için `/form mesaj` komutunu kullanın.",
       "success_title": "✅ Form Oluşturuldu",
       "target_channel_required_body": "Normal başvuru ve rol formları için bir hedef/log kanalı seçmek zorunludur.",
       "too_many_roles_body": "En fazla 5 rol ID'si belirtebilirsiniz.",
-      "too_many_roles_title": "❌ Çok Fazla Rol"
+      "too_many_roles_title": "❌ Çok Fazla Rol",
+      "type_auto_publish": "Otomatik Yayın (İtiraf vb.)",
+      "type_log_only": "Normal / Yalnız Log",
+      "type_role": "Rol Seçim Formu"
     },
     "delete": {
       "cancel_button": "Vazgeç",
@@ -2552,7 +2797,7 @@
     "remove_usage": "{prefix}ticket remove <@üye>",
     "removed_description": "{member} artık bu bilet kanalını göremeyecek.",
     "removed_title": "✅ Üye Biletten Çıkarıldı",
-    "setup_description": "**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\nKategori, yetkili rolleri ve log kanalı **Web Dashboard** üzerinden yapılandırılır.",
+    "setup_description": "**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\nKategori, yetkili rolleri ve log kanalını aşağıdaki panelden veya **Web Dashboard** üzerinden yapılandırabilirsiniz.",
     "setup_title": "🎫 Ticket Sistemi Kurulumu",
     "transcript_attachment": "[Attachment: {filename}]",
     "transcript_doc_title": "Transcript: {channel}",
@@ -2810,7 +3055,7 @@
     "panel_body_cmd": "Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın. Komut veya süre biçimi yazmanız gerekmez.",
     "panel_title_cmd": "🎉 Çekiliş Başlat",
     "param_duration": "Çekiliş süresi (örn. 30s, 15m, 2h, 1d)",
-    "param_message_id_end": "Bitirilecek çekiliş mesajının ID'si (yazarken aktif çekilişler gelir)",
+    "param_message_id_end": "Zorunlu. Mesaj ID başlatma onayından veya /giveaway list'ten alınır (yazarken öneriler görünür)",
     "param_message_id_reroll": "Yeniden çekilecek çekiliş mesajının ID'si (yazarken geçmiş çekilişler gelir)",
     "param_prize": "Verilecek ödül",
     "param_winners": "Kaç kazanan seçilecek (varsayılan 1)",
@@ -3061,81 +3306,6 @@
     "logs_off_title": "Rol Logları Kapalı",
     "progress_body": "Üye rolleri taranıyor, lütfen bekleyin... (Bu işlem sunucu büyüklüğüne göre sürebilir.)",
     "progress_title": "Roller Senkronize Ediliyor"
-  },
-  "events": {
-    "common": {
-      "unknown_actor": "Bilinmiyor"
-    },
-    "members": {
-      "manual_action_reason": "Sebep belirtilmedi (Discord UI Manuel İşlem)",
-      "restore_reason": "Kaydedilmiş roller geri yüklendi",
-      "role_added_admin_text": "{role} rolü eklendi.",
-      "role_added_db_text": "Rol Eklendi: {role}",
-      "role_added_field": "Eklenen Rol",
-      "role_added_title": "➕ Rol Eklendi",
-      "role_actor_field": "Yetkili",
-      "role_member_field": "Üye",
-      "role_removed_admin_text": "{role} rolü alındı.",
-      "role_removed_db_text": "Rol Alındı: {role}",
-      "role_removed_field": "Alınan Rol",
-      "role_removed_title": "➖ Rol Alındı",
-      "roles_restored_body": "**Kullanıcı:** {user} ({user_id}) sunucuya geri döndü. Rol hafızası durumu:\n\n✅ **Geri Yüklenen Roller**\n{roles}",
-      "roles_restored_title": "💾 Roller Hafızadan Geri Yüklendi",
-      "roles_saved_body": "**Kullanıcı:** {user} ({user_id})\n**Ayrılma Sebebi:** Sunucudan ayrıldı.",
-      "roles_saved_count_field": "Kaydedilen Rol Sayısı",
-      "roles_saved_field": "Kaydedilen Roller",
-      "roles_saved_title": "💾 Roller Hafızaya Kaydedildi",
-      "unknown_or_self_actor": "Bilinmiyor / Kendi Seçimi"
-    },
-    "messages": {
-      "bulk_deleted": "{channel} kanalında {count} mesaj silindi.",
-      "bulk_deleted_title": "🗑️ Toplu Mesaj Silindi",
-      "content_field": "İçerik",
-      "deleted_desc": "{author} kullanıcısının mesajı {channel} kanalında silindi.",
-      "deleted_title": "🗑️ Mesaj Silindi",
-      "edited_desc": "{author} kullanıcısı {channel} kanalındaki mesajını düzenledi. [Mesaja Git]({url})",
-      "edited_title": "✏️ Mesaj Düzenlendi",
-      "footer_ids": "Kullanıcı ID: {user_id} | Mesaj ID: {message_id}",
-      "mod_deleted_desc": "{actor} adlı yetkili, {author} adlı kullanıcının {channel} kanalındaki mesajını sildi.",
-      "mod_deleted_title": "🗑️ Üyenin Mesajı Silindi",
-      "new_message_field": "Yeni Mesaj",
-      "no_content": "*(İçerik Yok)*",
-      "old_message_field": "Eski Mesaj"
-    },
-    "server": {
-      "channel_created_body": "**Kanal:** {channel}\n**Kanal Tipi:** {type}\n**Oluşturan Yetkili:** {actor}",
-      "channel_created_db_text": "Kanal Oluşturuldu: <#{channel_id}>\nYetkili: {actor}",
-      "channel_created_title": "➕ Kanal Oluşturuldu",
-      "channel_deleted_body": "**Kanal Adı:** {name}\n**Kanal Tipi:** {type}\n**Silen Yetkili:** {actor}",
-      "channel_deleted_db_text": "Kanal Silindi: {name}\nYetkili: {actor}",
-      "channel_deleted_title": "➖ Kanal Silindi",
-      "channel_id_footer": "Kanal ID: {id}",
-      "channel_name_updated_body": "**Kanal:** {channel}\n**Eski İsim:** {old}\n**Yeni İsim:** {new}\n**Düzenleyen Yetkili:** {actor}",
-      "channel_name_updated_db_text": "Kanal İsmi Güncellendi: <#{channel_id}>\nEski: {old}\nYeni: {new}\nYetkili: {actor}",
-      "channel_name_updated_title": "✏️ Kanal İsmi Güncellendi",
-      "channel_perms_updated_body": "**Kanal:** {channel}\n**Düzenleyen Yetkili:** {actor}",
-      "channel_perms_updated_db_text": "Kanal İzinleri Güncellendi: <#{channel_id}>\nYetkili: {actor}",
-      "channel_perms_updated_title": "🔐 Kanal İzinleri Güncellendi",
-      "emoji_added_body": "**Emoji:** {emoji} (`{name}`)\n**Ekleyen Yetkili:** {actor}",
-      "emoji_added_db_text": "Emoji Eklendi: {name}\nYetkili: {actor}",
-      "emoji_added_title": "😀 Emoji Eklendi",
-      "emoji_deleted_body": "**Emoji Adı:** `{name}`\n**Silen Yetkili:** {actor}",
-      "emoji_deleted_db_text": "Emoji Silindi: {name}\nYetkili: {actor}",
-      "emoji_deleted_title": "😢 Emoji Silindi",
-      "guild_icon_updated_body": "**Düzenleyen Yetkili:** {actor}",
-      "guild_icon_updated_db_text": "Sunucu İkonu Güncellendi\nYetkili: {actor}",
-      "guild_icon_updated_title": "🖼️ Sunucu İkonu Güncellendi",
-      "guild_name_updated_body": "**Eski İsim:** {old}\n**Yeni İsim:** {new}\n**Düzenleyen Yetkili:** {actor}",
-      "guild_name_updated_db_text": "Sunucu İsmi Güncellendi\nEski: {old}\nYeni: {new}\nYetkili: {actor}",
-      "guild_name_updated_title": "⚙️ Sunucu İsmi Güncellendi",
-      "role_created_body": "**Rol:** {role}\n**Rol Rengi:** {color}\n**Oluşturan Yetkili:** {actor}",
-      "role_created_db_text": "Rol Oluşturuldu: {name}\nYetkili: {actor}",
-      "role_created_title": "➕ Yeni Rol Oluşturuldu",
-      "role_deleted_body": "**Rol Adı:** {name}\n**Silen Yetkili:** {actor}",
-      "role_deleted_db_text": "Rol Silindi: {name}\nYetkili: {actor}",
-      "role_deleted_title": "➖ Rol Silindi",
-      "role_id_footer": "Rol ID: {id}"
-    }
   },
   "events": {
     "applications": {

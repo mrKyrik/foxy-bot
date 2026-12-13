@@ -28,3 +28,4 @@ Watchdog YOK — döngüyü yönetici dalga dalga sürer (izleyici + STATE). Her
 - **R1 (tamam):** SIM1 harness + SIM2 görevler → 5 persona → raporlar local main'de.
 - **R1-EVAL (running):** UX-EVAL t_e58b88fa — bulgu doğrulama + FIXLIST.
 - **R2 (hazır, kapıda):** 5 persona Round-2 kartları blocked; fix'ler main'e girip snapshot yenilenince bırakılacak.
+- **R1 fix entegrasyonu:** F1-F12 (11 kart) local main'e merge edildi; key-merge sirasinda ezilen anahtarlar (help.* TR, cmd.leaderboard.help, setup.language.*, tour.category_seviye_intro, ticket.setup_description, errors.permission_denied_body, cmd.suggest.help, giveaway.param_message_id_end) kaynak dallardan geri yuklendi (yonetici). Snapshot v2 uretildi (TR 179KB). Tam test: 1547 passed / 0 failed. EN=DE=2827 anahtar birebir.

@@ -25,7 +25,7 @@ from discord.ext import commands
 
 from core import i18n_store
 from core.checks import evaluate_kumiho_permissions
-from core.i18n import normalize_locale
+from core.i18n import normalize_locale, t
 from core.responses import respond
 
 log = logging.getLogger(__name__)
@@ -79,11 +79,12 @@ async def can_manage_guild(obj) -> bool:
         return False
 
 
-async def send_guild_locale_audit(bot, guild, actor, old_locale, new_locale) -> bool:
+async def send_guild_locale_audit(bot, guild, actor, old_locale, new_locale, locale=None) -> bool:
     """Guild dili degisimini mod log kanalina yazar (best-effort).
 
     Kanal ayarlanmamis/yoksa ya da herhangi bir hata olursa sessizce
     ``False`` doner; degisimin kendisi audit hatasindan etkilenmez.
+    Embed dili ``locale`` verilirse ondan, yoksa yeni dilden alinir.
     """
     try:
         if guild is None or bot is None:
@@ -104,11 +105,12 @@ async def send_guild_locale_audit(bot, guild, actor, old_locale, new_locale) -> 
             return False
         old_text = ENDONYMS.get(normalize_locale(old_locale), str(old_locale)) if old_locale else "—"
         new_text = ENDONYMS.get(normalize_locale(new_locale), str(new_locale))
+        audit_loc = normalize_locale(locale) if locale else normalize_locale(new_locale)
         embed = discord.Embed(
-            title="🌐 Sunucu dili değişti / Server language changed",
+            title=t("lang.audit_title", audit_loc),
             description=(
                 f"{old_text} → **{new_text}**\n"
-                f"Değiştiren / Changed by: <@{getattr(actor, 'id', '')}>"
+                f"{t('lang.audit_changed_by', audit_loc)}: <@{getattr(actor, 'id', '')}>"
             ),
             color=discord.Color.blurple(),
         )
@@ -130,16 +132,19 @@ class GuildLocaleConfirmView(discord.ui.View):
     yeniden degerlendirilir. Vazgec/onay sonrasi panel geri yuklenir.
     """
 
-    def __init__(self, bot, owner_id, target_locale, panel_view, timeout=PANEL_TIMEOUT):
+    def __init__(self, bot, owner_id, target_locale, panel_view, timeout=PANEL_TIMEOUT, loc=None):
         super().__init__(timeout=timeout)
         self.bot = bot
         self.owner_id = owner_id
         self.target_locale = normalize_locale(target_locale)
         self.panel_view = panel_view
+        self.loc = normalize_locale(loc) if loc else normalize_locale(
+            getattr(panel_view, "active_locale", None)
+        )
         self.done = False
 
         confirm_btn = discord.ui.Button(
-            label=f"Evet, {ENDONYMS[self.target_locale]} yap",
+            label=t("lang.guild_confirm_yes", self.loc, name=ENDONYMS[self.target_locale]),
             style=discord.ButtonStyle.success,
             custom_id="guild_locale_confirm",
         )
@@ -147,7 +152,7 @@ class GuildLocaleConfirmView(discord.ui.View):
         self.add_item(confirm_btn)
 
         cancel_btn = discord.ui.Button(
-            label="Vazgeç / Cancel",
+            label=t("lang.guild_confirm_cancel", self.loc),
             style=discord.ButtonStyle.secondary,
             custom_id="guild_locale_cancel",
         )
@@ -158,12 +163,9 @@ class GuildLocaleConfirmView(discord.ui.View):
         target = ENDONYMS[self.target_locale]
         other = ENDONYMS["en" if self.target_locale == "tr" else "tr"]
         return discord.Embed(
-            title="🌐 Sunucu varsayılanı değişsin mi?",
-            description=(
-                f"Bu sunucuda tercihini seçmemiş herkes **{target}** görecek.\n"
-                f"Everyone without a personal preference will see **{other}** "
-                f"replaced by **{target}** as the server default.\n\n"
-                "Onaylıyor musunuz? / Confirm?"
+            title=t("lang.guild_confirm_title", self.loc),
+            description=t(
+                "lang.guild_confirm_body", self.loc, target=target, other=other
             ),
             color=discord.Color.orange(),
         )
@@ -173,7 +175,7 @@ class GuildLocaleConfirmView(discord.ui.View):
             return True
         try:
             await interaction.response.send_message(
-                "Bu onayı yalnızca paneli açan kişi kullanabilir.",
+                t("lang.only_confirmer", self.loc),
                 ephemeral=True,
             )
         except Exception:
@@ -184,15 +186,15 @@ class GuildLocaleConfirmView(discord.ui.View):
         await interaction.response.defer(ephemeral=True)
         if interaction.user.id != self.owner_id:
             return await interaction.followup.send(
-                "Bu onayı yalnızca paneli açan kişi kullanabilir.", ephemeral=True
+                t("lang.only_confirmer", self.loc), ephemeral=True
             )
         if self.done:
             return await interaction.followup.send(
-                "Bu onay zaten kullanıldı.", ephemeral=True
+                t("lang.confirm_already_used", self.loc), ephemeral=True
             )
         if not await can_manage_guild(interaction):
             return await interaction.followup.send(
-                "Sunucu varsayılanını değiştirme yetkiniz yok.", ephemeral=True
+                t("lang.guild_no_permission", self.loc), ephemeral=True
             )
         self.done = True
         self.stop()
@@ -202,12 +204,11 @@ class GuildLocaleConfirmView(discord.ui.View):
         )
         self.panel_view.guild_locale = code
         await send_guild_locale_audit(
-            self.bot, interaction.guild, interaction.user, old_locale, code
+            self.bot, interaction.guild, interaction.user, old_locale, code, locale=self.loc
         )
         self.panel_view._refresh_buttons()
-        notice = (
-            f"✅ Sunucu varsayılanı: **{ENDONYMS.get(code, code)}** / "
-            f"Server default: **{ENDONYMS.get(code, code)}**"
+        notice = t(
+            "lang.guild_confirm_done", self.loc, name=ENDONYMS.get(code, code)
         )
         await interaction.edit_original_response(
             embed=self.panel_view.build_embed(notice=notice),
@@ -218,11 +219,11 @@ class GuildLocaleConfirmView(discord.ui.View):
         await interaction.response.defer(ephemeral=True)
         if interaction.user.id != self.owner_id:
             return await interaction.followup.send(
-                "Bu onayı yalnızca paneli açan kişi kullanabilir.", ephemeral=True
+                t("lang.only_confirmer", self.loc), ephemeral=True
             )
         if self.done:
             return await interaction.followup.send(
-                "Bu onay zaten kullanıldı.", ephemeral=True
+                t("lang.confirm_already_used", self.loc), ephemeral=True
             )
         self.done = True
         self.stop()
@@ -257,25 +258,28 @@ class LanguagePanelView(discord.ui.View):
         self.message = None
         self._refresh_buttons()
 
+    @property
+    def loc(self) -> str:
+        return self.active_locale
+
     # -- embed ------------------------------------------------------------
     def build_embed(self, notice: str | None = None) -> discord.Embed:
         active_name = ENDONYMS.get(self.active_locale, self.active_locale)
         guild_name = ENDONYMS.get(self.guild_locale or "en", self.guild_locale or "en")
         if self.user_locale:
-            source_text = "tercihin / your preference"
+            current_key = "lang.panel_current_preference"
         elif self.guild_locale:
-            source_text = "sunucu varsayılanı / server default"
+            current_key = "lang.panel_current_server"
         else:
-            source_text = "varsayılan / default"
+            current_key = "lang.panel_current_default"
         lines = [
-            f"Şu an: **{active_name}** ({source_text}) · "
-            f"Sunucu varsayılanı / Server default: **{guild_name}**",
+            t(current_key, self.loc, name=active_name, guild=guild_name),
         ]
         if notice:
             lines.append(notice)
-        lines.append("Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.")
+        lines.append(t("lang.panel_pick", self.loc))
         return discord.Embed(
-            title="🌐 Dilin / Your language",
+            title=t("lang.panel_title", self.loc),
             description="\n\n".join(lines),
             color=discord.Color.blurple(),
         )
@@ -296,7 +300,7 @@ class LanguagePanelView(discord.ui.View):
             self.add_item(btn)
 
         reset_btn = discord.ui.Button(
-            label="Sıfırla / Reset",
+            label=t("lang.reset_button", self.loc),
             style=discord.ButtonStyle.danger,
             custom_id="lang_reset",
             disabled=self.user_locale is None,
@@ -309,7 +313,7 @@ class LanguagePanelView(discord.ui.View):
             for code in SUPPORTED:
                 is_guild_default = self.guild_locale is not None and code == normalize_locale(self.guild_locale)
                 btn = discord.ui.Button(
-                    label=f"Sunucu: {ENDONYMS[code]} ✅" if is_guild_default else f"Sunucu: {ENDONYMS[code]}",
+                    label=f"{t('lang.guild_button_label', self.loc, name=ENDONYMS[code])} ✅" if is_guild_default else t("lang.guild_button_label", self.loc, name=ENDONYMS[code]),
                     style=discord.ButtonStyle.primary if is_guild_default else discord.ButtonStyle.secondary,
                     custom_id=f"guild_{code}",
                     disabled=is_guild_default,
@@ -320,7 +324,7 @@ class LanguagePanelView(discord.ui.View):
 
         if self.previous_locale:
             undo_btn = discord.ui.Button(
-                label="↩️ Önceki dile dön",
+                label=t("lang.undo_button", self.loc),
                 style=discord.ButtonStyle.secondary,
                 custom_id="lang_undo",
                 row=2,
@@ -346,7 +350,7 @@ class LanguagePanelView(discord.ui.View):
             return True
         try:
             await interaction.response.send_message(
-                "Bu paneli yalnızca sen kullanabilirsin. / Only you can use this panel.",
+                t("lang.only_owner", self.loc),
                 ephemeral=True,
             )
         except Exception:
@@ -383,7 +387,7 @@ class LanguagePanelView(discord.ui.View):
         previous = self.previous_locale
         if not previous:
             return await interaction.response.send_message(
-                "Geri alınacak bir değişiklik yok.", ephemeral=True
+                t("lang.undo_unavailable", self.loc), ephemeral=True
             )
         code = await i18n_store.set_user_locale(
             self.bot.db, self.owner_id, previous, "explicit"
@@ -395,7 +399,7 @@ class LanguagePanelView(discord.ui.View):
         notice = "\n".join(
             [
                 CONFIRM_LINES.get(code, CONFIRM_LINES["en"]),
-                "↩️ Önceki dile dönüldü. / Switched back to the previous language.",
+                t("lang.undo_notice", self.loc),
             ]
         )
         await interaction.response.edit_message(
@@ -417,12 +421,7 @@ class LanguagePanelView(discord.ui.View):
         )
         self._refresh_buttons()
         guild_name = ENDONYMS.get(self.guild_locale or "en", self.guild_locale or "en")
-        notice = (
-            "Tercihin silindi; artık sunucu varsayılanı geçerli: "
-            f"**{guild_name}**.\n"
-            "Your preference was deleted; the server default now applies: "
-            f"**{guild_name}**."
-        )
+        notice = t("lang.reset_notice", self.loc, guild=guild_name)
         await interaction.response.edit_message(
             embed=self.build_embed(notice=notice), view=self
         )
@@ -434,7 +433,7 @@ class LanguagePanelView(discord.ui.View):
     async def open_guild_confirm(self, interaction: discord.Interaction, target_locale: str):
         if not await can_manage_guild(interaction):
             return await interaction.response.send_message(
-                "Sunucu varsayılanını değiştirme yetkiniz yok.", ephemeral=True
+                t("lang.guild_no_permission", self.loc), ephemeral=True
             )
         confirm_view = GuildLocaleConfirmView(
             self.bot, self.owner_id, target_locale, self

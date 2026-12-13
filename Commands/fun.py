@@ -1057,10 +1057,8 @@ class Fun(commands.Cog):
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def funpanel(self, ctx: commands.Context) -> None:
-        """Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
-
-        Prefix-only: no new hybrid node is added because of the 100 global slash limit.
-        """
+        """Opens the fun panel: action+member select, 8-ball and dice modals (UX-D)."""
+        # Prefix-only: no new hybrid node is added because of the 100 global slash limit.
         loc = await self._loc_ctx(ctx)
         view = FunPanelView(self, ctx, loc=loc)
         embed = discord.Embed(

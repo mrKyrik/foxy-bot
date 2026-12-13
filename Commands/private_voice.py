@@ -632,7 +632,7 @@ class PrivateVoice(commands.Cog):
                 (t("voice.setup_existing_field_name", locale), t("voice.setup_existing_field_value", locale), False),
             ],
         )
-        await send_coro(embed=embed, view=VoiceSetupView(bot))
+        await send_coro(embed=embed, view=VoiceSetupView(bot, loc=locale))
 
     @commands.command(name="room-setup", aliases=["oda", "oda-kurulum"], description="Özel ses odası sistemini kurar.")
     @commands.guild_only()

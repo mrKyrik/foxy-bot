@@ -108,10 +108,10 @@ CATEGORIES: tuple[dict, ...] = (
         "key": "seviye",
         "label": "Seviye",
         "emoji": "📈",
-        "intro": "Konuşarak XP kazan, liderlik tablosunda yüksel.",
+        "intro": "Konuşarak XP kazan, liderlik tablosunda yüksel. XP, sohbet ettikçe biriken puandır; seviye atlamak için XP toplarsın.",
         "entries": (
             ("/rank", "Kendi seviye kartın ve XP durumun."),
-            ("/leaderboard", "Sunucunun XP liderlik tablosu."),
+            ("/leaderboard xp", "Sunucunun XP liderlik tablosu."),
             ("/level", "Butonlu rank paneli; kendi kartını düzenle."),
         ),
         "demo_usage": "/rank",
@@ -155,6 +155,18 @@ def get_category(key: str) -> dict | None:
     return _CATEGORY_BY_KEY.get(key)
 
 
+def next_category(key: str) -> dict | None:
+    """Sabit tur sırasındaki sonraki kategori; son kategoride None."""
+    for idx, cat in enumerate(CATEGORIES):
+        if cat["key"] == key:
+            return CATEGORIES[idx + 1] if idx + 1 < len(CATEGORIES) else None
+    return None
+
+
+def is_last_category(key: str) -> bool:
+    return bool(CATEGORIES) and CATEGORIES[-1]["key"] == key
+
+
 def build_landing_embed(title: str, description: str, locale=None) -> discord.Embed:
     embed = discord.Embed(
         title=title,
@@ -174,14 +186,95 @@ def build_tour_landing_embed(locale=None) -> discord.Embed:
     )
 
 
-def build_welcome_embed(member_name: str, guild_name: str, locale=None) -> discord.Embed:
+def _format_welcome_text(text: str, member_name: str, guild_name: str, mention=None) -> str:
+    """Guild welcome metnindeki yer tutucuları güvenli replace ile doldurur.
+
+    ``str.format`` kullanılmaz: metindeki rastgele süslü parantezler
+    KeyError/IndexError doğurmaz, kullanıcı metni olduğu gibi kalır.
+    """
+    return (
+        text.replace("{mention}", mention or member_name)
+        .replace("{member}", member_name)
+        .replace("{guild}", guild_name)
+    )
+
+
+def build_welcome_embed(
+    member_name: str,
+    guild_name: str,
+    locale=None,
+    custom_message=None,
+    mention=None,
+) -> discord.Embed:
+    """Karşılama embed'i. ``custom_message`` boşsa eski sabit gövde birebir.
+
+    Özel metin (guild ayarı) varsa gövde o olur; ``{member}``/``{guild}``/
+    ``{mention}`` yer tutucuları doldurulur. Başlık her durumda yerelleştirilmiş
+    varsayılan başlıktır (setup paneli bunu gösterir).
+    """
     loc = _loc(locale)
+    custom = str(custom_message).strip() if custom_message is not None else ""
+    description = (
+        _format_welcome_text(custom, member_name, guild_name, mention)[:4000]
+        if custom
+        else _t("tour.welcome_body", loc)
+    )
     embed = build_landing_embed(
         _t("tour.welcome_title", loc, guild=guild_name, member=member_name),
-        _t("tour.welcome_body", loc),
+        description,
         locale=loc,
     )
     return embed
+
+
+async def fetch_welcome_settings(db, guild_id) -> tuple:
+    """Guild karşılama ayarı: ``(welcome_channel_id|None, welcome_message|None)``.
+
+    Ayar yoksa, DB yoksa ya da sorgu herhangi bir nedenle başarısızsa
+    ``(None, None)`` döner: karşılama akışı eski davranışa (sabit metin +
+    otomatik kanal) birebir düşer. ``db.get_welcome_settings`` accessor'ı
+    varsa o kullanılır (gerçek ``core.database``); yoksa ham SELECT denenir
+    (test fake'leri).
+    """
+    if db is None:
+        return (None, None)
+    try:
+        getter = getattr(db, "get_welcome_settings", None)
+        if callable(getter):
+            row = await getter(str(guild_id))
+        else:
+            row = await db.fetchone(
+                "SELECT welcome_channel_id, welcome_message "
+                "FROM welcome_settings WHERE guild_id=?",
+                str(guild_id),
+            )
+    except Exception as exc:  # tablo yok / fake DB / await edilemeyen mock
+        log.warning("welcome settings lookup failed (guild=%s): %s", guild_id, exc)
+        return (None, None)
+    if row is None:
+        return (None, None)
+    if isinstance(row, dict):
+        channel_id = row.get("welcome_channel_id")
+        message = row.get("welcome_message")
+    elif isinstance(row, (tuple, list)):
+        channel_id = row[0] if len(row) > 0 else None
+        message = row[1] if len(row) > 1 else None
+    else:  # accessor (channel, message) tuple'ı zaten normalize eder; tekil nesne
+        channel_id = getattr(row, "welcome_channel_id", None)
+        message = getattr(row, "welcome_message", None)
+    channel_text = str(channel_id).strip() if channel_id is not None else ""
+    message_text = str(message).strip() if message is not None else ""
+    return (channel_text or None, message_text or None)
+
+
+def build_tour_done_embed(locale=None) -> discord.Embed:
+    loc = _loc(locale)
+    return build_landing_embed(
+        _t("tour.done_title", loc),
+        _t("tour.done_body", loc),
+        locale=loc,
+    )
+
 
 
 def build_language_gate_embed() -> discord.Embed:
@@ -265,9 +358,32 @@ def _can_post(channel, guild) -> bool:
     )
 
 
-def pick_welcome_channel(guild) -> discord.abc.GuildChannel | None:
-    """DM açılamazsa karşılamanın gideceği kanal: sistem kanalı, yoksa
-    botun yazabildiği ilk metin kanalı. Log kanalları bilerek seçilmez."""
+def pick_welcome_channel(guild, channel_id=None) -> discord.abc.GuildChannel | None:
+    """Karşılamanın gideceği kanal.
+
+    ``channel_id`` (guild ayarı) verilirse önce o kanal denenir: guild'de
+    bulunup bot yazabiliyorsa o döner. Ayarlı kanal yoksa/bulunamazsa/yazılamazsa
+    eski otomatik seçim birebir sürer (sistem kanalı, yoksa botun yazabildiği
+    ilk metin kanalı). Log kanalları otomatik seçimde bilerek seçilmez.
+    """
+    if channel_id not in (None, ""):
+        wanted = str(channel_id).strip()
+        pool = [getattr(guild, "system_channel", None)]
+        pool.extend(getattr(guild, "text_channels", []) or [])
+        for channel in pool:
+            if channel is not None and str(getattr(channel, "id", "")) == wanted:
+                if _can_post(channel, guild):
+                    return channel
+                break  # ayarlı kanal yazılamıyor: otomatik seçime düş
+        else:
+            get_channel = getattr(guild, "get_channel", None)
+            if callable(get_channel):
+                try:
+                    configured = get_channel(int(wanted))
+                except (TypeError, ValueError):
+                    configured = None
+                if configured is not None and _can_post(configured, guild):
+                    return configured
     seen: set = set()
     candidates = [getattr(guild, "system_channel", None)]
     candidates.extend(getattr(guild, "text_channels", []) or [])
@@ -320,11 +436,27 @@ class CategoryActionView(_OwnerOnlyView):
             label=_t("tour.try_button", self.locale), style=discord.ButtonStyle.success, emoji="▶️"
         )
         try_btn.callback = self._try_demo
+        self.add_item(try_btn)
+        # Sabit sıra: sonraki kategori / son kategoride turu bitir (E29).
+        if get_category(category_key) is not None:
+            if is_last_category(category_key):
+                advance_btn = discord.ui.Button(
+                    label=_t("tour.complete_button", self.locale),
+                    style=discord.ButtonStyle.success,
+                    emoji="🎉",
+                )
+            else:
+                advance_btn = discord.ui.Button(
+                    label=_t("tour.next_button", self.locale),
+                    style=discord.ButtonStyle.primary,
+                    emoji="➡️",
+                )
+            advance_btn.callback = self._advance
+            self.add_item(advance_btn)
         back_btn = discord.ui.Button(
             label=_t("tour.back_button", self.locale), style=discord.ButtonStyle.secondary, emoji="↩️"
         )
         back_btn.callback = self._back
-        self.add_item(try_btn)
         self.add_item(back_btn)
 
     async def _try_demo(self, interaction: discord.Interaction) -> None:
@@ -336,6 +468,34 @@ class CategoryActionView(_OwnerOnlyView):
             )
             return
         await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    async def _advance(self, interaction: discord.Interaction) -> None:
+        nxt = next_category(self.category_key)
+        if nxt is None:
+            # Son kategori: kapanış varyantı ("tur tamam") + kategorilere dönüş.
+            await interaction.response.send_message(
+                embed=build_tour_done_embed(self.locale),
+                view=HelpTourView(self.owner_id, bot=self.tour_bot, locale=self.locale),
+                ephemeral=True,
+            )
+        else:
+            await interaction.response.send_message(
+                embed=build_category_embed(nxt["key"], locale=self.locale),
+                view=CategoryActionView(
+                    self.owner_id, nxt["key"], bot=self.tour_bot, locale=self.locale
+                ),
+                ephemeral=True,
+            )
+        await self._retire(interaction)
+
+    async def _retire(self, interaction: discord.Interaction) -> None:
+        self.stop()
+        for item in self.children:
+            item.disabled = True
+        try:
+            await interaction.message.edit(view=self)
+        except Exception:
+            pass
 
     async def _back(self, interaction: discord.Interaction) -> None:
         await interaction.response.send_message(
