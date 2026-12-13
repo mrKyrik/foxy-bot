@@ -4836,3 +4836,15 @@ this log.
 - Step 4 (final verification): emu test files (`test_ux_emulator` + client/r6-ha/r6-hc/h-independent/fix5/security/surface-snapshot) 181 passed; `compileall` clean on the touched files; full `pytest -q`: 1947 passed, 7 skipped, 0 failed (1944 baseline + the 3 new pins), working tree clean afterwards (giveaway-store guard holds, no SURFACE pollution). No push.
 
 
+
+## LANG-5 (t_d97e1acd): tests TR docstring/comment/message cleanup — step 1: merge + baseline + impact scan
+
+- `git merge main` done (fast-forward to 33e09f1).
+- Baseline: full pytest 1990 passed, 7 skipped, 636 subtests passed.
+- Impact scan (before): 165 test files; 1587 lines contain Turkish characters in 109 files.
+  AST/tokenize classification: 592 docstring lines, 296 comment lines, 699 string-literal lines.
+- Rule applied throughout: translate docstrings/comments and test-authored assert/failure
+  messages to English; keep function/class/method names unchanged (node-id stability);
+  keep test semantics unchanged; keep Turkish string literals that are inputs or expected
+  production values (locale surfaces, seeded names, regexes over production text) — these
+  remain and are classified in the final report.
