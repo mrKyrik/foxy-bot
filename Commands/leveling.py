@@ -151,6 +151,106 @@ def _get_xp_needed(level: int) -> int:
     return 100 * (level ** 2) + 100
 
 
+def _row_get(row, key: str, default=None):
+    """Read ``key`` from a DBRow/dict row (or attribute row); default when absent."""
+    if row is None:
+        return default
+    try:
+        value = row.get(key, default) if hasattr(row, "get") else getattr(row, key, default)
+    except Exception:
+        return default
+    return default if value is None and default is not None else value
+
+
+def format_voice_duration(minutes: int, loc: str = "tr") -> str:
+    """Format cumulative voice minutes as a localized ``Xd Xh Xm`` / ``Xh Xm`` string."""
+    total = max(int(minutes or 0), 0)
+    if total >= 1440:
+        return t(
+            "leveling.rank.voice_value_days", loc,
+            days=_fmt_num(total // 1440, loc),
+            hours=_fmt_num((total % 1440) // 60, loc),
+            minutes=_fmt_num(total % 60, loc),
+        )
+    return t(
+        "leveling.rank.voice_value", loc,
+        hours=_fmt_num(total // 60, loc),
+        minutes=_fmt_num(total % 60, loc),
+    )
+
+
+def resolve_top_entries(guild, rows, loc: str = "tr", self_user_id=None) -> list:
+    """Resolve top-N `levels` rows to embed-ready entries (rank, name, level, xp).
+
+    Names come from ``guild.get_member`` (the leaderboard's existing source);
+    unknown members keep the localized unknown-member label with their raw ID.
+    """
+    entries = []
+    for idx, row in enumerate(rows or [], start=1):
+        raw_id = _row_get(row, "user_id")
+        try:
+            user_id_int = int(raw_id)
+        except (TypeError, ValueError):
+            user_id_int = None
+        member = None
+        if guild is not None and user_id_int is not None:
+            try:
+                member = guild.get_member(user_id_int)
+            except Exception:
+                member = None
+        name = (
+            member.display_name
+            if member is not None
+            else t("leveling.card.unknown_member", loc, user_id=raw_id)
+        )
+        entries.append({
+            "rank": idx,
+            "name": name,
+            "level": int(_row_get(row, "level", 0) or 0),
+            "xp": int(_row_get(row, "xp", 0) or 0),
+            "is_self": user_id_int is not None and str(user_id_int) == str(self_user_id or ""),
+        })
+    return entries
+
+
+def build_rank_embed(member, xp: int, level: int, rank_pos: int, *, voice_minutes: int = 0,
+                     message_count: int = 0, top_entries=None, loc: str = "tr",
+                     image_filename: str | None = None) -> discord.Embed:
+    """Shared rank-card embed: level/rank/XP fields + voice time, messages, top-5.
+
+    Used by the `/rank` hybrid command (slash and prefix share the callback)
+    and mirrors the panel's XP embed. When ``image_filename`` is given the
+    generated card PNG is shown inside this embed via ``attachment://``.
+    """
+    needed = _get_xp_needed(level)
+    builder = (
+        EmbedBuilder(title=t("leveling.rank.card_title", loc, name=member.display_name), color=discord.Color.blue())
+        .set_thumbnail(member.display_avatar.url)
+        .add_field(name=t("leveling.rank.field_level", loc), value=f"`{_fmt_num(level, loc)}`", inline=True)
+        .add_field(name=t("leveling.rank.field_rank", loc), value=f"`#{_fmt_num(rank_pos, loc)}`", inline=True)
+        .add_field(name=t("leveling.rank.field_xp", loc), value=t("leveling.rank.xp_value", loc, xp=_fmt_num(xp, loc), needed=_fmt_num(needed, loc), remaining=_fmt_num(max(needed - xp, 0), loc)), inline=False)
+        .add_field(name=t("leveling.rank.field_voice", loc), value=format_voice_duration(voice_minutes, loc), inline=True)
+        .add_field(name=t("leveling.rank.field_messages", loc), value=f"`{_fmt_num(message_count, loc)}`", inline=True)
+    )
+    if top_entries is not None:
+        if top_entries:
+            lines = []
+            for entry in top_entries:
+                line = t(
+                    "leveling.rank.top5_line", loc,
+                    rank=_fmt_num(entry["rank"], loc), name=entry["name"],
+                    level=_fmt_num(entry["level"], loc), xp=_fmt_num(entry["xp"], loc),
+                )
+                lines.append(f"**{line}**" if entry.get("is_self") else line)
+            top_value = "\n".join(lines)
+        else:
+            top_value = t("leveling.rank.top5_empty", loc)
+        builder.add_field(name=t("leveling.rank.field_top5", loc), value=top_value, inline=False)
+    if image_filename:
+        builder.set_image(f"attachment://{image_filename}")
+    return builder.set_footer("Kumiho • /rank").set_timestamp().build()
+
+
 # ── Panel pure helpers (modal input parsing + XP arithmetic) ───────────────────
 # The loops of the old `level add` / `level remove` commands moved here verbatim;
 # both the commands and the panel use them (no behaviour change).
@@ -372,7 +472,7 @@ def _generate_leaderboard_image_sync(lb_data: list, guild_name: str, lb_type: st
     buf.seek(0)
     return buf
 
-def _render_rank_card_sync(member, guild_id: str, xp: int, level: int, rank_pos: int, avatar_bytes, global_prof, loc: str = "tr") -> io.BytesIO:
+def _render_rank_card_sync(member, guild_id: str, xp: int, level: int, rank_pos: int, avatar_bytes, global_prof, loc: str = "tr", voice_minutes: int = 0, message_count: int = 0) -> io.BytesIO:
     """Rank card rendering (sync) — extracted verbatim from the `rank` command."""
     needed = _get_xp_needed(level)
     # bar_color: XP bar + level text (fallback to old color_hex)
@@ -466,6 +566,16 @@ def _render_rank_card_sync(member, guild_id: str, xp: int, level: int, rank_pos:
         draw.rounded_rectangle([bar_x, bar_y, bar_x + fill_w, bar_y + bar_h], radius=15, fill=(*primary_color, 255))
 
     draw.text((bar_x + bar_w, bar_y - 30), f"{xp} / {needed} XP", fill=(200, 200, 200), font=font_xp, anchor="ra")
+
+    # Progress percent (left of the XP numbers) + voice/message line under the bar.
+    percent = int(ratio * 100)
+    draw.text((bar_x, bar_y - 30), t("leveling.card.progress_percent", loc, percent=_fmt_num(percent, loc)), fill=(200, 200, 200), font=font_xp, anchor="la")
+    if voice_minutes or message_count:
+        draw.text(
+            (bar_x, bar_y + bar_h + 14),
+            t("leveling.card.voice_messages_line", loc, voice=format_voice_duration(voice_minutes, loc).strip("`"), messages=_fmt_num(message_count, loc)),
+            fill=(200, 200, 200), font=font_xp, anchor="la",
+        )
 
     buf = io.BytesIO()
     card.save(buf, format="PNG")
@@ -619,6 +729,34 @@ class Leveling(commands.Cog):
         )
         return xp, level, rank_row["rank"] + 1
 
+    async def _fetch_rank_extras(self, user_id: str, guild_id: str) -> dict:
+        """Extra rank-embed stats from existing `levels` columns (no schema change).
+
+        Returns total voice minutes, message count and the guild's top-5 rows
+        (level desc, xp desc). DBs/fakes missing a column degrade to
+        zeros/empty instead of breaking `/rank` — the card still renders.
+        """
+        extras = {"voice_minutes": 0, "message_count": 0, "top": []}
+        try:
+            row = await self.db.fetchone(
+                "SELECT voice_time, message_count FROM levels WHERE user_id = ? AND guild_id = ?",
+                user_id, guild_id,
+            )
+            if row:
+                extras["voice_minutes"] = int(_row_get(row, "voice_time", 0) or 0)
+                extras["message_count"] = int(_row_get(row, "message_count", 0) or 0)
+        except Exception:
+            log.warning("rank extras: voice/message lookup failed for user_id=%s guild_id=%s", user_id, guild_id, exc_info=True)
+        try:
+            rows = await self.db.fetchall(
+                "SELECT user_id, level, xp FROM levels WHERE guild_id = ? ORDER BY level DESC, xp DESC LIMIT 5",
+                guild_id,
+            )
+            extras["top"] = list(rows or [])
+        except Exception:
+            log.warning("rank extras: top-5 lookup failed for guild_id=%s", guild_id, exc_info=True)
+        return extras
+
     async def _set_rank_color(self, user_id: str, hex_code: str) -> None:
         await self.db.execute(
             "INSERT INTO global_profiles (user_id, color_hex) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET color_hex=excluded.color_hex",
@@ -639,7 +777,7 @@ class Leveling(commands.Cog):
         )
         return token
 
-    async def _render_rank_card(self, member, guild_id: str, xp: int, level: int, rank_pos: int):
+    async def _render_rank_card(self, member, guild_id: str, xp: int, level: int, rank_pos: int, voice_minutes: int = 0, message_count: int = 0, loc: str = "tr"):
         """Rank card PNG BytesIO. None without Pillow (caller uses the embed fallback)."""
         if not _PILLOW:
             return None
@@ -653,7 +791,7 @@ class Leveling(commands.Cog):
         except Exception:
             pass
         return await asyncio.to_thread(
-            _render_rank_card_sync, member, guild_id, xp, level, rank_pos, avatar_bytes, global_prof
+            _render_rank_card_sync, member, guild_id, xp, level, rank_pos, avatar_bytes, global_prof, loc, voice_minutes, message_count
         )
 
     async def add_xp(self, member: discord.Member, xp_gain: int, is_voice: bool = False, voice_minutes: int = 0, fallback_channel: discord.TextChannel = None) -> None:
@@ -873,24 +1011,24 @@ class Leveling(commands.Cog):
             ))
 
         xp, level, rank_pos = await self._fetch_rank_data(str(member.id), str(ctx.guild.id))
-        needed = _get_xp_needed(level)
+        extras = await self._fetch_rank_extras(str(member.id), str(ctx.guild.id))
+        top_entries = resolve_top_entries(ctx.guild, extras["top"], loc, self_user_id=member.id)
 
-        buf = await self._render_rank_card(member, str(ctx.guild.id), xp, level, rank_pos)
-
+        buf = await self._render_rank_card(
+            member, str(ctx.guild.id), xp, level, rank_pos,
+            voice_minutes=extras["voice_minutes"], message_count=extras["message_count"], loc=loc,
+        )
+        filename = f"rank-{member.id}.png"
+        embed = build_rank_embed(
+            member, xp, level, rank_pos,
+            voice_minutes=extras["voice_minutes"], message_count=extras["message_count"],
+            top_entries=top_entries, loc=loc,
+            image_filename=filename if buf is not None else None,
+        )
         if buf is None:
-            embed = (
-                EmbedBuilder(title=t("leveling.rank.card_title", loc, name=member.display_name), color=discord.Color.blue())
-                .set_thumbnail(member.display_avatar.url)
-                .add_field(name=t("leveling.rank.field_level", loc), value=f"`{_fmt_num(level, loc)}`", inline=True)
-                .add_field(name=t("leveling.rank.field_rank", loc), value=f"`#{_fmt_num(rank_pos, loc)}`", inline=True)
-                .add_field(name=t("leveling.rank.field_xp", loc), value=t("leveling.rank.xp_value", loc, xp=_fmt_num(xp, loc), needed=_fmt_num(needed, loc), remaining=_fmt_num(max(needed - xp, 0), loc)), inline=False)
-                .set_footer("Kumiho • /rank")
-                .set_timestamp()
-                .build()
-            )
             return await _level_send(ctx, ephemeral=False, embed=embed)
 
-        await _level_send(ctx, ephemeral=False, file=discord.File(buf, filename=f"rank-{member.id}.png"))
+        await _level_send(ctx, ephemeral=False, embed=embed, file=discord.File(buf, filename=filename))
 
     # ── Level Settings ────────────────────────────────────────────────────────
 
@@ -1821,33 +1959,65 @@ class RankPanelView(discord.ui.View):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         return interaction.user.id == self.owner_id
 
-    def _xp_embed(self, member, xp: int, level: int, rank_pos: int) -> discord.Embed:
-        return (
+    def _xp_embed(self, member, xp: int, level: int, rank_pos: int, voice_minutes: int = 0, message_count: int = 0, top_entries=None) -> discord.Embed:
+        builder = (
             EmbedBuilder(title=t("leveling.panel.xp_title", self._loc, name=member.display_name), color=discord.Color.blue())
             .set_thumbnail(member.display_avatar.url)
             .add_field(name=t("leveling.panel.field_level", self._loc), value=f"`{_fmt_num(level, self._loc)}`", inline=True)
             .add_field(name=t("leveling.panel.field_rank", self._loc), value=f"`#{_fmt_num(rank_pos, self._loc)}`", inline=True)
             .add_field(name=t("leveling.panel.field_xp_progress", self._loc), value=f"`{_fmt_num(xp, self._loc)} / {_fmt_num(_get_xp_needed(level), self._loc)} XP`", inline=False)
-            .build()
+            .add_field(name=t("leveling.rank.field_voice", self._loc), value=format_voice_duration(voice_minutes, self._loc), inline=True)
+            .add_field(name=t("leveling.rank.field_messages", self._loc), value=f"`{_fmt_num(message_count, self._loc)}`", inline=True)
         )
+        if top_entries is not None:
+            if top_entries:
+                lines = []
+                for entry in top_entries:
+                    line = t(
+                        "leveling.rank.top5_line", self._loc,
+                        rank=_fmt_num(entry["rank"], self._loc), name=entry["name"],
+                        level=_fmt_num(entry["level"], self._loc), xp=_fmt_num(entry["xp"], self._loc),
+                    )
+                    lines.append(f"**{line}**" if entry.get("is_self") else line)
+                top_value = "\n".join(lines)
+            else:
+                top_value = t("leveling.rank.top5_empty", self._loc)
+            builder.add_field(name=t("leveling.rank.field_top5", self._loc), value=top_value, inline=False)
+        return builder.build()
 
     @discord.ui.button(label="My Rank Card", emoji="🎖️", style=discord.ButtonStyle.primary, row=0)
     async def btn_card(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
         member = interaction.user
         xp, level, rank_pos = await self.cog._fetch_rank_data(str(member.id), str(interaction.guild.id))
-        buf = await self.cog._render_rank_card(member, str(interaction.guild.id), xp, level, rank_pos)
+        extras = await self.cog._fetch_rank_extras(str(member.id), str(interaction.guild.id))
+        top_entries = resolve_top_entries(interaction.guild, extras["top"], self._loc, self_user_id=member.id)
+        buf = await self.cog._render_rank_card(
+            member, str(interaction.guild.id), xp, level, rank_pos,
+            voice_minutes=extras["voice_minutes"], message_count=extras["message_count"], loc=self._loc,
+        )
+        embed = self._xp_embed(
+            member, xp, level, rank_pos,
+            voice_minutes=extras["voice_minutes"], message_count=extras["message_count"], top_entries=top_entries,
+        )
         if buf is None:
-            await interaction.followup.send(embed=self._xp_embed(member, xp, level, rank_pos), ephemeral=True)
+            await interaction.followup.send(embed=embed, ephemeral=True)
         else:
-            await interaction.followup.send(file=discord.File(buf, filename=f"rank-{member.id}.png"), ephemeral=True)
+            filename = f"rank-{member.id}.png"
+            embed.set_image(f"attachment://{filename}")
+            await interaction.followup.send(embed=embed, file=discord.File(buf, filename=filename), ephemeral=True)
 
     @discord.ui.button(label="XP Durumum", emoji="📊", style=discord.ButtonStyle.secondary, row=0)
     async def btn_xp(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
         member = interaction.user
         xp, level, rank_pos = await self.cog._fetch_rank_data(str(member.id), str(interaction.guild.id))
-        await interaction.followup.send(embed=self._xp_embed(member, xp, level, rank_pos), ephemeral=True)
+        extras = await self.cog._fetch_rank_extras(str(member.id), str(interaction.guild.id))
+        top_entries = resolve_top_entries(interaction.guild, extras["top"], self._loc, self_user_id=member.id)
+        await interaction.followup.send(embed=self._xp_embed(
+            member, xp, level, rank_pos,
+            voice_minutes=extras["voice_minutes"], message_count=extras["message_count"], top_entries=top_entries,
+        ), ephemeral=True)
 
     @discord.ui.button(label="Liderlik Tablosu", emoji="🏆", style=discord.ButtonStyle.secondary, row=0)
     async def btn_lb(self, interaction: discord.Interaction, button: discord.ui.Button):
