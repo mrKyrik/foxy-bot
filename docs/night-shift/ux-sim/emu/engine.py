@@ -266,19 +266,22 @@ def _make_server(persona_id: str):
     server.kanallar.append(ticketler)
 
     guild = server.guild
-    # discord.py converter'lari get_member_named bekler (FakeGuild'de yok).
-    def _get_member_named(name, _g=guild):
-        n = str(name).lower()
-        return next((m for m in _g.members
-                     if m.name.lower() == n or m.display_name.lower() == n), None)
-    guild.get_member_named = _get_member_named
+    # FIX-R3-H1 (R3-02): get_member_named now lives on FakeGuild itself
+    # (fixtures.py) and also resolves <@id> / bare-id tokens; the former
+    # engine-side name-only shim is gone — persona members appended
+    # below are found dynamically through guild.members.
     # Context.bot_permissions kanal.type okur; FakeChannel'da yok.
     import discord as _discord
 
     for _ch in guild.channels:
         _ch.type = _discord.ChannelType.text
     for _m in guild.members:
-        _m.top_role = _m.roles[0] if _m.roles else server.rol_uye
+        # FIX-R3-H1: the bot member carries no fixture role, but
+        # can_moderate's bot-hierarchy check compares
+        # guild.me.top_role.position against the target — an integration
+        # role above every fixture role is the faithful stand-in (the
+        # old rol_uye fallback failed that check for plain members).
+        _m.top_role = _m.roles[0] if _m.roles else server.rol_kurucu
     server.guild = guild
 
     key = _PERSONA_MEMBERS.get(str(persona_id or "").lower(), "uye")
@@ -288,7 +291,7 @@ def _make_server(persona_id: str):
         import discord
 
         if key == "yonetici":
-            rol = fx.FakeRole(4005, "Yönetici")
+            rol = fx.FakeRole(4005, "Yönetici", position=90)
             perms = discord.Permissions(
                 send_messages=True, view_channel=True, connect=True,
                 read_message_history=True, administrator=True,
@@ -296,7 +299,7 @@ def _make_server(persona_id: str):
             member = fx.FakeMember(1005, "admin", [rol], perms)
             member.top_role = rol
         else:
-            rol = fx.FakeRole(4006, "Etkinlik")
+            rol = fx.FakeRole(4006, "Etkinlik", position=40)
             perms = discord.Permissions(
                 send_messages=True, view_channel=True, connect=True,
                 read_message_history=True, manage_guild=True,

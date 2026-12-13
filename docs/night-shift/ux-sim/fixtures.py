@@ -421,10 +421,13 @@ async def seed_moderator_special_role_grants(db, guild_id=GUILD_ID, role_id=MODE
 
 
 class FakeRole:
-    def __init__(self, role_id, name):
+    def __init__(self, role_id, name, position=0):
         self.id = role_id
         self.name = name
         self.mention = f"<@&{role_id}>"
+        # FIX-R3-H1 (R3-02 fallout): can_moderate hierarchy checks read
+        # top_role.position unguarded; warn execute died on its absence.
+        self.position = position
 
     def __repr__(self):  # pragma: no cover - debug yardimi
         return f"<FakeRole {self.name}>"
@@ -476,6 +479,13 @@ class FakeMember:
         self.created_at = datetime(2023, 5, 17, 12, 0, tzinfo=timezone.utc)
         self.joined_at = datetime(2024, 3, 2, 9, 30, tzinfo=timezone.utc)
         self.banner = _FakeBannerAsset(user_id)
+        # FIX-R3-H1 (R3-02): discord.py MemberConverter.query_member_named's
+        # find() predicate reads m.global_name / m.nick for every member
+        # whose name does not match, and m.discriminator on the
+        # name#discriminator branch. Migrated accounts carry "0".
+        self.global_name = name
+        self.nick = None
+        self.discriminator = "0"
 
 
 class FakeChannel:
@@ -545,9 +555,95 @@ class FakeGuild:
         # reads ``guild.default_role`` for the category overwrite.
         self.default_role = FakeRole(guild_id, "@everyone")
         self._next_channel_id = 9001
+        # FIX-R3-H1 (R3-02): discord.py MemberConverter's fallback reads
+        # guild._state.member_cache_flags.joined before querying; the
+        # fake cache is always joined (members list IS the cache).
+        self._state = SimpleNamespace(
+            member_cache_flags=SimpleNamespace(joined=True))
 
     def get_member(self, user_id):
         return next((m for m in self.members if m.id == user_id), None)
+
+    def get_member_named(self, argument):
+        """Resolve a name / mention / bare-id token to a fake member.
+
+        FIX-R3-H1 (R3-02): the converter's first pass. Fake ids are
+        4-digit, so a real-Discord mention/id token (``<@1003>``, ``1003``)
+        misses discord.py's 15-20 digit regex and lands here in the
+        named branch; resolving it here serves direct product callers
+        and the converter's cache pass alike. Exact, case-insensitive
+        match over name/display/global/nick, ``name#discriminator``,
+        mention and bare-id forms.
+        """
+        text = str(argument).strip()
+        mention = re.fullmatch(r"<@!?(\d+)>", text)
+        if mention:
+            return self.get_member(int(mention.group(1)))
+        if text.isdigit():
+            return self.get_member(int(text))
+        name_part, sep, disc = text.rpartition("#")
+        lowered = text.lower()
+        for m in self.members:
+            candidates = (m.name, m.display_name,
+                          getattr(m, "global_name", None),
+                          getattr(m, "nick", None))
+            if any(c and c.lower() == lowered for c in candidates):
+                return m
+            if sep and m.name.lower() == name_part.lower() and (
+                    disc in ("0", getattr(m, "discriminator", "0"))):
+                return m
+        return None
+
+    async def query_members(self, query=None, limit=100, user_ids=None,
+                            cache=True, presences=False, **kwargs):
+        """Gateway-query stand-in: filter the fake member list.
+
+        FIX-R3-H1 (R3-02): MemberConverter.query_member_named calls
+        ``query_members(lookup, limit=100, cache=...)`` and then applies
+        its own name/global/nick predicate, so a text query must at
+        least return the matching fake(s); query_member_by_id calls
+        with ``user_ids=[...]``. A mention/id query resolves by id.
+        """
+        if user_ids is not None:
+            wanted = {int(u) for u in user_ids}
+            result = [m for m in self.members if m.id in wanted]
+        elif query:
+            text = str(query).strip()
+            mention = re.fullmatch(r"<@!?(\d+)>", text)
+            if mention:
+                result = [m for m in self.members
+                          if m.id == int(mention.group(1))]
+            elif text.isdigit():
+                result = [m for m in self.members if m.id == int(text)]
+            else:
+                needle = text.lower()
+
+                def _matches(m):
+                    fields = (m.name, m.display_name,
+                              getattr(m, "global_name", None),
+                              getattr(m, "nick", None))
+                    return any(c and needle in c.lower() for c in fields)
+
+                result = [m for m in self.members if _matches(m)]
+        else:
+            result = list(self.members)
+        if limit is not None:
+            result = result[:int(limit)]
+        return result
+
+    async def fetch_member(self, user_id, cache=True, **kwargs):
+        """HTTP fetch stand-in: the fake, or discord.NotFound (404)."""
+        member = self.get_member(int(user_id))
+        if member is not None:
+            return member
+        try:
+            import discord
+
+            raise discord.NotFound(
+                SimpleNamespace(status=404, reason="Not Found"),
+                "Unknown Member")
+        except ImportError:  # pragma: no cover - discord.py yoksa
+            raise LookupError(f"unknown member {user_id}") from None
 
     def get_role(self, role_id):
         return next((r for r in self.roles if r.id == role_id), None)
@@ -592,12 +688,12 @@ def make_example_server():
     """Generic ornek sunucu: 3 kanal, 3 tasarim rolu, 4 uye (bot dahil)."""
     import discord
 
-    rol_kurucu = FakeRole(4001, "Kurucu")
-    rol_mod = FakeRole(4002, "Moderatör")
-    rol_uye = FakeRole(4003, "Üye")
+    rol_kurucu = FakeRole(4001, "Kurucu", position=100)
+    rol_mod = FakeRole(4002, "Moderatör", position=50)
+    rol_uye = FakeRole(4003, "Üye", position=10)
     # Harness v6 (E5-C2): ikinci ornek rol — alex/4003 tekduzeligini kirar;
     # hiyerarsi hata dali bu rol ile orneklenir (snapshot errors_section).
-    rol_uye2 = FakeRole(4004, "Destek")
+    rol_uye2 = FakeRole(4004, "Destek", position=30)
 
     uye_perms = discord.Permissions(
         send_messages=True, view_channel=True, connect=True, read_message_history=True
