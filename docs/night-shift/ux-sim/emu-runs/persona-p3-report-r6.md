@@ -27,4 +27,17 @@
 
 **NE OLMASINI BEKLERDIM:** After enabling `f.log text delete/edit`, I would have expected a #mod-log (or mod-logs history) entry for the edited message showing author, channel, old text and new text, and for the purge a record naming the channel and containing the deleted message's content (or at least author + content), with the acting moderator rendered as a readable name/mention. None of the edit leg and only a degraded slice of the delete leg exists.
 
+## N8 — AutoMod end to end (setup + trigger + log), from the enabling admin's seat
+
+### What I did and why
+
+1. **`f.tur` → button `tur:category:moderasyon`** — the tour's moderation page lists only `f.modpanel`, `f.kick`, `f.ban`, `f.purge`, `f.warn`, `f.modlogs`. **No AutoMod entry point** on the guided path.
+2. **`f.help` guesses** (`automod`, `filtre`, `filter`, `automoderasyon`, `kufur`, `link`) — `f.help automod` fell back to an empty `🛡️ Moderasyon` category embed ("*Kategori açıklaması belirtilmemiş.*", no fields) instead of a command page or a not-found error; the other guesses correctly said no such command. The automod fallback is itself a discoverability bug: the one guess that names a real command is the only one that neither confirms nor denies it.
+3. **`f.automod`** (direct) — the command **exists** (the typo suggestion for `f.auto-mod` also proposes ``f.automod``), but the answer is `❌ Yetki reddedildi` — "Bu komut sadece yöneticiler veya panelden atanmış özel yetkili roller tarafından kullanılabilir." Slash `/automod`, `f.automod status` and `f.automod help` all receive the identical denial; there is no read-only/status path a moderator can open, and the denial even points at `f.help automod`, which (step 2) shows an empty category page — a dead end loop.
+4. **Trigger attempts anyway** — posted a spam link (`http://spam-ornek.com/...`), all-caps repeat text, and a fake nitro/gift link message. **No message was deleted, no warning, no log entry** — the three messages just stand in STATE. With setup unreachable, the trigger leg is untestable from this seat; the absence is recorded, not converted into a success.
+
+**N8 result: BLOCKED at setup (feature exists, unreachable for p3).** Evidence chain: command exists (suggestion + denial naming it), every invocation form denied for deniz, help anchor for it is an empty category fallback, tour/help lists never surface it, trigger messages pass untouched. Whether the p3 session was supposed to carry a panel grant ("grant'in panelden geldiğini varsayma, davranıştan gör") — behaviour shows **no grant**: automod setup is admin/panel-role gated and deniz has neither here.
+
+**NE OLMASINI BEKLERDIM:** As the moderator who is supposed to run/observe AutoMod, I would have expected either (a) the automod command to open for my role (or a status view) so I can enable a filter, post a violating message as a member, and then see the deletion + a mod-log row; or (b) if it is admin-only by design, help/tour to say so plainly and `f.help automod` to show the real command page instead of an empty category. And I would have expected the spam-link message to be deleted with a log line once the filter was on. None of these is reachable.
+
 <!-- APPEND-MARKER -->

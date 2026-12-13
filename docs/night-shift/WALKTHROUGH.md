@@ -4503,3 +4503,6 @@ this log.
 - N7 step 3: f.purge 1 + confirm — result embed shows count only, deleted content nowhere; f.kayit liste still empty after first purge.
 - N7 step 4: enabled f.log text delete/edit on + f.log mod msg/channel on (all accepted); f.log set mod 2003 and <#2003> both generic-error. Re-edit after enabling still produced no log row.
 - N7 step 5: second purge + f.kayit liste — one PURGE row, but actor is a raw FakeMember object repr and target is the channel id as a mention. Report section N7 written.
+- N8 step 1: f.tur moderation page + f.help guesses — no AutoMod entry anywhere; f.help automod falls back to an empty category embed.
+- N8 step 2: f.automod / slash /automod / status / help — all "Yetki reddedildi" (admin/panel-gated); command exists (typo suggestion confirms) but unreachable for p3, and the denial points at the empty help page.
+- N8 step 3: posted spam-link / caps / fake-gift messages as triggers — nothing deleted, nothing logged. N8 blocked at setup; report section written.
