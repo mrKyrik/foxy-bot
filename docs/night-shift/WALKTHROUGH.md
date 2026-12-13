@@ -2726,3 +2726,8 @@ VERIFY PASS
 
 
 - UX-EVAL-R2 (t_de359a61): R1 regresyonu (8 DUZELDI/3 KISMEN/1 BOSLUK) + R2 bulgulari E2-1..E2-18 A/B/C sinifli dogrulandi; A sev-1=0, sev-2=2 (log/db 39 yol aciklamasiz, uye giris/cikis logu etiketi) -> erken bitis kriteri KARSILANMADI. Fixture ilk-token fallback'i C kok nedeni (harness v3 spec). Cikti `docs/night-shift/ux-sim/EVALUATION-R2.md` (FIXLIST-R2 F1-R2..F6-R2 + harness v3). Urun kodu/snapshot degismedi, push yok.
+
+## 2026-12-13 UX-R2FIX1 log/db alt-agaci aciklamalari + grup etiketleri (t_e5a7e00c)
+- Ilk adim: `git merge main` (STATE.md cakismasi iki taraf korunarak cozuldu, merge commit fc71b6c). EVALUATION-R2 F1-R2/F2-R2 okundu.
+- Etki analizi (oncesi): generator (snapshot.py) kosuldu; log/db yollarinda "Aciklama yok."/"No description."/"Keine Beschreibung." = 78 isabet/locale (39 benzersiz yol x 2 render: 8 log ust + 8 db ust + 23 log ikinci-seviye; db ikinci-seviyeler ayni sayfa satirlarinda da bos) ve `log warn`/`db warn` satirlari yanlis sekilde bare `cmd.warn.help` ozetini ("Bir uyeye uyari verir...") basiyor. Grup sayisi 9 (warn dahil); E2-1'deki "8 ust" warn'i dislar cunku warn bos degil yanlis metin tasiyor — fix warn ust anahtarini da ekler (log+db).
+- Plan: (1) main.py aday uretimine grandparent: `cmd.{grandparent}-{parent}-{name}.help` once denenir (sonra parent'li, sonra bare) — boylece `cmd.log-warn.help` bare `cmd.warn.help`'i keser ve `cmd.log-mod-role.help` / `cmd.db-mod-role.help` ayrilir. (2) 9+9 ust + 23+23 ikinci-seviye anahtar x3 dil, metinler `logsys.label_*`'den turetilir. (3) `setup.log.opt_invite_desc`/`opt_role_desc` durustluk cumleleri (F2-R2).
