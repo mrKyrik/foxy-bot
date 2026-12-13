@@ -100,7 +100,11 @@ def format_retry_after(seconds, locale=None) -> str:
 
 
 class HelpButtonView(discord.ui.View):
-    """❓ Yardım butonu: tıklanınca örnek kullanım/kullanım ipucunu ephemeral gösterir."""
+    """❓ Örnek kullanım butonu: tıklanınca örnek kullanım/kullanım ipucunu ephemeral gösterir.
+
+    FIX-EMU-A2: the label promises exactly what the click does — it
+    shows the usage example, it does not open a help panel.
+    """
 
     def __init__(self, help_text: str, timeout: float = 60, owner_id=None, locale=None):
         super().__init__(timeout=timeout)
@@ -129,7 +133,7 @@ class HelpButtonView(discord.ui.View):
             return False
         return True
 
-    @discord.ui.button(label="❓ Yardım", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="❓ Örnek kullanım", style=discord.ButtonStyle.secondary)
     async def _help_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         try:
             if interaction.response.is_done():

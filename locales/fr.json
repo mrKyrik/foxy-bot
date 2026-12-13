@@ -2843,7 +2843,7 @@
     "help_hint_command": "Tapez `{prefix}help {command}` pour une utilisation correcte.",
     "help_hint_generic": "Tapez `{prefix}help` pour une utilisation correcte.",
     "help_all_commands": "Tapez `f.help` pour la liste complète des commandes.",
-    "help_button": "❓ Aide",
+    "help_button": "❓ Exemple d'utilisation",
     "help_button_owner_only": "❌ Seul l'utilisateur ayant reçu cette erreur peut utiliser cette aide.",
     "duration_few_seconds": "quelques secondes",
     "duration_less_than_second": "moins d'1 seconde",
