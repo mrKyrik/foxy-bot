@@ -706,6 +706,63 @@ def test_native_channel_role_selects_filled_from_fake_guild(emu):
     assert "STUB" not in emu.transcript(s)
 
 
+def test_r8p5_http_seed_flags_open_both_chains(emu):
+    # EMU-R8-P5: the HTTP layer must forward the opt-in seed flags
+    # (giveaway_grant + suggest_channel) into create_session, so a
+    # persona session opened over HTTP can run both chains in ONE
+    # session. Before the fix the server dropped the flags and the
+    # granted p5 start / member suggest stayed denied/unset.
+    from server import make_server
+
+    _purge_r7h1_giveaway_records()
+    srv = make_server("127.0.0.1", 0)
+    port = srv.server_address[1]
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{port}"
+
+    def _post(path, body):
+        req = urllib.request.Request(
+            base + path,
+            data=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    def _http_text(state):
+        parts = []
+        for msg in state["messages"]:
+            parts.append(msg.get("content") or "")
+            for emb in msg.get("embeds") or []:
+                parts.append(emb.get("title") or "")
+                parts.append(emb.get("description") or "")
+                for f in emb.get("fields") or []:
+                    parts.append(f.get("name", "") + f.get("value", ""))
+        return "\n".join(parts)
+
+    try:
+        payload = _post("/api/session", {
+            "persona_id": "p5", "locale": "tr",
+            "giveaway_grant": True, "suggest_channel": True})
+        sid = payload["session_id"]
+        state = _post(f"/api/session/{sid}/act", {
+            "type": "message",
+            "content": "f.giveaway start 10m R8P5PrizeHttp 1"})["state"]
+        text = _http_text(state)
+        assert "YENİ ÇEKİLİŞ" in text, text[-800:]
+        assert "Yetki reddedildi" not in text
+        state = _post(f"/api/session/{sid}/act", {
+            "type": "message",
+            "content": "f.suggest R8P5 http topluluk film gecesi"})["state"]
+        text = _http_text(state)
+        assert "Öneriniz Gönderildi" in text, text[-800:]
+        assert "Öneri Kanalı Ayarlanmamış" not in text
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        _purge_r7h1_giveaway_records()
+
+
 def test_http_contract(emu):
     from server import make_server
 
@@ -1449,7 +1506,8 @@ def _purge_r7h1_giveaway_records():
         for key in ("active", "history"):
             kept = [
                 r for r in data.get(key, [])
-                if not str(r.get("prize", "")).startswith("R7H1Prize")]
+                if not str(r.get("prize", "")).startswith(
+                    ("R7H1Prize", "R8P5Prize"))]
             changed = changed or len(kept) != len(data.get(key, []))
             data[key] = kept
         if changed:
