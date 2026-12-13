@@ -4519,3 +4519,5 @@ this log.
 - EMU-R6-P1 N5-step11-emoji-own-msg: N5: I also try an emoji reply on my own f.tur message (m5), in case reactions only attach to own messages -> 1 new message(s), first bot reply id=m12
 
 - EMU-R6-P1 N5-step12-raw-reaction-probe: driver probe beyond persona UI: POST act type=reaction on bot message m6 to test whether any reaction surface exists in the protocol at all -> see terminal output in transcript notes
+
+- EMU-R6-P1 N2-step13-create-B: fresh session for spelling variants so each typo outcome is attributable -> session B created, initial state read via acts below
