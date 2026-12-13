@@ -2926,6 +2926,12 @@
     "leaderboard": {
       "help": "Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice"
     },
+    "leaderboard-voice": {
+      "help": "Zeigt die Sprachzeit-Bestenliste."
+    },
+    "leaderboard-xp": {
+      "help": "Zeigt die XP-Bestenliste."
+    },
     "market": {
       "help": "Listet die Gegenstände im Wirtschafts-Shop auf."
     },
@@ -2970,6 +2976,9 @@
     },
     "wallet-leaderboard": {
       "help": "Listet die reichsten Mitglieder des Servers auf."
+    },
+    "wallet-profile": {
+      "help": "Zeigt dein Wirtschaftsprofil."
     },
     "withdraw": {
       "help": "Hebt Geld von deinem Bankkonto in deine Brieftasche ab."

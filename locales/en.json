@@ -755,6 +755,12 @@
     "leaderboard": {
       "help": "Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice"
     },
+    "leaderboard-voice": {
+      "help": "Shows the voice-time leaderboard."
+    },
+    "leaderboard-xp": {
+      "help": "Shows the XP leaderboard."
+    },
     "market": {
       "help": "Lists the items in the economy shop."
     },
@@ -799,6 +805,9 @@
     },
     "wallet-leaderboard": {
       "help": "Lists the richest members of the server."
+    },
+    "wallet-profile": {
+      "help": "Shows your economy profile."
     },
     "withdraw": {
       "help": "Withdraws money from your bank to your wallet."
