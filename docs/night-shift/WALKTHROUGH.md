@@ -4159,3 +4159,12 @@ all HE-2 pins intact); full pytest -q -> 1768 passed, 7 skipped,
 0 failed; compileall clean. HE-2 diff vs main is now confined to
 emu engine/fakes/client/README, ux-sim fixtures.py, emu tests and
 this log.
+
+## EMU-R2-P2 (t_5c40870f) — Server Owner live round-2 validation, Y3 first
+- Action 1 `f.help`: opened interactive help; chose Yönetim ve Ayarlar because log setup likely lives there (zero-knowledge: only f.help/f.tur known).
+- Action 2 select category Yönetim ve Ayarlar, Action 3 help:next page 2: found `f.log` = "Log sistemi kurulum panelini açar" and `f.[language|dil]`.
+- Action 4 `f.log`: Log Sistemi Kurulumu panel opened (quick setup + detailed toggles + channel select list).
+- Action 5 `logsetup:quick_setup` ("✨ Hızlı Kurulum"): R1 permission stub "Bu paneli kullanma yetkiniz yok." is GONE for p2 owner, but click produced NO visible message; transcript shows act error AttributeError FakeGuild.create_category (emulator fake gap; on real Discord this path would create channels — persona-visible result: silent drop, no confirmation, no error embed).
+- Action 6 select logsetup:0=text (Mesaj Log): detail panel opened, "Aktif Kanal: Ayarlanmamış", channel select populated (genel/duyurular/mod-log/ticketler).
+- Action 7 select logtoggle:channel_callback=2003 (mod-log): panel updated to "Aktif Kanal: <#2003>" (in-place confirmation, no separate saved message).
+- Action 8 button msg_delete_on: label flipped to "Silinen Mesaj (AÇIK)" — toggle state visible in panel.
