@@ -78,6 +78,7 @@ STRINGS = {
         "panel_saved_example": "Kayıt sonrası örnek",
         "panel_setup": "Sunucu kurulum ana menüsü",
         "panel_econ": "Ekonomi paneli girişi",
+        "panel_econ_sub": "Ekonomi paneli iç akışları (Satın Al ürün listesi, onay)",
         "panel_ticket": "Destek bileti paneli girişi",
         "panel_ticket_info": "Destek bileti bilgi paneli",
         "panel_form": "Başvuru formu girişleri",
@@ -142,6 +143,7 @@ STRINGS = {
         "panel_saved_example": "After-save example",
         "panel_setup": "Server setup main menu",
         "panel_econ": "Economy panel entry",
+        "panel_econ_sub": "Economy panel inner flow (Buy item list, confirmation)",
         "panel_ticket": "Support ticket panel entry",
         "panel_ticket_info": "Support ticket info panel",
         "panel_form": "Application form entries",
@@ -207,6 +209,7 @@ STRINGS = {
         "panel_saved_example": "Beispiel nach dem Speichern",
         "panel_setup": "Hauptmenü der Server-Einrichtung",
         "panel_econ": "Einstieg zum Wirtschaftspanel",
+        "panel_econ_sub": "Innere Abläufe des Wirtschaftspanels (Kaufliste, Bestätigung)",
         "panel_ticket": "Einstieg zum Support-Ticket-Panel",
         "panel_ticket_info": "Info-Panel zu Support-Tickets",
         "panel_form": "Einstiege zu Bewerbungsformularen",
@@ -1153,6 +1156,72 @@ class _Snapshot:
         lines.append("")
         return lines
 
+
+    async def _econpanel_subviews(self, loc, S, cog):
+        """Ekonomi paneli ic akisi: Satin Al -> urun listesi -> onay (E5-C6).
+
+        Gercek view siniflari (EconItemSelectView/EconConfirmView) loc ile
+        kurulur; metinler urun anahtarlarindan uretilir. Urun akisi:
+        btn_buy panel_shop_choose metni + SHOP_ITEMS secim menusunu acar,
+        secim panel_buy_confirm kapanis/onayini gosterir.
+        """
+        lines: list[str] = [f"#### {S['panel_econ_sub']}"]
+        rendered = 0
+        try:
+            import discord as _discord3
+
+            from Commands.economy import (
+                SHOP_ITEMS,
+                EconConfirmView,
+                EconItemSelectView,
+                _fmt_num,
+            )
+            from core.i18n import t as _loc_t4
+
+            owner_id = self.server.uye.id
+            guild_id = self.server.guild.id
+            options = [
+                _discord3.SelectOption(
+                    label=f"{it['name'][:100]}",
+                    description=_loc_t4(
+                        "economy.shop_price_only", loc, price=_fmt_num(it["price"], loc)
+                    ),
+                    value=k,
+                )
+                for k, it in SHOP_ITEMS.items()
+            ][:25]
+            lines.append(_loc_t4("economy.panel_shop_choose", loc))
+            rows = fmt_view(
+                EconItemSelectView(cog, owner_id, guild_id, "buy", options, loc=loc)
+            )
+            if rows:
+                lines += rows
+                rendered += 1
+            _first_key = next(iter(SHOP_ITEMS))
+            _first = SHOP_ITEMS[_first_key]
+            _cemb = _discord3.Embed(
+                title=_loc_t4("economy.panel_buy_confirm_title", loc),
+                description=_loc_t4(
+                    "economy.panel_buy_confirm_body",
+                    loc,
+                    item=_first["name"],
+                    price=_fmt_num(_first["price"], loc),
+                ),
+            )
+            rows = fmt_embed(_cemb)
+            rows += fmt_view(
+                EconConfirmView(cog, owner_id, "buy", _first_key, loc=loc)
+            )
+            if rows:
+                lines += rows
+                rendered += 1
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] econpanel subviews failed: {exc!r}", file=sys.stderr)
+        if not rendered:
+            lines.append(S["panel_sub_note"])
+        lines.append("")
+        return lines
+
     async def panels_section(self, loc, S):
         lines: list[str] = []
 
@@ -1223,6 +1292,8 @@ class _Snapshot:
                 lambda ctx, cog=cog: cog.econpanel.callback(cog, ctx),
                 self.server.uye,
             )
+            # Harness v6 (E5-C6): econpanel ic akisi (Satın Al -> urun listesi).
+            lines += await self._econpanel_subviews(loc, S, cog)
         # Çekiliş paneli: giriş + iç akış (buton -> form -> onay)
         give_cmd = self.bot.get_command("giveawaypanel")
         if give_cmd is not None and give_cmd.cog is not None:
