@@ -1,0 +1,268 @@
+# Emulator transcript — emu-10
+
+- Persona: `p3` (deniz)
+- Dil: `en`
+- Sunucu: Example Community
+
+## Turlar
+
+- **2026-12-13T12:00:01+00:00** `session acildi` -> persona=p3 locale=tr
+- **2026-12-13T12:00:05+00:00** `message @ 2026-12-13T12:00:02+00:00` -> gercek dispatch (process_commands); bot: ❓ Etkileşimli Yardım Merkezi ❓
+- **2026-12-13T12:00:07+00:00** `select @ 2026-12-13T12:00:06+00:00` -> mesaj guncellendi: 🔨 Moderasyon 🔨
+- **2026-12-13T12:00:11+00:00** `message @ 2026-12-13T12:00:08+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Moderatör Kontrol Paneli
+- **2026-12-13T12:00:14+00:00** `message @ 2026-12-13T12:00:12+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:00:17+00:00** `edit @ 2026-12-13T12:00:15+00:00` -> mesaj edit (urun=no-op: komut tekrar kosulmadi): m5
+- **2026-12-13T12:00:20+00:00** `message @ 2026-12-13T12:00:18+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:00:24+00:00** `message @ 2026-12-13T12:00:21+00:00` -> gercek dispatch (process_commands); bot: ⚠️ İşlem Onayı
+- **2026-12-13T12:00:28+00:00** `button @ 2026-12-13T12:00:25+00:00` -> bot: 🗑️ Mesajlar Silindi; bot: ✅ İşlem uygulandı: <#2001> kanalından mesajlar silinecek
+- **2026-12-13T12:00:32+00:00** `message @ 2026-12-13T12:00:29+00:00` -> gercek dispatch (process_commands); bot: 🔨 KAYIT 🔨
+- **2026-12-13T12:00:36+00:00** `message @ 2026-12-13T12:00:33+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Moderasyon 🛡️
+- **2026-12-13T12:00:40+00:00** `message @ 2026-12-13T12:00:37+00:00` -> gercek dispatch (process_commands); bot: ❓ Etkileşimli Yardım Merkezi ❓
+- **2026-12-13T12:00:42+00:00** `select @ 2026-12-13T12:00:41+00:00` -> mesaj guncellendi: ⚙️ Yönetim ve Ayarlar ⚙️
+- **2026-12-13T12:00:46+00:00** `message @ 2026-12-13T12:00:43+00:00` -> gercek dispatch (process_commands); bot: ⚙️ LOG ⚙️
+- **2026-12-13T12:00:50+00:00** `message @ 2026-12-13T12:00:47+00:00` -> gercek dispatch (process_commands); bot: 📝 Log Sistemi Kurulumu
+- **2026-12-13T12:00:54+00:00** `message @ 2026-12-13T12:00:51+00:00` -> gercek dispatch (process_commands); bot: Kullanım: `f.log text delete <on|off>` veya `f.log text edit <on|off>`
+- **2026-12-13T12:00:58+00:00** `message @ 2026-12-13T12:00:55+00:00` -> gercek dispatch (process_commands); bot: ❌ Eksik bilgi
+- **2026-12-13T12:01:02+00:00** `message @ 2026-12-13T12:00:59+00:00` -> gercek dispatch (process_commands); bot: ❌ Eksik bilgi
+- **2026-12-13T12:01:06+00:00** `message @ 2026-12-13T12:01:03+00:00` -> gercek dispatch (process_commands); bot: ✅ Silinen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **açıld
+- **2026-12-13T12:01:10+00:00** `message @ 2026-12-13T12:01:07+00:00` -> gercek dispatch (process_commands); bot: ✅ Düzenlenen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **aç
+- **2026-12-13T12:01:14+00:00** `message @ 2026-12-13T12:01:11+00:00` -> gercek dispatch (process_commands); bot: Kullanım: `f.log mod role/channel/msg <on|off>`
+- **2026-12-13T12:01:18+00:00** `message @ 2026-12-13T12:01:15+00:00` -> gercek dispatch (process_commands); bot: ❌ Eksik bilgi
+- **2026-12-13T12:01:22+00:00** `message @ 2026-12-13T12:01:19+00:00` -> gercek dispatch (process_commands); bot: ⚙️ log set ⚙️
+- **2026-12-13T12:01:26+00:00** `message @ 2026-12-13T12:01:23+00:00` -> gercek dispatch (process_commands); bot: ⚙️ log mod channel ⚙️
+- **2026-12-13T12:01:30+00:00** `message @ 2026-12-13T12:01:27+00:00` -> gercek dispatch (process_commands); bot: ❌ Bir şeyler ters gitti
+- **2026-12-13T12:01:34+00:00** `message @ 2026-12-13T12:01:31+00:00` -> gercek dispatch (process_commands); bot: ❌ Bir şeyler ters gitti
+- **2026-12-13T12:01:38+00:00** `message @ 2026-12-13T12:01:35+00:00` -> gercek dispatch (process_commands); bot: ✅ Yetkili başkasının mesajını silme kanal logları ve veritabanı olay kaydı senkr
+- **2026-12-13T12:01:42+00:00** `message @ 2026-12-13T12:01:39+00:00` -> gercek dispatch (process_commands); bot: ✅ Yetkili kanal oluşturma/silme kanal logları ve veritabanı olay kaydı senkroniz
+- **2026-12-13T12:01:45+00:00** `message @ 2026-12-13T12:01:43+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:01:48+00:00** `edit @ 2026-12-13T12:01:46+00:00` -> mesaj edit (urun=no-op: komut tekrar kosulmadi): m47
+- **2026-12-13T12:01:52+00:00** `message @ 2026-12-13T12:01:49+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:01:55+00:00** `message @ 2026-12-13T12:01:53+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:01:59+00:00** `message @ 2026-12-13T12:01:56+00:00` -> gercek dispatch (process_commands); bot: ⚠️ İşlem Onayı
+- **2026-12-13T12:02:03+00:00** `button @ 2026-12-13T12:02:00+00:00` -> bot: 🗑️ Mesajlar Silindi; bot: ✅ İşlem uygulandı: <#2001> kanalından mesajlar silinecek
+- **2026-12-13T12:02:07+00:00** `message @ 2026-12-13T12:02:04+00:00` -> gercek dispatch (process_commands); bot: 📜 Mod Log
+- **2026-12-13T12:02:11+00:00** `message @ 2026-12-13T12:02:08+00:00` -> gercek dispatch (process_commands); bot: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- **2026-12-13T12:02:14+00:00** `button @ 2026-12-13T12:02:12+00:00` -> bot: 🛡️ Moderasyon Komutları🛡️
+- **2026-12-13T12:02:18+00:00** `message @ 2026-12-13T12:02:15+00:00` -> gercek dispatch (process_commands); bot: 🛡️ Moderasyon 🛡️
+- **2026-12-13T12:02:22+00:00** `message @ 2026-12-13T12:02:19+00:00` -> gercek dispatch (process_commands); bot: ❌ `filtre` adında bir komut bulunamadı.
+- **2026-12-13T12:02:26+00:00** `message @ 2026-12-13T12:02:23+00:00` -> gercek dispatch (process_commands); bot: ❌ `filter` adında bir komut bulunamadı.
+- **2026-12-13T12:02:30+00:00** `message @ 2026-12-13T12:02:27+00:00` -> gercek dispatch (process_commands); bot: ❌ `automoderasyon` adında bir komut bulunamadı.
+- **2026-12-13T12:02:34+00:00** `message @ 2026-12-13T12:02:31+00:00` -> gercek dispatch (process_commands); bot: ❌ `kufur` adında bir komut bulunamadı.
+- **2026-12-13T12:02:38+00:00** `message @ 2026-12-13T12:02:35+00:00` -> gercek dispatch (process_commands); bot: ❌ `link` adında bir komut bulunamadı.
+- **2026-12-13T12:02:42+00:00** `message @ 2026-12-13T12:02:39+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:02:46+00:00** `message @ 2026-12-13T12:02:43+00:00` -> gercek dispatch (process_commands); bot: 🤔 Bunu mu demek istediniz?
+- **2026-12-13T12:02:50+00:00** `message @ 2026-12-13T12:02:47+00:00` -> gercek dispatch (process_commands); bot: 🤔 Bunu mu demek istediniz?
+- **2026-12-13T12:02:54+00:00** `slash @ 2026-12-13T12:02:51+00:00` -> slash interaction (/automod): gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:02:58+00:00** `message @ 2026-12-13T12:02:55+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:03:02+00:00** `message @ 2026-12-13T12:02:59+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:03:05+00:00** `message @ 2026-12-13T12:03:03+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:03:08+00:00** `message @ 2026-12-13T12:03:06+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:03:11+00:00** `message @ 2026-12-13T12:03:09+00:00` -> duz mesaj (bot yaniti yok)
+- **2026-12-13T12:03:15+00:00** `message @ 2026-12-13T12:03:12+00:00` -> gercek dispatch (process_commands); bot: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- **2026-12-13T12:03:18+00:00** `button @ 2026-12-13T12:03:16+00:00` -> bot: 🎫 Bilet Komutları🎫
+- **2026-12-13T12:03:22+00:00** `message @ 2026-12-13T12:03:19+00:00` -> gercek dispatch (process_commands); bot: 🎫 TICKET 🎫
+- **2026-12-13T12:03:26+00:00** `message @ 2026-12-13T12:03:23+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:03:30+00:00** `slash @ 2026-12-13T12:03:27+00:00` -> slash interaction (/ticket): gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:03:34+00:00** `message @ 2026-12-13T12:03:31+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:03:38+00:00** `message @ 2026-12-13T12:03:35+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `add-user` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:03:42+00:00** `message @ 2026-12-13T12:03:39+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `claim` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:03:46+00:00** `message @ 2026-12-13T12:03:43+00:00` -> gercek dispatch (process_commands); bot: 🎫 ticket add 🎫
+- **2026-12-13T12:03:50+00:00** `message @ 2026-12-13T12:03:47+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `sahiplen` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:03:54+00:00** `message @ 2026-12-13T12:03:51+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `devral` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:03:58+00:00** `message @ 2026-12-13T12:03:55+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `al` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:02+00:00** `message @ 2026-12-13T12:03:59+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `sahiplen` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:06+00:00** `message @ 2026-12-13T12:04:03+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `ustlen` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:10+00:00** `message @ 2026-12-13T12:04:07+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `claim` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:14+00:00** `message @ 2026-12-13T12:04:11+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `assign` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:18+00:00** `message @ 2026-12-13T12:04:15+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `unclaim` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:22+00:00** `message @ 2026-12-13T12:04:19+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `close` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:26+00:00** `message @ 2026-12-13T12:04:23+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `kapat` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:30+00:00** `message @ 2026-12-13T12:04:27+00:00` -> gercek dispatch (process_commands); bot: 🎫 ticket remove 🎫
+- **2026-12-13T12:04:34+00:00** `message @ 2026-12-13T12:04:31+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `ekle` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:38+00:00** `message @ 2026-12-13T12:04:35+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `cikar` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:42+00:00** `message @ 2026-12-13T12:04:39+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `list` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:46+00:00** `message @ 2026-12-13T12:04:43+00:00` -> gercek dispatch (process_commands); bot: ❌ `ticket` komutunun `panel` adında bir alt komutu bulunamadı.
+- **2026-12-13T12:04:50+00:00** `message @ 2026-12-13T12:04:47+00:00` -> gercek dispatch (process_commands); bot: 🎫 ticket setup 🎫
+- **2026-12-13T12:04:54+00:00** `message @ 2026-12-13T12:04:51+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:04:58+00:00** `message @ 2026-12-13T12:04:55+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:05:02+00:00** `message @ 2026-12-13T12:04:59+00:00` -> gercek dispatch (process_commands); bot: ❌ Yetki reddedildi
+- **2026-12-13T12:05:06+00:00** `message @ 2026-12-13T12:05:03+00:00` -> gercek dispatch (process_commands); bot: ⚙️ language ⚙️
+- **2026-12-13T12:05:10+00:00** `message @ 2026-12-13T12:05:07+00:00` -> gercek dispatch (process_commands); bot: ⚙️ Yönetim ve Ayarlar ⚙️
+- **2026-12-13T12:05:14+00:00** `message @ 2026-12-13T12:05:11+00:00` -> gercek dispatch (process_commands); bot: 🌐 Dilin
+- **2026-12-13T12:05:16+00:00** `button @ 2026-12-13T12:05:15+00:00` -> mesaj guncellendi: 🌐 Dilin
+- **2026-12-13T12:05:20+00:00** `message @ 2026-12-13T12:05:17+00:00` -> gercek dispatch (process_commands); bot: 🌐 Dilin
+- **2026-12-13T12:05:24+00:00** `message @ 2026-12-13T12:05:21+00:00` -> gercek dispatch (process_commands); bot: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- **2026-12-13T12:05:26+00:00** `button @ 2026-12-13T12:05:25+00:00` -> mesaj guncellendi: 🌐 Your language
+- **2026-12-13T12:05:30+00:00** `message @ 2026-12-13T12:05:27+00:00` -> gercek dispatch (process_commands); bot: 🌐 Your language
+- **2026-12-13T12:05:34+00:00** `message @ 2026-12-13T12:05:31+00:00` -> gercek dispatch (process_commands); bot: 🧭 Welcome to Kumiho — Quick Tour
+- **2026-12-13T12:05:38+00:00** `message @ 2026-12-13T12:05:35+00:00` -> gercek dispatch (process_commands); bot: 🌐 Your language
+- **2026-12-13T12:05:40+00:00** `button @ 2026-12-13T12:05:39+00:00` -> mesaj guncellendi: 🌐 Your language
+- **2026-12-13T12:05:44+00:00** `message @ 2026-12-13T12:05:41+00:00` -> gercek dispatch (process_commands); bot: 🌐 Your language
+- **2026-12-13T12:05:48+00:00** `message kanal=dm @ 2026-12-13T12:05:45+00:00` -> gercek dispatch (process_commands); bot: 🌐 Your language
+- **2026-12-13T12:05:52+00:00** `message kanal=dm @ 2026-12-13T12:05:49+00:00` -> gercek dispatch (process_commands); bot: 🏓 Pong!
+
+## Mesajlar
+
+- `2026-12-13T12:00:03+00:00` **deniz**: f.help
+- `2026-12-13T12:00:04+00:00` **Kumiho (bot)**: 🔨 Moderasyon 🔨
+- `2026-12-13T12:00:09+00:00` **deniz**: f.modpanel
+- `2026-12-13T12:00:10+00:00` **Kumiho (bot)**: 🛡️ Moderatör Kontrol Paneli
+- `2026-12-13T12:00:16+00:00` **deniz**: duzenlenmis yeni metin
+- `2026-12-13T12:00:19+00:00` **deniz**: silinecek mesaj
+- `2026-12-13T12:00:22+00:00` **deniz**: f.purge 1
+- `2026-12-13T12:00:23+00:00` **Kumiho (bot)**: ⚠️ İşlem Onayı
+- `2026-12-13T12:00:26+00:00` **Kumiho (bot)**: 🗑️ Mesajlar Silindi
+- `2026-12-13T12:00:27+00:00` **Kumiho (bot)**: ✅ İşlem uygulandı: <#2001> kanalından mesajlar silinecek
+- `2026-12-13T12:00:30+00:00` **deniz**: f.help kayit
+- `2026-12-13T12:00:31+00:00` **Kumiho (bot)**: 🔨 KAYIT 🔨
+- `2026-12-13T12:00:34+00:00` **deniz**: f.help automod
+- `2026-12-13T12:00:35+00:00` **Kumiho (bot)**: 🛡️ Moderasyon 🛡️
+- `2026-12-13T12:00:38+00:00` **deniz**: f.help
+- `2026-12-13T12:00:39+00:00` **Kumiho (bot)**: ⚙️ Yönetim ve Ayarlar ⚙️
+- `2026-12-13T12:00:44+00:00` **deniz**: f.help log
+- `2026-12-13T12:00:45+00:00` **Kumiho (bot)**: ⚙️ LOG ⚙️
+- `2026-12-13T12:00:48+00:00` **deniz**: f.log
+- `2026-12-13T12:00:49+00:00` **Kumiho (bot)**: 📝 Log Sistemi Kurulumu
+- `2026-12-13T12:00:52+00:00` **deniz**: f.log text
+- `2026-12-13T12:00:53+00:00` **Kumiho (bot)**: Kullanım: `f.log text delete <on|off>` veya `f.log text edit <on|off>`
+- `2026-12-13T12:00:56+00:00` **deniz**: f.log text delete
+- `2026-12-13T12:00:57+00:00` **Kumiho (bot)**: ❌ Eksik bilgi
+- `2026-12-13T12:01:00+00:00` **deniz**: f.log text edit
+- `2026-12-13T12:01:01+00:00` **Kumiho (bot)**: ❌ Eksik bilgi
+- `2026-12-13T12:01:04+00:00` **deniz**: f.log text delete on
+- `2026-12-13T12:01:05+00:00` **Kumiho (bot)**: ✅ Silinen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **açıldı**.
+- `2026-12-13T12:01:08+00:00` **deniz**: f.log text edit on
+- `2026-12-13T12:01:09+00:00` **Kumiho (bot)**: ✅ Düzenlenen mesaj kanal logları ve veritabanı olay kaydı senkronize olarak **açıldı**.
+- `2026-12-13T12:01:12+00:00` **deniz**: f.log mod
+- `2026-12-13T12:01:13+00:00` **Kumiho (bot)**: Kullanım: `f.log mod role/channel/msg <on|off>`
+- `2026-12-13T12:01:16+00:00` **deniz**: f.log set
+- `2026-12-13T12:01:17+00:00` **Kumiho (bot)**: ❌ Eksik bilgi
+- `2026-12-13T12:01:20+00:00` **deniz**: f.help log set
+- `2026-12-13T12:01:21+00:00` **Kumiho (bot)**: ⚙️ log set ⚙️
+- `2026-12-13T12:01:24+00:00` **deniz**: f.help log mod channel
+- `2026-12-13T12:01:25+00:00` **Kumiho (bot)**: ⚙️ log mod channel ⚙️
+- `2026-12-13T12:01:28+00:00` **deniz**: f.log set mod 2003
+- `2026-12-13T12:01:29+00:00` **Kumiho (bot)**: ❌ Bir şeyler ters gitti
+- `2026-12-13T12:01:32+00:00` **deniz**: f.log set mod <#2003>
+- `2026-12-13T12:01:33+00:00` **Kumiho (bot)**: ❌ Bir şeyler ters gitti
+- `2026-12-13T12:01:36+00:00` **deniz**: f.log mod msg on
+- `2026-12-13T12:01:37+00:00` **Kumiho (bot)**: ✅ Yetkili başkasının mesajını silme kanal logları ve veritabanı olay kaydı senkronize olarak **açıldı**.
+- `2026-12-13T12:01:40+00:00` **deniz**: f.log mod channel on
+- `2026-12-13T12:01:41+00:00` **Kumiho (bot)**: ✅ Yetkili kanal oluşturma/silme kanal logları ve veritabanı olay kaydı senkronize olarak **açıldı**.
+- `2026-12-13T12:01:47+00:00` **deniz**: n7 ikinci duzenlenmis
+- `2026-12-13T12:01:50+00:00` **deniz**: f.kayit liste
+- `2026-12-13T12:01:51+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:01:54+00:00` **deniz**: silinecek ikinci mesaj
+- `2026-12-13T12:01:57+00:00` **deniz**: f.purge 1
+- `2026-12-13T12:01:58+00:00` **Kumiho (bot)**: ⚠️ İşlem Onayı
+- `2026-12-13T12:02:01+00:00` **Kumiho (bot)**: 🗑️ Mesajlar Silindi
+- `2026-12-13T12:02:02+00:00` **Kumiho (bot)**: ✅ İşlem uygulandı: <#2001> kanalından mesajlar silinecek
+- `2026-12-13T12:02:05+00:00` **deniz**: f.kayit liste
+- `2026-12-13T12:02:06+00:00` **Kumiho (bot)**: 📜 Mod Log
+- `2026-12-13T12:02:09+00:00` **deniz**: f.tur
+- `2026-12-13T12:02:10+00:00` **Kumiho (bot)**: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- `2026-12-13T12:02:13+00:00` **Kumiho (bot)**: 🛡️ Moderasyon Komutları🛡️
+- `2026-12-13T12:02:16+00:00` **deniz**: f.help automod
+- `2026-12-13T12:02:17+00:00` **Kumiho (bot)**: 🛡️ Moderasyon 🛡️
+- `2026-12-13T12:02:20+00:00` **deniz**: f.help filtre
+- `2026-12-13T12:02:21+00:00` **Kumiho (bot)**: ❌ `filtre` adında bir komut bulunamadı.
+- `2026-12-13T12:02:24+00:00` **deniz**: f.help filter
+- `2026-12-13T12:02:25+00:00` **Kumiho (bot)**: ❌ `filter` adında bir komut bulunamadı.
+- `2026-12-13T12:02:28+00:00` **deniz**: f.help automoderasyon
+- `2026-12-13T12:02:29+00:00` **Kumiho (bot)**: ❌ `automoderasyon` adında bir komut bulunamadı.
+- `2026-12-13T12:02:32+00:00` **deniz**: f.help kufur
+- `2026-12-13T12:02:33+00:00` **Kumiho (bot)**: ❌ `kufur` adında bir komut bulunamadı.
+- `2026-12-13T12:02:36+00:00` **deniz**: f.help link
+- `2026-12-13T12:02:37+00:00` **Kumiho (bot)**: ❌ `link` adında bir komut bulunamadı.
+- `2026-12-13T12:02:40+00:00` **deniz**: f.automod
+- `2026-12-13T12:02:41+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:02:44+00:00` **deniz**: f.filtre
+- `2026-12-13T12:02:45+00:00` **Kumiho (bot)**: 🤔 Bunu mu demek istediniz?
+- `2026-12-13T12:02:48+00:00` **deniz**: f.auto-mod
+- `2026-12-13T12:02:49+00:00` **Kumiho (bot)**: 🤔 Bunu mu demek istediniz?
+- `2026-12-13T12:02:52+00:00` **deniz**: /automod
+- `2026-12-13T12:02:53+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:02:56+00:00` **deniz**: f.automod status
+- `2026-12-13T12:02:57+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:03:00+00:00` **deniz**: f.automod help
+- `2026-12-13T12:03:01+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:03:04+00:00` **deniz**: http://spam-ornek.com/kazanmak-icin-tikla
+- `2026-12-13T12:03:07+00:00` **deniz**: BEDAVA COIN BEDAVA COIN
+- `2026-12-13T12:03:10+00:00` **deniz**: herkese bedava nitro discord.com/gift sahte link
+- `2026-12-13T12:03:13+00:00` **deniz**: f.tur
+- `2026-12-13T12:03:14+00:00` **Kumiho (bot)**: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- `2026-12-13T12:03:17+00:00` **Kumiho (bot)**: 🎫 Bilet Komutları🎫
+- `2026-12-13T12:03:20+00:00` **deniz**: f.help ticket
+- `2026-12-13T12:03:21+00:00` **Kumiho (bot)**: 🎫 TICKET 🎫
+- `2026-12-13T12:03:24+00:00` **deniz**: f.ticket
+- `2026-12-13T12:03:25+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:03:28+00:00` **deniz**: /ticket
+- `2026-12-13T12:03:29+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:03:32+00:00` **deniz**: f.bilet
+- `2026-12-13T12:03:33+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:03:36+00:00` **deniz**: f.help ticket add-user
+- `2026-12-13T12:03:37+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `add-user` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:03:40+00:00` **deniz**: f.help ticket claim
+- `2026-12-13T12:03:41+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `claim` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:03:44+00:00` **deniz**: f.help ticket add
+- `2026-12-13T12:03:45+00:00` **Kumiho (bot)**: 🎫 ticket add 🎫
+- `2026-12-13T12:03:48+00:00` **deniz**: f.help ticket sahiplen
+- `2026-12-13T12:03:49+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `sahiplen` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:03:52+00:00` **deniz**: f.help ticket devral
+- `2026-12-13T12:03:53+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `devral` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:03:56+00:00` **deniz**: f.help ticket al
+- `2026-12-13T12:03:57+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `al` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:00+00:00` **deniz**: f.help ticket sahiplen
+- `2026-12-13T12:04:01+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `sahiplen` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:04+00:00` **deniz**: f.help ticket ustlen
+- `2026-12-13T12:04:05+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `ustlen` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:08+00:00` **deniz**: f.help ticket claim
+- `2026-12-13T12:04:09+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `claim` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:12+00:00` **deniz**: f.help ticket assign
+- `2026-12-13T12:04:13+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `assign` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:16+00:00` **deniz**: f.help ticket unclaim
+- `2026-12-13T12:04:17+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `unclaim` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:20+00:00` **deniz**: f.help ticket close
+- `2026-12-13T12:04:21+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `close` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:24+00:00` **deniz**: f.help ticket kapat
+- `2026-12-13T12:04:25+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `kapat` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:28+00:00` **deniz**: f.help ticket remove
+- `2026-12-13T12:04:29+00:00` **Kumiho (bot)**: 🎫 ticket remove 🎫
+- `2026-12-13T12:04:32+00:00` **deniz**: f.help ticket ekle
+- `2026-12-13T12:04:33+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `ekle` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:36+00:00` **deniz**: f.help ticket cikar
+- `2026-12-13T12:04:37+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `cikar` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:40+00:00` **deniz**: f.help ticket list
+- `2026-12-13T12:04:41+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `list` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:44+00:00` **deniz**: f.help ticket panel
+- `2026-12-13T12:04:45+00:00` **Kumiho (bot)**: ❌ `ticket` komutunun `panel` adında bir alt komutu bulunamadı.
+- `2026-12-13T12:04:48+00:00` **deniz**: f.help ticket setup
+- `2026-12-13T12:04:49+00:00` **Kumiho (bot)**: 🎫 ticket setup 🎫
+- `2026-12-13T12:04:52+00:00` **deniz**: f.ticket add
+- `2026-12-13T12:04:53+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:04:56+00:00` **deniz**: f.ticket add alex
+- `2026-12-13T12:04:57+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:05:00+00:00` **deniz**: f.ticket remove alex
+- `2026-12-13T12:05:01+00:00` **Kumiho (bot)**: ❌ Yetki reddedildi
+- `2026-12-13T12:05:04+00:00` **deniz**: f.help dil
+- `2026-12-13T12:05:05+00:00` **Kumiho (bot)**: ⚙️ language ⚙️
+- `2026-12-13T12:05:08+00:00` **deniz**: f.help language
+- `2026-12-13T12:05:09+00:00` **Kumiho (bot)**: ⚙️ Yönetim ve Ayarlar ⚙️
+- `2026-12-13T12:05:12+00:00` **deniz**: f.dil
+- `2026-12-13T12:05:13+00:00` **Kumiho (bot)**: 🌐 Dilin
+- `2026-12-13T12:05:18+00:00` **deniz**: f.dil
+- `2026-12-13T12:05:19+00:00` **Kumiho (bot)**: 🌐 Your language
+- `2026-12-13T12:05:22+00:00` **deniz**: f.tur
+- `2026-12-13T12:05:23+00:00` **Kumiho (bot)**: 🧭 Kumiho'ya Hoş Geldin — Hızlı Tur
+- `2026-12-13T12:05:28+00:00` **deniz**: f.dil
+- `2026-12-13T12:05:29+00:00` **Kumiho (bot)**: 🌐 Your language
+- `2026-12-13T12:05:32+00:00` **deniz**: f.tur
+- `2026-12-13T12:05:33+00:00` **Kumiho (bot)**: 🧭 Welcome to Kumiho — Quick Tour
+- `2026-12-13T12:05:36+00:00` **deniz**: f.dil
+- `2026-12-13T12:05:37+00:00` **Kumiho (bot)**: 🌐 Your language
+- `2026-12-13T12:05:42+00:00` **deniz**: f.dil
+- `2026-12-13T12:05:43+00:00` **Kumiho (bot)**: 🌐 Your language
+- `2026-12-13T12:05:46+00:00` **deniz**: f.dil
+- `2026-12-13T12:05:47+00:00` **Kumiho (bot)**: 🌐 Your language
+- `2026-12-13T12:05:50+00:00` **deniz**: f.ping
+- `2026-12-13T12:05:51+00:00` **Kumiho (bot)**: 🏓 Pong!
