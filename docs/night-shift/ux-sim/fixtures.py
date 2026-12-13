@@ -235,12 +235,15 @@ class FakeDB:
     - ``INSERT OR REPLACE`` / ``ON CONFLICT`` upserts work via the
       id-column uniqueness heuristic below.
 
-    Locale dicts (``users``/``guilds``) stay separate: ``get_user_locale``
-    etc. keep their snapshot-era behaviour, and ``reset()`` clears only
-    SQL tables (engine calls it per session so sessions stay isolated
-    universes). Unrecoverable SQL errors are recorded in ``errors``
-    instead of raising, preserving the old silent surface without
-    hiding the failure from state inspection.
+    Locale dicts (``users``/``guilds``) stay separate storage, but the
+    user dict is kept coherent with the SQL surface (FIX-R6-HA H4):
+    ``get_user_locale`` returns ``None`` when unset (the real-DB
+    contract) and a SQL ``DELETE FROM user_preferences`` drops the
+    dict entry too, so the i18n reset path sticks in emu. ``reset()``
+    clears only SQL tables (engine calls it per session so sessions
+    stay isolated universes). Unrecoverable SQL errors are recorded in
+    ``errors`` instead of raising, preserving the old silent surface
+    without hiding the failure from state inspection.
     """
 
     def __init__(self, locale="tr"):
@@ -251,11 +254,18 @@ class FakeDB:
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(":memory:", check_same_thread=False)
 
-    # -- locale surface (unchanged snapshot-era behaviour) ----------------
+    # -- locale surface -----------------------------------------------------
     async def get_user_locale(self, user_id):
-        if str(user_id) in self.users:
-            return self.users[str(user_id)]
-        return (self.locale, "explicit")
+        # FIX-R6-HA (H4): mirror core.database.Database.get_user_locale —
+        # None when unset, never a synthesized (self.locale, "explicit")
+        # fallback (that fallback resurrected deleted preferences).
+        return self.users.get(str(user_id))
+
+    async def delete_user_locale(self, user_id):
+        """Drop a user preference from both the dict and the SQL table."""
+        self.users.pop(str(user_id), None)
+        await self.execute(
+            "DELETE FROM user_preferences WHERE user_id = ?", str(user_id))
 
     async def get_guild_locale(self, guild_id):
         if str(guild_id) in self.guilds:
@@ -429,6 +439,15 @@ class FakeDB:
         cur = self._run(query, args)
         if cur is None:
             return ExecuteResult(0)
+        # FIX-R6-HA (H4): keep the locale dict coherent with SQL deletes
+        # (i18n_store.delete_user_locale reaches the DB only through
+        # this DELETE). Numbered binds are reordered by _fake_translate.
+        if re.search(r"DELETE\s+FROM\s+\"?user_preferences\"?\b", query, re.I):
+            _sql, params = _fake_translate(query, args)
+            if params:
+                self.users.pop(str(params[0]), None)
+            else:
+                self.users.clear()
         rowcount = cur.rowcount
         with self._lock:
             self._conn.commit()

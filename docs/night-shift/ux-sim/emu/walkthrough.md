@@ -126,3 +126,16 @@ __str__; pins + README snowflake note last. No push.
   Probe mirroring suggestions.py:397-404: insert then read back yields
   suggestion_id=1, second insert 2, no recorded SQL errors — the card
   renders "#1", not "#None".
+
+- H4 step: FakeDB.get_user_locale returns None when unset (real-DB
+  contract); FakeDB.execute intercepts DELETE FROM user_preferences and
+  drops the users-dict entry (numbered binds reordered via
+  _fake_translate); delete_user_locale added for direct callers.
+  N20 reset probe re-run (direct): unset -> None; store set -> ('tr',
+  'explicit'); i18n_store.delete_user_locale -> None and dict empty;
+  raw SQL DELETE -> None; resolve falls through to guild ('de') / 'en'.
+  N20 engine probe re-run (session uye/tr): f.dil panel, lang_en ->
+  English (your preference); lang_reset -> "Şu an: Türkçe (sunucu
+  varsayılanı)", and reopening f.dil keeps the server-default
+  attribution — the preference no longer resurrects. Tests: emu +
+  i18n store/surfaces + language cog + snapshot + onboarding: 210 passed.
