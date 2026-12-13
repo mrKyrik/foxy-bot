@@ -4547,3 +4547,5 @@ this log.
 - EMU-R6-P1 N2-step25-locale-flip-check: N2/N19 follow-up: replies turned English after the Dene button in a tr session; I re-run f.tur to check whether the language flip sticks -> 2 new message(s), first bot reply id=m17
 
 - EMU-R6-P1 N2-step26-f.Tur-mixed: N2: mixed-case command name (f.Tur) as a final parser-tolerance variant -> 2 new message(s), first bot reply id=m19
+
+- EMU-R6-P1 report: wrote docs/night-shift/ux-sim/emu-runs/persona-p1-report-r6.md (N1/N2/N5/N19, 26 steps, both transcripts appended verbatim) -> committed, no push
