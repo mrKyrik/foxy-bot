@@ -34,30 +34,30 @@
 25. Button `lang_tr` — TR panel back; single correct "✅ Dil Türkçe olarak ayarlandı." (no stale second line).
 26-27. `f.ping` x2 — single TR cooldown embed "⏳ Biraz bekleyin ... **5 saniye**" each, no double error; TR restored (cooldown text itself is the evidence; a Latency probe was cooldown-blocked).
 
-## Scenario results + NE OLMASINI BEKLERDIM
+## Scenario results + WHAT I WOULD HAVE EXPECTED
 
 ### Y3 — Log setup (quick setup + channel change)
 - **Result: Partial.** Detailed path completed: channel <#2003> set and Silinen Mesaj toggle AÇIK, both visible in-panel. Quick setup silently dropped (act error, no user-visible error/confirmation).
 - **R1 friction check:** permission stub "Bu paneli kullanma yetkiniz yok." — **gone** for owner. Channel-change confirmation — **now visible** as in-place "Aktif Kanal: <#2003>" (R1 `f.log set` gave no confirmation; not re-tested as text command this round).
-- **NE OLMASINI BEKLERDIM:** Quick setup either completes with an explicit "kaydedildi/tüm kanallar açıldı" confirmation listing channels, or fails with a visible error embed — never a silent drop. Detailed path worked as expected.
+- **WHAT I WOULD HAVE EXPECTED:** Quick setup either completes with an explicit "saved / all channels opened" confirmation listing channels, or fails with a visible error embed — never a silent drop. Detailed path worked as expected.
 - **0-knowledge:** Detailed yes; quick path no (silent).
 
 ### Y4 — Unauthorized panel attempt
 - **Result: Completed as owner; denial path verified in DM.** In-guild `f.modpanel` now opens for p2 (R1 denial was the owner-seed stub; HE-1 fix confirmed live). In DM the same command gives exactly one "❌ Yetki reddedildi" embed + help button; help button reply is ephemeral and does not clobber the panel.
 - **R1 friction check:** DM spam — **not reproduced** (1 DM error). Double error — **not reproduced**. Ephemeral-overwrites-panel (HE-2) — **fixed live**.
-- **NE OLMASINI BEKLERDIM:** Owner opens panel directly; non-guild/unauthorized attempt gets one error naming the route (`f.help modpanel`). Exactly that arrived. Note DM text says "sadece bot sahibi" (bot-owner wording) while in-guild R1 text named the timeout permission — wording differs by context, but single-message + route is present.
+- **WHAT I WOULD HAVE EXPECTED:** Owner opens panel directly; non-guild/unauthorized attempt gets one error naming the route (`f.help modpanel`). Exactly that arrived. Note DM text says "sadece bot sahibi" (bot-owner wording) while in-guild R1 text named the timeout permission — wording differs by context, but single-message + route is present.
 - **0-knowledge:** Yes.
 
 ### G7 — Ticket flow (setup, open, wait, close)
 - **Result: Failed at open step.** Setup fully works now: help TR, selects populated, save gating correct, save confirmation lists choices, `f.ticket setup` sends panel + confirmation. But "Ticket Aç" click silently dies (`KeyError('ticket_counter')` in transcript, nothing visible) — so open/wait/reply/close were unreachable. Quick setup silent-dies on FakeGuild.create_category like Y3.
 - **R1 friction check:** permission stub — **gone**; empty selects — **fixed**; `ticket setup` reopen-only — **fixed**; EN help description in TR — **fixed**.
-- **NE OLMASINI BEKLERDIM:** Clicking "Ticket Aç" opens the reason modal (fields visible in STATE), submitting opens a private ticket channel and confirms; a close button/flow is then reachable. Setup/send half now matches this; the open half is still blocked and — worse for a real user — silent.
+- **WHAT I WOULD HAVE EXPECTED:** Clicking "Ticket Aç" opens the reason modal (fields visible in STATE), submitting opens a private ticket channel and confirms; a close button/flow is then reachable. Setup/send half now matches this; the open half is still blocked and — worse for a real user — silent.
 - **0-knowledge:** Setup yes; opening a ticket no (silent drop gives no next step).
 
 ### G12 — Language TR -> EN -> TR
 - **Result: Completed.** EN step: panel EN, single "✅ Language set to English.", `f.ping` → "Latency: **42ms**". TR step: panel TR, single "✅ Dil Türkçe olarak ayarlandı."; subsequent ping cooldown replies in TR.
 - **R1 friction check:** double contradictory confirmation — **fixed both directions**; ping ignores preference — **fixed** (EN latency at step 24).
-- **NE OLMASINI BEKLERDIM:** Exactly what happened: one confirmation line naming the chosen language, panel + other replies follow immediately, reversible. Server-default (English ✅) is shown distinctly from personal preference, which at first read is mildly confusing but the disabled ✅ markers disambiguate.
+- **WHAT I WOULD HAVE EXPECTED:** Exactly what happened: one confirmation line naming the chosen language, panel + other replies follow immediately, reversible. Server-default (English ✅) is shown distinctly from personal preference, which at first read is mildly confusing but the disabled ✅ markers disambiguate.
 - **0-knowledge:** Yes.
 
 ## Cross-cutting R2 verdicts
