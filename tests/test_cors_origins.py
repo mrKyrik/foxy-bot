@@ -8,6 +8,7 @@ Bagimlilik notu: web.api.main importu `oracledb` ister; ortamda yoksa
 test, modulu stub'layarak yalnizca CORS baglantisini dogrular (DB'ye
 baglanti kurulmaz, `shared_db.init()` cagrilmaz).
 """
+import importlib.util
 import json
 import os
 import subprocess
@@ -22,7 +23,7 @@ if PROJECT_ROOT not in sys.path:
 os.environ.setdefault("JWT_SECRET", "test-cors-secret")
 
 try:
-    import oracledb  # noqa: F401
+    importlib.import_module("oracledb")
 except ImportError:
     sys.modules.setdefault("oracledb", types.ModuleType("oracledb"))
 
