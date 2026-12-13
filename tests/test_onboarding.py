@@ -134,6 +134,44 @@ class TestHelpTourView(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(kwargs["ephemeral"])
         self.assertIsInstance(kwargs["view"], ob.HelpTourView)
 
+    async def test_sonraki_sabit_siradaki_kategoriye_gider(self):
+        view = ob.CategoryActionView(owner_id=111, category_key="genel")
+        interaction = make_interaction(111)
+        await find_button(view, "Sonraki").callback(interaction)
+        kwargs = interaction.response.send_message.call_args.kwargs
+        self.assertTrue(kwargs["ephemeral"])
+        self.assertIsInstance(kwargs["view"], ob.CategoryActionView)
+        self.assertEqual(kwargs["view"].category_key, "eglence")
+        self.assertIn("Eğlence", kwargs["embed"].title)
+
+    async def test_son_kategoride_turu_bitir_tamam_varyanti(self):
+        last = ob.CATEGORIES[-1]["key"]
+        view = ob.CategoryActionView(owner_id=111, category_key=last)
+        labels = [getattr(c, "label", None) for c in view.children]
+        self.assertIn("Turu Bitir", labels)
+        self.assertNotIn("Sonraki", labels)
+        interaction = make_interaction(111)
+        await find_button(view, "Turu Bitir").callback(interaction)
+        kwargs = interaction.response.send_message.call_args.kwargs
+        self.assertTrue(kwargs["ephemeral"])
+        self.assertIn("Tur tamam", kwargs["embed"].title)
+        self.assertIsInstance(kwargs["view"], ob.HelpTourView)
+
+    def test_sonraki_yardimcilari(self):
+        self.assertEqual(ob.next_category("genel")["key"], "eglence")
+        self.assertIsNone(ob.next_category(ob.CATEGORIES[-1]["key"]))
+        self.assertIsNone(ob.next_category("yok-boyle"))
+        self.assertTrue(ob.is_last_category(ob.CATEGORIES[-1]["key"]))
+        self.assertFalse(ob.is_last_category("genel"))
+
+    def test_seviye_kategorisi_leaderboard_xp_ve_xp_aciklamasi(self):
+        usages = [u for u, _ in ob.get_category("seviye")["entries"]]
+        self.assertIn("/leaderboard xp", usages)
+        self.assertNotIn("/leaderboard", usages)
+        embed = ob.build_category_embed("seviye")
+        self.assertIn("XP, sohbet ettikçe biriken puandır", embed.description)
+        self.assertIn("`/leaderboard xp`", [f.name for f in embed.fields])
+
 
 class TestWelcomeChannelPick(unittest.TestCase):
     def test_sistem_kanali_oncelikli(self):
