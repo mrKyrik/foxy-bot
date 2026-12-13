@@ -693,10 +693,10 @@
       "help": "Botun yanıt gecikmesini ölçer."
     },
     "setup": {
-      "help": "Sunucu kurulum ve yonetim panelini acar."
+      "help": "Sunucu kurulum ve yönetim panelini açar."
     },
     "sync-roles": {
-      "help": "Kullanici rollerini veritabaniyla senkronize eder."
+      "help": "Kullanıcı rollerini veritabanıyla senkronize eder."
     },
     "tur": {
       "help": "Yeni üyeler için butonlu hızlı yardım turunu açar."
