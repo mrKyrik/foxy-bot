@@ -905,6 +905,22 @@ def test_p2_log_and_ticket_quick_setup_complete_visibly(emu):
     assert "act hatasi" not in emu.transcript(s2)
 
 
+def test_lang4_en_log_quick_setup_creates_english_names(emu):
+    # LANG-4 pin: an EN session's log quick setup creates the English
+    # category/channel names (TR sessions keep the legacy names above).
+    s = emu.create_session("p2", "en")
+    _act(s, {"type": "message", "content": "f.log"})
+    _act(s, {"type": "button", "button_id": "logsetup:quick_setup"})
+    names = [c["name"] for c in s.state()["guild"]["channels"]]
+    assert "Kumiho Logs" in names
+    assert "📝-message-log" in names
+    assert "⚠️-warn-log" in names
+    assert "Kumiho Loglar" not in names
+    assert "📝-mesaj-log" not in names
+    assert "AttributeError" not in emu.transcript(s)
+    assert "act hatasi" not in emu.transcript(s)
+
+
 # ---------------------------------------------------------------------------
 # FIX-R2-B4 pins (R2-07/R2-08): FakeMessage.delete + FakeMember fields.
 # ---------------------------------------------------------------------------
