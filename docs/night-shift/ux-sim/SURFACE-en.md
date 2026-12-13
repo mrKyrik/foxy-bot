@@ -3761,6 +3761,19 @@ Please choose the action you want from the buttons below. Destructive actions go
 ### Server setup main menu
 **⚙️ Kumiho System Setup Menu**
 Please select the system you want to configure from the menu below.
+
+📊 System Status
+
+- Log System: ⬜ Not installed
+- Ticket System: ⬜ Not installed
+- Private Voice Rooms: ⬜ Not installed
+- Level System: ⬜ Not installed
+- Application System: ⬜ Not installed
+- Suggestion System: ⬜ Not installed
+- [internal detail hidden]: ⬜ Not installed
+- Forum Systems: ⬜ Not installed
+- Giveaway System: ⬜ Not installed
+- Dil / Language: ✅ Installed
 **Controls:**
 - 🛠️ Select a System...
   - 📝 Log System — Log channels and toggle settings
