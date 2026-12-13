@@ -864,7 +864,7 @@
       "help": "Creates and manages forum channels"
     },
     "suggest": {
-      "help": "Suggestion system: panel, channel setup and suggestion review commands"
+      "help": "Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members."
     },
     "db": {
       "help": "Shows the database & dashboard log switches."
