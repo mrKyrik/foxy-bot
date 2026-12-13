@@ -36,15 +36,20 @@ from Commands.automod import AutoMod  # noqa: E402
 from Commands.owner import Owner  # noqa: E402
 from Commands.private_voice import PrivateVoice  # noqa: E402
 
+# FINAL5-G6: owner leaves live under /owner (eco-give|eco-take|ban, with
+# choices); the flat givemoney/takemoney/ecoban/... slash nodes are gone
+# (prefix shims remain). oda-kurulum keeps its slash name; room-setup is
+# the prefix primary.
 EXPECTED_DESCRIPTIONS = {
-    "givemoney": "Bir kullanıcıya ekonomi bakiyesi ekler.",
-    "takemoney": "Bir kullanıcıdan ekonomi bakiyesi düşer.",
-    "ecoban": "Kullanıcıyı ekonomi sisteminden yasaklar.",
-    "ecounban": "Kullanıcının ekonomi yasağını kaldırır.",
-    "botban": "Kullanıcıyı botu kullanmaktan yasaklar.",
-    "botunban": "Kullanıcının bot yasağını kaldırır.",
+    "owner": "Bot sahibi yonetim komutlari (eko bakiye, yasaklar).",
     "sync": "Slash komutlarını bu sunucuya senkronize eder.",
     "oda-kurulum": "Özel ses odası sistemini kurar.",
+}
+
+EXPECTED_OWNER_SUBS = {
+    "eco-give": "Bir kullanıcıya ekonomi bakiyesi ekler.",
+    "eco-take": "Bir kullanıcıdan ekonomi bakiyesi düşer.",
+    "ban": "Kullanıcıyı ekonomi veya bot sisteminden yasaklar / yasağı kaldırır.",
 }
 
 EXPECTED_AUTOMOD_SUBS = {
@@ -66,17 +71,15 @@ EXPECTED_ALIASES = {
     "ecounban": {"economyunban"},
     "botban": {"banbot"},
     "botunban": {"unbanbot"},
-    "oda-kurulum": {"oda"},
+    "oda-kurulum": {"oda", "oda-kurulum"},
 }
 
 # AST taraması: handler adı -> (dosya, zorunlu parametre sayısı)
 HANDLERS = {
-    "givemoney": ("Commands/owner.py", 2),
-    "takemoney": ("Commands/owner.py", 2),
-    "ecoban": ("Commands/owner.py", 1),
-    "ecounban": ("Commands/owner.py", 1),
-    "botban": ("Commands/owner.py", 1),
-    "botunban": ("Commands/owner.py", 1),
+    "owner_group": ("Commands/owner.py", 0),
+    "eco_give": ("Commands/owner.py", 2),
+    "eco_take": ("Commands/owner.py", 2),
+    "owner_ban": ("Commands/owner.py", 2),
     "sync_tree": ("Commands/owner.py", 0),
     "automod_group": ("Commands/automod.py", 0),
     "automod_antilink": ("Commands/automod.py", 1),
@@ -214,6 +217,11 @@ class TestSlashRegistration(unittest.TestCase):
             self.assertIn(name, tree, f"/{name} slash ağacında yok")
             self.assertEqual(tree[name].description, desc, name)
 
+        owner_subs = {c.name: c for c in tree["owner"].commands}
+        for name, desc in EXPECTED_OWNER_SUBS.items():
+            self.assertIn(name, owner_subs, f"/owner {name} yok")
+            self.assertEqual(owner_subs[name].description, desc, name)
+
         automod = tree["automod"]
         subs = {c.name: c for c in automod.commands}
         for name, desc in EXPECTED_AUTOMOD_SUBS.items():
@@ -235,7 +243,10 @@ class TestSlashRegistration(unittest.TestCase):
                 )
 
     def test_hybrid_registration_and_prefix_aliases(self):
-        for name in EXPECTED_DESCRIPTIONS:
+        # FINAL5-G6: hybrid nodes are the /owner leaves + /sync; the flat
+        # owner names are prefix-only shims now, and oda-kurulum's prefix
+        # primary (room-setup) is a plain Command.
+        for name in ("owner eco-give", "owner eco-take", "owner ban", "sync"):
             node = self.bot.get_command(name)
             self.assertIsInstance(node, commands.HybridCommand, f"{name} hybrid komut değil")
 
@@ -274,7 +285,7 @@ class TestDeferAndEmbedContract(unittest.TestCase):
 
     def test_hybrid_decorators_on_every_node(self):
         expected = {
-            "Commands/owner.py": {"givemoney", "takemoney", "ecoban", "ecounban", "botban", "botunban", "sync_tree"},
+            "Commands/owner.py": {"owner_group", "eco_give", "eco_take", "owner_ban", "sync_tree"},
             "Commands/automod.py": {"automod_group", "automod_antilink", "automod_antispam",
                                     "automod_antiprofanity", "automod_antizalgo",
                                     "whitelist_group", "whitelist_add", "whitelist_remove"},
@@ -346,7 +357,7 @@ class TestCommandBehaviour(unittest.TestCase):
         self.assertEqual(len(sent), 1)
         embed = sent[0]["embed"]
         self.assertIn("Bakiye Eklendi", embed.title)
-        self.assertEqual(embed.footer.text, "Kumiho • /givemoney")
+        self.assertEqual(embed.footer.text, "Kumiho • /owner eco-give")
         writes = [call for call in self.bot.db.executed if "UPDATE economy" in call[0]]
         self.assertEqual(len(writes), 1)
         self.assertEqual(writes[0][1], 500)
