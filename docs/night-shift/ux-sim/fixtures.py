@@ -651,6 +651,10 @@ class FakeGuild:
         # selects / state role lists stay exactly as before; setup code
         # reads ``guild.default_role`` for the category overwrite.
         self.default_role = FakeRole(guild_id, "@everyone")
+        # FIX-R4-H (F3): discord.py Guild.icon always exists (Asset|None);
+        # wallet leaderboard reads `ctx.guild.icon.url if ctx.guild.icon`
+        # (economy.py:2820) unguarded against a missing attribute.
+        self.icon = None
         self._next_channel_id = 9001
         # FIX-R3-H1 (R3-02): discord.py MemberConverter's fallback reads
         # guild._state.member_cache_flags.joined before querying; the
