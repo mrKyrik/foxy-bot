@@ -39,6 +39,39 @@ class DBRow(dict):
     # üzerinde iterasyon yapılır (list(row) == list(row.keys())). Değerlere
     # row.values() veya indeks/anahtar erişimiyle ulaşılır.
 
+
+class ExecuteResult:
+    """``Database.execute()`` / ``executemany()`` sonucu: yalnızca ``rowcount``.
+
+    ``rowcount`` sürücü semantiğini aynen taşır (bkz. oracledb 4.x
+    ``Cursor.rowcount`` docstring'i; sqlite3 aynı sözleşmeyi izler):
+
+    - INSERT / UPDATE / DELETE / MERGE: etkilenen satır sayısı (>= 0).
+      Economy'nin koşullu bakiye güncellemeleri (``... AND wallet >= ?``)
+      yalnızca bu dala güvenir; 0 = koşul tutmadı (yetersiz bakiye).
+    - Diğer ifadeler (DDL, PL/SQL bloğu): Oracle tarafında her zaman 0;
+      sqlite tarafında -1 (bilinemez). Bu yüzden rowcount'u DML-dışı
+      ifadelerde başarı ölçütü olarak kullanmayın.
+    - SELECT: Oracle'da o ana kadar çekilen satır sayısı (execute sonrası
+      genelde 0); sqlite'ta -1.
+
+    Değer, cursor kapanmadan ve commit'ten önce yakalanır: kapanmış bir
+    Oracle cursor'ı -1 döner, bu yüzden geç okuma sessizce yanlış dala
+    (yetersiz bakiye sanılması) yol açardı.
+    """
+
+    __slots__ = ("rowcount",)
+
+    def __init__(self, rowcount=-1):
+        try:
+            self.rowcount = int(rowcount)
+        except (TypeError, ValueError):
+            self.rowcount = -1
+
+    def __repr__(self):
+        return f"ExecuteResult(rowcount={self.rowcount})"
+
+
 from dotenv import load_dotenv
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -583,13 +616,21 @@ class Database:
         )
         return query
 
-    async def execute(self, query: str, *args) -> None:
-        """DB'de INSERT/UPDATE/DELETE çalıştır ve commit et."""
+    async def execute(self, query: str, *args) -> ExecuteResult:
+        """DB'de INSERT/UPDATE/DELETE çalıştır, commit et ve sonucu döndür.
+
+        Dönüş: ``ExecuteResult``; ``.rowcount`` çağranların koşullu
+        güncellemelerde güvendiği etkilenen satır sayısıdır (yok sayan
+        çağrılar için güvenli genişletme). rowcount commit'ten ve cursor
+        kapanışından ÖNCE yakalanır (bkz. ``ExecuteResult``).
+        """
         query = self._translate_query(query)
         async with self.pool.acquire() as conn:
             async with conn.cursor() as cursor:
                 await cursor.execute(query, args)
+                rowcount = getattr(cursor, "rowcount", -1)
                 await conn.commit()
+                return ExecuteResult(rowcount)
 
     async def fetchone(self, query: str, *args) -> dict | None:
         """DB'den tek satır döndür. aiosqlite.Row gibi dict döndürür."""
@@ -616,13 +657,15 @@ class Database:
 
                 return await cursor.fetchall()
 
-    async def executemany(self, query: str, data: list) -> None:
-        """DB'de toplu INSERT/UPDATE."""
+    async def executemany(self, query: str, data: list) -> ExecuteResult:
+        """DB'de toplu INSERT/UPDATE; ``execute()`` ile aynı sonucu döndürür."""
         query = self._translate_query(query)
         async with self.pool.acquire() as conn:
             async with conn.cursor() as cursor:
                 await cursor.executemany(query, data)
+                rowcount = getattr(cursor, "rowcount", -1)
                 await conn.commit()
+                return ExecuteResult(rowcount)
 
     # ------------------------------------------------------------------
     # Spesifik Log Fonksiyonları
