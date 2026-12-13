@@ -139,12 +139,20 @@ const CommandManagementPage = () => {
       if (!activeGuildId) return;
 
       // Hem komut izinlerini hem de Discord rollerini eşzamanlı çek
+      let rolesFetchFailed = false;
       const [cmdRes, rolesRes] = await Promise.all([
         axios.get(`${API_BASE_URL}/commands/${activeGuildId}`),
         axios.get(`${API_BASE_URL}/discord-roles/${activeGuildId}`).catch(async () => {
-          return axios.get(`${API_BASE_URL}/roles/${activeGuildId}`).catch(() => ({ data: { roles: [] } }));
+          return axios.get(`${API_BASE_URL}/roles/${activeGuildId}`).catch((rolesErr) => {
+            rolesFetchFailed = true;
+            console.error('Discord rolleri çekilemedi:', rolesErr);
+            return { data: { roles: [] } };
+          });
         })
       ]);
+      if (rolesFetchFailed) {
+        setSaveError('Roller çekilemedi. Lütfen tekrar deneyin.');
+      }
 
       const rawRoles = Array.isArray(rolesRes.data)
         ? rolesRes.data
@@ -169,26 +177,39 @@ const CommandManagementPage = () => {
       const catsData = cmdRes.data.categories || {};
       
       const mergedCats = {};
+      let hasRolesParseError = false;
       for (const [catName, cmdList] of Object.entries(catsData)) {
         mergedCats[catName] = cmdList.map(cmd => {
           const dbPerm = perms.find(p => p.command_name === cmd.name);
           let parsedRoles = [];
+          let rolesParseError = false;
           if (dbPerm && dbPerm.allowed_roles && dbPerm.allowed_roles !== '[]') {
             try {
               parsedRoles = typeof dbPerm.allowed_roles === 'string'
                 ? JSON.parse(dbPerm.allowed_roles)
                 : dbPerm.allowed_roles;
-              if (!Array.isArray(parsedRoles)) parsedRoles = [];
+              if (!Array.isArray(parsedRoles)) {
+                parsedRoles = [];
+                rolesParseError = true;
+              }
             } catch (parseErr) {
               console.error(`Error parsing roles for ${cmd.name}:`, parseErr);
+              rolesParseError = true;
             }
           }
+          if (rolesParseError) hasRolesParseError = true;
           return {
             ...cmd,
             is_enabled: dbPerm ? (dbPerm.is_enabled === 1) : true,
-            allowed_roles: parsedRoles.map(String)
+            allowed_roles: parsedRoles.map(String),
+            // Parse edilemeyen roller [] olarak görünür; bu işaret updateCommandAPI'da
+            // boş listeyle yazmayı engeller (yoksa mevcut rol kısıtı sessizce silinir).
+            ...(rolesParseError ? { roles_parse_error: true } : {})
           };
         });
+      }
+      if (hasRolesParseError) {
+        setSaveError('Bazı komutların rol ayarları okunamadı. Lütfen tekrar deneyin.');
       }
       
       setCategories(mergedCats);
@@ -212,6 +233,11 @@ const CommandManagementPage = () => {
   // Başarıda true döner; hatada kullanıcıya görünür mesaj + false (çağıran
   // optimistic state'i geri alır).
   const updateCommandAPI = async (cmdToUpdate) => {
+    if (cmdToUpdate?.roles_parse_error) {
+      // Boş [] listesiyle POST etme: okunamayan rol kısıtı DB'de sessizce silinmesin.
+      setSaveError('Bazı komutların rol ayarları okunamadı. Lütfen tekrar deneyin.');
+      return false;
+    }
     setSavingId(cmdToUpdate.name);
     setSaveError('');
     try {
