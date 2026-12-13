@@ -4499,3 +4499,5 @@ this log.
 - EMU-R6-P1 N19-step1-create: fresh p1 session, read first surface before acting: no welcome/DM/guidance message present, only channel list + driver hint -> initial state: 0 messages, hint lists f.help/f.tur/f.ping/f.modpanel
 
 - EMU-R6-P1 N19-step2-plain-merhaba: N19 first 2 min: as a newcomer my first instinct is to just say hello in the main channel and see if the bot/server greets or orients me -> 1 new message(s), first bot reply id=m1
+
+- EMU-R6-P1 N19-step3-f.help: N19: hello got no welcome; the only thing I know exists is f.help, so I try it to learn where anything is -> 2 new message(s), first bot reply id=m3
