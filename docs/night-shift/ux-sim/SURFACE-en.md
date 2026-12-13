@@ -32,280 +32,280 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **Management & Settings commands.**
 
 **Command List:**
-- `f.[botban|banbot]`: Bans a user from using the bot (legacy prefix path).
-- `f.[botunban|unbanbot]`: Removes a user's bot ban (legacy prefix path).
-- `f.db`: Shows the database & dashboard log switches.
-- `f.dblog`: Lists recent db_event_logs records.
-- `f.[ecoban|economyban]`: Bans a user from the economy system (legacy prefix path).
-- `f.[ecounban|economyunban]`: Removes a user's economy ban (legacy prefix path).
+- `f.[botban|banbot] [target]`: Bans a user from using the bot (legacy prefix path).
+- `f.[botunban|unbanbot] [target]`: Removes a user's bot ban (legacy prefix path).
+- `f.db `: Shows the database & dashboard log switches.
+- `f.dblog [event_type] [user] [limit=10]`: Lists recent db_event_logs records.
+- `f.[ecoban|economyban] [target]`: Bans a user from the economy system (legacy prefix path).
+- `f.[ecounban|economyunban] [target]`: Removes a user's economy ban (legacy prefix path).
 *Use f.help [command] for precise argument rules.*
 #### Management & Settings — Page 2
 **⚙️ Management & Settings ⚙️**
 **Management & Settings commands.**
 
 **Command List:**
-- `f.forum`: Creates and manages forum channels
-- `f.[forum_create|forum_olustur|forumkur|createforum]`: Creates a new forum channel (prefix shortcut).
-- `f.[forum_delete|forum_sil|forumkapat|deleteforum]`: Deletes a forum channel (prefix shortcut).
-- `f.[forum_post|forum_mesaj|forumpost]`: Opens a new post in a forum channel (prefix shortcut).
-- `f.[forumpanel|forum_panel|forumpaneli]`: Opens the forum delete panel: pick a channel, confirm by name, delete.
-- `f.[givemoney|ecogive|mint]`: Adds economy balance to a user (legacy prefix path).
+- `f.forum `: Creates and manages forum channels
+- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Creates a new forum channel (prefix shortcut).
+- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Deletes a forum channel (prefix shortcut).
+- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Opens a new post in a forum channel (prefix shortcut).
+- `f.[forumpanel|forum_panel|forumpaneli] `: Opens the forum delete panel: pick a channel, confirm by name, delete.
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Adds economy balance to a user (legacy prefix path).
 *Use f.help [command] for precise argument rules.*
 #### Management & Settings — Page 3
 **⚙️ Management & Settings ⚙️**
 **Management & Settings commands.**
 
 **Command List:**
-- `f.[language|dil]`: Open the language panel (ephemeral).
-- `f.log`: Opens the log system setup panel.
-- `f.owner`: Bot owner admin commands (economy balance, bans).
-- `f.setup`: Opens the server setup and management panel.
-- `f.sync`: Syncs slash commands to this server.
-- `f.[sync_roles|rol_senkronize|rolesync]`: Syncs user roles with the database (legacy prefix path).
+- `f.[language|dil] `: Open the language panel (ephemeral).
+- `f.log `: Opens the log system setup panel.
+- `f.owner `: Bot owner admin commands (economy balance, bans).
+- `f.setup `: Opens the server setup and management panel.
+- `f.sync `: Syncs slash commands to this server.
+- `f.[sync_roles|rol_senkronize|rolesync] `: Syncs user roles with the database (legacy prefix path).
 *Use f.help [command] for precise argument rules.*
 #### Management & Settings — Page 4
 **⚙️ Management & Settings ⚙️**
 **Management & Settings commands.**
 
 **Command List:**
-- `f.[takemoney|ecotake]`: Removes economy balance from a user (legacy prefix path).
+- `f.[takemoney|ecotake] [target] [amount]`: Removes economy balance from a user (legacy prefix path).
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 1
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
-- `f.automod`: Manages the auto-moderation filters.
-- `f.ban`: Permanently ban a member from the server
-- `f.clearwarn`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
-- `f.create_channel`: Legacy prefix alias for `/kanal olustur` (same leaf body).
-- `f.delete_channel`: Legacy prefix alias for `/kanal sil` (same leaf body).
-- `f.kanal`: Manages channel commands (create, delete, nuke, slowmode)
+- `f.automod `: Manages the auto-moderation filters.
+- `f.ban [user] [reason]`: Permanently ban a member from the server
+- `f.clearwarn <warn_id>`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
+- `f.create_channel <channel_name>`: Legacy prefix alias for `/kanal olustur` (same leaf body).
+- `f.delete_channel <channel>`: Legacy prefix alias for `/kanal sil` (same leaf body).
+- `f.kanal `: Manages channel commands (create, delete, nuke, slowmode)
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 2
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
-- `f.kayit`: Manages record commands (list, warnings, delete-warning)
-- `f.kick`: Kick a member from the server
-- `f.[modlogs|history|modlog]`: Legacy prefix alias for `/kayit liste` (same leaf body).
-- `f.[modpanel|mod_panel]`: Opens the button moderator control panel
-- `f.nuke`: Resets a channel by cloning it and deleting the old one
-- `f.purge`: Bulk-deletes the given number of messages from the channel
+- `f.kayit `: Manages record commands (list, warnings, delete-warning)
+- `f.kick [user] [reason]`: Kick a member from the server
+- `f.[modlogs|history|modlog] [user] [limit=10]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modpanel|mod_panel] `: Opens the button moderator control panel
+- `f.nuke [channel]`: Resets a channel by cloning it and deleting the old one
+- `f.purge [amount]`: Bulk-deletes the given number of messages from the channel
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 3
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
-- `f.ses`: Manages voice channel commands (mute, deafen, move, etc.)
-- `f.[slowmode|yavasmod|slow]`: Sets the channel slowmode delay
-- `f.softban`: Bans a member, deletes their recent messages, then instantly unbans
-- `f.timeout`: Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
-- `f.unban`: Removes a banned user's server ban
-- `f.untimeout`: Removes a member's timeout
+- `f.ses `: Manages voice channel commands (mute, deafen, move, etc.)
+- `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Sets the channel slowmode delay
+- `f.softban [user] [days=7] [reason]`: Bans a member, deletes their recent messages, then instantly unbans
+- `f.timeout [user] [minutes] [reason]`: Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
+- `f.unban <user_id> [reason]`: Removes a banned user's server ban
+- `f.untimeout [user] [reason]`: Removes a member's timeout
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 4
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
-- `f.vdeafen`: Legacy prefix alias for `/ses deafen` (same leaf body).
-- `f.vdisconnect`: Legacy prefix alias for `/ses disconnect` (same leaf body).
-- `f.vmove`: Legacy prefix alias for `/ses move` (same leaf body).
-- `f.vmute`: Legacy prefix alias for `/ses mute` (same leaf body).
-- `f.vundeafen`: Legacy prefix alias for `/ses undeafen` (same leaf body).
-- `f.vunmute`: Legacy prefix alias for `/ses unmute` (same leaf body).
+- `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
+- `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
+- `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
+- `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
+- `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
+- `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
 *Use f.help [command] for precise argument rules.*
 #### Moderation — Page 5
 **🔨 Moderation 🔨**
 **Moderation commands.**
 
 **Command List:**
-- `f.warn`: Warns a member and records it in the database
-- `f.[warns|warnlist]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.warn <user> [reason]`: Warns a member and records it in the database
+- `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 *Use f.help [command] for precise argument rules.*
 #### Permissions — Page 1
 **🛡️ Permissions 🛡️**
 **Permissions commands.**
 
 **Command List:**
-- `f.[category-permissions|kategori-izinleri]`: Syncs a category's permission overwrites to its channels / sets a role's visibility.
-- `f.[command-disable|komut-kapat]`: Disables a command server-wide. (prefix)
-- `f.[command-enable|komut-ac]`: Re-enables a disabled command server-wide. (prefix)
-- `f.[panel-permission|panel-yetki]`: Manages web panel access permissions (prefix).
-- `f.[yetki|permission]`: Manages command and panel permissions.
+- `f.[category-permissions|kategori-izinleri] `: Syncs a category's permission overwrites to its channels / sets a role's visibility.
+- `f.[command-disable|komut-kapat] <komut_adi>`: Disables a command server-wide. (prefix)
+- `f.[command-enable|komut-ac] <komut_adi>`: Re-enables a disabled command server-wide. (prefix)
+- `f.[panel-permission|panel-yetki] `: Manages web panel access permissions (prefix).
+- `f.[yetki|permission] `: Manages command and panel permissions.
 *Use f.help [command] for precise argument rules.*
 #### Growth & Economy — Page 1
 **💰 Growth & Economy 💰**
 **Growth & Economy commands.**
 
 **Command List:**
-- `f.[carpanpanel|multiplierpanel|carpan_panel]`: Opens the XP multiplier removal panel (Select instead of typing a role).
-- `f.daily`: Claims your daily reward.
-- `f.earn`: Commands to earn coins with small jobs and gathering.
-- `f.[econpanel|marketpanel|pazar]`: Opens the button economy panel (buy/sell items).
-- `f.farm`: Manages your virtual farm.
-- `f.gamble`: Plays heads-or-tails with a bet.
+- `f.[carpanpanel|multiplierpanel|carpan_panel] `: Opens the XP multiplier removal panel (Select instead of typing a role).
+- `f.daily `: Claims your daily reward.
+- `f.earn `: Commands to earn coins with small jobs and gathering.
+- `f.[econpanel|marketpanel|pazar] `: Opens the button economy panel (buy/sell items).
+- `f.farm `: Manages your virtual farm.
+- `f.gamble `: Plays heads-or-tails with a bet.
 *Use f.help [command] for precise argument rules.*
 #### Growth & Economy — Page 2
 **💰 Growth & Economy 💰**
 **Growth & Economy commands.**
 
 **Command List:**
-- `f.[inventory|inv]`: Shows your inventory.
-- `f.leaderboard`: Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice
-- `f.level`: Open the setup panel for admins; the member rank panel for regular members.
-- `f.[market|shop|store]`: Lists the items in the economy shop.
-- `f.[pay|give]`: Sends money to another member.
-- `f.perk`: Manages your purchased economy perks.
+- `f.[inventory|inv] [kullanici]`: Shows your inventory.
+- `f.leaderboard `: Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice
+- `f.level `: Open the setup panel for admins; the member rank panel for regular members.
+- `f.[market|shop|store] `: Lists the items in the economy shop.
+- `f.[pay|give] [kullanici] [miktar]`: Sends money to another member.
+- `f.perk `: Manages your purchased economy perks.
 *Use f.help [command] for precise argument rules.*
 #### Growth & Economy — Page 3
 **💰 Growth & Economy 💰**
 **Growth & Economy commands.**
 
 **Command List:**
-- `f.rank`: Shows a member's level card.
-- `f.social`: Social economy commands: robbery and marriage.
-- `f.[wallet|balance|bal]`: Shows your wallet and bank balance.
-- `f.work`: Earns money by working.
+- `f.rank [member]`: Shows a member's level card.
+- `f.social `: Social economy commands: robbery and marriage.
+- `f.[wallet|balance|bal] [kullanici]`: Shows your wallet and bank balance.
+- `f.work `: Earns money by working.
 *Use f.help [command] for precise argument rules.*
 #### Applications & Forms — Page 1
 **📝 Applications & Forms 📝**
 **Applications & Forms commands.**
 
 **Command List:**
-- `f.[form|basvuru|app]`: Opens the form system setup panel.
-- `f.[form_create|form_olustur]`: Creates a new custom form (prefix shortcut).
-- `f.[form_delete|form_sil]`: Deletes a form from the database (prefix shortcut).
-- `f.[form_send_message|form_mesaji_gonder]`: Posts the form trigger message to the channel (prefix shortcut).
-- `f.[formpanel|form_panel]`: Opens the form deletion panel (pick via Select, no ID typing).
+- `f.[form|basvuru|app] `: Opens the form system setup panel.
+- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut).
+- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut).
+- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut).
+- `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
 *Use f.help [command] for precise argument rules.*
 #### Fun & Tools — Page 1
 **🎮 Fun & Tools 🎮**
 **Fun & Tools commands.**
 
 **Command List:**
-- `f.8ball`: Ask the magic 8ball a question.
-- `f.bite`: Bite someone.
-- `f.blush`: Blush.
-- `f.boop`: Boop someone.
-- `f.[cat|meow]`: Get a random cat picture.
-- `f.[choose|choice]`: Let the bot choose between options.
+- `f.8ball [question]`: Ask the magic 8ball a question.
+- `f.bite [member]`: Bite someone.
+- `f.blush [member]`: Blush.
+- `f.boop [member]`: Boop someone.
+- `f.[cat|meow] `: Get a random cat picture.
+- `f.[choose|choice] [choices]`: Let the bot choose between options.
 *Use f.help [command] for precise argument rules.*
 #### Fun & Tools — Page 2
 **🎮 Fun & Tools 🎮**
 **Fun & Tools commands.**
 
 **Command List:**
-- `f.[coinflip|cf]`: Flip a coin.
-- `f.cry`: Cry.
-- `f.cuddle`: Cuddle with someone.
-- `f.dance`: Dance.
-- `f.[dog|woof]`: Get a random dog picture.
-- `f.fact`: Get a random interesting fact.
+- `f.[coinflip|cf] `: Flip a coin.
+- `f.cry [member]`: Cry.
+- `f.cuddle [member]`: Cuddle with someone.
+- `f.dance [member]`: Dance.
+- `f.[dog|woof] `: Get a random dog picture.
+- `f.fact `: Get a random interesting fact.
 *Use f.help [command] for precise argument rules.*
 #### Fun & Tools — Page 3
 **🎮 Fun & Tools 🎮**
 **Fun & Tools commands.**
 
 **Command List:**
-- `f.[funpanel|eglencepanel]`: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
-- `f.highfive`: High-five someone.
-- `f.[howaustic|howautistic]`: Measure how autistic someone is.
-- `f.howgay`: Measure how gay someone is.
-- `f.hug`: Hug someone.
-- `f.iq`: Measure someone's IQ.
+- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+- `f.highfive [member]`: High-five someone.
+- `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
+- `f.howgay [user]`: Measure how gay someone is.
+- `f.hug [member]`: Hug someone.
+- `f.iq [member]`: Measure someone's IQ.
 *Use f.help [command] for precise argument rules.*
 #### Fun & Tools — Page 4
 **🎮 Fun & Tools 🎮**
 **Fun & Tools commands.**
 
 **Command List:**
-- `f.joke`: Get a random joke.
-- `f.kiss`: Kiss someone.
-- `f.laugh`: Laugh.
-- `f.lick`: Lick someone.
-- `f.love`: Measures the love between two users.
-- `f.meme`: Get a random meme from Reddit.
+- `f.joke `: Get a random joke.
+- `f.kiss [member]`: Kiss someone.
+- `f.laugh [member]`: Laugh.
+- `f.lick [member]`: Lick someone.
+- `f.love [user] [user2]`: Measures the love between two users.
+- `f.meme `: Get a random meme from Reddit.
 *Use f.help [command] for precise argument rules.*
 #### Fun & Tools — Page 5
 **🎮 Fun & Tools 🎮**
 **Fun & Tools commands.**
 
 **Command List:**
-- `f.mock`: Mock a user's message.
-- `f.nsfw`: Groups the 18+ content commands; all return a joke response
-- `f.pat`: Pat someone.
-- `f.poke`: Poke someone.
-- `f.punch`: Punch someone.
-- `f.[rage|ragebait|rb]`: Gives ragebait points to a user.
+- `f.mock [message]`: Mock a user's message.
+- `f.nsfw `: Groups the 18+ content commands; all return a joke response
+- `f.pat [member]`: Pat someone.
+- `f.poke [member]`: Poke someone.
+- `f.punch [member]`: Punch someone.
+- `f.[rage|ragebait|rb] [member] [amount=5]`: Gives ragebait points to a user.
 *Use f.help [command] for precise argument rules.*
 #### Fun & Tools — Page 6
 **🎮 Fun & Tools 🎮**
 **Fun & Tools commands.**
 
 **Command List:**
-- `f.[roll|dice]`: Roll a dice.
-- `f.rps`: Play Rock Paper Scissors.
-- `f.say`: Make the bot say something.
-- `f.slap`: Slap someone.
-- `f.tickle`: Tickle someone.
-- `f.trivia`: Play a trivia question.
+- `f.[roll|dice] [sides=6]`: Roll a dice.
+- `f.rps [choice]`: Play Rock Paper Scissors.
+- `f.say [target] [message]`: Make the bot say something.
+- `f.slap [member] [reason]`: Slap someone.
+- `f.tickle [member]`: Tickle someone.
+- `f.trivia `: Play a trivia question.
 *Use f.help [command] for precise argument rules.*
 #### Fun & Tools — Page 7
 **🎮 Fun & Tools 🎮**
 **Fun & Tools commands.**
 
 **Command List:**
-- `f.wave`: Wave at someone.
-- `f.yeet`: Yeet someone.
+- `f.wave [member]`: Wave at someone.
+- `f.yeet [member]`: Yeet someone.
 *Use f.help [command] for precise argument rules.*
 #### General Tools — Page 1
 **🎉 General Tools 🎉**
 **General Tools commands.**
 
 **Command List:**
-- `f.[about|botinfo|stats]`: Shows the bot's version, latency and system usage info.
-- `f.[avatar|pfp|profile picture]`: Shows a user's avatar.
-- `f.banner`: Shows a user's profile banner image.
-- `f.[giveaway|gway|cekilis]`: Starts and manages giveaways.
-- `f.[giveawaypanel|cekilispanel]`: Opens the giveaway start panel.
-- `f.[oneripanel|suggestpanel]`: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
+- `f.[about|botinfo|stats] `: Shows the bot's version, latency and system usage info.
+- `f.[avatar|pfp|profile picture] [member]`: Shows a user's avatar.
+- `f.banner [member]`: Shows a user's profile banner image.
+- `f.[giveaway|gway|cekilis] `: Starts and manages giveaways.
+- `f.[giveawaypanel|cekilispanel] `: Opens the giveaway start panel.
+- `f.[oneripanel|suggestpanel] `: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
 *Use f.help [command] for precise argument rules.*
 #### General Tools — Page 2
 **🎉 General Tools 🎉**
 **General Tools commands.**
 
 **Command List:**
-- `f.owners`: Lists the bot owners.
-- `f.ping`: Measures the bot's response latency.
-- `f.[suggest|oneri]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
-- `f.[tur|yardim-panel|rehber|baslangic]`: Opens the button help tour for new members.
-- `f.[userinfo|ui|whois]`: Shows detailed information about a user.
+- `f.owners `: Lists the bot owners.
+- `f.ping `: Measures the bot's response latency.
+- `f.[suggest|oneri] [text]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
+- `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
+- `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
 *Use f.help [command] for precise argument rules.*
 #### Private Voice Rooms — Page 1
 **🎙️ Private Voice Rooms 🎙️**
 **Private Voice Rooms commands.**
 
 **Command List:**
-- `f.[room-setup|oda|oda-kurulum]`: Set up the private voice room system.
+- `f.[room-setup|oda|oda-kurulum] `: Set up the private voice room system.
 *Use f.help [command] for precise argument rules.*
 #### Support & Contact — Page 1
 **🎫 Support & Contact 🎫**
 **Support & Contact commands.**
 
 **Command List:**
-- `f.[ticket|bilet]`: Opens the support ticket setup panel.
+- `f.[ticket|bilet] `: Opens the support ticket setup panel.
 *Use f.help [command] for precise argument rules.*
 #### General — Page 1
 **📜 General 📜**
 **General commands.**
 
 **Command List:**
-- `f.[help|h]`: Opens the help panel.
+- `f.[help|h] [command]`: Opens the help panel.
 *Use f.help [command] for precise argument rules.*
 ### Category detail pages
 **📜 ApplicationEvents 📜**
@@ -313,103 +313,103 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 
 **🛡️ Moderation 🛡️**
 *No category description specified.*
-- `f.automod`: Manages the auto-moderation filters.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.db`: Shows the database & dashboard log switches.
-- `f.dblog`: Lists recent db_event_logs records.
+- `f.db `: Shows the database & dashboard log switches.
+- `f.dblog [event_type] [user] [limit=10]`: Lists recent db_event_logs records.
 
 **💰 Growth & Economy 💰**
 **Persistent economy game: wallet, bank, inventory, gambling, farm and perks.**
-- `f.daily`: Claims your daily reward.
-- `f.earn`: Commands to earn coins with small jobs and gathering.
-- `f.[econpanel|marketpanel|pazar]`: Opens the button economy panel (buy/sell items).
-- `f.farm`: Manages your virtual farm.
-- `f.gamble`: Plays heads-or-tails with a bet.
-- `f.[inventory|inv]`: Shows your inventory.
-- `f.[market|shop|store]`: Lists the items in the economy shop.
-- `f.[pay|give]`: Sends money to another member.
-- `f.perk`: Manages your purchased economy perks.
-- `f.social`: Social economy commands: robbery and marriage.
-- `f.[wallet|balance|bal]`: Shows your wallet and bank balance.
-- `f.work`: Earns money by working.
+- `f.daily `: Claims your daily reward.
+- `f.earn `: Commands to earn coins with small jobs and gathering.
+- `f.[econpanel|marketpanel|pazar] `: Opens the button economy panel (buy/sell items).
+- `f.farm `: Manages your virtual farm.
+- `f.gamble `: Plays heads-or-tails with a bet.
+- `f.[inventory|inv] [kullanici]`: Shows your inventory.
+- `f.[market|shop|store] `: Lists the items in the economy shop.
+- `f.[pay|give] [kullanici] [miktar]`: Sends money to another member.
+- `f.perk `: Manages your purchased economy perks.
+- `f.social `: Social economy commands: robbery and marriage.
+- `f.[wallet|balance|bal] [kullanici]`: Shows your wallet and bank balance.
+- `f.work `: Earns money by working.
 
 **📝 Applications & Forms 📝**
 *No category description specified.*
-- `f.[form|basvuru|app]`: Opens the form system setup panel.
-- `f.[form_create|form_olustur]`: Creates a new custom form (prefix shortcut).
-- `f.[form_delete|form_sil]`: Deletes a form from the database (prefix shortcut).
-- `f.[form_send_message|form_mesaji_gonder]`: Posts the form trigger message to the channel (prefix shortcut).
-- `f.[formpanel|form_panel]`: Opens the form deletion panel (pick via Select, no ID typing).
+- `f.[form|basvuru|app] `: Opens the form system setup panel.
+- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut).
+- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut).
+- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut).
+- `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.forum`: Creates and manages forum channels
-- `f.[forum_create|forum_olustur|forumkur|createforum]`: Creates a new forum channel (prefix shortcut).
-- `f.[forum_delete|forum_sil|forumkapat|deleteforum]`: Deletes a forum channel (prefix shortcut).
-- `f.[forum_post|forum_mesaj|forumpost]`: Opens a new post in a forum channel (prefix shortcut).
-- `f.[forumpanel|forum_panel|forumpaneli]`: Opens the forum delete panel: pick a channel, confirm by name, delete.
+- `f.forum `: Creates and manages forum channels
+- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Creates a new forum channel (prefix shortcut).
+- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Deletes a forum channel (prefix shortcut).
+- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Opens a new post in a forum channel (prefix shortcut).
+- `f.[forumpanel|forum_panel|forumpaneli] `: Opens the forum delete panel: pick a channel, confirm by name, delete.
 
 **🎮 Fun & Tools 🎮**
 *No category description specified.*
-- `f.8ball`: Ask the magic 8ball a question.
-- `f.bite`: Bite someone.
-- `f.blush`: Blush.
-- `f.boop`: Boop someone.
-- `f.[cat|meow]`: Get a random cat picture.
-- `f.[choose|choice]`: Let the bot choose between options.
-- `f.[coinflip|cf]`: Flip a coin.
-- `f.cry`: Cry.
-- `f.cuddle`: Cuddle with someone.
-- `f.dance`: Dance.
-- `f.[dog|woof]`: Get a random dog picture.
-- `f.fact`: Get a random interesting fact.
-- `f.[funpanel|eglencepanel]`: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
-- `f.highfive`: High-five someone.
-- `f.[howaustic|howautistic]`: Measure how autistic someone is.
-- `f.howgay`: Measure how gay someone is.
-- `f.hug`: Hug someone.
-- `f.iq`: Measure someone's IQ.
-- `f.joke`: Get a random joke.
-- `f.kiss`: Kiss someone.
-- `f.laugh`: Laugh.
-- `f.lick`: Lick someone.
-- `f.love`: Measures the love between two users.
-- `f.meme`: Get a random meme from Reddit.
-- `f.mock`: Mock a user's message.
-- `f.pat`: Pat someone.
-- `f.poke`: Poke someone.
-- `f.punch`: Punch someone.
-- `f.[rage|ragebait|rb]`: Gives ragebait points to a user.
-- `f.[roll|dice]`: Roll a dice.
-- `f.rps`: Play Rock Paper Scissors.
-- `f.say`: Make the bot say something.
-- `f.slap`: Slap someone.
-- `f.tickle`: Tickle someone.
-- `f.trivia`: Play a trivia question.
-- `f.wave`: Wave at someone.
-- `f.yeet`: Yeet someone.
+- `f.8ball [question]`: Ask the magic 8ball a question.
+- `f.bite [member]`: Bite someone.
+- `f.blush [member]`: Blush.
+- `f.boop [member]`: Boop someone.
+- `f.[cat|meow] `: Get a random cat picture.
+- `f.[choose|choice] [choices]`: Let the bot choose between options.
+- `f.[coinflip|cf] `: Flip a coin.
+- `f.cry [member]`: Cry.
+- `f.cuddle [member]`: Cuddle with someone.
+- `f.dance [member]`: Dance.
+- `f.[dog|woof] `: Get a random dog picture.
+- `f.fact `: Get a random interesting fact.
+- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+- `f.highfive [member]`: High-five someone.
+- `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
+- `f.howgay [user]`: Measure how gay someone is.
+- `f.hug [member]`: Hug someone.
+- `f.iq [member]`: Measure someone's IQ.
+- `f.joke `: Get a random joke.
+- `f.kiss [member]`: Kiss someone.
+- `f.laugh [member]`: Laugh.
+- `f.lick [member]`: Lick someone.
+- `f.love [user] [user2]`: Measures the love between two users.
+- `f.meme `: Get a random meme from Reddit.
+- `f.mock [message]`: Mock a user's message.
+- `f.pat [member]`: Pat someone.
+- `f.poke [member]`: Poke someone.
+- `f.punch [member]`: Punch someone.
+- `f.[rage|ragebait|rb] [member] [amount=5]`: Gives ragebait points to a user.
+- `f.[roll|dice] [sides=6]`: Roll a dice.
+- `f.rps [choice]`: Play Rock Paper Scissors.
+- `f.say [target] [message]`: Make the bot say something.
+- `f.slap [member] [reason]`: Slap someone.
+- `f.tickle [member]`: Tickle someone.
+- `f.trivia `: Play a trivia question.
+- `f.wave [member]`: Wave at someone.
+- `f.yeet [member]`: Yeet someone.
 
 **🎉 General Tools 🎉**
 *No category description specified.*
-- `f.[giveaway|gway|cekilis]`: Starts and manages giveaways.
-- `f.[giveawaypanel|cekilispanel]`: Opens the giveaway start panel.
+- `f.[giveaway|gway|cekilis] `: Starts and manages giveaways.
+- `f.[giveawaypanel|cekilispanel] `: Opens the giveaway start panel.
 
 **📜 InviteEvents 📜**
 **Manages invite tracking and keeps the invite log (davet_channel).**
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.[language|dil]`: Open the language panel (ephemeral).
+- `f.[language|dil] `: Open the language panel (ephemeral).
 
 **⭐ Growth & Economy ⭐**
 *No category description specified.*
-- `f.[carpanpanel|multiplierpanel|carpan_panel]`: Opens the XP multiplier removal panel (Select instead of typing a role).
-- `f.leaderboard`: Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice
-- `f.level`: Open the setup panel for admins; the member rank panel for regular members.
-- `f.rank`: Shows a member's level card.
+- `f.[carpanpanel|multiplierpanel|carpan_panel] `: Opens the XP multiplier removal panel (Select instead of typing a role).
+- `f.leaderboard `: Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice
+- `f.level `: Open the setup panel for admins; the member rank panel for regular members.
+- `f.rank [member]`: Shows a member's level card.
 
 **📜 Members 📜**
 **Member leave/join events and role management.**
@@ -419,104 +419,104 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 
 **🔨 Moderation 🔨**
 **Server moderation commands. Every action is logged to the database.**
-- `f.ban`: Permanently ban a member from the server
-- `f.clearwarn`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
-- `f.create_channel`: Legacy prefix alias for `/kanal olustur` (same leaf body).
-- `f.delete_channel`: Legacy prefix alias for `/kanal sil` (same leaf body).
-- `f.kanal`: Manages channel commands (create, delete, nuke, slowmode)
-- `f.kayit`: Manages record commands (list, warnings, delete-warning)
-- `f.kick`: Kick a member from the server
-- `f.[modlogs|history|modlog]`: Legacy prefix alias for `/kayit liste` (same leaf body).
-- `f.[modpanel|mod_panel]`: Opens the button moderator control panel
-- `f.nuke`: Resets a channel by cloning it and deleting the old one
-- `f.purge`: Bulk-deletes the given number of messages from the channel
-- `f.ses`: Manages voice channel commands (mute, deafen, move, etc.)
-- `f.[slowmode|yavasmod|slow]`: Sets the channel slowmode delay
-- `f.softban`: Bans a member, deletes their recent messages, then instantly unbans
-- `f.timeout`: Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
-- `f.unban`: Removes a banned user's server ban
-- `f.untimeout`: Removes a member's timeout
-- `f.vdeafen`: Legacy prefix alias for `/ses deafen` (same leaf body).
-- `f.vdisconnect`: Legacy prefix alias for `/ses disconnect` (same leaf body).
-- `f.vmove`: Legacy prefix alias for `/ses move` (same leaf body).
-- `f.vmute`: Legacy prefix alias for `/ses mute` (same leaf body).
-- `f.vundeafen`: Legacy prefix alias for `/ses undeafen` (same leaf body).
-- `f.vunmute`: Legacy prefix alias for `/ses unmute` (same leaf body).
-- `f.warn`: Warns a member and records it in the database
-- `f.[warns|warnlist]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
+- `f.ban [user] [reason]`: Permanently ban a member from the server
+- `f.clearwarn <warn_id>`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
+- `f.create_channel <channel_name>`: Legacy prefix alias for `/kanal olustur` (same leaf body).
+- `f.delete_channel <channel>`: Legacy prefix alias for `/kanal sil` (same leaf body).
+- `f.kanal `: Manages channel commands (create, delete, nuke, slowmode)
+- `f.kayit `: Manages record commands (list, warnings, delete-warning)
+- `f.kick [user] [reason]`: Kick a member from the server
+- `f.[modlogs|history|modlog] [user] [limit=10]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modpanel|mod_panel] `: Opens the button moderator control panel
+- `f.nuke [channel]`: Resets a channel by cloning it and deleting the old one
+- `f.purge [amount]`: Bulk-deletes the given number of messages from the channel
+- `f.ses `: Manages voice channel commands (mute, deafen, move, etc.)
+- `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Sets the channel slowmode delay
+- `f.softban [user] [days=7] [reason]`: Bans a member, deletes their recent messages, then instantly unbans
+- `f.timeout [user] [minutes] [reason]`: Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
+- `f.unban <user_id> [reason]`: Removes a banned user's server ban
+- `f.untimeout [user] [reason]`: Removes a member's timeout
+- `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
+- `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
+- `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
+- `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
+- `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
+- `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
+- `f.warn <user> [reason]`: Warns a member and records it in the database
+- `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 
 **📜 ModerationEvents 📜**
 **Captures manual (right-click) moderation actions from the audit log and logs them.**
 
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
-- `f.nsfw`: Groups the 18+ content commands; all return a joke response
+- `f.nsfw `: Groups the 18+ content commands; all return a joke response
 
 **📜 OfflineForms 📜**
 *No category description specified.*
 
 **🧭 General Tools 🧭**
 **Button help tour (f.tur / /tur).**
-- `f.[tur|yardim-panel|rehber|baslangic]`: Opens the button help tour for new members.
+- `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
 
 **📜 OnboardingEvents 📜**
 **Yeni üye karşılama olayları.**
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.[botban|banbot]`: Bans a user from using the bot (legacy prefix path).
-- `f.[botunban|unbanbot]`: Removes a user's bot ban (legacy prefix path).
-- `f.[ecoban|economyban]`: Bans a user from the economy system (legacy prefix path).
-- `f.[ecounban|economyunban]`: Removes a user's economy ban (legacy prefix path).
-- `f.[givemoney|ecogive|mint]`: Adds economy balance to a user (legacy prefix path).
-- `f.owner`: Bot owner admin commands (economy balance, bans).
-- `f.sync`: Syncs slash commands to this server.
-- `f.[takemoney|ecotake]`: Removes economy balance from a user (legacy prefix path).
+- `f.[botban|banbot] [target]`: Bans a user from using the bot (legacy prefix path).
+- `f.[botunban|unbanbot] [target]`: Removes a user's bot ban (legacy prefix path).
+- `f.[ecoban|economyban] [target]`: Bans a user from the economy system (legacy prefix path).
+- `f.[ecounban|economyunban] [target]`: Removes a user's economy ban (legacy prefix path).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Adds economy balance to a user (legacy prefix path).
+- `f.owner `: Bot owner admin commands (economy balance, bans).
+- `f.sync `: Syncs slash commands to this server.
+- `f.[takemoney|ecotake] [target] [amount]`: Removes economy balance from a user (legacy prefix path).
 
 **🛡️ Permissions 🛡️**
 *No category description specified.*
-- `f.[category-permissions|kategori-izinleri]`: Syncs a category's permission overwrites to its channels / sets a role's visibility.
-- `f.[command-disable|komut-kapat]`: Disables a command server-wide. (prefix)
-- `f.[command-enable|komut-ac]`: Re-enables a disabled command server-wide. (prefix)
-- `f.[panel-permission|panel-yetki]`: Manages web panel access permissions (prefix).
-- `f.[yetki|permission]`: Manages command and panel permissions.
+- `f.[category-permissions|kategori-izinleri] `: Syncs a category's permission overwrites to its channels / sets a role's visibility.
+- `f.[command-disable|komut-kapat] <komut_adi>`: Disables a command server-wide. (prefix)
+- `f.[command-enable|komut-ac] <komut_adi>`: Re-enables a disabled command server-wide. (prefix)
+- `f.[panel-permission|panel-yetki] `: Manages web panel access permissions (prefix).
+- `f.[yetki|permission] `: Manages command and panel permissions.
 
 **🎙️ Private Voice Rooms 🎙️**
 *No category description specified.*
-- `f.[room-setup|oda|oda-kurulum]`: Set up the private voice room system.
+- `f.[room-setup|oda|oda-kurulum] `: Set up the private voice room system.
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.[sync_roles|rol_senkronize|rolesync]`: Syncs user roles with the database (legacy prefix path).
+- `f.[sync_roles|rol_senkronize|rolesync] `: Syncs user roles with the database (legacy prefix path).
 
 **📜 ServerEvents 📜**
 **Captures server and moderator events and forwards them to log channels.**
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.log`: Opens the log system setup panel.
+- `f.log `: Opens the log system setup panel.
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.setup`: Opens the server setup and management panel.
+- `f.setup `: Opens the server setup and management panel.
 
 **💡 General Tools 💡**
 *No category description specified.*
-- `f.[oneripanel|suggestpanel]`: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
-- `f.[suggest|oneri]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
+- `f.[oneripanel|suggestpanel] `: Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
+- `f.[suggest|oneri] [text]`: Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
 
 **🎫 Support & Contact 🎫**
 *No category description specified.*
-- `f.[ticket|bilet]`: Opens the support ticket setup panel.
+- `f.[ticket|bilet] `: Opens the support ticket setup panel.
 
 **🔧 General Tools 🔧**
 *No category description specified.*
-- `f.[about|botinfo|stats]`: Shows the bot's version, latency and system usage info.
-- `f.[avatar|pfp|profile picture]`: Shows a user's avatar.
-- `f.banner`: Shows a user's profile banner image.
-- `f.owners`: Lists the bot owners.
-- `f.ping`: Measures the bot's response latency.
-- `f.[userinfo|ui|whois]`: Shows detailed information about a user.
+- `f.[about|botinfo|stats] `: Shows the bot's version, latency and system usage info.
+- `f.[avatar|pfp|profile picture] [member]`: Shows a user's avatar.
+- `f.banner [member]`: Shows a user's profile banner image.
+- `f.owners `: Lists the bot owners.
+- `f.ping `: Measures the bot's response latency.
+- `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
 
 **📜 VoiceEvents 📜**
 **Logs voice join/leave/channel-switch events and computes durations.**
@@ -525,14 +525,14 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 #### `f.automod`
 **🛡️ Moderation 🛡️**
 *No category description specified.*
-- `f.automod`: Manages the auto-moderation filters.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 
 #### `f.ban`
 **🔨 BAN 🔨**
 Permanently ban a member from the server
 - Base Group Signature: ```json
-f.ban```
+f.ban [user] [reason]```
 - Available Subcommands: `ban ban` - Permanently ban a member from the server
 `ban softban` - Bans a member, deletes their recent messages, then instantly unbans
 `ban unban` - Removes a banned user's server ban
@@ -543,7 +543,7 @@ f.ban```
 **🛡️ CATEGORY-PERMISSIONS 🛡️**
 Syncs a category's permission overwrites to its channels / sets a role's visibility.
 - Base Group Signature: ```json
-f.[category-permissions|kategori-izinleri]```
+f.[category-permissions|kategori-izinleri] ```
 - Available Subcommands: `category-permissions set-role` - Applies a role's visibility overwrite to the category and all channels under it.
 `category-permissions sync` - Syncs slash commands to this server.
 
@@ -554,7 +554,7 @@ f.[category-permissions|kategori-izinleri]```
 **⚙️ DB ⚙️**
 Shows the database & dashboard log switches.
 - Base Group Signature: ```json
-f.db```
+f.db ```
 - Available Subcommands: `db app` - Database recording toggle for the application logs switches (subcommands: accept/create/reject).
 `db invite` - Database recording toggle for the invite logs switches (subcommands: create/use).
 `db mod` - Database recording toggle for the moderator logs switches (subcommands: channel/msg/role).
@@ -571,7 +571,7 @@ f.db```
 **💰 EARN 💰**
 Commands to earn coins with small jobs and gathering.
 - Base Group Signature: ```json
-f.earn```
+f.earn ```
 - Available Subcommands: `earn beg` - Earns a small amount of money by begging.
 `earn crime` - Earns money by committing a high-risk crime.
 `earn fish` - Catches fish and adds them to your inventory.
@@ -584,7 +584,7 @@ f.earn```
 **💰 FARM 💰**
 Manages your virtual farm.
 - Base Group Signature: ```json
-f.farm```
+f.farm ```
 - Available Subcommands: `farm harvest` - Harvests ripe crops.
 `farm plant` - Plants seeds in your farm.
 `farm status` - Shows your farm status.
@@ -596,7 +596,7 @@ f.farm```
 **📝 FORM 📝**
 Opens the form system setup panel.
 - Base Group Signature: ```json
-f.[form|basvuru|app]```
+f.[form|basvuru|app] ```
 - Available Subcommands: `form mesaj` - Posts the form trigger message to the channel.
 `form olustur` - Creates a new custom form (log, role application, or confession form).
 `form sil` - Permanently deletes the given text channel
@@ -608,7 +608,7 @@ f.[form|basvuru|app]```
 **⚙️ FORUM ⚙️**
 Creates and manages forum channels
 - Base Group Signature: ```json
-f.forum```
+f.forum ```
 - Available Subcommands: `forum create` - Creates a new forum channel.
 `forum delete` - Deletes a forum channel.
 `forum post` - Opens a new post in a forum channel.
@@ -619,7 +619,7 @@ f.forum```
 **💰 GAMBLE 💰**
 Plays heads-or-tails with a bet.
 - Base Group Signature: ```json
-f.gamble```
+f.gamble ```
 - Available Subcommands: `gamble blackjack` - Plays blackjack.
 `gamble gamble` - Plays heads-or-tails with a bet.
 `gamble highlow` - Plays the high-low card game.
@@ -633,7 +633,7 @@ f.gamble```
 **🎉 GIVEAWAY 🎉**
 Starts and manages giveaways.
 - Base Group Signature: ```json
-f.[giveaway|gway|cekilis]```
+f.[giveaway|gway|cekilis] ```
 - Available Subcommands: `giveaway end` - Ends an active giveaway early.
 `giveaway list` - Lists the active giveaways on this server.
 `giveaway reroll` - Picks a new winner for a finished giveaway.
@@ -646,7 +646,7 @@ f.[giveaway|gway|cekilis]```
 **💰 INVENTORY 💰**
 Shows your inventory.
 - Base Group Signature: ```json
-f.[inventory|inv]```
+f.[inventory|inv] [kullanici]```
 - Available Subcommands: `inventory use` - Uses a usable item from inventory.
 
 - Shortcut Aliases: `inv`
@@ -656,7 +656,7 @@ f.[inventory|inv]```
 **🔨 KANAL 🔨**
 Manages channel commands (create, delete, nuke, slowmode)
 - Base Group Signature: ```json
-f.kanal```
+f.kanal ```
 - Available Subcommands: `kanal nuke` - Resets a channel by cloning it and deleting the old one
 `kanal olustur` - Creates a new text channel in the server
 `kanal sil` - Permanently deletes the given text channel
@@ -668,7 +668,7 @@ f.kanal```
 **🔨 KAYIT 🔨**
 Manages record commands (list, warnings, delete-warning)
 - Base Group Signature: ```json
-f.kayit```
+f.kayit ```
 - Available Subcommands: `kayit liste` - Lists the server's moderation action history.
 `kayit uyari-sil` - Deletes a single warning record from the system
 `kayit uyarilar` - Lists a member's warning records
@@ -679,9 +679,9 @@ f.kayit```
 **⭐ LEADERBOARD ⭐**
 Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice
 - Base Group Signature: ```json
-f.leaderboard```
-- Available Subcommands: `leaderboard voice` - Show the voice-time leaderboard.
-`leaderboard xp` - Show the XP leaderboard.
+f.leaderboard ```
+- Available Subcommands: `leaderboard voice` - Shows the voice-time leaderboard.
+`leaderboard xp` - Shows the XP leaderboard.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
@@ -689,7 +689,7 @@ f.leaderboard```
 **⭐ LEVEL ⭐**
 Open the setup panel for admins; the member rank panel for regular members.
 - Base Group Signature: ```json
-f.level```
+f.level ```
 - Available Subcommands: `level add` - Manually adds XP to a member.
 `level channel_remove` - Disable the level-up announcement channel.
 `level channel_set` - Set the level-up announcement channel.
@@ -712,7 +712,7 @@ f.level```
 **⚙️ LOG ⚙️**
 Opens the log system setup panel.
 - Base Group Signature: ```json
-f.log```
+f.log ```
 - Available Subcommands: `log app` - Toggle for the application logs switches (subcommands: accept/create/reject).
 `log invite` - Toggle for the invite logs switches (subcommands: create/use).
 `log mod` - Toggle for the moderator logs switches (subcommands: channel/msg/role).
@@ -730,7 +730,7 @@ f.log```
 **💰 MARKET 💰**
 Lists the items in the economy shop.
 - Base Group Signature: ```json
-f.[market|shop|store]```
+f.[market|shop|store] ```
 - Available Subcommands: `market buy` - Buys an item from the shop.
 `market sell` - Sells an item from your inventory.
 
@@ -740,25 +740,25 @@ f.[market|shop|store]```
 #### `f.nsfw`
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
-- `f.nsfw`: Groups the 18+ content commands; all return a joke response
+- `f.nsfw `: Groups the 18+ content commands; all return a joke response
 
 #### `f.owner`
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.[botban|banbot]`: Bans a user from using the bot (legacy prefix path).
-- `f.[botunban|unbanbot]`: Removes a user's bot ban (legacy prefix path).
-- `f.[ecoban|economyban]`: Bans a user from the economy system (legacy prefix path).
-- `f.[ecounban|economyunban]`: Removes a user's economy ban (legacy prefix path).
-- `f.[givemoney|ecogive|mint]`: Adds economy balance to a user (legacy prefix path).
-- `f.owner`: Bot owner admin commands (economy balance, bans).
-- `f.sync`: Syncs slash commands to this server.
-- `f.[takemoney|ecotake]`: Removes economy balance from a user (legacy prefix path).
+- `f.[botban|banbot] [target]`: Bans a user from using the bot (legacy prefix path).
+- `f.[botunban|unbanbot] [target]`: Removes a user's bot ban (legacy prefix path).
+- `f.[ecoban|economyban] [target]`: Bans a user from the economy system (legacy prefix path).
+- `f.[ecounban|economyunban] [target]`: Removes a user's economy ban (legacy prefix path).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Adds economy balance to a user (legacy prefix path).
+- `f.owner `: Bot owner admin commands (economy balance, bans).
+- `f.sync `: Syncs slash commands to this server.
+- `f.[takemoney|ecotake] [target] [amount]`: Removes economy balance from a user (legacy prefix path).
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
 Manages web panel access permissions (prefix).
 - Base Group Signature: ```json
-f.[panel-permission|panel-yetki]```
+f.[panel-permission|panel-yetki] ```
 - Available Subcommands: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 `panel-permission list` - Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 `panel-permission remove` - Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
@@ -770,7 +770,7 @@ f.[panel-permission|panel-yetki]```
 **💰 PERK 💰**
 Manages your purchased economy perks.
 - Base Group Signature: ```json
-f.perk```
+f.perk ```
 - Available Subcommands: `perk color` - Changes the color of your top role.
 `perk title` - Customizes your balance title.
 
@@ -781,11 +781,11 @@ f.perk```
 Gives ragebait points to a user.
 Usage: `{prefix}rage @user [amount]`
 - Base Group Signature: ```json
-f.[rage|ragebait|rb]```
+f.[rage|ragebait|rb] [member] [amount=5]```
 - Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`rage set` - Sets a member's rage points to the specified value.
 
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -794,7 +794,7 @@ f.[rage|ragebait|rb]```
 **🔨 SES 🔨**
 Manages voice channel commands (mute, deafen, move, etc.)
 - Base Group Signature: ```json
-f.ses```
+f.ses ```
 - Available Subcommands: `ses deafen` - Deafens a member in a voice channel
 `ses disconnect` - Disconnects a member from their voice channel
 `ses move` - Moves a member to another voice channel
@@ -808,7 +808,7 @@ f.ses```
 **⚙️ SETUP ⚙️**
 Opens the server setup and management panel.
 - Base Group Signature: ```json
-f.setup```
+f.setup ```
 - Available Subcommands: `setup sync-roles` - Syncs member roles with the database.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -817,7 +817,7 @@ f.setup```
 **💰 SOCIAL 💰**
 Social economy commands: robbery and marriage.
 - Base Group Signature: ```json
-f.social```
+f.social ```
 - Available Subcommands: `social divorce` - Ends your marriage.
 `social marry` - Proposes marriage to a member.
 `social rob` - Attempts to rob another member.
@@ -828,7 +828,7 @@ f.social```
 **💡 SUGGEST 💡**
 Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
 - Base Group Signature: ```json
-f.[suggest|oneri]```
+f.[suggest|oneri] [text]```
 - Available Subcommands: `suggest approve` - Approves a suggestion.
 `suggest channel` - Sets the server's suggestion channel.
 `suggest consider` - Takes a suggestion under consideration.
@@ -844,7 +844,7 @@ Opens the support ticket setup panel.
 
 **Usage:** `{prefix}ticket` • `/ticket`
 - Base Group Signature: ```json
-f.[ticket|bilet]```
+f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
 `ticket setup` - Opens the server setup and management panel.
@@ -856,7 +856,7 @@ f.[ticket|bilet]```
 **🔨 TIMEOUT 🔨**
 Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
 - Base Group Signature: ```json
-f.timeout```
+f.timeout [user] [minutes] [reason]```
 - Available Subcommands: `timeout timeout` - Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
 `timeout untimeout` - Removes a member's timeout
 
@@ -866,7 +866,7 @@ f.timeout```
 **💰 WALLET 💰**
 Shows your wallet and bank balance.
 - Base Group Signature: ```json
-f.[wallet|balance|bal]```
+f.[wallet|balance|bal] [kullanici]```
 - Available Subcommands: `wallet cooldowns` - Shows your economy cooldowns.
 `wallet deposit` - Deposits money from your wallet to your bank.
 `wallet leaderboard` - Lists the richest members of the server.
@@ -880,7 +880,7 @@ f.[wallet|balance|bal]```
 **🛡️ YETKI 🛡️**
 Manages command and panel permissions.
 - Base Group Signature: ```json
-f.[yetki|permission]```
+f.[yetki|permission] ```
 - Available Subcommands: `yetki komut-ac` - Re-enables a disabled command server-wide.
 `yetki komut-kapat` - Disables a command server-wide.
 `yetki liste` - Lists this server's custom command permissions.
@@ -1048,6 +1048,16 @@ Opening the panel alone affects nobody; actions go through separate confirmation
 **🎉 Tour complete!**
 You've seen every category. Now type `/` and try the commands yourself; if you get stuck, check `f.help`.
 *Answers are only visible to you • Kumiho Tour*
+### Unmeasured-latency branch (offline example)
+**▶️ Try Example: 🔧 General**
+You can type like this:
+```
+/ping
+```
+This example only shows you the bot's latency; it sends nothing to anyone.
+- 🏓 Bot latency (live): `unmeasured`
+- Status: 🟢 Online
+*This preview is only visible to you • Kumiho Tour*
 
 ## 3. All commands (prefix + slash)
 
@@ -1059,8 +1069,8 @@ Ask the magic 8ball a question.
 
 **Usage:** `{prefix}8ball`
 - Syntax Format: ```
-f.8ball```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.8ball [question]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/8ball <soru>`
   - `soru`: The question you will ask the 8-ball
@@ -1072,8 +1082,8 @@ f.8ball```
 **🔧 about 🔧**
 Shows the bot's version, latency and system usage info.
 - Syntax Format: ```
-f.[about|botinfo|stats]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[about|botinfo|stats] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `botinfo` `stats`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1083,8 +1093,8 @@ f.[about|botinfo|stats]```
 #### `f.automod`
 **🛡️ Moderation 🛡️**
 *No category description specified.*
-- `f.automod`: Manages the auto-moderation filters.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod`
 - **Example result (static fixture):**
   - **✅ Result**
@@ -1093,55 +1103,55 @@ f.[about|botinfo|stats]```
 #### `f.automod antilink`
 **🛡️ Moderation 🛡️**
 *No category description specified.*
-- `f.automod`: Manages the auto-moderation filters.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod antilink [action: Enable|Disable]` (empty → panel/usage opens)
   - `action`: Filter state: Enable or Disable
 
 #### `f.automod antiprofanity`
 **🛡️ Moderation 🛡️**
 *No category description specified.*
-- `f.automod`: Manages the auto-moderation filters.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod antiprofanity [action: Enable|Disable]` (empty → panel/usage opens)
   - `action`: Filter state: Enable or Disable
 
 #### `f.automod antispam`
 **🛡️ Moderation 🛡️**
 *No category description specified.*
-- `f.automod`: Manages the auto-moderation filters.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod antispam [action: Enable|Disable]` (empty → panel/usage opens)
   - `action`: Filter state: Enable or Disable
 
 #### `f.automod antizalgo`
 **🛡️ Moderation 🛡️**
 *No category description specified.*
-- `f.automod`: Manages the auto-moderation filters.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod antizalgo [action: Enable|Disable]` (empty → panel/usage opens)
   - `action`: Filter state: Enable or Disable
 
 #### `f.automod whitelist`
 **🛡️ Moderation 🛡️**
 *No category description specified.*
-- `f.automod`: Manages the auto-moderation filters.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod whitelist`
 
 #### `f.automod whitelist add`
 **🛡️ Moderation 🛡️**
 *No category description specified.*
-- `f.automod`: Manages the auto-moderation filters.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod whitelist add [domain]` (empty → panel/usage opens)
   - `domain`: Domain to allow (e.g. google.com)
 
 #### `f.automod whitelist remove`
 **🛡️ Moderation 🛡️**
 *No category description specified.*
-- `f.automod`: Manages the auto-moderation filters.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Manages the auto-moderation filters.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod whitelist remove [domain]` (empty → panel/usage opens)
   - `domain`: Domain to remove (e.g. google.com)
 
@@ -1149,8 +1159,8 @@ f.[about|botinfo|stats]```
 **🔧 avatar 🔧**
 Shows a user's avatar.
 - Syntax Format: ```
-f.[avatar|pfp|profile picture]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[avatar|pfp|profile picture] [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `pfp` `profile picture`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1161,7 +1171,7 @@ f.[avatar|pfp|profile picture]```
 **🔨 BAN 🔨**
 Permanently ban a member from the server
 - Base Group Signature: ```json
-f.ban```
+f.ban [user] [reason]```
 - Available Subcommands: `ban ban` - Permanently ban a member from the server
 `ban softban` - Bans a member, deletes their recent messages, then instantly unbans
 `ban unban` - Removes a banned user's server ban
@@ -1173,22 +1183,22 @@ f.ban```
   - - alex was banned from the server. Reason: example reason
 
 #### `f.ban ban`
-**🔨 ban 🔨**
+**🔨 ban ban 🔨**
 Permanently ban a member from the server
 - Syntax Format: ```
-f.ban```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ban ban [user] [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ban ban [user] [reason]` (empty → panel/usage opens)
   - `user`: Member to ban (opens a selection panel if left empty)
   - `reason`: Reason for the action; written to the audit log
 
 #### `f.ban softban`
-**🔨 softban 🔨**
+**🔨 ban softban 🔨**
 Bans a member, deletes their recent messages, then instantly unbans
 - Syntax Format: ```
-f.softban```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ban softban [user] [days=7] [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ban softban [user] [days] [reason]` (empty → panel/usage opens)
   - `user`: Member to softban (opens a selection panel if left empty)
@@ -1196,11 +1206,11 @@ f.softban```
   - `reason`: Reason for the action; written to the audit log
 
 #### `f.ban unban`
-**🔨 unban 🔨**
+**🔨 ban unban 🔨**
 Removes a banned user's server ban
 - Syntax Format: ```
-f.unban```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ban unban <user_id> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ban unban <user_id> [reason]` (empty → panel/usage opens)
   - `user_id`: Discord ID of the user whose ban will be removed
@@ -1210,8 +1220,8 @@ f.unban```
 **🔧 banner 🔧**
 Shows a user's profile banner image.
 - Syntax Format: ```
-f.banner```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.banner [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **✅ Result**
@@ -1223,8 +1233,8 @@ Bite someone.
 
 **Usage:** `{prefix}bite`
 - Syntax Format: ```
-f.bite```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.bite [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1236,8 +1246,8 @@ Blush.
 
 **Usage:** `{prefix}blush`
 - Syntax Format: ```
-f.blush```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.blush [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1249,8 +1259,8 @@ Boop someone.
 
 **Usage:** `{prefix}boop`
 - Syntax Format: ```
-f.boop```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.boop [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1260,8 +1270,8 @@ f.boop```
 **⚙️ botban ⚙️**
 Bans a user from using the bot (legacy prefix path).
 - Syntax Format: ```
-f.[botban|banbot]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[botban|banbot] [target]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `banbot`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1272,8 +1282,8 @@ f.[botban|banbot]```
 **⚙️ botunban ⚙️**
 Removes a user's bot ban (legacy prefix path).
 - Syntax Format: ```
-f.[botunban|unbanbot]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[botunban|unbanbot] [target]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `unbanbot`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1286,8 +1296,8 @@ Opens the XP multiplier removal panel (Select instead of typing a role).
 
 **Usage:** `{prefix}carpanpanel`
 - Syntax Format: ```
-f.[carpanpanel|multiplierpanel|carpan_panel]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[carpanpanel|multiplierpanel|carpan_panel] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `multiplierpanel` `carpan_panel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1300,8 +1310,8 @@ Get a random cat picture.
 
 **Usage:** `{prefix}cat`
 - Syntax Format: ```
-f.[cat|meow]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[cat|meow] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `meow`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/cat`
@@ -1313,7 +1323,7 @@ f.[cat|meow]```
 **🛡️ CATEGORY-PERMISSIONS 🛡️**
 Syncs a category's permission overwrites to its channels / sets a role's visibility.
 - Base Group Signature: ```json
-f.[category-permissions|kategori-izinleri]```
+f.[category-permissions|kategori-izinleri] ```
 - Available Subcommands: `category-permissions set-role` - Applies a role's visibility overwrite to the category and all channels under it.
 `category-permissions sync` - Syncs slash commands to this server.
 
@@ -1325,11 +1335,11 @@ f.[category-permissions|kategori-izinleri]```
   - - `category-permissions` ran; the result was shown.
 
 #### `f.category-permissions set-role`
-**🛡️ set-role 🛡️**
+**🛡️ category-permissions set-role 🛡️**
 Applies a role's visibility overwrite to the category and all channels under it.
 - Syntax Format: ```
-f.[set-role|rol-ayarla|set_role]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `rol-ayarla` `set_role`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/category-permissions set-role <kategori> <rol> <gorunum: show|hide>`
@@ -1338,11 +1348,11 @@ f.[set-role|rol-ayarla|set_role]```
   - `gorunum`: ac (True) or kapat (False)
 
 #### `f.category-permissions sync`
-**🛡️ sync 🛡️**
+**🛡️ category-permissions sync 🛡️**
 Syncs slash commands to this server.
 - Syntax Format: ```
-f.[sync|senkronize|senkron]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.category-permissions [sync|senkronize|senkron] <kategori>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `senkronize` `senkron`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/category-permissions sync <kategori>`
@@ -1354,8 +1364,8 @@ Let the bot choose between options.
 
 **Usage:** `{prefix}choose`
 - Syntax Format: ```
-f.[choose|choice]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[choose|choice] [choices]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `choice`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/choose <secenekler>`
@@ -1368,8 +1378,8 @@ f.[choose|choice]```
 **🔨 clearwarn 🔨**
 Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
 - Syntax Format: ```
-f.clearwarn```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.clearwarn <warn_id>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **✅ Warnings cleared**
@@ -1381,8 +1391,8 @@ Flip a coin.
 
 **Usage:** `{prefix}coinflip`
 - Syntax Format: ```
-f.[coinflip|cf]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[coinflip|cf] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `cf`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/coinflip`
@@ -1394,8 +1404,8 @@ f.[coinflip|cf]```
 **🛡️ command-disable 🛡️**
 Disables a command server-wide. (prefix)
 - Syntax Format: ```
-f.[command-disable|komut-kapat]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[command-disable|komut-kapat] <komut_adi>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `komut-kapat`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1406,8 +1416,8 @@ f.[command-disable|komut-kapat]```
 **🛡️ command-enable 🛡️**
 Re-enables a disabled command server-wide. (prefix)
 - Syntax Format: ```
-f.[command-enable|komut-ac]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[command-enable|komut-ac] <komut_adi>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `komut-ac`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1418,8 +1428,8 @@ f.[command-enable|komut-ac]```
 **🔨 create_channel 🔨**
 Legacy prefix alias for `/kanal olustur` (same leaf body).
 - Syntax Format: ```
-f.create_channel```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.create_channel <channel_name>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -1431,8 +1441,8 @@ Cry.
 
 **Usage:** `{prefix}cry`
 - Syntax Format: ```
-f.cry```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.cry [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1444,8 +1454,8 @@ Cuddle with someone.
 
 **Usage:** `{prefix}cuddle`
 - Syntax Format: ```
-f.cuddle```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.cuddle [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1455,8 +1465,8 @@ f.cuddle```
 **💰 daily 💰**
 Claims your daily reward.
 - Syntax Format: ```
-f.daily```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.daily ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/daily`
 - **Example result (static fixture):**
@@ -1469,8 +1479,8 @@ Dance.
 
 **Usage:** `{prefix}dance`
 - Syntax Format: ```
-f.dance```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.dance [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1480,7 +1490,7 @@ f.dance```
 **⚙️ DB ⚙️**
 Shows the database & dashboard log switches.
 - Base Group Signature: ```json
-f.db```
+f.db ```
 - Available Subcommands: `db app` - Database recording toggle for the application logs switches (subcommands: accept/create/reject).
 `db invite` - Database recording toggle for the invite logs switches (subcommands: create/use).
 `db mod` - Database recording toggle for the moderator logs switches (subcommands: channel/msg/role).
@@ -1497,290 +1507,290 @@ f.db```
   - - `db` ran; the result was shown.
 
 #### `f.db app`
-**⚙️ APP ⚙️**
+**⚙️ DB APP ⚙️**
 Database recording toggle for the application logs switches (subcommands: accept/create/reject).
 - Base Group Signature: ```json
-f.app```
-- Available Subcommands: `app accept` - Application accepted switch — turn on/off.
-`app create` - Application created switch — turn on/off.
-`app reject` - Application rejected switch — turn on/off.
+f.db app ```
+- Available Subcommands: `db app accept` - Application accepted switch — turn on/off.
+`db app create` - Application created switch — turn on/off.
+`db app reject` - Application rejected switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db app accept`
-**⚙️ accept ⚙️**
+**⚙️ db app accept ⚙️**
 Application accepted switch — turn on/off.
 - Syntax Format: ```
-f.accept```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db app accept <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db app create`
-**⚙️ create ⚙️**
+**⚙️ db app create ⚙️**
 Application created switch — turn on/off.
 - Syntax Format: ```
-f.create```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db app create <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db app reject`
-**⚙️ reject ⚙️**
+**⚙️ db app reject ⚙️**
 Application rejected switch — turn on/off.
 - Syntax Format: ```
-f.reject```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db app reject <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db invite`
-**⚙️ INVITE ⚙️**
+**⚙️ DB INVITE ⚙️**
 Database recording toggle for the invite logs switches (subcommands: create/use).
 - Base Group Signature: ```json
-f.invite```
-- Available Subcommands: `invite create` - Invite created switch — turn on/off.
-`invite use` - Invite used switch — turn on/off.
+f.db invite ```
+- Available Subcommands: `db invite create` - Invite created switch — turn on/off.
+`db invite use` - Invite used switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db invite create`
-**⚙️ create ⚙️**
+**⚙️ db invite create ⚙️**
 Invite created switch — turn on/off.
 - Syntax Format: ```
-f.create```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db invite create <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db invite use`
-**⚙️ use ⚙️**
+**⚙️ db invite use ⚙️**
 Invite used switch — turn on/off.
 - Syntax Format: ```
-f.use```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db invite use <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod`
-**⚙️ MOD ⚙️**
+**⚙️ DB MOD ⚙️**
 Database recording toggle for the moderator logs switches (subcommands: channel/msg/role).
 - Base Group Signature: ```json
-f.mod```
-- Available Subcommands: `mod channel` - Staff channel create/delete switch — turn on/off.
-`mod msg` - Staff deleting someone else's message switch — turn on/off.
-`mod role` - Staff role grant/remove switch — turn on/off.
+f.db mod ```
+- Available Subcommands: `db mod channel` - Staff channel create/delete switch — turn on/off.
+`db mod msg` - Staff deleting someone else's message switch — turn on/off.
+`db mod role` - Staff role grant/remove switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db mod channel`
-**⚙️ channel ⚙️**
+**⚙️ db mod channel ⚙️**
 Staff channel create/delete switch — turn on/off.
 - Syntax Format: ```
-f.channel```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db mod channel <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod msg`
-**⚙️ msg ⚙️**
+**⚙️ db mod msg ⚙️**
 Staff deleting someone else's message switch — turn on/off.
 - Syntax Format: ```
-f.msg```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db mod msg <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod role`
-**⚙️ role ⚙️**
+**⚙️ db mod role ⚙️**
 Staff role grant/remove switch — turn on/off.
 - Syntax Format: ```
-f.role```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db mod role <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db role`
-**⚙️ ROLE ⚙️**
+**⚙️ DB ROLE ⚙️**
 Database recording toggle for the role logs switches (subcommands: add/remove).
 - Base Group Signature: ```json
-f.role```
-- Available Subcommands: `role add` - Role granted switch — turn on/off.
-`role remove` - Role removed switch — turn on/off.
+f.db role ```
+- Available Subcommands: `db role add` - Role granted switch — turn on/off.
+`db role remove` - Role removed switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db role add`
-**⚙️ add ⚙️**
+**⚙️ db role add ⚙️**
 Role granted switch — turn on/off.
 - Syntax Format: ```
-f.add```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db role add <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db role remove`
-**⚙️ remove ⚙️**
+**⚙️ db role remove ⚙️**
 Role removed switch — turn on/off.
 - Syntax Format: ```
-f.remove```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db role remove <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server`
-**⚙️ SERVER ⚙️**
+**⚙️ DB SERVER ⚙️**
 Database recording toggle for the server logs switches (subcommands: emoji/perm/role/update).
 - Base Group Signature: ```json
-f.server```
-- Available Subcommands: `server emoji` - Emoji add/remove switch — turn on/off.
-`server perm` - Channel permission updates switch — turn on/off.
-`server role` - Server role create/delete switch — turn on/off.
-`server update` - Server settings switch — turn on/off.
+f.db server ```
+- Available Subcommands: `db server emoji` - Emoji add/remove switch — turn on/off.
+`db server perm` - Channel permission updates switch — turn on/off.
+`db server role` - Server role create/delete switch — turn on/off.
+`db server update` - Server settings switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db server emoji`
-**⚙️ emoji ⚙️**
+**⚙️ db server emoji ⚙️**
 Emoji add/remove switch — turn on/off.
 - Syntax Format: ```
-f.emoji```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db server emoji <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server perm`
-**⚙️ perm ⚙️**
+**⚙️ db server perm ⚙️**
 Channel permission updates switch — turn on/off.
 - Syntax Format: ```
-f.perm```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db server perm <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server role`
-**⚙️ role ⚙️**
+**⚙️ db server role ⚙️**
 Server role create/delete switch — turn on/off.
 - Syntax Format: ```
-f.role```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db server role <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server update`
-**⚙️ update ⚙️**
+**⚙️ db server update ⚙️**
 Server settings switch — turn on/off.
 - Syntax Format: ```
-f.update```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db server update <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db text`
-**⚙️ TEXT ⚙️**
+**⚙️ DB TEXT ⚙️**
 Database recording toggle for the message logs switches (subcommands: delete/edit).
 - Base Group Signature: ```json
-f.text```
-- Available Subcommands: `text delete` - Deleted message switch — turn on/off.
-`text edit` - Edited message switch — turn on/off.
+f.db text ```
+- Available Subcommands: `db text delete` - Deleted message switch — turn on/off.
+`db text edit` - Edited message switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db text delete`
-**⚙️ delete ⚙️**
+**⚙️ db text delete ⚙️**
 Deleted message switch — turn on/off.
 - Syntax Format: ```
-f.delete```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db text delete <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db text edit`
-**⚙️ edit ⚙️**
+**⚙️ db text edit ⚙️**
 Edited message switch — turn on/off.
 - Syntax Format: ```
-f.edit```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db text edit <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db ticket`
-**⚙️ TICKET ⚙️**
+**⚙️ DB TICKET ⚙️**
 Database recording toggle for the ticket logs switches (subcommands: close/create).
 - Base Group Signature: ```json
-f.ticket```
-- Available Subcommands: `ticket close` - Ticket closed switch — turn on/off.
-`ticket create` - Ticket created switch — turn on/off.
+f.db ticket ```
+- Available Subcommands: `db ticket close` - Ticket closed switch — turn on/off.
+`db ticket create` - Ticket created switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db ticket close`
-**⚙️ close ⚙️**
+**⚙️ db ticket close ⚙️**
 Ticket closed switch — turn on/off.
 - Syntax Format: ```
-f.close```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db ticket close <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db ticket create`
-**⚙️ create ⚙️**
+**⚙️ db ticket create ⚙️**
 Ticket created switch — turn on/off.
 - Syntax Format: ```
-f.create```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db ticket create <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice`
-**⚙️ VOICE ⚙️**
+**⚙️ DB VOICE ⚙️**
 Database recording toggle for the voice logs switches (subcommands: join/stream/switch).
 - Base Group Signature: ```json
-f.voice```
-- Available Subcommands: `voice join` - Voice join/leave switch — turn on/off.
-`voice stream` - Camera/Stream switch — turn on/off.
-`voice switch` - Channel switch switch — turn on/off.
+f.db voice ```
+- Available Subcommands: `db voice join` - Voice join/leave switch — turn on/off.
+`db voice stream` - Camera/Stream switch — turn on/off.
+`db voice switch` - Channel switch switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db voice join`
-**⚙️ join ⚙️**
+**⚙️ db voice join ⚙️**
 Voice join/leave switch — turn on/off.
 - Syntax Format: ```
-f.join```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db voice join <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice stream`
-**⚙️ stream ⚙️**
+**⚙️ db voice stream ⚙️**
 Camera/Stream switch — turn on/off.
 - Syntax Format: ```
-f.stream```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db voice stream <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice switch`
-**⚙️ switch ⚙️**
+**⚙️ db voice switch ⚙️**
 Channel switch switch — turn on/off.
 - Syntax Format: ```
-f.switch```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db voice switch <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db warn`
-**⚙️ WARN ⚙️**
+**⚙️ DB WARN ⚙️**
 Database recording toggle for the warning logs switches (subcommands: add/remove).
 - Base Group Signature: ```json
-f.warn```
-- Available Subcommands: `warn add` - Warn added switch — turn on/off.
-`warn remove` - Warn removed switch — turn on/off.
+f.db warn ```
+- Available Subcommands: `db warn add` - Warn added switch — turn on/off.
+`db warn remove` - Warn removed switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.db warn add`
-**⚙️ add ⚙️**
+**⚙️ db warn add ⚙️**
 Warn added switch — turn on/off.
 - Syntax Format: ```
-f.add```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db warn add <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db warn remove`
-**⚙️ remove ⚙️**
+**⚙️ db warn remove ⚙️**
 Warn removed switch — turn on/off.
 - Syntax Format: ```
-f.remove```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.db warn remove <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.dblog`
 **⚙️ dblog ⚙️**
 Lists recent db_event_logs records.
 - Syntax Format: ```
-f.dblog```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.dblog [event_type] [user] [limit=10]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -1790,8 +1800,8 @@ f.dblog```
 **🔨 delete_channel 🔨**
 Legacy prefix alias for `/kanal sil` (same leaf body).
 - Syntax Format: ```
-f.delete_channel```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.delete_channel <channel>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -1803,8 +1813,8 @@ Get a random dog picture.
 
 **Usage:** `{prefix}dog`
 - Syntax Format: ```
-f.[dog|woof]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[dog|woof] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `woof`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/dog`
@@ -1816,7 +1826,7 @@ f.[dog|woof]```
 **💰 EARN 💰**
 Commands to earn coins with small jobs and gathering.
 - Base Group Signature: ```json
-f.earn```
+f.earn ```
 - Available Subcommands: `earn beg` - Earns a small amount of money by begging.
 `earn crime` - Earns money by committing a high-risk crime.
 `earn fish` - Catches fish and adds them to your inventory.
@@ -1830,47 +1840,47 @@ f.earn```
   - - `earn` ran; the result was shown.
 
 #### `f.earn beg`
-**💰 beg 💰**
+**💰 earn beg 💰**
 Earns a small amount of money by begging.
 - Syntax Format: ```
-f.beg```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.earn beg ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn beg`
 
 #### `f.earn crime`
-**💰 crime 💰**
+**💰 earn crime 💰**
 Earns money by committing a high-risk crime.
 - Syntax Format: ```
-f.crime```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.earn crime ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn crime`
 
 #### `f.earn fish`
-**💰 fish 💰**
+**💰 earn fish 💰**
 Catches fish and adds them to your inventory.
 - Syntax Format: ```
-f.fish```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.earn fish ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn fish`
 
 #### `f.earn hunt`
-**💰 hunt 💰**
+**💰 earn hunt 💰**
 Hunts and adds game to your inventory.
 - Syntax Format: ```
-f.hunt```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.earn hunt ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn hunt`
 
 #### `f.earn mine`
-**💰 mine 💰**
+**💰 earn mine 💰**
 Mines and adds ore to your inventory.
 - Syntax Format: ```
-f.mine```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.earn mine ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn mine`
 
@@ -1878,8 +1888,8 @@ f.mine```
 **⚙️ ecoban ⚙️**
 Bans a user from the economy system (legacy prefix path).
 - Syntax Format: ```
-f.[ecoban|economyban]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[ecoban|economyban] [target]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `economyban`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1890,8 +1900,8 @@ f.[ecoban|economyban]```
 **💰 econpanel 💰**
 Opens the button economy panel (buy/sell items).
 - Syntax Format: ```
-f.[econpanel|marketpanel|pazar]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[econpanel|marketpanel|pazar] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `marketpanel` `pazar`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1902,8 +1912,8 @@ f.[econpanel|marketpanel|pazar]```
 **⚙️ ecounban ⚙️**
 Removes a user's economy ban (legacy prefix path).
 - Syntax Format: ```
-f.[ecounban|economyunban]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[ecounban|economyunban] [target]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `economyunban`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1916,8 +1926,8 @@ Get a random interesting fact.
 
 **Usage:** `{prefix}fact`
 - Syntax Format: ```
-f.fact```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.fact ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **📚 Fact**
@@ -1927,7 +1937,7 @@ f.fact```
 **💰 FARM 💰**
 Manages your virtual farm.
 - Base Group Signature: ```json
-f.farm```
+f.farm ```
 - Available Subcommands: `farm harvest` - Harvests ripe crops.
 `farm plant` - Plants seeds in your farm.
 `farm status` - Shows your farm status.
@@ -1940,47 +1950,47 @@ f.farm```
   - - `farm` ran; the result was shown.
 
 #### `f.farm harvest`
-**💰 harvest 💰**
+**💰 farm harvest 💰**
 Harvests ripe crops.
 
 Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
 - Syntax Format: ```
-f.harvest```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.farm harvest ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm harvest`
 
 #### `f.farm plant`
-**💰 plant 💰**
+**💰 farm plant 💰**
 Plants seeds in your farm.
 
 Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
 - Syntax Format: ```
-f.plant```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.farm plant [urun]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm plant [urun]` (empty → panel/usage opens)
   - `urun`: Crop to plant: wheat, carrot or melon
 
 #### `f.farm status`
-**💰 status 💰**
+**💰 farm status 💰**
 Shows your farm status.
 
 Usage: `/farm status` (prefix: `{prefix}farm status`)
 - Syntax Format: ```
-f.status```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.farm status ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm status`
 
 #### `f.farm water`
-**💰 water 💰**
+**💰 farm water 💰**
 Waters your farm.
 
 Usage: `/farm water` (prefix: `{prefix}farm water`)
 - Syntax Format: ```
-f.water```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.farm water ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm water`
 
@@ -1988,7 +1998,7 @@ f.water```
 **📝 FORM 📝**
 Opens the form system setup panel.
 - Base Group Signature: ```json
-f.[form|basvuru|app]```
+f.[form|basvuru|app] ```
 - Available Subcommands: `form mesaj` - Posts the form trigger message to the channel.
 `form olustur` - Creates a new custom form (log, role application, or confession form).
 `form sil` - Permanently deletes the given text channel
@@ -2001,24 +2011,24 @@ f.[form|basvuru|app]```
   - - `form` ran; the result was shown.
 
 #### `f.form mesaj`
-**📝 mesaj 📝**
+**📝 form mesaj 📝**
 Posts the form trigger message to the channel.
 
 **Usage:** `/form mesaj form_id:<id>` • `{prefix}form mesaj <id>` • `{prefix}form_send_message <id>`
 - Syntax Format: ```
-f.[mesaj|send_message]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.form [mesaj|send_message] <form_id>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `send_message`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/form mesaj <form_id>`
   - `form_id`: ID of the form to post (suggestions appear while typing)
 
 #### `f.form olustur`
-**📝 olustur 📝**
+**📝 form olustur 📝**
 Creates a new custom form (log, role application, or confession form).
 - Syntax Format: ```
-f.[olustur|create]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `create`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/form olustur <form_id> <baslik> <form_turu: Normal / Log Only|Role Selection Form|Auto-Publish (Confession, etc.)> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]` (empty → panel/usage opens)
@@ -2031,15 +2041,22 @@ f.[olustur|create]```
   - `soru_3`: Question 3 of the form (optional)
   - `soru_4`: Question 4 of the form (optional)
   - `soru_5`: Question 5 of the form (optional)
-  - `hedef_roller`: Role IDs for a role-selection form (comma-separated, at most 5)
+  - `hedef_roller`: Role IDs for a role-selection form (comma-separated, at most 5; e.g. 123456789012345678)
   - `yayin_kanali`: Publish channel for an auto-publish form
+- **Example result (static fixture):**
+  - **✅ Form Created**
+  - - The form **Moderator Application Form** was created successfully. Use `/form mesaj` to post the form.
+  - - Form ID: `mod-1`
+  - - Question Count: 3
+  - - Target Channel: <#2003>
+  - - Publish Channel: <#2002>
 
 #### `f.form sil`
-**📝 sil 📝**
+**📝 form sil 📝**
 Permanently deletes the given text channel
 - Syntax Format: ```
-f.[sil|delete]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.form [sil|delete] <form_id>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `delete`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/form sil <form_id>`
@@ -2051,8 +2068,8 @@ Creates a new custom form (prefix shortcut).
 
 **Usage:** `{prefix}form_create <form_id> <title> <type> <question_1>` • `/form olustur ...`
 - Syntax Format: ```
-f.[form_create|form_olustur]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `form_olustur`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2065,8 +2082,8 @@ Deletes a form from the database (prefix shortcut).
 
 **Usage:** `{prefix}form_delete <id>` • `/form sil form_id:<id>`
 - Syntax Format: ```
-f.[form_delete|form_sil]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[form_delete|form_sil] <form_id>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `form_sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2079,8 +2096,8 @@ Posts the form trigger message to the channel (prefix shortcut).
 
 **Usage:** `{prefix}form_send_message <id>` • `/form mesaj form_id:<id>`
 - Syntax Format: ```
-f.[form_send_message|form_mesaji_gonder]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[form_send_message|form_mesaji_gonder] <form_id>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `form_mesaji_gonder`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2093,8 +2110,8 @@ Opens the form deletion panel (pick via Select, no ID typing).
 
 **Usage:** `{prefix}formpanel`
 - Syntax Format: ```
-f.[formpanel|form_panel]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[formpanel|form_panel] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `form_panel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2105,7 +2122,7 @@ f.[formpanel|form_panel]```
 **⚙️ FORUM ⚙️**
 Creates and manages forum channels
 - Base Group Signature: ```json
-f.forum```
+f.forum ```
 - Available Subcommands: `forum create` - Creates a new forum channel.
 `forum delete` - Deletes a forum channel.
 `forum post` - Opens a new post in a forum channel.
@@ -2117,42 +2134,42 @@ f.forum```
   - - `forum` ran; the result was shown.
 
 #### `f.forum create`
-**⚙️ create ⚙️**
+**⚙️ forum create ⚙️**
 Creates a new forum channel.
 
 **Usage:** `{prefix}forum create <isim>` • `/forum create isim:<name>`
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
-f.[create|olustur]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.forum [create|olustur] <isim>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `olustur`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum create <isim>`
   - `isim`: Oluşturulacak forum kanalının adı
 
 #### `f.forum delete`
-**⚙️ delete ⚙️**
+**⚙️ forum delete ⚙️**
 Deletes a forum channel.
 
 **Usage:** `{prefix}forum delete <#forum>` • `/forum delete forum:#forum`
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
-f.[delete|sil]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.forum [delete|sil] <forum>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum delete <forum>`
   - `forum`: Silinecek forum kanalı
 
 #### `f.forum post`
-**⚙️ post ⚙️**
+**⚙️ forum post ⚙️**
 Opens a new post in a forum channel.
 
 **Usage:** `{prefix}forum post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
-f.[post|mesaj]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.forum [post|mesaj] <forum> <baslik> <icerik>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `mesaj`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum post <forum> <baslik> <icerik>`
@@ -2167,8 +2184,8 @@ Creates a new forum channel (prefix shortcut).
 **Usage:** `{prefix}forum_create <isim>` • `/forum create isim:<name>`
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
-f.[forum_create|forum_olustur|forumkur|createforum]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `forum_olustur` `forumkur` `createforum`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2182,8 +2199,8 @@ Deletes a forum channel (prefix shortcut).
 **Usage:** `{prefix}forum_delete <#forum>` • `/forum delete forum:#forum`
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
-f.[forum_delete|forum_sil|forumkapat|deleteforum]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `forum_sil` `forumkapat` `deleteforum`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2197,8 +2214,8 @@ Opens a new post in a forum channel (prefix shortcut).
 **Usage:** `{prefix}forum_post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
-f.[forum_post|forum_mesaj|forumpost]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `forum_mesaj` `forumpost`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2212,8 +2229,8 @@ Opens the forum delete panel: pick a channel, confirm by name, delete.
 **Usage:** `{prefix}forumpanel`
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
-f.[forumpanel|forum_panel|forumpaneli]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[forumpanel|forum_panel|forumpaneli] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `forum_panel` `forumpaneli`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2224,8 +2241,8 @@ f.[forumpanel|forum_panel|forumpaneli]```
 **🎮 funpanel 🎮**
 Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
 - Syntax Format: ```
-f.[funpanel|eglencepanel]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[funpanel|eglencepanel] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `eglencepanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2236,7 +2253,7 @@ f.[funpanel|eglencepanel]```
 **💰 GAMBLE 💰**
 Plays heads-or-tails with a bet.
 - Base Group Signature: ```json
-f.gamble```
+f.gamble ```
 - Available Subcommands: `gamble blackjack` - Plays blackjack.
 `gamble gamble` - Plays heads-or-tails with a bet.
 `gamble highlow` - Plays the high-low card game.
@@ -2251,22 +2268,22 @@ f.gamble```
   - - `gamble` ran; the result was shown.
 
 #### `f.gamble blackjack`
-**💰 blackjack 💰**
+**💰 gamble blackjack 💰**
 Plays blackjack.
 - Syntax Format: ```
-f.[blackjack|bj]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.gamble [blackjack|bj] [bahis]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `bj`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble blackjack [bahis]` (empty → panel/usage opens)
   - `bahis`: Bet amount: number, all or half
 
 #### `f.gamble gamble`
-**💰 gamble 💰**
+**💰 gamble gamble 💰**
 Plays heads-or-tails with a bet.
 - Syntax Format: ```
-f.[gamble|cfg]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.gamble [gamble|cfg] [secim] [bahis]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `cfg`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble gamble [secim: Yazı (heads)|Tura (tails)] [bahis]` (empty → panel/usage opens)
@@ -2274,42 +2291,42 @@ f.[gamble|cfg]```
   - `bahis`: Bet amount: number, all or half
 
 #### `f.gamble highlow`
-**💰 highlow 💰**
+**💰 gamble highlow 💰**
 Plays the high-low card game.
 - Syntax Format: ```
-f.[highlow|hl]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.gamble [highlow|hl] [bahis]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `hl`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble highlow [bahis]` (empty → panel/usage opens)
   - `bahis`: Bet amount: number, all or half
 
 #### `f.gamble roulette`
-**💰 roulette 💰**
+**💰 gamble roulette 💰**
 Plays roulette.
 - Syntax Format: ```
-f.roulette```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.gamble roulette [tahmin] [bahis]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble roulette [tahmin] [bahis]` (empty → panel/usage opens)
   - `tahmin`: Guess: red, black, green or a number 0-36
   - `bahis`: Bet amount: number, all or half
 
 #### `f.gamble scratch`
-**💰 scratch 💰**
+**💰 gamble scratch 💰**
 Opens a scratch card.
 - Syntax Format: ```
-f.scratch```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.gamble scratch ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble scratch`
 
 #### `f.gamble slots`
-**💰 slots 💰**
+**💰 gamble slots 💰**
 Plays the slot machine with a bet.
 - Syntax Format: ```
-f.slots```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.gamble slots [bahis]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble slots [bahis]` (empty → panel/usage opens)
   - `bahis`: Bet amount: number, all or half
@@ -2318,7 +2335,7 @@ f.slots```
 **🎉 GIVEAWAY 🎉**
 Starts and manages giveaways.
 - Base Group Signature: ```json
-f.[giveaway|gway|cekilis]```
+f.[giveaway|gway|cekilis] ```
 - Available Subcommands: `giveaway end` - Ends an active giveaway early.
 `giveaway list` - Lists the active giveaways on this server.
 `giveaway reroll` - Picks a new winner for a finished giveaway.
@@ -2332,11 +2349,11 @@ f.[giveaway|gway|cekilis]```
   - - Giveaway started; react to enter.
 
 #### `f.giveaway end`
-**🎉 end 🎉**
+**🎉 giveaway end 🎉**
 Ends an active giveaway early.
 - Syntax Format: ```
-f.end```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.giveaway end <message_id>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway end <message_id>`
   - `message_id`: Required. Message ID from the start confirmation or /giveaway list (suggestions appear while typing)
@@ -2348,11 +2365,11 @@ f.end```
   - 🎉 Congratulations <@1003>! You won the **Nitro** giveaway!
 
 #### `f.giveaway list`
-**🎉 list 🎉**
+**🎉 giveaway list 🎉**
 Lists the active giveaways on this server.
 - Syntax Format: ```
-f.list```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.giveaway list ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway list`
 - **Example result (static fixture):**
@@ -2363,11 +2380,11 @@ f.list```
   - - Winners: 1
 
 #### `f.giveaway reroll`
-**🎉 reroll 🎉**
+**🎉 giveaway reroll 🎉**
 Picks a new winner for a finished giveaway.
 - Syntax Format: ```
-f.reroll```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.giveaway reroll [message_id]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway reroll [message_id]` (empty → panel/usage opens)
   - `message_id`: ID of the giveaway message to reroll (past giveaways appear while typing)
@@ -2376,11 +2393,11 @@ f.reroll```
   - - New winner for **Nitro**: <@1003>.
 
 #### `f.giveaway start`
-**🎉 start 🎉**
+**🎉 giveaway start 🎉**
 Starts a giveaway in the current channel.
 - Syntax Format: ```
-f.start```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.giveaway start [duration] [prize] [winners_count=1]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway start [duration] [prize] [winners_count]` (empty → panel/usage opens)
   - `duration`: Giveaway duration (e.g. 30s, 15m, 2h, 1d)
@@ -2397,20 +2414,21 @@ f.start```
 **🎉 giveawaypanel 🎉**
 Opens the giveaway start panel.
 - Syntax Format: ```
-f.[giveawaypanel|cekilispanel]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[giveawaypanel|cekilispanel] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `cekilispanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
-  - **🎉 Giveaway**
-  - - `giveawaypanel` ran; the result was shown.
+  - **🎉 Start Giveaway**
+  - - Click the button below, enter the duration and prize in the form, confirm, and the giveaway starts. You don't need to type a command or duration format.
+  - - Channel: <#2001>
 
 #### `f.givemoney`
 **⚙️ givemoney ⚙️**
 Adds economy balance to a user (legacy prefix path).
 - Syntax Format: ```
-f.[givemoney|ecogive|mint]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[givemoney|ecogive|mint] [target] [amount]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `ecogive` `mint`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2421,8 +2439,8 @@ f.[givemoney|ecogive|mint]```
 **📜 help 📜**
 Opens the help panel.
 - Syntax Format: ```
-f.[help|h]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[help|h] [command]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `h`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/help [command]` (empty → panel/usage opens)
@@ -2437,8 +2455,8 @@ High-five someone.
 
 **Usage:** `{prefix}highfive`
 - Syntax Format: ```
-f.highfive```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.highfive [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2450,8 +2468,8 @@ Measure how autistic someone is.
 
 **Usage:** `{prefix}howaustic`
 - Syntax Format: ```
-f.[howaustic|howautistic]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[howaustic|howautistic] [user]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `howautistic`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2464,8 +2482,8 @@ Measure how gay someone is.
 
 **Usage:** `{prefix}howgay`
 - Syntax Format: ```
-f.howgay```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.howgay [user]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2477,8 +2495,8 @@ Hug someone.
 
 **Usage:** `{prefix}hug`
 - Syntax Format: ```
-f.hug```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.hug [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2488,7 +2506,7 @@ f.hug```
 **💰 INVENTORY 💰**
 Shows your inventory.
 - Base Group Signature: ```json
-f.[inventory|inv]```
+f.[inventory|inv] [kullanici]```
 - Available Subcommands: `inventory use` - Uses a usable item from inventory.
 
 - Shortcut Aliases: `inv`
@@ -2499,11 +2517,11 @@ f.[inventory|inv]```
   - - 🗡️ Iron Sword x1
 
 #### `f.inventory use`
-**💰 use 💰**
+**💰 inventory use 💰**
 Uses a usable item from inventory.
 - Syntax Format: ```
-f.use```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.inventory use [esya]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/inventory use [esya]` (empty → panel/usage opens)
   - `esya`: Item to use: padlock or scratch_card
@@ -2514,8 +2532,8 @@ Measure someone's IQ.
 
 **Usage:** `{prefix}iq`
 - Syntax Format: ```
-f.iq```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.iq [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2527,8 +2545,8 @@ Get a random joke.
 
 **Usage:** `{prefix}joke`
 - Syntax Format: ```
-f.joke```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.joke ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **😄 Joke**
@@ -2538,7 +2556,7 @@ f.joke```
 **🔨 KANAL 🔨**
 Manages channel commands (create, delete, nuke, slowmode)
 - Base Group Signature: ```json
-f.kanal```
+f.kanal ```
 - Available Subcommands: `kanal nuke` - Resets a channel by cloning it and deleting the old one
 `kanal olustur` - Creates a new text channel in the server
 `kanal sil` - Permanently deletes the given text channel
@@ -2551,43 +2569,43 @@ f.kanal```
   - - `kanal` ran; the result was shown.
 
 #### `f.kanal nuke`
-**🔨 nuke 🔨**
+**🔨 kanal nuke 🔨**
 Resets a channel by cloning it and deleting the old one
 - Syntax Format: ```
-f.nuke```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.kanal nuke [channel]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal nuke [channel]` (empty → panel/usage opens)
   - `channel`: Channel to reset (this channel if left empty)
 
 #### `f.kanal olustur`
-**🔨 olustur 🔨**
+**🔨 kanal olustur 🔨**
 Creates a new text channel in the server
 - Syntax Format: ```
-f.[olustur|create_channel]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.kanal [olustur|create_channel] <channel_name>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `create_channel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal olustur <channel_name>`
   - `channel_name`: Name of the text channel to create
 
 #### `f.kanal sil`
-**🔨 sil 🔨**
+**🔨 kanal sil 🔨**
 Permanently deletes the given text channel
 - Syntax Format: ```
-f.[sil|delete_channel]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.kanal [sil|delete_channel] <channel>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `delete_channel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal sil <channel>`
   - `channel`: Text channel to delete
 
 #### `f.kanal slowmode`
-**🔨 slowmode 🔨**
+**🔨 kanal slowmode 🔨**
 Sets the channel slowmode delay
 - Syntax Format: ```
-f.[slowmode|yavasmod|slow]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.kanal [slowmode|yavasmod|slow] [seconds=0] [channel]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `yavasmod` `slow`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal slowmode [seconds] [channel]` (empty → panel/usage opens)
@@ -2598,7 +2616,7 @@ f.[slowmode|yavasmod|slow]```
 **🔨 KAYIT 🔨**
 Manages record commands (list, warnings, delete-warning)
 - Base Group Signature: ```json
-f.kayit```
+f.kayit ```
 - Available Subcommands: `kayit liste` - Lists the server's moderation action history.
 `kayit uyari-sil` - Deletes a single warning record from the system
 `kayit uyarilar` - Lists a member's warning records
@@ -2610,11 +2628,11 @@ f.kayit```
   - - Moderation records group; use `kayit liste` for history and `kayit uyarilar` for warnings.
 
 #### `f.kayit liste`
-**🔨 liste 🔨**
+**🔨 kayit liste 🔨**
 Lists the server's moderation action history.
 - Syntax Format: ```
-f.[liste|modlogs|history|modlog]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.kayit [liste|modlogs|history|modlog] [user] [limit=10]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `modlogs` `history` `modlog`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kayit liste [user] [limit]` (empty → panel/usage opens)
@@ -2628,22 +2646,22 @@ f.[liste|modlogs|history|modlog]```
   - - Empty state: No records found.
 
 #### `f.kayit uyari-sil`
-**🔨 uyari-sil 🔨**
+**🔨 kayit uyari-sil 🔨**
 Deletes a single warning record from the system
 - Syntax Format: ```
-f.[uyari-sil|clearwarn]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.kayit [uyari-sil|clearwarn] <warn_id>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `clearwarn`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kayit uyari-sil <warn_id>`
   - `warn_id`: ID of the warning to delete (#ID from the `/kayit uyarilar` output)
 
 #### `f.kayit uyarilar`
-**🔨 uyarilar 🔨**
+**🔨 kayit uyarilar 🔨**
 Lists a member's warning records
 - Syntax Format: ```
-f.[uyarilar|warns|warnlist]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.kayit [uyarilar|warns|warnlist] [user]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `warns` `warnlist`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kayit uyarilar [user]` (empty → panel/usage opens)
@@ -2658,8 +2676,8 @@ f.[uyarilar|warns|warnlist]```
 **🔨 kick 🔨**
 Kick a member from the server
 - Syntax Format: ```
-f.kick```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.kick [user] [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kick [user] [reason]` (empty → panel/usage opens)
   - `user`: Member to kick from the server (opens a selection panel if left empty)
@@ -2674,8 +2692,8 @@ Kiss someone.
 
 **Usage:** `{prefix}kiss`
 - Syntax Format: ```
-f.kiss```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.kiss [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2684,7 +2702,7 @@ f.kiss```
 #### `f.language`
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.[language|dil]`: Open the language panel (ephemeral).
+- `f.[language|dil] `: Open the language panel (ephemeral).
 - Slash usage: `/language`
 - **Example result (static fixture):**
   - **🌐 Language**
@@ -2696,8 +2714,8 @@ Laugh.
 
 **Usage:** `{prefix}laugh`
 - Syntax Format: ```
-f.laugh```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.laugh [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2707,9 +2725,9 @@ f.laugh```
 **⭐ LEADERBOARD ⭐**
 Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice
 - Base Group Signature: ```json
-f.leaderboard```
-- Available Subcommands: `leaderboard voice` - Show the voice-time leaderboard.
-`leaderboard xp` - Show the XP leaderboard.
+f.leaderboard ```
+- Available Subcommands: `leaderboard voice` - Shows the voice-time leaderboard.
+`leaderboard xp` - Shows the XP leaderboard.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/leaderboard`
@@ -2718,13 +2736,11 @@ f.leaderboard```
   - - Usage: `/leaderboard xp` or `/leaderboard voice`
 
 #### `f.leaderboard voice`
-**⭐ voice ⭐**
-Show the voice-time leaderboard.
-
-**Usage:** `{prefix}leaderboard voice` • `/leaderboard voice`
+**⭐ leaderboard voice ⭐**
+Shows the voice-time leaderboard.
 - Syntax Format: ```
-f.voice```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.leaderboard voice ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/leaderboard voice`
 - **Example result (static fixture):**
@@ -2734,13 +2750,11 @@ f.voice```
   - - **#3** mayasem — `7h 05m`
 
 #### `f.leaderboard xp`
-**⭐ xp ⭐**
-Show the XP leaderboard.
-
-**Usage:** `{prefix}leaderboard xp` • `/leaderboard xp`
+**⭐ leaderboard xp ⭐**
+Shows the XP leaderboard.
 - Syntax Format: ```
-f.xp```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.leaderboard xp ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/leaderboard xp`
 - **Example result (static fixture):**
@@ -2753,7 +2767,7 @@ f.xp```
 **⭐ LEVEL ⭐**
 Open the setup panel for admins; the member rank panel for regular members.
 - Base Group Signature: ```json
-f.level```
+f.level ```
 - Available Subcommands: `level add` - Manually adds XP to a member.
 `level channel_remove` - Disable the level-up announcement channel.
 `level channel_set` - Set the level-up announcement channel.
@@ -2777,127 +2791,127 @@ f.level```
   - - Level settings shown.
 
 #### `f.level add`
-**⭐ add ⭐**
+**⭐ level add ⭐**
 Manually adds XP to a member.
 
 **Usage:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`
 - Syntax Format: ```
-f.add```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level add <member> <amount>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level add <member> <amount>`
   - `member`: XP eklenecek üye
   - `amount`: Eklenecek XP miktarı (0'dan büyük)
 
 #### `f.level channel_remove`
-**⭐ channel_remove ⭐**
+**⭐ level channel_remove ⭐**
 Disable the level-up announcement channel.
 - Syntax Format: ```
-f.channel_remove```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level channel_remove ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level channel_remove`
 
 #### `f.level channel_set`
-**⭐ channel_set ⭐**
+**⭐ level channel_set ⭐**
 Set the level-up announcement channel.
 - Syntax Format: ```
-f.channel_set```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level channel_set <channel>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level channel_set <channel>`
   - `channel`: Seviye atlama mesajlarının gönderileceği kanal
 
 #### `f.level ignore_add`
-**⭐ ignore_add ⭐**
+**⭐ level ignore_add ⭐**
 Exempts a channel from XP gain.
 - Syntax Format: ```
-f.[ignore_add|ignore]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level [ignore_add|ignore] [channel]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `ignore`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level ignore_add [channel]` (empty → panel/usage opens)
   - `channel`: XP kazanımından muaf tutulacak kanal (boşsa bu kanal)
 
 #### `f.level ignore_remove`
-**⭐ ignore_remove ⭐**
+**⭐ level ignore_remove ⭐**
 Removes a channel's XP exemption.
 - Syntax Format: ```
-f.[ignore_remove|unignore]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level [ignore_remove|unignore] [channel]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `unignore`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level ignore_remove [channel]` (empty → panel/usage opens)
   - `channel`: XP muafiyeti kaldırılacak kanal (boşsa bu kanal)
 
 #### `f.level multiplier_add`
-**⭐ multiplier_add ⭐**
+**⭐ level multiplier_add ⭐**
 Adds an XP multiplier to a role.
 - Syntax Format: ```
-f.multiplier_add```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level multiplier_add <role> <multiplier>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level multiplier_add <role> <multiplier>`
   - `role`: Çarpan uygulanacak rol
   - `multiplier`: XP çarpanı (0'dan büyük, örn. 1.5)
 
 #### `f.level multiplier_list`
-**⭐ multiplier_list ⭐**
+**⭐ level multiplier_list ⭐**
 Lists the defined XP multipliers.
 - Syntax Format: ```
-f.multiplier_list```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level multiplier_list ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level multiplier_list`
 
 #### `f.level multiplier_remove`
-**⭐ multiplier_remove ⭐**
+**⭐ level multiplier_remove ⭐**
 Removes a role's XP multiplier.
 - Syntax Format: ```
-f.multiplier_remove```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level multiplier_remove <role>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level multiplier_remove <role>`
   - `role`: Çarpanı kaldırılacak rol
 
 #### `f.level rank_bg`
-**⭐ rank_bg ⭐**
+**⭐ level rank_bg ⭐**
 Creates a temporary link to change your rank background on the web.
 - Syntax Format: ```
-f.rank_bg```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level rank_bg ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level rank_bg`
 
 #### `f.level rank_color`
-**⭐ rank_color ⭐**
+**⭐ level rank_color ⭐**
 Changes your rank theme color.
 - Syntax Format: ```
-f.rank_color```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level rank_color <hex_code>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level rank_color <hex_code>`
   - `hex_code`: Tema rengi HEX kodu (örn. #FF5733 veya #F53)
 
 #### `f.level remove`
-**⭐ remove ⭐**
+**⭐ level remove ⭐**
 Manually removes XP from a member.
 
 **Usage:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`
 - Syntax Format: ```
-f.remove```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level remove <member> <amount>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level remove <member> <amount>`
   - `member`: XP silinecek üye
   - `amount`: Silinecek XP miktarı (0'dan büyük)
 
 #### `f.level reward_add`
-**⭐ reward_add ⭐**
+**⭐ level reward_add ⭐**
 Defines a role reward for a level.
 - Syntax Format: ```
-f.[reward_add|add_reward|reward]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level [reward_add|add_reward|reward] [level] [role]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `add_reward` `reward`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level reward_add [level] [role]` (empty → panel/usage opens)
@@ -2908,11 +2922,11 @@ f.[reward_add|add_reward|reward]```
   - - The reward for level **10** was set to <@&4003>.
 
 #### `f.level reward_list`
-**⭐ reward_list ⭐**
+**⭐ level reward_list ⭐**
 Lists the defined level role rewards.
 - Syntax Format: ```
-f.[reward_list|rewards]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level [reward_list|rewards] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `rewards`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level reward_list`
@@ -2922,22 +2936,22 @@ f.[reward_list|rewards]```
   - - • **Level 20** ➡️ <@&4002>
 
 #### `f.level reward_remove`
-**⭐ reward_remove ⭐**
+**⭐ level reward_remove ⭐**
 Removes a level's role reward.
 - Syntax Format: ```
-f.[reward_remove|remove_reward]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level [reward_remove|remove_reward] [level]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `remove_reward`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level reward_remove [level]` (empty → panel/usage opens)
   - `level`: Ödülü kaldırılacak seviye
 
 #### `f.level xp_rate_set`
-**⭐ xp_rate_set ⭐**
+**⭐ level xp_rate_set ⭐**
 Set the per-message XP range for the server.
 - Syntax Format: ```
-f.xp_rate_set```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.level xp_rate_set <min_xp> <max_xp>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level xp_rate_set <min_xp> <max_xp>`
   - `min_xp`: Mesaj başına en az kazanılacak XP
@@ -2949,8 +2963,8 @@ Lick someone.
 
 **Usage:** `{prefix}lick`
 - Syntax Format: ```
-f.lick```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.lick [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2960,7 +2974,7 @@ f.lick```
 **⚙️ LOG ⚙️**
 Opens the log system setup panel.
 - Base Group Signature: ```json
-f.log```
+f.log ```
 - Available Subcommands: `log app` - Toggle for the application logs switches (subcommands: accept/create/reject).
 `log invite` - Toggle for the invite logs switches (subcommands: create/use).
 `log mod` - Toggle for the moderator logs switches (subcommands: channel/msg/role).
@@ -2978,293 +2992,293 @@ f.log```
   - - `log` ran; the result was shown.
 
 #### `f.log app`
-**⚙️ APP ⚙️**
+**⚙️ LOG APP ⚙️**
 Toggle for the application logs switches (subcommands: accept/create/reject).
 - Base Group Signature: ```json
-f.app```
-- Available Subcommands: `app accept` - Application accepted switch — turn on/off.
-`app create` - Application created switch — turn on/off.
-`app reject` - Application rejected switch — turn on/off.
+f.log app ```
+- Available Subcommands: `log app accept` - Application accepted switch — turn on/off.
+`log app create` - Application created switch — turn on/off.
+`log app reject` - Application rejected switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log app accept`
-**⚙️ accept ⚙️**
+**⚙️ log app accept ⚙️**
 Application accepted switch — turn on/off.
 - Syntax Format: ```
-f.accept```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log app accept <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log app create`
-**⚙️ create ⚙️**
+**⚙️ log app create ⚙️**
 Application created switch — turn on/off.
 - Syntax Format: ```
-f.create```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log app create <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log app reject`
-**⚙️ reject ⚙️**
+**⚙️ log app reject ⚙️**
 Application rejected switch — turn on/off.
 - Syntax Format: ```
-f.reject```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log app reject <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log invite`
-**⚙️ INVITE ⚙️**
+**⚙️ LOG INVITE ⚙️**
 Toggle for the invite logs switches (subcommands: create/use).
 - Base Group Signature: ```json
-f.invite```
-- Available Subcommands: `invite create` - Invite created switch — turn on/off.
-`invite use` - Invite used switch — turn on/off.
+f.log invite ```
+- Available Subcommands: `log invite create` - Invite created switch — turn on/off.
+`log invite use` - Invite used switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log invite create`
-**⚙️ create ⚙️**
+**⚙️ log invite create ⚙️**
 Invite created switch — turn on/off.
 - Syntax Format: ```
-f.create```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log invite create <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log invite use`
-**⚙️ use ⚙️**
+**⚙️ log invite use ⚙️**
 Invite used switch — turn on/off.
 - Syntax Format: ```
-f.use```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log invite use <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod`
-**⚙️ MOD ⚙️**
+**⚙️ LOG MOD ⚙️**
 Toggle for the moderator logs switches (subcommands: channel/msg/role).
 - Base Group Signature: ```json
-f.mod```
-- Available Subcommands: `mod channel` - Staff channel create/delete switch — turn on/off.
-`mod msg` - Staff deleting someone else's message switch — turn on/off.
-`mod role` - Staff role grant/remove switch — turn on/off.
+f.log mod ```
+- Available Subcommands: `log mod channel` - Staff channel create/delete switch — turn on/off.
+`log mod msg` - Staff deleting someone else's message switch — turn on/off.
+`log mod role` - Staff role grant/remove switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log mod channel`
-**⚙️ channel ⚙️**
+**⚙️ log mod channel ⚙️**
 Staff channel create/delete switch — turn on/off.
 - Syntax Format: ```
-f.channel```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log mod channel <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod msg`
-**⚙️ msg ⚙️**
+**⚙️ log mod msg ⚙️**
 Staff deleting someone else's message switch — turn on/off.
 - Syntax Format: ```
-f.msg```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log mod msg <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod role`
-**⚙️ role ⚙️**
+**⚙️ log mod role ⚙️**
 Staff role grant/remove switch — turn on/off.
 - Syntax Format: ```
-f.role```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log mod role <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log role`
-**⚙️ ROLE ⚙️**
+**⚙️ LOG ROLE ⚙️**
 Toggle for the role logs switches (subcommands: add/remove).
 - Base Group Signature: ```json
-f.role```
-- Available Subcommands: `role add` - Role granted switch — turn on/off.
-`role remove` - Role removed switch — turn on/off.
+f.log role ```
+- Available Subcommands: `log role add` - Role granted switch — turn on/off.
+`log role remove` - Role removed switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log role add`
-**⚙️ add ⚙️**
+**⚙️ log role add ⚙️**
 Role granted switch — turn on/off.
 - Syntax Format: ```
-f.add```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log role add <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log role remove`
-**⚙️ remove ⚙️**
+**⚙️ log role remove ⚙️**
 Role removed switch — turn on/off.
 - Syntax Format: ```
-f.remove```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log role remove <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server`
-**⚙️ SERVER ⚙️**
+**⚙️ LOG SERVER ⚙️**
 Toggle for the server logs switches (subcommands: emoji/perm/role/update).
 - Base Group Signature: ```json
-f.server```
-- Available Subcommands: `server emoji` - Emoji add/remove switch — turn on/off.
-`server perm` - Channel permission updates switch — turn on/off.
-`server role` - Server role create/delete switch — turn on/off.
-`server update` - Server settings switch — turn on/off.
+f.log server ```
+- Available Subcommands: `log server emoji` - Emoji add/remove switch — turn on/off.
+`log server perm` - Channel permission updates switch — turn on/off.
+`log server role` - Server role create/delete switch — turn on/off.
+`log server update` - Server settings switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log server emoji`
-**⚙️ emoji ⚙️**
+**⚙️ log server emoji ⚙️**
 Emoji add/remove switch — turn on/off.
 - Syntax Format: ```
-f.emoji```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log server emoji <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server perm`
-**⚙️ perm ⚙️**
+**⚙️ log server perm ⚙️**
 Channel permission updates switch — turn on/off.
 - Syntax Format: ```
-f.perm```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log server perm <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server role`
-**⚙️ role ⚙️**
+**⚙️ log server role ⚙️**
 Server role create/delete switch — turn on/off.
 - Syntax Format: ```
-f.role```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log server role <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server update`
-**⚙️ update ⚙️**
+**⚙️ log server update ⚙️**
 Server settings switch — turn on/off.
 - Syntax Format: ```
-f.update```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log server update <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log set`
-**⚙️ set ⚙️**
+**⚙️ log set ⚙️**
 Sets the channel for a log type.
 - Syntax Format: ```
-f.set```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log set <log_type> <channel>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - ✅ **Mod Log** channel successfully set to <#2003>.
   - - Type: mod (Mod) → Channel: #mod-log
 
 #### `f.log text`
-**⚙️ TEXT ⚙️**
+**⚙️ LOG TEXT ⚙️**
 Toggle for the message logs switches (subcommands: delete/edit).
 - Base Group Signature: ```json
-f.text```
-- Available Subcommands: `text delete` - Deleted message switch — turn on/off.
-`text edit` - Edited message switch — turn on/off.
+f.log text ```
+- Available Subcommands: `log text delete` - Deleted message switch — turn on/off.
+`log text edit` - Edited message switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log text delete`
-**⚙️ delete ⚙️**
+**⚙️ log text delete ⚙️**
 Deleted message switch — turn on/off.
 - Syntax Format: ```
-f.delete```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log text delete <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log text edit`
-**⚙️ edit ⚙️**
+**⚙️ log text edit ⚙️**
 Edited message switch — turn on/off.
 - Syntax Format: ```
-f.edit```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log text edit <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log ticket`
-**⚙️ TICKET ⚙️**
+**⚙️ LOG TICKET ⚙️**
 Toggle for the ticket logs switches (subcommands: close/create).
 - Base Group Signature: ```json
-f.ticket```
-- Available Subcommands: `ticket close` - Ticket closed switch — turn on/off.
-`ticket create` - Ticket created switch — turn on/off.
+f.log ticket ```
+- Available Subcommands: `log ticket close` - Ticket closed switch — turn on/off.
+`log ticket create` - Ticket created switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log ticket close`
-**⚙️ close ⚙️**
+**⚙️ log ticket close ⚙️**
 Ticket closed switch — turn on/off.
 - Syntax Format: ```
-f.close```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log ticket close <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log ticket create`
-**⚙️ create ⚙️**
+**⚙️ log ticket create ⚙️**
 Ticket created switch — turn on/off.
 - Syntax Format: ```
-f.create```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log ticket create <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice`
-**⚙️ VOICE ⚙️**
+**⚙️ LOG VOICE ⚙️**
 Toggle for the voice logs switches (subcommands: join/stream/switch).
 - Base Group Signature: ```json
-f.voice```
-- Available Subcommands: `voice join` - Voice join/leave switch — turn on/off.
-`voice stream` - Camera/Stream switch — turn on/off.
-`voice switch` - Channel switch switch — turn on/off.
+f.log voice ```
+- Available Subcommands: `log voice join` - Voice join/leave switch — turn on/off.
+`log voice stream` - Camera/Stream switch — turn on/off.
+`log voice switch` - Channel switch switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log voice join`
-**⚙️ join ⚙️**
+**⚙️ log voice join ⚙️**
 Voice join/leave switch — turn on/off.
 - Syntax Format: ```
-f.join```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log voice join <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice stream`
-**⚙️ stream ⚙️**
+**⚙️ log voice stream ⚙️**
 Camera/Stream switch — turn on/off.
 - Syntax Format: ```
-f.stream```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log voice stream <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice switch`
-**⚙️ switch ⚙️**
+**⚙️ log voice switch ⚙️**
 Channel switch switch — turn on/off.
 - Syntax Format: ```
-f.switch```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log voice switch <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log warn`
-**⚙️ WARN ⚙️**
+**⚙️ LOG WARN ⚙️**
 Toggle for the warning logs switches (subcommands: add/remove).
 - Base Group Signature: ```json
-f.warn```
-- Available Subcommands: `warn add` - Warn added switch — turn on/off.
-`warn remove` - Warn removed switch — turn on/off.
+f.log warn ```
+- Available Subcommands: `log warn add` - Warn added switch — turn on/off.
+`log warn remove` - Warn removed switch — turn on/off.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 
 #### `f.log warn add`
-**⚙️ add ⚙️**
+**⚙️ log warn add ⚙️**
 Warn added switch — turn on/off.
 - Syntax Format: ```
-f.add```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log warn add <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log warn remove`
-**⚙️ remove ⚙️**
+**⚙️ log warn remove ⚙️**
 Warn removed switch — turn on/off.
 - Syntax Format: ```
-f.remove```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.log warn remove <state>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.love`
@@ -3272,8 +3286,8 @@ f.remove```
 Measures the love between two users.
 Usage: `{prefix}love <user> [user2]`
 - Syntax Format: ```
-f.love```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.love [user] [user2]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3283,7 +3297,7 @@ f.love```
 **💰 MARKET 💰**
 Lists the items in the economy shop.
 - Base Group Signature: ```json
-f.[market|shop|store]```
+f.[market|shop|store] ```
 - Available Subcommands: `market buy` - Buys an item from the shop.
 `market sell` - Sells an item from your inventory.
 
@@ -3298,21 +3312,25 @@ f.[market|shop|store]```
   - - Gold Bank Card 💳 — 3.000 coins (`ID: bank_card`)
 
 #### `f.market buy`
-**💰 buy 💰**
+**💰 market buy 💰**
 Buys an item from the shop.
 - Syntax Format: ```
-f.buy```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.market buy [esya]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/market buy [esya]` (empty → panel/usage opens)
-  - `esya`: Item to buy
+  - `esya`: Item to buy (ID from the market list; e.g. fishing_rod)
+- **Example result (static fixture):**
+  - **🛒 Purchase Complete**
+  - - **Fishing Rod 🎣** purchased.
+  - - 🪙 Wallet: `750` coins
 
 #### `f.market sell`
-**💰 sell 💰**
+**💰 market sell 💰**
 Sells an item from your inventory.
 - Syntax Format: ```
-f.sell```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.market sell [esya] [adet=1]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/market sell [esya] [adet]` (empty → panel/usage opens)
   - `esya`: Item to sell
@@ -3324,8 +3342,8 @@ Get a random meme from Reddit.
 
 **Usage:** `{prefix}meme`
 - Syntax Format: ```
-f.meme```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.meme ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/meme`
 - **Example result (static fixture):**
@@ -3338,8 +3356,8 @@ Mock a user's message.
 
 **Usage:** `{prefix}mock`
 - Syntax Format: ```
-f.mock```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.mock [message]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3349,20 +3367,23 @@ f.mock```
 **🔨 modlogs 🔨**
 Legacy prefix alias for `/kayit liste` (same leaf body).
 - Syntax Format: ```
-f.[modlogs|history|modlog]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[modlogs|history|modlog] [user] [limit=10]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `history` `modlog`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
-  - **📜 Moderation records**
-  - - Recent actions listed (kick/ban/warn).
+  - **📜 Mod Log — alex**
+  - - **warn** • 2026-12-01 12:00
+  - - › Moderator: deniz • Target: <@1003>
+  - - › Reason: example reason
+  - - Empty state: No records found.
 
 #### `f.modpanel`
 **🔨 modpanel 🔨**
 Opens the button moderator control panel
 - Syntax Format: ```
-f.[modpanel|mod_panel]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[modpanel|mod_panel] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `mod_panel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/modpanel`
@@ -3373,7 +3394,7 @@ f.[modpanel|mod_panel]```
 #### `f.nsfw`
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
-- `f.nsfw`: Groups the 18+ content commands; all return a joke response
+- `f.nsfw `: Groups the 18+ content commands; all return a joke response
 - Slash usage: `/nsfw`
 - **Example result (static fixture):**
   - **✅ Result**
@@ -3382,33 +3403,33 @@ f.[modpanel|mod_panel]```
 #### `f.nsfw bdsm`
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
-- `f.nsfw`: Groups the 18+ content commands; all return a joke response
+- `f.nsfw `: Groups the 18+ content commands; all return a joke response
 - Slash usage: `/nsfw bdsm`
 
 #### `f.nsfw feet`
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
-- `f.nsfw`: Groups the 18+ content commands; all return a joke response
+- `f.nsfw `: Groups the 18+ content commands; all return a joke response
 - Slash usage: `/nsfw feet`
 
 #### `f.nsfw hentai`
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
-- `f.nsfw`: Groups the 18+ content commands; all return a joke response
+- `f.nsfw `: Groups the 18+ content commands; all return a joke response
 - Slash usage: `/nsfw hentai`
 
 #### `f.nsfw rule34`
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
-- `f.nsfw`: Groups the 18+ content commands; all return a joke response
+- `f.nsfw `: Groups the 18+ content commands; all return a joke response
 - Slash usage: `/nsfw rule34`
 
 #### `f.nuke`
 **🔨 nuke 🔨**
 Resets a channel by cloning it and deleting the old one
 - Syntax Format: ```
-f.nuke```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.nuke [channel]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **☢️ Channel recreated**
@@ -3418,8 +3439,8 @@ f.nuke```
 **💡 oneripanel 💡**
 Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
 - Syntax Format: ```
-f.[oneripanel|suggestpanel]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[oneripanel|suggestpanel] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `suggestpanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -3429,14 +3450,14 @@ f.[oneripanel|suggestpanel]```
 #### `f.owner`
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.[botban|banbot]`: Bans a user from using the bot (legacy prefix path).
-- `f.[botunban|unbanbot]`: Removes a user's bot ban (legacy prefix path).
-- `f.[ecoban|economyban]`: Bans a user from the economy system (legacy prefix path).
-- `f.[ecounban|economyunban]`: Removes a user's economy ban (legacy prefix path).
-- `f.[givemoney|ecogive|mint]`: Adds economy balance to a user (legacy prefix path).
-- `f.owner`: Bot owner admin commands (economy balance, bans).
-- `f.sync`: Syncs slash commands to this server.
-- `f.[takemoney|ecotake]`: Removes economy balance from a user (legacy prefix path).
+- `f.[botban|banbot] [target]`: Bans a user from using the bot (legacy prefix path).
+- `f.[botunban|unbanbot] [target]`: Removes a user's bot ban (legacy prefix path).
+- `f.[ecoban|economyban] [target]`: Bans a user from the economy system (legacy prefix path).
+- `f.[ecounban|economyunban] [target]`: Removes a user's economy ban (legacy prefix path).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Adds economy balance to a user (legacy prefix path).
+- `f.owner `: Bot owner admin commands (economy balance, bans).
+- `f.sync `: Syncs slash commands to this server.
+- `f.[takemoney|ecotake] [target] [amount]`: Removes economy balance from a user (legacy prefix path).
 - Slash usage: `/owner`
 - **Example result (static fixture):**
   - **✅ Result**
@@ -3445,14 +3466,14 @@ f.[oneripanel|suggestpanel]```
 #### `f.owner ban`
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.[botban|banbot]`: Bans a user from using the bot (legacy prefix path).
-- `f.[botunban|unbanbot]`: Removes a user's bot ban (legacy prefix path).
-- `f.[ecoban|economyban]`: Bans a user from the economy system (legacy prefix path).
-- `f.[ecounban|economyunban]`: Removes a user's economy ban (legacy prefix path).
-- `f.[givemoney|ecogive|mint]`: Adds economy balance to a user (legacy prefix path).
-- `f.owner`: Bot owner admin commands (economy balance, bans).
-- `f.sync`: Syncs slash commands to this server.
-- `f.[takemoney|ecotake]`: Removes economy balance from a user (legacy prefix path).
+- `f.[botban|banbot] [target]`: Bans a user from using the bot (legacy prefix path).
+- `f.[botunban|unbanbot] [target]`: Removes a user's bot ban (legacy prefix path).
+- `f.[ecoban|economyban] [target]`: Bans a user from the economy system (legacy prefix path).
+- `f.[ecounban|economyunban] [target]`: Removes a user's economy ban (legacy prefix path).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Adds economy balance to a user (legacy prefix path).
+- `f.owner `: Bot owner admin commands (economy balance, bans).
+- `f.sync `: Syncs slash commands to this server.
+- `f.[takemoney|ecotake] [target] [amount]`: Removes economy balance from a user (legacy prefix path).
 - Slash usage: `/owner ban [target] [system: eco|bot] [action: ban|unban]` (empty → panel/usage opens)
   - `target`: Target user (pick from the server)
   - `system`: Ban system: eco or bot
@@ -3461,14 +3482,14 @@ f.[oneripanel|suggestpanel]```
 #### `f.owner eco-give`
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.[botban|banbot]`: Bans a user from using the bot (legacy prefix path).
-- `f.[botunban|unbanbot]`: Removes a user's bot ban (legacy prefix path).
-- `f.[ecoban|economyban]`: Bans a user from the economy system (legacy prefix path).
-- `f.[ecounban|economyunban]`: Removes a user's economy ban (legacy prefix path).
-- `f.[givemoney|ecogive|mint]`: Adds economy balance to a user (legacy prefix path).
-- `f.owner`: Bot owner admin commands (economy balance, bans).
-- `f.sync`: Syncs slash commands to this server.
-- `f.[takemoney|ecotake]`: Removes economy balance from a user (legacy prefix path).
+- `f.[botban|banbot] [target]`: Bans a user from using the bot (legacy prefix path).
+- `f.[botunban|unbanbot] [target]`: Removes a user's bot ban (legacy prefix path).
+- `f.[ecoban|economyban] [target]`: Bans a user from the economy system (legacy prefix path).
+- `f.[ecounban|economyunban] [target]`: Removes a user's economy ban (legacy prefix path).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Adds economy balance to a user (legacy prefix path).
+- `f.owner `: Bot owner admin commands (economy balance, bans).
+- `f.sync `: Syncs slash commands to this server.
+- `f.[takemoney|ecotake] [target] [amount]`: Removes economy balance from a user (legacy prefix path).
 - Slash usage: `/owner eco-give [target] [amount]` (empty → panel/usage opens)
   - `target`: Target user (pick from the server)
   - `amount`: Amount to add (whole number greater than 0)
@@ -3476,14 +3497,14 @@ f.[oneripanel|suggestpanel]```
 #### `f.owner eco-take`
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
-- `f.[botban|banbot]`: Bans a user from using the bot (legacy prefix path).
-- `f.[botunban|unbanbot]`: Removes a user's bot ban (legacy prefix path).
-- `f.[ecoban|economyban]`: Bans a user from the economy system (legacy prefix path).
-- `f.[ecounban|economyunban]`: Removes a user's economy ban (legacy prefix path).
-- `f.[givemoney|ecogive|mint]`: Adds economy balance to a user (legacy prefix path).
-- `f.owner`: Bot owner admin commands (economy balance, bans).
-- `f.sync`: Syncs slash commands to this server.
-- `f.[takemoney|ecotake]`: Removes economy balance from a user (legacy prefix path).
+- `f.[botban|banbot] [target]`: Bans a user from using the bot (legacy prefix path).
+- `f.[botunban|unbanbot] [target]`: Removes a user's bot ban (legacy prefix path).
+- `f.[ecoban|economyban] [target]`: Bans a user from the economy system (legacy prefix path).
+- `f.[ecounban|economyunban] [target]`: Removes a user's economy ban (legacy prefix path).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Adds economy balance to a user (legacy prefix path).
+- `f.owner `: Bot owner admin commands (economy balance, bans).
+- `f.sync `: Syncs slash commands to this server.
+- `f.[takemoney|ecotake] [target] [amount]`: Removes economy balance from a user (legacy prefix path).
 - Slash usage: `/owner eco-take [target] [amount]` (empty → panel/usage opens)
   - `target`: Target user (pick from the server)
   - `amount`: Amount to remove (whole number greater than 0)
@@ -3492,8 +3513,8 @@ f.[oneripanel|suggestpanel]```
 **🔧 owners 🔧**
 Lists the bot owners.
 - Syntax Format: ```
-f.owners```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.owners ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **✅ Result**
@@ -3503,7 +3524,7 @@ f.owners```
 **🛡️ PANEL-PERMISSION 🛡️**
 Manages web panel access permissions (prefix).
 - Base Group Signature: ```json
-f.[panel-permission|panel-yetki]```
+f.[panel-permission|panel-yetki] ```
 - Available Subcommands: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 `panel-permission list` - Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 `panel-permission remove` - Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
@@ -3515,29 +3536,29 @@ f.[panel-permission|panel-yetki]```
   - - `panel-permission` ran; the result was shown.
 
 #### `f.panel-permission add`
-**🛡️ add 🛡️**
+**🛡️ panel-permission add 🛡️**
 Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 - Syntax Format: ```
-f.[add|ekle]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.panel-permission [add|ekle] <hedef> [seviye=read]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `ekle`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.panel-permission list`
-**🛡️ list 🛡️**
+**🛡️ panel-permission list 🛡️**
 Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 - Syntax Format: ```
-f.[list|listele]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.panel-permission [list|listele] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `listele`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.panel-permission remove`
-**🛡️ remove 🛡️**
+**🛡️ panel-permission remove 🛡️**
 Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
 - Syntax Format: ```
-f.[remove|sil]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.panel-permission [remove|sil] <hedef>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
@@ -3547,8 +3568,8 @@ Pat someone.
 
 **Usage:** `{prefix}pat`
 - Syntax Format: ```
-f.pat```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.pat [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3558,8 +3579,8 @@ f.pat```
 **💰 pay 💰**
 Sends money to another member.
 - Syntax Format: ```
-f.[pay|give]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[pay|give] [kullanici] [miktar]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `give`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/pay [kullanici] [miktar]` (empty → panel/usage opens)
@@ -3573,7 +3594,7 @@ f.[pay|give]```
 **💰 PERK 💰**
 Manages your purchased economy perks.
 - Base Group Signature: ```json
-f.perk```
+f.perk ```
 - Available Subcommands: `perk color` - Changes the color of your top role.
 `perk title` - Customizes your balance title.
 
@@ -3584,25 +3605,25 @@ f.perk```
   - - `perk` ran; the result was shown.
 
 #### `f.perk color`
-**💰 color 💰**
+**💰 perk color 💰**
 Changes the color of your top role.
 
 Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
 - Syntax Format: ```
-f.color```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.perk color [renk]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/perk color [renk]` (empty → panel/usage opens)
   - `renk`: New color, e.g. #ff0000
 
 #### `f.perk title`
-**💰 title 💰**
+**💰 perk title 💰**
 Customizes your balance title.
 
 Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
 - Syntax Format: ```
-f.title```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.perk title [baslik]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/perk title [baslik]` (empty → panel/usage opens)
   - `baslik`: Title shown on the balance embed (max 50 characters)
@@ -3611,8 +3632,8 @@ f.title```
 **🔧 ping 🔧**
 Measures the bot's response latency.
 - Syntax Format: ```
-f.ping```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ping ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ping`
 - **Example result (static fixture):**
@@ -3625,8 +3646,8 @@ Poke someone.
 
 **Usage:** `{prefix}poke`
 - Syntax Format: ```
-f.poke```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.poke [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3638,8 +3659,8 @@ Punch someone.
 
 **Usage:** `{prefix}punch`
 - Syntax Format: ```
-f.punch```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.punch [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3649,8 +3670,8 @@ f.punch```
 **🔨 purge 🔨**
 Bulk-deletes the given number of messages from the channel
 - Syntax Format: ```
-f.purge```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.purge [amount]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/purge [amount]` (empty → panel/usage opens)
   - `amount`: Number of messages to delete (1-500; opens a panel if left empty)
@@ -3663,11 +3684,11 @@ f.purge```
 Gives ragebait points to a user.
 Usage: `{prefix}rage @user [amount]`
 - Base Group Signature: ```json
-f.[rage|ragebait|rb]```
+f.[rage|ragebait|rb] [member] [amount=5]```
 - Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`rage set` - Sets a member's rage points to the specified value.
 
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -3677,11 +3698,11 @@ f.[rage|ragebait|rb]```
   - - `rage` ran; the result was shown.
 
 #### `f.rage add`
-**🎮 add 🎮**
+**🎮 rage add 🎮**
 Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 - Syntax Format: ```
-f.[add|ver]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.rage [add|ver] [member] [amount=5]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `ver`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage add <uye> [miktar]` (empty → panel/usage opens)
@@ -3689,33 +3710,33 @@ f.[add|ver]```
   - `miktar`: Points to add, default 5
 
 #### `f.rage list`
-**🎮 list 🎮**
+**🎮 rage list 🎮**
 List the configured items.
 
 **Usage:** `{prefix}list`
 - Syntax Format: ```
-f.list```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.rage list ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage list`
 
 #### `f.rage remove`
-**🎮 remove 🎮**
+**🎮 rage remove 🎮**
 Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
 - Syntax Format: ```
-f.remove```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.rage remove [member] [amount]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage remove <uye> <miktar>`
   - `uye`: Member losing points
   - `miktar`: Points to remove
 
 #### `f.rage set`
-**🎮 set 🎮**
-Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+**🎮 rage set 🎮**
+Sets a member's rage points to the specified value.
 - Syntax Format: ```
-f.set```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.rage set [member] [amount]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage set <uye> <miktar>`
   - `uye`: Member whose points are set
@@ -3725,14 +3746,15 @@ f.set```
 **⭐ rank ⭐**
 Shows a member's level card.
 - Syntax Format: ```
-f.rank```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.rank [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rank [member]` (empty → panel/usage opens)
   - `member`: Member whose level card to show (empty = you)
 - **Example result (static fixture):**
   - **⭐ Level card**
-  - - alex — Level 4, XP 320/500
+  - - alex — Level 4
+  - - XP Progress: `320 / 500 XP — 180 left`
 
 #### `f.roll`
 **🎮 roll 🎮**
@@ -3740,8 +3762,8 @@ Roll a dice.
 
 **Usage:** `{prefix}roll`
 - Syntax Format: ```
-f.[roll|dice]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[roll|dice] [sides=6]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `dice`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/roll [yuz]` (empty → panel/usage opens)
@@ -3754,13 +3776,16 @@ f.[roll|dice]```
 **🎙️ room-setup 🎙️**
 Set up the private voice room system.
 - Syntax Format: ```
-f.[room-setup|oda|oda-kurulum]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[room-setup|oda|oda-kurulum] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `oda` `oda-kurulum`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
-  - **🎙️ Voice**
-  - - `room-setup` ran; the result was shown.
+  - **🎙️ Private Voice Room Setup**
+  - - Use **Quick Setup** to create the required category and channel instantly.
+  - - To configure an existing voice channel, use the **Set Existing Channel** button.
+  - - Quick Setup: The category and the `➕ Oda Oluştur` hub channel are created automatically.
+  - - Existing Channel: You can select a ready voice channel as the hub.
 
 #### `f.rps`
 **🎮 rps 🎮**
@@ -3768,8 +3793,8 @@ Play Rock Paper Scissors.
 
 **Usage:** `{prefix}rps`
 - Syntax Format: ```
-f.rps```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.rps [choice]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rps <secim: Taş 🪨|Kağıt 📄|Makas ✂️>`
   - `secim`: Your choice
@@ -3783,8 +3808,8 @@ Make the bot say something.
 
 **Usage:** `{prefix}say <message>` or `{prefix}say @user <message>`
 - Syntax Format: ```
-f.say```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.say [target] [message]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/say <mesaj> [hedef]` (empty → panel/usage opens)
   - `mesaj`: The message text to send
@@ -3797,7 +3822,7 @@ f.say```
 **🔨 SES 🔨**
 Manages voice channel commands (mute, deafen, move, etc.)
 - Base Group Signature: ```json
-f.ses```
+f.ses ```
 - Available Subcommands: `ses deafen` - Deafens a member in a voice channel
 `ses disconnect` - Disconnects a member from their voice channel
 `ses move` - Moves a member to another voice channel
@@ -3812,11 +3837,11 @@ f.ses```
   - - `ses` ran; the result was shown.
 
 #### `f.ses deafen`
-**🔨 deafen 🔨**
+**🔨 ses deafen 🔨**
 Deafens a member in a voice channel
 - Syntax Format: ```
-f.[deafen|vdeafen]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ses [deafen|vdeafen] <user> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `vdeafen`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses deafen <user> [reason]` (empty → panel/usage opens)
@@ -3824,11 +3849,11 @@ f.[deafen|vdeafen]```
   - `reason`: Reason for the action; written to the audit log
 
 #### `f.ses disconnect`
-**🔨 disconnect 🔨**
+**🔨 ses disconnect 🔨**
 Disconnects a member from their voice channel
 - Syntax Format: ```
-f.[disconnect|vdisconnect]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ses [disconnect|vdisconnect] <user> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `vdisconnect`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses disconnect <user> [reason]` (empty → panel/usage opens)
@@ -3836,11 +3861,11 @@ f.[disconnect|vdisconnect]```
   - `reason`: Reason for the action; written to the audit log
 
 #### `f.ses move`
-**🔨 move 🔨**
+**🔨 ses move 🔨**
 Moves a member to another voice channel
 - Syntax Format: ```
-f.[move|vmove]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ses [move|vmove] <user> <channel> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `vmove`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses move <user> <channel> [reason]` (empty → panel/usage opens)
@@ -3849,11 +3874,11 @@ f.[move|vmove]```
   - `reason`: Reason for the action; written to the audit log
 
 #### `f.ses mute`
-**🔨 mute 🔨**
+**🔨 ses mute 🔨**
 Mutes a member in a voice channel
 - Syntax Format: ```
-f.[mute|vmute]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ses [mute|vmute] <user> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `vmute`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses mute <user> [reason]` (empty → panel/usage opens)
@@ -3861,11 +3886,11 @@ f.[mute|vmute]```
   - `reason`: Reason for the action; written to the audit log
 
 #### `f.ses undeafen`
-**🔨 undeafen 🔨**
+**🔨 ses undeafen 🔨**
 Removes a member's voice deafen
 - Syntax Format: ```
-f.[undeafen|vundeafen]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ses [undeafen|vundeafen] <user> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `vundeafen`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses undeafen <user> [reason]` (empty → panel/usage opens)
@@ -3873,11 +3898,11 @@ f.[undeafen|vundeafen]```
   - `reason`: Reason for the action; written to the audit log
 
 #### `f.ses unmute`
-**🔨 unmute 🔨**
+**🔨 ses unmute 🔨**
 Removes a member's voice mute
 - Syntax Format: ```
-f.[unmute|vunmute]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ses [unmute|vunmute] <user> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `vunmute`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses unmute <user> [reason]` (empty → panel/usage opens)
@@ -3888,7 +3913,7 @@ f.[unmute|vunmute]```
 **⚙️ SETUP ⚙️**
 Opens the server setup and management panel.
 - Base Group Signature: ```json
-f.setup```
+f.setup ```
 - Available Subcommands: `setup sync-roles` - Syncs member roles with the database.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -3898,11 +3923,11 @@ f.setup```
   - - Pick a system to open its settings.
 
 #### `f.setup sync-roles`
-**⚙️ sync-roles ⚙️**
+**⚙️ setup sync-roles ⚙️**
 Syncs member roles with the database.
 - Syntax Format: ```
-f.sync-roles```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.setup sync-roles ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/setup sync-roles`
 
@@ -3912,8 +3937,8 @@ Slap someone.
 
 **Usage:** `{prefix}slap`
 - Syntax Format: ```
-f.slap```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.slap [member] [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3923,8 +3948,8 @@ f.slap```
 **🔨 slowmode 🔨**
 Sets the channel slowmode delay
 - Syntax Format: ```
-f.[slowmode|yavasmod|slow]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[slowmode|yavasmod|slow] [seconds=0] [channel]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `yavasmod` `slow`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -3935,7 +3960,7 @@ f.[slowmode|yavasmod|slow]```
 **💰 SOCIAL 💰**
 Social economy commands: robbery and marriage.
 - Base Group Signature: ```json
-f.social```
+f.social ```
 - Available Subcommands: `social divorce` - Ends your marriage.
 `social marry` - Proposes marriage to a member.
 `social rob` - Attempts to rob another member.
@@ -3947,30 +3972,30 @@ f.social```
   - - `social` ran; the result was shown.
 
 #### `f.social divorce`
-**💰 divorce 💰**
+**💰 social divorce 💰**
 Ends your marriage.
 - Syntax Format: ```
-f.divorce```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.social divorce ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/social divorce`
 
 #### `f.social marry`
-**💰 marry 💰**
+**💰 social marry 💰**
 Proposes marriage to a member.
 - Syntax Format: ```
-f.marry```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.social marry [kullanici]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/social marry [kullanici]` (empty → panel/usage opens)
   - `kullanici`: Member to propose to
 
 #### `f.social rob`
-**💰 rob 💰**
+**💰 social rob 💰**
 Attempts to rob another member.
 - Syntax Format: ```
-f.[rob|steal]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.social [rob|steal] [kullanici]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `steal`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/social rob [kullanici]` (empty → panel/usage opens)
@@ -3980,8 +4005,8 @@ f.[rob|steal]```
 **🔨 softban 🔨**
 Bans a member, deletes their recent messages, then instantly unbans
 - Syntax Format: ```
-f.softban```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.softban [user] [days=7] [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🧹 Member soft-banned**
@@ -3991,7 +4016,7 @@ f.softban```
 **💡 SUGGEST 💡**
 Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members.
 - Base Group Signature: ```json
-f.[suggest|oneri]```
+f.[suggest|oneri] [text]```
 - Available Subcommands: `suggest approve` - Approves a suggestion.
 `suggest channel` - Sets the server's suggestion channel.
 `suggest consider` - Takes a suggestion under consideration.
@@ -4006,22 +4031,22 @@ f.[suggest|oneri]```
   - - Your suggestion was posted in the suggestion channel.
 
 #### `f.suggest approve`
-**💡 approve 💡**
+**💡 suggest approve 💡**
 Approves a suggestion.
 - Syntax Format: ```
-f.approve```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.suggest approve [suggestion_id] [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest approve [suggestion_id] [reason]` (empty → panel/usage opens)
   - `suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)
   - `reason`: Öneri sahibine gösterilecek yetkili notu (opsiyonel)
 
 #### `f.suggest channel`
-**💡 channel 💡**
+**💡 suggest channel 💡**
 Sets the server's suggestion channel.
 - Syntax Format: ```
-f.channel```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.suggest channel [channel]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest channel [channel]` (empty → panel/usage opens)
   - `channel`: Öneri panosu olarak kullanılacak metin kanalı
@@ -4031,33 +4056,33 @@ f.channel```
   - - Channel: <#2001>
 
 #### `f.suggest consider`
-**💡 consider 💡**
+**💡 suggest consider 💡**
 Takes a suggestion under consideration.
 - Syntax Format: ```
-f.consider```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.suggest consider [suggestion_id] [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest consider [suggestion_id] [reason]` (empty → panel/usage opens)
   - `suggestion_id`: Değerlendirmeye alınacak önerinin numarası
   - `reason`: Öneri sahibine gösterilecek not (opsiyonel)
 
 #### `f.suggest deny`
-**💡 deny 💡**
+**💡 suggest deny 💡**
 Rejects a suggestion.
 - Syntax Format: ```
-f.deny```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.suggest deny [suggestion_id] [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest deny [suggestion_id] [reason]` (empty → panel/usage opens)
   - `suggestion_id`: Reddedilecek önerinin numarası (yazarken öneriler gelir)
   - `reason`: Öneri sahibine gösterilecek ret sebebi (opsiyonel)
 
 #### `f.suggest send`
-**💡 send 💡**
+**💡 suggest send 💡**
 Submits a new suggestion to the server.
 - Syntax Format: ```
-f.[send|gonder]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.suggest [send|gonder] <metin>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `gonder`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest send <metin>`
@@ -4067,8 +4092,8 @@ f.[send|gonder]```
 **⚙️ sync ⚙️**
 Syncs slash commands to this server.
 - Syntax Format: ```
-f.sync```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.sync ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/sync`
 - **Example result (static fixture):**
@@ -4079,8 +4104,8 @@ f.sync```
 **⚙️ sync_roles ⚙️**
 Syncs user roles with the database (legacy prefix path).
 - Syntax Format: ```
-f.[sync_roles|rol_senkronize|rolesync]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[sync_roles|rol_senkronize|rolesync] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `rol_senkronize` `rolesync`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -4091,8 +4116,8 @@ f.[sync_roles|rol_senkronize|rolesync]```
 **⚙️ takemoney ⚙️**
 Removes economy balance from a user (legacy prefix path).
 - Syntax Format: ```
-f.[takemoney|ecotake]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[takemoney|ecotake] [target] [amount]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `ecotake`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -4105,7 +4130,7 @@ Opens the support ticket setup panel.
 
 **Usage:** `{prefix}ticket` • `/ticket`
 - Base Group Signature: ```json
-f.[ticket|bilet]```
+f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
 `ticket setup` - Opens the server setup and management panel.
@@ -4118,35 +4143,35 @@ f.[ticket|bilet]```
   - - Your ticket was created; the team will reply soon.
 
 #### `f.ticket add`
-**🎫 add 🎫**
+**🎫 ticket add 🎫**
 Adds a member to the ticket.
 
 **Usage:** `{prefix}ticket add <@member>` • `/ticket add member:@member`
 - Syntax Format: ```
-f.add```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ticket add [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ticket add [member]` (empty → panel/usage opens)
   - `member`: The server member to add to the ticket
 
 #### `f.ticket remove`
-**🎫 remove 🎫**
+**🎫 ticket remove 🎫**
 Removes a member from the ticket.
 
 **Usage:** `{prefix}ticket remove <@member>` • `/ticket remove member:@member`
 - Syntax Format: ```
-f.remove```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ticket remove [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ticket remove [member]` (empty → panel/usage opens)
   - `member`: The server member to remove from the ticket
 
 #### `f.ticket setup`
-**🎫 setup 🎫**
+**🎫 ticket setup 🎫**
 Opens the server setup and management panel.
 - Syntax Format: ```
-f.setup```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.ticket setup ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ticket setup`
 
@@ -4156,8 +4181,8 @@ Tickle someone.
 
 **Usage:** `{prefix}tickle`
 - Syntax Format: ```
-f.tickle```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.tickle [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -4167,7 +4192,7 @@ f.tickle```
 **🔨 TIMEOUT 🔨**
 Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
 - Base Group Signature: ```json
-f.timeout```
+f.timeout [user] [minutes] [reason]```
 - Available Subcommands: `timeout timeout` - Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
 `timeout untimeout` - Removes a member's timeout
 
@@ -4178,11 +4203,11 @@ f.timeout```
   - - alex was muted for 10 minutes. Reason: example reason
 
 #### `f.timeout timeout`
-**🔨 timeout 🔨**
+**🔨 timeout timeout 🔨**
 Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
 - Syntax Format: ```
-f.timeout```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.timeout timeout [user] [minutes] [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/timeout timeout [user] [minutes] [reason]` (empty → panel/usage opens)
   - `user`: Member to mute (opens a selection panel if left empty)
@@ -4193,11 +4218,11 @@ f.timeout```
   - - alex was muted for 10 minutes. Reason: example reason
 
 #### `f.timeout untimeout`
-**🔨 untimeout 🔨**
+**🔨 timeout untimeout 🔨**
 Removes a member's timeout
 - Syntax Format: ```
-f.untimeout```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.timeout untimeout [user] [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/timeout untimeout [user] [reason]` (empty → panel/usage opens)
   - `user`: Member whose timeout will be removed (opens a selection panel if left empty)
@@ -4212,8 +4237,8 @@ Play a trivia question.
 
 **Usage:** `{prefix}trivia`
 - Syntax Format: ```
-f.trivia```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.trivia ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/trivia`
 - **Example result (static fixture):**
@@ -4224,8 +4249,8 @@ f.trivia```
 **🧭 tur 🧭**
 Opens the button help tour for new members.
 - Syntax Format: ```
-f.[tur|yardim-panel|rehber|baslangic]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[tur|yardim-panel|rehber|baslangic] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `yardim-panel` `rehber` `baslangic`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/tur`
@@ -4237,8 +4262,8 @@ f.[tur|yardim-panel|rehber|baslangic]```
 **🔨 unban 🔨**
 Removes a banned user's server ban
 - Syntax Format: ```
-f.unban```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.unban <user_id> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **✅ Ban removed**
@@ -4248,8 +4273,8 @@ f.unban```
 **🔨 untimeout 🔨**
 Removes a member's timeout
 - Syntax Format: ```
-f.untimeout```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.untimeout [user] [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **⏱️ Timeout removed**
@@ -4259,8 +4284,8 @@ f.untimeout```
 **🔧 userinfo 🔧**
 Shows detailed information about a user.
 - Syntax Format: ```
-f.[userinfo|ui|whois]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[userinfo|ui|whois] [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `ui` `whois`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/userinfo [uye]` (empty → panel/usage opens)
@@ -4273,8 +4298,8 @@ f.[userinfo|ui|whois]```
 **🔨 vdeafen 🔨**
 Legacy prefix alias for `/ses deafen` (same leaf body).
 - Syntax Format: ```
-f.vdeafen```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.vdeafen <user> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4284,8 +4309,8 @@ f.vdeafen```
 **🔨 vdisconnect 🔨**
 Legacy prefix alias for `/ses disconnect` (same leaf body).
 - Syntax Format: ```
-f.vdisconnect```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.vdisconnect <user> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4295,8 +4320,8 @@ f.vdisconnect```
 **🔨 vmove 🔨**
 Legacy prefix alias for `/ses move` (same leaf body).
 - Syntax Format: ```
-f.vmove```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.vmove <user> <channel> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4306,8 +4331,8 @@ f.vmove```
 **🔨 vmute 🔨**
 Legacy prefix alias for `/ses mute` (same leaf body).
 - Syntax Format: ```
-f.vmute```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.vmute <user> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4317,8 +4342,8 @@ f.vmute```
 **🔨 vundeafen 🔨**
 Legacy prefix alias for `/ses undeafen` (same leaf body).
 - Syntax Format: ```
-f.vundeafen```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.vundeafen <user> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4328,8 +4353,8 @@ f.vundeafen```
 **🔨 vunmute 🔨**
 Legacy prefix alias for `/ses unmute` (same leaf body).
 - Syntax Format: ```
-f.vunmute```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.vunmute <user> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4339,7 +4364,7 @@ f.vunmute```
 **💰 WALLET 💰**
 Shows your wallet and bank balance.
 - Base Group Signature: ```json
-f.[wallet|balance|bal]```
+f.[wallet|balance|bal] [kullanici]```
 - Available Subcommands: `wallet cooldowns` - Shows your economy cooldowns.
 `wallet deposit` - Deposits money from your wallet to your bank.
 `wallet leaderboard` - Lists the richest members of the server.
@@ -4356,32 +4381,37 @@ f.[wallet|balance|bal]```
   - - 💰 Total: `2,000` coins
 
 #### `f.wallet cooldowns`
-**💰 cooldowns 💰**
+**💰 wallet cooldowns 💰**
 Shows your economy cooldowns.
 - Syntax Format: ```
-f.[cooldowns|cd]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.wallet [cooldowns|cd] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `cd`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet cooldowns`
 
 #### `f.wallet deposit`
-**💰 deposit 💰**
+**💰 wallet deposit 💰**
 Deposits money from your wallet to your bank.
 - Syntax Format: ```
-f.[deposit|dep]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.wallet [deposit|dep] [miktar]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `dep`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet deposit [miktar]` (empty → panel/usage opens)
   - `miktar`: Amount to deposit: number, all or half
+- **Example result (static fixture):**
+  - **💰 Money Deposited**
+  - - **500 coins** was deposited into your bank.
+  - - 🏦 Bank: `1,250` coins
+  - - 🪙 Wallet: `750` coins
 
 #### `f.wallet leaderboard`
-**💰 leaderboard 💰**
+**💰 wallet leaderboard 💰**
 Lists the richest members of the server.
 - Syntax Format: ```
-f.[leaderboard|lb|richest]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.wallet [leaderboard|lb|richest] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `lb` `richest`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet leaderboard`
@@ -4392,22 +4422,22 @@ f.[leaderboard|lb|richest]```
   - - **#3** deniz — `900` coins
 
 #### `f.wallet profile`
-**💰 profile 💰**
+**💰 wallet profile 💰**
 Shows your economy profile.
 - Syntax Format: ```
-f.[profile|prof]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.wallet [profile|prof] [kullanici]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `prof`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet profile [kullanici]` (empty → panel/usage opens)
   - `kullanici`: Member whose profile to show (leave empty for yourself)
 
 #### `f.wallet withdraw`
-**💰 withdraw 💰**
+**💰 wallet withdraw 💰**
 Withdraws money from your bank to your wallet.
 - Syntax Format: ```
-f.[withdraw|with]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.wallet [withdraw|with] [miktar]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `with`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet withdraw [miktar]` (empty → panel/usage opens)
@@ -4417,8 +4447,8 @@ f.[withdraw|with]```
 **🔨 warn 🔨**
 Warns a member and records it in the database
 - Syntax Format: ```
-f.warn```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.warn <user> [reason]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/warn <user> [reason]` (empty → panel/usage opens)
   - `user`: Member to warn
@@ -4431,13 +4461,15 @@ f.warn```
 **🔨 warns 🔨**
 Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 - Syntax Format: ```
-f.[warns|warnlist]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.[warns|warnlist] [user]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `warnlist`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
-  - **⚠️ Warnings**
-  - - alex: 1 warning (example reason)
+  - **📋 alex — Warnings (1 total)**
+  - - **#7** — example reason
+  - - › Moderator: deniz • 2026-12-01
+  - - Empty state: This user has no warnings.
 
 #### `f.wave`
 **🎮 wave 🎮**
@@ -4445,8 +4477,8 @@ Wave at someone.
 
 **Usage:** `{prefix}wave`
 - Syntax Format: ```
-f.wave```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.wave [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -4461,16 +4493,16 @@ Manages whitelist domains from a panel (button/modal/select).
 
 **Usage:** `{prefix}whitelistpanel`
 - Syntax Format: ```
-f.whitelistpanel```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.whitelistpanel ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.work`
 **💰 work 💰**
 Earns money by working.
 - Syntax Format: ```
-f.work```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.work ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/work`
 - **Example result (static fixture):**
@@ -4483,8 +4515,8 @@ Yeet someone.
 
 **Usage:** `{prefix}yeet`
 - Syntax Format: ```
-f.yeet```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.yeet [member]```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -4494,7 +4526,7 @@ f.yeet```
 **🛡️ YETKI 🛡️**
 Manages command and panel permissions.
 - Base Group Signature: ```json
-f.[yetki|permission]```
+f.[yetki|permission] ```
 - Available Subcommands: `yetki komut-ac` - Re-enables a disabled command server-wide.
 `yetki komut-kapat` - Disables a command server-wide.
 `yetki liste` - Lists this server's custom command permissions.
@@ -4512,33 +4544,33 @@ f.[yetki|permission]```
   - - `yetki` ran; the result was shown.
 
 #### `f.yetki komut-ac`
-**🛡️ komut-ac 🛡️**
+**🛡️ yetki komut-ac 🛡️**
 Re-enables a disabled command server-wide.
 - Syntax Format: ```
-f.[komut-ac|command-enable]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.yetki [komut-ac|command-enable] <komut_adi>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `command-enable`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki komut-ac <komut_adi>`
   - `komut_adi`: Name of the command to enable
 
 #### `f.yetki komut-kapat`
-**🛡️ komut-kapat 🛡️**
+**🛡️ yetki komut-kapat 🛡️**
 Disables a command server-wide.
 - Syntax Format: ```
-f.[komut-kapat|command-disable]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.yetki [komut-kapat|command-disable] <komut_adi>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `command-disable`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki komut-kapat <komut_adi>`
   - `komut_adi`: Name of the command to disable
 
 #### `f.yetki liste`
-**🛡️ liste 🛡️**
+**🛡️ yetki liste 🛡️**
 Lists this server's custom command permissions.
 - Syntax Format: ```
-f.[liste|list|listele]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.yetki [liste|list|listele] ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `list` `listele`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki liste`
@@ -4548,41 +4580,41 @@ f.[liste|list|listele]```
   - - Empty state: There are no custom command permissions configured for this server.
 
 #### `f.yetki panel-ekle`
-**🛡️ panel-ekle 🛡️**
+**🛡️ yetki panel-ekle 🛡️**
 Grants web panel access to a role or member.
 - Syntax Format: ```
-f.panel-ekle```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.yetki panel-ekle <hedef> <seviye>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki panel-ekle <hedef> <seviye: Read|Write>`
   - `hedef`: Role or member to grant panel access
   - `seviye`: Panel access level: Read or Write
 
 #### `f.yetki panel-liste`
-**🛡️ panel-liste 🛡️**
+**🛡️ yetki panel-liste 🛡️**
 Lists people and roles with web panel access.
 - Syntax Format: ```
-f.panel-liste```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.yetki panel-liste ```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki panel-liste`
 
 #### `f.yetki panel-sil`
-**🛡️ panel-sil 🛡️**
+**🛡️ yetki panel-sil 🛡️**
 Removes a role or member's web panel access.
 - Syntax Format: ```
-f.panel-sil```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.yetki panel-sil <hedef>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki panel-sil <hedef>`
   - `hedef`: Role or member whose panel access will be removed
 
 #### `f.yetki rol-ekle`
-**🛡️ rol-ekle 🛡️**
+**🛡️ yetki rol-ekle 🛡️**
 Grants a role permission to use a command.
 - Syntax Format: ```
-f.[rol-ekle|add|ekle]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `add` `ekle`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki rol-ekle <komut_adi> <rol>`
@@ -4590,11 +4622,11 @@ f.[rol-ekle|add|ekle]```
   - `rol`: Role that will be granted access
 
 #### `f.yetki rol-kaldir`
-**🛡️ rol-kaldir 🛡️**
+**🛡️ yetki rol-kaldir 🛡️**
 Removes a role's permission for a command.
 - Syntax Format: ```
-f.[rol-kaldir|remove|kaldir]```
-<> required, [] optional; leaving it empty opens a picker/usage panel
+f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
+<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
 - Shortcut Aliases: `remove` `kaldir`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki rol-kaldir <komut_adi> <rol>`
@@ -4648,8 +4680,11 @@ f.[rol-kaldir|remove|kaldir]```
 - `/etkilesim yeet [uye]` (empty → panel/usage opens) — Jokingly yeets a member into space
   - `uye`: Member to yeet
 - `/oda-kurulum` — Özel ses odası sistemini kurar.
-  - **Example result (static fixture):** **✅ Result**
-  - **Example result (static fixture):** - `oda-kurulum` ran; the result was shown.
+  - **Example result (static fixture):** **🎙️ Private Voice Room Setup**
+  - **Example result (static fixture):** - Use **Quick Setup** to create the required category and channel instantly.
+  - **Example result (static fixture):** - To configure an existing voice channel, use the **Set Existing Channel** button.
+  - **Example result (static fixture):** - Quick Setup: The category and the `➕ Oda Oluştur` hub channel are created automatically.
+  - **Example result (static fixture):** - Existing Channel: You can select a ready voice channel as the hub.
 - `/olcu` — Joke meter commands: gay, autism, IQ and love rate
   - **Example result (static fixture):** **✅ Result**
   - **Example result (static fixture):** - `olcu` ran; the result was shown.
@@ -4792,6 +4827,13 @@ If you confirm, you'll get an **Undo** option after the action.
 ⚠️ This action **cannot be undone**. If you're not sure, press Cancel.
 - ✅ Confirm
 - ❌ Cancel
+**undo**
+**🔨 User Banned**
+<@1003> was banned from the server.
+**Reason:** example reason
+If that was a mistake, you can remove the ban with **Undo** below.
+- ↩️ Undo
+- ✖️ Close
 
 ### Server setup main menu
 **⚙️ Kumiho System Setup Menu**
@@ -4837,7 +4879,7 @@ Please select the system you want to configure from the menu below.
   - ⚠️ Warning Log — Warning add/remove logs
   - 🎫 Ticket Log — Support ticket open/close logs
   - 📋 Application Log — Form application approve/reject logs
-  - 💌 Invite Log — Invite create/use logs. Members joining by invite are written here
+  - 💌 Invite Log — Invite create/use logs. Members joining (by invite or without one) are written here
   - 🎭 Role Log — Member role give/take logs. The roles of a departing member are written here
 - ✨ Quick Setup
 - 🗑️ Factory Reset
@@ -4939,6 +4981,11 @@ Configure spam, profanity and advertising protections.
 - 💾 Save [disabled]
 - ✨ Max Security
 - 🗑️
+**After-save example**
+**🛡️ AutoMod System**
+✅ Custom setup complete!
+**Log Channel:** <#2003>
+**Whitelist Role:** <@&4002>
 **💬 Forum Systems**
 **💬 Forum System Setup**
 Set up the server forum (Q&A etc.) with one click.
@@ -5006,14 +5053,6 @@ Press **Buy** to buy an item and **Sell Item** to sell one; item selection, quan
 - 🎒 Inventory
 
 ### Giveaway panel entry
-**🎟️ Destek Merkezi**
-Sorunuz mu var? Destek ekibimizle iletişime geçmek için aşağıdaki **Ticket Aç** butonuna tıklayın.
-- Nasıl çalışır?: 1️⃣ **Ticket Aç** butonuna tıklayın
-2️⃣ Açılan formda talebinizin sebebini yazın
-3️⃣ Size özel bir destek kanalı açılır
-*Kumiho • Destek Merkezi*
-**Controls:**
-- 🎟️ Ticket Aç
 **🎉 Start Giveaway**
 Click the button below, enter the duration and prize in the form, confirm, and the giveaway starts. You don't need to type a command or duration format.
 - Channel: <#2002>
