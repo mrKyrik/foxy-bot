@@ -40,4 +40,18 @@
 
 **NE OLMASINI BEKLERDIM:** As the moderator who is supposed to run/observe AutoMod, I would have expected either (a) the automod command to open for my role (or a status view) so I can enable a filter, post a violating message as a member, and then see the deletion + a mod-log row; or (b) if it is admin-only by design, help/tour to say so plainly and `f.help automod` to show the real command page instead of an empty category. And I would have expected the spam-link message to be deleted with a log line once the filter was on. None of these is reachable.
 
+## N15 — ticket add-user + claim (staff eye)
+
+### What I did and why
+
+1. **`f.tur` → button `tur:category:bilet`** — the tour shows only `` `/ticket` `` (info) and `` `/ticket setup` `` (admin posts the panel). No add-user/claim surface is advertised to a member/staff user.
+2. **`f.help ticket`** — group page: "`f.[ticket|bilet]` Destek bileti kurulum panelini açar", alias `bilet`, and nothing else (no subcommand list on the group page).
+3. **`f.ticket`, `f.bilet`, slash `/ticket`** — all three forms: `❌ Yetki reddedildi` (admins / panel-granted roles only). Even the info form is gated for deniz, all pointing back at `f.help ticket`, which itself shows only the setup description.
+4. **`f.help ticket <word>` probes** — `add-user` ✗ ("`ticket` komutunun `add-user` adında bir alt komutu bulunamadı"), `claim` ✗, `sahiplen` ✗, `devral`/`al`/`ustlen`/`assign`/`unclaim`/`close`/`kapat`/`ekle`/`cikar`/`list`/`panel` ✗. Found: **`ticket add`** ("Bilete üye ekler", syntax `f.ticket add [member]`, admin/panel-gated) and **`ticket remove`** ("Biletten üyeyi çıkarır", same gate) and **`ticket setup`**. So add-user exists under the name `add`; **no claim-like subcommand exists under any of the nine names tried** — if claiming exists, it is not a `f.ticket <name>` command (most likely a button on the ticket panel/thread, which is unreachable here because setup is denied and no ticket thread exists in this session).
+5. **`f.ticket add`, `f.ticket add alex`, `f.ticket remove alex`** — all `❌ Yetki reddedildi`, before any "not in a ticket channel" handling could be observed. The staff-eye leg (add a second person, claim the ticket) is therefore **unreachable from the p3 seat**: no ticket can be opened (setup denied), no add can run (denied), and no claim affordance can be found or clicked.
+
+**N15 result: BLOCKED at the permission wall; claim not found.** `add`/`remove` exist as commands but are admin/panel-gated exactly like automod; the scenario's add-user flow cannot be exercised by the moderator persona, and claim has no discoverable command name (9 probes) and no reachable button. This matches the N8 pattern: the "grant" the card mentions is not effective in behaviour for either feature.
+
+**NE OLMASINI BEKLERDIM:** As staff, I would have expected to open/see a ticket, run the equivalent of `ticket add <member>` to bring a second person in, and claim the ticket (command or a "Sahiplen" button on the ticket) so the claimant is recorded and shown — with permission denial, if any, stating which role would work. Instead every ticket surface is denied before context checks, `f.help ticket` lists no subcommands, and claim does not exist under any probed name.
+
 <!-- APPEND-MARKER -->
