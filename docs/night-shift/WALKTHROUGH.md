@@ -2562,3 +2562,8 @@ VERIFY PASS
 - Rapor: `docs/night-shift/ux-sim/persona-p5-report.md` — P5-1..P5-4, P5-6 Kısmi (1), P5-5 Kısmi (1), P5-7 Başarısız (0); toplam 6/14. Ana takılmalar: snapshot'ta çalıştırma/sonuç onayı metni hiç yok (başlatıldı/oluşturuldu/kaydedildi grep'te yok, doğrulandı), `form olustur` çelişkisi ("metin kanalı oluşturur" vs "Creates a new custom form."), `leaderboard` üç anlamı (para/XP/ses), panel iç ekranlarının snapshot'ta olmaması, TR yüzeyde İngilizce detay açıklamaları.
 - Doğrulama: rapordaki 24 alıntı SURFACE-tr.md'de birebir bulundu (python kontrol); kod değişikliği yok, yalnız rapor + bu kayıt. Push yok.
 
+
+## 2026-12-13 UX-P1-R2 Acemi Üye persona tur 2 (t_4f44876a)
+- Rapor: docs/night-shift/ux-sim/persona-p1-report-r2.md — kaynak kod açılmadı; önce `git merge main` (STATE.md çakışması iki taraf korunarak çözüldü, cfa6b3a), sonra yalnız SURFACE-tr.md + PERSONAS.md P1 bölümü + önceki P1 raporu + RUBRIC.md kullanıldı.
+- Sonuçlar: Önceki turda kısmi kalan 6 görev (P1-1, P1-2, P1-3, P1-4, P1-5, P1-7) tekrar koşuldu, hepsi yine Kısmi (1); 2 varyasyon (V-1 daily-cooldown/earn beg, V-2 arkadaşımın seviyesi /rank [@üye]) de Kısmi (1). P1-6 tekrar koşulmadı (önceki tur Tamamlandı, yüzey aynı). Ana bulgu: SURFACE-tr.md önceki P1 raporundan beri diff'siz — bu turda yüzeye fix yansımamış; detay sayfaları hâlâ İngilizce, sonuç ekranı örnekleri (kazanç/bakiye/seviye kartı/ürün listesi/onay adımı) ve tur kapanış mesajı hâlâ yok.
+- Sınırlar: kod değişikliği yok; yalnız rapor + bu walkthrough satırı. Push yok.
