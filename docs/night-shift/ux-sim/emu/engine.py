@@ -30,7 +30,7 @@ os.environ.setdefault("TOKEN", "emu-local-not-a-real-token")
 os.environ.setdefault("JWT_SECRET", "emu-local-not-a-real-secret-0123456789abcd")
 
 import fixtures as fx  # noqa: E402  (sibling harness fakes)
-from fakes import CaptureDest, FakeDMChannel, FakeInteraction, FakeMessage, capture_send  # noqa: E402
+from fakes import CaptureDest, FakeDMChannel, FakeInteraction, FakeMessage, EmuContext, InboundMessage, _TypingCM, capture_send, make_capture_send  # noqa: E402
 
 SUPPORTED_LOCALES = ("tr", "en", "de", "fr")
 BOT_NAME = "Kumiho"
@@ -48,25 +48,6 @@ _PERSONA_MEMBERS = {
     "p1": "uye", "p2": "kurucu", "p3": "moderator",
     "p4": "yonetici", "p5": "etkinlik",
 }
-
-# Persona uye'si bu komutlarda gercek yetki-hatasi embed'i alir.
-_PRIVILEGED = {
-    "ban", "kick", "softban", "unban", "timeout", "warn", "purge", "nuke",
-    "slowmode", "modpanel", "setup", "modlogs",
-}
-_PRIVILEGED_PERMS = {
-    "ban": "ban_members", "kick": "kick_members", "softban": "ban_members",
-    "unban": "ban_members", "timeout": "moderate_members",
-    "warn": "moderate_members", "purge": "manage_messages",
-    "nuke": "manage_channels", "slowmode": "manage_channels",
-    "modpanel": "moderate_members", "setup": "administrator",
-    "modlogs": "moderate_members",
-}
-# Callback'i gercekten surulen cekirdek komutlar (argumansiz calisirlar).
-_REAL_CALLBACKS = {
-    "ping", "tur", "modpanel", "setup", "language", "dil", "help",
-}
-
 
 def _norm_locale(locale) -> str:
     loc = str(locale or "tr").lower()
@@ -150,8 +131,31 @@ class _BotHandle:
         bot = main_module.bot
         bot.db = fx.FakeDB(locale="tr")
         fx.pin_fake_latency(bot)
-        bot.is_owner = AsyncMock(return_value=True)
         await main_module.load_cogs()
+        # dispatch() self.loop kullanir; baglanmis botta loop login'de
+        # dolar, emulatore handle loop'unu bagla.
+        try:
+            bot.loop = asyncio.get_running_loop()
+        except Exception:
+            pass
+        # Botsahibi persona yok: gercek is_owner, bos owner_ids ile
+        # application_info() (network) yoluna duser; dolu ama hicbir
+        # persona'ya uymayan kume ayni False cevabini agsiz verir.
+        try:
+            bot.owner_ids = {0}
+        except Exception:
+            pass
+        # get_context `origin.author.id == self.user.id` kontrolu yapar;
+        # baglanmis botta self.user bot uyedir. Sahte karsiligini bagla
+        # (is_owner mock'u YOK: gercek yontem persona id'lerini degerlendirir).
+        try:
+            bot._connection.user = SimpleNamespace(
+                id=fx.BOT_MEMBER_ID, bot=True, name=fx.BOT_USER_NAME,
+                display_name=fx.BOT_USER_NAME,
+                mention=f"<@{fx.BOT_MEMBER_ID}>",
+            )
+        except Exception:
+            pass
         self.main = main_module
         self.bot = bot
 
@@ -162,6 +166,24 @@ class _BotHandle:
 
 
 _HANDLE = _BotHandle()
+
+
+
+def _reset_cooldowns(bot) -> None:
+    """Oturum izolasyonu: cooldown kovalarini tek botta paylasilir.
+
+    Gercek dispatch cooldown'lari kosar (orn. ping 5sn/kullanici); her
+    emulator oturumu ayri bir evren oldugu icin kova onbellekleri acilista
+    sifirlanir. Oturum icindeki tekrarlar gercek cooldown'a takilir.
+    """
+    try:
+        cmds = list(bot.walk_commands())
+    except Exception:
+        return
+    for cmd in cmds:
+        cache = getattr(getattr(cmd, "_buckets", None), "_cache", None)
+        if isinstance(cache, dict):
+            cache.clear()
 
 
 def _set_session_locale(session: Session) -> None:
@@ -193,6 +215,22 @@ def _make_server(persona_id: str):
     server.kanal_ticketler = ticketler
     server.kanallar.append(ticketler)
 
+    guild = server.guild
+    # discord.py converter'lari get_member_named bekler (FakeGuild'de yok).
+    def _get_member_named(name, _g=guild):
+        n = str(name).lower()
+        return next((m for m in _g.members
+                     if m.name.lower() == n or m.display_name.lower() == n), None)
+    guild.get_member_named = _get_member_named
+    # Context.bot_permissions kanal.type okur; FakeChannel'da yok.
+    import discord as _discord
+
+    for _ch in guild.channels:
+        _ch.type = _discord.ChannelType.text
+    for _m in guild.members:
+        _m.top_role = _m.roles[0] if _m.roles else server.rol_uye
+    server.guild = guild
+
     key = _PERSONA_MEMBERS.get(str(persona_id or "").lower(), "uye")
     if key in ("yonetici", "etkinlik"):
         # fixtures sablonlarinda karsiligi olmayan iki persona: uye
@@ -206,6 +244,7 @@ def _make_server(persona_id: str):
                 read_message_history=True, administrator=True,
             )
             member = fx.FakeMember(1005, "admin", [rol], perms)
+            member.top_role = rol
         else:
             rol = fx.FakeRole(4006, "Etkinlik")
             perms = discord.Permissions(
@@ -214,6 +253,7 @@ def _make_server(persona_id: str):
                 manage_channels=True,
             )
             member = fx.FakeMember(1006, "etkinlik", [rol], perms)
+            member.top_role = rol
         server.guild.roles.append(rol)
         server.guild.members.append(member)
         setattr(server, key, member)
@@ -546,59 +586,77 @@ def _make_ctx(session: Session, outputs, command=None):
     return ctx
 
 
-def _convert_args(session: Session, tokens):
-    """Ham token'lari uye/rol/int nesnelerine cevir (converter yerine)."""
-    out = []
-    guild = session.server.guild
-    for tok in tokens:
-        t = tok.strip()
-        if t.startswith("<@") and t.endswith(">"):
-            uid = t[2:-1].lstrip("!")
-            m = guild.get_member(int(uid)) if uid.isdigit() else None
-            out.append(m or t)
-        elif t.startswith("<@&") and t.endswith(">"):
-            rid = t[3:-1]
-            out.append(guild.get_role(int(rid)) if rid.isdigit() else t)
-        elif t.startswith("<#") and t.endswith(">"):
-            cid = t[2:-1]
-            out.append(guild.get_channel(int(cid)) if cid.isdigit() else t)
-        elif t.lstrip("-").isdigit():
-            out.append(int(t))
-        else:
-            member = next((m for m in guild.members if m.name == t), None)
-            out.append(member or t)
-    return out
+async def _noop(*args, **kwargs):
+    return None
 
 
-# ---------------------------------------------------------------------------
-# Komut calistirma
-# ---------------------------------------------------------------------------
-async def _run_help(session: Session, outputs, arg: str | None):
-    main_mod = _HANDLE.main
-    ctx = _make_ctx(session, outputs)
-    help_cmd = main_mod.MyHelp()
-    help_cmd.context = ctx
-    help_cmd.get_destination = lambda: CaptureDest(outputs)
-    await help_cmd.command_callback(ctx, command=arg or None)
+def _install_capture(session: Session, outputs):
+    """Act boyunca tum sahte kanal/uye send'lerini outputs'a yonlendir."""
+    patched_channels, patched_members = [], []
+    seen = set()
+    for ch in list(session.server.guild.channels) + [session.dm_channel]:
+        if id(ch) in seen:
+            continue
+        seen.add(id(ch))
+        ch.send = make_capture_send(outputs, sent_log=getattr(ch, "sent", None))
+        ch.typing = lambda: _TypingCM()
+        ch.trigger_typing = _noop
+        patched_channels.append(ch)
+    for m in [session.member, *session.server.guild.members]:
+        if id(m) in seen:
+            continue
+        seen.add(id(m))
+        m.send = make_capture_send(outputs)
+        patched_members.append(m)
+    return patched_channels, patched_members
 
 
-async def _run_command_callback(session: Session, outputs, name: str, args):
-    """Gercek cog callback'ini ham cevrilmis argumanlarla cagirir."""
-    bot = _HANDLE.bot
-    cmd = bot.get_command(name)
-    if cmd is None:
-        return False
-    cog = getattr(cmd, "cog", None) or bot.cogs.get(
-        getattr(cmd, "cog_name", "") or "")
-    callback = getattr(cmd, "callback", None)
-    if cog is None or callback is None:
-        return False
-    ctx = _make_ctx(session, outputs, command=cmd)
-    converted = _convert_args(session, args)
+def _restore_capture(patched_channels, patched_members):
+    for ch in patched_channels:
+        for attr in ("send", "typing", "trigger_typing"):
+            ch.__dict__.pop(attr, None)
+    for m in patched_members:
+        m.__dict__.pop("send", None)
+
+
+async def _drain_dispatched(before):
+    """Bot.invoke bazi hata yollarini (orn. bilinmeyen komut) event dispatch
+    ile zamanlar; bu act'te dogan gorevlerin ciktilarini topla."""
+    me = asyncio.current_task()
+    for _ in range(5):
+        pending = [task for task in asyncio.all_tasks()
+                   if task is not me and task not in before and not task.done()]
+        if not pending:
+            break
+        await asyncio.wait(pending, timeout=0.5)
+
+
+async def _run_real_dispatch(session: Session, outputs, content: str):
+    """Gercek yol: main.on_message -> bot.process_commands (get_context+invoke).
+
+    Check zinciri, grup/alt-komut yonlendirmesi ve discord.py converter'lari
+    (Member/Channel/int donusumleri, keyword-only/opsiyonel parametreler)
+    aynen kosar; persona yetkisi fixture uyesinden gelir, sentetik yetki
+    yolu yoktur (EVALUATION-EMU EMU-06/10).
+    """
+    guild, channel = _interaction_context(
+        session, getattr(session, "_active_channel_id", None))
+    msg = InboundMessage(content=content, author=session.member,
+                         channel=channel, guild=guild, outputs=outputs)
+    before = set(asyncio.all_tasks())
+    patched_channels, patched_members = _install_capture(session, outputs)
     try:
-        await callback(cog, ctx, *converted)
-    except TypeError:
-        await callback(cog, ctx)
+        # main.on_message govdesi (ban kontrolu + process_commands), tek
+        # farkla: get_context yakalayici Context sinifiyla cagrilir
+        # (process_commands = get_context + invoke; bkz. fakes.EmuContext).
+        banned_fn = getattr(_HANDLE.main, "_is_bot_banned", None)
+        if banned_fn is not None and await banned_fn(_HANDLE.bot, session.member.id):
+            return True
+        ctx = await _HANDLE.bot.get_context(msg, cls=EmuContext)
+        await _HANDLE.bot.invoke(ctx)
+        await _drain_dispatched(before)
+    finally:
+        _restore_capture(patched_channels, patched_members)
     return True
 
 
@@ -625,37 +683,6 @@ def _stub_embed(session: Session, name: str, cmd):
     embed = discord.Embed(title=title or name, description=description,
                           color=discord.Color.blurple())
     return embed
-
-
-async def _run_dm_checks(session: Session, cmd, outputs):
-    """DM'de gercek dispatch kontrollerini kos (guild_only, kumiho_check,
-    cog_check...). Ilk hata/ret exception olarak doner; basarida None.
-
-    Guild yolunda kontroller bilincli atlanir (mevcut davranis birebir);
-    DM'de ise guild_only gibi kontroller callback'ten ONCE calisir — yoksa
-    callback govdesi ``ctx.guild`` erisiminde patlar ya da stub ile maskelenir.
-    """
-    from discord.ext import commands as _commands
-
-    ctx = _make_ctx(session, outputs, command=cmd)
-    try:
-        cog = getattr(cmd, "cog", None)
-        cog_check = getattr(cog, "cog_check", None) if cog is not None else None
-        if cog_check is not None:
-            res = cog_check(ctx)
-            if inspect.isawaitable(res):
-                res = await res
-            if res is False:
-                raise _commands.CheckFailure("cog_check reddi")
-        for pred in list(getattr(cmd, "checks", []) or []):
-            res = pred(ctx)
-            if inspect.isawaitable(res):
-                res = await res
-            if res is False:
-                raise _commands.CheckFailure("komut kontrolu reddi")
-    except Exception as err:
-        return err
-    return None
 
 
 def _error_output(session: Session, outputs, cmd, error):
@@ -695,93 +722,49 @@ async def _handle_message(session: Session, content: str, channel_id=None):
 
 async def _handle_message_inner(session: Session, content: str):
     outputs: list = []
-    summary = ""
     if not content.startswith("f."):
         session.messages.append(_user_message(session, content))
-        summary = "duz mesaj (bot yaniti yok)"
-        return summary
+        return "duz mesaj (bot yaniti yok)"
 
     session.messages.append(_user_message(session, content))
     body = content[2:].strip()
-    tokens = body.split()
-    if not tokens:
-        summary = "bos prefix"
-        return summary
-    name, args = tokens[0].lower(), tokens[1:]
+    if not body.split():
+        return "bos prefix"
+    name = body.split()[0].lower()
     bot = _HANDLE.bot
-    cmd = bot.get_command(name)
-    is_privileged_persona = session.member.id == fx.UYE_ID
-    is_dm = str(getattr(session, "_active_channel_id", None)) == DM_CHANNEL_ID
+    cmd = bot.get_command(name) if bot is not None else None
 
-    if cmd is None and name not in ("help", "h"):
-        from core.command_errors import build_error_message
-        from discord.ext import commands as _commands
-
-        ctx = _make_ctx(session, outputs)
-        embed, view, _kind = build_error_message(
-            ctx, _commands.CommandNotFound(name), locale=session.locale)
-        out = {"kind": "send", "content": None, "embed": embed,
-               "embeds": None, "view": view, "modal": None}
-        summaries = _outputs_to_messages(session, [out])
-        return "; ".join(summaries)
-
-    if is_privileged_persona and name in _PRIVILEGED:
-        from core.command_errors import build_error_message
-        from discord.ext import commands as _commands
-
-        ctx = _make_ctx(session, outputs, command=cmd)
-        embed, view, _kind = build_error_message(
-            ctx, _commands.MissingPermissions([_PRIVILEGED_PERMS[name]]),
-            locale=session.locale)
-        out = {"kind": "send", "content": None, "embed": embed,
-               "embeds": None, "view": view, "modal": None}
-        return "; ".join(_outputs_to_messages(session, [out]))
-
-    if name in ("help", "h"):
-        await _run_help(session, outputs, args[0] if args else None)
-        return "; ".join(_outputs_to_messages(session, outputs))
-
-    if is_dm and cmd is not None:
-        # DM'de gercek kontroller once: guild_only/kumiho reddi callback
-        # govdesine hic girmeden gercek hata embed'iyle gorunur (stub yok).
-        check_err = await _run_dm_checks(session, cmd, outputs)
-        if check_err is not None:
-            outputs.append(_error_output(session, outputs, cmd, check_err))
-            return "; ".join(_outputs_to_messages(session, outputs)) + \
-                f" (DM kontrol hatasi: {type(check_err).__name__})"
-
-    ran = False
-    dm_error = False
-    if name in _REAL_CALLBACKS or True:
+    escaped = None
+    try:
+        await _run_real_dispatch(session, outputs, content)
+    except Exception as exc:
+        # Dispatch oncesi kacis (hibrit/sarmal hatasi): urunun merkezi hata
+        # yolu yine de denenir; hata gizlenmez, ozete tipiyle yazilir.
+        escaped = exc
         try:
-            ran = await _run_command_callback(session, outputs, name, args)
-        except TypeError:
-            ran = False
-        except Exception as exc:
-            ran = bool(outputs)
-            if is_dm:
-                # Gercek bot: CommandInvokeError -> on_command_error embed'i.
-                # Stub'la maskeleme; hata oldugu gibi gorunur.
-                outputs.append(_error_output(session, outputs, cmd, exc))
-                dm_error = True
+            outputs.append(_error_output(session, outputs, cmd, exc))
+        except Exception:
+            pass
 
-    if dm_error:
-        summary = "DM komut hatasi (gercek hata embed'i)"
+    if outputs:
+        summaries = _outputs_to_messages(session, outputs)
+        note = "gercek dispatch (process_commands)"
+        if escaped is not None:
+            note += f"; kacis hatasi: {type(escaped).__name__}: {escaped}"
+        return f"{note}; " + "; ".join(summaries)
 
-    if not outputs and is_dm and ran:
-        # Callback gercekten kostu ama DM'de sessiz kaldi: gercek davranis
-        # sessizliktir, stub embed'le maskelenmez.
-        summary = "DM'de sessiz komut (gercek cikti yok)"
-    elif not outputs:
-        # Gercek callback kosulamadi: locale metinli stub embed (uydurma yok).
+    if escaped is not None:
+        # Gercekten kosulamayan tek yol: locale metinli stub, transcript'te
+        # STUB olarak isaretli (suslu maskeleme yok).
         embed = _stub_embed(session, name, cmd)
         outputs.append({"kind": "send", "content": None, "embed": embed,
                         "embeds": None, "view": None, "modal": None})
-        summary = "stub embed (locale metni)"
-    else:
-        summary = "komut calisti"
-    summaries = _outputs_to_messages(session, outputs)
-    return f"{summary}; " + "; ".join(summaries)
+        summaries = _outputs_to_messages(session, outputs)
+        return (f"STUB (isaretli): gercek dispatch kosulamadi "
+                f"({type(escaped).__name__}: {escaped}); " + "; ".join(summaries))
+
+    # Komut gercekten kostu ama urun ciktisi yok: sessizlik gercek davranistir.
+    return "gercek dispatch (process_commands) sessiz: urun ciktisi yok"
 
 
 # ---------------------------------------------------------------------------
@@ -933,6 +916,7 @@ class Emulator:
 
     def create_session(self, persona_id: str, locale: str) -> Session:
         _HANDLE.ensure()
+        _reset_cooldowns(_HANDLE.bot)
         with self._lock:
             self._seq += 1
             sid = f"emu-{self._seq}"
