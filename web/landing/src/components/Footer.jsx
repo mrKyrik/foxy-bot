@@ -12,7 +12,7 @@ const Footer = () => {
           <p className="hero-desc" style={{ marginBottom: '2rem' }}>
             Sunucunuzu bir üst seviyeye taşımak için ihtiyacınız olan her şey Kumiho'da.
           </p>
-          <a href="https://discord.com/oauth2/authorize?client_id=1514724443824328744&scope=bot" className="btn btn-primary cta-btn" target="_blank" rel="noreferrer">
+          <a href="https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands" className="btn btn-primary cta-btn" target="_blank" rel="noreferrer">
             Kumiho'yu Sunucuna Ekle <ArrowUpRight size={16} />
           </a>
         </div>
