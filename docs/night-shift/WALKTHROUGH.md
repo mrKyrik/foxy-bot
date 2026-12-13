@@ -4545,3 +4545,5 @@ this log.
 - EMU-R6-P1 N2-step24-trailing-space-only: N2: correct command with a trailing space only (f.help ) to isolate step18: was leading space the killer? -> 2 new message(s), first bot reply id=m15
 
 - EMU-R6-P1 N2-step25-locale-flip-check: N2/N19 follow-up: replies turned English after the Dene button in a tr session; I re-run f.tur to check whether the language flip sticks -> 2 new message(s), first bot reply id=m17
+
+- EMU-R6-P1 N2-step26-f.Tur-mixed: N2: mixed-case command name (f.Tur) as a final parser-tolerance variant -> 2 new message(s), first bot reply id=m19
