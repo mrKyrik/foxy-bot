@@ -4986,6 +4986,7 @@ Please select the system you want to configure from the menu below.
   - 🎉 Giveaway System — Giveaway manager settings
   - 🌐 Language — Server default language
   - 👋 Welcome — New member welcome text and channel
+  - 🔑 Permissions — Special command permissions for roles
 
 #### Setup sub-views
 **📝 Log System**
@@ -5174,6 +5175,44 @@ Tip: you can use member, guild and mention placeholders in braces in the text (e
 **After-save example**
 **Welcome Saved**
 ✅ Welcome setting saved.
+**🔑 Permissions**
+**🔑 Command Permissions**
+Grant a role permission to use a command here: pick the role, pick the command, and press Save. This writes the same command permission the `permission add` command writes; it does not grant web-panel access, which stays under `panel-permission add`.
+
+**Special Command Permissions**
+No special command permission has been granted yet.
+
+💾 Save starts out disabled; it activates once you make your selections above.
+**Controls:**
+- 🎭 Select a Role
+- 🔑 Select a Command
+  - /purge
+  - /modpanel
+  - /warn
+  - /kick
+  - /ban
+  - /timeout
+  - /kayit
+  - /giveaway
+  - /ticket
+  - /automod
+  - /form
+  - /forum
+  - /level
+  - /setup
+  - /8ball
+  - /bot
+  - /cat
+  - /category-permissions
+  - /choose
+  - /coinflip
+  - /daily
+  - /dog
+  - /earn
+  - /etkilesim
+  - /farm
+- 💾 Save [disabled]
+- 🔙 Back to Main Menu
 **Status summary — after saving**
 **⚙️ Kumiho System Setup Menu**
 Please select the system you want to configure from the menu below.
