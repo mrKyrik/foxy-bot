@@ -851,25 +851,28 @@ class Database:
             log.error(f"clear_user_roles hatası: {e}")
 
     async def fetch_admin_events(
-        self, guild_id: int, target_id: int | None = None, limit: int = 10
+        self, guild_id: int, target_id: int | None = None, limit: int = 10,
+        since: str | None = None,
     ) -> list[dict]:
-        """Bir sunucunun mod eylem geçmişini döndür, isteğe bağlı hedef filtresi ile."""
+        """Bir sunucunun mod eylem geçmişini döndür, isteğe bağlı hedef filtresi ile.
+
+        `since` (`YYYY-MM-DD HH:MM:SS`) verilirse yalnız o andan sonraki
+        kayıtlar döner; verilmezse davranış eskisiyle birebir aynıdır.
+        """
+        where = "guild_id = ?"
+        params: list = [str(guild_id)]
         if target_id:
-            return await self.fetchall(
-                f"""
-                SELECT * FROM admin_events
-                WHERE guild_id = ? AND target_id = ?
-                ORDER BY timestamp DESC FETCH FIRST {limit} ROWS ONLY
-                """,
-                str(guild_id), str(target_id)
-            )
-        else:
-            return await self.fetchall(
-                f"""
-                SELECT * FROM admin_events
-                WHERE guild_id = ?
-                ORDER BY timestamp DESC FETCH FIRST {limit} ROWS ONLY
-                """,
-                str(guild_id)
-            )
+            where += " AND target_id = ?"
+            params.append(str(target_id))
+        if since:
+            where += " AND timestamp >= ?"
+            params.append(str(since))
+        return await self.fetchall(
+            f"""
+            SELECT * FROM admin_events
+            WHERE {where}
+            ORDER BY timestamp DESC FETCH FIRST {limit} ROWS ONLY
+            """,
+            *params,
+        )
 

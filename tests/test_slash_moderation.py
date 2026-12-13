@@ -63,7 +63,7 @@ EXPECTED_SLASH = {
     "kayit": {
         "uyarilar": {"user"},
         "uyari-sil": {"warn_id"},
-        "liste": {"user", "limit"},
+        "liste": {"user", "limit", "donem"},
     },
     "ses": {
         "mute": {"user", "reason"},

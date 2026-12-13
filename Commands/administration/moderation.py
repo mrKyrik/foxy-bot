@@ -28,7 +28,7 @@ import inspect
 import logging
 import typing
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import discord
 from discord import app_commands
@@ -1867,29 +1867,47 @@ Legacy prefix `f.nuke` kept via prefix-only shim below."""
     # Mod log history (slash group /kayit, sub-command liste)
     # ==================================================================
 
-    async def _modlogs_embed(self, guild, user=None, loc="tr", limit=10):
+    async def _modlogs_embed(self, guild, user=None, loc="tr", limit=10, donem="hepsi"):
         """Build the moderation-history embed (shared by `/kayit liste` and the panel).
 
         Single source for the list rendering: the command and the modpanel
         "History" button both end up here, so neither duplicates the query
-        or formatting logic.
+        or formatting logic. `donem` (`7g`/`30g`/`hepsi`/day count) filters
+        by timestamp at the DB layer (`since`) and again here, so DB fakes
+        that ignore `since` still get correct period results here.
         """
-        rows = await self.bot.db.fetch_admin_events(
-            guild_id=guild.id,
-            target_id=user.id if user else None,
-            limit=min(limit, 25),
-        )
+        cap = min(limit, 25)
+        days = parse_modlog_period(donem)
+        since = modlog_since(donem)
+        kwargs = {
+            "guild_id": guild.id,
+            "target_id": user.id if user else None,
+            "limit": cap,
+        }
+        try:
+            rows = await self.bot.db.fetch_admin_events(since=since, **kwargs)
+        except TypeError:
+            # Older DB facades/fakes without the `since` kwarg: retry plain,
+            # the Python-side filter below still enforces the period.
+            rows = await self.bot.db.fetch_admin_events(**kwargs)
+        rows = filter_modlog_rows(rows, since)[:cap]
 
         if not rows:
+            if days is not None:
+                body = _t("mod.modlogs_empty_period", loc, days=days)
+            else:
+                body = _t("mod.modlogs_empty", loc)
             return standard_embed(
                 _t("mod.modlogs_title", loc),
-                _t("mod.modlogs_empty", loc),
+                body,
                 COLOR_NEUTRAL,
                 thumbnail_url=bot_thumbnail(self.bot),
                 footer=_footer("kayit liste"),
             )
 
         title = f"📜 Mod Log{f' — {user.display_name}' if user else ''}"
+        if days is not None:
+            title += _t("mod.modlogs_period_suffix", loc, days=days)
         description = ""
         for row in rows:
             admin = guild.get_member(int(row["admin_id"])) or f"<@{row['admin_id']}>"
@@ -1916,27 +1934,36 @@ Legacy prefix `f.nuke` kept via prefix-only shim below."""
     @app_commands.describe(
         user=app_commands.locale_str("mod.param_modlogs_user"),
         limit=app_commands.locale_str("mod.param_modlogs_limit"),
+        donem=app_commands.locale_str("mod.param_modlogs_donem"),
+    )
+    @app_commands.choices(
+        donem=[
+            app_commands.Choice(name="7g", value="7g"),
+            app_commands.Choice(name="30g", value="30g"),
+            app_commands.Choice(name="hepsi", value="hepsi"),
+        ]
     )
     async def modlogs(
         self,
         ctx: commands.Context,
         user: typing.Optional[discord.Member] = None,
         limit: int = 10,
+        donem: str = "hepsi",
     ) -> None:
         """Show the server's moderation action history.
 
-**Usage:** `{prefix}kayit liste [@member] [limit]` • `/kayit liste user:@member limit:10`
+**Usage:** `{prefix}kayit liste [@member] [limit] [donem:7g|30g|hepsi]` • `/kayit liste user:@member limit:10 donem:7g`
 Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below."""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc_for_ctx(ctx)
-        await ctx.send(embed=await self._modlogs_embed(ctx.guild, user, loc, limit=limit))
+        await ctx.send(embed=await self._modlogs_embed(ctx.guild, user, loc, limit=limit, donem=donem))
 
 
     @commands.command(name="modlogs", aliases=["history", "modlog"], description="Lists the server's moderation action history (legacy prefix path)")
     @kumiho_check("owner")
-    async def modlogs_prefix(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, limit: int = 10) -> None:
+    async def modlogs_prefix(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, limit: int = 10, donem: str = "hepsi") -> None:
         """Legacy prefix alias for `/kayit liste` (same leaf body)."""
-        await self.modlogs(ctx, user, limit)
+        await self.modlogs(ctx, user, limit, donem)
 
     # ==================================================================
     # Panel
@@ -1988,6 +2015,77 @@ def parse_timeout_duration(time_str: str) -> int:
     if h: total_minutes += int(h) * 60
     if m: total_minutes += int(m)
     return total_minutes
+
+def parse_modlog_period(donem) -> typing.Optional[int]:
+    """Parse a `/kayit liste` period value into a day count.
+
+    Accepts slash choices (`7g`/`30g`/`hepsi`), plain day numbers (`7`,
+    `7gun`, `7d`) and TR words (`bu hafta`->7, `bu ay`->30). `hepsi`/`all`
+    (and empty/unknown values) return None = no period filter, which keeps
+    the parameterless legacy behaviour intact.
+    """
+    if donem is None:
+        return None
+    if isinstance(donem, bool):
+        return None
+    if isinstance(donem, int):
+        return donem if donem > 0 else None
+    text = str(donem).strip().lower()
+    for src, dst in (("ı", "i"), ("ş", "s"), ("ğ", "g"), ("ü", "u"),
+                     ("ö", "o"), ("ç", "c"), ("â", "a"), ("î", "i"), ("û", "u")):
+        text = text.replace(src, dst)
+    text = re.sub(r"\s+", " ", text).strip()
+    if text in ("", "hepsi", "all", "tum", "tumu", "never", "sonsuz"):
+        return None
+    if text in ("bu hafta", "hafta", "haftalik", "week", "this week"):
+        return 7
+    if text in ("bu ay", "ay", "aylik", "month", "this month"):
+        return 30
+    if text in ("bugun", "today"):
+        return 1
+    m = re.fullmatch(r"(\d+)\s*(g|gun|d|day|days)?", text)
+    if m:
+        days = int(m.group(1))
+        return days if days > 0 else None
+    return None
+
+
+def modlog_since(donem, now=None) -> typing.Optional[str]:
+    """Cutoff timestamp (`YYYY-MM-DD HH:MM:SS`, UTC) for a period value.
+
+    None when no period filter applies (`hepsi`). String comparison works
+    because admin_events timestamps are stored in this format.
+    """
+    days = parse_modlog_period(donem)
+    if days is None:
+        return None
+    now = now or datetime.now(timezone.utc)
+    return (now - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _modlog_row_ts(row) -> str:
+    try:
+        ts = row["timestamp"]
+    except Exception:
+        return ""
+    return str(ts) if ts is not None else ""
+
+
+def filter_modlog_rows(rows, since) -> list:
+    """Drop rows older than `since` (defense-in-depth over the DB filter).
+
+    Rows without a readable timestamp are kept (legacy/fake rows); the
+    comparison is lexicographic on the stored `YYYY-MM-DD HH:MM:SS` text.
+    """
+    if not since:
+        return list(rows or [])
+    kept = []
+    for row in rows or []:
+        ts = _modlog_row_ts(row)
+        if not ts or ts[:19] >= since:
+            kept.append(row)
+    return kept
+
 
 def parse_purge_amount(value: str) -> typing.Optional[int]:
     """'25' -> 25; invalid/out-of-range (1-500) -> None."""
