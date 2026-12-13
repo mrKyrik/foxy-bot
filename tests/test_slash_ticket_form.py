@@ -56,7 +56,7 @@ EXPECTED_SLASH = {
     "form": {"olustur", "sil", "mesaj"},
     "forum": {"create", "post", "delete"},
     "suggest": {"send", "channel", "approve", "deny", "consider"},
-    "giveaway": {"start", "end", "reroll", "list"},
+    "giveaway": {"start", "edit", "end", "reroll", "list"},
 }
 
 # Geriye dönük uyumluluk: prefix komut adları korunmalı
@@ -73,7 +73,7 @@ EXPECTED_PREFIX = {
     "forum_mesaj": set(),
     "forum_sil": set(),
     "suggest": {"channel", "approve", "deny", "consider", "send"},
-    "giveaway": {"start", "end", "reroll", "list"},
+    "giveaway": {"start", "edit", "end", "reroll", "list"},
 }
 
 # Defer kuralına tabi handler'lar: (dosya anahtarı, sınıf, fonksiyon)
@@ -98,6 +98,7 @@ DEFER_TARGETS = [
     ("suggestions", "Suggestions", "suggest_consider"),
     ("giveaways", "Giveaways", "giveaway_group"),
     ("giveaways", "Giveaways", "giveaway_start"),
+    ("giveaways", "Giveaways", "giveaway_edit"),
     ("giveaways", "Giveaways", "giveaway_end"),
     ("giveaways", "Giveaways", "giveaway_reroll"),
     ("giveaways", "Giveaways", "giveaway_list"),
@@ -253,7 +254,7 @@ class TestSlashRegistration(unittest.IsolatedAsyncioTestCase):
             "Commands.forms": ("FormsCog", ["form_group", "form_olustur", "form_sil", "form_mesaji_gonder"]),
             "Commands.forums": ("Forums", ["forum_group", "forum_olustur_sub", "forum_mesaj_sub", "forum_sil_sub"]),
             "Commands.suggestions": ("Suggestions", ["suggest_channel", "suggest_approve", "suggest_deny", "suggest_consider"]),
-            "Commands.giveaways": ("Giveaways", ["giveaway_group", "giveaway_start", "giveaway_end", "giveaway_reroll"]),
+            "Commands.giveaways": ("Giveaways", ["giveaway_group", "giveaway_start", "giveaway_edit", "giveaway_end", "giveaway_reroll"]),
         }
         for module_name, (class_name, funcs) in cases.items():
             module = importlib.import_module(module_name)
