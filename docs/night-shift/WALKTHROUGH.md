@@ -4738,3 +4738,10 @@ this log.
 - Step 16: old moderator session (emu-3) `f.panel-yetki list` — denied ("Yetki reddedildi"); the list subcommand is admin-gated, so a moderator session cannot read back the owner's grant row (and H6 per-session FakeDBs do not share it).
 - Step 17: NEW moderator session p3 (emu-7, created AFTER the grant) `f.modpanel` — panel opened.
 - Step 18: new moderator clicked `modpanel:purge` — purge modal opened in the post-grant session (observed opening; same opening already seen pre-grant at step 12).
+
+- Step 19: new moderator submitted the purge modal with amount 2 — reached the irreversible-action confirmation ("2 mesaj toplu silinecek", Onayla/Vazgec buttons); did not confirm.
+- Step 20: member contrast session p1 (emu-8) `f.modpanel` — denied ("Yetki reddedildi ... ozel role sahip degilsiniz"); the purge/modpanel gate itself works for ungranted roles.
+- Step 21: new moderator clicked `modconfirm:purge:cancel` — operation cancelled cleanly, nothing deleted.
+- Step 22: owner `f.help panel-permission remove` — signature `f.panel-permission [remove|sil] <hedef>`.
+- Step 23: owner `f.panel-permission remove Moderatör` — SUCCESS: "Panel Yetkisi Kaldirildi", `<@&4002>` grant deleted.
+- Step 24: owner `f.panel-yetki list` after remove — back to the clean "no special web panel permission" baseline (lifecycle round-trip).
