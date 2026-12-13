@@ -220,6 +220,22 @@ def pin_fake_latency(bot):
     return bot
 
 
+def unpin_fake_latency(bot):
+    """`pin_fake_latency` ozelligini kaldir (Harness v4, E3-16).
+
+    Alt sinifta pinlenmis `latency` property'si silinince discord.py'nin
+    baglanmamis bot davranisi (sonlu olmayan latency) geri gelir; tur
+    demosundaki olculemiyor dali boylece gercekten render edilebilir.
+    Pin yoksa hicbir sey yapmaz.
+    """
+    try:
+        if "latency" in vars(type(bot)):
+            del type(bot).latency
+    except Exception:  # pragma: no cover - savunma
+        pass
+    return bot
+
+
 # ---------------------------------------------------------------------------
 # Statik SONUC embed fixture'lari (Harness v2 notu 3).
 #
@@ -615,5 +631,6 @@ __all__ = [
     "capture_send",
     "make_example_server",
     "pin_fake_latency",
+    "unpin_fake_latency",
     "result_example",
 ]

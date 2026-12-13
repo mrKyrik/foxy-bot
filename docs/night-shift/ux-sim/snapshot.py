@@ -62,6 +62,7 @@ STRINGS = {
         "tour_category": "Kategori adımı",
         "tour_demo": "Örnekle dene adımı",
         "tour_done": "Tur kapanışı",
+        "tour_latency_unmeasured": "Ölçülemeyen gecikme dalı (çevrimdışı örnek)",
         "commands": "3. Tüm komutlar (önek + eğik çizgi)",
         "commands_note": (
             "Her komut için yardım sayfasında gösterilen metnin aynısı "
@@ -124,6 +125,7 @@ STRINGS = {
         "tour_category": "Category step",
         "tour_demo": "Try-it demo step",
         "tour_done": "Tour completion",
+        "tour_latency_unmeasured": "Unmeasured-latency branch (offline example)",
         "commands": "3. All commands (prefix + slash)",
         "commands_note": (
             "Each command is shown exactly as on its help page: name, "
@@ -187,6 +189,7 @@ STRINGS = {
         "tour_category": "Kategorieschritt",
         "tour_demo": "Demo-Schritt zum Ausprobieren",
         "tour_done": "Tour-Abschluss",
+        "tour_latency_unmeasured": "Zweig mit nicht gemessener Latenz (Offline-Beispiel)",
         "commands": "3. Alle Befehle (Präfix + Slash)",
         "commands_note": (
             "Jeder Befehl wird genau so gezeigt wie auf seiner "
@@ -617,6 +620,26 @@ class _Snapshot:
         # Harness v3 (E2-9): tur kapanis embed'i statik ornek olarak.
         lines.append(f"### {S['tour_done']}")
         lines += fmt_embed(ob.build_tour_done_embed(locale=loc))
+        # Harness v4 (E3-16): olculelemeyen gecikme dali ayrica render
+        # edilir. Pin gecici kaldirilir (sonlu olmayan gercek bot
+        # latency'si), ping demo embed'i uretilir, pin geri takilir.
+        lines.append(f"### {S['tour_latency_unmeasured']}")
+        try:
+            import fixtures as _fx
+
+            _fx.unpin_fake_latency(self.bot)
+            try:
+                for _cat in ob.CATEGORIES:
+                    if _cat.get("demo_kind") == "ping":
+                        lines += fmt_embed(
+                            ob.build_demo_embed(_cat["key"], bot=self.bot, locale=loc)
+                        )
+                        break
+            finally:
+                _fx.pin_fake_latency(self.bot)
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] latency-unmeasured render failed: {exc!r}", file=sys.stderr)
+            lines.append(S["unavailable"])
         return lines
 
     def _slash_map(self):
@@ -774,6 +797,7 @@ class _Snapshot:
             from Commands.administration.moderation import (
                 MemberSelectView,
                 ModConfirmView,
+                ModUndoView,
                 PurgeModal,
                 ReasonModal,
                 SlowmodeModal,
@@ -861,6 +885,37 @@ class _Snapshot:
                     rendered += 1
         except Exception as exc:  # pragma: no cover - savunma
             print(f"[snapshot] modpanel confirm flows failed: {exc!r}", file=sys.stderr)
+        # Harness v4 (E3-14): islem-sonrasi "Geri Al" ekrani (ModUndoView).
+        # Onay ozetleri geri-alma butonunu vadeder; ban kapanis embed'i +
+        # undo butonu gercek sinifla render edilir.
+        try:
+            import discord as _discord2
+
+            from core.i18n import t as _loc_t2
+
+            _undo_emb = _discord2.Embed(
+                title=_loc_t2("mod.ban_done_title", loc),
+                description=_loc_t2(
+                    "mod.ban_done_body", loc, mention=uye.mention, reason=_reason_ex
+                ),
+            )
+            _undo_rows = fmt_embed(_undo_emb)
+            _undo_rows += fmt_view(
+                ModUndoView(
+                    cog,
+                    owner_id=owner_id,
+                    on_undo=None,
+                    summary=_loc_t2("mod.ban_undo_summary", loc, mention=uye.mention),
+                    cmd_name="unban",
+                    loc=loc,
+                )
+            )
+            if _undo_rows:
+                lines.append("**undo**")
+                lines += _undo_rows
+                rendered += 1
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] modpanel undo view failed: {exc!r}", file=sys.stderr)
         if not rendered:
             lines.append(S["panel_sub_note"])
         lines.append("")
@@ -898,6 +953,23 @@ class _Snapshot:
                     except Exception:  # pragma: no cover - parametre uyumsuzlugu
                         continue
                     return fmt_embed(emb)
+            # Harness v4 (E3-15): saved_body_base bilesik dali (AutoMod).
+            # Urun kapanisi base metin + kosullu log/whitelist satirlaridir
+            # (setup.py); dummy id'lerle ayni bilezik kurulur.
+            _base_key = f"setup.{sys_type}.saved_body_base"
+            _title_key = f"setup.{sys_type}.saved_title"
+            if has_key(_title_key, loc) and has_key(_base_key, loc):
+                _fill = {**_dummy, "channel": 2003, "role": 4002}
+                _desc = _loc_t(_base_key, loc)
+                for _suffix in ("saved_log_line", "saved_whitelist_line"):
+                    _line_key = f"setup.{sys_type}.{_suffix}"
+                    if has_key(_line_key, loc):
+                        try:
+                            _desc += "\n" + _loc_t(_line_key, loc, **_fill)
+                        except Exception:  # pragma: no cover - parametre
+                            continue
+                emb = _discord.Embed(title=_loc_t(_title_key, loc), description=_desc)
+                return fmt_embed(emb)
         except Exception as exc:  # pragma: no cover - savunma
             print(f"[snapshot] setup saved example {sys_type} failed: {exc!r}", file=sys.stderr)
         return []
