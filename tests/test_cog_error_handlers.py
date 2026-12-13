@@ -63,12 +63,14 @@ class TestPrefixCogs(unittest.TestCase):
         self.assertNotIn("An error occurred", text)
 
     def test_utils_permissions_turkish(self):
+        # E13: ham bayrak adı yerine okunur TR etiket basılır.
         ctx = self._run(
             utils_module.Utils(SimpleNamespace()),
             commands.MissingPermissions(["manage_messages"]),
         )
         text = _embed_text(ctx.sent[0])
-        self.assertIn("manage_messages", text)
+        self.assertIn("Mesajları Yönet", text)
+        self.assertNotIn("manage_messages", text)
         self.assertNotIn("You do not have permission", text)
 
 

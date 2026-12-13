@@ -17,7 +17,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from core.checks import CommandDisabled, CommandNotAllowed
-from core.i18n import normalize_locale, t as _t
+from core.i18n import has_key, normalize_locale, t as _t
 
 # Legacy default: direct callers (and the pre-i18n test suite) expect the
 # Turkish texts this module always produced. The bot's error handlers
@@ -203,6 +203,23 @@ def _help_hint(ctx, command=None, locale=None) -> str:
     return _t("errors.help_hint_generic", loc, prefix=prefix)
 
 
+def _perm_label(perm: str, loc: str) -> str:
+    """Discord yetki bayrağını okunur yerelleştirilmiş etikete çevirir (E13).
+
+    Bilinmeyen/yeni bayrakta anahtar basmak yerine ham adı insan-okunur
+    biçime çevirir (`kick_members` -> `Kick Members`).
+    """
+    key = f"errors.permissions.{perm}"
+    if has_key(key, loc) or has_key(key, "en"):
+        return _t(key, loc)
+    return str(perm).replace("_", " ").title()
+
+
+def _perm_labels(perms, loc: str) -> str:
+    labels = [_perm_label(str(p), loc) for p in (perms or [])]
+    return ", ".join(f"`{label}`" for label in labels)
+
+
 def _keyed_body(err, loc, fallback_key):
     """Render a key-carrying check failure (handler prints t(key, locale))."""
     key = getattr(err, "key", None)
@@ -258,9 +275,10 @@ def classify_error(ctx, error, locale=None):
     if isinstance(
         err, (commands.BotMissingPermissions,)
     ):
-        missing = ", ".join(
-            f"`{perm}`" for perm in (getattr(err, "missing_permissions", None) or [])
-        ) or _t("errors.generic_permissions", loc)
+        missing = (
+            _perm_labels(getattr(err, "missing_permissions", None), loc)
+            or _t("errors.generic_permissions", loc)
+        )
         return (
             "bot_missing_permissions",
             _t("errors.bot_missing_permissions_title", loc),
@@ -269,13 +287,18 @@ def classify_error(ctx, error, locale=None):
     if isinstance(
         err, (commands.MissingPermissions, app_commands.MissingPermissions)
     ):
-        missing = ", ".join(
-            f"`{perm}`" for perm in (getattr(err, "missing_permissions", None) or [])
-        ) or _t("errors.generic_permissions", loc)
+        missing = (
+            _perm_labels(getattr(err, "missing_permissions", None), loc)
+            or _t("errors.generic_permissions", loc)
+        )
+        body = _t("errors.missing_permissions_body", loc, perms=missing)
+        hint_key = "errors.missing_permissions_hint"
+        if has_key(hint_key, loc) or has_key(hint_key, "en"):
+            body += f"\n{_t(hint_key, loc)}"
         return (
             "missing_permissions",
             _t("errors.not_allowed_title", loc),
-            _t("errors.missing_permissions_body", loc, perms=missing) + hint_line,
+            body + hint_line,
         )
     if isinstance(err, commands.MemberNotFound):
         return (

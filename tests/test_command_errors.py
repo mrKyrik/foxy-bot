@@ -89,13 +89,30 @@ class TestNoRawLeak(unittest.TestCase):
                 self.assertTrue(embed.description)
 
     def test_missing_permissions_names_are_kept_not_secret_args(self):
-        # missing_permissions içerik olarak sentinel olsa bile tuple elemanları
-        # yetki adlarıdır; burada gerçek yetki adlarıyla kontrol edilir.
+        # E13: ham bayrak adı yerine okunur yerelleştirilmiş etiket basılır;
+        # varsayılan locale tr olduğu için `kick_members` -> Üyeleri At.
         embed, _view, kind = build_error_message(
             _ctx(), commands.MissingPermissions(["kick_members"])
         )
         self.assertEqual(kind, "missing_permissions")
-        self.assertIn("kick_members", embed.description)
+        self.assertIn("Üyeleri At", embed.description)
+        self.assertNotIn("kick_members", embed.description)
+
+    def test_missing_permissions_readable_label_and_hint_en(self):
+        # E13: EN etiketi + "yöneticinden iste" ipucu.
+        _kind, _title, body = classify_error(
+            _ctx(), commands.MissingPermissions(["kick_members"]), locale="en"
+        )
+        self.assertIn("Kick Members", body)
+        self.assertNotIn("kick_members", body)
+        self.assertIn("administrator", body)
+
+    def test_bot_missing_permissions_readable_label(self):
+        _kind, _title, body = classify_error(
+            _ctx(), commands.BotMissingPermissions(["manage_messages"]), locale="en"
+        )
+        self.assertIn("Manage Messages", body)
+        self.assertNotIn("manage_messages", body)
 
 
 class TestKindsAndUsage(unittest.TestCase):
