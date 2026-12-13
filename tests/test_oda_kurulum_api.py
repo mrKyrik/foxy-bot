@@ -1,16 +1,16 @@
-"""Oda-kurulum POST/DELETE API testleri: setup_private_voice / delete_private_voice.
+"""Oda-kurulum POST/DELETE API tests: setup_private_voice / delete_private_voice.
 
-Kapsam (web/api/main.py):
+Scope (web/api/main.py):
 - POST /api/settings/oda-kurulum/{guild_id} (setup_private_voice, :592-637):
-  kategori non-201 -> 400 (:606-07), hub non-201 -> 400 (:618-19),
-  happy 201+201 -> upsert + commit + id dönüşü (:624-637).
+  category non-201 -> 400 (:606-07), hub non-201 -> 400 (:618-19),
+  happy 201+201 -> upsert + commit + id return (:624-637).
 - DELETE /api/settings/oda-kurulum/{guild_id} (delete_private_voice, :639-667):
-  satır yok -> Discord çağrısı olmadan success; satır var -> hub+kategori silme
-  (:660-63); Discord exception yutulur -> yine success (:664-67).
+  no row -> success without a Discord call; row present -> delete hub+category
+  (:660-63); Discord exception swallowed -> still success (:664-67).
 
-Desen: tests/test_webapi_error_leak.py (handler'lar doğrudan çağrılır);
-api_main.requests.post/delete + sahte get_db_connection mock'lanır.
-Canlı DB'ye / Discord'a dokunulmaz; ürün kodu değiştirilmez (karakterizasyon).
+Pattern: tests/test_webapi_error_leak.py (handlers called directly);
+api_main.requests.post/delete + fake get_db_connection are mocked.
+No live DB / Discord is touched; production code is unchanged (characterization).
 """
 
 import os
@@ -54,7 +54,7 @@ class _FakeCursor:
 
 
 class _FakeConn:
-    """setup/delete_private_voice'un beklediği conn arayüzü (cursor/commit/close)."""
+    """The conn interface expected by setup/delete_private_voice (cursor/commit/close)."""
 
     def __init__(self, row=None):
         self.row = row
@@ -193,7 +193,7 @@ class TestDeletePrivateVoice(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result, {"status": "success"})
         mock_delete.assert_not_called()
-        # Satır olmasa da DB kaydı silme + commit koşulsuz çalışır (:652-53).
+        # Even with no row, the DB record delete + commit run unconditionally (:652-53).
         sqls = [sql for sql, _ in conn.executed]
         self.assertTrue(any("DELETE FROM private_voice_hubs" in s for s in sqls))
         self.assertTrue(conn.committed)
@@ -234,7 +234,7 @@ class TestDeletePrivateVoice(unittest.IsolatedAsyncioTestCase):
             result = await api_main.delete_private_voice(GUILD_ID, {})
 
         self.assertEqual(result, {"status": "success"})
-        # try bloğu iki silmeyi de kapsar (:659-65): ilk hata ikincisini atlar.
+        # The try block covers both deletes (:659-65): the first error skips the second.
         self.assertEqual(mock_delete.call_count, 1)
         self.assertTrue(conn.committed)
 
