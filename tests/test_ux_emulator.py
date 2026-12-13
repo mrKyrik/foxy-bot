@@ -261,10 +261,13 @@ def test_group_subcommand_real_dispatch(emu):
 
 
 def test_moderator_real_check_chain(emu):
-    # Ungranted moderator (FIX-R2-H2 negative pin): purge/modpanel hit
-    # the product's real permission denial (no DB special role, product
-    # gate is owner-default) -- exactly one denial embed, no stub.
-    s = emu.create_session("p3", "tr", moderator_grant=False)
+    # Ungranted moderator (FIX-R2-H2 negative pin; FIX-R8-H1: this is
+    # now the DEFAULT session -- no seed flag at all): purge/modpanel
+    # hit the product's real permission denial (no DB special role,
+    # product gate is owner-default) -- exactly one denial embed per
+    # command, no stub, no panel.
+    s = emu.create_session("p3", "tr")
+    assert s.moderator_grant is False
     _act(s, {"type": "message", "content": "f.purge 5"})
     embed = _last_bot_embed(s)
     assert "Yetki" in embed["title"]
@@ -272,6 +275,15 @@ def test_moderator_real_check_chain(emu):
     # still the only post-join bot reply, exactly once.
     titles = _bot_titles(s.state())
     assert titles[-1] == "❌ Yetki reddedildi" and titles.count("❌ Yetki reddedildi") == 1
+    # the denial embed carries only the product's help button --
+    # no panel/confirm controls at all
+    assert [b["id"] for b in embed["buttons"]] == ["helpbutton:_help_button"]
+    _act(s, {"type": "message", "content": "f.modpanel"})
+    panel = _last_bot_embed(s)
+    assert panel["title"] == "❌ Yetki reddedildi"
+    assert not [b for b in panel["buttons"] if b["id"].startswith("modpanel")]
+    titles = _bot_titles(s.state())
+    assert titles[-1] == "❌ Yetki reddedildi" and titles.count("❌ Yetki reddedildi") == 2
     md = emu.transcript(s)
     assert "gercek dispatch" in md and "STUB" not in md
 
@@ -280,7 +292,8 @@ def test_moderator_grant_modpanel_and_warn_flow(emu):
     # FIX-R2-H2 (R2-03): the granted moderator persona (DB special role
     # 4002, NOT administrator) really opens the panel and runs the
     # warn flow to its confirmation step.
-    s = emu.create_session("p3", "tr")
+    s = emu.create_session("p3", "tr", moderator_grant=True)
+    assert s.moderator_grant is True
     assert not s.member.guild_permissions.administrator
     _act(s, {"type": "message", "content": "f.modpanel"})
     panel = _last_bot_embed(s)
@@ -303,7 +316,7 @@ def test_moderator_grant_modpanel_and_warn_flow(emu):
 def test_moderator_grant_purge_reaches_confirm(emu):
     # FIX-R2-H2: granted p3 runs f.purge through the real check chain
     # to the confirmation step (no denial, no stub).
-    s = emu.create_session("p3", "tr")
+    s = emu.create_session("p3", "tr", moderator_grant=True)
     _act(s, {"type": "message", "content": "f.purge 5"})
     embed = _last_bot_embed(s)
     assert "Yetki reddedildi" not in embed["title"]
@@ -315,7 +328,7 @@ def test_moderator_grant_purge_reaches_confirm(emu):
 def test_moderator_grant_covers_kayit_and_modlogs(emu):
     # FIX-R2-H2: the seed covers all five root keys, not just the panel.
     for content in ("f.kayit", "f.modlogs"):
-        s = emu.create_session("p3", "tr")
+        s = emu.create_session("p3", "tr", moderator_grant=True)
         _act(s, {"type": "message", "content": content})
         assert "Yetki reddedildi" not in _bot_titles(s.state())
 
@@ -1042,7 +1055,7 @@ def test_r3h1_pay_moves_balance_and_wallet_renders_target(emu):
 
 
 def test_r3h1_direct_warn_executes_with_undo_view(emu):
-    s = emu.create_session("p3", "tr")
+    s = emu.create_session("p3", "tr", moderator_grant=True)
     _act(s, {"type": "message", "content": "f.warn alex spam sebebi"})
     embed = _last_bot_embed(s)
     assert "Uyarı Verildi" in embed["title"]
@@ -1051,7 +1064,7 @@ def test_r3h1_direct_warn_executes_with_undo_view(emu):
 
 
 def test_r3h1_modlogs_member_and_period_positional(emu):
-    s = emu.create_session("p3", "tr")
+    s = emu.create_session("p3", "tr", moderator_grant=True)
     _act(s, {"type": "message", "content": "f.modlogs alex 10 hafta"})
     text = _all_text(s)
     assert "Son 7 günde" in text
@@ -1059,7 +1072,7 @@ def test_r3h1_modlogs_member_and_period_positional(emu):
 
 
 def test_r3h1_purge_confirm_completes_with_summary(emu):
-    s = emu.create_session("p3", "tr")
+    s = emu.create_session("p3", "tr", moderator_grant=True)
     _act(s, {"type": "message", "content": "f.purge 5"})
     _act(s, {"type": "button", "button_id": "modconfirm:purge:confirm"})
     assert any("Mesajlar Silindi" in t for t in _bot_titles(s.state()))
@@ -1161,7 +1174,7 @@ def _warn_rows():
 
 
 def test_r4h_warn_row_generated_id_timestamp_and_undo_deletes_it(emu):
-    s = emu.create_session("p3", "tr")
+    s = emu.create_session("p3", "tr", moderator_grant=True)
     _act(s, {"type": "message", "content": "f.warn alex tekrar eden spam"})
     embed = _last_bot_embed(s)
     assert "Uyarı Verildi" in embed["title"]
@@ -1189,7 +1202,7 @@ def test_r4h_warn_row_generated_id_timestamp_and_undo_deletes_it(emu):
 
 
 def test_r4h_kayit_uyarilar_typed_and_select_paths_render_dated_list(emu):
-    s = emu.create_session("p3", "tr")
+    s = emu.create_session("p3", "tr", moderator_grant=True)
     _act(s, {"type": "message", "content": "f.warn alex spam sebebi"})
     _act(s, {"type": "message", "content": "f.kayit uyarilar alex"})
     embed = _last_bot_embed(s)
@@ -1212,7 +1225,7 @@ def test_r4h_kayit_uyarilar_typed_and_select_paths_render_dated_list(emu):
 
 
 def test_r4h_warn_visible_panel_history_modlogs_and_ages_out_7g(emu):
-    s = emu.create_session("p3", "tr")
+    s = emu.create_session("p3", "tr", moderator_grant=True)
     _act(s, {"type": "message", "content": "f.warn alex spam sebebi"})
     # panel Gecmis shows the recorded WARN (admin_events row)
     _act(s, {"type": "message", "content": "f.modpanel"})
@@ -1624,7 +1637,7 @@ def test_r7hf_purge_log_reason_carries_deleted_samples(emu):
     # channel is returned by purge() with author+content intact, so
     # the PURGE mod-log reason carries the deleted-message sample
     # in emu exactly as in product.
-    s = emu.create_session("p3", "tr")
+    s = emu.create_session("p3", "tr", moderator_grant=True)
     _act(s, {"type": "message", "content": "r7hf silinecek DEL789"})
     _act(s, {"type": "message", "content": "f.purge 5"})
     _act(s, {"type": "button", "button_id": "modconfirm:purge:confirm"})
