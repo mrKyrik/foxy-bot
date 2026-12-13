@@ -226,3 +226,7 @@ __str__; pins + README snowflake note last. No push.
 
 ## EMU-R7-P4 (N13a/N13d/N14 re-verification) — 2026-12-13
 - Precondition: `git merge main` clean (branch to 18bcdb2, FIX-R6-HA/HB/HC on main); server 127.0.0.1:8799 alive. Own isolated session `emu-6` (persona p4, locale en) created; session-open fires the real `member_join` welcome DM (m1): embed-level `ephemeral=False`, message-level `ephemeral=None`, while its text claims "only you see the answers" — first N14 data point, recorded as-is.
+- Step 2 `f.help`: English Interactive Help Center (m3, embed `ephemeral=false`); category select labels English but values still Turkish (`Yönetim ve Ayarlar` etc.).
+- Step 3 `f.daily` (EN claim): "✅ Daily Reward Claimed — **729 coin** earned!" wallet `` `729` coin `` (m5). Immediate repeat (step 4, control): blocked, "⚠️ Wait Time — Wait **23h 59m 56s**…" (m7). Same-language cooldown holds in the control leg.
+- Step 5 select `help:category=Yönetim ve Ayarlar` (value exactly as seen): panel edited in place to Management & Settings page 1/2.
+- Step 6 button `help:next`: page 2/2 lists ``f.[language|dil]`` — "Open the language panel (ephemeral)." Zero-knowledge path to the language switch found on screen.
