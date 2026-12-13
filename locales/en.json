@@ -3318,6 +3318,8 @@
     "error_not_ticket_channel_title": "❌ Not a Ticket Channel",
     "field_add_remove_member": "Add / Remove Member",
     "field_added_by": "Added by",
+    "field_claim_ticket": "Claim Ticket",
+    "field_claim_ticket_body": "Support staff can claim a ticket with the Claim button on the ticket panel.",
     "field_install": "Setup Panel",
     "field_removed_by": "Removed by",
     "field_send_panel": "Send Support Panel",

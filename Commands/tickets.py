@@ -918,6 +918,7 @@ class Tickets(commands.Cog):
                 (t("ticket.field_install", loc), "`/ticket` • `f.ticket`", True),
                 (t("ticket.field_send_panel", loc), "`/ticket setup` • `f.ticket setup`", True),
                 (t("ticket.field_add_remove_member", loc), "`/ticket add|remove`", True),
+                (t("ticket.field_claim_ticket", loc), t("ticket.field_claim_ticket_body", loc), True),
             ],
         )
         await ctx.send(embed=with_save_hint(embed, loc), view=TicketSetupView(self.bot, loc=loc))
@@ -971,7 +972,10 @@ class Tickets(commands.Cog):
         name="add",
         description=locale_str("ticket.cmd_add_description"),
     )
-    @kumiho_check("owner")
+    # No owner gate here by design: _can_manage_ticket below is the shared
+    # command+panel check (ticket owner or support staff), so the command
+    # door matches the panel buttons. Only the group root and setup stay
+    # owner-gated.
     @app_commands.describe(member=locale_str("ticket.add_member_param"))
     async def ticket_add(
         self, ctx: commands.Context, member: discord.Member = None
@@ -1026,7 +1030,8 @@ class Tickets(commands.Cog):
         name="remove",
         description=locale_str("ticket.cmd_remove_description"),
     )
-    @kumiho_check("owner")
+    # No owner gate here by design: see ticket_add (_can_manage_ticket is
+    # the shared command+panel check).
     @app_commands.describe(member=locale_str("ticket.remove_member_param"))
     async def ticket_remove(
         self, ctx: commands.Context, member: discord.Member = None

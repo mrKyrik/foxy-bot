@@ -2374,6 +2374,8 @@
     "error_not_ticket_channel_title": "❌ Ce n’est pas un salon de ticket",
     "field_add_remove_member": "Ajouter / retirer un membre",
     "field_added_by": "Ajouté par",
+    "field_claim_ticket": "Prendre en charge le ticket",
+    "field_claim_ticket_body": "L’équipe d’assistance peut prendre en charge un ticket via le bouton Prendre en charge du panneau du ticket.",
     "field_install": "Panneau de configuration",
     "field_removed_by": "Retiré par",
     "field_send_panel": "Envoyer le panneau d’assistance",
