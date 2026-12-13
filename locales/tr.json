@@ -909,11 +909,203 @@
     "db": {
       "help": "Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir."
     },
+    "db-app": {
+      "help": "Veritabanı kaydı için başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject)."
+    },
+    "db-app-accept": {
+      "help": "Başvuru kabul şalterini aç/kapat."
+    },
+    "db-app-create": {
+      "help": "Başvuru oluşturma şalterini aç/kapat."
+    },
+    "db-app-reject": {
+      "help": "Başvuru red şalterini aç/kapat."
+    },
+    "db-invite": {
+      "help": "Veritabanı kaydı için davet logları şalterlerini aç/kapat (alt komutlar: create/use)."
+    },
+    "db-invite-create": {
+      "help": "Davet oluşturma şalterini aç/kapat."
+    },
+    "db-invite-use": {
+      "help": "Davet kullanma şalterini aç/kapat."
+    },
+    "db-mod": {
+      "help": "Veritabanı kaydı için moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role)."
+    },
+    "db-mod-channel": {
+      "help": "Yetkili kanal oluşturma/silme şalterini aç/kapat."
+    },
+    "db-mod-msg": {
+      "help": "Yetkili başkasının mesajını silme şalterini aç/kapat."
+    },
+    "db-mod-role": {
+      "help": "Yetkili rol verme/alma şalterini aç/kapat."
+    },
+    "db-role": {
+      "help": "Veritabanı kaydı için rol logları şalterlerini aç/kapat (alt komutlar: add/remove)."
+    },
+    "db-role-add": {
+      "help": "Rol verilme şalterini aç/kapat."
+    },
+    "db-role-remove": {
+      "help": "Rol alınma şalterini aç/kapat."
+    },
+    "db-server": {
+      "help": "Veritabanı kaydı için sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update)."
+    },
+    "db-server-emoji": {
+      "help": "Emoji ekleme/çıkarma şalterini aç/kapat."
+    },
+    "db-server-perm": {
+      "help": "Kanal izinleri güncelleme şalterini aç/kapat."
+    },
+    "db-server-role": {
+      "help": "Sunucuda yeni rol oluşturma/silme şalterini aç/kapat."
+    },
+    "db-server-update": {
+      "help": "Sunucu ayar şalterini aç/kapat."
+    },
+    "db-text": {
+      "help": "Veritabanı kaydı için mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit)."
+    },
+    "db-text-delete": {
+      "help": "Silinen mesaj şalterini aç/kapat."
+    },
+    "db-text-edit": {
+      "help": "Düzenlenen mesaj şalterini aç/kapat."
+    },
+    "db-ticket": {
+      "help": "Veritabanı kaydı için ticket logları şalterlerini aç/kapat (alt komutlar: close/create)."
+    },
+    "db-ticket-close": {
+      "help": "Ticket kapatma şalterini aç/kapat."
+    },
+    "db-ticket-create": {
+      "help": "Ticket oluşturma şalterini aç/kapat."
+    },
+    "db-voice": {
+      "help": "Veritabanı kaydı için ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch)."
+    },
+    "db-voice-join": {
+      "help": "Sese giriş/çıkış şalterini aç/kapat."
+    },
+    "db-voice-stream": {
+      "help": "Kamera/Yayın şalterini aç/kapat."
+    },
+    "db-voice-switch": {
+      "help": "Kanal değiştirme şalterini aç/kapat."
+    },
+    "db-warn": {
+      "help": "Veritabanı kaydı için uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove)."
+    },
+    "db-warn-add": {
+      "help": "Uyarı ekleme şalterini aç/kapat."
+    },
+    "db-warn-remove": {
+      "help": "Uyarı silme şalterini aç/kapat."
+    },
     "dblog": {
       "help": "db_event_logs son kayıtlarını listeler."
     },
     "log": {
       "help": "Log sistemi kurulum panelini açar."
+    },
+    "log-app": {
+      "help": "Başvuru logları şalterlerini aç/kapat (alt komutlar: accept/create/reject)."
+    },
+    "log-app-accept": {
+      "help": "Başvuru kabul şalterini aç/kapat."
+    },
+    "log-app-create": {
+      "help": "Başvuru oluşturma şalterini aç/kapat."
+    },
+    "log-app-reject": {
+      "help": "Başvuru red şalterini aç/kapat."
+    },
+    "log-invite": {
+      "help": "Davet logları şalterlerini aç/kapat (alt komutlar: create/use)."
+    },
+    "log-invite-create": {
+      "help": "Davet oluşturma şalterini aç/kapat."
+    },
+    "log-invite-use": {
+      "help": "Davet kullanma şalterini aç/kapat."
+    },
+    "log-mod": {
+      "help": "Moderasyon logları şalterlerini aç/kapat (alt komutlar: channel/msg/role)."
+    },
+    "log-mod-channel": {
+      "help": "Yetkili kanal oluşturma/silme şalterini aç/kapat."
+    },
+    "log-mod-msg": {
+      "help": "Yetkili başkasının mesajını silme şalterini aç/kapat."
+    },
+    "log-mod-role": {
+      "help": "Yetkili rol verme/alma şalterini aç/kapat."
+    },
+    "log-role": {
+      "help": "Rol logları şalterlerini aç/kapat (alt komutlar: add/remove)."
+    },
+    "log-role-add": {
+      "help": "Rol verilme şalterini aç/kapat."
+    },
+    "log-role-remove": {
+      "help": "Rol alınma şalterini aç/kapat."
+    },
+    "log-server": {
+      "help": "Sunucu logları şalterlerini aç/kapat (alt komutlar: emoji/perm/role/update)."
+    },
+    "log-server-emoji": {
+      "help": "Emoji ekleme/çıkarma şalterini aç/kapat."
+    },
+    "log-server-perm": {
+      "help": "Kanal izinleri güncelleme şalterini aç/kapat."
+    },
+    "log-server-role": {
+      "help": "Sunucuda yeni rol oluşturma/silme şalterini aç/kapat."
+    },
+    "log-server-update": {
+      "help": "Sunucu ayar şalterini aç/kapat."
+    },
+    "log-text": {
+      "help": "Mesaj logları şalterlerini aç/kapat (alt komutlar: delete/edit)."
+    },
+    "log-text-delete": {
+      "help": "Silinen mesaj şalterini aç/kapat."
+    },
+    "log-text-edit": {
+      "help": "Düzenlenen mesaj şalterini aç/kapat."
+    },
+    "log-ticket": {
+      "help": "Ticket logları şalterlerini aç/kapat (alt komutlar: close/create)."
+    },
+    "log-ticket-close": {
+      "help": "Ticket kapatma şalterini aç/kapat."
+    },
+    "log-ticket-create": {
+      "help": "Ticket oluşturma şalterini aç/kapat."
+    },
+    "log-voice": {
+      "help": "Ses logları şalterlerini aç/kapat (alt komutlar: join/stream/switch)."
+    },
+    "log-voice-join": {
+      "help": "Sese giriş/çıkış şalterini aç/kapat."
+    },
+    "log-voice-stream": {
+      "help": "Kamera/Yayın şalterini aç/kapat."
+    },
+    "log-voice-switch": {
+      "help": "Kanal değiştirme şalterini aç/kapat."
+    },
+    "log-warn": {
+      "help": "Uyarı logları şalterlerini aç/kapat (alt komutlar: add/remove)."
+    },
+    "log-warn-add": {
+      "help": "Uyarı ekleme şalterini aç/kapat."
+    },
+    "log-warn-remove": {
+      "help": "Uyarı silme şalterini aç/kapat."
     },
     "category-permissions": {
       "help": "Kategorinin izin overwrite'larını kanallarına kopyalar / rolün görünürlüğünü ayarlar."
@@ -1300,11 +1492,11 @@
       "instruction": "Aşağıdaki menüden kanalı seçebilir veya butonlara tıklayarak ilgili logları açıp kapatabilirsiniz.",
       "opt_app_desc": "Form onaylama/reddetme logları",
       "opt_app_label": "Başvuru Log",
-      "opt_invite_desc": "Davet oluşturma/kullanma logları",
+      "opt_invite_desc": "Davet oluşturma/kullanma logları. Üyelerin davetle katılımı buraya yazılır",
       "opt_invite_label": "Davet Log",
       "opt_mod_desc": "Yetkili işlemleri logları",
       "opt_mod_label": "Moderasyon Log",
-      "opt_role_desc": "Kullanıcı rol alma/verme logları",
+      "opt_role_desc": "Kullanıcı rol alma/verme logları. Ayrılan üyenin rol dökümü buraya yazılır",
       "opt_role_label": "Rol Log",
       "opt_server_desc": "Rol, izin ve sunucu ayar logları",
       "opt_server_label": "Sunucu Log",
