@@ -4511,3 +4511,5 @@ this log.
 - EMU-R6-P1 N1-step7-mention-f.help: N1: mention did nothing for a plain question; I test whether mention works at all by putting my one known command after the mention -> 1 new message(s), first bot reply id=m8
 
 - EMU-R6-P1 N1-step8-typed-mention-tur: N1: I type the mention literally as a normal message (<@1009> f.tur) in case the mention act form differs from typing it myself mid-chat -> 1 new message(s), first bot reply id=m9
+
+- EMU-R6-P1 N1-step9-name-no-at: N1: last natural-chat variant: I address the bot by plain name without @ or prefix, how people actually talk in chat -> 1 new message(s), first bot reply id=m10
