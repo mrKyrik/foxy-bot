@@ -1,78 +1,78 @@
-# Kumiho Panel — Tasarım Sistemi ("Hermes Dili, Açık Tema")
+# Kumiho Panel — Design System ("Hermes Language, Light Theme")
 
-> Discord sunucu yönetim paneli için tek tasarım dili.
-> Kuzey yıldızı: **Kâğıt üzerinde mürekkep; tek baskın renk electric lime; dokuz kuyruk, tek defter.**
+> Single design language for the Discord server management panel.
+> North star: **Ink on paper; one dominant electric lime color; nine tails, one ledger.**
 >
-> Bu dosya `src/index.css` değişkenlerinin karşılığıdır. Renk/tipografi değiştirirken
-> önce burayı, sonra CSS'i güncelle.
+> This file is the counterpart of the `src/index.css` variables. When changing color/typography,
+> update here first, then the CSS.
 
-Model: Hermes Agent web sitesi — keskin çerçeveler, tek flat baskın renk,
-condensed büyük harfler, monospace veriler ve dithered (noktalı) gravürler.
+Model: Hermes Agent website — sharp frames, a single flat dominant color,
+condensed uppercase headlines, monospace data, and dithered (pointillist) engravings.
 
-## Tipografi
+## Typography
 
-| Rol | Aile | Kullanım |
+| Role | Family | Usage |
 | --- | --- | --- |
-| Gösteri | **Barlow Condensed** (500–700, büyük harf) | Başlıklar, marka adı, büyük sayılar |
-| Gövde | **Manrope** (400–800) | Arayüz metni, butonlar, formlar |
-| Veri | **JetBrains Mono** | Kullanıcı/sunucu ID'leri, log saatleri, boş durum metni |
+| Display | **Barlow Condensed** (500–700, uppercase) | Headings, brand name, large numbers |
+| Body | **Manrope** (400–800) | UI text, buttons, forms |
+| Data | **JetBrains Mono** | User/server IDs, log timestamps, empty-state text |
 
-- Başlıklar `h1/h2/h3` üzerinden otomatik condensed + büyük harf gelir; sayfa başlığı `.page-title`.
-- Sayılar `font-variant-numeric: tabular-nums` ile hizasız titremesin.
-- Küçük etiketler (`.kicker`, `.ledger-label`): 0.68–0.7rem, kalın, harf aralıklı, büyük harf.
+- Headings automatically get condensed + uppercase via `h1/h2/h3`; page title is `.page-title`.
+- Numbers must not jitter out of alignment thanks to `font-variant-numeric: tabular-nums`.
+- Small labels (`.kicker`, `.ledger-label`): 0.68–0.7rem, bold, letter-spaced, uppercase.
 
-## Renk
+## Color
 
-| Token | Değer | Anlam |
+| Token | Value | Meaning |
 | --- | --- | --- |
-| `--bg-color` | `#f5f7f0` | Açık kâğıt zemin |
-| `--bg-deep` | `#ffffff` | Kenar çubuğu |
-| `--panel-bg` | `#ffffff` | Panel yüzeyi |
-| `--panel-border` | `rgba(17,21,8,.12)` | Mürekkep kenar çizgisi |
-| `--text-primary` | `#111508` | Mürekkep |
-| `--text-secondary` | `#47503a` | İkincil metin |
-| `--text-muted` | `#7d8a68` | Soluk metin, etiket |
-| `--accent` | `#4D7C0F` | Koyu lime — metin/ikon vurgusu (açık zeminde okunabilir) |
-| `--accent-fill` | `#C8FF2E` | Electric lime — yalnızca blok dolgular (aktif menü, birincil buton), metin mürekkep |
-| `--accent-red` | `#DC2626` | Tehlike — yalnızca uyarı/admin anlamında |
+| `--bg-color` | `#f5f7f0` | Light paper background |
+| `--bg-deep` | `#ffffff` | Sidebar |
+| `--panel-bg` | `#ffffff` | Panel surface |
+| `--panel-border` | `rgba(17,21,8,.12)` | Ink border line |
+| `--text-primary` | `#111508` | Ink |
+| `--text-secondary` | `#47503a` | Secondary text |
+| `--text-muted` | `#7d8a68` | Muted text, label |
+| `--accent` | `#4D7C0F` | Dark lime — text/icon accent (readable on light background) |
+| `--accent-fill` | `#C8FF2E` | Electric lime — block fills only (active menu, primary button), ink text |
+| `--accent-red` | `#DC2626` | Danger — only in warning/admin sense |
 
-Uyumluluk: `--color-cyan` eski değişken adıdır; değeri `--accent` ile aynıdır.
-Yeni kodda `--accent` / `--accent-fill` kullan.
+Compatibility: `--color-cyan` is the old variable name; its value is the same as `--accent`.
+Use `--accent` / `--accent-fill` in new code.
 
-Zemin dokusu: gövdede çok soluk mürekkep halftone noktaları (gravür hissi).
-Bunun dışında gradyan yok.
+Background texture: very faint ink halftone dots on the body (engraving feel).
+Apart from that, no gradients.
 
-## Yüzeyler ve bileşenler
+## Surfaces and components
 
-- **Köşeler keskin:** `--radius-panel` ve `--radius-chip` **2px**. Cam/glow/blur yok.
-- **Kartlar kesikli çerçeveli:** `.glass-panel` ve `.ledger` 1px dashed mürekkep kenarlı;
-  satır ayraçları noktalı. Kenar çubuğu gövdesi düz çizgilidir.
-- **Defter istatistiği** (`.ledger`): üç hücreli tek panel; uyarılar ilk sırada ve kil kırmızısı
-  değerle görünür. Devasa monument sayılar yok.
-- **Aktivite satırları**: olay ikonu rozeti + göreli zaman (tam tarih tooltip'te) +
-  mono ID; satır tıklanınca ilgili log sayfasına gider.
-- **Navigasyon**: aktif öğe düz electric-lime blok, mürekkep yazı; sıra numarası sağda.
-- **Butonlar**: köşesiz; birincil buton lime dolgu + mürekkep yazı.
+- **Sharp corners:** `--radius-panel` and `--radius-chip` are **2px**. No glass/glow/blur.
+- **Dashed-frame cards:** `.glass-panel` and `.ledger` have a 1px dashed ink border;
+  row separators are dotted. The sidebar body uses a solid line.
+- **Ledger statistic** (`.ledger`): a single three-cell panel; warnings appear in the first row with a clay-red
+  value. No giant monument numbers.
+- **Activity rows**: event icon badge + relative time (full date in the tooltip) +
+  mono ID; clicking a row goes to the relevant log page.
+- **Navigation**: the active item is a solid electric-lime block with ink text; the sequence number is on the right.
+- **Buttons**: square corners; the primary button is a lime fill + ink text.
 
-## Dithered Kumiho sanatı
+## Dithered Kumiho artwork
 
-`src/components/DitherFox.jsx`: tek kökten açılan **dokuz nokta-dizili kuyruk yayı**
-(yüz yok — kuyruklarla üst üste bindiği için kaldırıldı). Kullanım yerleri:
-giriş ekranı köşesi, log boş durumları (`LogPageLayout`), panel boş/yükleniyor durumları.
-Kenar çubuğu markası daha küçük `TailMark` bileşenidir (aynı kuyruk dili).
+`src/components/DitherFox.jsx`: a **nine dotted-tail fan** unfolding from a single root
+(no face — removed because the tails overlapped it). Usage spots:
+login screen corner, log empty states (`LogPageLayout`), panel empty/loading states.
+The sidebar mark is the smaller `TailMark` component (same tail language).
 
-## Hareket
+## Motion
 
-- Sayfa geçişi: fade + hafif rise. Döngüsel animasyon yalnızca yükleme göstergesi ve
-  timeline portalında. `prefers-reduced-motion` altında hepsi kapanır.
+- Page transitions: fade + slight rise. Cyclic animation only for the loading indicator and
+  the timeline portal. Everything turns off under `prefers-reduced-motion`.
 
-## Yapılmayacaklar (AI-slop listesi)
+## Don'ts (AI-slop list)
 
-- Yuvarlak köşe, glassmorphism, glow, mavi/mor teknoloji gradyanı.
-- Her başlığın üstünde renkli ikon kutusu; sol kenar vurgu şeridi; ortalanmış her şey.
-- Uydurma KPI/metrics — yalnızca API'den gelen gerçek sayılar.
+- Rounded corners, glassmorphism, glow, blue/purple tech gradients.
+- A colored icon box above every heading; a left-edge accent stripe; everything centered.
+- Fabricated KPIs/metrics — only real numbers from the API.
 
-## Durumlar
+## States
 
-Her veri ekranı üç durumu göstermeli: yükleniyor (tilki kuyrukları + "Defter açılıyor…"),
-boş (kuyruklar + ne olacağını söyleyen tek cümle), dolu.
+Every data screen must show three states: loading (fox tails + "Defter açılıyor…" quoted user-surface text),
+empty (tails + a single sentence saying what will happen), filled.

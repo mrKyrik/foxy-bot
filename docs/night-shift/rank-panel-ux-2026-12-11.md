@@ -1,70 +1,70 @@
-# Rank/Leveling Panel UX — Araştırma Raporu
+# Rank/Leveling Panel UX — Research Report
 
-**Tarih+Saat:** 2026-12-11 10:25 (Asia/Istanbul)
-**Kart:** t_2098b2fb · **Dal:** `night/rank-panel-ux` · **Kapsam:** `Commands/leveling.py` (+ test/rapor). Moderasyon dosyalarına (`Commands/administration/moderation.py`, `setup.py`) dokunulmadı.
+**Date+Time:** 2026-12-11 10:25 (Asia/Istanbul)
+**Card:** t_2098b2fb · **Branch:** `night/rank-panel-ux` · **Scope:** `Commands/leveling.py` (+ test/report). Moderation files (`Commands/administration/moderation.py`, `setup.py`) were not touched.
 
-## 1. Mevcut durum (etki analizi)
+## 1. Current state (impact analysis)
 
-### Komut kaydı — `Commands/leveling.py`
-| Komut | Satır | Yetki | Not |
+### Command registration — `Commands/leveling.py`
+| Command | Line | Permission | Note |
 |---|---|---|---|
-| `rank[@üye]` | 461 | `kumiho_check("public")`, 5s cd | Pillow rank kartı; yoksa embed fallback (490-498) |
-| `level` (grup, alt komutsuz) | 614 | **check yok** | `LevelSetupView` açar (administration/setup.py:639, kalıcı `timeout=None`) |
-| `level reward_add/remove/list` | 626/641/654 | `owner` | `level_rewards` tablosu + `_load_caches()` |
+| `rank[@üye]` | 461 | `kumiho_check("public")`, 5s cd | Pillow rank card; embed fallback if absent (490-498) |
+| `level` (group, no subcommand) | 614 | **no check** | Opens `LevelSetupView` (administration/setup.py:639, persistent `timeout=None`) |
+| `level reward_add/remove/list` | 626/641/654 | `owner` | `level_rewards` table + `_load_caches()` |
 | `level multiplier_add/remove/list` | 674/688/699 | `owner` | |
 | `level ignore_add/remove` | 720/734 | `owner` | |
 | `level channel set/remove` | 754/765 | `owner` | |
 | `level xp_rate set` | 781 | `owner` | |
-| `level rank_bg` | 796 | `public`, 10s cd | Tek kullanımlık upload token + DM linki |
-| `level rank_color <hex>` | 834 | `public` | Yalnızca `#`+uzunluk (4/7) doğrular; hex rakamları doğrulamaz |
-| `level add @üye <miktar>` | 888 | `administrator` | Manuel XP ekleme (seviye taşırmalı) |
-| `level remove @üye <miktar>` | 913 | `administrator` | Manuel XP çıkarma (negatifte seviye düşürür, 0 taban) |
+| `level rank_bg` | 796 | `public`, 10s cd | Single-use upload token + DM link |
+| `level rank_color <hex>` | 834 | `public` | Only validates `#`+length (4/7); does not validate hex digits |
+| `level add @üye <miktar>` | 888 | `administrator` | Manual XP addition (with level overflow) |
+| `level remove @üye <miktar>` | 913 | `administrator` | Manual XP removal (lowers level when negative, 0 floor) |
 | `leaderboard_xp` (alias: lb_xp, xplb, ranktop, toprank) | 850 | `public`, 5s cd | `LeaderboardView(ctx, rows, "xp")` |
 | `leaderboard_voice` (alias: lb_vc, lbvc, sestop, ses_top, ses_rank) | 869 | `public`, 5s cd | `LeaderboardView(ctx, rows, "voice")` |
 
-XP formülü: `_get_xp_needed(level) = 100*level² + 100` (satır 39-40). Pasif XP `on_message` (60s cd) + ses dinleyicilerinden gelir; panel bunlara dokunmaz.
+XP formula: `_get_xp_needed(level) = 100*level² + 100` (lines 39-40). Passive XP comes from `on_message` (60s cd) + voice listeners; the panel does not touch these.
 
-### Çağıranlar
-- `main.py:486-496,808` jenerik tarama ile `Commands.leveling` yüklenir; açık referans yok. `setup()` → `Leveling(bot)` (leveling.py:1064).
-- `LeaderboardView`'un tek çağıranları yukarıdaki iki leaderboard komutu (866, 885). Başka `.py` çağıranı yok; `get_command`/`invoke` ile `rank`/`level` çağrısı yok.
-- `LevelSetupView` çağıranları: `level` grubu (leveling.py:617,623) ve setup dropdown'ı (setup.py:1443). SetupView cog'u çağırmaz, tablolara doğrudan yazar ve `_load_caches()` çağırmaz (restart'a kadar stale cache riski — mevcut davranış, kapsam dışı).
-- Kod dışı: `web/api/commands_list.json:258-308` statik listede `rank`+`level` alt komutları var (`leaderboard_voice` yok); `on_ready`'de `walk_commands()` DB registry'ye yazar (main.py:593-601) — yeni komut otomatik registry'ye girer.
+### Callers
+- `main.py:486-496,808` loads `Commands.leveling` via a generic scan; there is no explicit reference. `setup()` → `Leveling(bot)` (leveling.py:1064).
+- The only callers of `LeaderboardView` are the two leaderboard commands above (866, 885). There is no other `.py` caller; there is no `rank`/`level` call via `get_command`/`invoke`.
+- Callers of `LevelSetupView`: the `level` group (leveling.py:617,623) and the setup dropdown (setup.py:1443). The SetupView cog does not call the cog, it writes directly to the tables and does not call `_load_caches()` (stale-cache risk until restart — existing behaviour, out of scope).
+- Outside code: `web/api/commands_list.json:258-308` has `rank`+`level` subcommands in the static list (`leaderboard_voice` is absent); on `on_ready`, `walk_commands()` writes to the DB registry (main.py:593-601) — a new command enters the registry automatically.
 
-### Moderasyon panel deseni (kopyalanacak / kaçınılacak)
-- `ModPanelView` (moderation.py:955) kalıcı; açılış komutu `modpanel` `@kumiho_check("owner")`.
-- Modal `on_submit` deseni: doğrulama önce, sonra `response.defer(ephemeral=True)` (829, 918), iş, `followup.send(ephemeral=True)`. Modal açan butonlar doğrudan `send_modal` (993-994, 1022-1023) — defer edilemez.
-- **Tuzak:** Moderasyonda `interaction_check` YOK; kalıcı panelde herkes buton basabilir, koruma yalnızca cog decorator'larına kalıyor ve modal içinden doğrudan cog metodu çağrısı check'leri atlayabiliyor. Rank panelinde `interaction_check` (sahip id) + buton bazında admin kontrolü eklenecek.
-- **Tuzak:** Sentetik ctx (`get_context` + `ctx.author` ezme) hack'i kopyalanmayacak; panel doğrudan cog helper'larını çağırır.
+### Moderation panel pattern (to copy / to avoid)
+- `ModPanelView` (moderation.py:955) is persistent; its opening command `modpanel` has `@kumiho_check("owner")`.
+- Modal `on_submit` pattern: validation first, then `response.defer(ephemeral=True)` (829, 918), work, `followup.send(ephemeral=True)`. Buttons that open a modal directly use `send_modal` (993-994, 1022-1023) — they cannot be deferred.
+- **Pitfall:** Moderation has NO `interaction_check`; on a persistent panel anyone can press buttons, protection is left to the cog decorators alone, and a direct cog-method call from inside a modal can bypass the checks. The rank panel will add `interaction_check` (owner id) + per-button admin control.
+- **Pitfall:** The synthetic-ctx (`get_context` + overriding `ctx.author`) hack will not be copied; the panel calls the cog helpers directly.
 
-### Kırılma kanıtı (değişiklik öncesi)
-- `python -c "import Commands.leveling"` → OK, Pillow var (ortamda discord.py 2.7.1).
-- Mevcut testler (`tests/test_api_endpoints.py`, `test_backend_oracle.py`) `Commands.*` import etmez; unittest + `sys.path.insert(PROJECT_ROOT)` idiomu kullanılır. Cog testi yok — yeni panel testleri stub guild/db/member ile yazılacak.
-- Değişiklik stratejisi: eski komut gövdelerindeki SQL/formüller birebir korunup ortak helper'a çekilecek; `LeaderboardView` imzası geriye uyumlu kalacak (yeni parametreler opsiyonel). Böylece davranış değişikliği yok.
+### Breakage evidence (before the change)
+- `python -c "import Commands.leveling"` → OK, Pillow present (discord.py 2.7.1 in the environment).
+- The existing tests (`tests/test_api_endpoints.py`, `test_backend_oracle.py`) do not import `Commands.*`; they use the unittest + `sys.path.insert(PROJECT_ROOT)` idiom. There is no cog test — the new panel tests will be written with stub guild/db/member.
+- Change strategy: the SQL/formulas in the old command bodies are preserved exactly and pulled into a shared helper; the `LeaderboardView` signature stays backward compatible (new parameters optional). Thus there is no behaviour change.
 
-## 2. Hedef desen (uygulanan)
+## 2. Target pattern (implemented)
 
-Tek giriş: `f.rankpanel` (alias `f.rank_panel`) — guild-only, `kumiho_check("public")`, 5s cd.
+Single entry: `f.rankpanel` (alias `f.rank_panel`) — guild-only, `kumiho_check("public")`, 5s cd.
 
-Butonlar (sahip-dışı etkileşim `interaction_check` ile reddedilir; modal açmayanlarda ilk satır `defer(ephemeral=True)`):
-1. 🎖️ **Rank Kartım** — `rank` komutuyla aynı kart render'ı (ortak `_render_rank_card`), ephemeral.
-2. 📊 **XP Durumum** — level/xp/sıra embed'i (EmbedBuilder).
-3. 🏆 **Liderlik Tablosu** — aynı SQL + `LeaderboardView` (sayfalama aynen).
-4. 🎨 **Renk Değiştir** — modal (hex text-input) → `global_profiles.color_hex` (mevcut SQL).
-5. 🖼️ **Arkaplan Yükle** — mevcut `rank_bg` token akışının aynısı, link ephemeral mesajda.
-6. 🎁 **Rol Ödülü Ekle** *(admin)* — modal: seviye + rol (mention/ID/isim); onay butonu sonrası `INSERT OR REPLACE level_rewards` + cache tazeleme.
-7. ⚡ **XP Ekle** / ➖ **XP Çıkar** *(admin)* — modal: kullanıcı (mention/ID) + miktar; onay sonrası mevcut `add/remove` aritmetiği (`compute_xp_after`/`_apply_xp_delta`).
+Buttons (non-owner interaction is rejected via `interaction_check`; in those that do not open a modal, the first line is `defer(ephemeral=True)`):
+1. 🎖️ **Rank Kartım** — the same card render as the `rank` command (shared `_render_rank_card`), ephemeral.
+2. 📊 **XP Durumum** — level/xp/rank embed (EmbedBuilder).
+3. 🏆 **Liderlik Tablosu** — the same SQL + `LeaderboardView` (pagination unchanged).
+4. 🎨 **Renk Değiştir** — modal (hex text-input) → `global_profiles.color_hex` (existing SQL).
+5. 🖼️ **Arkaplan Yükle** — exactly the existing `rank_bg` token flow, link in an ephemeral message.
+6. 🎁 **Rol Ödülü Ekle** *(admin)* — modal: level + role (mention/ID/name); after the confirmation button, `INSERT OR REPLACE level_rewards` + cache refresh.
+7. ⚡ **XP Ekle** / ➖ **XP Çıkar** *(admin)* — modal: user (mention/ID) + amount; after confirmation, the existing `add/remove` arithmetic (`compute_xp_after`/`_apply_xp_delta`).
 
-Admin olmayan kullanıcıda admin butonları disabled.
+For a non-admin user the admin buttons are disabled.
 
-## 3. Doğrulama
-- `tests/test_rank_panel.py` (unittest, stub): pure helper'lar (hex/rol/üye ayrıştırma, XP aritmetiği — eski add/remove döngüleriyle eşdeğerlik), `_apply_xp_delta` sahte DB ile, `RankPanelView.interaction_check` + admin buton disabled durumu, `LeaderboardView` geriye uyumluluğu, eski komut kayıtlarının (rank/level/leaderboard_xp/voice) hâlâ varlığı.
-- `python -m py_compile Commands/leveling.py`, test koşusu, `git diff` gözden geçirme.
+## 3. Verification
+- `tests/test_rank_panel.py` (unittest, stub): pure helpers (hex/role/member parsing, XP arithmetic — equivalence with the old add/remove loops), `_apply_xp_delta` with a fake DB, `RankPanelView.interaction_check` + admin-button disabled state, `LeaderboardView` backward compatibility, continued presence of the old command registrations (rank/level/leaderboard_xp/voice).
+- `python -m py_compile Commands/leveling.py`, test run, `git diff` review.
 
 ## 4. Walkthrough
-Sunucuda `f.rankpanel` yaz → panel embed'i açılır.
-- "Rank Kartım": ephemeral rank kartı PNG'si (Pillow yoksa XP embed'i).
-- "XP Durumum": level/sıra/XP embed'i. "Liderlik Tablosu": ephemeral sayfalı tablo (⬅️/➡️/🔍 aynen).
-- "Renk Değiştir": modal → HEX sorulur, geçersizse hata, geçerliyse anında uygulanır. "Arkaplan Yükle": aynı 15dk tek kullanımlık link, ephemeral mesajda.
-- (Admin) "Rol Ödülü Ekle": modal (seviye + rol) → onay embed'i → ✅ yazarsa ödül kaydedilir, cache tazelenir. "XP Ekle/Çıkar": modal (kullanıcı + miktar) → onay → uygulanır.
-- Başkası panel butonuna basarsa interaction_check reddeder; admin olmayanlarda admin butonları kapalıdır.
-Eski yollar: `f.rank`, `f.level ...`, `f.leaderboard_xp/voice` aynen çalışır. Commit: bu dalın HEAD'i. Push/deploy yapılmadı.
+Type `f.rankpanel` on the server → the panel embed opens.
+- "Rank Kartım": ephemeral rank-card PNG (XP embed if Pillow is absent).
+- "XP Durumum": level/rank/XP embed. "Liderlik Tablosu": ephemeral paginated table (⬅️/➡️/🔍 unchanged).
+- "Renk Değiştir": modal → HEX is asked, invalid → error, valid → applied immediately. "Arkaplan Yükle": the same 15-minute single-use link, in an ephemeral message.
+- (Admin) "Rol Ödülü Ekle": modal (level + role) → confirmation embed → if ✅ is written the reward is saved and the cache refreshed. "XP Ekle/Çıkar": modal (user + amount) → confirmation → applied.
+- If someone else presses a panel button, interaction_check rejects it; for non-admins the admin buttons are closed.
+Old paths: `f.rank`, `f.level ...`, `f.leaderboard_xp/voice` work exactly as before. Commit: this branch's HEAD. No push/deploy was done.
