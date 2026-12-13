@@ -4178,3 +4178,8 @@ this log.
 - Action 18 `f.ticket setup`: now really sends panel (R1 reopen-only bug fixed): "🎟️ Destek Merkezi" message with open_ticket_btn + confirmation "✅ Destek Paneli Gönderildi / Panel <#2001> kanalına gönderildi".
 - Action 19 button open_ticket_btn ("Ticket Aç"): NO visible reply/modal; transcript act error KeyError('ticket_counter'). Persona-visible silent drop — ticket cannot be opened, so wait/close steps unreachable in this run.
 - Action 20 `f.ticket` reopen, Action 21 ticketsetup:quick_setup: again no visible reply; transcript AttributeError FakeGuild.create_category (same emulator fake gap as Y3 quick setup). Permission stub gone, crash is silent to the persona.
+- Action 22 `f.language`: TR panel "🌐 Dilin — Şu an: Türkçe (tercihin) · Sunucu varsayılanı: English"; personal Türkçe ✅ [disabled], guild_en ✅ [disabled] (server default shown separately).
+- Action 23 button lang_en: panel flipped to EN "🌐 Your language", confirmation SINGLE line "✅ Language set to English." (R1 double/contradictory second line gone); undo button present.
+- Action 24 `f.ping`: EN reply "Latency: **42ms**" (R1 ping-stays-TR fixed).
+- Action 25 button lang_tr: panel back to TR, single correct confirmation "✅ Dil Türkçe olarak ayarlandı." (no stale English second line).
+- Actions 26-27 `f.ping` twice: single TR cooldown embed "⏳ Biraz bekleyin ... 5 saniye" each — no double error, TR restored (cooldown prevented a Latency probe; the TR cooldown text itself is the language evidence). Total acts: 27.
