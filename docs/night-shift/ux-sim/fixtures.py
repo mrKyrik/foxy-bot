@@ -512,6 +512,14 @@ class FakeChannel:
         self.sent.append((args, kwargs))
         return SimpleNamespace(id=7700 + self.id)
 
+    async def purge(self, limit=100, **kwargs):
+        # FIX-R3-H1 (R3-01 fallout): confirmed purge executes
+        # ctx.channel.purge(limit=amount+1) and reports len(deleted)-1.
+        # Record the fake deletions and return that many stand-ins
+        # (the +1 is the command message purge removes on real Discord).
+        self.purged = getattr(self, "purged", []) + [limit]
+        return [SimpleNamespace(id=88000 + i) for i in range(int(limit))]
+
     async def set_permissions(self, target, **kwargs):
         # FIX-R2-B3: setup quick-setup closes the category to @everyone
         # (guild.default_role) then grants admin visibility; record the
