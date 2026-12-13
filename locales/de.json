@@ -31,6 +31,8 @@
     "buy_owned_title": "Bereits im Besitz",
     "buy_success_body": "**{item}** gekauft.",
     "buy_success_title": "Kauf abgeschlossen",
+    "choice_heads": "Kopf",
+    "choice_tails": "Zahl",
     "cog_banned_body": "Du bist dauerhaft vom Wirtschaftssystem gesperrt. Wende dich für Hilfe an einen Server-Administrator.",
     "cog_banned_title": "Wirtschaft gesperrt",
     "cog_guild_required_body": "Wirtschaftsbefehle können nur in einem Server-Kanal verwendet werden.",
@@ -1282,6 +1284,7 @@
     "complete_button": "Tour beenden",
     "cooldown_body": "⏳ Warte einen Moment — du kannst die Tour in **{seconds} Sekunden** erneut öffnen.",
     "cooldown_panel_hint": "Wenn das Panel bereits geöffnet ist, kannst du seine Schaltflächen weiter verwenden.",
+    "demo_usage_eglence": "/8ball wird das Wetter morgen schön?",
     "done_body": "Die Tour endet hier vorerst. Tippe jetzt `/` und probiere die Befehle selbst aus; wenn du nicht weiterkommst, schau in `f.help`. Du kannst jederzeit über die Tour zu einer Kategorie zurückkehren.",
     "done_title": "🎉 Tour fertig!",
     "next_button": "Weiter",
@@ -1354,6 +1357,7 @@
     "no_description": "Keine Beschreibung.",
     "no_category_description": "*Keine Kategorie-Beschreibung angegeben.*",
     "owner_only_category": "❌ Nur berechtigte Administratoren/Besitzer können diese Kategorie ansehen.",
+    "param_command": "Befehl, zu dem Details angezeigt werden (leer lassen für das Hauptpanel)",
     "permission_admin_or_owner": "🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.",
     "permission_administrator_only": "🔒 Nur Server-Administratoren können diesen Befehl verwenden.",
     "permission_required": "🔒 Für diesen Befehl ist folgende Berechtigung erforderlich: {permissions}.",
@@ -1363,6 +1367,12 @@
     "group_no_description": "Keine umfassende Beschreibung vorhanden.",
     "group_footer": "Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.",
     "subcommand_not_found": "❌ Der Befehl `{command}` hat keinen Unterbefehl namens `{subcommand}`.",
+    "suggestion_already_used": "Dieser Vorschlag wurde bereits verwendet.",
+    "suggestion_cannot_use": "❌ Du kannst diesen Befehl nicht verwenden.",
+    "suggestion_failed": "❌ Der vorgeschlagene Befehl konnte nicht ausgeführt werden. Bitte gib den Befehl erneut ein.",
+    "suggestion_only_author": "Nur die Person, die den Befehl eingegeben hat, kann diesen Vorschlag verwenden.",
+    "suggestion_original_not_found": "❌ Originalnachricht nicht gefunden; bitte gib den Befehl erneut ein.",
+    "suggestion_try": "Versuchen",
     "syntax_format": "Syntaxformat",
     "syntax_legend": "<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung",
     "command_footer": "Parameter-Notation: <required_argument> | [optional_argument]",
@@ -2552,6 +2562,14 @@
     "panel_select_first_above": "❌ Wähle zuerst einen Vorschlag oben aus.",
     "panel_select_placeholder": "Den zu prüfenden Vorschlag auswählen",
     "panel_title": "💡 Panel zur Vorschlagsprüfung",
+    "param_channel": "Textkanal als Vorschlagsboard",
+    "param_metin": "Vorschlagstext",
+    "param_reason_approve": "Den Vorschlaggebern gezeigte Moderatorennotiz (optional)",
+    "param_reason_consider": "Dem Vorschlaggeber gezeigte Notiz (optional)",
+    "param_reason_deny": "Dem Vorschlaggeber gezeigter Ablehnungsgrund (optional)",
+    "param_suggestion_id_approve": "Nummer des zu genehmigenden Vorschlags (Vorschläge erscheinen beim Tippen)",
+    "param_suggestion_id_consider": "Nummer des zu berücksichtigenden Vorschlags",
+    "param_suggestion_id_deny": "Nummer des abzulehnenden Vorschlags (Vorschläge erscheinen beim Tippen)",
     "send_failed_body": "Der Vorschlag konnte nicht in den Kanal geschrieben werden. Bitte versuche es später erneut.",
     "send_failed_title": "❌ Vorschlag konnte nicht gesendet werden",
     "setup_body": "Du kannst den Vorschlags-Kanal unten mit einem Klick schnell einrichten.\n\nUm einen Vorschlag einzureichen: `/suggest send text:<your suggestion>`",
@@ -2601,6 +2619,11 @@
     "panel_permission_body": "Du hast keine Berechtigung, dieses Panel zu verwenden.",
     "panel_permission_body_revoked": "Du hast keine Berechtigung, dieses Panel zu verwenden, oder deine Berechtigung wurde entzogen.",
     "panel_title": "🗑️ Panel zum Löschen des Forums",
+    "param_baslik": "Titel des Beitrags",
+    "param_forum_delete": "Zu löschender Forumskanal",
+    "param_forum_post": "Forumskanal, in dem der Beitrag eröffnet wird",
+    "param_icerik": "Erster Nachrichteninhalt des Beitrags",
+    "param_isim": "Name des zu erstellenden Forumskanals",
     "post_created_body": "Der Beitrag {mention} wurde erfolgreich erstellt.",
     "post_created_title": "✅ Beitrag erstellt",
     "post_failed_title": "❌ Beitrag konnte nicht geöffnet werden",
@@ -2674,7 +2697,8 @@
       "switch_join_text": "Kanal gewechselt (beigetreten): {channel}",
       "switch_leave_text": "Kanal gewechselt (verlassen): {channel}",
       "switch_title": "🔀 Sprachkanal gewechselt"
-    }
+    },
+    "welcome_ping": "Willkommen {mention}! Ich habe eine kleine Tour für dich vorbereitet 🧭"
   },
   "owner": {
     "ban": {
@@ -2897,6 +2921,7 @@
     "panel_title": "🌐 Deine Sprache",
     "reset_button": "Zurücksetzen",
     "reset_notice": "Deine Präferenz wurde gelöscht; der Server-Standard gilt jetzt: **{guild}**.",
+    "set_confirmed": "✅ Sprache auf Deutsch eingestellt.",
     "undo_button": "↩️ Zurück zur vorherigen Sprache",
     "undo_notice": "↩️ Zurück zur vorherigen Sprache gewechselt.",
     "undo_unavailable": "Es gibt keine Änderung zum Rückgängigmachen."
@@ -3503,8 +3528,41 @@
     "level-add": {
       "help": "Fügt einem Mitglied manuell XP hinzu."
     },
+    "level-channel_remove": {
+      "help": "Schaltet Level-up-Ankündigungen ab."
+    },
+    "level-channel_set": {
+      "help": "Legt den Kanal für Level-up-Ankündigungen fest."
+    },
+    "level-ignore_add": {
+      "help": "Nimmt einen Kanal vom XP-Gewinn aus."
+    },
+    "level-ignore_remove": {
+      "help": "Hebt die XP-Ausnahme eines Kanals auf."
+    },
+    "level-multiplier_add": {
+      "help": "Fügt einer Rolle einen XP-Multiplikator hinzu."
+    },
+    "level-multiplier_list": {
+      "help": "Listet die definierten XP-Multiplikatoren."
+    },
+    "level-multiplier_remove": {
+      "help": "Entfernt den XP-Multiplikator einer Rolle."
+    },
     "level-remove": {
       "help": "Entfernt manuell XP von einem Mitglied."
+    },
+    "level-reward_add": {
+      "help": "Definiert eine Rollenbelohnung für ein Level."
+    },
+    "level-reward_list": {
+      "help": "Listet die definierten Level-Rollenbelohnungen."
+    },
+    "level-reward_remove": {
+      "help": "Entfernt die Rollenbelohnung eines Levels."
+    },
+    "level-xp_rate_set": {
+      "help": "Legt den XP-Bereich pro Nachricht für den Server fest."
     },
     "multiplier_add": {
       "help": "Fügt einer Rolle einen XP-Multiplikator hinzu."

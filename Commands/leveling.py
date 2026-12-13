@@ -851,7 +851,7 @@ class Leveling(commands.Cog):
 
     # ── Rank Card ─────────────────────────────────────────────────────────────
 
-    @commands.hybrid_command(name="rank", description="Üyenin seviye kartını gösterir.")
+    @commands.hybrid_command(name="rank", description=app_commands.locale_str("cmd.rank.help"))
     @commands.guild_only()
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
@@ -894,7 +894,7 @@ class Leveling(commands.Cog):
 
     # ── Level Settings ────────────────────────────────────────────────────────
 
-    @commands.hybrid_group(name="level", invoke_without_command=True, description="Seviye sistemini yönetir.")
+    @commands.hybrid_group(name="level", invoke_without_command=True, description=app_commands.locale_str("cmd.level.help"))
     @commands.guild_only()
     async def level_group(self, ctx: commands.Context) -> None:
         """Open the setup panel for admins; the member rank panel for regular members.
@@ -929,7 +929,7 @@ class Leveling(commands.Cog):
         await _level_send(ctx, ephemeral=True, embed=with_save_hint(embed, loc), view=LevelSetupView(self.bot, loc=loc))
 
     # REWARDS
-    @level_group.command(name="reward_add", aliases=["add_reward", "reward"], description="Bir seviye için rol ödülü tanımlar.")
+    @level_group.command(name="reward_add", aliases=["add_reward", "reward"], description=app_commands.locale_str("cmd.level-reward_add.help"))
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(
@@ -941,7 +941,7 @@ class Leveling(commands.Cog):
     ) -> None:
         """Defines a role reward for a level.
 
-**Usage:** `{prefix}level reward_add <seviye> <@rol>` • `/level reward_add seviye:<seviye> rol:<@rol>`"""
+**Usage:** `{prefix}level reward_add <level> <@role>` • `/level reward_add level:<level> role:<@role>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         if level is None or not role:
@@ -979,14 +979,14 @@ class Leveling(commands.Cog):
             "/level reward_add",
         ))
 
-    @level_group.command(name="reward_remove", aliases=["remove_reward"], description="Bir seviyenin rol ödülünü kaldırır.")
+    @level_group.command(name="reward_remove", aliases=["remove_reward"], description=app_commands.locale_str("cmd.level-reward_remove.help"))
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(level=app_commands.locale_str("leveling.reward.param_level_remove"))
     async def level_reward_remove(self, ctx: commands.Context, level: int = None) -> None:
         """Removes a level's role reward.
 
-**Usage:** `{prefix}level reward_remove <seviye>` • `/level reward_remove seviye:<seviye>`"""
+**Usage:** `{prefix}level reward_remove <level>` • `/level reward_remove level:<level>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         if level is None:
@@ -1006,7 +1006,7 @@ class Leveling(commands.Cog):
             "/level reward_remove",
         ))
 
-    @level_group.command(name="reward_list", aliases=["rewards"], description="Tanımlı seviye rol ödüllerini listeler.")
+    @level_group.command(name="reward_list", aliases=["rewards"], description=app_commands.locale_str("cmd.level-reward_list.help"))
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     async def level_reward_list(self, ctx: commands.Context) -> None:
@@ -1034,7 +1034,7 @@ class Leveling(commands.Cog):
         await _level_send(ctx, ephemeral=True, embed=embed)
 
     # MULTIPLIERS
-    @level_group.command(name="multiplier_add", description="Bir role XP çarpanı ekler.")
+    @level_group.command(name="multiplier_add", description=app_commands.locale_str("cmd.level-multiplier_add.help"))
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(
@@ -1044,7 +1044,7 @@ class Leveling(commands.Cog):
     async def level_multiplier_add(self, ctx: commands.Context, role: discord.Role, multiplier: float):
         """Adds an XP multiplier to a role.
 
-**Usage:** `{prefix}level multiplier_add <@rol> <çarpan>` • `/level multiplier_add rol:<@rol> çarpan:<çarpan>`"""
+**Usage:** `{prefix}level multiplier_add <@role> <multiplier>` • `/level multiplier_add role:<@role> multiplier:<multiplier>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         if multiplier <= 0:
@@ -1065,14 +1065,14 @@ class Leveling(commands.Cog):
             "/level multiplier_add",
         ))
 
-    @level_group.command(name="multiplier_remove", description="Bir rolün XP çarpanını kaldırır.")
+    @level_group.command(name="multiplier_remove", description=app_commands.locale_str("cmd.level-multiplier_remove.help"))
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(role=app_commands.locale_str("leveling.multiplier.param_role_remove"))
     async def level_multiplier_remove(self, ctx: commands.Context, role: discord.Role):
         """Removes a role's XP multiplier.
 
-**Usage:** `{prefix}level multiplier_remove <@rol>` • `/level multiplier_remove rol:<@rol>`"""
+**Usage:** `{prefix}level multiplier_remove <@role>` • `/level multiplier_remove role:<@role>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         await self.db.execute(
@@ -1086,7 +1086,7 @@ class Leveling(commands.Cog):
             "/level multiplier_remove",
         ))
 
-    @level_group.command(name="multiplier_list", description="Tanımlı XP çarpanlarını listeler.")
+    @level_group.command(name="multiplier_list", description=app_commands.locale_str("cmd.level-multiplier_list.help"))
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     async def level_multiplier_list(self, ctx: commands.Context):
@@ -1135,7 +1135,7 @@ class Leveling(commands.Cog):
         ), view=MultiplierRemovePanelView(self, ctx.author.id, loc=loc))
 
     # IGNORES
-    @level_group.command(name="ignore_add", aliases=["ignore"], description="Bir kanalı XP kazanımından muaf tutar.")
+    @level_group.command(name="ignore_add", aliases=["ignore"], description=app_commands.locale_str("cmd.level-ignore_add.help"))
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(channel=app_commands.locale_str("leveling.ignore.param_channel_add"))
@@ -1144,7 +1144,7 @@ class Leveling(commands.Cog):
     ) -> None:
         """Exempts a channel from XP gain.
 
-**Usage:** `{prefix}level ignore_add [<#kanal>]` • `/level ignore_add [kanal:<#kanal>]`"""
+**Usage:** `{prefix}level ignore_add [<#channel>]` • `/level ignore_add [channel:<#channel>]`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         channel = channel or ctx.channel
@@ -1159,7 +1159,7 @@ class Leveling(commands.Cog):
             "/level ignore_add",
         ))
 
-    @level_group.command(name="ignore_remove", aliases=["unignore"], description="Bir kanalın XP muafiyetini kaldırır.")
+    @level_group.command(name="ignore_remove", aliases=["unignore"], description=app_commands.locale_str("cmd.level-ignore_remove.help"))
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(channel=app_commands.locale_str("leveling.ignore.param_channel_remove"))
@@ -1168,7 +1168,7 @@ class Leveling(commands.Cog):
     ) -> None:
         """Removes a channel's XP exemption.
 
-**Usage:** `{prefix}level ignore_remove [<#kanal>]` • `/level ignore_remove [kanal:<#kanal>]`"""
+**Usage:** `{prefix}level ignore_remove [<#channel>]` • `/level ignore_remove [channel:<#channel>]`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         channel = channel or ctx.channel
@@ -1184,14 +1184,14 @@ class Leveling(commands.Cog):
         ))
 
     # CHANNEL & XP RATE SETTINGS
-    @level_group.command(name="channel_set", description="Seviye atlama duyuruları için kanal ayarlar.")
+    @level_group.command(name="channel_set", description=app_commands.locale_str("cmd.level-channel_set.help"))
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(channel=app_commands.locale_str("leveling.channel.param_channel"))
     async def level_channel_set(self, ctx: commands.Context, channel: discord.TextChannel):
         """Set the level-up announcement channel.
 
-**Usage:** `{prefix}level channel_set <#kanal>` • `/level channel_set kanal:<#kanal>`"""
+**Usage:** `{prefix}level channel_set <#channel>` • `/level channel_set channel:<#channel>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         await self.db.execute(
@@ -1205,7 +1205,7 @@ class Leveling(commands.Cog):
             "/level channel_set",
         ))
 
-    @level_group.command(name="channel_remove", description="Seviye atlama duyurularını kapatır.")
+    @level_group.command(name="channel_remove", description=app_commands.locale_str("cmd.level-channel_remove.help"))
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     async def level_channel_remove(self, ctx: commands.Context):
@@ -1225,7 +1225,7 @@ class Leveling(commands.Cog):
             "/level channel_remove",
         ))
 
-    @level_group.command(name="xp_rate_set", description="Sunucunun mesaj başına XP aralığını ayarlar.")
+    @level_group.command(name="xp_rate_set", description=app_commands.locale_str("cmd.level-xp_rate_set.help"))
     @kumiho_check("owner")
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(min_xp=app_commands.locale_str("leveling.xp_rate.param_min_xp"), max_xp=app_commands.locale_str("leveling.xp_rate.param_max_xp"))
@@ -1254,7 +1254,7 @@ class Leveling(commands.Cog):
         ))
 
     # GLOBAL PROFILES (BANNERS & COLORS)
-    @level_group.command(name="rank_bg", description="Rank kartı arka planını web üzerinden değiştirir.")
+    @level_group.command(name="rank_bg", description=app_commands.locale_str("cmd.rank_bg.help"))
     @kumiho_check("public")
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def level_rank_bg(self, ctx: commands.Context):
@@ -1305,13 +1305,13 @@ class Leveling(commands.Cog):
                     "/level rank_bg",
                 ))
 
-    @level_group.command(name="rank_color", description="Rank kartı tema rengini değiştirir.")
+    @level_group.command(name="rank_color", description=app_commands.locale_str("cmd.rank_color.help"))
     @kumiho_check("public")
     @app_commands.describe(hex_code=app_commands.locale_str("leveling.rank_color.param_hex_code"))
     async def level_rank_color(self, ctx: commands.Context, hex_code: str):
         """Changes your rank theme color. E.g.: #FF0000
 
-**Usage:** `{prefix}level rank_color <hex_kodu>` • `/level rank_color hex_code:<hex_kodu>`"""
+**Usage:** `{prefix}level rank_color <hex_code>` • `/level rank_color hex_code:<hex_code>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         normalized = parse_hex_color(hex_code)
@@ -1343,7 +1343,7 @@ class Leveling(commands.Cog):
             )
         return LeaderboardView(ctx, rows, lb_type=lb_type, loc=loc)
 
-    @commands.hybrid_group(name="leaderboard", invoke_without_command=True, description="Liderlik tablosunu gösterir.")
+    @commands.hybrid_group(name="leaderboard", invoke_without_command=True, description=app_commands.locale_str("cmd.leaderboard.help"))
     @commands.guild_only()
     async def leaderboard_group(self, ctx: commands.Context) -> None:
         """Show usage for the leaderboard subcommands.
@@ -1357,7 +1357,7 @@ class Leveling(commands.Cog):
             "/leaderboard",
         ))
 
-    @leaderboard_group.command(name="xp", description="XP sıralamasını gösterir.")
+    @leaderboard_group.command(name="xp", description=app_commands.locale_str("cmd.leaderboard-xp.help"))
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def lb_xp(self, ctx: commands.Context) -> None:
@@ -1384,7 +1384,7 @@ class Leveling(commands.Cog):
         view = self._leaderboard_view(ctx, rows, lb_type="xp", loc=loc)
         await view.start()
 
-    @leaderboard_group.command(name="voice", description="Ses süresi sıralamasını gösterir.")
+    @leaderboard_group.command(name="voice", description=app_commands.locale_str("cmd.leaderboard-voice.help"))
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
     async def lb_vc(self, ctx: commands.Context) -> None:
@@ -1411,14 +1411,14 @@ class Leveling(commands.Cog):
         view = self._leaderboard_view(ctx, rows, lb_type="voice", loc=loc)
         await view.start()
 
-    @level_group.command(name="add", description="Bir üyeye manuel XP ekler.")
+    @level_group.command(name="add", description=app_commands.locale_str("cmd.level-add.help"))
     @commands.has_permissions(administrator=True)
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(member=app_commands.locale_str("leveling.xp_add.param_member_add"), amount=app_commands.locale_str("leveling.xp_add.param_amount_add"))
     async def addxp_cmd(self, ctx: commands.Context, member: discord.Member, amount: int):
         """Manually adds XP to a member.
 
-**Usage:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`"""
+**Usage:** `{prefix}level add @member <amount>` • `/level add member:<@member> amount:<amount>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         if amount <= 0:
@@ -1436,14 +1436,14 @@ class Leveling(commands.Cog):
             "/level add",
         ))
 
-    @level_group.command(name="remove", description="Bir üyeden manuel XP siler.")
+    @level_group.command(name="remove", description=app_commands.locale_str("cmd.level-remove.help"))
     @commands.has_permissions(administrator=True)
     @app_commands.default_permissions(administrator=True)
     @app_commands.describe(member=app_commands.locale_str("leveling.xp_add.param_member_remove"), amount=app_commands.locale_str("leveling.xp_add.param_amount_remove"))
     async def removexp_cmd(self, ctx: commands.Context, member: discord.Member, amount: int):
         """Manually removes XP from a member.
 
-**Usage:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`"""
+**Usage:** `{prefix}level remove @member <amount>` • `/level remove member:<@member> amount:<amount>`"""
         await ctx.defer(ephemeral=True)
         loc = await self._ctx_loc(ctx)
         if amount <= 0:
@@ -1640,7 +1640,7 @@ class RankConfirmView(discord.ui.View):
         await interaction.followup.send(embed=embed, ephemeral=True, view=self)
         self.stop()
 
-    @discord.ui.button(label="❌ Vazgeç", style=discord.ButtonStyle.danger)
+    @discord.ui.button(label="❌ Cancel", style=discord.ButtonStyle.danger)
     async def cancel_btn(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
         self._finish()
@@ -1831,7 +1831,7 @@ class RankPanelView(discord.ui.View):
             .build()
         )
 
-    @discord.ui.button(label="Rank Kartım", emoji="🎖️", style=discord.ButtonStyle.primary, row=0)
+    @discord.ui.button(label="My Rank Card", emoji="🎖️", style=discord.ButtonStyle.primary, row=0)
     async def btn_card(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
         member = interaction.user
@@ -1869,11 +1869,11 @@ class RankPanelView(discord.ui.View):
         )
         await view.start()
 
-    @discord.ui.button(label="Renk Değiştir", emoji="🎨", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(label="Change Color", emoji="🎨", style=discord.ButtonStyle.secondary, row=1)
     async def btn_color(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.send_modal(RankColorModal(self.cog, loc=self._loc))
 
-    @discord.ui.button(label="Arkaplan Yükle", emoji="🖼️", style=discord.ButtonStyle.secondary, row=1)
+    @discord.ui.button(label="Upload Background", emoji="🖼️", style=discord.ButtonStyle.secondary, row=1)
     async def btn_bg(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
         try:
@@ -1891,7 +1891,7 @@ class RankPanelView(discord.ui.View):
         view.add_item(discord.ui.Button(label=t("leveling.rank_bg.choose_button", self._loc), url=link, emoji="🖼️"))
         await interaction.followup.send(embed=embed, view=view, ephemeral=True)
 
-    @discord.ui.button(label="Rol Ödülü Ekle", emoji="🎁", style=discord.ButtonStyle.success, row=1)
+    @discord.ui.button(label="Add Role Reward", emoji="🎁", style=discord.ButtonStyle.success, row=1)
     async def btn_reward(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.send_modal(RankRewardModal(self.cog, loc=self._loc))
 
@@ -1899,7 +1899,7 @@ class RankPanelView(discord.ui.View):
     async def btn_xp_add(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.send_modal(RankXpModal(self.cog, "add", loc=self._loc))
 
-    @discord.ui.button(label="XP Çıkar", emoji="➖", style=discord.ButtonStyle.danger, row=2)
+    @discord.ui.button(label="Remove XP", emoji="➖", style=discord.ButtonStyle.danger, row=2)
     async def btn_xp_remove(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.send_modal(RankXpModal(self.cog, "remove", loc=self._loc))
 
@@ -1958,7 +1958,7 @@ class MultiplierRemoveConfirmView(discord.ui.View):
         self._disable_all()
         self.stop()
 
-    @discord.ui.button(label="Evet, Kaldır", emoji="🗑️", style=discord.ButtonStyle.danger, row=0)
+    @discord.ui.button(label="Yes, Remove", emoji="🗑️", style=discord.ButtonStyle.danger, row=0)
     async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
         loc = await _interaction_loc(self.cog, interaction)
@@ -1995,7 +1995,7 @@ class MultiplierRemoveConfirmView(discord.ui.View):
         ), ephemeral=True)
         await self._finish()
 
-    @discord.ui.button(label="Vazgeç", emoji="↩️", style=discord.ButtonStyle.secondary, row=0)
+    @discord.ui.button(label="Cancel", emoji="↩️", style=discord.ButtonStyle.secondary, row=0)
     async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
         loc = await _interaction_loc(self.cog, interaction)
@@ -2085,7 +2085,7 @@ class MultiplierRemovePanelView(discord.ui.View):
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         return interaction.user.id == self.owner_id
 
-    @discord.ui.button(label="Çarpan Kaldır", emoji="🗑️", style=discord.ButtonStyle.danger, row=0)
+    @discord.ui.button(label="Remove Multiplier", emoji="🗑️", style=discord.ButtonStyle.danger, row=0)
     async def btn_remove_multiplier(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
         loc = await _interaction_loc(self.cog, interaction)

@@ -99,7 +99,7 @@ class SetupLoggingTest(unittest.TestCase):
             for h in self._new_handlers():
                 h.flush()
             content = log_file.read_text(encoding="utf-8")
-            self.assertIn("Logging sistemi başlatıldı", content)
+            self.assertIn("Logging system started", content)
             self.assertIn(str(log_file), content)
 
     def test_first_call_adds_two_handlers_and_sets_root_debug(self):

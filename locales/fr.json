@@ -31,6 +31,8 @@
     "buy_owned_title": "Déjà possédé",
     "buy_success_body": "**{item}** acheté.",
     "buy_success_title": "Achat terminé",
+    "choice_heads": "Pile",
+    "choice_tails": "Face",
     "cog_banned_body": "Vous êtes banni définitivement du système économique. Contactez un administrateur du serveur pour obtenir de l’aide.",
     "cog_banned_title": "Ban de l’économie",
     "cog_guild_required_body": "Les commandes économiques ne peuvent être utilisées que dans un canal de serveur.",
@@ -1282,6 +1284,7 @@
     "complete_button": "Terminer la visite",
     "cooldown_body": "⏳ Patientez un instant — vous pourrez rouvrir la visite guidée dans **{seconds} secondes**.",
     "cooldown_panel_hint": "Si le panneau est déjà ouvert, vous pouvez continuer avec ses boutons.",
+    "demo_usage_eglence": "/8ball est-ce qu'il fera beau demain ?",
     "done_body": "La visite s'arrête ici pour le moment. Tapez maintenant `/` et essayez les commandes vous-même ; si vous bloquez, consultez `f.help`. Vous pouvez toujours revenir à une catégorie depuis la visite.",
     "done_title": "🎉 Visite terminée !",
     "next_button": "Suivant",
@@ -1354,6 +1357,7 @@
     "no_description": "Aucune description.",
     "no_category_description": "*Aucune description de catégorie spécifiée.*",
     "owner_only_category": "❌ Seuls les administrateurs/propriétaires autorisés peuvent voir cette catégorie.",
+    "param_command": "Commande dont afficher les détails (laisser vide pour ouvrir le panneau principal)",
     "permission_admin_or_owner": "🔒 Seuls les administrateurs du serveur, le propriétaire du serveur, le propriétaire du bot ou les rôles spécialement autorisés pour cette commande peuvent utiliser cette commande.",
     "permission_administrator_only": "🔒 Seuls les administrateurs du serveur peuvent utiliser cette commande.",
     "permission_required": "🔒 Cette commande requiert la permission suivante : {permissions}.",
@@ -1363,6 +1367,12 @@
     "group_no_description": "Aucune description complète fournie.",
     "group_footer": "Tapez f.help <commande> [sous-commande] pour des instructions détaillées sur les paramètres.",
     "subcommand_not_found": "❌ La commande `{command}` n'a pas de sous-commande nommée `{subcommand}`.",
+    "suggestion_already_used": "Cette suggestion a déjà été utilisée.",
+    "suggestion_cannot_use": "❌ Vous ne pouvez pas utiliser cette commande.",
+    "suggestion_failed": "❌ La commande suggérée n'a pas pu être exécutée. Veuillez saisir à nouveau la commande.",
+    "suggestion_only_author": "Seule la personne qui a saisi la commande peut utiliser cette suggestion.",
+    "suggestion_original_not_found": "❌ Message original introuvable ; veuillez saisir à nouveau la commande.",
+    "suggestion_try": "Essayer",
     "syntax_format": "Format de syntaxe",
     "syntax_legend": "<> requis, [] facultatif ; sur certaines commandes, les champs entre crochets sont en pratique requis, et les laisser vides affiche les informations d'utilisation",
     "command_footer": "Notation des paramètres : <argument_requis> | [argument_facultatif]",
@@ -2450,6 +2460,11 @@
     "panel_permission_body": "Vous n’avez pas la permission d’utiliser ce panneau.",
     "panel_permission_body_revoked": "Vous n’avez pas la permission d’utiliser ce panneau, ou votre permission a été retirée.",
     "panel_title": "🗑️ Panneau de suppression de forum",
+    "param_baslik": "Titre du message",
+    "param_forum_delete": "Canal de forum à supprimer",
+    "param_forum_post": "Canal de forum où le message sera publié",
+    "param_icerik": "Contenu du premier message",
+    "param_isim": "Nom du canal de forum à créer",
     "post_created_body": "Le sujet {mention} a été créé avec succès.",
     "post_created_title": "✅ Sujet créé",
     "post_failed_title": "❌ Impossible d’ouvrir le sujet",
@@ -2507,6 +2522,14 @@
     "panel_select_first_above": "❌ Sélectionnez d’abord une suggestion ci-dessus.",
     "panel_select_placeholder": "Sélectionnez la suggestion à examiner",
     "panel_title": "💡 Panneau d’examen des suggestions",
+    "param_channel": "Canal texte à utiliser comme tableau de suggestions",
+    "param_metin": "Texte de la suggestion",
+    "param_reason_approve": "Note du staff affichée au propriétaire de la suggestion (optionnel)",
+    "param_reason_consider": "Note affichée au propriétaire de la suggestion (optionnel)",
+    "param_reason_deny": "Motif de refus affiché au propriétaire de la suggestion (optionnel)",
+    "param_suggestion_id_approve": "Numéro de la suggestion à approuver (les suggestions apparaissent pendant la saisie)",
+    "param_suggestion_id_consider": "Numéro de la suggestion à prendre en considération",
+    "param_suggestion_id_deny": "Numéro de la suggestion à rejeter (les suggestions apparaissent pendant la saisie)",
     "send_failed_body": "La suggestion n’a pas pu être publiée dans le salon. Veuillez réessayer plus tard.",
     "send_failed_title": "❌ Suggestion impossible à envoyer",
     "setup_body": "Vous pouvez définir rapidement le salon des suggestions ci-dessous en un seul clic.\n\nPour soumettre une suggestion : `/suggest send text:<votre suggestion>`",
@@ -2730,7 +2753,8 @@
       "switch_join_text": "Changement de salon (rejoint) : {channel}",
       "switch_leave_text": "Changement de salon (quitté) : {channel}",
       "switch_title": "🔀 Changement de salon vocal"
-    }
+    },
+    "welcome_ping": "Bienvenue {mention} ! Je t’ai préparé une petite visite 🧭"
   },
   "common": {
     "yes": "Oui",
@@ -2907,6 +2931,7 @@
     "panel_title": "🌐 Ta langue",
     "reset_button": "Réinitialiser",
     "reset_notice": "Ta préférence a été supprimée ; la valeur par défaut du serveur s'applique maintenant : **{guild}**.",
+    "set_confirmed": "✅ Langue définie sur le français.",
     "undo_button": "↩️ Revenir à la langue précédente",
     "undo_notice": "↩️ Retour à la langue précédente effectué.",
     "undo_unavailable": "Il n'y a aucun changement à annuler."
@@ -3572,8 +3597,41 @@
     "level-add": {
       "help": "Ajoute manuellement de l'XP à un membre."
     },
+    "level-channel_remove": {
+      "help": "Désactive les annonces de montée de niveau."
+    },
+    "level-channel_set": {
+      "help": "Définit le canal pour les annonces de montée de niveau."
+    },
+    "level-ignore_add": {
+      "help": "Exempte un canal du gain d'XP."
+    },
+    "level-ignore_remove": {
+      "help": "Retire l'exemption d'XP d'un canal."
+    },
+    "level-multiplier_add": {
+      "help": "Ajoute un multiplicateur d'XP à un rôle."
+    },
+    "level-multiplier_list": {
+      "help": "Liste les multiplicateurs d'XP définis."
+    },
+    "level-multiplier_remove": {
+      "help": "Retire le multiplicateur d'XP d'un rôle."
+    },
     "level-remove": {
       "help": "Retire manuellement de l'XP d'un membre."
+    },
+    "level-reward_add": {
+      "help": "Définit une récompense de rôle pour un niveau."
+    },
+    "level-reward_list": {
+      "help": "Liste les récompenses de rôle de niveau définies."
+    },
+    "level-reward_remove": {
+      "help": "Retire la récompense de rôle d'un niveau."
+    },
+    "level-xp_rate_set": {
+      "help": "Définit la plage d'XP par message du serveur."
     },
     "8ball": {
       "help": "Pose une question à la boule magique 8."

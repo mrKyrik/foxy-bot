@@ -138,7 +138,7 @@ class RoleSync(commands.Cog):
         self.category_emoji = "⚙️"
         self.bot = bot
 
-    @commands.command(name="sync_roles", aliases=["rol_senkronize", "rolesync"], description="Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu).")
+    @commands.command(name="sync_roles", aliases=["rol_senkronize", "rolesync"], description="Syncs user roles with the database (legacy prefix path).")
     @kumiho_check("owner")
     async def sync_roles(self, ctx: commands.Context) -> None:
         """Sync member roles with the database (legacy prefix path).

@@ -35,29 +35,29 @@ class DBRow(dict):
             return super().__contains__(key.lower())
         return super().__contains__(key)
 
-    # __iter__ bilinçli olarak override edilmez: dict sözleşmesi gereği anahtarlar
-    # üzerinde iterasyon yapılır (list(row) == list(row.keys())). Değerlere
-    # row.values() veya indeks/anahtar erişimiyle ulaşılır.
+    # __iter__ is deliberately not overridden: the dict contract iterates
+    # over keys (list(row) == list(row.keys())). Values are reached via
+    # row.values() or index/key access.
 
 
 class ExecuteResult:
-    """``Database.execute()`` / ``executemany()`` sonucu: yalnızca ``rowcount``.
+    """Result of ``Database.execute()`` / ``executemany()``: only ``rowcount``.
 
-    ``rowcount`` sürücü semantiğini aynen taşır (bkz. oracledb 4.x
-    ``Cursor.rowcount`` docstring'i; sqlite3 aynı sözleşmeyi izler):
+    ``rowcount`` carries the driver semantics verbatim (see the oracledb
+    4.x ``Cursor.rowcount`` docstring; sqlite3 follows the same contract):
 
-    - INSERT / UPDATE / DELETE / MERGE: etkilenen satır sayısı (>= 0).
-      Economy'nin koşullu bakiye güncellemeleri (``... AND wallet >= ?``)
-      yalnızca bu dala güvenir; 0 = koşul tutmadı (yetersiz bakiye).
-    - Diğer ifadeler (DDL, PL/SQL bloğu): Oracle tarafında her zaman 0;
-      sqlite tarafında -1 (bilinemez). Bu yüzden rowcount'u DML-dışı
-      ifadelerde başarı ölçütü olarak kullanmayın.
-    - SELECT: Oracle'da o ana kadar çekilen satır sayısı (execute sonrası
-      genelde 0); sqlite'ta -1.
+    - INSERT / UPDATE / DELETE / MERGE: number of affected rows (>= 0).
+      Economy's conditional balance updates (``... AND wallet >= ?``)
+      rely only on this branch; 0 = condition did not hold (insufficient funds).
+    - Other statements (DDL, PL/SQL blocks): always 0 on Oracle;
+      -1 on sqlite (unknown). So never use rowcount as a success measure
+      for non-DML statements.
+    - SELECT: Oracle returns the number of rows fetched so far (usually
+      0 right after execute); sqlite returns -1.
 
-    Değer, cursor kapanmadan ve commit'ten önce yakalanır: kapanmış bir
-    Oracle cursor'ı -1 döner, bu yüzden geç okuma sessizce yanlış dala
-    (yetersiz bakiye sanılması) yol açardı.
+    The value is captured before the cursor closes and before commit: a
+    closed Oracle cursor returns -1, so a late read would silently take
+    the wrong branch (mistaken for insufficient funds).
     """
 
     __slots__ = ("rowcount",)
@@ -110,14 +110,14 @@ TABLE_PRIMARY_KEYS = {
 
 def _split_sql_segments(query: str):
     """
-    Sorguyu (metin, korumali_mi) segmentlerine böler.
+    Splits a query into (text, is_protected) segments.
 
-    Korumalı segmentler: tek tırnaklı string literal'ler ('' kaçışıyla),
-    çift tırnaklı identifier'lar ("" kaçışıyla) ve SQL yorumları (-- ve
-    /* */). Dönüşümler yalnızca korumalı olmayan segmentlere uygulanır;
-    böylece '%?%', 'level', 'LIMIT 10' gibi literal içerikleri bozulmaz
-    ve literal içindeki '?' bind numaralandırmasını kaydırmaz.
-    Oracle q-escape (q'[...]') desteklenmez; repoda kullanımı yok.
+    Protected segments: single-quoted string literals ('' escape),
+    double-quoted identifiers ("" escape), and SQL comments (-- and
+    /* */). Transforms apply only to unprotected segments, so literal
+    contents like '%?%', 'level', 'LIMIT 10' stay intact and a '?' inside
+    a literal does not shift bind numbering.
+    Oracle q-escape (q'[...]') is not supported; the repo has no such use.
     """
     segments = []
     n = len(query)
@@ -157,7 +157,7 @@ def _split_sql_segments(query: str):
 
 
 def _apply_outside_literals(query: str, func) -> str:
-    """func'ı yalnızca literal/identifier/yorum dışı segmentlere uygular."""
+    """Apply func only to segments outside literals/identifiers/comments."""
     return "".join(
         text if protected else func(text)
         for text, protected in _split_sql_segments(query)
@@ -165,14 +165,14 @@ def _apply_outside_literals(query: str, func) -> str:
 
 
 def _code_only(query: str) -> str:
-    """Yalnızca kod segmentleri; dal tetikleyici kontrollerinde kullanılır."""
+    """Code segments only; used by branch-trigger checks."""
     return "".join(
         text for text, protected in _split_sql_segments(query) if not protected
     )
 
 
 def _split_top_level_commas(text: str) -> list:
-    """Üst seviye virgüllerden böler; korunan segment/parantez içi virgüller bölmez."""
+    """Split on top-level commas; commas inside protected segments/parens do not split."""
     parts = []
     cur = ""
     depth = 0
@@ -195,7 +195,7 @@ def _split_top_level_commas(text: str) -> list:
 
 
 def _mask_protected(text: str) -> str:
-    """Korumalı segmentlerin karakterlerini boşlukla değiştirir (konumlar korunur)."""
+    """Replace protected-segment characters with spaces (positions preserved)."""
     return "".join(
         "".join("\n" if c == "\n" else " " for c in seg) if protected else seg
         for seg, protected in _split_sql_segments(text)
@@ -204,12 +204,13 @@ def _mask_protected(text: str) -> str:
 
 def _extract_balanced_group(text: str, open_index: int):
     """
-    open_index'teki '(' ile başlayan dengeli grubun içini döndürür:
-    (inner_text, kapanış_parantezinden_sonraki_index) ya da None.
+    Return the inside of the balanced group starting at '(' at open_index:
+    (inner_text, index_after_closing_paren) or None.
 
-    Derinlik yalnızca korumasız segmentlerde sayılır; literal/identifier/
-    yorum içindeki parantezler grubu kesmez. Kapanış bulunamazsa (dengesiz)
-    None döner — çağıran sorguyu çevirmeden bırakır.
+    Depth is counted only in unprotected segments; parens inside a
+    literal/identifier/comment do not cut the group. Returns None when
+    no closing paren is found (unbalanced) — the caller then leaves the
+    query untranslated.
     """
     if open_index < 0 or open_index >= len(text) or text[open_index] != "(":
         return None
@@ -234,13 +235,13 @@ def _extract_balanced_group(text: str, open_index: int):
 
 class Database:
     """
-    Oracle Autonomous Database için async bağlantı havuzu (connection pool) wrapper'ı.
+    Async connection-pool wrapper for Oracle Autonomous Database.
     """
 
     def __init__(self) -> None:
         self.pool: oracledb.AsyncConnectionPool | None = None
-        # oracledb havuzunda "açık mı" sorusunun doğrudan karşılığı yok
-        # (``pool.opened`` açık *bağlantı sayısıdır), bu yüzden durumu kendimiz tutuyoruz.
+        # oracledb pools have no direct "is open" equivalent
+        # (``pool.opened`` is the number of open *connections*), so we track the state ourselves.
         self._pool_open: bool = False
 
     @property
@@ -252,17 +253,17 @@ class Database:
         return self
 
     async def init(self, ensure_schema: bool = True) -> None:
-        """Oracle DB Connection Pool oluştur.
+        """Create the Oracle DB connection pool.
 
-        Idempotenttir: havuz zaten açıksa yeniden oluşturmaz, kapalıysa yeniden kurar.
-        ``ensure_schema=False`` şema üzerinde DDL (ALTER TABLE) çalıştırmaz; testler
-        canlı veritabanına karşı salt-okunur kalabilsin diye kullanılır.
+        Idempotent: does not recreate an already-open pool, rebuilds a closed one.
+        ``ensure_schema=False`` runs no DDL (ALTER TABLE) on the schema; used
+        so tests stay read-only against the live database.
         """
         if self._pool_open and self.pool is not None:
             return
 
-        log.info("Oracle DB bağlantı havuzu başlatılıyor...")
-        # Kapalı bir havuz nesnesi kalıntısı varsa temizle (DPY-1002'yi önler)
+        log.info("Starting Oracle DB connection pool...")
+        # Clear any leftover closed pool object (prevents DPY-1002)
         self.pool = None
         self._pool_open = False
 
@@ -273,7 +274,7 @@ class Database:
         password = os.getenv("DB_PASSWORD")
         dsn = os.getenv("DB_DSN")
 
-        # Sadece thin mode ile bağlan
+        # Connect in thin mode only
         try:
             self.pool = oracledb.create_pool_async(
                 user=user,
@@ -286,7 +287,7 @@ class Database:
                 wallet_location=WALLET_DIR,
                 wallet_password=password
             )
-            log.info("Oracle Autonomous DB bağlantı havuzu başarıyla oluşturuldu!")
+            log.info("Oracle Autonomous DB connection pool created successfully!")
             self._pool_open = True
             if ensure_schema:
                 await self._ensure_channel_cache_columns()
@@ -295,24 +296,24 @@ class Database:
         except Exception as e:
             self.pool = None
             self._pool_open = False
-            log.error(f"Oracle DB Bağlantı Hatası: {e}")
+            log.error(f"Oracle DB Connection Error: {e}")
             raise
 
     def is_pool_open(self) -> bool:
-        """Havuz gerçekten kullanılabilir mi? (None ya da kapatılmış havuz için False)"""
+        """Is the pool really usable? (False for None or a closed pool)"""
         return self.pool is not None and self._pool_open
 
     async def _ensure_channel_cache_columns(self) -> None:
-        """channel_cache.deleted_at yoksa ekle (soft-delete için). İdempotent."""
+        """Add channel_cache.deleted_at when missing (for soft-delete). Idempotent."""
         try:
             await self.execute("ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)")
-            log.info("channel_cache.deleted_at kolonu eklendi.")
+            log.info("channel_cache.deleted_at column added.")
         except Exception as e:
             msg = str(e)
             if "00955" in msg or "already exists" in msg.lower():
                 pass
             else:
-                log.error(f"channel_cache.deleted_at eklenemedi: {e}")
+                log.error(f"channel_cache.deleted_at could not be added: {e}")
 
     async def _ensure_i18n_tables(self) -> None:
         """Create the i18n preference tables when missing. Idempotent.
@@ -479,11 +480,11 @@ class Database:
         )
 
     async def close(self) -> None:
-        """Bot kapanırken havuzu temizle.
+        """Clean up the pool when the bot shuts down.
 
-        Havuz kapatıldıktan sonra ``self.pool`` None'a çekilir; aksi halde kapalı
-        havuz nesnesi "açık" sanılıp sonraki acquire çağrıları
-        ``DPY-1002: connection pool is not open`` ile patlar.
+        After closing, ``self.pool`` is set to None; otherwise the closed
+        pool would be mistaken for "open" and later acquire calls would
+        fail with ``DPY-1002: connection pool is not open``.
         """
         pool = self.pool
         self.pool = None
@@ -492,25 +493,25 @@ class Database:
             try:
                 await pool.close()
             except Exception as e:
-                log.warning(f"Oracle bağlantı havuzu kapatılırken hata: {e}")
-        log.info("Oracle DB bağlantıları kapatıldı.")
+                log.warning(f"Error while closing the Oracle connection pool: {e}")
+        log.info("Oracle DB connections closed.")
 
     def _translate_query(self, query: str) -> str:
         """
-        SQLite sorgularını Oracle uyumlu hale getirir:
+        Makes SQLite queries Oracle-compatible:
         - '?' -> ':1, :2'
         - 'LIMIT 1' -> 'FETCH FIRST 1 ROWS ONLY'
         - 'INSERT OR REPLACE INTO' -> 'MERGE INTO'
         - 'INSERT OR IGNORE INTO' -> 'BEGIN INSERT ... EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL; END;'
         - 'ON CONFLICT DO UPDATE SET' -> 'MERGE INTO'
-        - 'level' sütununu "LEVEL" olarak tırnaklar.
-        String literal / çift tırnaklı identifier / yorum içindeki metin
-        hiçbir dönüşümden geçmez (bkz. _split_sql_segments); LIMIT ->
-        FETCH FIRST davranışı eskisiyle aynıdır.
+        - Quotes the 'level' column as "LEVEL".
+        Text inside string literals / double-quoted identifiers / comments
+        is never transformed (see _split_sql_segments); the LIMIT ->
+        FETCH FIRST behavior is unchanged.
         """
         # LIMIT N -> FETCH FIRST N ROWS ONLY
         # LIMIT ? -> FETCH FIRST ? ROWS ONLY
-        # (literal koruması: 'LIMIT 10' metni bir string içinde çevrilmez)
+        # (literal protection: 'LIMIT 10' text inside a string is not translated)
         query = _apply_outside_literals(
             query,
             lambda seg: re.sub(r'(?i)\bLIMIT\s+(\d+)\b', r'FETCH FIRST \1 ROWS ONLY', seg),
@@ -521,15 +522,15 @@ class Database:
         )
 
         # INSERT OR REPLACE INTO -> MERGE INTO
-        # Tetikleyici yalnızca kod segmentlerine bakılır; literal içindeki
-        # "INSERT OR REPLACE INTO" metni yanlış dala sokmaz.
+        # The trigger looks only at code segments; "INSERT OR REPLACE INTO"
+        # text inside a literal must not take the wrong branch.
         if "INSERT OR REPLACE INTO" in _code_only(query).upper():
-            # Dengeli parantez + literal farkındalığıyla çıkar: VALUES içindeki
-            # f(1,2) gibi iç içe parantezler ya da 'x)y' literalleri grubu
-            # erken kesmemeli. Başlık, korumalı segmentler maskelenmiş metinde
-            # aranır (konumlar orijinalle aynı); gruplar _extract_balanced_group
-            # ile, iç bölme mevcut _split_top_level_commas ile yapılır.
-            # Dengesiz/eksik grupta sorgu çevirmeden bırakılır (eski fallthrough).
+            # Extracted with balanced-paren + literal awareness: nested parens
+            # like f(1,2) inside VALUES, or literals like 'x)y', must not cut
+            # the group early. The header is searched in the masked text
+            # (protected segments blanked, positions unchanged); groups come
+            # from _extract_balanced_group, inner splits from _split_top_level_commas.
+            # On an unbalanced/missing group the query is left untranslated (legacy fallthrough).
             masked = _mask_protected(query)
             header = re.search(
                 r'(?is)INSERT\s+OR\s+REPLACE\s+INTO\s+(\w+)\s*\(', masked
@@ -600,15 +601,16 @@ class Database:
                     f"WHEN NOT MATCHED THEN INSERT ({', '.join(cols)}) VALUES ({', '.join('s.'+c for c in cols)})"
                 )
 
-        # Oracle'da LEVEL reserved word olduğu için sorgulardaki level kelimesini "LEVEL" yap
-        # (literal/identifier içi korunur: 'level', "LEVEL", -- level dokunulmaz;
-        #  \b sınırı levels/level_rewards/permission_level'ı eskisi gibi vurmaz)
+        # LEVEL is a reserved word in Oracle, so quote the level word in
+        # queries as "LEVEL" (inside literals/identifiers it stays untouched:
+        # 'level', "LEVEL", -- level; the \b boundary still misses
+        # levels/level_rewards/permission_level as before)
         query = _apply_outside_literals(
             query,
             lambda seg: re.sub(r'(?i)\blevel\b', '"LEVEL"', seg),
         )
 
-        # ? -> :1, :2, :3  (literal içindeki '?' sayaç tüketmez)
+        # ? -> :1, :2, :3  ('?' inside literals does not consume the counter)
         counter = itertools.count(1)
         query = _apply_outside_literals(
             query,
@@ -617,12 +619,12 @@ class Database:
         return query
 
     async def execute(self, query: str, *args) -> ExecuteResult:
-        """DB'de INSERT/UPDATE/DELETE çalıştır, commit et ve sonucu döndür.
+        """Run INSERT/UPDATE/DELETE on the DB, commit, and return the result.
 
-        Dönüş: ``ExecuteResult``; ``.rowcount`` çağranların koşullu
-        güncellemelerde güvendiği etkilenen satır sayısıdır (yok sayan
-        çağrılar için güvenli genişletme). rowcount commit'ten ve cursor
-        kapanışından ÖNCE yakalanır (bkz. ``ExecuteResult``).
+        Returns an ``ExecuteResult``; ``.rowcount`` is the affected-row
+        count callers rely on for conditional updates (a safe extension
+        for callers that ignore it). rowcount is captured BEFORE commit
+        and cursor close (see ``ExecuteResult``).
         """
         query = self._translate_query(query)
         async with self.pool.acquire() as conn:
@@ -633,7 +635,7 @@ class Database:
                 return ExecuteResult(rowcount)
 
     async def fetchone(self, query: str, *args) -> dict | None:
-        """DB'den tek satır döndür. aiosqlite.Row gibi dict döndürür."""
+        """Return a single row from the DB. Returns a dict like aiosqlite.Row."""
         query = self._translate_query(query)
         async with self.pool.acquire() as conn:
             conn.autocommit = False
@@ -646,7 +648,7 @@ class Database:
                 return await cursor.fetchone()
 
     async def fetchall(self, query: str, *args) -> list[dict]:
-        """DB'den tüm satırları döndür."""
+        """Return all rows from the DB."""
         query = self._translate_query(query)
         async with self.pool.acquire() as conn:
             async with conn.cursor() as cursor:
@@ -658,7 +660,7 @@ class Database:
                 return await cursor.fetchall()
 
     async def executemany(self, query: str, data: list) -> ExecuteResult:
-        """DB'de toplu INSERT/UPDATE; ``execute()`` ile aynı sonucu döndürür."""
+        """Bulk INSERT/UPDATE on the DB; returns the same result as ``execute()``."""
         query = self._translate_query(query)
         async with self.pool.acquire() as conn:
             async with conn.cursor() as cursor:
@@ -668,7 +670,7 @@ class Database:
                 return ExecuteResult(rowcount)
 
     # ------------------------------------------------------------------
-    # Spesifik Log Fonksiyonları
+    # Specific log functions
     # ------------------------------------------------------------------
 
     async def log_admin_event(
@@ -713,19 +715,19 @@ class Database:
                     try:
                         await self.execute("INSERT OR IGNORE INTO db_log_settings (guild_id) VALUES (?)", str(guild_id))
                     except Exception as e:
-                        log.warning("db_log_settings INSERT OR IGNORE hatası: %s", e)
+                        log.warning("db_log_settings INSERT OR IGNORE error: %s", e)
             except Exception as e:
-                log.error("log_db_event ayar kontrol hatası: %s", e)
+                log.error("log_db_event settings-check error: %s", e)
 
         import json
-        # İsim snapshot'ı: kanal sonradan silinse bile logdaki isim çözülebilsin.
+        # Name snapshot: the logged name stays resolvable even if the channel is later deleted.
         if channel_id and isinstance(details, dict) and not details.get("channel_name"):
             try:
                 _row = await self.fetchone("SELECT channel_name FROM channel_cache WHERE channel_id = ?", str(channel_id))
                 if _row and _row[0]:
                     details = {**details, "channel_name": _row[0]}
             except Exception as e:
-                log.warning("log_db_event kanal adı snapshot hatası: %s", e)
+                log.warning("log_db_event channel-name snapshot error: %s", e)
         details_str = json.dumps(details, ensure_ascii=False) if isinstance(details, dict) else str(details)
 
         try:
@@ -741,21 +743,21 @@ class Database:
                 str(channel_id) if channel_id else None,
             )
         except Exception as e:
-            log.error("log_db_event hatası: %s", e)
+            log.error("log_db_event error: %s", e)
 
     async def log_db_events_bulk(self, events: list) -> None:
         import json
         insert_data = []
         for ev in events:
             guild_id, event_type, user_id, details, channel_id = ev
-            # Tekli yoldaki (:309) snapshot'ın aynısı: bulk log da isim gömsün.
+            # Same snapshot as the single path (:309): bulk logs embed the name too.
             if channel_id and isinstance(details, dict) and not details.get("channel_name"):
                 try:
                     _row = await self.fetchone("SELECT channel_name FROM channel_cache WHERE channel_id = ?", str(channel_id))
                     if _row and _row[0]:
                         details = {**details, "channel_name": _row[0]}
                 except Exception as e:
-                    log.warning("log_db_events_bulk kanal adı snapshot hatası: %s", e)
+                    log.warning("log_db_events_bulk channel-name snapshot error: %s", e)
             details_str = json.dumps(details, ensure_ascii=False) if isinstance(details, dict) else str(details)
 
             insert_data.append((
@@ -775,7 +777,7 @@ class Database:
                 insert_data
             )
         except Exception as e:
-            log.error(f"log_db_events_bulk hatası: {e}")
+            log.error(f"log_db_events_bulk error: {e}")
 
     async def update_user_cache(self, user_id: str, username: str, avatar_url: str | None) -> None:
         try:
@@ -793,7 +795,7 @@ class Database:
                     await cursor.execute(query, (str(user_id), username, avatar_url))
                     await conn.commit()
         except Exception as e:
-            log.error(f"update_user_cache hatası: {e}")
+            log.error(f"update_user_cache error: {e}")
 
     async def update_channel_cache(self, guild_id: str, channel_id: str, channel_name: str) -> None:
         try:
@@ -811,11 +813,11 @@ class Database:
                     await cursor.execute(query, (str(channel_id), str(guild_id), channel_name))
                     await conn.commit()
         except Exception as e:
-            log.error(f"update_channel_cache hatası: {e}")
+            log.error(f"update_channel_cache error: {e}")
 
     async def bulk_sync_channel_cache(self, guild_id: str, channels: list[tuple[str, str]]) -> None:
-        # Soft-delete: artık listede olmayan kanalların satırı silinmez, deleted_at işaretlenir.
-        # Böylece geçmiş loglardaki isimler JOIN ile çözülmeye devam eder.
+        # Soft-delete: rows of channels no longer listed are kept, deleted_at is stamped.
+        # Past log names keep resolving through the JOIN.
         for channel_id, channel_name in channels:
             await self.update_channel_cache(str(guild_id), str(channel_id), channel_name)
         try:
@@ -832,7 +834,7 @@ class Database:
                     str(guild_id),
                 )
         except Exception as e:
-            log.error(f"bulk_sync_channel_cache soft-delete hatası: {e}")
+            log.error(f"bulk_sync_channel_cache soft-delete error: {e}")
 
     async def mark_channel_deleted(self, channel_id: str) -> None:
         try:
@@ -841,7 +843,7 @@ class Database:
                 str(channel_id),
             )
         except Exception as e:
-            log.error(f"mark_channel_deleted hatası: {e}")
+            log.error(f"mark_channel_deleted error: {e}")
 
     async def update_role_cache(self, guild_id: str, role_id: str, role_name: str) -> None:
         try:
@@ -850,11 +852,11 @@ class Database:
                 str(guild_id), str(role_id), role_name
             )
         except Exception as e:
-            log.error(f"update_role_cache hatası: {e}")
+            log.error(f"update_role_cache error: {e}")
 
     async def sync_user_roles_bulk(self, guild_id: str, data: list) -> None:
         """
-        Kullanıcıların anlık rollerini toplu olarak günceller.
+        Bulk-update users' current roles.
         data = [(guild_id, user_id, role_id, role_name), ...]
         """
         try:
@@ -864,7 +866,7 @@ class Database:
                 data
             )
         except Exception as e:
-            log.error(f"sync_user_roles_bulk hatası: {e}")
+            log.error(f"sync_user_roles_bulk error: {e}")
 
     async def add_user_role(self, guild_id: str, user_id: str, role_id: str, role_name: str) -> None:
         try:
@@ -873,7 +875,7 @@ class Database:
                 str(guild_id), str(user_id), str(role_id), role_name
             )
         except Exception as e:
-            log.error(f"add_user_role hatası: {e}")
+            log.error(f"add_user_role error: {e}")
 
     async def remove_user_role(self, guild_id: str, user_id: str, role_id: str) -> None:
         try:
@@ -882,7 +884,7 @@ class Database:
                 str(guild_id), str(user_id), str(role_id)
             )
         except Exception as e:
-            log.error(f"remove_user_role hatası: {e}")
+            log.error(f"remove_user_role error: {e}")
 
     async def clear_user_roles(self, guild_id: str, user_id: str) -> None:
         try:
@@ -891,16 +893,16 @@ class Database:
                 str(guild_id), str(user_id)
             )
         except Exception as e:
-            log.error(f"clear_user_roles hatası: {e}")
+            log.error(f"clear_user_roles error: {e}")
 
     async def fetch_admin_events(
         self, guild_id: int, target_id: int | None = None, limit: int = 10,
         since: str | None = None,
     ) -> list[dict]:
-        """Bir sunucunun mod eylem geçmişini döndür, isteğe bağlı hedef filtresi ile.
+        """Return a guild's moderation action history, with an optional target filter.
 
-        `since` (`YYYY-MM-DD HH:MM:SS`) verilirse yalnız o andan sonraki
-        kayıtlar döner; verilmezse davranış eskisiyle birebir aynıdır.
+        When `since` (`YYYY-MM-DD HH:MM:SS`) is given, only later records
+        are returned; without it, behavior is exactly as before.
         """
         where = "guild_id = ?"
         params: list = [str(guild_id)]

@@ -39,7 +39,7 @@ log = logging.getLogger(__name__)
 
 DB_FILE = Path("Data/giveaways.json")
 
-FOOTER = "Kumiho • Çekiliş Sistemi"  # legacy default; localized via giveaway.footer
+FOOTER = "Kumiho • Giveaway System"  # legacy default; localized via giveaway.footer
 
 
 async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> str:

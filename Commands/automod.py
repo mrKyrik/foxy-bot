@@ -295,7 +295,7 @@ class AutoMod(commands.Cog):
 
     # ── Admin commands ────────────────────────────────────────────────
 
-    @commands.hybrid_group(name="automod", invoke_without_command=True, description="Otomatik moderasyon filtrelerini yönetir.")
+    @commands.hybrid_group(name="automod", invoke_without_command=True, description=app_commands.locale_str("cmd.automod.help"))
     @commands.guild_only()
     @kumiho_check("owner")
     async def automod_group(self, ctx: commands.Context) -> None:
@@ -344,7 +344,7 @@ class AutoMod(commands.Cog):
             ],
         ))
 
-    @automod_group.command(name="antilink", description="Anti-link filtresini açar veya kapatır.")
+    @automod_group.command(name="antilink", description=app_commands.locale_str("cmd.antilink.help"))
     @kumiho_check("owner")
     @app_commands.choices(action=_TOGGLE_CHOICES)
     @app_commands.describe(action=locale_str("automod.param_action"))
@@ -357,7 +357,7 @@ Blocks URLs and Discord invites; add allowed domains with `{prefix}automod white
         await ctx.defer(ephemeral=True)
         await self._toggle(ctx, "antilink", action, "automod.filter_antilink")
 
-    @automod_group.command(name="antispam", description="Anti-spam filtresini açar veya kapatır.")
+    @automod_group.command(name="antispam", description=app_commands.locale_str("cmd.antispam.help"))
     @kumiho_check("owner")
     @app_commands.choices(action=_TOGGLE_CHOICES)
     @app_commands.describe(action=locale_str("automod.param_action"))
@@ -370,7 +370,7 @@ Deletes rapid consecutive messages and temporarily times out spammers.
         await ctx.defer(ephemeral=True)
         await self._toggle(ctx, "antispam", action, "automod.filter_antispam")
 
-    @automod_group.command(name="antiprofanity", description="Küfür filtresini açar veya kapatır.")
+    @automod_group.command(name="antiprofanity", description=app_commands.locale_str("cmd.antiprofanity.help"))
     @kumiho_check("owner")
     @app_commands.choices(action=_TOGGLE_CHOICES)
     @app_commands.describe(action=locale_str("automod.param_action"))
@@ -383,7 +383,7 @@ Deletes and logs messages containing inappropriate words.
         await ctx.defer(ephemeral=True)
         await self._toggle(ctx, "antiprofanity", action, "automod.filter_profanity")
 
-    @automod_group.command(name="antizalgo", description="Zalgo (bozuk karakter) filtresini açar veya kapatır.")
+    @automod_group.command(name="antizalgo", description=app_commands.locale_str("cmd.antizalgo.help"))
     @kumiho_check("owner")
     @app_commands.choices(action=_TOGGLE_CHOICES)
     @app_commands.describe(action=locale_str("automod.param_action"))
@@ -396,7 +396,7 @@ Blocks messages with excessive combining characters (corrupted-looking text).
         await ctx.defer(ephemeral=True)
         await self._toggle(ctx, "antizalgo", action, "automod.filter_zalgo")
 
-    @automod_group.group(name="whitelist", invoke_without_command=True, description="Bağlantı beyaz listesini yönetir.")
+    @automod_group.group(name="whitelist", invoke_without_command=True, description=app_commands.locale_str("cmd.whitelist.help"))
     @kumiho_check("owner")
     async def whitelist_group(self, ctx: commands.Context) -> None:
         """Manages the link whitelist.
@@ -416,7 +416,7 @@ Blocks messages with excessive combining characters (corrupted-looking text).
             ],
         ))
 
-    @whitelist_group.command(name="add", description="Beyaz listeye bir alan adı ekler.")
+    @whitelist_group.command(name="add", description=app_commands.locale_str("cmd.automod-whitelist-add.help"))
     @kumiho_check("owner")
     @app_commands.describe(domain=locale_str("automod.param_domain_add"))
     async def whitelist_add(self, ctx: commands.Context, domain: str = None) -> None:
@@ -455,7 +455,7 @@ Links containing this domain are not deleted by the anti-link filter.
                 footer="Kumiho • /automod whitelist add",
             ))
 
-    @whitelist_group.command(name="remove", description="Beyaz listeden bir alan adı kaldırır.")
+    @whitelist_group.command(name="remove", description=app_commands.locale_str("cmd.automod-whitelist-remove.help"))
     @kumiho_check("owner")
     @app_commands.describe(domain=locale_str("automod.param_domain_remove"))
     async def whitelist_remove(self, ctx: commands.Context, domain: str = None) -> None:

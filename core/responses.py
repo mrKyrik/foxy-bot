@@ -2,16 +2,16 @@ from __future__ import annotations
 """
 core/responses.py
 -----------------
-Slash (etkileşim) ve prefix (mesaj) yanıtlarını tek sözleşmede birleştirir.
+Unifies slash (interaction) and prefix (message) responses under one contract.
 
-Kural (docs/slash-migration/PLAN.md §3.6):
-  • ``defer()`` uzun süren işlemlerde ilk satırdır.
-  • Defer sonrası ``ctx.send`` kullanılmaz; ``respond()`` veya followup kullanılır.
-  • ``ephemeral`` yalnızca etkileşim yanıtında anlamlıdır; prefix'te yok sayılır.
+Rule (docs/slash-migration/PLAN.md §3.6):
+  • ``defer()`` is the first line of long-running operations.
+  • After defer, ``ctx.send`` is never used; use ``respond()`` or a followup.
+  • ``ephemeral`` only applies to interaction responses; ignored for prefix.
 
-Kullanım:
+Usage:
     await defer(ctx, ephemeral=True)
-    await respond(ctx, embed=success("İşlem Tamamlandı", "..."))
+    await respond(ctx, embed=success("Operation Completed", "..."))
 """
 
 import discord
@@ -26,10 +26,10 @@ async def respond(
     view: discord.ui.View | None = None,
     ephemeral: bool = False,
 ):
-    """Etkileşimde ilk yanıt/followup, prefix'te normal mesaj gönderir.
+    """Send the first response/followup for interactions, a plain message for prefix.
 
-    Dönen nesne düzenlenebilir bir mesajdır (``Message`` / ``WebhookMessage`` /
-    ``InteractionMessage``); oyun komutları bu nesneyi sonradan düzenler.
+    The returned object is an editable message (``Message`` / ``WebhookMessage`` /
+    ``InteractionMessage``); game commands edit it afterwards.
     """
     if ctx.interaction is not None:
         interaction = ctx.interaction
@@ -46,10 +46,10 @@ async def respond(
 
 
 async def defer(ctx: commands.Context, *, ephemeral: bool = False) -> bool:
-    """Slash'te "düşünüyor…" gösterir; prefix'te sessizce geçer.
+    """Show "thinking..." on slash; silently pass on prefix.
 
-    Zaten yanıtlanmış/ertelenmiş etkileşimde ikinci kez çağrılmaz
-    (``InteractionResponded`` hatasını önler).
+    Never called twice on an already-responded/deferred interaction
+    (prevents the ``InteractionResponded`` error).
     """
     if ctx.interaction is None:
         return False

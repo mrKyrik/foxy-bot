@@ -562,6 +562,7 @@
     "no_description": "No description.",
     "no_category_description": "*No category description specified.*",
     "owner_only_category": "❌ Only authorized administrators/owners can view this category.",
+    "param_command": "Command to show details for (leave empty to open the main panel)",
     "permission_admin_or_owner": "🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.",
     "permission_administrator_only": "🔒 Only server administrators can use this command.",
     "permission_required": "🔒 This command requires the following permission: {permissions}.",
@@ -571,6 +572,12 @@
     "group_no_description": "No comprehensive description provided.",
     "group_footer": "Type f.help <command> [subcommand] for detailed parameter instructions.",
     "subcommand_not_found": "❌ Command `{command}` has no subcommand named `{subcommand}`.",
+    "suggestion_already_used": "This suggestion was already used.",
+    "suggestion_cannot_use": "❌ You cannot use this command.",
+    "suggestion_failed": "❌ The suggested command could not be run. Please type the command again.",
+    "suggestion_only_author": "Only the person who typed the command can use this suggestion.",
+    "suggestion_original_not_found": "❌ Original message not found; please type the command again.",
+    "suggestion_try": "Try",
     "syntax_format": "Syntax Format",
     "syntax_legend": "<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info",
     "command_footer": "Parameters Notation: <required_argument> | [optional_argument]",
@@ -614,6 +621,7 @@
     "complete_button": "Finish Tour",
     "cooldown_body": "⏳ Wait a moment — you can open the tour again in **{seconds} seconds**.",
     "cooldown_panel_hint": "If the panel is already open, you can keep using its buttons.",
+    "demo_usage_eglence": "/8ball will the weather be nice tomorrow?",
     "done_body": "That's the tour for now. Type `/` and try the commands yourself; if you get stuck, check `f.help`. You can always come back to a category from the tour.",
     "done_title": "🎉 Tour complete!",
     "next_button": "Next",
@@ -689,6 +697,7 @@
     "panel_title": "🌐 Your language",
     "reset_button": "Reset",
     "reset_notice": "Your preference was deleted; the server default now applies: **{guild}**.",
+    "set_confirmed": "✅ Language set to English.",
     "undo_button": "↩️ Switch back to the previous language",
     "undo_notice": "↩️ Switched back to the previous language.",
     "undo_unavailable": "There's no change to undo."
@@ -1295,8 +1304,41 @@
     "level-add": {
       "help": "Manually adds XP to a member."
     },
+    "level-channel_remove": {
+      "help": "Turns off level-up announcements."
+    },
+    "level-channel_set": {
+      "help": "Sets the channel for level-up announcements."
+    },
+    "level-ignore_add": {
+      "help": "Exempts a channel from XP gain."
+    },
+    "level-ignore_remove": {
+      "help": "Removes a channel's XP exemption."
+    },
+    "level-multiplier_add": {
+      "help": "Adds an XP multiplier to a role."
+    },
+    "level-multiplier_list": {
+      "help": "Lists the defined XP multipliers."
+    },
+    "level-multiplier_remove": {
+      "help": "Removes a role's XP multiplier."
+    },
     "level-remove": {
       "help": "Manually removes XP from a member."
+    },
+    "level-reward_add": {
+      "help": "Defines a role reward for a level."
+    },
+    "level-reward_list": {
+      "help": "Lists the defined level role rewards."
+    },
+    "level-reward_remove": {
+      "help": "Removes a level's role reward."
+    },
+    "level-xp_rate_set": {
+      "help": "Sets the server's per-message XP range."
     },
     "multiplier_add": {
       "help": "Adds an XP multiplier to a role."
@@ -2195,6 +2237,8 @@
     "buy_owned_title": "Already Owned",
     "buy_success_body": "**{item}** purchased.",
     "buy_success_title": "Purchase Complete",
+    "choice_heads": "Heads",
+    "choice_tails": "Tails",
     "cog_banned_body": "You are permanently banned from the economy system. Contact a server administrator for support.",
     "cog_banned_title": "Economy Ban",
     "cog_guild_required_body": "Economy commands can only be used in a server channel.",
@@ -3360,6 +3404,11 @@
     "panel_permission_body": "You don't have permission to use this panel.",
     "panel_permission_body_revoked": "You don't have permission to use this panel, or your permission was removed.",
     "panel_title": "🗑️ Forum Delete Panel",
+    "param_baslik": "Title of the post",
+    "param_forum_delete": "Forum channel to delete",
+    "param_forum_post": "Forum channel the post will open in",
+    "param_icerik": "First message content of the post",
+    "param_isim": "Name of the forum channel to create",
     "post_created_body": "The post {mention} was created successfully.",
     "post_created_title": "✅ Post Created",
     "post_failed_title": "❌ Could Not Open Post",
@@ -3417,6 +3466,14 @@
     "panel_select_first_above": "❌ Select a suggestion from above first.",
     "panel_select_placeholder": "Select the suggestion to review",
     "panel_title": "💡 Suggestion Review Panel",
+    "param_channel": "Text channel to use as the suggestion board",
+    "param_metin": "Suggestion text",
+    "param_reason_approve": "Staff note shown to the suggestion owner (optional)",
+    "param_reason_consider": "Note shown to the suggestion owner (optional)",
+    "param_reason_deny": "Rejection reason shown to the suggestion owner (optional)",
+    "param_suggestion_id_approve": "Number of the suggestion to approve (suggestions appear as you type)",
+    "param_suggestion_id_consider": "Number of the suggestion to take under consideration",
+    "param_suggestion_id_deny": "Number of the suggestion to reject (suggestions appear as you type)",
     "send_failed_body": "The suggestion could not be written to the channel. Please try again later.",
     "send_failed_title": "❌ Suggestion Could Not Be Sent",
     "setup_body": "You can quickly set the suggestion channel below with a single click.\n\nTo submit a suggestion: `/suggest send text:<your suggestion>`",
@@ -3899,6 +3956,7 @@
       "switch_join_text": "Switched Channel (Joined): {channel}",
       "switch_leave_text": "Switched Channel (Left): {channel}",
       "switch_title": "🔀 Switched Voice Channel"
-    }
+    },
+    "welcome_ping": "Welcome {mention}! I prepared a small tour for you 🧭"
   }
 }

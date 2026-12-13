@@ -88,7 +88,7 @@ class TestGetLogSettingsErrorLogging(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["ticket_settings"],
                          {"guild_id": "g1", "panel_title": "Destek"})
         joined = "\n".join(cm.output)
-        self.assertIn("Settings okuma hatası", joined)
+        self.assertIn("Settings read error", joined)
         self.assertIn("hub_id", joined)
         # exc_info=True: traceback bagli, tipi KeyError
         self.assertEqual(len(cm.records), 1)
@@ -114,7 +114,7 @@ class TestGetLogSettingsErrorLogging(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["channels"]["msg_channel"], "chan-1")
         self.assertNotIn("SECRET_TICKET_DB_DOWN", str(result))
         joined = "\n".join(cm.output)
-        self.assertIn("Ticket Settings okuma hatası", joined)
+        self.assertIn("Ticket Settings read error", joined)
         self.assertIn("SECRET_TICKET_DB_DOWN", joined)
         self.assertEqual(len(cm.records), 1)
         self.assertIsNotNone(cm.records[0].exc_info)

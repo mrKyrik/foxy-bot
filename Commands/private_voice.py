@@ -113,15 +113,14 @@ class AdminActionView(discord.ui.View):
     def __init__(self, channel_id: int, locale: str | None = None):
         super().__init__(timeout=None)
         self.channel_id = channel_id
-        if locale:
-            _pv_relabel(self, "pv_force_delete", t("voice.admin_force_delete", locale))
+        _pv_relabel(self, "pv_force_delete", t("voice.admin_force_delete", locale or "tr"))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         # The button that opened the panel needs the same permission; the
         # delete button is protected on its own as well.
         return bool(getattr(interaction.user.guild_permissions, "manage_channels", False))
         
-    @discord.ui.button(label="Odayı Zorla Sil", style=discord.ButtonStyle.danger, emoji="🗑️", custom_id="pv_force_delete")
+    @discord.ui.button(label="Force Delete Room", style=discord.ButtonStyle.danger, emoji="🗑️", custom_id="pv_force_delete")
     async def force_delete(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
         loc = await _pv_loc_for_interaction(interaction)
@@ -137,10 +136,9 @@ class AdminActionView(discord.ui.View):
 class AdminVoicePanelView(discord.ui.View):
     def __init__(self, locale: str | None = None):
         super().__init__(timeout=None)
-        if locale:
-            _pv_relabel(self, "admin_voice_panel_btn", t("voice.panel_bitrate_button", locale))
+        _pv_relabel(self, "admin_voice_panel_btn", t("voice.panel_bitrate_button", locale or "tr"))
 
-    @discord.ui.button(label="📊 Oda Durumunu Çek", style=discord.ButtonStyle.primary, custom_id="admin_voice_panel_btn")
+    @discord.ui.button(label="📊 Fetch Room Status", style=discord.ButtonStyle.primary, custom_id="admin_voice_panel_btn")
     async def open_panel(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _pv_loc_for_interaction(interaction)
         if not interaction.user.guild_permissions.manage_channels:
@@ -355,14 +353,14 @@ class PrivateVoiceView(discord.ui.View):
         super().__init__(timeout=None)
         self.add_item(WhitelistSelect(locale=locale or "tr"))
         self.add_item(BanlistSelect(locale=locale or "tr"))
-        if locale:
-            _pv_relabel(self, "pv_lock", t("voice.lock_button", locale))
-            _pv_relabel(self, "pv_hide", t("voice.hide_button", locale))
-            _pv_relabel(self, "pv_rename", t("voice.rename_button", locale))
-            _pv_relabel(self, "pv_limit", t("voice.limit_button", locale))
-            _pv_relabel(self, "pv_bitrate", t("voice.bitrate_button_label", locale, kbps=64))
-            _pv_relabel(self, "pv_kick", t("voice.kick_button", locale))
-            _pv_relabel(self, "pv_transfer", t("voice.transfer_button", locale))
+        _pv_loc = locale or "tr"
+        _pv_relabel(self, "pv_lock", t("voice.lock_button", _pv_loc))
+        _pv_relabel(self, "pv_hide", t("voice.hide_button", _pv_loc))
+        _pv_relabel(self, "pv_rename", t("voice.rename_button", _pv_loc))
+        _pv_relabel(self, "pv_limit", t("voice.limit_button", _pv_loc))
+        _pv_relabel(self, "pv_bitrate", t("voice.bitrate_button_label", _pv_loc, kbps=64))
+        _pv_relabel(self, "pv_kick", t("voice.kick_button", _pv_loc))
+        _pv_relabel(self, "pv_transfer", t("voice.transfer_button", _pv_loc))
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         loc = await _pv_loc_for_interaction(interaction)
@@ -372,7 +370,7 @@ class PrivateVoiceView(discord.ui.View):
         await interaction.response.send_message(t("voice.not_owner", loc), ephemeral=True)
         return False
 
-    @discord.ui.button(label="Odayı Kilitle", style=discord.ButtonStyle.danger, emoji="🔒", row=0, custom_id="pv_lock")
+    @discord.ui.button(label="Lock Room", style=discord.ButtonStyle.danger, emoji="🔒", row=0, custom_id="pv_lock")
     async def lock_room(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer()
         loc = await _pv_loc_for_interaction(interaction)
@@ -409,7 +407,7 @@ class PrivateVoiceView(discord.ui.View):
             else:
                 await interaction.followup.send(err_msg, ephemeral=True)
 
-    @discord.ui.button(label="Odayı Gizle", style=discord.ButtonStyle.secondary, emoji="👻", row=0, custom_id="pv_hide")
+    @discord.ui.button(label="Hide Room", style=discord.ButtonStyle.secondary, emoji="👻", row=0, custom_id="pv_hide")
     async def hide_room(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer()
         loc = await _pv_loc_for_interaction(interaction)
@@ -446,12 +444,12 @@ class PrivateVoiceView(discord.ui.View):
             else:
                 await interaction.followup.send(err_msg, ephemeral=True)
 
-    @discord.ui.button(label="İsim Değiştir", style=discord.ButtonStyle.primary, emoji="✏️", row=1, custom_id="pv_rename")
+    @discord.ui.button(label="Change Name", style=discord.ButtonStyle.primary, emoji="✏️", row=1, custom_id="pv_rename")
     async def rename_room(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _pv_loc_for_interaction(interaction)
         await interaction.response.send_modal(RenameModal(locale=loc))
 
-    @discord.ui.button(label="Kişi Limiti", style=discord.ButtonStyle.secondary, emoji="👥", row=1, custom_id="pv_limit")
+    @discord.ui.button(label="User Limit", style=discord.ButtonStyle.secondary, emoji="👥", row=1, custom_id="pv_limit")
     async def limit_room(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _pv_loc_for_interaction(interaction)
         await interaction.response.send_modal(LimitModal(locale=loc))
@@ -476,7 +474,7 @@ class PrivateVoiceView(discord.ui.View):
         cog = interaction.client.get_cog("PrivateVoice")
         if cog: await cog.log_oda_update(interaction, t("voice.log_bitrate_changed", loc, kbps=next_bitrate//1000))
 
-    @discord.ui.button(label="Üye Çıkar", style=discord.ButtonStyle.danger, emoji="👢", row=2, custom_id="pv_kick")
+    @discord.ui.button(label="Kick Member", style=discord.ButtonStyle.danger, emoji="👢", row=2, custom_id="pv_kick")
     async def kick_member(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _pv_loc_for_interaction(interaction)
         members = [m for m in interaction.channel.members if m.id != interaction.user.id]
@@ -487,7 +485,7 @@ class PrivateVoiceView(discord.ui.View):
         view.add_item(MemberKickSelect(members, locale=loc))
         await interaction.response.send_message(t("voice.kick_prompt", loc), view=view, ephemeral=True)
 
-    @discord.ui.button(label="Odayı Devret", style=discord.ButtonStyle.primary, emoji="👑", row=2, custom_id="pv_transfer")
+    @discord.ui.button(label="Transfer Room", style=discord.ButtonStyle.primary, emoji="👑", row=2, custom_id="pv_transfer")
     async def transfer_room(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _pv_loc_for_interaction(interaction)
         members = [m for m in interaction.channel.members if m.id != interaction.user.id]
@@ -634,7 +632,7 @@ class PrivateVoice(commands.Cog):
         )
         await send_coro(embed=with_save_hint(embed, locale), view=VoiceSetupView(bot, loc=locale))
 
-    @commands.command(name="room-setup", aliases=["oda", "oda-kurulum"], description="Özel ses odası sistemini kurar.")
+    @commands.command(name="room-setup", aliases=["oda", "oda-kurulum"], description="Sets up the private voice room system.")
     @commands.guild_only()
     @kumiho_check(default_access="owner")
     async def oda_kurulum(self, ctx: commands.Context) -> None:
@@ -647,7 +645,7 @@ Quick setup creates the category and hub channel; an existing voice channel can 
         loc = await _pv_loc(ctx.bot.db if hasattr(ctx.bot, "db") else None, user_id=ctx.author.id, guild_id=getattr(ctx.guild, "id", None))
         await self._open_room_setup_panel(ctx.bot, lambda **kw: _send(ctx, **kw), locale=loc)
 
-    @app_commands.command(name="oda-kurulum", description="Özel ses odası sistemini kurar.")
+    @app_commands.command(name="oda-kurulum", description=app_commands.locale_str("cmd.oda-kurulum.help"))
     @app_commands.guild_only()
     @kumiho_app_check(default_access="owner")
     async def oda_kurulum_slash(self, interaction: discord.Interaction) -> None:

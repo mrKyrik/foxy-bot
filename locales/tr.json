@@ -562,6 +562,7 @@
     "no_description": "Açıklama yok.",
     "no_category_description": "*Kategori açıklaması belirtilmemiş.*",
     "owner_only_category": "❌ Bu kategoriyi yalnızca yetkili yöneticiler/sahipler görüntüleyebilir.",
+    "param_command": "Detayı gösterilecek komut (boş bırakılırsa ana panel açılır)",
     "permission_admin_or_owner": "🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.",
     "permission_administrator_only": "🔒 Bu komutu yalnızca sunucu yöneticileri kullanabilir.",
     "permission_required": "🔒 Bu komut için şu yetki gerekli: {permissions}.",
@@ -571,6 +572,12 @@
     "group_no_description": "Kapsamlı bir açıklama belirtilmemiş.",
     "group_footer": "Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.",
     "subcommand_not_found": "❌ `{command}` komutunun `{subcommand}` adında bir alt komutu bulunamadı.",
+    "suggestion_already_used": "Bu öneri zaten kullanıldı.",
+    "suggestion_cannot_use": "❌ Bu komutu kullanamazsınız.",
+    "suggestion_failed": "❌ Önerilen komut çalıştırılamadı. Komutu yeniden yazmayı deneyin.",
+    "suggestion_only_author": "Bu öneriyi yalnızca komutu yazan kişi kullanabilir.",
+    "suggestion_original_not_found": "❌ Özgün mesaj bulunamadı; komutu yeniden yazmayı deneyin.",
+    "suggestion_try": "Dene",
     "syntax_format": "Sözdizimi Biçimi",
     "syntax_legend": "<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir",
     "command_footer": "Parametre Gösterimi: <required_argument> | [optional_argument]",
@@ -614,6 +621,7 @@
     "complete_button": "Turu Bitir",
     "cooldown_body": "⏳ Biraz bekle — turu **{seconds} saniye** sonra tekrar açabilirsin.",
     "cooldown_panel_hint": "Panel zaten açık kaldıysa butonlarından devam edebilirsin.",
+    "demo_usage_eglence": "/8ball yarın hava güzel mi?",
     "done_body": "Tur burada bitti. Artık `/` yazıp komutları kendin dene; takıldığın yerde `f.help` yardımına bakabilirsin. İstediğin kategoriye turdan da dönebilirsin.",
     "done_title": "🎉 Tur tamam!",
     "next_button": "Sonraki",
@@ -689,6 +697,7 @@
     "panel_title": "🌐 Dilin",
     "reset_button": "Sıfırla",
     "reset_notice": "Tercihin silindi; artık sunucu varsayılanı geçerli: **{guild}**.",
+    "set_confirmed": "✅ Dil Türkçe olarak ayarlandı.",
     "undo_button": "↩️ Önceki dile dön",
     "undo_notice": "↩️ Önceki dile dönüldü.",
     "undo_unavailable": "Geri alınacak bir değişiklik yok."
@@ -1295,8 +1304,41 @@
     "level-add": {
       "help": "Bir üyeye manuel XP ekler."
     },
+    "level-channel_remove": {
+      "help": "Seviye atlama duyurularını kapatır."
+    },
+    "level-channel_set": {
+      "help": "Seviye atlama duyuruları için kanal ayarlar."
+    },
+    "level-ignore_add": {
+      "help": "Bir kanalı XP kazanımından muaf tutar."
+    },
+    "level-ignore_remove": {
+      "help": "Bir kanalın XP muafiyetini kaldırır."
+    },
+    "level-multiplier_add": {
+      "help": "Bir role XP çarpanı ekler."
+    },
+    "level-multiplier_list": {
+      "help": "Tanımlı XP çarpanlarını listeler."
+    },
+    "level-multiplier_remove": {
+      "help": "Bir rolün XP çarpanını kaldırır."
+    },
     "level-remove": {
       "help": "Bir üyeden manuel XP siler."
+    },
+    "level-reward_add": {
+      "help": "Bir seviye için rol ödülü tanımlar."
+    },
+    "level-reward_list": {
+      "help": "Tanımlı seviye rol ödüllerini listeler."
+    },
+    "level-reward_remove": {
+      "help": "Bir seviyenin rol ödülünü kaldırır."
+    },
+    "level-xp_rate_set": {
+      "help": "Sunucunun mesaj başına XP aralığını ayarlar."
     },
     "multiplier_add": {
       "help": "Bir role XP çarpanı ekler."
@@ -2195,6 +2237,8 @@
     "buy_owned_title": "Zaten Sahipsiniz",
     "buy_success_body": "**{item}** satın alındı.",
     "buy_success_title": "Satın Alma Tamamlandı",
+    "choice_heads": "Yazı",
+    "choice_tails": "Tura",
     "cog_banned_body": "Ekonomi sisteminden kalıcı olarak yasaklandınız. Destek için sunucu yöneticisine başvurun.",
     "cog_banned_title": "Ekonomi Yasağı",
     "cog_guild_required_body": "Ekonomi komutları yalnızca bir sunucu kanalında kullanılabilir.",
@@ -3353,6 +3397,11 @@
     "panel_permission_body": "Bu paneli kullanmak için yetkiniz yok.",
     "panel_permission_body_revoked": "Bu paneli kullanmak için yetkiniz yok veya yetkiniz kaldırıldı.",
     "panel_title": "🗑️ Forum Silme Paneli",
+    "param_baslik": "Gönderinin başlığı",
+    "param_forum_delete": "Silinecek forum kanalı",
+    "param_forum_post": "Gönderinin açılacağı forum kanalı",
+    "param_icerik": "Gönderinin ilk mesaj içeriği",
+    "param_isim": "Oluşturulacak forum kanalının adı",
     "post_created_body": "{mention} adlı gönderi başarıyla açıldı.",
     "post_created_title": "✅ Gönderi Oluşturuldu",
     "post_failed_title": "❌ Gönderi Açılamadı",
@@ -3410,6 +3459,14 @@
     "panel_select_first_above": "❌ Önce yukarıdan bir öneri seçin.",
     "panel_select_placeholder": "İncelenecek öneriyi seçin",
     "panel_title": "💡 Öneri İnceleme Paneli",
+    "param_channel": "Öneri panosu olarak kullanılacak metin kanalı",
+    "param_metin": "Öneri metni",
+    "param_reason_approve": "Öneri sahibine gösterilecek yetkili notu (opsiyonel)",
+    "param_reason_consider": "Öneri sahibine gösterilecek not (opsiyonel)",
+    "param_reason_deny": "Öneri sahibine gösterilecek ret sebebi (opsiyonel)",
+    "param_suggestion_id_approve": "Onaylanacak önerinin numarası (yazarken öneriler gelir)",
+    "param_suggestion_id_consider": "Değerlendirmeye alınacak önerinin numarası",
+    "param_suggestion_id_deny": "Reddedilecek önerinin numarası (yazarken öneriler gelir)",
     "send_failed_body": "Öneri kanala yazılamadı. Lütfen daha sonra tekrar deneyin.",
     "send_failed_title": "❌ Öneri Gönderilemedi",
     "setup_body": "Öneri kanalını tek bir tıkla aşağıdan hızlıca ayarlayabilirsiniz.\n\nÖneri göndermek için: `/suggest send metin:<öneriniz>`",
@@ -3888,6 +3945,7 @@
       "switch_join_text": "Kanal Değiştirdi (Katıldı): {channel}",
       "switch_leave_text": "Kanal Değiştirdi (Ayrıldı): {channel}",
       "switch_title": "🔀 Ses Kanalı Değiştirildi"
-    }
+    },
+    "welcome_ping": "Hoş geldin {mention}! Sana küçük bir tur hazırladım 🧭"
   }
 }

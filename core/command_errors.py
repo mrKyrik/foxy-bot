@@ -1,11 +1,11 @@
-"""core/command_errors.py — Merkezî komut hata formatlayıcısı (UX-B).
+"""core/command_errors.py — Central command-error formatter (UX-B).
 
-Kural: kullanıcıya asla ham exception/traceback metni (`str(error)`)
-gösterilmez. Her hata; Türkçe nazik açıklama + (biliniyorsa) örnek
-kullanım + ❓ Yardım butonu içeren bir embed'e çevrilir. Ham hata
-yalnızca çağıranın log'una gider.
+Rule: users never see raw exception/traceback text (``str(error)``).
+Every error becomes an embed with a polite localized explanation +
+(when known) a usage example + a ❓ help button. The raw error goes
+only to the caller's log.
 
-Kullanım:
+Usage:
     from core.command_errors import build_error_message, unwrap_error
     embed, view, kind = build_error_message(ctx, error)
     await ctx.send(embed=embed, view=view)
@@ -35,8 +35,8 @@ __all__ = [
     "EXPECTED_KINDS",
 ]
 
-# Kullanıcı hatası sayılan türler: çağıran bunları log.exception ile değil,
-# en fazla warning ile kaydetmeli; kullanıcıya embed gider.
+# Error kinds counted as user errors: callers must not log these with
+# log.exception, at most a warning; the user gets an embed.
 EXPECTED_KINDS = {
     "not_found",
     "disabled",
@@ -57,7 +57,7 @@ _DB_TYPE_NAMES = {"DatabaseError", "OperationalError", "InterfaceError"}
 
 
 def unwrap_error(error):
-    """CommandInvokeError (prefix + app_commands) zincirini çözer."""
+    """Unwrap a CommandInvokeError (prefix + app_commands) chain."""
     seen = set()
     while isinstance(
         error, (commands.CommandInvokeError, app_commands.CommandInvokeError)
@@ -71,7 +71,7 @@ def unwrap_error(error):
 
 
 def is_db_error(error) -> bool:
-    """Hata bir veritabanı erişim hatası mı? (modül/sınıf adına göre, mesaja bakmadan)"""
+    """Is this error a database access error? (by module/class name, ignoring the message)"""
     err = unwrap_error(error)
     module = (type(err).__module__ or "").split(".")[0]
     if module in _DB_MODULES:
@@ -100,7 +100,7 @@ def format_retry_after(seconds, locale=None) -> str:
 
 
 class HelpButtonView(discord.ui.View):
-    """❓ Örnek kullanım butonu: tıklanınca örnek kullanım/kullanım ipucunu ephemeral gösterir.
+    """❓ Usage-example button: on click shows the usage example/hint ephemerally.
 
     FIX-EMU-A2: the label promises exactly what the click does — it
     shows the usage example, it does not open a help panel.
@@ -112,18 +112,17 @@ class HelpButtonView(discord.ui.View):
         self.owner_id = owner_id
         self.locale = _loc(locale)
         self._stop_on_click = True
-        # Button label is created by the decorator below with the legacy
-        # (tr) text; re-label it in the resolved locale when needed.
-        if self.children and self.locale != DEFAULT_ERROR_LOCALE:
+        # The decorator label is only a placeholder; always re-label
+        # from the catalog in the resolved locale.
+        if self.children:
             _btn = self.children[0]
-            _lbl = getattr(_btn, "label", None)
-            if _lbl is not None:
+            if getattr(_btn, "label", None) is not None:
                 _btn.label = _t("errors.help_button", self.locale)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
-        # UX-I: yalnizca hatayi alan kullanici yardimi acabilir; aksi halde
-        # herkese acik prefix hata embed'inde ucuncu kisi butona basip
-        # view'i stop() edebiliyordu (UX-A "Dene" deseniyle ayni).
+        # UX-I: only the user who got the error may open the help; otherwise
+        # a third party could press the button on a public prefix error
+        # embed and stop() the view (same pattern as UX-A "Try").
         if self.owner_id is None:
             return True
         if interaction.user.id != self.owner_id:
@@ -133,7 +132,7 @@ class HelpButtonView(discord.ui.View):
             return False
         return True
 
-    @discord.ui.button(label="❓ Örnek kullanım", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="❓ Example usage", style=discord.ButtonStyle.secondary)
     async def _help_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         try:
             if interaction.response.is_done():
@@ -146,7 +145,7 @@ class HelpButtonView(discord.ui.View):
 
 
 def _command_of(ctx):
-    """ctx (Context veya Interaction) üzerinden komut nesnesini al."""
+    """Get the command object from ctx (Context or Interaction)."""
     if ctx is None:
         return None
     cmd = getattr(ctx, "command", None)
@@ -158,9 +157,10 @@ def _is_interaction(ctx) -> bool:
 
 
 def usage_example(ctx, command=None) -> str | None:
-    """Komut için örnek kullanım metni (örn. '`f.kick <member> [reason]`').
+    """Usage-example text for a command (e.g. '`f.kick <member> [reason]`').
 
-    Üretilemezse None döner; çağıran `f.help` ipucuna düşer.
+    Returns None when it cannot be produced; the caller falls back to
+    the `f.help` hint.
     """
     cmd = command if command is not None else _command_of(ctx)
     if cmd is None:
@@ -208,10 +208,10 @@ def _help_hint(ctx, command=None, locale=None) -> str:
 
 
 def _perm_label(perm: str, loc: str) -> str:
-    """Discord yetki bayrağını okunur yerelleştirilmiş etikete çevirir (E13).
+    """Convert a Discord permission flag to a readable localized label (E13).
 
-    Bilinmeyen/yeni bayrakta anahtar basmak yerine ham adı insan-okunur
-    biçime çevirir (`kick_members` -> `Kick Members`).
+    For unknown/new flags, humanizes the raw name instead of printing
+    the key (`kick_members` -> `Kick Members`).
     """
     key = f"errors.permissions.{perm}"
     if has_key(key, loc) or has_key(key, "en"):
@@ -258,8 +258,8 @@ def classify_error(ctx, error, locale=None):
     usage_line = f"\n\n{_t('errors.usage_example_label', loc)} {usage}" if usage else ""
     hint_line = f"\n{_help_hint(ctx, locale=loc)}"
 
-    # Sıra önemli: CommandDisabled/CommandNotAllowed, NotOwner, MissingPermissions
-    # ve MemberNotFound CheckFailure/BadArgument alt sınıflarıdır.
+    # Order matters: CommandDisabled/CommandNotAllowed, NotOwner,
+    # MissingPermissions and MemberNotFound are CheckFailure/BadArgument subclasses.
     if isinstance(err, (commands.CommandNotFound, app_commands.CommandNotFound)):
         return (
             "not_found",
@@ -373,7 +373,7 @@ def classify_error(ctx, error, locale=None):
 
 
 def build_error_message(ctx, error, locale=None):
-    """(embed, view, kind) üretir. embed'de ham hata metni bulunmaz."""
+    """Produce (embed, view, kind). The embed never contains raw error text."""
     loc = _loc(locale)
     kind, title, description = classify_error(ctx, error, locale=loc)
     color = discord.Color.orange() if kind in {"cooldown", "disabled", "db_error"} else discord.Color.red()
@@ -386,7 +386,7 @@ def build_error_message(ctx, error, locale=None):
         )
     else:
         help_text = _help_hint(ctx, locale=loc)
-    # UX-I: Yardım butonu hatayı alan kişiye ait (Context.author / Interaction.user).
+    # UX-I: the help button belongs to whoever received the error (Context.author / Interaction.user).
     _actor = getattr(ctx, "author", None) or getattr(ctx, "user", None)
     owner_id = getattr(_actor, "id", None)
     return embed, HelpButtonView(help_text, owner_id=owner_id, locale=loc), kind

@@ -1,17 +1,17 @@
 """
 main.py
 -------
-Azalea Discord Bot — Ana giriş noktası
+Azalea Discord Bot — Main entry point
 
-Başlatma sırası:
-  1. Logging sistemi kur  (core.logger)
-  2. Veritabanlarını başlat (core.database)
-  3. Cog'ları yükle
-  4. Bot'u başlat
+Startup order:
+  1. Set up the logging system (core.logger)
+  2. Initialize the databases (core.database)
+  3. Load the cogs
+  4. Start the bot
 
 Anti-crash:
-  asyncio event loop exception handler, sys.excepthook ve threading.excepthook
-  ile üç katmanlı çökme koruması sağlanmıştır.
+  Three-layer crash protection via the asyncio event-loop exception
+  handler, sys.excepthook and threading.excepthook.
 """
 
 import asyncio
@@ -28,11 +28,11 @@ from discord.ext import commands
 
 from dotenv import load_dotenv
 
-# Repo kökü — cog keşfi CWD'ye değil bu dizine dayanır (farklı dizinden başlatma)
+# Repo root — cog discovery is based on this directory, not the CWD (launching from another directory)
 BASE_DIR = Path(__file__).resolve().parent
 
 # ---------------------------------------------------------------------------
-# Ortam değişkenleri
+# Environment variables
 # ---------------------------------------------------------------------------
 load_dotenv()
 
@@ -42,11 +42,11 @@ if not TOKEN:
 STATUS = os.getenv("STATUS", "f.help")
 MY_TWITCH = os.getenv("MY_TWITCH_ACCOUNT", "")
 OWNER_IDS_RAW = os.getenv("OWNER_ID", "")
-# K-01: açılışta global slash sync'i (0/false/no ile kapatılabilir, varsayılan açık)
+# K-01: global slash sync at startup (disable with 0/false/no, on by default)
 AUTO_SYNC_SLASH_COMMANDS = os.getenv("AUTO_SYNC_SLASH_COMMANDS", "1").strip().lower() not in ("0", "false", "no", "off", "")
 
 # ---------------------------------------------------------------------------
-# Core altyapı
+# Core infrastructure
 # ---------------------------------------------------------------------------
 from core.logger import setup_logging
 from core.database import Database
@@ -70,7 +70,7 @@ intents.voice_states = True
 intents.invites = True
 
 # ---------------------------------------------------------------------------
-# Help sistemi — Interactive dropdown menü
+# Help system — interactive dropdown menu
 # ---------------------------------------------------------------------------
 
 _HELP_CATEGORY_KEYS = {
@@ -245,7 +245,7 @@ def _cmd_help_key_candidates(name, parent_name=None, grandparent_name=None,
 
 
 def _localized_cmd_help(command, locale=None):
-    """Yerellestirilmis cmd yardim ozeti; anahtar yoksa None (docstring fallback'i cagirana birakir)."""
+    """Localized cmd help summary; None when no key exists (caller falls back to the docstring)."""
     name = getattr(command, "name", None)
     if not name and not isinstance(command, str):
         return None
@@ -266,7 +266,7 @@ def _localized_cmd_help(command, locale=None):
 
 
 def _cmd_help_summary(command, locale=None, fallback_key="help.no_description"):
-    """Ozet: parent'li/yada bare cmd.*.help anahtari varsa o, yoksa short_doc / fallback."""
+    """Summary: the parented or bare cmd.*.help key when present, else short_doc / fallback."""
     localized = _localized_cmd_help(command, locale)
     if localized:
         return localized
@@ -373,7 +373,7 @@ class HelpPagesView(discord.ui.View):
         return True
 
     async def help_select_callback(self, interaction: discord.Interaction):
-        # Discord'a hemen "geldim" deği gönder — 3 sn timeout'u engeller
+        # Send Discord an immediate "I am here" defer — prevents the 3s timeout
         await interaction.response.defer()
 
         selected_cat_name = interaction.data["values"][0]
@@ -425,7 +425,7 @@ class HelpPagesView(discord.ui.View):
                 self.current_embeds.append(embed)
 
         self.update_buttons()
-        # defer() sonrası edit_message yerine followup.edit_message kullanılır
+        # After defer(), followup.edit_message is used instead of edit_message
         await interaction.edit_original_response(
             embed=self.current_embeds[self.index], view=self
         )
@@ -554,7 +554,7 @@ def _command_permission_line(command, locale=None):
 
 
 class MyHelp(commands.DefaultHelpCommand):
-    """Interactive dropdown help menüsü."""
+    """Interactive dropdown help menu."""
 
     def __init__(self):
         # UX-R3FIX1 (F1-R3/E3-1): show_parameter_descriptions acikken
@@ -810,7 +810,7 @@ class _EphemeralHelpDestination:
         return await self.ctx.send(**kwargs)
 
 
-@app_commands.describe(command="Detayı gösterilecek komut (boş bırakılırsa ana panel açılır)")
+@app_commands.describe(command=app_commands.locale_str("help.param_command"))
 async def _help_slash_callback(ctx: commands.Context, *, command: str = None) -> None:
     """Open the interactive MyHelp panel (slash) or the same panel (prefix)."""
     await ctx.defer(ephemeral=True)
@@ -837,17 +837,17 @@ def register_help_slash_command(target_bot: commands.Bot) -> bool:
         _help_slash_callback,
         name="help",
         aliases=["h"],
-        description="Yardım panelini açar.",
+        description=app_commands.locale_str("cmd.help.help"),
     ))
     return True
 
 
 # ---------------------------------------------------------------------------
-# i18n yardimcilari (I18N-S2): locale cozumu + Discord Translator koprusu
+# i18n helpers (I18N-S2): locale resolution + Discord Translator bridge
 # ---------------------------------------------------------------------------
 
 def _supported_locale_code(raw):
-    """interaction.locale -> desteklenen ana dil kodu; destek yoksa None."""
+    """interaction.locale -> supported primary-language code; None when unsupported."""
     if raw is None:
         return None
     value = getattr(raw, "value", raw)
@@ -856,11 +856,11 @@ def _supported_locale_code(raw):
 
 
 async def _resolve_ctx_locale(ctx_or_interaction) -> str:
-    """Context/Interaction uzerinden etkin locale'i coz.
+    """Resolve the effective locale from a Context/Interaction.
 
-    DB yoksa (birim test sahteleri, bot henuz ayaga kalkmamis) legacy
-    yuzey davranisi korunur: "tr". DB varsa zincir i18n_store'dadir
-    (kullanici > guild > en; slash'ta interaction auto-kayit denemesi).
+    Without a DB (unit-test fakes, bot not up yet) the legacy surface
+    behavior is kept: "tr". With a DB the chain lives in i18n_store
+    (user > guild > en; interaction auto-record attempt on slash).
     """
     obj = ctx_or_interaction
     interaction = obj if isinstance(obj, discord.Interaction) else getattr(obj, "interaction", None)
@@ -868,8 +868,8 @@ async def _resolve_ctx_locale(ctx_or_interaction) -> str:
     db = getattr(bot_obj, "db", None) if bot_obj is not None else None
     if db is None:
         return "tr"
-    # Sahte/MagicMock db nesneleri (auto-attr) gercek DB gibi davranmaz;
-    # async get_user_locale yoksa legacy "tr" korunur.
+    # Fake/MagicMock db objects (auto-attr) do not behave like a real DB;
+    # without an async get_user_locale the legacy "tr" is kept.
     import inspect as _inspect
 
     getter = getattr(db, "get_user_locale", None)
@@ -889,7 +889,7 @@ async def _resolve_ctx_locale(ctx_or_interaction) -> str:
             interaction=interaction,
         )
     except Exception:
-        log.exception("locale cozumu basarisiz; 'tr' varsayilanina donuluyor")
+        log.exception("locale resolution failed; falling back to 'tr'")
         return "tr"
 
 
@@ -897,12 +897,12 @@ _NAME_CONTEXTS = frozenset({"command_name", "group_name", "parameter_name", "cho
 
 
 class KumihoTranslator(app_commands.Translator):
-    """discord.py Translator koprusu: komut ADLARI asla cevrilmez.
+    """discord.py Translator bridge: command NAMES are never translated.
 
-    Name baglamlarinda string aynen doner. Description baglamlarinda
-    string katalog anahtariysa (orn. "cmd.ping.help") ya da komutun
-    `cmd.<name>.help` anahtari varsa o cevrilir; yoksa None (Discord
-    orijinal metni korur).
+    In name contexts the string is returned as-is. In description
+    contexts, a dotted catalog key (e.g. "cmd.ping.help") or the
+    command's `cmd.<name>.help` key is translated; otherwise None
+    (Discord keeps the original text).
     """
 
     async def translate(self, string, locale, context):
@@ -918,8 +918,8 @@ class KumihoTranslator(app_commands.Translator):
         ctx_obj = getattr(context, "context", None)
         cmd_name = getattr(ctx_obj, "name", None)
         if cmd_name:
-            # UX-FIX1/F1: parent'li anahtar once (cmd.{parent}.{name}.help /
-            # cmd.{parent}-{name}.help), yoksa bare cmd.{name}.help.
+            # UX-FIX1/F1: parented key first (cmd.{parent}.{name}.help /
+            # cmd.{parent}-{name}.help), else the bare cmd.{name}.help.
             parent_name = _cmd_parent_name(ctx_obj)
             grandparent_name = _cmd_grandparent_name(ctx_obj)
             skip_bare = _bare_help_should_skip(ctx_obj, cmd_name, parent_name)
@@ -933,13 +933,13 @@ class KumihoTranslator(app_commands.Translator):
 async def _attach_translator(tree, translator):
     """Translator'i surum-uyumlu yoldan baglar ve baglanan nesneyi doner.
 
-    discord.py >= 2.0 (yerel + sunucu: 2.7.1): ``CommandTree.translator``
-    salt-okunur bir property'dir (setter yok); dogru API
-    ``await tree.set_translator(...)``'dir. Eski/diger tree yuzeylerinde
-    sirayla: ``add_translator`` (varsa), duz attribute atamasi (setter'li
-    property / plain alan), son care olarak private ``_state._translator``
-    (2.7 duzeni) ya da ``_translator`` alani denenir. Hicbiri tutmazsa
-    hata firlatilir; cagiran bunu gercek basarisizlik olarak loglar.
+    discord.py >= 2.0 (local + server: 2.7.1): ``CommandTree.translator``
+    is a read-only property (no setter); the correct API is
+    ``await tree.set_translator(...)``. On other/older tree surfaces, in
+    order: ``add_translator`` (when present), plain attribute assignment
+    (setter property / plain field), and finally the private
+    ``_state._translator`` (2.7 layout) or ``_translator`` field. When
+    none work, raises; the caller logs it as a real failure.
     """
     import inspect as _inspect
 
@@ -953,7 +953,7 @@ async def _attach_translator(tree, translator):
             await _maybe_await(setter(translator))
             return translator
         except (AttributeError, TypeError):
-            pass  # surum imzasi uymadiysa asagidaki yedeklere dus
+            pass  # signature mismatch: fall through to the alternatives below
 
     adder = getattr(tree, "add_translator", None)
     if callable(adder):
@@ -977,8 +977,8 @@ async def _attach_translator(tree, translator):
         tree._translator = translator
         return translator
     raise AttributeError(
-        "translator baglanamadi: set_translator/add_translator yok, "
-        "translator salt-okunur ve private alan bulunamadi"
+        "translator could not be attached: no set_translator/add_translator, "
+        "translator is read-only and no private field found"
     )
 
 
@@ -988,10 +988,10 @@ async def _attach_translator(tree, translator):
 class KumihoBot(commands.Bot):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # on_ready guard'i (P1-1): bkz. asagidaki on_ready.
+        # on_ready guard (P1-1): see on_ready below.
         self._ready_done: bool = False
-        # Discord global slash limiti (100) asildiginda guild kapsamına
-        # taşınan hibrit komutlar (FINAL-3); bkz. load_cogs + on_ready.
+        # Hybrid commands moved to guild scope when the Discord global
+        # slash limit (100) is exceeded (FINAL-3); see load_cogs + on_ready.
         self._slash_overflow: list = []
 
     async def setup_hook(self) -> None:
@@ -1022,25 +1022,26 @@ class KumihoBot(commands.Bot):
         except Exception as e:
             log.error("Failed to register form views: %s", e)
 
-        # I18N-S2: Translator sync ONCESI atanir (aciklamalar lokalize sync'lenir;
-        # komut adlari Translator'da asla cevrilmez). discord.py'de translator
-        # property'sinin setter'i yok; _attach_translator surum-uyumlu yolu
-        # (set_translator vb.) kullanir. Basari logu yalniz baglama gercekten
-        # tamamlaninca yazilir; hata gercek basarisizlikta loglanir ve sync
-        # translator'siz (eski davranis) devam eder.
+        # I18N-S2: the Translator is attached BEFORE sync (descriptions sync
+        # localized; command names are never translated by the Translator).
+        # discord.py's translator property has no setter; _attach_translator
+        # uses the version-compatible path (set_translator etc.). The success
+        # log is written only once attaching really completed; a failure is
+        # logged as a real failure and sync continues without a translator
+        # (legacy behavior).
         try:
             await _attach_translator(self.tree, KumihoTranslator())
-            log.info("Translator baglandi (tree.set_translator).")
+            log.info("Translator attached (tree.set_translator).")
         except Exception as e:
-            log.error("Translator atanamadi: %s", e)
+            log.error("Translator could not be attached: %s", e)
 
-        # Slash komutlarını Discord'a senkronize et (hibrit komutlar bu adım
-        # olmadan Discord arayüzünde görünmez).
+        # Sync slash commands to Discord (hybrid commands are invisible in
+        # the Discord UI without this step).
         try:
             synced = await self.tree.sync()
-            log.info("Slash komutları senkronize edildi: %d komut", len(synced))
+            log.info("Slash commands synced: %d commands", len(synced))
         except Exception as e:
-            log.error("Slash komut senkronizasyonu başarısız: %s", e)
+            log.error("Slash command sync failed: %s", e)
 
 bot_owner_ids = {int(x.strip()) for x in OWNER_IDS_RAW.split(",") if x.strip().isdigit()}
 
@@ -1053,17 +1054,18 @@ bot = KumihoBot(
 
 
 # ---------------------------------------------------------------------------
-# Cog yükleyici
+# Cog loader
 # ---------------------------------------------------------------------------
 async def load_cogs() -> None:
     """
-    Commands/ ve Events/ altındaki tüm .py dosyalarını cog olarak yükler.
-    Administration alt paketi önce (deterministik sıralı) yüklenir.
+    Loads every .py file under Commands/ and Events/ as a cog.
+    The Administration subpackage loads first (deterministic order).
 
-    FINAL-3 (Discord 100 global slash limiti): toplam üst-düzey slash komutu
-    100'ü aşıyor; aşan hibrit komutlar cog yüklenirken yakalanıp guild
-    kapsamına taşınmak üzere `bot._slash_overflow`'a alınır (prefix yolları
-    etkilenmez; guild kaydı + sync on_ready'de yapılır).
+    FINAL-3 (Discord 100 global slash limit): the total number of
+    top-level slash commands exceeds 100; overflowing hybrid commands
+    are caught while loading cogs and parked in `bot._slash_overflow`
+    to be moved to guild scope (prefix paths are unaffected; guild
+    registration + sync happens in on_ready).
     """
     _orig_tree_add = bot.tree.add_command
 
@@ -1075,7 +1077,7 @@ async def load_cogs() -> None:
             if root not in bot._slash_overflow:
                 bot._slash_overflow.append(root)
                 log.warning(
-                    "Global slash limiti (100) doldu; komut guild kapsamına taşındı: /%s",
+                    "Global slash limit (100) reached; command moved to guild scope: /%s",
                     root.name,
                 )
             return None
@@ -1113,18 +1115,18 @@ async def load_cogs() -> None:
         bot.tree.add_command = _orig_tree_add
     if bot._slash_overflow:
         log.warning(
-            "FINAL-3: %d slash komutu guild kapsamına taşındı (global limit 100): %s",
+            "FINAL-3: %d slash commands moved to guild scope (global limit 100): %s",
             len(bot._slash_overflow),
             ", ".join("/" + c.name for c in bot._slash_overflow),
         )
 
 
 async def _load_cog_extensions() -> None:
-    # Commands/ — düz .py dosyaları
-    # Not: legacy Commands/moderation.py artık administration/moderation.py ile değiştirildi
-    _SKIP = {"moderation"}  # eski modular cog'lar — administration/ altındaki ile çakışır
+    # Commands/ — flat .py files
+    # Note: legacy Commands/moderation.py was replaced by administration/moderation.py
+    _SKIP = {"moderation"}  # legacy modular cogs — would clash with administration/
 
-    # Önce administration (moderasyon/permissions çekirdek slash'ları global kalsın)
+    # Administration first (moderation/permissions core slashes stay global)
     admin_dir = BASE_DIR / "Commands" / "administration"
     if os.path.isdir(admin_dir):
         for filename in sorted(os.listdir(admin_dir)):
@@ -1132,45 +1134,46 @@ async def _load_cog_extensions() -> None:
                 module = filename[:-3]
                 try:
                     await bot.load_extension(f"Commands.administration.{module}")
-                    log.debug("Cog yüklendi: Commands.administration.%s", module)
+                    log.debug("Cog loaded: Commands.administration.%s", module)
                 except Exception as e:
                     log.error(
-                        "Cog yüklenemedi: Commands.administration.%s — %s", module, e
+                        "Cog could not be loaded: Commands.administration.%s — %s", module, e
                     )
 
     for filename in sorted(os.listdir(BASE_DIR / "Commands")):
         if filename.endswith(".py") and not filename.startswith("_"):
             module = filename[:-3]
             if module in _SKIP:
-                log.debug("Cog atlandı (legacy): Commands.%s", module)
+                log.debug("Cog skipped (legacy): Commands.%s", module)
                 continue
             try:
                 await bot.load_extension(f"Commands.{module}")
-                log.debug("Cog yüklendi: Commands.%s", module)
+                log.debug("Cog loaded: Commands.%s", module)
             except Exception as e:
-                log.error("Cog yüklenemedi: Commands.%s — %s", module, e)
+                log.error("Cog could not be loaded: Commands.%s — %s", module, e)
 
     # Events/
     for filename in sorted(os.listdir(BASE_DIR / "Events")):
         if filename.endswith(".py") and not filename.startswith("_"):
             try:
                 await bot.load_extension(f"Events.{filename[:-3]}")
-                log.debug("Cog yüklendi: Events.%s", filename[:-3])
+                log.debug("Cog loaded: Events.%s", filename[:-3])
             except Exception as e:
-                log.error("Cog yüklenemedi: Events.%s — %s", filename[:-3], e)
+                log.error("Cog could not be loaded: Events.%s — %s", filename[:-3], e)
 
 
 async def _update_bot_commands_registry(db, commands) -> int:
-    """Web API komut registry'sini tazeler; yazilan satir sayisini doner.
+    """Refresh the Web API command registry; return the number of rows written.
 
-    Oracle'da ``CREATE TABLE IF NOT EXISTS`` yoktur; tablo varsa CREATE
-    ORA-00955 ("name is already used") verir. Bu hata burada yutulur ki
-    DELETE/INSERT adimlari tablo zaten varken de calissin (aksi halde ilk
-    basarili kurulumdan SONRAki her acilista registry hic guncellenmezdi).
-    DELETE kendi try'inda; basarisiz olursa eski satirlarla cift kayit
-    olusmamasi icin INSERT'ler atlanir ve 0 donulur.
+    Oracle has no ``CREATE TABLE IF NOT EXISTS``; when the table exists,
+    CREATE raises ORA-00955 ("name is already used"). That error is
+    swallowed here so the DELETE/INSERT steps still run when the table
+    already exists (otherwise, after the first successful install, the
+    registry would never update on later startups). DELETE has its own
+    try; on failure the INSERTs are skipped and 0 is returned, so no
+    duplicate rows appear next to the old ones.
     """
-    # 1) Tablo (yoksa olustur) — ORA-00955 yutan ayri try.
+    # 1) Table (create when missing) — separate try swallowing ORA-00955.
     try:
         await db.execute("""CREATE TABLE IF NOT EXISTS bot_commands_registry (
             command_name VARCHAR2(255) PRIMARY KEY,
@@ -1181,24 +1184,24 @@ async def _update_bot_commands_registry(db, commands) -> int:
     except Exception as e:
         msg = str(e)
         if "00955" in msg or "already exists" in msg.lower():
-            log.debug("bot_commands_registry zaten var (ORA-00955 yutuldu)")
+            log.debug("bot_commands_registry already exists (ORA-00955 swallowed)")
         else:
-            log.warning("bot_commands_registry CREATE basarisiz, devam ediliyor: %s", e)
+            log.warning("bot_commands_registry CREATE failed, continuing: %s", e)
 
-    # 2) Geriye donuk uyumluluk kolonu — zaten varsa sessizce gec.
+    # 2) Backward-compatibility column — silently pass when already present.
     try:
         await db.execute("ALTER TABLE bot_commands_registry ADD default_access VARCHAR2(50) DEFAULT 'public'")
     except Exception:
         pass
 
-    # 3) Eski satirlari temizle (ayri try; basarisizsa INSERT'e gecme).
+    # 3) Clear old rows (separate try; on failure do not proceed to INSERT).
     try:
         await db.execute("DELETE FROM bot_commands_registry")
     except Exception:
-        log.exception("bot_commands_registry DELETE basarisiz; INSERT adimi atlandi")
+        log.exception("bot_commands_registry DELETE failed; skipping the INSERT step")
         return 0
 
-    # 4) Guncel komutlari yaz.
+    # 4) Write the current commands.
     inserted = 0
     try:
         for cmd in commands:
@@ -1206,7 +1209,7 @@ async def _update_bot_commands_registry(db, commands) -> int:
                 continue
             _cat = getattr(cmd.cog, "category", None) if cmd.cog else None
             category = _cat if _cat else _t("help.category_misc", "tr")
-            desc = cmd.short_doc or "Açıklama yok."
+            desc = cmd.short_doc or _t("help.no_description", "tr")
             default_access = getattr(cmd.callback, "__kumiho_default_access__", "public")
             await db.execute(
                 "INSERT INTO bot_commands_registry (command_name, category, description, default_access) VALUES (?, ?, ?, ?)",
@@ -1214,12 +1217,12 @@ async def _update_bot_commands_registry(db, commands) -> int:
             )
             inserted += 1
     except Exception:
-        log.exception("bot_commands_registry INSERT sirasinda hata (%d satir yazildi)", inserted)
+        log.exception("Error during bot_commands_registry INSERT (%d rows written)", inserted)
     return inserted
 
 
 # ---------------------------------------------------------------------------
-# Bot olayları
+# Bot events
 # ---------------------------------------------------------------------------
 @bot.event
 async def on_ready():
@@ -1235,27 +1238,27 @@ async def on_ready():
     local_status = f"{STATUS} | in {len(bot.guilds)} servers"
 
     log.info("=" * 40)
-    log.info("Bot hazır: %s", bot.user.name)
-    log.info("Sunucu sayısı: %d", len(bot.guilds))
+    log.info("Bot ready: %s", bot.user.name)
+    log.info("Guild count: %d", len(bot.guilds))
     log.info("=" * 40)
 
     async def bg_sync_cache():
         try:
-            log.info("Önbellek senkronizasyonu başlatılıyor...")
+            log.info("Starting cache synchronization...")
             for guild in bot.guilds:
                 for role in guild.roles:
                     await bot.db.update_role_cache(str(guild.id), str(role.id), role.name)
-                # Kanalları toplu ve guild_id ile senkronize et
+                # Sync channels in bulk, scoped by guild_id
                 channel_list = [(str(ch.id), ch.name) for ch in guild.channels]
                 await bot.db.bulk_sync_channel_cache(str(guild.id), channel_list)
                 for member in guild.members:
                     avatar = member.display_avatar.url if member.display_avatar else None
                     await bot.db.update_user_cache(str(member.id), member.name, avatar)
-            log.info("Önbellek senkronizasyonu tamamlandı.")
+            log.info("Cache synchronization completed.")
         except Exception as e:
-            log.error(f"Önbellek senkronizasyonu sırasında hata oluştu: {e}")
+            log.error(f"Error during cache synchronization: {e}")
 
-    # Arka planda asenkron olarak başlat, botun açılışını engellemesin
+    # Start in the background asynchronously so startup is not blocked
     bot.loop.create_task(bg_sync_cache())
 
     await bot.change_presence(
@@ -1266,21 +1269,21 @@ async def on_ready():
             state="KumihoBot",
         )
     )
-    log.info("Presence ayarlandı: %s", local_status)
+    log.info("Presence set: %s", local_status)
 
-    # K-01: global slash komutlarını senkronize et (ilk READY'de bir kez,
-    # _ready_done guard'ı sayesinde; AUTO_SYNC_SLASH_COMMANDS=0 ile kapatılır)
+    # K-01: sync global slash commands (once, at the first READY,
+    # thanks to the _ready_done guard; disable with AUTO_SYNC_SLASH_COMMANDS=0)
     if AUTO_SYNC_SLASH_COMMANDS:
         try:
             synced_commands = await bot.tree.sync()
-            log.info("Global slash sync tamamlandı: %d komut.", len(synced_commands))
+            log.info("Global slash sync completed: %d commands.", len(synced_commands))
         except Exception:
-            log.exception("Global slash sync başarısız oldu (K-01)")
+            log.exception("Global slash sync failed (K-01)")
     else:
-        log.info("AUTO_SYNC_SLASH_COMMANDS kapalı; global slash sync atlandı.")
+        log.info("AUTO_SYNC_SLASH_COMMANDS is off; skipping global slash sync.")
 
-    # FINAL-3: global 100 limitini aşıp guild kapsamına taşınan slash komutları
-    # her sunucu için guild komutu olarak kaydet + senkronize et.
+    # FINAL-3: register the slash commands pushed past the global 100
+    # limit as guild commands per guild + sync them.
     if bot._slash_overflow:
         for guild in bot.guilds:
             try:
@@ -1288,58 +1291,59 @@ async def on_ready():
                     bot.tree.add_command(_cmd, guilds=[discord.Object(id=guild.id)], override=True)
                 _gsynced = await bot.tree.sync(guild=guild)
                 log.info(
-                    "Guild slash sync tamamlandı (%s): %d komut (%d guild-kapsamlı taşma).",
+                    "Guild slash sync completed (%s): %d commands (%d guild-scoped overflow).",
                     guild.id, len(_gsynced), len(bot._slash_overflow),
                 )
             except Exception:
-                log.exception("Guild slash sync başarısız oldu (FINAL-3 overflow, guild=%s)", guild.id)
+                log.exception("Guild slash sync failed (FINAL-3 overflow, guild=%s)", guild.id)
 
-    # Owner'a başlangıç DM'i gönder
+    # Send the startup DM to the owner
     for owner_id_str in OWNER_IDS_RAW.split(","):
         owner_id_str = owner_id_str.strip()
         if not owner_id_str:
             continue
         try:
             owner_user = await bot.fetch_user(int(owner_id_str))
-            await owner_user.send("✅ Bot başlatıldı — uyandım!")
-            log.info("Owner DM gönderildi: %s", owner_id_str)
+            await owner_user.send("✅ Bot started — I'm awake!")
+            log.info("Owner DM sent: %s", owner_id_str)
         except Exception as e:
-            log.warning("Owner DM gönderilemedi (%s): %s", owner_id_str, e)
+            log.warning("Owner DM could not be sent (%s): %s", owner_id_str, e)
             
-    # Web API için Komut Registry Güncellemesi
-    log.info("Web API komut registry güncelleniyor...")
+    # Command registry update for the Web API
+    log.info("Updating the Web API command registry...")
     try:
         _inserted = await _update_bot_commands_registry(bot.db, list(bot.walk_commands()))
-        log.info("Web API komut registry güncellendi (%d satır).", _inserted)
+        log.info("Web API command registry updated (%d rows).", _inserted)
     except Exception:
-        log.exception("Komut registry güncellenirken hata oluştu")
+        log.exception("Error while updating the command registry")
 
 
 
 @bot.event
 async def on_guild_join(guild: discord.Guild):
-    """Bot yeni bir sunucuya eklendiğinde tüm kanalları hemen önbelleğe al."""
-    log.info("Yeni sunucuya katıldı: %s (%s)", guild.name, guild.id)
+    """Cache all channels immediately when the bot joins a new guild."""
+    log.info("Joined a new guild: %s (%s)", guild.name, guild.id)
     channel_list = [(str(ch.id), ch.name) for ch in guild.channels]
     await bot.db.bulk_sync_channel_cache(str(guild.id), channel_list)
-    log.info("Sunucu %s için %d kanal senkronize edildi.", guild.id, len(channel_list))
+    log.info("Synced %d channels for guild %s.", len(channel_list), guild.id)
 
 
 @bot.event
 async def on_guild_channel_create(channel: discord.abc.GuildChannel):
-    """Yeni kanal oluşturulduğunda önbelleğe ekle."""
+    """Add a channel to the cache when a new channel is created."""
     await bot.db.update_channel_cache(str(channel.guild.id), str(channel.id), channel.name)
 
 
 @bot.event
 async def on_guild_channel_delete(channel: discord.abc.GuildChannel):
-    """Kanal silindiğinde önbellekte soft-delete işaretle (satırı silme).
+    """Soft-delete the cache row when a channel is deleted (never hard-delete).
 
-    Satır kalırsa geçmiş loglarındaki kanal isimleri JOIN/snapshot ile
-    çözülmeye devam eder; kanal aynı ID ile tekrar eklenirse
-    update_channel_cache (database.py:384 MERGE) deleted_at'i NULL'a döner.
-    Events/server.py'daki listener da aynı soft-delete'i yapar; bu UPDATE
-    idempotenttir (deleted_at IS NULL şartı) — çift çalışsa da zararsız.
+    Keeping the row lets past log channel names keep resolving via
+    JOIN/snapshot; if the channel is re-added with the same ID,
+    update_channel_cache (database.py:384 MERGE) resets deleted_at to
+    NULL. The listener in Events/server.py does the same soft-delete;
+    this UPDATE is idempotent (deleted_at IS NULL guard) — running it
+    twice is harmless.
     """
     try:
         await bot.db.execute(
@@ -1347,12 +1351,12 @@ async def on_guild_channel_delete(channel: discord.abc.GuildChannel):
             str(channel.id),
         )
     except Exception as e:
-        log.warning("on_guild_channel_delete önbellek temizleme hatası: %s", e)
+        log.warning("on_guild_channel_delete cache-cleanup error: %s", e)
 
 
 @bot.event
 async def on_guild_channel_update(before: discord.abc.GuildChannel, after: discord.abc.GuildChannel):
-    """Kanal yeniden adlandırıldığında önbelleği güncelle."""
+    """Update the cache when a channel is renamed."""
     if before.name != after.name:
         await bot.db.update_channel_cache(str(after.guild.id), str(after.id), after.name)
 
@@ -1360,11 +1364,12 @@ async def on_guild_channel_update(before: discord.abc.GuildChannel, after: disco
 
 
 def _find_command_suggestion(typed, candidates, *, cutoff=0.6):
-    """Yazım hatası için en yakın üst-düzey komut adını dondurur (UX-A).
+    """Return the closest top-level command name for a typo (UX-A).
 
-    Saf fonksiyon: `typed` bos/tek harfliyse veya `cutoff` esigini gecen
-    aday yoksa None doner. Eslesme harf-duyarsizdir; donus adayi kayitli
-    yazimiyla (or. `help`) dondurur.
+    Pure function: returns None when `typed` is empty/single-char or no
+    candidate passes the `cutoff` threshold. Matching is
+    case-insensitive; the return value is the candidate in its
+    registered spelling (e.g. `help`).
     """
     if not typed or len(str(typed).strip()) < 2:
         return None
@@ -1417,47 +1422,53 @@ async def _is_bot_banned(bot_obj, author_id) -> bool:
 
 
 class CommandSuggestionView(discord.ui.View):
-    """`Bunu mu demek istediniz?` onerisi + tek kullanimlik Dene butonu (UX-A).
+    """`Did you mean this?` suggestion + single-use Try button (UX-A).
 
-    Sahiplik: yalnizca yazim hatasini yapan kullanici (author_id) butonu
-    kullanabilir; digerleri ephemeral mesajla reddedilir (HelpPagesView
-    deseni). Dene, kullanicinin kendi mesajini temsil eder: mesaj icerigi
-    gecici olarak duzeltilip `process_commands`'e verilir; boylece
-    check/cooldown/hata akisi gercek mesaj gibi calisir. Icerik finally'de
-    geri alinir; `clean_content` cache'i (slot) tazelensin diye silinir.
+    Ownership: only the user who made the typo (author_id) may use the
+    button; others are refused with an ephemeral message (the
+    HelpPagesView pattern). Try represents the user's own message: the
+    message content is temporarily corrected and handed to
+    `process_commands`, so the check/cooldown/error flow works exactly
+    like a real message. Content is restored in finally; the
+    `clean_content` cache entry (slot) is dropped so it refreshes.
     """
 
-    def __init__(self, bot_obj, message, author_id, corrected_content, suggestion=None):
+    def __init__(self, bot_obj, message, author_id, corrected_content, suggestion=None, locale=None):
         super().__init__(timeout=30)
+        self._locale = locale or "tr"
+        if self.children:
+            _btn = self.children[0]
+            if getattr(_btn, "label", None) is not None:
+                _btn.label = _t("help.suggestion_try", self._locale)
         self._bot = bot_obj
         self._message = message
         self.author_id = author_id
         self.corrected_content = corrected_content
         self.suggestion = suggestion
-        self.message = None  # oneri (bot) mesaji; gonderen tarafindan set edilir
+        self.message = None  # the suggestion (bot) message; set by the sender
         self._used = False
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.author_id:
             await interaction.response.send_message(
-                "Bu öneriyi yalnızca komutu yazan kişi kullanabilir.",
+                _t("help.suggestion_only_author", self._locale),
                 ephemeral=True,
             )
             return False
         return True
 
-    @discord.ui.button(label="Dene", style=discord.ButtonStyle.success, emoji="▶️")
+    @discord.ui.button(label="Try", style=discord.ButtonStyle.success, emoji="▶️")
     async def try_again(self, interaction: discord.Interaction, button: discord.ui.Button):
         if self._used:
             await interaction.response.send_message(
-                "Bu öneri zaten kullanıldı.",
+                _t("help.suggestion_already_used", self._locale),
                 ephemeral=True,
             )
             return
         self._used = True
         button.disabled = True
         self.stop()
-        # 3 sn kurali: agir is oncesi hemen defer (ephemeral yanit)
+        # 3s rule: defer immediately, before heavy work (ephemeral response)
         await interaction.response.defer(ephemeral=True)
 
         suggestion_msg = self.message or getattr(interaction, "message", None)
@@ -1469,14 +1480,14 @@ class CommandSuggestionView(discord.ui.View):
 
         if self._message is None:
             await interaction.followup.send(
-                "❌ Özgün mesaj bulunamadı; komutu yeniden yazmayı deneyin.",
+                _t("help.suggestion_original_not_found", self._locale),
                 ephemeral=True,
             )
             return
 
         if await _is_bot_banned(self._bot, self.author_id):
             await interaction.followup.send(
-                "❌ Bu komutu kullanamazsınız.",
+                _t("help.suggestion_cannot_use", self._locale),
                 ephemeral=True,
             )
             return
@@ -1490,10 +1501,10 @@ class CommandSuggestionView(discord.ui.View):
                 pass
             await self._bot.process_commands(self._message)
         except Exception:
-            log.exception("Önerilen komut çalıştırılamadı")
+            log.exception("The suggested command could not be run")
             try:
                 await interaction.followup.send(
-                    "❌ Önerilen komut çalıştırılamadı. Komutu yeniden yazmayı deneyin.",
+                    _t("help.suggestion_failed", self._locale),
                     ephemeral=True,
                 )
             except Exception:
@@ -1555,7 +1566,7 @@ async def _send_command_suggestion(ctx, locale=None) -> bool:
     ).set_footer(_t("errors.suggestion_footer", _loc, prefix=prefix)).build()
 
     view = CommandSuggestionView(
-        ctx.bot, message, ctx.author.id, corrected_content, suggestion
+        ctx.bot, message, ctx.author.id, corrected_content, suggestion, locale=_loc
     )
     sent = await ctx.send(embed=embed, view=view)
     view.message = sent
@@ -1570,9 +1581,9 @@ async def _handle_command_error(ctx, error):
     if getattr(ctx, "error_already_rendered", False) is True:
         return
     _loc = await _resolve_ctx_locale(ctx)
-    # UX-A (FINAL-4 merge): CommandNotFound'da önce yazım önerisi denenir;
-    # öneri yoksa eski düz metin korunur. Diğer tüm türler UX-B merkezî
-    # formatlayıcıya (core.command_errors) gider.
+    # UX-A (FINAL-4 merge): on CommandNotFound, try the typo suggestion
+    # first; without a suggestion the legacy plain text is kept. All
+    # other kinds go to the UX-B central formatter (core.command_errors).
     if isinstance(error, commands.CommandNotFound):
         try:
             if await _send_command_suggestion(ctx, locale=_loc):
@@ -1580,28 +1591,29 @@ async def _handle_command_error(ctx, error):
         except discord.Forbidden:
             raise
         except Exception:
-            log.exception("Komut önerisi gönderilemedi")
+            log.exception("The command suggestion could not be sent")
         await ctx.send(_t("errors.command_not_found", _loc))
         return
-    # UX-B: tüm hata türleri core.command_errors ile Türkçe embed + ❓ Yardım
-    # butonuna çevrilir; ham hata metni kullanıcıya gitmez. Beklenmedik/DB
-    # hataları tam traceback ile loglanır, beklenen kullanıcı hataları
-    # (cooldown, eksik argüman, yetki...) loglanmaz. CheckFailure da artık
-    # kullanıcıya mesaj gönderir (eskiden sessizdi).
+    # UX-B: every error kind becomes a localized embed + ❓ help button
+    # via core.command_errors; raw error text never reaches the user.
+    # Unexpected/DB errors are logged with the full traceback; expected
+    # user errors (cooldown, missing argument, permission...) are not
+    # logged. CheckFailure now also sends the user a message
+    # (it used to be silent).
     from core.command_errors import EXPECTED_KINDS, build_error_message
 
     embed, view, kind = build_error_message(ctx, error, locale=_loc)
     if kind in ("unexpected", "db_error"):
         log.error(
-            "Komut hatası [%s]: %s",
+            "Command error [%s]: %s",
             getattr(ctx, "command", None),
             error,
             exc_info=(type(error), error, error.__traceback__),
         )
     elif kind == "check_failure":
-        log.warning("Komut yetki hatası [%s]", getattr(ctx, "command", None))
-    elif kind not in EXPECTED_KINDS:  # ileride eklenen yeni türler için
-        log.warning("Bilinmeyen komut hatası türü [%s]: %s", kind, getattr(ctx, "command", None))
+        log.warning("Command permission error [%s]", getattr(ctx, "command", None))
+    elif kind not in EXPECTED_KINDS:  # for kinds added later
+        log.warning("Unknown command error kind [%s]: %s", kind, getattr(ctx, "command", None))
     await ctx.send(embed=embed, view=view)
 
 @bot.event
@@ -1622,9 +1634,10 @@ async def on_command_error(ctx, error):
 
 @bot.tree.error
 async def on_app_command_error(interaction: discord.Interaction, error: discord.app_commands.AppCommandError):
-    # UX-B: prefix yolu ile aynı merkezî formatlayıcı; ham hata metni
-    # (eski f"❌ {error}") kullanıcıya gitmez, yanıt ephemeral embed +
-    # ❓ Yardım butonu olur. Yanıt önceden gittiyse followup kullanılır.
+    # UX-B: same central formatter as the prefix path; raw error text
+    # (the old f"❌ {error}") never reaches the user, the reply is an
+    # ephemeral embed + ❓ help button. When a reply already went out,
+    # the followup is used.
     from core.command_errors import build_error_message
 
     cmd_name = interaction.command.name if interaction.command else "unknown"
@@ -1632,28 +1645,29 @@ async def on_app_command_error(interaction: discord.Interaction, error: discord.
     embed, view, kind = build_error_message(interaction, error, locale=_loc)
     if kind in ("unexpected", "db_error"):
         log.error(
-            "Slash komut hatası [%s]: %s",
+            "Slash command error [%s]: %s",
             cmd_name,
             error,
             exc_info=(type(error), error, error.__traceback__),
         )
     elif kind == "check_failure":
-        log.warning("Slash komut yetki hatası [%s]", cmd_name)
+        log.warning("Slash command permission error [%s]", cmd_name)
     try:
         if not interaction.response.is_done():
             await interaction.response.send_message(embed=embed, view=view, ephemeral=True)
         else:
             await interaction.followup.send(embed=embed, view=view, ephemeral=True)
     except Exception:
-        log.exception("Slash hata mesajı gönderilemedi [%s]", cmd_name)
+        log.exception("The slash error message could not be sent [%s]", cmd_name)
 
 
 # ---------------------------------------------------------------------------
-# Auto-register ilk-temas onerisi (I18N-S2 / 03-ux §1)
-# Komut yaniti ONCE eksiksiz verilir; bu listener yalnizca tamamlanma
-# sonrasinda, kosullar uygunsa ayri bir ephemeral followup onerisi atar.
-# Sessiz auto-kayit YAPILMAZ: kabul source='prompt' ile kayda gecer,
-# ret locale_prompt_seen_at isaretler ve bir daha sorulmaz.
+# Auto-register first-contact prompt (I18N-S2 / 03-ux §1)
+# The command reply is ALWAYS delivered in full first; this listener
+# only fires a separate ephemeral followup prompt afterwards, when the
+# conditions hold. NO silent auto-record: acceptance is saved with
+# source='prompt'; declining stamps locale_prompt_seen_at and is
+# never asked again.
 # ---------------------------------------------------------------------------
 
 _locale_prompt_dismissed: set = set()
@@ -1663,7 +1677,7 @@ _LANG_ENDONYM = {"tr": "Türkçe", "en": "English"}
 
 
 async def _fetch_user_locale_entry(db, user_id):
-    """(entry, prompt_seen) doner; erisim hatasinda (None, False)."""
+    """Return (entry, prompt_seen); (None, False) on access errors."""
     entry = None
     prompt_seen = False
     try:
@@ -1686,8 +1700,9 @@ async def _fetch_user_locale_entry(db, user_id):
 
 
 async def _locale_prompt_candidate(db, user_id, interaction_locale, resolved_locale):
-    """Oneri kosulu: kayit yok + prompt gorulmemis + desteklenen locale
-    cozumlenenden farkli. Uygunsa onerilen dil kodunu, degilse None doner."""
+    """Prompt condition: no record + prompt unseen + supported locale
+    differs from the resolved one. Returns the suggested language code
+    when eligible, else None."""
     if db is None or user_id is None:
         return None
     if user_id in _locale_prompt_dismissed or user_id in _locale_prompt_shown:
@@ -1704,7 +1719,7 @@ async def _locale_prompt_candidate(db, user_id, interaction_locale, resolved_loc
 
 
 class LocalePromptView(discord.ui.View):
-    """Tek tiklik dil onerisi: kabul source='prompt', ret bir daha sorma."""
+    """One-click language prompt: accept saves with source='prompt', decline never asks again."""
 
     def __init__(self, owner_id, suggested_locale, db=None, timeout: float = 120):
         super().__init__(timeout=timeout)
@@ -1744,7 +1759,7 @@ class LocalePromptView(discord.ui.View):
                     self.prompt_db, self.owner_id, self.suggested_locale, "prompt"
                 )
             except Exception:
-                log.exception("locale onerisi kabul kaydi basarisiz")
+                log.exception("locale prompt accept save failed")
         _locale_prompt_dismissed.add(self.owner_id)
         try:
             await interaction.response.edit_message(
@@ -1766,7 +1781,7 @@ class LocalePromptView(discord.ui.View):
 
                 await _store_mark_seen(self.prompt_db, self.owner_id)
             except Exception:
-                log.exception("locale onerisi ret isareti basarisiz")
+                log.exception("locale prompt decline marking failed")
         try:
             await interaction.response.edit_message(
                 content=_t(
@@ -1786,7 +1801,7 @@ class LocalePromptView(discord.ui.View):
 
 @bot.event
 async def on_app_command_completion(interaction: discord.Interaction):
-    # Komut yaniti zaten verildi; oneri onu kesmez/geciktirmez.
+    # The command reply already went out; the prompt must not cut or delay it.
     try:
         db = getattr(bot, "db", None)
         if db is None:
@@ -1794,7 +1809,7 @@ async def on_app_command_completion(interaction: discord.Interaction):
         user_id = getattr(interaction.user, "id", None)
         guild = getattr(interaction, "guild", None)
         guild_id = getattr(guild, "id", None) if guild is not None else getattr(interaction, "guild_id", None)
-        # interaction gecilmez: resolve auto-record oneriyi baypas ederdi.
+        # interaction is deliberately not passed: resolve's auto-record would bypass the prompt.
         resolved = await _store_resolve_locale(db, user_id=user_id, guild_id=guild_id)
         suggested = await _locale_prompt_candidate(
             db, user_id, getattr(interaction, "locale", None), resolved
@@ -1810,7 +1825,7 @@ async def on_app_command_completion(interaction: discord.Interaction):
         view = LocalePromptView(user_id, suggested, db=db)
         await interaction.followup.send(content, view=view, ephemeral=True)
     except Exception:
-        log.exception("locale onerisi listener'i basarisiz (komut yaniti etkilenmez)")
+        log.exception("locale prompt listener failed (command reply unaffected)")
 
 
 @bot.event
@@ -1818,15 +1833,15 @@ async def on_message(message):
     if message.author.bot:
         return
 
-    # Bot ban kontrolü — SQL (fail-open: _is_bot_banned, UX-A)
+    # Bot ban check — SQL (fail-open: _is_bot_banned, UX-A)
     if await _is_bot_banned(bot, message.author.id):
-        return  # Banlı kullanıcıyı tamamen yoksay
+        return  # Completely ignore the banned user
 
     await bot.process_commands(message)
 
 
 # ---------------------------------------------------------------------------
-# Anti-crash hook'ları (üç katmanlı)
+# Anti-crash hooks (three layers)
 # ---------------------------------------------------------------------------
 def handle_crash(loop, context):
     """asyncio event loop exception handler."""
@@ -1836,12 +1851,12 @@ def handle_crash(loop, context):
 
 
 def handle_sys_crash(exctype, value, tb):
-    """sys.excepthook — yakalanmamış sistem istisnası."""
+    """sys.excepthook — uncaught system exception."""
     log.critical("ANTICRASH (SYSTEM)", exc_info=(exctype, value, tb))
 
 
 def handle_thread_crash(args):
-    """threading.excepthook — thread istisnası."""
+    """threading.excepthook — thread exception."""
     log.critical(
         "ANTICRASH (THREAD)",
         exc_info=(args.exc_type, args.exc_value, args.exc_traceback),
@@ -1853,13 +1868,13 @@ threading.excepthook = handle_thread_crash
 
 
 # ---------------------------------------------------------------------------
-# Giriş noktası
+# Entry point
 # ---------------------------------------------------------------------------
 async def main():
     loop = asyncio.get_running_loop()
     loop.set_exception_handler(handle_crash)
 
-    # Veritabanını başlat ve bot'a bağla
+    # Initialize the database and attach it to the bot
     bot.db = Database()
     await bot.db.init()
 

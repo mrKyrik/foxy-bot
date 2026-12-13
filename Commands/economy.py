@@ -277,14 +277,14 @@ def _fmt_cd(seconds: float, locale=None) -> str:
 # ── Economy panel (UX-D): Select -> (modal) -> confirmation ──────────────────
 
 async def _send_view_error(interaction, locale) -> None:
-    """FIX-R2-A2: tek ephemeral genel-hata embed'i gönder.
+    """FIX-R2-A2: send a single ephemeral generic-error embed.
 
-    Callback'ler defer(ephemeral=True) ettiği için discord.py'nin varsayılan
-    on_error davranışı (yalnızca log) kullanıcıya hiçbir mesaj bırakmıyordu.
-    Ham hata metni ASLA kullanıcıya gitmez; yalnızca mevcut
-    errors.unexpected_* anahtarları kullanılır. Yanıtı göndermek de
-    başarısız olursa ikincil hata loglanır ve yutulur (kullanıcıya ikinci
-    bir hata mesajı çıkarılmaz).
+    Because callbacks defer(ephemeral=True), discord.py's default
+    on_error behavior (log only) left the user with no message at all.
+    Raw error text NEVER reaches the user; only the existing
+    errors.unexpected_* keys are used. When sending the reply also
+    fails, the secondary error is logged and swallowed (no second
+    error message is shown to the user).
     """
     embed = error(t("errors.unexpected_title", locale), t("errors.unexpected_body", locale))
     try:
@@ -344,7 +344,7 @@ class EconConfirmView(discord.ui.View):
             pass
         await interaction.followup.send(text, ephemeral=True)
 
-    @discord.ui.button(label="Onayla", emoji="✅", style=discord.ButtonStyle.success)
+    @discord.ui.button(label="Confirm", emoji="✅", style=discord.ButtonStyle.success)
     async def confirm(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         if self._done:
@@ -386,7 +386,7 @@ class EconConfirmView(discord.ui.View):
         self._executed = True
         await self._finish(interaction, text)
 
-    @discord.ui.button(label="Vazgeç", emoji="❌", style=discord.ButtonStyle.danger)
+    @discord.ui.button(label="Cancel", emoji="❌", style=discord.ButtonStyle.danger)
     async def cancel(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         if self._done:
@@ -394,8 +394,8 @@ class EconConfirmView(discord.ui.View):
         await self._finish(interaction, t("economy.panel_sell_cancelled", self.locale))
 
 
-class SellQtyModal(discord.ui.Modal, title="Satış Adedi"):
-    adet = discord.ui.TextInput(label="Adet (sayı veya all)", required=True, default="1", max_length=10)
+class SellQtyModal(discord.ui.Modal, title="Sale Quantity"):
+    adet = discord.ui.TextInput(label="Quantity (number or all)", required=True, default="1", max_length=10)
 
     def __init__(self, cog, owner_id: int, item_key: str, loc: str = "tr") -> None:
         self.locale = normalize_locale(loc)
@@ -482,7 +482,7 @@ class EconPanelView(discord.ui.View):
             return False
         return True
 
-    @discord.ui.button(label="Satın Al", emoji="🛒", style=discord.ButtonStyle.primary)
+    @discord.ui.button(label="Buy", emoji="🛒", style=discord.ButtonStyle.primary)
     async def btn_buy(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         options = [
@@ -491,7 +491,7 @@ class EconPanelView(discord.ui.View):
         ][:25]
         await interaction.followup.send(t("economy.panel_shop_choose", self.locale), view=EconItemSelectView(self.cog, self.owner_id, self.guild_id, "buy", options, loc=self.locale), ephemeral=True)
 
-    @discord.ui.button(label="Eşya Sat", emoji="🪙", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Sell Item", emoji="🪙", style=discord.ButtonStyle.secondary)
     async def btn_sell(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         inv = await self.cog.get_inventory(self.guild_id, self.owner_id)
@@ -503,13 +503,13 @@ class EconPanelView(discord.ui.View):
             return await interaction.followup.send(t("economy.panel_inventory_empty", self.locale), ephemeral=True)
         await interaction.followup.send(t("economy.panel_sell_choose", self.locale), view=EconItemSelectView(self.cog, self.owner_id, self.guild_id, "sell", options, loc=self.locale), ephemeral=True)
 
-    @discord.ui.button(label="Bakiye", emoji="💰", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Balance", emoji="💰", style=discord.ButtonStyle.secondary)
     async def btn_balance(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         eco = await self.cog.get_economy(self.guild_id, self.owner_id)
         await interaction.followup.send(embed=info(t("economy.panel_balance_title", self.locale), t("economy.panel_balance_body", self.locale, wallet=_fmt_num(eco["wallet"], self.locale), bank=_fmt_num(eco["bank"], self.locale)), command="balance", author=interaction.user), ephemeral=True)
 
-    @discord.ui.button(label="Envanter", emoji="🎒", style=discord.ButtonStyle.secondary)
+    @discord.ui.button(label="Inventory", emoji="🎒", style=discord.ButtonStyle.secondary)
     async def btn_inventory(self, interaction: discord.Interaction, button: discord.ui.Button) -> None:
         await interaction.response.defer(ephemeral=True)
         inv = await self.cog.get_inventory(self.guild_id, self.owner_id)
@@ -737,7 +737,7 @@ class Economy(commands.Cog, name="Economy"):
     @commands.hybrid_group(
         name="perk",
         invoke_without_command=True,
-        description="Satın alınan ekonomik ayrıcalıkları yönetir.",
+        description=app_commands.locale_str("cmd.perk.help"),
     )
     @kumiho_check("public")
     async def perk_group(self, ctx: commands.Context) -> None:
@@ -758,7 +758,7 @@ class Economy(commands.Cog, name="Economy"):
             ephemeral=True,
         )
 
-    @perk_group.command(name="color", description="En üst rolünüzün rengini değiştirir.")
+    @perk_group.command(name="color", description=app_commands.locale_str("cmd.perk-color.help"))
     @app_commands.describe(renk="economy.param_perk_color")
     @kumiho_check("public")
     async def perk_color(self, ctx: commands.Context, renk: str = None) -> None:
@@ -837,7 +837,7 @@ class Economy(commands.Cog, name="Economy"):
             ephemeral=True,
         )
 
-    @perk_group.command(name="title", description="Bakiye başlığınızı özelleştirir.")
+    @perk_group.command(name="title", description=app_commands.locale_str("cmd.perk-title.help"))
     @app_commands.describe(baslik="economy.param_perk_title")
     @kumiho_check("public")
     async def perk_title(self, ctx: commands.Context, *, baslik: str = None) -> None:
@@ -889,7 +889,7 @@ class Economy(commands.Cog, name="Economy"):
         name="wallet",
         aliases=["balance", "bal"],
         invoke_without_command=True,
-        description="Cüzdan ve banka bakiyesini gösterir.",
+        description=app_commands.locale_str("cmd.wallet.help"),
     )
     @app_commands.describe(kullanici="economy.param_wallet_user")
     @kumiho_check("public")
@@ -929,7 +929,7 @@ class Economy(commands.Cog, name="Economy"):
     @wallet_group.command(
         name="deposit",
         aliases=["dep"],
-        description="Parayı cüzdandan bankaya yatırır.",
+        description=app_commands.locale_str("cmd.deposit.help"),
     )
     @app_commands.describe(miktar="economy.param_deposit_amount")
     @app_commands.autocomplete(miktar=_ac_amount)
@@ -998,7 +998,7 @@ class Economy(commands.Cog, name="Economy"):
     @wallet_group.command(
         name="withdraw",
         aliases=["with"],
-        description="Parayı bankadan cüzdana çeker.",
+        description=app_commands.locale_str("cmd.withdraw.help"),
     )
     @app_commands.describe(miktar="economy.param_withdraw_amount")
     @app_commands.autocomplete(miktar=_ac_amount)
@@ -1066,7 +1066,7 @@ class Economy(commands.Cog, name="Economy"):
 
     # ── Income Commands ───────────────────────────────────────────────────────
 
-    @commands.hybrid_command(name="daily", description="Günlük ödülünüzü alır.")
+    @commands.hybrid_command(name="daily", description=app_commands.locale_str("cmd.daily.help"))
     @kumiho_check("public")
     async def daily(self, ctx: commands.Context) -> None:
         """Claims your daily reward."""
@@ -1104,7 +1104,7 @@ class Economy(commands.Cog, name="Economy"):
             ),
         )
 
-    @commands.hybrid_command(name="work", description="Çalışarak para kazanır.")
+    @commands.hybrid_command(name="work", description=app_commands.locale_str("cmd.work.help"))
     @kumiho_check("public")
     async def work(self, ctx: commands.Context) -> None:
         """Earns money by working."""
@@ -1166,7 +1166,7 @@ class Economy(commands.Cog, name="Economy"):
     @commands.hybrid_group(
         name="earn",
         invoke_without_command=True,
-        description="Küçük işler ve toplama ile coin kazanma komutları.",
+        description=app_commands.locale_str("cmd.earn.help"),
     )
     @kumiho_check("public")
     async def earn_group(self, ctx: commands.Context) -> None:
@@ -1190,7 +1190,7 @@ class Economy(commands.Cog, name="Economy"):
             ephemeral=True,
         )
 
-    @earn_group.command(name="beg", description="Dilenerek az miktarda para kazanır.")
+    @earn_group.command(name="beg", description=app_commands.locale_str("cmd.beg.help"))
     @kumiho_check("public")
     @commands.cooldown(1, 30.0, commands.BucketType.user)
     async def beg(self, ctx: commands.Context) -> None:
@@ -1210,7 +1210,7 @@ class Economy(commands.Cog, name="Economy"):
 
     # ── Gathering ─────────────────────────────────────────────────────────────
 
-    @earn_group.command(name="fish", description="Balık tutarak envantere ürün ekler.")
+    @earn_group.command(name="fish", description=app_commands.locale_str("cmd.fish.help"))
     @kumiho_check("public")
     async def fish(self, ctx: commands.Context) -> None:
         """Goes fishing and adds the catch to inventory."""
@@ -1266,7 +1266,7 @@ class Economy(commands.Cog, name="Economy"):
             ),
         )
 
-    @earn_group.command(name="hunt", description="Avlanarak envantere ürün ekler.")
+    @earn_group.command(name="hunt", description=app_commands.locale_str("cmd.hunt.help"))
     @kumiho_check("public")
     async def hunt(self, ctx: commands.Context) -> None:
         """Hunts and adds game to inventory."""
@@ -1385,7 +1385,7 @@ class Economy(commands.Cog, name="Economy"):
         name="market",
         aliases=["shop", "store"],
         invoke_without_command=True,
-        description="Ekonomi mağazasındaki eşyaları listeler.",
+        description=app_commands.locale_str("cmd.market.help"),
     )
     @kumiho_check("public")
     async def market_group(self, ctx: commands.Context) -> None:
@@ -1411,7 +1411,7 @@ class Economy(commands.Cog, name="Economy"):
             ),
         )
 
-    @commands.command(name="econpanel", aliases=["marketpanel", "pazar"], description="Butonlu ekonomi panelini açar (eşya al/sat).")
+    @commands.command(name="econpanel", aliases=["marketpanel", "pazar"], description="Opens the button economy panel (buy/sell items).")
     @commands.guild_only()
     @kumiho_check("public")
     async def econpanel(self, ctx: commands.Context) -> None:
@@ -1431,7 +1431,7 @@ class Economy(commands.Cog, name="Economy"):
             ephemeral=True,
         )
 
-    @market_group.command(name="buy", description="Mağazadan bir eşya satın alır.")
+    @market_group.command(name="buy", description=app_commands.locale_str("cmd.buy.help"))
 
     @app_commands.describe(esya="economy.param_buy_item")
     @app_commands.autocomplete(esya=_ac_shop_item)
@@ -1501,7 +1501,7 @@ class Economy(commands.Cog, name="Economy"):
             ephemeral=True,
         )
 
-    @market_group.command(name="sell", description="Envanterdeki bir eşyayı satar.")
+    @market_group.command(name="sell", description=app_commands.locale_str("cmd.sell.help"))
     @app_commands.describe(esya="economy.param_sell_item", adet="economy.param_sell_qty")
     @app_commands.autocomplete(esya=_ac_sell_item)
     @kumiho_check("public")
@@ -1580,7 +1580,7 @@ class Economy(commands.Cog, name="Economy"):
         name="inventory",
         aliases=["inv"],
         invoke_without_command=True,
-        description="Envanterinizi gösterir.",
+        description=app_commands.locale_str("cmd.inventory.help"),
     )
     @app_commands.describe(kullanici="economy.param_inventory_user")
     @kumiho_check("public")
@@ -1610,7 +1610,7 @@ class Economy(commands.Cog, name="Economy"):
             ephemeral=True,
         )
 
-    @inventory_group.command(name="use", description="Envanterdeki kullanılabilir bir eşyayı kullanır.")
+    @inventory_group.command(name="use", description=app_commands.locale_str("cmd.inventory-use.help"))
     @app_commands.describe(esya="economy.param_use_item")
     @app_commands.autocomplete(esya=_ac_usable_item)
     @kumiho_check("public")
@@ -1686,7 +1686,7 @@ class Economy(commands.Cog, name="Economy"):
     @commands.hybrid_group(
         name="gamble",
         invoke_without_command=True,
-        description="Bahis oyunları: slot, rulet, blackjack ve daha fazlası.",
+        description=app_commands.locale_str("cmd.gamble.help"),
     )
     @kumiho_check("public")
     async def gamble_group(self, ctx: commands.Context) -> None:
@@ -1810,15 +1810,15 @@ class Economy(commands.Cog, name="Economy"):
             )
         await msg.edit(embed=embed)
 
-    @gamble_group.command(name="gamble", aliases=["cfg"], description="Yazı tura ile bahis oynar.")
+    @gamble_group.command(name="gamble", aliases=["cfg"], description=app_commands.locale_str("cmd.gamble-gamble.help"))
     @app_commands.describe(
         secim="economy.param_coinflip_choice",
         bahis="economy.param_bet_amount",
     )
     @app_commands.choices(
         secim=[
-            app_commands.Choice(name="Yazı (heads)", value="heads"),
-            app_commands.Choice(name="Tura (tails)", value="tails"),
+            app_commands.Choice(name=app_commands.locale_str("economy.choice_heads"), value="heads"),
+            app_commands.Choice(name=app_commands.locale_str("economy.choice_tails"), value="tails"),
         ]
     )
     @app_commands.autocomplete(bahis=_ac_bet)
@@ -2174,7 +2174,7 @@ class Economy(commands.Cog, name="Economy"):
         result.add_field(name=t("economy.field_dealer", loc), value=t("economy.blackjack_hand_value", loc, hand=fmt(dealer_hand), value=dealer_value), inline=False)
         await msg.edit(embed=result)
 
-    @gamble_group.command(name="highlow", aliases=["hl"], description="Yüksek-düşük kart oyunu oynar.")
+    @gamble_group.command(name="highlow", aliases=["hl"], description=app_commands.locale_str("cmd.highlow.help"))
     @app_commands.describe(bahis="economy.param_bet_amount")
     @app_commands.autocomplete(bahis=_ac_bet)
     @kumiho_check("public")
@@ -2266,7 +2266,7 @@ class Economy(commands.Cog, name="Economy"):
 
         await msg.edit(embed=embed)
 
-    @earn_group.command(name="crime", description="Yüksek riskli bir suç işleyerek para kazanır.")
+    @earn_group.command(name="crime", description=app_commands.locale_str("cmd.crime.help"))
     @kumiho_check("public")
     @commands.cooldown(1, 2700, commands.BucketType.user)
     async def crime(self, ctx: commands.Context) -> None:
@@ -2315,7 +2315,7 @@ class Economy(commands.Cog, name="Economy"):
                 ),
             )
 
-    @gamble_group.command(name="scratch", description="Kazı kazan kartı açar.")
+    @gamble_group.command(name="scratch", description=app_commands.locale_str("cmd.scratch.help"))
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     async def scratch(self, ctx: commands.Context) -> None:
@@ -2353,7 +2353,7 @@ class Economy(commands.Cog, name="Economy"):
     @commands.hybrid_group(
         name="social",
         invoke_without_command=True,
-        description="Sosyal ekonomi komutları: soygun ve evlilik.",
+        description=app_commands.locale_str("cmd.social.help"),
     )
     @kumiho_check("public")
     async def social_group(self, ctx: commands.Context) -> None:
@@ -2375,7 +2375,7 @@ class Economy(commands.Cog, name="Economy"):
             ephemeral=True,
         )
 
-    @social_group.command(name="rob", aliases=["steal"], description="Başka bir üyeyi soymaya çalışır.")
+    @social_group.command(name="rob", aliases=["steal"], description=app_commands.locale_str("cmd.rob.help"))
     @app_commands.describe(kullanici="economy.param_rob_user")
     @kumiho_check("public")
     @commands.cooldown(1, 10.0, commands.BucketType.user)
@@ -2509,7 +2509,7 @@ class Economy(commands.Cog, name="Economy"):
                 ),
             )
 
-    @commands.hybrid_command(name="pay", aliases=["give"], description="Başka bir üyeye para gönderir.")
+    @commands.hybrid_command(name="pay", aliases=["give"], description=app_commands.locale_str("cmd.pay.help"))
     @app_commands.describe(kullanici="economy.param_pay_user", miktar="economy.param_pay_amount")
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
@@ -2586,7 +2586,7 @@ class Economy(commands.Cog, name="Economy"):
 
     # ── Marriage ──────────────────────────────────────────────────────────────
 
-    @social_group.command(name="marry", description="Bir üyeye evlenme teklifi eder.")
+    @social_group.command(name="marry", description=app_commands.locale_str("cmd.marry.help"))
     @app_commands.describe(kullanici="economy.param_marry_user")
     @kumiho_check("public")
     async def marry(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
@@ -2695,7 +2695,7 @@ class Economy(commands.Cog, name="Economy"):
                 embed=warning(t("economy.marry_timeout_title", loc), t("economy.marry_timeout_body", loc), command="social marry"),
             )
 
-    @social_group.command(name="divorce", description="Evliliğinizi sonlandırır.")
+    @social_group.command(name="divorce", description=app_commands.locale_str("cmd.divorce.help"))
     @kumiho_check("public")
     async def divorce(self, ctx: commands.Context) -> None:
         """Ends your marriage."""
@@ -2732,7 +2732,7 @@ class Economy(commands.Cog, name="Economy"):
 
     # ── Profile / Leaderboard / Cooldowns ─────────────────────────────────────
 
-    @wallet_group.command(name="profile", aliases=["prof"], description="Ekonomi profilinizi gösterir.")
+    @wallet_group.command(name="profile", aliases=["prof"], description=app_commands.locale_str("cmd.wallet-profile.help"))
     @app_commands.describe(kullanici="economy.param_profile_user")
     @kumiho_check("public")
     async def profile(self, ctx: commands.Context, kullanici: discord.Member = None) -> None:
@@ -2781,7 +2781,7 @@ class Economy(commands.Cog, name="Economy"):
     @wallet_group.command(
         name="leaderboard",
         aliases=["lb", "richest"],
-        description="Sunucunun en zengin üyelerini listeler.",
+        description=app_commands.locale_str("cmd.wallet-leaderboard.help"),
     )
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
@@ -2824,7 +2824,7 @@ class Economy(commands.Cog, name="Economy"):
     @wallet_group.command(
         name="cooldowns",
         aliases=["cd"],
-        description="Ekonomi bekleme sürelerinizi gösterir.",
+        description=app_commands.locale_str("cmd.cooldowns.help"),
     )
     @kumiho_check("public")
     @commands.cooldown(1, 5.0, commands.BucketType.user)
@@ -2875,7 +2875,7 @@ class Economy(commands.Cog, name="Economy"):
     @commands.hybrid_group(
         name="farm",
         invoke_without_command=True,
-        description="Sanal tarlanızı yönetir.",
+        description=app_commands.locale_str("cmd.farm.help"),
     )
     @kumiho_check("public")
     async def farm_group(self, ctx: commands.Context) -> None:
@@ -2966,7 +2966,7 @@ class Economy(commands.Cog, name="Economy"):
             ephemeral=True,
         )
 
-    @farm_group.command(name="water", description="Tarlanızı sular.")
+    @farm_group.command(name="water", description=app_commands.locale_str("cmd.farm-water.help"))
     @kumiho_check("public")
     async def farm_water(self, ctx: commands.Context) -> None:
         """Waters your farm.
@@ -3011,7 +3011,7 @@ class Economy(commands.Cog, name="Economy"):
             ephemeral=True,
         )
 
-    @farm_group.command(name="status", description="Tarlanızın durumunu gösterir.")
+    @farm_group.command(name="status", description=app_commands.locale_str("cmd.farm-status.help"))
     @kumiho_check("public")
     async def farm_status(self, ctx: commands.Context) -> None:
         """Shows your farm status.
@@ -3054,7 +3054,7 @@ class Economy(commands.Cog, name="Economy"):
 
         await respond(ctx, embed=embed, ephemeral=True)
 
-    @farm_group.command(name="harvest", description="Olgunlaşan ürünleri hasat eder.")
+    @farm_group.command(name="harvest", description=app_commands.locale_str("cmd.farm-harvest.help"))
     @kumiho_check("public")
     async def farm_harvest(self, ctx: commands.Context) -> None:
         """Harvests ripe crops.
