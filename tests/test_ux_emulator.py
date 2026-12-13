@@ -1,9 +1,9 @@
-"""EMU-CORE testleri: gercek bot render'lariyla seans API'si.
+"""EMU-CORE tests: session API with real bot renders.
 
-Kapsam: session ac -> f.help -> kategori sayfasi; f.tur baslangic ->
-kategori butonu -> tur:next ikinci adim; bilinmeyen komut hata metni;
-yetki hatasi; modpanel (uye secimi -> modal -> onay); buton id
-determinizmi; HTTP sozlesmesi (ephemeral port).
+Scope: open session -> f.help -> category page; f.tur start ->
+category button -> tur:next second step; unknown-command error text;
+permission error; modpanel (member selection -> modal -> confirmation); button-id
+determinism; HTTP contract (ephemeral port).
 """
 
 import json
@@ -69,7 +69,7 @@ def test_session_create_shape(emu):
     assert names[:4] == ["genel", "duyurular", "mod-log", "ticketler"]
     role_names = [r["name"] for r in state["guild"]["roles"]]
     assert {"Kurucu", "Moderatör", "Üye"} <= set(role_names)
-    # her session ayri state
+    # each session has separate state
     s2 = emu.create_session("uye", "tr")
     assert s2.session_id != s.session_id
     # FIX-R6-HB (H5): session creation is a join — the welcome DM is
@@ -82,7 +82,7 @@ def test_help_landing_and_category_page(emu):
     s = emu.create_session("uye", "tr")
     _act(s, {"type": "message", "content": "f.help"})
     embed = _last_bot_embed(s)
-    assert embed["title"]  # gercek MyHelp basligi
+    assert embed["title"]  # real MyHelp title
     selects = embed["selects"]
     assert selects and selects[0]["id"] == "help:category"
     assert selects[0]["options"]
@@ -90,7 +90,7 @@ def test_help_landing_and_category_page(emu):
     _act(s, {"type": "select", "select_id": "help:category",
              "values": [first_value]})
     page = _last_bot_embed(s)
-    assert page["fields"], "kategori sayfasi komut alanlari icermeli"
+    assert page["fields"], "category page must contain command fields"
     assert any(b["id"] == "help:next" for b in page["buttons"])
 
 
@@ -106,8 +106,8 @@ def test_tur_flow_next_step(emu):
     assert any(b["id"] == "tur:next" for b in cat["buttons"])
     _act(s, {"type": "button", "button_id": "tur:next"})
     nxt = _last_bot_embed(s)
-    assert nxt["title"] != cat["title"], "ikinci tur adimi render edilmeli"
-    # onceki kategori mesaji ezilmedi, korunuyor
+    assert nxt["title"] != cat["title"], "second tour step must be rendered"
+    # the previous category message is not overwritten; it is preserved
     titles = [m["embeds"][0]["title"] for m in s.state()["messages"]
               if m["author"]["bot"] and m["embeds"]]
     assert cat["title"] in titles
@@ -117,7 +117,7 @@ def test_unknown_command_error_text(emu):
     s = emu.create_session("uye", "tr")
     _act(s, {"type": "message", "content": "f.bilinmeyenkomutxyz"})
     text = _all_text(s)
-    assert "bulunamadı" in text  # gercek build_error_message metni
+    assert "bulunamadı" in text  # real build_error_message text
 
 
 def test_permission_error_for_plain_member(emu):
@@ -175,11 +175,11 @@ def test_transcript_records_actions(emu):
 
 
 # ---------------------------------------------------------------------------
-# EMU-DM: DM baglami (channel_id="dm") — gercek DM davranisi pinli.
-# Kusurlar gizlenmez: DM'de bugun ne oluyorsa test onu sabitler.
+# EMU-DM: DM context (channel_id="dm") — real DM behaviour is pinned.
+# Flaws are not hidden: the test pins whatever happens in a DM today.
 # ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
-# HARNESS-EMU-1: persona uyelikleri + gercek dispatch pinleri.
+# HARNESS-EMU-1: persona memberships + real dispatch pins.
 # ---------------------------------------------------------------------------
 def test_persona_memberships_p1_to_p5(emu):
     owner_id = None
@@ -189,32 +189,32 @@ def test_persona_memberships_p1_to_p5(emu):
         members[pid] = s.member
         owner_id = s.server.guild.owner_id
     p1, p2, p3, p4, p5 = (members[p] for p in ("p1", "p2", "p3", "p4", "p5"))
-    # p1: duz uye
+    # p1: plain member
     assert p1.id != owner_id
     assert not p1.guild_permissions.administrator
     assert not p1.guild_permissions.moderate_members
-    # p2: kurucu — owner_id eslesmeli + administrator
+    # p2: founder — owner_id must match + administrator
     assert p2.id == owner_id
     assert p2.guild_permissions.administrator
-    # p3: moderator — mod yetkileri var, administrator/sahip degil
+    # p3: moderator — has mod permissions, not administrator/owner
     assert p3.id != owner_id
     assert p3.guild_permissions.moderate_members
     assert p3.guild_permissions.manage_messages
     assert not p3.guild_permissions.administrator
-    # p4: administrator sablonu (sahip degil)
+    # p4: administrator template (not owner)
     assert p4.id != owner_id
     assert p4.guild_permissions.administrator
-    # p5: etkinlik sablonu — manage_guild/manage_channels, administrator degil
+    # p5: event template — manage_guild/manage_channels, not administrator
     assert p5.id != owner_id
     assert p5.guild_permissions.manage_guild
     assert p5.guild_permissions.manage_channels
     assert not p5.guild_permissions.administrator
-    # bes persona da ayri uyeler
+    # all five personas are separate members
     assert len({m.id for m in members.values()}) == 5
 
 
 def test_p2_setup_panel_opens_real_dispatch(emu):
-    # EMU-05 kaniti: kurucu persona gercek check zincirinden gecip paneli acar.
+    # EMU-05 evidence: the founder persona passes the real check chain and opens the panel.
     s = emu.create_session("p2", "tr")
     _act(s, {"type": "message", "content": "f.setup"})
     embed = _last_bot_embed(s)
@@ -224,8 +224,8 @@ def test_p2_setup_panel_opens_real_dispatch(emu):
 
 
 def test_suggest_text_path_real_error(emu):
-    # EMU-10/§2.5: keyword-only metin yolu gercek callback'e ulasir; kanal
-    # kurulu degilse urunun kendi hata embed'i basilir (stub degil).
+    # EMU-10/§2.5: the keyword-only text path reaches the real callback; if the channel
+    # is not configured, the product's own error embed is printed (not a stub).
     s = emu.create_session("p2", "tr")
     _act(s, {"type": "message", "content": "f.suggest guzel bir ozellik ekleyin"})
     embed = _last_bot_embed(s)
@@ -235,24 +235,24 @@ def test_suggest_text_path_real_error(emu):
 
 
 def test_rank_reaches_real_callback_not_stub(emu):
-    # rank: gercek callback kosar; HE-2 durumlu FakeDB fetchone roundtrip'i
-    # ile profil satiri gercekten olusur ve seviye karti basilir (HE-1'de
-    # merkezi hata embed'i gorunuyordu). Stub KESINLIKLE olmamali.
+    # rank: the real callback runs; the HE-2 stateful FakeDB fetchone roundtrip
+    # actually creates the profile row and prints the level card (under HE-1 the
+    # central error embed was showing). There must absolutely be no stub.
     s = emu.create_session("p1", "tr")
     _act(s, {"type": "message", "content": "f.rank"})
     embed = _last_bot_embed(s)
     assert embed["title"] != "rank"
     assert "Bir şeyler ters gitti" not in embed["title"]
-    # Pillow'lu ortamda kart PNG dosyasi olarak gider (embed basligi bos);
-    # emulator eki "[attachment: ...]" olarak isaretler. Embed
-    # fallback'inde ise baslikta "Seviye" olur. Ikisi de gercek karttir.
+    # With Pillow present the card goes out as a PNG file (embed title empty);
+    # the emulator marks the attachment as "[attachment: ...]". In the
+    # embed fallback the title holds "Seviye". Both are real cards.
     assert "Seviye" in embed["title"] or "attachment:" in embed["description"]
     md = emu.transcript(s)
     assert "gercek dispatch" in md and "STUB" not in md
 
 
 def test_group_subcommand_real_dispatch(emu):
-    # Grup/alt-komut yonlendirmesi gercek invoke yolundan gecer.
+    # Group/subcommand routing goes through the real invoke path.
     s = emu.create_session("p1", "tr")
     _act(s, {"type": "message", "content": "f.giveaway list"})
     embed = _last_bot_embed(s)
@@ -327,7 +327,7 @@ def test_dm_channel_in_state(emu):
     assert dm == [{"id": "dm", "name": "DM — Kumiho", "topic": "",
                    "type": "dm", "guild_id": None,
                    "category_id": None, "hidden": False}]
-    # guild kanallari aynen durur (DM son eleman olarak eklenir)
+    # the guild channels remain unchanged (the DM is added as the last element)
     assert [c["name"] for c in channels[:4]] == ["genel", "duyurular", "mod-log", "ticketler"]
     assert channels[0]["type"] == "text" and channels[0]["guild_id"]
 
@@ -342,10 +342,10 @@ def test_dm_help_works_session_alive_and_spam_free(emu):
     # FIX-R6-HB (H5): the join welcome DM precedes the act replies.
     assert titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
     assert titles.count("❓ Etkileşimli Yardım Merkezi ❓") == 1
-    # DM turleri dm etiketi tasir (welcome DM'i dahil)
+    # DM messages carry the dm tag (including the welcome DM)
     assert state["messages"] and all(m.get("channel_id") == "dm"
                                      for m in state["messages"])
-    # Oturum dusmedi: guild baglaminda devam edilebiliyor
+    # The session did not drop: work can continue in the guild context
     state = _act(s, {"type": "message", "content": "f.ping"})
     assert "Pong" in _bot_titles(state)[-1]
 
@@ -360,8 +360,8 @@ def test_dm_ping_and_tur_work(emu):
 
 
 def test_dm_guild_only_rank_pinned(emu):
-    # f.rank @commands.guild_only: DM'de gercek kontrol reddi tek hata
-    # embed'i olarak gorunur (stub rank karti DEGIL).
+    # f.rank @commands.guild_only: in a DM the real check denial appears as a single error
+    # embed (NOT a stub rank card).
     s = emu.create_session("uye", "tr")
     state = _act_dm(s, "f.rank")
     titles = _bot_titles(state)
@@ -382,7 +382,7 @@ def test_dm_daily_pinned(emu):
 
 
 def test_no_channel_id_guild_behavior_regression(emu):
-    # channel_id yokken: guild davranisi birebir — spam yok, kanal etiketi yok.
+    # with no channel_id: guild behaviour exactly — no spam, no channel tag.
     s = emu.create_session("uye", "tr")
     state = _act(s, {"type": "message", "content": "f.help"})
     titles = _bot_titles(state)
@@ -953,7 +953,7 @@ def test_p1_userinfo_and_banner_render(emu):
 
 
 def test_suggestion_dene_button_completes_retry(emu):
-    # R2-07 pin: Dene used to die with AttributeError ('FakeMessage'
+    # R2-07 pin: the Dene (try-again) button used to die with AttributeError ('FakeMessage'
     # object has no attribute 'delete'); the corrected command must
     # now re-run and render in the same act.
     s = emu.create_session("p1", "tr")
@@ -1157,7 +1157,7 @@ def test_r4h_kayit_uyarilar_typed_and_select_paths_render_dated_list(emu):
 def test_r4h_warn_visible_panel_history_modlogs_and_ages_out_7g(emu):
     s = emu.create_session("p3", "tr")
     _act(s, {"type": "message", "content": "f.warn alex spam sebebi"})
-    # panel Gecmis shows the recorded WARN (admin_events row)
+    # the panel History view shows the recorded WARN (admin_events row)
     _act(s, {"type": "message", "content": "f.modpanel"})
     _act(s, {"type": "button", "button_id": "modpanel:history"})
     hist = _last_bot_embed(s)
@@ -1168,7 +1168,7 @@ def test_r4h_warn_visible_panel_history_modlogs_and_ages_out_7g(emu):
     assert "Mod Log" in embed["title"]
     assert "WARN" in embed["description"]
     assert "spam sebebi" in embed["description"]
-    # f.modlogs (hepsi) shows it too
+    # f.modlogs ('hepsi' = all) shows it too
     _act(s, {"type": "message", "content": "f.modlogs alex 10 hepsi"})
     embed = _last_bot_embed(s)
     assert "WARN" in embed["description"]
@@ -1199,7 +1199,7 @@ def test_r4h_wallet_leaderboard_prefix_and_slash_ranked_empty_neutral(emu):
     embed = _last_bot_embed(s)
     assert "Zenginlik Sıralaması" in embed["title"]
     assert "**#1**" in embed["description"] and "coin" in embed["description"]
-    # slash spelling (este cooldown penceresi disina advance ile)
+    # slash spelling (with an advance past the cooldown window)
     _act(s, {"type": "advance_time", "seconds": 6})
     _act(s, {"type": "slash", "command": "wallet leaderboard"})
     embed = _last_bot_embed(s)
@@ -1538,7 +1538,7 @@ def test_r7h1_suggest_card_fetch_and_status_edit(emu):
 
 
 def test_r7hf_giveaway_grant_seed_opens_start_for_p5(emu):
-    # FIX-R7-HF (H-R7-2): the Etkinlik persona (p5, role 4006) gets
+    # FIX-R7-HF (H-R7-2): the "Etkinlik" persona (p5, role 4006) gets
     # the giveaway root only under the opt-in giveaway_grant seed.
     # Negative pin first: a default p5 session keeps the product's
     # real denial; the granted session opens typed start.

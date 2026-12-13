@@ -1,14 +1,16 @@
-"""GET /api/settings hata-dali loglama testleri (t_090681f2).
+"""GET /api/settings error-branch logging tests (t_090681f2).
 
-main.py:1559/1569 print -> logger.error(..., exc_info=True) donusumu:
-- Donus sozlesmesi ayni: hata dallari settings defaults / ticket_settings={}
-  doner, exception metni sonuca sizmaz; hata logger'a exc_info ile duser.
-- Settings dali: private_voice unbound NameError kenarindan basariliyor —
-  hata, private_voice={} atamasindan (1554) SONRA gec selectin unpack'inde
-  (1556, pv_row hub_id anahtari eksik -> KeyError) tetiklenir; erken select
-  hatasi return'de UnboundLocalError firlatir (bilinen, bu kart disi davranis).
-- Ticket dali: ilk uc select basarili, ticket select gec hata verir.
-DB baglantisi sahte cursor/conn ile mock'lanir; handler dogrudan cagrilir.
+main.py:1559/1569 print -> logger.error(..., exc_info=True) conversion:
+- Return contract unchanged: error branches return settings defaults /
+  ticket_settings={}, exception text does not leak into the result; the
+  error goes to the logger with exc_info.
+- Settings branch: succeeds past the private_voice unbound NameError edge --
+  the error is triggered AFTER the private_voice={} assignment (1554), in
+  the late select unpack (1556, pv_row missing hub_id key -> KeyError); an
+  early select error raises UnboundLocalError at return (known behavior,
+  outside this card).
+- Ticket branch: first three selects succeed, ticket select fails late.
+DB connection is mocked with a fake cursor/conn; the handler is called directly.
 """
 import unittest
 from unittest.mock import patch
@@ -66,9 +68,9 @@ def _factory(db):
 
 class TestGetLogSettingsErrorLogging(unittest.IsolatedAsyncioTestCase):
     async def test_settings_branch_late_pv_error_returns_defaults_and_logs(self):
-        # db_log_settings satiri yok -> settings defaults (hepsi "on");
-        # log_settings satiri yok -> channels tumu None.
-        # PV satiri hub_id'siz -> 1556 unpack KeyError (1554 sonrasi, return basarir).
+        # no db_log_settings row -> settings defaults (all "on");
+        # no log_settings row -> all channels None.
+        # PV row without hub_id -> 1556 unpack KeyError (after 1554, return succeeds).
         db = _FakeDb({
             "db": None,
             "channels": None,
@@ -90,7 +92,7 @@ class TestGetLogSettingsErrorLogging(unittest.IsolatedAsyncioTestCase):
         joined = "\n".join(cm.output)
         self.assertIn("Settings read error", joined)
         self.assertIn("hub_id", joined)
-        # exc_info=True: traceback bagli, tipi KeyError
+        # exc_info=True: traceback attached, its type is KeyError
         self.assertEqual(len(cm.records), 1)
         self.assertIsNotNone(cm.records[0].exc_info)
         self.assertIs(cm.records[0].exc_info[0], KeyError)

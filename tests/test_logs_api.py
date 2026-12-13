@@ -1,19 +1,19 @@
-"""GET /api/logs/{guild_id} davranissal testleri (web/api/main.py:1064).
+"""Behavioral tests for GET /api/logs/{guild_id} (web/api/main.py:1064).
 
-Pinlenen davranislar:
-- conn yoksa bos liste (main.py:1096-1097)
-- tarih filtresi yalniz start_time+end_time birlikteyse (main.py:1077-1089)
-- limit clamp: tarihli max 10000 / tarihsiz max 5000, <=0 fallback (main.py:1091-1093)
-- details JSON -> text / role_id / role_name acilimi (main.py:1139-1146)
-- kanal snapshot: channel_name details'ten, channel_cache_missing -> channel_deleted=1,
-  her kayitta channel_cache_missing pop + channel_deleted int (main.py:1149-1158)
-- deleted_at kolonu yoksa legacy sorgu fallback'i (main.py:1127-1133, 1191-1197)
-- admin birlestirme: "Hedef: {target} | Sebep: {reason}" + target_name pop (main.py:1201-1205)
-- timestamp DESC sort + logs[:limit] truncate (main.py:1210-1211)
+Pinned behaviors:
+- no connection -> empty list (main.py:1096-1097)
+- date filter only when start_time and end_time are both given (main.py:1077-1089)
+- limit clamp: dated max 10000 / undated max 5000, <=0 fallback (main.py:1091-1093)
+- details JSON -> text / role_id / role_name expansion (main.py:1139-1146)
+- channel snapshot: channel_name from details, channel_cache_missing -> channel_deleted=1,
+  per record channel_cache_missing popped + channel_deleted as int (main.py:1149-1158)
+- legacy query fallback when the deleted_at column is missing (main.py:1127-1133, 1191-1197)
+- admin merge: "Hedef: {target} | Sebep: {reason}" + target_name popped (main.py:1201-1205)
+- timestamp DESC sort + logs[:limit] truncation (main.py:1210-1211)
 
-Desen: tests/test_panel_auth_api.py (_FakeDbCtx + patch.object get_db_connection)
-ve ASGI + gercek JWT (owner token verify_guild_access'te DB'ye dokunmaz, main.py:309-310).
-Canli DB'ye dokunulmaz.
+Pattern: tests/test_panel_auth_api.py (_FakeDbCtx + patch.object get_db_connection)
+and ASGI + real JWT (the owner token does not touch the DB in verify_guild_access, main.py:309-310).
+The live DB is never touched.
 """
 
 import json
@@ -31,7 +31,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayilanini web.api.main import'undan once kurar)
+import dbtools  # noqa: E402  (sets up the test JWT_SECRET default before importing web.api.main)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import JWT_SECRET, app  # noqa: E402
 
@@ -98,7 +98,7 @@ def _admin_row(**over):
 
 
 class _FakeCursor:
-    """db_event_logs / admin_events sorgularini SQL'e gore yanitlar."""
+    """Answers db_event_logs / admin_events queries based on the SQL."""
 
     def __init__(self, db):
         self._db = db
@@ -109,8 +109,8 @@ class _FakeCursor:
         lowered = " ".join(str(sql).lower().split())
         if "from db_event_logs" in lowered:
             self._kind = "general"
-            # Legacy fallback: deleted_at'li ilk sorgu hata firlatir,
-            # "0 as channel_deleted" iceren ikinci sorgu basarili olur.
+            # Legacy fallback: the first query with deleted_at raises an error,
+            # the second query containing "0 as channel_deleted" succeeds.
             if self._db.fail_general_deleted_at and "deleted_at" in lowered:
                 raise RuntimeError("ORA-00904: C.DELETED_AT gecersiz")
         elif "from admin_events" in lowered:
@@ -193,11 +193,11 @@ class TestLogsAPI(unittest.IsolatedAsyncioTestCase):
         res, calls = await self._get(db)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {"guild_id": GUILD_ID, "logs": []})
-        # Owner token DB'ye dokunmaz; handler tek baglanti cagrisi yapar, sorgu atmaz.
+        # The owner token does not touch the DB; the handler makes one connection call and runs no query.
         self.assertEqual(len(calls), 1)
         self.assertEqual(db.executed, [])
 
-    # ---------------------------------------------------------- tarih filtresi
+    # ---------------------------------------------------------- date filter
 
     async def test_both_times_add_date_filter_and_params(self):
         db = _FakeDb()
@@ -262,7 +262,7 @@ class TestLogsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(log["details"], "rol verildi")
         self.assertEqual(log["details_obj"], details)
         self.assertEqual(log["role_id"], "role-9")
-        # details_obj'taki role_name, SQL JOIN'inden geleni ezer.
+        # role_name in details_obj overrides the one coming from the SQL JOIN.
         self.assertEqual(log["role_name"], "Mod")
         self.assertEqual(log["source"], "general")
 
@@ -281,12 +281,12 @@ class TestLogsAPI(unittest.IsolatedAsyncioTestCase):
         res, _ = await self._get(db)
         self.assertEqual(res.status_code, 200)
         (log,) = res.json()["logs"]
-        # Dict olmayan JSON: "text" substring kontrolu gecmez, .get AttributeError
-        # ile except'e duser: details ham JSON string olarak kalir, obj None olur.
+        # Non-dict JSON: the "text" substring check fails, .get raises AttributeError
+        # and falls into except: details stays the raw JSON string, obj becomes None.
         self.assertEqual(log["details"], json.dumps("selam"))
         self.assertIsNone(log["details_obj"])
 
-    # ---------------------------------------------------------- kanal snapshot
+    # ---------------------------------------------------------- channel snapshot
 
     async def test_snapshot_channel_name_marks_deleted_when_cache_missing(self):
         details = {"text": "x", "channel_name": "eski-kanal"}
@@ -312,7 +312,7 @@ class TestLogsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(log["channel_deleted"], 0)
 
     async def test_snapshot_without_cache_missing_not_marked_deleted(self):
-        """Cache satiri var ama adi bos: ad snapshot'tan dolar, deleted zorlanmaz."""
+        """Cache row exists but its name is empty: the name is filled from the snapshot, deleted is not forced."""
         details = {"text": "x", "channel_name": "eski-kanal"}
         row = _general_row(details=json.dumps(details), channel_name=None,
                            channel_cache_missing=0, channel_deleted=0)
@@ -366,7 +366,7 @@ class TestLogsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(log["source"], "admin")
         self.assertEqual(log["channel_deleted"], 0)
 
-    # ---------------------------------------------------------- admin birlestirme
+    # ---------------------------------------------------------- admin merge
 
     async def test_admin_merge_format_and_target_name_popped(self):
         db = _FakeDb(admin_rows=(_admin_row(),))
@@ -399,7 +399,7 @@ class TestLogsAPI(unittest.IsolatedAsyncioTestCase):
         ids = [log["id"] for log in res.json()["logs"]]
         self.assertEqual(ids, ["a-newest", "g-new", "a-mid", "g-old"])
 
-        # Truncate Python tarafinda: fake FETCH FIRST uygulamasa da limit=2 en yeni ikisini verir.
+        # Truncation happens in Python: even if the fake does not apply FETCH FIRST, limit=2 yields the two newest.
         db2 = _FakeDb(general_rows=general, admin_rows=admin)
         res2, _ = await self._get(db2, {"limit": 2})
         self.assertEqual(res2.status_code, 200)

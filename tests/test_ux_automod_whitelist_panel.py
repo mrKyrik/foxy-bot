@@ -1,7 +1,8 @@
-"""UX-N: AutoMod whitelist domain paneli (Ekle modal / Kaldir Select+onay).
+"""UX-N: AutoMod whitelist domain panel (Add modal / Remove Select+confirmation).
 
-Canlı Discord bağlantısı yok: interaction/cog üzerinde AsyncMock kullanılır,
-DB_FILE geçici dosyaya yönlendirilir (gerçek Data/automod.json'a dokunulmaz).
+No live Discord connection: AsyncMock is used on interaction/cog,
+DB_FILE is redirected to a temporary file (the real Data/automod.json is
+not touched).
 """
 import json
 import os
@@ -94,7 +95,7 @@ class TestEntryCommand(PanelDbCase):
     def test_prefix_only_no_slash_node(self):
         cog = mod.AutoMod(make_bot())
         cmd = cog.whitelist_panel
-        # Düz prefix komutu: hybrid/AppCommand olmamalı (slash düğümü +0).
+        # Plain prefix command: must not be hybrid/AppCommand (slash nodes +0).
         self.assertTrue(callable(cmd.callback))
         self.assertIsNone(getattr(cmd, "app_command", None))
         self.assertNotIn("whitelistpanel", [
@@ -121,7 +122,7 @@ class TestEntryCommand(PanelDbCase):
 
 
 async def cmd_callback(cog, ctx):
-    # Komut gövdesini decorator katmanlarından geçirerek çalıştır.
+    # Run the command body by passing it through the decorator layers.
     await cog.whitelist_panel.callback(cog, ctx)
 
 

@@ -1,8 +1,8 @@
-"""UX-B: core/command_errors merkezî hata formatlayıcı testleri.
+"""UX-B: tests for the centralised error formatter in core/command_errors.
 
-Garanti: kullanıcıya giden embed/view metninde ham exception metni
-(sentinel) asla bulunmaz; her tür Türkçe + örnek kullanım + Yardım
-butonu üretir. Gerçek Discord/DB yok.
+Guarantee: raw exception text (sentinel) never appears in the embed/view
+text shown to the user; every kind produces Turkish text + an example usage
++ a Help button. No real Discord/DB.
 """
 import json
 import typing
@@ -45,7 +45,7 @@ class _FakeAppCooldown(app_commands.CommandOnCooldown):
 
 
 def _fake_cd():
-    err = _FakeCooldown.__new__(_FakeCooldown)  # __init__ retry_after'ı ezmesin
+    err = _FakeCooldown.__new__(_FakeCooldown)  # __init__ must not overwrite retry_after
     err.retry_after = 42.5
     return err
 
@@ -92,8 +92,8 @@ class TestNoRawLeak(unittest.TestCase):
                 self.assertTrue(embed.description)
 
     def test_missing_permissions_names_are_kept_not_secret_args(self):
-        # E13: ham bayrak adı yerine okunur yerelleştirilmiş etiket basılır;
-        # varsayılan locale tr olduğu için `kick_members` -> Üyeleri At.
+        # E13: a readable localized label is shown instead of the raw flag name;
+        # the default locale is tr, so `kick_members` maps to its localized label.
         embed, _view, kind = build_error_message(
             _ctx(), commands.MissingPermissions(["kick_members"])
         )
@@ -102,7 +102,7 @@ class TestNoRawLeak(unittest.TestCase):
         self.assertNotIn("kick_members", embed.description)
 
     def test_missing_permissions_readable_label_and_hint_en(self):
-        # E13: EN etiketi + "yöneticinden iste" ipucu.
+        # E13: EN label + the "ask an administrator" hint.
         _kind, _title, body = classify_error(
             _ctx(), commands.MissingPermissions(["kick_members"]), locale="en"
         )
@@ -128,7 +128,7 @@ class TestKindsAndUsage(unittest.TestCase):
     def test_cooldown_message_uses_retry_after(self):
         embed, _v, kind = build_error_message(_ctx(), _fake_cd())
         self.assertEqual(kind, "cooldown")
-        self.assertIn("**42 saniye**", embed.description)  # round(42.5) - banker's rounding; cooldown_body tek ** sarmalar
+        self.assertIn("**42 saniye**", embed.description)  # round(42.5) - banker's rounding; cooldown_body wraps with a single **
         self.assertNotIn("****", embed.description)
 
     def test_missing_argument_shows_param_and_example(self):

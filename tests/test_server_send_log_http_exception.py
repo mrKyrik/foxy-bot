@@ -1,4 +1,4 @@
-"""Events/server.py _send_log: HTTPException yutulur + log.warning; Forbidden korunur."""
+"""Events/server.py _send_log: HTTPException is swallowed + log.warning; Forbidden is preserved."""
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -23,7 +23,7 @@ class TestSendLogHttpException(unittest.IsolatedAsyncioTestCase):
     async def test_http_exception_swallowed_and_warned(self):
         channel = _channel(_exc(discord.HTTPException, 500, "Internal Server Error"))
         with self.assertLogs("Events.server", level="WARNING") as cm:
-            await self.cog._send_log(channel, embed=object())  # raise etmemeli
+            await self.cog._send_log(channel, embed=object())  # must not raise
         joined = "\n".join(cm.output)
         self.assertIn("12345", joined)
         self.assertIn("500", joined)

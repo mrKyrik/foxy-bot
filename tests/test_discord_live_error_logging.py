@@ -1,9 +1,9 @@
-"""GET /api/discord-roles ve /api/discord-members hata-dali loglama testleri (t_85ea5647).
+"""GET /api/discord-roles and /api/discord-members error-branch logging tests (t_85ea5647).
 
-main.py:1642/1663 print -> logger.error(..., exc_info=True) donusumu:
-- Donus sozlesmesi ayni: hata dallari {"roles": []} / [] doner, exception
-  metni sonuca sizmaz; hata logger'a exc_info ile duser.
-- Handler'lar dogrudan cagrilir; requests.get raise ile mock'lanir.
+main.py:1642/1663 print -> logger.error(..., exc_info=True) conversion:
+- Return contract unchanged: error branches return {"roles": []} / [], the exception
+  text does not leak into the result; the error is logged with exc_info.
+- Handlers are called directly; requests.get is mocked to raise.
 """
 import logging
 

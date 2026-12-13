@@ -1,12 +1,13 @@
-"""POST /api/settings/oda-kurulum/manual/{guild_id} davranis testleri (t_576f4c6f).
+"""Behavior tests for POST /api/settings/oda-kurulum/manual/{guild_id} (t_576f4c6f).
 
-Kapsam: web/api/main.py setup_manual_private_voice (:1483-1504)
-- happy: INSERT ... ON CONFLICT(guild_id) DO UPDATE + commit + success (:1492-1498)
-- baglanti yok: DB_CONNECTION_FAILED (:1504)
+Scope: web/api/main.py setup_manual_private_voice (:1483-1504)
+- happy path: INSERT ... ON CONFLICT(guild_id) DO UPDATE + commit + success (:1492-1498)
+- no connection: DB_CONNECTION_FAILED (:1504)
 
-DB-exception dali zaten tests/test_webapi_error_leak.py:341-351'de pinli;
-burada tekrarlanmaz. Handler dogrudan cagrilir (test_webapi_error_leak.py:344-347
-deseni): get_db_connection fake conn/None ile patch'lenir. Urun kodu degismez.
+The DB-exception branch is already pinned in tests/test_webapi_error_leak.py:341-351;
+it is not repeated here. The handler is called directly (the
+test_webapi_error_leak.py:344-347 pattern): get_db_connection is patched
+with a fake conn/None. Product code is unchanged.
 """
 import os
 import sys
@@ -21,7 +22,7 @@ from web.api import main as api_main
 
 
 class _FakeCursor:
-    """execute cagrilarini kaydeden cursor (urun: c = conn.cursor(); await c.execute(...))."""
+    """Cursor that records execute calls (product: c = conn.cursor(); await c.execute(...))."""
 
     def __init__(self):
         self.calls = []
@@ -71,20 +72,20 @@ class TestManualVoiceSetupHappy(unittest.IsolatedAsyncioTestCase):
         conn = holder["conn"]
         self.assertEqual(len(conn.cursor_obj.calls), 1)
         sql, params = conn.cursor_obj.calls[0]
-        # INSERT + ON CONFLICT UPDATE semasi (main.py:1493-1494)
+        # INSERT + ON CONFLICT UPDATE schema (main.py:1493-1494)
         self.assertIn("INSERT INTO private_voice_hubs", sql)
         self.assertIn("(guild_id, hub_id, category_id)", sql)
         self.assertIn("VALUES (?, ?, ?)", sql)
         self.assertIn("ON CONFLICT(guild_id) DO UPDATE", sql)
         self.assertIn("hub_id=excluded.hub_id", sql)
         self.assertIn("category_id=excluded.category_id", sql)
-        # parametre sirasi (main.py:1495): guild_id, hub_id, category_id
+        # parameter order (main.py:1495): guild_id, hub_id, category_id
         self.assertEqual(params, ("g1", "hub1", "cat1"))
         self.assertEqual(conn.commit_calls, 1)
         self.assertEqual(conn.close_calls, 1)
 
     async def test_happy_param_order_not_swapped(self):
-        # hub/category yer degistirirse assert dusmeli; ayirt edici degerler kullan.
+        # If hub/category were swapped the assert must fail; use distinguishing values.
         holder = {}
         with patch.object(api_main, "get_db_connection", _conn_factory(holder)):
             result = await api_main.setup_manual_private_voice(

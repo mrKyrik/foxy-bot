@@ -1,9 +1,9 @@
-"""UX-B: main.py on_command_error / tree.error davranış testleri.
+"""UX-B: behaviour tests for main.py on_command_error / tree.error.
 
-Eskiden: cooldown + CheckFailure + genel hatalarda kullanıcıya hiç
-mesaj gitmiyor, NotOwner/slash hatalarında ham str(error) gidiyordu.
-Şimdi: her hatada Türkçe embed + ❓ Yardım butonu, ham metin yok.
-Gerçek Discord bağlantısı yok; ctx/interaction sahte nesnelerdir.
+Before: on cooldown + CheckFailure + generic errors the user received no
+message at all, and on NotOwner/slash errors raw str(error) was sent.
+Now: every error produces a Turkish embed + ❓ Help button, with no raw text.
+No real Discord connection; ctx/interaction are fake objects.
 """
 import asyncio
 import os
@@ -16,8 +16,8 @@ from discord import app_commands
 from discord.ext import commands
 
 os.environ.setdefault("TOKEN", "dummy-token-for-test")
-# main ilk import edildiği anda OWNER_ID'yi dondurur; test_on_ready_guard ile
-# aynı değeri baştan set et ki import sırası testi bozmasın.
+# main freezes OWNER_ID at first import; set the same value up front as
+# test_on_ready_guard so import order does not break the test.
 os.environ.setdefault("OWNER_ID", "123456789")
 
 import main  # noqa: E402

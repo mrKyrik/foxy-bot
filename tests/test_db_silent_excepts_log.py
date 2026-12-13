@@ -1,7 +1,7 @@
-"""core/database sessiz except:pass bloklari artik log.warning yayinlamali.
+"""core/database silent except:pass blocks must now emit log.warning.
 
-Uc blok da davranisi aynen korumali: hicbir sey raise etmez, details
-degismez, asil insert denemesi surer.
+All three blocks must preserve behaviour exactly: nothing raises, details
+stay unchanged, and the real insert attempt continues.
 """
 import json
 import unittest
@@ -14,8 +14,9 @@ from core.database import Database
 class TestDbSilentExceptWarning(unittest.IsolatedAsyncioTestCase):
     async def _run_insert_ignore_failure(self):
         db = Database()
-        # Ayar satiri yok -> INSERT OR IGNORE dalina girilir; ilk execute raise eder,
-        # ikinci execute (asıl db_event_logs insert'i) basarili olur.
+        # No settings row -> the INSERT OR IGNORE branch is taken; the first
+        # execute raises, the second execute (the actual db_event_logs
+        # insert) succeeds.
         db.fetchone = AsyncMock(return_value=None)
         db.execute = AsyncMock(side_effect=[RuntimeError("ignore-boom"), None])
         with patch.object(dbmod, "log") as mock_log:
@@ -30,7 +31,7 @@ class TestDbSilentExceptWarning(unittest.IsolatedAsyncioTestCase):
         args = mock_log.warning.call_args.args
         self.assertIn("db_log_settings INSERT OR IGNORE", args[0])
         self.assertIsInstance(args[1], RuntimeError)
-        # Raise yok: asıl insert denemesi de yapıldı (2 execute cagrisi).
+        # No raise: the actual insert attempt also happened (2 execute calls).
         self.assertEqual(db.execute.await_count, 2)
         main_sql = db.execute.await_args_list[1].args[0]
         self.assertIn("INSERT INTO db_event_logs", main_sql)
@@ -50,7 +51,7 @@ class TestDbSilentExceptWarning(unittest.IsolatedAsyncioTestCase):
         args = mock_log.warning.call_args.args
         self.assertIn("log_db_event channel-name snapshot", args[0])
         self.assertIsInstance(args[1], RuntimeError)
-        # Insert denemesi surdu, details degismedi (kanal adi gomme yok).
+        # The insert attempt continued, details unchanged (no channel-name embedding).
         db.execute.assert_awaited_once()
         details_str = db.execute.await_args_list[0].args[4]
         self.assertEqual(json.loads(details_str), {"msg": "x"})
@@ -66,7 +67,7 @@ class TestDbSilentExceptWarning(unittest.IsolatedAsyncioTestCase):
         ]
         with patch.object(dbmod, "log") as mock_log:
             await db.log_db_events_bulk(events)
-        # Her event icin ayri warning; bulk insert yine de denendi.
+        # A separate warning per event; the bulk insert was still attempted.
         self.assertEqual(mock_log.warning.call_count, 2)
         for call in mock_log.warning.call_args_list:
             self.assertIn("log_db_events_bulk channel-name snapshot", call.args[0])

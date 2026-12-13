@@ -1,6 +1,6 @@
-"""UX-L giveaway paneli (t_9ff187ee) testleri — unittest, stub interaction/channel/bot.
+"""UX-L giveaway panel tests (t_9ff187ee) — unittest, stub interaction/channel/bot.
 
-Çalıştırma: python -m unittest tests.test_giveaway_panel -v
+Run: python -m unittest tests.test_giveaway_panel -v
 """
 import ast
 import asyncio
@@ -22,7 +22,7 @@ from discord.ext import commands  # noqa: E402
 import Commands.giveaways as gw
 
 
-# ── Sahte nesneler ─────────────────────────────────────────────────────────
+# ── Fake objects ─────────────────────────────────────────────────────────
 
 class FakeResponse:
     def __init__(self):
@@ -92,7 +92,7 @@ def make_env(owner_id=42, clicker_id=42, guild_owner_id=42):
     bot = SimpleNamespace(user=None, db=FakeDB())
     inter = SimpleNamespace(
         user=user,
-        author=user,  # evaluate_kumiho_permissions sahte etkileşimde ctx dalını kullanır
+        author=user,  # evaluate_kumiho_permissions uses the ctx branch on a fake interaction
         guild=guild,
         channel=channel,
         client=bot,
@@ -134,11 +134,11 @@ def run(coro):
 
 
 def set_input(modal, attr, value):
-    """TextInput.value salt-okunur; modpanel testlerindeki gibi girdiyi değiştir."""
+    """TextInput.value is read-only; replace the input as in the modpanel tests."""
     setattr(modal, attr, SimpleNamespace(value=value))
 
 
-# ── Süre ayrıştırma ────────────────────────────────────────────────────────
+# ── Duration parsing ────────────────────────────────────────────────────────
 
 class TestParsePanelDuration(unittest.TestCase):
     def test_valid(self):
@@ -173,7 +173,7 @@ class Base(unittest.TestCase):
         return json.loads(gw.DB_FILE.read_text(encoding="utf-8")).get("active", [])
 
 
-# ── Panel -> modal (buton adimi) ───────────────────────────────────────────
+# ── Panel -> modal (button step) ───────────────────────────────────────────
 
 class TestPanelButton(Base):
     def test_owner_opens_modal_with_duration_and_prize(self):
@@ -184,7 +184,7 @@ class TestPanelButton(Base):
         modal = inter.response.calls[0][1]["modal"]
         self.assertIsInstance(modal, gw.GiveawayStartModal)
         labels = {c.label for c in modal.children}
-        self.assertEqual(labels, {"Süre", "Ödül"})  # sure+odul ayni modalda
+        self.assertEqual(labels, {"Süre", "Ödül"})  # duration+prize in the same modal
 
     def test_non_owner_denied_at_check_and_handler(self):
         _g, _u, channel, bot, inter = make_env(clicker_id=999)
@@ -194,7 +194,7 @@ class TestPanelButton(Base):
         self.assertNotIn("send_modal", inter.response.kinds())
 
     def test_owner_without_permission_denied(self):
-        # Panel sahibi ama komut yetkisi yok (guild sahibi de degil, admin degil)
+        # Panel owner but without command permission (not guild owner, not admin)
         _g, _u, channel, bot, inter = make_env(clicker_id=42, guild_owner_id=7)
         view = gw.GiveawayStartPanelView(bot, owner_id=42, channel=channel)
         run(view.btn_start.callback(inter))
@@ -203,7 +203,7 @@ class TestPanelButton(Base):
         self.assertIn("Yetkisiz", kw["embed"].title)
 
 
-# ── Modal gonderimi: gecersiz sure / gecerli sure ─────────────────────────
+# ── Modal submission: invalid duration / valid duration ─────────────────────────
 
 class TestModalSubmit(Base):
     def _submit(self, inter, bot, channel, duration, prize):
@@ -216,7 +216,7 @@ class TestModalSubmit(Base):
     def test_invalid_duration_polite_error_and_retry(self):
         _g, _u, channel, bot, inter = make_env()
         self._submit(inter, bot, channel, "yarin-aksam", "Nitro")
-        self.assertEqual(inter.response.kinds()[0], "defer")  # ilk satir defer
+        self.assertEqual(inter.response.kinds()[0], "defer")  # first line is defer
         kw = inter.followup.sent[0]
         self.assertTrue(kw["ephemeral"])
         self.assertIn("Geçersiz", kw["embed"].title)
@@ -250,7 +250,7 @@ class TestModalSubmit(Base):
         self.assertIsInstance(kw["view"], gw.GiveawayConfirmView)
         self.assertIn("Nitro", kw["embed"].description)
         self.assertIn("10dk", kw["embed"].description)
-        # Confirm edilmeden hicbir sey baslamaz
+        # Nothing starts before confirmation
         self.assertEqual(self._active_records(), [])
         self.assertEqual(channel.sent, [])
 
@@ -261,7 +261,7 @@ class TestModalSubmit(Base):
         self.assertEqual(self._active_records(), [])
 
 
-# ── Confirm adimi ──────────────────────────────────────────────────────────
+# ── Confirm step ──────────────────────────────────────────────────────────
 
 class TestConfirmFlow(Base):
     def _confirm_view(self, bot, channel, inter):
@@ -277,18 +277,18 @@ class TestConfirmFlow(Base):
         inter.response.calls.clear()
         inter.edited = None
         run(view.btn_confirm.callback(inter))
-        self.assertEqual(inter.response.kinds()[0], "defer")  # ilk satir defer
+        self.assertEqual(inter.response.kinds()[0], "defer")  # first line is defer
         self.assertEqual(len(channel.sent), 1)
         self.assertEqual(channel.msg.reactions_added, ["🎉"])
         records = self._active_records()
         self.assertEqual(len(records), 1)
         rec = records[0]
-        # Typed yolla ayni kayit semasi
+        # Same record schema via the typed path
         self.assertEqual(set(rec), {"guild_id", "channel_id", "message_id", "end_time", "prize", "winners_count", "created_at", "duration_secs"})
         self.assertEqual((rec["guild_id"], rec["channel_id"], rec["prize"]), (111, 999, "Nitro"))
         self.assertIn("Başlatıldı", inter.edited["embed"].title)
         self.assertTrue(all(c.disabled for c in view.children))
-        # Ikinci tik: yinelenen kayit yok
+        # Second click: no duplicate record
         run(view.btn_confirm.callback(inter))
         self.assertEqual(len(self._active_records()), 1)
         self.assertEqual(len(channel.sent), 1)
@@ -296,7 +296,7 @@ class TestConfirmFlow(Base):
     def test_confirm_denied_without_permission_creates_nothing(self):
         _g, _u, channel, bot, inter = make_env()
         view = self._confirm_view(bot, channel, inter)
-        # Yetki dusuruldu: artik guild sahibi degil
+        # Permission revoked: no longer the guild owner
         inter.guild = SimpleNamespace(id=111, owner_id=7)
         run(view.btn_confirm.callback(inter))
         self.assertEqual(self._active_records(), [])
@@ -321,7 +321,7 @@ class TestConfirmFlow(Base):
         self.assertFalse(run(view.interaction_check(other)))
 
 
-# ── Typed (prefix/hybrid) yol regresyonu ───────────────────────────────────
+# ── Typed (prefix/hybrid) path regression ───────────────────────────────────
 
 class TestTypedPathUnchanged(Base):
     def _cog(self, bot):
@@ -338,7 +338,7 @@ class TestTypedPathUnchanged(Base):
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0]["prize"], "Nitro")
         self.assertEqual(len(channel.sent), 1)
-        self.assertTrue(getattr(ctx.message, "deleted", False))  # prefix mesaj temizligi
+        self.assertTrue(getattr(ctx.message, "deleted", False))  # prefix message cleanup
         self.assertIn("Başlatıldı", ctx.sent[-1]["embed"].title)
 
     def test_typed_start_invalid_duration_no_record(self):
@@ -365,11 +365,11 @@ class TestTypedPathUnchanged(Base):
             self.assertIn(expected, names)
         panel = next(c for c in cog.__cog_commands__ if c.name == "giveawaypanel")
         self.assertIn("cekilispanel", panel.aliases)
-        # Yeni slash dugumu yok: prefix-only komut app_commands tasimaz
+        # No new slash node: the prefix-only command carries no app_commands
         self.assertFalse(hasattr(panel, "app_commands"))
 
 
-# ── Defer sirasi (AST) ─────────────────────────────────────────────────────
+# ── Defer order (AST) ─────────────────────────────────────────────────────
 
 class TestDeferOrder(unittest.TestCase):
     @classmethod
@@ -384,7 +384,7 @@ class TestDeferOrder(unittest.TestCase):
                 for child in node.body:
                     if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)) and child.name == func_name:
                         return child
-        self.fail(f"{class_name}.{func_name} bulunamadi")
+        self.fail(f"{class_name}.{func_name} not found")
 
     def test_first_statement_is_defer(self):
         for cls_name, fn in [
@@ -398,8 +398,8 @@ class TestDeferOrder(unittest.TestCase):
             self.assertIn("defer(ephemeral=True)", segment, f"{cls_name}.{fn}")
 
     def test_modal_openers_open_modal_after_permission(self):
-        # Modal acan butonlar ilk yanit olarak send_modal'a giden yardimciyi cagirir;
-        # yetki kontrolu yardimci icinde send_modal'dan once calisir.
+        # Buttons that open a modal call the helper that leads to send_modal as
+        # their first response; the permission check runs inside the helper before send_modal.
         helper = None
         for node in ast.walk(self.tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "_open_start_modal":
@@ -410,8 +410,8 @@ class TestDeferOrder(unittest.TestCase):
 
 
 class TestGiveawayEndRequiredParam(unittest.TestCase):
-    """E26: /giveaway end message_id parametresi zorunlu olmalı (köşeli
-    parantez 'isteğe bağlı' izlenimi vermemeli); id kaynağı help'te yazmalı."""
+    """E26: the /giveaway end message_id parameter must be required (square
+    brackets must not imply 'optional'); the id source must be stated in help."""
 
     def test_end_message_id_required_in_slash_tree(self):
         async def _build():

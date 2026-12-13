@@ -1,10 +1,11 @@
-"""UX-A: yazim hatasi onerisi (bunu mu demek istediniz) testleri.
+"""UX-A: typo-suggestion (did you mean) tests.
 
-Kapsam: difflib saf yardimcisi, aday listesi (gizli filtre + alias + help),
-CommandNotFound akisinda oneri embed'i / onerisiz eski duz-metin davranisi,
-Dene butonunda sahiplik kontrolu, kullanicinin kendi mesajinin temsil
-edilmesi (gecici duzeltilmis icerik + finally geri alma), tek kullanimlik
-ve ban kontrolu. Gercek Discord/DB baglantisi yok.
+Scope: the pure difflib helper, the candidate list (hidden filter +
+aliases + help), the suggestion embed / the old suggestion-less
+plain-text behavior in the CommandNotFound flow, the ownership check
+on the Try button, representing the user's own message (temporarily
+corrected content + finally restore), single use, and the ban check.
+No real Discord/DB connection.
 """
 import asyncio
 import os
@@ -120,7 +121,7 @@ class TestHandleCommandError(unittest.IsolatedAsyncioTestCase):
         view = kwargs["view"]
         self.assertIsInstance(view, main.CommandSuggestionView)
         self.assertEqual(view.author_id, 42)
-        # argumanlar korunur: "f.pnimg @x 5" -> "f.ping @x 5"
+        # arguments are preserved: "f.pnimg @x 5" -> "f.ping @x 5"
         self.assertEqual(view.corrected_content, "f.ping @x 5")
         self.assertIs(view.message, sent)
         labels = [c.label for c in view.children]
@@ -173,11 +174,11 @@ class TestSuggestionViewOwnership(unittest.IsolatedAsyncioTestCase):
         view.message = suggestion_msg
         interaction = _fake_interaction(user_id=42, message=suggestion_msg)
         await view.try_again.callback(interaction)
-        # process_commands duzeltilmis icerigi gordu
+        # process_commands saw the corrected content
         self.assertEqual(seen["content"], "f.ping @x 5")
-        # finally: orijinal icerik geri alindi
+        # finally: the original content was restored
         self.assertEqual(view._message.content, "f.pnimg @x 5")
-        # defer ephemeral + oneri mesaji silindi + buton devre disi
+        # defer ephemeral + suggestion message deleted + button disabled
         interaction.response.defer.assert_awaited_once_with(ephemeral=True)
         suggestion_msg.delete.assert_awaited_once()
         self.assertTrue(view.children[0].disabled)

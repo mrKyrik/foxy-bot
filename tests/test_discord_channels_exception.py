@@ -1,10 +1,10 @@
-"""GET /api/discord-channels exception dali testleri (t_61b643b2).
+"""GET /api/discord-channels exception branch tests (t_61b643b2).
 
-get_discord_channels_live: token-yok ve non-200 dallari aynen korunur;
-requests exception (Timeout) ve malformed payload (eksik type/id)
-logger.exception + jenerik {'error': ...} doner (ham hata sizmaz);
-200 tip ayristirma davranisi regresyonsuz pinlenir.
-Handler dogrudan cagrilir; `import requests` sys.modules ile stub'lanir.
+get_discord_channels_live: the no-token and non-200 branches are preserved as-is;
+requests exception (Timeout) and malformed payload (missing type/id)
+return logger.exception + generic {'error': ...} (raw error does not leak);
+the 200 type-parsing behavior is pinned without regression.
+The handler is called directly; `import requests` is stubbed via sys.modules.
 """
 import os
 import sys
@@ -67,14 +67,14 @@ class TestDiscordChannelsException(unittest.TestCase):
 
     def test_missing_type_returns_generic_error(self):
         def get(url, headers=None, **kw):
-            return _Resp(200, [{"id": "1", "name": "genel"}])  # type yok
+            return _Resp(200, [{"id": "1", "name": "genel"}])  # no type
         with self.assertLogs(api_main.logger, level="ERROR"):
             result = _call(get)
         self.assertEqual(result, {"error": GENERIC_ERROR})
 
     def test_missing_id_returns_generic_error(self):
         def get(url, headers=None, **kw):
-            return _Resp(200, [{"type": 0, "name": "genel"}])  # id yok
+            return _Resp(200, [{"type": 0, "name": "genel"}])  # no id
         with self.assertLogs(api_main.logger, level="ERROR"):
             result = _call(get)
         self.assertEqual(result, {"error": GENERIC_ERROR})
@@ -96,7 +96,7 @@ class TestDiscordChannelsException(unittest.TestCase):
 
     def test_token_missing_preserved(self):
         def get(url, headers=None, **kw):
-            raise AssertionError("token yokken requests.get cagrilmamali")
+            raise AssertionError("requests.get must not be called when there is no token")
         mod = _fake_requests(get)
         with patch.object(api_main, "DISCORD_TOKEN", None), \
              patch.dict(sys.modules, {"requests": mod}):

@@ -230,19 +230,19 @@ def test_panel_texts_follow_active_locale_single_language():
     assert "Pick a language or reset yours." in en_embed.description
     assert "Şu an" not in en_embed.description and "Bir dil seç" not in en_embed.description
     assert _button(en_view, "lang_reset").label == "Reset"
-    assert _button(en_view, "guild_tr").label == "Server: Türkçe ✅"  # guncel guild varsayilani
+    assert _button(en_view, "guild_tr").label == "Server: Türkçe ✅"  # current guild default
     tr_view = _panel(db, user, guild, active_locale="tr", user_locale="tr", guild_locale="en", can_manage=True)
     tr_embed = tr_view.build_embed()
     assert tr_embed.title == "🌐 Dilin"
     assert "Şu an: **Türkçe** (tercihin)" in tr_embed.description
     assert "Currently" not in tr_embed.description
     assert _button(tr_view, "lang_reset").label == "Sıfırla"
-    assert _button(tr_view, "guild_en").label == "Sunucu: English ✅"  # guncel guild varsayilani
+    assert _button(tr_view, "guild_en").label == "Sunucu: English ✅"  # current guild default
 
 
 def test_select_language_writes_explicit_and_confirms_bilingual():
-    # EMU-16: onay TEK satir (yeni dilde); eski dilin onay satiri yok.
-    # (Test adi historically "bilingual" idi; davranis artik tek-satir.)
+    # EMU-16: confirmation is a SINGLE line (in the new language); the old language confirmation line is gone.
+    # (The test name historically said "bilingual"; the behaviour is now single-line.)
     db = FakeDB()
     db.users["1"] = ("tr", "explicit")
     db.guilds["9"] = "en"
@@ -262,7 +262,7 @@ def test_select_language_writes_explicit_and_confirms_bilingual():
     # English button now the disabled/active one; undo appears.
     assert _button(view, "lang_en").disabled is True
     undo = _button(view, "lang_undo")
-    assert "Switch back" in undo.label  # panel dili EN oldu
+    assert "Switch back" in undo.label  # the panel language is now EN
     # Cache was refreshed by the store write: resolve sees English.
     assert run(i18n_store.resolve_locale(db, user_id="1", guild_id="9")) == "en"
 
@@ -408,7 +408,7 @@ def test_guild_locale_confirm_rechecks_permission():
     user = _fake_user(manage=True)
     guild = _fake_guild()
     view, ix, confirm = _open_guild_confirm(db, user, guild, "tr")
-    # Yetki onay aninda kaldirildi: yazma olmamali.
+    # Permission revoked at confirmation time: there must be no write.
     user.guild_permissions = _perms(manage=False, admin=False)
     run(_button(confirm, "guild_locale_confirm").callback(ix))
     assert db.guilds["9"] == "en"
@@ -509,7 +509,7 @@ def test_setup_dropdown_has_language_option_and_routes():
     bot = SimpleNamespace(db=db)
     dropdown = SetupDropdown(bot)
     option = next(o for o in dropdown.options if o.value == "language")
-    assert option.label == "Dil"  # varsayilan loc TR, tek-dilli
+    assert option.label == "Dil"  # default locale TR, single-language
     dropdown._values = ["language"]
     user = _fake_user(admin=True)
     guild = _fake_guild()
@@ -518,12 +518,12 @@ def test_setup_dropdown_has_language_option_and_routes():
     ix.response.edit_message.assert_awaited_once()
     kwargs = ix.response.edit_message.call_args.kwargs
     assert isinstance(kwargs["view"], LanguageSetupView)
-    assert kwargs["view"].timeout is None  # kalici panel (LogToggleView deseni)
+    assert kwargs["view"].timeout is None  # persistent panel (LogToggleView pattern)
     desc = kwargs["embed"].description
-    # callback loc'u EN cozuyor: panel metni tek-dilli EN olmali.
+    # the callback resolves locale EN: the panel text must be single-language EN.
     assert "Active language" in desc and "English" in desc
     assert "Aktif dil" not in desc
-    # Fabrika resetinin dili silmedigi panel metninde yazar.
+    # The panel text states that a factory reset does not delete the language.
     assert "does not delete" in desc and "guild_preferences" in desc
 
 
@@ -557,7 +557,7 @@ def test_language_setup_callback_writes_and_audits_for_admin():
     kwargs = ix.edit_original_response.call_args.kwargs
     assert kwargs["view"].active_locale == "tr"
     assert "Türkçe" in kwargs["embed"].description
-    channel.send.assert_awaited_once()  # audit best-effort yazildi
+    channel.send.assert_awaited_once()  # audit was written best-effort
 
 
 def test_language_setup_callback_rejects_unauthorized_user():
@@ -566,13 +566,13 @@ def test_language_setup_callback_rejects_unauthorized_user():
     db = FakeDB()
     db.guilds["9"] = "en"
     bot = SimpleNamespace(db=db)
-    user = _fake_user(manage=False, admin=False)  # guild owner da degil (999)
+    user = _fake_user(manage=False, admin=False)  # not the guild owner either (999)
     guild = _fake_guild()
     view = LanguageSetupView(bot, active_locale="en")
     ix = FakeInteraction(user, guild, bot=bot)
     ix.data = {"values": ["tr"]}
     run(view.language_callback(ix))
-    assert db.guilds["9"] == "en"  # yazma olmadi
+    assert db.guilds["9"] == "en"  # no write happened
     ix.response.send_message.assert_awaited_once()
     assert ix.response.send_message.call_args.kwargs.get("ephemeral") is True
     ix.edit_original_response.assert_not_awaited()

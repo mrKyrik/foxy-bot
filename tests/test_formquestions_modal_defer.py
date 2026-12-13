@@ -1,10 +1,10 @@
-"""FormQuestionsModal.on_submit defer testleri (t_1cf19dc2).
+"""FormQuestionsModal.on_submit defer tests (t_1cf19dc2).
 
-Canli Discord/Oracle yok: fake interaction + fake db. Kabul:
-- DB yazilarindan once response.defer(ephemeral=True)
-- basari edit_original_response (FormSummonView ile), followup/response.send_message degil
-- DB hatasi yukselmez; log.exception korunur, hata followup.send(ephemeral=True),
-  response.send_message/edit_message cift-response yok
+No live Discord/Oracle: fake interaction + fake db. Acceptance:
+- response.defer(ephemeral=True) before DB writes
+- success via edit_original_response (with FormSummonView), not followup/response.send_message
+- DB error does not propagate; log.exception is preserved, error via followup.send(ephemeral=True),
+  no double response via response.send_message/edit_message
 """
 import ast
 import os
@@ -85,16 +85,16 @@ class TestFormQuestionsModalDefer(unittest.IsolatedAsyncioTestCase):
         await modal.on_submit(interaction)
 
         interaction.response.defer.assert_awaited_once_with(ephemeral=True)
-        # defer, ilk DB yazisindan once olmali
+        # defer must come before the first DB write
         self.assertEqual(order[0][0], "defer")
         self.assertTrue(any(kind == "db" for kind, _ in order[1:]))
-        # upsert + DELETE + 2 soru INSERT = 4 execute (tip 1, rol UPDATE yok)
+        # upsert + DELETE + 2 question INSERTs = 4 executes (type 1, no role UPDATE)
         self.assertEqual(bot.db.execute.await_count, 4)
         interaction.edit_original_response.assert_awaited_once()
         _, kwargs = interaction.edit_original_response.call_args
         self.assertIn("embed", kwargs)
         self.assertIsInstance(kwargs.get("view"), setup.FormSummonView)
-        # cift-response yok
+        # no double response
         interaction.response.send_message.assert_not_called()
         interaction.response.edit_message.assert_not_called()
         interaction.followup.send.assert_not_called()
@@ -106,7 +106,7 @@ class TestFormQuestionsModalDefer(unittest.IsolatedAsyncioTestCase):
         await modal.on_submit(interaction)
 
         interaction.response.defer.assert_awaited_once_with(ephemeral=True)
-        # upsert + DELETE + 1 soru INSERT + rol UPDATE = 4 execute
+        # upsert + DELETE + 1 question INSERT + role UPDATE = 4 executes
         self.assertEqual(bot.db.execute.await_count, 4)
         last_sql = bot.db.execute.call_args_list[-1].args[0]
         self.assertIn("UPDATE custom_forms SET action_target", last_sql)
@@ -118,7 +118,7 @@ class TestFormQuestionsModalDefer(unittest.IsolatedAsyncioTestCase):
         bot = make_bot(db_error=True)
         modal = make_modal(bot, make_state())
         interaction = make_interaction()
-        await modal.on_submit(interaction)  # raise etmemeli
+        await modal.on_submit(interaction)  # must not raise
 
         interaction.response.defer.assert_awaited_once_with(ephemeral=True)
         interaction.followup.send.assert_awaited_once()
@@ -126,7 +126,7 @@ class TestFormQuestionsModalDefer(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(args[0].startswith("❌"), args)
         self.assertTrue(kwargs.get("ephemeral"))
         self.assertIn("Kayıt sırasında bir hata oluştu", args[0])
-        # hata dalinda cift-response yok
+        # no double response in the error branch
         interaction.response.send_message.assert_not_called()
         interaction.response.edit_message.assert_not_called()
         interaction.edit_original_response.assert_not_called()
@@ -153,7 +153,7 @@ class TestStaticDeferOrder(unittest.TestCase):
             if "defer" in src:
                 events.append((node.lineno, "defer"))
             elif "send_message" in src or "edit_message" in src:
-                # edit_original_response de "edit_..." icerir; ayirt et:
+                # edit_original_response also contains "edit_..."; distinguish:
                 events.append((node.lineno, "response_send"))
             elif "followup" in src and "send" in src:
                 events.append((node.lineno, "followup_send"))
@@ -161,18 +161,18 @@ class TestStaticDeferOrder(unittest.TestCase):
                 events.append((node.lineno, "edit_original"))
             elif "execute" in src:
                 events.append((node.lineno, "db"))
-        # edit_original_response, dump'da 'edit_message' alt-string'i icermez
-        # (attr adi tam farkli); ama yukaridaki elif sirasi response_send'i
-        # once yakaladigindan edit_original ayri kontrolu asagida yapilir.
+        # edit_original_response does not contain the 'edit_message' substring
+        # in the dump (the attr name is entirely different); but since the elif
+        # order above would catch response_send first, edit_original is checked separately below.
         kinds = [k for _, k in sorted(events)]
         self.assertIn("defer", kinds, events)
         defer_idx = kinds.index("defer")
-        self.assertIn("db", kinds[defer_idx + 1:], f"defer DB oncesi degil: {events}")
+        self.assertIn("db", kinds[defer_idx + 1:], f"defer is not before DB: {events}")
         self.assertNotIn(
             "response_send", kinds[defer_idx:],
-            f"defer sonrasi response.send_message/edit_message: {events}",
+            f"response.send_message/edit_message after defer: {events}",
         )
-        self.assertIn("followup_send", kinds[defer_idx:], f"followup yok: {events}")
+        self.assertIn("followup_send", kinds[defer_idx:], f"no followup: {events}")
 
         funcs = [ast.dump(n.func) for n in ast.walk(fn) if isinstance(n, ast.Call)]
         self.assertTrue(any("edit_original_response" in s for s in funcs), funcs)

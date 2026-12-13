@@ -1,21 +1,21 @@
-"""core/checks.py ``_permission_key`` kenar dallari — pin testleri.
+"""core/checks.py ``_permission_key`` edge branches -- pin tests.
 
-Kapsam: core/checks.py:100-110'un ``or`` zincirinin dallari (None,
-root_parent tek-seviye secimi, qualified_name onceligi, name fallback,
-ikisi de yoksa ``"unknown"``, bos/falsy string davranisi).
+Scope: the branches of the ``or`` chain at core/checks.py:100-110 (None,
+single-level root_parent selection, qualified_name priority, name fallback,
+"unknown" when neither is present, empty/falsy string behavior).
 
-``tests/test_slash_economy.py:260-269``'daki temel kapsama (koke
-normalizasyon: ``perk color -> perk``, ``root_parent=None`` ust seviye
-ve ``None -> "unknown"``) burada tekrarlanmaz; yalniz onun acikta
-biraktigi fallback/kenar dallari pinlenir.
+The basic coverage in ``tests/test_slash_economy.py:260-269`` (root
+normalization: ``perk color -> perk``, ``root_parent=None`` top level and
+``None -> "unknown"``) is not repeated here; only the fallback/edge branches
+it left uncovered are pinned.
 
-Etki analizi (oncesi tarama): ``_permission_key``'in tek cagiranlari
-``core/checks.py:121`` (``kumiho_check``) ve ``:136``
-(``kumiho_app_check``); donen anahtar ``evaluate_kumiho_permissions``
-icinde ``command_permissions`` sorgusuna verbatim gidiyor. Panel
-(``web/api/main.py``) ve registry (``main.py`` ``bot_commands_registry``)
-ayni kok-normalizasyonunu uygulamiyor; bu testler urun kodunu
-degistirmez, yalniz mevcut davranisi pinler.
+Impact analysis (pre-scan): the only callers of ``_permission_key`` are
+``core/checks.py:121`` (``kumiho_check``) and ``:136``
+(``kumiho_app_check``); the returned key goes verbatim into the
+``command_permissions`` query inside ``evaluate_kumiho_permissions``. The
+panel (``web/api/main.py``) and registry (``main.py``
+``bot_commands_registry``) do not apply the same root normalization; these
+tests do not change product code, they only pin existing behavior.
 """
 
 import os
@@ -37,20 +37,20 @@ class TestNoneAndMissingAttrs(unittest.TestCase):
         self.assertEqual(pk(None), "unknown")
 
     def test_bare_object_is_unknown(self):
-        # root_parent / qualified_name / name hicbiri yok.
+        # none of root_parent / qualified_name / name present.
         self.assertEqual(pk(object()), "unknown")
         self.assertEqual(pk(SimpleNamespace()), "unknown")
 
     def test_missing_root_parent_attr_uses_command_itself(self):
-        # root_parent attr'i hic yoksa getattr default None -> komutun kendisi.
+        # if root_parent attr is absent, getattr default None -> the command itself.
         cmd = SimpleNamespace(qualified_name="farm", name="farm")
         self.assertEqual(pk(cmd), "farm")
 
 
 class TestRootParentChain(unittest.TestCase):
     def test_falsy_root_parent_falls_back_to_command(self):
-        # ``getattr(..., "root_parent", None) or command``: bos string,
-        # False ve 0 da "yok" sayilir; komutun kendi adi kullanilir.
+        # ``getattr(..., "root_parent", None) or command``: empty string,
+        # False and 0 also count as "absent"; the command's own name is used.
         for falsy in ("", False, 0):
             with self.subTest(root_parent=repr(falsy)):
                 cmd = SimpleNamespace(
@@ -59,8 +59,8 @@ class TestRootParentChain(unittest.TestCase):
                 self.assertEqual(pk(cmd), "farm")
 
     def test_only_one_level_of_root_parent_is_followed(self):
-        # Zincir YURUNMEZ: leaf -> mid secilir, mid.root_parent (grand)
-        # dikkate alinmaz. Kok anahtar mid'in qualified_name'idir.
+        # The chain is NOT walked: leaf -> mid is selected, mid.root_parent
+        # (grand) is ignored. The root key is mid's qualified_name.
         grand = SimpleNamespace(qualified_name="grand", name="grand")
         mid = SimpleNamespace(
             qualified_name="mid", name="midname", root_parent=grand
@@ -71,7 +71,7 @@ class TestRootParentChain(unittest.TestCase):
         self.assertEqual(pk(leaf), "mid")
 
     def test_root_without_names_ignores_grandroot_and_child(self):
-        # mid'in adi yoksa grand'a cikilmaz ve leaf'in adlari sayilmaz.
+        # if mid has no name, grand is not reached and leaf's names do not count.
         grand = SimpleNamespace(qualified_name="grand", name="grand")
         mid = SimpleNamespace(root_parent=grand)
         leaf = SimpleNamespace(
@@ -103,8 +103,8 @@ class TestRootParentChain(unittest.TestCase):
 
 class TestQualifiedNamePriorityAndNameFallback(unittest.TestCase):
     def test_qualified_name_wins_over_name(self):
-        # Ikisi de farkli truthy ise qualified_name oncelikli (mevcut
-        # testte ikisi de ayni degeri tasiyordu; burada ayrisirlar).
+        # If both are different and truthy, qualified_name wins (in the
+        # existing test both carried the same value; here they diverge).
         cmd = SimpleNamespace(qualified_name="qn-value", name="name-value")
         self.assertEqual(pk(cmd), "qn-value")
 
@@ -133,12 +133,12 @@ class TestQualifiedNamePriorityAndNameFallback(unittest.TestCase):
                 self.assertEqual(pk(cmd), "only-name")
 
     def test_whitespace_qualified_name_is_truthy_and_returned_verbatim(self):
-        # Strip/normalizasyon yok: " " truthy oldugu icin aynen doner.
+        # no strip/normalization: " " is truthy, so it is returned as-is.
         cmd = SimpleNamespace(qualified_name=" ", name="only-name")
         self.assertEqual(pk(cmd), " ")
 
     def test_truthy_non_string_qualified_name_returned_as_is(self):
-        # str() coercion yok; deger oldugu gibi doner.
+        # no str() coercion; the value is returned as-is.
         cmd = SimpleNamespace(qualified_name=123, name="only-name")
         self.assertEqual(pk(cmd), 123)
 
@@ -148,15 +148,15 @@ class TestNeitherNameAndEmptyStringBranches(unittest.TestCase):
         self.assertEqual(pk(SimpleNamespace()), "unknown")
 
     def test_empty_qualified_and_missing_name_is_unknown(self):
-        # "" or getattr(..., "name", "unknown") -> default devreye girer.
+        # "" or getattr(..., "name", "unknown") -> the default kicks in.
         self.assertEqual(pk(SimpleNamespace(qualified_name="")), "unknown")
 
     def test_none_qualified_and_missing_name_is_unknown(self):
         self.assertEqual(pk(SimpleNamespace(qualified_name=None)), "unknown")
 
     def test_both_empty_strings_return_empty_string(self):
-        # PIN (surpriz davranis): name attr'i VAR ve "" ise getattr
-        # default'u calismaz; "" or "" == "" doner, "unknown" DEGIL.
+        # PIN (surprising behavior): if the name attr EXISTS and is "", the
+        # getattr default does not apply; "" or "" == "" is returned, NOT "unknown".
         cmd = SimpleNamespace(qualified_name="", name="")
         self.assertEqual(pk(cmd), "")
 
@@ -164,8 +164,8 @@ class TestNeitherNameAndEmptyStringBranches(unittest.TestCase):
         self.assertEqual(pk(SimpleNamespace(name="")), "")
 
     def test_both_none_names_return_none(self):
-        # PIN (surpriz davranis): name attr'i VAR ve None ise None doner;
-        # -> str imzasi tum dallarda str garanti etmez.
+        # PIN (surprising behavior): if the name attr EXISTS and is None,
+        # None is returned; -> the str signature does not guarantee str in all branches.
         cmd = SimpleNamespace(qualified_name=None, name=None)
         self.assertIsNone(pk(cmd))
 

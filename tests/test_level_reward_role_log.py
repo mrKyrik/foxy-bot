@@ -1,8 +1,9 @@
-"""Seviye ödülü rol verme hatası log testi (t_e6f85f25).
+"""Log test for the level-reward role-grant failure (t_e6f85f25).
 
-add_xp seviye atlayınca member.add_roles(role) patlarsa davranış aynı
-kalmalı (hata yutulur, akış sürer) ama sessiz `pass` yerine
-log.warning ile guild/member/rol id'leri + exc_info görünür olmalı.
+If member.add_roles(role) blows up when add_xp levels up, behaviour must
+stay the same (the error is swallowed, flow continues) but instead of a
+silent `pass`, guild/member/role ids + exc_info must be visible via
+log.warning.
 """
 import asyncio
 import logging
@@ -77,12 +78,12 @@ class TestLevelRewardRoleFailureLogged(unittest.TestCase):
             self.assertIn(token, joined)
         self.assertTrue(
             any(r.exc_info and r.exc_info[0] is discord.Forbidden for r in cm.records),
-            "log kaydı exc_info taşımalı",
+            "log record must carry exc_info",
         )
-        # Akış sürdü: seviye UPDATE'i execute edildi.
+        # Flow continued: the level UPDATE was executed.
         self.assertTrue(
             any("level = ?" in str(a[0]) for a in cog.bot.db.executed),
-            "level UPDATE bekleniyordu",
+            "expected a level UPDATE",
         )
 
     def test_add_roles_generic_exception_logged_and_flow_continues(self):
@@ -100,7 +101,7 @@ class TestLevelRewardRoleFailureLogged(unittest.TestCase):
         self.assertIn("role hierarchy boom", joined)
         self.assertTrue(
             any(r.levelno == logging.WARNING for r in cm.records),
-            "WARNING seviyesinde log bekleniyordu",
+            "expected a WARNING-level log",
         )
 
 

@@ -1,9 +1,9 @@
-"""UX-J: oneri onay/red/consider paneli (Select, ID yazma yok) testleri.
+"""UX-J: tests for the suggestion approve/reject/consider panel (Select, no ID typing).
 
-Canli Discord baglantisi yok: interaction/cog uzerinde AsyncMock + sahte DB.
-Kapsam: f.oneripanel prefix-only giris, bekleyen oneriler Select ile,
-Onayla/Reddet/Değerlendir -> sebep modali -> mevcut _update_status yolu.
-Eski f.suggest approve <id> akisinin birebir korunmasi da dogrulanir.
+No live Discord connection: AsyncMock + fake DB around interaction/cog.
+Scope: f.oneripanel prefix-only entry, pending suggestions via Select,
+Approve/Reject/Consider -> reason modal -> existing _update_status path.
+Preservation of the legacy f.suggest approve <id> flow is also verified.
 """
 import os
 import sys
@@ -44,7 +44,7 @@ def make_interaction(user_id=111):
 def make_cog():
     bot = SimpleNamespace(user=None)
     cog = sug.Suggestions(bot)
-    # panel-yolu ctx fabrikasi: sahte ctx dondur
+    # panel-path ctx factory: return a fake ctx
     panel_ctx = MagicMock()
     panel_ctx.author = MagicMock()
     panel_ctx.guild = MagicMock()
@@ -139,8 +139,8 @@ class TestPanelStructure(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("oneripanel", tree_names)
             cmd = next(c for c in bot.walk_commands() if c.name == "oneripanel")
             self.assertNotIsInstance(cmd, commands.HybridCommand)
-            self.assertTrue(cmd.checks, "kumiho_check checks kayipti")
-            # eski hybrid grup/alt komutlar aynen duruyor
+            self.assertTrue(cmd.checks, "kumiho_check checks missing")
+            # legacy hybrid group/subcommands remain unchanged
             for expected in ("suggest",):
                 self.assertIn(expected, names)
         finally:
@@ -309,7 +309,7 @@ class TestReasonModal(unittest.IsolatedAsyncioTestCase):
 
 
 class TestLegacyFlowRegression(unittest.IsolatedAsyncioTestCase):
-    """Eski f.suggest approve|deny|consider <id> akisi aynen kalmali."""
+    """The legacy f.suggest approve|deny|consider <id> flow must remain unchanged."""
 
     async def _run_legacy(self, name, sid=42, reason="not"):
         cog, _, _ = make_cog()
@@ -406,7 +406,7 @@ class TestUpdateStatusRegression(unittest.IsolatedAsyncioTestCase):
 
 
 class TestBareSuggestHelpDistinction(unittest.TestCase):
-    """E25: yardım metni çıplak /suggest ayrımını söylemeli."""
+    """E25: the help text must mention the bare /suggest distinction."""
 
     def test_help_key_mentions_bare_command_split(self):
         from core.i18n import t

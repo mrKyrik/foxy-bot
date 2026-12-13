@@ -1,9 +1,10 @@
-"""UX-K: forum silme paneli (ChannelSelect + onay) testleri.
+"""UX-K: forum deletion panel (ChannelSelect + confirmation) tests.
 
-Prefix-only `f.forumpanel`: yetki açılış/seçim/onayda tekrarlanır,
-ForumChannel olmayan seçim reddedilir, onaydan önce silme olmaz,
-eski `f.forum sil` / `f.forum_sil` akışı aynen çalışır.
-Canlı Discord yok: interaction/ctx üzerinde AsyncMock.
+Prefix-only `f.forumpanel`: permission is re-checked on open/select/confirm,
+a selection that is not a ForumChannel is rejected, nothing is deleted before
+confirmation, and the legacy `f.forum sil` / `f.forum_sil` flow works exactly
+as before.
+No live Discord: AsyncMock on interaction/ctx.
 """
 import os
 import sys
@@ -27,7 +28,7 @@ GUILD_ID = 555
 
 def make_bot():
     bot = MagicMock()
-    bot.user = None  # bot_thumbnail -> None, embed sorunsuz
+    bot.user = None  # bot_thumbnail -> None, embed is fine
     return bot
 
 
@@ -122,11 +123,11 @@ def sent_embeds(mock_send):
 class TestPanelCommandRegistration(unittest.TestCase):
     def test_command_exists_and_is_prefix_only_no_hybrid_node(self):
         cog_attr = Forums.__dict__.get("forum_panel")
-        self.assertIsNotNone(cog_attr, "forum_panel komutu yok")
+        self.assertIsNotNone(cog_attr, "forum_panel command missing")
         self.assertIsInstance(cog_attr, commands.Command)
         self.assertNotIsInstance(cog_attr, commands.HybridCommand)
         self.assertEqual(cog_attr.name, "forumpanel")
-        # slash'e kaydolmamalı
+        # must not register as a slash command
         self.assertFalse(getattr(cog_attr, "with_app_command", True) is True
                          and isinstance(cog_attr, commands.HybridCommand))
 
@@ -160,7 +161,7 @@ class TestPanelOpening(unittest.IsolatedAsyncioTestCase):
         views = sent_views(ctx.send)
         self.assertFalse(any(isinstance(v, forums_mod.ForumDeletePanelView)
                              for v in views))
-        # kibar geri bildirim gitti
+        # a polite feedback message was sent
         self.assertTrue(sent_embeds(ctx.send))
 
 
@@ -186,7 +187,7 @@ class TestSelectStep(unittest.IsolatedAsyncioTestCase):
                     if isinstance(v, forums_mod.ForumDeleteConfirmView)]
         self.assertEqual(len(confirms), 1)
         self.assertEqual(confirms[0].forum.id, forum.id)
-        # onay metninde kanal adı geçmeli
+        # the channel name must appear in the confirmation text
         embeds = sent_embeds(interaction.followup.send)
         self.assertTrue(any("duyurular" in (e.description or "")
                             for e in embeds))
@@ -248,7 +249,7 @@ class TestConfirmStep(unittest.IsolatedAsyncioTestCase):
             await view.confirm_btn.callback(interaction)
         interaction.response.defer.assert_called_once()
         forum.delete.assert_called_once()
-        # ephemeral geri bildirim
+        # ephemeral feedback
         self.assertTrue(sent_embeds(interaction.followup.send))
 
     async def test_confirm_cancel_does_not_delete(self):

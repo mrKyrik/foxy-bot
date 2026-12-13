@@ -1,9 +1,9 @@
-"""Rol hiyerarşisi denetimi testleri (t_1f4f7875, F3-R3/E3-3).
+"""Role hierarchy check tests (t_1f4f7875, F3-R3/E3-3).
 
-Botun veremeyeceği rol (botun en üst rolünün üstünde/aynısında) iki kayıt
-yolunda da (komut `level_reward_add`, modal `RankRewardModal`) KAYDEDİLMEDEN
-reddedilmeli; grant anında `add_roles` hatası yalnız logda kalmamalı,
-kullanıcıya görünür bildirim gitmeli.
+A role the bot cannot grant (above/equal to the bot's top role) must be
+rejected WITHOUT being saved on both registration paths (command
+`level_reward_add`, modal `RankRewardModal`); at grant time an `add_roles`
+error must not stay only in the log — the user must see a visible notification.
 """
 import asyncio
 import os
@@ -68,7 +68,7 @@ class TestRoleAboveBotHelper(unittest.TestCase):
     def test_above_and_equal_blocked_below_allowed(self):
         guild = _guild(5, _role(9))
         self.assertTrue(_role_above_bot(guild, _role(9)))
-        self.assertTrue(_role_above_bot(guild, _role(5)))  # aynı konum: bot veremez
+        self.assertTrue(_role_above_bot(guild, _role(5)))  # same position: bot cannot grant it
         self.assertFalse(_role_above_bot(guild, _role(4)))
 
     def test_unknown_hierarchy_does_not_block(self):
@@ -104,12 +104,12 @@ class TestCommandPath(unittest.IsolatedAsyncioTestCase):
             await self._run_add(cog, ctx, role)
         self.assertFalse(
             any("level_rewards" in str(a[0]) for a in cog.bot.db.executed),
-            "botun veremeyeceği rol kaydedilmemeli",
+            "a role the bot cannot grant must not be saved",
         )
         self.assertEqual(len(sent), 1)
         embed = sent[0]["embed"]
         text = f"{embed.title} {embed.description}"
-        self.assertIn("Botun Üstünde", text)  # tr varsayılanı: above_bot_title
+        self.assertIn("Botun Üstünde", text)  # Turkish default: above_bot_title
 
     async def test_role_equal_to_bot_top_rejected_before_save(self):
         cog = _make_cog()
@@ -153,12 +153,12 @@ class TestModalPath(unittest.IsolatedAsyncioTestCase):
         with self.assertLogs("Commands.leveling", level="WARNING"):
             await modal.on_submit(ix)
         cog.bot.db.execute.assert_not_awaited()
-        ix.followup.send.assert_not_awaited()  # onay embed'i açılmadı
+        ix.followup.send.assert_not_awaited()  # confirmation embed was not opened
         ix.response.send_message.assert_awaited_once()
         _args, kwargs = ix.response.send_message.call_args
         msg = kwargs.get("content") or ix.response.send_message.call_args[0][0]
         self.assertIn(role.mention, msg)
-        self.assertIn("kaydedilmedi", msg)  # tr: reward_role_above_bot_msg
+        self.assertIn("kaydedilmedi", msg)  # Turkish: reward_role_above_bot_msg
 
     async def test_role_below_bot_reaches_confirm(self):
         cog = _make_cog()
@@ -168,7 +168,7 @@ class TestModalPath(unittest.IsolatedAsyncioTestCase):
         modal = LevelingModal(cog)
         ix = self._interaction(cog, guild)
         await modal.on_submit(ix)
-        cog.bot.db.execute.assert_not_awaited()  # henüz onay adımı
+        cog.bot.db.execute.assert_not_awaited()  # still at the confirmation step
         _args, kwargs = ix.followup.send.call_args
         self.assertIsInstance(kwargs["view"], RankConfirmView)
 
@@ -212,14 +212,14 @@ class TestGrantFailureVisible(unittest.TestCase):
         with self.assertLogs("Commands.leveling", level="WARNING") as cm:
             asyncio.run(cog.add_xp(member, 10, fallback_channel=channel))
         joined = "\n".join(cm.output)
-        self.assertIn(str(ROLE_ID), joined)  # mevcut log.warning korundu
+        self.assertIn(str(ROLE_ID), joined)  # existing log.warning preserved
         contents = [
             (a[0] if a else k.get("content", ""))
             for a, k in sent
         ]
         self.assertTrue(
             any("seviye ödülü rolünü" in str(c) and "<@999>" in str(c) for c in contents),
-            f"görünür grant-failed bildirimi bekleniyordu, sent={contents!r}",
+            f"expected a visible grant-failed notification, sent={contents!r}",
         )
 
 

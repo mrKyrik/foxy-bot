@@ -1,20 +1,20 @@
-"""Actions API testleri: POST /api/actions/{guild_id} (``create_action``).
+"""Actions API tests: POST /api/actions/{guild_id} (``create_action``).
 
-Kapsam (web/api/main.py:2096-2111, ``verify_write_access``):
-- tokensiz / geçersiz token isteği -> 401 (DB'ye dokunulmadan)
-- read-only üyeye -> 403 (panel_access_controls'tan çözülen 'read' seviyesi;
-  INSERT/commit çalışmaz)
-- guild erişimi olmayan token'a -> 403
-- eksik alan (target_user_id / action_type / reason) -> 422
-  (FastAPI/Pydantic doğrulaması handler'dan önce çalışır; DB'ye dokunulmaz)
-- owner + bağlantısız DB -> 500 "Database connection failed"
-  (owner, verify_guild_access'ta DB sorgusunu atladığı için 500'e ulaşılır;
-  owner olmayan üye bağlantısız DB'de 'read' fallback'iyle 403 alır)
-- write izni olan üye / owner ile başarı: pending_actions'a INSERT + commit,
+Scope (web/api/main.py:2096-2111, ``verify_write_access``):
+- request with no token / invalid token -> 401 (without touching the DB)
+- read-only member -> 403 ('read' level resolved from panel_access_controls;
+  INSERT/commit do not run)
+- token without guild access -> 403
+- missing field (target_user_id / action_type / reason) -> 422
+  (FastAPI/Pydantic validation runs before the handler; the DB is not touched)
+- owner + disconnected DB -> 500 "Database connection failed"
+  (the owner reaches 500 because verify_guild_access skips the DB query;
+  a non-owner member gets 403 with the 'read' fallback on a disconnected DB)
+- success with a write-permitted member / owner: INSERT into pending_actions + commit,
   200 {"status": "success"}
 
-Desen: tests/test_panel_auth_api.py (ASGI + gerçek JWT + ``patch.object`` ile
-fake DB). Canlı DB'ye dokunulmaz.
+Pattern: tests/test_panel_auth_api.py (ASGI + real JWT + fake DB via
+``patch.object``). The live DB is not touched.
 """
 
 import os
@@ -31,7 +31,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+import dbtools  # noqa: E402  (sets the test JWT_SECRET default before importing web.api.main)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import JWT_SECRET, app  # noqa: E402
 
@@ -60,24 +60,24 @@ def _owner_headers() -> dict:
 
 
 def _member_headers() -> dict:
-    """Owner olmayan ama guild'e erişimi olan üye token'ı.
+    """Member token for a non-owner who has access to the guild.
 
-    read/write seviyesi token claim'i değildir; verify_guild_access bunu
-    panel_access_controls'tan (target_type='user', target_id=user_id) çözer
-    (main.py:319). Seviyeyi fake DB belirler.
+    The read/write level is not a token claim; verify_guild_access resolves it
+    from panel_access_controls (target_type='user', target_id=user_id)
+    (main.py:319). The fake DB determines the level.
     """
     token = _make_token(allowed_guilds=[GUILD_ID], owned_guilds=[])
     return {"Authorization": f"Bearer {token}"}
 
 
 def _stranger_headers() -> dict:
-    """Guild listesinde bu guild olmayan token (guild erişimi yok)."""
+    """Token whose guild list does not contain this guild (no guild access)."""
     token = _make_token(allowed_guilds=["000111222333444555"], owned_guilds=[])
     return {"Authorization": f"Bearer {token}"}
 
 
 class _FakeCursor:
-    """verify_guild_access sorgularını + pending_actions INSERT'ini yanıtlar."""
+    """Answers the verify_guild_access queries + the pending_actions INSERT."""
 
     def __init__(self, db):
         self._db = db
@@ -88,13 +88,13 @@ class _FakeCursor:
         self._db.executed.append((sql, params))
         lowered = " ".join(str(sql).lower().split())
         if "from panel_access_controls" in lowered and "target_type = 'user'" in lowered:
-            self._kind = "user_perm"  # verify_guild_access'in 1. sorgusu
+            self._kind = "user_perm"  # 1st query of verify_guild_access
         elif "from user_current_roles" in lowered:
-            self._kind = "roles"  # verify_guild_access'in 2. sorgusu
+            self._kind = "roles"  # 2nd query of verify_guild_access
         elif "from panel_access_controls" in lowered and "target_type = 'role'" in lowered:
             self._kind = "role_perms"
         elif "insert into pending_actions" in lowered:
-            self._kind = "insert_action"  # create_action handler sorgusu
+            self._kind = "insert_action"  # create_action handler query
         else:
             self._kind = "other"
 
@@ -112,10 +112,11 @@ class _FakeCursor:
 
 
 class _FakeDb:
-    """test_panel_auth_api._FakeDb deseninin aynısı.
+    """Exactly like the test_panel_auth_api._FakeDb pattern.
 
-    ``conn`` None ise bağlantısız DB taklidi yapılır (get_db_connection'ın
-    hata yolundaki ``AsyncOracleConnection(None, None)`` karşılığı).
+    If ``conn`` is None, a disconnected DB is faked (the counterpart of
+    ``AsyncOracleConnection(None, None)`` on get_db_connection's
+    error path).
     """
 
     def __init__(self, *, conn=True, user_permission=None, user_roles=(),
@@ -149,7 +150,7 @@ class _FakeDbCtx:
 
 
 def _fake_connection_factory(db, calls):
-    """``await get_db_connection()`` -> async context manager dönen fabrika."""
+    """Factory that returns an async context manager for ``await get_db_connection()``."""
 
     async def _get_db_connection(*a, **kw):
         calls.append(1)
@@ -167,7 +168,7 @@ VALID_BODY = {
 
 class TestActionsAPI(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        # Rate-limit sayacı testler arası taşınırsa 429 sürprizi çıkar.
+        # If the rate-limit counter carries over between tests, a surprise 429 appears.
         api_main.ip_request_counts.clear()
         self.transport = httpx.ASGITransport(app=app)
         self.client = httpx.AsyncClient(
@@ -214,14 +215,14 @@ class TestActionsAPI(unittest.IsolatedAsyncioTestCase):
             res = await self._post(headers=_member_headers())
         self.assertEqual(res.status_code, 403)
         self.assertEqual(res.json().get("detail"), WRITE_REQUIRED_DETAIL)
-        # Yetki çözümü, üyenin (guild, user) satırını panel_access_controls'ta sorar.
+        # Permission resolution queries the member's (guild, user) row in panel_access_controls.
         user_perm_queries = [
             params for sql, params in db.executed
             if "target_type = 'user'" in " ".join(str(sql).lower().split())
         ]
         self.assertTrue(user_perm_queries)
         self.assertEqual(user_perm_queries[0], (GUILD_ID, USER_ID))
-        # pending_actions'a INSERT çalışmadı, commit atılmadı.
+        # No INSERT into pending_actions ran and no commit happened.
         self.assertFalse(any(
             "insert into pending_actions" in str(sql).lower()
             for sql, _ in db.executed))
@@ -241,9 +242,9 @@ class TestActionsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(db.committed)
 
     async def test_member_without_db_connection_falls_back_to_read_403(self):
-        """Bağlantısız DB'de verify_guild_access 'read' fallback'ine düşer
-        (main.py:348-349); üye handler'a ulaşamadan 403 alır — owner'ın
-        aksine 500 görmez."""
+        """On a disconnected DB, verify_guild_access falls back to 'read'
+        (main.py:348-349); the member gets 403 before reaching the handler — unlike the owner,
+        it does not see a 500."""
         db = _FakeDb(conn=False)
         calls = []
         with patch.object(api_main, "get_db_connection",
@@ -264,7 +265,7 @@ class TestActionsAPI(unittest.IsolatedAsyncioTestCase):
                                   _fake_connection_factory(db, calls)):
                     res = await self._post(headers=_owner_headers(), body=body)
                 self.assertEqual(res.status_code, 422)
-                # Pydantic doğrulaması handler/auth DB sorgularından önce reddeder.
+                # Pydantic validation rejects before the handler/auth DB queries.
                 self.assertEqual(calls, [])
                 self.assertFalse(db.committed)
 
@@ -280,8 +281,8 @@ class TestActionsAPI(unittest.IsolatedAsyncioTestCase):
     # ------------------------------------------------------------------ 500
 
     async def test_owner_without_db_connection_returns_500(self):
-        """Owner token'ı verify_guild_access'ta DB'yi atlar; handler
-        bağlantısız DB'de 500 "Database connection failed" döner
+        """The owner token skips the DB in verify_guild_access; the handler
+        returns 500 "Database connection failed" on a disconnected DB
         (main.py:2104-2105)."""
         db = _FakeDb(conn=False)
         calls = []
@@ -290,11 +291,11 @@ class TestActionsAPI(unittest.IsolatedAsyncioTestCase):
             res = await self._post(headers=_owner_headers())
         self.assertEqual(res.status_code, 500)
         self.assertEqual(res.json().get("detail"), "Database connection failed")
-        # Bağlantı yoksa INSERT de çalışmaz, commit de atılmaz.
+        # With no connection, no INSERT runs and no commit happens.
         self.assertEqual(db.executed, [])
         self.assertFalse(db.committed)
 
-    # -------------------------------------------------------------- başarı
+    # -------------------------------------------------------------- success
 
     def _assert_action_inserted(self, db):
         inserts = [
@@ -332,8 +333,8 @@ class TestActionsAPI(unittest.IsolatedAsyncioTestCase):
         self._assert_action_inserted(db)
 
     async def test_action_type_and_reason_pass_through_verbatim(self):
-        """action_type serbest str'dir (enum/whitelist yok, main.py:2096-2099);
-        dashboard'un gönderdiği değerler ('ban'/'kick') aynen INSERT'e gider."""
+        """action_type is a free str (no enum/whitelist, main.py:2096-2099);
+        the values sent by the dashboard ('ban'/'kick') go to the INSERT verbatim."""
         db = _FakeDb()
         calls = []
         body = {**VALID_BODY, "action_type": "ban", "reason": "Kuralları ihlal"}

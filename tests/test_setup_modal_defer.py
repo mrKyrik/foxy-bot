@@ -1,10 +1,10 @@
-"""setup.py modal defer testleri (t_74379736).
+"""setup.py modal defer tests (t_74379736).
 
-Canli Discord/Oracle yok: fake interaction + fake db. Kabul:
-- dogrulama gecince DB oncesi response.defer(ephemeral=True)
-- basari/hata followup.send(ephemeral=True), response.send_message degil
-- DB hatasi yukselmez, followup hata mesaji gider
-- dogrulama hatasi defer yapmadan response.send_message ile kalir
+No live Discord/Oracle: fake interaction + fake db. Acceptance:
+- after validation passes, response.defer(ephemeral=True) before the DB
+- success/error via followup.send(ephemeral=True), not response.send_message
+- a DB error does not raise; an error message is sent via followup
+- a validation error stays on response.send_message without deferring
 """
 import os
 import sys
@@ -92,7 +92,7 @@ class TestLevelRewardModalDefer(unittest.IsolatedAsyncioTestCase):
         modal = setup.LevelRewardModal(bot, ROLE)
         set_input(modal, "level_input", "10")
         interaction = make_interaction()
-        await modal.on_submit(interaction)  # raise etmemeli
+        await modal.on_submit(interaction)  # must not raise
         assert_deferred_then_followup_error(self, interaction, bot.db)
 
     async def test_invalid_no_defer_no_db(self):
@@ -166,7 +166,7 @@ class TestXPManageModalDefer(unittest.IsolatedAsyncioTestCase):
         assert_validation_rejected(self, interaction, bot)
 
     async def test_bad_operation_no_defer_no_db(self):
-        # ikinci dogrulama da defer'den once olmali
+        # the second validation must also happen before defer
         bot = make_bot()
         interaction = await self._run(bot, "500", "bilinmez")
         assert_validation_rejected(self, interaction, bot)
@@ -196,9 +196,9 @@ class TestStaticDeferOrder(unittest.TestCase):
                     events.append((node.lineno, "db"))
             kinds = [k for _, k in sorted(events)]
             defer_idx = kinds.index("defer")
-            self.assertIn("db", kinds[defer_idx + 1:], f"{cls_name}: defer DB oncesi degil: {events}")
-            self.assertNotIn("response_send", kinds[defer_idx:], f"{cls_name}: defer sonrasi response.send_message: {events}")
-            self.assertIn("followup_send", kinds[defer_idx:], f"{cls_name}: followup yok: {events}")
+            self.assertIn("db", kinds[defer_idx + 1:], f"{cls_name}: defer is not before the DB: {events}")
+            self.assertNotIn("response_send", kinds[defer_idx:], f"{cls_name}: response.send_message after defer: {events}")
+            self.assertIn("followup_send", kinds[defer_idx:], f"{cls_name}: no followup: {events}")
 
 
 if __name__ == "__main__":

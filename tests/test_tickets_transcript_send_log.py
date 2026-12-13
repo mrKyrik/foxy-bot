@@ -1,10 +1,11 @@
-"""tickets.py transcript log kanalina gonderim sessiz kaybi testleri.
+"""Tests for the silent loss when sending the tickets.py transcript to the log channel.
 
-``TicketConfirmCloseView.confirm_close``: log kanalina transcript
-gonderimi raise ederse akis surmeli (DB closed + kanal bildirimi/delete
-yine calismali) ve ``ticket_id`` + ``log_chan`` baglamiyla
-``log.warning`` yazmali. Eski ``except: pass`` davranisi (swallow)
-korunur, yalnizca gorunurluk eklenir. Discord'a baglanilmaz; ag/DB yok.
+``TicketConfirmCloseView.confirm_close``: if sending the transcript to
+the log channel raises, the flow must continue (DB closed + channel
+notification/delete must still run) and must write ``log.warning`` with
+``ticket_id`` + ``log_chan`` context. The old ``except: pass`` behavior
+(swallow) is preserved; only visibility is added. No connection to
+Discord; no network/DB.
 """
 import asyncio
 import logging
@@ -34,7 +35,7 @@ def test_transcript_log_send_failure_logs_warning_and_continues(caplog):
     db.fetchone = AsyncMock(
         side_effect=[
             {"owner_id": "111", "ticket_id": "T-42"},  # active_ticket
-            {"log_channel_id": "888"},  # log_channel_id sorgusu
+            {"log_channel_id": "888"},  # log_channel_id query
         ]
     )
     db.execute = AsyncMock()
@@ -77,7 +78,7 @@ def test_transcript_log_send_failure_logs_warning_and_continues(caplog):
         with patch("Commands.tickets.asyncio.sleep", AsyncMock()):
             asyncio.run(view.confirm_close.callback(interaction))
 
-    # Log gonderim hatasi akisi durdurmamali: DB kapatma + kanal akisi surdu.
+    # A log-send failure must not stop the flow: DB close + channel flow continued.
     log_chan.send.assert_awaited_once()
     db.execute.assert_awaited_once()
     channel.send.assert_awaited_once()

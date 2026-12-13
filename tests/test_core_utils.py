@@ -1,9 +1,9 @@
-"""core.utils dogrudan testleri: parse_duration / json_load / json_save.
+"""Direct tests for core.utils: parse_duration / json_load / json_save.
 
-Bu dosya mevcut davranisi PINLER; bilinen tuhafliklar (orn. ``1.5h`` ->
-18060, ``-5m`` -> 300, bilinmeyen birim) ayrica isaretlenmis testlerle
-sabitlenir. Davranis degisirse once bu testlerin kirmizi olmasi beklenir.
-core/utils.py bu gorevde degistirilmez.
+This file PINS the existing behavior; known quirks (e.g. ``1.5h`` ->
+18060, ``-5m`` -> 300, an unknown unit) are fixed with separately
+marked tests. If the behavior changes, these tests are expected to go
+red first. core/utils.py is not changed in this task.
 """
 
 import json
@@ -14,7 +14,7 @@ from core.utils import json_load, json_save, parse_duration
 
 
 # ---------------------------------------------------------------------------
-# parse_duration — temel birimler
+# parse_duration — basic units
 # ---------------------------------------------------------------------------
 
 
@@ -25,8 +25,8 @@ from core.utils import json_load, json_save, parse_duration
         ("2h", 7200),
         ("1d", 86400),
         ("10m", 600),
-        ("10", 600),  # birimsiz -> varsayilan dakika
-        ("5", 300),  # birimsiz -> varsayilan dakika
+        ("10", 600),  # no unit -> default minutes
+        ("5", 300),  # no unit -> default minutes
         ("0s", 0),
     ],
 )
@@ -40,7 +40,7 @@ def test_parse_duration_single_units(value, expected):
         ("2h30m", 9000),
         ("1d2h3m4s", 93784),
         ("1h30m15s", 5415),
-        ("1h 30m", 5400),  # birimler arasi bosluk tolere edilir
+        ("1h 30m", 5400),  # whitespace between units is tolerated
     ],
 )
 def test_parse_duration_compound(value, expected):
@@ -50,10 +50,10 @@ def test_parse_duration_compound(value, expected):
 @pytest.mark.parametrize(
     "value, expected",
     [
-        ("2H", 7200),  # buyuk harf birim
+        ("2H", 7200),  # uppercase unit
         ("1D2H", 93600),
         ("30S", 30),
-        (" 2h ", 7200),  # bas/son bosluk
+        (" 2h ", 7200),  # leading/trailing whitespace
         (" 2h30m ", 9000),
     ],
 )
@@ -67,26 +67,26 @@ def test_parse_duration_unparseable_is_zero(value):
 
 
 # ---------------------------------------------------------------------------
-# parse_duration — bilinen tuhafliklar (pin)
+# parse_duration — known quirks (pin)
 # ---------------------------------------------------------------------------
 
 
 def test_parse_duration_decimal_quirk_1_5h():
-    # Regex yalniz tam sayi yakalar: "1.5h" -> 1 (birimsiz=dakika, 60)
-    # + 5h (18000) = 18060. Ondalik kismi "dakika + saat" gibi okunur.
+    # The regex only captures integers: "1.5h" -> 1 (unitless=minutes, 60)
+    # + 5h (18000) = 18060. The decimal part is read as "minutes + hours".
     assert parse_duration("1.5h") == 18060
 
 
 def test_parse_duration_negative_quirk_minus_5m():
-    # "-" isareti regex'te yoktur; yoksayilir, 5m pozitif okunur.
+    # The "-" sign is not in the regex; it is ignored and 5m reads as positive.
     assert parse_duration("-5m") == 300
 
 
 @pytest.mark.parametrize(
     "value, expected",
     [
-        ("2w", 120),  # bilinmeyen birim 'w' yoksayilir -> 2 birimsiz (dk)
-        ("2h5x", 7500),  # 2h + 5 (birimsiz, dk)
+        ("2w", 120),  # unknown unit 'w' is ignored -> 2 unitless (min)
+        ("2h5x", 7500),  # 2h + 5 (unitless, min)
     ],
 )
 def test_parse_duration_unknown_unit_ignored(value, expected):
@@ -163,7 +163,7 @@ def test_json_save_creates_nested_directories(tmp_path):
 
 
 def test_json_save_bare_filename(tmp_path, monkeypatch):
-    # Dizinsiz (bare) filename: dirname bos -> "." fallback'i kullanilir.
+    # Bare (directory-less) filename: the dirname is empty -> the "." fallback is used.
     monkeypatch.chdir(tmp_path)
     json_save("bare.json", {"bare": 1})
     target = tmp_path / "bare.json"
@@ -176,7 +176,7 @@ def test_json_save_turkish_unicode_preserved(tmp_path):
     data = {"sehir": "İstanbul", "karakterler": "ğüşiöç ĞÜŞİÖÇ ıI"}
     json_save(path, data)
     raw = path.read_text(encoding="utf-8")
-    # ensure_ascii=False: ham UTF-8 korunur, \uXXXX kacisi olmamali.
+    # ensure_ascii=False: raw UTF-8 is preserved, there must be no \uXXXX escape.
     assert "İstanbul" in raw
     assert "ğüşiöç ĞÜŞİÖÇ ıI" in raw
     assert "\\u0130" not in raw
@@ -184,7 +184,7 @@ def test_json_save_turkish_unicode_preserved(tmp_path):
 
 
 def test_json_save_oserror_swallowed(tmp_path):
-    # Hedef mevcut bir dizin: open() OSError firlatir, json_save yutar.
+    # The target is an existing directory: open() raises OSError, json_save swallows it.
     target_dir = tmp_path / "hedef-dizin"
     target_dir.mkdir()
     assert json_save(target_dir, {"a": 1}) is None
@@ -192,9 +192,9 @@ def test_json_save_oserror_swallowed(tmp_path):
 
 
 def test_json_save_makedirs_failure_not_swallowed_quirk(tmp_path):
-    # Bilinen tuhaflik (pin): makedirs try blogunun DISINDADIR; ebeveyn yol
-    # duzenli bir dosya ise FileExistsError (OSError alt sinifi) firlatilir
-    # ve yutulmadan cagirana ulasir.
+    # Known quirk (pin): it is OUTSIDE the makedirs try block; if the
+    # parent path is a regular file, FileExistsError (an OSError
+    # subclass) is raised and reaches the caller unswallowed.
     blocker = tmp_path / "blocker.txt"
     blocker.write_text("dosya", encoding="utf-8")
     with pytest.raises(OSError):
@@ -202,7 +202,7 @@ def test_json_save_makedirs_failure_not_swallowed_quirk(tmp_path):
 
 
 def test_json_save_typeerror_pin(tmp_path):
-    # Bilinen davranis (pin, duzeltme yok): serilestirilemeyen veri
-    # TypeError olarak cagirana ulasir (yalniz OSError yutulur).
+    # Known behavior (pin, no fix): unserializable data reaches the
+    # caller as TypeError (only OSError is swallowed).
     with pytest.raises(TypeError):
         json_save(tmp_path / "bad.json", {"s": {1, 2}})

@@ -1,4 +1,4 @@
-"""UX-D fun paneli (f.funpanel): eylem+uye secimi, 8ball/zar modali testleri."""
+"""UX-D fun panel (f.funpanel): action+member selection, 8ball/dice modal tests."""
 import os
 import sys
 import unittest

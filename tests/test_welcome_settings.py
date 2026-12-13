@@ -1,8 +1,8 @@
-"""UX-FIX7 (F9/E15) ozellestirilebilir karsilama ayari testleri.
+"""UX-FIX7 (F9/E15) customizable welcome setting tests.
 
-Kapsam: ayar yoksa eski sabit metin/otomatik kanal birebir; ayar varsa
-ozel metin (yer tutuculu) + secili kanal; DB accessor'lari; setup paneli
-11. sistem "Karsilama"; _ensure idempotentligi.
+Scope: when there is no setting, the old fixed text/automatic channel exactly; when there is one,
+a custom text (with placeholders) + the selected channel; the DB accessors; the setup panel's
+11th system "Karsilama"; _ensure idempotency.
 """
 import os
 import sys
@@ -204,9 +204,9 @@ class TestDatabaseAccessors(unittest.IsolatedAsyncioTestCase):
     async def test_ensure_hatada_rais_etmez(self):
         db = self.make_db()
         db.execute = AsyncMock(side_effect=Exception("ORA-00955 name is already used"))
-        await db._ensure_welcome_settings()  # 00955 yutulur
+        await db._ensure_welcome_settings()  # 00955 is swallowed
         db.execute = AsyncMock(side_effect=RuntimeError("baska hata"))
-        await db._ensure_welcome_settings()  # diger hatalar da baslatmayi bloklamaz
+        await db._ensure_welcome_settings()  # other errors also do not block startup
 
 
 class TestWelcomeSetupPanel(unittest.IsolatedAsyncioTestCase):

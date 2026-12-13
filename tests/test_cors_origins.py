@@ -1,12 +1,12 @@
-"""P2-5: CORS originleri CORS_ORIGINS env'inden okunmali.
+"""P2-5: CORS origins must be read from the CORS_ORIGINS env.
 
-- Env setliyken listede yalnizca env'deki originler olmali (prod'da localhost kapali).
-- Env yoksa/bossa mevcut varsayilan liste aynen kalmali (geriye donuk davranis).
---Bosluklar kirpilmali, bos oge atilmali, tekrarlar tekilleştirilmeli.
+- When the env is set, the list must contain only the origins from the env (localhost is off in prod).
+- When the env is absent/empty, the current default list must remain unchanged (backward-compatible behaviour).
+--Whitespace must be trimmed, empty items dropped, and duplicates deduplicated.
 
-Bagimlilik notu: web.api.main importu `oracledb` ister; ortamda yoksa
-test, modulu stub'layarak yalnizca CORS baglantisini dogrular (DB'ye
-baglanti kurulmaz, `shared_db.init()` cagrilmaz).
+Dependency note: importing web.api.main requires `oracledb`; if it is absent from the environment,
+the test stubs the module and verifies only the CORS wiring (no connection to the DB,
+`shared_db.init()` is not called).
 """
 import importlib.util
 import json
@@ -102,7 +102,7 @@ class TestImportTimeOrigins(unittest.TestCase):
 
 
 def _run_fresh_import(cors_origins_value):
-    """Taze interpreter'da main'i import edip (origins, middleware_kwargs) don."""
+    """Import main in a fresh interpreter and return (origins, middleware_kwargs)."""
     script = (
         "import os, sys, types, json\n"
         "sys.path.insert(0, r'%s')\n"

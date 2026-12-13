@@ -1,12 +1,12 @@
-"""Komut-adı serbest metni suistimali testleri (UX-G t_b91e1683).
+"""Command-name free-text abuse tests (UX-G t_b91e1683).
 
-1. Prefix confusion: permissions komutları serbest metin alır; alt komut
-   adı yazılırsa (`level reward`) yetki satırı kök anahtarla (`level`)
-   yazılmalı — core/checks kök anahtarla denetler, nitelikli ad sessizce
-   etkisiz kalırdı.
-2. Enjeksiyon: bulunamadı mesajında ham girdi backtick/newline ile
-   code-span dışına taşmamalı.
-3. Fuzzy yokluğu: CommandNotFound girdiyi hiç yansıtmaz (sabit metin).
+1. Prefix confusion: permissions commands take free text; if a subcommand
+   name is written (`level reward`) the permission row must be written
+   with the root key (`level`) — core/checks checks by root key, a
+   qualified name would silently be ineffective.
+2. Injection: raw input in the not-found message must not escape the
+   code span via backtick/newline.
+3. No fuzzy reflection: CommandNotFound never reflects the input (fixed text).
 """
 import os
 import sys
@@ -21,7 +21,7 @@ if PROJECT_ROOT not in sys.path:
 import discord  # noqa: E402
 from discord.ext import commands  # noqa: E402
 
-# main.py import anında TOKEN zorunlu tutuyor (test_on_ready_guard deseni)
+# main.py requires TOKEN at import time (test_on_ready_guard pattern)
 os.environ.setdefault("TOKEN", "dummy-token-for-test")
 import main as bot_main  # noqa: E402
 from Commands.administration.permissions import (  # noqa: E402
@@ -60,11 +60,11 @@ def _interaction():
     itx.response.defer = AsyncMock()
     itx.response.send_message = AsyncMock()
     itx.followup.send = AsyncMock()
-    # G1 hibrit handler'lar ilk satırda `await ctx.defer(ephemeral=True)` yapar;
-    # callback'lere ctx olarak gecen mock'un defer'i awaitable olmali.
+    # G1 hybrid handlers call await ctx.defer(ephemeral=True) as their first line;
+    # the mock passed as ctx to callbacks must have an awaitable defer.
     itx.defer = AsyncMock()
-    # _send() ctx.interaction.followup.send kullanir (ctx.followup degil);
-    # ayni AsyncMock'u her iki yola da bagla.
+    # _send() uses ctx.interaction.followup.send (not ctx.followup);
+    # bind the same AsyncMock to both paths.
     itx.interaction = SimpleNamespace(followup=SimpleNamespace(send=itx.followup.send))
     itx.guild.id = 111
     return itx
@@ -113,7 +113,7 @@ class TestPermCommandsNormalize(unittest.IsolatedAsyncioTestCase):
         await Permissions.yetki_ekle.callback(cog, itx, "level reward", rol)
         inserts = [a for a in _execute_args(bot) if "INSERT INTO command_permissions" in a[0]]
         self.assertTrue(inserts)
-        self.assertEqual(inserts[0][2], "level")  # command_name kök anahtar
+        self.assertEqual(inserts[0][2], "level")  # command_name root key
 
     async def test_komut_kapat_unknown_injection_not_echoed_raw(self):
         bot = _FakeBot({})
@@ -124,8 +124,8 @@ class TestPermCommandsNormalize(unittest.IsolatedAsyncioTestCase):
         await Permissions.komut_kapat.callback(cog, itx, evil)
         itx.followup.send.assert_called_once()
         text = itx.followup.send.call_args.kwargs["content"]
-        self.assertNotIn("\nherkesi", text)  # satır enjeksiyonu yok
-        self.assertEqual(text.count("`"), 2)  # yalnızca sarmalayan çift backtick
+        self.assertNotIn("\nherkesi", text)  # no line injection
+        self.assertEqual(text.count("`"), 2)  # only the wrapping pair of backticks
         bot.db.execute.assert_not_called()
 
     async def test_komut_ac_subcommand_stores_root_key(self):

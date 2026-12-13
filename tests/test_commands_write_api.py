@@ -1,30 +1,29 @@
-"""Commands-yazma API testleri: dört POST endpoint'i (web/api/main.py).
+"""Commands write API tests: four POST endpoints (web/api/main.py).
 
-Kapsam:
+Scope:
 - POST /api/commands/{guild_id}          (1824, ``update_command``)
 - POST /api/commands/category/{guild_id} (2015, ``update_category_commands``)
-- POST /api/commands/category/{guild_id}/roles        (2034, rol ekle)
-- POST /api/commands/category/{guild_id}/roles/remove (2064, rol çıkar)
+- POST /api/commands/category/{guild_id}/roles        (2034, add role)
+- POST /api/commands/category/{guild_id}/roles/remove (2064, remove role)
 
-Davranışlar (main.py'deki mevcut sözleşme pinlenir, ürün kodu değişmez):
-- tokensiz istek -> 401, read yetkili üye -> 403 (``verify_write_access``,
-  main.py:353-356); owner ve write yetkili üye yazabilir.
-- Tekil POST: ``allowed_roles`` list ise ``json.dumps`` ile, string ise
-  olduğu gibi (dashboard JSON.stringify edilmiş string gönderir,
-  CommandManagementPage.jsx:218-221) DB'ye yazılır.
-- Kategori POST: her komut için ayrı INSERT ... ON CONFLICT upsert,
-  ``allowed_roles`` SQL içinde sabit '[]' literal'i.
-- Roles POST: mevcut satır okunur; rol zaten varsa dedupe (ikinci kez
-  eklenmez), bozuk JSON -> [] fallback, satır yoksa is_enabled=1 ile
-  yeni INSERT.
-- Roles/remove POST: satır yoksa komut atlanır (skip), bozuk JSON -> []
-  fallback (rol listede olmadığı için UPDATE çalışmaz), rol varsa
-  UPDATE ile çıkarılır.
-- DB bağlantısı yoksa (``conn.conn`` None) dört endpoint de 500
-  ``Database connection failed`` döner.
+Behaviors (the current contract in main.py is pinned; production code does not change):
+- request without a token -> 401, read-authorized member -> 403 (``verify_write_access``,
+  main.py:353-356); the owner and write-authorized members can write.
+- Single POST: if ``allowed_roles`` is a list it is written to the DB with ``json.dumps``;
+  if it is a string, it is written as-is (the dashboard sends a JSON.stringify-ed string,
+  CommandManagementPage.jsx:218-221).
+- Category POST: a separate INSERT ... ON CONFLICT upsert for each command,
+  with the fixed '[]' literal for ``allowed_roles`` in the SQL.
+- Roles POST: the existing row is read; if the role is already present it is deduped (not added a second time),
+  broken JSON -> [] fallback, and if there is no row a new INSERT with is_enabled=1.
+- Roles/remove POST: if there is no row the command is skipped, broken JSON -> []
+  fallback (no UPDATE runs because the role is not in the list), and if the role is present
+  it is removed with an UPDATE.
+- If there is no DB connection (``conn.conn`` is None), all four endpoints return 500
+  ``Database connection failed``.
 
-Desen: tests/test_panel_auth_api.py (gerçek JWT + fake DB patch).
-Canlı DB'ye dokunulmaz; ``get_db_connection`` fake fabrika ile patch'lenir.
+Pattern: tests/test_panel_auth_api.py (real JWT + fake DB patch).
+The live DB is not touched; ``get_db_connection`` is patched with a fake factory.
 """
 
 import json
@@ -42,7 +41,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+import dbtools  # noqa: E402  (sets the test JWT_SECRET default before importing web.api.main)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import JWT_SECRET, app  # noqa: E402
 
@@ -70,12 +69,12 @@ def _owner_headers() -> dict:
 
 
 def _member_headers() -> dict:
-    """Owner olmayan üye; seviyeyi fake DB'deki user_permission belirler."""
+    """Non-owner member; the fake DB's user_permission determines the level."""
     return {"Authorization": f"Bearer {_make_token()}"}
 
 
 class _FakeCursor:
-    """verify_guild_access + dört handler sorgusunu SQL'e göre yanıtlar."""
+    """Answers verify_guild_access + the four handler queries based on the SQL."""
 
     def __init__(self, db):
         self._db = db
@@ -87,11 +86,11 @@ class _FakeCursor:
         self._db.executed.append((sql, params))
         lowered = " ".join(str(sql).lower().split())
         if "from panel_access_controls" in lowered and "target_type = 'user'" in lowered:
-            self._kind = "user_perm"  # verify_guild_access'in 1. sorgusu
+            self._kind = "user_perm"  # verify_guild_access's 1st query
         elif "from user_current_roles" in lowered:
-            self._kind = "roles"  # verify_guild_access'in 2. sorgusu
+            self._kind = "roles"  # verify_guild_access's 2nd query
         elif lowered.startswith("select") and "from command_permissions" in lowered:
-            self._kind = "cmd_row"  # roles/roles-remove handler SELECT'i
+            self._kind = "cmd_row"  # roles/roles-remove handler SELECT
             self._cmd = params[1] if params and len(params) > 1 else None
         else:
             self._kind = "write"
@@ -111,11 +110,11 @@ class _FakeCursor:
 
 
 class _FakeDb:
-    """test_panel_auth_api._FakeDb deseni + command_permissions satırları.
+    """test_panel_auth_api._FakeDb pattern + command_permissions rows.
 
-    ``conn`` False ise bağlantısız DB taklidi (``conn.conn`` None) yapılır;
-    handler'lar bu durumda 500 fırlatır (main.py:1828-1829 vb.).
-    ``command_rows``: komut adı -> {"is_enabled": int, "allowed_roles": str}.
+    If ``conn`` is False, a connection-less fake DB is made (``conn.conn`` is None);
+    handlers raise 500 in this case (main.py:1828-1829 etc.).
+    ``command_rows``: command name -> {"is_enabled": int, "allowed_roles": str}.
     """
 
     def __init__(self, *, conn=True, user_permission=None, user_roles=(),
@@ -157,7 +156,7 @@ def _fake_connection_factory(db, calls):
 
 
 def _writes(db, *keywords):
-    """Sorgu metninde verilen anahtar kelimelerden biri geçen (sql, params)."""
+    """(sql, params) whose query text contains one of the given keywords."""
     return [(sql, params) for sql, params in db.executed
             if any(k in str(sql).lower() for k in keywords)]
 
@@ -183,7 +182,7 @@ class TestCommandsWriteAPI(unittest.IsolatedAsyncioTestCase):
         await self.client.aclose()
 
     async def _call_all_endpoints(self, headers):
-        """Dört yazma endpoint'ini de geçerli gövdelerle çağırır."""
+        """Calls all four write endpoints with valid bodies."""
         return {
             "single": await self.client.post(
                 f"/api/commands/{GUILD_ID}", json=VALID_SINGLE_BODY,
@@ -226,12 +225,12 @@ class TestCommandsWriteAPI(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(res.status_code, 403)
                 self.assertEqual(res.json().get("detail"),
                                  WRITE_REQUIRED_DETAIL)
-        # Yetki reddi handler gövdesinden önce: hiçbir yazma sorgusu yok.
+        # Authorization denial happens before the handler body: there are no write queries.
         self.assertFalse(_writes(db, "insert", "update"))
         self.assertFalse(db.committed)
 
     async def test_write_member_can_post_single_command(self):
-        """Write yetkili (owner olmayan) üye tekil POST'ta başarılı olur."""
+        """A write-authorized (non-owner) member succeeds on the single POST."""
         db = _FakeDb(user_permission="write")
         calls = []
         with patch.object(api_main, "get_db_connection",
@@ -288,7 +287,7 @@ class TestCommandsWriteAPI(unittest.IsolatedAsyncioTestCase):
             (GUILD_ID, "ping", 1, json.dumps([ROLE_A, ROLE_B])))
 
     async def test_single_roles_string_passed_through_verbatim(self):
-        """Dashboard string gönderir (JSON.stringify); handler dokunmadan yazar."""
+        """The dashboard sends a string (JSON.stringify); the handler writes it untouched."""
         raw = json.dumps([ROLE_A])
         body = {**VALID_SINGLE_BODY, "is_enabled": 0, "allowed_roles": raw}
         res, db = await self._post_single(body)
@@ -322,7 +321,7 @@ class TestCommandsWriteAPI(unittest.IsolatedAsyncioTestCase):
         inserts = _writes(db, "insert into command_permissions")
         self.assertEqual(len(inserts), 2)
         for sql, params in inserts:
-            # allowed_roles parametre değil, SQL'de sabit '[]' literal'i.
+            # allowed_roles is not a parameter, it is the fixed '[]' literal in the SQL.
             self.assertIn("'[]'", sql)
             self.assertIn("DO UPDATE SET is_enabled=excluded.is_enabled", sql)
         self.assertEqual(
@@ -343,7 +342,7 @@ class TestCommandsWriteAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.executed, [])
         self.assertTrue(db.committed)
 
-    # ------------------------------- POST .../category/{guild}/roles (ekle)
+    # ------------------------------- POST .../category/{guild}/roles (add)
 
     async def _post_roles_add(self, body, db):
         calls = []
@@ -364,7 +363,7 @@ class TestCommandsWriteAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(inserts), 1)
         sql, params = inserts[0]
         self.assertIn("DO UPDATE SET allowed_roles=excluded.allowed_roles", sql)
-        # Mevcut is_enabled korunur (0), rol listeye eklenir.
+        # The existing is_enabled is preserved (0), the role is added to the list.
         self.assertEqual(
             params,
             (GUILD_ID, "ping", 0, json.dumps([ROLE_A, ROLE_B])))
@@ -377,7 +376,7 @@ class TestCommandsWriteAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 200)
         inserts = _writes(db, "insert into command_permissions")
         self.assertEqual(len(inserts), 1)
-        # Rol zaten var: ikinci kez eklenmez, liste değişmeden yazılır.
+        # The role is already present: it is not added a second time, the list is written unchanged.
         self.assertEqual(json.loads(inserts[0][1][3]), [ROLE_A, ROLE_B])
 
     async def test_roles_add_broken_json_falls_back_to_empty_list(self):
@@ -387,11 +386,11 @@ class TestCommandsWriteAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 200)
         inserts = _writes(db, "insert into command_permissions")
         self.assertEqual(len(inserts), 1)
-        # Bozuk JSON -> [] fallback, yalnızca yeni rol yazılır.
+        # Broken JSON -> [] fallback, only the new role is written.
         self.assertEqual(inserts[0][1][3], json.dumps([ROLE_B]))
 
     async def test_roles_add_missing_row_defaults_enabled_and_inserts(self):
-        db = _FakeDb(command_rows={})  # satır yok
+        db = _FakeDb(command_rows={})  # no row
         res = await self._post_roles_add(VALID_ROLE_BODY, db)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {"status": "success"})
@@ -435,7 +434,7 @@ class TestCommandsWriteAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(_writes(db, "insert into command_permissions"), [])
 
     async def test_roles_remove_missing_row_is_skipped(self):
-        """Satırı olmayan komut atlanır; diğer komut normal işlenir."""
+        """A command with no row is skipped; the other command is processed normally."""
         db = _FakeDb(command_rows={
             "rank": {"is_enabled": 1,
                      "allowed_roles": json.dumps([ROLE_B])}})
@@ -445,7 +444,7 @@ class TestCommandsWriteAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.json(), {"status": "success"})
         self.assertTrue(db.committed)
         updates = _writes(db, "update command_permissions")
-        # 'ping' (eksik satır) için UPDATE yok; yalnızca 'rank' güncellenir.
+        # No UPDATE for 'ping' (missing row); only 'rank' is updated.
         self.assertEqual(
             [p for _, p in updates], [(json.dumps([]), GUILD_ID, "rank")])
         selects = _writes(db, "select is_enabled, allowed_roles")
@@ -458,8 +457,8 @@ class TestCommandsWriteAPI(unittest.IsolatedAsyncioTestCase):
             {"commands": ["ping"], "role_id": ROLE_B}, db)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {"status": "success"})
-        # Bozuk JSON -> [] fallback; rol listede yok -> UPDATE çalışmaz,
-        # ancak handler yine commit atıp success döner.
+        # Broken JSON -> [] fallback; the role is not in the list -> no UPDATE runs,
+        # but the handler still commits and returns success.
         self.assertEqual(_writes(db, "update command_permissions"), [])
         self.assertTrue(db.committed)
 

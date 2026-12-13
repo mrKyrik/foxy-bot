@@ -1,18 +1,19 @@
-"""GET /api/channels hata-dali loglama testleri (t_df31d91c, web/api/main.py:1243-1244).
+"""GET /api/channels error-branch logging tests (t_df31d91c, web/api/main.py:1243-1244).
 
-Pinlenenler (davranis degismedi, sadece print -> logger.exception):
-- DB fetchall hatasi: ERROR kaydi (exc_info'lu, guild_id'li) + stdout bos
-  + channels=[] donusu + user_conn.close finally'de yine cagrilir
-- Birincil (deleted_at'li) ve legacy (filtresiz) execute ikisi de cokerse:
-  ayni ERROR kaydi, channels=[] donusu
-- Birincil execute cokup legacy basarili olursa satirlar doner, ERROR yok
-  (ic fallback sessiz kalmaya devam eder)
-- Happy path: satirlar oldugu gibi doner, ERROR kaydi yok, stdout bos
-- Baglanti yoksa (None): channels=[] doner, ERROR kaydi yok
+Pinned behaviors (behavior unchanged, only print -> logger.exception):
+- DB fetchall failure: an ERROR record (with exc_info and guild_id) +
+  empty stdout + a channels=[] result + user_conn.close is still
+  called in the finally block
+- If both the primary (with deleted_at) and legacy (unfiltered)
+  executes fail: the same ERROR record, a channels=[] result
+- If the primary execute fails but the legacy one succeeds, the rows
+  are returned and there is no ERROR (the inner fallback stays silent)
+- Happy path: the rows are returned as-is, no ERROR record, empty stdout
+- If there is no connection (None): a channels=[] result, no ERROR record
 
-Desen: night/logs-print-logger + night/guild-stats-print-logger
-(caplog + redirect_stdout); handler dogrudan cagrilir, DB sahte async
-arayuzle mock'lanir. Canli DB'ye dokunulmaz.
+Pattern: night/logs-print-logger + night/guild-stats-print-logger
+(caplog + redirect_stdout); the handler is called directly and the DB
+is mocked with a fake async interface. The live DB is not touched.
 """
 
 import asyncio
@@ -31,7 +32,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
 os.environ.setdefault(
     "JWT_SECRET", "kumiho-test-jwt-secret-not-for-production-0123456789abcdef"
 )
-import dbtools  # noqa: E402,F401  JWT_SECRET varsayilani api importundan once
+import dbtools  # noqa: E402,F401  the JWT_SECRET default is set before the api import
 
 from web.api import main as api_main  # noqa: E402
 
@@ -44,12 +45,12 @@ ROWS = [
 
 
 class _FakeCursor:
-    """get_channels'in tukettigi cursor arayuzu: execute/fetchall.
+    """The cursor interface consumed by get_channels: execute/fetchall.
 
-    fail_primary: deleted_at'li ilk execute cokar (legacy fallback'e duser)
-    fail_legacy:  filtresiz ikinci execute cokar (dis except'e duser)
-    fail_all_execute: her execute cokar
-    fail_fetchall: fetchall cokar (dis except'e duser)
+    fail_primary: the first execute (with deleted_at) fails (falls back to legacy)
+    fail_legacy:  the second, unfiltered execute fails (falls into the outer except)
+    fail_all_execute: every execute fails
+    fail_fetchall: fetchall fails (falls into the outer except)
     """
 
     def __init__(self, rows=(), fail_primary=False, fail_legacy=False,
@@ -96,7 +97,7 @@ def _factory(conn):
 
 
 def _call(conn):
-    """Handler'i dogrudan cagir; stdout'u yakala, (result, stdout) don."""
+    """Call the handler directly; capture stdout and return (result, stdout)."""
     out = io.StringIO()
     with patch.object(api_main, "get_db_connection", _factory(conn)):
         with redirect_stdout(out):
@@ -119,7 +120,7 @@ def _assert_single_error(caplog, stdout):
     assert f"guild_id={GUILD_ID}" in msg
     assert rec.exc_info and rec.exc_info[0] is RuntimeError
     assert SECRET in str(rec.exc_info[1])
-    # eski print yola cikmamali
+    # the old print must not leak out
     assert "Channels could not be read" not in stdout
     assert SECRET not in stdout
 
@@ -143,7 +144,7 @@ def test_both_execute_failures_log_error_and_return_empty(caplog):
 
     assert result == {"guild_id": GUILD_ID, "channels": []}
     assert conn.closed is True
-    # once deleted_at'li birincil, sonra filtresiz legacy denenir
+    # first the primary with deleted_at, then the unfiltered legacy one is tried
     assert len(cursor.executed) == 2
     assert "deleted_at IS NULL" in cursor.executed[0][0]
     assert "deleted_at IS NULL" not in cursor.executed[1][0]

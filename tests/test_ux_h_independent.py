@@ -1,12 +1,12 @@
-"""UX-H bagimsiz dogrulama testleri (t_2118faf6).
+"""UX-H independent verification tests (t_2118faf6).
 
-UX-A (t_659be411) ve UX-C (t_eab14ab8) testlerinden bagimsiz kenar
-durumlari: fuzzy oneri korreksiyonu (harf-duyarsiz arguman koruma,
-alias onerisi, gizli help), onboarding demo latency=inf (heartbeat
-oncesi discord.py float('inf') dondurur), DM/kanal welcome view.message
-baglama (timeout'ta buton kilidi), permissions_for exception'inda
-fail-closed kanal secimi, Kategorilere Don'de eski view'i durdurma ve
-kategori girdilerinin repodaki gercek komutlara isaret etmesi.
+Edge cases independent of the UX-A (t_659be411) and UX-C (t_eab14ab8) tests:
+fuzzy suggestion correction (case-insensitive argument preservation,
+alias suggestion, hidden help), onboarding demo latency=inf (before a heartbeat
+discord.py returns float('inf')), binding the welcome view.message for DM/channel
+(button lock on timeout), fail-closed channel selection when permissions_for
+raises, `Kategorilere Don` stopping the old view, and whether
+category entries point to real commands in the repo.
 """
 import os
 import re
@@ -30,7 +30,7 @@ import Events.onboarding as ev_ob  # noqa: E402
 from discord.ext import commands  # noqa: E402
 
 
-# ---------------------------------------------------------------- yardimcilar
+# ---------------------------------------------------------------- helpers
 def _cmd(name, aliases=None, hidden=False):
     return SimpleNamespace(name=name, aliases=aliases or [], hidden=hidden)
 
@@ -69,7 +69,7 @@ def _find_button(view, label):
     for child in view.children:
         if getattr(child, "label", None) == label:
             return child
-    raise AssertionError(f"buton yok: {label!r}")
+    raise AssertionError(f"no such button: {label!r}")
 
 
 def _channel(cid, writable=True, perms_side_effect=None):
@@ -248,12 +248,12 @@ class TestCategoryEntriesPointToRealCommands(unittest.TestCase):
                     with open(os.path.join(root, fname), encoding="utf-8", errors="ignore") as fh:
                         src = fh.read()
                     names.update(re.findall(r'name\s*=\s*["\']([\w\-]+)["\']', src))
-                    # Alias adlar da invokable komut adlaridir (orn. wallet
-                    # grubunun `balance` alias'i); girdi token'i alias'a da
-                    # cozulebilir.
+                    # Alias names are also invocable command names (e.g. the wallet
+                    # group's `balance` alias); an input token can also resolve
+                    # to an alias.
                     for alias_block in re.findall(r'aliases\s*=\s*\[([^\]]*)\]', src):
                         names.update(re.findall(r'["\']([\w\-]+)["\']', alias_block))
-        self.assertTrue(names, "komut adi taramasi bos kaldi")
+        self.assertTrue(names, "command-name scan came up empty")
         for cat in ob.CATEGORIES:
             for usage, _desc in cat["entries"]:
                 token = usage.split()[0].lstrip("/").removeprefix("f.")

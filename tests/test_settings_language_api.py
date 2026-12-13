@@ -1,15 +1,16 @@
-"""Sunucu dili API testleri (DASH-IMPL-1): GET additive + GET/POST /api/settings/language/{guild}.
+"""Guild language API tests (DASH-IMPL-1): GET additive + GET/POST /api/settings/language/{guild}.
 
-Kapsam (web/api/main.py):
-- GET  /api/settings/{guild}            -> additive "language" (guild_preferences; satir yoksa null)
+Scope (web/api/main.py):
+- GET  /api/settings/{guild}            -> additive "language" (guild_preferences; null if no row)
 - GET  /api/settings/language/{guild}   -> verify_guild_access, {guild_id, language, supported}
 - POST /api/settings/language/{guild}   -> verify_write_access; normalize + whitelist
-                                           (tr|en|de|fr) disi 400 detail="invalid_language";
-                                           kolon adi govdeden ASLA alinmaz (sabit SQL).
+                                           (tr|en|de|fr) outside gives 400 detail="invalid_language";
+                                           column name is NEVER taken from the body (fixed SQL).
 
-Desen: tests/test_settings_write_api.py (gercek JWT + fake DB). Fake DB
-guild_preferences'i durumlu (stateful) tutar: POST -> GET roundtrip gercek
-sekilde sinanir. Canli DB'ye dokunulmaz.
+Pattern: tests/test_settings_write_api.py (real JWT + fake DB). The fake DB
+keeps guild_preferences stateful: the POST -> GET roundtrip is truly
+exercised. No live DB is touched. Expected Turkish detail literals below
+are kept unchanged.
 """
 
 import os
@@ -26,7 +27,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayilanini web.api.main import'undan once kurar)
+import dbtools  # noqa: E402  (sets up the test JWT_SECRET default before importing web.api.main)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import JWT_SECRET, SUPPORTED_GUILD_LANGUAGES, app  # noqa: E402
 
@@ -63,7 +64,7 @@ def _norm(sql) -> str:
 
 
 class _FakeCursor:
-    """panel_access + settings sorgulari + durumlu guild_preferences."""
+    """panel_access + settings queries + stateful guild_preferences."""
 
     def __init__(self, db):
         self._db = db
@@ -108,7 +109,7 @@ class _FakeCursor:
 
 
 class _FakeDb:
-    """Baglanti nesnesi + async context manager (test_settings_write deseni)."""
+    """Connection object + async context manager (test_settings_write pattern)."""
 
     def __init__(self, *, user_permission=None, user_roles=(), role_permissions=(),
                  guild_languages=None, language_error=False):
@@ -117,7 +118,7 @@ class _FakeDb:
         self.role_permissions = tuple(role_permissions)
         self.guild_languages = dict(guild_languages or {})
         self.language_error = language_error
-        self.conn = object()  # verify_guild_access `conn.conn` varligini kontrol eder
+        self.conn = object()  # verify_guild_access checks for `conn.conn` existence
         self.executed = []
         self.committed = False
         self.closed = False
@@ -187,7 +188,7 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
     # ------------------------------------------------------------------ 403
 
     async def test_read_member_can_get_but_post_forbidden(self):
-        """verify_write_access: read -> 403, INSERT calismaz; GET'ler 200."""
+        """verify_write_access: read -> 403, INSERT does not run; GETs are 200."""
         db = _FakeDb(user_permission="read", guild_languages={GUILD_ID: "tr"})
         ctx, _ = self._patch_db(db)
         with ctx:
@@ -199,7 +200,7 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
                          WRITE_REQUIRED_DETAIL)
         self.assertFalse(any("guild_preferences" in _norm(sql) and "insert" in _norm(sql)
                              for sql, _ in db.executed))
-        self.assertEqual(db.guild_languages[GUILD_ID], "tr")  # degismedi
+        self.assertEqual(db.guild_languages[GUILD_ID], "tr")  # unchanged
 
     async def test_other_guild_token_403_on_language_endpoints(self):
         db = _FakeDb()
@@ -231,7 +232,7 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 200)
         body = res.json()
         self.assertEqual(body["language"], "de")
-        # Mevcut alanlar bozulmadi (additive sozlesme).
+        # existing fields unbroken (additive contract).
         self.assertEqual(body["guild_id"], GUILD_ID)
         self.assertIn("settings", body)
         self.assertIn("channels", body)
@@ -247,7 +248,7 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(res.json()["language"])
 
     async def test_get_settings_language_normalizes_stored_code_without_whitelist(self):
-        """GET indirgemesi whitelist'e cekmez: 'ES-es' -> 'es' aynen doner (plan 5.1)."""
+        """GET normalization does not pull to the whitelist: 'ES-es' -> 'es' returned as-is (plan 5.1)."""
         db = _FakeDb(guild_languages={GUILD_ID: "ES-es"})
         ctx, _ = self._patch_db(db)
         with ctx:
@@ -257,7 +258,7 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.json()["supported"], list(SUPPORTED_GUILD_LANGUAGES))
 
     async def test_get_settings_language_table_missing_keeps_rest(self):
-        """guild_preferences hatasi settings'in geri kalanini oldurmez: language null."""
+        """a guild_preferences error does not kill the rest of settings: language null."""
         db = _FakeDb(language_error=True)
         ctx, _ = self._patch_db(db)
         with ctx:
@@ -270,8 +271,8 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(res2.json()["language"])
 
     async def test_get_settings_without_db_500_pin_preserved(self):
-        """No-DB'de mevcut NameError->500 davranisi korunur (test_settings_write pin'i);
-        yeni language alani bu durumu degistirmez."""
+        """With no DB the existing NameError->500 behavior is preserved (test_settings_write pin);
+        the new language field does not change this state."""
         transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
         client = httpx.AsyncClient(transport=transport, base_url="http://test")
         try:
@@ -281,7 +282,7 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
         finally:
             await client.aclose()
         self.assertEqual(res.status_code, 500)
-        # Dedicated GET no-DB'de graceful null doner.
+        # the dedicated GET returns a graceful null with no DB.
         self.assertEqual(res_lang.status_code, 200)
         self.assertIsNone(res_lang.json()["language"])
 
@@ -304,7 +305,7 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(db.closed)
         writes = [(_norm(sql), params) for sql, params in db.executed
                   if "insert or replace into guild_preferences" in _norm(sql)]
-        # Bot SQL'i birebir (core/database.py set_guild_locale) + kolon sabit.
+        # bot SQL verbatim (core/database.py set_guild_locale) + fixed column.
         self.assertEqual(writes, [(
             "insert or replace into guild_preferences "
             "(guild_id, default_locale, updated_at) values (?, ?, systimestamp)",
@@ -335,7 +336,7 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
                     headers=_owner_headers())
                 self.assertEqual(res.status_code, 400)
                 self.assertEqual(res.json().get("detail"), "invalid_language")
-        # Whitelist owner icin DB'ye hic gitmeden kesilir (verify_write owner yolu DBsiz).
+        # whitelist rejection for owners happens without ever hitting the DB (verify_write owner path has no DB).
         self.assertFalse(db.guild_languages)
         self.assertFalse(any("insert or replace into guild_preferences" in _norm(sql)
                              for sql, _ in db.executed))
@@ -364,7 +365,7 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.json()["language"], "tr")
 
     async def test_post_column_from_client_never_taken(self):
-        """Govdeye kolon/default_locale enjeksiyonu: SQL sabit kalir, yalniz language yazilir."""
+        """Column/default_locale injection via the body: SQL stays fixed, only language is written."""
         db = _FakeDb()
         ctx, _ = self._patch_db(db)
         with ctx:
@@ -399,7 +400,7 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.json().get("detail"), NO_DB_DETAIL)
 
     async def test_post_db_error_returns_500(self):
-        """Tablo yoksa INSERT hatasi -> 500 (eski-deger okuma hatasi yutulur, yazma oldurur)."""
+        """INSERT error when the table is missing -> 500 (old-value read error is swallowed, the write kills)."""
         db = _FakeDb(language_error=True)
         ctx, _ = self._patch_db(db)
         with ctx:

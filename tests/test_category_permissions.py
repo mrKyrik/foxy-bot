@@ -359,7 +359,7 @@ class TestCategoryPermissionsCommands(unittest.IsolatedAsyncioTestCase):
         kwargs = ctx.send.await_args.kwargs
         self.assertIsInstance(kwargs["view"], CategorySyncConfirmView)
         self.assertIn("2 kanala", kwargs["content"])
-        # onaylanmadan hiçbir kanal değişmez
+        # no channel changes before approval
         self.assertEqual(ch1.calls, [])
         self.assertEqual(ch2.calls, [])
 
