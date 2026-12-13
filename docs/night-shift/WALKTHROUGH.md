@@ -4184,3 +4184,14 @@ this log.
 - Step 22 f.oda -> single "Yetki reddedildi" embed: "sadece yöneticiler veya panelden atanmış özel yetkili roller" (R1: panel opened, then button denied with a bare stub; denial now happens at the command gate with who-class named, but still no specific permission name).
 - Step 23 f.help ses -> group help lists mute/deafen/move; no user-level room creation path shown.
 - Step 25 f.ses -> same single permission denial; no lock/name/invite feature surface reached.
+- Step 26 f.help cekilis -> only subcommand listed is `giveaway list`; chose list next because start is hidden.
+- Step 27 f.giveaway list -> "Aktif Çekiliş Yok" empty-state (R1 FIXED: list no longer opens the setup panel).
+- Step 28 f.cekilis (bare) -> single permission denial at the gate (R1: setup panel, then Yetkisiz on start button); clearer who-class, still no named permission, and no participation path exists to react to.
+- Step 29 f.help ticket -> TR help text now ("Destek bileti kurulum panelini açar."; R1 help was English).
+- Step 30 f.ticket -> single permission denial at gate (R1: panel opened, buttons denied bare).
+- Step 31 f.help form -> TR help; Step 32 f.form -> same single gate denial.
+- Step 33 f.help oneri -> help promises "Metinle yazarsan önerin gönderilir".
+- Step 34 f.oneri Hafta sonu etkinlikleri artsin -> "Öneri Kanalı Ayarlanmamış ... Bir yönetici `f.suggest channel #kanal` kullanmalı." (R1 dead loop FIXED: reason + owner + exact fix named.)
+- Step 35 f.suggest same text -> cooldown embed (repeat too soon).
+- Step 36 f.suggest channel #genel (the error's own fix) -> permission denial (I am not the admin it names).
+- Step 37 retry suggestion -> cooldown again; submission remains blocked until an admin sets the channel, but the state is now fully explained.
