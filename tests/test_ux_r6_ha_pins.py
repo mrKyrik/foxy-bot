@@ -1,5 +1,12 @@
 """FIX-R6-HA pins: fake guild/channel/message/locale surfaces (H1-H4, H9).
 
+# Ordering note: this file sorts after tests/test_ux_emulator.py on
+# purpose. The first engine act loads cogs through discord.py
+# load_extension, which re-execs already-imported Commands.* modules;
+# tests that imported those modules at collection and run afterwards
+# would then compare stale class objects. Running after the existing
+# emulator tests keeps that one-time load where the suite already
+# expects it.
 Covers the discord.py converter internals the fakes must satisfy
 (RoleConverter guild._roles, GuildChannelConverter guild.<kind>_channels
 + isinstance), the sent-message return value, the suggestions
