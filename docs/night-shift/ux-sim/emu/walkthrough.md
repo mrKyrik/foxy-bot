@@ -230,3 +230,8 @@ __str__; pins + README snowflake note last. No push.
 - Step 3 `f.daily` (EN claim): "✅ Daily Reward Claimed — **729 coin** earned!" wallet `` `729` coin `` (m5). Immediate repeat (step 4, control): blocked, "⚠️ Wait Time — Wait **23h 59m 56s**…" (m7). Same-language cooldown holds in the control leg.
 - Step 5 select `help:category=Yönetim ve Ayarlar` (value exactly as seen): panel edited in place to Management & Settings page 1/2.
 - Step 6 button `help:next`: page 2/2 lists ``f.[language|dil]`` — "Open the language panel (ephemeral)." Zero-knowledge path to the language switch found on screen.
+- Step 7 `f.language`: user-language panel (m9) — user buttons `lang_*`/`lang_reset` separated from server-default `guild_*`; "Currently: English (your preference) · Server default: English"; panel embed `ephemeral=false` despite help listing it "(ephemeral)".
+- Step 8 button `lang_de` (user preference only, server buttons untouched): panel re-renders in place in German ("🌐 Deine Sprache", "✅ Sprache auf Deutsch eingestellt"), `lang_de` now success+disabled with ✅.
+- Step 9 (N13d test) `f.daily` immediately after the switch: cooldown HOLDS — "⚠️ Wartezeit — Warte **23h 59m 42s**, um deine Tagesbelohnung erneut abzuholen." (m11), fully German, no second payout. Controls against R6's DE double-claim.
+- Step 10 (N13a test) `f.hepl`: German suggestion "🤔 Meintest du das? Kein Befehl mit dem Namen `hepl`. Meintest du `f.help`?" — retry button `commandsuggestion:try_again` label is now German "**Versuchen**" (R6: Turkish "Dene").
+- Step 11 button `commandsuggestion:try_again`: runs the suggested command — new German help center message (m14, "❓ Interaktives Hilfe-Center ❓"); the suggestion message m13 still shows the button enabled afterwards.
