@@ -811,13 +811,19 @@ class _EphemeralHelpDestination:
 
 
 @app_commands.describe(command="Detayı gösterilecek komut (boş bırakılırsa ana panel açılır)")
-async def _help_slash_callback(ctx: commands.Context, command: str = None) -> None:
+async def _help_slash_callback(ctx: commands.Context, *, command: str = None) -> None:
     """Open the interactive MyHelp panel (slash) or the same panel (prefix)."""
     await ctx.defer(ephemeral=True)
     help_cmd = MyHelp()
     help_cmd.context = ctx
     help_cmd.get_destination = lambda: _EphemeralHelpDestination(ctx)
-    await help_cmd.command_callback(ctx, command=command)
+    # FIX-R2-A4: keyword-only (rest) so prefix `f.help kayit uyari-sil`
+    # passes the full remainder; a positional str consumed only "kayit"
+    # and the leaf token was dropped (group page instead of leaf detail).
+    # Slash still exposes one `command` option (verified). Empty rest
+    # (bare f.help) normalizes to None so the bot-help panel opens.
+    normalized = (command or "").strip() or None
+    await help_cmd.command_callback(ctx, command=normalized)
 
 
 def register_help_slash_command(target_bot: commands.Bot) -> bool:
