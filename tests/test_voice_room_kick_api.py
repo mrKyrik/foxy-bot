@@ -138,7 +138,7 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
                 result, calls, _conn, db_calls, _resp = await self._run(
                     payload=payload, row={"owner_id": OWNER_ID}
                 )
-                self.assertEqual(result, {"error": "Yetkisiz işlem."})
+                self.assertEqual(result, {"error": "Unauthorized request."})
                 self.assertEqual(db_calls, [])
                 self.assertEqual(calls["get"], [])
                 self.assertEqual(calls["patch"], [])
@@ -148,7 +148,7 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
             row={"owner_id": "someone-else"}
         )
         self.assertEqual(
-            result, {"error": "Bu odadan kullanıcı atma yetkiniz yok."}
+            result, {"error": "You do not have permission to kick users from this room."}
         )
         self.assertEqual(len(db_calls), 1)
         self.assertEqual(
@@ -168,7 +168,7 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
     async def test_no_row_unauthorized(self):
         result, calls, conn, _db, _resp = await self._run(row=None)
         self.assertEqual(
-            result, {"error": "Bu odadan kullanıcı atma yetkiniz yok."}
+            result, {"error": "You do not have permission to kick users from this room."}
         )
         self.assertTrue(conn.closed)
         self.assertEqual(calls["get"], [])
@@ -177,7 +177,7 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
     async def test_no_db_connection_unauthorized(self):
         result, calls, _conn, db_calls, _resp = await self._run(conn_none=True)
         self.assertEqual(
-            result, {"error": "Bu odadan kullanıcı atma yetkiniz yok."}
+            result, {"error": "You do not have permission to kick users from this room."}
         )
         self.assertEqual(len(db_calls), 1)
         self.assertEqual(calls["get"], [])
@@ -191,7 +191,7 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
                 result, calls, conn, _db, _resp = await self._run(
                     row={"owner_id": OWNER_ID}, token=token
                 )
-                self.assertEqual(result, {"error": "DISCORD_TOKEN bulunamadı."})
+                self.assertEqual(result, {"error": "DISCORD_TOKEN not found."})
                 self.assertTrue(conn.closed)
                 self.assertEqual(calls["get"], [])
                 self.assertEqual(calls["patch"], [])
@@ -204,7 +204,7 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
                 result, calls, _conn, _db, get_resp = await self._run(
                     row={"owner_id": OWNER_ID}, get_status=status
                 )
-                self.assertEqual(result, {"error": "Kanal bulunamadı."})
+                self.assertEqual(result, {"error": "Channel not found."})
                 self.assertEqual(get_resp.json_calls, 0)
                 self.assertEqual(
                     calls["get"],
@@ -227,7 +227,7 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
                 result, calls, _conn, _db, _resp = await self._run(
                     row={"owner_id": OWNER_ID}, get_payload=get_payload
                 )
-                self.assertEqual(result, {"error": "Guild id bulunamadı."})
+                self.assertEqual(result, {"error": "Guild id not found."})
                 self.assertEqual(len(calls["get"]), 1)
                 self.assertEqual(calls["patch"], [])
 
@@ -243,7 +243,7 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
                     result,
                     {
                         "success": True,
-                        "message": "Kullanıcı başarıyla odadan atıldı.",
+                        "message": "User kicked from the room successfully.",
                     },
                 )
                 self.assertTrue(conn.closed)
@@ -288,8 +288,7 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
                     result,
                     {
                         "error": (
-                            "Kullanıcı odadan atılamadı. "
-                            "Lütfen daha sonra tekrar deneyin."
+                            "The user could not be kicked from the room. Please try again later."
                         )
                     },
                 )

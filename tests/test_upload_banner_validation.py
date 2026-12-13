@@ -168,7 +168,7 @@ class TestInvalidHexColor(unittest.IsolatedAsyncioTestCase):
                                 **_kwargs(**{field: bad, "file": upload}))
                     self.assertEqual(cm.exception.status_code, 422)
                     self.assertEqual(cm.exception.detail,
-                                     f"Geçersiz renk kodu: {bad}")
+                                     f"Invalid color code: {bad}")
                     self.assertEqual(db_calls, [])
                     self.assertEqual(upload.read_calls, 0)
 
@@ -182,7 +182,7 @@ class TestInvalidHexColor(unittest.IsolatedAsyncioTestCase):
                     bar_color="#ZZZ", border_color="#10B9",
                     name_color="red"))
         self.assertEqual(cm.exception.status_code, 422)
-        self.assertEqual(cm.exception.detail, "Geçersiz renk kodu: #ZZZ")
+        self.assertEqual(cm.exception.detail, "Invalid color code: #ZZZ")
 
     async def test_valid_3_and_6_hex_passes_to_db(self):
         # Gecerli hex -> 422 yok; bilinmeyen token ile 401'e duserek DB'ye
@@ -193,7 +193,7 @@ class TestInvalidHexColor(unittest.IsolatedAsyncioTestCase):
                     await _call(_FakeBannerDb(row=None), bar_color=good)
                 self.assertEqual(cm.exception.status_code, 401)
                 self.assertEqual(cm.exception.detail,
-                                 "Geçersiz veya kullanılmış token.")
+                                 "Invalid or already-used token.")
 
 
 class TestTokenBranches(unittest.IsolatedAsyncioTestCase):
@@ -204,7 +204,7 @@ class TestTokenBranches(unittest.IsolatedAsyncioTestCase):
             await _call(db, file=upload)
         self.assertEqual(cm.exception.status_code, 401)
         self.assertEqual(cm.exception.detail,
-                         "Geçersiz veya kullanılmış token.")
+                         "Invalid or already-used token.")
         self.assertEqual(db.labels(), ["cleanup_delete", "select_token"])
         self.assertNotIn("token_delete", db.labels())
         self.assertEqual(db.params_for("select_token"), [(TOKEN,)])
@@ -217,7 +217,7 @@ class TestTokenBranches(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(HTTPException) as cm:
             await _call(db)
         self.assertEqual(cm.exception.status_code, 401)
-        self.assertEqual(cm.exception.detail, "Token süresi dolmuş.")
+        self.assertEqual(cm.exception.detail, "Token has expired.")
         self.assertEqual(db.labels(),
                          ["cleanup_delete", "select_token", "token_delete"])
         self.assertEqual(db.params_for("token_delete"), [(TOKEN,)])
@@ -232,7 +232,7 @@ class TestTokenBranches(unittest.IsolatedAsyncioTestCase):
             await _call(db, file=upload)
         self.assertEqual(cm.exception.status_code, 401)
         self.assertEqual(cm.exception.detail,
-                         "Geçersiz veya kullanılmış token.")
+                         "Invalid or already-used token.")
         self.assertIn("token_delete", db.labels())
         # rowcount 0 sonrasi commit (main.py:2215) atlanir: cleanup commit'i tek.
         self.assertEqual(len(db.commit_snapshots), 1)
@@ -247,7 +247,7 @@ class TestImageValidation(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(HTTPException) as cm:
             await _call(db, file=_FakeUpload(content))
         self.assertEqual(cm.exception.status_code, 413)
-        self.assertEqual(cm.exception.detail, "Dosya çok büyük (Maks 5MB)")
+        self.assertEqual(cm.exception.detail, "File is too large (max 5MB).")
         # Token image kontrollerinden once tuketilir (main.py:2212-2215).
         self.assertIn("token_delete", db.labels())
         self.assertNotIn("merge_profile", db.labels())
@@ -260,7 +260,7 @@ class TestImageValidation(unittest.IsolatedAsyncioTestCase):
             await _call(_FakeBannerDb(row=_valid_row()),
                         file=_FakeUpload(content))
         self.assertEqual(cm.exception.status_code, 400)
-        self.assertTrue(cm.exception.detail.startswith("Resim işlenemedi."))
+        self.assertTrue(cm.exception.detail.startswith("The image could not be processed."))
 
     async def test_bad_magic_bytes_400(self):
         for content in [b"NOT_AN_IMAGE" + b"x" * 64, b"", b"\x89PN",
@@ -272,7 +272,7 @@ class TestImageValidation(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(cm.exception.status_code, 400)
                 self.assertEqual(
                     cm.exception.detail,
-                    "Geçersiz dosya formatı. Sadece PNG, JPG, WEBP ve GIF kabul edilir.")
+                    "Invalid file format. Only PNG, JPG, WEBP and GIF are accepted.")
                 self.assertNotIn("merge_profile", db.labels())
 
     async def test_valid_magic_headers_reach_pil(self):
@@ -288,7 +288,7 @@ class TestImageValidation(unittest.IsolatedAsyncioTestCase):
                                 file=_FakeUpload(content))
                 self.assertEqual(cm.exception.status_code, 400)
                 self.assertTrue(
-                    cm.exception.detail.startswith("Resim işlenemedi."))
+                    cm.exception.detail.startswith("The image could not be processed."))
 
     async def test_over_4000px_400(self):
         for size in [(4001, 1), (1, 4001)]:
@@ -299,7 +299,7 @@ class TestImageValidation(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(cm.exception.status_code, 400)
                 self.assertEqual(
                     cm.exception.detail,
-                    "Resim çözünürlüğü çok yüksek. Maksimum 4000x4000 piksel yükleyebilirsiniz.")
+                    "Image resolution is too high. You can upload at most 4000x4000 pixels.")
                 self.assertNotIn("merge_profile", db.labels())
 
 
