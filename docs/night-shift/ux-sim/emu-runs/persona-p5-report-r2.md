@@ -43,3 +43,25 @@
 - vs R1: the panel no longer opens-then-denies on the button; the gate fires at the command with one embed naming the class of people allowed ("yöneticiler veya panelden atanmış özel yetkili roller"). Help detail also gained a lock line with the same classes. That is a real improvement in honesty, but the denial still does not name the concrete permission (e.g. Yönetici / Kanal Yönetimi) or tell me exactly who to ask, unlike the R1 `f.modpanel` wording which named the required permission.
 - No feature surface (lock, rename, invite/remove, ownership) was reachable from any path I could discover with zero knowledge.
 - NE OLMASINI BEKLERDIM: denial naming the exact permission + "şu roldeki yetkiliden iste" (the f.modpanel pattern), and setup being reachable by the Etkinlik role that exists in this server, or a join-to-create room path for regular members.
+
+### G6 Giveaway — Partial (list fixed; start/participation still gated)
+- Thought log: 26 `f.help cekilis`; 27 `f.giveaway list` (the only subcommand help shows); 28 `f.cekilis` (bare group = start/panel path in R1).
+- Fixed vs R1: `list` now actually lists ("🎊 Aktif Çekiliş Yok / Bu sunucuda şu anda aktif bir çekiliş bulunmuyor.") instead of opening the setup panel. Empty state also points at `/giveaway start`.
+- Still gated: starting requires the admin class; the denial (single embed) names who-class but no concrete permission. Participation/reaction flow could not be reached because no giveaway exists and I cannot create one.
+- NE OLMASINI BEKLERDIM: list empty-state wording is exactly right; start denial should name the permission (like f.modpanel in R1), and an event manager should have a start path or a named approver.
+
+### G7 Ticket — Failed to open a ticket (setup gate; help localized)
+- Thought log: 29 `f.help ticket`; 30 `f.ticket`.
+- vs R1: help detail is now Turkish ("Destek bileti kurulum panelini açar.") instead of English. The command itself is denied at the gate with the single who-class embed, instead of opening a setup panel whose buttons denied bare. Cleaner, but as an event manager I still cannot reach any user-facing "open a ticket" surface — help only describes setup.
+- NE OLMASINI BEKLERDIM: denial naming the exact permission + who to ask; ideally a member-facing ticket panel path discoverable from help (`f.help ticket` describing how a member opens one, not only setup).
+
+### G8 Form filling — Failed to reach the form (setup gate)
+- Thought log: 31 `f.help form`; 32 `f.form`.
+- Same pattern as G7: Turkish help, single gate denial, but no form-filling surface reachable. In R1 the panel opened and the create button denied bare; now the gate is earlier and the sentence names admin/special-role holders, yet still no concrete permission name and no "apply here" path for a member.
+- NE OLMASINI BEKLERDIM: as G7 — named permission + who to ask, plus a discoverable member path to an existing form (button/command) separate from setup.
+
+### G9 Suggestion + status tracking — Partial (dead loop FIXED; blocked by unset channel, now explained)
+- Thought log: 33 `f.help oneri` (help promises text-form submission works); 34 `f.oneri Hafta sonu etkinlikleri artsin` (submit); 35 `f.suggest ...` (alias form); 36 `f.suggest channel #genel` (apply the error embed's own fix); 37 resubmit.
+- Fixed vs R1: instead of the repeating "metni komutla birlikte yazın" loop, the first submit now says "❌ Öneri Kanalı Ayarlanmamış / Bu sunucuda öneri kanalı tanımlı değil. Bir yönetici `f.suggest channel #kanal` komutunu kullanmalı." Reason, owner and exact command are all named. Applying that fix as p5 is correctly denied (admin-only subcommand), and repeats hit a clear cooldown embed.
+- Status tracking could not be exercised because no suggestion can be submitted until an admin sets the channel.
+- NE OLMASINI BEKLERDIM: exactly this error wording (delivered). After submission I would expect a confirmation with a suggestion id/link and a status query path (`f.help oneri` lists only `suggest send`; no status subcommand is shown).
