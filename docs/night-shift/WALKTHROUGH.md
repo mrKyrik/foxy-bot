@@ -4197,3 +4197,28 @@ this log.
 - [EMU-R2-P1 step 36] (msg ['f.banner']) Why: G10: help category listed f.banner; check my banner -> alex: f.banner | Kumiho:  |   EMBED title='❌ Something went wrong' |   EMBED desc='An unexpected error occurred while running the command. Please try again later. If the problem persists, let the server staff know. Type `f.help banner` for correct usage.' |   BTN id='helpbutton:_help_button' label='❓ Example usage' disabled=False |   HINT 'f.help, f.tur, f.ping, f.modpanel deneyin'
 - [EMU-R2-P1 step 37] (slash ['banner']) Why: G10: prefix banner failed generically; try tour slash form /banner -> alex: /banner | Kumiho:  |   EMBED title='⏳ Please wait a moment' |   EMBED desc='You need to wait **5 seconds** before using this command again. Type `f.help banner` for correct usage.' |   BTN id='helpbutton:_help_button' label='❓ Example usage' disabled=False |   HINT 'f.help, f.tur, f.ping, f.modpanel deneyin'
 - [EMU-R2-P1 step 38] (msg ['f.blabla', 'dm']) Why: S1/S3 extra: unknown command in DM - count error embeds in DM -> alex [DM]: f.blabla | Kumiho [DM]:  |   EMBED title='🤔 Did you mean this?' |   EMBED desc='No command named `blabla`. Did you mean `f.bal`?' |   FOOTER 'For the command list: f.help' |   BTN id='commandsuggestion:try_again' label='Dene' disabled=False |   HINT 'f.help, f.tur, f.ping, f.modpanel deneyin'
+
+## EMU-R2-P2 (t_5c40870f) — Server Owner live round-2 validation, Y3 first
+- Action 1 `f.help`: opened interactive help; chose Yönetim ve Ayarlar because log setup likely lives there (zero-knowledge: only f.help/f.tur known).
+- Action 2 select category Yönetim ve Ayarlar, Action 3 help:next page 2: found `f.log` = "Log sistemi kurulum panelini açar" and `f.[language|dil]`.
+- Action 4 `f.log`: Log Sistemi Kurulumu panel opened (quick setup + detailed toggles + channel select list).
+- Action 5 `logsetup:quick_setup` ("✨ Hızlı Kurulum"): R1 permission stub "Bu paneli kullanma yetkiniz yok." is GONE for p2 owner, but click produced NO visible message; transcript shows act error AttributeError FakeGuild.create_category (emulator fake gap; on real Discord this path would create channels — persona-visible result: silent drop, no confirmation, no error embed).
+- Action 6 select logsetup:0=text (Mesaj Log): detail panel opened, "Aktif Kanal: Ayarlanmamış", channel select populated (genel/duyurular/mod-log/ticketler).
+- Action 7 select logtoggle:channel_callback=2003 (mod-log): panel updated to "Aktif Kanal: <#2003>" (in-place confirmation, no separate saved message).
+- Action 8 button msg_delete_on: label flipped to "Silinen Mesaj (AÇIK)" — toggle state visible in panel.
+- Action 9 `f.modpanel` (Y4): R1's denial for p2 is gone — "Moderatör Kontrol Paneli" opened directly for the server-owner persona (HE-1 owner seed fixed; Y4 unauthorized denial can no longer be reproduced with p2 in-guild, which is correct owner behaviour). All member/channel buttons enabled.
+- Action 10 `f.modpanel` in DM (channel_id=dm): single "❌ Yetki reddedildi" embed in DM, no spam, no double error (R1 DM-spam friction not reproduced here).
+- Action 11 button helpbutton:_help_button: ephemeral "**Örnek kullanım:** f.modpanel" reply (ephemeral:true in STATE) — HE-2 ephemeral does not overwrite the main panel message.
+- Action 12 `f.help ticket`: description now Turkish in TR session ("Destek bileti kurulum panelini açar." — R1 English-in-TR fixed); subcommands add/remove/setup listed, setup described as sending the panel to this channel.
+- Action 13 `f.ticket`: setup panel opened; category/log/role selects now POPULATED (R1 empty-option friction fixed); Save disabled initially as panel text states.
+- Actions 14-16 selects ticketsetup:0=2004, :1=2003, :2=4004 (Destek): Save stays disabled after 1st/2nd, enables after 3rd — matches panel guidance.
+- Action 17 button ticketsetup:save_setup: "✅ Özel kurulum tamamlandı!" with Kategori <#2004> / Log Kanalı <#2003> / Yetkili Rolü <@&4004> (no R1 permission stub).
+- Action 18 `f.ticket setup`: now really sends panel (R1 reopen-only bug fixed): "🎟️ Destek Merkezi" message with open_ticket_btn + confirmation "✅ Destek Paneli Gönderildi / Panel <#2001> kanalına gönderildi".
+- Action 19 button open_ticket_btn ("Ticket Aç"): NO visible reply/modal; transcript act error KeyError('ticket_counter'). Persona-visible silent drop — ticket cannot be opened, so wait/close steps unreachable in this run.
+- Action 20 `f.ticket` reopen, Action 21 ticketsetup:quick_setup: again no visible reply; transcript AttributeError FakeGuild.create_category (same emulator fake gap as Y3 quick setup). Permission stub gone, crash is silent to the persona.
+- Action 22 `f.language`: TR panel "🌐 Dilin — Şu an: Türkçe (tercihin) · Sunucu varsayılanı: English"; personal Türkçe ✅ [disabled], guild_en ✅ [disabled] (server default shown separately).
+- Action 23 button lang_en: panel flipped to EN "🌐 Your language", confirmation SINGLE line "✅ Language set to English." (R1 double/contradictory second line gone); undo button present.
+- Action 24 `f.ping`: EN reply "Latency: **42ms**" (R1 ping-stays-TR fixed).
+- Action 25 button lang_tr: panel back to TR, single correct confirmation "✅ Dil Türkçe olarak ayarlandı." (no stale English second line).
+- Actions 26-27 `f.ping` twice: single TR cooldown embed "⏳ Biraz bekleyin ... 5 saniye" each — no double error, TR restored (cooldown prevented a Latency probe; the TR cooldown text itself is the language evidence). Total acts: 27.
+

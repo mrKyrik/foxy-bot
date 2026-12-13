@@ -1184,6 +1184,8 @@ f.ban [user] [reason]```
 #### `f.ban ban`
 **🔨 ban ban 🔨**
 Bir üyeyi sunucudan kalıcı olarak banlar
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ban ban [user] [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1195,6 +1197,8 @@ f.ban ban [user] [reason]```
 #### `f.ban softban`
 **🔨 ban softban 🔨**
 Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ban softban [user] [days=7] [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1207,6 +1211,8 @@ f.ban softban [user] [days=7] [reason]```
 #### `f.ban unban`
 **🔨 ban unban 🔨**
 Banlı bir kullanıcının sunucu banını kaldırır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ban unban <user_id> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1286,6 +1292,8 @@ f.[botunban|unbanbot] [target]```
 #### `f.carpanpanel`
 **⭐ carpanpanel ⭐**
 XP çarpanı kaldırma panelini açar (rol yazmak yerine Select).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[carpanpanel|multiplierpanel|carpan_panel] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1326,6 +1334,8 @@ f.[category-permissions|kategori-izinleri] ```
 #### `f.category-permissions set-role`
 **🛡️ category-permissions set-role 🛡️**
 Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1339,6 +1349,8 @@ f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>
 #### `f.category-permissions sync`
 **🛡️ category-permissions sync 🛡️**
 Kategorinin izin overwrite'larını kategoriye ve altındaki tüm kanallara kopyalar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.category-permissions [sync|senkronize|senkron] <kategori>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1364,6 +1376,8 @@ f.[choose|choice] [choices]```
 #### `f.clearwarn`
 **🔨 clearwarn 🔨**
 `/kayit uyari-sil` için eski prefix takma adı (aynı işlev).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.clearwarn <warn_id>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1388,6 +1402,8 @@ f.[coinflip|cf] ```
 #### `f.command-disable`
 **🛡️ command-disable 🛡️**
 Belirtilen komutu sunucu genelinde kapatır. (prefix)
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[command-disable|komut-kapat] <komut_adi>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1400,6 +1416,8 @@ f.[command-disable|komut-kapat] <komut_adi>```
 #### `f.command-enable`
 **🛡️ command-enable 🛡️**
 Kapatılmış bir komutu sunucu genelinde tekrar aktif eder. (prefix)
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[command-enable|komut-ac] <komut_adi>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1412,6 +1430,8 @@ f.[command-enable|komut-ac] <komut_adi>```
 #### `f.create_channel`
 **🔨 create_channel 🔨**
 `/kanal olustur` için eski prefix takma adı (aynı işlev).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.create_channel <channel_name>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1778,6 +1798,8 @@ f.dblog [event_type] [user] [limit=10]```
 #### `f.delete_channel`
 **🔨 delete_channel 🔨**
 `/kanal sil` için eski prefix takma adı (aynı işlev).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.delete_channel <channel>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1980,6 +2002,8 @@ f.[form|basvuru|app] ```
 #### `f.form mesaj`
 **📝 form mesaj 📝**
 Form tetik mesajını bu kanala gönderir
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.form [mesaj|send_message] <form_id>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -1996,6 +2020,8 @@ f.form [mesaj|send_message] <form_id>```
 #### `f.form olustur`
 **📝 form olustur 📝**
 Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2024,6 +2050,8 @@ f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [s
 #### `f.form sil`
 **📝 form sil 📝**
 Bir formu ve sorularını veritabanından siler
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.form [sil|delete] <form_id>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2039,6 +2067,8 @@ f.form [sil|delete] <form_id>```
 #### `f.form_create`
 **📝 form_create 📝**
 Yeni bir özel form oluşturur (metin kısayolu)
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2055,6 +2085,8 @@ f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kana
 #### `f.form_delete`
 **📝 form_delete 📝**
 Bir formu ve sorularını veritabanından siler (metin kısayolu)
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[form_delete|form_sil] <form_id>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2068,6 +2100,8 @@ f.[form_delete|form_sil] <form_id>```
 #### `f.form_send_message`
 **📝 form_send_message 📝**
 Form tetik mesajını bu kanala gönderir (metin kısayolu)
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[form_send_message|form_mesaji_gonder] <form_id>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2082,6 +2116,8 @@ f.[form_send_message|form_mesaji_gonder] <form_id>```
 #### `f.formpanel`
 **📝 formpanel 📝**
 Form silme panelini açar (Select ile seç, ID yazmadan).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[formpanel|form_panel] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2109,6 +2145,8 @@ f.forum ```
 #### `f.forum create`
 **⚙️ forum create ⚙️**
 Yeni bir forum kanalı oluşturur.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.forum [create|olustur] <isim>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2120,6 +2158,8 @@ f.forum [create|olustur] <isim>```
 #### `f.forum delete`
 **⚙️ forum delete ⚙️**
 Forum kanalını siler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.forum [delete|sil] <forum>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2131,6 +2171,8 @@ f.forum [delete|sil] <forum>```
 #### `f.forum post`
 **⚙️ forum post ⚙️**
 Forum kanalında yeni gönderi açar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.forum [post|mesaj] <forum> <baslik> <icerik>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2144,6 +2186,8 @@ f.forum [post|mesaj] <forum> <baslik> <icerik>```
 #### `f.forum_create`
 **⚙️ forum_create ⚙️**
 Yeni bir forum kanalı oluşturur (prefix kısayolu).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2156,6 +2200,8 @@ f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
 #### `f.forum_delete`
 **⚙️ forum_delete ⚙️**
 Forum kanalını siler (prefix kısayolu).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2168,6 +2214,8 @@ f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
 #### `f.forum_post`
 **⚙️ forum_post ⚙️**
 Forum kanalında yeni gönderi açar (prefix kısayolu).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2180,6 +2228,8 @@ f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
 #### `f.forumpanel`
 **⚙️ forumpanel ⚙️**
 Forum silme panelini açar: kanal seç, adıyla onayla, sil.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[forumpanel|forum_panel|forumpaneli] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2303,6 +2353,8 @@ f.[giveaway|gway|cekilis] ```
 #### `f.giveaway end`
 **🎉 giveaway end 🎉**
 Aktif bir çekilişi erken bitirir.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.giveaway end <message_id>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2319,6 +2371,8 @@ f.giveaway end <message_id>```
 #### `f.giveaway list`
 **🎉 giveaway list 🎉**
 Bu sunucudaki aktif çekilişleri listeler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.giveaway list ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2334,6 +2388,8 @@ f.giveaway list ```
 #### `f.giveaway reroll`
 **🎉 giveaway reroll 🎉**
 Bitmiş bir çekiliş için yeniden kazanan seçer
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.giveaway reroll [message_id]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2347,6 +2403,8 @@ f.giveaway reroll [message_id]```
 #### `f.giveaway start`
 **🎉 giveaway start 🎉**
 Aktif kanalda çekiliş başlatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.giveaway start [duration] [prize] [winners_count=1]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2365,6 +2423,8 @@ f.giveaway start [duration] [prize] [winners_count=1]```
 #### `f.giveawaypanel`
 **🎉 giveawaypanel 🎉**
 Çekiliş başlatma panelini açar (buton -> form -> onay).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[giveawaypanel|cekilispanel] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2511,6 +2571,8 @@ f.kanal ```
 #### `f.kanal nuke`
 **🔨 kanal nuke 🔨**
 Kanalı klonlayıp eski kanalı silerek sıfırlar
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.kanal nuke [channel]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2521,6 +2583,8 @@ f.kanal nuke [channel]```
 #### `f.kanal olustur`
 **🔨 kanal olustur 🔨**
 Sunucuda yeni bir metin kanalı oluşturur
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.kanal [olustur|create_channel] <channel_name>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2532,6 +2596,8 @@ f.kanal [olustur|create_channel] <channel_name>```
 #### `f.kanal sil`
 **🔨 kanal sil 🔨**
 Belirtilen metin kanalını kalıcı olarak siler
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.kanal [sil|delete_channel] <channel>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2543,6 +2609,8 @@ f.kanal [sil|delete_channel] <channel>```
 #### `f.kanal slowmode`
 **🔨 kanal slowmode 🔨**
 Kanalın yavaş mod (slowmode) süresini ayarlar
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.kanal [slowmode|yavasmod|slow] [seconds=0] [channel]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2570,6 +2638,8 @@ f.kayit ```
 #### `f.kayit liste`
 **🔨 kayit liste 🔨**
 Sunucunun moderasyon işlem geçmişini listeler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.kayit [liste|modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2589,6 +2659,8 @@ f.kayit [liste|modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 #### `f.kayit uyari-sil`
 **🔨 kayit uyari-sil 🔨**
 Tek bir uyarı kaydını sistemden siler
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.kayit [uyari-sil|clearwarn] <warn_id>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2600,6 +2672,8 @@ f.kayit [uyari-sil|clearwarn] <warn_id>```
 #### `f.kayit uyarilar`
 **🔨 kayit uyarilar 🔨**
 Bir üyenin uyarı kayıtlarını listeler
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.kayit [uyarilar|warns|warnlist] [user]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2616,6 +2690,8 @@ f.kayit [uyarilar|warns|warnlist] [user]```
 #### `f.kick`
 **🔨 kick 🔨**
 Bir üyeyi sunucudan atar (kick)
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.kick [user] [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2730,6 +2806,8 @@ f.level ```
 #### `f.level add`
 **⭐ level add ⭐**
 Bir üyeye manuel XP ekler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level add <member> <amount>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2741,6 +2819,8 @@ f.level add <member> <amount>```
 #### `f.level channel_remove`
 **⭐ level channel_remove ⭐**
 Seviye atlama duyurularını kapatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level channel_remove ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2750,6 +2830,8 @@ f.level channel_remove ```
 #### `f.level channel_set`
 **⭐ level channel_set ⭐**
 Seviye atlama duyuruları için kanal ayarlar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level channel_set <channel>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2760,6 +2842,8 @@ f.level channel_set <channel>```
 #### `f.level ignore_add`
 **⭐ level ignore_add ⭐**
 Bir kanalı XP kazanımından muaf tutar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level [ignore_add|ignore] [channel]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2771,6 +2855,8 @@ f.level [ignore_add|ignore] [channel]```
 #### `f.level ignore_remove`
 **⭐ level ignore_remove ⭐**
 Bir kanalın XP muafiyetini kaldırır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level [ignore_remove|unignore] [channel]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2782,6 +2868,8 @@ f.level [ignore_remove|unignore] [channel]```
 #### `f.level multiplier_add`
 **⭐ level multiplier_add ⭐**
 Bir role XP çarpanı ekler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level multiplier_add <role> <multiplier>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2793,6 +2881,8 @@ f.level multiplier_add <role> <multiplier>```
 #### `f.level multiplier_list`
 **⭐ level multiplier_list ⭐**
 Tanımlı XP çarpanlarını listeler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level multiplier_list ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2802,6 +2892,8 @@ f.level multiplier_list ```
 #### `f.level multiplier_remove`
 **⭐ level multiplier_remove ⭐**
 Bir rolün XP çarpanını kaldırır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level multiplier_remove <role>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2831,6 +2923,8 @@ f.level rank_color <hex_code>```
 #### `f.level remove`
 **⭐ level remove ⭐**
 Bir üyeden manuel XP siler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level remove <member> <amount>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2842,6 +2936,8 @@ f.level remove <member> <amount>```
 #### `f.level reward_add`
 **⭐ level reward_add ⭐**
 Bir seviye için rol ödülü tanımlar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level [reward_add|add_reward|reward] [level] [role]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2857,6 +2953,8 @@ f.level [reward_add|add_reward|reward] [level] [role]```
 #### `f.level reward_list`
 **⭐ level reward_list ⭐**
 Tanımlı seviye rol ödüllerini listeler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level [reward_list|rewards] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2871,6 +2969,8 @@ f.level [reward_list|rewards] ```
 #### `f.level reward_remove`
 **⭐ level reward_remove ⭐**
 Bir seviyenin rol ödülünü kaldırır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level [reward_remove|remove_reward] [level]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -2885,6 +2985,8 @@ f.level [reward_remove|remove_reward] [level]```
 #### `f.level xp_rate_set`
 **⭐ level xp_rate_set ⭐**
 Sunucunun mesaj başına XP aralığını ayarlar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.level xp_rate_set <min_xp> <max_xp>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3295,6 +3397,8 @@ f.mock [message]```
 #### `f.modlogs`
 **🔨 modlogs 🔨**
 `/kayit liste` için eski prefix takma adı (aynı işlev).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3310,6 +3414,8 @@ f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi]```
 #### `f.modpanel`
 **🔨 modpanel 🔨**
 Butonlu moderatör kontrol panelini açar
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[modpanel|mod_panel] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3356,6 +3462,8 @@ f.[modpanel|mod_panel] ```
 #### `f.nuke`
 **🔨 nuke 🔨**
 Kanalı klonlayıp eski kanalı silerek sıfırlar
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.nuke [channel]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3367,6 +3475,8 @@ f.nuke [channel]```
 #### `f.oneripanel`
 **💡 oneripanel 💡**
 Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[oneripanel|suggestpanel] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3467,6 +3577,8 @@ f.[panel-permission|panel-yetki] ```
 #### `f.panel-permission add`
 **🛡️ panel-permission add 🛡️**
 `/yetki panel-ekle` için İngilizce prefix takma adı (eski `f.panel-yetki ekle` de çalışır).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.panel-permission [add|ekle] <hedef> [seviye=read]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3476,6 +3588,8 @@ f.panel-permission [add|ekle] <hedef> [seviye=read]```
 #### `f.panel-permission list`
 **🛡️ panel-permission list 🛡️**
 `/yetki panel-liste` için İngilizce prefix takma adı (eski `f.panel-yetki listele` de çalışır).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.panel-permission [list|listele] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3485,6 +3599,8 @@ f.panel-permission [list|listele] ```
 #### `f.panel-permission remove`
 **🛡️ panel-permission remove 🛡️**
 `/yetki panel-sil` için İngilizce prefix takma adı (eski `f.panel-yetki sil` de çalışır).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.panel-permission [remove|sil] <hedef>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3588,6 +3704,8 @@ f.punch [member]```
 #### `f.purge`
 **🔨 purge 🔨**
 Kanaldan belirtilen sayıda mesajı toplu olarak siler
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.purge [amount]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3689,6 +3807,8 @@ f.[roll|dice] [sides=6]```
 #### `f.room-setup`
 **🎙️ room-setup 🎙️**
 Özel ses odası sistemini kurar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[room-setup|oda|oda-kurulum] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3718,6 +3838,8 @@ f.rps [choice]```
 #### `f.say`
 **🎮 say 🎮**
 Bota bir şey söyletir.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.say [target] [message]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3750,6 +3872,8 @@ f.ses ```
 #### `f.ses deafen`
 **🔨 ses deafen 🔨**
 Bir üyeyi ses kanalında sağırlaştırır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ses [deafen|vdeafen] <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3762,6 +3886,8 @@ f.ses [deafen|vdeafen] <user> [reason]```
 #### `f.ses disconnect`
 **🔨 ses disconnect 🔨**
 Bir üyeyi bulunduğu ses kanalından çıkarır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ses [disconnect|vdisconnect] <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3774,6 +3900,8 @@ f.ses [disconnect|vdisconnect] <user> [reason]```
 #### `f.ses move`
 **🔨 ses move 🔨**
 Bir üyeyi başka bir ses kanalına taşır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ses [move|vmove] <user> <channel> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3787,6 +3915,8 @@ f.ses [move|vmove] <user> <channel> [reason]```
 #### `f.ses mute`
 **🔨 ses mute 🔨**
 Bir üyeyi ses kanalında susturur
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ses [mute|vmute] <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3799,6 +3929,8 @@ f.ses [mute|vmute] <user> [reason]```
 #### `f.ses undeafen`
 **🔨 ses undeafen 🔨**
 Bir üyenin ses kanalı sağırlaştırmasını kaldırır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ses [undeafen|vundeafen] <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3811,6 +3943,8 @@ f.ses [undeafen|vundeafen] <user> [reason]```
 #### `f.ses unmute`
 **🔨 ses unmute 🔨**
 Bir üyenin ses kanalı susturmasını kaldırır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ses [unmute|vunmute] <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3836,6 +3970,8 @@ f.setup ```
 #### `f.setup sync-roles`
 **⚙️ setup sync-roles ⚙️**
 Kullanıcı rollerini veritabanıyla senkronize eder.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.setup sync-roles ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3856,6 +3992,8 @@ f.slap [member] [reason]```
 #### `f.slowmode`
 **🔨 slowmode 🔨**
 Kanalın yavaş mod (slowmode) süresini ayarlar
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[slowmode|yavasmod|slow] [seconds=0] [channel]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3913,6 +4051,8 @@ f.social [rob|steal] [kullanici]```
 #### `f.softban`
 **🔨 softban 🔨**
 Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.softban [user] [days=7] [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3942,6 +4082,8 @@ f.[suggest|oneri] [text]```
 #### `f.suggest approve`
 **💡 suggest approve 💡**
 Bir öneriyi onaylar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.suggest approve [suggestion_id] [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3956,6 +4098,8 @@ f.suggest approve [suggestion_id] [reason]```
 #### `f.suggest channel`
 **💡 suggest channel 💡**
 Önerilerin gönderileceği kanalı ayarlar.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.suggest channel [channel]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3970,6 +4114,8 @@ f.suggest channel [channel]```
 #### `f.suggest consider`
 **💡 suggest consider 💡**
 Bir öneriyi değerlendirmeye alır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.suggest consider [suggestion_id] [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -3984,6 +4130,8 @@ f.suggest consider [suggestion_id] [reason]```
 #### `f.suggest deny`
 **💡 suggest deny 💡**
 Bir öneriyi reddeder.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.suggest deny [suggestion_id] [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4024,6 +4172,8 @@ f.sync ```
 #### `f.sync_roles`
 **⚙️ sync_roles ⚙️**
 Kullanıcı rollerini veritabanıyla senkronize eder (eski prefix yolu).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[sync_roles|rol_senkronize|rolesync] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4064,6 +4214,8 @@ f.[ticket|bilet] ```
 #### `f.ticket add`
 **🎫 ticket add 🎫**
 Bilete üye ekler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ticket add [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4074,6 +4226,8 @@ f.ticket add [member]```
 #### `f.ticket remove`
 **🎫 ticket remove 🎫**
 Biletten üyeyi çıkarır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ticket remove [member]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4084,6 +4238,8 @@ f.ticket remove [member]```
 #### `f.ticket setup`
 **🎫 ticket setup 🎫**
 Destek panelini (Ticket Aç butonlu mesajı) bu kanala gönderir
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.ticket setup ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4118,6 +4274,8 @@ f.timeout [user] [minutes] [reason]```
 #### `f.timeout timeout`
 **🔨 timeout timeout 🔨**
 Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.timeout timeout [user] [minutes] [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4133,6 +4291,8 @@ f.timeout timeout [user] [minutes] [reason]```
 #### `f.timeout untimeout`
 **🔨 timeout untimeout 🔨**
 Bir üyenin susturmasını (timeout) kaldırır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.timeout untimeout [user] [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4172,6 +4332,8 @@ f.[tur|yardim-panel|rehber|baslangic] ```
 #### `f.unban`
 **🔨 unban 🔨**
 Banlı bir kullanıcının sunucu banını kaldırır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.unban <user_id> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4183,6 +4345,8 @@ f.unban <user_id> [reason]```
 #### `f.untimeout`
 **🔨 untimeout 🔨**
 Bir üyenin susturmasını (timeout) kaldırır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.untimeout [user] [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4208,6 +4372,8 @@ f.[userinfo|ui|whois] [member]```
 #### `f.vdeafen`
 **🔨 vdeafen 🔨**
 `/ses deafen` için eski prefix takma adı (aynı işlev).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.vdeafen <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4219,6 +4385,8 @@ f.vdeafen <user> [reason]```
 #### `f.vdisconnect`
 **🔨 vdisconnect 🔨**
 `/ses disconnect` için eski prefix takma adı (aynı işlev).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.vdisconnect <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4230,6 +4398,8 @@ f.vdisconnect <user> [reason]```
 #### `f.vmove`
 **🔨 vmove 🔨**
 `/ses move` için eski prefix takma adı (aynı işlev).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.vmove <user> <channel> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4241,6 +4411,8 @@ f.vmove <user> <channel> [reason]```
 #### `f.vmute`
 **🔨 vmute 🔨**
 `/ses mute` için eski prefix takma adı (aynı işlev).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.vmute <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4252,6 +4424,8 @@ f.vmute <user> [reason]```
 #### `f.vundeafen`
 **🔨 vundeafen 🔨**
 `/ses undeafen` için eski prefix takma adı (aynı işlev).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.vundeafen <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4263,6 +4437,8 @@ f.vundeafen <user> [reason]```
 #### `f.vunmute`
 **🔨 vunmute 🔨**
 `/ses unmute` için eski prefix takma adı (aynı işlev).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.vunmute <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4357,6 +4533,8 @@ f.wallet [withdraw|with] [miktar]```
 #### `f.warn`
 **🔨 warn 🔨**
 Bir üyeye uyarı verir ve veritabanına kaydeder
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.warn <user> [reason]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4371,6 +4549,8 @@ f.warn <user> [reason]```
 #### `f.warns`
 **🔨 warns 🔨**
 `/kayit uyarilar` için eski prefix takma adı (aynı işlev).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.[warns|warnlist] [user]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4396,6 +4576,8 @@ f.wave [member]```
 #### `f.whitelistpanel`
 **🛡️ whitelistpanel 🛡️**
 Beyaz liste alan adlarını panelden yönetir (buton/modal/select).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.whitelistpanel ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4448,6 +4630,8 @@ f.[yetki|permission] ```
 #### `f.yetki komut-ac`
 **🛡️ yetki komut-ac 🛡️**
 Kapatılmış bir komutu sunucu genelinde tekrar aktif eder.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.yetki [komut-ac|command-enable] <komut_adi>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4459,6 +4643,8 @@ f.yetki [komut-ac|command-enable] <komut_adi>```
 #### `f.yetki komut-kapat`
 **🛡️ yetki komut-kapat 🛡️**
 Belirtilen komutu sunucu genelinde kapatır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.yetki [komut-kapat|command-disable] <komut_adi>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4470,6 +4656,8 @@ f.yetki [komut-kapat|command-disable] <komut_adi>```
 #### `f.yetki liste`
 **🛡️ yetki liste 🛡️**
 Sunucunun özel komut izinlerini listeler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.yetki [liste|list|listele] ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4484,6 +4672,8 @@ f.yetki [liste|list|listele] ```
 #### `f.yetki panel-ekle`
 **🛡️ yetki panel-ekle 🛡️**
 Belirli bir role veya üyeye web paneli yetkisi tanımlar (bot komut yetkisi değildir; komutlar için rol-ekle).
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.yetki panel-ekle <hedef> <seviye>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4495,6 +4685,8 @@ f.yetki panel-ekle <hedef> <seviye>```
 #### `f.yetki panel-liste`
 **🛡️ yetki panel-liste 🛡️**
 Web panel yetkisi olan kişi ve rolleri listeler.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.yetki panel-liste ```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4504,6 +4696,8 @@ f.yetki panel-liste ```
 #### `f.yetki panel-sil`
 **🛡️ yetki panel-sil 🛡️**
 Belirli bir rolün veya üyenin web panel yetkisini kaldırır.
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.yetki panel-sil <hedef>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4514,6 +4708,8 @@ f.yetki panel-sil <hedef>```
 #### `f.yetki rol-ekle`
 **🛡️ yetki rol-ekle 🛡️**
 Bir role bot komutlarını kullanma yetkisi verir (web paneli yetkisi değildir; panel için panel-ekle)
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
@@ -4526,6 +4722,8 @@ f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
 #### `f.yetki rol-kaldir`
 **🛡️ yetki rol-kaldir 🛡️**
 Bir komutun yetkisini belirli bir rolden alır
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
 - Sözdizimi Biçimi: ```
 f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
