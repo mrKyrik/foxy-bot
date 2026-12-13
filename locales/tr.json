@@ -2613,7 +2613,7 @@
     "remove_usage": "{prefix}ticket remove <@üye>",
     "removed_description": "{member} artık bu bilet kanalını göremeyecek.",
     "removed_title": "✅ Üye Biletten Çıkarıldı",
-    "setup_description": "**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\nKategori, yetkili rolleri ve log kanalı **Web Dashboard** üzerinden yapılandırılır.",
+    "setup_description": "**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\nKategori, yetkili rolleri ve log kanalını aşağıdaki panelden veya **Web Dashboard** üzerinden yapılandırabilirsiniz.",
     "setup_title": "🎫 Ticket Sistemi Kurulumu",
     "transcript_attachment": "[Attachment: {filename}]",
     "transcript_doc_title": "Transcript: {channel}",
