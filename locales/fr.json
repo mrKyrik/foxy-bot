@@ -264,6 +264,7 @@
     "param_wallet_user": "Membre dont afficher le solde (laissez vide pour vous)",
     "param_withdraw_amount": "Montant à retirer : nombre, all ou half",
     "pay_insufficient_body": "Votre portefeuille n’a pas **{amount} pièces**. Actuel : `{wallet}` pièces.",
+    "pay_invalid_amount_body": "Le montant à envoyer doit être supérieur à zéro.",
     "pay_invalid_bot_body": "Vous ne pouvez pas envoyer d’argent à des bots.",
     "pay_invalid_self_body": "Vous ne pouvez pas vous envoyer d’argent à vous-même.",
     "pay_missing_usage": "Utilisation : `/pay kullanici:@member miktar:<number>`",

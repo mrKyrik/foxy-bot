@@ -2428,6 +2428,7 @@
     "param_wallet_user": "Bakiyesi görüntülenecek üye (boş bırakılırsa siz)",
     "param_withdraw_amount": "Çekilecek miktar: sayı, all (tümü) veya half (yarısı)",
     "pay_insufficient_body": "Cüzdanınızda **{amount} coin** yok. Mevcut: `{wallet}` coin.",
+    "pay_invalid_amount_body": "Gönderilecek miktar sıfırdan büyük olmalı.",
     "pay_invalid_bot_body": "Botlara para gönderemezsiniz.",
     "pay_invalid_self_body": "Kendinize para gönderemezsiniz.",
     "pay_missing_usage": "Kullanım: `/pay kullanici:@üye miktar:<sayı>`",
