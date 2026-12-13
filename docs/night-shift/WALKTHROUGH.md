@@ -4523,3 +4523,5 @@ this log.
 - EMU-R6-P1 N2-step13-create-B: fresh session for spelling variants so each typo outcome is attributable -> session B created, initial state read via acts below
 
 - EMU-R6-P1 N2-step14-F.HELP: N2: I type the command in ALL CAPS as people often do (F.HELP) -> 1 new message(s), first bot reply id=m1
+
+- EMU-R6-P1 N2-step15-f-space-dot-help: N2: I put a space before the dot (f .help), a natural typing slip -> 1 new message(s), first bot reply id=m2
