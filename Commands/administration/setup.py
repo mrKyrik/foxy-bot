@@ -2218,7 +2218,7 @@ class WelcomeSetupView(_GuardedSetupView):
             description=(
                 f"{t('setup.welcome.panel_desc', loc)}\n\n"
                 f"{channel_line}\n{message_line}\n\n"
-                f"{t('setup.welcome.placeholder_hint', loc)}"
+                f"{t('setup.welcome.placeholder_hint', loc, member='{member}')}"
             ),
             color=discord.Color.blurple(),
         )
