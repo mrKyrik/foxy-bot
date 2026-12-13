@@ -112,6 +112,7 @@
     "missing_argument_body": "`{param}` bilgisi eksik. Komutu doğru şekilde doldurup tekrar deneyin.",
     "bad_argument_title": "❌ Geçersiz bilgi",
     "bad_argument_body": "Girdiğiniz değer bu komut için uygun değil. Değeri kontrol edip tekrar deneyin.",
+    "bad_argument_hint": "`{param}` argümanı şunlardan biri olmalıdır: {expected}.",
     "forbidden_title": "❌ Yetkim yetersiz",
     "forbidden_body": "Bu kanalda mesaj gönderme veya embed kullanma yetkim yok. Lütfen durumu sunucu yöneticisine bildirin.",
     "db_error_title": "🛠️ Veritabanına ulaşılamıyor",
