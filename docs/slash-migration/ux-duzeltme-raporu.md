@@ -1,64 +1,64 @@
-# Slash UX Düzeltme Raporu (K-05..K-08)
+# Slash UX Fix Report (K-05..K-08)
 
-Kaynak: `docs/slash-migration/test-raporu.md` (t_0563a0cd, commit 4ca17d9) bulguları K-05..K-08.
-Kapsam: `Commands/forms.py`, `Commands/administration/permissions.py`. Push/deploy/SSH yapılmadı.
+Source: findings K-05..K-08 from `docs/slash-migration/test-raporu.md` (t_0563a0cd, commit 4ca17d9).
+Scope: `Commands/forms.py`, `Commands/administration/permissions.py`. No push/deploy/SSH was done.
 
-## K-05 — defer + followup (11 komut)
+## K-05 — defer + followup (11 commands)
 
-DB'ye dokunan 11 slash callback'inin ilk çalıştırılan satırı
-`await interaction.response.defer(ephemeral=True)` oldu; tüm sonuç mesajları
-`interaction.response.send_message(...)` yerine `interaction.followup.send(...)` ile gidiyor:
+The first executed line of the 11 slash callbacks that touch the DB is now
+`await interaction.response.defer(ephemeral=True)`; all result messages go via
+`interaction.followup.send(...)` instead of `interaction.response.send_message(...)`:
 
 - forms.py: `form_olustur`, `form_sil`, `form_mesaji_gonder`
 - permissions.py: `yetki_ekle`, `yetki_kaldir`, `yetki_listele`, `komut_kapat`,
   `komut_ac`, `panel_yetki_ekle`, `panel_yetki_sil`, `panel_yetki_listele`
 
-Mesajlardaki orijinal `ephemeral=True` bayrakları korundu (eskiden herkese açık olan
-başarı embed'lerinde bayrak eklenmedi). Autocomplete callback'ine (`form_id_autocompletion`)
-ve modal açan yollara dokunulmadı.
+The original `ephemeral=True` flags on messages were preserved (no flag was added to success embeds
+that used to be public). The autocomplete callback (`form_id_autocompletion`)
+and modal-opening paths were not touched.
 
 ## K-06 — default_permissions (forms.py)
 
-`form_olustur`, `form_sil`, `form_mesaji_gonder` komutlarına
-`@app_commands.default_permissions(administrator=True)` eklendi.
-Runtime denetimi (`@kumiho_app_check("owner")`) aynen korundu.
+`@app_commands.default_permissions(administrator=True)` was added to the
+`form_olustur`, `form_sil`, `form_mesaji_gonder` commands.
+The runtime check (`@kumiho_app_check("owner")`) was kept as-is.
 
-## K-07 — parametre açıklamaları (@app_commands.describe, 22/22)
+## K-07 — parameter descriptions (@app_commands.describe, 22/22)
 
-Tüm parametrelere Türkçe, ≤100 karakter açıklamalar eklendi:
+Turkish descriptions of ≤100 characters were added to all parameters:
 
 - `/form_olustur` (11): form_id, baslik, form_turu, soru_1..soru_5, hedef_kanal,
-  hedef_roller, yayin_kanali. `hedef_roller` açıklamasında virgülle ayrılmış rol ID
-  biçimi örneği verildi (`123…,987…`).
+  hedef_roller, yayin_kanali. The `hedef_roller` description gives an example of the comma-separated role ID
+  format (`123…,987…`).
 - `yetki ekle` / `yetki kaldir` (komut_adi, rol), `komut-kapat` / `komut-ac` (komut_adi),
   `panel-yetki ekle` (hedef, seviye), `panel-yetki sil` (hedef),
   `form_sil` / `form_mesaji_gonder` (form_id).
 
-## K-08 — embed standardizasyonu
+## K-08 — embed standardization
 
-Düz metin dönen 4 komut `core/embed.EmbedBuilder` ile standart embed'lere çevrildi
-(metin içerikleri korundu; hata = kırmızı `❌ Hata`, başarı = yeşil):
+The 4 commands that returned plain text were converted to standard embeds via `core/embed.EmbedBuilder`
+(text contents preserved; error = red `❌ Hata`, success = green):
 
-- `form_olustur`: başarı + 6 doğrulama hatası
-- `form_sil`: bulunamadı hatası + başarı
-- `yetki ekle`: komut bulunamadı hatası + başarı
-- `yetki kaldir`: rol bulunamadı hatası + başarı
+- `form_olustur`: success + 6 validation errors
+- `form_sil`: not-found error + success
+- `yetki ekle`: command-not-found error + success
+- `yetki kaldir`: role-not-found error + success
 
-Diğer komutlardaki mevcut embed'ler ve düz metinler (K-08 kapsamı dışı) değiştirilmedi.
+Existing embeds and plain texts in the other commands (outside K-08's scope) were not changed.
 
-## Doğrulama
+## Verification
 
 - `python -m py_compile Commands/forms.py Commands/administration/permissions.py` — OK
-- AST denetimi (elle): 11 komutta da ilk ifade `defer`, her komutta tam 1 defer,
-  `response.send_message` kalmadı; 22 parametrenin tamamında describe var (hepsi ≤100 kr),
-  3 form komutunda `default_permissions(administrator=True)` mevcut.
-- `python -m pytest -q` — **159 passed, 7 skipped, 0 failed** (değişiklik öncesi baseline ile aynı).
-  `tests/test_discord_ux.py` ve `tests/test_moderation_defer_order.py` tam paketin içinde geçti.
+- AST audit (manual): in all 11 commands the first statement is `defer`, exactly 1 defer per command,
+  no `response.send_message` remains; all 22 parameters have a describe (all ≤100 chars),
+  `default_permissions(administrator=True)` present in the 3 form commands.
+- `python -m pytest -q` — **159 passed, 7 skipped, 0 failed** (same as the pre-change baseline).
+  `tests/test_discord_ux.py` and `tests/test_moderation_defer_order.py` passed within the full suite.
 
-## Notlar
+## Notes
 
-- defer, docstring'lerden önce ilk satıra konuldu (statik "ilk satır defer" denetimiyle uyumlu);
-  docstring metinleri kaynakta korundu.
-- Davranış değişikliği minimal: DB sorguları, doğrulama sırası ve Türkçe metinler aynı;
-  yalnızca ilk yanıt zamanlaması (defer→followup), Discord UI'da komut görünürlüğü ve
-  embed biçimi değişti.
+- defer was placed on the first line, before the docstrings (consistent with the static "first line is defer" audit);
+  docstring texts were preserved in the source.
+- Behavior change is minimal: DB queries, validation order and Turkish texts are the same;
+  only the timing of the first response (defer→followup), command visibility in the Discord UI, and
+  the embed format changed.
