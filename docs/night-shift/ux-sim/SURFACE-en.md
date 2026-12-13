@@ -634,7 +634,8 @@ f.gamble ```
 Starts and manages giveaways.
 - Base Group Signature: ```json
 f.[giveaway|gway|cekilis] ```
-- Available Subcommands: `giveaway end` - Ends an active giveaway early.
+- Available Subcommands: `giveaway edit` - Edits an active giveaway before it ends.
+`giveaway end` - Ends an active giveaway early.
 `giveaway list` - Lists the active giveaways on this server.
 `giveaway reroll` - Picks a new winner for a finished giveaway.
 `giveaway start` - Starts a giveaway in the current channel.
@@ -2338,7 +2339,8 @@ f.gamble slots [bahis]```
 Starts and manages giveaways.
 - Base Group Signature: ```json
 f.[giveaway|gway|cekilis] ```
-- Available Subcommands: `giveaway end` - Ends an active giveaway early.
+- Available Subcommands: `giveaway edit` - Edits an active giveaway before it ends.
+`giveaway end` - Ends an active giveaway early.
 `giveaway list` - Lists the active giveaways on this server.
 `giveaway reroll` - Picks a new winner for a finished giveaway.
 `giveaway start` - Starts a giveaway in the current channel.
@@ -2349,6 +2351,30 @@ f.[giveaway|gway|cekilis] ```
 - **Example result (static fixture):**
   - **🎉 Giveaway**
   - - Giveaway started; react to enter.
+
+#### `f.giveaway edit`
+**🎉 giveaway edit 🎉**
+Edits an active giveaway before it ends.
+
+The message ID is required — copy it from the start confirmation's
+'Message ID' field or from `/giveaway list`. At least one of duration,
+winners_count or prize must be given. `duration` is the new TOTAL
+duration measured from when the giveaway was created, not from now;
+if that total has already elapsed the edit is rejected and nothing
+changes. A finished giveaway cannot be edited.
+
+**Usage:** `{prefix}giveaway edit <message_id> [duration] [winners_count] [prize]` • `/giveaway edit message_id:<id> duration:<1h> prize:<Prize>`
+
+🔒 Only server administrators, the server owner, the bot owner, or roles specially granted for this command can use this command.
+- Syntax Format: ```
+f.giveaway edit <message_id> [duration] [winners_count] [prize]```
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
+*Parameters Notation: <required_argument> | [optional_argument]*
+- Slash usage: `/giveaway edit <message_id> [duration] [winners_count] [prize]` (empty → panel/usage opens)
+  - `message_id`: Required. Message ID from the start confirmation or /giveaway list (suggestions appear while typing)
+  - `duration`: Giveaway duration (e.g. 30s, 15m, 2h, 1d)
+  - `winners_count`: How many winners to pick (default 1)
+  - `prize`: Prize to give away
 
 #### `f.giveaway end`
 **🎉 giveaway end 🎉**
