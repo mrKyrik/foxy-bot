@@ -304,7 +304,7 @@ class AutoMod(commands.Cog):
 **Usage:** `{prefix}automod` • `/automod <subcommand>`"""
         await ctx.defer(ephemeral=True)
         loc = await _ctx_loc(ctx)
-        from Commands.administration.setup import AutoModSetupView
+        from Commands.administration.setup import AutoModSetupView, with_save_hint
         embed = standard_embed(
             t("automod.group_title", loc),
             t("automod.group_body", loc),
@@ -317,7 +317,7 @@ class AutoMod(commands.Cog):
                  "`/automod antizalgo` · `/automod whitelist`", False),
             ],
         )
-        await _send(ctx, embed=embed, view=AutoModSetupView(self.bot, loc=loc))
+        await _send(ctx, embed=with_save_hint(embed, loc), view=AutoModSetupView(self.bot, loc=loc))
 
     async def _toggle(self, ctx: commands.Context, key: str, action: str, label_key: str) -> None:
         loc = await _ctx_loc(ctx)

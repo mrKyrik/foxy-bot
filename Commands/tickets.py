@@ -880,7 +880,7 @@ class Tickets(commands.Cog):
 **Usage:** `{prefix}ticket` • `/ticket`"""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc(getattr(self.bot, "db", None), getattr(ctx, "interaction", None), user_id=getattr(ctx.author, "id", None), guild_id=getattr(ctx.guild, "id", None) if getattr(ctx, "guild", None) else None)
-        from Commands.administration.setup import TicketSetupView
+        from Commands.administration.setup import TicketSetupView, with_save_hint
         embed = standard_embed(
             title=t("ticket.setup_title", loc),
             description=t("ticket.setup_description", loc),
@@ -893,7 +893,7 @@ class Tickets(commands.Cog):
                 (t("ticket.field_add_remove_member", loc), "`/ticket add|remove`", True),
             ],
         )
-        await ctx.send(embed=embed, view=TicketSetupView(self.bot, loc=loc))
+        await ctx.send(embed=with_save_hint(embed, loc), view=TicketSetupView(self.bot, loc=loc))
 
     @ticket_group.command(
         name="setup",

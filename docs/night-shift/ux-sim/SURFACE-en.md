@@ -1055,6 +1055,8 @@ You can type like this:
 /ping
 ```
 This example only shows you the bot's latency; it sends nothing to anyone.
+
+⚪ Latency could not be measured: the bot may be offline or not connected yet. Try again in a few seconds; if this persists, let the server owner know.
 - 🏓 Bot latency (live): `unmeasured`
 - Status: ⚪ Unmeasured
 *This preview is only visible to you • Kumiho Tour*
@@ -4901,6 +4903,8 @@ Please select the system you want to configure from the menu below.
 **🎫 Ticket System**
 **🎫 Ticket System Setup**
 Set up the support ticket system.
+
+💾 Save starts out disabled; it activates once you make your selections above.
 **Controls:**
 - 📁 Select the category tickets will open in
 - 📝 Select the Ticket Log Channel
@@ -4919,6 +4923,8 @@ Set up the support ticket system.
 **🎙️ Private Voice Rooms**
 **🎙️ Private Voice Rooms Setup**
 Set up the system where users can create their own voice rooms.
+
+💾 Save starts out disabled; it activates once you make your selections above.
 - Quick Setup: The category and the `➕ Create Room` hub channel are created automatically.
 - Existing Channel: You can select a ready voice channel as the hub.
 **Controls:**
@@ -4936,6 +4942,8 @@ Set up the system where users can create their own voice rooms.
 **📈 Level System**
 **📈 Level System Setup**
 Set up the XP and level-up announcement system.
+
+💾 Save starts out disabled; it activates once you make your selections above.
 **Controls:**
 - 📢 Select the Level-Up Notification Channel
 - 🚫 Select channels that earn no XP (Optional)
@@ -4970,6 +4978,8 @@ Log channel where applications will land: <#2001>. The staff application form wa
 **💡 Suggestion System**
 **💡 Suggestion System Setup**
 Set up the suggestion channel where members can share their ideas.
+
+💾 Save starts out disabled; it activates once you make your selections above.
 **Controls:**
 - 💡 Select the channel suggestions will go to
 - 💾 Save [disabled]
@@ -4982,6 +4992,8 @@ Suggestions will be sent to the <#2001> channel.
 **🛡️ AutoMod**
 **🛡️ AutoMod System Setup**
 Configure spam, profanity and advertising protections.
+
+💾 Save starts out disabled; it activates once you make your selections above.
 **Controls:**
 - 📝 Select the AutoMod Log Channel (Optional)
 - 🛡️ Select the Whitelist Role
@@ -5041,6 +5053,8 @@ Channel: **Automatic** (system channel / first suitable channel)
 Text: **Default** fixed welcome text
 
 Tip: you can use member, guild and mention placeholders in braces in the text (e.g. {member}).
+
+💾 Save starts out disabled; it activates once you make your selections above.
 **Controls:**
 - 👋 Select Welcome Channel
 - ✏️ Edit Text
@@ -5084,6 +5098,8 @@ Click the button below, enter the duration and prize in the form, confirm, and t
 Click the **Send Support Panel** button to send the panel where users can open support requests to this channel.
 
 Configure the category, staff roles, and log channel from this panel or via the **Web Dashboard**.
+
+💾 Save starts out disabled; it activates once you make your selections above.
 - Setup Panel: `/ticket` • `f.ticket`
 - Send Support Panel: `/ticket setup` • `f.ticket setup`
 - Add / Remove Member: `/ticket add|remove`
