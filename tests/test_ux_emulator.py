@@ -1,0 +1,301 @@
+"""EMU-CORE testleri: gercek bot render'lariyla seans API'si.
+
+Kapsam: session ac -> f.help -> kategori sayfasi; f.tur baslangic ->
+kategori butonu -> tur:next ikinci adim; bilinmeyen komut hata metni;
+yetki hatasi; modpanel (uye secimi -> modal -> onay); buton id
+determinizmi; HTTP sozlesmesi (ephemeral port).
+"""
+
+import json
+import os
+import sys
+import threading
+import urllib.request
+
+import pytest
+
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+EMU_DIR = os.path.join(REPO_ROOT, "docs", "night-shift", "ux-sim", "emu")
+if EMU_DIR not in sys.path:
+    sys.path.insert(0, EMU_DIR)
+
+from engine import EMULATOR  # noqa: E402
+
+
+def _last_bot_embed(session):
+    for msg in reversed(session.state()["messages"]):
+        if msg["author"]["bot"] and msg["embeds"]:
+            return msg["embeds"][0]
+    return None
+
+
+def _all_text(session):
+    parts = []
+    for msg in session.state()["messages"]:
+        parts.append(msg["content"])
+        for emb in msg["embeds"]:
+            parts.append(emb["title"])
+            parts.append(emb["description"])
+            for f in emb["fields"]:
+                parts.append(f["name"] + f["value"])
+    return "\n".join(parts)
+
+
+def _act(session, payload):
+    EMULATOR.act(session, payload)
+    return session.state()
+
+
+def _act_dm(session, content):
+    return _act(session, {"type": "message", "content": content, "channel_id": "dm"})
+
+
+def _bot_titles(state):
+    return [m["embeds"][0]["title"] for m in state["messages"]
+            if m["author"]["bot"] and m["embeds"]]
+
+
+@pytest.fixture(scope="module")
+def emu():
+    return EMULATOR
+
+
+def test_session_create_shape(emu):
+    s = emu.create_session("uye", "tr")
+    state = s.state()
+    assert state["session_id"] == s.session_id
+    names = [c["name"] for c in state["guild"]["channels"]]
+    assert names[:4] == ["genel", "duyurular", "mod-log", "ticketler"]
+    role_names = [r["name"] for r in state["guild"]["roles"]]
+    assert {"Kurucu", "Moderatör", "Üye"} <= set(role_names)
+    # her session ayri state
+    s2 = emu.create_session("uye", "tr")
+    assert s2.session_id != s.session_id
+    assert s2.state()["messages"] == []
+
+
+def test_help_landing_and_category_page(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.help"})
+    embed = _last_bot_embed(s)
+    assert embed["title"]  # gercek MyHelp basligi
+    selects = embed["selects"]
+    assert selects and selects[0]["id"] == "help:category"
+    assert selects[0]["options"]
+    first_value = selects[0]["options"][0]["value"]
+    _act(s, {"type": "select", "select_id": "help:category",
+             "values": [first_value]})
+    page = _last_bot_embed(s)
+    assert page["fields"], "kategori sayfasi komut alanlari icermeli"
+    assert any(b["id"] == "help:next" for b in page["buttons"])
+
+
+def test_tur_flow_next_step(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.tur"})
+    landing = _last_bot_embed(s)
+    ids = [b["id"] for b in landing["buttons"]]
+    assert "tur:category:genel" in ids
+    _act(s, {"type": "button", "button_id": "tur:category:genel"})
+    cat = _last_bot_embed(s)
+    assert cat["title"] != landing["title"]
+    assert any(b["id"] == "tur:next" for b in cat["buttons"])
+    _act(s, {"type": "button", "button_id": "tur:next"})
+    nxt = _last_bot_embed(s)
+    assert nxt["title"] != cat["title"], "ikinci tur adimi render edilmeli"
+    # onceki kategori mesaji ezilmedi, korunuyor
+    titles = [m["embeds"][0]["title"] for m in s.state()["messages"]
+              if m["author"]["bot"] and m["embeds"]]
+    assert cat["title"] in titles
+
+
+def test_unknown_command_error_text(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.bilinmeyenkomutxyz"})
+    text = _all_text(s)
+    assert "bulunamadı" in text  # gercek build_error_message metni
+
+
+def test_permission_error_for_plain_member(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.ban alex"})
+    embed = _last_bot_embed(s)
+    assert "Yetki" in embed["title"] or "yetki" in embed["description"].lower()
+
+
+def test_ping_real_render(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.ping"})
+    embed = _last_bot_embed(s)
+    assert "Pong" in embed["title"]
+
+
+def test_modpanel_warn_flow_to_confirm(emu):
+    s = emu.create_session("kurucu", "tr")
+    _act(s, {"type": "message", "content": "f.modpanel"})
+    panel = _last_bot_embed(s)
+    assert any(b["id"] == "modpanel:warn" for b in panel["buttons"])
+    _act(s, {"type": "button", "button_id": "modpanel:warn"})
+    sel = _last_bot_embed(s)
+    assert sel["selects"] and sel["selects"][0]["id"] == "modpanel:member_select"
+    member_values = {o["value"] for o in sel["selects"][0]["options"]}
+    assert "1003" in member_values  # alex
+    _act(s, {"type": "select", "select_id": "modpanel:member_select",
+             "values": ["1003"]})
+    modal_msg = s.state()["messages"][-1]
+    assert "modal" in modal_msg["content"]
+    _act(s, {"type": "modal_submit", "modal_id": "modal:reason",
+             "values": {"*": "test sebebi"}})
+    confirm = _last_bot_embed(s)
+    ids = [b["id"] for b in confirm["buttons"]]
+    assert "modconfirm:warn:confirm" in ids
+
+
+def test_button_id_determinism(emu):
+    collected = []
+    for _ in range(2):
+        s = emu.create_session("uye", "tr")
+        _act(s, {"type": "message", "content": "f.tur"})
+        collected.append([b["id"] for b in _last_bot_embed(s)["buttons"]])
+    assert collected[0] == collected[1]
+    assert "tur:invite" in collected[0]
+
+
+def test_transcript_records_actions(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.help"})
+    _act(s, {"type": "message", "content": "f.ping"})
+    md = emu.transcript(s)
+    assert "f.help" in md and "f.ping" in md
+    assert md.startswith("# ")
+
+
+# ---------------------------------------------------------------------------
+# EMU-DM: DM baglami (channel_id="dm") — gercek DM davranisi pinli.
+# Kusurlar gizlenmez: DM'de bugun ne oluyorsa test onu sabitler.
+# ---------------------------------------------------------------------------
+def test_dm_channel_in_state(emu):
+    s = emu.create_session("uye", "tr")
+    channels = s.state()["guild"]["channels"]
+    dm = [c for c in channels if c["id"] == "dm"]
+    assert dm == [{"id": "dm", "name": "DM — Kumiho", "topic": "",
+                   "type": "dm", "guild_id": None}]
+    # guild kanallari aynen durur (DM son eleman olarak eklenir)
+    assert [c["name"] for c in channels[:4]] == ["genel", "duyurular", "mod-log", "ticketler"]
+    assert channels[0]["type"] == "text" and channels[0]["guild_id"]
+
+
+def test_dm_help_works_session_alive_and_spam_pinned(emu):
+    s = emu.create_session("uye", "tr")
+    state = _act_dm(s, "f.help")
+    titles = _bot_titles(state)
+    # Gercek DM davranisi: MyHelp, ekonomi komutlari icin ayri ayri
+    # "Sunucu Gerekli" hatasi basar (12 adet — bugunku gercek sayi),
+    # sonra gercek yardim merkezi render edilir. Spam gizlenmez.
+    assert titles.count("❌ Sunucu Gerekli") == 12
+    assert titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
+    # DM turleri dm etiketi tasir
+    assert state["messages"] and all(m.get("channel_id") == "dm"
+                                     for m in state["messages"])
+    # Oturum dusmedi: guild baglaminda devam edilebiliyor
+    state = _act(s, {"type": "message", "content": "f.ping"})
+    assert "Pong" in _bot_titles(state)[-1]
+
+
+def test_dm_ping_and_tur_work(emu):
+    s = emu.create_session("uye", "tr")
+    state = _act_dm(s, "f.ping")
+    assert "Pong" in _bot_titles(state)[-1]
+    state = _act_dm(s, "f.tur")
+    landing = state["messages"][-1]["embeds"][0]
+    assert any(b["id"] == "tur:category:genel" for b in landing["buttons"])
+
+
+def test_dm_guild_only_rank_pinned(emu):
+    # f.rank @commands.guild_only: DM'de gercek kontrol reddi tek hata
+    # embed'i olarak gorunur (stub rank karti DEGIL).
+    s = emu.create_session("uye", "tr")
+    state = _act_dm(s, "f.rank")
+    titles = _bot_titles(state)
+    assert titles == ["❌ İşlem yapılamadı"]
+    assert "rank" not in titles
+
+
+def test_dm_daily_pinned(emu):
+    # f.daily DM: economy cog_check "Sunucu Gerekli" basip reddeder,
+    # ardindan gercek hata handler'i ikinci embed'i basar (2 mesaj).
+    s = emu.create_session("uye", "tr")
+    state = _act_dm(s, "f.daily")
+    assert _bot_titles(state) == ["❌ Sunucu Gerekli", "❌ İşlem yapılamadı"]
+
+
+def test_no_channel_id_guild_behavior_regression(emu):
+    # channel_id yokken: guild davranisi birebir — spam yok, kanal etiketi yok.
+    s = emu.create_session("uye", "tr")
+    state = _act(s, {"type": "message", "content": "f.help"})
+    titles = _bot_titles(state)
+    assert "❌ Sunucu Gerekli" not in titles
+    assert titles[-1] == "❓ Etkileşimli Yardım Merkezi ❓"
+    assert all("channel_id" not in m for m in state["messages"])
+
+
+def test_unknown_channel_keeps_session(emu):
+    s = emu.create_session("uye", "tr")
+    state = _act(s, {"type": "message", "content": "f.ping",
+                     "channel_id": "yokboyle"})
+    assert [m["content"] for m in state["messages"]] == ["f.ping"]
+    state = _act(s, {"type": "message", "content": "f.ping"})
+    assert "Pong" in _bot_titles(state)[-1]
+
+
+def test_client_act_message_dm_payload(emu):
+    from client import EmuClient
+
+    bodies = []
+
+    def fake_transport(method, url, body, headers):
+        bodies.append(json.loads(body.decode()) if body else None)
+        return 200, json.dumps({"ok": True, "state": {"session_id": "x"}}).encode()
+
+    client = EmuClient(base_url="http://emu.test", transport=fake_transport)
+    client.act_message("emu-1", "f.help")
+    assert bodies[-1] == {"type": "message", "content": "f.help"}
+    client.act_message("emu-1", "f.help", channel_id="dm")
+    assert bodies[-1] == {"type": "message", "content": "f.help", "channel_id": "dm"}
+
+
+def test_http_contract(emu):
+    from server import make_server
+
+    srv = make_server("127.0.0.1", 0)
+    port = srv.server_address[1]
+    thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{port}"
+    try:
+        req = urllib.request.Request(
+            base + "/api/session",
+            data=json.dumps({"persona_id": "uye", "locale": "tr"}).encode(),
+            headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            payload = json.loads(resp.read().decode())
+        assert payload["session_id"]
+        assert payload["state"]["guild"]["name"]
+
+        sid = payload["session_id"]
+        req = urllib.request.Request(
+            base + f"/api/session/{sid}/act",
+            data=json.dumps({"type": "message", "content": "f.ping"}).encode(),
+            headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            payload = json.loads(resp.read().decode())
+        assert payload["ok"] is True
+        assert "Pong" in json.dumps(payload["state"], ensure_ascii=False)
+
+        with urllib.request.urlopen(base + f"/api/session/{sid}/transcript",
+                                     timeout=30) as resp:
+            md = resp.read().decode()
+        assert "f.ping" in md
+    finally:
+        srv.shutdown()
+        srv.server_close()
