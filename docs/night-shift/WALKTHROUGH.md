@@ -4715,3 +4715,12 @@ this log.
 - Step 2 (verify next): targeted tests first, then full `pytest -q` + `compileall`; post-change impact scan (callers of the touched helpers) recorded here before finishing.
 - Step 2 (verification): targeted `test_rank_enrichment + test_rank_panel + test_slash_leveling` green; full suite `python3 -m pytest -q` = 1835 passed, 7 skipped, 0 failed (no new failures); `compileall` clean. Post-change impact scan: new helpers are used only by `/rank` and the rank panel buttons (`btn_card`/`btn_xp`); `_fetch_rank_data` 3-tuple and `_xp_embed`/`_render_rank_card_sync` old positional calls still work (pinned tests green). Acceptance: rank embed now carries the generated card image inside the embed plus Level/Rank/XP/Voice Time/Messages/Top-5 text fields on both slash and prefix (same hybrid callback) and in the panel; voice duration comes from the existing cumulative `levels.voice_time` column; weekly ranking remains blocked pending the Step 0 schema proposal (no schema change was made). DEC-D4 feasible parts done; weekly part needs user approval of `xp_activity_daily`.
 
+
+## EMU-R7-P2 (t_68cd9140) — N6 panel grant flow verification
+
+- Step 1: opened owner session p2 (emu-1) at 127.0.0.1:8799 after `git merge main`; only `f.help`/`f.tur` known (zero-information rule).
+- Step 2: `f.help`, then selected the "Yetkilendirme" help category to find the panel-permission surface instead of guessing command names.
+- Step 3: `f.help panel-yetki` — learned the group and its add/list/remove subcommands.
+- Step 4: `f.help panel-permission add` — signature `f.panel-permission [add|ekle] <hedef> [seviye=read]`, admins/owner only.
+- Step 5: bare `f.panel-yetki` — the live panel exemplifies `f.panel-permission add @rol read`.
+- Step 6: `f.panel-yetki list` baseline — no special web-panel permission configured (clean before-state).
