@@ -4513,3 +4513,5 @@ this log.
 - EMU-R6-P1 N1-step8-typed-mention-tur: N1: I type the mention literally as a normal message (<@1009> f.tur) in case the mention act form differs from typing it myself mid-chat -> 1 new message(s), first bot reply id=m9
 
 - EMU-R6-P1 N1-step9-name-no-at: N1: last natural-chat variant: I address the bot by plain name without @ or prefix, how people actually talk in chat -> 1 new message(s), first bot reply id=m10
+
+- EMU-R6-P1 N5-step10-emoji-reply-bot-msg: N5: no reaction control exists on any message in STATE; closest newcomer gesture is replying with an emoji to the bot tour message (m6) -> 1 new message(s), first bot reply id=m11
