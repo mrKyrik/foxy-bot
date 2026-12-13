@@ -228,3 +228,8 @@ __str__; pins + README snowflake note last. No push.
 - Session created (persona p3, locale tr). First bot message is the member_join welcome DM (`channel_id=dm`, "Example Community sunucusuna hos geldin, deniz!") — FIX-R6-HB lifecycle dispatch visible at session open, where R6 had no event leg at all.
 - `f.help` opens the help center; `f.help log` shows the LOG group page (subcommands app/invite/mod/role/...). `f.log` opens the setup panel with quick-setup/reset buttons and a type select (text/voice/mod/server/warn/ticket/app/invite/role).
 - Why: N7 starts from discoverability — can a moderator find the log toggles and the log-channel setting from help alone, as in R6?
+
+## EMU-R7-P3 step 2 (N7 setup: toggles + `f.log set` channel, post-FIX-R6-HA) — 2026-12-13
+- `f.log text edit on` and `f.log text delete on` both accepted with the synchronized channel+DB confirmation (same as R6).
+- `f.log set mod mod-log` (channel **name** form) now succeeds: "Mod Log kanali basariyla <#2003> olarak ayarlandi." In R6 both argument forms generic-errored ("Bir seyler ters gitti"); the name form is the FIX-R6-HA emu-provable converter path.
+- `f.log set mod <#2003>` and `f.log set mod 2003` now fail with a proper converter embed ("Gecersiz bilgi", example usage `f.log set <log_type> <channel>`) instead of the R6 generic crash. Per the emu README converter note, 4-digit fake ids cannot snowflake-convert in emu; on real Discord these forms convert — not reported as product bugs.
