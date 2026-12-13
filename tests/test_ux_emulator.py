@@ -1535,3 +1535,61 @@ def test_r7h1_suggest_card_fetch_and_status_edit(emu):
     assert "Onaylandı" in _state_msg_text(updated), \
         "status change must edit the suggestion card itself"
     assert sent.edits, "the fetched card fake must record the edit"
+
+
+def test_r7hf_giveaway_grant_seed_opens_start_for_p5(emu):
+    # FIX-R7-HF (H-R7-2): the Etkinlik persona (p5, role 4006) gets
+    # the giveaway root only under the opt-in giveaway_grant seed.
+    # Negative pin first: a default p5 session keeps the product's
+    # real denial; the granted session opens typed start.
+    _purge_r7h1_giveaway_records()
+    denied = emu.create_session("p5", "tr")
+    assert denied.giveaway_grant is False
+    _act(denied, {"type": "message",
+                  "content": "f.giveaway start 10m R7H1PrizeHF 1"})
+    assert "❌ Yetki reddedildi" in _bot_titles(denied.state())
+    assert "YENİ ÇEKİLİŞ" not in _all_text(denied)
+
+    granted = emu.create_session("p5", "tr", giveaway_grant=True)
+    assert granted.giveaway_grant is True
+    _act(granted, {"type": "message",
+                   "content": "f.giveaway start 10m R7H1PrizeHF 1"})
+    text = _all_text(granted)
+    assert "YENİ ÇEKİLİŞ" in text
+    assert "Çekiliş Başlatıldı" in text
+    assert "act hatasi" not in emu.transcript(granted)
+    _purge_r7h1_giveaway_records()
+
+
+def test_r7hf_purge_log_reason_carries_deleted_samples(emu):
+    # FIX-R7-HF (H-R7-3): a plain user message recorded on the
+    # channel is returned by purge() with author+content intact, so
+    # the PURGE mod-log reason carries the deleted-message sample
+    # in emu exactly as in product.
+    s = emu.create_session("p3", "tr")
+    _act(s, {"type": "message", "content": "r7hf silinecek DEL789"})
+    _act(s, {"type": "message", "content": "f.purge 5"})
+    _act(s, {"type": "button", "button_id": "modconfirm:purge:confirm"})
+    assert any("Mesajlar Silindi" in t for t in _bot_titles(s.state()))
+    rows = emu_engine._HANDLE.run(s.db.fetchall(
+        "SELECT reason FROM admin_events WHERE action_type = 'PURGE'"))
+    reasons = [r["reason"] for r in rows]
+    assert reasons, "purge must write a PURGE admin_events row"
+    sample = f"{s.member.display_name}: r7hf silinecek DEL789"
+    assert any(sample in reason for reason in reasons), reasons
+    assert "act hatasi" not in emu.transcript(s)
+
+
+def test_r7hf_suggest_channel_seed_member_submits(emu):
+    # FIX-R7-HF (H-R7-5): with the opt-in suggestion-channel seed a
+    # plain member persona submits in its own session — no admin
+    # proxy needed to configure the board channel first.
+    s = emu.create_session("uye", "tr", suggest_channel=True)
+    assert s.suggest_channel is True
+    _act(s, {"type": "message",
+             "content": "f.suggest R7HF topluluk film gecesi"})
+    text = _all_text(s)
+    assert "Öneri Kanalı Ayarlanmamış" not in text
+    assert "Öneriniz Gönderildi" in text
+    assert "R7HF topluluk film gecesi" in text
+    assert "act hatasi" not in emu.transcript(s)
