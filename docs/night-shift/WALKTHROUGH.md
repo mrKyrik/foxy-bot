@@ -3892,3 +3892,9 @@ Full suite `py -3 -m pytest tests/ -q`: **1681 passed, 7 skipped, 0 failed** (sa
 - Step 4 (tests): full `C:/Python314/python.exe -m pytest -q` -> 1681 passed, 7 skipped, 606 subtests passed, 0 failed (matches the merged-main baseline recorded in the EMU-DM entry; docs-only change, no surface snapshot impact).
 - Step 5 (commit): translation committed as `night(docs-en): live logs STATE+WALKTHROUGH` on this worktree branch. No push.
 
+
+## FIX-EMU-A2 (t_23a86afc) step 1: side-effect-free Economy cog_check
+
+- Pre-impact scan: `Economy.cog_check` is the cog gate run before every economy command and, via discord.py `can_run`, per command during help `filter_commands`; the only `respond()` senders were the DM branch (economy.py:626-638) and the eco-ban branch (:644-655). Locale keys `economy.cog_guild_required_{title,body}` and `economy.cog_banned_{title,body}` exist in all 4 locales (tr/en/de/fr).
+- Change: both branches now raise keyed `CommandNotAllowed` (`economy.cog_guild_required_body` / `economy.cog_banned_body`) instead of sending an embed and returning False. `can_run` swallows `CheckFailure` -> False, so help filtering stays silent; a real invocation renders one embed through the central formatter. Clean guild user still returns True; DM short-circuits before the ban DB lookup (unchanged order).
+- Tests: new `tests/test_economy_cog_check.py` (3 tests: DM raises keyed + sends nothing + no DB call; banned raises keyed + sends nothing; clean passes) — 3 passed.
