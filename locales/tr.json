@@ -3945,6 +3945,7 @@
       "switch_join_text": "Kanal Değiştirdi (Katıldı): {channel}",
       "switch_leave_text": "Kanal Değiştirdi (Ayrıldı): {channel}",
       "switch_title": "🔀 Ses Kanalı Değiştirildi"
-    }
+    },
+    "welcome_ping": "Hoş geldin {mention}! Sana küçük bir tur hazırladım 🧭"
   }
 }

@@ -2697,7 +2697,8 @@
       "switch_join_text": "Kanal gewechselt (beigetreten): {channel}",
       "switch_leave_text": "Kanal gewechselt (verlassen): {channel}",
       "switch_title": "🔀 Sprachkanal gewechselt"
-    }
+    },
+    "welcome_ping": "Willkommen {mention}! Ich habe eine kleine Tour für dich vorbereitet 🧭"
   },
   "owner": {
     "ban": {

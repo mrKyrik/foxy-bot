@@ -3956,6 +3956,7 @@
       "switch_join_text": "Switched Channel (Joined): {channel}",
       "switch_leave_text": "Switched Channel (Left): {channel}",
       "switch_title": "🔀 Switched Voice Channel"
-    }
+    },
+    "welcome_ping": "Welcome {mention}! I prepared a small tour for you 🧭"
   }
 }
