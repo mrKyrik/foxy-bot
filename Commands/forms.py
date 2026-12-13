@@ -1075,7 +1075,7 @@ class FormsCog(commands.Cog):
                 (_t("forms.setup.field_send", loc), "`/form mesaj`", True),
             ],
         )
-        await ctx.send(embed=embed, view=FormSetupView(self.bot))
+        await ctx.send(embed=embed, view=FormSetupView(self.bot, loc=loc))
 
     async def cog_load(self):
         if not self.web_actions_loop.is_running():
@@ -1153,22 +1153,22 @@ class FormsCog(commands.Cog):
     )
     @kumiho_check("owner")
     @app_commands.describe(
-        form_id="Unique ID of the form (e.g. confession, signup)",
-        baslik="Title shown on the form panel",
-        form_turu="Form type: log only, role selection, or auto-publish",
-        soru_1="Question 1 of the form (required)",
-        soru_2="Question 2 of the form (optional)",
-        soru_3="Question 3 of the form (optional)",
-        soru_4="Question 4 of the form (optional)",
-        soru_5="Question 5 of the form (optional)",
-        hedef_kanal="Channel applications/logs go to (required for log and role forms)",
-        hedef_roller="Role IDs for a role-selection form (comma-separated, at most 5)",
-        yayin_kanali="Publish channel for an auto-publish form",
+        form_id=app_commands.locale_str("forms.create.param_form_id"),
+        baslik=app_commands.locale_str("forms.create.param_baslik"),
+        form_turu=app_commands.locale_str("forms.create.param_form_turu"),
+        soru_1=app_commands.locale_str("forms.create.param_soru_1"),
+        soru_2=app_commands.locale_str("forms.create.param_soru_2"),
+        soru_3=app_commands.locale_str("forms.create.param_soru_3"),
+        soru_4=app_commands.locale_str("forms.create.param_soru_4"),
+        soru_5=app_commands.locale_str("forms.create.param_soru_5"),
+        hedef_kanal=app_commands.locale_str("forms.create.param_hedef_kanal"),
+        hedef_roller=app_commands.locale_str("forms.create.param_hedef_roller"),
+        yayin_kanali=app_commands.locale_str("forms.create.param_yayin_kanali"),
     )
     @app_commands.choices(form_turu=[
-        app_commands.Choice(name="Normal / Log Only", value=1),
-        app_commands.Choice(name="Role Selection Form", value=2),
-        app_commands.Choice(name="Auto-Publish (Confession, etc.)", value=4),
+        app_commands.Choice(name=app_commands.locale_str("forms.create.type_log_only"), value=1),
+        app_commands.Choice(name=app_commands.locale_str("forms.create.type_role"), value=2),
+        app_commands.Choice(name=app_commands.locale_str("forms.create.type_auto_publish"), value=4),
     ])
     async def form_olustur(
         self,
@@ -1296,7 +1296,7 @@ class FormsCog(commands.Cog):
         description="Deletes a form and its questions from the database",
     )
     @kumiho_check("owner")
-    @app_commands.describe(form_id="ID of the form to delete (suggestions appear while typing)")
+    @app_commands.describe(form_id=app_commands.locale_str("forms.create.param_form_id_delete"))
     async def form_sil(self, ctx: commands.Context, form_id: str):
         """Deletes a form from the database.
 
@@ -1352,7 +1352,7 @@ class FormsCog(commands.Cog):
 
     )
     @kumiho_check("owner")
-    @app_commands.describe(form_id="ID of the form to post (suggestions appear while typing)")
+    @app_commands.describe(form_id=app_commands.locale_str("forms.create.param_form_id_post"))
     async def form_mesaji_gonder(self, ctx: commands.Context, form_id: str):
         """Posts the form trigger message to the channel.
 

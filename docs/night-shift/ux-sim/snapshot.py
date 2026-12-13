@@ -90,6 +90,11 @@ STRINGS = {
         "controls": "Kontroller:",
         "slash_usage": "Eğik çizgili kullanım",
         "unavailable": "(Bu bölüm bu çalıştırmada render edilemedi.)",
+        "result_example": "Örnek sonuç (statik fixture)",
+        "panel_mod_sub": "Moderasyon paneli iç akışları (üye seçimi, formlar, onay)",
+        "panel_setup_sub": "Kurulum alt görünümleri",
+        "panel_sub_note": "(Alt görünümler bu çalıştırmada render edilemedi; bu bölüm yalnız panel girişini gösterir.)",
+        "err_missing_arg": "Gerekli argüman eksikken",
     },
     "en": {
         "title": "User surface snapshot",
@@ -142,6 +147,11 @@ STRINGS = {
         "controls": "Controls:",
         "slash_usage": "Slash usage",
         "unavailable": "(This section could not be rendered in this run.)",
+        "result_example": "Example result (static fixture)",
+        "panel_mod_sub": "Moderation panel inner flows (member select, forms, confirmation)",
+        "panel_setup_sub": "Setup sub-views",
+        "panel_sub_note": "(Sub-views could not be rendered in this run; this section shows only the panel entry.)",
+        "err_missing_arg": "When a required argument is missing",
     },
     "de": {
         "title": "Momentaufnahme der Benutzeroberfläche",
@@ -195,6 +205,11 @@ STRINGS = {
         "controls": "Steuerung:",
         "slash_usage": "Slash-Verwendung",
         "unavailable": "(Dieser Abschnitt konnte in diesem Lauf nicht gerendert werden.)",
+        "result_example": "Beispielergebnis (statische Fixture)",
+        "panel_mod_sub": "Innere Abläufe des Moderationspanels (Mitgliederauswahl, Formulare, Bestätigung)",
+        "panel_setup_sub": "Unteransichten der Einrichtung",
+        "panel_sub_note": "(Unteransichten konnten in diesem Lauf nicht gerendert werden; dieser Abschnitt zeigt nur den Panel-Einstieg.)",
+        "err_missing_arg": "Wenn ein erforderliches Argument fehlt",
     },
 }
 
@@ -272,7 +287,7 @@ def fmt_view(view) -> list[str]:
     out: list[str] = []
     for child in getattr(view, "children", []):
         item = getattr(child, "item", child)  # DynamicItem sarmalini ac
-        if hasattr(item, "options") and getattr(item, "options", None) is not None:
+        if getattr(item, "options", None):
             placeholder = getattr(item, "placeholder", None)
             if placeholder:
                 out.append(f"- {placeholder}")
@@ -285,6 +300,10 @@ def fmt_view(view) -> list[str]:
                     if getattr(opt, "description", None):
                         line += f" — {opt.description}"
                 out.append(line)
+        elif getattr(item, "placeholder", None):
+            # UserSelect/ChannelSelect/RoleSelect: secenek listesi yok,
+            # yalniz yer tutucu metni gorunur.
+            out.append(f"- {item.placeholder}")
         elif hasattr(item, "label"):
             emoji = getattr(item, "emoji", None)
             label = item.label or ""
@@ -300,6 +319,27 @@ def fmt_view(view) -> list[str]:
             if getattr(item, "disabled", False):
                 suffix += " [disabled]"
             out.append(f"- {text}{suffix}")
+    return out
+
+
+def fmt_modal(modal) -> list[str]:
+    """Bir Modal'in kullaniciya gorunen basligi + alan etiketleri."""
+    if modal is None:
+        return []
+    out: list[str] = []
+    title = getattr(modal, "title", None)
+    if title:
+        out.append(f"**{title}**")
+    for child in getattr(modal, "children", []):
+        # discord.py 2.7: TextInput dogrudan, bazi surumlerde Label sarmali.
+        item = getattr(child, "component", child)
+        label = getattr(item, "label", None) or getattr(child, "label", None)
+        placeholder = getattr(item, "placeholder", None)
+        if label:
+            line = f"- {label}"
+            if placeholder:
+                line += f" — {placeholder}"
+            out.append(line)
     return out
 
 
@@ -342,18 +382,48 @@ _PY_PATH_RE = re.compile(r"\b[\w./-]+\.py\b")
 
 
 def scrub_lines(lines, locale, internal_names):
+    """Iç adları YALNIZ kod bağlamında gizle (Harness v2 / E6).
+
+    Backtick-içi parçalar ve ``` çitli kod bloklarındaki satırlar kod
+    bağlamı sayılır; düz metindeki başlık/etiketler (örn. setup seçeneği
+    "AutoMod", cog başlıkları) olduğu gibi kalır — kullanıcı Discord'da
+    aynısını görür. Kaç adet gizlendiği sayılır (stderr'e raporlanır).
+    """
     token = SCRUB_TOKEN[locale]
     patterns = [re.compile(r"\b" + re.escape(name) + r"\b") for name in internal_names]
-    out = []
-    count = 0
-    for line in lines:
-        new = _PY_PATH_RE.sub(token, line)
-        count += len(_PY_PATH_RE.findall(line))
+
+    def scrub_text(text):
+        count = len(_PY_PATH_RE.findall(text))
+        new = _PY_PATH_RE.sub(token, text)
         for pat in patterns:
             count += len(pat.findall(new))
             new = pat.sub(token, new)
-        out.append(new)
-    return out, count
+        return new, count
+
+    out = []
+    total = 0
+    in_fence = False
+    for line in lines:
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            out.append(line)
+            continue
+        if in_fence:
+            new, n = scrub_text(line)
+            total += n
+            out.append(new)
+            continue
+        parts = re.split(r"(`+[^`]*`+)", line)
+        rebuilt = []
+        for idx, part in enumerate(parts):
+            if idx % 2 == 1 and part.startswith("`"):
+                new, n = scrub_text(part)
+                total += n
+                rebuilt.append(new)
+            else:
+                rebuilt.append(part)
+        out.append("".join(rebuilt))
+    return out, total
 
 
 # ---------------------------------------------------------------------------
@@ -367,6 +437,9 @@ async def _build_bot():
 
     bot = main_module.bot
     bot.db = fx.FakeDB(locale="tr")
+    # Sahte bot latency'si sonlu baslasin (Harness v2 notu 5): tur demo
+    # embed'i ve ping sonuclari nan/inf yerine olculmus deger gosterir.
+    fx.pin_fake_latency(bot)
     # Fixture: ornek kurucu ayni zamanda bot sahibi sayilir (Owner
     # kategorisi yardimda gorunsun diye). Canli sorgu yok.
     bot.is_owner = AsyncMock(return_value=True)
@@ -490,6 +563,9 @@ class _Snapshot:
                 print(f"[snapshot] group help failed {cmd.qualified_name}: {exc}", file=sys.stderr)
                 continue
             for embed, _view, _c in _sent_embeds(gstore):
+                # Parent yoluyla ayirt et (Harness v2 notu 1): `log warn`
+                # gibi alt-komut sayfalari ust-duzey `warn` ile karismasin.
+                group_lines.append(f"#### `f.{cmd.qualified_name}`")
                 group_lines += fmt_embed(embed)
                 group_lines.append("")
         if group_lines:
@@ -565,12 +641,26 @@ class _Snapshot:
             except Exception as exc:  # pragma: no cover - savunma
                 print(f"[snapshot] cmd help failed {cmd.qualified_name}: {exc}", file=sys.stderr)
                 continue
+            # Parent yoluyla ayirt et (Harness v2 notu 1): her detay
+            # sayfasinin basi tam nitelikli adla isaretlenir; boylece
+            # `f.log warn` ile `f.warn` ayni gorunmez.
+            lines.append(f"#### `f.{cmd.qualified_name}`")
             for embed, _view, _c in _sent_embeds(store):
                 lines += fmt_embed(embed)
             app_cmd = slash.get(cmd.qualified_name)
             if app_cmd is not None:
                 seen_slash_qnames.add(cmd.qualified_name)
                 lines.append(f"- {S['slash_usage']}: {self._slash_usage(app_cmd)}")
+            # Harness v2 notu 3: her komut icin 1 statik sonuc embed
+            # fixture'i (fixtures.result_example) sayfaya eklenir.
+            import fixtures as fx
+
+            cog_name = type(cmd.cog).__name__ if getattr(cmd, "cog", None) else None
+            result_lines = fx.result_example(loc, cmd.qualified_name, cog_name)
+            if result_lines:
+                lines.append(f"- **{S['result_example']}:**")
+                for row in result_lines:
+                    lines.append(f"  - {row}")
             lines.append("")
         # Yalnizca egik cizgili komutlar (prefix karsiligi yoksa)
         from core.i18n import has_key, t as _t
@@ -588,7 +678,146 @@ class _Snapshot:
                 else:
                     desc_text = str(msg)
                 lines.append(f"- {self._slash_usage(app_cmd)} — {desc_text}")
+                # Slash-only komutlar da ayni sonuc fixture'ini alir.
+                import fixtures as fx
+
+                qname = getattr(app_cmd, "qualified_name", app_cmd.name)
+                for row in fx.result_example(loc, qname):
+                    lines.append(f"  - **{S['result_example']}:** {row}")
             lines.append("")
+        return lines
+
+    async def _modpanel_subviews(self, loc, S, cog):
+        """Modpanel ic akislari: uye secimi + modallar + onay (not 4).
+
+        Gercek view/modal siniflari yerellestirilmis loc ile kurulur;
+        yalniz kullaniciya gorunen etiketler render edilir. Hicbiri
+        kurulamazsa bolum "yalniz giris" oldugunu soyler.
+        """
+        lines: list[str] = [f"#### {S['panel_mod_sub']}"]
+        rendered = 0
+        owner_id = self.server.moderator.id
+        uye = self.server.uye
+        try:
+            from Commands.administration.moderation import (
+                MemberSelectView,
+                ModConfirmView,
+                PurgeModal,
+                ReasonModal,
+                SlowmodeModal,
+                TimeoutModal,
+                UnbanModal,
+            )
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] modpanel subviews unavailable: {exc!r}", file=sys.stderr)
+            lines.append(S["panel_sub_note"])
+            lines.append("")
+            return lines
+        for action in ("kick", "ban", "softban", "timeout"):
+            try:
+                rows = fmt_view(
+                    MemberSelectView(action, cog, owner_id=owner_id, loc=loc)
+                )
+            except Exception as exc:  # pragma: no cover - savunma
+                print(f"[snapshot] member select {action} failed: {exc!r}", file=sys.stderr)
+                continue
+            if rows:
+                lines.append(f"**{action}**")
+                lines += rows
+                rendered += 1
+        modal_factories = [
+            lambda: ReasonModal("kick", uye, cog, loc=loc),
+            lambda: ReasonModal("ban", uye, cog, loc=loc),
+            lambda: TimeoutModal(uye, cog, loc=loc),
+            lambda: UnbanModal(cog, loc=loc),
+            lambda: PurgeModal(cog, loc=loc),
+            lambda: SlowmodeModal(cog, loc=loc),
+        ]
+        for factory in modal_factories:
+            try:
+                rows = fmt_modal(factory())
+            except Exception as exc:  # pragma: no cover - savunma
+                print(f"[snapshot] modpanel modal failed: {exc!r}", file=sys.stderr)
+                continue
+            if rows:
+                lines += rows
+                rendered += 1
+        try:
+            rows = fmt_view(ModConfirmView(cog, owner_id=owner_id, loc=loc))
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] modpanel confirm failed: {exc!r}", file=sys.stderr)
+            rows = []
+        if rows:
+            lines += rows
+            rendered += 1
+        if not rendered:
+            lines.append(S["panel_sub_note"])
+        lines.append("")
+        return lines
+
+    async def _setup_subviews(self, loc, S):
+        """Setup alt gorunumleri gercek dropdown callback'iyle (not 4)."""
+        lines: list[str] = [f"#### {S['panel_setup_sub']}"]
+        rendered = 0
+        try:
+            from Commands.administration.setup import SetupMainView
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] setup subviews unavailable: {exc!r}", file=sys.stderr)
+            lines.append(S["panel_sub_note"])
+            lines.append("")
+            return lines
+        probe_view = SetupMainView(self.bot, loc=loc)
+        dropdown = next(
+            (c for c in probe_view.children if getattr(c, "options", None)), None
+        )
+        if dropdown is None:
+            lines.append(S["panel_sub_note"])
+            lines.append("")
+            return lines
+        for opt in list(dropdown.options):
+            view = SetupMainView(self.bot, loc=loc)
+            sel = next(
+                (c for c in view.children if getattr(c, "options", None)), None
+            )
+            if sel is None:
+                continue
+            sel._values = [opt.value]
+            captured: dict = {}
+
+            async def fake_edit(**kw):
+                captured.update(kw)
+
+            inter = SimpleNamespace(
+                guild=self.server.guild,
+                user=self.server.kurucu,
+                channel=self.server.kanal_genel,
+                response=SimpleNamespace(
+                    edit_message=AsyncMock(side_effect=fake_edit),
+                    defer=AsyncMock(),
+                    send_message=AsyncMock(),
+                ),
+            )
+            try:
+                await sel.callback(inter)
+            except Exception as exc:  # pragma: no cover - savunma
+                print(f"[snapshot] setup subview {opt.value} failed: {exc!r}", file=sys.stderr)
+                continue
+            emb = captured.get("embed")
+            vw = captured.get("view")
+            rows = fmt_embed(emb)
+            controls = fmt_view(vw)
+            if not rows and not controls:
+                continue
+            label = f"{opt.emoji} {opt.label}" if getattr(opt, "emoji", None) else opt.label
+            lines.append(f"**{label}**")
+            lines += rows
+            if controls:
+                lines.append(f"**{S['controls']}**")
+                lines += controls
+            rendered += 1
+        if not rendered:
+            lines.append(S["panel_sub_note"])
+        lines.append("")
         return lines
 
     async def panels_section(self, loc, S):
@@ -635,6 +864,8 @@ class _Snapshot:
                 lambda ctx, cog=cog: cog.modpanel.callback(cog, ctx),
                 self.server.moderator,
             )
+            # Harness v2 notu 4: panel ic akislari (uye secimi/modal/onay).
+            lines += await self._modpanel_subviews(loc, S, cog)
         # Kurulum ana menusu
         setup_cmd = self.bot.get_command("setup")
         if setup_cmd is not None and setup_cmd.cog is not None:
@@ -644,6 +875,8 @@ class _Snapshot:
                 lambda ctx, cog=cog: cog.setup_cmd.callback(cog, ctx),
                 self.server.kurucu,
             )
+            # Harness v2 notu 4: setup alt gorunumleri gercek callback ile.
+            lines += await self._setup_subviews(loc, S)
         # Ekonomi paneli
         econ_cmd = self.bot.get_command("econpanel")
         if econ_cmd is not None and econ_cmd.cog is not None:
@@ -695,7 +928,13 @@ class _Snapshot:
         from core.checks import CommandNotAllowed
 
         lines: list[str] = []
-        kick = self.bot.get_command("kick")
+        # Harness v2 notu 6: hata ornekleri tek fixture komutuna baglanmaz;
+        # her hata turu farkli bir komutla orneklenir (kullanim satiri da
+        # o komuta ait cikar).
+        ban = self.bot.get_command("ban")
+        timeout_cmd = self.bot.get_command("timeout")
+        daily = self.bot.get_command("daily")
+        warn_cmd = self.bot.get_command("warn")
 
         def render(label, error, command=None):
             lines.append(f"### {label}")
@@ -712,21 +951,32 @@ class _Snapshot:
         render(S["err_unknown"], _commands.CommandNotFound("bilinmeyenkomutxyz"))
         render(
             S["err_no_perm"],
-            _commands.MissingPermissions(["kick_members"]),
-            command=kick,
+            _commands.MissingPermissions(["ban_members"]),
+            command=ban,
         )
         render(
             S["err_not_allowed"],
             CommandNotAllowed(key="errors.special_role_required"),
-            command=kick,
+            command=timeout_cmd,
         )
+        # Gerekli arguman eksik: warn'un gercek parametresiyle ornekle.
+        try:
+            warn_param = next(iter(warn_cmd.params.values())) if warn_cmd else None
+        except Exception:  # pragma: no cover - savunma
+            warn_param = None
+        if warn_param is not None:
+            render(
+                S["err_missing_arg"],
+                _commands.MissingRequiredArgument(warn_param),
+                command=warn_cmd,
+            )
         cooldown_obj = _commands.Cooldown(1, 10)
         render(
             S["err_cooldown"],
             _commands.CommandOnCooldown(
                 cooldown_obj, retry_after=37, type=BucketType.user
             ),
-            command=kick,
+            command=daily,
         )
         return lines
 

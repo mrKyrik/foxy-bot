@@ -23,6 +23,7 @@ from discord.ext import commands
 from core.onboarding import (
     HelpTourView,
     build_welcome_embed,
+    fetch_welcome_settings,
     pick_welcome_channel,
 )
 
@@ -44,9 +45,41 @@ class OnboardingEvents(commands.Cog):
         self.bot = bot
 
     async def _send_welcome(self, member: discord.Member) -> bool:
-        """DM dene; olmazsa kanala düş. Gönderildiyse True."""
-        embed = build_welcome_embed(member.display_name, member.guild.name)
+        """Ayarlı kanal varsa oraya; yoksa DM, olmazsa otomatik kanala düş.
+
+        Guild karşılama ayarı (``welcome_settings``) okunur; ayar yoksa ya da
+        okunamazsa eski davranış birebir sürer: sabit metin, DM önce, kanal
+        fallback'i otomatik seçim. Ayarlı kanal var ama bulunamaz/yazılamazsa
+        da eski akışa düşülür (bayat ayar karşılamayı kaybettirmez).
+        """
+        guild = member.guild
+        channel_id, custom_message = await fetch_welcome_settings(
+            getattr(self.bot, "db", None), guild.id
+        )
+        embed = build_welcome_embed(
+            member.display_name,
+            guild.name,
+            custom_message=custom_message,
+            mention=getattr(member, "mention", None),
+        )
         view = HelpTourView(member.id, bot=self.bot)
+
+        configured = pick_welcome_channel(guild, channel_id) if channel_id else None
+        # Ayarlı kanal yalnızca gerçekten ayarlanmışsa kullanılır; otomatik
+        # seçim (channel_id yokken) DM deneyinden sonra fallback'tir.
+        if configured is not None and channel_id and str(getattr(configured, "id", "")) == str(channel_id):
+            try:
+                view.message = await configured.send(
+                    content=f"Hoş geldin {member.mention}! Sana küçük bir tur hazırladım 🧭",
+                    embed=embed,
+                    view=view,
+                )
+                return True
+            except (discord.Forbidden, discord.HTTPException) as exc:
+                log.warning(
+                    "Onboarding ayarlı kanala gonderilemedi (guild=%s uye=%s kanal=%s): %s — DM/otomatik fallback",
+                    guild.id, member.id, channel_id, exc,
+                )
         try:
             # view.message baglanir (UX-H): yoksa on_timeout butonlari kilitleyemez.
             view.message = await member.send(embed=embed, view=view)

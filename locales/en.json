@@ -19,7 +19,7 @@
     "command_disabled_body": "This command has been disabled from the web panel.",
     "command_disabled_server": "This command has been completely disabled on this server.",
     "permission_denied_title": "❌ Permission Denied",
-    "permission_denied_body": "You do not have the required role to use this command.",
+    "permission_denied_body": "You do not have the required role for this command. If you think you should have it, ask a server administrator.",
     "permission_required": "❌ You do not have permission to use this command.",
     "missing_permissions": "❌ You must have the following permission(s) to use this command: **{perms}**",
     "member_not_found_title": "❌ Member Not Found",
@@ -29,6 +29,66 @@
     "admin_or_special_role_required": "This command can only be used by administrators or specially authorized roles assigned from the panel.",
     "permission_read_failed": "An error occurred while reading command permissions.",
     "permission_verify_failed": "An error occurred while verifying permissions; this command is temporarily unavailable.",
+    "permissions": {
+      "add_reactions": "Add Reactions",
+      "administrator": "Administrator",
+      "attach_files": "Attach Files",
+      "ban_members": "Ban Members",
+      "bypass_slowmode": "Bypass Slowmode",
+      "change_nickname": "Change Nickname",
+      "connect": "Connect",
+      "create_events": "Create Events",
+      "create_expressions": "Create Expressions",
+      "create_instant_invite": "Create Invite",
+      "create_polls": "Create Polls",
+      "create_private_threads": "Create Private Threads",
+      "create_public_threads": "Create Public Threads",
+      "deafen_members": "Deafen Members",
+      "embed_links": "Embed Links",
+      "external_emojis": "Use External Emojis",
+      "external_stickers": "Use External Stickers",
+      "kick_members": "Kick Members",
+      "manage_channels": "Manage Channels",
+      "manage_emojis": "Manage Emojis",
+      "manage_emojis_and_stickers": "Manage Emojis and Stickers",
+      "manage_events": "Manage Events",
+      "manage_expressions": "Manage Expressions",
+      "manage_guild": "Manage Server",
+      "manage_messages": "Manage Messages",
+      "manage_nicknames": "Manage Nicknames",
+      "manage_permissions": "Manage Permissions",
+      "manage_roles": "Manage Roles",
+      "manage_threads": "Manage Threads",
+      "manage_webhooks": "Manage Webhooks",
+      "mention_everyone": "Mention @everyone, @here, and All Roles",
+      "moderate_members": "Timeout Members",
+      "move_members": "Move Members",
+      "mute_members": "Mute Members",
+      "pin_messages": "Pin Messages",
+      "priority_speaker": "Priority Speaker",
+      "read_message_history": "Read Message History",
+      "read_messages": "View Channels",
+      "request_to_speak": "Request to Speak",
+      "send_messages": "Send Messages",
+      "send_messages_in_threads": "Send Messages in Threads",
+      "send_polls": "Send Polls",
+      "send_tts_messages": "Send TTS Messages",
+      "send_voice_messages": "Send Voice Messages",
+      "set_voice_channel_status": "Set Voice Channel Status",
+      "speak": "Speak",
+      "stream": "Video",
+      "use_application_commands": "Use Application Commands",
+      "use_embedded_activities": "Use Embedded Activities",
+      "use_external_apps": "Use External Apps",
+      "use_external_emojis": "Use External Emojis",
+      "use_external_sounds": "Use External Sounds",
+      "use_soundboard": "Use Soundboard",
+      "use_voice_activation": "Use Voice Activity",
+      "view_audit_log": "View Audit Log",
+      "view_channel": "View Channel",
+      "view_creator_monetization_analytics": "View Creator Monetization Analytics",
+      "view_guild_insights": "View Server Insights"
+    },
     "dm_fallback_no_send_permission": "❌ I don't have permission to send messages or embeds in the **{channel}** channel of the **{guild}** server, so I couldn't deliver the result there. Please inform a server administrator of this situation.",
     "unexpected_error": "❌ An unexpected error occurred while running the command. Please try again later.",
     "command_disabled": "⛔ Command Disabled",
@@ -42,6 +102,7 @@
     "cooldown_body": "You need to wait **{wait}** before using this command again.",
     "bot_missing_body_full": "To do this I need the following permission(s): {perms}. You can grant it in the server settings.",
     "missing_permissions_body": "To use this command you need the following permission(s): {perms}.",
+    "missing_permissions_hint": "This permission usually belongs to a role — if you think you should have it, ask a server administrator.",
     "member_not_found_body_full": "The specified user could not be found on this server. Try selecting the user with @mention.",
     "missing_argument_title": "❌ Missing information",
     "missing_argument_body": "The `{param}` information is missing. Fill in the command correctly and try again.",
@@ -537,6 +598,10 @@
     "demo_latency_unmeasured": "unmeasured",
     "try_button": "Try Example",
     "back_button": "Categories",
+    "complete_button": "Finish Tour",
+    "done_body": "You've seen every category. Now type `/` and try the commands yourself; if you get stuck, check `f.help`.",
+    "done_title": "🎉 Tour complete!",
+    "next_button": "Next",
     "invite_button": "Add to your server",
     "owner_only": "🔒 This tour is only for the person who opened the panel. Type `f.tur` to open your own tour.",
     "category_not_found": "This category was not found.",
@@ -550,7 +615,7 @@
     "category_genel_intro": "Safe information about the bot's status and your own profile.",
     "category_eglence_intro": "Ask questions, get fortunes, see memes — all for fun.",
     "category_ekonomi_intro": "Earn virtual money, see your balance. Not real money.",
-    "category_seviye_intro": "Earn XP by talking, climb the leaderboard.",
+    "category_seviye_intro": "Earn XP by talking and climb the leaderboard. XP is points you collect as you chat; gather XP to level up.",
     "category_bilet_intro": "You can open a support ticket to get help.",
     "category_moderasyon_intro": "Only authorized members use this; if you don't have permission the bot will say so, don't worry.",
     "demo_note_genel": "This example only shows you the bot's latency; it sends nothing to anyone.",
@@ -586,6 +651,30 @@
     "entry_kick": "Remove a member from the server (permission required).",
     "entry_ban": "Ban a member (permission required).",
     "entry_purge": "Bulk-delete messages (permission required)."
+  },
+  "lang": {
+    "audit_changed_by": "Changed by",
+    "audit_title": "🌐 Server language changed",
+    "confirm_already_used": "This confirmation was already used.",
+    "guild_button_label": "Server: {name}",
+    "guild_confirm_body": "Everyone without a personal preference will see **{target}**.\n\n**{other}** will be replaced by **{target}** as the server default.\n\nConfirm?",
+    "guild_confirm_cancel": "Cancel",
+    "guild_confirm_done": "✅ Server default: **{name}**",
+    "guild_confirm_title": "🌐 Change the server default?",
+    "guild_confirm_yes": "Yes, make it {name}",
+    "guild_no_permission": "You don't have permission to change the server default.",
+    "only_confirmer": "Only the person who opened this panel can use this confirmation.",
+    "only_owner": "Only you can use this panel.",
+    "panel_current_default": "Currently: **{name}** (default) · Server default: **{guild}**",
+    "panel_current_preference": "Currently: **{name}** (your preference) · Server default: **{guild}**",
+    "panel_current_server": "Currently: **{name}** (server default) · Server default: **{guild}**",
+    "panel_pick": "Pick a language or reset yours.",
+    "panel_title": "🌐 Your language",
+    "reset_button": "Reset",
+    "reset_notice": "Your preference was deleted; the server default now applies: **{guild}**.",
+    "undo_button": "↩️ Switch back to the previous language",
+    "undo_notice": "↩️ Switched back to the previous language.",
+    "undo_unavailable": "There's no change to undo."
   },
   "locale_prompt": {
     "ask_tr": "💬 Bu sunucuda bot {resolved} konuşuyor. Türkçe mi konuşalım?\n💬 This server's bot speaks {resolved}. Shall we switch to Turkish?",
@@ -662,7 +751,7 @@
       "help": "Shows your inventory."
     },
     "leaderboard": {
-      "help": "Lists the richest members of the server."
+      "help": "Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice"
     },
     "market": {
       "help": "Lists the items in the economy shop."
@@ -691,6 +780,9 @@
     "sell": {
       "help": "Sells an item from your inventory."
     },
+    "set": {
+      "help": "Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+    },
     "slots": {
       "help": "Plays the slot machine with a bet."
     },
@@ -699,6 +791,9 @@
     },
     "wallet": {
       "help": "Shows your wallet and bank balance."
+    },
+    "wallet-leaderboard": {
+      "help": "Lists the richest members of the server."
     },
     "withdraw": {
       "help": "Withdraws money from your bank to your wallet."
@@ -778,6 +873,9 @@
     "kayit": {
       "help": "Manages record commands (list, warnings, delete-warning)"
     },
+    "kayit-liste": {
+      "help": "Lists the server's moderation action history."
+    },
     "ses": {
       "help": "Manages voice channel commands (mute, deafen, move, etc.)"
     },
@@ -799,11 +897,14 @@
     "userinfo": {
       "help": "Shows detailed information about a user."
     },
+    "form-olustur": {
+      "help": "Creates a new custom form (log, role application, or confession form)."
+    },
     "forum": {
       "help": "Creates and manages forum channels"
     },
     "suggest": {
-      "help": "Suggestion system: panel, channel setup and suggestion review commands"
+      "help": "Suggestion system: panel, channel setup and suggestion review commands. With text it submits your suggestion; bare `/suggest` opens the setup panel for admins and the usage hint for members."
     },
     "db": {
       "help": "Shows the database & dashboard log switches."
@@ -852,6 +953,9 @@
     },
     "yetki": {
       "help": "Manages command and panel permissions."
+    },
+    "yetki-liste": {
+      "help": "Lists this server's custom command permissions."
     },
     "automod": {
       "help": "Manages the auto-moderation filters."
@@ -927,6 +1031,90 @@
     },
     "takemoney": {
       "help": "Removes economy balance from a user (legacy prefix path)."
+    },
+    "channel_remove": {
+      "help": "Disable the level-up announcement channel."
+    },
+    "channel_set": {
+      "help": "Set the level-up announcement channel."
+    },
+    "ignore_add": {
+      "help": "Exempts a channel from XP gain."
+    },
+    "ignore_remove": {
+      "help": "Removes a channel's XP exemption."
+    },
+    "level": {
+      "help": "Open the setup panel for admins; the member rank panel for regular members."
+    },
+    "multiplier_add": {
+      "help": "Adds an XP multiplier to a role."
+    },
+    "multiplier_list": {
+      "help": "Lists the defined XP multipliers."
+    },
+    "multiplier_remove": {
+      "help": "Removes a role's XP multiplier."
+    },
+    "rank": {
+      "help": "Shows a member's level card."
+    },
+    "rank_bg": {
+      "help": "Creates a temporary link to change your rank background on the web."
+    },
+    "rank_color": {
+      "help": "Changes your rank theme color."
+    },
+    "reward_add": {
+      "help": "Defines a role reward for a level."
+    },
+    "reward_list": {
+      "help": "Lists the defined level role rewards."
+    },
+    "reward_remove": {
+      "help": "Removes a level's role reward."
+    },
+    "xp_rate_set": {
+      "help": "Set the per-message XP range for the server."
+    },
+    "room-setup": {
+      "help": "Set up the private voice room system."
+    },
+    "language": {
+      "help": "Open the language panel (ephemeral)."
+    },
+    "form": {
+      "help": "Opens the form system setup panel."
+    },
+    "approve": {
+      "help": "Approves a suggestion."
+    },
+    "consider": {
+      "help": "Takes a suggestion under consideration."
+    },
+    "deny": {
+      "help": "Rejects a suggestion."
+    },
+    "oneripanel": {
+      "help": "Opens a panel to list pending suggestions in a select menu and approve, reject or consider them."
+    },
+    "send": {
+      "help": "Submits a new suggestion to the server."
+    },
+    "suggest-channel": {
+      "help": "Sets the server's suggestion channel."
+    },
+    "log-set": {
+      "help": "Sets the channel for a log type."
+    },
+    "end": {
+      "help": "Ends an active giveaway early."
+    },
+    "giveaway-list": {
+      "help": "Lists the active giveaways on this server."
+    },
+    "start": {
+      "help": "Starts a giveaway in the current channel."
     }
   },
   "setup": {
@@ -1037,15 +1225,15 @@
       "web_desc": "Giveaway manager roles and blacklisted roles can be configured via the Web Dashboard."
     },
     "language": {
-      "active_line_set": "**Aktif dil / Active language:** {name} (`{code}`)",
-      "active_line_unset": "**Aktif dil / Active language:** Ayarlanmamış — zincir İngilizceye düşer / Not set — the chain falls back to English",
-      "body": "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.\nPick the server default language. Members without a preference will see this language; those with a preference keep their own.",
+      "active_line_set": "**Active language:** {name} (`{code}`)",
+      "active_line_unset": "**Active language:** Not set — the chain falls back to English",
+      "body": "Pick the server default language. Members without a preference will see this language; those with a preference keep their own.",
       "invalid_value": "Please select a valid language.",
       "opt_en_desc": "Server default: English",
       "opt_tr_desc": "Server default: Turkish",
-      "placeholder": "🌐 Sunucu dilini seç / Pick the server language",
-      "reset_note": "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.\nNote: factory reset does not delete the server language; it is stored in its own table. Members can pick their own language with `/language`.",
-      "title": "🌐 Dil / Language"
+      "placeholder": "🌐 Pick the server language",
+      "reset_note": "Note: factory reset does not delete the server language; it is stored in its own `guild_preferences` table. Members can pick their own language with `/language`.",
+      "title": "🌐 Language"
     },
     "level": {
       "blocked_channels_label": "**🚫 Blocked Channels:**\n",
@@ -1172,8 +1360,8 @@
       "opt_forum_label": "Forum Systems",
       "opt_giveaway_desc": "Giveaway manager settings",
       "opt_giveaway_label": "Giveaway System",
-      "opt_language_desc": "Sunucu varsayılan dili / Server default language",
-      "opt_language_label": "Dil / Language",
+      "opt_language_desc": "Server default language",
+      "opt_language_label": "Language",
       "opt_level_desc": "XP and role reward system",
       "opt_level_label": "Level System",
       "opt_log_desc": "Log channels and toggle settings",
@@ -1184,7 +1372,13 @@
       "opt_ticket_label": "Ticket System",
       "opt_voice_desc": "User voice room creation system",
       "opt_voice_label": "Private Voice Rooms",
-      "placeholder": "🛠️ Select a System..."
+      "opt_welcome_desc": "New member welcome text and channel",
+      "opt_welcome_label": "Welcome",
+      "placeholder": "🛠️ Select a System...",
+      "status_installed": "✅ Installed",
+      "status_not_installed": "⬜ Not installed",
+      "status_title": "📊 System Status",
+      "status_unknown": "❔ Unknown"
     },
     "reset": {
       "already_used": "ℹ️ This confirmation has already been used.",
@@ -1240,6 +1434,28 @@
       "saved_title": "🎙️ Private Voice Rooms",
       "setup_desc": "Set up the system where users can create their own voice rooms.",
       "setup_title": "🎙️ Private Voice Rooms Setup"
+    },
+    "welcome": {
+      "auto_btn": "Automatic Channel",
+      "channel_auto": "Channel: **Automatic** (system channel / first suitable channel)",
+      "channel_line": "Channel: {channel}",
+      "channel_placeholder": "👋 Select Welcome Channel",
+      "edit_text_btn": "Edit Text",
+      "message_default": "Text: **Default** fixed welcome text",
+      "message_line": "Text: {message}",
+      "modal_label": "Custom welcome text",
+      "modal_placeholder": "Leave empty to use the default text. You can use the member, guild and mention placeholders.",
+      "modal_title": "Welcome Text",
+      "panel_desc": "Set up the new member welcome. If a channel is set, the welcome goes there; otherwise a DM is tried first, then an automatic channel.",
+      "panel_title": "👋 Welcome Settings",
+      "placeholder_hint": "Tip: you can use member, guild and mention placeholders in braces in the text (e.g. {member}).",
+      "reset_confirm_body": "The custom welcome setting (text + channel) will be deleted; the fixed text and automatic channel will return.",
+      "reset_confirm_title": "Reset Welcome?",
+      "reset_done_body": "✅ Welcome setting reset; the default text and automatic channel will be used.",
+      "reset_done_title": "Welcome Reset",
+      "saved_body": "✅ Welcome setting saved.",
+      "saved_title": "Welcome Saved",
+      "text_ready": "✅ Text ready — press 💾 Save on the panel to save it permanently."
     }
   },
   "leveling": {
@@ -1364,6 +1580,8 @@
       "field_level": "Level",
       "field_rank": "Rank",
       "field_xp": "XP Progress",
+      "param_member": "Member whose level card to show (empty = you)",
+      "usage_line": "{prefix}rank [@member]",
       "xp_value": "`{xp} / {needed} XP`"
     },
     "rank_bg": {
@@ -1962,10 +2180,21 @@
     "only_owner_undo": "❌ Only the user who performed this action can use this undo.",
     "only_owner_view": "❌ Only the user who performed this action can use this view.",
     "panel_body": "Please choose the action you want from the buttons below. Destructive actions go through a confirmation step.",
+    "panel_btn_ban": "Ban",
+    "panel_btn_kick": "Kick",
+    "panel_btn_lock": "Lock / Unlock",
+    "panel_btn_mute": "Mute/Unmute",
+    "panel_btn_nuke": "Nuke",
+    "panel_btn_purge": "Purge",
+    "panel_btn_slowmode": "Slowmode",
+    "panel_btn_softban": "Softban",
+    "panel_btn_unban": "Unban",
+    "panel_btn_warn": "Warn",
     "panel_prompt_ban": "Who will you ban?",
     "panel_prompt_kick": "Who will you kick from the server?",
     "panel_prompt_softban": "Who will you softban (their messages will be deleted and they'll be kicked)?",
     "panel_prompt_timeout": "Who will you mute (or remove the mute from)?",
+    "panel_prompt_warn": "Who will you warn?",
     "panel_title": "🛡️ Moderator Control Panel",
     "param_ban_user": "Member to ban (opens a selection panel if left empty)",
     "param_clearwarn_warn_id": "ID of the warning to delete (#ID from the `/kayit uyarilar` output)",
@@ -2141,13 +2370,29 @@
       "field_target_channel": "Target Channel",
       "invalid_role_id_body": "No valid role ID was found. Please enter numeric IDs.",
       "invalid_role_id_title": "❌ Invalid Role ID",
+      "param_baslik": "Title shown on the form panel",
+      "param_form_id": "Unique ID of the form (e.g. confession, signup)",
+      "param_form_id_delete": "ID of the form to delete (suggestions appear while typing)",
+      "param_form_id_post": "ID of the form to post (suggestions appear while typing)",
+      "param_form_turu": "Form type: log only, role selection, or auto-publish",
+      "param_hedef_kanal": "Channel applications/logs go to (required for log and role forms)",
+      "param_hedef_roller": "Role IDs for a role-selection form (comma-separated, at most 5)",
+      "param_soru_1": "Question 1 of the form (required)",
+      "param_soru_2": "Question 2 of the form (optional)",
+      "param_soru_3": "Question 3 of the form (optional)",
+      "param_soru_4": "Question 4 of the form (optional)",
+      "param_soru_5": "Question 5 of the form (optional)",
+      "param_yayin_kanali": "Publish channel for an auto-publish form",
       "publish_channel_required_body": "You must specify a `yayin_kanali` for an auto-publish form.",
       "roles_required_body": "For a role-selection form, enter the role IDs in the `hedef_roller` parameter, separated by commas.",
       "success_body": "The form **{title}** was created successfully. Use `/form mesaj` to post the form.",
       "success_title": "✅ Form Created",
       "target_channel_required_body": "A target/log channel is required for normal application and role forms.",
       "too_many_roles_body": "You can specify at most 5 role IDs.",
-      "too_many_roles_title": "❌ Too Many Roles"
+      "too_many_roles_title": "❌ Too Many Roles",
+      "type_auto_publish": "Auto-Publish (Confession, etc.)",
+      "type_log_only": "Normal / Log Only",
+      "type_role": "Role Selection Form"
     },
     "delete": {
       "cancel_button": "Cancel",
@@ -2559,7 +2804,7 @@
     "remove_usage": "{prefix}ticket remove <@member>",
     "removed_description": "{member} will no longer be able to see this ticket channel.",
     "removed_title": "✅ Member Removed from Ticket",
-    "setup_description": "Click the **Send Ticket Menu** button to send the panel where users can open support requests to this channel.\n\nConfigure the category, staff roles, and log channel via the **Web Dashboard**.",
+    "setup_description": "Click the **Send Ticket Menu** button to send the panel where users can open support requests to this channel.\n\nConfigure the category, staff roles, and log channel from this panel or via the **Web Dashboard**.",
     "setup_title": "🎫 Ticket System Setup",
     "transcript_attachment": "[Attachment: {filename}]",
     "transcript_doc_title": "Transcript: {channel}",
@@ -2819,7 +3064,7 @@
     "panel_body_cmd": "Click the button below, enter the duration and prize in the form, confirm, and the giveaway starts. You don't need to type a command or duration format.",
     "panel_title_cmd": "🎉 Start Giveaway",
     "param_duration": "Giveaway duration (e.g. 30s, 15m, 2h, 1d)",
-    "param_message_id_end": "ID of the giveaway message to end (active giveaways appear while typing)",
+    "param_message_id_end": "Required. Message ID from the start confirmation or /giveaway list (suggestions appear while typing)",
     "param_message_id_reroll": "ID of the giveaway message to reroll (past giveaways appear while typing)",
     "param_prize": "Prize to give away",
     "param_winners": "How many winners to pick (default 1)",
@@ -3072,82 +3317,6 @@
     "logs_off_title": "Role Logs Disabled",
     "progress_body": "Scanning member roles, please wait... (This may take a while depending on server size.)",
     "progress_title": "Syncing Roles"
-  },
-  "events": {
-    "common": {
-      "unknown_actor": "Unknown"
-    },
-    "members": {
-      "manual_action_reason": "No reason provided (manual Discord UI action)",
-      "restore_reason": "Saved roles restored",
-      "role_added_admin_text": "{role} role added.",
-      "role_added_db_text": "Role added: {role}",
-      "role_added_field": "Added role",
-      "role_added_title": "➕ Role Added",
-      "role_actor_field": "Actor",
-      "role_member_field": "Member",
-      "role_removed_admin_text": "{role} role removed.",
-      "role_removed_db_text": "Role removed: {role}",
-      "role_removed_field": "Removed role",
-      "role_removed_title": "➖ Role Removed",
-      "roles_restored_body": "**User:** {user} ({user_id}) returned to the server. Role memory status:\n\n✅ **Restored roles**\n{roles}",
-      "roles_restored_title": "💾 Roles Restored from Memory",
-      "roles_saved_body": "**User:** {user} ({user_id})\n**Leave reason:** Left the server.",
-      "roles_saved_count_field": "Saved role count",
-      "roles_saved_field": "Saved roles",
-      "roles_saved_title": "💾 Roles Saved to Memory",
-      "unknown_or_self_actor": "Unknown / self"
-    },
-    "messages": {
-      "bulk_deleted_one": "1 message was deleted in {channel}.",
-      "bulk_deleted_other": "{count} messages were deleted in {channel}.",
-      "bulk_deleted_title": "🗑️ Bulk Messages Deleted",
-      "content_field": "Content",
-      "deleted_desc": "{author}'s message was deleted in {channel}.",
-      "deleted_title": "🗑️ Message Deleted",
-      "edited_desc": "{author} edited their message in {channel}. [Go to message]({url})",
-      "edited_title": "✏️ Message Edited",
-      "footer_ids": "User ID: {user_id} | Message ID: {message_id}",
-      "mod_deleted_desc": "{actor} (staff) deleted a message by {author} in {channel}.",
-      "mod_deleted_title": "🗑️ Member Message Deleted by Staff",
-      "new_message_field": "New message",
-      "no_content": "*(No content)*",
-      "old_message_field": "Old message"
-    },
-    "server": {
-      "channel_created_body": "**Channel:** {channel}\n**Channel type:** {type}\n**Created by:** {actor}",
-      "channel_created_db_text": "Channel created: <#{channel_id}>\nActor: {actor}",
-      "channel_created_title": "➕ Channel Created",
-      "channel_deleted_body": "**Channel name:** {name}\n**Channel type:** {type}\n**Deleted by:** {actor}",
-      "channel_deleted_db_text": "Channel deleted: {name}\nActor: {actor}",
-      "channel_deleted_title": "➖ Channel Deleted",
-      "channel_id_footer": "Channel ID: {id}",
-      "channel_name_updated_body": "**Channel:** {channel}\n**Old name:** {old}\n**New name:** {new}\n**Edited by:** {actor}",
-      "channel_name_updated_db_text": "Channel name updated: <#{channel_id}>\nOld: {old}\nNew: {new}\nActor: {actor}",
-      "channel_name_updated_title": "✏️ Channel Name Updated",
-      "channel_perms_updated_body": "**Channel:** {channel}\n**Edited by:** {actor}",
-      "channel_perms_updated_db_text": "Channel permissions updated: <#{channel_id}>\nActor: {actor}",
-      "channel_perms_updated_title": "🔐 Channel Permissions Updated",
-      "emoji_added_body": "**Emoji:** {emoji} (`{name}`)\n**Added by:** {actor}",
-      "emoji_added_db_text": "Emoji added: {name}\nActor: {actor}",
-      "emoji_added_title": "😀 Emoji Added",
-      "emoji_deleted_body": "**Emoji name:** `{name}`\n**Deleted by:** {actor}",
-      "emoji_deleted_db_text": "Emoji deleted: {name}\nActor: {actor}",
-      "emoji_deleted_title": "😢 Emoji Deleted",
-      "guild_icon_updated_body": "**Edited by:** {actor}",
-      "guild_icon_updated_db_text": "Server icon updated\nActor: {actor}",
-      "guild_icon_updated_title": "🖼️ Server Icon Updated",
-      "guild_name_updated_body": "**Old name:** {old}\n**New name:** {new}\n**Edited by:** {actor}",
-      "guild_name_updated_db_text": "Server name updated\nOld: {old}\nNew: {new}\nActor: {actor}",
-      "guild_name_updated_title": "⚙️ Server Name Updated",
-      "role_created_body": "**Role:** {role}\n**Role color:** {color}\n**Created by:** {actor}",
-      "role_created_db_text": "Role created: {name}\nActor: {actor}",
-      "role_created_title": "➕ New Role Created",
-      "role_deleted_body": "**Role name:** {name}\n**Deleted by:** {actor}",
-      "role_deleted_db_text": "Role deleted: {name}\nActor: {actor}",
-      "role_deleted_title": "➖ Role Deleted",
-      "role_id_footer": "Role ID: {id}"
-    }
   },
   "events": {
     "applications": {
