@@ -17,8 +17,8 @@ const config = {
   onBrokenMarkdownLinks: 'warn',
 
   i18n: {
-    defaultLocale: 'tr',
-    locales: ['tr'],
+    defaultLocale: 'en',
+    locales: ['en'],
   },
 
   presets: [
