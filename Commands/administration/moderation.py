@@ -2305,12 +2305,19 @@ class ModConfirmView(discord.ui.View):
             return await interaction.followup.send(_t("mod.confirm_already_used", loc), ephemeral=True)
         if not await self._reauthorized(interaction):
             return await interaction.followup.send(panel_denial_text("mod.no_permission_panel", loc, required_key="errors.panel_required_admin_role"), ephemeral=True)
+        # Build the execution ctx BEFORE claiming the view (R3-07): a
+        # ctx-build failure must leave the view usable (cancel still
+        # works) instead of stranding it as permanently "already used".
+        try:
+            ctx = await self.moderation_cog._panel_ctx(interaction)
+            # Mark the ctx as confirmed so the command method skips its gate (no double confirm).
+            ctx._kumiho_confirmed = True
+        except Exception:
+            log.exception("ModPanel confirm ctx build failed: %s", self.action)
+            return await interaction.followup.send(_t("mod.confirm_failed", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True
-        ctx = await self.moderation_cog._panel_ctx(interaction)
-        # Mark the ctx as confirmed so the command method skips its gate (no double confirm).
-        ctx._kumiho_confirmed = True
         try:
             await self._execute(ctx)
         except Exception:
@@ -2325,6 +2332,8 @@ class ModConfirmView(discord.ui.View):
         loc = await self._loc(interaction)
         if interaction.user.id != self.owner_id:
             return await interaction.followup.send(_t("mod.only_owner_confirm", loc), ephemeral=True)
+        if self.done:
+            return await interaction.followup.send(_t("mod.confirm_already_used", loc), ephemeral=True)
         self.done = True
         for item in self.children:
             item.disabled = True

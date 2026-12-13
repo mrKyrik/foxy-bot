@@ -143,6 +143,83 @@ class TestPurgeFlow(unittest.IsolatedAsyncioTestCase):
         cog.purge.assert_not_called()
 
 
+def _last_followup_text(interaction):
+    return interaction.followup.send.call_args.args[0]
+
+
+class TestConfirmClaimOrder(unittest.IsolatedAsyncioTestCase):
+    """R3-07: ctx build happens before the view claims itself."""
+
+    async def test_ctx_build_failure_visible_and_view_stays_usable(self):
+        cog, bot, ctx = make_cog()
+        cog.purge = AsyncMock()
+        cog._panel_ctx = AsyncMock(side_effect=RuntimeError("ctx boom"))
+        view = mod.ModConfirmView(cog, owner_id=111, action="purge",
+                                   payload={"amount": 10}, summary="x")
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await view.btn_confirm.callback(interaction)
+        # Visible error, nothing executed, view NOT claimed.
+        cog.purge.assert_not_called()
+        self.assertIn("uygulanamadı", _last_followup_text(interaction))
+        self.assertFalse(view.done)
+        self.assertTrue(all(not c.disabled for c in view.children))
+        # Cancel still works on the unclaimed view.
+        with allow_panel():
+            await view.btn_cancel.callback(interaction)
+        self.assertTrue(view.done)
+        self.assertIn("iptal", _last_followup_text(interaction).lower())
+        cog.purge.assert_not_called()
+
+    async def test_double_confirm_second_is_already_used(self):
+        cog, bot, ctx = make_cog()
+        cog.purge = AsyncMock()
+        view = mod.ModConfirmView(cog, owner_id=111, action="purge",
+                                   payload={"amount": 10}, summary="x")
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await view.btn_confirm.callback(interaction)
+            await view.btn_confirm.callback(interaction)
+        cog.purge.assert_called_once()
+        self.assertIn("zaten kullanıldı", _last_followup_text(interaction))
+
+    async def test_double_cancel_second_is_already_used(self):
+        cog, bot, ctx = make_cog()
+        cog.purge = AsyncMock()
+        view = mod.ModConfirmView(cog, owner_id=111, action="purge",
+                                   payload={"amount": 10}, summary="x")
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await view.btn_cancel.callback(interaction)
+            await view.btn_cancel.callback(interaction)
+        cog.purge.assert_not_called()
+        self.assertIn("zaten kullanıldı", _last_followup_text(interaction))
+
+    async def test_confirm_then_cancel_is_already_used(self):
+        cog, bot, ctx = make_cog()
+        cog.purge = AsyncMock()
+        view = mod.ModConfirmView(cog, owner_id=111, action="purge",
+                                   payload={"amount": 10}, summary="x")
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await view.btn_confirm.callback(interaction)
+            await view.btn_cancel.callback(interaction)
+        cog.purge.assert_called_once()
+        self.assertIn("zaten kullanıldı", _last_followup_text(interaction))
+
+    async def test_cancel_then_confirm_is_already_used(self):
+        cog, bot, ctx = make_cog()
+        cog.purge = AsyncMock()
+        view = mod.ModConfirmView(cog, owner_id=111, action="purge",
+                                   payload={"amount": 10}, summary="x")
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await view.btn_cancel.callback(interaction)
+            await view.btn_confirm.callback(interaction)
+        cog.purge.assert_not_called()
+        self.assertIn("zaten kullanıldı", _last_followup_text(interaction))
+
+
 class TestMemberActionFlow(unittest.IsolatedAsyncioTestCase):
     def make_member(self):
         member = MagicMock(spec=discord.Member)
