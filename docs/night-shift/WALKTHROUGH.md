@@ -4148,3 +4148,14 @@ snapshot.py; no product code touched; no push.
 - Step 2 (finish scan, python): Turkish-character lines per in-scope file after translation (before -> after): persona-p1 base 260->69, r2 177->63, r3 192->76, r4 206->87, r5 198->82; p2 base 240->92, r2 261->114, r3 211->101, r4 258->112, r5 271->101; p3 base 87->19, r2 132->36, r3 125->41, r4 76->20, r5 97->31; p4 base 13->13 (unchanged, all quoted), r2 22->21, r3 11->10, r4 14->12, r5 15->13; p5 base 138->52, r2 205->86, r3 200->85, r4 134->53, r5 216->78; emu-runs p1 144->77, p2 160->60, p3 108->32, p4 10->8, p4-emu 50->3, p5 88->23; EVALUATION.md 35->34 (1 prose heading fixed; rest quoted), R2 29->29 / R4 7->7 / R5 19->19 (prose already English, 0 TR outside quotes/backticks), R3 24->21 (persona names in score table translated), EVALUATION-EMU 214->18; DASHBOARD-I18N-PLAN 323->25; emu/README 86->0, emu/walkthrough 55->0. Every remaining TR-character line is inside a quote/backtick/fence, is a quoted rubric label, or is a bot-surface label referenced by name (e.g. the `Yardım` button, panel controls enumeration, `Çıkış Yap`/`Geri Al`/`Sıfırla` UI names, `#öneriler` channel) — i.e. bound to a quote/evidence, not plain prose. Out-of-scope residue from the repo-wide scan (developer-guide, slash-migration, night-shift reports, root docs) was already covered by EN-DOC-T1..T5 and is likewise quoted bot/UI text; `SURFACE-*.md`, transcript files, STATE.md/WALKTHROUGH.md residue categories follow those cards' recorded justifications.
 - Step 3 (tests): full `pytest -q` + `compileall` run after the translation commit (docs-only change; see completion metadata for counts). No push.
 
+
+## HARNESS-EMU-2 post-integration re-verification
+Local main advanced mid-run (FIX-EMU-A1..A5b + HARNESS-EMU-1 merged
+by the integrator). Merged main again: only docs conflicts
+(WALKTHROUGH append-union; emu README kept the HE-2 act-types
+section under main's English "STATE shape" heading). Emu suite
+40 passed on the merged tree (main's post-A2 DM pins auto-merged,
+all HE-2 pins intact); full pytest -q -> 1768 passed, 7 skipped,
+0 failed; compileall clean. HE-2 diff vs main is now confined to
+emu engine/fakes/client/README, ux-sim fixtures.py, emu tests and
+this log.
