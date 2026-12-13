@@ -1350,7 +1350,7 @@
     "group_no_description": "Keine umfassende Beschreibung vorhanden.",
     "group_footer": "Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.",
     "syntax_format": "Syntaxformat",
-    "syntax_legend": "<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel",
+    "syntax_legend": "<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen",
     "command_footer": "Parameter-Notation: <required_argument> | [optional_argument]",
     "category_general": "Allgemeines",
     "category_genel_araclar": "Allgemeine Tools",

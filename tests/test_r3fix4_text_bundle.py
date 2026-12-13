@@ -5,7 +5,8 @@
 (c) cmd.setup/cmd.sync-roles TR düzgün Türkçe,
 (d) modpanel aksiyon etiketi yerelleşir (modal başlığı + etiket yardımcısı);
     ham action token'ı dispatch'te aynen kalır.
-Legend yumuşatma (e) ayrı adımda eklenir.
+(e) syntax legend yumuşatıldı: boş bırakınca panel "açılabilir" ya da kullanım
+    gösterilir (/pay ve market buy boşta panel açmaz, hata verir).
 """
 import json
 import os
@@ -69,3 +70,11 @@ def test_reason_modal_title_uses_localized_label():
 
 def test_mod_action_label_unknown_falls_back_to_capitalized_token():
     assert mod._mod_action_label("nuke", "tr") == "Nuke"
+
+
+def test_syntax_legend_softened_not_absolute_panel_claim():
+    softened = {"tr": "açılabilir ya da kullanım gösterilir", "en": "may open", "de": "kann"}
+    for loc, needle in softened.items():
+        legend = _loc_data(loc)["help"]["syntax_legend"]
+        assert needle in legend, loc
+        assert "<>" in legend and "[]" in legend, loc
