@@ -42,6 +42,11 @@ _PERSONA_MEMBERS = {
     "moderatör": "moderator", "moderator": "moderator", "mod": "moderator", "deniz": "moderator",
     "uye": "uye", "üye": "uye", "member": "uye", "alex": "uye",
     "mert": "uye2",
+    # Canli persona id'leri (EVALUATION-EMU EMU-05): p1 uye, p2 kurucu
+    # (owner_id eslesmeli), p3 moderator, p4 administrator sablonu,
+    # p5 manage_guild/manage_channels etkinlik sablonu.
+    "p1": "uye", "p2": "kurucu", "p3": "moderator",
+    "p4": "yonetici", "p5": "etkinlik",
 }
 
 # Persona uye'si bu komutlarda gercek yetki-hatasi embed'i alir.
@@ -189,6 +194,31 @@ def _make_server(persona_id: str):
     server.kanallar.append(ticketler)
 
     key = _PERSONA_MEMBERS.get(str(persona_id or "").lower(), "uye")
+    if key in ("yonetici", "etkinlik"):
+        # fixtures sablonlarinda karsiligi olmayan iki persona: uye
+        # sablonunun uzerine yalniz yetki bayraklari + kendi rolu eklenir.
+        import discord
+
+        if key == "yonetici":
+            rol = fx.FakeRole(4005, "Yönetici")
+            perms = discord.Permissions(
+                send_messages=True, view_channel=True, connect=True,
+                read_message_history=True, administrator=True,
+            )
+            member = fx.FakeMember(1005, "admin", [rol], perms)
+        else:
+            rol = fx.FakeRole(4006, "Etkinlik")
+            perms = discord.Permissions(
+                send_messages=True, view_channel=True, connect=True,
+                read_message_history=True, manage_guild=True,
+                manage_channels=True,
+            )
+            member = fx.FakeMember(1006, "etkinlik", [rol], perms)
+        server.guild.roles.append(rol)
+        server.guild.members.append(member)
+        setattr(server, key, member)
+        setattr(server, f"rol_{key}", rol)
+        return server, member
     member = getattr(server, key)
     if str(persona_id or "").lower() not in _PERSONA_MEMBERS and persona_id:
         # Bilinmeyen persona id'si: uye sablonuyla, kendi gorunen adiyla.

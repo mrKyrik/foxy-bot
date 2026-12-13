@@ -3892,3 +3892,9 @@ Full suite `py -3 -m pytest tests/ -q`: **1681 passed, 7 skipped, 0 failed** (sa
 - Step 4 (tests): full `C:/Python314/python.exe -m pytest -q` -> 1681 passed, 7 skipped, 606 subtests passed, 0 failed (matches the merged-main baseline recorded in the EMU-DM entry; docs-only change, no surface snapshot impact).
 - Step 5 (commit): translation committed as `night(docs-en): live logs STATE+WALKTHROUGH` on this worktree branch. No push.
 
+
+
+## [2026-12-13] HARNESS-EMU-1 (t_5ab02337) step A - persona memberships
+
+- Impact scan (before): `_PERSONA_MEMBERS`, `_PRIVILEGED`, `_convert_args`, `_run_command_callback` and `_REAL_CALLBACKS` are used only inside `emu/engine.py`; `tests/test_ux_emulator*.py` import only `EMULATOR`. Baseline before changes: 43 emu tests passed.
+- Persona mapping added in `_PERSONA_MEMBERS`: `p1` -> uye, `p2` -> kurucu (fixture member whose id equals `guild.owner_id`), `p3` -> moderator (mod_perms), `p4` -> new administrator template (own member id 1005, role 4005, `administrator=True`), `p5` -> new event template (own member id 1006, role 4006, `manage_guild` + `manage_channels`, no administrator). Unknown persona ids keep the previous uye-template fallback with their own display name.
