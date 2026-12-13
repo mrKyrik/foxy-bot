@@ -108,10 +108,10 @@ CATEGORIES: tuple[dict, ...] = (
         "key": "seviye",
         "label": "Seviye",
         "emoji": "📈",
-        "intro": "Konuşarak XP kazan, liderlik tablosunda yüksel.",
+        "intro": "Konuşarak XP kazan, liderlik tablosunda yüksel. XP, sohbet ettikçe biriken puandır; seviye atlamak için XP toplarsın.",
         "entries": (
             ("/rank", "Kendi seviye kartın ve XP durumun."),
-            ("/leaderboard", "Sunucunun XP liderlik tablosu."),
+            ("/leaderboard xp", "Sunucunun XP liderlik tablosu."),
             ("/level", "Butonlu rank paneli; kendi kartını düzenle."),
         ),
         "demo_usage": "/rank",
