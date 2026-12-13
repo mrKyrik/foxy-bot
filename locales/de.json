@@ -1365,6 +1365,10 @@
     "category_misc": "Sonstiges"
   },
   "mod": {
+    "action_label_ban": "Sperrung",
+    "action_label_kick": "Kick",
+    "action_label_softban": "Softban",
+    "action_label_warn": "Verwarnung",
     "ban_confirm_preview": "Der Benutzer kann nicht auf den Server zurückkehren; die Sperre kann mit Rückgängig aufgehoben werden.",
     "ban_confirm_summary": "{mention} wird vom Server gesperrt (Grund: {reason})",
     "ban_done_body": "{mention} wurde vom Server gesperrt.\n**Grund:** {reason}\nFalls dies ein Fehler war, kannst du die Sperre unten mit **Rückgängig** aufheben.",

@@ -2251,6 +2251,10 @@
     "work_success_title": "Shift Complete"
   },
   "mod": {
+    "action_label_ban": "Ban",
+    "action_label_kick": "Kick",
+    "action_label_softban": "Softban",
+    "action_label_warn": "Warn",
     "ban_confirm_preview": "The user cannot return to the server; the ban can be removed with Undo.",
     "ban_confirm_summary": "{mention} will be banned from the server (Reason: {reason})",
     "ban_done_body": "{mention} was banned from the server.\n**Reason:** {reason}\nIf that was a mistake, you can remove the ban with **Undo** below.",
