@@ -2573,3 +2573,7 @@ VERIFY PASS
 - Etki analizi (oncesi): ilgili testler baseline 102 passed (test_language_cog + i18n_core + i18n_surfaces). Pinler: TR panel ozeti ("Şu an:"), secim onayi cift-dilli (yeni+eski dil, tasarim geregi korunuyor), setup dropdown varsayilan TR label + EN callback ozeti.
 - Locales: yeni `lang.*` bolumu (22 anahtar x tr/en/de, alfabetik; panel baslik/govde/kaynak satirlari, butonlar, onay ve audit metinleri). `setup.language.*` (active_line_set/unset, body, placeholder, reset_note, title) ve `setup.main.opt_language_*` TR'de yalniz TR, EN'de yalniz EN (endonym etiketler kaldi); DE zaten tek-dilliydi. EN reset_note'a `guild_preferences` adi eklendi (TR karsiligi zaten tasiyordu).
 - Sinir: tur oncesi dil kapisi (core/onboarding, locale_prompt) B3 geregi cift-dilli kalir, dokunulmadi.
+## 2026-12-13 UX-FIX6 adim 2 — language.py paneli anahtarlara baglandi
+- `LanguagePanelView.build_embed` artik baslik/govde/kaynak satirini `lang.panel_*` anahtarlariyla `active_locale` dilinde basiyor (271/276/278 sabitleri kalkti); `loc` property'si panel dilini tasir.
+- Paneldeki diger cift-dilli/metinler de ayni desene alindi: Reset/Sunucu butonlari, undo butonu+bildirimi, reset bildirimi, yalniz-sahip mesajlari; `GuildLocaleConfirmView` (baslik/govde/Evet-Vazgec/onay bildirimi) panel dilini kullanir; guild audit embed'i `lang.audit_*` ile (yeni `locale` parametresi, yoksa yeni dil).
+- Secim onayi (CONFIRM_LINES) tasarim geregi yeni+eski dil cift satir olarak korundu (test pinli gecis davranisi); komut aciklamasi/kategori bu kartin kapsami disinda.
