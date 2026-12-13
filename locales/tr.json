@@ -864,7 +864,7 @@
       "help": "Forum kanallarını oluşturur ve yönetir"
     },
     "suggest": {
-      "help": "Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları"
+      "help": "Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar."
     },
     "db": {
       "help": "Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir."

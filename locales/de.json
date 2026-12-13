@@ -2994,7 +2994,7 @@
       "help": "Erstellt und verwaltet Forumskanäle"
     },
     "suggest": {
-      "help": "Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen"
+      "help": "Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis."
     },
     "db": {
       "help": "Zeigt die Datenbank- & Dashboard-Log-Schalter."
