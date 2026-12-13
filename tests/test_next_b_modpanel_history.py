@@ -174,6 +174,51 @@ class TestModlogPeriod(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(p(None))
         self.assertIsNone(p("bilinmeyen"))
 
+    def test_parse_period_strict_sentinel(self):
+        s = mod.parse_modlog_period_strict
+        inv = mod.MODLOG_PERIOD_INVALID
+        # Accepted spellings preserved (hafta/7g/7gun parse).
+        self.assertEqual(s("hafta"), 7)
+        self.assertEqual(s("7g"), 7)
+        self.assertEqual(s("7gun"), 7)
+        self.assertEqual(s("10"), 10)
+        self.assertIsNone(s("hepsi"))
+        self.assertIsNone(s(""))
+        self.assertIsNone(s(None))
+        # Unknown values are the sentinel, not silent hepsi.
+        self.assertIs(s("xyzqq"), inv)
+        self.assertIs(s("bilinmeyen"), inv)
+        self.assertIs(s("0"), inv)
+        self.assertIs(s(0), inv)
+        self.assertIs(s(True), inv)
+        # Legacy parser contract unchanged: unknown still None.
+        self.assertIsNone(mod.parse_modlog_period("xyzqq"))
+
+    async def test_embed_unknown_donem_names_valid_values(self):
+        db = MagicMock()
+        db.fetch_admin_events = AsyncMock(return_value=[])
+        cog, bot = make_cog(db=db)
+        guild = MagicMock()
+        guild.id = 555
+        embed = await cog._modlogs_embed(
+            guild, make_member(), "tr", limit=10, donem="xyzqq")
+        db.fetch_admin_events.assert_not_called()
+        self.assertIn("xyzqq", embed.description)
+        self.assertIn("7g", embed.description)
+        self.assertIn("30g", embed.description)
+        self.assertIn("hepsi", embed.description)
+
+    async def test_embed_hafta_donem_still_valid(self):
+        db = MagicMock()
+        db.fetch_admin_events = AsyncMock(return_value=[])
+        cog, bot = make_cog(db=db)
+        guild = MagicMock()
+        guild.id = 555
+        embed = await cog._modlogs_embed(
+            guild, make_member(), "tr", limit=10, donem="hafta")
+        db.fetch_admin_events.assert_called()
+        self.assertIn("7", embed.description)
+
     def test_modlog_since_cutoff(self):
         from datetime import datetime, timezone
         now = datetime(2026, 12, 13, 12, 0, 0, tzinfo=timezone.utc)
