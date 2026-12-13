@@ -29,13 +29,17 @@ from discord.ext import commands  # noqa: E402
 from Commands.leveling import Leveling  # noqa: E402
 from Commands.role_sync import RoleSync  # noqa: E402
 
+# FINAL5-G3: /rankpanel and /sync_roles are no longer top-level slash
+# nodes; the leaderboard is one /leaderboard group (xp|voice).
 EXPECTED_DESCRIPTIONS = {
     "rank": "Üyenin seviye kartını gösterir.",
-    "rankpanel": "Butonlu seviye panelini açar.",
     "level": "Seviye sistemini yönetir.",
-    "leaderboard_xp": "XP sıralamasını gösterir.",
-    "leaderboard_voice": "Ses süresi sıralamasını gösterir.",
-    "sync_roles": "Kullanıcı rollerini veritabanıyla senkronize eder.",
+    "leaderboard": "Liderlik tablosunu gösterir.",
+}
+
+EXPECTED_LEADERBOARD_SUBS = {
+    "xp": "XP sıralamasını gösterir.",
+    "voice": "Ses süresi sıralamasını gösterir.",
 }
 
 EXPECTED_LEVEL_SUBS = {
@@ -47,8 +51,9 @@ EXPECTED_LEVEL_SUBS = {
     "multiplier_list": "Tanımlı XP çarpanlarını listeler.",
     "ignore_add": "Bir kanalı XP kazanımından muaf tutar.",
     "ignore_remove": "Bir kanalın XP muafiyetini kaldırır.",
-    "channel": "Seviye atlama duyuru kanalını yönetir.",
-    "xp_rate": "Sunucu XP oranını yönetir.",
+    "channel_set": "Seviye atlama duyuruları için kanal ayarlar.",
+    "channel_remove": "Seviye atlama duyurularını kapatır.",
+    "xp_rate_set": "Sunucunun mesaj başına XP aralığını ayarlar.",
     "rank_bg": "Rank kartı arka planını web üzerinden değiştirir.",
     "rank_color": "Rank kartı tema rengini değiştirir.",
     "add": "Bir üyeye manuel XP ekler.",
@@ -62,9 +67,8 @@ ADMIN_SUBS = {
 }
 
 EXPECTED_PREFIX = {
-    "rank", "rankpanel", "rank_panel",
-    "level", "leaderboard_xp", "lb_xp", "xplb", "ranktop", "toprank",
-    "leaderboard_voice", "lb_vc", "lbvc", "sestop", "ses_top", "ses_rank",
+    "rank",
+    "level", "leaderboard",
     "sync_roles", "rol_senkronize", "rolesync",
 }
 EXPECTED_PREFIX_SUBS = {
@@ -112,16 +116,17 @@ class TestSlashRegistration(unittest.TestCase):
             self.assertIn(name, subs, f"/level {name} yok")
             self.assertEqual(subs[name].description, desc, name)
 
-        self.assertEqual({c.name for c in subs["channel"].commands}, {"set", "remove"})
-        self.assertEqual(subs["channel"].commands[0].description,
-                         "Seviye atlama duyuruları için kanal ayarlar.")
-        self.assertEqual({c.name for c in subs["xp_rate"].commands}, {"set"})
+        lb_subs = {c.name: c for c in tree["leaderboard"].commands}
+        for name, desc in EXPECTED_LEADERBOARD_SUBS.items():
+            self.assertIn(name, lb_subs, f"/leaderboard {name} yok")
+            self.assertEqual(lb_subs[name].description, desc, name)
 
         for name in ADMIN_SUBS:
             perms = subs[name].default_permissions
             self.assertIsNotNone(perms, f"/level {name} default_permissions yok")
             self.assertTrue(perms.administrator, name)
-        self.assertTrue(tree["sync_roles"].default_permissions.administrator)
+        # FINAL5-G3: sync_roles is prefix-only now (no slash slot).
+        self.assertNotIn("sync_roles", tree)
 
         # Parametre açıklamaları dolu olmalı
         def _check_params(cmd, path):
@@ -139,24 +144,24 @@ class TestSlashRegistration(unittest.TestCase):
             self.assertIsNotNone(bot.get_command(name), f"prefix komutu yok: {name}")
         for name in EXPECTED_PREFIX_SUBS:
             self.assertIsNotNone(bot.get_command(f"level {name}"), f"prefix alt komutu yok: {name}")
-        self.assertIsNotNone(bot.get_command("level channel set"))
-        self.assertIsNotNone(bot.get_command("level xp_rate set"))
+        self.assertIsNotNone(bot.get_command("level channel_set"))
+        self.assertIsNotNone(bot.get_command("level xp_rate_set"))
 
 
 # ── AST: defer ilk satır + embed standardı ─────────────────────────────────────
 
 HANDLERS = {
     "Commands/leveling.py": ("Leveling", [
-        "rank", "rankpanel", "level_group",
+        "rank", "level_group",
         "level_reward_add", "level_reward_remove", "level_reward_list",
         "level_multiplier_add", "level_multiplier_remove", "level_multiplier_list",
         "level_ignore_add", "level_ignore_remove",
-        "level_channel_group", "level_channel_set", "level_channel_remove",
-        "level_xp_rate_group", "level_xp_rate_set",
+        "level_channel_set", "level_channel_remove",
+        "level_xp_rate_set",
         "level_rank_bg", "level_rank_color",
         "lb_xp", "lb_vc", "addxp_cmd", "removexp_cmd",
     ]),
-    "Commands/role_sync.py": ("RoleSync", ["sync_roles"]),
+    "Commands/role_sync.py": ("RoleSync", []),  # FINAL5-G3: sync_roles is prefix-only (no slash defer contract)
 }
 
 
@@ -209,6 +214,7 @@ class _FakeMsg:
 class _FakeCtx:
     def __init__(self, cog):
         self._cog = cog
+        self.bot = getattr(cog, "bot", None)
         self.interaction = None
         self.deferred = []
         self.sent = []
@@ -282,7 +288,7 @@ class TestHandlerBehavior(unittest.TestCase):
 
     def test_xp_rate_invalid_no_db_write(self):
         cog, ctx = self.cog, self.ctx
-        cb = _get_callback_for_cog(cog, "level xp_rate set")
+        cb = _get_callback_for_cog(cog, "level xp_rate_set")
         self._run(cb(cog, ctx, 10, 5))
         self.assertEqual(self.bot.db.executed, [])
         self.assertIn("Geçersiz XP", ctx.sent[0][1]["embed"].title)
@@ -290,7 +296,7 @@ class TestHandlerBehavior(unittest.TestCase):
     def test_lb_xp_empty_neutral_embed(self):
         cog, ctx = self.cog, self.ctx
         self.bot.db.fetchall_result = []
-        cb = _get_callback_for_cog(cog, "leaderboard_xp")
+        cb = _get_callback_for_cog(cog, "leaderboard xp")
         self._run(cb(cog, ctx))
         self.assertEqual(ctx.deferred, [False])
         self.assertIn("Sıralama Boş", ctx.sent[0][1]["embed"].title)
@@ -330,6 +336,78 @@ class TestRoleSyncBehavior(unittest.TestCase):
         self.assertEqual(len(ctx.sent), 1)
         msg = ctx.sent[0]
         self.assertIn("Senkronize Ediliyor", msg[1]["embed"].title)
+
+
+class TestRankLocalizedUsage(unittest.TestCase):
+    """E31: rank kullanımında TR parametre adı EN yüzeye sızmamalı."""
+
+    def test_docstring_uses_param_name_not_turkish_placeholder(self):
+        doc = Leveling.rank.callback.__doc__ or ""
+        self.assertNotIn("[@üye]", doc)
+        self.assertIn("[@member]", doc)
+
+    def test_usage_line_and_param_keys_localized(self):
+        from core.i18n import has_key, t
+
+        for loc, marker in (("tr", "@member"), ("en", "@member"), ("de", "@Mitglied")):
+            self.assertTrue(has_key("leveling.rank.usage_line", loc), loc)
+            self.assertTrue(has_key("leveling.rank.param_member", loc), loc)
+            self.assertIn(marker, t("leveling.rank.usage_line", loc, prefix="/"))
+
+
+class TestRewardMultiplierDescribeLocaleStr(unittest.TestCase):
+    """E4-2 (R4FIX2): reward/multiplier parametre açıklamaları locale_str olmalı;
+    EN yüzeyde sabit Türkçe basmamalı, anahtarlar 3 dilde bulunmalı."""
+
+    EXPECTED = {
+        "reward_add": {
+            "level": "leveling.reward.param_level",
+            "role": "leveling.reward.param_role",
+        },
+        "reward_remove": {
+            "level": "leveling.reward.param_level_remove",
+        },
+        "multiplier_add": {
+            "role": "leveling.multiplier.param_role",
+            "multiplier": "leveling.multiplier.param_multiplier",
+        },
+        "multiplier_remove": {
+            "role": "leveling.multiplier.param_role_remove",
+        },
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        async def _build():
+            bot = commands.Bot(command_prefix="f.", intents=discord.Intents.all())
+            bot.db = _StubDB()
+            try:
+                await bot.add_cog(Leveling(bot))
+                for cmd in bot.tree.get_commands():
+                    if cmd.name == "level":
+                        return {sub.name: sub for sub in getattr(cmd, "commands", [])}
+                return {}
+            finally:
+                await bot.close()
+
+        cls.subs = asyncio.run(_build())
+
+    def test_describe_keys_are_locale_str_in_three_languages(self):
+        from core.i18n import has_key, t
+
+        for sub_name, params in self.EXPECTED.items():
+            self.assertIn(sub_name, self.subs, sub_name)
+            by_name = {p.name: p for p in self.subs[sub_name].parameters}
+            for pname, expected_key in params.items():
+                self.assertIn(pname, by_name, f"{sub_name}.{pname}")
+                desc = by_name[pname].description
+                # LocaleStr ise .key; translator çözmüşse düz anahtar metni döner.
+                key = getattr(desc, "key", None) or (desc if isinstance(desc, str) else None)
+                self.assertEqual(key, expected_key, f"{sub_name}.{pname}: {desc!r}")
+                for loc in ("tr", "en", "de"):
+                    self.assertTrue(has_key(expected_key, loc), f"{expected_key} eksik: {loc}")
+                # EN yüzeyde Türkçe literal basmamalı
+                self.assertNotEqual(t(expected_key, "en"), t(expected_key, "tr"))
 
 
 if __name__ == "__main__":
