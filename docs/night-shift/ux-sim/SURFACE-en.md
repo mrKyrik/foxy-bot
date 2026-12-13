@@ -308,8 +308,6 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.[help|h] [command]`: Opens the help panel.
 *Use f.help [command] for precise argument rules.*
 ### Category detail pages
-**📜 ApplicationEvents 📜**
-**Captures application outcomes (tag changes) in forum channels and posts them to the application log channel.**
 
 **🛡️ Moderation 🛡️**
 *No category description specified.*
@@ -397,8 +395,6 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.[giveaway|gway|cekilis] `: Starts and manages giveaways.
 - `f.[giveawaypanel|cekilispanel] `: Opens the giveaway start panel.
 
-**📜 InviteEvents 📜**
-**Manages invite tracking and keeps the invite log (davet_channel).**
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
@@ -411,11 +407,7 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.level `: Open the setup panel for admins; the member rank panel for regular members.
 - `f.rank [member]`: Shows a member's level card.
 
-**📜 Members 📜**
-**Member leave/join events and role management.**
 
-**📜 Messages 📜**
-**Captures and logs message deletion and edit events.**
 
 **🔨 Moderation 🔨**
 **Server moderation commands. Every action is logged to the database.**
@@ -445,22 +437,16 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.warn <user> [reason]`: Warns a member and records it in the database
 - `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 
-**📜 ModerationEvents 📜**
-**Captures manual (right-click) moderation actions from the audit log and logs them.**
 
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
 - `f.nsfw `: Groups the 18+ content commands; all return a joke response
 
-**📜 OfflineForms 📜**
-*No category description specified.*
 
 **🧭 General Tools 🧭**
 **Button help tour (f.tur / /tur).**
 - `f.[tur|yardim-panel|rehber|baslangic] `: Opens the button help tour for new members.
 
-**📜 OnboardingEvents 📜**
-**New-member welcome events.**
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
@@ -489,8 +475,6 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 *No category description specified.*
 - `f.[sync_roles|rol_senkronize|rolesync] `: Syncs user roles with the database (legacy prefix path).
 
-**📜 ServerEvents 📜**
-**Captures server and moderator events and forwards them to log channels.**
 
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
@@ -518,8 +502,6 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 - `f.ping `: Measures the bot's response latency.
 - `f.[userinfo|ui|whois] [member]`: Shows detailed information about a user.
 
-**📜 VoiceEvents 📜**
-**Logs voice join/leave/channel-switch events and computes durations.**
 
 ### Group pages
 #### `f.automod`
