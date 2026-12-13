@@ -2878,3 +2878,6 @@ VERIFY PASS
 
 - UX-P3-R5 SON OLCUM (t_74715b4f): persona-p3-report-r5.md yazildi; R4 kismi tekrari P3-7=1 (bu hafta filtresi v5te de yok) ve P3-1 Geri Al varyasyonu=1 (warn vaadi kalkti/ban celiskisi kapandi ama Geri Al warn da yok, timeout vaadi karsiliksiz); yeni varyasyonlar P3-3 leveling hiyerarsi=1 (ayni rol ID + yardim kontrolu yok), P3-2 bos gecmis=2. Tur toplami 5/8, tam R1-R5 tablosu raporda. Kod degisikligi yok, push yok.
 
+
+- UX-P4-R5 (t_ab9b62f0): English Admin persona tur 5 (SON OLCUM) raporu docs/night-shift/ux-sim/persona-p4-report-r5.md (yalniz rapor). R4 retry: P4-2 Partial (setup adimlari artik tumuyle EN, hub `Create Room`; global bitis + status flip hala yok, f.room-setup sayfasinda `Oda Olustur` kaldi), P4-7R Completed (reward parametreleri EN locale_str + hiyerarsi reddi ❌ Role Above the Bot yuzeyde). Yeni varyasyonlar P4-3V (hata->f.help zinciri) + P4-4V (4 hata sinifi supurmesi) Completed. Retry kumesi R4 2/4 -> R5 3/4. Kod degisikligi yok.
+
