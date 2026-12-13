@@ -268,3 +268,19 @@ pytest tests/test_ux_emulator_client.py -q
 With a mock transport: the contract (request path/body, envelope unwrapping, turn
 record), error paths (HTTP error, broken JSON, `ok: false`), and the human
 format are covered. No live server required.
+
+## Fake ids and converter forms (FIX-R6-HA note)
+
+Fake guild/role/channel/user ids are 4-digit (guild 3001, channels
+2001-2004, roles 4001-4004, users 1001-1009, messages from 9701+).
+discord.py's mention/id converters require 15-20 digit snowflakes
+(`<@&([0-9]{15,20})>`, `<#([0-9]{15,20})>`, bare-id regex likewise), so
+mention (`<@&4002>`, `<#2001>`) and bare-id (`4002`, `2001`) forms
+cannot convert in emu and surface as ordinary converter errors
+(RoleNotFound/ChannelNotFound). **Name forms are the emu-provable
+path**: `Moderatör`, `duyurular`, category names, etc. convert through
+the real converters (guild `_roles` dict + type-filtered channel
+views). Member mentions/bare ids still resolve via the fake member
+cache (get_member_named), which is member-converter behaviour, not a
+snowflake path. On real Discord all three forms convert; do not
+report mention/id-form failures in emu as product bugs.
