@@ -2710,4 +2710,9 @@ VERIFY PASS
 - Tekrar koşulan görevler (R1 kısmi/başarısızlar): P2-1 Kısmi (durum özeti geldi, kapanış yok, özet Karşılama'sız), P2-2 Kısmi (log türleri açıklı, üye giriş/çıkış etiketsiz), P2-4 Başarısız→Kısmi (Karşılama paneli var, düzenleme alanı/onay yok), P2-5 Kısmi (iki ayrı yetki yolu + tanımsız <seviye>), P2-7 Başarısız→Kısmi (fixture onay satırları geldi ama her komutta aynı kalıp, panel-içi onay hâlâ yok).
 - Varyasyonlar: V1 (P2-3 panelden uyarma) Kısmi — "⚠️ Uyar" butonu var, iç-akışta uyarma formu yok; V2 (P2-5 yalnız web paneli yetkisi) Kısmi — `<seviye>` değerleri yüzeyde tanımsız.
 - Rapor: docs/night-shift/ux-sim/persona-p2-report-r2.md (karşılaştırma tablosu + alıntılı takılma listesi). Kod değişikliği yok.
+## 2026-12-13 UX-P3-R2 moderatör persona tur 2 (t_01598033)
+- Rapor: docs/night-shift/ux-sim/persona-p3-report-r2.md yazıldı (kod yok, kaynak kod okunmadı; yalnız güncel SURFACE-tr.md + PERSONAS.md P3 bölümü + R1 raporu + RUBRIC). Önce `git merge main` (fast-forward 65d9d06).
+- Tekrar (R1 kısmi/başarısız 5 görev): P3-1 0→1 Kısmi (panelde ⚠️ Uyar butonu + /warn sonucu geldi, panel içi uyar formu hâlâ yok), P3-2 1→1, P3-5 1→1 (1-500 sınırı okunuyor, purge onay metni yok), P3-6 1→1 (süre biçimi panelde açık, komut sayfası [minutes] çelişkili), P3-7 1→1 (yetki-liste karışıklığı giderildi, "bu hafta" filtresi yok). Varyasyon: erken kaldırma 1 Kısmi (iki sayfada ters fixture), ban yetki hatası 2 Tamamlandı (okunur etiket + yöneticiden iste ipucu). Toplam tekrar: 4/10 → 5/10; P3-4 bu tur tekrar koşulmadı.
+- Sınırlar: yalnız rapor + bu walkthrough satırı; ürün kodu/test değişmedi.
+
 
