@@ -1401,3 +1401,130 @@ def test_dec_d1_slash_regression(emu):
     s = emu.create_session("uye", "tr")
     _act(s, {"type": "slash", "content": "ping"})
     assert "Pong" in _all_text(s)
+
+
+# -- FIX-R7-H1: capture sends fetchable + reaction users surface -------
+# Root cause (EVALUATION-EMU-R7 finding 2/6): capture sends were
+# never registered in the channel's _sent_messages and ids reset
+# to 99001 per act, so giveaway end/reroll/edit and suggest status
+# all died at fetch_message with NotFound; reaction acts also
+# never mirrored onto the fetched message, so reaction.users()
+# read empty.
+
+def _state_msg_text(msg):
+    parts = [msg["content"]]
+    for emb in msg["embeds"]:
+        parts.append(emb["title"] + " " + emb["description"])
+        parts.extend(f["name"] + "=" + f["value"] for f in emb["fields"])
+    return "\n".join(parts)
+
+
+def _find_capture(session, state_id):
+    for ch in list(session.server.guild.channels) + [session.dm_channel]:
+        for cand in getattr(ch, "_sent_messages", []) or []:
+            if getattr(cand, "state_message_id", None) == state_id:
+                return cand
+    return None
+
+
+def _reaction_users(reaction):
+    async def _collect():
+        return [u async for u in reaction.users()]
+
+    return emu_engine._HANDLE.run(_collect())
+
+
+def _purge_r7h1_giveaway_records():
+    # The product store is cwd-relative (Data/giveaways.json): the
+    # emu server runs from the emu dir, pytest from the repo root.
+    # Leftover records from a failed run would collide with this
+    # run's fresh-process capture ids, so drop ours from both.
+    for path in (os.path.join(REPO_ROOT, "Data", "giveaways.json"),
+                 os.path.join(EMU_DIR, "Data", "giveaways.json")):
+        if not os.path.exists(path):
+            continue
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        for key in ("active", "history"):
+            data[key] = [
+                r for r in data.get(key, [])
+                if not str(r.get("prize", "")).startswith("R7H1Prize")]
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False, indent=4)
+
+
+def test_r7h1_giveaway_start_reaction_end_reroll_chain(emu):
+    _purge_r7h1_giveaway_records()
+    s = emu.create_session("p2", "tr")
+    _act(s, {"type": "message",
+             "content": "f.giveaway start 10m R7H1Prize 1"})
+    match = re.search(r"Mesaj ID=?`(\d+)`", _all_text(s))
+    assert match, "start confirmation must carry the stored message id"
+    record_id = match.group(1)
+
+    announcement = next(
+        m for m in s.state()["messages"]
+        if m["author"]["bot"]
+        and "R7H1Prize" in _state_msg_text(m))
+    # The captured send is fetchable by the stored id, bound to
+    # the announcement STATE row.
+    sent = _find_capture(s, announcement["id"])
+    assert sent is not None and str(sent.id) == record_id
+
+    emu.act(s, {"type": "reaction", "message_id": announcement["id"],
+                "emoji": "🎉"})
+    import discord as _discord
+    reaction = _discord.utils.get(sent.reactions, emoji="🎉")
+    assert reaction is not None
+    entrants = [u for u in _reaction_users(reaction) if not u.bot]
+    assert [u.id for u in entrants] == [s.member.id]
+
+    _act(s, {"type": "message",
+             "content": f"f.giveaway end {record_id}"})
+    text = _all_text(s)
+    assert "kazandınız" in text, "end must post the winner announcement"
+    assert f"<@{s.member.id}>" in text
+    ended_card = next(m for m in s.state()["messages"]
+                      if m["id"] == announcement["id"])
+    assert "YENİ ÇEKİLİŞ" not in _state_msg_text(ended_card), \
+        "end must edit the announcement card itself"
+
+    _act(s, {"type": "message",
+             "content": f"f.giveaway reroll {record_id}"})
+    assert "YENİDEN ÇEKİM" in _all_text(s), \
+        "reroll must announce a new winner from the same entrants"
+
+    # Id allocation stays unique across acts (no 99001-style reset).
+    _act(s, {"type": "message",
+             "content": "f.giveaway start 10m R7H1PrizeSecond 1"})
+    match2 = re.findall(r"Mesaj ID=?`(\d+)`", _all_text(s))
+    assert match2 and match2[-1] != record_id
+    _act(s, {"type": "message",
+             "content": f"f.giveaway end {match2[-1]}"})
+
+
+def test_r7h1_suggest_card_fetch_and_status_edit(emu):
+    s = emu.create_session("p2", "tr")
+    _act(s, {"type": "message", "content": "f.suggest channel genel"})
+    _act(s, {"type": "message",
+             "content": "f.oneri R7H1 topluluk film gecesi onerisi"})
+    card = next(
+        m for m in s.state()["messages"]
+        if m["author"]["bot"]
+        and "R7H1 topluluk film gecesi" in _state_msg_text(m))
+    sent = _find_capture(s, card["id"])
+    assert sent is not None, "suggest card send must be fetchable"
+
+    emu.act(s, {"type": "reaction", "message_id": card["id"],
+                "emoji": "👍"})
+
+    _act(s, {"type": "message",
+             "content": "f.suggest approve 1 R7H1 kabul sebebi"})
+    text = _all_text(s)
+    assert "Öneri Mesajına Ulaşılamadı" not in text
+    assert "Onaylandı" in text
+    updated = next(m for m in s.state()["messages"]
+                   if m["id"] == card["id"])
+    assert "Onaylandı" in _state_msg_text(updated), \
+        "status change must edit the suggestion card itself"
+    assert sent.edits, "the fetched card fake must record the edit"

@@ -150,7 +150,13 @@ class FakeMessage:
         if kwargs.get("embeds") is not None:
             self.embeds = list(kwargs["embeds"])
             self.embed = self.embeds[0] if self.embeds else None
-        self.outputs.append(
+        # FIX-R7-H1: route the edit output to the CURRENT act's
+        # outputs (like FakeInteraction._emit) — self.outputs is
+        # the send act's stale list, so a fetched message edited
+        # in a later act (giveaway end, suggest status) would
+        # otherwise vanish from STATE entirely.
+        outputs = _ACTIVE_OUTPUTS if _ACTIVE_OUTPUTS is not None else self.outputs
+        outputs.append(
             {"kind": "edit", "content": content, "embed": embed, "view": view,
              "target_message_id": self.state_message_id,
              "ephemeral": bool(kwargs.get("ephemeral"))}
