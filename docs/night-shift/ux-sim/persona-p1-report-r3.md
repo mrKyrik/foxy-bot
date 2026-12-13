@@ -1,262 +1,262 @@
-# P1 — Acemi Üye persona raporu, Tur 3 (R2 fix'leri sonrası yeniden koşu)
+# P1 — Beginner member persona report, Run 3 (rerun after the R2 fixes)
 
-Ben P1'yim: sunucuya iki gün önce katıldım, botu hâlâ telefondan, ilk
-kez kullanıyormuş gibi bakıyorum.
+I am P1: I joined the server two days ago, and I am still looking at the
+bot from my phone as if for the first time.
 
-**Bu koşu hakkında:** İlk adım `git merge main` yaptım (yerel; merge
-commit `1ae1aa3`, STATE.md çakışması iki taraf korunarak union ile
-çözüldü). Kaynak kodunu açmadım (`Commands/`, `core/`, `main.py`,
-`tests/` bakılmadı); yalnız izinli yüzey metinlerine
-(`SURFACE-tr.md` güncel v3), PERSONAS.md'deki P1 görevlerime, kendi
-Tur 2 raporuma (`persona-p1-report-r2.md`) ve RUBRIC'e baktım.
+**About this run:** First step I did `git merge main` (local; merge
+commit `1ae1aa3`, the STATE.md conflict was resolved with a union keeping
+both sides). I did not open the source code (`Commands/`, `core/`, `main.py`,
+`tests/` were not looked at); I only looked at the allowed surface texts
+(`SURFACE-tr.md`, current v3), my P1 tasks in PERSONAS.md, my own
+Run 2 report (`persona-p1-report-r2.md`) and the RUBRIC.
 
-Özet: **R2'de kısmi kalan 5 görevden 3'ü tamamlandı, 2'si kısmi, 0'ı
-başarısız.** Tur 2'deki iki varyasyon (günlük ödülü ikinci kez alma,
-arkadaşın seviyesine bakma) da aynı yüzeyden kısaca tekrar kontrol
-edildi. P1-2 (Tur 2'de tamamlandı) ve P1-6 (Tur 1'de tamamlandı)
-görevleri talimat gereği tekrar koşulmadı; puanları taşınır (v3
-yüzeyde `/work` örnek sonucu ve Türkçe yardım açılışı korundu:
+Summary: **Of the 5 tasks that remained Kısmi in R2, 3 became Tamamlandı, 2 remained
+Kısmi, and 0 remained Başarısız.** The two variations from Run 2 (claiming the
+daily reward a second time, looking at a friend's level) were also briefly
+rechecked from the same surface. Per instructions, tasks P1-2 (Tamamlandı in
+Run 2) and P1-6 (Tamamlandı in Run 1) were not rerun; their scores are
+carried over (on the v3 surface the `/work` sample result and the Turkish
+help opening are preserved:
 "`/work` … Mesainizden **+120** coin kazandınız.",
 "**❓ Etkileşimli Yardım Merkezi ❓**").
 
 ---
 
-## P1-1 Turu baştan sona tamamlama (tekrar)
+## P1-1 Completing the tour from start to finish (rerun)
 
-**Adım adım:**
+**Step by step:**
 
-1. Dil kapısı: "Önce dilini seç / Pick your language first:" — Türkçe'ye bastım.
-2. Karşılama: "👇 **Bir kategori seç** — sana uygun komutları göstereyim. Sonra
+1. Language gate: "Önce dilini seç / Pick your language first:" — I tapped Turkish.
+2. Welcome: "👇 **Bir kategori seç** — sana uygun komutları göstereyim. Sonra
    **Örnekle Dene** butonuyla güvenli bir örneğe bakabilirsin."
-3. 🔧 Genel adımından başlayıp "➡️ Sonraki" ile 🎮 Eğlence → 💰 Ekonomi →
-   📈 Seviye → 🎫 Bilet → 🛡️ Moderasyon adımlarına sırayla geçtim. Her adımda
-   "▶️ Örnekle Dene / ➡️ Sonraki / ↩️ Kategorilere Dön" düğmeleri vardı.
-4. Son adım 🛡️ Moderasyon: düğmeler "▶️ Örnekle Dene / 🎉 Turu Bitir /
-   ↩️ Kategorilere Dön". "🎉 Turu Bitir"e bastım.
-5. Önüme kapanış geldi: "**🎉 Tur tamam!** — Tüm kategorileri gördün. Artık
+3. Starting from the 🔧 Overall step, I moved in order with "➡️ Sonraki" through
+   🎮 Fun → 💰 Economy → 📈 Level → 🎫 Ticket → 🛡️ Moderation steps. At every step
+   there were "▶️ Örnekle Dene / ➡️ Sonraki / ↩️ Kategorilere Dön" buttons.
+4. The last step, 🛡️ Moderation: buttons "▶️ Örnekle Dene / 🎉 Turu Bitir /
+   ↩️ Kategorilere Dön". I tapped "🎉 Turu Bitir".
+5. A closing message came in front of me: "**🎉 Tur tamam!** — Tüm kategorileri gördün. Artık
    `/` yazıp komutları kendin dene; takıldığın yerde `f.help` yardımına
    bakabilirsin."
 
-**Sonuç: Tamamlandı (2).** Adımlar: 8 (optimal: 8) — dil seçimi 1, kategori
-seçimi 1, Sonraki 5, Turu Bitir 1. Yanlış yol: 0. Takılma: yok.
-**Tur 2'den farkı:** Tur 2'de bitirme düğmesi vardı ama basınca görülecek
-kapanış metni yüzeyde yoktu; kriterin "tur sonunda görüntülenen
-tamamlama/son mesajını gördü" parçası eksikti. v3'te
-"**🎉 Tur tamam!** Tüm kategorileri gördün…" satırı var; kriterin tamamı
-alıntıyla karşılanıyor.
-0 bilgiyle: Evet.
+**Result: Tamamlandı (2).** Steps: 8 (optimal: 8) — language selection 1, category
+selection 1, Next 5, Finish Tour 1. Wrong path: 0. Sticking point: none.
+**Difference from Run 2:** In Run 2 there was a finish button, but the closing
+text to be seen when pressed was not on the surface; the criterion's
+"saw the completion/final message shown at the end of the tour" part was missing. In v3
+there is the line "**🎉 Tur tamam!** Tüm kategorileri gördün…"; the whole criterion
+is met with a quote.
+With zero prior knowledge: Yes.
 
 ---
 
-## P1-3 Bakiyeyi görme (tekrar)
+## P1-3 Seeing the Balance (rerun)
 
-**Adım adım:**
+**Step by step:**
 
-1. Turda: "`/wallet`: Kendi bakiyeni gör (başkasınınkine de bakabilirsin)."
-2. Detay sayfası: "Cüzdan ve banka bakiyesini gösterir." Örnek sonuç artık
-   üç satır: "**💰 alex Bakiyesi** — 🪙 Cüzdan: `1.250` coin — 🏦 Banka:
+1. In the tour: "`/wallet`: Kendi bakiyeni gör (başkasınınkine de bakabilirsin)."
+2. Detail page: "Cüzdan ve banka bakiyesini gösterir." The sample result is now
+   three lines: "**💰 alex Bakiyesi** — 🪙 Cüzdan: `1.250` coin — 🏦 Banka:
    `750` coin — 💰 Toplam: `2.000` coin".
-3. `/wallet` yazıp göndermeyi seçtim; tutarı ekrandan okudum: cüzdan
-   1.250, banka 750, toplam 2.000.
+3. I chose to type and send `/wallet`; I read the amount from the screen: wallet
+   1.250, bank 750, total 2.000.
 
-**Sonuç: Tamamlandı (2).** Adımlar: 2 (optimal: 2). Yanlış yol: 0.
-Takılma: yok.
-**Tur 2'den farkı:** Tur 2'de açıklama "Cüzdan ve banka bakiyesini"
-derken örnek sonuç tek satırdı ("Bakiye: **1.250** coin") ve alt komut
-sayfaları (`wallet cooldowns`, `wallet deposit`) aynı satırı kopyalıyordu.
-v3'te banka tutarı örnekte ayrı satırda; alt komut sayfalarında artık
-yanlış kopya satır yok (deposit/cooldowns sayfalarında örnek sonuç
-basılmıyor). Hangisinin gerçek bakiye ekranı olduğu artık karışmıyor.
-0 bilgiyle: Evet.
+**Result: Tamamlandı (2).** Steps: 2 (optimal: 2). Wrong path: 0.
+Sticking point: none.
+**Difference from Run 2:** In Run 2 the description said "Cüzdan ve banka bakiyesini"
+while the sample result was a single line ("Bakiye: **1.250** coin") and the subcommand
+pages (`wallet cooldowns`, `wallet deposit`) copied the same line.
+In v3 the bank amount is on a separate line in the sample; on the subcommand pages there is no longer
+a wrong copy line (no sample result is printed on the deposit/cooldowns pages).
+Which one is the real balance screen is no longer confusing.
+With zero prior knowledge: Yes.
 
 ---
 
-## P1-4 Seviyeyi görme (tekrar)
+## P1-4 Seeing the Level (rerun)
 
-**Adım adım:**
+**Step by step:**
 
-1. Tur 📈 Seviye adımında: "`/rank`: Kendi seviye kartın ve XP durumun."
-   ve XP açıklaması: "XP, sohbet ettikçe biriken puandır; seviye atlamak
+1. In the tour 📈 Level step: "`/rank`: Kendi seviye kartın ve XP durumun."
+   and the XP explanation: "XP, sohbet ettikçe biriken puandır; seviye atlamak
    için XP toplarsın."
-2. Detay sayfası: "Bir üyenin seviye kartını gösterir." Örnek sonuç:
+2. Detail page: "Bir üyenin seviye kartını gösterir." Sample result:
    "**⭐ Seviye kartı** — alex — Seviye 4, XP 320/500".
 
-**Sonuç: Kısmi (1).** Adımlar: 2 (optimal: 2). Yanlış yol: 0.
-**Tur 2'den farkı:** Yok; örnek kart aynı.
-**Takıldığım yer:** Kriter "bir sonraki seviyeye kalanı" da istiyor.
-Kart "XP 320/500" diyor ama kalanı (180) benim hesaplamam gerekiyor;
-v3 yüzeyinin tamamında "sonraki seviyeye … kaldı" / "kalan" geçen bir
-satır yok (yüzeyde "kalan" sözcüğü 0 kez geçiyor). Seviyeyi okudum,
-kalanı ekrandan okuyamadım.
-0 bilgiyle: Kısmen — kalan XP ekranda yazmıyor.
+**Result: Kısmi (1).** Steps: 2 (optimal: 2). Wrong path: 0.
+**Difference from Run 2:** None; the sample card is the same.
+**Where I got stuck:** The criterion also wants "the amount remaining to the next level".
+The card says "XP 320/500" but I have to calculate the remainder (180) myself;
+in the whole v3 surface there is no line containing "… remaining to the next level" /
+"kalan" (the word "kalan" appears 0 times on the surface). I read the level,
+I could not read the remainder from the screen.
+With zero prior knowledge: Partially — the remaining XP is not written on the screen.
 
 ---
 
-## P1-5 Arkadaşına para gönderme (tekrar)
+## P1-5 Sending money to a friend (rerun)
 
-**Adım adım:**
+**Step by step:**
 
-1. Yardımda: "`f.[pay|give]`: Başka bir üyeye para gönderir."
-2. Detay sayfası: "Başka bir üyeye para gönderir." Sözdizimi:
-   "`/pay [kullanici] [miktar]` (boş → panel/kullanım açılır)" ve alan
-   açıklamaları geldi: "`kullanici`: Para gönderilecek üye",
-   "`miktar`: Gönderilecek coin miktarı". Örnek sonuç:
+1. In Help: "`f.[pay|give]`: Başka bir üyeye para gönderir."
+2. Detail page: "Başka bir üyeye para gönderir." Syntax:
+   "`/pay [kullanici] [miktar]` (boş → panel/kullanım açılır)" and the field
+   explanations came: "`kullanici`: Para gönderilecek üye",
+   "`miktar`: Gönderilecek coin miktarı". Sample result:
    "**💸 Ödeme gönderildi** — Belirtilen miktar karşı tarafa aktarıldı."
-3. Alıcı ve tutar alanlarını doldurduğumu varsaydım (12 coin yazmayı denedim).
+3. I assumed I filled in the recipient and amount fields (I tried typing 12 coin).
 
-**Sonuç: Kısmi (1).** Adımlar: 3 (optimal: 2). Yanlış yol: 0.
-**İyileşme:** Alan açıklamaları eklendi; sırayı artık cümleyle değilse de
-etiketlerden anlıyorum.
-**Takıldığım yer:** (a) Kriterin ölçtüğü şey onay adımına varmak; yüzeyde
-/pay için onay ekranı/düğmesi örneği hâlâ yok — örnek sonuç doğrudan
-"Ödeme gönderildi" diyor, onay adımını atlıyor. (b) Sayfada genel not
-"<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır"
-yazarken kullanım satırı "`/pay [kullanici] [miktar]`" diyor; telefonda
-"alanları boş bırakırsam panel mi açılır, şart mı?" diye duraksadım.
-0 bilgiyle: Kısmen — onay adımı yüzeyde yok; köşeli parantez notu kullanım
-satırıyla çelişkili okunuyor.
+**Result: Kısmi (1).** Steps: 3 (optimal: 2). Wrong path: 0.
+**Improvement:** Field explanations were added; even if not by a sentence, I now understand
+the order from the labels.
+**Where I got stuck:** (a) What the criterion measures is reaching the confirmation step; on the surface
+there is still no confirmation screen/button example for /pay — the sample result directly
+says "Ödeme gönderildi", skipping the confirmation step. (b) While the page's general note
+says "<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır",
+the usage line says "`/pay [kullanici] [miktar]`"; on my phone I hesitated —
+"If I leave the fields empty, will a panel open, or is it required?"
+With zero prior knowledge: Partially — the confirmation step is not on the surface; the square-bracket note reads as
+contradicting the usage line.
 
 ---
 
-## P1-7 Dükkânı bulma (tekrar)
+## P1-7 Finding the Shop (rerun)
 
-**Adım adım:**
+**Step by step:**
 
-1. Yardımda: "`f.[market|shop|store]`: Ekonomi mağazasındaki eşyaları listeler."
-2. Detay sayfası: "Ekonomi mağazasındaki eşyaları listeler." Örnek sonuç
-   artık gerçek liste: "**🛒 Sunucu Mağazası** — Fishing Rod 🎣 — 500 coin
+1. In Help: "`f.[market|shop|store]`: Ekonomi mağazasındaki eşyaları listeler."
+2. Detail page: "Ekonomi mağazasındaki eşyaları listeler." The sample result is
+   now a real list: "**🛒 Sunucu Mağazası** — Fishing Rod 🎣 — 500 coin
    (`ID: fishing_rod`) — Steel Pickaxe ⛏️ — 2.000 coin (`ID: pickaxe`) —
    Gold Bank Card 💳 — 3.000 coin (`ID: bank_card`)".
 
-**Sonuç: Tamamlandı (2).** Adımlar: 2 (optimal: 2). Yanlış yol: 0.
-Takılma: yok (satın alma bu görevin kriteri değil).
-**Tur 2'den farkı:** Tur 2'de örnek sonuç yalnız "Eşya listesi gösterildi;
-satın almak için paneli kullanın." cümlesiydi, listeyi göremiyordum.
-v3'te ürün adları, fiyatları ve ID'leri liste hâlinde var; kriterin
-"ürün listesini gördüğünü söyledi" koşulu alıntıyla karşılanıyor.
-0 bilgiyle: Evet.
+**Result: Tamamlandı (2).** Steps: 2 (optimal: 2). Wrong path: 0.
+Sticking point: none (buying is not part of this task's criterion).
+**Difference from Run 2:** In Run 2 the sample result was only the sentence "Eşya listesi gösterildi;
+satın almak için paneli kullanın.", and I could not see the list.
+In v3 the product names, prices and IDs are there as a list; the criterion's
+condition that they "said they saw the product list" is met with a quote.
+With zero prior knowledge: Yes.
 
 ---
 
-## Tur 2 varyasyonlarının tekrar kontrolü (kısa)
+## Quick recheck of the Run 2 variations
 
-**V-1 (P1-2 varyasyonu, aynı gün ikinci `/daily`): Kısmi (1)** — düzelen +
-kalan aynı: bekleme hatası artık "**37 saniye**" diye tek kalın işaretle
-yazılıyor (Tur 2'de "****37 saniye****" ham görünüyordu); ama `/daily`
-örnek sonucu hâlâ "- **+500** coin hesabınıza eklendi. **Yarın tekrar
-gelin!**" diyor. "Yarın mı, 37 saniye sonra mı?" çelişkisi sürüyor.
-**V-2 (P1-4 varyasyonu, arkadaşın seviyesi): Kısmi (1)** — `/rank`
-parametre açıklaması netleşti ("`member`: Seviye kartı gösterilecek üye
-(boşsa siz)"), ama örnek kart hâlâ hep aynı kişi:
-"alex — Seviye 4, XP 320/500"; kalan XP yine yazmıyor.
-
----
-
-## Yeni varyasyon 1 (P1-3 varyasyonu): Cüzdanındaki parayı bankaya yatırmak
-
-**Durum (önceki turlarda koşmadığım):** Param var; cüzdanımdakinin bir
-kısmını bankaya yatırmak istiyorum. Tur 1-2'de P1-3 yalnız bakiye
-görmeydi, yatırma hiç denenmedi.
-**Adım adım:**
-
-1. `/wallet` detayında alt komutlar: "`wallet deposit` - Parayı cüzdandan
-   bankaya yatırır." Buradan deposit sayfasına geçtim.
-2. Detay: "`/wallet deposit [miktar]` (boş → panel/kullanım açılır)" ve
-   "`miktar`: Yatırılacak miktar: sayı, all veya half". Tutar olarak
-   "all" yazmayı seçtim.
-3. Sonuç bekledim; deposit sayfasında örnek sonuç yok. "Yatırıldı mı,
-   yeni bakiyem kaç?" diye doğrulayabileceğim bir ekran metni göremedim.
-
-**Sonuç: Kısmi (1).** Adımlar: 3 (optimal: 3). Yanlış yol: 0.
-**Takıldığım yer:** (a) Sonuç örneği yok — yatırma yüzeyine ulaştım ve
-parametreyi doldurdum ama işlemin bittiğini/yeni bakiyeyi göremedim.
-(b) "all veya half" içindeki "half" İngilizce; telefonda "yarısı mı?"
-diye duraksadım, metin çevirmiyor. (c) `[miktar]` köşeli parantezi
-isteğe bağlı izlenimi veriyor; metin zorunluluğu söylemiyor.
-0 bilgiyle: Kısmen — sonuç ekranı ve "half" karşılığı yüzeyde yok.
+**V-1 (P1-2 variation, second `/daily` the same day): Kısmi (1)** — what was fixed +
+what remains is the same: the wait error is now written with a single bold marker as
+"**37 saniye**" (in Run 2 "****37 saniye****" appeared raw); but the `/daily`
+sample result still says "- **+500** coin hesabınıza eklendi. **Yarın tekrar
+gelin!**". The contradiction "Tomorrow, or in 37 seconds?" persists.
+**V-2 (P1-4 variation, a friend's level): Kısmi (1)** — the `/rank`
+parameter explanation has cleared up ("`member`: Seviye kartı gösterilecek üye
+(boşsa siz)"), but the sample card is still always the same person:
+"alex — Seviye 4, XP 320/500"; the remaining XP still is not written.
 
 ---
 
-## Yeni varyasyon 2 (P1-7 varyasyonu): En ucuz ürünü satın almaya çalışmak
+## New variation 1 (P1-3 variation): Depositing money from your wallet to the bank
 
-**Durum (önceki turlarda koşmadığım):** Param var (günlük ödül + iş
-kazancıyla 500 coin'den fazla olduğunu varsayıyorum); dükkândaki en ucuz
-ürünü almak istiyorum. Tur 1-2'de P1-7 yalnız dükkânı bulmaydı, satın
-alma hiç denenmedi.
-**Adım adım:**
+**Situation (not run in the previous runs):** I have money; I want to deposit part of
+what is in my wallet to the bank. In Runs 1-2, P1-3 was only seeing the balance,
+depositing was never tried.
+**Step by step:**
 
-1. `/market` listesinde en ucuz ürün: "Fishing Rod 🎣 — 500 coin
-   (`ID: fishing_rod`)". Bunu seçtim.
-2. `market buy` sayfasına geçtim: "Mağazadan bir eşya satın alır." ve
-   eğik çizgili kullanım: "`/market buy [esya]` (boş → panel/kullanım
+1. In `/wallet` detail, the subcommands: "`wallet deposit` - Parayı cüzdandan
+   bankaya yatırır." From there I went to the deposit page.
+2. Detail: "`/wallet deposit [miktar]` (boş → panel/kullanım açılır)" and
+   "`miktar`: Yatırılacak miktar: sayı, all veya half". I chose to type
+   "all" as the amount.
+3. I waited for the result; there is no sample result on the deposit page. I could not see
+a screen text to verify "Was it deposited, and what is my new balance?"
+
+**Result: Kısmi (1).** Steps: 3 (optimal: 3). Wrong path: 0.
+**Where I got stuck:** (a) There is no result sample — I reached the deposit surface and
+filled in the parameter, but I could not see that the operation finished / the new balance.
+(b) "half" inside "all veya half" is English; on my phone I hesitated — "does it mean half?" —
+the text does not translate it. (c) The `[miktar]` square brackets
+give the impression that it is optional; the text does not say it is required.
+With zero prior knowledge: Partially — the result screen and the equivalent of "half" are not on the surface.
+
+---
+
+## New variation 2 (P1-7 variation): Trying to buy the cheapest product
+
+**Situation (not run in the previous runs):** I have money (I assume I have more than 500 coin
+from the daily reward + work earnings); I want to buy the cheapest product
+in the shop. In Runs 1-2, P1-7 was only finding the shop, buying
+was never tried.
+**Step by step:**
+
+1. In the `/market` list, the cheapest product: "Fishing Rod 🎣 — 500 coin
+   (`ID: fishing_rod`)". I chose this.
+2. I went to the `market buy` page: "Mağazadan bir eşya satın alır." and
+   the slash usage: "`/market buy [esya]` (boş → panel/kullanım
    açılır)", "`esya`: Satın alınacak eşya".
-3. Ürün alanına ne yazacağımı düşündüm: listede hem ürün adı
-   ("Fishing Rod") hem `ID: fishing_rod` var; buy parametresi `[esya]`
-   diyor ama ID mi isim mi söylemiyor.
+3. I thought about what to type in the product field: the list has both the product name
+   ("Fishing Rod") and `ID: fishing_rod`; the buy parameter says `[esya]`
+   but does not say whether it is the ID or the name.
 
-**Sonuç: Kısmi (1).** Adımlar: 3 (optimal: 3). Yanlış yol: 0 (yanlış
-komut göndermedim; duraksadım).
-**Takıldığım yer:** (a) Buy sayfasının üstünde "Sözdizimi Biçimi:
-`f.buy`" yazıyor; telefonda "`f.buy` mu, `/market buy` mu yazacağım?"
-diye duraksadım. (b) Ürün adı mı ID mi yazacağım belirsiz. (c) Buy
-sayfasında örnek sonuç/onay adımı yok; satın almanın bittiğini
-doğrulayamam.
-0 bilgiyle: Kısmen — ürün tanımlayıcısı ve sonuç/onay ekranı yüzeyde yok.
+**Result: Kısmi (1).** Steps: 3 (optimal: 3). Wrong path: 0 (I did not send a wrong
+command; I hesitated).
+**Where I got stuck:** (a) At the top of the Buy page it says "Sözdizimi Biçimi:
+`f.buy`"; on my phone I hesitated — "Do I type `f.buy` or `/market buy`?"
+(b) It is unclear whether I should type the product name or the ID. (c) On the Buy
+page there is no sample result/confirmation step; I cannot verify that the purchase finished.
+With zero prior knowledge: Partially — the product identifier and the result/confirmation screen are not on the surface.
 
 ---
 
-## Karşılaştırma tablosu (R1 → R2 → R3)
+## Comparison table (R1 → R2 → R3)
 
-| Görev | Tur 1 | Tur 2 | Tur 3 (bu koşu) | Ne değişti |
+| Task | Run 1 | Run 2 | Run 3 (this run) | What changed |
 |---|---|---|---|---|
-| P1-1 Tur | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | Kapanış metni geldi: "**🎉 Tur tamam!** Tüm kategorileri gördün…" |
-| P1-2 İlk para | 1 Kısmi | 2 Tamamlandı | — (tekrar koşulmadı) | `/work` örnek sonucu korunuyor ("+120 coin") |
-| P1-3 Bakiye | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | Cüzdan/Banka/Toplam üç satır; alt komutlarda yanlış kopya satır yok |
-| P1-4 Seviye | 1 Kısmi | 1 Kısmi | 1 Kısmi | Örnek kart aynı ("Seviye 4, XP 320/500"); kalan XP hâlâ yazmıyor (yüzeyde "kalan" yok) |
-| P1-5 Gönderme | 1 Kısmi | 1 Kısmi | 1 Kısmi | Alan açıklamaları geldi; onay adımı örneği hâlâ yok |
-| P1-6 Yardım | 2 Tamamlandı | — (tekrar koşulmadı) | — (tekrar koşulmadı) | Açılış Türkçe korunuyor |
-| P1-7 Dükkân | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | Ürün listesi geldi (ad + fiyat + ID) |
-| V-1 daily-cooldown | — | 1 Kısmi | 1 Kısmi | "**37 saniye**" tek kalın işaretle düzelti; "Yarın tekrar gelin!" çelişkisi sürüyor |
-| V-2 arkadaş seviyesi | — | 1 Kısmi | 1 Kısmi | Parametre açıklaması net ("boşsa siz"); örnek hep "alex", kalan yok |
-| NV-1 bankaya yatırma | — | — | 1 Kısmi | Yeni: parametre var ("sayı, all veya half"), sonuç örneği yok |
-| NV-2 ürün satın alma | — | — | 1 Kısmi | Yeni: ürün/ID listesi var, buy sonucu/onay yok |
+| P1-1 Tour | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | The closing text arrived: "**🎉 Tur tamam!** Tüm kategorileri gördün…" |
+| P1-2 First money | 1 Kısmi | 2 Tamamlandı | — (not rerun) | The `/work` sample result is preserved ("+120 coin") |
+| P1-3 Balance | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | Wallet/Bank/Total on three lines; no wrong copy line in the subcommands |
+| P1-4 Level | 1 Kısmi | 1 Kısmi | 1 Kısmi | The sample card is the same ("Seviye 4, XP 320/500"); the remaining XP still is not written (no "kalan" on the surface) |
+| P1-5 Sending | 1 Kısmi | 1 Kısmi | 1 Kısmi | Field explanations arrived; a confirmation step example is still missing |
+| P1-6 Help | 2 Tamamlandı | — (not rerun) | — (not rerun) | The Turkish opening is preserved |
+| P1-7 Shop | 1 Kısmi | 1 Kısmi | **2 Tamamlandı** | The product list arrived (name + price + ID) |
+| V-1 daily-cooldown | — | 1 Kısmi | 1 Kısmi | "**37 saniye**" was fixed with a single bold marker; the "Yarın tekrar gelin!" contradiction persists |
+| V-2 friend's level | — | 1 Kısmi | 1 Kısmi | The parameter explanation is clear ("boşsa siz"); the sample is always "alex", no remainder |
+| NV-1 depositing to the bank | — | — | 1 Kısmi | New: the parameter exists ("sayı, all veya half"), there is no result sample |
+| NV-2 buying a product | — | — | 1 Kısmi | New: the product/ID list exists, there is no buy result/confirmation |
 
-Puan toplamı (7 görev, taşınanlarla birlikte): Tur 1: 8/14 → Tur 2:
-9/14 → Tur 3: **12/14** (oran 0,86). Tekrar koşulan 5 görev: Tur 2:
-5/10 → Tur 3: **8/10**. Yeni varyasyonlar: 2/4.
+Score total (7 tasks, including the carried-over ones): Run 1: 8/14 → Run 2:
+9/14 → Run 3: **12/14** (rate 0.86). The 5 rerun tasks: Run 2:
+5/10 → Run 3: **8/10**. New variations: 2/4.
 
 ---
 
-## Kalan takılma noktaları (alıntılı)
+## Remaining sticking points (with quotes)
 
-1. **Kalan XP yazmıyor (P1-4, V-2):** "alex — Seviye 4, XP 320/500" var,
-   "sonraki seviyeye … kaldı" satırı yok; yüzeyde "kalan" sözcüğü
-   geçmiyor. Kriterin ikincil parçası başkası hesaplayamaz.
-2. **Pay onay adımı görünmüyor (P1-5):** Örnek sonuç doğrudan
-   "**💸 Ödeme gönderildi** — Belirtilen miktar karşı tarafa aktarıldı."
-   diyor; onay ekranı yok. Ayrıca "`/pay [kullanici] [miktar]`" ile
+1. **Remaining XP is not written (P1-4, V-2):** "alex — Seviye 4, XP 320/500" exists,
+   there is no "… remaining to the next level" line; the word "kalan" does not appear
+   on the surface. The criterion's secondary part cannot be calculated by someone else.
+2. **The Pay confirmation step is not visible (P1-5):** The sample result directly
+   says "**💸 Ödeme gönderildi** — Belirtilen miktar karşı tarafa aktarıldı.";
+   there is no confirmation screen. Also, when "`/pay [kullanici] [miktar]`" together with
    "<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli
-   açılır" notu birlikte okunduğunda alan zorunluluğu belirsiz.
-3. **Alt komut sonuç örnekleri yok (NV-1, NV-2):** `wallet deposit`
-   sayfasında parametre var ("`miktar`: Yatırılacak miktar: sayı, all
-   veya half") ama sonuç örneği yok; `market buy` sayfasında da
-   "`/market buy [esya]`" dışında sonuç/onay yok. v3 yanlış kopya
-   örnekleri kaldırdı (iyi) ama bunların yerine doğru sonuç da gelmedi;
-   telefonla "oldu mu" doğrulayamıyorum.
-4. **Buy sayfası sözdizimi satırı karışık (NV-2):** "Sözdizimi Biçimi:
-   `f.buy`" ile eğik çizgili "`/market buy [esya]`" aynı sayfada;
-   ürün adı mı `ID: fishing_rod` mı yazılacağı söylenmiyor.
-5. **Cooldown gün çelişkisi (V-1):** "**+500** coin hesabınıza eklendi.
-   Yarın tekrar gelin!" ile "**37 saniye** beklemelisiniz." aynı gün
-   içinde çelişkili okunuyor (ham **** işareti düzeldi).
-6. **Küçük not:** `wallet profile` detayında açıklama İngilizce kalmış:
-   "Shows your economy profile." Bakiye görevinin yolunda değil ama
-   aynı grup sayfasında duruyor.
+   açılır" note is read, whether the field is required is unclear.
+3. **No subcommand result samples (NV-1, NV-2):** the `wallet deposit`
+   page has the parameter ("`miktar`: Yatırılacak miktar: sayı, all
+   veya half") but no result sample; on the `market buy` page too, beyond
+   "`/market buy [esya]`" there is no result/confirmation. v3 removed the wrong copy
+   samples (good), but the correct result did not come in their place either;
+   on my phone I cannot verify "did it work".
+4. **The Buy page syntax line is mixed (NV-2):** "Sözdizimi Biçimi:
+   `f.buy`" and the slash "`/market buy [esya]`" are on the same page;
+   it is not said whether to type the product name or `ID: fishing_rod`.
+5. **Cooldown day contradiction (V-1):** "**+500** coin hesabınıza eklendi.
+   Yarın tekrar gelin!" and "**37 saniye** beklemelisiniz." read as contradictory
+   within the same day (the raw **** marker was fixed).
+6. **Small note:** in the `wallet profile` detail the description remained in English:
+   "Shows your economy profile." It is not on the Balance task's path, but
+   it sits on the same group page.
 
-**Genel:** R2 fix'leri (tur kapanışı, cüzdan/banka örnek satırları,
-ürün listesi, temiz cooldown kalınlığı) tekrar koşulan görevlerin
-çoğunu kriterin tamamına taşıdı: P1-1, P1-3, P1-7 tamamlandı. Kalan
-kısmi puanların ortak nedeni aynı ve dar: kriterin ikincil parçasını
-(kalan XP, onay adımı, alt-komut sonuç örneği) gösteren ekran metni
-hâlâ yüzeyde yok. Başarısız görev yok; kısmi kalanlar da
-"yolu buldum, sonucu ekrandan doğrulayamadım" sınıfında.
+**Overall:** The R2 fixes (the tour closing, the wallet/bank sample lines,
+the product list, the clean cooldown bolding) carried most of the rerun tasks
+to the whole criterion: P1-1, P1-3, P1-7 are Tamamlandı. The common cause of the remaining
+partial scores is the same and narrow: screen text showing the secondary part of the criterion
+(remaining XP, confirmation step, subcommand result sample)
+is still not on the surface. There are no failed tasks; the ones remaining partial are also in the
+"found the way, could not verify the result on the screen" class.
