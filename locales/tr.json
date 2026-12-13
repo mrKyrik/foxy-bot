@@ -1425,6 +1425,8 @@
       "field_level": "Seviye",
       "field_rank": "Sıra",
       "field_xp": "XP İlerlemesi",
+      "param_member": "Seviye kartı gösterilecek üye (boşsa siz)",
+      "usage_line": "{prefix}rank [@üye]",
       "xp_value": "`{xp} / {needed} XP`"
     },
     "rank_bg": {

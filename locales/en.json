@@ -1425,6 +1425,8 @@
       "field_level": "Level",
       "field_rank": "Rank",
       "field_xp": "XP Progress",
+      "param_member": "Member whose level card to show (empty = you)",
+      "usage_line": "{prefix}rank [@member]",
       "xp_value": "`{xp} / {needed} XP`"
     },
     "rank_bg": {
