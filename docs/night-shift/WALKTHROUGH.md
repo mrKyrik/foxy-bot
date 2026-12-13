@@ -4531,3 +4531,5 @@ this log.
 - EMU-R6-P1 N2-step17-f.TUR: N2: uppercase variant of the other known command (f.TUR) -> 2 new message(s), first bot reply id=m5
 
 - EMU-R6-P1 N2-step18-double-space-trailing: N2: correct command but sloppy spacing (leading space + double trailing spaces around f.tur) -> 1 new message(s), first bot reply id=m6
+
+- EMU-R6-P1 N2-step19-ftur-nodot: N2: I forget the dot entirely (ftur) -> 1 new message(s), first bot reply id=m7
