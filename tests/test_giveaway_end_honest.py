@@ -319,5 +319,29 @@ class TestTourNamesGrantPath(unittest.TestCase):
             self.assertTrue(value.endswith("."), loc)
 
 
+class TestPanelExampleWorkingForm(unittest.TestCase):
+    """P-R7-5: the panel example must teach a form the converter accepts."""
+
+    def test_panel_prefix_body_teaches_plain_role_name_all_locales(self):
+        for loc in ("tr", "en", "de", "fr"):
+            with open(os.path.join(PROJECT_ROOT, "locales", f"{loc}.json"), encoding="utf-8") as fh:
+                body = json.load(fh)["perm"]["panel_prefix_body"]
+            self.assertIn("panel-permission add ", body, loc)
+            self.assertNotIn("add @", body, loc)
+            self.assertNotIn("@rol", body, loc)
+            self.assertNotIn("@role", body, loc)
+            self.assertIn("<@&snowflake>", body, loc)
+            self.assertTrue(body.endswith("."), loc)
+
+    def test_panel_group_docstring_teaches_plain_role_name(self):
+        import Commands.administration.permissions as perm  # noqa: F401
+
+        doc = perm.Permissions.panel_permission_group.callback.__doc__ or ""
+        self.assertIn("add Moderators read", doc)
+        self.assertIn("<@&snowflake>", doc)
+        self.assertNotIn("add @Moderatör", doc)
+        self.assertNotIn("add @rol", doc)
+
+
 if __name__ == "__main__":
     unittest.main()

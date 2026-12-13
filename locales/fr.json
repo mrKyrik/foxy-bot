@@ -1820,7 +1820,7 @@
     "panel_list_title": "🛡️ Permissions du panneau",
     "panel_list_title_full": "🛡️ Permissions du panneau web",
     "panel_none": "ℹ️ Aucune permission spéciale de panneau web n'est configurée pour ce serveur.",
-    "panel_prefix_body": "Sous-commandes : `add`, `remove`, `list` (par ex. `f.panel-permission add @role read`).",
+    "panel_prefix_body": "Sous-commandes : `add`, `remove`, `list` (par ex. `f.panel-permission add Modérateurs read`). Utilisez le nom de rôle simple, ou une mention `<@&snowflake>` portant un ID de rôle réel.",
     "panel_removed_body": "L'accès au panneau web de {target} a été retiré avec succès.",
     "panel_removed_title": "🗑️ Accès au panneau retiré",
     "param_category_set": "Catégorie à laquelle la visibilité sera appliquée",

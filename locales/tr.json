@@ -3829,7 +3829,7 @@
     "panel_list_title": "🛡️ Panel Yetkileri",
     "panel_list_title_full": "🛡️ Web Paneli Yetkileri",
     "panel_none": "ℹ️ Bu sunucu için ayarlanmış özel bir web paneli yetkisi bulunmuyor.",
-    "panel_prefix_body": "Alt komutlar: `add`, `remove`, `list` (örn. `f.panel-permission add @rol read`).",
+    "panel_prefix_body": "Alt komutlar: `add`, `remove`, `list` (örn. `f.panel-permission add Moderatörler read`). Düz rol adını ya da gerçek bir rol ID'si taşıyan `<@&snowflake>` etiketini kullanın.",
     "panel_removed_body": "{target} için web paneli yetkisi başarıyla silindi.",
     "panel_removed_title": "🗑️ Panel Yetkisi Kaldırıldı",
     "param_category_set": "Görünürlüğün uygulanacağı kategori",

@@ -3842,7 +3842,7 @@
     "panel_list_title": "🛡️ Panel Permissions",
     "panel_list_title_full": "🛡️ Web Panel Permissions",
     "panel_none": "ℹ️ There is no special web panel permission configured for this server.",
-    "panel_prefix_body": "Sub-commands: `add`, `remove`, `list` (e.g. `f.panel-permission add @role read`).",
+    "panel_prefix_body": "Sub-commands: `add`, `remove`, `list` (e.g. `f.panel-permission add Moderators read`). Use the plain role name, or a real `<@&snowflake>` mention carrying an actual role ID.",
     "panel_removed_body": "Web panel access for {target} was successfully removed.",
     "panel_removed_title": "🗑️ Panel Access Removed",
     "param_category_set": "Category the visibility will be applied to",
