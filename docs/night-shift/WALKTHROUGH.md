@@ -4751,3 +4751,38 @@ this log.
 - [EMU-R7-P1 step 17] Back to session A after B's acts: 'f.tur' in #genel (2001): WHY: final isolation check — B's creation and acts must not have broken A's live session. OBSERVED: A answered with the quick-tour panel (m23), A total now 23 messages, Turkish throughout. Both sessions coexisted and stayed functional (H6 leg open).
 
 - [EMU-R7-P1 step 18] Report written: docs/night-shift/ux-sim/emu-runs/persona-p1-report-r7.md (+ persona-p1-transcript-r7.md, verbatim A/B transcripts appended). WHY: R7 validation verdict — R6 legs open via intended forms (welcome DM = messages[0] in A+B, mention-act help/tur dispatch, misspelling suggestion with TR Dene, greeting/question error instead of silence, session isolation); residual blocked legs recorded with transcripts (typed-mention message form silent in emu despite working f.help baseline, bare-mention silence, no auto-role on surface, guidance-free plain error). No push.
+## EMU-R7-P2 (t_68cd9140) — N6 panel grant flow verification
+
+- Step 1: opened owner session p2 (emu-1) at 127.0.0.1:8799 after `git merge main`; only `f.help`/`f.tur` known (zero-information rule).
+- Step 2: `f.help`, then selected the "Yetkilendirme" help category to find the panel-permission surface instead of guessing command names.
+- Step 3: `f.help panel-yetki` — learned the group and its add/list/remove subcommands.
+- Step 4: `f.help panel-permission add` — signature `f.panel-permission [add|ekle] <hedef> [seviye=read]`, admins/owner only.
+- Step 5: bare `f.panel-yetki` — the live panel exemplifies `f.panel-permission add @rol read`.
+- Step 6: `f.panel-yetki list` baseline — no special web-panel permission configured (clean before-state).
+
+- Step 7: owner `f.help purge` — purge documented as `f.purge [amount]`, admin/special-grant gated.
+- Step 8: owner `f.help modpanel` — button panel documented; its purge button is the scenario's "purge panel" leg.
+- Step 9: created moderator proxy session p3 (emu-3, BEFORE any grant) and ran `f.help purge` as deniz.
+- Step 10: moderator-before bare `f.purge` — usage embed returned (panel already reachable pre-grant).
+- Step 11: moderator-before `f.modpanel` — Moderator Control Panel opened pre-grant (seeded moderator special grants).
+- Step 12: moderator-before clicked `modpanel:purge` — "Mesajları Temizle" modal opened pre-grant; baseline recorded so the post-grant opening cannot be misattributed to the panel grant.
+
+- Step 13: owner grant attempt in the panel's own exemplified form `f.panel-permission add @Moderatör read` — now a specific converter error ("`hedef` argumani sunlardan biri olmalidir: Role, Member, User" + example), not R6's generic "Something went wrong".
+- Step 14: owner grant by role name `f.panel-permission add Moderatör read` — SUCCESS: "Panel Yetkisi Verildi", `<@&4002>` defined at level `Okuma (Read)`. FIX-R6-HA role-name converter leg verified open.
+- Step 15: owner `f.panel-yetki list` — grant row present: "Yetki: Read = <@4002>". Second endpoint for the grant.
+- Step 16: old moderator session (emu-3) `f.panel-yetki list` — denied ("Yetki reddedildi"); the list subcommand is admin-gated, so a moderator session cannot read back the owner's grant row (and H6 per-session FakeDBs do not share it).
+- Step 17: NEW moderator session p3 (emu-7, created AFTER the grant) `f.modpanel` — panel opened.
+- Step 18: new moderator clicked `modpanel:purge` — purge modal opened in the post-grant session (observed opening; same opening already seen pre-grant at step 12).
+
+- Step 19: new moderator submitted the purge modal with amount 2 — reached the irreversible-action confirmation ("2 mesaj toplu silinecek", Onayla/Vazgec buttons); did not confirm.
+- Step 20: member contrast session p1 (emu-8) `f.modpanel` — denied ("Yetki reddedildi ... ozel role sahip degilsiniz"); the purge/modpanel gate itself works for ungranted roles.
+- Step 21: new moderator clicked `modconfirm:purge:cancel` — operation cancelled cleanly, nothing deleted.
+- Step 22: owner `f.help panel-permission remove` — signature `f.panel-permission [remove|sil] <hedef>`.
+- Step 23: owner `f.panel-permission remove Moderatör` — SUCCESS: "Panel Yetkisi Kaldirildi", `<@&4002>` grant deleted.
+- Step 24: owner `f.panel-yetki list` after remove — back to the clean "no special web panel permission" baseline (lifecycle round-trip).
+
+- Step 25: owner re-grant `f.panel-permission add Moderatör read` — success again ("Panel Yetkisi Verildi", Read).
+- Step 26: owner `f.panel-yetki list` — grant row present again ("Yetki: Read = <@4002>").
+- Step 27: owner slash `/yetki panel-liste` — same grant row shown via the slash surface (third endpoint; R6's slash grant attempt failed, the slash list now reads the persisted row).
+- Verdict: FIX-R6-HA unblocked the panel-grant leg (role-name add/list/remove all verified in the owner session with three readings). The moderator purge panel DOES open post-grant in a new moderator session and reaches its confirm step, but it also opened pre-grant (seeded moderator special grants), and H6 per-session DB isolation means the owner's panel-grant row is not visible to any moderator session — so a causal "opened because of this panel grant" claim is NOT provable in emu; on real Discord (single DB) the row would persist. No push.
+
