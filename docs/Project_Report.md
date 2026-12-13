@@ -1,6 +1,6 @@
 # Kumiho Project Security & Performance Report
 > [!WARNING]
-> **[ARCHIVED/RESOLVED]** Bu raporda belirtilen (şifrelerin hardcoded bırakılması vb.) kritik güvenlik açıkları düzeltilmiş ve `.env` sistemine geçilmiştir. Bu rapor tarihi amaçlarla saklanmaktadır.
+> **[ARCHIVED/RESOLVED]** The critical security vulnerabilities mentioned in this report (leaving passwords hardcoded, etc.) have been fixed and the `.env` system has been adopted. This report is retained for historical purposes.
 
 **Date:** 2026-07-21
 **Prepared by:** Antigravity (Product Manager)

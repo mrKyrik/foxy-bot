@@ -1,64 +1,64 @@
-# Kumiho Bot - Kurulum ve Optimizasyon Raporu
+# Kumiho Bot - Setup and Optimization Report
 > [!WARNING]
-> **[ARCHIVED/RESOLVED]** Bu raporda bahsedilen manuel log kurulum sorunları `f.setup` komutu geliştirilerek çözülmüştür.
+> **[ARCHIVED/RESOLVED]** The manual log setup problems mentioned in this report were solved by developing the `f.setup` command.
 
 
-## 1. Mevcut Kurulum Sürecinin Analizi
+## 1. Analysis of the Current Setup Process
 
-Şu anki sistemde (`Commands/administration/settings.py` ve `Commands/forums.py` incelendiğinde), bir sunucu sahibinin botu sıfırdan kurup log ve forum sistemlerini tam anlamıyla çalışır hale getirmesi oldukça manuel ve zaman alıcı bir süreçtir.
+In the current system (`Commands/administration/settings.py` and `Commands/forums.py` examined), for a server owner to set up the bot from scratch and get the log and forum systems fully working is a very manual and time-consuming process.
 
-### Harcanan Zaman ve İş Yükü (Kullanıcı Gözünden)
-1. **Kanal Oluşturma Aşaması (~5-7 Dakika):**
-   - Kullanıcının Discord üzerinden manuel olarak "Mesaj Log", "Ses Log", "Uyarı Log", "Ticket Log" gibi en az 9 farklı kanal oluşturması gerekmektedir.
-2. **Kanalları Bota Tanıtma Aşaması (~3-5 Dakika):**
-   - Oluşturulan her kanal için tek tek komut girilmesi gerekmektedir:
+### Time Spent and Workload (From the User's Perspective)
+1. **Channel Creation Stage (~5-7 Minutes):**
+   - The user needs to manually create at least 9 different channels over Discord such as "Message Log", "Voice Log", "Warning Log", "Ticket Log".
+2. **Introducing Channels to the Bot Stage (~3-5 Minutes):**
+   - A separate command needs to be entered for each created channel:
      - `f.log set mesaj #kanal`
      - `f.log set ses #kanal`
-     - ... (Toplam 9 komut)
-3. **Log Şalterlerini (Eventleri) Açma Aşaması (~5-10 Dakika):**
-   - Sistemin hangi logları tutacağını belirlemek için her bir event için ayrı ayrı açma komutu girilmesi gerekmektedir:
+     - ... (9 commands in total)
+3. **Enabling Log Switches (Events) Stage (~5-10 Minutes):**
+   - To determine which logs the system keeps, a separate enable command needs to be entered for each event:
      - `f.log text delete on`
      - `f.log text edit on`
      - `f.log voice join on`
-     - ... (Toplam 26 farklı şalter komutu)
-4. **Forum Sistemini Kurma Aşaması (~2-3 Dakika):**
-   - `f.forum_olustur` ile forum kanalı açmak ve ardından kategori izinlerini ayarlamak.
+     - ... (26 different switch commands in total)
+4. **Setting Up the Forum System Stage (~2-3 Minutes):**
+   - Opening a forum channel with `f.forum_olustur` and then adjusting category permissions.
 
-**Toplam Kurulum Süresi:** Ortalama bir sunucu sahibi için bu süreç **15 ile 25 dakika** arasında sürmektedir. Ayrıca, 35'ten fazla komutun manuel girilmesi hata yapma payını (yanlış kanalı ayarlama, komutu yanlış yazma vb.) çok yükseltmektedir.
-
----
-
-## 2. Optimizasyon Önerileri ve Çözümler
-
-Bu süreci 25 dakikadan **1-2 dakikaya** indirmek ve kullanıcı deneyimini (UX) mükemmelleştirmek için aşağıdaki adımlar uygulanmalıdır:
-
-### A. Tek Tuşla Hızlı Kurulum (Quick Setup) Komutu
-Bota `f.setup` veya `/kurulum` adında bir komut eklenmelidir. Bu komut çalıştırıldığında bot şunları otomatik yapmalıdır:
-1. "Kumiho Loglar" adında gizli (sadece yetkililerin görebileceği) bir kategori oluşturmak.
-2. Bu kategorinin altına mesaj, ses, mod, sunucu, ticket gibi gerekli tüm kanalları otomatik açmak.
-3. Açtığı bu kanalları veritabanına (`log_settings` ve `db_log_settings` tablolarına) anında kaydetmek.
-4. Tüm log şalterlerini varsayılan olarak `on` (açık) konumuna getirmek.
-
-*Böylece 35 farklı komut girmek yerine, kullanıcı tek bir komutla tüm sistemi hazır hale getirebilir.*
-
-### B. Web Dashboard Üzerinden Görsel Kurulum (Dashboard Wizard)
-Kullanıcılar Discord komutları yerine Web Dashboard'a girdiklerinde karşılarına bir "İlk Kurulum Sihirbazı" (Setup Wizard) çıkmalıdır:
-- **Adım 1:** "Hangi logları tutmak istersiniz?" (Kullanıcı tik atarak seçer: Ses, Mesaj, Moderasyon).
-- **Adım 2:** "Kanalları otomatik oluşturalım mı?" (Evet tuşuna basıldığında bot Discord API üzerinden kanalları kurup db'ye kaydeder).
-- Bu yöntem, Discord'daki metin tabanlı komut yığınından kurtararak çok daha "Premium" ve modern bir his yaratacaktır.
-
-### C. Kurulum Profilleri (Preset Profiles)
-Kullanıcı tek tek 26 şalterle uğraşmak yerine 3 ana profilden birini seçebilmelidir:
-- **Temel Güvenlik:** Sadece mesaj silinmesi, uyarılar ve yetkili işlemleri loglanır.
-- **Detaylı Takip:** Ses kanalı giriş-çıkışları, rol değişimleri vb. dahil her şey loglanır.
-- **Sessiz Mod:** Sadece çok kritik sunucu ayar değişiklikleri loglanır.
+**Total Setup Time:** For an average server owner, this process takes **between 15 and 25 minutes**. In addition, entering more than 35 commands manually greatly increases the chance of mistakes (setting the wrong channel, typing the command wrong, etc.).
 
 ---
 
-## 3. Güvenlik ve Performans Notları
-Bu kurulum sistemini yaparken dikkat edilmesi gerekenler:
-- **Rate Limit (Performans):** `f.setup` komutu arka arkaya 10'dan fazla kanal oluşturacağı için Discord API rate limitlerine (429 Too Many Requests) takılabilir. Kanal oluşturma işlemleri arasına `asyncio.sleep(1)` eklenerek bu darboğaz çözülmelidir.
-- **Yetki Kontrolü (Güvenlik):** Kurulum komutları kesinlikle `@kumiho_check("owner")` veya `Administrator` yetkisine sahip olmalıdır. Aksi takdirde sunucuda izinsiz kategoriler ve kanallar açılarak "kanal spam" (nuke) zafiyeti oluşabilir. Mevcut forum kodlarında `@kumiho_check("owner")` kullanılmış, bu pratik log kurulumu için de devam ettirilmelidir.
+## 2. Optimization Recommendations and Solutions
 
-## Sonuç
-Mevcut modüler log komut yapısı teknik olarak çok esnek ve detaylı olsa da, **son kullanıcı (sunucu sahibi) için fazlasıyla karmaşıktır**. Ürün yöneticisi gözüyle, bu sistemin acilen bir **Otomatik Setup Sihirbazı** ile sarmalanması (wrapper) gerekmektedir.
+To reduce this process from 25 minutes to **1-2 minutes** and perfect the user experience (UX), the following steps should be implemented:
+
+### A. One-Click Quick Setup Command
+A command named `f.setup` or `/kurulum` should be added to the bot. When this command is run, the bot should automatically do the following:
+1. Create a category named "Kumiho Loglar" that is hidden (visible only to authorized users).
+2. Automatically open all necessary channels such as message, voice, mod, server, ticket under this category.
+3. Instantly save these channels it opened to the database (`log_settings` and `db_log_settings` tables).
+4. Set all log switches to `on` by default.
+
+*Thus, instead of entering 35 different commands, the user can get the whole system ready with a single command.*
+
+### B. Visual Setup via Web Dashboard (Dashboard Wizard)
+When users enter the Web Dashboard instead of Discord commands, they should be presented with a "First Setup Wizard" (Setup Wizard):
+- **Step 1:** "Which logs do you want to keep?" (The user selects by ticking: Voice, Message, Moderation).
+- **Step 2:** "Shall we create the channels automatically?" (When the Yes button is pressed, the bot sets up the channels via the Discord API and saves them to the DB).
+- This method will create a much more "Premium" and modern feel by freeing users from the pile of text-based commands on Discord.
+
+### C. Setup Profiles (Preset Profiles)
+Instead of dealing with 26 switches one by one, the user should be able to select one of 3 main profiles:
+- **Basic Security:** Only message deletions, warnings and authorized actions are logged.
+- **Detailed Tracking:** Everything is logged, including voice channel joins/leaves, role changes, etc.
+- **Silent Mode:** Only very critical server setting changes are logged.
+
+---
+
+## 3. Security and Performance Notes
+Things to pay attention to while building this setup system:
+- **Rate Limit (Performance):** Since the `f.setup` command will create more than 10 channels back to back, it may hit Discord API rate limits (429 Too Many Requests). This bottleneck should be solved by adding `asyncio.sleep(1)` between channel creation operations.
+- **Authorization Check (Security):** Setup commands must absolutely have `@kumiho_check("owner")` or the `Administrator` permission. Otherwise, unauthorized categories and channels could be opened on the server, creating a "channel spam" (nuke) vulnerability. `@kumiho_check("owner")` was used in the current forum code, and this practice should continue for practical log setup too.
+
+## Conclusion
+Although the current modular log command structure is technically very flexible and detailed, it is **far too complex for the end user (the server owner)**. From a product manager's perspective, this system urgently needs to be wrapped in an **Automatic Setup Wizard**.
