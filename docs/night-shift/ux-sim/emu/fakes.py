@@ -28,11 +28,42 @@ class FakeMessage:
     exact panel message instead of "the last message".
     """
 
-    def __init__(self, outputs, message_id=99001, state_message_id=None):
+    def __init__(self, outputs, message_id=99001, state_message_id=None,
+                 *, content="", author=None, channel=None, guild=None,
+                 mentions=None):
         self.id = message_id
         self.state_message_id = state_message_id
         self.outputs = outputs
         self.deleted = False
+        # FIX-R3-H1 (R3-01): interaction-message surface. Product
+        # confirm paths run bot.get_context(interaction.message),
+        # which reads content/author and Context.__init__ stores
+        # message._state verbatim; a one-attribute content patch
+        # progressed straight into the _state crash. Populated to
+        # InboundMessage depth (below); _interaction_for passes the
+        # real session/entry values, bare constructions keep safe
+        # defaults (embed-only bot messages carry content="").
+        self.content = content or ""
+        self.clean_content = self.content
+        self.author = author
+        self.channel = channel
+        self.guild = guild
+        self.mentions = list(mentions or [])
+        self._state = SimpleNamespace(
+            http=SimpleNamespace(), allowed_mentions=None)
+        self.attachments = []
+        self.reactions = []
+        from datetime import datetime, timezone
+
+        self.created_at = datetime(2026, 12, 13, 12, 0, 0, tzinfo=timezone.utc)
+        self.edited_at = None
+        self.flags = SimpleNamespace(value=0)
+        try:
+            import discord
+
+            self.type = discord.MessageType.default
+        except Exception:  # pragma: no cover - discord.py yoksa
+            self.type = "default"
 
     async def edit(self, content=None, embed=None, view=None, **kwargs):
         self.outputs.append(
@@ -113,7 +144,8 @@ class FakeInteraction:
         self._ephemeral_response = False
         self.response = _Response(self)
         self.followup = _Followup(self)
-        self.message = message or FakeMessage(self.outputs)
+        self.message = message or FakeMessage(
+            self.outputs, author=user, channel=channel, guild=guild)
         self.command = None
         self.namespace = SimpleNamespace()
 

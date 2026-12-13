@@ -1117,10 +1117,31 @@ def _resolve_control(session: Session, cid: str, kind: str, message_id=None):
 
 def _interaction_for(session: Session, entry, outputs, data):
     guild, channel = _interaction_context(session, entry["channel_id"])
+    # FIX-R3-H1 (R3-01): populate the interaction message to
+    # InboundMessage depth from session/entry — product confirm paths
+    # run bot.get_context(interaction.message), which reads
+    # content/author/channel/guild/_state. Content mirrors the bound
+    # STATE message (embed-only bot messages carry ""), mentions are
+    # the fake members that content mentions.
+    state_msg = next(
+        (m for m in session.messages
+         if str(m.get("id")) == str(entry.get("message_id"))), None)
+    content = (state_msg or {}).get("content") or ""
+    mentions = []
+    if content and guild is not None:
+        import re as _re
+
+        for _mid in _re.findall(r"<@!?(\d+)>", str(content)):
+            _member = guild.get_member(int(_mid))
+            if _member is not None:
+                mentions.append(_member)
     return FakeInteraction(
         user=session.member, guild=guild, channel=channel,
         bot=_HANDLE.bot, locale=session.locale, outputs=outputs, data=data,
-        message=FakeMessage(outputs, state_message_id=entry.get("message_id")),
+        message=FakeMessage(
+            outputs, state_message_id=entry.get("message_id"),
+            content=content, author=session.member, channel=channel,
+            guild=guild, mentions=mentions),
     )
 
 
@@ -1187,6 +1208,12 @@ async def _handle_select(session: Session, select_id: str, values, message_id=No
                 mock.roles = m.roles
                 mock.guild_permissions = m.guild_permissions
                 mock.bot = False
+                # FIX-R3-H1: can_moderate compares top_role.position;
+                # a spec-only MagicMock returns a MagicMock there and
+                # the int comparison dies (panel warn confirm failed).
+                mock.top_role = (
+                    getattr(m, "top_role", None)
+                    or (m.roles[0] if m.roles else session.server.rol_uye))
                 mock.is_timed_out = lambda: False
                 resolved.append(mock)
     elif isinstance(child, _discord.ui.ChannelSelect):
