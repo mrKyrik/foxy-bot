@@ -67,7 +67,7 @@ class TestEconPanelOnError(unittest.IsolatedAsyncioTestCase):
         await view.on_error(interaction, RuntimeError(RAW), None)
         await view.on_error(interaction, RuntimeError(RAW), None)
         interaction.followup.send.assert_awaited_once()
-        self.assertFalse(view.is_stopped())
+        self.assertFalse(getattr(view, "_BaseView__stopped").done())
         # A fresh interaction (retry click) still works end to end.
         retry = _interaction(done=False)
         await view.btn_balance.callback(retry)
@@ -127,7 +127,7 @@ class TestTicketOpenOnError(unittest.IsolatedAsyncioTestCase):
         self.assertIn(t("errors.unexpected_title", "en"), embed.title)
         self.assertIn(t("errors.unexpected_body", "en"), embed.description)
         self.assertNotIn(RAW, text)
-        self.assertFalse(view.is_stopped())
+        self.assertFalse(getattr(view, "_BaseView__stopped").done())
 
     async def test_ticket_error_after_defer_uses_followup_once(self):
         view = self._view()

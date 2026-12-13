@@ -276,6 +276,26 @@ def _fmt_cd(seconds: float, locale=None) -> str:
 
 # ── Economy panel (UX-D): Select -> (modal) -> confirmation ──────────────────
 
+async def _send_view_error(interaction, locale) -> None:
+    """FIX-R2-A2: tek ephemeral genel-hata embed'i gönder.
+
+    Callback'ler defer(ephemeral=True) ettiği için discord.py'nin varsayılan
+    on_error davranışı (yalnızca log) kullanıcıya hiçbir mesaj bırakmıyordu.
+    Ham hata metni ASLA kullanıcıya gitmez; yalnızca mevcut
+    errors.unexpected_* anahtarları kullanılır. Yanıtı göndermek de
+    başarısız olursa ikincil hata loglanır ve yutulur (kullanıcıya ikinci
+    bir hata mesajı çıkarılmaz).
+    """
+    embed = error(t("errors.unexpected_title", locale), t("errors.unexpected_body", locale))
+    try:
+        if interaction.response.is_done():
+            await interaction.followup.send(embed=embed, ephemeral=True)
+        else:
+            await interaction.response.send_message(embed=embed, ephemeral=True)
+    except Exception:
+        log.exception("economy panel: could not send the generic error message")
+
+
 class EconConfirmView(discord.ui.View):
     """One-shot confirmation: ✅ executes, ❌ cancels. Panel owner only."""
 
@@ -289,8 +309,24 @@ class EconConfirmView(discord.ui.View):
         self.adet = str(adet)
         self.locale = normalize_locale(loc)
         self._done = False
+        # FIX-R2-A2: True only once execute produced a result. Guards the
+        # _done reset in on_error so a late delivery failure after a real
+        # purchase/sale cannot reopen the one-shot claim (double charge).
+        self._executed = False
+        self._error_ix_id = None
         _set_child_label(self, "confirm", t("common.confirm", self.locale))
         _set_child_label(self, "cancel", t("economy.panel_cancel_button", self.locale))
+
+    async def on_error(self, interaction: discord.Interaction, error_: Exception, item=None) -> None:
+        log.error("economy confirm view error", exc_info=error_)
+        if getattr(self, "_error_ix_id", None) == id(interaction):
+            return
+        self._error_ix_id = id(interaction)
+        # FIX-R2-A2: the claim was taken before execute; if execute never
+        # produced a result the user may retry this same confirmation.
+        if not getattr(self, "_executed", False):
+            self._done = False
+        await _send_view_error(interaction, self.locale)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
@@ -318,27 +354,36 @@ class EconConfirmView(discord.ui.View):
         # UX-I: claim the confirmation BEFORE executing it. Setting the
         # flag in _finish let a simultaneous double-click run the action
         # twice (same pattern as ModUndoView).
+        # FIX-R2-A2: the claim is released again if execute raises before
+        # producing a result, so a retry is not stuck on "already used";
+        # on_error applies the same reset. _executed (set only after a
+        # result exists) keeps a completed purchase/sale claimed.
         self._done = True
-        if self.action == "buy":
-            code, data = await self.cog.execute_buy(interaction.guild.id, self.owner_id, self.item_key)
-            if code == "ok":
-                text = t("economy.panel_buy_ok", self.locale, item=data["item"]["name"], price=_fmt_num(data["price"], self.locale))
-            elif code == "owned":
-                text = t("economy.panel_buy_owned", self.locale, item=data["item"]["name"])
-            elif code == "insufficient":
-                text = t("economy.panel_buy_insufficient", self.locale, price=_fmt_num(data["price"], self.locale), wallet=_fmt_num(data["wallet"], self.locale))
+        try:
+            if self.action == "buy":
+                code, data = await self.cog.execute_buy(interaction.guild.id, self.owner_id, self.item_key)
+                if code == "ok":
+                    text = t("economy.panel_buy_ok", self.locale, item=data["item"]["name"], price=_fmt_num(data["price"], self.locale))
+                elif code == "owned":
+                    text = t("economy.panel_buy_owned", self.locale, item=data["item"]["name"])
+                elif code == "insufficient":
+                    text = t("economy.panel_buy_insufficient", self.locale, price=_fmt_num(data["price"], self.locale), wallet=_fmt_num(data["wallet"], self.locale))
+                else:
+                    text = t("economy.panel_invalid_item", self.locale)
             else:
-                text = t("economy.panel_invalid_item", self.locale)
-        else:
-            code, data = await self.cog.execute_sell(interaction.guild.id, self.owner_id, self.item_key, self.adet)
-            if code == "ok":
-                text = t("economy.panel_sell_ok", self.locale, quantity=data["quantity"], item=data["item"]["name"], earnings=_fmt_num(data["earnings"], self.locale))
-            elif code in ("not_owned", "insufficient_qty"):
-                text = t("economy.panel_sell_not_enough", self.locale, item=data["item"]["name"])
-            elif code == "bad_qty":
-                text = t("economy.panel_sell_bad_qty", self.locale, owned=data.get("owned", 0))
-            else:
-                text = t("economy.panel_invalid_item", self.locale)
+                code, data = await self.cog.execute_sell(interaction.guild.id, self.owner_id, self.item_key, self.adet)
+                if code == "ok":
+                    text = t("economy.panel_sell_ok", self.locale, quantity=data["quantity"], item=data["item"]["name"], earnings=_fmt_num(data["earnings"], self.locale))
+                elif code in ("not_owned", "insufficient_qty"):
+                    text = t("economy.panel_sell_not_enough", self.locale, item=data["item"]["name"])
+                elif code == "bad_qty":
+                    text = t("economy.panel_sell_bad_qty", self.locale, owned=data.get("owned", 0))
+                else:
+                    text = t("economy.panel_invalid_item", self.locale)
+        except Exception:
+            self._done = False
+            raise
+        self._executed = True
         await self._finish(interaction, text)
 
     @discord.ui.button(label="Vazgeç", emoji="❌", style=discord.ButtonStyle.danger)
@@ -416,10 +461,20 @@ class EconPanelView(discord.ui.View):
         super().__init__(timeout=180)
         self.cog, self.owner_id, self.guild_id = cog, owner_id, guild_id
         self.locale = normalize_locale(loc)
+        self._error_ix_id = None
         _set_child_label(self, "btn_buy", t("economy.panel_buy_button", self.locale))
         _set_child_label(self, "btn_sell", t("economy.panel_sell_button", self.locale))
         _set_child_label(self, "btn_balance", t("economy.panel_balance_button", self.locale))
         _set_child_label(self, "btn_inventory", t("economy.panel_inventory_button", self.locale))
+
+    async def on_error(self, interaction: discord.Interaction, error_: Exception, item=None) -> None:
+        # FIX-R2-A2: one ephemeral generic error; the panel is NOT stopped
+        # or disabled, so the next click works normally.
+        log.error("economy panel view error", exc_info=error_)
+        if getattr(self, "_error_ix_id", None) == id(interaction):
+            return
+        self._error_ix_id = id(interaction)
+        await _send_view_error(interaction, self.locale)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         if interaction.user.id != self.owner_id:
