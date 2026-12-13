@@ -1,0 +1,95 @@
+"""Commands/onboarding.py
+------------------------
+Entry command for the button help tour: `f.tur` and `/tur`.
+
+FINAL5-G6 adds the `/tur` slash counterpart (one deliberate slot) on
+top of the existing HelpTourView panel; the `f.tur` prefix path and
+its 1/10s user cooldown stay. Panel responses are ephemeral (visible
+only to the caller) either way. For the full command list use
+`f.help` / `/help`.
+"""
+
+from __future__ import annotations
+
+import logging
+
+import discord
+from discord.ext import commands
+
+from core.onboarding import (
+    HelpTourView,
+    LanguageGateView,
+    build_language_gate_embed,
+    build_tour_landing_embed,
+    needs_language_gate,
+)
+
+log = logging.getLogger(__name__)
+
+
+class Onboarding(commands.Cog):
+    """Button help tour (f.tur / /tur)."""
+
+    category = "Genel Araçlar"
+    category_emoji = "🧭"
+
+    def __init__(self, bot: commands.Bot) -> None:
+        self.bot = bot
+
+    @commands.hybrid_command(
+        name="tur",
+        aliases=["yardim-panel", "rehber", "baslangic"],
+        description="Yeni üyeler için butonlu hızlı yardım turunu açar.",
+    )
+    @commands.cooldown(1, 10.0, commands.BucketType.user)
+    async def tur(self, ctx: commands.Context) -> None:
+        """Button help tour for new members: pick a category, try an example.
+
+**Usage:** `{prefix}tur` • `/tur`
+
+Responses are visible only to you; a wrong button breaks nothing.
+For the full list use `{prefix}help` or `/help`."""
+        await ctx.defer(ephemeral=True)
+        interaction = getattr(ctx, "interaction", None)
+        db = getattr(self.bot, "db", None)
+        # Resolve WITHOUT interaction: auto-record must not pre-empt the gate.
+        loc = "tr"
+        if db is not None:
+            try:
+                from core.i18n_store import resolve_locale as _resolve_locale
+
+                loc = await _resolve_locale(
+                    db,
+                    user_id=getattr(ctx.author, "id", None),
+                    guild_id=getattr(ctx.guild, "id", None) if getattr(ctx, "guild", None) else None,
+                )
+            except Exception:
+                log.exception("tur: locale resolution failed; continuing in tr")
+                loc = "tr"
+        if await needs_language_gate(db, getattr(ctx.author, "id", None)):
+            view = LanguageGateView(ctx.author.id, bot=self.bot, resolved_locale=loc)
+            embed = build_language_gate_embed()
+        else:
+            view = HelpTourView(ctx.author.id, bot=self.bot, locale=loc)
+            embed = build_tour_landing_embed(loc)
+        if interaction is not None:
+            view.message = await interaction.followup.send(
+                embed=embed, view=view, ephemeral=True
+            )
+        else:
+            view.message = await ctx.send(embed=embed, view=view)
+
+    async def cog_command_error(self, ctx, error) -> None:
+        if isinstance(error, commands.CommandOnCooldown):
+            await ctx.send(
+                f"⏳ Biraz bekle, turu **{error.retry_after:.1f} saniye** "
+                "sonra tekrar açabilirsin. Panel zaten açık kaldıysa "
+                "butonlarından devam edebilirsin."
+            )
+            return
+        log.exception("Onboarding tour command error (%s)", ctx.command, exc_info=error)
+        await ctx.send("❌ Tur açılırken bir hata oldu, birazdan tekrar dene.")
+
+
+async def setup(bot: commands.Bot) -> None:
+    await bot.add_cog(Onboarding(bot))
