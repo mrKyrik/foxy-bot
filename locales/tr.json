@@ -550,6 +550,7 @@
     "title": "{emoji} Etkileşimli Yardım Merkezi {emoji}",
     "welcome_body": "Hoş geldin! Kullanılabilir araç setlerini ve modülleri aşağıdaki seçim menüsünden rahatça gezebilirsin.\n\n**Hızlı Gezinme:**\nBu menüyü istediğin zaman tamamen atlayabilirsin: `{prefix}help [command]`",
     "select_placeholder": "Komutları görmek için bir kategori seç...",
+    "category_not_available": "❌ **{category}** kategorisini görüntülemek için yetkiniz yok veya bu kategoride kullanabileceğiniz bir komut bulunmuyor.",
     "category_option_description": "{category} kategorisinde {count} komut.",
     "prev": "⬅️ Önceki",
     "next": "➡️ Sonraki",

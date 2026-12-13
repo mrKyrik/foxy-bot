@@ -1344,6 +1344,7 @@
     "title": "{emoji} Centre d'aide interactif {emoji}",
     "welcome_body": "Bienvenue ! Utilisez le menu de sélection ci-dessous pour parcourir facilement les outils et modules disponibles.\n\n**Navigation rapide :**\nVous pouvez ignorer entièrement ce menu à tout moment en utilisant explicitement : `{prefix}help [command]`",
     "select_placeholder": "Sélectionnez une catégorie pour voir les commandes...",
+    "category_not_available": "❌ Vous n'avez pas l'autorisation d'afficher la catégorie **{category}**, ou il n'y a aucune commande que vous puissiez y utiliser.",
     "category_option_description": "{count} commandes dans {category}.",
     "prev": "⬅️ Préc.",
     "next": "Suiv. ➡️",
