@@ -2843,3 +2843,5 @@ VERIFY PASS
 
 - UX-P5-R4 (t_5f189e6f): yalniz rapor `docs/night-shift/ux-sim/persona-p5-report-r4.md` + bu satir; kod degisikligi yok. R3 Kismi'leri yeniden: P5-3 form kapanisi geldi ("✅ Form Oluşturuldu ... /form mesaj") ve R3-V2 rol formu (hedef_roller sayı örneği) Kısmi→Tamamlandı. Imza tam nitelikli (f.giveaway end, f.form [...]); leaderboard alt ozetleri TR. Yeni varyasyonlar: P5-2 hizli kurulum Tamamlandi, P5-4 odul kaldirma (reward_remove kapanis yok) Kismi. Ana gorevler R4 14/14 %100 (R1 %43 → R2 %43 → R3 %93). Kalan: form sil yanlis ozeti, f.form_create kucuk sayfa jenerik, room-setup detayinda kapanis yok, hiyerarsi uyarisi yuzeyde yok, form mesaj ozeti EN.
 
+
+- UX-EVAL-R4 (t_3dbe458c): EVALUATION-R4.md — R3 regresyon F1/F3(urun)/F4 DUZELDI, F2+Harness KISMEN. Erken bitis YOK: A sev1=0, A sev2=2 (E4-1 form sil bare cmd.sil.help, E4-2 leveling describe TR hardcoded). P3 Geri Al celiskisi C (snapshot confirm bayraklari ters), hiyerarsi/reward_remove C (urun metni var). FIXLIST-R4: F1-R4 form anahtarlari, F2-R4 leveling describe, F3-R4 metin demeti, F4-R4 durum satiri, F5-R4 hub adi, Harness-v5. Kod degisikligi yok, push yok.
