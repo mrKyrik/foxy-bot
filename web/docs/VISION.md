@@ -1,40 +1,40 @@
-# Kumiho Bot Dokümantasyon Vizyonu (VISION)
+# Kumiho Bot Documentation Vision (VISION)
 
-Bu dosya, dokümantasyon sayfalarımızı oluştururken kullanacağımız standart şablonu (template) diğer geliştiriciler için açıklamaktadır. 
+This file explains the standard template we use when creating our documentation pages, for other developers.
 
-## 🎯 Hedef
-Amacımız, her komut için sadece metin tabanlı kuru bir anlatım sunmak yerine, görsel açıdan zengin, Discord ortamını yansıtan ve aynı zamanda teknik detay (kaynak kod vb.) barındıran sayfalar oluşturmaktır.
+## 🎯 Goal
+Our aim is to create pages that are visually rich, reflect the Discord environment, and also contain technical detail (source code etc.), instead of presenting only dry, text-based descriptions for each command.
 
-## 📄 Standart Sayfa Yapısı
+## 📄 Standard Page Structure
 
-Tüm komut sayfaları **MDX (.mdx)** formatında olmalı ve şu sıralamayı izlemelidir:
+All command pages must be in **MDX (.mdx)** format and follow this order:
 
-1. **Komut Adı ve Temel Açıklaması**
-   - Komut ne işe yarar?
+1. **Command Name and Basic Description**
+   - What does the command do?
 
-2. **Kullanım (Usage)**
+2. **Usage**
    - `f.komutadı <zorunlu_argüman> [opsiyonel_argüman]`
-   
-3. **Yetkiler ve Sınırlar (Permissions & Limits)**
-   - **Kimler Kullanabilir:** (Örn: Yönetici, Üye)
-   - **Bot Yetkisi:** Bot hangi yetkilere ihtiyaç duyar?
-   - **Bekleme Süresi:** (Örn: 5 saniye)
-   - **Alternatif Kullanımlar (Aliases):** (Örn: `f.bakiye`, `f.bal`)
 
-4. **Görsel Çıktı (Discord Simülasyonu)**
-   - `<DiscordMessage>` veya `<DiscordEmbed>` bileşenleri kullanılarak, botun başarılı veya başarısız senaryolarda verdiği cevaplar simüle edilmelidir. Ekran görüntüsü kullanmak yerine React bileşeni kullanılması tercih edilmelidir.
+3. **Permissions & Limits**
+   - **Who Can Use It:** (e.g. Administrator, Member)
+   - **Bot Permission:** Which permissions does the bot need?
+   - **Cooldown:** (e.g. 5 seconds)
+   - **Aliases:** (e.g. `f.bakiye`, `f.bal`)
 
-5. **Olası Hatalar ve Çözümleri**
-   - Hangi durumlarda hata verir (örn: yeterli bakiye yok, yetki yok) ve çözümleri nelerdir?
+4. **Visual Output (Discord Simulation)**
+   - Using the `<DiscordMessage>` or `<DiscordEmbed>` components, the bot's responses in success or failure scenarios must be simulated. Using a React component is preferred over using a screenshot.
 
-6. **Kaynak Kod (Meraklısına)**
-   - Botun deposundan `Commands/` altındaki ilgili Python bloğunun sadece o komut için olan kısmı kesilerek eklenmelidir. Bu kod ````python ... ```` tagları arasında verilmelidir.
+5. **Possible Errors and Solutions**
+   - In which cases does it error (e.g. insufficient balance, no permission) and what are the solutions?
 
-7. **Önkoşullar ve İlgili Komutlar (Opsiyonel)**
-   - Gerekliyse önkoşullar, SSS ve ilgili komut bağlantıları sayfa sonuna eklenebilir.
+6. **Source Code (For the Curious)**
+   - Only the part for that command must be cut from the relevant Python block under `Commands/` in the bot's repository and added. This code must be given between ````python ... ```` tags.
 
-## 🛠️ MDX Bileşenleri
-Sistemimizde `src/components/DiscordEmbed.jsx` içinde hazır bir React bileşeni bulunmaktadır. MDX sayfalarında `import DiscordEmbed from '@site/src/components/DiscordEmbed';` diyerek çağırabilir ve kullanabilirsiniz.
+7. **Prerequisites and Related Commands (Optional)**
+   - If necessary, prerequisites, FAQs, and related command links can be added at the end of the page.
+
+## 🛠️ MDX Components
+Our system has a ready-made React component in `src/components/DiscordEmbed.jsx`. You can call and use it in MDX pages by saying `import DiscordEmbed from '@site/src/components/DiscordEmbed';`.
 
 ---
-*Lütfen yeni bir dokümantasyon sayfası eklerken bu şablona sadık kalın.*
+*Please stay faithful to this template when adding a new documentation page.*
