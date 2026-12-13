@@ -152,7 +152,7 @@ class TestErrorCoreBothLocales(unittest.TestCase):
         err.retry_after = 65.0
         embed, view, kind = build_error_message(_ctx(), err, locale="en")
         self.assertEqual(kind, "cooldown")
-        self.assertIn("1 minutes 5 seconds", embed.description)
+        self.assertIn("1 minute 5 seconds", embed.description)
         self.assertEqual(view.children[0].label, t("errors.help_button", "en"))
 
 
