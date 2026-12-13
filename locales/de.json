@@ -1216,9 +1216,11 @@
       "setup_title": "🎫 Ticket-System einrichten"
     },
     "voice": {
+      "category_name": "🎙️ Private Räume",
       "cat_placeholder": "📁 Wähle die Kategorie, in der Räume geöffnet werden",
+      "hub_channel_name": "➕ Raum erstellen",
       "hub_placeholder": "🎙️ Raum-Hub-Kanal auswählen",
-      "quick_done_body": "✅ Schnelleinrichtung abgeschlossen!\n\nWenn Nutzer dem Kanal `➕ Oda Oluştur` beitreten, öffnen sich automatisch ihre eigenen, verwaltbaren Räume.",
+      "quick_done_body": "✅ Schnelleinrichtung abgeschlossen!\n\nWenn Nutzer dem Kanal `➕ Raum erstellen` beitreten, öffnen sich automatisch ihre eigenen, verwaltbaren Räume.",
       "reset_confirm_body": "Die Verknüpfung zum privaten Voice-Raum (Hub) wird aus der Datenbank gelöscht.",
       "reset_confirm_title": "🗑️ Privates Voice-System zurücksetzen?",
       "reset_done_body": "Die Verknüpfung zum privaten Voice-Raum (Hub) wurde aus der Datenbank gelöscht.",
@@ -2267,7 +2269,7 @@
     "setup_existing_field_value": "Du kannst einen fertigen Voice-Kanal als Hub auswählen.",
     "setup_footer": "Kumiho • /oda-kurulum",
     "setup_quick_field_name": "Schnelleinrichtung",
-    "setup_quick_field_value": "Die Kategorie und der Hub-Kanal `➕ Oda Oluştur` werden automatisch erstellt.",
+    "setup_quick_field_value": "Die Kategorie und der Hub-Kanal `➕ Raum erstellen` werden automatisch erstellt.",
     "setup_title": "🎙️ Einrichtung privater Voice-Räume",
     "show_button": "Raum anzeigen",
     "tl_camera_off": "📵 Kamera ausgeschaltet.",

@@ -744,8 +744,9 @@ class VoiceSetupView(_GuardedSetupView):
         await interaction.response.defer()
         guild = interaction.guild
 
-        category = await guild.create_category("🎙️ Özel Odalar", reason="Private voice quick setup")
-        hub_channel = await guild.create_voice_channel(name="➕ Oda Oluştur", category=category)
+        # R4FIX3 F5: hub/kategori adlari guild locale'inden (EN/DE yuzeyde TR literal kalmasin)
+        category = await guild.create_category(t("setup.voice.category_name", loc), reason="Private voice quick setup")
+        hub_channel = await guild.create_voice_channel(name=t("setup.voice.hub_channel_name", loc), category=category)
 
         await self.bot.db.execute("INSERT OR REPLACE INTO private_voice_hubs (guild_id, hub_id, category_id) VALUES (?, ?, ?)",
                                   str(guild.id), str(hub_channel.id), str(category.id))

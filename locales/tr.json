@@ -1630,7 +1630,9 @@
       "setup_title": "🎫 Ticket Sistemi Kurulumu"
     },
     "voice": {
+      "category_name": "🎙️ Özel Odalar",
       "cat_placeholder": "📁 Odaların Açılacağı Kategoriyi Seç",
+      "hub_channel_name": "➕ Oda Oluştur",
       "hub_placeholder": "🎙️ Oda Oluşturma (Hub) Kanalı Seç",
       "quick_done_body": "✅ Hızlı kurulum tamamlandı!\n\nKullanıcılar `➕ Oda Oluştur` kanalına katıldığında otomatik olarak kendilerine ait yönetilebilir odalar açılacaktır.",
       "reset_confirm_body": "Özel ses odası (hub) bağlantısı veritabanından silinecek.",
