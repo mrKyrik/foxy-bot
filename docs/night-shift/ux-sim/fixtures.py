@@ -9,6 +9,7 @@ Uye, ornek bot kullanici adi "Kumiho".
 
 from __future__ import annotations
 
+import re
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
@@ -226,8 +227,11 @@ def pin_fake_latency(bot):
 # beslenir. Satirlar fixture sunucusuyla (alex/deniz/mayasem uyeleri,
 # #genel/#duyurular/#mod-log kanallari) yazilmis ornek basarili cikti
 # metinleridir; gercek render'in yerini tutmaz, persona'nin "sonuc
-# ekrani nasil gorunur" sorusunu yanitlar. Tam-adi eslesmeyen alt
-# komutlar cog kategorisine gore yerellesik sablona duser.
+# ekrani nasil gorunur" sorusunu yanitlar. Harness v3 (E2-6/E2-7):
+# eslesme TAM nitelikli adla yapilir; ilk-token fallback yoktur.
+# Alt-komut icin el-fixture yoksa sonuc satiri BASILMAZ (yanlis ornek
+# hic ornekten kotudur). Ust-duzey komutlarda cog sablonu yalniz
+# denylist disi komutlarda ve NOTR metinle kullanilir.
 # ---------------------------------------------------------------------------
 
 RESULT_EXAMPLES = {
@@ -252,12 +256,12 @@ RESULT_EXAMPLES = {
         "language": ["**🌐 Dil**", "- Dil tercihiniz kaydedildi."],
         "tur": ["**🧭 Tur**", "- Adım adım tur başlatıldı."],
         "daily": ["**🎁 Günlük ödül**", "- **+500** coin hesabınıza eklendi. Yarın tekrar gelin!"],
-        "wallet": ["**💰 Cüzdan**", "- Bakiye: **1.250** coin"],
+        "wallet": ["**💰 alex Bakiyesi**", "- 🪙 Cüzdan: `1.250` coin", "- 🏦 Banka: `750` coin", "- 💰 Toplam: `2.000` coin"],
         "inventory": ["**🎒 Envanter**", "- 🗡️ Demir Kılıç x1"],
-        "market": ["**🛒 Market**", "- Eşya listesi gösterildi; satın almak için paneli kullanın."],
+        "market": ["**🛒 Sunucu Mağazası**", "- Ekipman, kalkan, ayrıcalık ve daha fazlasını satın alın.", "- Fishing Rod 🎣 — 500 coin (`ID: fishing_rod`)", "- Steel Pickaxe ⛏️ — 2.000 coin (`ID: pickaxe`)", "- Gold Bank Card 💳 — 3.000 coin (`ID: bank_card`)"],
         "pay": ["**💸 Ödeme gönderildi**", "- Belirtilen miktar karşı tarafa aktarıldı."],
         "work": ["**💼 Çalışma tamamlandı**", "- Mesainizden **+120** coin kazandınız."],
-        "leaderboard": ["**🏆 Liderlik tablosu**", "- En zengin üyeler listelendi."],
+        "leaderboard": ["**🏆 Liderlik Tablosu**", "- Kullanım: `/leaderboard xp` veya `/leaderboard voice`"],
         "rank": ["**⭐ Seviye kartı**", "- alex — Seviye 4, XP 320/500"],
         "level": ["**⭐ Seviye sistemi**", "- Seviye ayarları gösterildi."],
         "avatar": ["**🖼️ Avatar**", "- alex kullanıcısının avatarı gösterildi."],
@@ -278,7 +282,23 @@ RESULT_EXAMPLES = {
         "fact": ["**📚 Bilgi**", "- Rastgele bir bilgi gönderildi."],
         "choose": ["**🎲 Seçim**", "- Seçildi: pizza"],
         "roll": ["**🎲 Zar**", "- **42** geldi."],
-        "kayit": ["**📝 Kayıt**", "- Üye kaydı oluşturuldu."],
+        "kayit": ["**📝 Kayıt**", "- Moderasyon kayıtları grubu; geçmiş için `kayit liste`, uyarılar için `kayit uyarilar` kullanın."],
+        "giveaway start": ["**🎉 Çekiliş**", "- Katılmak için 🎉 tepkisine basın!", "- Ödül: **Nitro**", "- Bitiş: örnek tarih", "- Kazanan sayısı: **1**"],
+        "giveaway end": ["**🎊 ÇEKİLİŞ SONA ERDİ**", "- Ödül: **Nitro**", "- Kazanan(lar): <@1003>", "- Katılımcı Sayısı: 12", "- 🎉 Tebrikler <@1003>! **Nitro** çekilişini kazandınız!"],
+        "giveaway list": ["**🎊 Aktif Sunucu Çekilişleri**", "- Kanal: <#2001>", "- Bitiş: örnek tarih", "- `Mesaj ID: 88001`", "- Kazanan: 1"],
+        "giveaway reroll": ["**🎉 Yeni Kazanan**", "- **Nitro** için yeni kazanan <@1003>."],
+        "leaderboard xp": ["**🏆 XP Liderlik Tablosu**", "- **#1** mayasem — `1.250 XP`", "- **#2** alex — `980 XP`", "- **#3** deniz — `640 XP`"],
+        "leaderboard voice": ["**🏆 Ses Süresi Liderlik Tablosu**", "- **#1** deniz — `12s 30dk`", "- **#2** alex — `9s 15dk`", "- **#3** mayasem — `7s 05dk`"],
+        "wallet leaderboard": ["**🏆 Sunucu Zenginlik Sıralaması**", "- **#1** mayasem — `12.500` coin", "- **#2** alex — `2.000` coin", "- **#3** deniz — `900` coin"],
+        "suggest channel": ["✅ **Öneri Kanalı Ayarlandı**", "- Öneri panosu artık <#2001> kanalı.", "- Kanal: <#2001>"],
+        "level reward_add": ["**Rol Ödülü Tanımlandı**", "- Seviye **10** ödülü <@&4003> olarak ayarlandı."],
+        "level reward_list": ["**Seviye Rol Ödülleri**", "- • **Seviye 10** ➡️ <@&4003>", "- • **Seviye 20** ➡️ <@&4002>"],
+        "kayit liste": ["**📜 Mod Log — alex**", "- **warn** • 2026-12-01 12:00", "- › Yetkili: deniz • Hedef: <@1003>", "- › Sebep: örnek sebep", "- Boş durum: Hiçbir kayıt bulunamadı."],
+        "kayit uyarilar": ["**📋 alex — Uyarılar (1 toplam)**", "- **#7** — örnek sebep", "- › Yetkili: deniz • 2026-12-01", "- Boş durum: Bu kullanıcının uyarısı yok."],
+        "timeout timeout": ["**⏱️ Üyeye zaman aşımı uygulandı**", "- alex 10 dakika susturuldu. Sebep: örnek sebep"],
+        "timeout untimeout": ["**⏱️ Zaman aşımı kaldırıldı**", "- alex tekrar konuşabilir."],
+        "yetki liste": ["**🛡️ Özel Komut Yetkileri**", "- `ban`: <@&4002>", "- Boş durum: Bu sunucu için ayarlanmış özel bir komut yetkisi bulunmuyor."],
+        "log set": ["✅ **Mod Log** kanalı başarıyla <#2003> olarak ayarlandı.", "- Tür: mod (Mod) → Kanal: #mod-log"],
     },
     "en": {
         "ping": ["**🏓 Pong!**", "- Bot latency: `42 ms`"],
@@ -301,12 +321,12 @@ RESULT_EXAMPLES = {
         "language": ["**🌐 Language**", "- Your language preference was saved."],
         "tour": ["**🧭 Tour**", "- The step-by-step tour started."],
         "daily": ["**🎁 Daily reward**", "- **+500** coins added to your account. Come back tomorrow!"],
-        "wallet": ["**💰 Wallet**", "- Balance: **1,250** coins"],
+        "wallet": ["**💰 alex Balance**", "- 🪙 Wallet: `1,250` coins", "- 🏦 Bank: `750` coins", "- 💰 Total: `2,000` coins"],
         "inventory": ["**🎒 Inventory**", "- 🗡️ Iron Sword x1"],
-        "market": ["**🛒 Market**", "- Item list shown; use the panel to buy."],
+        "market": ["**🛒 Server Shop**", "- Buy gear, shields, perks and more.", "- Fishing Rod 🎣 — 500 coins (`ID: fishing_rod`)", "- Steel Pickaxe ⛏️ — 2,000 coins (`ID: pickaxe`)", "- Gold Bank Card 💳 — 3.000 coins (`ID: bank_card`)"],
         "pay": ["**💸 Payment sent**", "- The amount was transferred to the other user."],
         "work": ["**💼 Work complete**", "- You earned **+120** coins from your shift."],
-        "leaderboard": ["**🏆 Leaderboard**", "- Richest members listed."],
+        "leaderboard": ["**🏆 Leaderboard**", "- Usage: `/leaderboard xp` or `/leaderboard voice`"],
         "rank": ["**⭐ Level card**", "- alex — Level 4, XP 320/500"],
         "level": ["**⭐ Level system**", "- Level settings shown."],
         "avatar": ["**🖼️ Avatar**", "- alex's avatar was shown."],
@@ -327,7 +347,23 @@ RESULT_EXAMPLES = {
         "fact": ["**📚 Fact**", "- A random fact was sent."],
         "choose": ["**🎲 Choice**", "- Chosen: pizza"],
         "roll": ["**🎲 Roll**", "- Rolled **42**."],
-        "kayit": ["**📝 Registration**", "- Member registration created."],
+        "kayit": ["**📝 Registration**", "- Moderation records group; use `kayit liste` for history and `kayit uyarilar` for warnings."],
+        "giveaway start": ["**🎉 Giveaway**", "- React with 🎉 to enter!", "- **Prize:** **Nitro**", "- **Ends:** example date", "- **Winners:** **1**"],
+        "giveaway end": ["**🎊 GIVEAWAY ENDED**", "**Prize:** **Nitro**", "**Winner(s):** <@1003>", "- Entrants: 12", "🎉 Congratulations <@1003>! You won the **Nitro** giveaway!"],
+        "giveaway list": ["**🎊 Active Server Giveaways**", "- Channel: <#2001>", "- Ends: example date", "- `Message ID: 88001`", "- Winners: 1"],
+        "giveaway reroll": ["**🎉 New Winner**", "- New winner for **Nitro**: <@1003>."],
+        "leaderboard xp": ["**🏆 XP Leaderboard**", "- **#1** mayasem — `1,250 XP`", "- **#2** alex — `980 XP`", "- **#3** deniz — `640 XP`"],
+        "leaderboard voice": ["**🏆 Voice Time Leaderboard**", "- **#1** deniz — `12h 30m`", "- **#2** alex — `9h 15m`", "- **#3** mayasem — `7h 05m`"],
+        "wallet leaderboard": ["**🏆 Server Wealth Ranking**", "- **#1** mayasem — `12,500` coins", "- **#2** alex — `2,000` coins", "- **#3** deniz — `900` coins"],
+        "suggest channel": ["✅ **Suggestion Channel Set**", "- The suggestion board is now the <#2001> channel.", "- Channel: <#2001>"],
+        "level reward_add": ["**Role Reward Set**", "- The reward for level **10** was set to <@&4003>."],
+        "level reward_list": ["**Level Role Rewards**", "- • **Level 10** ➡️ <@&4003>", "- • **Level 20** ➡️ <@&4002>"],
+        "kayit liste": ["**📜 Mod Log — alex**", "- **warn** • 2026-12-01 12:00", "- › Moderator: deniz • Target: <@1003>", "- › Reason: example reason", "- Empty state: No records found."],
+        "kayit uyarilar": ["**📋 alex — Warnings (1 total)**", "- **#7** — example reason", "- › Moderator: deniz • 2026-12-01", "- Empty state: This user has no warnings."],
+        "timeout timeout": ["**⏱️ Member timed out**", "- alex was muted for 10 minutes. Reason: example reason"],
+        "timeout untimeout": ["**⏱️ Timeout removed**", "- alex can speak again."],
+        "yetki liste": ["**🛡️ Custom Command Permissions**", "- `ban`: <@&4002>", "- Empty state: There are no custom command permissions configured for this server."],
+        "log set": ["✅ **Mod Log** channel successfully set to <#2003>.", "- Type: mod (Mod) → Channel: #mod-log"],
     },
     "de": {
         "ping": ["**🏓 Pong!**", "- Bot-Latenz: `42 ms`"],
@@ -350,12 +386,12 @@ RESULT_EXAMPLES = {
         "language": ["**🌐 Sprache**", "- Ihre Spracheinstellung wurde gespeichert."],
         "tour": ["**🧭 Tour**", "- Die Schritt-für-Schritt-Tour wurde gestartet."],
         "daily": ["**🎁 Tagesbonus**", "- **+500** Münzen gutgeschrieben. Kommen Sie morgen wieder!"],
-        "wallet": ["**💰 Geldbörse**", "- Kontostand: **1.250** Münzen"],
+        "wallet": ["**💰 Guthaben von alex**", "- 🪙 Brieftasche: `1.250` Münzen", "- 🏦 Bank: `750` Münzen", "- 💰 Gesamt: `2.000` Münzen"],
         "inventory": ["**🎒 Inventar**", "- 🗡️ Eisenschwert x1"],
-        "market": ["**🛒 Markt**", "- Artikelliste angezeigt; Kauf über das Panel."],
+        "market": ["**🛒 Server-Shop**", "- Kaufe Ausrüstung, Schilde, Perks und mehr.", "- Fishing Rod 🎣 — 500 Münzen (`ID: fishing_rod`)", "- Steel Pickaxe ⛏️ — 2.000 Münzen (`ID: pickaxe`)", "- Gold Bank Card 💳 — 3.000 Münzen (`ID: bank_card`)"],
         "pay": ["**💸 Zahlung gesendet**", "- Der Betrag wurde an den anderen Nutzer überwiesen."],
         "work": ["**💼 Arbeit erledigt**", "- Sie haben **+120** Münzen verdient."],
-        "leaderboard": ["**🏆 Rangliste**", "- Die reichsten Mitglieder werden gelistet."],
+        "leaderboard": ["**🏆 Rangliste**", "- Verwendung: `/leaderboard xp` oder `/leaderboard voice`"],
         "rank": ["**⭐ Level-Karte**", "- alex — Level 4, XP 320/500"],
         "level": ["**⭐ Level-System**", "- Level-Einstellungen angezeigt."],
         "avatar": ["**🖼️ Avatar**", "- alex' Avatar wurde angezeigt."],
@@ -376,49 +412,113 @@ RESULT_EXAMPLES = {
         "fact": ["**📚 Fakt**", "- Ein zufälliger Fakt wurde gesendet."],
         "choose": ["**🎲 Auswahl**", "- Gewählt: Pizza"],
         "roll": ["**🎲 Würfel**", "- **42** gewürfelt."],
-        "kayit": ["**📝 Registrierung**", "- Mitgliederregistrierung erstellt."],
+        "kayit": ["**📝 Registrierung**", "- Moderationsprotokoll-Gruppe; `kayit liste` für Verlauf und `kayit uyarilar` für Verwarnungen."],
+        "giveaway start": ["**🎉 Verlosung**", "- Reagiere mit 🎉, um teilzunehmen!", "- **Gewinn:** **Nitro**", "- **Endet:** Beispieldatum", "- **Gewinner:** **1**"],
+        "giveaway end": ["**🎊 VERLOSUNG BEENDET**", "**Gewinn:** **Nitro**", "**Gewinner:** <@1003>", "- Teilnehmer: 12", "🎉 Herzlichen Glückwunsch <@1003>! Du hast die Verlosung um **Nitro** gewonnen!"],
+        "giveaway list": ["**🎊 Aktive Server-Verlosungen**", "- Kanal: <#2001>", "- Endet: Beispieldatum", "- `Nachrichten-ID: 88001`", "- Gewinner: 1"],
+        "giveaway reroll": ["**🎉 Neuer Gewinner**", "- Neuer Gewinner für **Nitro**: <@1003>."],
+        "leaderboard xp": ["**🏆 XP-Rangliste**", "- **#1** mayasem — `1.250 XP`", "- **#2** alex — `980 XP`", "- **#3** deniz — `640 XP`"],
+        "leaderboard voice": ["**🏆 Rangliste der Sprachzeit**", "- **#1** deniz — `12 Std. 30 Min.`", "- **#2** alex — `9 Std. 15 Min.`", "- **#3** mayasem — `7 Std. 05 Min.`"],
+        "wallet leaderboard": ["**🏆 Server-Reichtumsrangliste**", "- **#1** mayasem — `12.500` Münzen", "- **#2** alex — `2.000` Münzen", "- **#3** deniz — `900` Münzen"],
+        "suggest channel": ["✅ **Vorschlags-Kanal festgelegt**", "- Die Vorschlags-Tafel ist jetzt der Kanal <#2001>.", "- Kanal: <#2001>"],
+        "level reward_add": ["**Belohnungsrolle gesetzt**", "- Die Belohnung für Level **10** wurde auf <@&4003> gesetzt."],
+        "level reward_list": ["**Level-Belohnungsrollen**", "- • **Level 10** ➡️ <@&4003>", "- • **Level 20** ➡️ <@&4002>"],
+        "kayit liste": ["**📜 Mod-Log — alex**", "- **warn** • 2026-12-01 12:00", "- › Moderator: deniz • Ziel: <@1003>", "- › Grund: Beispielgrund", "- Leerzustand: Keine Einträge gefunden."],
+        "kayit uyarilar": ["**📋 alex — Verwarnungen (1 gesamt)**", "- **#7** — Beispielgrund", "- › Moderator: deniz • 2026-12-01", "- Leerzustand: Dieser Benutzer hat keine Verwarnungen."],
+        "timeout timeout": ["**⏱️ Mitglied stummgeschaltet**", "- alex wurde für 10 Minuten stummgeschaltet. Grund: Beispielgrund"],
+        "timeout untimeout": ["**⏱️ Stummschaltung aufgehoben**", "- alex kann wieder schreiben."],
+        "yetki liste": ["**🛡️ Benutzerdefinierte Befehlsberechtigungen**", "- `ban`: <@&4002>", "- Leerzustand: Für diesen Server sind keine benutzerdefinierten Befehlsberechtigungen konfiguriert."],
+        "log set": ["✅ **Mod-Log**-Kanal erfolgreich auf <#2003> eingestellt.", "- Typ: mod (Mod) → Kanal: #mod-log"],
     },
 }
 
 # Cog kategorisine gore yerellesik sonuc sablonlari ({cmd} = nitelikli ad).
 RESULT_TEMPLATES = {
     "tr": {
-        "fun": ["**🎮 Sonuç**", "- `{cmd}` çalıştırıldı; eğlenceli çıktı gösterildi."],
-        "economy": ["**💰 Ekonomi**", "- `{cmd}` tamamlandı, bakiyeniz güncellendi."],
-        "moderation": ["**🛡️ Moderasyon**", "- `{cmd}` işlemi uygulandı ve #mod-log kanalına kaydedildi."],
-        "setup": ["**⚙️ Kurulum**", "- `{cmd}` ayarı kaydedildi."],
-        "ticket": ["**🎫 Destek**", "- `{cmd}` tamamlandı; ekip bilgilendirildi."],
-        "level": ["**⭐ Seviye**", "- `{cmd}` tamamlandı; XP ve seviye bilgisi güncellendi."],
-        "form": ["**📋 Başvuru**", "- `{cmd}` tamamlandı; başvuru durumu güncellendi."],
-        "giveaway": ["**🎉 Çekiliş**", "- `{cmd}` tamamlandı."],
-        "voice": ["**🎙️ Ses**", "- `{cmd}` uygulandı; ses odası durumu güncellendi."],
-        "generic": ["**✅ Tamamlandı**", "- `{cmd}` başarıyla çalıştırıldı ve sonucu gösterildi."],
+        "fun": ["**🎮 Sonuç**", "- `{cmd}` çalıştırıldı; sonuç gösterildi."],
+        "economy": ["**💰 Ekonomi**", "- `{cmd}` çalıştırıldı; sonuç gösterildi."],
+        "moderation": ["**🛡️ Moderasyon**", "- `{cmd}` çalıştırıldı; sonuç gösterildi."],
+        "setup": ["**⚙️ Kurulum**", "- `{cmd}` çalıştırıldı; sonuç gösterildi."],
+        "ticket": ["**🎫 Destek**", "- `{cmd}` çalıştırıldı; sonuç gösterildi."],
+        "level": ["**⭐ Seviye**", "- `{cmd}` çalıştırıldı; sonuç gösterildi."],
+        "form": ["**📋 Başvuru**", "- `{cmd}` çalıştırıldı; sonuç gösterildi."],
+        "giveaway": ["**🎉 Çekiliş**", "- `{cmd}` çalıştırıldı; sonuç gösterildi."],
+        "voice": ["**🎙️ Ses**", "- `{cmd}` çalıştırıldı; sonuç gösterildi."],
+        "generic": ["**✅ Sonuç**", "- `{cmd}` çalıştırıldı; sonuç gösterildi."],
     },
     "en": {
-        "fun": ["**🎮 Result**", "- `{cmd}` ran; a fun result was shown."],
-        "economy": ["**💰 Economy**", "- `{cmd}` completed; your balance was updated."],
-        "moderation": ["**🛡️ Moderation**", "- `{cmd}` was applied and logged to #mod-log."],
-        "setup": ["**⚙️ Setup**", "- The `{cmd}` setting was saved."],
-        "ticket": ["**🎫 Support**", "- `{cmd}` completed; the team was notified."],
-        "level": ["**⭐ Level**", "- `{cmd}` completed; XP and level info updated."],
-        "form": ["**📋 Application**", "- `{cmd}` completed; application status updated."],
-        "giveaway": ["**🎉 Giveaway**", "- `{cmd}` completed."],
-        "voice": ["**🎙️ Voice**", "- `{cmd}` applied; voice room state updated."],
-        "generic": ["**✅ Done**", "- `{cmd}` ran successfully and its result was shown."],
+        "fun": ["**🎮 Result**", "- `{cmd}` ran; the result was shown."],
+        "economy": ["**💰 Economy**", "- `{cmd}` ran; the result was shown."],
+        "moderation": ["**🛡️ Moderation**", "- `{cmd}` ran; the result was shown."],
+        "setup": ["**⚙️ Setup**", "- `{cmd}` ran; the result was shown."],
+        "ticket": ["**🎫 Support**", "- `{cmd}` ran; the result was shown."],
+        "level": ["**⭐ Level**", "- `{cmd}` ran; the result was shown."],
+        "form": ["**📋 Application**", "- `{cmd}` ran; the result was shown."],
+        "giveaway": ["**🎉 Giveaway**", "- `{cmd}` ran; the result was shown."],
+        "voice": ["**🎙️ Voice**", "- `{cmd}` ran; the result was shown."],
+        "generic": ["**✅ Result**", "- `{cmd}` ran; the result was shown."],
     },
     "de": {
-        "fun": ["**🎮 Ergebnis**", "- `{cmd}` wurde ausgeführt; ein lustiges Ergebnis wurde gezeigt."],
-        "economy": ["**💰 Wirtschaft**", "- `{cmd}` abgeschlossen; Ihr Guthaben wurde aktualisiert."],
-        "moderation": ["**🛡️ Moderation**", "- `{cmd}` wurde angewendet und in #mod-log protokolliert."],
-        "setup": ["**⚙️ Einrichtung**", "- Die Einstellung `{cmd}` wurde gespeichert."],
-        "ticket": ["**🎫 Support**", "- `{cmd}` abgeschlossen; das Team wurde informiert."],
-        "level": ["**⭐ Level**", "- `{cmd}` abgeschlossen; XP- und Levelinfo aktualisiert."],
-        "form": ["**📋 Bewerbung**", "- `{cmd}` abgeschlossen; Bewerbungsstatus aktualisiert."],
-        "giveaway": ["**🎉 Verlosung**", "- `{cmd}` abgeschlossen."],
-        "voice": ["**🎙️ Sprache**", "- `{cmd}` angewendet; Raumstatus aktualisiert."],
-        "generic": ["**✅ Fertig**", "- `{cmd}` wurde erfolgreich ausgeführt und das Ergebnis angezeigt."],
+        "fun": ["**🎮 Ergebnis**", "- `{cmd}` wurde ausgeführt; das Ergebnis wurde gezeigt."],
+        "economy": ["**💰 Wirtschaft**", "- `{cmd}` wurde ausgeführt; das Ergebnis wurde gezeigt."],
+        "moderation": ["**🛡️ Moderation**", "- `{cmd}` wurde ausgeführt; das Ergebnis wurde gezeigt."],
+        "setup": ["**⚙️ Einrichtung**", "- `{cmd}` wurde ausgeführt; das Ergebnis wurde gezeigt."],
+        "ticket": ["**🎫 Support**", "- `{cmd}` wurde ausgeführt; das Ergebnis wurde gezeigt."],
+        "level": ["**⭐ Level**", "- `{cmd}` wurde ausgeführt; das Ergebnis wurde gezeigt."],
+        "form": ["**📋 Bewerbung**", "- `{cmd}` wurde ausgeführt; das Ergebnis wurde gezeigt."],
+        "giveaway": ["**🎉 Verlosung**", "- `{cmd}` wurde ausgeführt; das Ergebnis wurde gezeigt."],
+        "voice": ["**🎙️ Sprache**", "- `{cmd}` wurde ausgeführt; das Ergebnis wurde gezeigt."],
+        "generic": ["**✅ Ergebnis**", "- `{cmd}` wurde ausgeführt; das Ergebnis wurde gezeigt."],
     },
 }
+
+# Cog sablonu denylist'i (Harness v3 / E2-7): liste/history/sorgu turu
+# komutlarda sablon "kaydedildi" iddiasi kuramaz; bu komutlara sablon
+# hic uygulanmaz (el-fixture yoksa satir basilmaz).
+_TEMPLATE_DENY_SUBSTRINGS = (
+    "liste",
+    "list",
+    "uyarilar",
+    "history",
+    "modlogs",
+    "modlog",
+)
+
+# Soru-cevap / sorgu komutlari (son token'a gore): bunlar da yanit/sorgu
+# uretir, mutasyon sablonu uygulanmaz.
+_TEMPLATE_DENY_TOKENS = frozenset(
+    {
+        "8ball",
+        "choose",
+        "coinflip",
+        "cat",
+        "dog",
+        "fact",
+        "joke",
+        "meme",
+        "roll",
+        "rps",
+        "trivia",
+        "userinfo",
+        "avatar",
+        "rank",
+        "about",
+        "ping",
+    }
+)
+
+
+def _template_denylisted(qualified_name):
+    """Cog sablonunun uygulanmayacagi komut adi mi? (denylist)"""
+    qname = (qualified_name or "").strip().lower()
+    tokens = [tok for tok in re.split(r"[\s\-]+", qname) if tok]
+    if any(tok in _TEMPLATE_DENY_TOKENS for tok in tokens):
+        return True
+    return any(
+        deny in qname
+        for deny in _TEMPLATE_DENY_SUBSTRINGS
+    )
+
 
 _COG_TEMPLATE_HINTS = (
     ("fun", ("fun",)),
@@ -434,23 +534,33 @@ _COG_TEMPLATE_HINTS = (
 
 
 def result_example(locale, qualified_name, cog_name=None):
-    """Komut icin statik ornek sonuc satirlari (fixture).
+    """Komut icin statik ornek sonuc satirlari (fixture) — Harness v3.
 
-    Eslesme sirasi: tam nitelikli ad -> ust-duzey ad -> cog sablonu ->
-    genel sablon. Her zaman en az 2 satir doner.
+    Eslesme kurallari (E2-6/E2-7):
+    1. Yalnizca TAM nitelikli ad ("giveaway end") eslesebilir;
+       ilk-token fallback ("giveaway end" -> "giveaway") KALDIRILDI.
+    2. Alt-komut (cok kelimeli ad) icin el-yapimi fixture yoksa
+       sonuc satiri BASILMAZ (`[]` doner) — yanlis komutun ornegi
+       hic ornekten kotudur.
+    3. Cog sablonu yalniz ust-duzey, denylist disi komutlarda ve
+       notr metinle ("calistirildi; sonuc gosterildi") uygulanir;
+       "kaydedildi" iddiasi sablonda asla yoktur.
     """
     examples = RESULT_EXAMPLES.get(locale) or RESULT_EXAMPLES["en"]
     templates = RESULT_TEMPLATES.get(locale) or RESULT_TEMPLATES["en"]
-    lines = examples.get(qualified_name)
-    if lines is None:
-        lines = examples.get(qualified_name.split(" ")[0])
+    qname = (qualified_name or "").strip()
+    lines = examples.get(qname)
     if lines is not None:
         return list(lines)
+    if " " in qname:
+        return []
+    if _template_denylisted(qname):
+        return []
     cog_l = (cog_name or "").lower()
     for kind, hints in _COG_TEMPLATE_HINTS:
         if any(h in cog_l for h in hints):
-            return [row.format(cmd=qualified_name) for row in templates[kind]]
-    return [row.format(cmd=qualified_name) for row in templates["generic"]]
+            return [row.format(cmd=qname) for row in templates[kind]]
+    return [row.format(cmd=qname) for row in templates["generic"]]
 
 
 def capture_send(store):
