@@ -162,3 +162,8 @@ __str__; pins + README snowflake note last. No push.
   state broke (59 failures, all downstream of the early load). Sorting
   after test_ux_emulator.py keeps the one-time cog load at the point the
   suite already expects; the file carries an ordering comment.
+
+- Final verification: compileall clean on fixtures.py, emu/fakes.py and
+  the pins file. Full suite: 1833 passed, 7 skipped, 0 failed
+  (baseline at the merge point: 1821 passed, 7 skipped — delta is the
+  12 pins, no new failures). No push.
