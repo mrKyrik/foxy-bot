@@ -770,6 +770,9 @@
     "perk": {
       "help": "Manages your purchased economy perks."
     },
+    "rage-set": {
+      "help": "Sets a member's rage points to the specified value."
+    },
     "rob": {
       "help": "Attempts to rob another member."
     },
