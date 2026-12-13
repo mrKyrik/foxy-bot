@@ -21,6 +21,8 @@ Kullanım:
 import datetime
 import discord
 
+from core.i18n import t as _t
+
 
 class EmbedBuilder:
     """Zincirleme (fluent) API ile discord.Embed oluşturucu."""
@@ -188,13 +190,19 @@ def usage_embed(
     *,
     description: str | None = None,
     thumbnail_url: str | None = None,
+    locale: str | None = "tr",
 ) -> discord.Embed:
-    """Eksik/geçersiz parametre için kullanım yardımı embed'i."""
+    """Eksik/geçersiz parametre için kullanım yardımı embed'i.
+
+    ``locale`` çağıranın çözümlenmiş dilidir; varsayılan ``tr`` eski
+    çağıranların (henüz locale geçmeyen cog gövdeleri) davranışını korur.
+    """
+    loc = locale or "tr"
     return standard_embed(
-        "ℹ️ Kullanım",
-        description or "Komut şu şekilde kullanılır:",
+        _t("embed.usage_title", loc),
+        description or _t("embed.usage_body", loc),
         discord.Color.orange(),
         thumbnail_url=thumbnail_url,
-        footer=f"{BOT_NAME} • Yardım",
-        fields=[("Komut", f"`{usage}`", False)],
+        footer=_t("embed.usage_footer", loc, bot=BOT_NAME),
+        fields=[(_t("embed.usage_command_field", loc), f"`{usage}`", False)],
     )
