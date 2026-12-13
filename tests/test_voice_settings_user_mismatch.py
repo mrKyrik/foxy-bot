@@ -1,13 +1,13 @@
-"""Voice settings user_id mismatch testleri (t_3f4ddde0).
+"""Voice settings user_id mismatch tests (t_3f4ddde0).
 
-web/api/main.py GET get_user_voice_settings (1299-1301) ve
-PATCH update_user_voice_settings (1327-1329) dallarini pinler:
-payload user_id'si path user_id'si ile uyusmadiginda (veya payload
-bos oldugunda) handler DB'ye hic gitmeden {"error": "Unauthorized request."}
-donmeli ve get_db_connection cagrilmamalidir.
+Pins the web/api/main.py GET get_user_voice_settings (1299-1301) and
+PATCH update_user_voice_settings (1327-1329) branches:
+when the payload user_id does not match the path user_id (or the payload
+is empty) the handler must return {"error": "Unauthorized request."} without ever going to the DB
+and get_db_connection must not be called.
 
-Mevcut test_webapi_error_leak.py:320-339 yalniz eslesen user_id'yi
-test ediyordu; uyumsuzluk dallari kapsanmiyordu.
+The existing test_webapi_error_leak.py:320-339 tested only a matching user_id;
+the mismatch branches were not covered.
 """
 import os
 import sys
