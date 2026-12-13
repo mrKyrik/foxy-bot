@@ -82,6 +82,7 @@ class Session:
         self.db = db
         # FIX-R6-HC (H8): explicit seed opt-ins requested for this
         # session (defaults off; create_session overwrites them).
+        self.moderator_grant = False
         self.automod_grant = False
         self.giveaway_grant = False
         self.suggest_channel = False
@@ -1783,7 +1784,7 @@ class Emulator:
         self._lock = threading.Lock()
 
     def create_session(self, persona_id: str, locale: str, *,
-                       moderator_grant: bool = True,
+                       moderator_grant: bool = False,
                        automod_grant: bool = False,
                        giveaway_grant: bool = False,
                        suggest_channel: bool = False,
@@ -1812,6 +1813,7 @@ class Emulator:
         # FIX-R6-HC (H8): record the explicit seed opt-ins on the
         # session so scenarios/tests can assert which universe was
         # requested (defaults stay off for automod/hidden/forum).
+        session.moderator_grant = bool(moderator_grant)
         session.automod_grant = bool(automod_grant)
         session.giveaway_grant = bool(giveaway_grant)
         session.suggest_channel = bool(suggest_channel)
@@ -1823,8 +1825,12 @@ class Emulator:
         # Moderator role (4002) the moderation commands through the
         # product's panel path -- a command_permissions seed, NOT
         # administrator (which would open every owner gate, checks.py
-        # :181-182, and break the persona). moderator_grant=False
-        # opens an ungranted-moderator session for the negative pin.
+        # :181-182, and break the persona).
+        # FIX-R8-H1: that seed is now opt-in. The DEFAULT session is
+        # the ungranted-moderator baseline (p3 gets the real denial),
+        # so grant causality is observable; moderator_grant=True
+        # opens the granted universe explicitly, mirroring
+        # automod_grant/giveaway_grant.
         # FIX-R6-HC (H8): automod_grant=True is the only way the
         # automod root joins the seed — an explicit scenario request,
         # never the default; the seeded example ticket row is part of

@@ -22,7 +22,8 @@ Body: {"persona_id": "...", "locale": "tr|en|de|fr"}
 ```
 
 Opt-in seed flags may ride in the same body (EMU-R8-P5; engine
-defaults apply when omitted — `moderator_grant` on, the rest off):
+defaults apply when omitted — **every seed flag defaults off**
+since FIX-R8-H1, `moderator_grant` included):
 `giveaway_grant`, `suggest_channel`, `automod_grant`,
 `hidden_channel`, `forum_channel`, `moderator_grant`. Both flags can
 be requested in one session, e.g. an event-manager persona:
@@ -30,6 +31,22 @@ be requested in one session, e.g. an event-manager persona:
 "suggest_channel": true}`. `client.create_session(...)` accepts the
 same keyword arguments and only sends flags that were passed
 explicitly.
+
+### Moderator baseline vs. grant (FIX-R8-H1)
+
+The default session is the **grantless baseline**: the seeded
+`command_permissions` rows that grant the Moderator role (4002)
+`/modpanel`, `/purge`, `/warn`, `/kayit` and `/modlogs` do **not**
+land, so a default p3 session receives the product's real
+"Yetki reddedildi" denial for `f.modpanel`/`f.purge` (exactly one
+denial embed each). Pass `moderator_grant=true` (HTTP body) or
+`moderator_grant=True` (engine/`client.create_session`) to seed
+those grants explicitly and open the granted-moderator universe —
+the same opt-in pattern as `automod_grant`/`giveaway_grant`.
+Grant causality is therefore observable: baseline denial first,
+grant-flagged session opens. `automod_grant=true` alone still
+seeds only the `automod` root row; combine both flags for a
+granted moderator who also has automod.
 
 ### Read the state
 

@@ -100,12 +100,14 @@ class EmuHandler(BaseHTTPRequestHandler):
             # second concurrent session is accepted and stays
             # isolated instead of wiping the first — no refusal here.
             # EMU-R8-P5: forward the opt-in seed flags when the body
-            # carries them (engine defaults otherwise — moderator_grant
-            # defaults on, the rest off), so HTTP persona sessions can
-            # request e.g. giveaway_grant+suggest_channel in one go.
+            # carries them (engine defaults otherwise — every seed
+            # flag defaults off since FIX-R8-H1, moderator_grant
+            # included), so HTTP persona sessions can request e.g.
+            # giveaway_grant+suggest_channel or moderator_grant in
+            # one go.
             session = EMULATOR.create_session(
                 body.get("persona_id") or "uye", body.get("locale") or "tr",
-                moderator_grant=bool(body.get("moderator_grant", True)),
+                moderator_grant=bool(body.get("moderator_grant", False)),
                 automod_grant=bool(body.get("automod_grant", False)),
                 giveaway_grant=bool(body.get("giveaway_grant", False)),
                 suggest_channel=bool(body.get("suggest_channel", False)),
