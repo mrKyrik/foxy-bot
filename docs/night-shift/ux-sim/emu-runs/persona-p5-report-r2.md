@@ -31,3 +31,15 @@
 - Would it work with zero prior knowledge? No: I can reach the shop and confirm, but money never arrives and nothing tells me why.
 - NE OLMASINI BEKLERDIM (expected): `/daily` credits an amount and says "+X coin, bakiye Y"; `/wallet` shows the real balance; after Onayla a message "Wheat Seeds alındı, kalan bakiye Y" — and any internal failure surfaces as a user-visible error, never silence.
 
+
+### G4 Sending money + fixing the error — Failed (error correcteness not improved)
+- Thought log: 17 `f.help pay` (learn syntax first); 18 `f.pay @uye -5` (deliberately wrong amount, per scenario); 19 `f.pay uye 10` (corrected form); 20 slash `/pay uye 10` (tour/help write slash forms); 24 retry `f.pay uye 10` after cooldown expiry.
+- Wrong amount and correct amount now produce the identical single generic embed "❌ Bir şeyler ters gitti". In R1 both wrong forms gave "Eksik Parametre / Kullanım" and the correct form gave a stub description. R2 removed the double/stub surfaces, but the error still does not identify the wrong field (amount must be a positive number), and the correct form still does not complete (no confirmation, no balances).
+- Cooldown embeds are single and clearly worded ("5 saniye beklemelisiniz") — that part reads well.
+- NE OLMASINI BEKLERDIM: for -5, "miktar pozitif bir sayı olmalı"; for the correct form, a confirmation "uye kullanıcısına 10 coin gönderildi, kalan bakiyen X".
+
+### G5 Voice room, all features — Failed (permission gate, clearer but still unnamed)
+- Thought log: 21 `f.help oda` (discovery); 22 `f.oda` (open setup); 23 `f.help ses` (look for a user-level path when setup is gated); 25 `f.ses` (try the group itself).
+- vs R1: the panel no longer opens-then-denies on the button; the gate fires at the command with one embed naming the class of people allowed ("yöneticiler veya panelden atanmış özel yetkili roller"). Help detail also gained a lock line with the same classes. That is a real improvement in honesty, but the denial still does not name the concrete permission (e.g. Yönetici / Kanal Yönetimi) or tell me exactly who to ask, unlike the R1 `f.modpanel` wording which named the required permission.
+- No feature surface (lock, rename, invite/remove, ownership) was reachable from any path I could discover with zero knowledge.
+- NE OLMASINI BEKLERDIM: denial naming the exact permission + "şu roldeki yetkiliden iste" (the f.modpanel pattern), and setup being reachable by the Etkinlik role that exists in this server, or a join-to-create room path for regular members.

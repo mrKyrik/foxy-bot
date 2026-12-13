@@ -4175,3 +4175,12 @@ this log.
 - Step 14 select wheat_seeds -> confirmation "50 coin" shown.
 - Step 15 econconfirm:confirm -> no visible reply; transcript `act hatasi -> KeyError('wallet')` (R1 was rowcount AttributeError; still silent, inventory stays empty).
 - Step 16 f.inv -> "Çanta boş." confirms the purchase did not land.
+- Step 17 f.help pay -> syntax `f.[pay|give] [kullanici] [miktar]`.
+- Step 18 f.pay @uye -5 (wrong amount) -> single generic "Bir şeyler ters gitti" embed; it does NOT say the amount is invalid (R1: generic Eksik Parametre for every mistake; still no field-level fix).
+- Step 19 f.pay uye 10 -> cooldown embed "Biraz bekleyin 5 saniye" (immediate repeat too soon in sim time).
+- Step 20 slash /pay uye 10 -> same cooldown.
+- Steps 21-24 interleaved G5 checks; Step 24 f.pay uye 10 retry after cooldown -> single generic error again. Correct syntax crashes the same way as the wrong amount, and no confirmation/balance is ever shown.
+- Step 21 f.help oda -> help now carries a lock line naming who may use it (admins/owner/bot owner/special-role holders).
+- Step 22 f.oda -> single "Yetki reddedildi" embed: "sadece yöneticiler veya panelden atanmış özel yetkili roller" (R1: panel opened, then button denied with a bare stub; denial now happens at the command gate with who-class named, but still no specific permission name).
+- Step 23 f.help ses -> group help lists mute/deafen/move; no user-level room creation path shown.
+- Step 25 f.ses -> same single permission denial; no lock/name/invite feature surface reached.
