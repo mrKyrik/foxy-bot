@@ -480,6 +480,7 @@
 - (05:1x) UX-EVAL-R3 tamam (local main'de): R2 regresyon 5 DUZELDI (F1,F3,F4,F5,F6), F2 kategori haritasi KISMEN kaldi. Erken bitis KARSILANMADI: A sev2=3 (imza kirpilmasi E3-1 kok neden show_parameter_descriptions; rage set bare-fallback E3-2; leveling rol hiyerarsi denetimi yok E3-3). Panel icleri/onaylarin buyuk kismi C artefakti (kodda var, harness v3 render etmiyordu). R3 fix dalgasi dispatch (5 running): t_3d51f944 imza, t_6b346f44 bare+parent anahtarlari, t_1f4f7875 hiyerarsi, t_661ac570 kucuk demet, t_c68af07b harness v4.
 
 
+
 =======
 
 
@@ -533,6 +534,7 @@
 
 
 >>>>>>> main
+
 
 
 
