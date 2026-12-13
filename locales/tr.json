@@ -25,7 +25,7 @@
     "member_not_found_title": "❌ Üye bulunamadı",
     "member_not_found_body": "Belirtilen kullanıcı bu sunucuda bulunamadı.",
     "owner_only": "Bu komut sadece bot sahibi tarafından kullanılabilir.",
-    "special_role_required": "Bu komutu kullanmak için Web Panel üzerinden atanan özel role sahip değilsiniz.",
+    "special_role_required": "Bu komutu kullanmak için Web Panel üzerinden atanan özel role sahip değilsiniz. Sende olması gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.",
     "admin_or_special_role_required": "Bu komut sadece yöneticiler veya panelden atanmış özel yetkili roller tarafından kullanılabilir.",
     "permission_read_failed": "Komut yetkileri okunurken hata oluştu.",
     "permission_verify_failed": "Komut yetkileri doğrulanırken hata oluştu; komut geçici olarak kullanılamıyor.",
@@ -125,9 +125,9 @@
     "help_button_owner_only": "❌ Bu yardımı yalnızca hatayı alan kişi kullanabilir.",
     "duration_few_seconds": "birkaç saniye",
     "duration_less_than_second": "1 saniyeden az",
-    "duration_seconds": "**{count} saniye**",
-    "duration_minutes_seconds": "**{minutes} dakika {seconds} saniye**",
-    "duration_minutes": "**{minutes} dakika**",
+    "duration_seconds": "{count} saniye",
+    "duration_minutes_seconds": "{minutes} dakika {seconds} saniye",
+    "duration_minutes": "{minutes} dakika",
     "generic_permissions": "gerekli yetki(ler)",
     "generic_argument": "bir argüman",
     "suggestion_title": "🤔 Bunu mu demek istediniz?",
@@ -564,6 +564,7 @@
     "group_no_description": "Kapsamlı bir açıklama belirtilmemiş.",
     "group_footer": "Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.",
     "syntax_format": "Sözdizimi Biçimi",
+    "syntax_legend": "<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır",
     "command_footer": "Parametre Gösterimi: <required_argument> | [optional_argument]",
     "category_general": "Genel",
     "category_genel_araclar": "Genel Araçlar",
@@ -814,7 +815,7 @@
       "help": "Üyeyi banlayıp son mesajlarını siler, banı hemen kaldırır"
     },
     "timeout": {
-      "help": "Bir üyeyi belirtilen süre boyunca susturur"
+      "help": "Bir üyeyi belirtilen süre boyunca susturur Panel: `1d2h30m` bileşik · Komut: yalnız dakika."
     },
     "unban": {
       "help": "Banlı bir kullanıcının sunucu banını kaldırır"
@@ -1581,8 +1582,8 @@
       "field_rank": "Sıra",
       "field_xp": "XP İlerlemesi",
       "param_member": "Seviye kartı gösterilecek üye (boşsa siz)",
-      "usage_line": "{prefix}rank [@üye]",
-      "xp_value": "`{xp} / {needed} XP`"
+      "usage_line": "{prefix}rank [@member]",
+      "xp_value": "`{xp} / {needed} XP — {remaining} kaldı`"
     },
     "rank_bg": {
       "choose_button": "Arkaplan Seç",
@@ -2309,7 +2310,7 @@
     "usage_softban": "/ban softban user:@üye days:7 reason:sebep",
     "usage_softban_desc": "Kime softban uygulayacağınızı seçin: aşağıdaki listeden bir üye seçin.",
     "usage_timeout": "/timeout timeout user:@üye minutes:10 reason:sebep",
-    "usage_timeout_desc": "Kimi susturacağınızı seçin: aşağıdaki listeden bir üye seçin.",
+    "usage_timeout_desc": "Kimi susturacağınızı seçin: aşağıdaki listeden bir üye seçin. Panel: `1d2h30m` bileşik · Komut: yalnız dakika.",
     "usage_untimeout": "/timeout untimeout user:@üye reason:sebep",
     "usage_untimeout_desc": "Kimin susturmasını kaldıracağınızı seçin: aşağıdaki listeden bir üye seçin.",
     "usage_warns": "/kayit uyarilar user:@üye",
@@ -2797,7 +2798,7 @@
     "remove_usage": "{prefix}ticket remove <@üye>",
     "removed_description": "{member} artık bu bilet kanalını göremeyecek.",
     "removed_title": "✅ Üye Biletten Çıkarıldı",
-    "setup_description": "**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\nKategori, yetkili rolleri ve log kanalını aşağıdaki panelden veya **Web Dashboard** üzerinden yapılandırabilirsiniz.",
+    "setup_description": "**Destek Paneli Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\nKategori, yetkili rolleri ve log kanalını aşağıdaki panelden veya **Web Dashboard** üzerinden yapılandırabilirsiniz.",
     "setup_title": "🎫 Ticket Sistemi Kurulumu",
     "transcript_attachment": "[Attachment: {filename}]",
     "transcript_doc_title": "Transcript: {channel}",
