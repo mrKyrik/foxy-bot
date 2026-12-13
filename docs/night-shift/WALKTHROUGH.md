@@ -4580,3 +4580,20 @@ this log.
 - Step 28 (N12 unreachable verdict, transcript next): the re-run panel is unchanged in substance (same Quick Setup/Save-disabled flow; only its select options now list the created hub/category). No documented act joins or leaves a voice room, so the owner-leaves moment cannot be produced from this surface. I will now fetch the session transcript and write the r6 report with per-scenario expectations, marking N6/N10/N12 as blocked/absent with transcript evidence and N9 as partial (round-trip works, member message unobservable).
 - Step 29 (report written): wrote docs/night-shift/ux-sim/emu-runs/persona-p2-report-r6.md — 28-step rationale table, per-scenario verdicts with a NE OLMASINI BEKLERDIM section each (N6 blocked/absent, N9 partial, N10 blocked/absent, N12 unreachable), main transcript appended plus the p1 member-proxy transcript as Appendix B. No push.
 
+## EMU-R6-P3 (t_f76202ea) — Moderator new-scenario round (N7/N8/N15/N20)
+- Step 0 (merge): `git merge main` first; emulator current, server 127.0.0.1:8799 live. Session emu-10 (p3/deniz, tr). Zero-knowledge: only f.help/f.tur known; no product source read.
+- N7 step 1: f.help + Moderasyon category — list truncated to 5 fields, pagination disabled (Sayfa 1/1). f.modpanel opened (11 buttons, no logs button).
+- N7 step 2: posted a message and edited it (act_edit) — only edited:true changed; no log record before enabling toggles.
+- N7 step 3: f.purge 1 + confirm — result embed shows count only, deleted content nowhere; f.kayit liste still empty after first purge.
+- N7 step 4: enabled f.log text delete/edit on + f.log mod msg/channel on (all accepted); f.log set mod 2003 and <#2003> both generic-error. Re-edit after enabling still produced no log row.
+- N7 step 5: second purge + f.kayit liste — one PURGE row, but actor is a raw FakeMember object repr and target is the channel id as a mention. Report section N7 written.
+- N8 step 1: f.tur moderation page + f.help guesses — no AutoMod entry anywhere; f.help automod falls back to an empty category embed.
+- N8 step 2: f.automod / slash /automod / status / help — all "Yetki reddedildi" (admin/panel-gated); command exists (typo suggestion confirms) but unreachable for p3, and the denial points at the empty help page.
+- N8 step 3: posted spam-link / caps / fake-gift messages as triggers — nothing deleted, nothing logged. N8 blocked at setup; report section written.
+- N15 step 1: f.tur bilet page + f.help ticket — only info/setup advertised; f.ticket, f.bilet, slash /ticket all permission-denied for p3.
+- N15 step 2: f.help ticket <word> probes (add-user/claim/sahiplen/devral/al/ustlen/assign/unclaim/close/kapat/ekle/cikar/list/panel all not-found; add/remove/setup exist, gated).
+- N15 step 3: f.ticket add / add alex / remove alex — all denied before any ticket-context handling. No claim command under any probed name; no reachable claim button. Report section written.
+- N20 step 1: f.dil panel — pref TR wins over guild default EN (verified in panel + f.tur output); lang_en switch works fully.
+- N20 step 2: lang_reset contradicts itself (TR as "server default" vs default EN) and does not stick — next f.dil resurrects "(your preference)"; fallback link unreachable.
+- N20 step 3: probe sessions emu-20/21/22 — one fake guild per session, default follows session locale; guild_* default-setter buttons only in p2 panel. Two-guild leg unexercisable in emu. DM f.dil still reports a server default. Report + transcript appendix complete.
+
