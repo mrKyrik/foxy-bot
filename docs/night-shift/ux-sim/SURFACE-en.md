@@ -1095,6 +1095,9 @@ Ask the magic 8ball a question.
 f.8ball```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/8ball <soru>`
+- **Example result (static fixture):**
+  - **🎱 8-ball**
+  - - The ball says: Yes.
 
 #### `f.about`
 **🔧 about 🔧**
@@ -1105,6 +1108,9 @@ Get information about the bot.
 f.[about|botinfo|stats]```
 - Shortcut Aliases: `botinfo` `stats`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🤖 Kumiho**
+  - - Version and system info shown.
 
 #### `f.automod`
 **🛡️ Moderation 🛡️**
@@ -1112,6 +1118,9 @@ f.[about|botinfo|stats]```
 - `f.automod`: Manages the auto-moderation filters.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `automod` ran successfully and its result was shown.
 
 #### `f.automod antilink`
 **🛡️ Moderation 🛡️**
@@ -1119,6 +1128,9 @@ f.[about|botinfo|stats]```
 - `f.automod`: Manages the auto-moderation filters.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod antilink [action]`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `automod antilink` ran successfully and its result was shown.
 
 #### `f.automod antiprofanity`
 **🛡️ Moderation 🛡️**
@@ -1126,6 +1138,9 @@ f.[about|botinfo|stats]```
 - `f.automod`: Manages the auto-moderation filters.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod antiprofanity [action]`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `automod antiprofanity` ran successfully and its result was shown.
 
 #### `f.automod antispam`
 **🛡️ Moderation 🛡️**
@@ -1133,6 +1148,9 @@ f.[about|botinfo|stats]```
 - `f.automod`: Manages the auto-moderation filters.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod antispam [action]`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `automod antispam` ran successfully and its result was shown.
 
 #### `f.automod antizalgo`
 **🛡️ Moderation 🛡️**
@@ -1140,6 +1158,9 @@ f.[about|botinfo|stats]```
 - `f.automod`: Manages the auto-moderation filters.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod antizalgo [action]`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `automod antizalgo` ran successfully and its result was shown.
 
 #### `f.automod whitelist`
 **🛡️ Moderation 🛡️**
@@ -1147,6 +1168,9 @@ f.[about|botinfo|stats]```
 - `f.automod`: Manages the auto-moderation filters.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod whitelist`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `automod whitelist` ran successfully and its result was shown.
 
 #### `f.automod whitelist add`
 **🛡️ Moderation 🛡️**
@@ -1154,6 +1178,9 @@ f.[about|botinfo|stats]```
 - `f.automod`: Manages the auto-moderation filters.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod whitelist add [domain]`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `automod whitelist add` ran successfully and its result was shown.
 
 #### `f.automod whitelist remove`
 **🛡️ Moderation 🛡️**
@@ -1161,6 +1188,9 @@ f.[about|botinfo|stats]```
 - `f.automod`: Manages the auto-moderation filters.
 - `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
 - Slash usage: `/automod whitelist remove [domain]`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `automod whitelist remove` ran successfully and its result was shown.
 
 #### `f.avatar`
 **🔧 avatar 🔧**
@@ -1171,6 +1201,9 @@ View a user's avatar.
 f.[avatar|pfp|profile picture]```
 - Shortcut Aliases: `pfp` `profile picture`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🖼️ Avatar**
+  - - alex's avatar was shown.
 
 #### `f.ban`
 **🔨 BAN 🔨**
@@ -1189,6 +1222,9 @@ f.ban```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/ban`
+- **Example result (static fixture):**
+  - **🔨 Member banned**
+  - - alex was banned from the server. Reason: example reason
 
 #### `f.ban ban`
 **🔨 ban 🔨**
@@ -1200,6 +1236,9 @@ Legacy prefix `f.ban <@member> [reason]` also works (group callback delegates he
 f.ban```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ban ban [user] [reason]`
+- **Example result (static fixture):**
+  - **🔨 Member banned**
+  - - alex was banned from the server. Reason: example reason
 
 #### `f.ban softban`
 **🔨 softban 🔨**
@@ -1211,6 +1250,9 @@ Legacy prefix `f.softban` kept via prefix-only shim below.
 f.softban```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ban softban [user] [days] [reason]`
+- **Example result (static fixture):**
+  - **🔨 Member banned**
+  - - alex was banned from the server. Reason: example reason
 
 #### `f.ban unban`
 **🔨 unban 🔨**
@@ -1222,6 +1264,9 @@ Legacy prefix `f.unban` kept via prefix-only shim below.
 f.unban```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ban unban <user_id> [reason]`
+- **Example result (static fixture):**
+  - **🔨 Member banned**
+  - - alex was banned from the server. Reason: example reason
 
 #### `f.banner`
 **🔧 banner 🔧**
@@ -1231,6 +1276,9 @@ View a user's banner.
 - Syntax Format: ```
 f.banner```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `banner` ran successfully and its result was shown.
 
 #### `f.bite`
 **🎮 bite 🎮**
@@ -1240,6 +1288,9 @@ Bite someone.
 - Syntax Format: ```
 f.bite```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `bite` ran; a fun result was shown.
 
 #### `f.blush`
 **🎮 blush 🎮**
@@ -1249,6 +1300,9 @@ Blush.
 - Syntax Format: ```
 f.blush```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `blush` ran; a fun result was shown.
 
 #### `f.boop`
 **🎮 boop 🎮**
@@ -1258,6 +1312,9 @@ Boop someone.
 - Syntax Format: ```
 f.boop```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `boop` ran; a fun result was shown.
 
 #### `f.botban`
 **⚙️ botban ⚙️**
@@ -1268,6 +1325,9 @@ Ban a user from using the bot (legacy prefix path).
 f.[botban|banbot]```
 - Shortcut Aliases: `banbot`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `botban` ran successfully and its result was shown.
 
 #### `f.botunban`
 **⚙️ botunban ⚙️**
@@ -1278,6 +1338,9 @@ Remove a user's bot ban (legacy prefix path).
 f.[botunban|unbanbot]```
 - Shortcut Aliases: `unbanbot`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `botunban` ran successfully and its result was shown.
 
 #### `f.carpanpanel`
 **⭐ carpanpanel ⭐**
@@ -1288,6 +1351,9 @@ Opens the XP multiplier removal panel (Select instead of typing a role).
 f.[carpanpanel|multiplierpanel|carpan_panel]```
 - Shortcut Aliases: `multiplierpanel` `carpan_panel`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **⭐ Level**
+  - - `carpanpanel` completed; XP and level info updated.
 
 #### `f.cat`
 **🎮 cat 🎮**
@@ -1299,6 +1365,9 @@ f.[cat|meow]```
 - Shortcut Aliases: `meow`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/cat`
+- **Example result (static fixture):**
+  - **🐱 Cat**
+  - - A random cat image was sent.
 
 #### `f.category-permissions`
 **🛡️ CATEGORY-PERMISSIONS 🛡️**
@@ -1316,6 +1385,9 @@ f.[category-permissions|kategori-izinleri]```
 - Shortcut Aliases: `kategori-izinleri`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/category-permissions`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `category-permissions` was applied and logged to #mod-log.
 
 #### `f.category-permissions set-role`
 **🛡️ set-role 🛡️**
@@ -1329,6 +1401,9 @@ f.[set-role|rol-ayarla|set_role]```
 - Shortcut Aliases: `rol-ayarla` `set_role`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/category-permissions set-role <kategori> <rol> <gorunum>`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `category-permissions set-role` was applied and logged to #mod-log.
 
 #### `f.category-permissions sync`
 **🛡️ sync 🛡️**
@@ -1343,6 +1418,9 @@ f.[sync|senkronize|senkron]```
 - Shortcut Aliases: `senkronize` `senkron`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/category-permissions sync <kategori>`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `category-permissions sync` was applied and logged to #mod-log.
 
 #### `f.choose`
 **🎮 choose 🎮**
@@ -1354,6 +1432,9 @@ f.[choose|choice]```
 - Shortcut Aliases: `choice`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/choose <secenekler>`
+- **Example result (static fixture):**
+  - **🎲 Choice**
+  - - Chosen: pizza
 
 #### `f.clearwarn`
 **🔨 clearwarn 🔨**
@@ -1361,6 +1442,9 @@ Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
 - Syntax Format: ```
 f.clearwarn```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Warnings cleared**
+  - - alex's warnings were deleted.
 
 #### `f.coinflip`
 **🎮 coinflip 🎮**
@@ -1372,6 +1456,9 @@ f.[coinflip|cf]```
 - Shortcut Aliases: `cf`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/coinflip`
+- **Example result (static fixture):**
+  - **🪙 Coin flip**
+  - - Result: Heads
 
 #### `f.command-disable`
 **🛡️ command-disable 🛡️**
@@ -1380,6 +1467,9 @@ Prefix (EN) alias for `/yetki komut-kapat`; legacy `f.komut-kapat` kept.
 f.[command-disable|komut-kapat]```
 - Shortcut Aliases: `komut-kapat`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `command-disable` was applied and logged to #mod-log.
 
 #### `f.command-enable`
 **🛡️ command-enable 🛡️**
@@ -1388,6 +1478,9 @@ Prefix (EN) alias for `/yetki komut-ac`; legacy `f.komut-ac` kept.
 f.[command-enable|komut-ac]```
 - Shortcut Aliases: `komut-ac`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `command-enable` was applied and logged to #mod-log.
 
 #### `f.create_channel`
 **🔨 create_channel 🔨**
@@ -1395,6 +1488,9 @@ Legacy prefix alias for `/kanal olustur` (same leaf body).
 - Syntax Format: ```
 f.create_channel```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `create_channel` was applied and logged to #mod-log.
 
 #### `f.cry`
 **🎮 cry 🎮**
@@ -1404,6 +1500,9 @@ Cry.
 - Syntax Format: ```
 f.cry```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `cry` ran; a fun result was shown.
 
 #### `f.cuddle`
 **🎮 cuddle 🎮**
@@ -1413,6 +1512,9 @@ Cuddle with someone.
 - Syntax Format: ```
 f.cuddle```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `cuddle` ran; a fun result was shown.
 
 #### `f.daily`
 **💰 daily 💰**
@@ -1421,6 +1523,9 @@ Claims your daily reward.
 f.daily```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/daily`
+- **Example result (static fixture):**
+  - **🎁 Daily reward**
+  - - **+500** coins added to your account. Come back tomorrow!
 
 #### `f.dance`
 **🎮 dance 🎮**
@@ -1430,6 +1535,9 @@ Dance.
 - Syntax Format: ```
 f.dance```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `dance` ran; a fun result was shown.
 
 #### `f.db`
 **⚙️ DB ⚙️**
@@ -1447,6 +1555,9 @@ f.db```
 `db warn` - Warns a member and records it in the database
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db` was applied and logged to #mod-log.
 
 #### `f.db app`
 **⚙️ APP ⚙️**
@@ -1458,6 +1569,9 @@ f.app```
 `app reject` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db app` was applied and logged to #mod-log.
 
 #### `f.db app accept`
 **⚙️ accept ⚙️**
@@ -1465,6 +1579,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.accept```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db app accept` was applied and logged to #mod-log.
 
 #### `f.db app create`
 **⚙️ create ⚙️**
@@ -1472,6 +1589,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db app create` was applied and logged to #mod-log.
 
 #### `f.db app reject`
 **⚙️ reject ⚙️**
@@ -1479,6 +1599,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.reject```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db app reject` was applied and logged to #mod-log.
 
 #### `f.db invite`
 **⚙️ INVITE ⚙️**
@@ -1489,6 +1612,9 @@ f.invite```
 `invite use` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db invite` was applied and logged to #mod-log.
 
 #### `f.db invite create`
 **⚙️ create ⚙️**
@@ -1496,6 +1622,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db invite create` was applied and logged to #mod-log.
 
 #### `f.db invite use`
 **⚙️ use ⚙️**
@@ -1503,6 +1632,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.use```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db invite use` was applied and logged to #mod-log.
 
 #### `f.db mod`
 **⚙️ MOD ⚙️**
@@ -1514,6 +1646,9 @@ f.mod```
 `mod role` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db mod` was applied and logged to #mod-log.
 
 #### `f.db mod channel`
 **⚙️ channel ⚙️**
@@ -1521,6 +1656,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.channel```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db mod channel` was applied and logged to #mod-log.
 
 #### `f.db mod msg`
 **⚙️ msg ⚙️**
@@ -1528,6 +1666,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.msg```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db mod msg` was applied and logged to #mod-log.
 
 #### `f.db mod role`
 **⚙️ role ⚙️**
@@ -1535,6 +1676,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.role```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db mod role` was applied and logged to #mod-log.
 
 #### `f.db role`
 **⚙️ ROLE ⚙️**
@@ -1545,6 +1689,9 @@ f.role```
 `role remove` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db role` was applied and logged to #mod-log.
 
 #### `f.db role add`
 **⚙️ add ⚙️**
@@ -1552,6 +1699,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db role add` was applied and logged to #mod-log.
 
 #### `f.db role remove`
 **⚙️ remove ⚙️**
@@ -1559,6 +1709,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db role remove` was applied and logged to #mod-log.
 
 #### `f.db server`
 **⚙️ SERVER ⚙️**
@@ -1571,6 +1724,9 @@ f.server```
 `server update` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db server` was applied and logged to #mod-log.
 
 #### `f.db server emoji`
 **⚙️ emoji ⚙️**
@@ -1578,6 +1734,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.emoji```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db server emoji` was applied and logged to #mod-log.
 
 #### `f.db server perm`
 **⚙️ perm ⚙️**
@@ -1585,6 +1744,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.perm```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db server perm` was applied and logged to #mod-log.
 
 #### `f.db server role`
 **⚙️ role ⚙️**
@@ -1592,6 +1754,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.role```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db server role` was applied and logged to #mod-log.
 
 #### `f.db server update`
 **⚙️ update ⚙️**
@@ -1599,6 +1764,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.update```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db server update` was applied and logged to #mod-log.
 
 #### `f.db text`
 **⚙️ TEXT ⚙️**
@@ -1609,6 +1777,9 @@ f.text```
 `text edit` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db text` was applied and logged to #mod-log.
 
 #### `f.db text delete`
 **⚙️ delete ⚙️**
@@ -1616,6 +1787,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.delete```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db text delete` was applied and logged to #mod-log.
 
 #### `f.db text edit`
 **⚙️ edit ⚙️**
@@ -1623,6 +1797,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.edit```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db text edit` was applied and logged to #mod-log.
 
 #### `f.db ticket`
 **⚙️ TICKET ⚙️**
@@ -1633,6 +1810,9 @@ f.ticket```
 `ticket create` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db ticket` was applied and logged to #mod-log.
 
 #### `f.db ticket close`
 **⚙️ close ⚙️**
@@ -1640,6 +1820,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.close```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db ticket close` was applied and logged to #mod-log.
 
 #### `f.db ticket create`
 **⚙️ create ⚙️**
@@ -1647,6 +1830,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db ticket create` was applied and logged to #mod-log.
 
 #### `f.db voice`
 **⚙️ VOICE ⚙️**
@@ -1658,6 +1844,9 @@ f.voice```
 `voice switch` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db voice` was applied and logged to #mod-log.
 
 #### `f.db voice join`
 **⚙️ join ⚙️**
@@ -1665,6 +1854,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.join```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db voice join` was applied and logged to #mod-log.
 
 #### `f.db voice stream`
 **⚙️ stream ⚙️**
@@ -1672,6 +1864,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.stream```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db voice stream` was applied and logged to #mod-log.
 
 #### `f.db voice switch`
 **⚙️ switch ⚙️**
@@ -1679,6 +1874,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.switch```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db voice switch` was applied and logged to #mod-log.
 
 #### `f.db warn`
 **⚙️ WARN ⚙️**
@@ -1689,6 +1887,9 @@ f.warn```
 `warn remove` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db warn` was applied and logged to #mod-log.
 
 #### `f.db warn add`
 **⚙️ add ⚙️**
@@ -1696,6 +1897,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db warn add` was applied and logged to #mod-log.
 
 #### `f.db warn remove`
 **⚙️ remove ⚙️**
@@ -1703,6 +1907,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `db warn remove` was applied and logged to #mod-log.
 
 #### `f.dblog`
 **⚙️ dblog ⚙️**
@@ -1710,6 +1917,9 @@ Lists recent db_event_logs records. Usage: `{prefix}dblog <type> [@user] [limit]
 - Syntax Format: ```
 f.dblog```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `dblog` was applied and logged to #mod-log.
 
 #### `f.delete_channel`
 **🔨 delete_channel 🔨**
@@ -1717,6 +1927,9 @@ Legacy prefix alias for `/kanal sil` (same leaf body).
 - Syntax Format: ```
 f.delete_channel```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `delete_channel` was applied and logged to #mod-log.
 
 #### `f.dog`
 **🎮 dog 🎮**
@@ -1728,6 +1941,9 @@ f.[dog|woof]```
 - Shortcut Aliases: `woof`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/dog`
+- **Example result (static fixture):**
+  - **🐶 Dog**
+  - - A random dog image was sent.
 
 #### `f.earn`
 **💰 EARN 💰**
@@ -1742,6 +1958,9 @@ f.earn```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/earn`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `earn` completed; your balance was updated.
 
 #### `f.earn beg`
 **💰 beg 💰**
@@ -1750,6 +1969,9 @@ Earns a small amount by begging.
 f.beg```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn beg`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `earn beg` completed; your balance was updated.
 
 #### `f.earn crime`
 **💰 crime 💰**
@@ -1758,6 +1980,9 @@ Commits a risky crime to earn money.
 f.crime```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn crime`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `earn crime` completed; your balance was updated.
 
 #### `f.earn fish`
 **💰 fish 💰**
@@ -1766,6 +1991,9 @@ Goes fishing and adds the catch to inventory.
 f.fish```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn fish`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `earn fish` completed; your balance was updated.
 
 #### `f.earn hunt`
 **💰 hunt 💰**
@@ -1774,6 +2002,9 @@ Hunts and adds game to inventory.
 f.hunt```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn hunt`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `earn hunt` completed; your balance was updated.
 
 #### `f.earn mine`
 **💰 mine 💰**
@@ -1782,6 +2013,9 @@ Mines and adds ore to inventory.
 f.mine```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn mine`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `earn mine` completed; your balance was updated.
 
 #### `f.ecoban`
 **⚙️ ecoban ⚙️**
@@ -1792,6 +2026,9 @@ Ban a user from the economy system (legacy prefix path).
 f.[ecoban|economyban]```
 - Shortcut Aliases: `economyban`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `ecoban` ran successfully and its result was shown.
 
 #### `f.econpanel`
 **💰 econpanel 💰**
@@ -1802,6 +2039,9 @@ Prefix-only: no new hybrid node is added because of the 100 global slash limit.
 f.[econpanel|marketpanel|pazar]```
 - Shortcut Aliases: `marketpanel` `pazar`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `econpanel` completed; your balance was updated.
 
 #### `f.ecounban`
 **⚙️ ecounban ⚙️**
@@ -1812,6 +2052,9 @@ Remove a user's economy ban (legacy prefix path).
 f.[ecounban|economyunban]```
 - Shortcut Aliases: `economyunban`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `ecounban` ran successfully and its result was shown.
 
 #### `f.fact`
 **🎮 fact 🎮**
@@ -1821,6 +2064,9 @@ Get a random interesting fact.
 - Syntax Format: ```
 f.fact```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **📚 Fact**
+  - - A random fact was sent.
 
 #### `f.farm`
 **💰 FARM 💰**
@@ -1834,6 +2080,9 @@ f.farm```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/farm`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `farm` completed; your balance was updated.
 
 #### `f.farm harvest`
 **💰 harvest 💰**
@@ -1844,6 +2093,9 @@ Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
 f.harvest```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm harvest`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `farm harvest` completed; your balance was updated.
 
 #### `f.farm plant`
 **💰 plant 💰**
@@ -1854,6 +2106,9 @@ Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <whe
 f.plant```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm plant [urun]`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `farm plant` completed; your balance was updated.
 
 #### `f.farm status`
 **💰 status 💰**
@@ -1864,6 +2119,9 @@ Usage: `/farm status` (prefix: `{prefix}farm status`)
 f.status```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm status`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `farm status` completed; your balance was updated.
 
 #### `f.farm water`
 **💰 water 💰**
@@ -1874,6 +2132,9 @@ Usage: `/farm water` (prefix: `{prefix}farm water`)
 f.water```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm water`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `farm water` completed; your balance was updated.
 
 #### `f.form`
 **📝 FORM 📝**
@@ -1889,6 +2150,9 @@ f.[form|basvuru|app]```
 - Shortcut Aliases: `basvuru` `app`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/form`
+- **Example result (static fixture):**
+  - **📋 Application**
+  - - `form` completed; application status updated.
 
 #### `f.form mesaj`
 **📝 mesaj 📝**
@@ -1900,6 +2164,9 @@ f.[mesaj|send_message]```
 - Shortcut Aliases: `send_message`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/form mesaj <form_id>`
+- **Example result (static fixture):**
+  - **📋 Application**
+  - - `form mesaj` completed; application status updated.
 
 #### `f.form olustur`
 **📝 olustur 📝**
@@ -1911,6 +2178,9 @@ f.[olustur|create]```
 - Shortcut Aliases: `create`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/form olustur <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`
+- **Example result (static fixture):**
+  - **📋 Application**
+  - - `form olustur` completed; application status updated.
 
 #### `f.form sil`
 **📝 sil 📝**
@@ -1922,6 +2192,9 @@ f.[sil|delete]```
 - Shortcut Aliases: `delete`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/form sil <form_id>`
+- **Example result (static fixture):**
+  - **📋 Application**
+  - - `form sil` completed; application status updated.
 
 #### `f.form_create`
 **📝 form_create 📝**
@@ -1932,6 +2205,9 @@ Creates a new custom form (prefix shortcut).
 f.[form_create|form_olustur]```
 - Shortcut Aliases: `form_olustur`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **📋 Application**
+  - - `form_create` completed; application status updated.
 
 #### `f.form_delete`
 **📝 form_delete 📝**
@@ -1942,6 +2218,9 @@ Deletes a form from the database (prefix shortcut).
 f.[form_delete|form_sil]```
 - Shortcut Aliases: `form_sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **📋 Application**
+  - - `form_delete` completed; application status updated.
 
 #### `f.form_send_message`
 **📝 form_send_message 📝**
@@ -1952,6 +2231,9 @@ Posts the form trigger message to the channel (prefix shortcut).
 f.[form_send_message|form_mesaji_gonder]```
 - Shortcut Aliases: `form_mesaji_gonder`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **📋 Application**
+  - - `form_send_message` completed; application status updated.
 
 #### `f.formpanel`
 **📝 formpanel 📝**
@@ -1962,6 +2244,9 @@ Opens the form deletion panel (pick via Select, no ID typing).
 f.[formpanel|form_panel]```
 - Shortcut Aliases: `form_panel`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **📋 Application**
+  - - `formpanel` completed; application status updated.
 
 #### `f.forum`
 **⚙️ FORUM ⚙️**
@@ -1976,6 +2261,9 @@ f.forum```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/forum`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `forum` ran successfully and its result was shown.
 
 #### `f.forum create`
 **⚙️ create ⚙️**
@@ -1988,6 +2276,9 @@ f.[create|olustur]```
 - Shortcut Aliases: `olustur`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum create <isim>`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `forum create` ran successfully and its result was shown.
 
 #### `f.forum delete`
 **⚙️ delete ⚙️**
@@ -2000,6 +2291,9 @@ f.[delete|sil]```
 - Shortcut Aliases: `sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum delete <forum>`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `forum delete` ran successfully and its result was shown.
 
 #### `f.forum post`
 **⚙️ post ⚙️**
@@ -2012,6 +2306,9 @@ f.[post|mesaj]```
 - Shortcut Aliases: `mesaj`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum post <forum> <baslik> <icerik>`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `forum post` ran successfully and its result was shown.
 
 #### `f.forum_create`
 **⚙️ forum_create ⚙️**
@@ -2023,6 +2320,9 @@ Creates a new forum channel (prefix shortcut).
 f.[forum_create|forum_olustur|forumkur|createforum]```
 - Shortcut Aliases: `forum_olustur` `forumkur` `createforum`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `forum_create` ran successfully and its result was shown.
 
 #### `f.forum_delete`
 **⚙️ forum_delete ⚙️**
@@ -2034,6 +2334,9 @@ Deletes a forum channel (prefix shortcut).
 f.[forum_delete|forum_sil|forumkapat|deleteforum]```
 - Shortcut Aliases: `forum_sil` `forumkapat` `deleteforum`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `forum_delete` ran successfully and its result was shown.
 
 #### `f.forum_post`
 **⚙️ forum_post ⚙️**
@@ -2045,6 +2348,9 @@ Opens a new post in a forum channel (prefix shortcut).
 f.[forum_post|forum_mesaj|forumpost]```
 - Shortcut Aliases: `forum_mesaj` `forumpost`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `forum_post` ran successfully and its result was shown.
 
 #### `f.forumpanel`
 **⚙️ forumpanel ⚙️**
@@ -2056,6 +2362,9 @@ Opens the forum delete panel: pick a channel, confirm by name, delete.
 f.[forumpanel|forum_panel|forumpaneli]```
 - Shortcut Aliases: `forum_panel` `forumpaneli`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `forumpanel` ran successfully and its result was shown.
 
 #### `f.funpanel`
 **🎮 funpanel 🎮**
@@ -2066,6 +2375,9 @@ Prefix-only: no new hybrid node is added because of the 100 global slash limit.
 f.[funpanel|eglencepanel]```
 - Shortcut Aliases: `eglencepanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `funpanel` ran; a fun result was shown.
 
 #### `f.gamble`
 **💰 GAMBLE 💰**
@@ -2081,6 +2393,9 @@ f.gamble```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/gamble`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `gamble` completed; your balance was updated.
 
 #### `f.gamble blackjack`
 **💰 blackjack 💰**
@@ -2090,6 +2405,9 @@ f.[blackjack|bj]```
 - Shortcut Aliases: `bj`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble blackjack [bahis]`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `gamble blackjack` completed; your balance was updated.
 
 #### `f.gamble gamble`
 **💰 gamble 💰**
@@ -2099,6 +2417,9 @@ f.[gamble|cfg]```
 - Shortcut Aliases: `cfg`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble gamble [secim] [bahis]`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `gamble gamble` completed; your balance was updated.
 
 #### `f.gamble highlow`
 **💰 highlow 💰**
@@ -2108,6 +2429,9 @@ f.[highlow|hl]```
 - Shortcut Aliases: `hl`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble highlow [bahis]`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `gamble highlow` completed; your balance was updated.
 
 #### `f.gamble roulette`
 **💰 roulette 💰**
@@ -2116,6 +2440,9 @@ Plays roulette.
 f.roulette```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble roulette [tahmin] [bahis]`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `gamble roulette` completed; your balance was updated.
 
 #### `f.gamble scratch`
 **💰 scratch 💰**
@@ -2124,6 +2451,9 @@ Opens a scratch card.
 f.scratch```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble scratch`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `gamble scratch` completed; your balance was updated.
 
 #### `f.gamble slots`
 **💰 slots 💰**
@@ -2132,6 +2462,9 @@ Plays the slot machine with a bet.
 f.slots```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble slots [bahis]`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `gamble slots` completed; your balance was updated.
 
 #### `f.giveaway`
 **🎉 GIVEAWAY 🎉**
@@ -2148,6 +2481,9 @@ f.[giveaway|gway|cekilis]```
 - Shortcut Aliases: `gway` `cekilis`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/giveaway`
+- **Example result (static fixture):**
+  - **🎉 Giveaway**
+  - - Giveaway started; react to enter.
 
 #### `f.giveaway end`
 **🎉 end 🎉**
@@ -2158,6 +2494,9 @@ Ends an active giveaway early.
 f.end```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway end [message_id]`
+- **Example result (static fixture):**
+  - **🎉 Giveaway**
+  - - Giveaway started; react to enter.
 
 #### `f.giveaway list`
 **🎉 list 🎉**
@@ -2168,6 +2507,9 @@ Lists the active giveaways on this server.
 f.list```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway list`
+- **Example result (static fixture):**
+  - **🎉 Giveaway**
+  - - Giveaway started; react to enter.
 
 #### `f.giveaway reroll`
 **🎉 reroll 🎉**
@@ -2178,6 +2520,9 @@ Picks a new winner for a finished giveaway.
 f.reroll```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway reroll [message_id]`
+- **Example result (static fixture):**
+  - **🎉 Giveaway**
+  - - Giveaway started; react to enter.
 
 #### `f.giveaway start`
 **🎉 start 🎉**
@@ -2188,6 +2533,9 @@ Starts a giveaway in the current channel.
 f.start```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway start [duration] [prize] [winners_count]`
+- **Example result (static fixture):**
+  - **🎉 Giveaway**
+  - - Giveaway started; react to enter.
 
 #### `f.giveawaypanel`
 **🎉 giveawaypanel 🎉**
@@ -2198,6 +2546,9 @@ Opens the giveaway start panel (button -> form -> confirm).
 f.[giveawaypanel|cekilispanel]```
 - Shortcut Aliases: `cekilispanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎉 Giveaway**
+  - - `giveawaypanel` completed.
 
 #### `f.givemoney`
 **⚙️ givemoney ⚙️**
@@ -2208,6 +2559,9 @@ Add economy balance to a user (legacy prefix path).
 f.[givemoney|ecogive|mint]```
 - Shortcut Aliases: `ecogive` `mint`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `givemoney` ran successfully and its result was shown.
 
 #### `f.help`
 **📜 help 📜**
@@ -2217,6 +2571,9 @@ f.[help|h]```
 - Shortcut Aliases: `h`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/help [command]`
+- **Example result (static fixture):**
+  - **❓ Help**
+  - - Command list and category selection opened.
 
 #### `f.highfive`
 **🎮 highfive 🎮**
@@ -2226,6 +2583,9 @@ High-five someone.
 - Syntax Format: ```
 f.highfive```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `highfive` ran; a fun result was shown.
 
 #### `f.howaustic`
 **🎮 howaustic 🎮**
@@ -2236,6 +2596,9 @@ Measure how autistic someone is.
 f.[howaustic|howautistic]```
 - Shortcut Aliases: `howautistic`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `howaustic` ran; a fun result was shown.
 
 #### `f.howgay`
 **🎮 howgay 🎮**
@@ -2245,6 +2608,9 @@ Measure how gay someone is.
 - Syntax Format: ```
 f.howgay```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `howgay` ran; a fun result was shown.
 
 #### `f.hug`
 **🎮 hug 🎮**
@@ -2254,6 +2620,9 @@ Hug someone.
 - Syntax Format: ```
 f.hug```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `hug` ran; a fun result was shown.
 
 #### `f.inventory`
 **💰 INVENTORY 💰**
@@ -2265,6 +2634,9 @@ f.[inventory|inv]```
 - Shortcut Aliases: `inv`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/inventory`
+- **Example result (static fixture):**
+  - **🎒 Inventory**
+  - - 🗡️ Iron Sword x1
 
 #### `f.inventory use`
 **💰 use 💰**
@@ -2273,6 +2645,9 @@ Uses a usable item from inventory.
 f.use```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/inventory use [esya]`
+- **Example result (static fixture):**
+  - **🎒 Inventory**
+  - - 🗡️ Iron Sword x1
 
 #### `f.iq`
 **🎮 iq 🎮**
@@ -2282,6 +2657,9 @@ Measure someone's IQ.
 - Syntax Format: ```
 f.iq```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `iq` ran; a fun result was shown.
 
 #### `f.joke`
 **🎮 joke 🎮**
@@ -2291,6 +2669,9 @@ Get a random joke.
 - Syntax Format: ```
 f.joke```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **😄 Joke**
+  - - A random joke was sent.
 
 #### `f.kanal`
 **🔨 KANAL 🔨**
@@ -2306,6 +2687,9 @@ f.kanal```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/kanal`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `kanal` was applied and logged to #mod-log.
 
 #### `f.kanal nuke`
 **🔨 nuke 🔨**
@@ -2317,6 +2701,9 @@ Legacy prefix `f.nuke` kept via prefix-only shim below.
 f.nuke```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal nuke [channel]`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `kanal nuke` was applied and logged to #mod-log.
 
 #### `f.kanal olustur`
 **🔨 olustur 🔨**
@@ -2329,6 +2716,9 @@ f.[olustur|create_channel]```
 - Shortcut Aliases: `create_channel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal olustur <channel_name>`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `kanal olustur` was applied and logged to #mod-log.
 
 #### `f.kanal sil`
 **🔨 sil 🔨**
@@ -2341,6 +2731,9 @@ f.[sil|delete_channel]```
 - Shortcut Aliases: `delete_channel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal sil <channel>`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `kanal sil` was applied and logged to #mod-log.
 
 #### `f.kanal slowmode`
 **🔨 slowmode 🔨**
@@ -2353,6 +2746,9 @@ f.[slowmode|yavasmod|slow]```
 - Shortcut Aliases: `yavasmod` `slow`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal slowmode [seconds] [channel]`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `kanal slowmode` was applied and logged to #mod-log.
 
 #### `f.kayit`
 **🔨 KAYIT 🔨**
@@ -2367,6 +2763,9 @@ f.kayit```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/kayit`
+- **Example result (static fixture):**
+  - **📝 Registration**
+  - - Member registration created.
 
 #### `f.kayit liste`
 **🔨 liste 🔨**
@@ -2379,6 +2778,9 @@ f.[liste|modlogs|history|modlog]```
 - Shortcut Aliases: `modlogs` `history` `modlog`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kayit liste [user] [limit]`
+- **Example result (static fixture):**
+  - **📝 Registration**
+  - - Member registration created.
 
 #### `f.kayit uyari-sil`
 **🔨 uyari-sil 🔨**
@@ -2391,6 +2793,9 @@ f.[uyari-sil|clearwarn]```
 - Shortcut Aliases: `clearwarn`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kayit uyari-sil <warn_id>`
+- **Example result (static fixture):**
+  - **📝 Registration**
+  - - Member registration created.
 
 #### `f.kayit uyarilar`
 **🔨 uyarilar 🔨**
@@ -2403,6 +2808,9 @@ f.[uyarilar|warns|warnlist]```
 - Shortcut Aliases: `warns` `warnlist`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kayit uyarilar [user]`
+- **Example result (static fixture):**
+  - **📝 Registration**
+  - - Member registration created.
 
 #### `f.kick`
 **🔨 kick 🔨**
@@ -2413,6 +2821,9 @@ Kick a user from the server.
 f.kick```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kick [user] [reason]`
+- **Example result (static fixture):**
+  - **👢 Member kicked**
+  - - alex was kicked from the server. Reason: example reason
 
 #### `f.kiss`
 **🎮 kiss 🎮**
@@ -2422,12 +2833,18 @@ Kiss someone.
 - Syntax Format: ```
 f.kiss```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `kiss` ran; a fun result was shown.
 
 #### `f.language`
 **⚙️ Management & Settings ⚙️**
 *No category description specified.*
 - `f.[language|dil]`: Open the language panel (ephemeral).
 - Slash usage: `/language`
+- **Example result (static fixture):**
+  - **🌐 Language**
+  - - Your language preference was saved.
 
 #### `f.laugh`
 **🎮 laugh 🎮**
@@ -2437,6 +2854,9 @@ Laugh.
 - Syntax Format: ```
 f.laugh```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `laugh` ran; a fun result was shown.
 
 #### `f.leaderboard`
 **⭐ LEADERBOARD ⭐**
@@ -2450,6 +2870,9 @@ f.leaderboard```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/leaderboard`
+- **Example result (static fixture):**
+  - **🏆 Leaderboard**
+  - - Richest members listed.
 
 #### `f.leaderboard voice`
 **⭐ voice ⭐**
@@ -2460,6 +2883,9 @@ Show the voice-time leaderboard.
 f.voice```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/leaderboard voice`
+- **Example result (static fixture):**
+  - **🏆 Leaderboard**
+  - - Richest members listed.
 
 #### `f.leaderboard xp`
 **⭐ xp ⭐**
@@ -2470,6 +2896,9 @@ Show the XP leaderboard.
 f.xp```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/leaderboard xp`
+- **Example result (static fixture):**
+  - **🏆 Leaderboard**
+  - - Richest members listed.
 
 #### `f.level`
 **⭐ LEVEL ⭐**
@@ -2496,6 +2925,9 @@ f.level```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/level`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level add`
 **⭐ add ⭐**
@@ -2506,6 +2938,9 @@ Manually adds XP to a member.
 f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level add <member> <amount>`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level channel_remove`
 **⭐ channel_remove ⭐**
@@ -2516,6 +2951,9 @@ Disable the level-up announcement channel.
 f.channel_remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level channel_remove`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level channel_set`
 **⭐ channel_set ⭐**
@@ -2526,6 +2964,9 @@ Set the level-up announcement channel.
 f.channel_set```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level channel_set <channel>`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level ignore_add`
 **⭐ ignore_add ⭐**
@@ -2537,6 +2978,9 @@ f.[ignore_add|ignore]```
 - Shortcut Aliases: `ignore`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level ignore_add [channel]`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level ignore_remove`
 **⭐ ignore_remove ⭐**
@@ -2548,6 +2992,9 @@ f.[ignore_remove|unignore]```
 - Shortcut Aliases: `unignore`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level ignore_remove [channel]`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level multiplier_add`
 **⭐ multiplier_add ⭐**
@@ -2558,6 +3005,9 @@ Adds an XP multiplier to a role.
 f.multiplier_add```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level multiplier_add <role> <multiplier>`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level multiplier_list`
 **⭐ multiplier_list ⭐**
@@ -2568,6 +3018,9 @@ Lists the defined XP multipliers.
 f.multiplier_list```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level multiplier_list`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level multiplier_remove`
 **⭐ multiplier_remove ⭐**
@@ -2578,6 +3031,9 @@ Removes a role's XP multiplier.
 f.multiplier_remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level multiplier_remove <role>`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level rank_bg`
 **⭐ rank_bg ⭐**
@@ -2588,6 +3044,9 @@ Creates a temporary link to change your rank background on the web.
 f.rank_bg```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level rank_bg`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level rank_color`
 **⭐ rank_color ⭐**
@@ -2598,6 +3057,9 @@ Changes your rank theme color. E.g.: #FF0000
 f.rank_color```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level rank_color <hex_code>`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level remove`
 **⭐ remove ⭐**
@@ -2608,6 +3070,9 @@ Manually removes XP from a member.
 f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level remove <member> <amount>`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level reward_add`
 **⭐ reward_add ⭐**
@@ -2619,6 +3084,9 @@ f.[reward_add|add_reward|reward]```
 - Shortcut Aliases: `add_reward` `reward`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level reward_add [level] [role]`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level reward_list`
 **⭐ reward_list ⭐**
@@ -2630,6 +3098,9 @@ f.[reward_list|rewards]```
 - Shortcut Aliases: `rewards`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level reward_list`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level reward_remove`
 **⭐ reward_remove ⭐**
@@ -2641,6 +3112,9 @@ f.[reward_remove|remove_reward]```
 - Shortcut Aliases: `remove_reward`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level reward_remove [level]`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.level xp_rate_set`
 **⭐ xp_rate_set ⭐**
@@ -2651,6 +3125,9 @@ Set the per-message XP range for the server.
 f.xp_rate_set```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level xp_rate_set <min_xp> <max_xp>`
+- **Example result (static fixture):**
+  - **⭐ Level system**
+  - - Level settings shown.
 
 #### `f.lick`
 **🎮 lick 🎮**
@@ -2660,6 +3137,9 @@ Lick someone.
 - Syntax Format: ```
 f.lick```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `lick` ran; a fun result was shown.
 
 #### `f.log`
 **⚙️ LOG ⚙️**
@@ -2678,6 +3158,9 @@ f.log```
 `log warn` - Warns a member and records it in the database
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log` was applied and logged to #mod-log.
 
 #### `f.log app`
 **⚙️ APP ⚙️**
@@ -2689,6 +3172,9 @@ f.app```
 `app reject` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log app` was applied and logged to #mod-log.
 
 #### `f.log app accept`
 **⚙️ accept ⚙️**
@@ -2696,6 +3182,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.accept```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log app accept` was applied and logged to #mod-log.
 
 #### `f.log app create`
 **⚙️ create ⚙️**
@@ -2703,6 +3192,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log app create` was applied and logged to #mod-log.
 
 #### `f.log app reject`
 **⚙️ reject ⚙️**
@@ -2710,6 +3202,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.reject```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log app reject` was applied and logged to #mod-log.
 
 #### `f.log invite`
 **⚙️ INVITE ⚙️**
@@ -2720,6 +3215,9 @@ f.invite```
 `invite use` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log invite` was applied and logged to #mod-log.
 
 #### `f.log invite create`
 **⚙️ create ⚙️**
@@ -2727,6 +3225,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log invite create` was applied and logged to #mod-log.
 
 #### `f.log invite use`
 **⚙️ use ⚙️**
@@ -2734,6 +3235,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.use```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log invite use` was applied and logged to #mod-log.
 
 #### `f.log mod`
 **⚙️ MOD ⚙️**
@@ -2745,6 +3249,9 @@ f.mod```
 `mod role` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log mod` was applied and logged to #mod-log.
 
 #### `f.log mod channel`
 **⚙️ channel ⚙️**
@@ -2752,6 +3259,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.channel```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log mod channel` was applied and logged to #mod-log.
 
 #### `f.log mod msg`
 **⚙️ msg ⚙️**
@@ -2759,6 +3269,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.msg```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log mod msg` was applied and logged to #mod-log.
 
 #### `f.log mod role`
 **⚙️ role ⚙️**
@@ -2766,6 +3279,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.role```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log mod role` was applied and logged to #mod-log.
 
 #### `f.log role`
 **⚙️ ROLE ⚙️**
@@ -2776,6 +3292,9 @@ f.role```
 `role remove` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log role` was applied and logged to #mod-log.
 
 #### `f.log role add`
 **⚙️ add ⚙️**
@@ -2783,6 +3302,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log role add` was applied and logged to #mod-log.
 
 #### `f.log role remove`
 **⚙️ remove ⚙️**
@@ -2790,6 +3312,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log role remove` was applied and logged to #mod-log.
 
 #### `f.log server`
 **⚙️ SERVER ⚙️**
@@ -2802,6 +3327,9 @@ f.server```
 `server update` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log server` was applied and logged to #mod-log.
 
 #### `f.log server emoji`
 **⚙️ emoji ⚙️**
@@ -2809,6 +3337,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.emoji```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log server emoji` was applied and logged to #mod-log.
 
 #### `f.log server perm`
 **⚙️ perm ⚙️**
@@ -2816,6 +3347,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.perm```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log server perm` was applied and logged to #mod-log.
 
 #### `f.log server role`
 **⚙️ role ⚙️**
@@ -2823,6 +3357,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.role```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log server role` was applied and logged to #mod-log.
 
 #### `f.log server update`
 **⚙️ update ⚙️**
@@ -2830,6 +3367,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.update```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log server update` was applied and logged to #mod-log.
 
 #### `f.log set`
 **⚙️ set ⚙️**
@@ -2837,6 +3377,9 @@ Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (typ
 - Syntax Format: ```
 f.set```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log set` was applied and logged to #mod-log.
 
 #### `f.log text`
 **⚙️ TEXT ⚙️**
@@ -2847,6 +3390,9 @@ f.text```
 `text edit` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log text` was applied and logged to #mod-log.
 
 #### `f.log text delete`
 **⚙️ delete ⚙️**
@@ -2854,6 +3400,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.delete```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log text delete` was applied and logged to #mod-log.
 
 #### `f.log text edit`
 **⚙️ edit ⚙️**
@@ -2861,6 +3410,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.edit```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log text edit` was applied and logged to #mod-log.
 
 #### `f.log ticket`
 **⚙️ TICKET ⚙️**
@@ -2871,6 +3423,9 @@ f.ticket```
 `ticket create` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log ticket` was applied and logged to #mod-log.
 
 #### `f.log ticket close`
 **⚙️ close ⚙️**
@@ -2878,6 +3433,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.close```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log ticket close` was applied and logged to #mod-log.
 
 #### `f.log ticket create`
 **⚙️ create ⚙️**
@@ -2885,6 +3443,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.create```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log ticket create` was applied and logged to #mod-log.
 
 #### `f.log voice`
 **⚙️ VOICE ⚙️**
@@ -2896,6 +3457,9 @@ f.voice```
 `voice switch` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log voice` was applied and logged to #mod-log.
 
 #### `f.log voice join`
 **⚙️ join ⚙️**
@@ -2903,6 +3467,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.join```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log voice join` was applied and logged to #mod-log.
 
 #### `f.log voice stream`
 **⚙️ stream ⚙️**
@@ -2910,6 +3477,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.stream```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log voice stream` was applied and logged to #mod-log.
 
 #### `f.log voice switch`
 **⚙️ switch ⚙️**
@@ -2917,6 +3487,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.switch```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log voice switch` was applied and logged to #mod-log.
 
 #### `f.log warn`
 **⚙️ WARN ⚙️**
@@ -2927,6 +3500,9 @@ f.warn```
 `warn remove` - No description.
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log warn` was applied and logged to #mod-log.
 
 #### `f.log warn add`
 **⚙️ add ⚙️**
@@ -2934,6 +3510,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log warn add` was applied and logged to #mod-log.
 
 #### `f.log warn remove`
 **⚙️ remove ⚙️**
@@ -2941,6 +3520,9 @@ No comprehensive description provided.
 - Syntax Format: ```
 f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `log warn remove` was applied and logged to #mod-log.
 
 #### `f.love`
 **🎮 love 🎮**
@@ -2949,6 +3531,9 @@ Usage: `{prefix}love <user> [user2]`
 - Syntax Format: ```
 f.love```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `love` ran; a fun result was shown.
 
 #### `f.market`
 **💰 MARKET 💰**
@@ -2961,6 +3546,9 @@ f.[market|shop|store]```
 - Shortcut Aliases: `shop` `store`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/market`
+- **Example result (static fixture):**
+  - **🛒 Market**
+  - - Item list shown; use the panel to buy.
 
 #### `f.market buy`
 **💰 buy 💰**
@@ -2969,6 +3557,9 @@ Buys an item from the shop.
 f.buy```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/market buy [esya]`
+- **Example result (static fixture):**
+  - **🛒 Market**
+  - - Item list shown; use the panel to buy.
 
 #### `f.market sell`
 **💰 sell 💰**
@@ -2977,6 +3568,9 @@ Sells an item from inventory.
 f.sell```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/market sell [esya] [adet]`
+- **Example result (static fixture):**
+  - **🛒 Market**
+  - - Item list shown; use the panel to buy.
 
 #### `f.meme`
 **🎮 meme 🎮**
@@ -2987,6 +3581,9 @@ Get a random meme from Reddit.
 f.meme```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/meme`
+- **Example result (static fixture):**
+  - **😂 Meme**
+  - - A random meme was sent.
 
 #### `f.mock`
 **🎮 mock 🎮**
@@ -2996,6 +3593,9 @@ Mock a user's message.
 - Syntax Format: ```
 f.mock```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `mock` ran; a fun result was shown.
 
 #### `f.modlogs`
 **🔨 modlogs 🔨**
@@ -3004,6 +3604,9 @@ Legacy prefix alias for `/kayit liste` (same leaf body).
 f.[modlogs|history|modlog]```
 - Shortcut Aliases: `history` `modlog`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **📜 Moderation records**
+  - - Recent actions listed (kick/ban/warn).
 
 #### `f.modpanel`
 **🔨 modpanel 🔨**
@@ -3015,36 +3618,54 @@ f.[modpanel|mod_panel]```
 - Shortcut Aliases: `mod_panel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/modpanel`
+- **Example result (static fixture):**
+  - **🛡️ Moderator Control Panel**
+  - - Button panel opened; actions pass through member selection and confirmation.
 
 #### `f.nsfw`
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
 - `f.nsfw`: Groups the 18+ content commands; all return a joke response
 - Slash usage: `/nsfw`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `nsfw` ran successfully and its result was shown.
 
 #### `f.nsfw bdsm`
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
 - `f.nsfw`: Groups the 18+ content commands; all return a joke response
 - Slash usage: `/nsfw bdsm`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `nsfw bdsm` ran successfully and its result was shown.
 
 #### `f.nsfw feet`
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
 - `f.nsfw`: Groups the 18+ content commands; all return a joke response
 - Slash usage: `/nsfw feet`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `nsfw feet` ran successfully and its result was shown.
 
 #### `f.nsfw hentai`
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
 - `f.nsfw`: Groups the 18+ content commands; all return a joke response
 - Slash usage: `/nsfw hentai`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `nsfw hentai` ran successfully and its result was shown.
 
 #### `f.nsfw rule34`
 **🔞 Fun & Tools 🔞**
 *No category description specified.*
 - `f.nsfw`: Groups the 18+ content commands; all return a joke response
 - Slash usage: `/nsfw rule34`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `nsfw rule34` ran successfully and its result was shown.
 
 #### `f.nuke`
 **🔨 nuke 🔨**
@@ -3052,6 +3673,9 @@ Legacy prefix alias for `/kanal nuke` (same leaf body).
 - Syntax Format: ```
 f.nuke```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **☢️ Channel recreated**
+  - - The #genel channel was deleted and recreated.
 
 #### `f.oneripanel`
 **💡 oneripanel 💡**
@@ -3060,6 +3684,9 @@ Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme panel
 f.[oneripanel|suggestpanel]```
 - Shortcut Aliases: `suggestpanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `oneripanel` ran successfully and its result was shown.
 
 #### `f.owner`
 **⚙️ Management & Settings ⚙️**
@@ -3073,6 +3700,9 @@ f.[oneripanel|suggestpanel]```
 - `f.sync`: Syncs slash commands to this server.
 - `f.[takemoney|ecotake]`: Removes economy balance from a user (legacy prefix path).
 - Slash usage: `/owner`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `owner` ran successfully and its result was shown.
 
 #### `f.owner ban`
 **⚙️ Management & Settings ⚙️**
@@ -3086,6 +3716,9 @@ f.[oneripanel|suggestpanel]```
 - `f.sync`: Syncs slash commands to this server.
 - `f.[takemoney|ecotake]`: Removes economy balance from a user (legacy prefix path).
 - Slash usage: `/owner ban [target] [system] [action]`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `owner ban` ran successfully and its result was shown.
 
 #### `f.owner eco-give`
 **⚙️ Management & Settings ⚙️**
@@ -3099,6 +3732,9 @@ f.[oneripanel|suggestpanel]```
 - `f.sync`: Syncs slash commands to this server.
 - `f.[takemoney|ecotake]`: Removes economy balance from a user (legacy prefix path).
 - Slash usage: `/owner eco-give [target] [amount]`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `owner eco-give` ran successfully and its result was shown.
 
 #### `f.owner eco-take`
 **⚙️ Management & Settings ⚙️**
@@ -3112,6 +3748,9 @@ f.[oneripanel|suggestpanel]```
 - `f.sync`: Syncs slash commands to this server.
 - `f.[takemoney|ecotake]`: Removes economy balance from a user (legacy prefix path).
 - Slash usage: `/owner eco-take [target] [amount]`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `owner eco-take` ran successfully and its result was shown.
 
 #### `f.owners`
 **🔧 owners 🔧**
@@ -3121,6 +3760,9 @@ List the bot owners.
 - Syntax Format: ```
 f.owners```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `owners` ran successfully and its result was shown.
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
@@ -3135,6 +3777,9 @@ f.[panel-permission|panel-yetki]```
 
 - Shortcut Aliases: `panel-yetki`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `panel-permission` was applied and logged to #mod-log.
 
 #### `f.panel-permission add`
 **🛡️ add 🛡️**
@@ -3143,6 +3788,9 @@ Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 f.[add|ekle]```
 - Shortcut Aliases: `ekle`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `panel-permission add` was applied and logged to #mod-log.
 
 #### `f.panel-permission list`
 **🛡️ list 🛡️**
@@ -3151,6 +3799,9 @@ Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 f.[list|listele]```
 - Shortcut Aliases: `listele`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `panel-permission list` was applied and logged to #mod-log.
 
 #### `f.panel-permission remove`
 **🛡️ remove 🛡️**
@@ -3159,6 +3810,9 @@ Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
 f.[remove|sil]```
 - Shortcut Aliases: `sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `panel-permission remove` was applied and logged to #mod-log.
 
 #### `f.pat`
 **🎮 pat 🎮**
@@ -3168,6 +3822,9 @@ Pat someone.
 - Syntax Format: ```
 f.pat```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `pat` ran; a fun result was shown.
 
 #### `f.pay`
 **💰 pay 💰**
@@ -3177,6 +3834,9 @@ f.[pay|give]```
 - Shortcut Aliases: `give`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/pay [kullanici] [miktar]`
+- **Example result (static fixture):**
+  - **💸 Payment sent**
+  - - The amount was transferred to the other user.
 
 #### `f.perk`
 **💰 PERK 💰**
@@ -3188,6 +3848,9 @@ f.perk```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/perk`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `perk` completed; your balance was updated.
 
 #### `f.perk color`
 **💰 color 💰**
@@ -3198,6 +3861,9 @@ Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
 f.color```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/perk color [renk]`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `perk color` completed; your balance was updated.
 
 #### `f.perk title`
 **💰 title 💰**
@@ -3208,6 +3874,9 @@ Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
 f.title```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/perk title [baslik]`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `perk title` completed; your balance was updated.
 
 #### `f.ping`
 **🔧 ping 🔧**
@@ -3218,6 +3887,9 @@ Check the bot's latency.
 f.ping```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ping`
+- **Example result (static fixture):**
+  - **🏓 Pong!**
+  - - Bot latency: `42 ms`
 
 #### `f.poke`
 **🎮 poke 🎮**
@@ -3227,6 +3899,9 @@ Poke someone.
 - Syntax Format: ```
 f.poke```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `poke` ran; a fun result was shown.
 
 #### `f.punch`
 **🎮 punch 🎮**
@@ -3236,6 +3911,9 @@ Punch someone.
 - Syntax Format: ```
 f.punch```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `punch` ran; a fun result was shown.
 
 #### `f.purge`
 **🔨 purge 🔨**
@@ -3246,6 +3924,9 @@ Bulk-deletes messages in the channel.
 f.purge```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/purge [amount]`
+- **Example result (static fixture):**
+  - **🧹 Cleanup complete**
+  - - 25 messages were deleted in #genel.
 
 #### `f.rage`
 **🎮 RAGE 🎮**
@@ -3261,6 +3942,9 @@ f.[rage|ragebait|rb]```
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/rage`
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `rage` ran; a fun result was shown.
 
 #### `f.rage add`
 **🎮 add 🎮**
@@ -3270,6 +3954,9 @@ f.[add|ver]```
 - Shortcut Aliases: `ver`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage add <uye> [miktar]`
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `rage add` ran; a fun result was shown.
 
 #### `f.rage list`
 **🎮 list 🎮**
@@ -3280,6 +3967,9 @@ List the configured items.
 f.list```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage list`
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `rage list` ran; a fun result was shown.
 
 #### `f.rage remove`
 **🎮 remove 🎮**
@@ -3288,6 +3978,9 @@ Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
 f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage remove <uye> <miktar>`
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `rage remove` ran; a fun result was shown.
 
 #### `f.rage set`
 **🎮 set 🎮**
@@ -3296,6 +3989,9 @@ Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
 f.set```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage set <uye> <miktar>`
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `rage set` ran; a fun result was shown.
 
 #### `f.rank`
 **⭐ rank ⭐**
@@ -3306,6 +4002,9 @@ Shows a member's level card.
 f.rank```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rank [member]`
+- **Example result (static fixture):**
+  - **⭐ Level card**
+  - - alex — Level 4, XP 320/500
 
 #### `f.roll`
 **🎮 roll 🎮**
@@ -3317,6 +4016,9 @@ f.[roll|dice]```
 - Shortcut Aliases: `dice`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/roll [yuz]`
+- **Example result (static fixture):**
+  - **🎲 Roll**
+  - - Rolled **42**.
 
 #### `f.room-setup`
 **🎙️ room-setup 🎙️**
@@ -3329,6 +4031,9 @@ Quick setup creates the category and hub channel; an existing voice channel can 
 f.[room-setup|oda|oda-kurulum]```
 - Shortcut Aliases: `oda` `oda-kurulum`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎙️ Voice**
+  - - `room-setup` applied; voice room state updated.
 
 #### `f.rps`
 **🎮 rps 🎮**
@@ -3339,6 +4044,9 @@ Play Rock Paper Scissors.
 f.rps```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rps <secim>`
+- **Example result (static fixture):**
+  - **✂️ Rock paper scissors**
+  - - You won!
 
 #### `f.say`
 **🎮 say 🎮**
@@ -3349,6 +4057,9 @@ Make the bot say something.
 f.say```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/say <mesaj> [hedef]`
+- **Example result (static fixture):**
+  - **💬 Message**
+  - - Your text was posted to the channel.
 
 #### `f.ses`
 **🔨 SES 🔨**
@@ -3367,6 +4078,9 @@ f.ses```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/ses`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `ses` was applied and logged to #mod-log.
 
 #### `f.ses deafen`
 **🔨 deafen 🔨**
@@ -3379,6 +4093,9 @@ f.[deafen|vdeafen]```
 - Shortcut Aliases: `vdeafen`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses deafen <user> [reason]`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `ses deafen` was applied and logged to #mod-log.
 
 #### `f.ses disconnect`
 **🔨 disconnect 🔨**
@@ -3391,6 +4108,9 @@ f.[disconnect|vdisconnect]```
 - Shortcut Aliases: `vdisconnect`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses disconnect <user> [reason]`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `ses disconnect` was applied and logged to #mod-log.
 
 #### `f.ses move`
 **🔨 move 🔨**
@@ -3403,6 +4123,9 @@ f.[move|vmove]```
 - Shortcut Aliases: `vmove`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses move <user> <channel> [reason]`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `ses move` was applied and logged to #mod-log.
 
 #### `f.ses mute`
 **🔨 mute 🔨**
@@ -3415,6 +4138,9 @@ f.[mute|vmute]```
 - Shortcut Aliases: `vmute`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses mute <user> [reason]`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `ses mute` was applied and logged to #mod-log.
 
 #### `f.ses undeafen`
 **🔨 undeafen 🔨**
@@ -3427,6 +4153,9 @@ f.[undeafen|vundeafen]```
 - Shortcut Aliases: `vundeafen`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses undeafen <user> [reason]`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `ses undeafen` was applied and logged to #mod-log.
 
 #### `f.ses unmute`
 **🔨 unmute 🔨**
@@ -3439,6 +4168,9 @@ f.[unmute|vunmute]```
 - Shortcut Aliases: `vunmute`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses unmute <user> [reason]`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `ses unmute` was applied and logged to #mod-log.
 
 #### `f.setup`
 **⚙️ SETUP ⚙️**
@@ -3451,6 +4183,9 @@ f.setup```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/setup`
+- **Example result (static fixture):**
+  - **⚙️ Kumiho System Setup Menu**
+  - - Pick a system to open its settings.
 
 #### `f.setup sync-roles`
 **⚙️ sync-roles ⚙️**
@@ -3462,6 +4197,9 @@ Legacy prefix `f.sync_roles` also works (prefix-only shim in Commands/role_sync.
 f.sync-roles```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/setup sync-roles`
+- **Example result (static fixture):**
+  - **⚙️ Kumiho System Setup Menu**
+  - - Pick a system to open its settings.
 
 #### `f.slap`
 **🎮 slap 🎮**
@@ -3471,6 +4209,9 @@ Slap someone.
 - Syntax Format: ```
 f.slap```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `slap` ran; a fun result was shown.
 
 #### `f.slowmode`
 **🔨 slowmode 🔨**
@@ -3479,6 +4220,9 @@ Legacy prefix alias for `/kanal slowmode` (same leaf body).
 f.[slowmode|yavasmod|slow]```
 - Shortcut Aliases: `yavasmod` `slow`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **⏳ Slowmode enabled**
+  - - Message interval in #genel is now 5 seconds.
 
 #### `f.social`
 **💰 SOCIAL 💰**
@@ -3491,6 +4235,9 @@ f.social```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/social`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `social` completed; your balance was updated.
 
 #### `f.social divorce`
 **💰 divorce 💰**
@@ -3499,6 +4246,9 @@ Ends your marriage.
 f.divorce```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/social divorce`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `social divorce` completed; your balance was updated.
 
 #### `f.social marry`
 **💰 marry 💰**
@@ -3507,6 +4257,9 @@ Proposes marriage to a member.
 f.marry```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/social marry [kullanici]`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `social marry` completed; your balance was updated.
 
 #### `f.social rob`
 **💰 rob 💰**
@@ -3516,6 +4269,9 @@ f.[rob|steal]```
 - Shortcut Aliases: `steal`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/social rob [kullanici]`
+- **Example result (static fixture):**
+  - **💰 Economy**
+  - - `social rob` completed; your balance was updated.
 
 #### `f.softban`
 **🔨 softban 🔨**
@@ -3523,6 +4279,9 @@ Legacy prefix alias for `/ban softban` (same leaf body).
 - Syntax Format: ```
 f.softban```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🧹 Member soft-banned**
+  - - alex was banned and their recent messages were deleted.
 
 #### `f.suggest`
 **💡 SUGGEST 💡**
@@ -3540,6 +4299,9 @@ f.[suggest|oneri]```
 - Shortcut Aliases: `oneri`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/suggest`
+- **Example result (static fixture):**
+  - **💡 Suggestion**
+  - - Your suggestion was posted in the suggestion channel.
 
 #### `f.suggest approve`
 **💡 approve 💡**
@@ -3550,6 +4312,9 @@ Approves a suggestion.
 f.approve```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest approve [suggestion_id] [reason]`
+- **Example result (static fixture):**
+  - **💡 Suggestion**
+  - - Your suggestion was posted in the suggestion channel.
 
 #### `f.suggest channel`
 **💡 channel 💡**
@@ -3560,6 +4325,9 @@ Sets the server's suggestion channel.
 f.channel```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest channel [channel]`
+- **Example result (static fixture):**
+  - **💡 Suggestion**
+  - - Your suggestion was posted in the suggestion channel.
 
 #### `f.suggest consider`
 **💡 consider 💡**
@@ -3570,6 +4338,9 @@ Takes a suggestion under consideration.
 f.consider```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest consider [suggestion_id] [reason]`
+- **Example result (static fixture):**
+  - **💡 Suggestion**
+  - - Your suggestion was posted in the suggestion channel.
 
 #### `f.suggest deny`
 **💡 deny 💡**
@@ -3580,6 +4351,9 @@ Rejects a suggestion.
 f.deny```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest deny [suggestion_id] [reason]`
+- **Example result (static fixture):**
+  - **💡 Suggestion**
+  - - Your suggestion was posted in the suggestion channel.
 
 #### `f.suggest send`
 **💡 send 💡**
@@ -3591,6 +4365,9 @@ f.[send|gonder]```
 - Shortcut Aliases: `gonder`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest send <metin>`
+- **Example result (static fixture):**
+  - **💡 Suggestion**
+  - - Your suggestion was posted in the suggestion channel.
 
 #### `f.sync`
 **⚙️ sync ⚙️**
@@ -3601,6 +4378,9 @@ Syncs slash commands to this server.
 f.sync```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/sync`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `sync` ran successfully and its result was shown.
 
 #### `f.sync_roles`
 **⚙️ sync_roles ⚙️**
@@ -3611,6 +4391,9 @@ Sync member roles with the database (legacy prefix path).
 f.[sync_roles|rol_senkronize|rolesync]```
 - Shortcut Aliases: `rol_senkronize` `rolesync`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `sync_roles` ran successfully and its result was shown.
 
 #### `f.takemoney`
 **⚙️ takemoney ⚙️**
@@ -3621,6 +4404,9 @@ Remove economy balance from a user (legacy prefix path).
 f.[takemoney|ecotake]```
 - Shortcut Aliases: `ecotake`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `takemoney` ran successfully and its result was shown.
 
 #### `f.ticket`
 **🎫 TICKET 🎫**
@@ -3636,6 +4422,9 @@ f.[ticket|bilet]```
 - Shortcut Aliases: `bilet`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/ticket`
+- **Example result (static fixture):**
+  - **🎫 Support ticket**
+  - - Your ticket was created; the team will reply soon.
 
 #### `f.ticket add`
 **🎫 add 🎫**
@@ -3646,6 +4435,9 @@ Adds a member to the ticket.
 f.add```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ticket add [member]`
+- **Example result (static fixture):**
+  - **🎫 Support ticket**
+  - - Your ticket was created; the team will reply soon.
 
 #### `f.ticket remove`
 **🎫 remove 🎫**
@@ -3656,6 +4448,9 @@ Removes a member from the ticket.
 f.remove```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ticket remove [member]`
+- **Example result (static fixture):**
+  - **🎫 Support ticket**
+  - - Your ticket was created; the team will reply soon.
 
 #### `f.ticket setup`
 **🎫 setup 🎫**
@@ -3666,6 +4461,9 @@ Sends the support panel to the current channel.
 f.setup```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ticket setup`
+- **Example result (static fixture):**
+  - **🎫 Support ticket**
+  - - Your ticket was created; the team will reply soon.
 
 #### `f.tickle`
 **🎮 tickle 🎮**
@@ -3675,6 +4473,9 @@ Tickle someone.
 - Syntax Format: ```
 f.tickle```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `tickle` ran; a fun result was shown.
 
 #### `f.timeout`
 **🔨 TIMEOUT 🔨**
@@ -3692,6 +4493,9 @@ f.timeout```
 
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/timeout`
+- **Example result (static fixture):**
+  - **⏱️ Member timed out**
+  - - alex was muted for 10 minutes. Reason: example reason
 
 #### `f.timeout timeout`
 **🔨 timeout 🔨**
@@ -3703,6 +4507,9 @@ Legacy prefix `f.timeout <@member> [minutes] [reason]` also works (group callbac
 f.timeout```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/timeout timeout [user] [minutes] [reason]`
+- **Example result (static fixture):**
+  - **⏱️ Member timed out**
+  - - alex was muted for 10 minutes. Reason: example reason
 
 #### `f.timeout untimeout`
 **🔨 untimeout 🔨**
@@ -3714,6 +4521,9 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below.
 f.untimeout```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/timeout untimeout [user] [reason]`
+- **Example result (static fixture):**
+  - **⏱️ Member timed out**
+  - - alex was muted for 10 minutes. Reason: example reason
 
 #### `f.trivia`
 **🎮 trivia 🎮**
@@ -3724,6 +4534,9 @@ Play a trivia question.
 f.trivia```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/trivia`
+- **Example result (static fixture):**
+  - **❓ Trivia**
+  - - Correct answer! **+50** coins
 
 #### `f.tur`
 **🧭 tur 🧭**
@@ -3738,6 +4551,9 @@ f.[tur|yardim-panel|rehber|baslangic]```
 - Shortcut Aliases: `yardim-panel` `rehber` `baslangic`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/tur`
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `tur` ran successfully and its result was shown.
 
 #### `f.unban`
 **🔨 unban 🔨**
@@ -3745,6 +4561,9 @@ Legacy prefix alias for `/ban unban` (same leaf body).
 - Syntax Format: ```
 f.unban```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Ban removed**
+  - - alex can join the server again.
 
 #### `f.untimeout`
 **🔨 untimeout 🔨**
@@ -3752,6 +4571,9 @@ Legacy prefix alias for `/timeout untimeout` (same leaf body).
 - Syntax Format: ```
 f.untimeout```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **⏱️ Timeout removed**
+  - - alex can speak again.
 
 #### `f.userinfo`
 **🔧 userinfo 🔧**
@@ -3763,6 +4585,9 @@ f.[userinfo|ui|whois]```
 - Shortcut Aliases: `ui` `whois`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/userinfo [uye]`
+- **Example result (static fixture):**
+  - **👤 User info**
+  - - alex — joined: example date, roles: Member
 
 #### `f.vdeafen`
 **🔨 vdeafen 🔨**
@@ -3770,6 +4595,9 @@ Legacy prefix alias for `/ses deafen` (same leaf body).
 - Syntax Format: ```
 f.vdeafen```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `vdeafen` was applied and logged to #mod-log.
 
 #### `f.vdisconnect`
 **🔨 vdisconnect 🔨**
@@ -3777,6 +4605,9 @@ Legacy prefix alias for `/ses disconnect` (same leaf body).
 - Syntax Format: ```
 f.vdisconnect```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `vdisconnect` was applied and logged to #mod-log.
 
 #### `f.vmove`
 **🔨 vmove 🔨**
@@ -3784,6 +4615,9 @@ Legacy prefix alias for `/ses move` (same leaf body).
 - Syntax Format: ```
 f.vmove```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `vmove` was applied and logged to #mod-log.
 
 #### `f.vmute`
 **🔨 vmute 🔨**
@@ -3791,6 +4625,9 @@ Legacy prefix alias for `/ses mute` (same leaf body).
 - Syntax Format: ```
 f.vmute```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `vmute` was applied and logged to #mod-log.
 
 #### `f.vundeafen`
 **🔨 vundeafen 🔨**
@@ -3798,6 +4635,9 @@ Legacy prefix alias for `/ses undeafen` (same leaf body).
 - Syntax Format: ```
 f.vundeafen```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `vundeafen` was applied and logged to #mod-log.
 
 #### `f.vunmute`
 **🔨 vunmute 🔨**
@@ -3805,6 +4645,9 @@ Legacy prefix alias for `/ses unmute` (same leaf body).
 - Syntax Format: ```
 f.vunmute```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `vunmute` was applied and logged to #mod-log.
 
 #### `f.wallet`
 **💰 WALLET 💰**
@@ -3820,6 +4663,9 @@ f.[wallet|balance|bal]```
 - Shortcut Aliases: `balance` `bal`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/wallet`
+- **Example result (static fixture):**
+  - **💰 Wallet**
+  - - Balance: **1,250** coins
 
 #### `f.wallet cooldowns`
 **💰 cooldowns 💰**
@@ -3829,6 +4675,9 @@ f.[cooldowns|cd]```
 - Shortcut Aliases: `cd`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet cooldowns`
+- **Example result (static fixture):**
+  - **💰 Wallet**
+  - - Balance: **1,250** coins
 
 #### `f.wallet deposit`
 **💰 deposit 💰**
@@ -3838,6 +4687,9 @@ f.[deposit|dep]```
 - Shortcut Aliases: `dep`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet deposit [miktar]`
+- **Example result (static fixture):**
+  - **💰 Wallet**
+  - - Balance: **1,250** coins
 
 #### `f.wallet leaderboard`
 **💰 leaderboard 💰**
@@ -3847,6 +4699,9 @@ f.[leaderboard|lb|richest]```
 - Shortcut Aliases: `lb` `richest`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet leaderboard`
+- **Example result (static fixture):**
+  - **💰 Wallet**
+  - - Balance: **1,250** coins
 
 #### `f.wallet profile`
 **💰 profile 💰**
@@ -3856,6 +4711,9 @@ f.[profile|prof]```
 - Shortcut Aliases: `prof`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet profile [kullanici]`
+- **Example result (static fixture):**
+  - **💰 Wallet**
+  - - Balance: **1,250** coins
 
 #### `f.wallet withdraw`
 **💰 withdraw 💰**
@@ -3865,6 +4723,9 @@ f.[withdraw|with]```
 - Shortcut Aliases: `with`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet withdraw [miktar]`
+- **Example result (static fixture):**
+  - **💰 Wallet**
+  - - Balance: **1,250** coins
 
 #### `f.warn`
 **🔨 warn 🔨**
@@ -3875,6 +4736,9 @@ Warn a user and record it in the database.
 f.warn```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/warn <user> [reason]`
+- **Example result (static fixture):**
+  - **⚠️ Warning issued**
+  - - alex was warned. Total warnings: 1. Reason: example reason
 
 #### `f.warns`
 **🔨 warns 🔨**
@@ -3883,6 +4747,9 @@ Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 f.[warns|warnlist]```
 - Shortcut Aliases: `warnlist`
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **⚠️ Warnings**
+  - - alex: 1 warning (example reason)
 
 #### `f.wave`
 **🎮 wave 🎮**
@@ -3892,6 +4759,9 @@ Wave at someone.
 - Syntax Format: ```
 f.wave```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `wave` ran; a fun result was shown.
 
 #### `f.whitelistpanel`
 **🛡️ whitelistpanel 🛡️**
@@ -3904,6 +4774,9 @@ Manages whitelist domains from a panel (button/modal/select).
 - Syntax Format: ```
 f.whitelistpanel```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **✅ Done**
+  - - `whitelistpanel` ran successfully and its result was shown.
 
 #### `f.work`
 **💰 work 💰**
@@ -3912,6 +4785,9 @@ Earns money by working.
 f.work```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/work`
+- **Example result (static fixture):**
+  - **💼 Work complete**
+  - - You earned **+120** coins from your shift.
 
 #### `f.yeet`
 **🎮 yeet 🎮**
@@ -3921,6 +4797,9 @@ Yeet someone.
 - Syntax Format: ```
 f.yeet```
 *Parameters Notation: <required_argument> | [optional_argument]*
+- **Example result (static fixture):**
+  - **🎮 Result**
+  - - `yeet` ran; a fun result was shown.
 
 #### `f.yetki`
 **🛡️ YETKI 🛡️**
@@ -3942,6 +4821,9 @@ f.[yetki|permission]```
 - Shortcut Aliases: `permission`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
 - Slash usage: `/yetki`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `yetki` was applied and logged to #mod-log.
 
 #### `f.yetki komut-ac`
 **🛡️ komut-ac 🛡️**
@@ -3954,6 +4836,9 @@ f.[komut-ac|command-enable]```
 - Shortcut Aliases: `command-enable`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki komut-ac <komut_adi>`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `yetki komut-ac` was applied and logged to #mod-log.
 
 #### `f.yetki komut-kapat`
 **🛡️ komut-kapat 🛡️**
@@ -3966,6 +4851,9 @@ f.[komut-kapat|command-disable]```
 - Shortcut Aliases: `command-disable`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki komut-kapat <komut_adi>`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `yetki komut-kapat` was applied and logged to #mod-log.
 
 #### `f.yetki liste`
 **🛡️ liste 🛡️**
@@ -3978,6 +4866,9 @@ f.[liste|list|listele]```
 - Shortcut Aliases: `list` `listele`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki liste`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `yetki liste` was applied and logged to #mod-log.
 
 #### `f.yetki panel-ekle`
 **🛡️ panel-ekle 🛡️**
@@ -3988,6 +4879,9 @@ Grant a role/member web-panel access.
 f.panel-ekle```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki panel-ekle <hedef> <seviye>`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `yetki panel-ekle` was applied and logged to #mod-log.
 
 #### `f.yetki panel-liste`
 **🛡️ panel-liste 🛡️**
@@ -3998,6 +4892,9 @@ List web-panel permission holders.
 f.panel-liste```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki panel-liste`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `yetki panel-liste` was applied and logged to #mod-log.
 
 #### `f.yetki panel-sil`
 **🛡️ panel-sil 🛡️**
@@ -4008,6 +4905,9 @@ Remove a role/member's web-panel access.
 f.panel-sil```
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki panel-sil <hedef>`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `yetki panel-sil` was applied and logged to #mod-log.
 
 #### `f.yetki rol-ekle`
 **🛡️ rol-ekle 🛡️**
@@ -4020,6 +4920,9 @@ f.[rol-ekle|add|ekle]```
 - Shortcut Aliases: `add` `ekle`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki rol-ekle <komut_adi> <rol>`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `yetki rol-ekle` was applied and logged to #mod-log.
 
 #### `f.yetki rol-kaldir`
 **🛡️ rol-kaldir 🛡️**
@@ -4032,43 +4935,116 @@ f.[rol-kaldir|remove|kaldir]```
 - Shortcut Aliases: `remove` `kaldir`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki rol-kaldir <komut_adi> <rol>`
+- **Example result (static fixture):**
+  - **🛡️ Moderation**
+  - - `yetki rol-kaldir` was applied and logged to #mod-log.
 
 ### Slash groups (prefix counterpart may use another name)
 - `/bot` — Bot info: about the bot and listing its owners
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `bot` ran successfully and its result was shown.
 - `/bot about` — Shows the bot's version, latency and system usage info.
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `bot about` ran successfully and its result was shown.
 - `/bot owners` — Lists the bot owners.
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `bot owners` ran successfully and its result was shown.
 - `/etkilesim` — Social interaction actions: slap, hug, dance and more
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim` ran successfully and its result was shown.
 - `/etkilesim bite [uye]` — Jokingly bites a member
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim bite` ran successfully and its result was shown.
 - `/etkilesim blush [uye]` — Blushes (optionally because of a member)
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim blush` ran successfully and its result was shown.
 - `/etkilesim boop [uye]` — Jokingly boops a member's nose
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim boop` ran successfully and its result was shown.
 - `/etkilesim cry [uye]` — Cries (optionally because of a member)
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim cry` ran successfully and its result was shown.
 - `/etkilesim cuddle [uye]` — Cuddles with a member
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim cuddle` ran successfully and its result was shown.
 - `/etkilesim dance [uye]` — Dances (optionally with a member)
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim dance` ran successfully and its result was shown.
 - `/etkilesim highfive [uye]` — High-fives a member
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim highfive` ran successfully and its result was shown.
 - `/etkilesim hug [uye]` — Hugs a member
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim hug` ran successfully and its result was shown.
 - `/etkilesim kiss [uye]` — Kisses a member
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim kiss` ran successfully and its result was shown.
 - `/etkilesim laugh [uye]` — Laughs (optionally at a member)
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim laugh` ran successfully and its result was shown.
 - `/etkilesim lick [uye]` — Jokingly licks a member
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim lick` ran successfully and its result was shown.
 - `/etkilesim pat [uye]` — Pats a member's head
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim pat` ran successfully and its result was shown.
 - `/etkilesim poke [uye]` — Jokingly pokes a member
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim poke` ran successfully and its result was shown.
 - `/etkilesim punch [uye]` — Jokingly punches a member
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim punch` ran successfully and its result was shown.
 - `/etkilesim slap [uye] [sebep]` — Jokingly slaps a member
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim slap` ran successfully and its result was shown.
 - `/etkilesim tickle [uye]` — Jokingly tickles a member
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim tickle` ran successfully and its result was shown.
 - `/etkilesim wave [uye]` — Waves at a member
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim wave` ran successfully and its result was shown.
 - `/etkilesim yeet [uye]` — Jokingly yeets a member into space
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `etkilesim yeet` ran successfully and its result was shown.
 - `/oda-kurulum` — Özel ses odası sistemini kurar.
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `oda-kurulum` ran successfully and its result was shown.
 - `/olcu` — Joke meter commands: gay, autism, IQ and love rate
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `olcu` ran successfully and its result was shown.
 - `/olcu howaustic [uye]` — Jokingly measures a person's autism rate
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `olcu howaustic` ran successfully and its result was shown.
 - `/olcu howgay [uye]` — Jokingly measures a person's gay rate
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `olcu howgay` ran successfully and its result was shown.
 - `/olcu iq [uye]` — Jokingly measures a person's IQ daily
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `olcu iq` ran successfully and its result was shown.
 - `/olcu love <uye> [uye2]` — Measures the love between two people
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `olcu love` ran successfully and its result was shown.
 - `/profil` — Profile images: avatar and banner
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `profil` ran successfully and its result was shown.
 - `/profil avatar [uye]` — Shows a user's avatar.
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `profil avatar` ran successfully and its result was shown.
 - `/profil banner [uye]` — Shows a user's profile banner image.
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `profil banner` ran successfully and its result was shown.
 - `/rastgele` — Random content commands: joke, interesting fact and mock text
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `rastgele` ran successfully and its result was shown.
 - `/rastgele fact` — Sends a random interesting fact
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `rastgele fact` ran successfully and its result was shown.
 - `/rastgele joke` — Fetches a random joke
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `rastgele joke` ran successfully and its result was shown.
 - `/rastgele mock <mesaj>` — Turns your text into mocking alternating case
+  - **Example result (static fixture):** **✅ Done**
+  - **Example result (static fixture):** - `rastgele mock` ran successfully and its result was shown.
 
 
 ## 4. Panel entries
@@ -4090,6 +5066,32 @@ Please choose the action you want from the buttons below. Destructive actions go
 - 🔒 Lock / Unlock
 - ⏳ Slowmode
 
+#### Moderation panel inner flows (member select, forms, confirmation)
+**kick**
+- Select the member to act on...
+**ban**
+- Select the member to act on...
+**softban**
+- Select the member to act on...
+**timeout**
+- Select the member to act on...
+**Kick - alex**
+- Reason — Why are you taking this action? (Optional)
+**Ban - alex**
+- Reason — Why are you taking this action? (Optional)
+**Timeout**
+- Duration (w-d-h-m) — E.g. 1d 2h 30m
+- Reason — Why are you muting? (Optional)
+**Remove Ban (Unban)**
+- User ID — ID of the user whose ban will be removed
+- Reason — Why are you removing the ban? (Optional)
+**Clear Messages**
+- Number of Messages to Delete — A number between 1-500
+**Channel Slowmode**
+- Delay (Seconds or "off") — E.g. 5, 10, 60 or off
+- ✅ Confirm
+- ❌ Cancel
+
 ### Server setup main menu
 **⚙️ Kumiho System Setup Menu**
 Please select the system you want to configure from the menu below.
@@ -4105,6 +5107,116 @@ Please select the system you want to configure from the menu below.
   - 💬 Forum Systems — Server forum setup
   - 🎉 Giveaway System — Giveaway manager settings
   - 🌐 Dil / Language — Sunucu varsayılan dili / Server default language
+
+#### Setup sub-views
+**📝 Log System**
+**📝 Log System Setup**
+**Quick Setup** creates all channels automatically, or use **Detailed Settings** to manage individual toggles.
+**Controls:**
+- ⚙️ Which log toggle do you want to manage?
+  - 📝 Message Log — Deleted and edited message logs
+  - 🎙️ Voice Log — Room join, leave and stream logs
+  - 🛡️ Moderation Log — Staff action logs
+  - ⚙️ Server Log — Role, permission and server setting logs
+  - ⚠️ Warning Log — Warning add/remove logs
+  - 🎫 Ticket Log — Support ticket open/close logs
+  - 📋 Application Log — Form application approve/reject logs
+  - 💌 Invite Log — Invite create/use logs
+  - 🎭 Role Log — Member role give/take logs
+- ✨ Quick Setup
+- 🗑️ Factory Reset
+- 🔙 Back to Main Menu
+**🎫 Ticket System**
+**🎫 Ticket System Setup**
+Set up the support ticket system.
+**Controls:**
+- 📁 Select the category tickets will open in
+- 📝 Select the Ticket Log Channel
+- 🛡️ Select the Support Role
+- 💾 Save [disabled]
+- ✨ Quick Setup
+- 🗑️
+- 📩 Send Support Panel
+**🎙️ Private Voice Rooms**
+**🎙️ Private Voice Rooms Setup**
+Set up the system where users can create their own voice rooms.
+**Controls:**
+- 🎙️ Select the Room Hub Channel
+- 📁 Select the category rooms will open in
+- 💾 Save [disabled]
+- ✨ Quick Setup
+- 🗑️
+**📈 Level System**
+**📈 Level System Setup**
+Set up the XP and level-up announcement system.
+**Controls:**
+- 📢 Select the Level-Up Notification Channel
+- 🚫 Select channels that earn no XP (Optional)
+- 🧑 Select a member to add/remove XP...
+- 💾 Save [disabled]
+- ✨ Quick Setup
+- 🗑️
+- 🎁 Add Reward
+- ⚡ Add Multiplier
+- 📊 View Settings
+**📋 Application System**
+**📋 Application System Setup**
+Set up staff application and support forms.
+**Controls:**
+- ⚙️ Detailed Settings (Form)...
+  - 🌐 Web Dashboard Settings — Advanced settings are in the web panel
+- ✨ Quick Setup
+- 🛠️ Create Custom Form
+- 🗑️ Back to Factory Settings
+**💡 Suggestion System**
+**💡 Suggestion System Setup**
+Set up the suggestion channel where members can share their ideas.
+**Controls:**
+- 💡 Select the channel suggestions will go to
+- 💾 Save [disabled]
+- ✨ Quick Setup
+- 🗑️
+**🛡️ AutoMod**
+**🛡️ AutoMod System Setup**
+Configure spam, profanity and advertising protections.
+**Controls:**
+- 📝 Select the AutoMod Log Channel (Optional)
+- 🛡️ Select the Whitelist Role
+- ⚙️ Detailed Settings (AutoMod On/Off)...
+  - 🤬 Profanity Protection
+  - 🔗 Link Protection
+  - 🛡️ Spam Protection
+- 💾 Save [disabled]
+- ✨ Max Security
+- 🗑️
+**💬 Forum Systems**
+**💬 Forum System Setup**
+Set up the server forum (Q&A etc.) with one click.
+**Controls:**
+- ⚙️ Detailed Settings (Forum)...
+  - 🌐 Web Dashboard Settings — Advanced settings are in the web panel
+- ✨ Quick Setup
+**🎉 Giveaway System**
+**🎉 Giveaway System Setup**
+Set up the giveaway channel and infrastructure.
+**Controls:**
+- ⚙️ Detailed Settings (Giveaway)...
+  - 🌐 Web Dashboard Settings — Advanced settings are in the web panel
+- ✨ Quick Setup
+**🌐 Dil / Language**
+**🌐 Dil / Language**
+Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.
+Pick the server default language. Members without a preference will see this language; those with a preference keep their own.
+
+**Aktif dil / Active language:** English (`en`)
+
+Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.
+Note: factory reset does not delete the server language; it is stored in its own table. Members can pick their own language with `/language`.
+**Controls:**
+- 🌐 Sunucu dilini seç / Pick the server language
+  - 🇬🇧 English — Server default: English
+  - 🇹🇷 Türkçe — Server default: Turkish
+- 🔙 Back to Main Menu
 
 ### Economy panel entry
 **ℹ️ Economy Panel**
@@ -4126,6 +5238,9 @@ Configure the category, staff roles, and log channel via the **Web Dashboard**.
 - Add / Remove Member: `/ticket add|remove`
 *Kumiho • Support & Communication*
 **Controls:**
+- 📁 Biletlerin Açılacağı Kategoriyi Seç
+- 📝 Ticket Log Kanalını Seç
+- 🛡️ Yetkili (Destek) Rolünü Seç
 - 💾 Kaydet [disabled]
 - ✨ Hızlı Kurulum
 - 🗑️

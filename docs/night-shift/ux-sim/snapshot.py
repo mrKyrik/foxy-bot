@@ -287,7 +287,7 @@ def fmt_view(view) -> list[str]:
     out: list[str] = []
     for child in getattr(view, "children", []):
         item = getattr(child, "item", child)  # DynamicItem sarmalini ac
-        if hasattr(item, "options") and getattr(item, "options", None) is not None:
+        if getattr(item, "options", None):
             placeholder = getattr(item, "placeholder", None)
             if placeholder:
                 out.append(f"- {placeholder}")
@@ -300,6 +300,10 @@ def fmt_view(view) -> list[str]:
                     if getattr(opt, "description", None):
                         line += f" — {opt.description}"
                 out.append(line)
+        elif getattr(item, "placeholder", None):
+            # UserSelect/ChannelSelect/RoleSelect: secenek listesi yok,
+            # yalniz yer tutucu metni gorunur.
+            out.append(f"- {item.placeholder}")
         elif hasattr(item, "label"):
             emoji = getattr(item, "emoji", None)
             label = item.label or ""
@@ -647,6 +651,16 @@ class _Snapshot:
             if app_cmd is not None:
                 seen_slash_qnames.add(cmd.qualified_name)
                 lines.append(f"- {S['slash_usage']}: {self._slash_usage(app_cmd)}")
+            # Harness v2 notu 3: her komut icin 1 statik sonuc embed
+            # fixture'i (fixtures.result_example) sayfaya eklenir.
+            import fixtures as fx
+
+            cog_name = type(cmd.cog).__name__ if getattr(cmd, "cog", None) else None
+            result_lines = fx.result_example(loc, cmd.qualified_name, cog_name)
+            if result_lines:
+                lines.append(f"- **{S['result_example']}:**")
+                for row in result_lines:
+                    lines.append(f"  - {row}")
             lines.append("")
         # Yalnizca egik cizgili komutlar (prefix karsiligi yoksa)
         from core.i18n import has_key, t as _t
@@ -664,7 +678,146 @@ class _Snapshot:
                 else:
                     desc_text = str(msg)
                 lines.append(f"- {self._slash_usage(app_cmd)} — {desc_text}")
+                # Slash-only komutlar da ayni sonuc fixture'ini alir.
+                import fixtures as fx
+
+                qname = getattr(app_cmd, "qualified_name", app_cmd.name)
+                for row in fx.result_example(loc, qname):
+                    lines.append(f"  - **{S['result_example']}:** {row}")
             lines.append("")
+        return lines
+
+    async def _modpanel_subviews(self, loc, S, cog):
+        """Modpanel ic akislari: uye secimi + modallar + onay (not 4).
+
+        Gercek view/modal siniflari yerellestirilmis loc ile kurulur;
+        yalniz kullaniciya gorunen etiketler render edilir. Hicbiri
+        kurulamazsa bolum "yalniz giris" oldugunu soyler.
+        """
+        lines: list[str] = [f"#### {S['panel_mod_sub']}"]
+        rendered = 0
+        owner_id = self.server.moderator.id
+        uye = self.server.uye
+        try:
+            from Commands.administration.moderation import (
+                MemberSelectView,
+                ModConfirmView,
+                PurgeModal,
+                ReasonModal,
+                SlowmodeModal,
+                TimeoutModal,
+                UnbanModal,
+            )
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] modpanel subviews unavailable: {exc!r}", file=sys.stderr)
+            lines.append(S["panel_sub_note"])
+            lines.append("")
+            return lines
+        for action in ("kick", "ban", "softban", "timeout"):
+            try:
+                rows = fmt_view(
+                    MemberSelectView(action, cog, owner_id=owner_id, loc=loc)
+                )
+            except Exception as exc:  # pragma: no cover - savunma
+                print(f"[snapshot] member select {action} failed: {exc!r}", file=sys.stderr)
+                continue
+            if rows:
+                lines.append(f"**{action}**")
+                lines += rows
+                rendered += 1
+        modal_factories = [
+            lambda: ReasonModal("kick", uye, cog, loc=loc),
+            lambda: ReasonModal("ban", uye, cog, loc=loc),
+            lambda: TimeoutModal(uye, cog, loc=loc),
+            lambda: UnbanModal(cog, loc=loc),
+            lambda: PurgeModal(cog, loc=loc),
+            lambda: SlowmodeModal(cog, loc=loc),
+        ]
+        for factory in modal_factories:
+            try:
+                rows = fmt_modal(factory())
+            except Exception as exc:  # pragma: no cover - savunma
+                print(f"[snapshot] modpanel modal failed: {exc!r}", file=sys.stderr)
+                continue
+            if rows:
+                lines += rows
+                rendered += 1
+        try:
+            rows = fmt_view(ModConfirmView(cog, owner_id=owner_id, loc=loc))
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] modpanel confirm failed: {exc!r}", file=sys.stderr)
+            rows = []
+        if rows:
+            lines += rows
+            rendered += 1
+        if not rendered:
+            lines.append(S["panel_sub_note"])
+        lines.append("")
+        return lines
+
+    async def _setup_subviews(self, loc, S):
+        """Setup alt gorunumleri gercek dropdown callback'iyle (not 4)."""
+        lines: list[str] = [f"#### {S['panel_setup_sub']}"]
+        rendered = 0
+        try:
+            from Commands.administration.setup import SetupMainView
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] setup subviews unavailable: {exc!r}", file=sys.stderr)
+            lines.append(S["panel_sub_note"])
+            lines.append("")
+            return lines
+        probe_view = SetupMainView(self.bot, loc=loc)
+        dropdown = next(
+            (c for c in probe_view.children if getattr(c, "options", None)), None
+        )
+        if dropdown is None:
+            lines.append(S["panel_sub_note"])
+            lines.append("")
+            return lines
+        for opt in list(dropdown.options):
+            view = SetupMainView(self.bot, loc=loc)
+            sel = next(
+                (c for c in view.children if getattr(c, "options", None)), None
+            )
+            if sel is None:
+                continue
+            sel._values = [opt.value]
+            captured: dict = {}
+
+            async def fake_edit(**kw):
+                captured.update(kw)
+
+            inter = SimpleNamespace(
+                guild=self.server.guild,
+                user=self.server.kurucu,
+                channel=self.server.kanal_genel,
+                response=SimpleNamespace(
+                    edit_message=AsyncMock(side_effect=fake_edit),
+                    defer=AsyncMock(),
+                    send_message=AsyncMock(),
+                ),
+            )
+            try:
+                await sel.callback(inter)
+            except Exception as exc:  # pragma: no cover - savunma
+                print(f"[snapshot] setup subview {opt.value} failed: {exc!r}", file=sys.stderr)
+                continue
+            emb = captured.get("embed")
+            vw = captured.get("view")
+            rows = fmt_embed(emb)
+            controls = fmt_view(vw)
+            if not rows and not controls:
+                continue
+            label = f"{opt.emoji} {opt.label}" if getattr(opt, "emoji", None) else opt.label
+            lines.append(f"**{label}**")
+            lines += rows
+            if controls:
+                lines.append(f"**{S['controls']}**")
+                lines += controls
+            rendered += 1
+        if not rendered:
+            lines.append(S["panel_sub_note"])
+        lines.append("")
         return lines
 
     async def panels_section(self, loc, S):
@@ -711,6 +864,8 @@ class _Snapshot:
                 lambda ctx, cog=cog: cog.modpanel.callback(cog, ctx),
                 self.server.moderator,
             )
+            # Harness v2 notu 4: panel ic akislari (uye secimi/modal/onay).
+            lines += await self._modpanel_subviews(loc, S, cog)
         # Kurulum ana menusu
         setup_cmd = self.bot.get_command("setup")
         if setup_cmd is not None and setup_cmd.cog is not None:
@@ -720,6 +875,8 @@ class _Snapshot:
                 lambda ctx, cog=cog: cog.setup_cmd.callback(cog, ctx),
                 self.server.kurucu,
             )
+            # Harness v2 notu 4: setup alt gorunumleri gercek callback ile.
+            lines += await self._setup_subviews(loc, S)
         # Ekonomi paneli
         econ_cmd = self.bot.get_command("econpanel")
         if econ_cmd is not None and econ_cmd.cog is not None:
