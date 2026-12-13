@@ -1177,3 +1177,52 @@ def test_r4h_wallet_leaderboard_prefix_and_slash_ranked_empty_neutral(emu):
     assert "Bir şeyler ters gitti" not in _all_text(s)
     assert "act hatasi" not in emu.transcript(s)
 
+
+def test_dec_d1_mention_known_command_dispatches(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "mention", "content": "ping"})
+    assert "Pong" in _all_text(s)
+
+
+def test_dec_d1_mention_help_dispatches(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "mention", "content": "help"})
+    assert _bot_messages(s), "mention help must open the help center"
+
+
+def test_dec_d1_mention_typo_shows_suggestion_embed(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "mention", "content": "pnig"})
+    text = _all_text(s)
+    # The existing CommandNotFound suggestion embed, not silence.
+    assert "Bunu mu demek istediniz?" in text
+    assert "ping" in text
+
+
+def test_dec_d1_mention_unknown_command_shows_not_found(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "mention", "content": "bilinmeyenxyzqq"})
+    assert _bot_messages(s), "unknown mention command must not be silent"
+    assert "bulunamadı" in _all_text(s)
+
+
+def test_dec_d1_plain_greeting_mention_takes_command_not_found_path(emu):
+    # Accepted behaviour (owner decision): "@bot merhaba" is treated
+    # as an unknown command word and answered by the existing
+    # CommandNotFound path instead of a greeting reply.
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "mention", "content": "merhaba"})
+    assert _bot_messages(s)
+    assert "bulunamadı" in _all_text(s)
+
+
+def test_dec_d1_f_prefix_regression(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.ping"})
+    assert "Pong" in _all_text(s)
+
+
+def test_dec_d1_slash_regression(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "slash", "content": "ping"})
+    assert "Pong" in _all_text(s)
