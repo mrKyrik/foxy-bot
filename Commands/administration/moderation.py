@@ -1077,6 +1077,43 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
         )
         total = len(rows)
 
+        # Undo needs the just-inserted warn_id (execute() returns None);
+        # take the largest id among this user's rows. Fake/legacy DBs may
+        # not surface ids -- the undo closure re-resolves then.
+        warn_id = None
+        for _r in rows or []:
+            try:
+                _v = _r["warn_id"]
+            except Exception:
+                continue
+            if _v is not None and (warn_id is None or int(_v) > int(warn_id)):
+                warn_id = int(_v)
+
+        async def _undo_warn(interaction):
+            undo_ctx = await self._panel_ctx(interaction)
+            target_warn_id = warn_id
+            if target_warn_id is None:
+                _rows = await undo_ctx.bot.db.fetchall(
+                    "SELECT warn_id FROM warns WHERE guild_id=? AND user_id=? AND mod_id=?",
+                    str(ctx.guild.id), str(user.id), str(ctx.author.id),
+                )
+                for _r in _rows or []:
+                    try:
+                        _v = _r["warn_id"]
+                    except Exception:
+                        continue
+                    if _v is not None and (target_warn_id is None or int(_v) > int(target_warn_id)):
+                        target_warn_id = int(_v)
+            if target_warn_id is None:
+                raise ValueError("warn undo: warn_id bulunamadi")
+            await undo_ctx.bot.db.execute(
+                "DELETE FROM warns WHERE warn_id=?", target_warn_id
+            )
+            undo_loc = await _cog_interaction_loc(self, interaction)
+            await self._log(undo_ctx, "WARN-UNDO", user.id,
+                            _t("mod.warn_undo_log", undo_loc, warn_id=target_warn_id))
+            return _t("mod.warn_undo_result", undo_loc, mention=user.mention, warn_id=target_warn_id)
+
         embed = standard_embed(
             _t("mod.warn_done_title", loc),
             _t("mod.warn_done_body", loc, mention=user.mention, reason=reason, total=total),
@@ -1089,7 +1126,9 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
                 (_t("mod.field_actor", loc), ctx.author.mention, True),
             ],
         )
-        await ctx.send(embed=embed)
+        await ctx.send(embed=embed, view=ModUndoView(
+            self, owner_id=ctx.author.id, on_undo=_undo_warn, cmd_name="warn",
+            summary=_t("mod.warn_undo_summary", loc, mention=user.mention), loc=loc))
 
     async def _warns_embed(self, guild, user, loc="tr"):
         """Build a user's warnings-list embed (shared command + panel path)."""
@@ -2273,7 +2312,7 @@ class ReasonModal(discord.ui.Modal, title='Reason'):
         summary = _t("mod.summary_action_reason", loc, mention=self.member.mention, action=_mod_action_label(self.action, loc), reason=reason_val)
         await _show_confirm(interaction, self.moderation_cog, self.action,
                             {"member": self.member, "reason": reason_val}, summary,
-                            irreversible=(self.action != "ban"))
+                            irreversible=(self.action not in ("ban", "warn")))
 
 
 class TimeoutModal(discord.ui.Modal, title='Timeout'):

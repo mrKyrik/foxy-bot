@@ -91,5 +91,70 @@ class TestPanelHistoryButton(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(qkwargs.get("target_id"), 222)
 
 
+class TestWarnUndoWiring(unittest.IsolatedAsyncioTestCase):
+    def set_input(self, modal, attr, val):
+        setattr(modal, attr, SimpleNamespace(value=val))
+
+    async def test_reason_modal_warn_confirm_is_reversible(self):
+        cog, bot = make_cog()
+        cog.warn = AsyncMock()
+        member = make_member()
+        modal = mod.ReasonModal("warn", member, cog)
+        self.set_input(modal, 'reason', "spam")
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await modal.on_submit(interaction)
+        _, kwargs = interaction.followup.send.call_args
+        embed = kwargs.get("embed")
+        # irreversible=False -> "Geri Al sunulacak" metni (confirm_reversible)
+        self.assertIn("Geri Al", embed.description)
+        self.assertNotIn("geri alınamaz", embed.description)
+
+    async def test_warn_sends_undo_view_and_undo_deletes_row(self):
+        db = MagicMock()
+        db.execute = AsyncMock()
+        db.fetchall = AsyncMock(return_value=[{"warn_id": 41}, {"warn_id": 42}])
+        db.log_admin_event = AsyncMock()
+        cog, bot = make_cog(db=db)
+        bot.dispatch = MagicMock()
+
+        member = make_member()
+        member.top_role.position = 1
+        author = MagicMock()
+        author.id = 111
+        author.mention = "<@111>"
+        author.top_role.position = 10
+        guild = MagicMock()
+        guild.id = 555
+        guild.owner_id = 999
+        guild.me.top_role.position = 20
+
+        ctx = MagicMock()
+        ctx.bot = bot
+        ctx.guild = guild
+        ctx.author = author
+        ctx.defer = AsyncMock()
+        ctx.send = AsyncMock()
+        with patch.object(cog, "can_moderate", new=AsyncMock(return_value=True)):
+            await cog.warn.callback(cog, ctx, member, reason="spam")
+        _, kwargs = ctx.send.call_args
+        view = kwargs.get("view")
+        self.assertIsInstance(view, mod.ModUndoView)
+        self.assertEqual(view.cmd_name, "warn")
+
+        # Undo yolu: en son warn_id (42) silinmeli
+        undo_ctx = MagicMock()
+        undo_ctx.bot = bot
+        undo_ctx.guild = guild
+        undo_ctx.author = author
+        bot.get_context = AsyncMock(return_value=undo_ctx)
+        interaction = make_interaction(user_id=111)
+        result = await view.on_undo(interaction)
+        self.assertIn("42", result)
+        delete_calls = [c for c in db.execute.call_args_list if "DELETE FROM warns" in str(c)]
+        self.assertEqual(len(delete_calls), 1)
+        self.assertEqual(delete_calls[0].args[1], 42)
+
+
 if __name__ == "__main__":
     unittest.main()
