@@ -727,7 +727,7 @@ f.log```
 `log mod` - Keine Beschreibung.
 `log role` - Keine Beschreibung.
 `log server` - Keine Beschreibung.
-`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
+`log set` - Legt den Kanal für den angegebenen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Keine Beschreibung.
 `log ticket` - Keine Beschreibung.
 `log voice` - Keine Beschreibung.
@@ -790,7 +790,7 @@ f.[rage|ragebait|rb]```
 - Verfügbare Unterbefehle: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
+`rage set` - Legt den Kanal für den angegebenen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 
 - Kurzform-Aliase: `ragebait` `rb`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -2480,7 +2480,7 @@ f.log```
 `log mod` - Keine Beschreibung.
 `log role` - Keine Beschreibung.
 `log server` - Keine Beschreibung.
-`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
+`log set` - Legt den Kanal für den angegebenen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Keine Beschreibung.
 `log ticket` - Keine Beschreibung.
 `log voice` - Keine Beschreibung.
@@ -2622,7 +2622,7 @@ f.update```
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 **⚙️ set ⚙️**
-Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
+Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)
 - Syntaxformat: ```
 f.set```
 *Parameter-Notation: <required_argument> | [optional_argument]*
@@ -2998,7 +2998,7 @@ f.[rage|ragebait|rb]```
 - Verfügbare Unterbefehle: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
+`rage set` - Legt den Kanal für den angegebenen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 
 - Kurzform-Aliase: `ragebait` `rb`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -3795,10 +3795,10 @@ Konfiguriere Kategorie, Teamrollen und Log-Kanal über das **Web-Dashboard**.
 - Mitglied hinzufügen / entfernen: `/ticket add|remove`
 *Kumiho • Support & Kommunikation*
 **Steuerung:**
-- 💾 Kaydet [disabled]
-- ✨ Hızlı Kurulum
+- 💾 Speichern [disabled]
+- ✨ Schnelleinrichtung
 - 🗑️
-- 📩 Destek Paneli Gönder
+- 📩 Support-Panel senden
 
 ### Einstieg zum Support-Ticket-Panel
 **🎟️ Support-Center**

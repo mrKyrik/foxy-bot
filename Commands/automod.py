@@ -317,7 +317,7 @@ class AutoMod(commands.Cog):
                  "`/automod antizalgo` · `/automod whitelist`", False),
             ],
         )
-        await _send(ctx, embed=embed, view=AutoModSetupView(self.bot))
+        await _send(ctx, embed=embed, view=AutoModSetupView(self.bot, loc=loc))
 
     async def _toggle(self, ctx: commands.Context, key: str, action: str, label_key: str) -> None:
         loc = await _ctx_loc(ctx)

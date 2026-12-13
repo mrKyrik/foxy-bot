@@ -2816,6 +2816,9 @@
     "sell": {
       "help": "Verkauft einen Gegenstand aus deinem Inventar."
     },
+    "set": {
+      "help": "Legt den Kanal für den angegebenen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+    },
     "slots": {
       "help": "Spielt den Spielautomaten mit einem Einsatz."
     },

@@ -337,7 +337,7 @@ class Suggestions(commands.Cog):
                     thumbnail_url=thumb,
                     footer=t("suggestions.footer", loc),
                 )
-                return await ctx.send(embed=embed, view=SuggestionSetupView(self.bot))
+                return await ctx.send(embed=embed, view=SuggestionSetupView(self.bot, loc=loc))
             await ctx.defer(ephemeral=True)
             return await ctx.send(
                 embed=usage_embed(

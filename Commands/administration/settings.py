@@ -38,6 +38,21 @@ async def _resolve_ctx_loc(ctx) -> str:
         return "tr"
 
 
+# ``f.log set`` type tokens -> ``log_settings`` columns. Turkish tokens are
+# the originals; the English tokens are aliases onto the very same columns
+# (EVALUATION E8: an English admin should not have to type TR tokens).
+LOG_TYPE_COLUMNS = {
+    "mesaj": "msg_channel", "message": "msg_channel",
+    "ses": "ses_channel", "voice": "ses_channel",
+    "uyari": "uyari_channel", "warning": "uyari_channel",
+    "ticket": "ticket_channel", "mod": "mod_channel",
+    "basvuru": "basvuru_channel", "application": "basvuru_channel",
+    "davet": "davet_channel", "invite": "davet_channel",
+    "sunucu": "sunucu_channel", "server": "sunucu_channel",
+    "rol": "rol_channel", "role": "rol_channel",
+}
+
+
 class Settings(commands.Cog):
     category = "Yönetim ve Ayarlar"
     category_emoji = "⚙️"
@@ -64,20 +79,18 @@ class Settings(commands.Cog):
             description=t("logsys.log_description", loc),
             color=discord.Color.blurple()
         )
-        await ctx.send(embed=embed, view=LogSetupView(self.bot))
+        await ctx.send(embed=embed, view=LogSetupView(self.bot, loc=loc))
 
 
     @log.command(name="set")
     async def log_set(self, ctx: commands.Context, log_type: str, channel: discord.TextChannel) -> None:
-        """Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)"""
+        """Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)"""
         loc = await _resolve_ctx_loc(ctx)
-        types = {
-            "mesaj": "msg_channel", "ses": "ses_channel", "uyari": "uyari_channel",
-            "ticket": "ticket_channel", "mod": "mod_channel", "basvuru": "basvuru_channel",
-            "davet": "davet_channel", "sunucu": "sunucu_channel", "rol": "rol_channel"
-        }
+        types = LOG_TYPE_COLUMNS
         log_type = log_type.lower()
         if log_type not in types:
+            # Message template follows the user's locale; the token list
+            # names both languages because both spellings are accepted.
             valid_types = ", ".join(types.keys())
             return await ctx.send(t("logsys.log_set_invalid", loc, types=valid_types))
 
