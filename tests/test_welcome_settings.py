@@ -217,11 +217,12 @@ class TestWelcomeSetupPanel(unittest.IsolatedAsyncioTestCase):
         )
         return SimpleNamespace(db=db), db
 
-    def test_dropdown_11_sistem_var(self):
+    def test_dropdown_12_sistem_var(self):
         dropdown = SetupDropdown(MagicMock())
         values = [o.value for o in dropdown.options]
         self.assertIn("welcome", values)
-        self.assertEqual(len(values), 11)
+        self.assertEqual(len(values), 12)
+        self.assertIn("permissions", values)  # FIX-R8-A1: 12th category
 
     def test_panel_embed_mevcut_ayari_gosterir(self):
         bot, _db = self.make_bot()

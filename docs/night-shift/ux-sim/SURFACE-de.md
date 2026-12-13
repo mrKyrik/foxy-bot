@@ -4986,6 +4986,7 @@ Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
   - 🎉 Giveaway-System — Einstellungen des Giveaway-Managers
   - 🌐 Sprache — Standardsprache des Servers
   - 👋 Begrüßung — Willkommenstext und -kanal für neue Mitglieder
+  - 🔑 Permissions — Special command permissions for roles
 
 #### Unteransichten der Einrichtung
 **📝 Log-System**
@@ -5174,6 +5175,44 @@ Tipp: Du kannst member-, guild- und mention-Platzhalter in geschweiften Klammern
 **Beispiel nach dem Speichern**
 **Begrüßung gespeichert**
 ✅ Begrüßungseinstellung gespeichert.
+**🔑 Permissions**
+**🔑 Command Permissions**
+Grant a role permission to use a command here: pick the role, pick the command, and press Save. This writes the same command permission the `permission add` command writes; it does not grant web-panel access, which stays under `panel-permission add`.
+
+**Special Command Permissions**
+No special command permission has been granted yet.
+
+💾 Speichern ist zunächst deaktiviert; es wird aktiviert, sobald du oben deine Auswahl triffst.
+**Steuerung:**
+- 🎭 Select a Role
+- 🔑 Select a Command
+  - /purge
+  - /modpanel
+  - /warn
+  - /kick
+  - /ban
+  - /timeout
+  - /kayit
+  - /giveaway
+  - /ticket
+  - /automod
+  - /form
+  - /forum
+  - /level
+  - /setup
+  - /8ball
+  - /bot
+  - /cat
+  - /category-permissions
+  - /choose
+  - /coinflip
+  - /daily
+  - /dog
+  - /earn
+  - /etkilesim
+  - /farm
+- 💾 Speichern [disabled]
+- 🔙 Zurück zum Hauptmenü
 **Statusübersicht — nach dem Speichern**
 **⚙️ Kumiho System-Einrichtungsmenü**
 Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
