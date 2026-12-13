@@ -115,7 +115,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
         guild = interaction_or_ctx.guild
         bot = interaction_or_ctx.bot
 
-    # DM üzerinden kullanım her zaman public komutlar için serbesttir
+    # DM usage is always allowed for public commands
     if not guild:
         if default_access == "owner":
             bot_owners = [o.strip() for o in OWNER_IDS_RAW.split(",") if o.strip()]
@@ -123,18 +123,18 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
                 raise CommandNotAllowed(key="errors.admin_or_special_role_required_dm")
         return True
 
-    # Bot sahibi (Süper admin) her zaman bypass eder
+    # The bot owner (super admin) always bypasses
     bot_owners = [o.strip() for o in OWNER_IDS_RAW.split(",") if o.strip()]
     if str(user.id) in bot_owners:
         return True
 
-    # Sunucu sahibi her zaman bypass eder
+    # The guild owner always bypasses
     if user.id == guild.owner_id:
         return True
 
     is_admin = user.guild_permissions.administrator
 
-    # 1) Veritabanı Kontrolü (Web UI / Discord Senkronizasyonu)
+    # 1) Database check (Web UI / Discord sync)
     try:
         row = await bot.db.fetchone("SELECT is_enabled, allowed_roles FROM command_permissions WHERE guild_id = ? AND command_name = ?", str(guild.id), cmd_name)
 
@@ -160,7 +160,7 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
                     if not isinstance(allowed_roles, list):
                         allowed_roles = []
                 except json.JSONDecodeError:
-                    log.error(f"Geçersiz JSON formatı: {allowed_roles_str} (Komut: {cmd_name}, Sunucu: {guild.id})")
+                    log.error(f"Invalid JSON format: {allowed_roles_str} (Command: {cmd_name}, Guild: {guild.id})")
                     raise CommandNotAllowed(key="errors.permission_read_failed")
 
                 if allowed_roles:
@@ -168,25 +168,27 @@ async def evaluate_kumiho_permissions(interaction_or_ctx, cmd_name: str, default
                     has_role = any(r in user_role_ids for r in allowed_roles)
                     if not has_role:
                         raise CommandNotAllowed(key="errors.special_role_required")
-                    return True # Role sahipse kesin izin ver
+                    return True # Role holder: definitely allowed
     except Exception as e:
         if isinstance(e, (CommandDisabled, CommandNotAllowed)):
             raise e
-        log.error(f"Veritabanı okuma hatası [checks.py]: {e}")
+        log.error(f"Database read error [checks.py]: {e}")
         raise CommandNotAllowed(key="errors.permission_verify_failed") from e
 
-    # Özel rol kısıtlaması yoksa veya DB'de kayıt yoksa, default_access mantığına düşer.
+    # No custom role restriction or no DB row: fall back to default_access.
 
-    # Yönetici ise her türlü default yetkiyi geçer (özel role takılmadıysa ve is_enabled=0 değilse buraya ulaşır)
+    # Administrators pass every default permission (reached only when no
+    # special role gate hit them and is_enabled != 0)
     if is_admin:
         return True
 
-    # 2) Fallback (Varsayılan yetki durumu)
+    # 2) Fallback (default access state)
     if default_access == "owner":
-        # Buraya düştüysek: Bot sahibi değil, Sunucu sahibi değil, Admin değil ve DB'de özel yetki rolüne sahip değil.
+        # Reached here: not the bot owner, not the guild owner, not an
+        # admin, and no special-role DB row.
         raise CommandNotAllowed(key="errors.admin_or_special_role_required")
 
-    # public ise herkese açık
+    # public: open to everyone
     return True
 
 def _permission_key(command) -> str:
@@ -207,7 +209,7 @@ def _permission_key(command) -> str:
 
 def kumiho_check(default_access="public"):
     """
-    Prefix (Geleneksel) ve hybrid komutlar için merkezi yetki kontrol dekoratörü.
+    Central permission-check decorator for prefix (legacy) and hybrid commands.
     """
     def decorator(func):
         func.__kumiho_default_access__ = default_access
@@ -222,7 +224,7 @@ def kumiho_check(default_access="public"):
 
 def kumiho_app_check(default_access="public"):
     """
-    Slash (App) komutları için merkezi yetki kontrol dekoratörü.
+    Central permission-check decorator for slash (app) commands.
     """
     def decorator(func):
         func.__kumiho_default_access__ = default_access
