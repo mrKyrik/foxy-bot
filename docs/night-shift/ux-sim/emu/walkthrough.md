@@ -97,3 +97,17 @@ SQL DELETE FROM user_preferences). Plan: H1 guild/channel surface (with discord
 subclass instances so converter isinstance checks pass), H2 sent-message
 object, H3 suggestions first-touch column, H4 locale coherence, H9 member
 __str__; pins + README snowflake note last. No push.
+
+- H1+H9 step: FakeGuild gained a live `_roles` view (roles + @everyone) and
+  type-filtered `text_channels`/`voice_channels`/`categories` properties.
+  FakeChannel now allocates a cached discord-subclass stand-in per kind
+  (FakeTextChannel/FakeVoiceChannel/FakeCategoryChannel) via `__new__`,
+  because GuildChannelConverter's isinstance check rejects plain fakes even
+  by name; a property mixin stores mention/type/category/channels/
+  overwrites/members/threads/last_message over the read-only discord
+  properties. FakeMember.__str__ is the name (repr stays debug-shaped);
+  FakeChannel.__str__ is the name too. Probe (direct discord.py converters
+  over a fake ctx): Role/TextChannel/VoiceChannel/CategoryChannel all
+  convert by name; mention (`<@&4002>`, `<#2001>`) and bare-id (`4002`,
+  `2001`) forms still miss discord.py's 15-20 digit snowflake regexes —
+  documented boundary, name is the emu-provable form. tests/test_ux_emulator.py: 65 passed.
