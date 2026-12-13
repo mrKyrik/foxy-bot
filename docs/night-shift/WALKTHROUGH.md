@@ -2596,3 +2596,19 @@ VERIFY PASS
 - Snapshot notu: test kosumu SURFACE-{tr,en,de}.md'yi yeniden uretti (yeni TR ozetler goruldu: `f.level`: "Yoneticiler icin kurulum panelini...") — dosya kapsami yalniz locales oldugu icin SURFACE farklari geri alindi; entegrasyonda yeniden uretilecek.
 - Test: `test_i18n_core/test_i18n_surfaces/test_i18n_store/test_ux_surface_snapshot` 122 passed; TAM `pytest -q` 1478 passed / 0 failed / 7 skipped; compileall OK. Push/deploy YOK.
 
+## 2026-12-13 UX-FIX4 adım1: etki analizi + locale anahtarları (t_c6d9b9f8, F5/E10)
+- Ön etki analizi: ModPanelView 9 buton sabit EN literal (moderation.py:2473-2541); iki çağrı sitesi (purge amount=None :832, modpanel :1925) zaten `loc` hesaplıyor; testler test_modpanel_ux.py + test_interaction_ownership.py + test_moderation_defer_order.py paneli kullanıyor. Warn zinciri mevcut: MemberSelect -> ReasonModal (kick/ban/softban) -> _show_confirm -> ModConfirmView._execute -> cog.warn (INSERT + _log + warn_done embed, :1038-1092); yeni kayıt yolu açılmayacak, "warn" bu zincire eklenecek.
+- RED: tests/test_modpanel_ux.py'ye TestWarnPanelFlow (5 test) + yerelleştirilmiş etiket testi eklendi; koşu FAILED (failures=2, errors=4 -- btn_warn/loc yok, ReasonModal warn reddi, confirm _execute warn dalı yok).
+- Locale: mod.panel_btn_{ban,kick,lock,mute,nuke,purge,slowmode,softban,unban,warn} + mod.panel_prompt_warn TR/EN/DE eklendi (ilgili bölümde alfabetik; EN etiketler birebir korundu). JSON parse + değer doğrulaması OK.
+
+## 2026-12-13 UX-FIX4 adım2: Warn butonu + etiket yerelleştirme (t_c6d9b9f8)
+- Kod (Commands/administration/moderation.py): ModPanelView'a btn_warn (row=1, ⚠️) eklendi -> _open_member_select("warn", panel_prompt_warn); MemberSelect "warn" dalı ReasonModal'a, ReasonModal izin listesine "warn" eklendi; _show_confirm -> ModConfirmView._execute "warn" dalı mevcut cog.warn(ctx, member, reason=...) çağrısına devreder (INSERT+_log+warn_done embed'i aynı yol, çift kayıt yok; self-warn/can_moderate denetimleri cog.warn içinde aynen çalışır).
+- Etiketler: ModPanelView.__init__(loc="tr") 10 butonun label'ını mod.panel_btn_* ile set ediyor (ModConfirmView deseni); iki çağrı sitesi (modpanel :1925, purge usage :832) loc geçiriyor; panel embed'indeki üye/kanal eylem listeleri de panel_btn_* değerlerinden üretiliyor (Warn dahil).
+- Test: test_modpanel_ux.py TestWarnPanelFlow 5 yeni test (buton->select, select->ReasonModal, modal->confirm, confirm->cog.warn, yetki reddi) + etiket yerelleştirme testi (EN birebir eski etiketler, TR/DE farklı, 10 buton); select._values deseni (discord.py salt-okunur values). Koşu: test_modpanel_ux + test_interaction_ownership + test_moderation_defer_order = 55 OK, py_compile OK.
+- Sonrası etki: grep ModPanelView( üretimde yalnız iki site, ikisi de loc'lu; dekoratör label'ları yalnız fallback (loc verilmeyen test yapıları TR alır).
+
+## 2026-12-13 UX-FIX4 adım3: tam doğrulama (t_c6d9b9f8)
+- Tam paket: pytest -q -> 1484 passed, 7 skipped, 0 failed (583 subtests passed). compileall OK. Push/deploy yok.
+- Kapsam hatırlatma: yalnız Commands/administration/moderation.py + locales/*.json (+ test_modpanel_ux.py regresyon pinleri + bu kayıtlar). Yeni slash komutu yok (slot değişmedi), DB şema yok, çift warn kayıt yolu yok (panel cog.warn'a devreder).
+- Not: tam pytest koşusu SURFACE-{tr,en,de}.md snapshot'larını yeniledi (test_ux_surface_snapshot) -- diff yalnız panel bölümünde: Warn butonu + yerelleştirilmiş etiketler (TR: Uyar/At/Yasakla..., DE: Verwarnen...). Snapshot'lar bu commit'e dahil.
+

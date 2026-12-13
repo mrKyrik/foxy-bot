@@ -829,7 +829,7 @@ Legacy prefix `f.untimeout` kept via prefix-only shim below."""
                     description=_t("mod.purge_usage_desc", loc),
                     thumbnail_url=thumb,
                 ),
-                view=ModPanelView(self, owner_id=ctx.author.id),
+                view=ModPanelView(self, owner_id=ctx.author.id, loc=loc),
                 ephemeral=True,
             )
 
@@ -1916,13 +1916,13 @@ Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below.
             thumbnail_url=thumb,
             footer=_footer("modpanel"),
             fields=[
-                (_t("mod.field_member_actions", loc), "Kick • Ban • Softban • Mute/Unmute • Unban", False),
-                (_t("mod.field_channel_actions", loc), "Purge • Nuke • Lock/Unlock • Slowmode", False),
+                (_t("mod.field_member_actions", loc), " • ".join(_t(f"mod.panel_btn_{k}", loc) for k in ("kick", "ban", "softban", "mute", "unban", "warn")), False),
+                (_t("mod.field_channel_actions", loc), " • ".join(_t(f"mod.panel_btn_{k}", loc) for k in ("purge", "nuke", "lock", "slowmode")), False),
             ],
         )
         await ctx.send(
             embed=embed,
-            view=ModPanelView(self, owner_id=ctx.author.id),
+            view=ModPanelView(self, owner_id=ctx.author.id, loc=loc),
             ephemeral=True,
         )
 
@@ -2108,6 +2108,8 @@ class ModConfirmView(discord.ui.View):
             await cog.untimeout(ctx, pl["member"], reason=pl.get("reason") or default_reason)
         elif a == "unban":
             await cog.unban(ctx, pl["user_id"], reason=pl.get("reason") or default_reason)
+        elif a == "warn":
+            await cog.warn(ctx, pl["member"], reason=pl.get("reason") or default_reason)
         elif a == "nuke":
             await cog.nuke(ctx, pl["channel"])
         elif a == "delete_channel":
@@ -2244,7 +2246,7 @@ class ReasonModal(discord.ui.Modal, title='Reason'):
         await interaction.response.defer(ephemeral=True)
         loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         reason_val = self.reason.value or _t("mod.reason_not_specified", loc)
-        if self.action not in ("kick", "ban", "softban"):
+        if self.action not in ("kick", "ban", "softban", "warn"):
             return await interaction.followup.send(_t("mod.modal_invalid_action", loc), ephemeral=True)
         if not await self.moderation_cog._can_use_panel(interaction):
             return await interaction.followup.send(_t("mod.no_permission_panel", loc), ephemeral=True)
@@ -2414,7 +2416,7 @@ class MemberSelect(discord.ui.UserSelect):
         if not isinstance(member, discord.Member):
             return await interaction.response.send_message(_t("mod.member_select_only_members", loc), ephemeral=True)
 
-        if self.action_type in ["kick", "ban", "softban"]:
+        if self.action_type in ["kick", "ban", "softban", "warn"]:
             modal = ReasonModal(self.action_type, member, self.moderation_cog, loc=loc)
             await interaction.response.send_modal(modal)
         elif self.action_type == "warns":
@@ -2441,10 +2443,20 @@ class MemberSelectView(discord.ui.View):
 class ModPanelView(discord.ui.View):
     """Single entry point `f.modpanel`: button -> (member select/modal) -> confirm -> action."""
 
-    def __init__(self, moderation_cog, owner_id=None):
+    def __init__(self, moderation_cog, owner_id=None, loc="tr"):
         super().__init__(timeout=None)
         self.moderation_cog = moderation_cog
         self.owner_id = owner_id
+        self.btn_kick.label = _t("mod.panel_btn_kick", loc)
+        self.btn_ban.label = _t("mod.panel_btn_ban", loc)
+        self.btn_softban.label = _t("mod.panel_btn_softban", loc)
+        self.btn_mute.label = _t("mod.panel_btn_mute", loc)
+        self.btn_unban.label = _t("mod.panel_btn_unban", loc)
+        self.btn_purge.label = _t("mod.panel_btn_purge", loc)
+        self.btn_nuke.label = _t("mod.panel_btn_nuke", loc)
+        self.btn_lock.label = _t("mod.panel_btn_lock", loc)
+        self.btn_slowmode.label = _t("mod.panel_btn_slowmode", loc)
+        self.btn_warn.label = _t("mod.panel_btn_warn", loc)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         # UX-I: a view without owner_id must not fail open; every call
@@ -2539,6 +2551,11 @@ class ModPanelView(discord.ui.View):
     async def btn_slowmode(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         await self._open_modal_checked(interaction, SlowmodeModal(self.moderation_cog, loc=loc))
+
+    @discord.ui.button(label="Warn", style=discord.ButtonStyle.secondary, emoji="⚠️", row=1)
+    async def btn_warn(self, interaction: discord.Interaction, button: discord.ui.Button):
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_member_select(interaction, "warn", _t("mod.panel_prompt_warn", loc))
 
 
 async def setup(bot: commands.Bot) -> None:
