@@ -30,6 +30,7 @@
     "panel_required_form_admin_role": "Administrator permission or the form-admin role",
     "special_role_required": "You do not have the special role assigned via the Web Panel required to use this command. If you think you should have it, ask a server administrator.",
     "admin_or_special_role_required": "This command can only be used by administrators or specially authorized roles assigned from the panel.",
+    "admin_or_special_role_required_dm": "This command can only be used in a server by administrators or specially authorized roles assigned from the panel.",
     "permission_read_failed": "An error occurred while reading command permissions.",
     "permission_verify_failed": "An error occurred while verifying permissions; this command is temporarily unavailable.",
     "permissions": {

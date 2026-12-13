@@ -2756,6 +2756,7 @@
     "owner_only": "Cette commande ne peut être utilisée que par le propriétaire du bot.",
     "special_role_required": "Vous n'avez pas le rôle spécial attribué via le panneau web requis pour utiliser cette commande. Si vous pensez devoir l'avoir, demandez à un administrateur du serveur.",
     "admin_or_special_role_required": "Cette commande ne peut être utilisée que par les administrateurs ou les rôles spécialement autorisés attribués depuis le panneau.",
+    "admin_or_special_role_required_dm": "Cette commande ne peut être utilisée que dans un serveur par les administrateurs ou les rôles spécialement autorisés attribués depuis le panneau.",
     "permission_read_failed": "Une erreur s'est produite lors de la lecture des autorisations de la commande.",
     "permission_verify_failed": "Une erreur s'est produite lors de la vérification des autorisations ; cette commande est temporairement indisponible.",
     "panel_required": "Permission requise : {permission}.",
