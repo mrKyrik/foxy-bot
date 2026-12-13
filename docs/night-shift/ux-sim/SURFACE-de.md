@@ -32,280 +32,280 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **Verwaltung & Einstellungen Befehle.**
 
 **Befehlsliste:**
-- `f.[botban|banbot]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.db`: Zeigt die Datenbank- & Dashboard-Log-Schalter.
-- `f.dblog`: Listet die neuesten db_event_logs-Einträge auf.
-- `f.[ecoban|economyban]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
+- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.db `: Zeigt die Datenbank- & Dashboard-Log-Schalter.
+- `f.dblog [event_type] [user] [limit=10]`: Listet die neuesten db_event_logs-Einträge auf.
+- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
+- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Verwaltung & Einstellungen — Seite 2
 **⚙️ Verwaltung & Einstellungen ⚙️**
 **Verwaltung & Einstellungen Befehle.**
 
 **Befehlsliste:**
-- `f.forum`: Erstellt und verwaltet Forumskanäle
-- `f.[forum_create|forum_olustur|forumkur|createforum]`: Creates a new forum channel (prefix shortcut).
-- `f.[forum_delete|forum_sil|forumkapat|deleteforum]`: Deletes a forum channel (prefix shortcut).
-- `f.[forum_post|forum_mesaj|forumpost]`: Opens a new post in a forum channel (prefix shortcut).
-- `f.[forumpanel|forum_panel|forumpaneli]`: Opens the forum delete panel: pick a channel, confirm by name, delete.
-- `f.[givemoney|ecogive|mint]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
+- `f.forum `: Erstellt und verwaltet Forumskanäle
+- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Creates a new forum channel (prefix shortcut).
+- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Deletes a forum channel (prefix shortcut).
+- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Opens a new post in a forum channel (prefix shortcut).
+- `f.[forumpanel|forum_panel|forumpaneli] `: Opens the forum delete panel: pick a channel, confirm by name, delete.
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Verwaltung & Einstellungen — Seite 3
 **⚙️ Verwaltung & Einstellungen ⚙️**
 **Verwaltung & Einstellungen Befehle.**
 
 **Befehlsliste:**
-- `f.[language|dil]`: Öffnet das Sprach-Panel (nur für dich sichtbar).
-- `f.log`: Öffnet das Panel zur Einrichtung des Log-Systems.
-- `f.owner`: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.setup`: Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
-- `f.sync`: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[sync_roles|rol_senkronize|rolesync]`: Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg).
+- `f.[language|dil] `: Öffnet das Sprach-Panel (nur für dich sichtbar).
+- `f.log `: Öffnet das Panel zur Einrichtung des Log-Systems.
+- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
+- `f.setup `: Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
+- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
+- `f.[sync_roles|rol_senkronize|rolesync] `: Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Verwaltung & Einstellungen — Seite 4
 **⚙️ Verwaltung & Einstellungen ⚙️**
 **Verwaltung & Einstellungen Befehle.**
 
 **Befehlsliste:**
-- `f.[takemoney|ecotake]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 1
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
-- `f.automod`: Verwaltet die Auto-Moderations-Filter.
-- `f.ban`: Bannt ein Mitglied dauerhaft vom Server
-- `f.clearwarn`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
-- `f.create_channel`: Legacy prefix alias for `/kanal olustur` (same leaf body).
-- `f.delete_channel`: Legacy prefix alias for `/kanal sil` (same leaf body).
-- `f.kanal`: Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.ban [user] [reason]`: Bannt ein Mitglied dauerhaft vom Server
+- `f.clearwarn <warn_id>`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
+- `f.create_channel <channel_name>`: Legacy prefix alias for `/kanal olustur` (same leaf body).
+- `f.delete_channel <channel>`: Legacy prefix alias for `/kanal sil` (same leaf body).
+- `f.kanal `: Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 2
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
-- `f.kayit`: Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
-- `f.kick`: Wirft ein Mitglied vom Server
-- `f.[modlogs|history|modlog]`: Legacy prefix alias for `/kayit liste` (same leaf body).
-- `f.[modpanel|mod_panel]`: Öffnet das Moderator-Steuerungspanel mit Schaltflächen
-- `f.nuke`: Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
-- `f.purge`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
+- `f.kayit `: Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
+- `f.kick [user] [reason]`: Wirft ein Mitglied vom Server
+- `f.[modlogs|history|modlog] [user] [limit=10]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modpanel|mod_panel] `: Öffnet das Moderator-Steuerungspanel mit Schaltflächen
+- `f.nuke [channel]`: Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
+- `f.purge [amount]`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 3
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
-- `f.ses`: Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)
-- `f.[slowmode|yavasmod|slow]`: Stellt die Slowmode-Verzögerung des Kanals ein
-- `f.softban`: Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
-- `f.timeout`: Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
-- `f.unban`: Hebt die Sperre eines gebannten Benutzers auf
-- `f.untimeout`: Hebt die Auszeit eines Mitglieds auf
+- `f.ses `: Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)
+- `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Stellt die Slowmode-Verzögerung des Kanals ein
+- `f.softban [user] [days=7] [reason]`: Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
+- `f.timeout [user] [minutes] [reason]`: Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
+- `f.unban <user_id> [reason]`: Hebt die Sperre eines gebannten Benutzers auf
+- `f.untimeout [user] [reason]`: Hebt die Auszeit eines Mitglieds auf
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 4
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
-- `f.vdeafen`: Legacy prefix alias for `/ses deafen` (same leaf body).
-- `f.vdisconnect`: Legacy prefix alias for `/ses disconnect` (same leaf body).
-- `f.vmove`: Legacy prefix alias for `/ses move` (same leaf body).
-- `f.vmute`: Legacy prefix alias for `/ses mute` (same leaf body).
-- `f.vundeafen`: Legacy prefix alias for `/ses undeafen` (same leaf body).
-- `f.vunmute`: Legacy prefix alias for `/ses unmute` (same leaf body).
+- `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
+- `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
+- `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
+- `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
+- `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
+- `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Moderation — Seite 5
 **🔨 Moderation 🔨**
 **Moderation Befehle.**
 
 **Befehlsliste:**
-- `f.warn`: Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
-- `f.[warns|warnlist]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.warn <user> [reason]`: Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
+- `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Berechtigungen — Seite 1
 **🛡️ Berechtigungen 🛡️**
 **Berechtigungen Befehle.**
 
 **Befehlsliste:**
-- `f.[category-permissions|kategori-izinleri]`: Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kanälen / legt die Sichtbarkeit einer Rolle fest.
-- `f.[command-disable|komut-kapat]`: Deaktiviert einen Befehl serverweit. (prefix)
-- `f.[command-enable|komut-ac]`: Aktiviert einen deaktivierten Befehl serverweit wieder. (prefix)
-- `f.[panel-permission|panel-yetki]`: Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
-- `f.[yetki|permission]`: Verwaltet Befehls- und Panel-Berechtigungen.
+- `f.[category-permissions|kategori-izinleri] `: Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kanälen / legt die Sichtbarkeit einer Rolle fest.
+- `f.[command-disable|komut-kapat] <komut_adi>`: Deaktiviert einen Befehl serverweit. (prefix)
+- `f.[command-enable|komut-ac] <komut_adi>`: Aktiviert einen deaktivierten Befehl serverweit wieder. (prefix)
+- `f.[panel-permission|panel-yetki] `: Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
+- `f.[yetki|permission] `: Verwaltet Befehls- und Panel-Berechtigungen.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Wachstum & Wirtschaft — Seite 1
 **💰 Wachstum & Wirtschaft 💰**
 **Wachstum & Wirtschaft Befehle.**
 
 **Befehlsliste:**
-- `f.[carpanpanel|multiplierpanel|carpan_panel]`: Opens the XP multiplier removal panel (Select instead of typing a role).
-- `f.daily`: Holt deine Tagesbelohnung ab.
-- `f.earn`: Befehle, um mit kleinen Aufgaben und Sammeln Münzen zu verdienen.
-- `f.[econpanel|marketpanel|pazar]`: Öffnet das Wirtschafts-Panel mit Schaltflächen (Gegenstände kaufen/verkaufen).
-- `f.farm`: Verwaltet deine virtuelle Farm.
-- `f.gamble`: Spielt Kopf oder Zahl mit einem Einsatz.
+- `f.[carpanpanel|multiplierpanel|carpan_panel] `: Opens the XP multiplier removal panel (Select instead of typing a role).
+- `f.daily `: Holt deine Tagesbelohnung ab.
+- `f.earn `: Befehle, um mit kleinen Aufgaben und Sammeln Münzen zu verdienen.
+- `f.[econpanel|marketpanel|pazar] `: Öffnet das Wirtschafts-Panel mit Schaltflächen (Gegenstände kaufen/verkaufen).
+- `f.farm `: Verwaltet deine virtuelle Farm.
+- `f.gamble `: Spielt Kopf oder Zahl mit einem Einsatz.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Wachstum & Wirtschaft — Seite 2
 **💰 Wachstum & Wirtschaft 💰**
 **Wachstum & Wirtschaft Befehle.**
 
 **Befehlsliste:**
-- `f.[inventory|inv]`: Zeigt dein Inventar.
-- `f.leaderboard`: Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice
-- `f.level`: Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.
-- `f.[market|shop|store]`: Listet die Gegenstände im Wirtschafts-Shop auf.
-- `f.[pay|give]`: Sendet Geld an ein anderes Mitglied.
-- `f.perk`: Verwaltet deine gekauften Wirtschafts-Vorteile.
+- `f.[inventory|inv] [kullanici]`: Zeigt dein Inventar.
+- `f.leaderboard `: Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice
+- `f.level `: Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.
+- `f.[market|shop|store] `: Listet die Gegenstände im Wirtschafts-Shop auf.
+- `f.[pay|give] [kullanici] [miktar]`: Sendet Geld an ein anderes Mitglied.
+- `f.perk `: Verwaltet deine gekauften Wirtschafts-Vorteile.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Wachstum & Wirtschaft — Seite 3
 **💰 Wachstum & Wirtschaft 💰**
 **Wachstum & Wirtschaft Befehle.**
 
 **Befehlsliste:**
-- `f.rank`: Zeigt die Level-Karte eines Mitglieds.
-- `f.social`: Soziale Wirtschafts-Befehle: Raub und Heirat.
-- `f.[wallet|balance|bal]`: Zeigt dein Brieftaschen- und Bankguthaben.
-- `f.work`: Verdient Geld durch Arbeit.
+- `f.rank [member]`: Zeigt die Level-Karte eines Mitglieds.
+- `f.social `: Soziale Wirtschafts-Befehle: Raub und Heirat.
+- `f.[wallet|balance|bal] [kullanici]`: Zeigt dein Brieftaschen- und Bankguthaben.
+- `f.work `: Verdient Geld durch Arbeit.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Bewerbungen & Formulare — Seite 1
 **📝 Bewerbungen & Formulare 📝**
 **Bewerbungen & Formulare Befehle.**
 
 **Befehlsliste:**
-- `f.[form|basvuru|app]`: Öffnet das Einrichtungs-Panel für das Formular-System.
-- `f.[form_create|form_olustur]`: Creates a new custom form (prefix shortcut).
-- `f.[form_delete|form_sil]`: Deletes a form from the database (prefix shortcut).
-- `f.[form_send_message|form_mesaji_gonder]`: Posts the form trigger message to the channel (prefix shortcut).
-- `f.[formpanel|form_panel]`: Opens the form deletion panel (pick via Select, no ID typing).
+- `f.[form|basvuru|app] `: Öffnet das Einrichtungs-Panel für das Formular-System.
+- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut).
+- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut).
+- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut).
+- `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 1
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.8ball`: Ask the magic 8ball a question.
-- `f.bite`: Bite someone.
-- `f.blush`: Blush.
-- `f.boop`: Boop someone.
-- `f.[cat|meow]`: Get a random cat picture.
-- `f.[choose|choice]`: Let the bot choose between options.
+- `f.8ball [question]`: Ask the magic 8ball a question.
+- `f.bite [member]`: Bite someone.
+- `f.blush [member]`: Blush.
+- `f.boop [member]`: Boop someone.
+- `f.[cat|meow] `: Get a random cat picture.
+- `f.[choose|choice] [choices]`: Let the bot choose between options.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 2
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.[coinflip|cf]`: Flip a coin.
-- `f.cry`: Cry.
-- `f.cuddle`: Cuddle with someone.
-- `f.dance`: Dance.
-- `f.[dog|woof]`: Get a random dog picture.
-- `f.fact`: Get a random interesting fact.
+- `f.[coinflip|cf] `: Flip a coin.
+- `f.cry [member]`: Cry.
+- `f.cuddle [member]`: Cuddle with someone.
+- `f.dance [member]`: Dance.
+- `f.[dog|woof] `: Get a random dog picture.
+- `f.fact `: Get a random interesting fact.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 3
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.[funpanel|eglencepanel]`: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
-- `f.highfive`: High-five someone.
-- `f.[howaustic|howautistic]`: Measure how autistic someone is.
-- `f.howgay`: Measure how gay someone is.
-- `f.hug`: Hug someone.
-- `f.iq`: Measure someone's IQ.
+- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+- `f.highfive [member]`: High-five someone.
+- `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
+- `f.howgay [user]`: Measure how gay someone is.
+- `f.hug [member]`: Hug someone.
+- `f.iq [member]`: Measure someone's IQ.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 4
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.joke`: Get a random joke.
-- `f.kiss`: Kiss someone.
-- `f.laugh`: Laugh.
-- `f.lick`: Lick someone.
-- `f.love`: Measures the love between two users.
-- `f.meme`: Get a random meme from Reddit.
+- `f.joke `: Get a random joke.
+- `f.kiss [member]`: Kiss someone.
+- `f.laugh [member]`: Laugh.
+- `f.lick [member]`: Lick someone.
+- `f.love [user] [user2]`: Measures the love between two users.
+- `f.meme `: Get a random meme from Reddit.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 5
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.mock`: Mock a user's message.
-- `f.nsfw`: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
-- `f.pat`: Pat someone.
-- `f.poke`: Poke someone.
-- `f.punch`: Punch someone.
-- `f.[rage|ragebait|rb]`: Gives ragebait points to a user.
+- `f.mock [message]`: Mock a user's message.
+- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+- `f.pat [member]`: Pat someone.
+- `f.poke [member]`: Poke someone.
+- `f.punch [member]`: Punch someone.
+- `f.[rage|ragebait|rb] [member] [amount=5]`: Gives ragebait points to a user.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 6
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.[roll|dice]`: Roll a dice.
-- `f.rps`: Play Rock Paper Scissors.
-- `f.say`: Make the bot say something.
-- `f.slap`: Slap someone.
-- `f.tickle`: Tickle someone.
-- `f.trivia`: Play a trivia question.
+- `f.[roll|dice] [sides=6]`: Roll a dice.
+- `f.rps [choice]`: Play Rock Paper Scissors.
+- `f.say [target] [message]`: Make the bot say something.
+- `f.slap [member] [reason]`: Slap someone.
+- `f.tickle [member]`: Tickle someone.
+- `f.trivia `: Play a trivia question.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Spaß & Tools — Seite 7
 **🎮 Spaß & Tools 🎮**
 **Spaß & Tools Befehle.**
 
 **Befehlsliste:**
-- `f.wave`: Wave at someone.
-- `f.yeet`: Yeet someone.
+- `f.wave [member]`: Wave at someone.
+- `f.yeet [member]`: Yeet someone.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Allgemeine Tools — Seite 1
 **🎉 Allgemeine Tools 🎉**
 **Allgemeine Tools Befehle.**
 
 **Befehlsliste:**
-- `f.[about|botinfo|stats]`: Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
-- `f.[avatar|pfp|profile picture]`: Zeigt das Profilbild eines Benutzers.
-- `f.banner`: Zeigt das Profilbanner-Bild eines Benutzers.
-- `f.[giveaway|gway|cekilis]`: Startet und verwaltet Gewinnspiele.
-- `f.[giveawaypanel|cekilispanel]`: Öffnet das Panel zum Starten eines Gewinnspiels.
-- `f.[oneripanel|suggestpanel]`: Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
+- `f.[about|botinfo|stats] `: Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
+- `f.[avatar|pfp|profile picture] [member]`: Zeigt das Profilbild eines Benutzers.
+- `f.banner [member]`: Zeigt das Profilbanner-Bild eines Benutzers.
+- `f.[giveaway|gway|cekilis] `: Startet und verwaltet Gewinnspiele.
+- `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
+- `f.[oneripanel|suggestpanel] `: Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Allgemeine Tools — Seite 2
 **🎉 Allgemeine Tools 🎉**
 **Allgemeine Tools Befehle.**
 
 **Befehlsliste:**
-- `f.owners`: Listet die Bot-Besitzer auf.
-- `f.ping`: Misst die Antwortlatenz des Bots.
-- `f.[suggest|oneri]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
-- `f.[tur|yardim-panel|rehber|baslangic]`: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
-- `f.[userinfo|ui|whois]`: Zeigt detaillierte Informationen zu einem Benutzer.
+- `f.owners `: Listet die Bot-Besitzer auf.
+- `f.ping `: Misst die Antwortlatenz des Bots.
+- `f.[suggest|oneri] [text]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
+- `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
+- `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Private Voice-Räume — Seite 1
 **🎙️ Private Voice-Räume 🎙️**
 **Private Voice-Räume Befehle.**
 
 **Befehlsliste:**
-- `f.[room-setup|oda|oda-kurulum]`: Richtet das System für private Sprachräume ein.
+- `f.[room-setup|oda|oda-kurulum] `: Richtet das System für private Sprachräume ein.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### Support & Kontakt — Seite 1
 **🎫 Support & Kontakt 🎫**
 **Support & Kontakt Befehle.**
 
 **Befehlsliste:**
-- `f.[ticket|bilet]`: Opens the support ticket setup panel.
+- `f.[ticket|bilet] `: Opens the support ticket setup panel.
 *Nutze f.help [command] für genaue Argumentregeln.*
 #### General — Seite 1
 **📜 General 📜**
 **General Befehle.**
 
 **Befehlsliste:**
-- `f.[help|h]`: Öffnet das Hilfe-Panel.
+- `f.[help|h] [command]`: Öffnet das Hilfe-Panel.
 *Nutze f.help [command] für genaue Argumentregeln.*
 ### Detailseiten der Kategorien
 **📜 ApplicationEvents 📜**
@@ -313,103 +313,103 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.automod`: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.db`: Zeigt die Datenbank- & Dashboard-Log-Schalter.
-- `f.dblog`: Listet die neuesten db_event_logs-Einträge auf.
+- `f.db `: Zeigt die Datenbank- & Dashboard-Log-Schalter.
+- `f.dblog [event_type] [user] [limit=10]`: Listet die neuesten db_event_logs-Einträge auf.
 
 **💰 Wachstum & Wirtschaft 💰**
 **Persistent economy game: wallet, bank, inventory, gambling, farm and perks.**
-- `f.daily`: Holt deine Tagesbelohnung ab.
-- `f.earn`: Befehle, um mit kleinen Aufgaben und Sammeln Münzen zu verdienen.
-- `f.[econpanel|marketpanel|pazar]`: Öffnet das Wirtschafts-Panel mit Schaltflächen (Gegenstände kaufen/verkaufen).
-- `f.farm`: Verwaltet deine virtuelle Farm.
-- `f.gamble`: Spielt Kopf oder Zahl mit einem Einsatz.
-- `f.[inventory|inv]`: Zeigt dein Inventar.
-- `f.[market|shop|store]`: Listet die Gegenstände im Wirtschafts-Shop auf.
-- `f.[pay|give]`: Sendet Geld an ein anderes Mitglied.
-- `f.perk`: Verwaltet deine gekauften Wirtschafts-Vorteile.
-- `f.social`: Soziale Wirtschafts-Befehle: Raub und Heirat.
-- `f.[wallet|balance|bal]`: Zeigt dein Brieftaschen- und Bankguthaben.
-- `f.work`: Verdient Geld durch Arbeit.
+- `f.daily `: Holt deine Tagesbelohnung ab.
+- `f.earn `: Befehle, um mit kleinen Aufgaben und Sammeln Münzen zu verdienen.
+- `f.[econpanel|marketpanel|pazar] `: Öffnet das Wirtschafts-Panel mit Schaltflächen (Gegenstände kaufen/verkaufen).
+- `f.farm `: Verwaltet deine virtuelle Farm.
+- `f.gamble `: Spielt Kopf oder Zahl mit einem Einsatz.
+- `f.[inventory|inv] [kullanici]`: Zeigt dein Inventar.
+- `f.[market|shop|store] `: Listet die Gegenstände im Wirtschafts-Shop auf.
+- `f.[pay|give] [kullanici] [miktar]`: Sendet Geld an ein anderes Mitglied.
+- `f.perk `: Verwaltet deine gekauften Wirtschafts-Vorteile.
+- `f.social `: Soziale Wirtschafts-Befehle: Raub und Heirat.
+- `f.[wallet|balance|bal] [kullanici]`: Zeigt dein Brieftaschen- und Bankguthaben.
+- `f.work `: Verdient Geld durch Arbeit.
 
 **📝 Bewerbungen & Formulare 📝**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[form|basvuru|app]`: Öffnet das Einrichtungs-Panel für das Formular-System.
-- `f.[form_create|form_olustur]`: Creates a new custom form (prefix shortcut).
-- `f.[form_delete|form_sil]`: Deletes a form from the database (prefix shortcut).
-- `f.[form_send_message|form_mesaji_gonder]`: Posts the form trigger message to the channel (prefix shortcut).
-- `f.[formpanel|form_panel]`: Opens the form deletion panel (pick via Select, no ID typing).
+- `f.[form|basvuru|app] `: Öffnet das Einrichtungs-Panel für das Formular-System.
+- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut).
+- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut).
+- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut).
+- `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.forum`: Erstellt und verwaltet Forumskanäle
-- `f.[forum_create|forum_olustur|forumkur|createforum]`: Creates a new forum channel (prefix shortcut).
-- `f.[forum_delete|forum_sil|forumkapat|deleteforum]`: Deletes a forum channel (prefix shortcut).
-- `f.[forum_post|forum_mesaj|forumpost]`: Opens a new post in a forum channel (prefix shortcut).
-- `f.[forumpanel|forum_panel|forumpaneli]`: Opens the forum delete panel: pick a channel, confirm by name, delete.
+- `f.forum `: Erstellt und verwaltet Forumskanäle
+- `f.[forum_create|forum_olustur|forumkur|createforum] <isim>`: Creates a new forum channel (prefix shortcut).
+- `f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>`: Deletes a forum channel (prefix shortcut).
+- `f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>`: Opens a new post in a forum channel (prefix shortcut).
+- `f.[forumpanel|forum_panel|forumpaneli] `: Opens the forum delete panel: pick a channel, confirm by name, delete.
 
 **🎮 Spaß & Tools 🎮**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.8ball`: Ask the magic 8ball a question.
-- `f.bite`: Bite someone.
-- `f.blush`: Blush.
-- `f.boop`: Boop someone.
-- `f.[cat|meow]`: Get a random cat picture.
-- `f.[choose|choice]`: Let the bot choose between options.
-- `f.[coinflip|cf]`: Flip a coin.
-- `f.cry`: Cry.
-- `f.cuddle`: Cuddle with someone.
-- `f.dance`: Dance.
-- `f.[dog|woof]`: Get a random dog picture.
-- `f.fact`: Get a random interesting fact.
-- `f.[funpanel|eglencepanel]`: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
-- `f.highfive`: High-five someone.
-- `f.[howaustic|howautistic]`: Measure how autistic someone is.
-- `f.howgay`: Measure how gay someone is.
-- `f.hug`: Hug someone.
-- `f.iq`: Measure someone's IQ.
-- `f.joke`: Get a random joke.
-- `f.kiss`: Kiss someone.
-- `f.laugh`: Laugh.
-- `f.lick`: Lick someone.
-- `f.love`: Measures the love between two users.
-- `f.meme`: Get a random meme from Reddit.
-- `f.mock`: Mock a user's message.
-- `f.pat`: Pat someone.
-- `f.poke`: Poke someone.
-- `f.punch`: Punch someone.
-- `f.[rage|ragebait|rb]`: Gives ragebait points to a user.
-- `f.[roll|dice]`: Roll a dice.
-- `f.rps`: Play Rock Paper Scissors.
-- `f.say`: Make the bot say something.
-- `f.slap`: Slap someone.
-- `f.tickle`: Tickle someone.
-- `f.trivia`: Play a trivia question.
-- `f.wave`: Wave at someone.
-- `f.yeet`: Yeet someone.
+- `f.8ball [question]`: Ask the magic 8ball a question.
+- `f.bite [member]`: Bite someone.
+- `f.blush [member]`: Blush.
+- `f.boop [member]`: Boop someone.
+- `f.[cat|meow] `: Get a random cat picture.
+- `f.[choose|choice] [choices]`: Let the bot choose between options.
+- `f.[coinflip|cf] `: Flip a coin.
+- `f.cry [member]`: Cry.
+- `f.cuddle [member]`: Cuddle with someone.
+- `f.dance [member]`: Dance.
+- `f.[dog|woof] `: Get a random dog picture.
+- `f.fact `: Get a random interesting fact.
+- `f.[funpanel|eglencepanel] `: Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
+- `f.highfive [member]`: High-five someone.
+- `f.[howaustic|howautistic] [user]`: Measure how autistic someone is.
+- `f.howgay [user]`: Measure how gay someone is.
+- `f.hug [member]`: Hug someone.
+- `f.iq [member]`: Measure someone's IQ.
+- `f.joke `: Get a random joke.
+- `f.kiss [member]`: Kiss someone.
+- `f.laugh [member]`: Laugh.
+- `f.lick [member]`: Lick someone.
+- `f.love [user] [user2]`: Measures the love between two users.
+- `f.meme `: Get a random meme from Reddit.
+- `f.mock [message]`: Mock a user's message.
+- `f.pat [member]`: Pat someone.
+- `f.poke [member]`: Poke someone.
+- `f.punch [member]`: Punch someone.
+- `f.[rage|ragebait|rb] [member] [amount=5]`: Gives ragebait points to a user.
+- `f.[roll|dice] [sides=6]`: Roll a dice.
+- `f.rps [choice]`: Play Rock Paper Scissors.
+- `f.say [target] [message]`: Make the bot say something.
+- `f.slap [member] [reason]`: Slap someone.
+- `f.tickle [member]`: Tickle someone.
+- `f.trivia `: Play a trivia question.
+- `f.wave [member]`: Wave at someone.
+- `f.yeet [member]`: Yeet someone.
 
 **🎉 Allgemeine Tools 🎉**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[giveaway|gway|cekilis]`: Startet und verwaltet Gewinnspiele.
-- `f.[giveawaypanel|cekilispanel]`: Öffnet das Panel zum Starten eines Gewinnspiels.
+- `f.[giveaway|gway|cekilis] `: Startet und verwaltet Gewinnspiele.
+- `f.[giveawaypanel|cekilispanel] `: Öffnet das Panel zum Starten eines Gewinnspiels.
 
 **📜 InviteEvents 📜**
 **Manages invite tracking and keeps the invite log (davet_channel).**
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[language|dil]`: Öffnet das Sprach-Panel (nur für dich sichtbar).
+- `f.[language|dil] `: Öffnet das Sprach-Panel (nur für dich sichtbar).
 
 **⭐ Wachstum & Wirtschaft ⭐**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[carpanpanel|multiplierpanel|carpan_panel]`: Opens the XP multiplier removal panel (Select instead of typing a role).
-- `f.leaderboard`: Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice
-- `f.level`: Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.
-- `f.rank`: Zeigt die Level-Karte eines Mitglieds.
+- `f.[carpanpanel|multiplierpanel|carpan_panel] `: Opens the XP multiplier removal panel (Select instead of typing a role).
+- `f.leaderboard `: Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice
+- `f.level `: Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.
+- `f.rank [member]`: Zeigt die Level-Karte eines Mitglieds.
 
 **📜 Members 📜**
 **Member leave/join events and role management.**
@@ -419,104 +419,104 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 
 **🔨 Moderation 🔨**
 **Server moderation commands. Every action is logged to the database.**
-- `f.ban`: Bannt ein Mitglied dauerhaft vom Server
-- `f.clearwarn`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
-- `f.create_channel`: Legacy prefix alias for `/kanal olustur` (same leaf body).
-- `f.delete_channel`: Legacy prefix alias for `/kanal sil` (same leaf body).
-- `f.kanal`: Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
-- `f.kayit`: Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
-- `f.kick`: Wirft ein Mitglied vom Server
-- `f.[modlogs|history|modlog]`: Legacy prefix alias for `/kayit liste` (same leaf body).
-- `f.[modpanel|mod_panel]`: Öffnet das Moderator-Steuerungspanel mit Schaltflächen
-- `f.nuke`: Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
-- `f.purge`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
-- `f.ses`: Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)
-- `f.[slowmode|yavasmod|slow]`: Stellt die Slowmode-Verzögerung des Kanals ein
-- `f.softban`: Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
-- `f.timeout`: Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
-- `f.unban`: Hebt die Sperre eines gebannten Benutzers auf
-- `f.untimeout`: Hebt die Auszeit eines Mitglieds auf
-- `f.vdeafen`: Legacy prefix alias for `/ses deafen` (same leaf body).
-- `f.vdisconnect`: Legacy prefix alias for `/ses disconnect` (same leaf body).
-- `f.vmove`: Legacy prefix alias for `/ses move` (same leaf body).
-- `f.vmute`: Legacy prefix alias for `/ses mute` (same leaf body).
-- `f.vundeafen`: Legacy prefix alias for `/ses undeafen` (same leaf body).
-- `f.vunmute`: Legacy prefix alias for `/ses unmute` (same leaf body).
-- `f.warn`: Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
-- `f.[warns|warnlist]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
+- `f.ban [user] [reason]`: Bannt ein Mitglied dauerhaft vom Server
+- `f.clearwarn <warn_id>`: Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
+- `f.create_channel <channel_name>`: Legacy prefix alias for `/kanal olustur` (same leaf body).
+- `f.delete_channel <channel>`: Legacy prefix alias for `/kanal sil` (same leaf body).
+- `f.kanal `: Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
+- `f.kayit `: Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
+- `f.kick [user] [reason]`: Wirft ein Mitglied vom Server
+- `f.[modlogs|history|modlog] [user] [limit=10]`: Legacy prefix alias for `/kayit liste` (same leaf body).
+- `f.[modpanel|mod_panel] `: Öffnet das Moderator-Steuerungspanel mit Schaltflächen
+- `f.nuke [channel]`: Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
+- `f.purge [amount]`: Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
+- `f.ses `: Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)
+- `f.[slowmode|yavasmod|slow] [seconds=0] [channel]`: Stellt die Slowmode-Verzögerung des Kanals ein
+- `f.softban [user] [days=7] [reason]`: Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
+- `f.timeout [user] [minutes] [reason]`: Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
+- `f.unban <user_id> [reason]`: Hebt die Sperre eines gebannten Benutzers auf
+- `f.untimeout [user] [reason]`: Hebt die Auszeit eines Mitglieds auf
+- `f.vdeafen <user> [reason]`: Legacy prefix alias for `/ses deafen` (same leaf body).
+- `f.vdisconnect <user> [reason]`: Legacy prefix alias for `/ses disconnect` (same leaf body).
+- `f.vmove <user> <channel> [reason]`: Legacy prefix alias for `/ses move` (same leaf body).
+- `f.vmute <user> [reason]`: Legacy prefix alias for `/ses mute` (same leaf body).
+- `f.vundeafen <user> [reason]`: Legacy prefix alias for `/ses undeafen` (same leaf body).
+- `f.vunmute <user> [reason]`: Legacy prefix alias for `/ses unmute` (same leaf body).
+- `f.warn <user> [reason]`: Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
+- `f.[warns|warnlist] [user]`: Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 
 **📜 ModerationEvents 📜**
 **Captures manual (right-click) moderation actions from the audit log and logs them.**
 
 **🔞 Spaß & Tools 🔞**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw`: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
 
 **📜 OfflineForms 📜**
 *Keine Kategorie-Beschreibung angegeben.*
 
 **🧭 Allgemeine Tools 🧭**
 **Button help tour (f.tur / /tur).**
-- `f.[tur|yardim-panel|rehber|baslangic]`: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
+- `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 
 **📜 OnboardingEvents 📜**
 **Yeni üye karşılama olayları.**
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner`: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync`: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
+- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
+- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
+- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
+- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
+- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
 
 **🛡️ Berechtigungen 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[category-permissions|kategori-izinleri]`: Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kanälen / legt die Sichtbarkeit einer Rolle fest.
-- `f.[command-disable|komut-kapat]`: Deaktiviert einen Befehl serverweit. (prefix)
-- `f.[command-enable|komut-ac]`: Aktiviert einen deaktivierten Befehl serverweit wieder. (prefix)
-- `f.[panel-permission|panel-yetki]`: Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
-- `f.[yetki|permission]`: Verwaltet Befehls- und Panel-Berechtigungen.
+- `f.[category-permissions|kategori-izinleri] `: Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kanälen / legt die Sichtbarkeit einer Rolle fest.
+- `f.[command-disable|komut-kapat] <komut_adi>`: Deaktiviert einen Befehl serverweit. (prefix)
+- `f.[command-enable|komut-ac] <komut_adi>`: Aktiviert einen deaktivierten Befehl serverweit wieder. (prefix)
+- `f.[panel-permission|panel-yetki] `: Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
+- `f.[yetki|permission] `: Verwaltet Befehls- und Panel-Berechtigungen.
 
 **🎙️ Private Voice-Räume 🎙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[room-setup|oda|oda-kurulum]`: Richtet das System für private Sprachräume ein.
+- `f.[room-setup|oda|oda-kurulum] `: Richtet das System für private Sprachräume ein.
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[sync_roles|rol_senkronize|rolesync]`: Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg).
+- `f.[sync_roles|rol_senkronize|rolesync] `: Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg).
 
 **📜 ServerEvents 📜**
 **Captures server and moderator events and forwards them to log channels.**
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.log`: Öffnet das Panel zur Einrichtung des Log-Systems.
+- `f.log `: Öffnet das Panel zur Einrichtung des Log-Systems.
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.setup`: Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
+- `f.setup `: Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
 
 **💡 Allgemeine Tools 💡**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[oneripanel|suggestpanel]`: Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
-- `f.[suggest|oneri]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
+- `f.[oneripanel|suggestpanel] `: Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
+- `f.[suggest|oneri] [text]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
 
 **🎫 Support & Kontakt 🎫**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[ticket|bilet]`: Opens the support ticket setup panel.
+- `f.[ticket|bilet] `: Opens the support ticket setup panel.
 
 **🔧 Allgemeine Tools 🔧**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[about|botinfo|stats]`: Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
-- `f.[avatar|pfp|profile picture]`: Zeigt das Profilbild eines Benutzers.
-- `f.banner`: Zeigt das Profilbanner-Bild eines Benutzers.
-- `f.owners`: Listet die Bot-Besitzer auf.
-- `f.ping`: Misst die Antwortlatenz des Bots.
-- `f.[userinfo|ui|whois]`: Zeigt detaillierte Informationen zu einem Benutzer.
+- `f.[about|botinfo|stats] `: Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
+- `f.[avatar|pfp|profile picture] [member]`: Zeigt das Profilbild eines Benutzers.
+- `f.banner [member]`: Zeigt das Profilbanner-Bild eines Benutzers.
+- `f.owners `: Listet die Bot-Besitzer auf.
+- `f.ping `: Misst die Antwortlatenz des Bots.
+- `f.[userinfo|ui|whois] [member]`: Zeigt detaillierte Informationen zu einem Benutzer.
 
 **📜 VoiceEvents 📜**
 **Logs voice join/leave/channel-switch events and computes durations.**
@@ -525,14 +525,14 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 #### `f.automod`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.automod`: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 
 #### `f.ban`
 **🔨 BAN 🔨**
 Bannt ein Mitglied dauerhaft vom Server
 - Basissignatur der Gruppe: ```json
-f.ban```
+f.ban [user] [reason]```
 - Verfügbare Unterbefehle: `ban ban` - Bannt ein Mitglied dauerhaft vom Server
 `ban softban` - Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
 `ban unban` - Hebt die Sperre eines gebannten Benutzers auf
@@ -543,7 +543,7 @@ f.ban```
 **🛡️ CATEGORY-PERMISSIONS 🛡️**
 Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kanälen / legt die Sichtbarkeit einer Rolle fest.
 - Basissignatur der Gruppe: ```json
-f.[category-permissions|kategori-izinleri]```
+f.[category-permissions|kategori-izinleri] ```
 - Verfügbare Unterbefehle: `category-permissions set-role` - Wendet die Sichtbarkeits-Überschreibung einer Rolle auf die Kategorie und alle Kanäle darunter an.
 `category-permissions sync` - Synchronisiert die Slash-Befehle mit diesem Server.
 
@@ -554,7 +554,7 @@ f.[category-permissions|kategori-izinleri]```
 **⚙️ DB ⚙️**
 Zeigt die Datenbank- & Dashboard-Log-Schalter.
 - Basissignatur der Gruppe: ```json
-f.db```
+f.db ```
 - Verfügbare Unterbefehle: `db app` - Datenbank-Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
 `db invite` - Datenbank-Schalter für Einladungs-Logs (Unterbefehle: create/use).
 `db mod` - Datenbank-Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
@@ -571,7 +571,7 @@ f.db```
 **💰 EARN 💰**
 Befehle, um mit kleinen Aufgaben und Sammeln Münzen zu verdienen.
 - Basissignatur der Gruppe: ```json
-f.earn```
+f.earn ```
 - Verfügbare Unterbefehle: `earn beg` - Verdient durch Betteln einen kleinen Betrag.
 `earn crime` - Verdient Geld durch ein risikoreiches Verbrechen.
 `earn fish` - Fängt Fische und fügt sie deinem Inventar hinzu.
@@ -584,7 +584,7 @@ f.earn```
 **💰 FARM 💰**
 Verwaltet deine virtuelle Farm.
 - Basissignatur der Gruppe: ```json
-f.farm```
+f.farm ```
 - Verfügbare Unterbefehle: `farm harvest` - Harvests ripe crops.
 `farm plant` - Plants seeds in your farm.
 `farm status` - Shows your farm status.
@@ -596,7 +596,7 @@ f.farm```
 **📝 FORM 📝**
 Öffnet das Einrichtungs-Panel für das Formular-System.
 - Basissignatur der Gruppe: ```json
-f.[form|basvuru|app]```
+f.[form|basvuru|app] ```
 - Verfügbare Unterbefehle: `form mesaj` - Posts the form trigger message to the channel.
 `form olustur` - Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular).
 `form sil` - Löscht den angegebenen Textkanal dauerhaft
@@ -608,7 +608,7 @@ f.[form|basvuru|app]```
 **⚙️ FORUM ⚙️**
 Erstellt und verwaltet Forumskanäle
 - Basissignatur der Gruppe: ```json
-f.forum```
+f.forum ```
 - Verfügbare Unterbefehle: `forum create` - Creates a new forum channel.
 `forum delete` - Deletes a forum channel.
 `forum post` - Opens a new post in a forum channel.
@@ -619,7 +619,7 @@ f.forum```
 **💰 GAMBLE 💰**
 Spielt Kopf oder Zahl mit einem Einsatz.
 - Basissignatur der Gruppe: ```json
-f.gamble```
+f.gamble ```
 - Verfügbare Unterbefehle: `gamble blackjack` - Spielt Blackjack.
 `gamble gamble` - Spielt Kopf oder Zahl mit einem Einsatz.
 `gamble highlow` - Spielt das Kartenhöher-oder-tiefer-Spiel.
@@ -633,7 +633,7 @@ f.gamble```
 **🎉 GIVEAWAY 🎉**
 Startet und verwaltet Gewinnspiele.
 - Basissignatur der Gruppe: ```json
-f.[giveaway|gway|cekilis]```
+f.[giveaway|gway|cekilis] ```
 - Verfügbare Unterbefehle: `giveaway end` - Beendet ein aktives Gewinnspiel vorzeitig.
 `giveaway list` - Listet die aktiven Gewinnspiele auf diesem Server auf.
 `giveaway reroll` - Wählt einen neuen Gewinner für ein beendetes Gewinnspiel.
@@ -646,7 +646,7 @@ f.[giveaway|gway|cekilis]```
 **💰 INVENTORY 💰**
 Zeigt dein Inventar.
 - Basissignatur der Gruppe: ```json
-f.[inventory|inv]```
+f.[inventory|inv] [kullanici]```
 - Verfügbare Unterbefehle: `inventory use` - Uses a usable item from inventory.
 
 - Kurzform-Aliase: `inv`
@@ -656,7 +656,7 @@ f.[inventory|inv]```
 **🔨 KANAL 🔨**
 Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
 - Basissignatur der Gruppe: ```json
-f.kanal```
+f.kanal ```
 - Verfügbare Unterbefehle: `kanal nuke` - Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
 `kanal olustur` - Erstellt einen neuen Textkanal auf dem Server
 `kanal sil` - Löscht den angegebenen Textkanal dauerhaft
@@ -668,7 +668,7 @@ f.kanal```
 **🔨 KAYIT 🔨**
 Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
 - Basissignatur der Gruppe: ```json
-f.kayit```
+f.kayit ```
 - Verfügbare Unterbefehle: `kayit liste` - Listet den Verlauf der Moderationsaktionen des Servers.
 `kayit uyari-sil` - Löscht einen einzelnen Verwarnungseintrag aus dem System
 `kayit uyarilar` - Listet die Verwarnungen eines Mitglieds auf
@@ -679,9 +679,9 @@ f.kayit```
 **⭐ LEADERBOARD ⭐**
 Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice
 - Basissignatur der Gruppe: ```json
-f.leaderboard```
-- Verfügbare Unterbefehle: `leaderboard voice` - Show the voice-time leaderboard.
-`leaderboard xp` - Show the XP leaderboard.
+f.leaderboard ```
+- Verfügbare Unterbefehle: `leaderboard voice` - Zeigt die Sprachzeit-Bestenliste.
+`leaderboard xp` - Zeigt die XP-Bestenliste.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
@@ -689,7 +689,7 @@ f.leaderboard```
 **⭐ LEVEL ⭐**
 Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.
 - Basissignatur der Gruppe: ```json
-f.level```
+f.level ```
 - Verfügbare Unterbefehle: `level add` - Manually adds XP to a member.
 `level channel_remove` - Deaktiviert den Kanal für Level-Up-Ankündigungen.
 `level channel_set` - Legt den Kanal für Level-Up-Ankündigungen fest.
@@ -712,7 +712,7 @@ f.level```
 **⚙️ LOG ⚙️**
 Öffnet das Panel zur Einrichtung des Log-Systems.
 - Basissignatur der Gruppe: ```json
-f.log```
+f.log ```
 - Verfügbare Unterbefehle: `log app` - Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
 `log invite` - Schalter für Einladungs-Logs (Unterbefehle: create/use).
 `log mod` - Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
@@ -730,7 +730,7 @@ f.log```
 **💰 MARKET 💰**
 Listet die Gegenstände im Wirtschafts-Shop auf.
 - Basissignatur der Gruppe: ```json
-f.[market|shop|store]```
+f.[market|shop|store] ```
 - Verfügbare Unterbefehle: `market buy` - Kauft einen Gegenstand im Shop.
 `market sell` - Verkauft einen Gegenstand aus deinem Inventar.
 
@@ -740,25 +740,25 @@ f.[market|shop|store]```
 #### `f.nsfw`
 **🔞 Spaß & Tools 🔞**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw`: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
 
 #### `f.owner`
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner`: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync`: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
+- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
+- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
+- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
+- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
+- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
 
 #### `f.panel-permission`
 **🛡️ PANEL-PERMISSION 🛡️**
 Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
 - Basissignatur der Gruppe: ```json
-f.[panel-permission|panel-yetki]```
+f.[panel-permission|panel-yetki] ```
 - Verfügbare Unterbefehle: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 `panel-permission list` - Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 `panel-permission remove` - Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
@@ -770,7 +770,7 @@ f.[panel-permission|panel-yetki]```
 **💰 PERK 💰**
 Verwaltet deine gekauften Wirtschafts-Vorteile.
 - Basissignatur der Gruppe: ```json
-f.perk```
+f.perk ```
 - Verfügbare Unterbefehle: `perk color` - Changes the color of your top role.
 `perk title` - Customizes your balance title.
 
@@ -781,11 +781,11 @@ f.perk```
 Gives ragebait points to a user.
 Usage: `{prefix}rage @user [amount]`
 - Basissignatur der Gruppe: ```json
-f.[rage|ragebait|rb]```
+f.[rage|ragebait|rb] [member] [amount=5]```
 - Verfügbare Unterbefehle: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Legt den Kanal für den angegebenen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`rage set` - Setzt die Ragepunkte eines Mitglieds auf den angegebenen Wert.
 
 - Kurzform-Aliase: `ragebait` `rb`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -794,7 +794,7 @@ f.[rage|ragebait|rb]```
 **🔨 SES 🔨**
 Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)
 - Basissignatur der Gruppe: ```json
-f.ses```
+f.ses ```
 - Verfügbare Unterbefehle: `ses deafen` - Stellt ein Mitglied in einem Sprachkanal taub
 `ses disconnect` - Trennt ein Mitglied von seinem Sprachkanal
 `ses move` - Verschiebt ein Mitglied in einen anderen Sprachkanal
@@ -808,7 +808,7 @@ f.ses```
 **⚙️ SETUP ⚙️**
 Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
 - Basissignatur der Gruppe: ```json
-f.setup```
+f.setup ```
 - Verfügbare Unterbefehle: `setup sync-roles` - Synchronisiert die Mitgliederrollen mit der Datenbank.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -817,7 +817,7 @@ f.setup```
 **💰 SOCIAL 💰**
 Soziale Wirtschafts-Befehle: Raub und Heirat.
 - Basissignatur der Gruppe: ```json
-f.social```
+f.social ```
 - Verfügbare Unterbefehle: `social divorce` - Beendet deine Ehe.
 `social marry` - Macht einem Mitglied einen Heiratsantrag.
 `social rob` - Versucht, ein anderes Mitglied auszurauben.
@@ -828,7 +828,7 @@ f.social```
 **💡 SUGGEST 💡**
 Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
 - Basissignatur der Gruppe: ```json
-f.[suggest|oneri]```
+f.[suggest|oneri] [text]```
 - Verfügbare Unterbefehle: `suggest approve` - Genehmigt einen Vorschlag.
 `suggest channel` - Legt den Kanal für Vorschläge des Servers fest.
 `suggest consider` - Nimmt einen Vorschlag zur Prüfung an.
@@ -844,7 +844,7 @@ Opens the support ticket setup panel.
 
 **Usage:** `{prefix}ticket` • `/ticket`
 - Basissignatur der Gruppe: ```json
-f.[ticket|bilet]```
+f.[ticket|bilet] ```
 - Verfügbare Unterbefehle: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
 `ticket setup` - Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
@@ -856,7 +856,7 @@ f.[ticket|bilet]```
 **🔨 TIMEOUT 🔨**
 Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
 - Basissignatur der Gruppe: ```json
-f.timeout```
+f.timeout [user] [minutes] [reason]```
 - Verfügbare Unterbefehle: `timeout timeout` - Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
 `timeout untimeout` - Hebt die Auszeit eines Mitglieds auf
 
@@ -866,11 +866,11 @@ f.timeout```
 **💰 WALLET 💰**
 Zeigt dein Brieftaschen- und Bankguthaben.
 - Basissignatur der Gruppe: ```json
-f.[wallet|balance|bal]```
+f.[wallet|balance|bal] [kullanici]```
 - Verfügbare Unterbefehle: `wallet cooldowns` - Zeigt deine Wirtschaft-Abklingzeiten.
 `wallet deposit` - Zahlt Geld von deiner Brieftasche auf dein Bankkonto ein.
 `wallet leaderboard` - Listet die reichsten Mitglieder des Servers auf.
-`wallet profile` - Shows your economy profile.
+`wallet profile` - Zeigt dein Wirtschaftsprofil.
 `wallet withdraw` - Hebt Geld von deinem Bankkonto in deine Brieftasche ab.
 
 - Kurzform-Aliase: `balance` `bal`
@@ -880,7 +880,7 @@ f.[wallet|balance|bal]```
 **🛡️ YETKI 🛡️**
 Verwaltet Befehls- und Panel-Berechtigungen.
 - Basissignatur der Gruppe: ```json
-f.[yetki|permission]```
+f.[yetki|permission] ```
 - Verfügbare Unterbefehle: `yetki komut-ac` - Aktiviert einen deaktivierten Befehl serverweit wieder.
 `yetki komut-kapat` - Deaktiviert einen Befehl serverweit.
 `yetki liste` - Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf.
@@ -1048,6 +1048,16 @@ Allein das Öffnen des Panels betrifft niemanden; Aktionen laufen über separate
 **🎉 Tour fertig!**
 Du hast alle Kategorien gesehen. Tippe jetzt `/` und probiere die Befehle selbst aus; wenn du nicht weiterkommst, schau in `f.help`.
 *Antworten sind nur für dich sichtbar • Kumiho Tour*
+### Zweig mit nicht gemessener Latenz (Offline-Beispiel)
+**▶️ Beispiel ausprobieren: 🔧 Allgemeines**
+Du kannst so schreiben:
+```
+/ping
+```
+Dieses Beispiel zeigt dir nur die Latenz des Bots; an niemanden wird etwas gesendet.
+- 🏓 Bot-Latenz (live): `nicht gemessen`
+- Status: 🟢 Online
+*Diese Vorschau ist nur für dich sichtbar • Kumiho Tour*
 
 ## 3. Alle Befehle (Präfix + Slash)
 
@@ -1059,8 +1069,8 @@ Ask the magic 8ball a question.
 
 **Usage:** `{prefix}8ball`
 - Syntaxformat: ```
-f.8ball```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.8ball [question]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/8ball <soru>`
   - `soru`: Die Frage an die 8-Ball
@@ -1072,8 +1082,8 @@ f.8ball```
 **🔧 about 🔧**
 Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
 - Syntaxformat: ```
-f.[about|botinfo|stats]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[about|botinfo|stats] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `botinfo` `stats`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1083,8 +1093,8 @@ f.[about|botinfo|stats]```
 #### `f.automod`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.automod`: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash-Verwendung: `/automod`
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
@@ -1093,55 +1103,55 @@ f.[about|botinfo|stats]```
 #### `f.automod antilink`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.automod`: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash-Verwendung: `/automod antilink [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
 #### `f.automod antiprofanity`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.automod`: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash-Verwendung: `/automod antiprofanity [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
 #### `f.automod antispam`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.automod`: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash-Verwendung: `/automod antispam [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
 #### `f.automod antizalgo`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.automod`: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash-Verwendung: `/automod antizalgo [action: Aktivieren|Deaktivieren]` (leer → Panel/Verwendung öffnet sich)
   - `action`: Filterstatus: Aktivieren oder Deaktivieren
 
 #### `f.automod whitelist`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.automod`: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash-Verwendung: `/automod whitelist`
 
 #### `f.automod whitelist add`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.automod`: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash-Verwendung: `/automod whitelist add [domain]` (leer → Panel/Verwendung öffnet sich)
   - `domain`: Domain, die erlaubt werden soll (z. B. google.com)
 
 #### `f.automod whitelist remove`
 **🛡️ Moderation 🛡️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.automod`: Verwaltet die Auto-Moderations-Filter.
-- `f.whitelistpanel`: Manages whitelist domains from a panel (button/modal/select).
+- `f.automod `: Verwaltet die Auto-Moderations-Filter.
+- `f.whitelistpanel `: Manages whitelist domains from a panel (button/modal/select).
 - Slash-Verwendung: `/automod whitelist remove [domain]` (leer → Panel/Verwendung öffnet sich)
   - `domain`: Domain, die entfernt werden soll (z. B. google.com)
 
@@ -1149,8 +1159,8 @@ f.[about|botinfo|stats]```
 **🔧 avatar 🔧**
 Zeigt das Profilbild eines Benutzers.
 - Syntaxformat: ```
-f.[avatar|pfp|profile picture]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[avatar|pfp|profile picture] [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `pfp` `profile picture`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1161,7 +1171,7 @@ f.[avatar|pfp|profile picture]```
 **🔨 BAN 🔨**
 Bannt ein Mitglied dauerhaft vom Server
 - Basissignatur der Gruppe: ```json
-f.ban```
+f.ban [user] [reason]```
 - Verfügbare Unterbefehle: `ban ban` - Bannt ein Mitglied dauerhaft vom Server
 `ban softban` - Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
 `ban unban` - Hebt die Sperre eines gebannten Benutzers auf
@@ -1173,22 +1183,22 @@ f.ban```
   - - alex wurde vom Server gebannt. Grund: Beispielgrund
 
 #### `f.ban ban`
-**🔨 ban 🔨**
+**🔨 ban ban 🔨**
 Bannt ein Mitglied dauerhaft vom Server
 - Syntaxformat: ```
-f.ban```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ban ban [user] [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ban ban [user] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Mitglied, das gesperrt werden soll (öffnet ein Auswahlpanel, wenn es leer bleibt)
   - `reason`: Grund für die Maßnahme; wird ins Audit-Log geschrieben
 
 #### `f.ban softban`
-**🔨 softban 🔨**
+**🔨 ban softban 🔨**
 Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
 - Syntaxformat: ```
-f.softban```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ban softban [user] [days=7] [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ban softban [user] [days] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Mitglied, das per Softban entfernt werden soll (öffnet ein Auswahlpanel, wenn leer)
@@ -1196,11 +1206,11 @@ f.softban```
   - `reason`: Grund für die Maßnahme; wird ins Audit-Log geschrieben
 
 #### `f.ban unban`
-**🔨 unban 🔨**
+**🔨 ban unban 🔨**
 Hebt die Sperre eines gebannten Benutzers auf
 - Syntaxformat: ```
-f.unban```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ban unban <user_id> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ban unban <user_id> [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user_id`: Discord-ID des Benutzers, dessen Sperre entfernt wird
@@ -1210,8 +1220,8 @@ f.unban```
 **🔧 banner 🔧**
 Zeigt das Profilbanner-Bild eines Benutzers.
 - Syntaxformat: ```
-f.banner```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.banner [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
@@ -1223,8 +1233,8 @@ Bite someone.
 
 **Usage:** `{prefix}bite`
 - Syntaxformat: ```
-f.bite```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.bite [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1236,8 +1246,8 @@ Blush.
 
 **Usage:** `{prefix}blush`
 - Syntaxformat: ```
-f.blush```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.blush [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1249,8 +1259,8 @@ Boop someone.
 
 **Usage:** `{prefix}boop`
 - Syntaxformat: ```
-f.boop```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.boop [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1260,8 +1270,8 @@ f.boop```
 **⚙️ botban ⚙️**
 Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
 - Syntaxformat: ```
-f.[botban|banbot]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[botban|banbot] [target]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `banbot`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1272,8 +1282,8 @@ f.[botban|banbot]```
 **⚙️ botunban ⚙️**
 Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
 - Syntaxformat: ```
-f.[botunban|unbanbot]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[botunban|unbanbot] [target]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `unbanbot`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1286,8 +1296,8 @@ Opens the XP multiplier removal panel (Select instead of typing a role).
 
 **Usage:** `{prefix}carpanpanel`
 - Syntaxformat: ```
-f.[carpanpanel|multiplierpanel|carpan_panel]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[carpanpanel|multiplierpanel|carpan_panel] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `multiplierpanel` `carpan_panel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1300,8 +1310,8 @@ Get a random cat picture.
 
 **Usage:** `{prefix}cat`
 - Syntaxformat: ```
-f.[cat|meow]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[cat|meow] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `meow`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/cat`
@@ -1313,7 +1323,7 @@ f.[cat|meow]```
 **🛡️ CATEGORY-PERMISSIONS 🛡️**
 Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kanälen / legt die Sichtbarkeit einer Rolle fest.
 - Basissignatur der Gruppe: ```json
-f.[category-permissions|kategori-izinleri]```
+f.[category-permissions|kategori-izinleri] ```
 - Verfügbare Unterbefehle: `category-permissions set-role` - Wendet die Sichtbarkeits-Überschreibung einer Rolle auf die Kategorie und alle Kanäle darunter an.
 `category-permissions sync` - Synchronisiert die Slash-Befehle mit diesem Server.
 
@@ -1325,11 +1335,11 @@ f.[category-permissions|kategori-izinleri]```
   - - `category-permissions` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.category-permissions set-role`
-**🛡️ set-role 🛡️**
+**🛡️ category-permissions set-role 🛡️**
 Wendet die Sichtbarkeits-Überschreibung einer Rolle auf die Kategorie und alle Kanäle darunter an.
 - Syntaxformat: ```
-f.[set-role|rol-ayarla|set_role]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `rol-ayarla` `set_role`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/category-permissions set-role <kategori> <rol> <gorunum: anzeigen|ausblenden>`
@@ -1338,11 +1348,11 @@ f.[set-role|rol-ayarla|set_role]```
   - `gorunum`: ac (True) oder kapat (False)
 
 #### `f.category-permissions sync`
-**🛡️ sync 🛡️**
+**🛡️ category-permissions sync 🛡️**
 Synchronisiert die Slash-Befehle mit diesem Server.
 - Syntaxformat: ```
-f.[sync|senkronize|senkron]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.category-permissions [sync|senkronize|senkron] <kategori>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `senkronize` `senkron`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/category-permissions sync <kategori>`
@@ -1354,8 +1364,8 @@ Let the bot choose between options.
 
 **Usage:** `{prefix}choose`
 - Syntaxformat: ```
-f.[choose|choice]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[choose|choice] [choices]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `choice`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/choose <secenekler>`
@@ -1368,8 +1378,8 @@ f.[choose|choice]```
 **🔨 clearwarn 🔨**
 Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
 - Syntaxformat: ```
-f.clearwarn```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.clearwarn <warn_id>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **✅ Verwarnungen gelöscht**
@@ -1381,8 +1391,8 @@ Flip a coin.
 
 **Usage:** `{prefix}coinflip`
 - Syntaxformat: ```
-f.[coinflip|cf]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[coinflip|cf] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `cf`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/coinflip`
@@ -1394,8 +1404,8 @@ f.[coinflip|cf]```
 **🛡️ command-disable 🛡️**
 Deaktiviert einen Befehl serverweit. (prefix)
 - Syntaxformat: ```
-f.[command-disable|komut-kapat]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[command-disable|komut-kapat] <komut_adi>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `komut-kapat`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1406,8 +1416,8 @@ f.[command-disable|komut-kapat]```
 **🛡️ command-enable 🛡️**
 Aktiviert einen deaktivierten Befehl serverweit wieder. (prefix)
 - Syntaxformat: ```
-f.[command-enable|komut-ac]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[command-enable|komut-ac] <komut_adi>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `komut-ac`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1418,8 +1428,8 @@ f.[command-enable|komut-ac]```
 **🔨 create_channel 🔨**
 Legacy prefix alias for `/kanal olustur` (same leaf body).
 - Syntaxformat: ```
-f.create_channel```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.create_channel <channel_name>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -1431,8 +1441,8 @@ Cry.
 
 **Usage:** `{prefix}cry`
 - Syntaxformat: ```
-f.cry```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.cry [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1444,8 +1454,8 @@ Cuddle with someone.
 
 **Usage:** `{prefix}cuddle`
 - Syntaxformat: ```
-f.cuddle```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.cuddle [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1455,8 +1465,8 @@ f.cuddle```
 **💰 daily 💰**
 Holt deine Tagesbelohnung ab.
 - Syntaxformat: ```
-f.daily```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.daily ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/daily`
 - **Beispielergebnis (statische Fixture):**
@@ -1469,8 +1479,8 @@ Dance.
 
 **Usage:** `{prefix}dance`
 - Syntaxformat: ```
-f.dance```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.dance [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1480,7 +1490,7 @@ f.dance```
 **⚙️ DB ⚙️**
 Zeigt die Datenbank- & Dashboard-Log-Schalter.
 - Basissignatur der Gruppe: ```json
-f.db```
+f.db ```
 - Verfügbare Unterbefehle: `db app` - Datenbank-Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
 `db invite` - Datenbank-Schalter für Einladungs-Logs (Unterbefehle: create/use).
 `db mod` - Datenbank-Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
@@ -1497,290 +1507,290 @@ f.db```
   - - `db` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.db app`
-**⚙️ APP ⚙️**
+**⚙️ DB APP ⚙️**
 Datenbank-Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
 - Basissignatur der Gruppe: ```json
-f.app```
-- Verfügbare Unterbefehle: `app accept` - Bewerbung angenommen: Schalter ein-/ausschalten.
-`app create` - Bewerbung erstellt: Schalter ein-/ausschalten.
-`app reject` - Bewerbung abgelehnt: Schalter ein-/ausschalten.
+f.db app ```
+- Verfügbare Unterbefehle: `db app accept` - Bewerbung angenommen: Schalter ein-/ausschalten.
+`db app create` - Bewerbung erstellt: Schalter ein-/ausschalten.
+`db app reject` - Bewerbung abgelehnt: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db app accept`
-**⚙️ accept ⚙️**
+**⚙️ db app accept ⚙️**
 Bewerbung angenommen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.accept```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db app accept <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db app create`
-**⚙️ create ⚙️**
+**⚙️ db app create ⚙️**
 Bewerbung erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.create```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db app create <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db app reject`
-**⚙️ reject ⚙️**
+**⚙️ db app reject ⚙️**
 Bewerbung abgelehnt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.reject```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db app reject <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db invite`
-**⚙️ INVITE ⚙️**
+**⚙️ DB INVITE ⚙️**
 Datenbank-Schalter für Einladungs-Logs (Unterbefehle: create/use).
 - Basissignatur der Gruppe: ```json
-f.invite```
-- Verfügbare Unterbefehle: `invite create` - Einladung erstellt: Schalter ein-/ausschalten.
-`invite use` - Einladung verwendet: Schalter ein-/ausschalten.
+f.db invite ```
+- Verfügbare Unterbefehle: `db invite create` - Einladung erstellt: Schalter ein-/ausschalten.
+`db invite use` - Einladung verwendet: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db invite create`
-**⚙️ create ⚙️**
+**⚙️ db invite create ⚙️**
 Einladung erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.create```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db invite create <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db invite use`
-**⚙️ use ⚙️**
+**⚙️ db invite use ⚙️**
 Einladung verwendet: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.use```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db invite use <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod`
-**⚙️ MOD ⚙️**
+**⚙️ DB MOD ⚙️**
 Datenbank-Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
 - Basissignatur der Gruppe: ```json
-f.mod```
-- Verfügbare Unterbefehle: `mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
-`mod msg` - Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
-`mod role` - Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
+f.db mod ```
+- Verfügbare Unterbefehle: `db mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
+`db mod msg` - Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
+`db mod role` - Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db mod channel`
-**⚙️ channel ⚙️**
+**⚙️ db mod channel ⚙️**
 Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.channel```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db mod channel <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod msg`
-**⚙️ msg ⚙️**
+**⚙️ db mod msg ⚙️**
 Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.msg```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db mod msg <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod role`
-**⚙️ role ⚙️**
+**⚙️ db mod role ⚙️**
 Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.role```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db mod role <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db role`
-**⚙️ ROLE ⚙️**
+**⚙️ DB ROLE ⚙️**
 Datenbank-Schalter für Rollen-Logs (Unterbefehle: add/remove).
 - Basissignatur der Gruppe: ```json
-f.role```
-- Verfügbare Unterbefehle: `role add` - Rolle vergeben: Schalter ein-/ausschalten.
-`role remove` - Rolle entfernt: Schalter ein-/ausschalten.
+f.db role ```
+- Verfügbare Unterbefehle: `db role add` - Rolle vergeben: Schalter ein-/ausschalten.
+`db role remove` - Rolle entfernt: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db role add`
-**⚙️ add ⚙️**
+**⚙️ db role add ⚙️**
 Rolle vergeben: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.add```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db role add <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db role remove`
-**⚙️ remove ⚙️**
+**⚙️ db role remove ⚙️**
 Rolle entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.remove```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db role remove <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server`
-**⚙️ SERVER ⚙️**
+**⚙️ DB SERVER ⚙️**
 Datenbank-Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update).
 - Basissignatur der Gruppe: ```json
-f.server```
-- Verfügbare Unterbefehle: `server emoji` - Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
-`server perm` - Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
-`server role` - Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
-`server update` - Server-Einstellungen: Schalter ein-/ausschalten.
+f.db server ```
+- Verfügbare Unterbefehle: `db server emoji` - Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
+`db server perm` - Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
+`db server role` - Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
+`db server update` - Server-Einstellungen: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db server emoji`
-**⚙️ emoji ⚙️**
+**⚙️ db server emoji ⚙️**
 Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.emoji```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db server emoji <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server perm`
-**⚙️ perm ⚙️**
+**⚙️ db server perm ⚙️**
 Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.perm```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db server perm <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server role`
-**⚙️ role ⚙️**
+**⚙️ db server role ⚙️**
 Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.role```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db server role <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server update`
-**⚙️ update ⚙️**
+**⚙️ db server update ⚙️**
 Server-Einstellungen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.update```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db server update <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db text`
-**⚙️ TEXT ⚙️**
+**⚙️ DB TEXT ⚙️**
 Datenbank-Schalter für Nachrichten-Logs (Unterbefehle: delete/edit).
 - Basissignatur der Gruppe: ```json
-f.text```
-- Verfügbare Unterbefehle: `text delete` - Gelöschte Nachricht: Schalter ein-/ausschalten.
-`text edit` - Bearbeitete Nachricht: Schalter ein-/ausschalten.
+f.db text ```
+- Verfügbare Unterbefehle: `db text delete` - Gelöschte Nachricht: Schalter ein-/ausschalten.
+`db text edit` - Bearbeitete Nachricht: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db text delete`
-**⚙️ delete ⚙️**
+**⚙️ db text delete ⚙️**
 Gelöschte Nachricht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.delete```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db text delete <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db text edit`
-**⚙️ edit ⚙️**
+**⚙️ db text edit ⚙️**
 Bearbeitete Nachricht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.edit```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db text edit <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db ticket`
-**⚙️ TICKET ⚙️**
+**⚙️ DB TICKET ⚙️**
 Datenbank-Schalter für Ticket-Logs (Unterbefehle: close/create).
 - Basissignatur der Gruppe: ```json
-f.ticket```
-- Verfügbare Unterbefehle: `ticket close` - Ticket geschlossen: Schalter ein-/ausschalten.
-`ticket create` - Ticket erstellt: Schalter ein-/ausschalten.
+f.db ticket ```
+- Verfügbare Unterbefehle: `db ticket close` - Ticket geschlossen: Schalter ein-/ausschalten.
+`db ticket create` - Ticket erstellt: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db ticket close`
-**⚙️ close ⚙️**
+**⚙️ db ticket close ⚙️**
 Ticket geschlossen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.close```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db ticket close <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db ticket create`
-**⚙️ create ⚙️**
+**⚙️ db ticket create ⚙️**
 Ticket erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.create```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db ticket create <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice`
-**⚙️ VOICE ⚙️**
+**⚙️ DB VOICE ⚙️**
 Datenbank-Schalter für Voice-Logs (Unterbefehle: join/stream/switch).
 - Basissignatur der Gruppe: ```json
-f.voice```
-- Verfügbare Unterbefehle: `voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
-`voice stream` - Kamera/Stream: Schalter ein-/ausschalten.
-`voice switch` - Kanal gewechselt: Schalter ein-/ausschalten.
+f.db voice ```
+- Verfügbare Unterbefehle: `db voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
+`db voice stream` - Kamera/Stream: Schalter ein-/ausschalten.
+`db voice switch` - Kanal gewechselt: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db voice join`
-**⚙️ join ⚙️**
+**⚙️ db voice join ⚙️**
 Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.join```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db voice join <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice stream`
-**⚙️ stream ⚙️**
+**⚙️ db voice stream ⚙️**
 Kamera/Stream: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.stream```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db voice stream <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice switch`
-**⚙️ switch ⚙️**
+**⚙️ db voice switch ⚙️**
 Kanal gewechselt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.switch```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db voice switch <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db warn`
-**⚙️ WARN ⚙️**
+**⚙️ DB WARN ⚙️**
 Datenbank-Schalter für Verwarnungs-Logs (Unterbefehle: add/remove).
 - Basissignatur der Gruppe: ```json
-f.warn```
-- Verfügbare Unterbefehle: `warn add` - Verwarnung hinzugefügt: Schalter ein-/ausschalten.
-`warn remove` - Verwarnung entfernt: Schalter ein-/ausschalten.
+f.db warn ```
+- Verfügbare Unterbefehle: `db warn add` - Verwarnung hinzugefügt: Schalter ein-/ausschalten.
+`db warn remove` - Verwarnung entfernt: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.db warn add`
-**⚙️ add ⚙️**
+**⚙️ db warn add ⚙️**
 Verwarnung hinzugefügt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.add```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db warn add <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db warn remove`
-**⚙️ remove ⚙️**
+**⚙️ db warn remove ⚙️**
 Verwarnung entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.remove```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.db warn remove <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.dblog`
 **⚙️ dblog ⚙️**
 Listet die neuesten db_event_logs-Einträge auf.
 - Syntaxformat: ```
-f.dblog```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.dblog [event_type] [user] [limit=10]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -1790,8 +1800,8 @@ f.dblog```
 **🔨 delete_channel 🔨**
 Legacy prefix alias for `/kanal sil` (same leaf body).
 - Syntaxformat: ```
-f.delete_channel```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.delete_channel <channel>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -1803,8 +1813,8 @@ Get a random dog picture.
 
 **Usage:** `{prefix}dog`
 - Syntaxformat: ```
-f.[dog|woof]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[dog|woof] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `woof`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/dog`
@@ -1816,7 +1826,7 @@ f.[dog|woof]```
 **💰 EARN 💰**
 Befehle, um mit kleinen Aufgaben und Sammeln Münzen zu verdienen.
 - Basissignatur der Gruppe: ```json
-f.earn```
+f.earn ```
 - Verfügbare Unterbefehle: `earn beg` - Verdient durch Betteln einen kleinen Betrag.
 `earn crime` - Verdient Geld durch ein risikoreiches Verbrechen.
 `earn fish` - Fängt Fische und fügt sie deinem Inventar hinzu.
@@ -1830,47 +1840,47 @@ f.earn```
   - - `earn` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.earn beg`
-**💰 beg 💰**
+**💰 earn beg 💰**
 Verdient durch Betteln einen kleinen Betrag.
 - Syntaxformat: ```
-f.beg```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.earn beg ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/earn beg`
 
 #### `f.earn crime`
-**💰 crime 💰**
+**💰 earn crime 💰**
 Verdient Geld durch ein risikoreiches Verbrechen.
 - Syntaxformat: ```
-f.crime```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.earn crime ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/earn crime`
 
 #### `f.earn fish`
-**💰 fish 💰**
+**💰 earn fish 💰**
 Fängt Fische und fügt sie deinem Inventar hinzu.
 - Syntaxformat: ```
-f.fish```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.earn fish ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/earn fish`
 
 #### `f.earn hunt`
-**💰 hunt 💰**
+**💰 earn hunt 💰**
 Jagt und fügt die Beute deinem Inventar hinzu.
 - Syntaxformat: ```
-f.hunt```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.earn hunt ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/earn hunt`
 
 #### `f.earn mine`
-**💰 mine 💰**
+**💰 earn mine 💰**
 Baut Erz ab und fügt es deinem Inventar hinzu.
 - Syntaxformat: ```
-f.mine```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.earn mine ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/earn mine`
 
@@ -1878,8 +1888,8 @@ f.mine```
 **⚙️ ecoban ⚙️**
 Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
 - Syntaxformat: ```
-f.[ecoban|economyban]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[ecoban|economyban] [target]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `economyban`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1890,8 +1900,8 @@ f.[ecoban|economyban]```
 **💰 econpanel 💰**
 Öffnet das Wirtschafts-Panel mit Schaltflächen (Gegenstände kaufen/verkaufen).
 - Syntaxformat: ```
-f.[econpanel|marketpanel|pazar]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[econpanel|marketpanel|pazar] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `marketpanel` `pazar`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1902,8 +1912,8 @@ f.[econpanel|marketpanel|pazar]```
 **⚙️ ecounban ⚙️**
 Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
 - Syntaxformat: ```
-f.[ecounban|economyunban]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[ecounban|economyunban] [target]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `economyunban`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1916,8 +1926,8 @@ Get a random interesting fact.
 
 **Usage:** `{prefix}fact`
 - Syntaxformat: ```
-f.fact```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.fact ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **📚 Fakt**
@@ -1927,7 +1937,7 @@ f.fact```
 **💰 FARM 💰**
 Verwaltet deine virtuelle Farm.
 - Basissignatur der Gruppe: ```json
-f.farm```
+f.farm ```
 - Verfügbare Unterbefehle: `farm harvest` - Harvests ripe crops.
 `farm plant` - Plants seeds in your farm.
 `farm status` - Shows your farm status.
@@ -1940,47 +1950,47 @@ f.farm```
   - - `farm` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.farm harvest`
-**💰 harvest 💰**
+**💰 farm harvest 💰**
 Harvests ripe crops.
 
 Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
 - Syntaxformat: ```
-f.harvest```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.farm harvest ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/farm harvest`
 
 #### `f.farm plant`
-**💰 plant 💰**
+**💰 farm plant 💰**
 Plants seeds in your farm.
 
 Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
 - Syntaxformat: ```
-f.plant```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.farm plant [urun]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/farm plant [urun]` (leer → Panel/Verwendung öffnet sich)
   - `urun`: Zu pflanzende Pflanze: wheat, carrot oder melon
 
 #### `f.farm status`
-**💰 status 💰**
+**💰 farm status 💰**
 Shows your farm status.
 
 Usage: `/farm status` (prefix: `{prefix}farm status`)
 - Syntaxformat: ```
-f.status```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.farm status ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/farm status`
 
 #### `f.farm water`
-**💰 water 💰**
+**💰 farm water 💰**
 Waters your farm.
 
 Usage: `/farm water` (prefix: `{prefix}farm water`)
 - Syntaxformat: ```
-f.water```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.farm water ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/farm water`
 
@@ -1988,7 +1998,7 @@ f.water```
 **📝 FORM 📝**
 Öffnet das Einrichtungs-Panel für das Formular-System.
 - Basissignatur der Gruppe: ```json
-f.[form|basvuru|app]```
+f.[form|basvuru|app] ```
 - Verfügbare Unterbefehle: `form mesaj` - Posts the form trigger message to the channel.
 `form olustur` - Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular).
 `form sil` - Löscht den angegebenen Textkanal dauerhaft
@@ -2001,24 +2011,24 @@ f.[form|basvuru|app]```
   - - `form` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.form mesaj`
-**📝 mesaj 📝**
+**📝 form mesaj 📝**
 Posts the form trigger message to the channel.
 
 **Usage:** `/form mesaj form_id:<id>` • `{prefix}form mesaj <id>` • `{prefix}form_send_message <id>`
 - Syntaxformat: ```
-f.[mesaj|send_message]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.form [mesaj|send_message] <form_id>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `send_message`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/form mesaj <form_id>`
   - `form_id`: ID des zu veröffentlichenden Formulars (Vorschläge erscheinen beim Tippen)
 
 #### `f.form olustur`
-**📝 olustur 📝**
+**📝 form olustur 📝**
 Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular).
 - Syntaxformat: ```
-f.[olustur|create]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `create`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/form olustur <form_id> <baslik> <form_turu: Normal / Nur Protokoll|Rollenauswahl-Formular|Auto-Veröffentlichung (Beichte etc.)> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]` (leer → Panel/Verwendung öffnet sich)
@@ -2031,15 +2041,22 @@ f.[olustur|create]```
   - `soru_3`: Frage 3 des Formulars (optional)
   - `soru_4`: Frage 4 des Formulars (optional)
   - `soru_5`: Frage 5 des Formulars (optional)
-  - `hedef_roller`: Rollen-IDs für ein Rollenauswahl-Formular (kommagetrennt, höchstens 5)
+  - `hedef_roller`: Rollen-IDs für ein Rollenauswahl-Formular (kommagetrennt, höchstens 5; z. B. 123456789012345678)
   - `yayin_kanali`: Veröffentlichungskanal für ein Auto-Veröffentlichungs-Formular
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Formular erstellt**
+  - - Das Formular **Moderator-Bewerbungsformular** wurde erfolgreich erstellt. Verwende `/form mesaj`, um das Formular zu posten.
+  - - Formular-ID: `mod-1`
+  - - Anzahl der Fragen: 3
+  - - Ziel-Kanal: <#2003>
+  - - Veröffentlichungs-Kanal: <#2002>
 
 #### `f.form sil`
-**📝 sil 📝**
+**📝 form sil 📝**
 Löscht den angegebenen Textkanal dauerhaft
 - Syntaxformat: ```
-f.[sil|delete]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.form [sil|delete] <form_id>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `delete`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/form sil <form_id>`
@@ -2051,8 +2068,8 @@ Creates a new custom form (prefix shortcut).
 
 **Usage:** `{prefix}form_create <form_id> <title> <type> <question_1>` • `/form olustur ...`
 - Syntaxformat: ```
-f.[form_create|form_olustur]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `form_olustur`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2065,8 +2082,8 @@ Deletes a form from the database (prefix shortcut).
 
 **Usage:** `{prefix}form_delete <id>` • `/form sil form_id:<id>`
 - Syntaxformat: ```
-f.[form_delete|form_sil]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[form_delete|form_sil] <form_id>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `form_sil`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2079,8 +2096,8 @@ Posts the form trigger message to the channel (prefix shortcut).
 
 **Usage:** `{prefix}form_send_message <id>` • `/form mesaj form_id:<id>`
 - Syntaxformat: ```
-f.[form_send_message|form_mesaji_gonder]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[form_send_message|form_mesaji_gonder] <form_id>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `form_mesaji_gonder`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2093,8 +2110,8 @@ Opens the form deletion panel (pick via Select, no ID typing).
 
 **Usage:** `{prefix}formpanel`
 - Syntaxformat: ```
-f.[formpanel|form_panel]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[formpanel|form_panel] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `form_panel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2105,7 +2122,7 @@ f.[formpanel|form_panel]```
 **⚙️ FORUM ⚙️**
 Erstellt und verwaltet Forumskanäle
 - Basissignatur der Gruppe: ```json
-f.forum```
+f.forum ```
 - Verfügbare Unterbefehle: `forum create` - Creates a new forum channel.
 `forum delete` - Deletes a forum channel.
 `forum post` - Opens a new post in a forum channel.
@@ -2117,42 +2134,42 @@ f.forum```
   - - `forum` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.forum create`
-**⚙️ create ⚙️**
+**⚙️ forum create ⚙️**
 Creates a new forum channel.
 
 **Usage:** `{prefix}forum create <isim>` • `/forum create isim:<name>`
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
-f.[create|olustur]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.forum [create|olustur] <isim>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `olustur`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/forum create <isim>`
   - `isim`: Oluşturulacak forum kanalının adı
 
 #### `f.forum delete`
-**⚙️ delete ⚙️**
+**⚙️ forum delete ⚙️**
 Deletes a forum channel.
 
 **Usage:** `{prefix}forum delete <#forum>` • `/forum delete forum:#forum`
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
-f.[delete|sil]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.forum [delete|sil] <forum>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `sil`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/forum delete <forum>`
   - `forum`: Silinecek forum kanalı
 
 #### `f.forum post`
-**⚙️ post ⚙️**
+**⚙️ forum post ⚙️**
 Opens a new post in a forum channel.
 
 **Usage:** `{prefix}forum post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
-f.[post|mesaj]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.forum [post|mesaj] <forum> <baslik> <icerik>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `mesaj`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/forum post <forum> <baslik> <icerik>`
@@ -2167,8 +2184,8 @@ Creates a new forum channel (prefix shortcut).
 **Usage:** `{prefix}forum_create <isim>` • `/forum create isim:<name>`
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
-f.[forum_create|forum_olustur|forumkur|createforum]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `forum_olustur` `forumkur` `createforum`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2182,8 +2199,8 @@ Deletes a forum channel (prefix shortcut).
 **Usage:** `{prefix}forum_delete <#forum>` • `/forum delete forum:#forum`
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
-f.[forum_delete|forum_sil|forumkapat|deleteforum]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `forum_sil` `forumkapat` `deleteforum`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2197,8 +2214,8 @@ Opens a new post in a forum channel (prefix shortcut).
 **Usage:** `{prefix}forum_post <#forum> "Title" <content>` • `/forum post forum:#forum baslik:<title> icerik:<content>`
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
-f.[forum_post|forum_mesaj|forumpost]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `forum_mesaj` `forumpost`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2212,8 +2229,8 @@ Opens the forum delete panel: pick a channel, confirm by name, delete.
 **Usage:** `{prefix}forumpanel`
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
-f.[forumpanel|forum_panel|forumpaneli]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[forumpanel|forum_panel|forumpaneli] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `forum_panel` `forumpaneli`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2224,8 +2241,8 @@ f.[forumpanel|forum_panel|forumpaneli]```
 **🎮 funpanel 🎮**
 Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
 - Syntaxformat: ```
-f.[funpanel|eglencepanel]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[funpanel|eglencepanel] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `eglencepanel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2236,7 +2253,7 @@ f.[funpanel|eglencepanel]```
 **💰 GAMBLE 💰**
 Spielt Kopf oder Zahl mit einem Einsatz.
 - Basissignatur der Gruppe: ```json
-f.gamble```
+f.gamble ```
 - Verfügbare Unterbefehle: `gamble blackjack` - Spielt Blackjack.
 `gamble gamble` - Spielt Kopf oder Zahl mit einem Einsatz.
 `gamble highlow` - Spielt das Kartenhöher-oder-tiefer-Spiel.
@@ -2251,22 +2268,22 @@ f.gamble```
   - - `gamble` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.gamble blackjack`
-**💰 blackjack 💰**
+**💰 gamble blackjack 💰**
 Spielt Blackjack.
 - Syntaxformat: ```
-f.[blackjack|bj]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.gamble [blackjack|bj] [bahis]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `bj`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble blackjack [bahis]` (leer → Panel/Verwendung öffnet sich)
   - `bahis`: Einsatzbetrag: Zahl, all oder half
 
 #### `f.gamble gamble`
-**💰 gamble 💰**
+**💰 gamble gamble 💰**
 Spielt Kopf oder Zahl mit einem Einsatz.
 - Syntaxformat: ```
-f.[gamble|cfg]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.gamble [gamble|cfg] [secim] [bahis]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `cfg`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble gamble [secim: Yazı (heads)|Tura (tails)] [bahis]` (leer → Panel/Verwendung öffnet sich)
@@ -2274,42 +2291,42 @@ f.[gamble|cfg]```
   - `bahis`: Einsatzbetrag: Zahl, all oder half
 
 #### `f.gamble highlow`
-**💰 highlow 💰**
+**💰 gamble highlow 💰**
 Spielt das Kartenhöher-oder-tiefer-Spiel.
 - Syntaxformat: ```
-f.[highlow|hl]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.gamble [highlow|hl] [bahis]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `hl`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble highlow [bahis]` (leer → Panel/Verwendung öffnet sich)
   - `bahis`: Einsatzbetrag: Zahl, all oder half
 
 #### `f.gamble roulette`
-**💰 roulette 💰**
+**💰 gamble roulette 💰**
 Spielt Roulette.
 - Syntaxformat: ```
-f.roulette```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.gamble roulette [tahmin] [bahis]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble roulette [tahmin] [bahis]` (leer → Panel/Verwendung öffnet sich)
   - `tahmin`: Vermutung: red, black, green oder eine Zahl von 0-36
   - `bahis`: Einsatzbetrag: Zahl, all oder half
 
 #### `f.gamble scratch`
-**💰 scratch 💰**
+**💰 gamble scratch 💰**
 Öffnet eine Rubbelkarte.
 - Syntaxformat: ```
-f.scratch```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.gamble scratch ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble scratch`
 
 #### `f.gamble slots`
-**💰 slots 💰**
+**💰 gamble slots 💰**
 Spielt den Spielautomaten mit einem Einsatz.
 - Syntaxformat: ```
-f.slots```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.gamble slots [bahis]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble slots [bahis]` (leer → Panel/Verwendung öffnet sich)
   - `bahis`: Einsatzbetrag: Zahl, all oder half
@@ -2318,7 +2335,7 @@ f.slots```
 **🎉 GIVEAWAY 🎉**
 Startet und verwaltet Gewinnspiele.
 - Basissignatur der Gruppe: ```json
-f.[giveaway|gway|cekilis]```
+f.[giveaway|gway|cekilis] ```
 - Verfügbare Unterbefehle: `giveaway end` - Beendet ein aktives Gewinnspiel vorzeitig.
 `giveaway list` - Listet die aktiven Gewinnspiele auf diesem Server auf.
 `giveaway reroll` - Wählt einen neuen Gewinner für ein beendetes Gewinnspiel.
@@ -2332,11 +2349,11 @@ f.[giveaway|gway|cekilis]```
   - - Verlosung gestartet; reagieren Sie zur Teilnahme.
 
 #### `f.giveaway end`
-**🎉 end 🎉**
+**🎉 giveaway end 🎉**
 Beendet ein aktives Gewinnspiel vorzeitig.
 - Syntaxformat: ```
-f.end```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.giveaway end <message_id>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/giveaway end <message_id>`
   - `message_id`: Erforderlich. ID aus Startbestätigung oder /giveaway list (Vorschläge beim Tippen)
@@ -2348,11 +2365,11 @@ f.end```
   - 🎉 Herzlichen Glückwunsch <@1003>! Du hast die Verlosung um **Nitro** gewonnen!
 
 #### `f.giveaway list`
-**🎉 list 🎉**
+**🎉 giveaway list 🎉**
 Listet die aktiven Gewinnspiele auf diesem Server auf.
 - Syntaxformat: ```
-f.list```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.giveaway list ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/giveaway list`
 - **Beispielergebnis (statische Fixture):**
@@ -2363,11 +2380,11 @@ f.list```
   - - Gewinner: 1
 
 #### `f.giveaway reroll`
-**🎉 reroll 🎉**
+**🎉 giveaway reroll 🎉**
 Wählt einen neuen Gewinner für ein beendetes Gewinnspiel.
 - Syntaxformat: ```
-f.reroll```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.giveaway reroll [message_id]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/giveaway reroll [message_id]` (leer → Panel/Verwendung öffnet sich)
   - `message_id`: ID der neu auszulovenden Verlosungsnachricht (vergangene Verlosungen erscheinen beim Tippen)
@@ -2376,11 +2393,11 @@ f.reroll```
   - - Neuer Gewinner für **Nitro**: <@1003>.
 
 #### `f.giveaway start`
-**🎉 start 🎉**
+**🎉 giveaway start 🎉**
 Startet ein Gewinnspiel im aktuellen Kanal.
 - Syntaxformat: ```
-f.start```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.giveaway start [duration] [prize] [winners_count=1]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/giveaway start [duration] [prize] [winners_count]` (leer → Panel/Verwendung öffnet sich)
   - `duration`: Dauer der Verlosung (z. B. 30s, 15m, 2h, 1d)
@@ -2397,20 +2414,21 @@ f.start```
 **🎉 giveawaypanel 🎉**
 Öffnet das Panel zum Starten eines Gewinnspiels.
 - Syntaxformat: ```
-f.[giveawaypanel|cekilispanel]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[giveawaypanel|cekilispanel] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `cekilispanel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
-  - **🎉 Verlosung**
-  - - `giveawaypanel` wurde ausgeführt; das Ergebnis wurde gezeigt.
+  - **🎉 Verlosung starten**
+  - - Klicke auf die Schaltfläche unten, gib Dauer und Gewinn im Formular ein, bestätige, und die Verlosung startet. Du musst keinen Befehl oder ein Dauerformat eingeben.
+  - - Kanal: <#2001>
 
 #### `f.givemoney`
 **⚙️ givemoney ⚙️**
 Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
 - Syntaxformat: ```
-f.[givemoney|ecogive|mint]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[givemoney|ecogive|mint] [target] [amount]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `ecogive` `mint`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2421,8 +2439,8 @@ f.[givemoney|ecogive|mint]```
 **📜 help 📜**
 Öffnet das Hilfe-Panel.
 - Syntaxformat: ```
-f.[help|h]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[help|h] [command]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `h`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/help [command]` (leer → Panel/Verwendung öffnet sich)
@@ -2437,8 +2455,8 @@ High-five someone.
 
 **Usage:** `{prefix}highfive`
 - Syntaxformat: ```
-f.highfive```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.highfive [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2450,8 +2468,8 @@ Measure how autistic someone is.
 
 **Usage:** `{prefix}howaustic`
 - Syntaxformat: ```
-f.[howaustic|howautistic]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[howaustic|howautistic] [user]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `howautistic`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2464,8 +2482,8 @@ Measure how gay someone is.
 
 **Usage:** `{prefix}howgay`
 - Syntaxformat: ```
-f.howgay```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.howgay [user]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2477,8 +2495,8 @@ Hug someone.
 
 **Usage:** `{prefix}hug`
 - Syntaxformat: ```
-f.hug```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.hug [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2488,7 +2506,7 @@ f.hug```
 **💰 INVENTORY 💰**
 Zeigt dein Inventar.
 - Basissignatur der Gruppe: ```json
-f.[inventory|inv]```
+f.[inventory|inv] [kullanici]```
 - Verfügbare Unterbefehle: `inventory use` - Uses a usable item from inventory.
 
 - Kurzform-Aliase: `inv`
@@ -2499,11 +2517,11 @@ f.[inventory|inv]```
   - - 🗡️ Eisenschwert x1
 
 #### `f.inventory use`
-**💰 use 💰**
+**💰 inventory use 💰**
 Uses a usable item from inventory.
 - Syntaxformat: ```
-f.use```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.inventory use [esya]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/inventory use [esya]` (leer → Panel/Verwendung öffnet sich)
   - `esya`: Zu verwendender Gegenstand: padlock oder scratch_card
@@ -2514,8 +2532,8 @@ Measure someone's IQ.
 
 **Usage:** `{prefix}iq`
 - Syntaxformat: ```
-f.iq```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.iq [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2527,8 +2545,8 @@ Get a random joke.
 
 **Usage:** `{prefix}joke`
 - Syntaxformat: ```
-f.joke```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.joke ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **😄 Witz**
@@ -2538,7 +2556,7 @@ f.joke```
 **🔨 KANAL 🔨**
 Verwaltet die Kanal-Befehle (erstellen, löschen, nuke, Slowmode)
 - Basissignatur der Gruppe: ```json
-f.kanal```
+f.kanal ```
 - Verfügbare Unterbefehle: `kanal nuke` - Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
 `kanal olustur` - Erstellt einen neuen Textkanal auf dem Server
 `kanal sil` - Löscht den angegebenen Textkanal dauerhaft
@@ -2551,43 +2569,43 @@ f.kanal```
   - - `kanal` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.kanal nuke`
-**🔨 nuke 🔨**
+**🔨 kanal nuke 🔨**
 Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
 - Syntaxformat: ```
-f.nuke```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.kanal nuke [channel]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kanal nuke [channel]` (leer → Panel/Verwendung öffnet sich)
   - `channel`: Kanal, der zurückgesetzt werden soll (dieser Kanal, wenn leer)
 
 #### `f.kanal olustur`
-**🔨 olustur 🔨**
+**🔨 kanal olustur 🔨**
 Erstellt einen neuen Textkanal auf dem Server
 - Syntaxformat: ```
-f.[olustur|create_channel]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.kanal [olustur|create_channel] <channel_name>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `create_channel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kanal olustur <channel_name>`
   - `channel_name`: Name des zu erstellenden Textkanals
 
 #### `f.kanal sil`
-**🔨 sil 🔨**
+**🔨 kanal sil 🔨**
 Löscht den angegebenen Textkanal dauerhaft
 - Syntaxformat: ```
-f.[sil|delete_channel]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.kanal [sil|delete_channel] <channel>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `delete_channel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kanal sil <channel>`
   - `channel`: Zu löschender Textkanal
 
 #### `f.kanal slowmode`
-**🔨 slowmode 🔨**
+**🔨 kanal slowmode 🔨**
 Stellt die Slowmode-Verzögerung des Kanals ein
 - Syntaxformat: ```
-f.[slowmode|yavasmod|slow]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.kanal [slowmode|yavasmod|slow] [seconds=0] [channel]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `yavasmod` `slow`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kanal slowmode [seconds] [channel]` (leer → Panel/Verwendung öffnet sich)
@@ -2598,7 +2616,7 @@ f.[slowmode|yavasmod|slow]```
 **🔨 KAYIT 🔨**
 Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)
 - Basissignatur der Gruppe: ```json
-f.kayit```
+f.kayit ```
 - Verfügbare Unterbefehle: `kayit liste` - Listet den Verlauf der Moderationsaktionen des Servers.
 `kayit uyari-sil` - Löscht einen einzelnen Verwarnungseintrag aus dem System
 `kayit uyarilar` - Listet die Verwarnungen eines Mitglieds auf
@@ -2610,11 +2628,11 @@ f.kayit```
   - - Moderationsprotokoll-Gruppe; `kayit liste` für Verlauf und `kayit uyarilar` für Verwarnungen.
 
 #### `f.kayit liste`
-**🔨 liste 🔨**
+**🔨 kayit liste 🔨**
 Listet den Verlauf der Moderationsaktionen des Servers.
 - Syntaxformat: ```
-f.[liste|modlogs|history|modlog]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.kayit [liste|modlogs|history|modlog] [user] [limit=10]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `modlogs` `history` `modlog`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kayit liste [user] [limit]` (leer → Panel/Verwendung öffnet sich)
@@ -2628,22 +2646,22 @@ f.[liste|modlogs|history|modlog]```
   - - Leerzustand: Keine Einträge gefunden.
 
 #### `f.kayit uyari-sil`
-**🔨 uyari-sil 🔨**
+**🔨 kayit uyari-sil 🔨**
 Löscht einen einzelnen Verwarnungseintrag aus dem System
 - Syntaxformat: ```
-f.[uyari-sil|clearwarn]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.kayit [uyari-sil|clearwarn] <warn_id>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `clearwarn`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kayit uyari-sil <warn_id>`
   - `warn_id`: ID der zu löschenden Warnung (#ID aus der Ausgabe von `/kayit uyarilar`)
 
 #### `f.kayit uyarilar`
-**🔨 uyarilar 🔨**
+**🔨 kayit uyarilar 🔨**
 Listet die Verwarnungen eines Mitglieds auf
 - Syntaxformat: ```
-f.[uyarilar|warns|warnlist]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.kayit [uyarilar|warns|warnlist] [user]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `warns` `warnlist`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kayit uyarilar [user]` (leer → Panel/Verwendung öffnet sich)
@@ -2658,8 +2676,8 @@ f.[uyarilar|warns|warnlist]```
 **🔨 kick 🔨**
 Wirft ein Mitglied vom Server
 - Syntaxformat: ```
-f.kick```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.kick [user] [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kick [user] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Vom Server zu kickendes Mitglied (öffnet ein Auswahlpanel, wenn es leer bleibt)
@@ -2674,8 +2692,8 @@ Kiss someone.
 
 **Usage:** `{prefix}kiss`
 - Syntaxformat: ```
-f.kiss```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.kiss [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2684,7 +2702,7 @@ f.kiss```
 #### `f.language`
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[language|dil]`: Öffnet das Sprach-Panel (nur für dich sichtbar).
+- `f.[language|dil] `: Öffnet das Sprach-Panel (nur für dich sichtbar).
 - Slash-Verwendung: `/language`
 - **Beispielergebnis (statische Fixture):**
   - **🌐 Sprache**
@@ -2696,8 +2714,8 @@ Laugh.
 
 **Usage:** `{prefix}laugh`
 - Syntaxformat: ```
-f.laugh```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.laugh [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2707,9 +2725,9 @@ f.laugh```
 **⭐ LEADERBOARD ⭐**
 Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice
 - Basissignatur der Gruppe: ```json
-f.leaderboard```
-- Verfügbare Unterbefehle: `leaderboard voice` - Show the voice-time leaderboard.
-`leaderboard xp` - Show the XP leaderboard.
+f.leaderboard ```
+- Verfügbare Unterbefehle: `leaderboard voice` - Zeigt die Sprachzeit-Bestenliste.
+`leaderboard xp` - Zeigt die XP-Bestenliste.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 - Slash-Verwendung: `/leaderboard`
@@ -2718,13 +2736,11 @@ f.leaderboard```
   - - Verwendung: `/leaderboard xp` oder `/leaderboard voice`
 
 #### `f.leaderboard voice`
-**⭐ voice ⭐**
-Show the voice-time leaderboard.
-
-**Usage:** `{prefix}leaderboard voice` • `/leaderboard voice`
+**⭐ leaderboard voice ⭐**
+Zeigt die Sprachzeit-Bestenliste.
 - Syntaxformat: ```
-f.voice```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.leaderboard voice ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/leaderboard voice`
 - **Beispielergebnis (statische Fixture):**
@@ -2734,13 +2750,11 @@ f.voice```
   - - **#3** mayasem — `7 Std. 05 Min.`
 
 #### `f.leaderboard xp`
-**⭐ xp ⭐**
-Show the XP leaderboard.
-
-**Usage:** `{prefix}leaderboard xp` • `/leaderboard xp`
+**⭐ leaderboard xp ⭐**
+Zeigt die XP-Bestenliste.
 - Syntaxformat: ```
-f.xp```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.leaderboard xp ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/leaderboard xp`
 - **Beispielergebnis (statische Fixture):**
@@ -2753,7 +2767,7 @@ f.xp```
 **⭐ LEVEL ⭐**
 Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder.
 - Basissignatur der Gruppe: ```json
-f.level```
+f.level ```
 - Verfügbare Unterbefehle: `level add` - Manually adds XP to a member.
 `level channel_remove` - Deaktiviert den Kanal für Level-Up-Ankündigungen.
 `level channel_set` - Legt den Kanal für Level-Up-Ankündigungen fest.
@@ -2777,127 +2791,127 @@ f.level```
   - - Level-Einstellungen angezeigt.
 
 #### `f.level add`
-**⭐ add ⭐**
+**⭐ level add ⭐**
 Manually adds XP to a member.
 
 **Usage:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`
 - Syntaxformat: ```
-f.add```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level add <member> <amount>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level add <member> <amount>`
   - `member`: XP eklenecek üye
   - `amount`: Eklenecek XP miktarı (0'dan büyük)
 
 #### `f.level channel_remove`
-**⭐ channel_remove ⭐**
+**⭐ level channel_remove ⭐**
 Deaktiviert den Kanal für Level-Up-Ankündigungen.
 - Syntaxformat: ```
-f.channel_remove```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level channel_remove ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level channel_remove`
 
 #### `f.level channel_set`
-**⭐ channel_set ⭐**
+**⭐ level channel_set ⭐**
 Legt den Kanal für Level-Up-Ankündigungen fest.
 - Syntaxformat: ```
-f.channel_set```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level channel_set <channel>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level channel_set <channel>`
   - `channel`: Seviye atlama mesajlarının gönderileceği kanal
 
 #### `f.level ignore_add`
-**⭐ ignore_add ⭐**
+**⭐ level ignore_add ⭐**
 Nimmt einen Kanal von XP-Gewinn aus.
 - Syntaxformat: ```
-f.[ignore_add|ignore]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level [ignore_add|ignore] [channel]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `ignore`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level ignore_add [channel]` (leer → Panel/Verwendung öffnet sich)
   - `channel`: XP kazanımından muaf tutulacak kanal (boşsa bu kanal)
 
 #### `f.level ignore_remove`
-**⭐ ignore_remove ⭐**
+**⭐ level ignore_remove ⭐**
 Entfernt die XP-Ausnahme eines Kanals.
 - Syntaxformat: ```
-f.[ignore_remove|unignore]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level [ignore_remove|unignore] [channel]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `unignore`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level ignore_remove [channel]` (leer → Panel/Verwendung öffnet sich)
   - `channel`: XP muafiyeti kaldırılacak kanal (boşsa bu kanal)
 
 #### `f.level multiplier_add`
-**⭐ multiplier_add ⭐**
+**⭐ level multiplier_add ⭐**
 Fügt einer Rolle einen XP-Multiplikator hinzu.
 - Syntaxformat: ```
-f.multiplier_add```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level multiplier_add <role> <multiplier>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level multiplier_add <role> <multiplier>`
   - `role`: Çarpan uygulanacak rol
   - `multiplier`: XP çarpanı (0'dan büyük, örn. 1.5)
 
 #### `f.level multiplier_list`
-**⭐ multiplier_list ⭐**
+**⭐ level multiplier_list ⭐**
 Listet die definierten XP-Multiplikatoren auf.
 - Syntaxformat: ```
-f.multiplier_list```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level multiplier_list ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level multiplier_list`
 
 #### `f.level multiplier_remove`
-**⭐ multiplier_remove ⭐**
+**⭐ level multiplier_remove ⭐**
 Entfernt den XP-Multiplikator einer Rolle.
 - Syntaxformat: ```
-f.multiplier_remove```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level multiplier_remove <role>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level multiplier_remove <role>`
   - `role`: Çarpanı kaldırılacak rol
 
 #### `f.level rank_bg`
-**⭐ rank_bg ⭐**
+**⭐ level rank_bg ⭐**
 Erstellt einen temporären Link, um den Hintergrund deiner Rang-Karte auf der Website zu ändern.
 - Syntaxformat: ```
-f.rank_bg```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level rank_bg ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level rank_bg`
 
 #### `f.level rank_color`
-**⭐ rank_color ⭐**
+**⭐ level rank_color ⭐**
 Ändert die Themenfarbe deiner Rang-Karte.
 - Syntaxformat: ```
-f.rank_color```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level rank_color <hex_code>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level rank_color <hex_code>`
   - `hex_code`: Tema rengi HEX kodu (örn. #FF5733 veya #F53)
 
 #### `f.level remove`
-**⭐ remove ⭐**
+**⭐ level remove ⭐**
 Manually removes XP from a member.
 
 **Usage:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`
 - Syntaxformat: ```
-f.remove```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level remove <member> <amount>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level remove <member> <amount>`
   - `member`: XP silinecek üye
   - `amount`: Silinecek XP miktarı (0'dan büyük)
 
 #### `f.level reward_add`
-**⭐ reward_add ⭐**
+**⭐ level reward_add ⭐**
 Definiert eine Rollen-Belohnung für ein Level.
 - Syntaxformat: ```
-f.[reward_add|add_reward|reward]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level [reward_add|add_reward|reward] [level] [role]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `add_reward` `reward`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level reward_add [level] [role]` (leer → Panel/Verwendung öffnet sich)
@@ -2908,11 +2922,11 @@ f.[reward_add|add_reward|reward]```
   - - Die Belohnung für Level **10** wurde auf <@&4003> gesetzt.
 
 #### `f.level reward_list`
-**⭐ reward_list ⭐**
+**⭐ level reward_list ⭐**
 Listet die definierten Rollen-Belohnungen für Level auf.
 - Syntaxformat: ```
-f.[reward_list|rewards]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level [reward_list|rewards] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `rewards`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level reward_list`
@@ -2922,22 +2936,22 @@ f.[reward_list|rewards]```
   - - • **Level 20** ➡️ <@&4002>
 
 #### `f.level reward_remove`
-**⭐ reward_remove ⭐**
+**⭐ level reward_remove ⭐**
 Entfernt die Rollen-Belohnung eines Levels.
 - Syntaxformat: ```
-f.[reward_remove|remove_reward]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level [reward_remove|remove_reward] [level]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `remove_reward`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level reward_remove [level]` (leer → Panel/Verwendung öffnet sich)
   - `level`: Ödülü kaldırılacak seviye
 
 #### `f.level xp_rate_set`
-**⭐ xp_rate_set ⭐**
+**⭐ level xp_rate_set ⭐**
 Legt den XP-Bereich pro Nachricht für den Server fest.
 - Syntaxformat: ```
-f.xp_rate_set```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.level xp_rate_set <min_xp> <max_xp>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level xp_rate_set <min_xp> <max_xp>`
   - `min_xp`: Mesaj başına en az kazanılacak XP
@@ -2949,8 +2963,8 @@ Lick someone.
 
 **Usage:** `{prefix}lick`
 - Syntaxformat: ```
-f.lick```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.lick [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2960,7 +2974,7 @@ f.lick```
 **⚙️ LOG ⚙️**
 Öffnet das Panel zur Einrichtung des Log-Systems.
 - Basissignatur der Gruppe: ```json
-f.log```
+f.log ```
 - Verfügbare Unterbefehle: `log app` - Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
 `log invite` - Schalter für Einladungs-Logs (Unterbefehle: create/use).
 `log mod` - Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
@@ -2978,293 +2992,293 @@ f.log```
   - - `log` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.log app`
-**⚙️ APP ⚙️**
+**⚙️ LOG APP ⚙️**
 Schalter für Bewerbungs-Logs (Unterbefehle: accept/create/reject).
 - Basissignatur der Gruppe: ```json
-f.app```
-- Verfügbare Unterbefehle: `app accept` - Bewerbung angenommen: Schalter ein-/ausschalten.
-`app create` - Bewerbung erstellt: Schalter ein-/ausschalten.
-`app reject` - Bewerbung abgelehnt: Schalter ein-/ausschalten.
+f.log app ```
+- Verfügbare Unterbefehle: `log app accept` - Bewerbung angenommen: Schalter ein-/ausschalten.
+`log app create` - Bewerbung erstellt: Schalter ein-/ausschalten.
+`log app reject` - Bewerbung abgelehnt: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log app accept`
-**⚙️ accept ⚙️**
+**⚙️ log app accept ⚙️**
 Bewerbung angenommen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.accept```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log app accept <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log app create`
-**⚙️ create ⚙️**
+**⚙️ log app create ⚙️**
 Bewerbung erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.create```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log app create <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log app reject`
-**⚙️ reject ⚙️**
+**⚙️ log app reject ⚙️**
 Bewerbung abgelehnt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.reject```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log app reject <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log invite`
-**⚙️ INVITE ⚙️**
+**⚙️ LOG INVITE ⚙️**
 Schalter für Einladungs-Logs (Unterbefehle: create/use).
 - Basissignatur der Gruppe: ```json
-f.invite```
-- Verfügbare Unterbefehle: `invite create` - Einladung erstellt: Schalter ein-/ausschalten.
-`invite use` - Einladung verwendet: Schalter ein-/ausschalten.
+f.log invite ```
+- Verfügbare Unterbefehle: `log invite create` - Einladung erstellt: Schalter ein-/ausschalten.
+`log invite use` - Einladung verwendet: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log invite create`
-**⚙️ create ⚙️**
+**⚙️ log invite create ⚙️**
 Einladung erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.create```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log invite create <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log invite use`
-**⚙️ use ⚙️**
+**⚙️ log invite use ⚙️**
 Einladung verwendet: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.use```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log invite use <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod`
-**⚙️ MOD ⚙️**
+**⚙️ LOG MOD ⚙️**
 Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
 - Basissignatur der Gruppe: ```json
-f.mod```
-- Verfügbare Unterbefehle: `mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
-`mod msg` - Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
-`mod role` - Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
+f.log mod ```
+- Verfügbare Unterbefehle: `log mod channel` - Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
+`log mod msg` - Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
+`log mod role` - Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log mod channel`
-**⚙️ channel ⚙️**
+**⚙️ log mod channel ⚙️**
 Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.channel```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log mod channel <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod msg`
-**⚙️ msg ⚙️**
+**⚙️ log mod msg ⚙️**
 Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.msg```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log mod msg <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod role`
-**⚙️ role ⚙️**
+**⚙️ log mod role ⚙️**
 Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.role```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log mod role <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log role`
-**⚙️ ROLE ⚙️**
+**⚙️ LOG ROLE ⚙️**
 Schalter für Rollen-Logs (Unterbefehle: add/remove).
 - Basissignatur der Gruppe: ```json
-f.role```
-- Verfügbare Unterbefehle: `role add` - Rolle vergeben: Schalter ein-/ausschalten.
-`role remove` - Rolle entfernt: Schalter ein-/ausschalten.
+f.log role ```
+- Verfügbare Unterbefehle: `log role add` - Rolle vergeben: Schalter ein-/ausschalten.
+`log role remove` - Rolle entfernt: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log role add`
-**⚙️ add ⚙️**
+**⚙️ log role add ⚙️**
 Rolle vergeben: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.add```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log role add <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log role remove`
-**⚙️ remove ⚙️**
+**⚙️ log role remove ⚙️**
 Rolle entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.remove```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log role remove <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server`
-**⚙️ SERVER ⚙️**
+**⚙️ LOG SERVER ⚙️**
 Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update).
 - Basissignatur der Gruppe: ```json
-f.server```
-- Verfügbare Unterbefehle: `server emoji` - Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
-`server perm` - Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
-`server role` - Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
-`server update` - Server-Einstellungen: Schalter ein-/ausschalten.
+f.log server ```
+- Verfügbare Unterbefehle: `log server emoji` - Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
+`log server perm` - Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
+`log server role` - Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
+`log server update` - Server-Einstellungen: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log server emoji`
-**⚙️ emoji ⚙️**
+**⚙️ log server emoji ⚙️**
 Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.emoji```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log server emoji <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server perm`
-**⚙️ perm ⚙️**
+**⚙️ log server perm ⚙️**
 Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.perm```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log server perm <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server role`
-**⚙️ role ⚙️**
+**⚙️ log server role ⚙️**
 Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.role```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log server role <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server update`
-**⚙️ update ⚙️**
+**⚙️ log server update ⚙️**
 Server-Einstellungen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.update```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log server update <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log set`
-**⚙️ set ⚙️**
+**⚙️ log set ⚙️**
 Legt den Kanal für einen Log-Typ fest.
 - Syntaxformat: ```
-f.set```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log set <log_type> <channel>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - ✅ **Mod-Log**-Kanal erfolgreich auf <#2003> eingestellt.
   - - Typ: mod (Mod) → Kanal: #mod-log
 
 #### `f.log text`
-**⚙️ TEXT ⚙️**
+**⚙️ LOG TEXT ⚙️**
 Schalter für Nachrichten-Logs (Unterbefehle: delete/edit).
 - Basissignatur der Gruppe: ```json
-f.text```
-- Verfügbare Unterbefehle: `text delete` - Gelöschte Nachricht: Schalter ein-/ausschalten.
-`text edit` - Bearbeitete Nachricht: Schalter ein-/ausschalten.
+f.log text ```
+- Verfügbare Unterbefehle: `log text delete` - Gelöschte Nachricht: Schalter ein-/ausschalten.
+`log text edit` - Bearbeitete Nachricht: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log text delete`
-**⚙️ delete ⚙️**
+**⚙️ log text delete ⚙️**
 Gelöschte Nachricht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.delete```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log text delete <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log text edit`
-**⚙️ edit ⚙️**
+**⚙️ log text edit ⚙️**
 Bearbeitete Nachricht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.edit```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log text edit <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log ticket`
-**⚙️ TICKET ⚙️**
+**⚙️ LOG TICKET ⚙️**
 Schalter für Ticket-Logs (Unterbefehle: close/create).
 - Basissignatur der Gruppe: ```json
-f.ticket```
-- Verfügbare Unterbefehle: `ticket close` - Ticket geschlossen: Schalter ein-/ausschalten.
-`ticket create` - Ticket erstellt: Schalter ein-/ausschalten.
+f.log ticket ```
+- Verfügbare Unterbefehle: `log ticket close` - Ticket geschlossen: Schalter ein-/ausschalten.
+`log ticket create` - Ticket erstellt: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log ticket close`
-**⚙️ close ⚙️**
+**⚙️ log ticket close ⚙️**
 Ticket geschlossen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.close```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log ticket close <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log ticket create`
-**⚙️ create ⚙️**
+**⚙️ log ticket create ⚙️**
 Ticket erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.create```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log ticket create <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice`
-**⚙️ VOICE ⚙️**
+**⚙️ LOG VOICE ⚙️**
 Schalter für Voice-Logs (Unterbefehle: join/stream/switch).
 - Basissignatur der Gruppe: ```json
-f.voice```
-- Verfügbare Unterbefehle: `voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
-`voice stream` - Kamera/Stream: Schalter ein-/ausschalten.
-`voice switch` - Kanal gewechselt: Schalter ein-/ausschalten.
+f.log voice ```
+- Verfügbare Unterbefehle: `log voice join` - Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
+`log voice stream` - Kamera/Stream: Schalter ein-/ausschalten.
+`log voice switch` - Kanal gewechselt: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log voice join`
-**⚙️ join ⚙️**
+**⚙️ log voice join ⚙️**
 Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.join```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log voice join <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice stream`
-**⚙️ stream ⚙️**
+**⚙️ log voice stream ⚙️**
 Kamera/Stream: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.stream```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log voice stream <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice switch`
-**⚙️ switch ⚙️**
+**⚙️ log voice switch ⚙️**
 Kanal gewechselt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.switch```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log voice switch <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log warn`
-**⚙️ WARN ⚙️**
+**⚙️ LOG WARN ⚙️**
 Schalter für Verwarnungs-Logs (Unterbefehle: add/remove).
 - Basissignatur der Gruppe: ```json
-f.warn```
-- Verfügbare Unterbefehle: `warn add` - Verwarnung hinzugefügt: Schalter ein-/ausschalten.
-`warn remove` - Verwarnung entfernt: Schalter ein-/ausschalten.
+f.log warn ```
+- Verfügbare Unterbefehle: `log warn add` - Verwarnung hinzugefügt: Schalter ein-/ausschalten.
+`log warn remove` - Verwarnung entfernt: Schalter ein-/ausschalten.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
 
 #### `f.log warn add`
-**⚙️ add ⚙️**
+**⚙️ log warn add ⚙️**
 Verwarnung hinzugefügt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.add```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log warn add <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log warn remove`
-**⚙️ remove ⚙️**
+**⚙️ log warn remove ⚙️**
 Verwarnung entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
-f.remove```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.log warn remove <state>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.love`
@@ -3272,8 +3286,8 @@ f.remove```
 Measures the love between two users.
 Usage: `{prefix}love <user> [user2]`
 - Syntaxformat: ```
-f.love```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.love [user] [user2]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3283,7 +3297,7 @@ f.love```
 **💰 MARKET 💰**
 Listet die Gegenstände im Wirtschafts-Shop auf.
 - Basissignatur der Gruppe: ```json
-f.[market|shop|store]```
+f.[market|shop|store] ```
 - Verfügbare Unterbefehle: `market buy` - Kauft einen Gegenstand im Shop.
 `market sell` - Verkauft einen Gegenstand aus deinem Inventar.
 
@@ -3298,21 +3312,25 @@ f.[market|shop|store]```
   - - Gold Bank Card 💳 — 3.000 Münzen (`ID: bank_card`)
 
 #### `f.market buy`
-**💰 buy 💰**
+**💰 market buy 💰**
 Kauft einen Gegenstand im Shop.
 - Syntaxformat: ```
-f.buy```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.market buy [esya]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/market buy [esya]` (leer → Panel/Verwendung öffnet sich)
-  - `esya`: Zu kaufender Gegenstand
+  - `esya`: Zu kaufender Gegenstand (ID aus der Marktliste; z. B. fishing_rod)
+- **Beispielergebnis (statische Fixture):**
+  - **🛒 Kauf abgeschlossen**
+  - - **Fishing Rod 🎣** gekauft.
+  - - 🪙 Brieftasche: `750` Münzen
 
 #### `f.market sell`
-**💰 sell 💰**
+**💰 market sell 💰**
 Verkauft einen Gegenstand aus deinem Inventar.
 - Syntaxformat: ```
-f.sell```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.market sell [esya] [adet=1]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/market sell [esya] [adet]` (leer → Panel/Verwendung öffnet sich)
   - `esya`: Zu verkaufender Gegenstand
@@ -3324,8 +3342,8 @@ Get a random meme from Reddit.
 
 **Usage:** `{prefix}meme`
 - Syntaxformat: ```
-f.meme```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.meme ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/meme`
 - **Beispielergebnis (statische Fixture):**
@@ -3338,8 +3356,8 @@ Mock a user's message.
 
 **Usage:** `{prefix}mock`
 - Syntaxformat: ```
-f.mock```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.mock [message]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3349,20 +3367,23 @@ f.mock```
 **🔨 modlogs 🔨**
 Legacy prefix alias for `/kayit liste` (same leaf body).
 - Syntaxformat: ```
-f.[modlogs|history|modlog]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[modlogs|history|modlog] [user] [limit=10]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `history` `modlog`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
-  - **📜 Moderationsprotokoll**
-  - - Aktuelle Aktionen gelistet (Kick/Bann/Verwarnung).
+  - **📜 Mod-Log — alex**
+  - - **warn** • 2026-12-01 12:00
+  - - › Moderator: deniz • Ziel: <@1003>
+  - - › Grund: Beispielgrund
+  - - Leerzustand: Keine Einträge gefunden.
 
 #### `f.modpanel`
 **🔨 modpanel 🔨**
 Öffnet das Moderator-Steuerungspanel mit Schaltflächen
 - Syntaxformat: ```
-f.[modpanel|mod_panel]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[modpanel|mod_panel] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `mod_panel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/modpanel`
@@ -3373,7 +3394,7 @@ f.[modpanel|mod_panel]```
 #### `f.nsfw`
 **🔞 Spaß & Tools 🔞**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw`: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
 - Slash-Verwendung: `/nsfw`
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
@@ -3382,33 +3403,33 @@ f.[modpanel|mod_panel]```
 #### `f.nsfw bdsm`
 **🔞 Spaß & Tools 🔞**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw`: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
 - Slash-Verwendung: `/nsfw bdsm`
 
 #### `f.nsfw feet`
 **🔞 Spaß & Tools 🔞**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw`: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
 - Slash-Verwendung: `/nsfw feet`
 
 #### `f.nsfw hentai`
 **🔞 Spaß & Tools 🔞**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw`: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
 - Slash-Verwendung: `/nsfw hentai`
 
 #### `f.nsfw rule34`
 **🔞 Spaß & Tools 🔞**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.nsfw`: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
+- `f.nsfw `: Gruppiert die 18+-Inhalts-Befehle; alle geben eine scherzhafte Antwort zurück
 - Slash-Verwendung: `/nsfw rule34`
 
 #### `f.nuke`
 **🔨 nuke 🔨**
 Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
 - Syntaxformat: ```
-f.nuke```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.nuke [channel]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **☢️ Kanal neu erstellt**
@@ -3418,8 +3439,8 @@ f.nuke```
 **💡 oneripanel 💡**
 Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
 - Syntaxformat: ```
-f.[oneripanel|suggestpanel]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[oneripanel|suggestpanel] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `suggestpanel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -3429,14 +3450,14 @@ f.[oneripanel|suggestpanel]```
 #### `f.owner`
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner`: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync`: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
+- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
+- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
+- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
+- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
+- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
 - Slash-Verwendung: `/owner`
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
@@ -3445,14 +3466,14 @@ f.[oneripanel|suggestpanel]```
 #### `f.owner ban`
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner`: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync`: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
+- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
+- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
+- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
+- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
+- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
 - Slash-Verwendung: `/owner ban [target] [system: eco|bot] [action: ban|unban]` (leer → Panel/Verwendung öffnet sich)
   - `target`: Zielbenutzer (vom Server auswählen)
   - `system`: Ban-System: eco oder bot
@@ -3461,14 +3482,14 @@ f.[oneripanel|suggestpanel]```
 #### `f.owner eco-give`
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner`: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync`: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
+- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
+- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
+- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
+- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
+- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
 - Slash-Verwendung: `/owner eco-give [target] [amount]` (leer → Panel/Verwendung öffnet sich)
   - `target`: Zielbenutzer (vom Server auswählen)
   - `amount`: Hinzuzufügender Betrag (ganze Zahl größer als 0)
@@ -3476,14 +3497,14 @@ f.[oneripanel|suggestpanel]```
 #### `f.owner eco-take`
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
-- `f.[botban|banbot]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
-- `f.[botunban|unbanbot]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[ecoban|economyban]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
-- `f.[ecounban|economyunban]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
-- `f.[givemoney|ecogive|mint]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
-- `f.owner`: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
-- `f.sync`: Synchronisiert die Slash-Befehle mit diesem Server.
-- `f.[takemoney|ecotake]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
+- `f.[botban|banbot] [target]`: Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
+- `f.[botunban|unbanbot] [target]`: Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[ecoban|economyban] [target]`: Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
+- `f.[ecounban|economyunban] [target]`: Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
+- `f.[givemoney|ecogive|mint] [target] [amount]`: Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
+- `f.owner `: Admin-Befehle des Bot-Besitzers (Wirtschafts-Guthaben, Sperren).
+- `f.sync `: Synchronisiert die Slash-Befehle mit diesem Server.
+- `f.[takemoney|ecotake] [target] [amount]`: Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
 - Slash-Verwendung: `/owner eco-take [target] [amount]` (leer → Panel/Verwendung öffnet sich)
   - `target`: Zielbenutzer (vom Server auswählen)
   - `amount`: Zu entfernender Betrag (ganze Zahl größer als 0)
@@ -3492,8 +3513,8 @@ f.[oneripanel|suggestpanel]```
 **🔧 owners 🔧**
 Listet die Bot-Besitzer auf.
 - Syntaxformat: ```
-f.owners```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.owners ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
@@ -3503,7 +3524,7 @@ f.owners```
 **🛡️ PANEL-PERMISSION 🛡️**
 Verwaltet die Zugriffsberechtigungen fürs Webpanel (prefix).
 - Basissignatur der Gruppe: ```json
-f.[panel-permission|panel-yetki]```
+f.[panel-permission|panel-yetki] ```
 - Verfügbare Unterbefehle: `panel-permission add` - Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 `panel-permission list` - Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 `panel-permission remove` - Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
@@ -3515,29 +3536,29 @@ f.[panel-permission|panel-yetki]```
   - - `panel-permission` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.panel-permission add`
-**🛡️ add 🛡️**
+**🛡️ panel-permission add 🛡️**
 Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 - Syntaxformat: ```
-f.[add|ekle]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.panel-permission [add|ekle] <hedef> [seviye=read]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `ekle`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.panel-permission list`
-**🛡️ list 🛡️**
+**🛡️ panel-permission list 🛡️**
 Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 - Syntaxformat: ```
-f.[list|listele]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.panel-permission [list|listele] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `listele`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.panel-permission remove`
-**🛡️ remove 🛡️**
+**🛡️ panel-permission remove 🛡️**
 Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
 - Syntaxformat: ```
-f.[remove|sil]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.panel-permission [remove|sil] <hedef>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `sil`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
@@ -3547,8 +3568,8 @@ Pat someone.
 
 **Usage:** `{prefix}pat`
 - Syntaxformat: ```
-f.pat```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.pat [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3558,8 +3579,8 @@ f.pat```
 **💰 pay 💰**
 Sendet Geld an ein anderes Mitglied.
 - Syntaxformat: ```
-f.[pay|give]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[pay|give] [kullanici] [miktar]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `give`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/pay [kullanici] [miktar]` (leer → Panel/Verwendung öffnet sich)
@@ -3573,7 +3594,7 @@ f.[pay|give]```
 **💰 PERK 💰**
 Verwaltet deine gekauften Wirtschafts-Vorteile.
 - Basissignatur der Gruppe: ```json
-f.perk```
+f.perk ```
 - Verfügbare Unterbefehle: `perk color` - Changes the color of your top role.
 `perk title` - Customizes your balance title.
 
@@ -3584,25 +3605,25 @@ f.perk```
   - - `perk` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.perk color`
-**💰 color 💰**
+**💰 perk color 💰**
 Changes the color of your top role.
 
 Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
 - Syntaxformat: ```
-f.color```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.perk color [renk]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/perk color [renk]` (leer → Panel/Verwendung öffnet sich)
   - `renk`: Neue Farbe, z. B. #ff0000
 
 #### `f.perk title`
-**💰 title 💰**
+**💰 perk title 💰**
 Customizes your balance title.
 
 Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
 - Syntaxformat: ```
-f.title```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.perk title [baslik]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/perk title [baslik]` (leer → Panel/Verwendung öffnet sich)
   - `baslik`: Titel, der auf dem Guthaben-Embed angezeigt wird (max. 50 Zeichen)
@@ -3611,8 +3632,8 @@ f.title```
 **🔧 ping 🔧**
 Misst die Antwortlatenz des Bots.
 - Syntaxformat: ```
-f.ping```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ping ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ping`
 - **Beispielergebnis (statische Fixture):**
@@ -3625,8 +3646,8 @@ Poke someone.
 
 **Usage:** `{prefix}poke`
 - Syntaxformat: ```
-f.poke```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.poke [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3638,8 +3659,8 @@ Punch someone.
 
 **Usage:** `{prefix}punch`
 - Syntaxformat: ```
-f.punch```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.punch [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3649,8 +3670,8 @@ f.punch```
 **🔨 purge 🔨**
 Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
 - Syntaxformat: ```
-f.purge```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.purge [amount]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/purge [amount]` (leer → Panel/Verwendung öffnet sich)
   - `amount`: Anzahl der zu löschenden Nachrichten (1-500; öffnet ein Panel, wenn leer)
@@ -3663,11 +3684,11 @@ f.purge```
 Gives ragebait points to a user.
 Usage: `{prefix}rage @user [amount]`
 - Basissignatur der Gruppe: ```json
-f.[rage|ragebait|rb]```
+f.[rage|ragebait|rb] [member] [amount=5]```
 - Verfügbare Unterbefehle: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Legt den Kanal für den angegebenen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`rage set` - Setzt die Ragepunkte eines Mitglieds auf den angegebenen Wert.
 
 - Kurzform-Aliase: `ragebait` `rb`
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -3677,11 +3698,11 @@ f.[rage|ragebait|rb]```
   - - `rage` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.rage add`
-**🎮 add 🎮**
+**🎮 rage add 🎮**
 Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 - Syntaxformat: ```
-f.[add|ver]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.rage [add|ver] [member] [amount=5]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `ver`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rage add <uye> [miktar]` (leer → Panel/Verwendung öffnet sich)
@@ -3689,33 +3710,33 @@ f.[add|ver]```
   - `miktar`: Punkte, die hinzugefügt werden, Standard 5
 
 #### `f.rage list`
-**🎮 list 🎮**
+**🎮 rage list 🎮**
 List the configured items.
 
 **Usage:** `{prefix}list`
 - Syntaxformat: ```
-f.list```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.rage list ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rage list`
 
 #### `f.rage remove`
-**🎮 remove 🎮**
+**🎮 rage remove 🎮**
 Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
 - Syntaxformat: ```
-f.remove```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.rage remove [member] [amount]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rage remove <uye> <miktar>`
   - `uye`: Mitglied, das Punkte verliert
   - `miktar`: Punkte, die entfernt werden
 
 #### `f.rage set`
-**🎮 set 🎮**
-Legt den Kanal für den angegebenen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+**🎮 rage set 🎮**
+Setzt die Ragepunkte eines Mitglieds auf den angegebenen Wert.
 - Syntaxformat: ```
-f.set```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.rage set [member] [amount]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rage set <uye> <miktar>`
   - `uye`: Mitglied, dessen Punkte gesetzt werden
@@ -3725,14 +3746,15 @@ f.set```
 **⭐ rank ⭐**
 Zeigt die Level-Karte eines Mitglieds.
 - Syntaxformat: ```
-f.rank```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.rank [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rank [member]` (leer → Panel/Verwendung öffnet sich)
   - `member`: Mitglied, dessen Levelkarte angezeigt wird (leer = du)
 - **Beispielergebnis (statische Fixture):**
   - **⭐ Level-Karte**
-  - - alex — Level 4, XP 320/500
+  - - alex — Level 4
+  - - XP-Fortschritt: `320 / 500 XP — 180 übrig`
 
 #### `f.roll`
 **🎮 roll 🎮**
@@ -3740,8 +3762,8 @@ Roll a dice.
 
 **Usage:** `{prefix}roll`
 - Syntaxformat: ```
-f.[roll|dice]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[roll|dice] [sides=6]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `dice`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/roll [yuz]` (leer → Panel/Verwendung öffnet sich)
@@ -3754,13 +3776,16 @@ f.[roll|dice]```
 **🎙️ room-setup 🎙️**
 Richtet das System für private Sprachräume ein.
 - Syntaxformat: ```
-f.[room-setup|oda|oda-kurulum]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[room-setup|oda|oda-kurulum] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `oda` `oda-kurulum`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
-  - **🎙️ Sprache**
-  - - `room-setup` wurde ausgeführt; das Ergebnis wurde gezeigt.
+  - **🎙️ Einrichtung privater Voice-Räume**
+  - - Verwende **Schnelleinrichtung**, um die erforderliche Kategorie und den Kanal sofort zu erstellen.
+  - - Um einen vorhandenen Voice-Kanal zu konfigurieren, verwende die Schaltfläche **Vorhandenen Kanal setzen**.
+  - - Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Oda Oluştur` werden automatisch erstellt.
+  - - Vorhandener Kanal: Du kannst einen fertigen Voice-Kanal als Hub auswählen.
 
 #### `f.rps`
 **🎮 rps 🎮**
@@ -3768,8 +3793,8 @@ Play Rock Paper Scissors.
 
 **Usage:** `{prefix}rps`
 - Syntaxformat: ```
-f.rps```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.rps [choice]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rps <secim: Taş 🪨|Kağıt 📄|Makas ✂️>`
   - `secim`: Deine Wahl
@@ -3783,8 +3808,8 @@ Make the bot say something.
 
 **Usage:** `{prefix}say <message>` or `{prefix}say @user <message>`
 - Syntaxformat: ```
-f.say```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.say [target] [message]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/say <mesaj> [hedef]` (leer → Panel/Verwendung öffnet sich)
   - `mesaj`: Der Nachrichtentext, der gesendet wird
@@ -3797,7 +3822,7 @@ f.say```
 **🔨 SES 🔨**
 Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)
 - Basissignatur der Gruppe: ```json
-f.ses```
+f.ses ```
 - Verfügbare Unterbefehle: `ses deafen` - Stellt ein Mitglied in einem Sprachkanal taub
 `ses disconnect` - Trennt ein Mitglied von seinem Sprachkanal
 `ses move` - Verschiebt ein Mitglied in einen anderen Sprachkanal
@@ -3812,11 +3837,11 @@ f.ses```
   - - `ses` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.ses deafen`
-**🔨 deafen 🔨**
+**🔨 ses deafen 🔨**
 Stellt ein Mitglied in einem Sprachkanal taub
 - Syntaxformat: ```
-f.[deafen|vdeafen]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ses [deafen|vdeafen] <user> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `vdeafen`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses deafen <user> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3824,11 +3849,11 @@ f.[deafen|vdeafen]```
   - `reason`: Grund für die Maßnahme; wird ins Audit-Log geschrieben
 
 #### `f.ses disconnect`
-**🔨 disconnect 🔨**
+**🔨 ses disconnect 🔨**
 Trennt ein Mitglied von seinem Sprachkanal
 - Syntaxformat: ```
-f.[disconnect|vdisconnect]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ses [disconnect|vdisconnect] <user> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `vdisconnect`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses disconnect <user> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3836,11 +3861,11 @@ f.[disconnect|vdisconnect]```
   - `reason`: Grund für die Maßnahme; wird ins Audit-Log geschrieben
 
 #### `f.ses move`
-**🔨 move 🔨**
+**🔨 ses move 🔨**
 Verschiebt ein Mitglied in einen anderen Sprachkanal
 - Syntaxformat: ```
-f.[move|vmove]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ses [move|vmove] <user> <channel> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `vmove`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses move <user> <channel> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3849,11 +3874,11 @@ f.[move|vmove]```
   - `reason`: Grund für die Maßnahme; wird ins Audit-Log geschrieben
 
 #### `f.ses mute`
-**🔨 mute 🔨**
+**🔨 ses mute 🔨**
 Stellt ein Mitglied in einem Sprachkanal stumm
 - Syntaxformat: ```
-f.[mute|vmute]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ses [mute|vmute] <user> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `vmute`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses mute <user> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3861,11 +3886,11 @@ f.[mute|vmute]```
   - `reason`: Grund für die Maßnahme; wird ins Audit-Log geschrieben
 
 #### `f.ses undeafen`
-**🔨 undeafen 🔨**
+**🔨 ses undeafen 🔨**
 Hebt die Taubstellung eines Mitglieds im Sprachkanal auf
 - Syntaxformat: ```
-f.[undeafen|vundeafen]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ses [undeafen|vundeafen] <user> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `vundeafen`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses undeafen <user> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3873,11 +3898,11 @@ f.[undeafen|vundeafen]```
   - `reason`: Grund für die Maßnahme; wird ins Audit-Log geschrieben
 
 #### `f.ses unmute`
-**🔨 unmute 🔨**
+**🔨 ses unmute 🔨**
 Hebt die Stummschaltung eines Mitglieds im Sprachkanal auf
 - Syntaxformat: ```
-f.[unmute|vunmute]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ses [unmute|vunmute] <user> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `vunmute`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses unmute <user> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3888,7 +3913,7 @@ f.[unmute|vunmute]```
 **⚙️ SETUP ⚙️**
 Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
 - Basissignatur der Gruppe: ```json
-f.setup```
+f.setup ```
 - Verfügbare Unterbefehle: `setup sync-roles` - Synchronisiert die Mitgliederrollen mit der Datenbank.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -3898,11 +3923,11 @@ f.setup```
   - - Wählen Sie ein System, um seine Einstellungen zu öffnen.
 
 #### `f.setup sync-roles`
-**⚙️ sync-roles ⚙️**
+**⚙️ setup sync-roles ⚙️**
 Synchronisiert die Mitgliederrollen mit der Datenbank.
 - Syntaxformat: ```
-f.sync-roles```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.setup sync-roles ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/setup sync-roles`
 
@@ -3912,8 +3937,8 @@ Slap someone.
 
 **Usage:** `{prefix}slap`
 - Syntaxformat: ```
-f.slap```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.slap [member] [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3923,8 +3948,8 @@ f.slap```
 **🔨 slowmode 🔨**
 Stellt die Slowmode-Verzögerung des Kanals ein
 - Syntaxformat: ```
-f.[slowmode|yavasmod|slow]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[slowmode|yavasmod|slow] [seconds=0] [channel]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `yavasmod` `slow`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -3935,7 +3960,7 @@ f.[slowmode|yavasmod|slow]```
 **💰 SOCIAL 💰**
 Soziale Wirtschafts-Befehle: Raub und Heirat.
 - Basissignatur der Gruppe: ```json
-f.social```
+f.social ```
 - Verfügbare Unterbefehle: `social divorce` - Beendet deine Ehe.
 `social marry` - Macht einem Mitglied einen Heiratsantrag.
 `social rob` - Versucht, ein anderes Mitglied auszurauben.
@@ -3947,30 +3972,30 @@ f.social```
   - - `social` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.social divorce`
-**💰 divorce 💰**
+**💰 social divorce 💰**
 Beendet deine Ehe.
 - Syntaxformat: ```
-f.divorce```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.social divorce ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/social divorce`
 
 #### `f.social marry`
-**💰 marry 💰**
+**💰 social marry 💰**
 Macht einem Mitglied einen Heiratsantrag.
 - Syntaxformat: ```
-f.marry```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.social marry [kullanici]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/social marry [kullanici]` (leer → Panel/Verwendung öffnet sich)
   - `kullanici`: Mitglied, dem du einen Antrag machen willst
 
 #### `f.social rob`
-**💰 rob 💰**
+**💰 social rob 💰**
 Versucht, ein anderes Mitglied auszurauben.
 - Syntaxformat: ```
-f.[rob|steal]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.social [rob|steal] [kullanici]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `steal`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/social rob [kullanici]` (leer → Panel/Verwendung öffnet sich)
@@ -3980,8 +4005,8 @@ f.[rob|steal]```
 **🔨 softban 🔨**
 Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
 - Syntaxformat: ```
-f.softban```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.softban [user] [days=7] [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🧹 Mitglied soft-gebannt**
@@ -3991,7 +4016,7 @@ f.softban```
 **💡 SUGGEST 💡**
 Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
 - Basissignatur der Gruppe: ```json
-f.[suggest|oneri]```
+f.[suggest|oneri] [text]```
 - Verfügbare Unterbefehle: `suggest approve` - Genehmigt einen Vorschlag.
 `suggest channel` - Legt den Kanal für Vorschläge des Servers fest.
 `suggest consider` - Nimmt einen Vorschlag zur Prüfung an.
@@ -4006,22 +4031,22 @@ f.[suggest|oneri]```
   - - Ihr Vorschlag wurde im Vorschlagskanal gepostet.
 
 #### `f.suggest approve`
-**💡 approve 💡**
+**💡 suggest approve 💡**
 Genehmigt einen Vorschlag.
 - Syntaxformat: ```
-f.approve```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.suggest approve [suggestion_id] [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest approve [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)
   - `reason`: Öneri sahibine gösterilecek yetkili notu (opsiyonel)
 
 #### `f.suggest channel`
-**💡 channel 💡**
+**💡 suggest channel 💡**
 Legt den Kanal für Vorschläge des Servers fest.
 - Syntaxformat: ```
-f.channel```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.suggest channel [channel]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest channel [channel]` (leer → Panel/Verwendung öffnet sich)
   - `channel`: Öneri panosu olarak kullanılacak metin kanalı
@@ -4031,33 +4056,33 @@ f.channel```
   - - Kanal: <#2001>
 
 #### `f.suggest consider`
-**💡 consider 💡**
+**💡 suggest consider 💡**
 Nimmt einen Vorschlag zur Prüfung an.
 - Syntaxformat: ```
-f.consider```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.suggest consider [suggestion_id] [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest consider [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `suggestion_id`: Değerlendirmeye alınacak önerinin numarası
   - `reason`: Öneri sahibine gösterilecek not (opsiyonel)
 
 #### `f.suggest deny`
-**💡 deny 💡**
+**💡 suggest deny 💡**
 Lehnt einen Vorschlag ab.
 - Syntaxformat: ```
-f.deny```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.suggest deny [suggestion_id] [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest deny [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `suggestion_id`: Reddedilecek önerinin numarası (yazarken öneriler gelir)
   - `reason`: Öneri sahibine gösterilecek ret sebebi (opsiyonel)
 
 #### `f.suggest send`
-**💡 send 💡**
+**💡 suggest send 💡**
 Reicht einen neuen Vorschlag auf dem Server ein.
 - Syntaxformat: ```
-f.[send|gonder]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.suggest [send|gonder] <metin>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `gonder`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest send <metin>`
@@ -4067,8 +4092,8 @@ f.[send|gonder]```
 **⚙️ sync ⚙️**
 Synchronisiert die Slash-Befehle mit diesem Server.
 - Syntaxformat: ```
-f.sync```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.sync ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/sync`
 - **Beispielergebnis (statische Fixture):**
@@ -4079,8 +4104,8 @@ f.sync```
 **⚙️ sync_roles ⚙️**
 Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg).
 - Syntaxformat: ```
-f.[sync_roles|rol_senkronize|rolesync]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[sync_roles|rol_senkronize|rolesync] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `rol_senkronize` `rolesync`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -4091,8 +4116,8 @@ f.[sync_roles|rol_senkronize|rolesync]```
 **⚙️ takemoney ⚙️**
 Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
 - Syntaxformat: ```
-f.[takemoney|ecotake]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[takemoney|ecotake] [target] [amount]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `ecotake`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -4105,7 +4130,7 @@ Opens the support ticket setup panel.
 
 **Usage:** `{prefix}ticket` • `/ticket`
 - Basissignatur der Gruppe: ```json
-f.[ticket|bilet]```
+f.[ticket|bilet] ```
 - Verfügbare Unterbefehle: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
 `ticket setup` - Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
@@ -4118,35 +4143,35 @@ f.[ticket|bilet]```
   - - Ihr Ticket wurde erstellt; das Team antwortet bald.
 
 #### `f.ticket add`
-**🎫 add 🎫**
+**🎫 ticket add 🎫**
 Adds a member to the ticket.
 
 **Usage:** `{prefix}ticket add <@member>` • `/ticket add member:@member`
 - Syntaxformat: ```
-f.add```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ticket add [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ticket add [member]` (leer → Panel/Verwendung öffnet sich)
   - `member`: Das Servermitglied, das zum Ticket hinzugefügt werden soll
 
 #### `f.ticket remove`
-**🎫 remove 🎫**
+**🎫 ticket remove 🎫**
 Removes a member from the ticket.
 
 **Usage:** `{prefix}ticket remove <@member>` • `/ticket remove member:@member`
 - Syntaxformat: ```
-f.remove```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ticket remove [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ticket remove [member]` (leer → Panel/Verwendung öffnet sich)
   - `member`: Das Servermitglied, das aus dem Ticket entfernt werden soll
 
 #### `f.ticket setup`
-**🎫 setup 🎫**
+**🎫 ticket setup 🎫**
 Öffnet das Panel für die Server-Einrichtung und -Verwaltung.
 - Syntaxformat: ```
-f.setup```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.ticket setup ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ticket setup`
 
@@ -4156,8 +4181,8 @@ Tickle someone.
 
 **Usage:** `{prefix}tickle`
 - Syntaxformat: ```
-f.tickle```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.tickle [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -4167,7 +4192,7 @@ f.tickle```
 **🔨 TIMEOUT 🔨**
 Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
 - Basissignatur der Gruppe: ```json
-f.timeout```
+f.timeout [user] [minutes] [reason]```
 - Verfügbare Unterbefehle: `timeout timeout` - Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
 `timeout untimeout` - Hebt die Auszeit eines Mitglieds auf
 
@@ -4178,11 +4203,11 @@ f.timeout```
   - - alex wurde für 10 Minuten stummgeschaltet. Grund: Beispielgrund
 
 #### `f.timeout timeout`
-**🔨 timeout 🔨**
+**🔨 timeout timeout 🔨**
 Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
 - Syntaxformat: ```
-f.timeout```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.timeout timeout [user] [minutes] [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/timeout timeout [user] [minutes] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Mitglied, das stumm geschaltet werden soll (öffnet ein Auswahlpanel, wenn leer)
@@ -4193,11 +4218,11 @@ f.timeout```
   - - alex wurde für 10 Minuten stummgeschaltet. Grund: Beispielgrund
 
 #### `f.timeout untimeout`
-**🔨 untimeout 🔨**
+**🔨 timeout untimeout 🔨**
 Hebt die Auszeit eines Mitglieds auf
 - Syntaxformat: ```
-f.untimeout```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.timeout untimeout [user] [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/timeout untimeout [user] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Mitglied, dessen Stummschaltung entfernt wird (öffnet ein Auswahlpanel, wenn leer)
@@ -4212,8 +4237,8 @@ Play a trivia question.
 
 **Usage:** `{prefix}trivia`
 - Syntaxformat: ```
-f.trivia```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.trivia ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/trivia`
 - **Beispielergebnis (statische Fixture):**
@@ -4224,8 +4249,8 @@ f.trivia```
 **🧭 tur 🧭**
 Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 - Syntaxformat: ```
-f.[tur|yardim-panel|rehber|baslangic]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[tur|yardim-panel|rehber|baslangic] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `yardim-panel` `rehber` `baslangic`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/tur`
@@ -4237,8 +4262,8 @@ f.[tur|yardim-panel|rehber|baslangic]```
 **🔨 unban 🔨**
 Hebt die Sperre eines gebannten Benutzers auf
 - Syntaxformat: ```
-f.unban```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.unban <user_id> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **✅ Bann aufgehoben**
@@ -4248,8 +4273,8 @@ f.unban```
 **🔨 untimeout 🔨**
 Hebt die Auszeit eines Mitglieds auf
 - Syntaxformat: ```
-f.untimeout```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.untimeout [user] [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **⏱️ Stummschaltung aufgehoben**
@@ -4259,8 +4284,8 @@ f.untimeout```
 **🔧 userinfo 🔧**
 Zeigt detaillierte Informationen zu einem Benutzer.
 - Syntaxformat: ```
-f.[userinfo|ui|whois]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[userinfo|ui|whois] [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `ui` `whois`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/userinfo [uye]` (leer → Panel/Verwendung öffnet sich)
@@ -4273,8 +4298,8 @@ f.[userinfo|ui|whois]```
 **🔨 vdeafen 🔨**
 Legacy prefix alias for `/ses deafen` (same leaf body).
 - Syntaxformat: ```
-f.vdeafen```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.vdeafen <user> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4284,8 +4309,8 @@ f.vdeafen```
 **🔨 vdisconnect 🔨**
 Legacy prefix alias for `/ses disconnect` (same leaf body).
 - Syntaxformat: ```
-f.vdisconnect```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.vdisconnect <user> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4295,8 +4320,8 @@ f.vdisconnect```
 **🔨 vmove 🔨**
 Legacy prefix alias for `/ses move` (same leaf body).
 - Syntaxformat: ```
-f.vmove```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.vmove <user> <channel> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4306,8 +4331,8 @@ f.vmove```
 **🔨 vmute 🔨**
 Legacy prefix alias for `/ses mute` (same leaf body).
 - Syntaxformat: ```
-f.vmute```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.vmute <user> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4317,8 +4342,8 @@ f.vmute```
 **🔨 vundeafen 🔨**
 Legacy prefix alias for `/ses undeafen` (same leaf body).
 - Syntaxformat: ```
-f.vundeafen```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.vundeafen <user> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4328,8 +4353,8 @@ f.vundeafen```
 **🔨 vunmute 🔨**
 Legacy prefix alias for `/ses unmute` (same leaf body).
 - Syntaxformat: ```
-f.vunmute```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.vunmute <user> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4339,11 +4364,11 @@ f.vunmute```
 **💰 WALLET 💰**
 Zeigt dein Brieftaschen- und Bankguthaben.
 - Basissignatur der Gruppe: ```json
-f.[wallet|balance|bal]```
+f.[wallet|balance|bal] [kullanici]```
 - Verfügbare Unterbefehle: `wallet cooldowns` - Zeigt deine Wirtschaft-Abklingzeiten.
 `wallet deposit` - Zahlt Geld von deiner Brieftasche auf dein Bankkonto ein.
 `wallet leaderboard` - Listet die reichsten Mitglieder des Servers auf.
-`wallet profile` - Shows your economy profile.
+`wallet profile` - Zeigt dein Wirtschaftsprofil.
 `wallet withdraw` - Hebt Geld von deinem Bankkonto in deine Brieftasche ab.
 
 - Kurzform-Aliase: `balance` `bal`
@@ -4356,32 +4381,37 @@ f.[wallet|balance|bal]```
   - - 💰 Gesamt: `2.000` Münzen
 
 #### `f.wallet cooldowns`
-**💰 cooldowns 💰**
+**💰 wallet cooldowns 💰**
 Zeigt deine Wirtschaft-Abklingzeiten.
 - Syntaxformat: ```
-f.[cooldowns|cd]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.wallet [cooldowns|cd] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `cd`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/wallet cooldowns`
 
 #### `f.wallet deposit`
-**💰 deposit 💰**
+**💰 wallet deposit 💰**
 Zahlt Geld von deiner Brieftasche auf dein Bankkonto ein.
 - Syntaxformat: ```
-f.[deposit|dep]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.wallet [deposit|dep] [miktar]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `dep`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/wallet deposit [miktar]` (leer → Panel/Verwendung öffnet sich)
   - `miktar`: Einzahlungsbetrag: Zahl, all oder half
+- **Beispielergebnis (statische Fixture):**
+  - **💰 Geld eingezahlt**
+  - - **500 Münzen** wurden auf deine Bank eingezahlt.
+  - - 🏦 Bank: `1.250` Münzen
+  - - 🪙 Brieftasche: `750` Münzen
 
 #### `f.wallet leaderboard`
-**💰 leaderboard 💰**
+**💰 wallet leaderboard 💰**
 Listet die reichsten Mitglieder des Servers auf.
 - Syntaxformat: ```
-f.[leaderboard|lb|richest]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.wallet [leaderboard|lb|richest] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `lb` `richest`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/wallet leaderboard`
@@ -4392,22 +4422,22 @@ f.[leaderboard|lb|richest]```
   - - **#3** deniz — `900` Münzen
 
 #### `f.wallet profile`
-**💰 profile 💰**
-Shows your economy profile.
+**💰 wallet profile 💰**
+Zeigt dein Wirtschaftsprofil.
 - Syntaxformat: ```
-f.[profile|prof]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.wallet [profile|prof] [kullanici]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `prof`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/wallet profile [kullanici]` (leer → Panel/Verwendung öffnet sich)
   - `kullanici`: Mitglied, dessen Profil angezeigt wird (leer lassen für dich)
 
 #### `f.wallet withdraw`
-**💰 withdraw 💰**
+**💰 wallet withdraw 💰**
 Hebt Geld von deinem Bankkonto in deine Brieftasche ab.
 - Syntaxformat: ```
-f.[withdraw|with]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.wallet [withdraw|with] [miktar]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `with`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/wallet withdraw [miktar]` (leer → Panel/Verwendung öffnet sich)
@@ -4417,8 +4447,8 @@ f.[withdraw|with]```
 **🔨 warn 🔨**
 Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
 - Syntaxformat: ```
-f.warn```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.warn <user> [reason]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/warn <user> [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Zu verwarnendes Mitglied
@@ -4431,13 +4461,15 @@ f.warn```
 **🔨 warns 🔨**
 Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 - Syntaxformat: ```
-f.[warns|warnlist]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.[warns|warnlist] [user]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `warnlist`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
-  - **⚠️ Verwarnungen**
-  - - alex: 1 Verwarnung (Beispielgrund)
+  - **📋 alex — Verwarnungen (1 gesamt)**
+  - - **#7** — Beispielgrund
+  - - › Moderator: deniz • 2026-12-01
+  - - Leerzustand: Dieser Benutzer hat keine Verwarnungen.
 
 #### `f.wave`
 **🎮 wave 🎮**
@@ -4445,8 +4477,8 @@ Wave at someone.
 
 **Usage:** `{prefix}wave`
 - Syntaxformat: ```
-f.wave```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.wave [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -4461,16 +4493,16 @@ Manages whitelist domains from a panel (button/modal/select).
 
 **Usage:** `{prefix}whitelistpanel`
 - Syntaxformat: ```
-f.whitelistpanel```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.whitelistpanel ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.work`
 **💰 work 💰**
 Verdient Geld durch Arbeit.
 - Syntaxformat: ```
-f.work```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.work ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/work`
 - **Beispielergebnis (statische Fixture):**
@@ -4483,8 +4515,8 @@ Yeet someone.
 
 **Usage:** `{prefix}yeet`
 - Syntaxformat: ```
-f.yeet```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.yeet [member]```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -4494,7 +4526,7 @@ f.yeet```
 **🛡️ YETKI 🛡️**
 Verwaltet Befehls- und Panel-Berechtigungen.
 - Basissignatur der Gruppe: ```json
-f.[yetki|permission]```
+f.[yetki|permission] ```
 - Verfügbare Unterbefehle: `yetki komut-ac` - Aktiviert einen deaktivierten Befehl serverweit wieder.
 `yetki komut-kapat` - Deaktiviert einen Befehl serverweit.
 `yetki liste` - Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf.
@@ -4512,33 +4544,33 @@ f.[yetki|permission]```
   - - `yetki` wurde ausgeführt; das Ergebnis wurde gezeigt.
 
 #### `f.yetki komut-ac`
-**🛡️ komut-ac 🛡️**
+**🛡️ yetki komut-ac 🛡️**
 Aktiviert einen deaktivierten Befehl serverweit wieder.
 - Syntaxformat: ```
-f.[komut-ac|command-enable]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.yetki [komut-ac|command-enable] <komut_adi>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `command-enable`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki komut-ac <komut_adi>`
   - `komut_adi`: Name des zu aktivierenden Befehls
 
 #### `f.yetki komut-kapat`
-**🛡️ komut-kapat 🛡️**
+**🛡️ yetki komut-kapat 🛡️**
 Deaktiviert einen Befehl serverweit.
 - Syntaxformat: ```
-f.[komut-kapat|command-disable]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.yetki [komut-kapat|command-disable] <komut_adi>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `command-disable`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki komut-kapat <komut_adi>`
   - `komut_adi`: Name des zu deaktivierenden Befehls
 
 #### `f.yetki liste`
-**🛡️ liste 🛡️**
+**🛡️ yetki liste 🛡️**
 Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf.
 - Syntaxformat: ```
-f.[liste|list|listele]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.yetki [liste|list|listele] ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `list` `listele`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki liste`
@@ -4548,41 +4580,41 @@ f.[liste|list|listele]```
   - - Leerzustand: Für diesen Server sind keine benutzerdefinierten Befehlsberechtigungen konfiguriert.
 
 #### `f.yetki panel-ekle`
-**🛡️ panel-ekle 🛡️**
+**🛡️ yetki panel-ekle 🛡️**
 Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel.
 - Syntaxformat: ```
-f.panel-ekle```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.yetki panel-ekle <hedef> <seviye>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki panel-ekle <hedef> <seviye: Lesen|Schreiben>`
   - `hedef`: Rolle oder Mitglied, dem der Panelzugriff erteilt wird
   - `seviye`: Zugriffsstufe für das Webpanel: Lesen oder Schreiben
 
 #### `f.yetki panel-liste`
-**🛡️ panel-liste 🛡️**
+**🛡️ yetki panel-liste 🛡️**
 Listet Personen und Rollen mit Zugriff aufs Webpanel auf.
 - Syntaxformat: ```
-f.panel-liste```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.yetki panel-liste ```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki panel-liste`
 
 #### `f.yetki panel-sil`
-**🛡️ panel-sil 🛡️**
+**🛡️ yetki panel-sil 🛡️**
 Entzieht einer Rolle oder einem Mitglied den Zugriff aufs Webpanel.
 - Syntaxformat: ```
-f.panel-sil```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.yetki panel-sil <hedef>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki panel-sil <hedef>`
   - `hedef`: Rolle oder Mitglied, dem der Panelzugriff entfernt wird
 
 #### `f.yetki rol-ekle`
-**🛡️ rol-ekle 🛡️**
+**🛡️ yetki rol-ekle 🛡️**
 Gewährt einer Rolle die Berechtigung, einen Befehl zu verwenden.
 - Syntaxformat: ```
-f.[rol-ekle|add|ekle]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `add` `ekle`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki rol-ekle <komut_adi> <rol>`
@@ -4590,11 +4622,11 @@ f.[rol-ekle|add|ekle]```
   - `rol`: Rolle, der der Zugriff erteilt wird
 
 #### `f.yetki rol-kaldir`
-**🛡️ rol-kaldir 🛡️**
+**🛡️ yetki rol-kaldir 🛡️**
 Entzieht einer Rolle die Berechtigung für einen Befehl.
 - Syntaxformat: ```
-f.[rol-kaldir|remove|kaldir]```
-<> erforderlich, [] optional; leer lassen öffnet eine Auswahl/ein Nutzungs-Panel
+f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
+<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
 - Kurzform-Aliase: `remove` `kaldir`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki rol-kaldir <komut_adi> <rol>`
@@ -4648,8 +4680,11 @@ f.[rol-kaldir|remove|kaldir]```
 - `/etkilesim yeet [uye]` (leer → Panel/Verwendung öffnet sich) — Wirft scherzhaft ein Mitglied in den Weltraum
   - `uye`: Mitglied, das weggeworfen wird
 - `/oda-kurulum` — Özel ses odası sistemini kurar.
-  - **Beispielergebnis (statische Fixture):** **✅ Ergebnis**
-  - **Beispielergebnis (statische Fixture):** - `oda-kurulum` wurde ausgeführt; das Ergebnis wurde gezeigt.
+  - **Beispielergebnis (statische Fixture):** **🎙️ Einrichtung privater Voice-Räume**
+  - **Beispielergebnis (statische Fixture):** - Verwende **Schnelleinrichtung**, um die erforderliche Kategorie und den Kanal sofort zu erstellen.
+  - **Beispielergebnis (statische Fixture):** - Um einen vorhandenen Voice-Kanal zu konfigurieren, verwende die Schaltfläche **Vorhandenen Kanal setzen**.
+  - **Beispielergebnis (statische Fixture):** - Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Oda Oluştur` werden automatisch erstellt.
+  - **Beispielergebnis (statische Fixture):** - Vorhandener Kanal: Du kannst einen fertigen Voice-Kanal als Hub auswählen.
 - `/olcu` — Spaß-Messbefehle: Schwulen-, Autismus-, IQ- und Liebes-Quote
   - **Beispielergebnis (statische Fixture):** **✅ Ergebnis**
   - **Beispielergebnis (statische Fixture):** - `olcu` wurde ausgeführt; das Ergebnis wurde gezeigt.
@@ -4713,11 +4748,11 @@ Bitte wähle unten die gewünschte Aktion aus. Zerstörerische Aktionen durchlau
 - Wähle das Mitglied aus, für das die Aktion ausgeführt werden soll...
 **Kick - alex**
 - Grund — Warum führst du diese Aktion aus? (Optional)
-**Ban - alex**
+**Sperrung - alex**
 - Grund — Warum führst du diese Aktion aus? (Optional)
 **Softban - alex**
 - Grund — Warum führst du diese Aktion aus? (Optional)
-**Warn - alex**
+**Verwarnung - alex**
 - Grund — Warum führst du diese Aktion aus? (Optional)
 **Timeout**
 - Dauer (w-d-h-m) — Z. B. 1d 2h 30m
@@ -4792,6 +4827,13 @@ Wenn du bestätigst, erhältst du nach der Aktion die Option **Rückgängig**.
 ⚠️ Diese Aktion kann **nicht rückgängig gemacht werden**. Wenn du dir nicht sicher bist, drücke auf Abbrechen.
 - ✅ Bestätigen
 - ❌ Abbrechen
+**undo**
+**🔨 Benutzer gesperrt**
+<@1003> wurde vom Server gesperrt.
+**Grund:** Beispielgrund
+Falls dies ein Fehler war, kannst du die Sperre unten mit **Rückgängig** aufheben.
+- ↩️ Rückgängig
+- ✖️ Schließen
 
 ### Hauptmenü der Server-Einrichtung
 **⚙️ Kumiho System-Einrichtungsmenü**
@@ -4837,7 +4879,7 @@ Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
   - ⚠️ Verwarnungs-Log — Logs zum Hinzufügen/Entfernen von Verwarnungen
   - 🎫 Ticket-Log — Logs zum Öffnen/Schließen von Support-Tickets
   - 📋 Bewerbungs-Log — Logs zur Genehmigung/Ablehnung von Formularbewerbungen
-  - 💌 Einladungs-Log — Einladungen erstellen/nutzen. Beitritte per Einladung werden hier eingetragen
+  - 💌 Einladungs-Log — Einladungen erstellen/nutzen. Beitritte (mit oder ohne Einladung) werden hier eingetragen
   - 🎭 Rollen-Log — Rollen geben/entfernen. Rollen austretender Mitglieder werden hier eingetragen
 - ✨ Schnelleinrichtung
 - 🗑️ Werkseinstellungen
@@ -4939,6 +4981,11 @@ Konfiguriere den Schutz vor Spam, Beleidigungen und Werbung.
 - 💾 Speichern [disabled]
 - ✨ Maximale Sicherheit
 - 🗑️
+**Beispiel nach dem Speichern**
+**🛡️ AutoMod-System**
+✅ Benutzerdefinierte Einrichtung abgeschlossen!
+**Logkanal:** <#2003>
+**Whitelist-Rolle:** <@&4002>
 **💬 Forum-Systeme**
 **💬 Forum-System einrichten**
 Richte das Server-Forum (Fragen & Antworten usw.) mit einem Klick ein.
@@ -5006,14 +5053,6 @@ Drücke auf **Kaufen**, um einen Gegenstand zu kaufen, und auf **Gegenstand verk
 - 🎒 Inventar
 
 ### Einstieg zum Verlosungspanel
-**🎟️ Support Center**
-Have a question? Click the **Open Ticket** button below to contact our support team.
-- How does it work?: 1️⃣ Click the **Open Ticket** button
-2️⃣ Enter the reason for your request in the form that opens
-3️⃣ A private support channel is created for you
-*Kumiho • Support Center*
-**Steuerung:**
-- 🎟️ Open Ticket
 **🎉 Verlosung starten**
 Klicke auf die Schaltfläche unten, gib Dauer und Gewinn im Formular ein, bestätige, und die Verlosung startet. Du musst keinen Befehl oder ein Dauerformat eingeben.
 - Kanal: <#2002>
