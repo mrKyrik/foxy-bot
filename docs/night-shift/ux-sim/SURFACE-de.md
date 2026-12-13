@@ -718,7 +718,7 @@ f.log ```
 `log mod` - Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
 `log role` - Schalter für Rollen-Logs (Unterbefehle: add/remove).
 `log server` - Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update).
-`log set` - Legt den Kanal für einen Log-Typ fest.
+`log set` - Legt den Kanal für einen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Schalter für Nachrichten-Logs (Unterbefehle: delete/edit).
 `log ticket` - Schalter für Ticket-Logs (Unterbefehle: close/create).
 `log voice` - Schalter für Voice-Logs (Unterbefehle: join/stream/switch).
@@ -884,10 +884,10 @@ f.[yetki|permission] ```
 - Verfügbare Unterbefehle: `yetki komut-ac` - Aktiviert einen deaktivierten Befehl serverweit wieder.
 `yetki komut-kapat` - Deaktiviert einen Befehl serverweit.
 `yetki liste` - Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf.
-`yetki panel-ekle` - Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel.
+`yetki panel-ekle` - Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehlsberechtigung; dafür Rolle hinzufügen).
 `yetki panel-liste` - Listet Personen und Rollen mit Zugriff aufs Webpanel auf.
 `yetki panel-sil` - Entzieht einer Rolle oder einem Mitglied den Zugriff aufs Webpanel.
-`yetki rol-ekle` - Gewährt einer Rolle die Berechtigung, einen Befehl zu verwenden.
+`yetki rol-ekle` - Gewährt einer Rolle die Berechtigung, Bot-Befehle zu verwenden (kein Webpanel-Zugriff; dafür Panel hinzufügen).
 `yetki rol-kaldir` - Entzieht einer Rolle die Berechtigung für einen Befehl.
 
 - Kurzform-Aliase: `permission`
@@ -1056,7 +1056,7 @@ Du kannst so schreiben:
 ```
 Dieses Beispiel zeigt dir nur die Latenz des Bots; an niemanden wird etwas gesendet.
 - 🏓 Bot-Latenz (live): `nicht gemessen`
-- Status: 🟢 Online
+- Status: ⚪ Nicht gemessen
 *Diese Vorschau ist nur für dich sichtbar • Kumiho Tour*
 
 ## 3. Alle Befehle (Präfix + Slash)
@@ -1070,7 +1070,7 @@ Ask the magic 8ball a question.
 **Usage:** `{prefix}8ball`
 - Syntaxformat: ```
 f.8ball [question]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/8ball <soru>`
   - `soru`: Die Frage an die 8-Ball
@@ -1083,7 +1083,7 @@ f.8ball [question]```
 Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots.
 - Syntaxformat: ```
 f.[about|botinfo|stats] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `botinfo` `stats`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1160,7 +1160,7 @@ f.[about|botinfo|stats] ```
 Zeigt das Profilbild eines Benutzers.
 - Syntaxformat: ```
 f.[avatar|pfp|profile picture] [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `pfp` `profile picture`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1187,7 +1187,7 @@ f.ban [user] [reason]```
 Bannt ein Mitglied dauerhaft vom Server
 - Syntaxformat: ```
 f.ban ban [user] [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ban ban [user] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Mitglied, das gesperrt werden soll (öffnet ein Auswahlpanel, wenn es leer bleibt)
@@ -1198,7 +1198,7 @@ f.ban ban [user] [reason]```
 Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
 - Syntaxformat: ```
 f.ban softban [user] [days=7] [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ban softban [user] [days] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Mitglied, das per Softban entfernt werden soll (öffnet ein Auswahlpanel, wenn leer)
@@ -1210,7 +1210,7 @@ f.ban softban [user] [days=7] [reason]```
 Hebt die Sperre eines gebannten Benutzers auf
 - Syntaxformat: ```
 f.ban unban <user_id> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ban unban <user_id> [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user_id`: Discord-ID des Benutzers, dessen Sperre entfernt wird
@@ -1221,7 +1221,7 @@ f.ban unban <user_id> [reason]```
 Zeigt das Profilbanner-Bild eines Benutzers.
 - Syntaxformat: ```
 f.banner [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
@@ -1234,7 +1234,7 @@ Bite someone.
 **Usage:** `{prefix}bite`
 - Syntaxformat: ```
 f.bite [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1247,7 +1247,7 @@ Blush.
 **Usage:** `{prefix}blush`
 - Syntaxformat: ```
 f.blush [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1260,7 +1260,7 @@ Boop someone.
 **Usage:** `{prefix}boop`
 - Syntaxformat: ```
 f.boop [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1271,7 +1271,7 @@ f.boop [member]```
 Sperrt einen Benutzer von der Verwendung des Bots (Legacy-Prefix-Weg).
 - Syntaxformat: ```
 f.[botban|banbot] [target]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `banbot`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1283,7 +1283,7 @@ f.[botban|banbot] [target]```
 Hebt die Bot-Sperre eines Benutzers auf (Legacy-Prefix-Weg).
 - Syntaxformat: ```
 f.[botunban|unbanbot] [target]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `unbanbot`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1297,7 +1297,7 @@ Opens the XP multiplier removal panel (Select instead of typing a role).
 **Usage:** `{prefix}carpanpanel`
 - Syntaxformat: ```
 f.[carpanpanel|multiplierpanel|carpan_panel] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `multiplierpanel` `carpan_panel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1311,7 +1311,7 @@ Get a random cat picture.
 **Usage:** `{prefix}cat`
 - Syntaxformat: ```
 f.[cat|meow] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `meow`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/cat`
@@ -1339,7 +1339,7 @@ f.[category-permissions|kategori-izinleri] ```
 Wendet die Sichtbarkeits-Überschreibung einer Rolle auf die Kategorie und alle Kanäle darunter an.
 - Syntaxformat: ```
 f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `rol-ayarla` `set_role`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/category-permissions set-role <kategori> <rol> <gorunum: anzeigen|ausblenden>`
@@ -1352,7 +1352,7 @@ f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>
 Kopiert die Berechtigungsüberschreibungen einer Kategorie in die Kategorie und alle Kanäle darunter.
 - Syntaxformat: ```
 f.category-permissions [sync|senkronize|senkron] <kategori>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `senkronize` `senkron`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/category-permissions sync <kategori>`
@@ -1365,7 +1365,7 @@ Let the bot choose between options.
 **Usage:** `{prefix}choose`
 - Syntaxformat: ```
 f.[choose|choice] [choices]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `choice`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/choose <secenekler>`
@@ -1379,7 +1379,7 @@ f.[choose|choice] [choices]```
 Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
 - Syntaxformat: ```
 f.clearwarn <warn_id>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **✅ Verwarnungen gelöscht**
@@ -1392,7 +1392,7 @@ Flip a coin.
 **Usage:** `{prefix}coinflip`
 - Syntaxformat: ```
 f.[coinflip|cf] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `cf`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/coinflip`
@@ -1405,7 +1405,7 @@ f.[coinflip|cf] ```
 Deaktiviert einen Befehl serverweit. (prefix)
 - Syntaxformat: ```
 f.[command-disable|komut-kapat] <komut_adi>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `komut-kapat`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1417,7 +1417,7 @@ f.[command-disable|komut-kapat] <komut_adi>```
 Aktiviert einen deaktivierten Befehl serverweit wieder. (prefix)
 - Syntaxformat: ```
 f.[command-enable|komut-ac] <komut_adi>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `komut-ac`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1429,7 +1429,7 @@ f.[command-enable|komut-ac] <komut_adi>```
 Legacy prefix alias for `/kanal olustur` (same leaf body).
 - Syntaxformat: ```
 f.create_channel <channel_name>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -1442,7 +1442,7 @@ Cry.
 **Usage:** `{prefix}cry`
 - Syntaxformat: ```
 f.cry [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1455,7 +1455,7 @@ Cuddle with someone.
 **Usage:** `{prefix}cuddle`
 - Syntaxformat: ```
 f.cuddle [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1466,7 +1466,7 @@ f.cuddle [member]```
 Holt deine Tagesbelohnung ab.
 - Syntaxformat: ```
 f.daily ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/daily`
 - **Beispielergebnis (statische Fixture):**
@@ -1480,7 +1480,7 @@ Dance.
 **Usage:** `{prefix}dance`
 - Syntaxformat: ```
 f.dance [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -1522,7 +1522,7 @@ f.db app ```
 Bewerbung angenommen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db app accept <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db app create`
@@ -1530,7 +1530,7 @@ f.db app accept <state>```
 Bewerbung erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db app create <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db app reject`
@@ -1538,7 +1538,7 @@ f.db app create <state>```
 Bewerbung abgelehnt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db app reject <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db invite`
@@ -1556,7 +1556,7 @@ f.db invite ```
 Einladung erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db invite create <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db invite use`
@@ -1564,7 +1564,7 @@ f.db invite create <state>```
 Einladung verwendet: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db invite use <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod`
@@ -1583,7 +1583,7 @@ f.db mod ```
 Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db mod channel <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod msg`
@@ -1591,7 +1591,7 @@ f.db mod channel <state>```
 Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db mod msg <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod role`
@@ -1599,7 +1599,7 @@ f.db mod msg <state>```
 Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db mod role <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db role`
@@ -1617,7 +1617,7 @@ f.db role ```
 Rolle vergeben: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db role add <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db role remove`
@@ -1625,7 +1625,7 @@ f.db role add <state>```
 Rolle entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db role remove <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server`
@@ -1645,7 +1645,7 @@ f.db server ```
 Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db server emoji <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server perm`
@@ -1653,7 +1653,7 @@ f.db server emoji <state>```
 Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db server perm <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server role`
@@ -1661,7 +1661,7 @@ f.db server perm <state>```
 Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db server role <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server update`
@@ -1669,7 +1669,7 @@ f.db server role <state>```
 Server-Einstellungen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db server update <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db text`
@@ -1687,7 +1687,7 @@ f.db text ```
 Gelöschte Nachricht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db text delete <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db text edit`
@@ -1695,7 +1695,7 @@ f.db text delete <state>```
 Bearbeitete Nachricht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db text edit <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db ticket`
@@ -1713,7 +1713,7 @@ f.db ticket ```
 Ticket geschlossen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db ticket close <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db ticket create`
@@ -1721,7 +1721,7 @@ f.db ticket close <state>```
 Ticket erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db ticket create <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice`
@@ -1740,7 +1740,7 @@ f.db voice ```
 Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db voice join <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice stream`
@@ -1748,7 +1748,7 @@ f.db voice join <state>```
 Kamera/Stream: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db voice stream <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice switch`
@@ -1756,7 +1756,7 @@ f.db voice stream <state>```
 Kanal gewechselt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db voice switch <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db warn`
@@ -1774,7 +1774,7 @@ f.db warn ```
 Verwarnung hinzugefügt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db warn add <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.db warn remove`
@@ -1782,7 +1782,7 @@ f.db warn add <state>```
 Verwarnung entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.db warn remove <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.dblog`
@@ -1790,7 +1790,7 @@ f.db warn remove <state>```
 Listet die neuesten db_event_logs-Einträge auf.
 - Syntaxformat: ```
 f.dblog [event_type] [user] [limit=10]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -1801,7 +1801,7 @@ f.dblog [event_type] [user] [limit=10]```
 Legacy prefix alias for `/kanal sil` (same leaf body).
 - Syntaxformat: ```
 f.delete_channel <channel>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -1814,7 +1814,7 @@ Get a random dog picture.
 **Usage:** `{prefix}dog`
 - Syntaxformat: ```
 f.[dog|woof] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `woof`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/dog`
@@ -1844,7 +1844,7 @@ f.earn ```
 Verdient durch Betteln einen kleinen Betrag.
 - Syntaxformat: ```
 f.earn beg ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/earn beg`
 
@@ -1853,7 +1853,7 @@ f.earn beg ```
 Verdient Geld durch ein risikoreiches Verbrechen.
 - Syntaxformat: ```
 f.earn crime ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/earn crime`
 
@@ -1862,7 +1862,7 @@ f.earn crime ```
 Fängt Fische und fügt sie deinem Inventar hinzu.
 - Syntaxformat: ```
 f.earn fish ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/earn fish`
 
@@ -1871,7 +1871,7 @@ f.earn fish ```
 Jagt und fügt die Beute deinem Inventar hinzu.
 - Syntaxformat: ```
 f.earn hunt ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/earn hunt`
 
@@ -1880,7 +1880,7 @@ f.earn hunt ```
 Baut Erz ab und fügt es deinem Inventar hinzu.
 - Syntaxformat: ```
 f.earn mine ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/earn mine`
 
@@ -1889,7 +1889,7 @@ f.earn mine ```
 Sperrt einen Benutzer aus dem Wirtschafts-System (Legacy-Prefix-Weg).
 - Syntaxformat: ```
 f.[ecoban|economyban] [target]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `economyban`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1901,7 +1901,7 @@ f.[ecoban|economyban] [target]```
 Öffnet das Wirtschafts-Panel mit Schaltflächen (Gegenstände kaufen/verkaufen).
 - Syntaxformat: ```
 f.[econpanel|marketpanel|pazar] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `marketpanel` `pazar`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1913,7 +1913,7 @@ f.[econpanel|marketpanel|pazar] ```
 Hebt die Wirtschaftssperre eines Benutzers auf (Legacy-Prefix-Weg).
 - Syntaxformat: ```
 f.[ecounban|economyunban] [target]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `economyunban`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -1927,7 +1927,7 @@ Get a random interesting fact.
 **Usage:** `{prefix}fact`
 - Syntaxformat: ```
 f.fact ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **📚 Fakt**
@@ -1956,7 +1956,7 @@ Harvests ripe crops.
 Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
 - Syntaxformat: ```
 f.farm harvest ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/farm harvest`
 
@@ -1967,7 +1967,7 @@ Plants seeds in your farm.
 Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
 - Syntaxformat: ```
 f.farm plant [urun]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/farm plant [urun]` (leer → Panel/Verwendung öffnet sich)
   - `urun`: Zu pflanzende Pflanze: wheat, carrot oder melon
@@ -1979,7 +1979,7 @@ Shows your farm status.
 Usage: `/farm status` (prefix: `{prefix}farm status`)
 - Syntaxformat: ```
 f.farm status ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/farm status`
 
@@ -1990,7 +1990,7 @@ Waters your farm.
 Usage: `/farm water` (prefix: `{prefix}farm water`)
 - Syntaxformat: ```
 f.farm water ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/farm water`
 
@@ -2015,18 +2015,23 @@ f.[form|basvuru|app] ```
 Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können
 - Syntaxformat: ```
 f.form [mesaj|send_message] <form_id>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `send_message`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/form mesaj <form_id>`
   - `form_id`: ID des zu veröffentlichenden Formulars (Vorschläge erscheinen beim Tippen)
+- **Beispielergebnis (statische Fixture):**
+  - **✅ Formular-Nachricht gesendet**
+  - - Die Schaltfläche für das Formular mit der ID `mod-1` wurde an den Kanal <#2002> gesendet.
+  - - Formular: Moderator-Bewerbungsformular
+  - - Kanal: <#2002>
 
 #### `f.form olustur`
 **📝 form olustur 📝**
 Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular).
 - Syntaxformat: ```
 f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `create`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/form olustur <form_id> <baslik> <form_turu: Normal / Nur Protokoll|Rollenauswahl-Formular|Auto-Veröffentlichung (Beichte etc.)> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]` (leer → Panel/Verwendung öffnet sich)
@@ -2054,47 +2059,58 @@ f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [s
 Löscht ein Formular und seine Fragen aus der Datenbank
 - Syntaxformat: ```
 f.form [sil|delete] <form_id>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `delete`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/form sil <form_id>`
   - `form_id`: ID des zu löschenden Formulars (Vorschläge erscheinen beim Tippen)
+- **Beispielergebnis (statische Fixture):**
+  - **🗑️ Formular gelöscht**
+  - - Das Formular mit der ID `mod-1` wurde aus der Datenbank entfernt.
+  - - Formular: `mod-1` — Moderator-Bewerbungsformular
 
 #### `f.form_create`
 **📝 form_create 📝**
 Erstellt ein neues benutzerdefiniertes Formular (Textkürzel)
 - Syntaxformat: ```
 f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `form_olustur`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
-  - **📋 Bewerbung**
-  - - `form_create` wurde ausgeführt; das Ergebnis wurde gezeigt.
+  - **✅ Formular erstellt**
+  - - Das Formular **Moderator-Bewerbungsformular** wurde erfolgreich erstellt. Verwende `/form mesaj`, um das Formular zu posten.
+  - - Formular-ID: `mod-1`
+  - - Anzahl der Fragen: 3
+  - - Ziel-Kanal: <#2003>
+  - - Veröffentlichungs-Kanal: <#2002>
 
 #### `f.form_delete`
 **📝 form_delete 📝**
 Löscht ein Formular und seine Fragen aus der Datenbank (Textkürzel)
 - Syntaxformat: ```
 f.[form_delete|form_sil] <form_id>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `form_sil`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
-  - **📋 Bewerbung**
-  - - `form_delete` wurde ausgeführt; das Ergebnis wurde gezeigt.
+  - **🗑️ Formular gelöscht**
+  - - Das Formular mit der ID `mod-1` wurde aus der Datenbank entfernt.
+  - - Formular: `mod-1` — Moderator-Bewerbungsformular
 
 #### `f.form_send_message`
 **📝 form_send_message 📝**
 Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können (Textkürzel)
 - Syntaxformat: ```
 f.[form_send_message|form_mesaji_gonder] <form_id>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `form_mesaji_gonder`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
-  - **📋 Bewerbung**
-  - - `form_send_message` wurde ausgeführt; das Ergebnis wurde gezeigt.
+  - **✅ Formular-Nachricht gesendet**
+  - - Die Schaltfläche für das Formular mit der ID `mod-1` wurde an den Kanal <#2002> gesendet.
+  - - Formular: Moderator-Bewerbungsformular
+  - - Kanal: <#2002>
 
 #### `f.formpanel`
 **📝 formpanel 📝**
@@ -2103,7 +2119,7 @@ Opens the form deletion panel (pick via Select, no ID typing).
 **Usage:** `{prefix}formpanel`
 - Syntaxformat: ```
 f.[formpanel|form_panel] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `form_panel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2133,7 +2149,7 @@ Creates a new forum channel.
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
 f.forum [create|olustur] <isim>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `olustur`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/forum create <isim>`
@@ -2147,7 +2163,7 @@ Deletes a forum channel.
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
 f.forum [delete|sil] <forum>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `sil`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/forum delete <forum>`
@@ -2161,7 +2177,7 @@ Opens a new post in a forum channel.
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
 f.forum [post|mesaj] <forum> <baslik> <icerik>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `mesaj`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/forum post <forum> <baslik> <icerik>`
@@ -2177,7 +2193,7 @@ Creates a new forum channel (prefix shortcut).
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
 f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `forum_olustur` `forumkur` `createforum`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2192,7 +2208,7 @@ Deletes a forum channel (prefix shortcut).
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
 f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `forum_sil` `forumkapat` `deleteforum`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2207,7 +2223,7 @@ Opens a new post in a forum channel (prefix shortcut).
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
 f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `forum_mesaj` `forumpost`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2222,7 +2238,7 @@ Opens the forum delete panel: pick a channel, confirm by name, delete.
 **Required permission:** Server owner or administrator
 - Syntaxformat: ```
 f.[forumpanel|forum_panel|forumpaneli] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `forum_panel` `forumpaneli`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2234,7 +2250,7 @@ f.[forumpanel|forum_panel|forumpaneli] ```
 Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
 - Syntaxformat: ```
 f.[funpanel|eglencepanel] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `eglencepanel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2264,7 +2280,7 @@ f.gamble ```
 Spielt Blackjack.
 - Syntaxformat: ```
 f.gamble [blackjack|bj] [bahis]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `bj`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble blackjack [bahis]` (leer → Panel/Verwendung öffnet sich)
@@ -2275,7 +2291,7 @@ f.gamble [blackjack|bj] [bahis]```
 Spielt Kopf oder Zahl mit einem Einsatz.
 - Syntaxformat: ```
 f.gamble [gamble|cfg] [secim] [bahis]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `cfg`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble gamble [secim: Yazı (heads)|Tura (tails)] [bahis]` (leer → Panel/Verwendung öffnet sich)
@@ -2287,7 +2303,7 @@ f.gamble [gamble|cfg] [secim] [bahis]```
 Spielt das Kartenhöher-oder-tiefer-Spiel.
 - Syntaxformat: ```
 f.gamble [highlow|hl] [bahis]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `hl`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble highlow [bahis]` (leer → Panel/Verwendung öffnet sich)
@@ -2298,7 +2314,7 @@ f.gamble [highlow|hl] [bahis]```
 Spielt Roulette.
 - Syntaxformat: ```
 f.gamble roulette [tahmin] [bahis]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble roulette [tahmin] [bahis]` (leer → Panel/Verwendung öffnet sich)
   - `tahmin`: Vermutung: red, black, green oder eine Zahl von 0-36
@@ -2309,7 +2325,7 @@ f.gamble roulette [tahmin] [bahis]```
 Öffnet eine Rubbelkarte.
 - Syntaxformat: ```
 f.gamble scratch ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble scratch`
 
@@ -2318,7 +2334,7 @@ f.gamble scratch ```
 Spielt den Spielautomaten mit einem Einsatz.
 - Syntaxformat: ```
 f.gamble slots [bahis]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/gamble slots [bahis]` (leer → Panel/Verwendung öffnet sich)
   - `bahis`: Einsatzbetrag: Zahl, all oder half
@@ -2345,7 +2361,7 @@ f.[giveaway|gway|cekilis] ```
 Beendet ein aktives Gewinnspiel vorzeitig.
 - Syntaxformat: ```
 f.giveaway end <message_id>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/giveaway end <message_id>`
   - `message_id`: Erforderlich. ID aus Startbestätigung oder /giveaway list (Vorschläge beim Tippen)
@@ -2361,7 +2377,7 @@ f.giveaway end <message_id>```
 Listet die aktiven Gewinnspiele auf diesem Server auf.
 - Syntaxformat: ```
 f.giveaway list ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/giveaway list`
 - **Beispielergebnis (statische Fixture):**
@@ -2376,7 +2392,7 @@ f.giveaway list ```
 Wählt einen neuen Gewinner für ein beendetes Gewinnspiel.
 - Syntaxformat: ```
 f.giveaway reroll [message_id]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/giveaway reroll [message_id]` (leer → Panel/Verwendung öffnet sich)
   - `message_id`: ID der neu auszulovenden Verlosungsnachricht (vergangene Verlosungen erscheinen beim Tippen)
@@ -2389,7 +2405,7 @@ f.giveaway reroll [message_id]```
 Startet ein Gewinnspiel im aktuellen Kanal.
 - Syntaxformat: ```
 f.giveaway start [duration] [prize] [winners_count=1]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/giveaway start [duration] [prize] [winners_count]` (leer → Panel/Verwendung öffnet sich)
   - `duration`: Dauer der Verlosung (z. B. 30s, 15m, 2h, 1d)
@@ -2407,7 +2423,7 @@ f.giveaway start [duration] [prize] [winners_count=1]```
 Öffnet das Panel zum Starten eines Gewinnspiels.
 - Syntaxformat: ```
 f.[giveawaypanel|cekilispanel] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `cekilispanel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2420,7 +2436,7 @@ f.[giveawaypanel|cekilispanel] ```
 Fügt einem Benutzer Wirtschafts-Guthaben hinzu (Legacy-Prefix-Weg).
 - Syntaxformat: ```
 f.[givemoney|ecogive|mint] [target] [amount]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `ecogive` `mint`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2432,7 +2448,7 @@ f.[givemoney|ecogive|mint] [target] [amount]```
 Öffnet das Hilfe-Panel.
 - Syntaxformat: ```
 f.[help|h] [command]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `h`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/help [command]` (leer → Panel/Verwendung öffnet sich)
@@ -2448,7 +2464,7 @@ High-five someone.
 **Usage:** `{prefix}highfive`
 - Syntaxformat: ```
 f.highfive [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2461,7 +2477,7 @@ Measure how autistic someone is.
 **Usage:** `{prefix}howaustic`
 - Syntaxformat: ```
 f.[howaustic|howautistic] [user]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `howautistic`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -2475,7 +2491,7 @@ Measure how gay someone is.
 **Usage:** `{prefix}howgay`
 - Syntaxformat: ```
 f.howgay [user]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2488,7 +2504,7 @@ Hug someone.
 **Usage:** `{prefix}hug`
 - Syntaxformat: ```
 f.hug [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2513,7 +2529,7 @@ f.[inventory|inv] [kullanici]```
 Uses a usable item from inventory.
 - Syntaxformat: ```
 f.inventory use [esya]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/inventory use [esya]` (leer → Panel/Verwendung öffnet sich)
   - `esya`: Zu verwendender Gegenstand: padlock oder scratch_card
@@ -2525,7 +2541,7 @@ Measure someone's IQ.
 **Usage:** `{prefix}iq`
 - Syntaxformat: ```
 f.iq [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2538,7 +2554,7 @@ Get a random joke.
 **Usage:** `{prefix}joke`
 - Syntaxformat: ```
 f.joke ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **😄 Witz**
@@ -2565,7 +2581,7 @@ f.kanal ```
 Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
 - Syntaxformat: ```
 f.kanal nuke [channel]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kanal nuke [channel]` (leer → Panel/Verwendung öffnet sich)
   - `channel`: Kanal, der zurückgesetzt werden soll (dieser Kanal, wenn leer)
@@ -2575,7 +2591,7 @@ f.kanal nuke [channel]```
 Erstellt einen neuen Textkanal auf dem Server
 - Syntaxformat: ```
 f.kanal [olustur|create_channel] <channel_name>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `create_channel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kanal olustur <channel_name>`
@@ -2586,7 +2602,7 @@ f.kanal [olustur|create_channel] <channel_name>```
 Löscht den angegebenen Textkanal dauerhaft
 - Syntaxformat: ```
 f.kanal [sil|delete_channel] <channel>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `delete_channel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kanal sil <channel>`
@@ -2597,7 +2613,7 @@ f.kanal [sil|delete_channel] <channel>```
 Stellt die Slowmode-Verzögerung des Kanals ein
 - Syntaxformat: ```
 f.kanal [slowmode|yavasmod|slow] [seconds=0] [channel]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `yavasmod` `slow`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kanal slowmode [seconds] [channel]` (leer → Panel/Verwendung öffnet sich)
@@ -2624,7 +2640,7 @@ f.kayit ```
 Listet den Verlauf der Moderationsaktionen des Servers.
 - Syntaxformat: ```
 f.kayit [liste|modlogs|history|modlog] [user] [limit=10]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `modlogs` `history` `modlog`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kayit liste [user] [limit]` (leer → Panel/Verwendung öffnet sich)
@@ -2642,7 +2658,7 @@ f.kayit [liste|modlogs|history|modlog] [user] [limit=10]```
 Löscht einen einzelnen Verwarnungseintrag aus dem System
 - Syntaxformat: ```
 f.kayit [uyari-sil|clearwarn] <warn_id>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `clearwarn`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kayit uyari-sil <warn_id>`
@@ -2653,7 +2669,7 @@ f.kayit [uyari-sil|clearwarn] <warn_id>```
 Listet die Verwarnungen eines Mitglieds auf
 - Syntaxformat: ```
 f.kayit [uyarilar|warns|warnlist] [user]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `warns` `warnlist`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kayit uyarilar [user]` (leer → Panel/Verwendung öffnet sich)
@@ -2669,7 +2685,7 @@ f.kayit [uyarilar|warns|warnlist] [user]```
 Wirft ein Mitglied vom Server
 - Syntaxformat: ```
 f.kick [user] [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/kick [user] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Vom Server zu kickendes Mitglied (öffnet ein Auswahlpanel, wenn es leer bleibt)
@@ -2685,7 +2701,7 @@ Kiss someone.
 **Usage:** `{prefix}kiss`
 - Syntaxformat: ```
 f.kiss [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2707,7 +2723,7 @@ Laugh.
 **Usage:** `{prefix}laugh`
 - Syntaxformat: ```
 f.laugh [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2732,7 +2748,7 @@ f.leaderboard ```
 Zeigt die Sprachzeit-Bestenliste.
 - Syntaxformat: ```
 f.leaderboard voice ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/leaderboard voice`
 - **Beispielergebnis (statische Fixture):**
@@ -2746,7 +2762,7 @@ f.leaderboard voice ```
 Zeigt die XP-Bestenliste.
 - Syntaxformat: ```
 f.leaderboard xp ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/leaderboard xp`
 - **Beispielergebnis (statische Fixture):**
@@ -2789,7 +2805,7 @@ Manually adds XP to a member.
 **Usage:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`
 - Syntaxformat: ```
 f.level add <member> <amount>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level add <member> <amount>`
   - `member`: XP eklenecek üye
@@ -2800,7 +2816,7 @@ f.level add <member> <amount>```
 Deaktiviert den Kanal für Level-Up-Ankündigungen.
 - Syntaxformat: ```
 f.level channel_remove ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level channel_remove`
 
@@ -2809,7 +2825,7 @@ f.level channel_remove ```
 Legt den Kanal für Level-Up-Ankündigungen fest.
 - Syntaxformat: ```
 f.level channel_set <channel>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level channel_set <channel>`
   - `channel`: Seviye atlama mesajlarının gönderileceği kanal
@@ -2819,7 +2835,7 @@ f.level channel_set <channel>```
 Nimmt einen Kanal von XP-Gewinn aus.
 - Syntaxformat: ```
 f.level [ignore_add|ignore] [channel]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `ignore`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level ignore_add [channel]` (leer → Panel/Verwendung öffnet sich)
@@ -2830,7 +2846,7 @@ f.level [ignore_add|ignore] [channel]```
 Entfernt die XP-Ausnahme eines Kanals.
 - Syntaxformat: ```
 f.level [ignore_remove|unignore] [channel]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `unignore`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level ignore_remove [channel]` (leer → Panel/Verwendung öffnet sich)
@@ -2841,18 +2857,18 @@ f.level [ignore_remove|unignore] [channel]```
 Fügt einer Rolle einen XP-Multiplikator hinzu.
 - Syntaxformat: ```
 f.level multiplier_add <role> <multiplier>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level multiplier_add <role> <multiplier>`
-  - `role`: Çarpan uygulanacak rol
-  - `multiplier`: XP çarpanı (0'dan büyük, örn. 1.5)
+  - `role`: Rolle, für die der Multiplikator gilt
+  - `multiplier`: XP-Multiplikator (größer als 0, z. B. 1.5)
 
 #### `f.level multiplier_list`
 **⭐ level multiplier_list ⭐**
 Listet die definierten XP-Multiplikatoren auf.
 - Syntaxformat: ```
 f.level multiplier_list ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level multiplier_list`
 
@@ -2861,17 +2877,17 @@ f.level multiplier_list ```
 Entfernt den XP-Multiplikator einer Rolle.
 - Syntaxformat: ```
 f.level multiplier_remove <role>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level multiplier_remove <role>`
-  - `role`: Çarpanı kaldırılacak rol
+  - `role`: Rolle, deren Multiplikator entfernt wird
 
 #### `f.level rank_bg`
 **⭐ level rank_bg ⭐**
 Erstellt einen temporären Link, um den Hintergrund deiner Rang-Karte auf der Website zu ändern.
 - Syntaxformat: ```
 f.level rank_bg ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level rank_bg`
 
@@ -2880,7 +2896,7 @@ f.level rank_bg ```
 Ändert die Themenfarbe deiner Rang-Karte.
 - Syntaxformat: ```
 f.level rank_color <hex_code>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level rank_color <hex_code>`
   - `hex_code`: Tema rengi HEX kodu (örn. #FF5733 veya #F53)
@@ -2892,7 +2908,7 @@ Manually removes XP from a member.
 **Usage:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`
 - Syntaxformat: ```
 f.level remove <member> <amount>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level remove <member> <amount>`
   - `member`: XP silinecek üye
@@ -2903,12 +2919,12 @@ f.level remove <member> <amount>```
 Definiert eine Rollen-Belohnung für ein Level.
 - Syntaxformat: ```
 f.level [reward_add|add_reward|reward] [level] [role]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `add_reward` `reward`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level reward_add [level] [role]` (leer → Panel/Verwendung öffnet sich)
-  - `level`: Ödülün verileceği seviye
-  - `role`: Seviyede verilecek rol
+  - `level`: Level, auf dem die Belohnung vergeben wird
+  - `role`: Rolle, die auf diesem Level vergeben wird
 - **Beispielergebnis (statische Fixture):**
   - **Belohnungsrolle gesetzt**
   - - Die Belohnung für Level **10** wurde auf <@&4003> gesetzt.
@@ -2918,7 +2934,7 @@ f.level [reward_add|add_reward|reward] [level] [role]```
 Listet die definierten Rollen-Belohnungen für Level auf.
 - Syntaxformat: ```
 f.level [reward_list|rewards] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `rewards`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level reward_list`
@@ -2932,18 +2948,21 @@ f.level [reward_list|rewards] ```
 Entfernt die Rollen-Belohnung eines Levels.
 - Syntaxformat: ```
 f.level [reward_remove|remove_reward] [level]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `remove_reward`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level reward_remove [level]` (leer → Panel/Verwendung öffnet sich)
-  - `level`: Ödülü kaldırılacak seviye
+  - `level`: Level, dessen Belohnung entfernt wird
+- **Beispielergebnis (statische Fixture):**
+  - **Belohnungsrolle entfernt**
+  - - Die für Level **10** definierte Belohnungsrolle wurde gelöscht.
 
 #### `f.level xp_rate_set`
 **⭐ level xp_rate_set ⭐**
 Legt den XP-Bereich pro Nachricht für den Server fest.
 - Syntaxformat: ```
 f.level xp_rate_set <min_xp> <max_xp>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/level xp_rate_set <min_xp> <max_xp>`
   - `min_xp`: Mesaj başına en az kazanılacak XP
@@ -2956,7 +2975,7 @@ Lick someone.
 **Usage:** `{prefix}lick`
 - Syntaxformat: ```
 f.lick [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -2972,7 +2991,7 @@ f.log ```
 `log mod` - Schalter für Moderatoren-Logs (Unterbefehle: channel/msg/role).
 `log role` - Schalter für Rollen-Logs (Unterbefehle: add/remove).
 `log server` - Schalter für Server-Logs (Unterbefehle: emoji/perm/role/update).
-`log set` - Legt den Kanal für einen Log-Typ fest.
+`log set` - Legt den Kanal für einen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Schalter für Nachrichten-Logs (Unterbefehle: delete/edit).
 `log ticket` - Schalter für Ticket-Logs (Unterbefehle: close/create).
 `log voice` - Schalter für Voice-Logs (Unterbefehle: join/stream/switch).
@@ -2999,7 +3018,7 @@ f.log app ```
 Bewerbung angenommen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log app accept <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log app create`
@@ -3007,7 +3026,7 @@ f.log app accept <state>```
 Bewerbung erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log app create <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log app reject`
@@ -3015,7 +3034,7 @@ f.log app create <state>```
 Bewerbung abgelehnt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log app reject <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log invite`
@@ -3033,7 +3052,7 @@ f.log invite ```
 Einladung erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log invite create <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log invite use`
@@ -3041,7 +3060,7 @@ f.log invite create <state>```
 Einladung verwendet: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log invite use <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod`
@@ -3060,7 +3079,7 @@ f.log mod ```
 Team-Kanal erstellt/gelöscht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log mod channel <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod msg`
@@ -3068,7 +3087,7 @@ f.log mod channel <state>```
 Team löscht die Nachricht einer anderen Person: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log mod msg <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod role`
@@ -3076,7 +3095,7 @@ f.log mod msg <state>```
 Team vergibt/entfernt eine Rolle: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log mod role <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log role`
@@ -3094,7 +3113,7 @@ f.log role ```
 Rolle vergeben: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log role add <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log role remove`
@@ -3102,7 +3121,7 @@ f.log role add <state>```
 Rolle entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log role remove <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server`
@@ -3122,7 +3141,7 @@ f.log server ```
 Emoji hinzugefügt/entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log server emoji <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server perm`
@@ -3130,7 +3149,7 @@ f.log server emoji <state>```
 Kanal-Berechtigungsänderungen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log server perm <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server role`
@@ -3138,7 +3157,7 @@ f.log server perm <state>```
 Server-Rolle erstellt/gelöscht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log server role <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server update`
@@ -3146,15 +3165,15 @@ f.log server role <state>```
 Server-Einstellungen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log server update <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log set`
 **⚙️ log set ⚙️**
-Legt den Kanal für einen Log-Typ fest.
+Legt den Kanal für einen Log-Typ fest (Typen: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 - Syntaxformat: ```
 f.log set <log_type> <channel>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - ✅ **Mod-Log**-Kanal erfolgreich auf <#2003> eingestellt.
@@ -3175,7 +3194,7 @@ f.log text ```
 Gelöschte Nachricht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log text delete <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log text edit`
@@ -3183,7 +3202,7 @@ f.log text delete <state>```
 Bearbeitete Nachricht: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log text edit <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log ticket`
@@ -3201,7 +3220,7 @@ f.log ticket ```
 Ticket geschlossen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log ticket close <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log ticket create`
@@ -3209,7 +3228,7 @@ f.log ticket close <state>```
 Ticket erstellt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log ticket create <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice`
@@ -3228,7 +3247,7 @@ f.log voice ```
 Sprachkanal betreten/verlassen: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log voice join <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice stream`
@@ -3236,7 +3255,7 @@ f.log voice join <state>```
 Kamera/Stream: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log voice stream <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice switch`
@@ -3244,7 +3263,7 @@ f.log voice stream <state>```
 Kanal gewechselt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log voice switch <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log warn`
@@ -3262,7 +3281,7 @@ f.log warn ```
 Verwarnung hinzugefügt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log warn add <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.log warn remove`
@@ -3270,7 +3289,7 @@ f.log warn add <state>```
 Verwarnung entfernt: Schalter ein-/ausschalten.
 - Syntaxformat: ```
 f.log warn remove <state>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.love`
@@ -3279,7 +3298,7 @@ Measures the love between two users.
 Usage: `{prefix}love <user> [user2]`
 - Syntaxformat: ```
 f.love [user] [user2]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3308,7 +3327,7 @@ f.[market|shop|store] ```
 Kauft einen Gegenstand im Shop.
 - Syntaxformat: ```
 f.market buy [esya]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/market buy [esya]` (leer → Panel/Verwendung öffnet sich)
   - `esya`: Zu kaufender Gegenstand (ID aus der Marktliste; z. B. fishing_rod)
@@ -3322,7 +3341,7 @@ f.market buy [esya]```
 Verkauft einen Gegenstand aus deinem Inventar.
 - Syntaxformat: ```
 f.market sell [esya] [adet=1]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/market sell [esya] [adet]` (leer → Panel/Verwendung öffnet sich)
   - `esya`: Zu verkaufender Gegenstand
@@ -3335,7 +3354,7 @@ Get a random meme from Reddit.
 **Usage:** `{prefix}meme`
 - Syntaxformat: ```
 f.meme ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/meme`
 - **Beispielergebnis (statische Fixture):**
@@ -3349,7 +3368,7 @@ Mock a user's message.
 **Usage:** `{prefix}mock`
 - Syntaxformat: ```
 f.mock [message]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3360,7 +3379,7 @@ f.mock [message]```
 Legacy prefix alias for `/kayit liste` (same leaf body).
 - Syntaxformat: ```
 f.[modlogs|history|modlog] [user] [limit=10]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `history` `modlog`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -3375,7 +3394,7 @@ f.[modlogs|history|modlog] [user] [limit=10]```
 Öffnet das Moderator-Steuerungspanel mit Schaltflächen
 - Syntaxformat: ```
 f.[modpanel|mod_panel] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `mod_panel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/modpanel`
@@ -3421,7 +3440,7 @@ f.[modpanel|mod_panel] ```
 Setzt einen Kanal zurück, indem er geklont und der alte gelöscht wird
 - Syntaxformat: ```
 f.nuke [channel]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **☢️ Kanal neu erstellt**
@@ -3432,7 +3451,7 @@ f.nuke [channel]```
 Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt.
 - Syntaxformat: ```
 f.[oneripanel|suggestpanel] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `suggestpanel`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -3506,7 +3525,7 @@ f.[oneripanel|suggestpanel] ```
 Listet die Bot-Besitzer auf.
 - Syntaxformat: ```
 f.owners ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **✅ Ergebnis**
@@ -3532,7 +3551,7 @@ f.[panel-permission|panel-yetki] ```
 Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 - Syntaxformat: ```
 f.panel-permission [add|ekle] <hedef> [seviye=read]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `ekle`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
@@ -3541,7 +3560,7 @@ f.panel-permission [add|ekle] <hedef> [seviye=read]```
 Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 - Syntaxformat: ```
 f.panel-permission [list|listele] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `listele`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
@@ -3550,7 +3569,7 @@ f.panel-permission [list|listele] ```
 Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
 - Syntaxformat: ```
 f.panel-permission [remove|sil] <hedef>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `sil`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
@@ -3561,7 +3580,7 @@ Pat someone.
 **Usage:** `{prefix}pat`
 - Syntaxformat: ```
 f.pat [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3572,7 +3591,7 @@ f.pat [member]```
 Sendet Geld an ein anderes Mitglied.
 - Syntaxformat: ```
 f.[pay|give] [kullanici] [miktar]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `give`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/pay [kullanici] [miktar]` (leer → Panel/Verwendung öffnet sich)
@@ -3603,7 +3622,7 @@ Changes the color of your top role.
 Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
 - Syntaxformat: ```
 f.perk color [renk]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/perk color [renk]` (leer → Panel/Verwendung öffnet sich)
   - `renk`: Neue Farbe, z. B. #ff0000
@@ -3615,7 +3634,7 @@ Customizes your balance title.
 Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
 - Syntaxformat: ```
 f.perk title [baslik]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/perk title [baslik]` (leer → Panel/Verwendung öffnet sich)
   - `baslik`: Titel, der auf dem Guthaben-Embed angezeigt wird (max. 50 Zeichen)
@@ -3625,7 +3644,7 @@ f.perk title [baslik]```
 Misst die Antwortlatenz des Bots.
 - Syntaxformat: ```
 f.ping ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ping`
 - **Beispielergebnis (statische Fixture):**
@@ -3639,7 +3658,7 @@ Poke someone.
 **Usage:** `{prefix}poke`
 - Syntaxformat: ```
 f.poke [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3652,7 +3671,7 @@ Punch someone.
 **Usage:** `{prefix}punch`
 - Syntaxformat: ```
 f.punch [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3663,7 +3682,7 @@ f.punch [member]```
 Löscht massenhaft die angegebene Anzahl von Nachrichten aus dem Kanal
 - Syntaxformat: ```
 f.purge [amount]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/purge [amount]` (leer → Panel/Verwendung öffnet sich)
   - `amount`: Anzahl der zu löschenden Nachrichten (1-500; öffnet ein Panel, wenn leer)
@@ -3694,7 +3713,7 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 - Syntaxformat: ```
 f.rage [add|ver] [member] [amount=5]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `ver`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rage add <uye> [miktar]` (leer → Panel/Verwendung öffnet sich)
@@ -3708,7 +3727,7 @@ List the configured items.
 **Usage:** `{prefix}list`
 - Syntaxformat: ```
 f.rage list ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rage list`
 
@@ -3717,7 +3736,7 @@ f.rage list ```
 Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
 - Syntaxformat: ```
 f.rage remove [member] [amount]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rage remove <uye> <miktar>`
   - `uye`: Mitglied, das Punkte verliert
@@ -3728,7 +3747,7 @@ f.rage remove [member] [amount]```
 Setzt die Ragepunkte eines Mitglieds auf den angegebenen Wert.
 - Syntaxformat: ```
 f.rage set [member] [amount]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rage set <uye> <miktar>`
   - `uye`: Mitglied, dessen Punkte gesetzt werden
@@ -3739,7 +3758,7 @@ f.rage set [member] [amount]```
 Zeigt die Level-Karte eines Mitglieds.
 - Syntaxformat: ```
 f.rank [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rank [member]` (leer → Panel/Verwendung öffnet sich)
   - `member`: Mitglied, dessen Levelkarte angezeigt wird (leer = du)
@@ -3755,7 +3774,7 @@ Roll a dice.
 **Usage:** `{prefix}roll`
 - Syntaxformat: ```
 f.[roll|dice] [sides=6]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `dice`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/roll [yuz]` (leer → Panel/Verwendung öffnet sich)
@@ -3769,7 +3788,7 @@ f.[roll|dice] [sides=6]```
 Richtet das System für private Sprachräume ein.
 - Syntaxformat: ```
 f.[room-setup|oda|oda-kurulum] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `oda` `oda-kurulum`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -3786,7 +3805,7 @@ Play Rock Paper Scissors.
 **Usage:** `{prefix}rps`
 - Syntaxformat: ```
 f.rps [choice]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/rps <secim: Taş 🪨|Kağıt 📄|Makas ✂️>`
   - `secim`: Deine Wahl
@@ -3801,7 +3820,7 @@ Make the bot say something.
 **Usage:** `{prefix}say <message>` or `{prefix}say @user <message>`
 - Syntaxformat: ```
 f.say [target] [message]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/say <mesaj> [hedef]` (leer → Panel/Verwendung öffnet sich)
   - `mesaj`: Der Nachrichtentext, der gesendet wird
@@ -3833,7 +3852,7 @@ f.ses ```
 Stellt ein Mitglied in einem Sprachkanal taub
 - Syntaxformat: ```
 f.ses [deafen|vdeafen] <user> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `vdeafen`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses deafen <user> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3845,7 +3864,7 @@ f.ses [deafen|vdeafen] <user> [reason]```
 Trennt ein Mitglied von seinem Sprachkanal
 - Syntaxformat: ```
 f.ses [disconnect|vdisconnect] <user> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `vdisconnect`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses disconnect <user> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3857,7 +3876,7 @@ f.ses [disconnect|vdisconnect] <user> [reason]```
 Verschiebt ein Mitglied in einen anderen Sprachkanal
 - Syntaxformat: ```
 f.ses [move|vmove] <user> <channel> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `vmove`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses move <user> <channel> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3870,7 +3889,7 @@ f.ses [move|vmove] <user> <channel> [reason]```
 Stellt ein Mitglied in einem Sprachkanal stumm
 - Syntaxformat: ```
 f.ses [mute|vmute] <user> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `vmute`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses mute <user> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3882,7 +3901,7 @@ f.ses [mute|vmute] <user> [reason]```
 Hebt die Taubstellung eines Mitglieds im Sprachkanal auf
 - Syntaxformat: ```
 f.ses [undeafen|vundeafen] <user> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `vundeafen`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses undeafen <user> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3894,7 +3913,7 @@ f.ses [undeafen|vundeafen] <user> [reason]```
 Hebt die Stummschaltung eines Mitglieds im Sprachkanal auf
 - Syntaxformat: ```
 f.ses [unmute|vunmute] <user> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `vunmute`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ses unmute <user> [reason]` (leer → Panel/Verwendung öffnet sich)
@@ -3919,7 +3938,7 @@ f.setup ```
 Synchronisiert die Mitgliederrollen mit der Datenbank.
 - Syntaxformat: ```
 f.setup sync-roles ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/setup sync-roles`
 
@@ -3930,7 +3949,7 @@ Slap someone.
 **Usage:** `{prefix}slap`
 - Syntaxformat: ```
 f.slap [member] [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -3941,7 +3960,7 @@ f.slap [member] [reason]```
 Stellt die Slowmode-Verzögerung des Kanals ein
 - Syntaxformat: ```
 f.[slowmode|yavasmod|slow] [seconds=0] [channel]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `yavasmod` `slow`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -3968,7 +3987,7 @@ f.social ```
 Beendet deine Ehe.
 - Syntaxformat: ```
 f.social divorce ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/social divorce`
 
@@ -3977,7 +3996,7 @@ f.social divorce ```
 Macht einem Mitglied einen Heiratsantrag.
 - Syntaxformat: ```
 f.social marry [kullanici]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/social marry [kullanici]` (leer → Panel/Verwendung öffnet sich)
   - `kullanici`: Mitglied, dem du einen Antrag machen willst
@@ -3987,7 +4006,7 @@ f.social marry [kullanici]```
 Versucht, ein anderes Mitglied auszurauben.
 - Syntaxformat: ```
 f.social [rob|steal] [kullanici]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `steal`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/social rob [kullanici]` (leer → Panel/Verwendung öffnet sich)
@@ -3998,7 +4017,7 @@ f.social [rob|steal] [kullanici]```
 Bannt ein Mitglied, löscht seine letzten Nachrichten und hebt die Sperre sofort wieder auf
 - Syntaxformat: ```
 f.softban [user] [days=7] [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🧹 Mitglied soft-gebannt**
@@ -4027,7 +4046,7 @@ f.[suggest|oneri] [text]```
 Genehmigt einen Vorschlag.
 - Syntaxformat: ```
 f.suggest approve [suggestion_id] [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest approve [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)
@@ -4038,7 +4057,7 @@ f.suggest approve [suggestion_id] [reason]```
 Legt den Kanal für Vorschläge des Servers fest.
 - Syntaxformat: ```
 f.suggest channel [channel]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest channel [channel]` (leer → Panel/Verwendung öffnet sich)
   - `channel`: Öneri panosu olarak kullanılacak metin kanalı
@@ -4052,7 +4071,7 @@ f.suggest channel [channel]```
 Nimmt einen Vorschlag zur Prüfung an.
 - Syntaxformat: ```
 f.suggest consider [suggestion_id] [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest consider [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `suggestion_id`: Değerlendirmeye alınacak önerinin numarası
@@ -4063,7 +4082,7 @@ f.suggest consider [suggestion_id] [reason]```
 Lehnt einen Vorschlag ab.
 - Syntaxformat: ```
 f.suggest deny [suggestion_id] [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest deny [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `suggestion_id`: Reddedilecek önerinin numarası (yazarken öneriler gelir)
@@ -4074,7 +4093,7 @@ f.suggest deny [suggestion_id] [reason]```
 Reicht einen neuen Vorschlag auf dem Server ein.
 - Syntaxformat: ```
 f.suggest [send|gonder] <metin>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `gonder`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest send <metin>`
@@ -4085,7 +4104,7 @@ f.suggest [send|gonder] <metin>```
 Synchronisiert die Slash-Befehle mit diesem Server.
 - Syntaxformat: ```
 f.sync ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/sync`
 - **Beispielergebnis (statische Fixture):**
@@ -4097,7 +4116,7 @@ f.sync ```
 Synchronisiert die Benutzerrollen mit der Datenbank (Legacy-Prefix-Weg).
 - Syntaxformat: ```
 f.[sync_roles|rol_senkronize|rolesync] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `rol_senkronize` `rolesync`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -4109,7 +4128,7 @@ f.[sync_roles|rol_senkronize|rolesync] ```
 Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg).
 - Syntaxformat: ```
 f.[takemoney|ecotake] [target] [amount]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `ecotake`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -4141,7 +4160,7 @@ Adds a member to the ticket.
 **Usage:** `{prefix}ticket add <@member>` • `/ticket add member:@member`
 - Syntaxformat: ```
 f.ticket add [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ticket add [member]` (leer → Panel/Verwendung öffnet sich)
   - `member`: Das Servermitglied, das zum Ticket hinzugefügt werden soll
@@ -4153,7 +4172,7 @@ Removes a member from the ticket.
 **Usage:** `{prefix}ticket remove <@member>` • `/ticket remove member:@member`
 - Syntaxformat: ```
 f.ticket remove [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ticket remove [member]` (leer → Panel/Verwendung öffnet sich)
   - `member`: Das Servermitglied, das aus dem Ticket entfernt werden soll
@@ -4163,7 +4182,7 @@ f.ticket remove [member]```
 Sendet das Support-Panel (die Nachricht mit der Schaltfläche „Ticket öffnen“) in diesen Kanal
 - Syntaxformat: ```
 f.ticket setup ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/ticket setup`
 
@@ -4174,7 +4193,7 @@ Tickle someone.
 **Usage:** `{prefix}tickle`
 - Syntaxformat: ```
 f.tickle [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -4199,7 +4218,7 @@ f.timeout [user] [minutes] [reason]```
 Versetzt ein Mitglied für die angegebene Dauer in eine Auszeit Panel: zusammengesetzt `1d2h30m` · Befehl: nur Minuten.
 - Syntaxformat: ```
 f.timeout timeout [user] [minutes] [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/timeout timeout [user] [minutes] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Mitglied, das stumm geschaltet werden soll (öffnet ein Auswahlpanel, wenn leer)
@@ -4214,7 +4233,7 @@ f.timeout timeout [user] [minutes] [reason]```
 Hebt die Auszeit eines Mitglieds auf
 - Syntaxformat: ```
 f.timeout untimeout [user] [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/timeout untimeout [user] [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Mitglied, dessen Stummschaltung entfernt wird (öffnet ein Auswahlpanel, wenn leer)
@@ -4230,7 +4249,7 @@ Play a trivia question.
 **Usage:** `{prefix}trivia`
 - Syntaxformat: ```
 f.trivia ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/trivia`
 - **Beispielergebnis (statische Fixture):**
@@ -4242,7 +4261,7 @@ f.trivia ```
 Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 - Syntaxformat: ```
 f.[tur|yardim-panel|rehber|baslangic] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `yardim-panel` `rehber` `baslangic`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/tur`
@@ -4255,7 +4274,7 @@ f.[tur|yardim-panel|rehber|baslangic] ```
 Hebt die Sperre eines gebannten Benutzers auf
 - Syntaxformat: ```
 f.unban <user_id> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **✅ Bann aufgehoben**
@@ -4266,7 +4285,7 @@ f.unban <user_id> [reason]```
 Hebt die Auszeit eines Mitglieds auf
 - Syntaxformat: ```
 f.untimeout [user] [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **⏱️ Stummschaltung aufgehoben**
@@ -4277,7 +4296,7 @@ f.untimeout [user] [reason]```
 Zeigt detaillierte Informationen zu einem Benutzer.
 - Syntaxformat: ```
 f.[userinfo|ui|whois] [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `ui` `whois`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/userinfo [uye]` (leer → Panel/Verwendung öffnet sich)
@@ -4291,7 +4310,7 @@ f.[userinfo|ui|whois] [member]```
 Legacy prefix alias for `/ses deafen` (same leaf body).
 - Syntaxformat: ```
 f.vdeafen <user> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4302,7 +4321,7 @@ f.vdeafen <user> [reason]```
 Legacy prefix alias for `/ses disconnect` (same leaf body).
 - Syntaxformat: ```
 f.vdisconnect <user> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4313,7 +4332,7 @@ f.vdisconnect <user> [reason]```
 Legacy prefix alias for `/ses move` (same leaf body).
 - Syntaxformat: ```
 f.vmove <user> <channel> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4324,7 +4343,7 @@ f.vmove <user> <channel> [reason]```
 Legacy prefix alias for `/ses mute` (same leaf body).
 - Syntaxformat: ```
 f.vmute <user> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4335,7 +4354,7 @@ f.vmute <user> [reason]```
 Legacy prefix alias for `/ses undeafen` (same leaf body).
 - Syntaxformat: ```
 f.vundeafen <user> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4346,7 +4365,7 @@ f.vundeafen <user> [reason]```
 Legacy prefix alias for `/ses unmute` (same leaf body).
 - Syntaxformat: ```
 f.vunmute <user> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🛡️ Moderation**
@@ -4377,7 +4396,7 @@ f.[wallet|balance|bal] [kullanici]```
 Zeigt deine Wirtschaft-Abklingzeiten.
 - Syntaxformat: ```
 f.wallet [cooldowns|cd] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `cd`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/wallet cooldowns`
@@ -4387,7 +4406,7 @@ f.wallet [cooldowns|cd] ```
 Zahlt Geld von deiner Brieftasche auf dein Bankkonto ein.
 - Syntaxformat: ```
 f.wallet [deposit|dep] [miktar]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `dep`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/wallet deposit [miktar]` (leer → Panel/Verwendung öffnet sich)
@@ -4403,7 +4422,7 @@ f.wallet [deposit|dep] [miktar]```
 Listet die reichsten Mitglieder des Servers auf.
 - Syntaxformat: ```
 f.wallet [leaderboard|lb|richest] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `lb` `richest`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/wallet leaderboard`
@@ -4418,7 +4437,7 @@ f.wallet [leaderboard|lb|richest] ```
 Zeigt dein Wirtschaftsprofil.
 - Syntaxformat: ```
 f.wallet [profile|prof] [kullanici]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `prof`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/wallet profile [kullanici]` (leer → Panel/Verwendung öffnet sich)
@@ -4429,7 +4448,7 @@ f.wallet [profile|prof] [kullanici]```
 Hebt Geld von deinem Bankkonto in deine Brieftasche ab.
 - Syntaxformat: ```
 f.wallet [withdraw|with] [miktar]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `with`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/wallet withdraw [miktar]` (leer → Panel/Verwendung öffnet sich)
@@ -4440,7 +4459,7 @@ f.wallet [withdraw|with] [miktar]```
 Verwarnt ein Mitglied und zeichnet es in der Datenbank auf
 - Syntaxformat: ```
 f.warn <user> [reason]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/warn <user> [reason]` (leer → Panel/Verwendung öffnet sich)
   - `user`: Zu verwarnendes Mitglied
@@ -4454,7 +4473,7 @@ f.warn <user> [reason]```
 Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 - Syntaxformat: ```
 f.[warns|warnlist] [user]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `warnlist`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
@@ -4470,7 +4489,7 @@ Wave at someone.
 **Usage:** `{prefix}wave`
 - Syntaxformat: ```
 f.wave [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -4486,7 +4505,7 @@ Manages whitelist domains from a panel (button/modal/select).
 **Usage:** `{prefix}whitelistpanel`
 - Syntaxformat: ```
 f.whitelistpanel ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 
 #### `f.work`
@@ -4494,7 +4513,7 @@ f.whitelistpanel ```
 Verdient Geld durch Arbeit.
 - Syntaxformat: ```
 f.work ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/work`
 - **Beispielergebnis (statische Fixture):**
@@ -4508,7 +4527,7 @@ Yeet someone.
 **Usage:** `{prefix}yeet`
 - Syntaxformat: ```
 f.yeet [member]```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - **Beispielergebnis (statische Fixture):**
   - **🎮 Ergebnis**
@@ -4522,10 +4541,10 @@ f.[yetki|permission] ```
 - Verfügbare Unterbefehle: `yetki komut-ac` - Aktiviert einen deaktivierten Befehl serverweit wieder.
 `yetki komut-kapat` - Deaktiviert einen Befehl serverweit.
 `yetki liste` - Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf.
-`yetki panel-ekle` - Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel.
+`yetki panel-ekle` - Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehlsberechtigung; dafür Rolle hinzufügen).
 `yetki panel-liste` - Listet Personen und Rollen mit Zugriff aufs Webpanel auf.
 `yetki panel-sil` - Entzieht einer Rolle oder einem Mitglied den Zugriff aufs Webpanel.
-`yetki rol-ekle` - Gewährt einer Rolle die Berechtigung, einen Befehl zu verwenden.
+`yetki rol-ekle` - Gewährt einer Rolle die Berechtigung, Bot-Befehle zu verwenden (kein Webpanel-Zugriff; dafür Panel hinzufügen).
 `yetki rol-kaldir` - Entzieht einer Rolle die Berechtigung für einen Befehl.
 
 - Kurzform-Aliase: `permission`
@@ -4540,7 +4559,7 @@ f.[yetki|permission] ```
 Aktiviert einen deaktivierten Befehl serverweit wieder.
 - Syntaxformat: ```
 f.yetki [komut-ac|command-enable] <komut_adi>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `command-enable`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki komut-ac <komut_adi>`
@@ -4551,7 +4570,7 @@ f.yetki [komut-ac|command-enable] <komut_adi>```
 Deaktiviert einen Befehl serverweit.
 - Syntaxformat: ```
 f.yetki [komut-kapat|command-disable] <komut_adi>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `command-disable`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki komut-kapat <komut_adi>`
@@ -4562,7 +4581,7 @@ f.yetki [komut-kapat|command-disable] <komut_adi>```
 Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf.
 - Syntaxformat: ```
 f.yetki [liste|list|listele] ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `list` `listele`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki liste`
@@ -4573,10 +4592,10 @@ f.yetki [liste|list|listele] ```
 
 #### `f.yetki panel-ekle`
 **🛡️ yetki panel-ekle 🛡️**
-Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel.
+Gewährt einer Rolle oder einem Mitglied Zugriff aufs Webpanel (keine Bot-Befehlsberechtigung; dafür Rolle hinzufügen).
 - Syntaxformat: ```
 f.yetki panel-ekle <hedef> <seviye>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki panel-ekle <hedef> <seviye: Lesen|Schreiben>`
   - `hedef`: Rolle oder Mitglied, dem der Panelzugriff erteilt wird
@@ -4587,7 +4606,7 @@ f.yetki panel-ekle <hedef> <seviye>```
 Listet Personen und Rollen mit Zugriff aufs Webpanel auf.
 - Syntaxformat: ```
 f.yetki panel-liste ```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki panel-liste`
 
@@ -4596,17 +4615,17 @@ f.yetki panel-liste ```
 Entzieht einer Rolle oder einem Mitglied den Zugriff aufs Webpanel.
 - Syntaxformat: ```
 f.yetki panel-sil <hedef>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki panel-sil <hedef>`
   - `hedef`: Rolle oder Mitglied, dem der Panelzugriff entfernt wird
 
 #### `f.yetki rol-ekle`
 **🛡️ yetki rol-ekle 🛡️**
-Gewährt einer Rolle die Berechtigung, einen Befehl zu verwenden.
+Gewährt einer Rolle die Berechtigung, Bot-Befehle zu verwenden (kein Webpanel-Zugriff; dafür Panel hinzufügen).
 - Syntaxformat: ```
 f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `add` `ekle`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki rol-ekle <komut_adi> <rol>`
@@ -4618,7 +4637,7 @@ f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
 Entzieht einer Rolle die Berechtigung für einen Befehl.
 - Syntaxformat: ```
 f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
-<> erforderlich, [] optional; leer lassen kann eine Auswahl/ein Nutzungs-Panel öffnen oder die Nutzung zeigen
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `remove` `kaldir`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/yetki rol-kaldir <komut_adi> <rol>`
@@ -4760,28 +4779,28 @@ Bitte wähle unten die gewünschte Aktion aus. Zerstörerische Aktionen durchlau
 **⚠️ Aktionsbestätigung**
 **<@1003> wird vom Server gekickt (Grund: Beispielgrund)**
 
-Wenn du bestätigst, erhältst du nach der Aktion die Option **Rückgängig**.
+⚠️ Diese Aktion kann **nicht rückgängig gemacht werden**. Wenn du dir nicht sicher bist, drücke auf Abbrechen.
 - ✅ Bestätigen
 - ❌ Abbrechen
 **ban**
 **⚠️ Aktionsbestätigung**
 **<@1003> wird vom Server gesperrt (Grund: Beispielgrund)**
 
-⚠️ Diese Aktion kann **nicht rückgängig gemacht werden**. Wenn du dir nicht sicher bist, drücke auf Abbrechen.
+Wenn du bestätigst, erhältst du nach der Aktion die Option **Rückgängig**.
 - ✅ Bestätigen
 - ❌ Abbrechen
 **softban**
 **⚠️ Aktionsbestätigung**
 **<@1003> wird per Softban entfernt (Grund: Beispielgrund)**
 
-Wenn du bestätigst, erhältst du nach der Aktion die Option **Rückgängig**.
+⚠️ Diese Aktion kann **nicht rückgängig gemacht werden**. Wenn du dir nicht sicher bist, drücke auf Abbrechen.
 - ✅ Bestätigen
 - ❌ Abbrechen
 **warn**
 **⚠️ Aktionsbestätigung**
 **<@1003> — Aktion `warn` (Grund: Beispielgrund)**
 
-Wenn du bestätigst, erhältst du nach der Aktion die Option **Rückgängig**.
+⚠️ Diese Aktion kann **nicht rückgängig gemacht werden**. Wenn du dir nicht sicher bist, drücke auf Abbrechen.
 - ✅ Bestätigen
 - ❌ Abbrechen
 **timeout**
@@ -4795,7 +4814,7 @@ Wenn du bestätigst, erhältst du nach der Aktion die Option **Rückgängig**.
 **⚠️ Aktionsbestätigung**
 **<@1003> — die Stummschaltung wird entfernt**
 
-Wenn du bestätigst, erhältst du nach der Aktion die Option **Rückgängig**.
+Diese Aktion kann möglicherweise nicht rückgängig gemacht werden. Bestätigst du sie?
 - ✅ Bestätigen
 - ❌ Abbrechen
 **purge**
@@ -4809,7 +4828,7 @@ Wenn du bestätigst, erhältst du nach der Aktion die Option **Rückgängig**.
 **⚠️ Aktionsbestätigung**
 **Die Sperre von <@1003> wird entfernt (Grund: Beispielgrund)**
 
-Wenn du bestätigst, erhältst du nach der Aktion die Option **Rückgängig**.
+Diese Aktion kann möglicherweise nicht rückgängig gemacht werden. Bestätigst du sie?
 - ✅ Bestätigen
 - ❌ Abbrechen
 **nuke**
@@ -4872,7 +4891,7 @@ Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
   - 🎫 Ticket-Log — Logs zum Öffnen/Schließen von Support-Tickets
   - 📋 Bewerbungs-Log — Logs zur Genehmigung/Ablehnung von Formularbewerbungen
   - 💌 Einladungs-Log — Einladungen erstellen/nutzen. Beitritte (mit oder ohne Einladung) werden hier eingetragen
-  - 🎭 Rollen-Log — Rollen geben/entfernen. Rollen austretender Mitglieder werden hier eingetragen
+  - 🎭 Rollen-Log — Rollen geben/entfernen. Wenn ein Mitglied den Server verlässt, werden sein Austritt und seine Rollen hier eingetragen
 - ✨ Schnelleinrichtung
 - 🗑️ Werkseinstellungen
 - 🔙 Zurück zum Hauptmenü
@@ -4900,7 +4919,7 @@ Richte das Support-Ticket-System ein.
 **🎙️ Private Voice-Räume**
 **🎙️ Private Voice-Räume einrichten**
 Richte das System ein, in dem Nutzer ihre eigenen Voice-Räume erstellen können.
-- Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Oda Oluştur` werden automatisch erstellt.
+- Schnelleinrichtung: Die Kategorie und der Hub-Kanal `➕ Raum erstellen` werden automatisch erstellt.
 - Vorhandener Kanal: Du kannst einen fertigen Voice-Kanal als Hub auswählen.
 **Steuerung:**
 - 🎙️ Raum-Hub-Kanal auswählen
@@ -5138,6 +5157,11 @@ Du musst **37 Sekunden** warten, bevor du diesen Befehl erneut verwenden kannst.
 Gib `f.help daily` für die richtige Verwendung ein.
 **Steuerung:**
 - ❓ Hilfe
+
+### Wenn die Rolle auf oder über dem Bot liegt (Belohnung kann nicht gespeichert werden)
+**❌ Rolle über dem Bot**
+<@&4003> ist auf oder über meiner höchsten Rolle; ich kann sie nicht vergeben, daher wurde die Belohnung nicht gespeichert. Wähle eine niedrigere Rolle.
+*Kumiho • /level reward_add*
 
 
 ## 6. Ablauf der Sprachauswahl

@@ -718,7 +718,7 @@ f.log ```
 `log mod` - Toggle for the moderator logs switches (subcommands: channel/msg/role).
 `log role` - Toggle for the role logs switches (subcommands: add/remove).
 `log server` - Toggle for the server logs switches (subcommands: emoji/perm/role/update).
-`log set` - Sets the channel for a log type.
+`log set` - Sets the channel for a log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Toggle for the message logs switches (subcommands: delete/edit).
 `log ticket` - Toggle for the ticket logs switches (subcommands: close/create).
 `log voice` - Toggle for the voice logs switches (subcommands: join/stream/switch).
@@ -884,10 +884,10 @@ f.[yetki|permission] ```
 - Available Subcommands: `yetki komut-ac` - Re-enables a disabled command server-wide.
 `yetki komut-kapat` - Disables a command server-wide.
 `yetki liste` - Lists this server's custom command permissions.
-`yetki panel-ekle` - Grants web panel access to a role or member.
+`yetki panel-ekle` - Grants web panel access to a role or member (not bot command permission; use role-add for that).
 `yetki panel-liste` - Lists people and roles with web panel access.
 `yetki panel-sil` - Removes a role or member's web panel access.
-`yetki rol-ekle` - Grants a role permission to use a command.
+`yetki rol-ekle` - Grants a role permission to use bot commands (not web panel access; use panel-add for that).
 `yetki rol-kaldir` - Removes a role's permission for a command.
 
 - Shortcut Aliases: `permission`
@@ -1056,7 +1056,7 @@ You can type like this:
 ```
 This example only shows you the bot's latency; it sends nothing to anyone.
 - 🏓 Bot latency (live): `unmeasured`
-- Status: 🟢 Online
+- Status: ⚪ Unmeasured
 *This preview is only visible to you • Kumiho Tour*
 
 ## 3. All commands (prefix + slash)
@@ -1070,7 +1070,7 @@ Ask the magic 8ball a question.
 **Usage:** `{prefix}8ball`
 - Syntax Format: ```
 f.8ball [question]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/8ball <soru>`
   - `soru`: The question you will ask the 8-ball
@@ -1083,7 +1083,7 @@ f.8ball [question]```
 Shows the bot's version, latency and system usage info.
 - Syntax Format: ```
 f.[about|botinfo|stats] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `botinfo` `stats`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1160,7 +1160,7 @@ f.[about|botinfo|stats] ```
 Shows a user's avatar.
 - Syntax Format: ```
 f.[avatar|pfp|profile picture] [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `pfp` `profile picture`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1187,7 +1187,7 @@ f.ban [user] [reason]```
 Permanently ban a member from the server
 - Syntax Format: ```
 f.ban ban [user] [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ban ban [user] [reason]` (empty → panel/usage opens)
   - `user`: Member to ban (opens a selection panel if left empty)
@@ -1198,7 +1198,7 @@ f.ban ban [user] [reason]```
 Bans a member, deletes their recent messages, then instantly unbans
 - Syntax Format: ```
 f.ban softban [user] [days=7] [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ban softban [user] [days] [reason]` (empty → panel/usage opens)
   - `user`: Member to softban (opens a selection panel if left empty)
@@ -1210,7 +1210,7 @@ f.ban softban [user] [days=7] [reason]```
 Removes a banned user's server ban
 - Syntax Format: ```
 f.ban unban <user_id> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ban unban <user_id> [reason]` (empty → panel/usage opens)
   - `user_id`: Discord ID of the user whose ban will be removed
@@ -1221,7 +1221,7 @@ f.ban unban <user_id> [reason]```
 Shows a user's profile banner image.
 - Syntax Format: ```
 f.banner [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **✅ Result**
@@ -1234,7 +1234,7 @@ Bite someone.
 **Usage:** `{prefix}bite`
 - Syntax Format: ```
 f.bite [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1247,7 +1247,7 @@ Blush.
 **Usage:** `{prefix}blush`
 - Syntax Format: ```
 f.blush [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1260,7 +1260,7 @@ Boop someone.
 **Usage:** `{prefix}boop`
 - Syntax Format: ```
 f.boop [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1271,7 +1271,7 @@ f.boop [member]```
 Bans a user from using the bot (legacy prefix path).
 - Syntax Format: ```
 f.[botban|banbot] [target]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `banbot`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1283,7 +1283,7 @@ f.[botban|banbot] [target]```
 Removes a user's bot ban (legacy prefix path).
 - Syntax Format: ```
 f.[botunban|unbanbot] [target]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `unbanbot`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1297,7 +1297,7 @@ Opens the XP multiplier removal panel (Select instead of typing a role).
 **Usage:** `{prefix}carpanpanel`
 - Syntax Format: ```
 f.[carpanpanel|multiplierpanel|carpan_panel] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `multiplierpanel` `carpan_panel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1311,7 +1311,7 @@ Get a random cat picture.
 **Usage:** `{prefix}cat`
 - Syntax Format: ```
 f.[cat|meow] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `meow`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/cat`
@@ -1339,7 +1339,7 @@ f.[category-permissions|kategori-izinleri] ```
 Applies a role's visibility overwrite to the category and all channels under it.
 - Syntax Format: ```
 f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `rol-ayarla` `set_role`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/category-permissions set-role <kategori> <rol> <gorunum: show|hide>`
@@ -1352,7 +1352,7 @@ f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>
 Copy a category's permission overwrites to all channels under it.
 - Syntax Format: ```
 f.category-permissions [sync|senkronize|senkron] <kategori>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `senkronize` `senkron`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/category-permissions sync <kategori>`
@@ -1365,7 +1365,7 @@ Let the bot choose between options.
 **Usage:** `{prefix}choose`
 - Syntax Format: ```
 f.[choose|choice] [choices]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `choice`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/choose <secenekler>`
@@ -1379,7 +1379,7 @@ f.[choose|choice] [choices]```
 Legacy prefix alias for `/kayit uyari-sil` (same leaf body).
 - Syntax Format: ```
 f.clearwarn <warn_id>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **✅ Warnings cleared**
@@ -1392,7 +1392,7 @@ Flip a coin.
 **Usage:** `{prefix}coinflip`
 - Syntax Format: ```
 f.[coinflip|cf] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `cf`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/coinflip`
@@ -1405,7 +1405,7 @@ f.[coinflip|cf] ```
 Disables a command server-wide. (prefix)
 - Syntax Format: ```
 f.[command-disable|komut-kapat] <komut_adi>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `komut-kapat`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1417,7 +1417,7 @@ f.[command-disable|komut-kapat] <komut_adi>```
 Re-enables a disabled command server-wide. (prefix)
 - Syntax Format: ```
 f.[command-enable|komut-ac] <komut_adi>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `komut-ac`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1429,7 +1429,7 @@ f.[command-enable|komut-ac] <komut_adi>```
 Legacy prefix alias for `/kanal olustur` (same leaf body).
 - Syntax Format: ```
 f.create_channel <channel_name>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -1442,7 +1442,7 @@ Cry.
 **Usage:** `{prefix}cry`
 - Syntax Format: ```
 f.cry [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1455,7 +1455,7 @@ Cuddle with someone.
 **Usage:** `{prefix}cuddle`
 - Syntax Format: ```
 f.cuddle [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1466,7 +1466,7 @@ f.cuddle [member]```
 Claims your daily reward.
 - Syntax Format: ```
 f.daily ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/daily`
 - **Example result (static fixture):**
@@ -1480,7 +1480,7 @@ Dance.
 **Usage:** `{prefix}dance`
 - Syntax Format: ```
 f.dance [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -1522,7 +1522,7 @@ f.db app ```
 Application accepted switch — turn on/off.
 - Syntax Format: ```
 f.db app accept <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db app create`
@@ -1530,7 +1530,7 @@ f.db app accept <state>```
 Application created switch — turn on/off.
 - Syntax Format: ```
 f.db app create <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db app reject`
@@ -1538,7 +1538,7 @@ f.db app create <state>```
 Application rejected switch — turn on/off.
 - Syntax Format: ```
 f.db app reject <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db invite`
@@ -1556,7 +1556,7 @@ f.db invite ```
 Invite created switch — turn on/off.
 - Syntax Format: ```
 f.db invite create <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db invite use`
@@ -1564,7 +1564,7 @@ f.db invite create <state>```
 Invite used switch — turn on/off.
 - Syntax Format: ```
 f.db invite use <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod`
@@ -1583,7 +1583,7 @@ f.db mod ```
 Staff channel create/delete switch — turn on/off.
 - Syntax Format: ```
 f.db mod channel <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod msg`
@@ -1591,7 +1591,7 @@ f.db mod channel <state>```
 Staff deleting someone else's message switch — turn on/off.
 - Syntax Format: ```
 f.db mod msg <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db mod role`
@@ -1599,7 +1599,7 @@ f.db mod msg <state>```
 Staff role grant/remove switch — turn on/off.
 - Syntax Format: ```
 f.db mod role <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db role`
@@ -1617,7 +1617,7 @@ f.db role ```
 Role granted switch — turn on/off.
 - Syntax Format: ```
 f.db role add <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db role remove`
@@ -1625,7 +1625,7 @@ f.db role add <state>```
 Role removed switch — turn on/off.
 - Syntax Format: ```
 f.db role remove <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server`
@@ -1645,7 +1645,7 @@ f.db server ```
 Emoji add/remove switch — turn on/off.
 - Syntax Format: ```
 f.db server emoji <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server perm`
@@ -1653,7 +1653,7 @@ f.db server emoji <state>```
 Channel permission updates switch — turn on/off.
 - Syntax Format: ```
 f.db server perm <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server role`
@@ -1661,7 +1661,7 @@ f.db server perm <state>```
 Server role create/delete switch — turn on/off.
 - Syntax Format: ```
 f.db server role <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db server update`
@@ -1669,7 +1669,7 @@ f.db server role <state>```
 Server settings switch — turn on/off.
 - Syntax Format: ```
 f.db server update <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db text`
@@ -1687,7 +1687,7 @@ f.db text ```
 Deleted message switch — turn on/off.
 - Syntax Format: ```
 f.db text delete <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db text edit`
@@ -1695,7 +1695,7 @@ f.db text delete <state>```
 Edited message switch — turn on/off.
 - Syntax Format: ```
 f.db text edit <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db ticket`
@@ -1713,7 +1713,7 @@ f.db ticket ```
 Ticket closed switch — turn on/off.
 - Syntax Format: ```
 f.db ticket close <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db ticket create`
@@ -1721,7 +1721,7 @@ f.db ticket close <state>```
 Ticket created switch — turn on/off.
 - Syntax Format: ```
 f.db ticket create <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice`
@@ -1740,7 +1740,7 @@ f.db voice ```
 Voice join/leave switch — turn on/off.
 - Syntax Format: ```
 f.db voice join <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice stream`
@@ -1748,7 +1748,7 @@ f.db voice join <state>```
 Camera/Stream switch — turn on/off.
 - Syntax Format: ```
 f.db voice stream <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db voice switch`
@@ -1756,7 +1756,7 @@ f.db voice stream <state>```
 Channel switch switch — turn on/off.
 - Syntax Format: ```
 f.db voice switch <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db warn`
@@ -1774,7 +1774,7 @@ f.db warn ```
 Warn added switch — turn on/off.
 - Syntax Format: ```
 f.db warn add <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.db warn remove`
@@ -1782,7 +1782,7 @@ f.db warn add <state>```
 Warn removed switch — turn on/off.
 - Syntax Format: ```
 f.db warn remove <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.dblog`
@@ -1790,7 +1790,7 @@ f.db warn remove <state>```
 Lists recent db_event_logs records.
 - Syntax Format: ```
 f.dblog [event_type] [user] [limit=10]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -1801,7 +1801,7 @@ f.dblog [event_type] [user] [limit=10]```
 Legacy prefix alias for `/kanal sil` (same leaf body).
 - Syntax Format: ```
 f.delete_channel <channel>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -1814,7 +1814,7 @@ Get a random dog picture.
 **Usage:** `{prefix}dog`
 - Syntax Format: ```
 f.[dog|woof] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `woof`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/dog`
@@ -1844,7 +1844,7 @@ f.earn ```
 Earns a small amount of money by begging.
 - Syntax Format: ```
 f.earn beg ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn beg`
 
@@ -1853,7 +1853,7 @@ f.earn beg ```
 Earns money by committing a high-risk crime.
 - Syntax Format: ```
 f.earn crime ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn crime`
 
@@ -1862,7 +1862,7 @@ f.earn crime ```
 Catches fish and adds them to your inventory.
 - Syntax Format: ```
 f.earn fish ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn fish`
 
@@ -1871,7 +1871,7 @@ f.earn fish ```
 Hunts and adds game to your inventory.
 - Syntax Format: ```
 f.earn hunt ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn hunt`
 
@@ -1880,7 +1880,7 @@ f.earn hunt ```
 Mines and adds ore to your inventory.
 - Syntax Format: ```
 f.earn mine ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/earn mine`
 
@@ -1889,7 +1889,7 @@ f.earn mine ```
 Bans a user from the economy system (legacy prefix path).
 - Syntax Format: ```
 f.[ecoban|economyban] [target]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `economyban`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1901,7 +1901,7 @@ f.[ecoban|economyban] [target]```
 Opens the button economy panel (buy/sell items).
 - Syntax Format: ```
 f.[econpanel|marketpanel|pazar] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `marketpanel` `pazar`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1913,7 +1913,7 @@ f.[econpanel|marketpanel|pazar] ```
 Removes a user's economy ban (legacy prefix path).
 - Syntax Format: ```
 f.[ecounban|economyunban] [target]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `economyunban`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -1927,7 +1927,7 @@ Get a random interesting fact.
 **Usage:** `{prefix}fact`
 - Syntax Format: ```
 f.fact ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **📚 Fact**
@@ -1956,7 +1956,7 @@ Harvests ripe crops.
 Usage: `/farm harvest` (prefix: `{prefix}farm harvest`)
 - Syntax Format: ```
 f.farm harvest ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm harvest`
 
@@ -1967,7 +1967,7 @@ Plants seeds in your farm.
 Usage: `/farm plant urun:<wheat|carrot|melon>` (prefix: `{prefix}farm plant <wheat|carrot|melon>`)
 - Syntax Format: ```
 f.farm plant [urun]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm plant [urun]` (empty → panel/usage opens)
   - `urun`: Crop to plant: wheat, carrot or melon
@@ -1979,7 +1979,7 @@ Shows your farm status.
 Usage: `/farm status` (prefix: `{prefix}farm status`)
 - Syntax Format: ```
 f.farm status ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm status`
 
@@ -1990,7 +1990,7 @@ Waters your farm.
 Usage: `/farm water` (prefix: `{prefix}farm water`)
 - Syntax Format: ```
 f.farm water ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/farm water`
 
@@ -2015,18 +2015,23 @@ f.[form|basvuru|app] ```
 Posts the form button/menu in this channel so users can fill it out
 - Syntax Format: ```
 f.form [mesaj|send_message] <form_id>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `send_message`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/form mesaj <form_id>`
   - `form_id`: ID of the form to post (suggestions appear while typing)
+- **Example result (static fixture):**
+  - **✅ Form Message Sent**
+  - - The button for the form with ID `mod-1` was sent to the <#2002> channel.
+  - - Form: Moderator Application Form
+  - - Channel: <#2002>
 
 #### `f.form olustur`
 **📝 form olustur 📝**
 Creates a new custom form (log, role application, or confession form).
 - Syntax Format: ```
 f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `create`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/form olustur <form_id> <baslik> <form_turu: Normal / Log Only|Role Selection Form|Auto-Publish (Confession, etc.)> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]` (empty → panel/usage opens)
@@ -2054,47 +2059,58 @@ f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [s
 Deletes a form and its questions from the database
 - Syntax Format: ```
 f.form [sil|delete] <form_id>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `delete`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/form sil <form_id>`
   - `form_id`: ID of the form to delete (suggestions appear while typing)
+- **Example result (static fixture):**
+  - **🗑️ Form Deleted**
+  - - The form with ID `mod-1` was removed from the database.
+  - - Form: `mod-1` — Moderator Application Form
 
 #### `f.form_create`
 **📝 form_create 📝**
 Creates a new custom form (prefix shortcut)
 - Syntax Format: ```
 f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `form_olustur`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
-  - **📋 Application**
-  - - `form_create` ran; the result was shown.
+  - **✅ Form Created**
+  - - The form **Moderator Application Form** was created successfully. Use `/form mesaj` to post the form.
+  - - Form ID: `mod-1`
+  - - Question Count: 3
+  - - Target Channel: <#2003>
+  - - Publish Channel: <#2002>
 
 #### `f.form_delete`
 **📝 form_delete 📝**
 Deletes a form from the database (prefix shortcut)
 - Syntax Format: ```
 f.[form_delete|form_sil] <form_id>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `form_sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
-  - **📋 Application**
-  - - `form_delete` ran; the result was shown.
+  - **🗑️ Form Deleted**
+  - - The form with ID `mod-1` was removed from the database.
+  - - Form: `mod-1` — Moderator Application Form
 
 #### `f.form_send_message`
 **📝 form_send_message 📝**
 Posts the form trigger message to the channel (prefix shortcut)
 - Syntax Format: ```
 f.[form_send_message|form_mesaji_gonder] <form_id>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `form_mesaji_gonder`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
-  - **📋 Application**
-  - - `form_send_message` ran; the result was shown.
+  - **✅ Form Message Sent**
+  - - The button for the form with ID `mod-1` was sent to the <#2002> channel.
+  - - Form: Moderator Application Form
+  - - Channel: <#2002>
 
 #### `f.formpanel`
 **📝 formpanel 📝**
@@ -2103,7 +2119,7 @@ Opens the form deletion panel (pick via Select, no ID typing).
 **Usage:** `{prefix}formpanel`
 - Syntax Format: ```
 f.[formpanel|form_panel] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `form_panel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2133,7 +2149,7 @@ Creates a new forum channel.
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.forum [create|olustur] <isim>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `olustur`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum create <isim>`
@@ -2147,7 +2163,7 @@ Deletes a forum channel.
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.forum [delete|sil] <forum>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum delete <forum>`
@@ -2161,7 +2177,7 @@ Opens a new post in a forum channel.
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.forum [post|mesaj] <forum> <baslik> <icerik>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `mesaj`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/forum post <forum> <baslik> <icerik>`
@@ -2177,7 +2193,7 @@ Creates a new forum channel (prefix shortcut).
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.[forum_create|forum_olustur|forumkur|createforum] <isim>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `forum_olustur` `forumkur` `createforum`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2192,7 +2208,7 @@ Deletes a forum channel (prefix shortcut).
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.[forum_delete|forum_sil|forumkapat|deleteforum] <forum>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `forum_sil` `forumkapat` `deleteforum`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2207,7 +2223,7 @@ Opens a new post in a forum channel (prefix shortcut).
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.[forum_post|forum_mesaj|forumpost] <forum> <baslik> <icerik>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `forum_mesaj` `forumpost`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2222,7 +2238,7 @@ Opens the forum delete panel: pick a channel, confirm by name, delete.
 **Required permission:** Server owner or administrator
 - Syntax Format: ```
 f.[forumpanel|forum_panel|forumpaneli] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `forum_panel` `forumpaneli`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2234,7 +2250,7 @@ f.[forumpanel|forum_panel|forumpaneli] ```
 Opens the fun panel: action+member select, 8-ball and dice modals (UX-D).
 - Syntax Format: ```
 f.[funpanel|eglencepanel] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `eglencepanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2264,7 +2280,7 @@ f.gamble ```
 Plays blackjack.
 - Syntax Format: ```
 f.gamble [blackjack|bj] [bahis]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `bj`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble blackjack [bahis]` (empty → panel/usage opens)
@@ -2275,7 +2291,7 @@ f.gamble [blackjack|bj] [bahis]```
 Plays heads-or-tails with a bet.
 - Syntax Format: ```
 f.gamble [gamble|cfg] [secim] [bahis]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `cfg`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble gamble [secim: Yazı (heads)|Tura (tails)] [bahis]` (empty → panel/usage opens)
@@ -2287,7 +2303,7 @@ f.gamble [gamble|cfg] [secim] [bahis]```
 Plays the high-low card game.
 - Syntax Format: ```
 f.gamble [highlow|hl] [bahis]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `hl`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble highlow [bahis]` (empty → panel/usage opens)
@@ -2298,7 +2314,7 @@ f.gamble [highlow|hl] [bahis]```
 Plays roulette.
 - Syntax Format: ```
 f.gamble roulette [tahmin] [bahis]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble roulette [tahmin] [bahis]` (empty → panel/usage opens)
   - `tahmin`: Guess: red, black, green or a number 0-36
@@ -2309,7 +2325,7 @@ f.gamble roulette [tahmin] [bahis]```
 Opens a scratch card.
 - Syntax Format: ```
 f.gamble scratch ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble scratch`
 
@@ -2318,7 +2334,7 @@ f.gamble scratch ```
 Plays the slot machine with a bet.
 - Syntax Format: ```
 f.gamble slots [bahis]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/gamble slots [bahis]` (empty → panel/usage opens)
   - `bahis`: Bet amount: number, all or half
@@ -2345,7 +2361,7 @@ f.[giveaway|gway|cekilis] ```
 Ends an active giveaway early.
 - Syntax Format: ```
 f.giveaway end <message_id>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway end <message_id>`
   - `message_id`: Required. Message ID from the start confirmation or /giveaway list (suggestions appear while typing)
@@ -2361,7 +2377,7 @@ f.giveaway end <message_id>```
 Lists the active giveaways on this server.
 - Syntax Format: ```
 f.giveaway list ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway list`
 - **Example result (static fixture):**
@@ -2376,7 +2392,7 @@ f.giveaway list ```
 Picks a new winner for a finished giveaway.
 - Syntax Format: ```
 f.giveaway reroll [message_id]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway reroll [message_id]` (empty → panel/usage opens)
   - `message_id`: ID of the giveaway message to reroll (past giveaways appear while typing)
@@ -2389,7 +2405,7 @@ f.giveaway reroll [message_id]```
 Starts a giveaway in the current channel.
 - Syntax Format: ```
 f.giveaway start [duration] [prize] [winners_count=1]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/giveaway start [duration] [prize] [winners_count]` (empty → panel/usage opens)
   - `duration`: Giveaway duration (e.g. 30s, 15m, 2h, 1d)
@@ -2407,7 +2423,7 @@ f.giveaway start [duration] [prize] [winners_count=1]```
 Opens the giveaway start panel.
 - Syntax Format: ```
 f.[giveawaypanel|cekilispanel] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `cekilispanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2420,7 +2436,7 @@ f.[giveawaypanel|cekilispanel] ```
 Adds economy balance to a user (legacy prefix path).
 - Syntax Format: ```
 f.[givemoney|ecogive|mint] [target] [amount]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `ecogive` `mint`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2432,7 +2448,7 @@ f.[givemoney|ecogive|mint] [target] [amount]```
 Opens the help panel.
 - Syntax Format: ```
 f.[help|h] [command]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `h`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/help [command]` (empty → panel/usage opens)
@@ -2448,7 +2464,7 @@ High-five someone.
 **Usage:** `{prefix}highfive`
 - Syntax Format: ```
 f.highfive [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2461,7 +2477,7 @@ Measure how autistic someone is.
 **Usage:** `{prefix}howaustic`
 - Syntax Format: ```
 f.[howaustic|howautistic] [user]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `howautistic`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -2475,7 +2491,7 @@ Measure how gay someone is.
 **Usage:** `{prefix}howgay`
 - Syntax Format: ```
 f.howgay [user]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2488,7 +2504,7 @@ Hug someone.
 **Usage:** `{prefix}hug`
 - Syntax Format: ```
 f.hug [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2513,7 +2529,7 @@ f.[inventory|inv] [kullanici]```
 Uses a usable item from inventory.
 - Syntax Format: ```
 f.inventory use [esya]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/inventory use [esya]` (empty → panel/usage opens)
   - `esya`: Item to use: padlock or scratch_card
@@ -2525,7 +2541,7 @@ Measure someone's IQ.
 **Usage:** `{prefix}iq`
 - Syntax Format: ```
 f.iq [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2538,7 +2554,7 @@ Get a random joke.
 **Usage:** `{prefix}joke`
 - Syntax Format: ```
 f.joke ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **😄 Joke**
@@ -2565,7 +2581,7 @@ f.kanal ```
 Resets a channel by cloning it and deleting the old one
 - Syntax Format: ```
 f.kanal nuke [channel]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal nuke [channel]` (empty → panel/usage opens)
   - `channel`: Channel to reset (this channel if left empty)
@@ -2575,7 +2591,7 @@ f.kanal nuke [channel]```
 Creates a new text channel in the server
 - Syntax Format: ```
 f.kanal [olustur|create_channel] <channel_name>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `create_channel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal olustur <channel_name>`
@@ -2586,7 +2602,7 @@ f.kanal [olustur|create_channel] <channel_name>```
 Permanently deletes the given text channel
 - Syntax Format: ```
 f.kanal [sil|delete_channel] <channel>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `delete_channel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal sil <channel>`
@@ -2597,7 +2613,7 @@ f.kanal [sil|delete_channel] <channel>```
 Sets the channel slowmode delay
 - Syntax Format: ```
 f.kanal [slowmode|yavasmod|slow] [seconds=0] [channel]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `yavasmod` `slow`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kanal slowmode [seconds] [channel]` (empty → panel/usage opens)
@@ -2624,7 +2640,7 @@ f.kayit ```
 Lists the server's moderation action history.
 - Syntax Format: ```
 f.kayit [liste|modlogs|history|modlog] [user] [limit=10]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `modlogs` `history` `modlog`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kayit liste [user] [limit]` (empty → panel/usage opens)
@@ -2642,7 +2658,7 @@ f.kayit [liste|modlogs|history|modlog] [user] [limit=10]```
 Deletes a single warning record from the system
 - Syntax Format: ```
 f.kayit [uyari-sil|clearwarn] <warn_id>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `clearwarn`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kayit uyari-sil <warn_id>`
@@ -2653,7 +2669,7 @@ f.kayit [uyari-sil|clearwarn] <warn_id>```
 Lists a member's warning records
 - Syntax Format: ```
 f.kayit [uyarilar|warns|warnlist] [user]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `warns` `warnlist`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kayit uyarilar [user]` (empty → panel/usage opens)
@@ -2669,7 +2685,7 @@ f.kayit [uyarilar|warns|warnlist] [user]```
 Kick a member from the server
 - Syntax Format: ```
 f.kick [user] [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/kick [user] [reason]` (empty → panel/usage opens)
   - `user`: Member to kick from the server (opens a selection panel if left empty)
@@ -2685,7 +2701,7 @@ Kiss someone.
 **Usage:** `{prefix}kiss`
 - Syntax Format: ```
 f.kiss [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2707,7 +2723,7 @@ Laugh.
 **Usage:** `{prefix}laugh`
 - Syntax Format: ```
 f.laugh [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2732,7 +2748,7 @@ f.leaderboard ```
 Shows the voice-time leaderboard.
 - Syntax Format: ```
 f.leaderboard voice ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/leaderboard voice`
 - **Example result (static fixture):**
@@ -2746,7 +2762,7 @@ f.leaderboard voice ```
 Shows the XP leaderboard.
 - Syntax Format: ```
 f.leaderboard xp ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/leaderboard xp`
 - **Example result (static fixture):**
@@ -2789,7 +2805,7 @@ Manually adds XP to a member.
 **Usage:** `{prefix}level add @kullanıcı <miktar>` • `/level add üye:<@kullanıcı> miktar:<miktar>`
 - Syntax Format: ```
 f.level add <member> <amount>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level add <member> <amount>`
   - `member`: XP eklenecek üye
@@ -2800,7 +2816,7 @@ f.level add <member> <amount>```
 Disable the level-up announcement channel.
 - Syntax Format: ```
 f.level channel_remove ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level channel_remove`
 
@@ -2809,7 +2825,7 @@ f.level channel_remove ```
 Set the level-up announcement channel.
 - Syntax Format: ```
 f.level channel_set <channel>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level channel_set <channel>`
   - `channel`: Seviye atlama mesajlarının gönderileceği kanal
@@ -2819,7 +2835,7 @@ f.level channel_set <channel>```
 Exempts a channel from XP gain.
 - Syntax Format: ```
 f.level [ignore_add|ignore] [channel]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `ignore`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level ignore_add [channel]` (empty → panel/usage opens)
@@ -2830,7 +2846,7 @@ f.level [ignore_add|ignore] [channel]```
 Removes a channel's XP exemption.
 - Syntax Format: ```
 f.level [ignore_remove|unignore] [channel]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `unignore`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level ignore_remove [channel]` (empty → panel/usage opens)
@@ -2841,18 +2857,18 @@ f.level [ignore_remove|unignore] [channel]```
 Adds an XP multiplier to a role.
 - Syntax Format: ```
 f.level multiplier_add <role> <multiplier>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level multiplier_add <role> <multiplier>`
-  - `role`: Çarpan uygulanacak rol
-  - `multiplier`: XP çarpanı (0'dan büyük, örn. 1.5)
+  - `role`: Role the multiplier applies to
+  - `multiplier`: XP multiplier (greater than 0, e.g. 1.5)
 
 #### `f.level multiplier_list`
 **⭐ level multiplier_list ⭐**
 Lists the defined XP multipliers.
 - Syntax Format: ```
 f.level multiplier_list ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level multiplier_list`
 
@@ -2861,17 +2877,17 @@ f.level multiplier_list ```
 Removes a role's XP multiplier.
 - Syntax Format: ```
 f.level multiplier_remove <role>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level multiplier_remove <role>`
-  - `role`: Çarpanı kaldırılacak rol
+  - `role`: Role whose multiplier will be removed
 
 #### `f.level rank_bg`
 **⭐ level rank_bg ⭐**
 Creates a temporary link to change your rank background on the web.
 - Syntax Format: ```
 f.level rank_bg ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level rank_bg`
 
@@ -2880,7 +2896,7 @@ f.level rank_bg ```
 Changes your rank theme color.
 - Syntax Format: ```
 f.level rank_color <hex_code>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level rank_color <hex_code>`
   - `hex_code`: Tema rengi HEX kodu (örn. #FF5733 veya #F53)
@@ -2892,7 +2908,7 @@ Manually removes XP from a member.
 **Usage:** `{prefix}level remove @kullanıcı <miktar>` • `/level remove üye:<@kullanıcı> miktar:<miktar>`
 - Syntax Format: ```
 f.level remove <member> <amount>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level remove <member> <amount>`
   - `member`: XP silinecek üye
@@ -2903,12 +2919,12 @@ f.level remove <member> <amount>```
 Defines a role reward for a level.
 - Syntax Format: ```
 f.level [reward_add|add_reward|reward] [level] [role]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `add_reward` `reward`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level reward_add [level] [role]` (empty → panel/usage opens)
-  - `level`: Ödülün verileceği seviye
-  - `role`: Seviyede verilecek rol
+  - `level`: Level at which the reward is granted
+  - `role`: Role granted at this level
 - **Example result (static fixture):**
   - **Role Reward Set**
   - - The reward for level **10** was set to <@&4003>.
@@ -2918,7 +2934,7 @@ f.level [reward_add|add_reward|reward] [level] [role]```
 Lists the defined level role rewards.
 - Syntax Format: ```
 f.level [reward_list|rewards] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `rewards`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level reward_list`
@@ -2932,18 +2948,21 @@ f.level [reward_list|rewards] ```
 Removes a level's role reward.
 - Syntax Format: ```
 f.level [reward_remove|remove_reward] [level]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `remove_reward`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level reward_remove [level]` (empty → panel/usage opens)
-  - `level`: Ödülü kaldırılacak seviye
+  - `level`: Level whose reward will be removed
+- **Example result (static fixture):**
+  - **Role Reward Removed**
+  - - The role reward defined for level **10** was deleted.
 
 #### `f.level xp_rate_set`
 **⭐ level xp_rate_set ⭐**
 Set the per-message XP range for the server.
 - Syntax Format: ```
 f.level xp_rate_set <min_xp> <max_xp>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/level xp_rate_set <min_xp> <max_xp>`
   - `min_xp`: Mesaj başına en az kazanılacak XP
@@ -2956,7 +2975,7 @@ Lick someone.
 **Usage:** `{prefix}lick`
 - Syntax Format: ```
 f.lick [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -2972,7 +2991,7 @@ f.log ```
 `log mod` - Toggle for the moderator logs switches (subcommands: channel/msg/role).
 `log role` - Toggle for the role logs switches (subcommands: add/remove).
 `log server` - Toggle for the server logs switches (subcommands: emoji/perm/role/update).
-`log set` - Sets the channel for a log type.
+`log set` - Sets the channel for a log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 `log text` - Toggle for the message logs switches (subcommands: delete/edit).
 `log ticket` - Toggle for the ticket logs switches (subcommands: close/create).
 `log voice` - Toggle for the voice logs switches (subcommands: join/stream/switch).
@@ -2999,7 +3018,7 @@ f.log app ```
 Application accepted switch — turn on/off.
 - Syntax Format: ```
 f.log app accept <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log app create`
@@ -3007,7 +3026,7 @@ f.log app accept <state>```
 Application created switch — turn on/off.
 - Syntax Format: ```
 f.log app create <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log app reject`
@@ -3015,7 +3034,7 @@ f.log app create <state>```
 Application rejected switch — turn on/off.
 - Syntax Format: ```
 f.log app reject <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log invite`
@@ -3033,7 +3052,7 @@ f.log invite ```
 Invite created switch — turn on/off.
 - Syntax Format: ```
 f.log invite create <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log invite use`
@@ -3041,7 +3060,7 @@ f.log invite create <state>```
 Invite used switch — turn on/off.
 - Syntax Format: ```
 f.log invite use <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod`
@@ -3060,7 +3079,7 @@ f.log mod ```
 Staff channel create/delete switch — turn on/off.
 - Syntax Format: ```
 f.log mod channel <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod msg`
@@ -3068,7 +3087,7 @@ f.log mod channel <state>```
 Staff deleting someone else's message switch — turn on/off.
 - Syntax Format: ```
 f.log mod msg <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log mod role`
@@ -3076,7 +3095,7 @@ f.log mod msg <state>```
 Staff role grant/remove switch — turn on/off.
 - Syntax Format: ```
 f.log mod role <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log role`
@@ -3094,7 +3113,7 @@ f.log role ```
 Role granted switch — turn on/off.
 - Syntax Format: ```
 f.log role add <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log role remove`
@@ -3102,7 +3121,7 @@ f.log role add <state>```
 Role removed switch — turn on/off.
 - Syntax Format: ```
 f.log role remove <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server`
@@ -3122,7 +3141,7 @@ f.log server ```
 Emoji add/remove switch — turn on/off.
 - Syntax Format: ```
 f.log server emoji <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server perm`
@@ -3130,7 +3149,7 @@ f.log server emoji <state>```
 Channel permission updates switch — turn on/off.
 - Syntax Format: ```
 f.log server perm <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server role`
@@ -3138,7 +3157,7 @@ f.log server perm <state>```
 Server role create/delete switch — turn on/off.
 - Syntax Format: ```
 f.log server role <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log server update`
@@ -3146,15 +3165,15 @@ f.log server role <state>```
 Server settings switch — turn on/off.
 - Syntax Format: ```
 f.log server update <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log set`
 **⚙️ log set ⚙️**
-Sets the channel for a log type.
+Sets the channel for a log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
 - Syntax Format: ```
 f.log set <log_type> <channel>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - ✅ **Mod Log** channel successfully set to <#2003>.
@@ -3175,7 +3194,7 @@ f.log text ```
 Deleted message switch — turn on/off.
 - Syntax Format: ```
 f.log text delete <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log text edit`
@@ -3183,7 +3202,7 @@ f.log text delete <state>```
 Edited message switch — turn on/off.
 - Syntax Format: ```
 f.log text edit <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log ticket`
@@ -3201,7 +3220,7 @@ f.log ticket ```
 Ticket closed switch — turn on/off.
 - Syntax Format: ```
 f.log ticket close <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log ticket create`
@@ -3209,7 +3228,7 @@ f.log ticket close <state>```
 Ticket created switch — turn on/off.
 - Syntax Format: ```
 f.log ticket create <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice`
@@ -3228,7 +3247,7 @@ f.log voice ```
 Voice join/leave switch — turn on/off.
 - Syntax Format: ```
 f.log voice join <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice stream`
@@ -3236,7 +3255,7 @@ f.log voice join <state>```
 Camera/Stream switch — turn on/off.
 - Syntax Format: ```
 f.log voice stream <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log voice switch`
@@ -3244,7 +3263,7 @@ f.log voice stream <state>```
 Channel switch switch — turn on/off.
 - Syntax Format: ```
 f.log voice switch <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log warn`
@@ -3262,7 +3281,7 @@ f.log warn ```
 Warn added switch — turn on/off.
 - Syntax Format: ```
 f.log warn add <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.log warn remove`
@@ -3270,7 +3289,7 @@ f.log warn add <state>```
 Warn removed switch — turn on/off.
 - Syntax Format: ```
 f.log warn remove <state>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.love`
@@ -3279,7 +3298,7 @@ Measures the love between two users.
 Usage: `{prefix}love <user> [user2]`
 - Syntax Format: ```
 f.love [user] [user2]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3308,7 +3327,7 @@ f.[market|shop|store] ```
 Buys an item from the shop.
 - Syntax Format: ```
 f.market buy [esya]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/market buy [esya]` (empty → panel/usage opens)
   - `esya`: Item to buy (ID from the market list; e.g. fishing_rod)
@@ -3322,7 +3341,7 @@ f.market buy [esya]```
 Sells an item from your inventory.
 - Syntax Format: ```
 f.market sell [esya] [adet=1]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/market sell [esya] [adet]` (empty → panel/usage opens)
   - `esya`: Item to sell
@@ -3335,7 +3354,7 @@ Get a random meme from Reddit.
 **Usage:** `{prefix}meme`
 - Syntax Format: ```
 f.meme ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/meme`
 - **Example result (static fixture):**
@@ -3349,7 +3368,7 @@ Mock a user's message.
 **Usage:** `{prefix}mock`
 - Syntax Format: ```
 f.mock [message]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3360,7 +3379,7 @@ f.mock [message]```
 Legacy prefix alias for `/kayit liste` (same leaf body).
 - Syntax Format: ```
 f.[modlogs|history|modlog] [user] [limit=10]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `history` `modlog`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -3375,7 +3394,7 @@ f.[modlogs|history|modlog] [user] [limit=10]```
 Opens the button moderator control panel
 - Syntax Format: ```
 f.[modpanel|mod_panel] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `mod_panel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/modpanel`
@@ -3421,7 +3440,7 @@ f.[modpanel|mod_panel] ```
 Resets a channel by cloning it and deleting the old one
 - Syntax Format: ```
 f.nuke [channel]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **☢️ Channel recreated**
@@ -3432,7 +3451,7 @@ f.nuke [channel]```
 Opens a panel to list pending suggestions in a select menu and approve, reject or consider them.
 - Syntax Format: ```
 f.[oneripanel|suggestpanel] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `suggestpanel`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -3506,7 +3525,7 @@ f.[oneripanel|suggestpanel] ```
 Lists the bot owners.
 - Syntax Format: ```
 f.owners ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **✅ Result**
@@ -3532,7 +3551,7 @@ f.[panel-permission|panel-yetki] ```
 Prefix (EN) alias for `/yetki panel-ekle`; legacy `f.panel-yetki ekle` kept.
 - Syntax Format: ```
 f.panel-permission [add|ekle] <hedef> [seviye=read]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `ekle`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
@@ -3541,7 +3560,7 @@ f.panel-permission [add|ekle] <hedef> [seviye=read]```
 Prefix (EN) alias for `/yetki panel-liste`; legacy `f.panel-yetki listele` kept.
 - Syntax Format: ```
 f.panel-permission [list|listele] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `listele`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
@@ -3550,7 +3569,7 @@ f.panel-permission [list|listele] ```
 Prefix (EN) alias for `/yetki panel-sil`; legacy `f.panel-yetki sil` kept.
 - Syntax Format: ```
 f.panel-permission [remove|sil] <hedef>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `sil`
 *Parameters Notation: <required_argument> | [optional_argument]*
 
@@ -3561,7 +3580,7 @@ Pat someone.
 **Usage:** `{prefix}pat`
 - Syntax Format: ```
 f.pat [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3572,7 +3591,7 @@ f.pat [member]```
 Sends money to another member.
 - Syntax Format: ```
 f.[pay|give] [kullanici] [miktar]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `give`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/pay [kullanici] [miktar]` (empty → panel/usage opens)
@@ -3603,7 +3622,7 @@ Changes the color of your top role.
 Usage: `/perk color renk:#ff0000` (prefix: `{prefix}perk color <hex>`)
 - Syntax Format: ```
 f.perk color [renk]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/perk color [renk]` (empty → panel/usage opens)
   - `renk`: New color, e.g. #ff0000
@@ -3615,7 +3634,7 @@ Customizes your balance title.
 Usage: `/perk title baslik:<metin>` (prefix: `{prefix}perk title <text>`)
 - Syntax Format: ```
 f.perk title [baslik]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/perk title [baslik]` (empty → panel/usage opens)
   - `baslik`: Title shown on the balance embed (max 50 characters)
@@ -3625,7 +3644,7 @@ f.perk title [baslik]```
 Measures the bot's response latency.
 - Syntax Format: ```
 f.ping ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ping`
 - **Example result (static fixture):**
@@ -3639,7 +3658,7 @@ Poke someone.
 **Usage:** `{prefix}poke`
 - Syntax Format: ```
 f.poke [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3652,7 +3671,7 @@ Punch someone.
 **Usage:** `{prefix}punch`
 - Syntax Format: ```
 f.punch [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3663,7 +3682,7 @@ f.punch [member]```
 Bulk-deletes the given number of messages from the channel
 - Syntax Format: ```
 f.purge [amount]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/purge [amount]` (empty → panel/usage opens)
   - `amount`: Number of messages to delete (1-500; opens a panel if left empty)
@@ -3694,7 +3713,7 @@ f.[rage|ragebait|rb] [member] [amount=5]```
 Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 - Syntax Format: ```
 f.rage [add|ver] [member] [amount=5]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `ver`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage add <uye> [miktar]` (empty → panel/usage opens)
@@ -3708,7 +3727,7 @@ List the configured items.
 **Usage:** `{prefix}list`
 - Syntax Format: ```
 f.rage list ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage list`
 
@@ -3717,7 +3736,7 @@ f.rage list ```
 Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
 - Syntax Format: ```
 f.rage remove [member] [amount]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage remove <uye> <miktar>`
   - `uye`: Member losing points
@@ -3728,7 +3747,7 @@ f.rage remove [member] [amount]```
 Sets a member's rage points to the specified value.
 - Syntax Format: ```
 f.rage set [member] [amount]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rage set <uye> <miktar>`
   - `uye`: Member whose points are set
@@ -3739,7 +3758,7 @@ f.rage set [member] [amount]```
 Shows a member's level card.
 - Syntax Format: ```
 f.rank [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rank [member]` (empty → panel/usage opens)
   - `member`: Member whose level card to show (empty = you)
@@ -3755,7 +3774,7 @@ Roll a dice.
 **Usage:** `{prefix}roll`
 - Syntax Format: ```
 f.[roll|dice] [sides=6]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `dice`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/roll [yuz]` (empty → panel/usage opens)
@@ -3769,7 +3788,7 @@ f.[roll|dice] [sides=6]```
 Set up the private voice room system.
 - Syntax Format: ```
 f.[room-setup|oda|oda-kurulum] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `oda` `oda-kurulum`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -3786,7 +3805,7 @@ Play Rock Paper Scissors.
 **Usage:** `{prefix}rps`
 - Syntax Format: ```
 f.rps [choice]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/rps <secim: Taş 🪨|Kağıt 📄|Makas ✂️>`
   - `secim`: Your choice
@@ -3801,7 +3820,7 @@ Make the bot say something.
 **Usage:** `{prefix}say <message>` or `{prefix}say @user <message>`
 - Syntax Format: ```
 f.say [target] [message]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/say <mesaj> [hedef]` (empty → panel/usage opens)
   - `mesaj`: The message text to send
@@ -3833,7 +3852,7 @@ f.ses ```
 Deafens a member in a voice channel
 - Syntax Format: ```
 f.ses [deafen|vdeafen] <user> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `vdeafen`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses deafen <user> [reason]` (empty → panel/usage opens)
@@ -3845,7 +3864,7 @@ f.ses [deafen|vdeafen] <user> [reason]```
 Disconnects a member from their voice channel
 - Syntax Format: ```
 f.ses [disconnect|vdisconnect] <user> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `vdisconnect`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses disconnect <user> [reason]` (empty → panel/usage opens)
@@ -3857,7 +3876,7 @@ f.ses [disconnect|vdisconnect] <user> [reason]```
 Moves a member to another voice channel
 - Syntax Format: ```
 f.ses [move|vmove] <user> <channel> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `vmove`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses move <user> <channel> [reason]` (empty → panel/usage opens)
@@ -3870,7 +3889,7 @@ f.ses [move|vmove] <user> <channel> [reason]```
 Mutes a member in a voice channel
 - Syntax Format: ```
 f.ses [mute|vmute] <user> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `vmute`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses mute <user> [reason]` (empty → panel/usage opens)
@@ -3882,7 +3901,7 @@ f.ses [mute|vmute] <user> [reason]```
 Removes a member's voice deafen
 - Syntax Format: ```
 f.ses [undeafen|vundeafen] <user> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `vundeafen`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses undeafen <user> [reason]` (empty → panel/usage opens)
@@ -3894,7 +3913,7 @@ f.ses [undeafen|vundeafen] <user> [reason]```
 Removes a member's voice mute
 - Syntax Format: ```
 f.ses [unmute|vunmute] <user> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `vunmute`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ses unmute <user> [reason]` (empty → panel/usage opens)
@@ -3919,7 +3938,7 @@ f.setup ```
 Syncs member roles with the database.
 - Syntax Format: ```
 f.setup sync-roles ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/setup sync-roles`
 
@@ -3930,7 +3949,7 @@ Slap someone.
 **Usage:** `{prefix}slap`
 - Syntax Format: ```
 f.slap [member] [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -3941,7 +3960,7 @@ f.slap [member] [reason]```
 Sets the channel slowmode delay
 - Syntax Format: ```
 f.[slowmode|yavasmod|slow] [seconds=0] [channel]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `yavasmod` `slow`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -3968,7 +3987,7 @@ f.social ```
 Ends your marriage.
 - Syntax Format: ```
 f.social divorce ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/social divorce`
 
@@ -3977,7 +3996,7 @@ f.social divorce ```
 Proposes marriage to a member.
 - Syntax Format: ```
 f.social marry [kullanici]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/social marry [kullanici]` (empty → panel/usage opens)
   - `kullanici`: Member to propose to
@@ -3987,7 +4006,7 @@ f.social marry [kullanici]```
 Attempts to rob another member.
 - Syntax Format: ```
 f.social [rob|steal] [kullanici]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `steal`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/social rob [kullanici]` (empty → panel/usage opens)
@@ -3998,7 +4017,7 @@ f.social [rob|steal] [kullanici]```
 Bans a member, deletes their recent messages, then instantly unbans
 - Syntax Format: ```
 f.softban [user] [days=7] [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🧹 Member soft-banned**
@@ -4027,7 +4046,7 @@ f.[suggest|oneri] [text]```
 Approves a suggestion.
 - Syntax Format: ```
 f.suggest approve [suggestion_id] [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest approve [suggestion_id] [reason]` (empty → panel/usage opens)
   - `suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)
@@ -4038,7 +4057,7 @@ f.suggest approve [suggestion_id] [reason]```
 Sets the server's suggestion channel.
 - Syntax Format: ```
 f.suggest channel [channel]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest channel [channel]` (empty → panel/usage opens)
   - `channel`: Öneri panosu olarak kullanılacak metin kanalı
@@ -4052,7 +4071,7 @@ f.suggest channel [channel]```
 Takes a suggestion under consideration.
 - Syntax Format: ```
 f.suggest consider [suggestion_id] [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest consider [suggestion_id] [reason]` (empty → panel/usage opens)
   - `suggestion_id`: Değerlendirmeye alınacak önerinin numarası
@@ -4063,7 +4082,7 @@ f.suggest consider [suggestion_id] [reason]```
 Rejects a suggestion.
 - Syntax Format: ```
 f.suggest deny [suggestion_id] [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest deny [suggestion_id] [reason]` (empty → panel/usage opens)
   - `suggestion_id`: Reddedilecek önerinin numarası (yazarken öneriler gelir)
@@ -4074,7 +4093,7 @@ f.suggest deny [suggestion_id] [reason]```
 Submits a new suggestion to the server.
 - Syntax Format: ```
 f.suggest [send|gonder] <metin>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `gonder`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/suggest send <metin>`
@@ -4085,7 +4104,7 @@ f.suggest [send|gonder] <metin>```
 Syncs slash commands to this server.
 - Syntax Format: ```
 f.sync ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/sync`
 - **Example result (static fixture):**
@@ -4097,7 +4116,7 @@ f.sync ```
 Syncs user roles with the database (legacy prefix path).
 - Syntax Format: ```
 f.[sync_roles|rol_senkronize|rolesync] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `rol_senkronize` `rolesync`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -4109,7 +4128,7 @@ f.[sync_roles|rol_senkronize|rolesync] ```
 Removes economy balance from a user (legacy prefix path).
 - Syntax Format: ```
 f.[takemoney|ecotake] [target] [amount]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `ecotake`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -4141,7 +4160,7 @@ Adds a member to the ticket.
 **Usage:** `{prefix}ticket add <@member>` • `/ticket add member:@member`
 - Syntax Format: ```
 f.ticket add [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ticket add [member]` (empty → panel/usage opens)
   - `member`: The server member to add to the ticket
@@ -4153,7 +4172,7 @@ Removes a member from the ticket.
 **Usage:** `{prefix}ticket remove <@member>` • `/ticket remove member:@member`
 - Syntax Format: ```
 f.ticket remove [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ticket remove [member]` (empty → panel/usage opens)
   - `member`: The server member to remove from the ticket
@@ -4163,7 +4182,7 @@ f.ticket remove [member]```
 Sends the support panel (the message with the Open Ticket button) to this channel
 - Syntax Format: ```
 f.ticket setup ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/ticket setup`
 
@@ -4174,7 +4193,7 @@ Tickle someone.
 **Usage:** `{prefix}tickle`
 - Syntax Format: ```
 f.tickle [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -4199,7 +4218,7 @@ f.timeout [user] [minutes] [reason]```
 Times a member out for the given duration Panel: composite `1d2h30m` · Command: minutes only.
 - Syntax Format: ```
 f.timeout timeout [user] [minutes] [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/timeout timeout [user] [minutes] [reason]` (empty → panel/usage opens)
   - `user`: Member to mute (opens a selection panel if left empty)
@@ -4214,7 +4233,7 @@ f.timeout timeout [user] [minutes] [reason]```
 Removes a member's timeout
 - Syntax Format: ```
 f.timeout untimeout [user] [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/timeout untimeout [user] [reason]` (empty → panel/usage opens)
   - `user`: Member whose timeout will be removed (opens a selection panel if left empty)
@@ -4230,7 +4249,7 @@ Play a trivia question.
 **Usage:** `{prefix}trivia`
 - Syntax Format: ```
 f.trivia ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/trivia`
 - **Example result (static fixture):**
@@ -4242,7 +4261,7 @@ f.trivia ```
 Opens the button help tour for new members.
 - Syntax Format: ```
 f.[tur|yardim-panel|rehber|baslangic] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `yardim-panel` `rehber` `baslangic`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/tur`
@@ -4255,7 +4274,7 @@ f.[tur|yardim-panel|rehber|baslangic] ```
 Removes a banned user's server ban
 - Syntax Format: ```
 f.unban <user_id> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **✅ Ban removed**
@@ -4266,7 +4285,7 @@ f.unban <user_id> [reason]```
 Removes a member's timeout
 - Syntax Format: ```
 f.untimeout [user] [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **⏱️ Timeout removed**
@@ -4277,7 +4296,7 @@ f.untimeout [user] [reason]```
 Shows detailed information about a user.
 - Syntax Format: ```
 f.[userinfo|ui|whois] [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `ui` `whois`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/userinfo [uye]` (empty → panel/usage opens)
@@ -4291,7 +4310,7 @@ f.[userinfo|ui|whois] [member]```
 Legacy prefix alias for `/ses deafen` (same leaf body).
 - Syntax Format: ```
 f.vdeafen <user> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4302,7 +4321,7 @@ f.vdeafen <user> [reason]```
 Legacy prefix alias for `/ses disconnect` (same leaf body).
 - Syntax Format: ```
 f.vdisconnect <user> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4313,7 +4332,7 @@ f.vdisconnect <user> [reason]```
 Legacy prefix alias for `/ses move` (same leaf body).
 - Syntax Format: ```
 f.vmove <user> <channel> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4324,7 +4343,7 @@ f.vmove <user> <channel> [reason]```
 Legacy prefix alias for `/ses mute` (same leaf body).
 - Syntax Format: ```
 f.vmute <user> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4335,7 +4354,7 @@ f.vmute <user> [reason]```
 Legacy prefix alias for `/ses undeafen` (same leaf body).
 - Syntax Format: ```
 f.vundeafen <user> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4346,7 +4365,7 @@ f.vundeafen <user> [reason]```
 Legacy prefix alias for `/ses unmute` (same leaf body).
 - Syntax Format: ```
 f.vunmute <user> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🛡️ Moderation**
@@ -4377,7 +4396,7 @@ f.[wallet|balance|bal] [kullanici]```
 Shows your economy cooldowns.
 - Syntax Format: ```
 f.wallet [cooldowns|cd] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `cd`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet cooldowns`
@@ -4387,7 +4406,7 @@ f.wallet [cooldowns|cd] ```
 Deposits money from your wallet to your bank.
 - Syntax Format: ```
 f.wallet [deposit|dep] [miktar]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `dep`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet deposit [miktar]` (empty → panel/usage opens)
@@ -4403,7 +4422,7 @@ f.wallet [deposit|dep] [miktar]```
 Lists the richest members of the server.
 - Syntax Format: ```
 f.wallet [leaderboard|lb|richest] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `lb` `richest`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet leaderboard`
@@ -4418,7 +4437,7 @@ f.wallet [leaderboard|lb|richest] ```
 Shows your economy profile.
 - Syntax Format: ```
 f.wallet [profile|prof] [kullanici]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `prof`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet profile [kullanici]` (empty → panel/usage opens)
@@ -4429,7 +4448,7 @@ f.wallet [profile|prof] [kullanici]```
 Withdraws money from your bank to your wallet.
 - Syntax Format: ```
 f.wallet [withdraw|with] [miktar]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `with`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/wallet withdraw [miktar]` (empty → panel/usage opens)
@@ -4440,7 +4459,7 @@ f.wallet [withdraw|with] [miktar]```
 Warns a member and records it in the database
 - Syntax Format: ```
 f.warn <user> [reason]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/warn <user> [reason]` (empty → panel/usage opens)
   - `user`: Member to warn
@@ -4454,7 +4473,7 @@ f.warn <user> [reason]```
 Legacy prefix alias for `/kayit uyarilar` (same leaf body).
 - Syntax Format: ```
 f.[warns|warnlist] [user]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `warnlist`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
@@ -4470,7 +4489,7 @@ Wave at someone.
 **Usage:** `{prefix}wave`
 - Syntax Format: ```
 f.wave [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -4486,7 +4505,7 @@ Manages whitelist domains from a panel (button/modal/select).
 **Usage:** `{prefix}whitelistpanel`
 - Syntax Format: ```
 f.whitelistpanel ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 #### `f.work`
@@ -4494,7 +4513,7 @@ f.whitelistpanel ```
 Earns money by working.
 - Syntax Format: ```
 f.work ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/work`
 - **Example result (static fixture):**
@@ -4508,7 +4527,7 @@ Yeet someone.
 **Usage:** `{prefix}yeet`
 - Syntax Format: ```
 f.yeet [member]```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - **Example result (static fixture):**
   - **🎮 Result**
@@ -4522,10 +4541,10 @@ f.[yetki|permission] ```
 - Available Subcommands: `yetki komut-ac` - Re-enables a disabled command server-wide.
 `yetki komut-kapat` - Disables a command server-wide.
 `yetki liste` - Lists this server's custom command permissions.
-`yetki panel-ekle` - Grants web panel access to a role or member.
+`yetki panel-ekle` - Grants web panel access to a role or member (not bot command permission; use role-add for that).
 `yetki panel-liste` - Lists people and roles with web panel access.
 `yetki panel-sil` - Removes a role or member's web panel access.
-`yetki rol-ekle` - Grants a role permission to use a command.
+`yetki rol-ekle` - Grants a role permission to use bot commands (not web panel access; use panel-add for that).
 `yetki rol-kaldir` - Removes a role's permission for a command.
 
 - Shortcut Aliases: `permission`
@@ -4540,7 +4559,7 @@ f.[yetki|permission] ```
 Re-enables a disabled command server-wide.
 - Syntax Format: ```
 f.yetki [komut-ac|command-enable] <komut_adi>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `command-enable`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki komut-ac <komut_adi>`
@@ -4551,7 +4570,7 @@ f.yetki [komut-ac|command-enable] <komut_adi>```
 Disables a command server-wide.
 - Syntax Format: ```
 f.yetki [komut-kapat|command-disable] <komut_adi>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `command-disable`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki komut-kapat <komut_adi>`
@@ -4562,7 +4581,7 @@ f.yetki [komut-kapat|command-disable] <komut_adi>```
 Lists this server's custom command permissions.
 - Syntax Format: ```
 f.yetki [liste|list|listele] ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `list` `listele`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki liste`
@@ -4573,10 +4592,10 @@ f.yetki [liste|list|listele] ```
 
 #### `f.yetki panel-ekle`
 **🛡️ yetki panel-ekle 🛡️**
-Grants web panel access to a role or member.
+Grants web panel access to a role or member (not bot command permission; use role-add for that).
 - Syntax Format: ```
 f.yetki panel-ekle <hedef> <seviye>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki panel-ekle <hedef> <seviye: Read|Write>`
   - `hedef`: Role or member to grant panel access
@@ -4587,7 +4606,7 @@ f.yetki panel-ekle <hedef> <seviye>```
 Lists people and roles with web panel access.
 - Syntax Format: ```
 f.yetki panel-liste ```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki panel-liste`
 
@@ -4596,17 +4615,17 @@ f.yetki panel-liste ```
 Removes a role or member's web panel access.
 - Syntax Format: ```
 f.yetki panel-sil <hedef>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki panel-sil <hedef>`
   - `hedef`: Role or member whose panel access will be removed
 
 #### `f.yetki rol-ekle`
 **🛡️ yetki rol-ekle 🛡️**
-Grants a role permission to use a command.
+Grants a role permission to use bot commands (not web panel access; use panel-add for that).
 - Syntax Format: ```
 f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `add` `ekle`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki rol-ekle <komut_adi> <rol>`
@@ -4618,7 +4637,7 @@ f.yetki [rol-ekle|add|ekle] <komut_adi> <rol>```
 Removes a role's permission for a command.
 - Syntax Format: ```
 f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
-<> required, [] optional; leaving it empty may open a picker/usage panel or show usage
+<> required, [] optional; on some commands bracketed fields are required in practice, and leaving them empty shows the usage info
 - Shortcut Aliases: `remove` `kaldir`
 *Parameters Notation: <required_argument> | [optional_argument]*
 - Slash usage: `/yetki rol-kaldir <komut_adi> <rol>`
@@ -4760,28 +4779,28 @@ Please choose the action you want from the buttons below. Destructive actions go
 **⚠️ Action Confirmation**
 **<@1003> will be kicked from the server (Reason: example reason)**
 
-If you confirm, you'll get an **Undo** option after the action.
+⚠️ This action **cannot be undone**. If you're not sure, press Cancel.
 - ✅ Confirm
 - ❌ Cancel
 **ban**
 **⚠️ Action Confirmation**
 **<@1003> will be banned from the server (Reason: example reason)**
 
-⚠️ This action **cannot be undone**. If you're not sure, press Cancel.
+If you confirm, you'll get an **Undo** option after the action.
 - ✅ Confirm
 - ❌ Cancel
 **softban**
 **⚠️ Action Confirmation**
 **<@1003> will be softbanned (Reason: example reason)**
 
-If you confirm, you'll get an **Undo** option after the action.
+⚠️ This action **cannot be undone**. If you're not sure, press Cancel.
 - ✅ Confirm
 - ❌ Cancel
 **warn**
 **⚠️ Action Confirmation**
 **<@1003> — `warn` action (Reason: example reason)**
 
-If you confirm, you'll get an **Undo** option after the action.
+⚠️ This action **cannot be undone**. If you're not sure, press Cancel.
 - ✅ Confirm
 - ❌ Cancel
 **timeout**
@@ -4795,7 +4814,7 @@ If you confirm, you'll get an **Undo** option after the action.
 **⚠️ Action Confirmation**
 **<@1003> — their timeout will be removed**
 
-If you confirm, you'll get an **Undo** option after the action.
+This action may not be undoable. Do you confirm?
 - ✅ Confirm
 - ❌ Cancel
 **purge**
@@ -4809,7 +4828,7 @@ If you confirm, you'll get an **Undo** option after the action.
 **⚠️ Action Confirmation**
 **The ban of <@1003> will be removed (Reason: example reason)**
 
-If you confirm, you'll get an **Undo** option after the action.
+This action may not be undoable. Do you confirm?
 - ✅ Confirm
 - ❌ Cancel
 **nuke**
@@ -4872,7 +4891,7 @@ Please select the system you want to configure from the menu below.
   - 🎫 Ticket Log — Support ticket open/close logs
   - 📋 Application Log — Form application approve/reject logs
   - 💌 Invite Log — Invite create/use logs. Members joining (by invite or without one) are written here
-  - 🎭 Role Log — Member role give/take logs. The roles of a departing member are written here
+  - 🎭 Role Log — Member role give/take logs. When a member leaves the server, their departure and roles are written here
 - ✨ Quick Setup
 - 🗑️ Factory Reset
 - 🔙 Back to Main Menu
@@ -4900,7 +4919,7 @@ Set up the support ticket system.
 **🎙️ Private Voice Rooms**
 **🎙️ Private Voice Rooms Setup**
 Set up the system where users can create their own voice rooms.
-- Quick Setup: The category and the `➕ Oda Oluştur` hub channel are created automatically.
+- Quick Setup: The category and the `➕ Create Room` hub channel are created automatically.
 - Existing Channel: You can select a ready voice channel as the hub.
 **Controls:**
 - 🎙️ Select the Room Hub Channel
@@ -5138,6 +5157,11 @@ You need to wait **37 seconds** before using this command again.
 Type `f.help daily` for correct usage.
 **Controls:**
 - ❓ Help
+
+### When the role is at or above the bot (reward cannot be saved)
+**❌ Role Above the Bot**
+<@&4003> is at or above my top role, so I can't grant it — the reward was not saved. Pick a lower role.
+*Kumiho • /level reward_add*
 
 
 ## 6. Language selection flow
