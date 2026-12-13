@@ -1,0 +1,507 @@
+"""I18N-S2 yuzey testleri: hata cekirdegi + Translator + /help + /tur
+kapisi + auto-register onerisi + usage_embed. Canli Discord/DB yok;
+sahte DB/interaction kullanilir. Anahtar cozumu her iki dilde dogrulanir.
+"""
+import asyncio
+import os
+import sys
+import unittest
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+os.environ.setdefault("TOKEN", "dummy-token-for-test")
+
+import discord  # noqa: E402
+from discord import app_commands  # noqa: E402
+from discord.app_commands.translator import (  # noqa: E402
+    TranslationContextLocation,
+    locale_str,
+)
+from discord.ext import commands  # noqa: E402
+
+import main  # noqa: E402
+import core.onboarding as ob  # noqa: E402
+from core.checks import CommandDisabled, CommandNotAllowed, evaluate_kumiho_permissions  # noqa: E402
+from core.command_errors import build_error_message, classify_error  # noqa: E402
+from core.embed import usage_embed  # noqa: E402
+from core.i18n import has_key, t  # noqa: E402
+
+SECRET = "HAM-HATA-SENTINEL-xyz"
+
+
+def run(coro):
+    return asyncio.run(coro)
+
+
+async def _kick_cb(ctx, member: discord.Member, reason: str = ""):
+    raise NotImplementedError
+
+
+def _ctx(command=None):
+    if command is None:
+        command = commands.Command(_kick_cb, name="kick")
+    ctx = SimpleNamespace(prefix="f.", command=command)
+    return ctx
+
+
+class FakeDB:
+    """i18n_store + main prompt akisinin kullandigi DB yuzeyi."""
+
+    def __init__(self, entry=None, guild_locale=None, prompt_seen=False):
+        self.entry = entry
+        self.guild_locale = guild_locale
+        self.prompt_seen = prompt_seen
+        self.set_calls = []
+        self.prompt_seen_calls = []
+
+    async def get_user_locale(self, user_id):
+        return self.entry
+
+    async def set_user_locale(self, user_id, locale, source="explicit"):
+        self.set_calls.append((str(user_id), locale, source))
+        self.entry = (locale, source)
+
+    async def mark_locale_prompt_seen(self, user_id):
+        self.prompt_seen_calls.append(str(user_id))
+        self.prompt_seen = True
+
+    async def get_guild_locale(self, guild_id):
+        return self.guild_locale
+
+    async def set_guild_locale(self, guild_id, locale):
+        self.guild_locale = locale
+
+    async def fetchone(self, query, *args):
+        if self.prompt_seen:
+            return ("2026-12-12 00:00:00",)
+        return None
+
+
+def _fake_interaction(user_id=111, locale="tr", guild_id=None):
+    interaction = MagicMock()
+    interaction.user.id = user_id
+    interaction.guild = SimpleNamespace(id=guild_id) if guild_id else None
+    interaction.guild_id = guild_id
+    interaction.locale = locale
+    interaction.response.send_message = AsyncMock()
+    interaction.response.edit_message = AsyncMock()
+    interaction.followup.send = AsyncMock(return_value=MagicMock())
+    return interaction
+
+
+def _find_button(view, label):
+    for child in view.children:
+        if getattr(child, "label", None) == label:
+            return child
+    raise AssertionError(f"buton bulunamadi: {label!r} ({[getattr(c, 'label', None) for c in view.children]})")
+
+
+class TestErrorCoreBothLocales(unittest.TestCase):
+    def _cases(self):
+        kick = commands.Command(_kick_cb, name="kick")
+        param = list(kick.params.values())[0]
+        return [
+            ("not_found", commands.CommandNotFound(SECRET)),
+            ("disabled", CommandDisabled(key="errors.command_disabled")),
+            ("not_allowed", CommandNotAllowed(key="errors.special_role_required")),
+            ("not_owner", commands.NotOwner(SECRET)),
+            ("missing_permissions", commands.MissingPermissions(["kick_members"])),
+            ("bot_missing_permissions", commands.BotMissingPermissions(["manage_messages"])),
+            ("member_not_found", commands.MemberNotFound(SECRET)),
+            ("missing_argument", commands.MissingRequiredArgument(param)),
+            ("bad_argument", commands.BadArgument(SECRET)),
+            ("check_failure", commands.CheckFailure(SECRET)),
+            ("db_error", type("DatabaseError", (Exception,), {"__module__": "oracledb"})(SECRET)),
+            ("unexpected", RuntimeError(SECRET)),
+        ]
+
+    def test_titles_and_bodies_resolve_in_both_languages(self):
+        for loc in ("tr", "en"):
+            for kind, err in self._cases():
+                with self.subTest(locale=loc, kind=kind):
+                    embed, view, got = build_error_message(_ctx(), err, locale=loc)
+                    self.assertEqual(got, kind)
+                    self.assertTrue(embed.title)
+                    self.assertTrue(embed.description)
+                    self.assertNotIn(SECRET, f"{embed.title}\n{embed.description}\n{view.help_text}")
+                    # Cozumlenemeyen anahtar basilmaz.
+                    self.assertFalse(embed.title.startswith("errors."), embed.title)
+                    self.assertNotIn("errors.", embed.description.split("\n")[0])
+
+    def test_keyed_disabled_body_uses_exception_key(self):
+        for loc, frag in (("tr", "panelinden kapatılmıştır"), ("en", "web panel")):
+            embed, _v, kind = build_error_message(
+                _ctx(), CommandDisabled(key="errors.command_disabled_body"), locale=loc
+            )
+            self.assertEqual(kind, "disabled")
+            self.assertIn(frag, embed.description)
+
+    def test_default_locale_preserves_legacy_turkish(self):
+        kind, title, _desc = classify_error(_ctx(), CommandDisabled("x"))
+        self.assertEqual((kind, title), ("disabled", "⛔ Komut devre dışı"))
+
+    def test_english_cooldown_and_help_button_label(self):
+        class _CD(commands.CommandOnCooldown):
+            retry_after = 65.0
+
+        err = _CD.__new__(_CD)
+        err.retry_after = 65.0
+        embed, view, kind = build_error_message(_ctx(), err, locale="en")
+        self.assertEqual(kind, "cooldown")
+        self.assertIn("1 minutes 5 seconds", embed.description)
+        self.assertEqual(view.children[0].label, t("errors.help_button", "en"))
+
+
+class TestChecksCarryKeys(unittest.TestCase):
+    def test_keyed_exceptions_store_key_and_params(self):
+        err = CommandDisabled(key="errors.command_disabled")
+        self.assertEqual(err.key, "errors.command_disabled")
+        self.assertEqual(err.params, {})
+        legacy = CommandDisabled(SECRET)  # pozisyonel geriye uyum
+        self.assertIsNone(legacy.key)
+
+    def test_owner_dm_raise_carries_key(self):
+        ctx = SimpleNamespace(
+            author=SimpleNamespace(id=999999999999, guild_permissions=SimpleNamespace(administrator=False)),
+            guild=None,
+            bot=SimpleNamespace(db=FakeDB()),
+        )
+        with self.assertRaises(CommandNotAllowed) as cm:
+            run(evaluate_kumiho_permissions(ctx, "ping", "owner"))
+        self.assertEqual(cm.exception.key, "errors.owner_only")
+        # Handler metni locale ile basar.
+        self.assertEqual(t(cm.exception.key, "en"), t("errors.owner_only", "en"))
+
+
+class TestUsageEmbed(unittest.TestCase):
+    def test_default_tr_and_explicit_locales(self):
+        self.assertEqual(usage_embed("!ban").title, "ℹ️ Kullanım")
+        en = usage_embed("!ban", locale="en")
+        self.assertEqual(en.title, "ℹ️ Usage")
+        self.assertEqual(en.description, "Use the command like this:")
+        self.assertEqual(en.fields[0].name, "Command")
+        tr = usage_embed("!ban", locale="tr")
+        self.assertEqual(tr.fields[0].name, "Komut")
+        self.assertIn("Yardım", tr.footer.text)
+
+
+class TestTranslator(unittest.TestCase):
+    def _translate(self, string, locale, location, context_obj=None):
+        translator = main.KumihoTranslator()
+        ctx = SimpleNamespace(location=location, context=context_obj)
+        return run(translator.translate(string, locale, ctx))
+
+    def test_names_never_translated(self):
+        for loc_enum in (
+            TranslationContextLocation.command_name,
+            TranslationContextLocation.group_name,
+            TranslationContextLocation.parameter_name,
+            TranslationContextLocation.choice_name,
+        ):
+            out = self._translate(locale_str("cmd.ping.help"), discord.Locale.american_english, loc_enum)
+            self.assertEqual(out, "cmd.ping.help")
+
+    def test_description_key_translated_both_languages(self):
+        out_tr = self._translate(
+            locale_str("cmd.ping.help"), discord.Locale.turkish,
+            TranslationContextLocation.command_description,
+        )
+        out_en = self._translate(
+            locale_str("cmd.ping.help"), discord.Locale.american_english,
+            TranslationContextLocation.command_description,
+        )
+        self.assertEqual(out_tr, t("cmd.ping.help", "tr"))
+        self.assertEqual(out_en, t("cmd.ping.help", "en"))
+        self.assertNotEqual(out_tr, out_en)
+
+    def test_description_derives_cmd_help_from_command_context(self):
+        fake_cmd = SimpleNamespace(name="ping")
+        out = self._translate(
+            "Ping ölçer.", discord.Locale.turkish,
+            TranslationContextLocation.command_description, fake_cmd,
+        )
+        self.assertEqual(out, t("cmd.ping.help", "tr"))
+
+    def test_unknown_description_falls_back_none(self):
+        out = self._translate(
+            "Bilinmeyen açıklama", discord.Locale.american_english,
+            TranslationContextLocation.command_description, SimpleNamespace(name="yokboyle"),
+        )
+        self.assertIsNone(out)
+
+
+class TestHelpSurfaces(unittest.TestCase):
+    def test_category_names_map_to_catalog(self):
+        self.assertEqual(main._help_category_name("Diğer", "tr"), "Diğer")
+        self.assertEqual(main._help_category_name("Diğer", "en"), "Other")
+        self.assertEqual(main._help_category_name("Moderasyon", "tr"), "Moderasyon")
+        self.assertEqual(main._help_category_name("Moderasyon", "en"), "Moderation")
+        self.assertEqual(main._help_category_name("BilinmeyenKategori", "en"), "BilinmeyenKategori")
+
+    def test_destek_category_localized(self):
+        # F3-R2/E2-3: cog kategorisi haritada + 3 dilde anahtar.
+        self.assertEqual(
+            main._HELP_CATEGORY_KEYS.get("Destek ve İletişim"),
+            "help.category_destek",
+        )
+        self.assertEqual(main._help_category_name("Destek ve İletişim", "tr"), "Destek ve İletişim")
+        self.assertEqual(main._help_category_name("Destek ve İletişim", "en"), "Support & Contact")
+        self.assertEqual(main._help_category_name("Destek ve İletişim", "de"), "Support & Kontakt")
+
+    def test_cog_categories_all_in_help_map(self):
+        # Parite: Commands/** cog `category = "..."` literalleri haritada olmali;
+        # haritadaki her anahtar 3 dilde de cozunmeli.
+        import glob
+        import re
+
+        found = set()
+        for path in glob.glob(os.path.join(PROJECT_ROOT, "Commands", "**", "*.py"), recursive=True):
+            with open(path, encoding="utf-8") as fh:
+                found.update(
+                    re.findall(r'^\s*(?:self\.)?category\s*=\s*"([^"]+)"', fh.read(), re.M)
+                )
+        self.assertTrue(found, "cog kategorisi taranamadi")
+        missing = found - set(main._HELP_CATEGORY_KEYS)
+        self.assertEqual(missing, set(), f"haritada olmayan cog kategorileri: {sorted(missing)}")
+        for key in main._HELP_CATEGORY_KEYS.values():
+            for loc in ("tr", "en", "de"):
+                self.assertTrue(has_key(key, loc), f"{key} {loc} dilinde yok")
+
+    def test_cmd_help_summary_prefers_catalog(self):
+        cmd = SimpleNamespace(name="ping", short_doc="eski ozet")
+        self.assertEqual(main._cmd_help_summary(cmd, "tr"), t("cmd.ping.help", "tr"))
+        self.assertEqual(main._cmd_help_summary(cmd, "en"), t("cmd.ping.help", "en"))
+        other = SimpleNamespace(name="yokboylecmd", short_doc="kendi ozeti")
+        self.assertEqual(main._cmd_help_summary(other, "en"), "kendi ozeti")
+
+    def test_cmd_help_summary_parent_first(self):
+        # UX-FIX1/F1: cmd.{parent}.{name}.help / cmd.{parent}-{name}.help
+        # bare cmd.{name}.help'ten once cozulur (kayit/yetki liste ayrimi).
+        kayit = SimpleNamespace(
+            name="liste", short_doc="bare ozet",
+            parent=SimpleNamespace(name="kayit"),
+        )
+        self.assertEqual(
+            main._cmd_help_summary(kayit, "tr"), t("cmd.kayit-liste.help", "tr")
+        )
+        self.assertEqual(
+            main._cmd_help_summary(kayit, "en"), t("cmd.kayit-liste.help", "en")
+        )
+        yetki = SimpleNamespace(
+            name="liste", short_doc="bare ozet",
+            parent=SimpleNamespace(name="yetki"),
+        )
+        self.assertEqual(
+            main._cmd_help_summary(yetki, "tr"), t("cmd.yetki-liste.help", "tr")
+        )
+        self.assertNotEqual(
+            main._cmd_help_summary(kayit, "tr"),
+            main._cmd_help_summary(yetki, "tr"),
+        )
+        wallet = SimpleNamespace(
+            name="leaderboard", short_doc="bare ozet",
+            parent=SimpleNamespace(name="wallet"),
+        )
+        self.assertEqual(
+            main._cmd_help_summary(wallet, "tr"),
+            t("cmd.wallet-leaderboard.help", "tr"),
+        )
+        top = SimpleNamespace(name="leaderboard", short_doc="bare ozet")
+        self.assertEqual(
+            main._cmd_help_summary(top, "tr"), t("cmd.leaderboard.help", "tr")
+        )
+
+    def test_translator_parent_first(self):
+        translator = main.KumihoTranslator()
+        fake = SimpleNamespace(
+            name="liste", parent=SimpleNamespace(name="yetki")
+        )
+        ctx = SimpleNamespace(
+            location=TranslationContextLocation.command_description,
+            context=fake,
+        )
+        out = run(translator.translate(
+            "List this server's custom command permissions",
+            discord.Locale.turkish, ctx,
+        ))
+        self.assertEqual(out, t("cmd.yetki-liste.help", "tr"))
+
+    def test_send_command_help_prefers_localized_over_docstring(self):
+        # UX-FIX1/F2: docstring bypass yok; keyless komutta docstring fallback.
+        help_cmd = main.MyHelp()
+        sent = {}
+
+        class _Dest:
+            async def send(self, embed=None, **kw):
+                sent["embed"] = embed
+
+        help_cmd._locale = AsyncMock(return_value="tr")
+        help_cmd.context = SimpleNamespace(
+            prefix="f.", clean_prefix="f.", author=SimpleNamespace(id=1)
+        )
+        help_cmd.get_destination = lambda: _Dest()
+
+        async def _run():
+            cmd = SimpleNamespace(
+                name="ping", help="EN docstring bypass metni",
+                short_doc="EN docstring bypass metni", aliases=[],
+                cog=None, parent=None,
+            )
+            await help_cmd.send_command_help(cmd)
+            desc_keyed = sent["embed"].description
+            cmd2 = SimpleNamespace(
+                name="yokboylecmd", help="keyless docstring",
+                short_doc="keyless docstring", aliases=[], cog=None, parent=None,
+            )
+            await help_cmd.send_command_help(cmd2)
+            return desc_keyed, sent["embed"].description
+
+        desc_keyed, desc_keyless = run(_run())
+        self.assertEqual(desc_keyed, t("cmd.ping.help", "tr"))
+        self.assertEqual(desc_keyless, "keyless docstring")
+
+    def test_help_pages_view_button_labels_localized(self):
+        view = main.HelpPagesView(MagicMock(), {}, locale="en")
+        labels = [getattr(c, "label", None) for c in view.children]
+        self.assertIn(t("help.next", "en"), labels)
+        view_tr = main.HelpPagesView(MagicMock(), {}, locale="tr")
+        self.assertIn(t("help.next", "tr"), [getattr(c, "label", None) for c in view_tr.children])
+
+
+class TestTourGate(unittest.TestCase):
+    def test_gate_condition_preference_absent_present(self):
+        self.assertTrue(run(ob.needs_language_gate(FakeDB(entry=None), 1)))
+        self.assertFalse(run(ob.needs_language_gate(FakeDB(entry=("tr", "explicit")), 1)))
+        self.assertFalse(run(ob.needs_language_gate(None, 1)))
+
+    def test_gate_buttons_bilingual(self):
+        view = ob.LanguageGateView(111, resolved_locale="en")
+        labels = [c.label for c in view.children]
+        self.assertEqual(labels, ["Türkçe", "English", "Geç/Skip"])
+
+    def test_gate_pick_records_tour_and_continues_in_language(self):
+        db = FakeDB(entry=None)
+        bot = SimpleNamespace(db=db)
+        view = ob.LanguageGateView(111, bot=bot, resolved_locale="en")
+        interaction = _fake_interaction(111)
+        run(_find_button(view, "Türkçe").callback(interaction))
+        self.assertEqual(db.set_calls, [("111", "tr", "tour")])
+        kwargs = interaction.response.send_message.call_args.kwargs
+        self.assertIsInstance(kwargs["view"], ob.HelpTourView)
+        self.assertEqual(kwargs["view"].locale, "tr")
+        self.assertEqual(kwargs["embed"].title, t("tour.landing_title", "tr"))
+
+    def test_gate_skip_records_nothing_and_uses_resolved(self):
+        db = FakeDB(entry=None)
+        view = ob.LanguageGateView(222, bot=SimpleNamespace(db=db), resolved_locale="en")
+        interaction = _fake_interaction(222)
+        run(_find_button(view, "Geç/Skip").callback(interaction))
+        self.assertEqual(db.set_calls, [])
+        kwargs = interaction.response.send_message.call_args.kwargs
+        self.assertEqual(kwargs["view"].locale, "en")
+        self.assertEqual(kwargs["embed"].title, t("tour.landing_title", "en"))
+
+    def test_tour_embeds_localized(self):
+        self.assertEqual(ob.build_tour_landing_embed("en").title, t("tour.landing_title", "en"))
+        self.assertEqual(ob.build_tour_landing_embed().title, t("tour.landing_title", "tr"))
+        cat = ob.build_category_embed("ekonomi", "en")
+        self.assertIn("Economy", cat.title)
+        self.assertTrue(any("balance" in f.value.lower() or "Balance" in f.value for f in cat.fields))
+
+
+class TestLocalePrompt(unittest.TestCase):
+    UID = 987654321
+
+    def setUp(self):
+        main._locale_prompt_dismissed.discard(self.UID)
+        main._locale_prompt_shown.discard(self.UID)
+
+    def tearDown(self):
+        main._locale_prompt_dismissed.discard(self.UID)
+        main._locale_prompt_shown.discard(self.UID)
+        if hasattr(main.bot, "db"):
+            del main.bot.db
+
+    def test_candidate_conditions(self):
+        db = FakeDB(entry=None)
+        self.assertEqual(run(main._locale_prompt_candidate(db, self.UID, "tr-TR", "en")), "tr")
+        # Desteklenmeyen locale: sessiz.
+        self.assertIsNone(run(main._locale_prompt_candidate(db, self.UID, "fr-FR", "en")))
+        # Cozumlenenle ayni: oneri yok.
+        self.assertIsNone(run(main._locale_prompt_candidate(db, self.UID, "en-US", "en")))
+        # Kayit var: oneri yok.
+        db2 = FakeDB(entry=("tr", "explicit"))
+        self.assertIsNone(run(main._locale_prompt_candidate(db2, self.UID, "en", "en")))
+
+    def test_candidate_blocked_after_prompt_seen(self):
+        db = FakeDB(entry=None, prompt_seen=True)
+        self.assertIsNone(run(main._locale_prompt_candidate(db, self.UID, "tr", "en")))
+
+    def test_decline_marks_seen_and_never_asks_again(self):
+        db = FakeDB(entry=None)
+        view = main.LocalePromptView(self.UID, "tr", db=db)
+        interaction = _fake_interaction(self.UID)
+        run(_find_button(view, t("locale_prompt.decline_tr", "tr") if False else "Hayır, böyle kalsın").callback(interaction))
+        self.assertIn(self.UID, main._locale_prompt_dismissed)
+        self.assertEqual(db.prompt_seen_calls, [str(self.UID)])
+        # Bir daha sorma: dismissed kosulu adayligi kapatir.
+        self.assertIsNone(run(main._locale_prompt_candidate(FakeDB(entry=None), self.UID, "tr", "en")))
+
+    def test_accept_records_prompt_source(self):
+        db = FakeDB(entry=None)
+        view = main.LocalePromptView(self.UID, "tr", db=db)
+        interaction = _fake_interaction(self.UID)
+        run(_find_button(view, "Türkçe").callback(interaction))
+        self.assertEqual(db.set_calls, [(str(self.UID), "tr", "prompt")])
+
+    def test_listener_sends_once_after_completion(self):
+        db = FakeDB(entry=None, guild_locale="en")
+        main.bot.db = db
+        interaction = _fake_interaction(self.UID + 7, locale="tr-TR")
+        # Unique id: prompt shawn set'ini kirletmemek icin ayri uid kullan.
+        main._locale_prompt_shown.discard(self.UID + 7)
+        main._locale_prompt_dismissed.discard(self.UID + 7)
+        try:
+            run(main.on_app_command_completion(interaction))
+            self.assertEqual(interaction.followup.send.await_count, 1)
+            call = interaction.followup.send.call_args
+            self.assertTrue(call.kwargs["ephemeral"])
+            self.assertIn("Türkçe", call.args[0])
+            # Ikinci tamamlama: gosterildi isaretli, tekrar sormaz.
+            run(main.on_app_command_completion(interaction))
+            self.assertEqual(interaction.followup.send.await_count, 1)
+        finally:
+            main._locale_prompt_shown.discard(self.UID + 7)
+
+    def test_listener_silent_for_unsupported_locale(self):
+        db = FakeDB(entry=None, guild_locale="en")
+        main.bot.db = db
+        uid = self.UID + 9
+        main._locale_prompt_shown.discard(uid)
+        main._locale_prompt_dismissed.discard(uid)
+        interaction = _fake_interaction(uid, locale="fr-FR")
+        run(main.on_app_command_completion(interaction))
+        interaction.followup.send.assert_not_awaited()
+
+
+class TestCatalogParity(unittest.TestCase):
+    def test_all_surface_keys_exist_in_both_locales(self):
+        keys = [
+            "errors.command_disabled", "errors.cooldown_body",
+            "embed.usage_title", "help.category_misc",
+            "tour.gate_skip", "tour.landing_title",
+            "locale_prompt.ask_tr", "locale_prompt.decline_en",
+            "cmd.ping.help", "cmd.tur.help", "cmd.help.help",
+        ]
+        for key in keys:
+            with self.subTest(key=key):
+                self.assertTrue(has_key(key, "en"), key)
+                self.assertTrue(has_key(key, "tr"), key)
+
+
+if __name__ == "__main__":
+    unittest.main()
