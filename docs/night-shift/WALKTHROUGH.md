@@ -2885,3 +2885,22 @@ VERIFY PASS
 
 
 - UX-EVAL-R5 KAPANIS (t_87ee348b): EVALUATION-R5.md yazildi; urun kodu DEGISTIRILMEDI. git merge main (STATE cakismasi iki taraf korunarak). R4 regresyon: F1-R4 DUZELDI (form anahtarlari x3 + main.py:204-244 bare sertlestirme iki tuketicide), F2-R4 DUZELDI (leveling 935/985/1040/1071 locale_str, EN sizinti 0), F3-R4 urun DUZELDI/yuzey KISMEN (daily urun metni yeni, fixture eski -> E5-C1), F4-R4 DUZELDI (onboarding:343-344 demo_status_unknown), F5-R4 urun DUZELDI/yuzey KISMEN (setup.py:749 hub locale; fixtures room-setup EN/DE TR literal -> E5-C5), Harness v5 kapsami DUZELDI (hiyerarsi render snapshot:1303-1325, reward_remove fixture, confirm bayraklari snapshot:871-881 = moderation:2269/2312, form fixture'lari). R5 siniflama: A sev1=0, A sev2=0, A sev3=2 (E5-A1 <state> on/off degerleri settings.py:103-108/daily-like kurtarma hata metninde; E5-A2 Kaydet [disabled] ipucu setup.py:2410/2443). B sev3: pay onayi (economy:2488 atomik, E3-11 emsali), bu hafta filtresi (moderation:1832 yalniz user+limit), panel gecmis butonu (moderation:2498-2568 liste), global setup kapanisi, sorumlu-yap tek komut, warn Geri Al yok (metin artik durust), reward_add on-uyari, cevrimdisi yonlendirme, hiyerarsi Yardim kontrolu. C sev3: daily fixture (fixtures:283 + snapshot:1299 retry_after=37), alex/4003 tekduzeligi (fixtures:147,167), timeout undo render yok ama urunde var (moderation:703-728), suggest 4 kapanis fixture yok ama urun var (suggestions:547-561), room-setup fixture, econpanel icleri (snapshot:1193-1201 yalniz giris), wallet slash [kullanici] (snapshot:682 grup callback parametresi dusuuyor; urun economy:866), setup durum ozeti baslangic hali. KARAR: DONGU KAPANDI (sev1=0 VE sev2=0; A sev3=2 backlog, FIXLIST-R5 yok). Skor R5: P1 13/14 sabit, P2 12/14 tasinanlarla, P3 kosulan 5/8, P4 tekrar 3/4+varyasyon 4/4, P5 14/14 %100. Push yok.
+
+## I18N-FR ticket+giveaway+suggestions+forums+events+owner (t_7ce2be91)
+
+- Adim 1: `git merge main` calistirildi; docs/night-shift/STATE.md cakismasi iki tarafin satirlari korunarak (isaretler silinerek) cozuldu, merge commit fb96bce. Push yapilmadi. locales o sirada main'den geldi (en/de/tr vardi, fr yoktu).
+- Adim 2: Yalniz scope alanlarina (ticket 88, giveaway 84, suggestions 63, forums 39, events 52 yaprak, owner 46 yaprak; toplam 372 yaprak) Fransizca ceviri yapildi; locales/fr.json olusturuldu. Usage satirlari (`{prefix}...`, `/owner ...`, `/giveaway ...`), komut adlari (/giveaway end vb.), format spec'leri (events.voice.duration_hm/hms), placeholder-only degerler ve ayni yazimli cognate'ler (Note/Forum/Action) bilerek en ile ayni birakildi. Kod dosyasina dokunulmadi (core/i18n.py FR-CORE kartinda).
+- Dogrulama scripti ciktisi:
+  ```
+  ticket en 88 fr 88 keys_equal True
+  giveaway en 84 fr 84 keys_equal True
+  suggestions en 63 fr 63 keys_equal True
+  forums en 39 fr 39 keys_equal True
+  events en 52 fr 52 keys_equal True
+  owner en 46 fr 46 keys_equal True
+  extra_top_level_in_fr: []
+  ALL_OK True
+  JSON OK (python -c json.load)
+  ```
+  Placeholder kumesi her anahtarda birebir ayni (re.findall \{[^}]+\} karsilastirmasi, ALL_OK True). Birebir ayni kalan 22 deger: usage/format/cognate listesi dogrulama turunda incelendi, hepsi bilerek korunan turden.
+- Commit: night(i18n-fr): ticket+giveaway+suggestions+forums+events+owner alanlari (push yok).
