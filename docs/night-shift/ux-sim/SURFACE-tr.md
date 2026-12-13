@@ -727,7 +727,7 @@ f.log```
 `log mod` - No description.
 `log role` - No description.
 `log server` - No description.
-`log set` - Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
 `log text` - No description.
 `log ticket` - No description.
 `log voice` - No description.
@@ -790,7 +790,7 @@ f.[rage|ragebait|rb]```
 - Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
 
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -2480,7 +2480,7 @@ f.log```
 `log mod` - No description.
 `log role` - No description.
 `log server` - No description.
-`log set` - Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`log set` - Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
 `log text` - No description.
 `log ticket` - No description.
 `log voice` - No description.
@@ -2622,7 +2622,7 @@ f.update```
 *Parameters Notation: <required_argument> | [optional_argument]*
 
 **⚙️ set ⚙️**
-Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)
+Sets the channel for a log type. Usage: `{prefix}log set <type> <#channel>` (types: mesaj, ses, uyari, ticket, mod, basvuru, davet, sunucu, rol)
 - Syntax Format: ```
 f.set```
 *Parameters Notation: <required_argument> | [optional_argument]*
@@ -2998,7 +2998,7 @@ f.[rage|ragebait|rb]```
 - Available Subcommands: `rage add` - Adds ragebait points to a user. Usage: `{prefix}rage add @user [amount]`
 `rage list` - List the configured items.
 `rage remove` - Removes rage points from a user. Usage: `{prefix}rage remove @user <amount>`
-`rage set` - Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role).
+`rage set` - Sets a user's rage points. Usage: `{prefix}rage set @user <amount>`
 
 - Shortcut Aliases: `ragebait` `rb`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -3744,20 +3744,19 @@ f.[rol-kaldir|remove|kaldir]```
 ### Moderasyon paneli girişi
 **🛡️ Moderatör Kontrol Paneli**
 Lütfen yapmak istediğiniz işlemi aşağıdaki butonlardan seçin. Yıkıcı işlemler onay aşamasından geçer.
-- Üye İşlemleri: At • Yasakla • Softban • Sustur/Susturmayı Kaldır • Yasağı Kaldır • Uyar
-- Kanal İşlemleri: Temizle • Nuke • Kilitle/Kilidi Aç • Yavaş Mod
+- Üye İşlemleri: Kick • Ban • Softban • Mute/Unmute • Unban
+- Kanal İşlemleri: Purge • Nuke • Lock/Unlock • Slowmode
 *Kumiho • /modpanel*
 **Kontroller:**
-- 👢 At
-- 🔨 Yasakla
+- 👢 Kick
+- 🔨 Ban
 - 🧹 Softban
-- ⏱️ Sustur/Susturmayı Kaldır
-- ✅ Yasağı Kaldır
-- 🧹 Temizle
+- ⏱️ Mute/Unmute
+- ✅ Unban
+- 🧹 Purge
 - ☢️ Nuke
-- 🔒 Kilitle/Kilidi Aç
-- ⏳ Yavaş Mod
-- ⚠️ Uyar
+- 🔒 Lock / Unlock
+- ⏳ Slowmode
 
 ### Sunucu kurulum ana menüsü
 **⚙️ Kumiho Sistem Kurulum Menüsü**
@@ -3773,7 +3772,8 @@ Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
   - 🛡️ Otomoderasyon — Küfür, spam, link filtreleri
   - 💬 Forum Sistemleri — Sunucu forumları kurulumu
   - 🎉 Çekiliş Sistemi — Çekiliş yöneticisi ayarları
-  - 🌐 Dil — Sunucu varsayılan dili
+  - 🌐 Dil / Language — Sunucu varsayılan dili / Server default language
+  - 👋 Karşılama — Yeni üye karşılama metni ve kanalı
 
 ### Ekonomi paneli girişi
 **ℹ️ Ekonomi Paneli**
@@ -3866,24 +3866,24 @@ Doğru kullanım için `f.help kick` yazabilirsiniz.
 - Geç/Skip
 
 ### Kişisel dil paneli (üye gözünden)
-**🌐 Dilin**
-Şu an: **Türkçe** (tercihin) · Sunucu varsayılanı: **English**
+**🌐 Dilin / Your language**
+Şu an: **Türkçe** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
 
-Bir dil seç veya kendi tercihini sıfırla.
+Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
 **Kontroller:**
 - Türkçe ✅ [disabled]
 - English
-- Sıfırla
+- Sıfırla / Reset
 
 ### Kişisel dil paneli (yönetici gözünden)
-**🌐 Dilin**
-Şu an: **Türkçe** (tercihin) · Sunucu varsayılanı: **English**
+**🌐 Dilin / Your language**
+Şu an: **Türkçe** (tercihin / your preference) · Sunucu varsayılanı / Server default: **English**
 
-Bir dil seç veya kendi tercihini sıfırla.
+Bir dil seç veya kendi tercihini sıfırla. / Pick a language or reset yours.
 **Kontroller:**
 - Türkçe ✅ [disabled]
 - English
-- Sıfırla
+- Sıfırla / Reset
 - Sunucu: Türkçe
 - Sunucu: English ✅ [disabled]
 
