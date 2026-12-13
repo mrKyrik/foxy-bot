@@ -614,6 +614,7 @@
     "complete_button": "Finish Tour",
     "cooldown_body": "⏳ Wait a moment — you can open the tour again in **{seconds} seconds**.",
     "cooldown_panel_hint": "If the panel is already open, you can keep using its buttons.",
+    "demo_usage_eglence": "/8ball will the weather be nice tomorrow?",
     "done_body": "That's the tour for now. Type `/` and try the commands yourself; if you get stuck, check `f.help`. You can always come back to a category from the tour.",
     "done_title": "🎉 Tour complete!",
     "next_button": "Next",
