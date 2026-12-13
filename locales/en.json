@@ -1184,7 +1184,11 @@
       "opt_ticket_label": "Ticket System",
       "opt_voice_desc": "User voice room creation system",
       "opt_voice_label": "Private Voice Rooms",
-      "placeholder": "🛠️ Select a System..."
+      "placeholder": "🛠️ Select a System...",
+      "status_installed": "✅ Installed",
+      "status_not_installed": "⬜ Not installed",
+      "status_title": "📊 System Status",
+      "status_unknown": "❔ Unknown"
     },
     "reset": {
       "already_used": "ℹ️ This confirmation has already been used.",

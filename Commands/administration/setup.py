@@ -488,10 +488,8 @@ class LogSetupView(_GuardedSetupView):
             "setup.log.reset_confirm_body")
     async def back_button(self, interaction: discord.Interaction):
         loc = await _resolve_loc(self.bot, interaction)
-        embed = discord.Embed(
-            title=t("setup.common.main_title", loc),
-            description=t("setup.common.main_desc", loc),
-            color=discord.Color.blurple()
+        embed = await _build_main_menu_embed(
+            self.bot, loc, getattr(interaction.guild, "id", None), guild=interaction.guild
         )
         await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
 
@@ -1997,6 +1995,214 @@ async def _fetch_guild_locale(db, guild_id):
             return None
 
 
+# --- Setup main-menu system status summary (F12/E7a) ------------------------
+# Each system is judged from its own stored evidence: a filled settings
+# row/channel in the DB (see the matching *SetupView save/quick paths),
+# the JSON stores automod/giveaway already use, a forum channel in the
+# guild (forum setup stores nothing), or the guild locale row. A check
+# that cannot be answered (DB/JSON error) reports None ("unknown")
+# instead of a false "not installed"; one failing system never breaks
+# the others or the menu itself.
+
+_SYSTEM_STATUS_ORDER = (
+    "log", "ticket", "voice", "level", "form",
+    "suggestion", "automod", "forum", "giveaway", "language",
+)
+
+
+def _row_value(row, key):
+    if row is None:
+        return None
+    try:
+        return row[key]
+    except (KeyError, IndexError, TypeError):
+        pass
+    return getattr(row, key, None)
+
+
+def _row_items(row):
+    if row is None:
+        return {}
+    try:
+        return {k: row[k] for k in row.keys()}
+    except Exception:
+        pass
+    try:
+        return dict(row)
+    except Exception:
+        return {}
+
+
+async def _system_status_from_row(db, sql, guild_id, predicate):
+    """True/False from one guild settings row; None when unanswerable."""
+    try:
+        fetchone = getattr(db, "fetchone", None)
+        if fetchone is None:
+            return None
+        row = await fetchone(sql, str(guild_id))
+    except Exception:
+        log.warning("setup status check failed for query: %s", sql, exc_info=True)
+        return None
+    if row is None:
+        return False
+    try:
+        return bool(predicate(row))
+    except Exception:
+        log.warning("setup status check could not read row for query: %s", sql, exc_info=True)
+        return None
+
+
+def _automod_status(guild_id):
+    """AutoMod evidence lives in Data/automod.json, not the DB."""
+    try:
+        from core.utils import json_load
+        from pathlib import Path
+
+        data = json_load(Path("Data/automod.json"))
+    except Exception:
+        log.warning("setup automod status check failed", exc_info=True)
+        return None
+    if not isinstance(data, dict):
+        return None
+    return any(
+        isinstance(data.get(key), dict) and bool(data[key].get(str(guild_id)))
+        for key in ("antilink", "antispam", "antiprofanity", "log_channels", "ignored_roles")
+    )
+
+
+def _forum_status(guild):
+    """Forum setup stores nothing; its evidence is a forum channel."""
+    channels = getattr(guild, "channels", None)
+    if channels is None:
+        return None
+    try:
+        for channel in channels:
+            if isinstance(channel, discord.ForumChannel) or (
+                getattr(channel, "type", None) == discord.ChannelType.forum
+            ):
+                return True
+    except TypeError:
+        return None
+    return False
+
+
+def _giveaway_status(guild_id, guild):
+    """Giveaway evidence: a stored giveaway for the guild, or the
+    channel quick-setup creates (it writes no DB/JSON row)."""
+    checked = False
+    try:
+        from core.utils import json_load
+        from pathlib import Path
+
+        data = json_load(Path("Data/giveaways.json"))
+        if isinstance(data, dict):
+            checked = True
+            for key in ("active", "history"):
+                for entry in data.get(key) or []:
+                    if isinstance(entry, dict) and str(entry.get("guild_id")) == str(guild_id):
+                        return True
+    except Exception:
+        log.warning("setup giveaway status check failed", exc_info=True)
+    channels = getattr(guild, "channels", None)
+    if channels is not None:
+        checked = True
+        try:
+            if any(getattr(c, "name", None) == "🎉・çekilişler" for c in channels):
+                return True
+        except TypeError:
+            pass
+    return False if checked else None
+
+
+async def _fetch_system_status(bot, guild_id, guild=None):
+    """Map of system key -> True (installed) / False / None (unknown)."""
+    if guild_id is None:
+        guild_id = getattr(guild, "id", None)
+    if guild_id is None:
+        return {key: None for key in _SYSTEM_STATUS_ORDER}
+    guild_id = str(guild_id)
+    db = getattr(bot, "db", None) if bot is not None else None
+
+    status = {}
+    status["log"] = await _system_status_from_row(
+        db,
+        "SELECT * FROM log_settings WHERE guild_id=?",
+        guild_id,
+        lambda r: any(
+            value for col, value in _row_items(r).items() if str(col).endswith("_channel")
+        ),
+    )
+    status["ticket"] = await _system_status_from_row(
+        db,
+        "SELECT category_id, log_channel_id, support_role_id FROM ticket_settings WHERE guild_id=?",
+        guild_id,
+        lambda r: any(_row_value(r, c) for c in ("category_id", "log_channel_id", "support_role_id")),
+    )
+    status["voice"] = await _system_status_from_row(
+        db,
+        "SELECT hub_id, category_id FROM private_voice_hubs WHERE guild_id=?",
+        guild_id,
+        lambda r: bool(_row_value(r, "hub_id") or _row_value(r, "category_id")),
+    )
+    status["level"] = await _system_status_from_row(
+        db,
+        "SELECT level_channel_id FROM level_settings WHERE guild_id=?",
+        guild_id,
+        lambda r: bool(_row_value(r, "level_channel_id")),
+    )
+    status["form"] = await _system_status_from_row(
+        db,
+        "SELECT form_id FROM custom_forms WHERE guild_id=?",
+        guild_id,
+        lambda r: True,
+    )
+    status["suggestion"] = await _system_status_from_row(
+        db,
+        "SELECT channel_id FROM suggestion_config WHERE guild_id=?",
+        guild_id,
+        lambda r: bool(_row_value(r, "channel_id")),
+    )
+    if db is None or (
+        getattr(db, "fetchone", None) is None and getattr(db, "get_guild_locale", None) is None
+    ):
+        status["language"] = None
+    else:
+        status["language"] = bool(await _fetch_guild_locale(db, guild_id))
+    status["automod"] = _automod_status(guild_id)
+    status["forum"] = _forum_status(guild)
+    status["giveaway"] = _giveaway_status(guild_id, guild)
+    return status
+
+
+def _format_system_status(status, loc):
+    lines = [t("setup.main.status_title", loc), ""]
+    for key in _SYSTEM_STATUS_ORDER:
+        label = t(f"setup.main.opt_{key}_label", loc)
+        state = status.get(key)
+        if state is True:
+            word = t("setup.main.status_installed", loc)
+        elif state is False:
+            word = t("setup.main.status_not_installed", loc)
+        else:
+            word = t("setup.main.status_unknown", loc)
+        lines.append(f"- {label}: {word}")
+    return "\n".join(lines)
+
+
+async def _build_main_menu_embed(bot, loc, guild_id, guild=None):
+    """Main setup embed with the per-system installed summary (F12)."""
+    status = await _fetch_system_status(bot, guild_id, guild=guild)
+    return discord.Embed(
+        title=t("setup.common.main_title", loc),
+        description=(
+            t("setup.common.main_desc", loc)
+            + "\n\n"
+            + _format_system_status(status, loc)
+        ),
+        color=discord.Color.blurple(),
+    )
+
+
 
 LANGUAGE_ENDONYMS = {"tr": "Türkçe", "en": "English"}
 
@@ -2102,10 +2308,8 @@ class LanguageSetupView(_GuardedSetupView):
 
     async def back_callback(self, interaction: discord.Interaction):
         loc = await _resolve_loc(self.bot, interaction)
-        embed = discord.Embed(
-            title=t("setup.common.main_title", loc),
-            description=t("setup.common.main_desc", loc),
-            color=discord.Color.blurple()
+        embed = await _build_main_menu_embed(
+            self.bot, loc, getattr(interaction.guild, "id", None), guild=interaction.guild
         )
         await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
 
@@ -2216,10 +2420,9 @@ class SetupSystem(commands.Cog):
         await ctx.defer(ephemeral=True)
         interaction = getattr(ctx, "interaction", None)
         loc = await _resolve_loc(self.bot, interaction if interaction is not None else ctx)
-        embed = discord.Embed(
-            title=t("setup.common.main_title", loc),
-            description=t("setup.common.main_desc", loc),
-            color=discord.Color.blurple()
+        guild = getattr(ctx, "guild", None) or getattr(interaction, "guild", None)
+        embed = await _build_main_menu_embed(
+            self.bot, loc, getattr(guild, "id", None), guild=guild
         )
         view = SetupMainView(self.bot, loc=loc)
         if interaction is not None:

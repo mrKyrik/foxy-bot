@@ -1165,7 +1165,11 @@
       "opt_ticket_label": "Ticket-System",
       "opt_voice_desc": "System zur Erstellung von eigenen Voice-Räumen durch Nutzer",
       "opt_voice_label": "Private Voice-Räume",
-      "placeholder": "🛠️ Wähle ein System..."
+      "placeholder": "🛠️ Wähle ein System...",
+      "status_installed": "✅ Installiert",
+      "status_not_installed": "⬜ Nicht installiert",
+      "status_title": "📊 Systemstatus",
+      "status_unknown": "❔ Unbekannt"
     },
     "reset": {
       "already_used": "ℹ️ Diese Bestätigung wurde bereits verwendet.",
