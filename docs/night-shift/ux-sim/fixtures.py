@@ -531,6 +531,22 @@ class FakeDB:
         return _noop
 
 
+async def seed_moderator_automod_grant(db, guild_id=GUILD_ID, role_id=MODERATOR_ROLE_ID):
+    """Seed only the ``automod`` root grant for the Moderator role.
+
+    FIX-R6-HC (H8): the single-row counterpart of the special-role
+    seed, for sessions opened with moderator_grant=False but an
+    explicit automod_grant request.
+    """
+    await db.execute(
+        "INSERT INTO command_permissions "
+        "(guild_id, command_name, is_enabled, allowed_roles) "
+        "VALUES (?, ?, ?, ?)",
+        str(guild_id), MODERATOR_AUTOMOD_COMMAND, 1,
+        json.dumps([str(role_id)]),
+    )
+
+
 async def seed_moderator_special_role_grants(db, guild_id=GUILD_ID, role_id=MODERATOR_ROLE_ID, *, automod_grant=False):
     """Seed the panel special-role grant for the Moderator role (R2-03).
 
@@ -549,16 +565,16 @@ async def seed_moderator_special_role_grants(db, guild_id=GUILD_ID, role_id=MODE
     (engine ``automod_grant`` session flag) widens the seed.
     """
     roles_json = json.dumps([str(role_id)])
-    command_names = list(MODERATOR_SPECIAL_ROLE_COMMANDS)
-    if automod_grant:
-        command_names.append(MODERATOR_AUTOMOD_COMMAND)
-    for command_name in command_names:
+    for command_name in MODERATOR_SPECIAL_ROLE_COMMANDS:
         await db.execute(
             "INSERT INTO command_permissions "
             "(guild_id, command_name, is_enabled, allowed_roles) "
             "VALUES (?, ?, ?, ?)",
             str(guild_id), command_name, 1, roles_json,
         )
+    if automod_grant:
+        await seed_moderator_automod_grant(db, guild_id=guild_id,
+                                           role_id=role_id)
 
 
 async def seed_example_ticket(db, guild_id=GUILD_ID,
