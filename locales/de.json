@@ -1167,7 +1167,11 @@
       "opt_voice_label": "Private Voice-Räume",
       "opt_welcome_desc": "Willkommenstext und -kanal für neue Mitglieder",
       "opt_welcome_label": "Begrüßung",
-      "placeholder": "🛠️ Wähle ein System..."
+      "placeholder": "🛠️ Wähle ein System...",
+      "status_installed": "✅ Installiert",
+      "status_not_installed": "⬜ Nicht installiert",
+      "status_title": "📊 Systemstatus",
+      "status_unknown": "❔ Unbekannt"
     },
     "reset": {
       "already_used": "ℹ️ Diese Bestätigung wurde bereits verwendet.",
@@ -1286,7 +1290,7 @@
     "category_genel_intro": "Sichere Informationen zum Status des Bots und zu deinem eigenen Profil.",
     "category_eglence_intro": "Stelle Fragen, lass dir die Zukunft sagen, sieh dir Memes an — alles zum Spaß.",
     "category_ekonomi_intro": "Verdiene virtuelles Geld und sieh dir dein Guthaben an. Kein echtes Geld.",
-    "category_seviye_intro": "Verdiene XP durchs Reden und steige in der Rangliste auf. XP sind Punkte, die du beim Chatten sammelst; sammle XP, um aufzusteigen.",
+    "category_seviye_intro": "Verdiene XP durchs Reden und steige in der Rangliste auf.",
     "category_bilet_intro": "Du kannst ein Support-Ticket öffnen, um Hilfe zu bekommen.",
     "category_moderasyon_intro": "Nur berechtigte Mitglieder nutzen dies; wenn du keine Berechtigung hast, sagt dir der Bot Bescheid — keine Sorge.",
     "demo_note_genel": "Dieses Beispiel zeigt dir nur die Latenz des Bots; an niemanden wird etwas gesendet.",
@@ -2359,7 +2363,7 @@
     "remove_usage": "{prefix}ticket remove <@member>",
     "removed_description": "{member} kann diesen Ticket-Kanal nicht mehr sehen.",
     "removed_title": "✅ Mitglied vom Ticket entfernt",
-    "setup_description": "Klicke auf die Schaltfläche **Ticket-Menü senden**, um das Panel, über das Nutzer Support-Anfragen öffnen können, in diesen Kanal zu senden.\n\nKonfiguriere Kategorie, Teamrollen und Log-Kanal über dieses Panel oder das **Web-Dashboard**.",
+    "setup_description": "Klicke auf die Schaltfläche **Ticket-Menü senden**, um das Panel, über das Nutzer Support-Anfragen öffnen können, in diesen Kanal zu senden.\n\nKonfiguriere Kategorie, Teamrollen und Log-Kanal über das **Web-Dashboard**.",
     "setup_title": "🎫 Einrichtung des Ticket-Systems",
     "transcript_attachment": "[Anhang: {filename}]",
     "transcript_doc_title": "Transkript: {channel}",
@@ -2430,7 +2434,7 @@
     "panel_body_cmd": "Klicke auf die Schaltfläche unten, gib Dauer und Gewinn im Formular ein, bestätige, und die Verlosung startet. Du musst keinen Befehl oder ein Dauerformat eingeben.",
     "panel_title_cmd": "🎉 Verlosung starten",
     "param_duration": "Dauer der Verlosung (z. B. 30s, 15m, 2h, 1d)",
-    "param_message_id_end": "Erforderlich. ID aus Startbestätigung oder /giveaway list (Vorschläge beim Tippen)",
+    "param_message_id_end": "ID der zu beendenden Verlosungsnachricht (aktive Verlosungen erscheinen beim Tippen)",
     "param_message_id_reroll": "ID der neu auszulovenden Verlosungsnachricht (vergangene Verlosungen erscheinen beim Tippen)",
     "param_prize": "Zu verlosender Gewinn",
     "param_winners": "Wie viele Gewinner ausgewählt werden sollen (Standard 1)",
@@ -2698,7 +2702,7 @@
     "command_disabled_body": "Dieser Befehl wurde über das Webpanel deaktiviert.",
     "command_disabled_server": "Dieser Befehl wurde auf diesem Server vollständig deaktiviert.",
     "permission_denied_title": "❌ Zugriff verweigert",
-    "permission_denied_body": "Du hast nicht die erforderliche Rolle für diesen Befehl. Bitte einen Server-Administrator, wenn du sie haben solltest.",
+    "permission_denied_body": "Du hast nicht die erforderliche Rolle, um diesen Befehl zu verwenden.",
     "permission_required": "❌ Du hast keine Berechtigung, diesen Befehl zu verwenden.",
     "missing_permissions": "❌ Du benötigst folgende Berechtigung(en), um diesen Befehl zu verwenden: **{perms}**",
     "member_not_found_title": "❌ Mitglied nicht gefunden",
@@ -3071,7 +3075,7 @@
       "help": "Erstellt und verwaltet Forumskanäle"
     },
     "suggest": {
-      "help": "Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis."
+      "help": "Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen"
     },
     "db": {
       "help": "Zeigt die Datenbank- & Dashboard-Log-Schalter."

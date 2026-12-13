@@ -3771,6 +3771,19 @@ Bitte wähle unten die gewünschte Aktion aus. Zerstörerische Aktionen durchlau
 ### Hauptmenü der Server-Einrichtung
 **⚙️ Kumiho System-Einrichtungsmenü**
 Bitte wähle aus dem Menü unten das System, das du konfigurieren möchtest.
+
+📊 Systemstatus
+
+- Log-System: ⬜ Nicht installiert
+- Ticket-System: ⬜ Nicht installiert
+- Private Voice-Räume: ⬜ Nicht installiert
+- Level-System: ⬜ Nicht installiert
+- Bewerbungssystem: ⬜ Nicht installiert
+- Vorschlagssystem: ⬜ Nicht installiert
+- [internes Detail ausgeblendet]: ⬜ Nicht installiert
+- Forum-Systeme: ⬜ Nicht installiert
+- Giveaway-System: ⬜ Nicht installiert
+- Sprache: ✅ Installiert
 **Steuerung:**
 - 🛠️ Wähle ein System...
   - 📝 Log-System — Logkanäle und Schalter-Einstellungen

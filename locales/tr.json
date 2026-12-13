@@ -19,7 +19,7 @@
     "command_disabled_body": "Bu komut web panelinden kapatılmıştır.",
     "command_disabled_server": "Bu komut bu sunucuda tamamen devre dışı bırakılmıştır.",
     "permission_denied_title": "❌ Yetki Reddedildi",
-    "permission_denied_body": "Bu komutu kullanmak için gerekli role sahip değilsin. Sende olması gerektiğini düşünüyorsan sunucu yöneticisinden isteyebilirsin.",
+    "permission_denied_body": "Bu komutu kullanmak için gerekli role sahip değilsiniz.",
     "permission_required": "❌ Bu komutu kullanmak için yetkiniz yok.",
     "missing_permissions": "❌ Bu komutu kullanabilmek için şu yetkilere sahip olmalısınız: **{perms}**",
     "member_not_found_title": "❌ Üye bulunamadı",
@@ -615,7 +615,7 @@
     "category_genel_intro": "Botun durumu ve kendi profilin hakkında güvenli bilgiler.",
     "category_eglence_intro": "Soru sor, fal baktır, meme gör — hepsi eğlencelik.",
     "category_ekonomi_intro": "Sanal para kazan, bakiyeni gör. Gerçek para değil.",
-    "category_seviye_intro": "Konuşarak XP kazan, liderlik tablosunda yüksel. XP, sohbet ettikçe biriken puandır; seviye atlamak için XP toplarsın.",
+    "category_seviye_intro": "Konuşarak XP kazan, liderlik tablosunda yüksel.",
     "category_bilet_intro": "Yardım almak için destek bileti açabilirsin.",
     "category_moderasyon_intro": "Yalnızca yetkili üyeler kullanır; yetkin yoksa bot sana 'yetkin yok' der, korkma.",
     "demo_note_genel": "Bu örnek yalnızca sana botun gecikmesini gösterir; kimseye bir şey göndermez.",
@@ -904,7 +904,7 @@
       "help": "Forum kanallarını oluşturur ve yönetir"
     },
     "suggest": {
-      "help": "Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları. Metinle yazarsan önerin gönderilir; metinsiz `/suggest` yöneticiysen kurulum panelini, üyesen kullanım bilgisini açar."
+      "help": "Öneri sistemi: panel, kanal ayarı ve öneri inceleme komutları"
     },
     "db": {
       "help": "Veritabanı log sistemi paneli. Web dashboard için kayıt şalterlerinin durumunu gösterir."
@@ -1225,15 +1225,15 @@
       "web_desc": "Çekiliş yöneticisi rolleri (Giveaway Manager) ve çekilişe katılması yasaklanan rolleri (Blacklist) Web Dashboard üzerinden ayarlayabilirsiniz."
     },
     "language": {
-      "active_line_set": "**Aktif dil:** {name} (`{code}`)",
-      "active_line_unset": "**Aktif dil:** Ayarlanmamış — zincir İngilizceye düşer",
-      "body": "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.",
+      "active_line_set": "**Aktif dil / Active language:** {name} (`{code}`)",
+      "active_line_unset": "**Aktif dil / Active language:** Ayarlanmamış — zincir İngilizceye düşer / Not set — the chain falls back to English",
+      "body": "Sunucunun varsayılan dilini seçin. Tercihi olmayan üyeler bu dili görür; tercihleri olanlar kendi dilini korur.\nPick the server default language. Members without a preference will see this language; those with a preference keep their own.",
       "invalid_value": "Geçerli bir dil seçin.",
       "opt_en_desc": "Sunucu varsayılanı: English",
       "opt_tr_desc": "Sunucu varsayılanı: Türkçe",
-      "placeholder": "🌐 Sunucu dilini seç",
-      "reset_note": "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.",
-      "title": "🌐 Dil"
+      "placeholder": "🌐 Sunucu dilini seç / Pick the server language",
+      "reset_note": "Not: Fabrika ayarları (reset) sunucu dilini **silmez**; dil ayrı `guild_preferences` tablosunda saklanır ve resetten etkilenmez. Üyeler kendi dillerini `/language` ile seçebilir.\nNote: factory reset does not delete the server language; it is stored in its own table. Members can pick their own language with `/language`.",
+      "title": "🌐 Dil / Language"
     },
     "level": {
       "blocked_channels_label": "**🚫 Yasaklı Kanallar:**\n",
@@ -1360,8 +1360,8 @@
       "opt_forum_label": "Forum Sistemleri",
       "opt_giveaway_desc": "Çekiliş yöneticisi ayarları",
       "opt_giveaway_label": "Çekiliş Sistemi",
-      "opt_language_desc": "Sunucu varsayılan dili",
-      "opt_language_label": "Dil",
+      "opt_language_desc": "Sunucu varsayılan dili / Server default language",
+      "opt_language_label": "Dil / Language",
       "opt_level_desc": "XP ve rol ödül sistemi",
       "opt_level_label": "Seviye Sistemi",
       "opt_log_desc": "Log kanalları ve şalter ayarları",
@@ -1374,7 +1374,11 @@
       "opt_voice_label": "Özel Ses Odaları",
       "opt_welcome_desc": "Yeni üye karşılama metni ve kanalı",
       "opt_welcome_label": "Karşılama",
-      "placeholder": "🛠️ Bir Sistem Seçin..."
+      "placeholder": "🛠️ Bir Sistem Seçin...",
+      "status_installed": "✅ Kurulu",
+      "status_not_installed": "⬜ Kurulu değil",
+      "status_title": "📊 Sistem Durumu",
+      "status_unknown": "❔ Bilinmiyor"
     },
     "reset": {
       "already_used": "ℹ️ Bu onay zaten kullanıldı.",
@@ -2793,7 +2797,7 @@
     "remove_usage": "{prefix}ticket remove <@üye>",
     "removed_description": "{member} artık bu bilet kanalını göremeyecek.",
     "removed_title": "✅ Üye Biletten Çıkarıldı",
-    "setup_description": "**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\nKategori, yetkili rolleri ve log kanalını aşağıdaki panelden veya **Web Dashboard** üzerinden yapılandırabilirsiniz.",
+    "setup_description": "**Ticket Menüsü Gönder** butonuna tıklayarak kullanıcıların destek talebi açabileceği paneli mevcut kanala gönderebilirsiniz.\n\nKategori, yetkili rolleri ve log kanalı **Web Dashboard** üzerinden yapılandırılır.",
     "setup_title": "🎫 Ticket Sistemi Kurulumu",
     "transcript_attachment": "[Attachment: {filename}]",
     "transcript_doc_title": "Transcript: {channel}",
@@ -3051,7 +3055,7 @@
     "panel_body_cmd": "Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın. Komut veya süre biçimi yazmanız gerekmez.",
     "panel_title_cmd": "🎉 Çekiliş Başlat",
     "param_duration": "Çekiliş süresi (örn. 30s, 15m, 2h, 1d)",
-    "param_message_id_end": "Zorunlu. Mesaj ID başlatma onayından veya /giveaway list'ten alınır (yazarken öneriler görünür)",
+    "param_message_id_end": "Bitirilecek çekiliş mesajının ID'si (yazarken aktif çekilişler gelir)",
     "param_message_id_reroll": "Yeniden çekilecek çekiliş mesajının ID'si (yazarken geçmiş çekilişler gelir)",
     "param_prize": "Verilecek ödül",
     "param_winners": "Kaç kazanan seçilecek (varsayılan 1)",
