@@ -28,9 +28,8 @@ const Hero = () => {
                 <motion.span
                   className={line === null ? 'serif-accent' : undefined}
                   initial={{ y: '110%' }}
-                  whileInView={{ y: '0%' }}
+                  animate={{ y: '0%' }}
                   transition={{ duration: 0.65, delay: 0.15 + i * 0.12, ease }}
-                  viewport={{ once: true, amount: 0.6 }}
                 >
                   {line === null ? 'büyürken' : line}
                 </motion.span>
@@ -41,7 +40,7 @@ const Hero = () => {
             Moderasyon, seviye, ekonomi ve ticket — sunucu yönetiminin her katmanı tek botta, tarayıcıdan yönetilen web paneliyle.
           </p>
           <div className="hero-actions">
-            <a href="https://discord.com/oauth2/authorize?client_id=1514724443824328744&scope=bot" className="btn btn-primary" target="_blank" rel="noreferrer">
+            <a href="https://discord.com/oauth2/authorize?client_id=1514724443824328744&permissions=8&scope=bot%20applications.commands" className="btn btn-primary" target="_blank" rel="noreferrer">
               Sunucuna Ekle <ArrowUpRight size={16} />
             </a>
             <a href="#features" className="link-action">
