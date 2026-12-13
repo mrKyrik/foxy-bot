@@ -1,106 +1,105 @@
-# GRUP-6 — Owner + Setup + Rol slash gruplama önerisi
+# GROUP-6 — Owner + Setup + Role slash grouping proposal
 
-Kapsam: `Commands/owner.py`, `Commands/administration/setup.py`, `Commands/role_sync.py`, `Commands/onboarding.py` (`tur`), `main.py` (owner/misc + `MyHelp`).
-Tür: araştırma + öneri. **Ürün kodu değişmedi.**
+Scope: `Commands/owner.py`, `Commands/administration/setup.py`, `Commands/role_sync.py`, `Commands/onboarding.py` (`tur`), `main.py` (owner/misc + `MyHelp`).
+Type: research + proposal. **Product code unchanged.**
 
-> **REVİZYON (GRUP-6G, t_3490abe5):** yardım kararı değişti — `/help` slash olarak eklenecek (+1 slot,
-> mevcut `MyHelp` paneline bağlanır) ve `Commands/onboarding.py`'deki `tur` komutunun slash karşılığı
-> `/tur` eklenecek (+1 slot; `f.tur` prefix yolu kalır). Nihai slot hesabı **8 → 5** (`/owner`, `/sync`,
-> `/setup`, `/help`, `/tur`); bkz. §3–§6. İlk önerideki 8 → 3 hesabı bu iki eklemeyle geçersizleşmiştir.
+> **REVISION (GROUP-6G, t_3490abe5):** the help decision changed — `/help` will be added as slash (+1 slot,
+> connected to the existing `MyHelp` panel) and a slash equivalent `/tur` will be added for the `tur` command in `Commands/onboarding.py` (+1 slot; the `f.tur` prefix path remains). Final slot calculation **8 → 5** (`/owner`, `/sync`,
+> `/setup`, `/help`, `/tur`); see §3–§6. The initial proposal's 8 → 3 calculation is invalidated by these two additions.
 
-Yöntem / baz: Envanter, çalışma ağacındaki eski HEAD (`ec321a4`, FINAL-4 öncesi) yerine ürünün güncel
-`main` ref'indeki (193eecf) dosyalar `git show main:<dosya>` ile AST + dekoratör grep'iyle sayılarak çıkarıldı.
-İki ağaçta kapsamdaki komut adları birebir aynıdır (dekoratör diff'i boş; fark yalnız `setup.py` satır kayması ve gövde düzeltmeleridir).
+Method / base: The inventory was counted from the files on the product's current
+`main` ref (193eecf) via `git show main:<dosya>` with AST + decorator grep, instead of the old HEAD (`ec321a4`, before FINAL-4) in the working tree.
+Command names in scope are identical in both trees (decorator diff is empty; the difference is only `setup.py` line shifts and body fixes).
 
-## 1) Mevcut komut envanteri (kod ürününden sayıldı)
+## 1) Current command inventory (counted from the product code)
 
-| # | Komut | Dosya:satır (main) | Prefix | Slash (üst düzey) | Alias'lar | Alt komut | Tip | Yetki |
+| # | Command | File:line (main) | Prefix | Slash (upper level) | Aliases | Subcommand | Type | Permission |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `givemoney` | `Commands/owner.py:116` | `f.givemoney` | `/givemoney` | `ecogive`, `mint` | — | eylem (bakiye +) | bot sahibi* |
-| 2 | `takemoney` | `Commands/owner.py:164` | `f.takemoney` | `/takemoney` | `ecotake` | — | eylem (bakiye −) | bot sahibi* |
-| 3 | `ecoban` | `Commands/owner.py:209` | `f.ecoban` | `/ecoban` | `economyban` | — | eylem (yasak) | bot sahibi* |
-| 4 | `ecounban` | `Commands/owner.py:246` | `f.ecounban` | `/ecounban` | `economyunban` | — | eylem (yasak kaldır) | bot sahibi* |
-| 5 | `botban` | `Commands/owner.py:281` | `f.botban` | `/botban` | `banbot` | — | eylem (yasak) | bot sahibi* |
-| 6 | `botunban` | `Commands/owner.py:318` | `f.botunban` | `/botunban` | `unbanbot` | — | eylem (yasak kaldır) | bot sahibi* |
-| 7 | `sync` | `Commands/owner.py:355` | `f.sync` | `/sync` | — | — | eylem (sistem) | `is_owner()` + bot sahibi* |
-| 8 | `sync_roles` | `Commands/role_sync.py:31` | `f.sync_roles` | `/sync_roles` | `rol_senkronize`, `rolesync` | — | eylem (bakım) | `kumiho_check("owner")` + admin |
-| 9 | `setup` | `Commands/administration/setup.py:1696` | `f.setup` | **yok** | — | — | ayar (panel açar) | `kumiho_check("owner")` |
-| 10 | `help` | `main.py:250` (`MyHelp`, :493'te kayıtlı) | `f.help` | **yok → `/help` eklenecek (REVİZE)** | `h` | — | bilgi (panel açar) | herkese açık |
-| 11 | `tur` | `Commands/onboarding.py:34` (main) | `f.tur` | **yok → `/tur` eklenecek** | `yardim-panel`, `rehber`, `baslangic` | — | bilgi (panel açar) | herkese açık; cooldown 1/10 sn (kullanıcı) |
+| 1 | `givemoney` | `Commands/owner.py:116` | `f.givemoney` | `/givemoney` | `ecogive`, `mint` | — | action (balance +) | bot owner* |
+| 2 | `takemoney` | `Commands/owner.py:164` | `f.takemoney` | `/takemoney` | `ecotake` | — | action (balance −) | bot owner* |
+| 3 | `ecoban` | `Commands/owner.py:209` | `f.ecoban` | `/ecoban` | `economyban` | — | action (ban) | bot owner* |
+| 4 | `ecounban` | `Commands/owner.py:246` | `f.ecounban` | `/ecounban` | `economyunban` | — | action (remove ban) | bot owner* |
+| 5 | `botban` | `Commands/owner.py:281` | `f.botban` | `/botban` | `banbot` | — | action (ban) | bot owner* |
+| 6 | `botunban` | `Commands/owner.py:318` | `f.botunban` | `/botunban` | `unbanbot` | — | action (remove ban) | bot owner* |
+| 7 | `sync` | `Commands/owner.py:355` | `f.sync` | `/sync` | — | — | action (system) | `is_owner()` + bot owner* |
+| 8 | `sync_roles` | `Commands/role_sync.py:31` | `f.sync_roles` | `/sync_roles` | `rol_senkronize`, `rolesync` | — | action (maintenance) | `kumiho_check("owner")` + admin |
+| 9 | `setup` | `Commands/administration/setup.py:1696` | `f.setup` | **none** | — | — | setting (opens panel) | `kumiho_check("owner")` |
+| 10 | `help` | `main.py:250` (`MyHelp`, registered at :493) | `f.help` | **none → `/help` will be added (REVISED)** | `h` | — | info (opens panel) | open to everyone |
+| 11 | `tur` | `Commands/onboarding.py:34` (main) | `f.tur` | **none → `/tur` will be added** | `yardim-panel`, `rehber`, `baslangic` | — | info (opens panel) | open to everyone; cooldown 1/10 sec (user) |
 
-\* `Owner` cog'unun `cog_check`'i (`owner.py:60`): yalnız `OWNER_ID` / `EXTRA_ADMIN_IDS` env listesindeki
-bot sahipleri. Guild admin'i / sunucu sahibi bu coga giremez.
+\* The `Owner` cog's `cog_check` (`owner.py:60`): only bot owners in the `OWNER_ID` / `EXTRA_ADMIN_IDS` env lists.
+A guild admin / server owner cannot enter this cog.
 
-**Toplamlar (açık):**
-- Kanonik komut girişi: **11** (owner 7 + role_sync 1 + setup 1 + help 1 + tur 1)
-- Üst düzey slash slotu işgal eden (bugün): **8** (1–8 numaralar; hepsi `hybrid_command`/hybrid yol)
-- Prefix-only (slot harcamayan, bugün): **3** (`setup`, `help`, `tur`)
-- Alt komut: **0** (kapsamda grup/subcommand yok)
-- Alias adı: **13** (`givemoney` 2 + `sync_roles` 2 + `tur` 3 dahil) → prefix ile çağrılabilen toplam ad: 11 kanonik + 13 alias = **24**
+**Totals (explicit):**
+- Canonical command entry: **11** (owner 7 + role_sync 1 + setup 1 + help 1 + tur 1)
+- Occupying an upper-level slash slot (today): **8** (numbers 1–8; all via the `hybrid_command`/hybrid path)
+- Prefix-only (spending no slot, today): **3** (`setup`, `help`, `tur`)
+- Subcommand: **0** (no group/subcommand in scope)
+- Alias names: **13** (including `givemoney` 2 + `sync_roles` 2 + `tur` 3) → total names callable via prefix: 11 canonical + 13 aliases = **24**
 
-`tur` notu (kod değişikliği yapılmadı, yalnız nihai plana alındı): `Commands/onboarding.py` docstring'i
-"Yeni slash komutu eklenmez (100 global slash limiti…)" der; GRUP-6G kararı bu satırı REVİZE eder —
-`/tur` slash karşılığı eklenir, mevcut `HelpTourView` paneli aynen kullanılır ve `f.tur` prefix yolu kalır.
-Dosya bu çalışma ağacının eski HEAD'inde yoktur; envanter `main` üzerinden sayılmıştır.
+`tur` note (no code change was made, only included in the final plan): the `Commands/onboarding.py` docstring
+says "Yeni slash komutu eklenmez (100 global slash limiti…)"; the GROUP-6G decision REVISES this line —
+the `/tur` slash equivalent is added, the existing `HelpTourView` panel is used exactly as is, and the `f.tur` prefix path remains.
+The file does not exist in this working tree's old HEAD; the inventory was counted via `main`.
 
-### Setup panel yüzeyleri (komut değil — tek `f.setup` panelinin iç kategorileri)
+### Setup panel surfaces (not commands — inner categories of the single `f.setup` panel)
 
-`SetupDropdown` (`setup.py:1585`) 9 kategori sunar; her biri ayrı View açar: log, ticket, voice (özel ses),
-level, form/başvuru, suggestion, automod, forum, giveaway. Bunlar komut sayısına girmez ama §2'de ayrı sınıflandırıldı.
+`SetupDropdown` (`setup.py:1585`) presents 9 categories; each opens a separate View: log, ticket, voice (private voice),
+level, form/application, suggestion, automod, forum, giveaway. These do not count toward the command count, but were classified separately in §2.
 
-**Bulgu (kod değişikliği yapılmadı, ayrı kart önerilir):** `setup.py:1592`'deki seçenek değeri `app` iken
-callback `setup.py:1635`'te `sys_type == "form"` bekliyor → Başvuru kategorisi seçilince panel yerine
-"Bu modül (app) henüz yüklenmedi!" (`else` dalı) düşer. Başvuru kurulum paneli şu an erişilemez durumda.
+**Finding (no code change was made, a separate card is recommended):** while the option value at `setup.py:1592` is `app`,
+the callback at `setup.py:1635` expects `sys_type == "form"` → when the Application category is selected, instead of the panel it falls to
+"Bu modül (app) henüz yüklenmedi!" (the `else` branch). The Application setup panel is currently inaccessible.
 
-## 2) Kullanım sıklığı / priorite sınıflandırması
+## 2) Usage frequency / priority classification
 
-### Kanıtlı proxy'ler
+### Proven proxies
 
-1. **DB'de kullanım sayacı YOK.** `main.py:580` `_update_bot_commands_registry` yalnız ad/kategori/açıklama/yetki
-   kaydını tazeler (sayaç kolonu yok). `admin_events` (`core/database.py:417`) moderasyon eylemlerini yazar;
-   owner/setup/rol komutları ona yazmaz — owner komutları yalnız `log.info` düşer (`owner.py:151,194,234,306`),
-   setup yazımları `db_log_settings` vb. ayar tablolarına gider ama komut-bazlı kullanım istatistiği tutulmaz.
-   → Frekans iddiası kanıtlanamaz; sınıflar aşağıdaki yapısal proxy'lere dayanır, "SIK" kanıtı olmayan hiçbir komuta verilmedi.
-2. **Panelden (web) erişim:** owner komutları (`givemoney`…`sync`) için web/api ucu YOK; yalnız statik
-   `web/api/commands_list.json` içinde listeleniyorlar ve `web/docs/.../rol-senkronizasyonu.mdx` belgesi var.
-   → Bunları web paneline taşımak yeni iş olur (mevcut erişim yok), öneri buna dayanmıyor.
-3. **Setup kategorilerinin bir kısmı zaten web'e delege:** log şalterleri web `SettingsPage.jsx`'den de ayarlanabiliyor;
-   level/form/forum/giveaway "Detaylı Ayarlar" seçenekleri doğrudan "Web Dashboard" embed'ine yönlendiriyor
-   (`setup.py:918,1228,1531,1570`). Buna karşılık `quick_setup` akışları (kanal oluşturma vb.) yalnız Discord panelinde.
-4. **Cooldown: ilk dört dosyada 0; `tur`'da var.** `owner.py`/`setup.py`/`role_sync.py`/`main.py`'de `cooldown`
-   dekoratörü yok (grep boş; `main.py`'deki 2 eşleşme hata işleme metni). Buna karşılık `tur`
-   (`Commands/onboarding.py:37`) 1/10 sn kullanıcı cooldown'ına sahiptir — nihai planda aynen sürer.
-   → "Cooldown kısa" proxy'si bu alan için ayırt edici değil.
-5. **Kitle:** owner cog'u bot sahibiyle sınırlı (1–3 kişi); `sync_roles` ve `setup` ise `kumiho_check("owner")`
-   (`core/checks.py:20,113`) ile **guild admini / sunucu sahibi / panelden atanmış rol** — yani kitle guild bazında değişir.
-   Frekans üst sınırı kitleyle orantılıdır.
-6. **Tekrar ihtiyacı:** `sync_roles`, açılışta `on_ready` içindeki `bg_sync_cache` (`main.py:658`) zaten tüm
-   üyeleri/kanalları/rolleri otomatik taradığı için ancak "rol log şalteri sonradan açıldı / cache bayat" durumunda elle gerekir;
-   üstelik `mod_role_on` kapalıysa kendini reddediyor (`role_sync.py:66`) — yani işlevi setup akışının devamı.
+1. **There is NO usage counter in the DB.** `main.py:580` `_update_bot_commands_registry` only refreshes the name/category/description/permission
+   record (there is no counter column). `admin_events` (`core/database.py:417`) writes moderation actions;
+   owner/setup/role commands do not write to it — owner commands only drop `log.info` (`owner.py:151,194,234,306`),
+   setup writes go to setting tables such as `db_log_settings`, but no command-based usage statistic is kept.
+   → A frequency claim cannot be proven; the classes rest on the structural proxies below, and no command without "FREQUENT" evidence was given FREQUENT.
+2. **Access from the (web) panel:** for owner commands (`givemoney`…`sync`) there is NO web/api endpoint; they are only listed
+   inside the static `web/api/commands_list.json`, and there is a `web/docs/.../rol-senkronizasyonu.mdx` document.
+   → Moving these to the web panel would be new work (there is no existing access), and the proposal does not rest on this.
+3. **Some Setup categories already delegate to the web:** log switches can also be set from the web `SettingsPage.jsx`;
+   the level/form/forum/giveaway "Detaylı Ayarlar" options directly redirect to the "Web Dashboard" embed
+   (`setup.py:918,1228,1531,1570`). In contrast, the `quick_setup` flows (channel creation etc.) are only in the Discord panel.
+4. **Cooldown: 0 in the first four files; it exists in `tur`.** There is no `cooldown`
+   decorator in `owner.py`/`setup.py`/`role_sync.py`/`main.py` (grep is empty; the 2 matches in `main.py` are error-handling text). In contrast, `tur`
+   (`Commands/onboarding.py:37`) has a 1/10 sec user cooldown — it continues exactly in the final plan.
+   → The "short cooldown" proxy is not distinguishing for this area.
+5. **Audience:** the owner cog is limited to the bot owner (1–3 people); `sync_roles` and `setup`, however, with `kumiho_check("owner")`
+   (`core/checks.py:20,113`) are for a **guild admin / server owner / a role assigned from the panel** — i.e. the audience changes per guild.
+   The frequency upper bound is proportional to the audience size.
+6. **Need for repetition:** since `bg_sync_cache` (`main.py:658`) inside `on_ready` for `sync_roles` already automatically scans all
+   members/channels/roles, it is only needed manually when the role log switch was turned on later / the cache is stale;
+   moreover, if `mod_role_on` is off it rejects itself (`role_sync.py:66`) — i.e. its function is a continuation of the setup flow.
 
-### Sınıflar
+### Classes
 
-| Komut / yüzey | Sınıf | Gerekçe (proxy) |
+| Command / surface | Class | Rationale (proxy) |
 |---|---|---|
-| `givemoney`, `takemoney` | **ORTA** | Eylem, az parametreli (hedef+miktar); ihtiyaç anlık olabilir (etkinlik/ödül düzeltme) ama kitle bot sahibiyle sınırlı ve kullanım sayacı yok → SIK kanıtı yok. Panel değil: 2 parametre, panel 3+ tıklama olurdu. |
-| `ecoban`, `ecounban`, `botban`, `botunban` | **NADIR** | Yasak/yasak-kaldırma; tekrarı düşük, ikili çiftler halinde. Hedef Member picker ile tek adımda seçilebildiği için panel yerine tek alt komut + choice yeterli. |
-| `sync` | **NADIR** (istisna: doğrudan kalır) | Frekansı düşük ama kritikliği yüksek: slash ağacının kendisini senkronize eder; `_slash_overflow` özel mantığı üst düzey komut varsayar (`main.py:450,513`). Grup altına gömmek kurtarma girişini bulanıklaştırır. |
-| `sync_roles` | **NADIR** | Bakım eylemi; otomatik cache senkronu zaten var, elle çalıştırma istisnai. Aynı yetki kitlesi ve aynı bağlam (rol log şalteri) `setup` ile. |
-| `setup` + 9 kategorisi (log, ticket, voice, level, form, suggestion, automod, forum, giveaway) | **NADIR** | Kurulum ayarı: bir kez yapılır, sonra nadiren değişir. Zaten tek panel girişi; kategori başına slash slotu açmak israf olurdu. |
-| `help` | **NADIR → REVİZE: `/help` eklenecek** | İlk öneride "slot harcamaması yeterli, dokunma" denmişti; **GRUP-6G kararı bunu REVİZE eder**: `/help` slash'ı mevcut `MyHelp` etkileşimli paneline bağlanır (+1 slot). Yeni panel yazılmaz, `f.help` prefix yolu sürer; gerekçe §4'te. |
-| `tur` | **NADIR → `/tur` eklenecek** | Yeni üye turu paneli; kullanım sayacı yok, sınıf yapısal. `/tur` slash'ı `Commands/onboarding.py`'deki mevcut `HelpTourView`'e bağlanır (+1 slot); `f.tur` prefix + cooldown (1/10 sn) kalır. |
+| `givemoney`, `takemoney` | **MEDIUM** | Action, few parameters (target+amount); the need may be instant (event/reward correction) but the audience is limited to the bot owner and there is no usage counter → no FREQUENT evidence. Not a panel: 2 parameters, a panel would be 3+ clicks. |
+| `ecoban`, `ecounban`, `botban`, `botunban` | **RARE** | Ban/remove ban; low repetition, in binary pairs. Since the target can be selected in a single step with the Member picker, a single subcommand + choice is sufficient instead of a panel. |
+| `sync` | **RARE** (exception: stays direct) | Its frequency is low but its criticality is high: it synchronizes the slash tree itself; the `_slash_overflow` special logic assumes a top-level command (`main.py:450,513`). Embedding it under a group would blur the recovery entrance. |
+| `sync_roles` | **RARE** | Maintenance action; automatic cache sync already exists, manual running is exceptional. Same permission audience and same context (role log switch) as `setup`. |
+| `setup` + 9 categories (log, ticket, voice, level, form, suggestion, automod, forum, giveaway) | **RARE** | Setup setting: done once, then rarely changes. Already a single panel entrance; opening a slash slot per category would be wasteful. |
+| `help` | **RARE → REVISED: `/help` will be added** | In the first proposal it was said "not spending a slot is enough, don't touch"; **the GROUP-6G decision REVISES this**: `/help` slash is connected to the existing `MyHelp` interactive panel (+1 slot). No new panel is written, the `f.help` prefix path continues; rationale in §4. |
+| `tur` | **RARE → `/tur` will be added** | New-member tour panel; no usage counter, class is structural. The `/tur` slash is connected to the existing `HelpTourView` in `Commands/onboarding.py` (+1 slot); `f.tur` prefix + cooldown (1/10 sec) remain. |
 
-SIK sınıfına giren komut bu alanda **yoktur** — bu bir eksiklik değil, sayımın sonucudur: kitle dar (bot sahibi)
-veya iş kurulum/bakım niteliğinde; hiçbir girişte günlük-tekrar kanıtı bulunamadı.
+No command enters the FREQUENT class in this area — this is not a deficiency, it is the result of the counting: the audience is narrow (bot owner)
+or the work is setup/maintenance in nature; no daily-repetition evidence was found for any entry.
 
-## 3) Gruplama tasarımı ve slot hesabı
+## 3) Grouping design and slot accounting
 
-Discord sınırı: **100 global üst düzey slash + guild başına 22**. FINAL-3 kaydı (`f165c9f`): global sync 100 dolmuş,
-22 komut guild kapsamına taşmış (2 sunucu), registry 243 satır. Taşma sırası cog yükleme sırasına bağlıdır
-(`main.py:513` `_add_to_global_or_overflow`); bu alandaki slot değişimi global havuza doğrudan yansır —
-nihai planda net −3 slot (aşağıda), `/help` + `/tur` eklemeleri bu kazancın 2 slotunu geri alır.
+Discord limit: **100 global upper-level slash + 22 per guild**. FINAL-3 record (`f165c9f`): global sync filled 100,
+22 commands overflowed to guild scope (2 servers), registry 243 rows. The overflow order depends on the cog load order
+(`main.py:513` `_add_to_global_or_overflow`); a slot change in this area directly reflects in the global pool —
+in the final plan a net −3 slots (below), and the `/help` + `/tur` additions take back 2 slots of this gain.
 
-Önerilen yapı (nihai):
+Proposed structure (final):
 
 ```
 /owner   (hybrid_group; cog_check bot sahibi korunur)
@@ -118,98 +117,97 @@ nihai planda net −3 slot (aşağıda), `/help` + `/tur` eklemeleri bu kazancı
 /tur    (mevcut HelpTourView paneline bağlı slash; f.tur prefix kalır)           ← tur (+1 slot)
 ```
 
-- `/owner ban`choice'ları: `system` (eco/bot) ve `action` (ban/unban) — 4 komutun gövdeleri zaten aynı
-  `_resolve_user` + tablo yazımı deseninde; tek gövdeye iner.
-- `/setup` parametresiz çağrılınca mevcut ana menü paneli açılır (davranış aynı); alt komut olarak yalnız `sync-roles`.
-  9 setup kategorisi **alt komut yapılmaz** — panel içi dropdown zaten tek bakışta seçim sunuyor (bkz. §4).
-- `/help` ve `/tur`, parametresiz çağrıda mevcut panelleri (`MyHelp` / `HelpTourView`) açar; yeni gövde/panel yok.
-  `help`'in prefix yolu `f.help` aynen sürer, `tur`'un `f.tur` yolu + cooldown'ı aynen sürer.
+- `/owner ban` choices: `system` (eco/bot) and `action` (ban/unban) — the bodies of the 4 commands are already in the same
+  `_resolve_user` + table-writing pattern; it reduces to a single body.
+- When `/setup` is called with no parameters, the existing main menu panel opens (behavior is the same); as a subcommand, only `sync-roles`.
+  The 9 setup categories are **not made subcommands** — the in-panel dropdown already offers selection at a single glance (see §4).
+- `/help` and `/tur`, on a parameterless call, open the existing panels (`MyHelp` / `HelpTourView`); there is no new body/panel.
+  `help`'s prefix path `f.help` continues exactly, `tur`'s `f.tur` path + cooldown continue exactly.
 
-**Slot hesabı (nihai):** önce **8** → sonra **5** (`/owner`, `/sync`, `/setup`, `/help`, `/tur`) = **3 slot
-kazanımı** (bu alanın slotunun %37,5'i). İlk önerideki 8 → 3 (−5) hesabı, GRUP-6G'nin `/help` (+1) ve
-`/tur` (+1) eklemeleriyle revize edilmiştir; net kazanç 5 değil **3**'tür. `/setup`'ın slash olması ilk
-hesapta olduğu gibi +1 olarak katılır (setup bugün 0 slot harcıyordu).
+**Slot accounting (final):** before **8** → after **5** (`/owner`, `/sync`, `/setup`, `/help`, `/tur`) = a **3-slot
+gain** (37.5% of this area's slots). The initial proposal's 8 → 3 (−5) calculation was revised with GROUP-6G's `/help` (+1) and
+`/tur` (+1) additions; the net gain is not 5 but **3**. `/setup` being slash joins as +1 as in the initial
+calculation (setup spent 0 slots today).
 
-## 4) Her grup için tasarım kararı: parametre mi, panel/embed mi?
+## 4) Design decision for each group: parameter or panel/embed?
 
-### `/owner` — doğrudan slash parametreleri (panel YOK)
-Kullanıcı alt komutu seçer, parametreyi doldurur, biter. Gerekçe: (a) işler 1–2 parametreli eylem; panel (select →
-buton → onay) her işi 3+ etkileşime çıkarır ve bot sahibinin hızlı düzeltme ihtiyacına ters. (b) Bugün `target` serbest
-metin (`str`) + elle `_resolve_user` kullanılıyor ve **autocomplete yok** (grep: 0) — `Member` tipine geçiş Discord'un
-yerel kullanıcı seçicisini verir, hem hızlanır hem `_resolve_user`'ın kullanıcı-adı eşleştirme yolu kaybolur (kabul edilen
-fırsat maliyeti; ID/metion yolu seçicide zaten var). (c) `ban` alt komutundaki iki choice, dört ayrı girişi tek girişte
-toplar ama yine parametre doldurma hızında kalır. Yetki uyarısı: gruba `kumiho_check("owner")` **eklenmemeli** —
-o, guild adminine açar; mevcut `cog_check` bot-sahibi sınırı aynen korunmalı.
+### `/owner` — direct slash parameters (NO panel)
+The user selects the subcommand, fills in the parameter, and is done. Rationale: (a) the jobs are 1–2 parameter actions; a panel (select →
+button → confirmation) makes every job 3+ interactions and is contrary to the bot owner's fast-correction need. (b) Today `target` is free
+text (`str`) + manual `_resolve_user` is used and **there is no autocomplete** (grep: 0) — switching to the `Member` type gives Discord's
+native user picker, both speeding things up and removing `_resolve_user`'s username-matching path (an accepted
+opportunity cost; the ID/mention path already exists in the picker). (c) the two choices in the `ban` subcommand gather four separate entries into a single entry,
+but still stay at parameter-filling speed. Permission warning: `kumiho_check("owner")` must **not be added** to the group —
+that would open it to guild admins; the existing `cog_check` bot-owner boundary must be preserved exactly.
 
-### `/setup` — panel/embed (mevcut davranış korunur)
-Kullanıcı `/setup` çağırır → mevcut `SetupMainView` embed + dropdown paneli açılır; kategori seçimi panel içinde sürer.
-Gerekçe: kurulum tek seferlik ve çok adımlı (kanal seç, rol seç, kaydet, hızlı kurulum); bunu 9 alt komuta bölmek
-hem 9 ayrı çağrı yolu yaratır hem de hızlı-kurulum/sıfırla/kaydet buton desenini bozar. Örnekteki "nadir ayarlar tek
-giriş altında" ilkesi burada zaten uygulanıyor — değişiklik yalnız girişin slash'a da açılması + `sync-roles`'un
-aynı girişe eklenmesi. `sync-roles` panel açmaz: parametresiz alt komut doğrudan çalışır ve ilerleme embed'ini basar
-(mevcut gövde korunur), çünkü o bir ayar değil tek-atımlık bakım eylemidir. Ayrıca `setup`'a da `sync_roles`'taki gibi
-`default_permissions(administrator=True)` eklenmesi önerilir (bugün setup menüsü herkese görünür, panel
-`_GuardedSetupView.interaction_check` engeller; tutarlılık için).
+### `/setup` — panel/embed (existing behavior preserved)
+The user calls `/setup` → the existing `SetupMainView` embed + dropdown panel opens; category selection continues inside the panel.
+Rationale: setup is one-time and multi-step (choose a channel, choose a role, save, quick setup); dividing this into 9 subcommands would
+both create 9 separate call paths and break the quick-setup/reset/save button pattern. The example's "rare settings under a single
+entrance" principle is already applied here — the change is only opening the entrance to slash as well + adding `sync-roles` to the
+same entrance. `sync-roles` does not open a panel: the parameterless subcommand runs directly and prints the progress embed
+(the existing body is preserved), because it is not a setting but a one-shot maintenance action. It is also recommended to add `default_permissions(administrator=True)` to `setup` as well, like in `sync_roles`
+(today the setup menu is visible to everyone, the panel is blocked by `_GuardedSetupView.interaction_check`; for consistency).
 
-### `/sync` — dokunulmaz, panel de değil
-Üst düzey standalone kalır. Gerekçe: bu komut ağacın kendisini günceller; grup altına gömülmesi ve `_slash_overflow`
-geçici-kaldır/geri-ekle mantığıyla (`owner.py:368` civarı) çakışması, kurtarma anında en çok ihtiyaç duyulan girişin
-bulunabilirliğini düşürür. Maliyeti 1 slot; kritikliği gerekçesiyle kabul edilir.
+### `/sync` — untouched, not a panel either
+It remains upper-level standalone. Rationale: this command updates the tree itself; embedding it under a group and its conflict with the `_slash_overflow`
+temporary-remove/re-add logic (around `owner.py:368`) would, at the moment of recovery, reduce the findability of the entrance most needed.
+Its cost is 1 slot; it is accepted with the criticality rationale.
 
-### `help` — REVİZE: `/help` slash, mevcut `MyHelp` paneline bağlanır
-İlk öneri "değişiklik yok" demişti; **GRUP-6G bu kararı REVİZE eder**: `/help` slash olarak eklenir (+1 slot)
-ve mevcut etkileşimli yardım panelini (`MyHelp`, `main.py:250`) açar — yeni panel/gövde yazılmaz.
-`f.help` prefix yolu aynen kalır (ikisi de aynı paneli açar). Parametre kararı: parametresiz ana panel;
-istenirse ileride opsiyonel komut-argümanı `command_callback`'ın mevcut `command` yoluna bağlanabilir —
-bu kartta kapsam dışı, yalnız not.
+### `help` — REVISED: `/help` slash, connected to the existing `MyHelp` panel
+The first proposal had said "no change"; **GROUP-6G REVISES this decision**: `/help` is added as slash (+1 slot)
+and opens the existing interactive help panel (`MyHelp`, `main.py:250`) — no new panel/body is written.
+The `f.help` prefix path remains exactly (both open the same panel). Parameter decision: a parameterless main panel;
+if desired, an optional command argument can later be connected to the existing `command` path of `command_callback` —
+out of scope in this card, note only.
 
-### `tur` — `/tur` slash, mevcut `HelpTourView` paneline bağlanır (yeni)
-`Commands/onboarding.py:34`'teki `tur` komutunun slash karşılığı eklenir (+1 slot). Panel/embed kararı:
-mevcut butonlu tur (`HelpTourView`, `core/onboarding.py`) aynen kullanılır — kategori seçimi panel içinde
-sürer, yanıtlar ephemeral/yalnız çağırana görünür kalır. `f.tur` prefix yolu ve cooldown (1/10 sn,
-kullanıcı) aynen sürer; alias'lar (`yardim-panel`, `rehber`, `baslangic`) prefix'te kalır. Dosyanın
-docstring'indeki "Yeni slash komutu eklenmez" satırı nihai planda REVİZE sayılır (kod bu kartta değişmedi).
+### `tur` — `/tur` slash, connected to the existing `HelpTourView` panel (new)
+The slash equivalent of the `tur` command at `Commands/onboarding.py:34` is added (+1 slot). Panel/embed decision:
+the existing button tour (`HelpTourView`, `core/onboarding.py`) is used exactly as is — category selection continues inside the panel,
+replies stay ephemeral/visible only to the caller. The `f.tur` prefix path and cooldown (1/10 sec,
+user) continue exactly; aliases (`yardim-panel`, `rehber`, `baslangic`) stay in the prefix. The
+"Yeni slash komutu eklenmez" line in the file's docstring counts as REVISED in the final plan (code unchanged in this card).
 
-## 5) Sonuç tablosu
+## 5) Result table
 
-| Ölçü | Önce | Sonra (nihai) | Fark |
+| Measure | Before | After (final) | Difference |
 |---|---|---|---|
-| Üst düzey slash slotu (bu alan) | 8 | 5 (`/owner`, `/sync`, `/setup`, `/help`, `/tur`) | **−3** |
-| Kanonik komut girişi (prefix+slash) | 11 | 7 üst giriş (`/owner` altındaki 3 + `/sync` + `/setup` + `/help` + `/tur`) | −4 giriş |
-| Alt komut | 0 | 4 (`eco-give`, `eco-take`, `ban`, `sync-roles`) | slot sayılmaz |
-| Prefix-only giriş | 3 (`setup`, `help`, `tur`) | 0 (`setup`/`help`/`tur` slash'a açılır; prefix yolları sürer) | −3 |
+| Upper-level slash slot (this area) | 8 | 5 (`/owner`, `/sync`, `/setup`, `/help`, `/tur`) | **−3** |
+| Canonical command entry (prefix+slash) | 11 | 7 upper entries (3 under `/owner` + `/sync` + `/setup` + `/help` + `/tur`) | −4 entries |
+| Subcommand | 0 | 4 (`eco-give`, `eco-take`, `ban`, `sync-roles`) | does not count as a slot |
+| Prefix-only entry | 3 (`setup`, `help`, `tur`) | 0 (`setup`/`help`/`tur` open to slash; prefix paths continue) | −3 |
 
-Geçiş notları (uygulama bu kartta yapılmadı — kararlar backlog'a):
-- Prefix yolları değişir: `f.givemoney …` → `f.owner eco-give …`. Eski düz adları prefix'te alias kollamak
-  slash slotu geri getirir (hybrid kayıt); kitle bot sahibiyle sınırlı olduğundan kırılma + help embed'inde yeni yol
-  gösterme kabul edilebilir. Owner cog_check sınırı bozulmadan uygulanmalıdır.
-- `_permission_key` (`core/checks.py:100`) kök komuta normalize eder: `/owner` tek panel şalteri olur,
-  alt komut bazlı aç/kapat kaybolur. Owner komutları bot-sahibi kitlesinde olduğu için pratikte kayıp yok;
-  `/setup sync-roles` için de aynı normalize geçerli.
-- Bulgu: `setup.py:1592` `app` değeri ile `:1635` `form` koşulu uyumsuz — gruplama öncesi ayrıca düzeltilmeli
-  (bu kart kapsamına yalnız not olarak girer).
-- `target: str` → `Member` geçişinde `_resolve_user`'ın metin/ID yolları kontrol edilmeli; slash'ta seçici yeterli,
-  prefix yolunda argümansız çağrı mevcut davranışla (usage embed) uyumlu tutulmalı.
-- `/help` eklemesi: slash gövdesi `MyHelp` panelini açar; `f.help` prefix yolu ve `h` alias'ı sürer.
-  `MyHelp`'in `help_command` kaydı (`main.py:493`) ile çakışma uygulama anında doğrulanmalı.
-- `/tur` eklemesi: slash gövdesi mevcut `HelpTourView`'i açar (ephemeral); `f.tur` prefix yolu, alias'ları
-  ve cooldown'ı (1/10 sn) aynen sürer. `Commands/onboarding.py` docstring'indeki "Yeni slash eklenmez"
-  satırı uygulama anında güncellenmeli.
-- Global 100 sınırında +2 slot (`/help`, `/tur`): overflow sırası cog yükleme sırasına bağlı olduğundan
-  `/sync`'in globalde kalması uygulama anında doğrulanmalı (§4 `/sync` kararı).
+Transition notes (implementation was not done in this card — decisions belong to the backlog):
+- Prefix paths change: `f.givemoney …` → `f.owner eco-give …`. Keeping the old flat names as aliases in the prefix
+  would bring a slash slot back (hybrid registration); since the audience is limited to the bot owner, breakage + showing the new path in the help embed
+  is acceptable. It must be implemented without breaking the Owner cog_check boundary.
+- `_permission_key` (`core/checks.py:100`) normalizes to the root command: `/owner` becomes a single panel switch,
+  per-subcommand on/off disappears. Since Owner commands are in the bot-owner audience, there is practically no loss;
+  the same normalization applies to `/setup sync-roles` as well.
+- Finding: the `setup.py:1592` `app` value and the `:1635` `form` condition are incompatible — it must be fixed separately before grouping
+  (it enters this card's scope only as a note).
+- In the `target: str` → `Member` transition, `_resolve_user`'s text/ID paths should be checked; in slash the picker is sufficient,
+  in the prefix path a parameterless call must stay compatible with the existing behavior (usage embed).
+- `/help` addition: the slash body opens the `MyHelp` panel; the `f.help` prefix path and the `h` alias continue.
+  Any conflict with `MyHelp`'s `help_command` registration (`main.py:493`) must be verified at implementation time.
+- `/tur` addition: the slash body opens the existing `HelpTourView` (ephemeral); the `f.tur` prefix path, its aliases
+  and cooldown (1/10 sec) continue exactly. The "Yeni slash eklenmez"
+  line in the `Commands/onboarding.py` docstring must be updated at implementation time.
+- At the global 100 limit, +2 slots (`/help`, `/tur`): since the overflow order depends on the cog load order,
+  `/sync` staying global must be verified at implementation time (§4 `/sync` decision).
 
-## 6) Nihai Plan özeti (GRUP-6G)
+## 6) Final Plan summary (GROUP-6G)
 
-| Üst slash | İçerik | Kaynak | Panel mi parametre mi |
+| Upper slash | Content | Source | Panel or parameter |
 |---|---|---|---|
-| `/owner` | `eco-give`, `eco-take`, `ban` alt komutları | `givemoney`, `takemoney`, `ecoban`/`ecounban`/`botban`/`botunban` | parametre (panel yok) |
-| `/sync` | olduğu gibi | `sync` | dokunulmaz, üst düzey |
-| `/setup` | parametresiz panel + `sync-roles` alt komutu | `setup` + `sync_roles` | panel (mevcut) + tek-atımlık alt komut |
-| `/help` | REVİZE — yeni | `help` (`MyHelp`) | mevcut panel, `f.help` kalır |
-| `/tur` | yeni | `tur` (`Commands/onboarding.py`) | mevcut `HelpTourView` paneli, `f.tur` kalır |
+| `/owner` | `eco-give`, `eco-take`, `ban` subcommands | `givemoney`, `takemoney`, `ecoban`/`ecounban`/`botban`/`botunban` | parameter (no panel) |
+| `/sync` | as it is | `sync` | untouched, upper level |
+| `/setup` | parameterless panel + `sync-roles` subcommand | `setup` + `sync_roles` | panel (existing) + one-shot subcommand |
+| `/help` | REVISED — new | `help` (`MyHelp`) | existing panel, `f.help` remains |
+| `/tur` | new | `tur` (`Commands/onboarding.py`) | existing `HelpTourView` panel, `f.tur` remains |
 
-- Slot: **8 → 5** (`/owner`, `/sync`, `/setup`, `/help`, `/tur`), net **−3**. İlk önerideki 8 → 3 (−5)
-  hesabı `/help` (+1) ve `/tur` (+1) eklemeleriyle REVİZE edilmiştir.
-- Kanonik giriş: 11 → 7 üst giriş; alt komut 4; prefix-only 3 → 0 (prefix yolları `f.help`/`f.tur` dahil sürer,
-  yalnız owner düz yolları `f.owner …` altına taşınır).
-- Bu kart yalnız belge güncellemesidir; ürün kodu değişmedi, uygulama backlog'a aittir.
+- Slot: **8 → 5** (`/owner`, `/sync`, `/setup`, `/help`, `/tur`), net **−3**. The initial proposal's 8 → 3 (−5)
+  calculation was REVISED with the `/help` (+1) and `/tur` (+1) additions.
+- Canonical entry: 11 → 7 upper entries; subcommands 4; prefix-only 3 → 0 (prefix paths including `f.help`/`f.tur` continue,
+  only the owner flat paths move under `f.owner …`).
+- This card is only a document update; product code unchanged, implementation belongs to the backlog.

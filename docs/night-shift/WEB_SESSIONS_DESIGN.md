@@ -1,33 +1,32 @@
-# P1-6 takip tasarımı — kalıcı `web_sessions` tablosu + HttpOnly refresh cookie
+# P1-6 follow-up design — persistent `web_sessions` table + HttpOnly refresh cookie
 
-Durum: **UYGULANDI (2026-12-12, şema onayı sonrası)** — bkz. WALKTHROUGH kaydı.
-Bu belgede önerilen hiçbir DDL bu kartta çalıştırılmadı; migration scriptini
-insan/DBA koşar (`web/api/migrations/001_web_sessions.sql`).
-Temel: P1-6 commit `fcd866a` (`night/p1-discord-token` dalı) — uygulama bu dalın
-üzerine (merged hâliyle) yapılacak; bu worktree'nin tabanı `d101629` olup P1-6'yı içermez.
+Status: **IMPLEMENTED (2026-12-12, after schema approval)** — see the WALKTHROUGH entry.
+None of the DDL proposed in this document was run in this card; the migration script is
+run by a human/DBA (`web/api/migrations/001_web_sessions.sql`).
+Basis: P1-6 commit `fcd866a` (`night/p1-discord-token` branch) — the implementation will be built on
+top of this branch (in its merged form); this worktree's base is `d101629` and does not include P1-6.
 
-## Mevcut durum (fcd866a sonrası)
+## Current state (after fcd866a)
 
-- Discord access token refresh JWT payload'ında yok; sunucu bellek kasada
-  `_discord_token_store[sid]` tutuluyor (`web/api/main.py`, P1-6). Kısıtlar:
-  restart'ta kayıp (401 → yeniden giriş), tek-process.
-- Legacy claim okuması (`_resolve_discord_token` içindeki `discord_access_token`
-  fallback'i) en geç P1-6 deploy'undan **7 gün sonra kaldırılmak zorunda**
-  (son eski tokenin exp'i). Bu tasarımın uygulama zamanlaması bunu da kapatır.
-- Callback (`POST /api/auth/discord/callback`) Discord cevabındaki
-  `refresh_token` ve `expires_in` alanlarını **atıyor** — Discord authorization_code
-  grant'i bunları her zaman döner (docs.discord.com/developers/topics/oauth2,
-  Access Token Response: `expires_in: 604800`, `refresh_token` mevcut; offline
-  scope gerekmez, mevcut `identify guilds` scope'u yeterli).
-- Refresh token frontend'de `localStorage['kumiho_refresh_token']`
-  (`web/dashboard/src/config.js:42-70`, `pages/CallbackPage.jsx:42-43`) — XSS ile çalınabilir.
-- CORS: `allow_credentials=True`, explicit origin listesi var (`web/api/main.py:38-52`) — cookie için uygun.
+- The Discord access token is not in the refresh JWT payload; on the server it is kept in an in-memory vault
+  `_discord_token_store[sid]` (`web/api/main.py`, P1-6). Constraints:
+  lost on restart (401 → re-login), single-process.
+- Legacy claim reading (the `discord_access_token`
+  fallback inside `_resolve_discord_token`) **must be removed no later than 7 days after the P1-6 deploy**
+  (exp of the last old token). This design's implementation timing also closes that.
+- Callback (`POST /api/auth/discord/callback`) **drops** the `refresh_token` and `expires_in` fields in the Discord response
+  — the Discord authorization_code grant always returns these (docs.discord.com/developers/topics/oauth2,
+  Access Token Response: `expires_in: 604800`, `refresh_token` present; offline
+  scope is not needed, the existing `identify guilds` scope suffices).
+- Refresh token on the frontend in `localStorage['kumiho_refresh_token']`
+  (`web/dashboard/src/config.js:42-70`, `pages/CallbackPage.jsx:42-43`) — can be stolen via XSS.
+- CORS: `allow_credentials=True`, explicit origin list present (`web/api/main.py:38-52`) — suitable for a cookie.
 - DB: Oracle Autonomous (`get_db_connection()` pool, `AsyncOracleConnection`).
-  Repo'da migration framework'ü yok; tablolar mevcut şemada dışarıdan oluşturuluyor
-  (örn. `panel_access_controls`). `cryptography` requirements.txt'de **yok**
-  (yerel kurulu olabilir, beyanlı değil).
+  There is no migration framework in the repo; tables are created externally in the existing schema
+  (e.g. `panel_access_controls`). `cryptography` is **not** in requirements.txt
+  (may be installed locally, but not declared).
 
-## Önerilen şema (Oracle) — ONAY BEKLİYOR
+## Proposed schema (Oracle) — AWAITING APPROVAL
 
 ```sql
 CREATE TABLE web_sessions (
@@ -45,99 +44,99 @@ CREATE INDEX ix_web_sessions_user ON web_sessions (user_id);
 CREATE INDEX ix_web_sessions_exp  ON web_sessions (expires_at);
 ```
 
-Notlar / insan kararına açık noktalar:
+Notes / points open to human decision:
 
-1. **Tip teyidi:** `user_id` mevcut tablolardaki tipiyle (`panel_access_controls.target_id`
-   vb.) uyumlu olmalı — onay veren kişi mevcut şemadan teyit etmeli.
-2. **Boyut:** Discord tokenları ~65-500 karakter; GCM+base64 şişmesiyle 1024 rahat.
-   Uygulamada gerçek uzunluk loglanmadan (değer loglanmadan) doğrulanacak.
-3. **FK yok:** kanonik users tablosuna bağımlılık yaratma; `user_id` index'i
-   "tüm oturumları kapat" için yeterli.
-4. **Migration şekli:** idempotent script (`web/api/migrations/001_web_sessions.sql`),
-   `CREATE TABLE` hatası ORA-00955 (zaten var) yakalanarak ikinci kez koşulabilir yapılır.
-   Script wallet/yetki gerektirdiği için **insan/DBA koşar**; uygulama kodu tabloyu
-   kendiliğinden oluşturmaz (mevcut desenle tutarlı).
-5. **Rollback:** `DROP TABLE web_sessions` — uygulama eski bellek-kasa yoluna döner,
-   veri kaybı etkisi yalnızca aktif oturumların düşmesi.
+1. **Type confirmation:** `user_id` must match its type in existing tables (`panel_access_controls.target_id`
+   etc.) — the approver must confirm from the existing schema.
+2. **Size:** Discord tokens are ~65–500 characters; with GCM+base64 inflation 1024 is comfortable.
+   It will be verified in the implementation without logging the actual length (without logging the value).
+3. **No FK:** do not create a dependency on a canonical users table; the `user_id` index
+   suffices for "close all sessions".
+4. **Migration form:** idempotent script (`web/api/migrations/001_web_sessions.sql`),
+   made runnable a second time by catching the `CREATE TABLE` error ORA-00955 (already exists).
+   Because the script requires wallet/privileges, **it is run by a human/DBA**; the application code does not
+   create the table itself (consistent with the existing pattern).
+5. **Rollback:** `DROP TABLE web_sessions` — the application returns to the old in-memory-vault path,
+   the data-loss impact is only active sessions dropping.
 
-## Şifreleme
+## Encryption
 
-- AES-256-GCM (`cryptography` paketi requirements'a eklenir), her kayıtta rastgele 96-bit nonce.
-- Anahtar kararı (insan): **(a)** yeni env `TOKEN_ENCRYPTION_KEY` (base64 32 bayt) —
-  önerilen; JWT_SECRET rotasyonundan bağımsız. **(b)** HKDF ile JWT_SECRET'tan türetme —
-  env eklemez ama JWT_SECRET değişirse tüm oturumlar düşer ve iki güvenlik alanı coupled olur.
-- Saklama biçimi: `v1:` prefix + base64 — ileride anahtar rotasyonu için sürüm alanı.
-- DB sızarsa tokenlar anahtarsız çözülemez; JWT_SECRET/anahtar DB dışında (env'de).
+- AES-256-GCM (`cryptography` package added to requirements), random 96-bit nonce per record.
+- Key decision (human): **(a)** new env `TOKEN_ENCRYPTION_KEY` (base64 32 bytes) —
+  recommended; independent of JWT_SECRET rotation. **(b)** derivation from JWT_SECRET via HKDF —
+  adds no env var but if JWT_SECRET changes all sessions drop and the two security domains become coupled.
+- Storage format: `v1:` prefix + base64 — version field for future key rotation.
+- If the DB leaks, tokens cannot be decrypted without the key; JWT_SECRET/key are outside the DB (in env).
 
-## Akış tasarımı
+## Flow design
 
-1. **Callback:** Discord cevabından `access_token`, `refresh_token`, `expires_in` alınır →
-   `web_sessions`'a MERGE (upsert; Oracle'da `ON CONFLICT` yok, kod zaten _translate_query ile
-   çeviriyor ama yeni kodda MERGE kullanmak daha güvenli) → refresh JWT (`{type,user_id,sid,exp}`)
-   **HttpOnly cookie** ile döner, response body'de `refresh_token` **kalmaz**
-   (geçiş sürümünde bir süre body'de de dönebilir → bkz. geçiş planı).
+1. **Callback:** `access_token`, `refresh_token`, `expires_in` are taken from the Discord response →
+   MERGE into `web_sessions` (upsert; Oracle has no `ON CONFLICT`, the code already translates with _translate_query but
+   using MERGE in new code is safer) → the refresh JWT (`{type,user_id,sid,exp}`)
+   returns in an **HttpOnly cookie**, `refresh_token` **does not remain** in the response body
+   (in the transition version it may return in the body for a while → see transition plan).
 2. **Cookie:** `kumiho_refresh=…; HttpOnly; Secure; SameSite=Lax; Path=/api/auth; Max-Age=604800`.
-   Dev'de `http://localhost:5173 → :3001` same-site (port farkı site'ı değiştirmez);
-   `Secure` localhost'ta modern tarayıcılarda kabul edilir. Prod aynı origin'de `/api`.
-3. **Refresh (`POST /api/auth/refresh`):** token cookie'den (geçişte body'den de) okunur →
-   JWT doğrulanır → satır `sid` ile çekilir, `expires_at` kontrol → Discord access token
-   süresi dolduysa/yaklaşıyorsa `grant_type=refresh_token` ile yeni token çifti alınır →
-   satır güncellenir (Discord yeni refresh_token döndürür, eskisi geçersizleşir;
-   **aynı satırda atomik update**). Sonra mevcut users/@me + guilds akışı aynen.
-   İki sekme yarışı: aynı sid'li eşzamanlı iki refresh'te ikincisi eski refresh_token
-   kullanırsa Discord 401 dönebilir → satır `last_refreshed_at`/değer karşılaştırmalı
-   koşullu UPDATE ile korunur; yarışta kaybeden taraf güncel satırı yeniden okuyup
-   access tokeni oradan alır (detay uygulama testinde).
-4. **Logout:** şu an endpoint yok (frontend sadece localStorage siliyor).
-   Yeni `POST /api/auth/logout`: satır silinir + cookie `Max-Age=0` ile temizlenir.
-5. **CSRF:** cookie'li POST, SameSite=Lax cross-site POST'u engeller ama subdomain
-   senaryosu için savunma derinliği önerisi: /auth/refresh ve /logout'ta custom header
-   şartı (örn. `X-Kumiho-Refresh: 1`) — preflight'sız cross-origin isteğe eklenemez.
-   Karar insanda (bkz. açık sorular).
-6. **Cleanup:** süresi dolmuş satırlar refresh yolunda fırsatçı silinir; ayrıca
-   expires_at index'iyle tek satırlık periyodik temizlik scripti opsiyonel.
+   In dev, `http://localhost:5173 → :3001` is same-site (a port difference does not change the site);
+   `Secure` is accepted on localhost in modern browsers. Prod is on the same origin under `/api`.
+3. **Refresh (`POST /api/auth/refresh`):** the token is read from the cookie (also from the body during transition) →
+   the JWT is verified → the row is fetched by `sid`, `expires_at` checked → if the Discord access token
+   has expired/is approaching expiry, a new token pair is obtained with `grant_type=refresh_token` →
+   the row is updated (Discord returns a new refresh_token, the old one becomes invalid;
+   **atomic update on the same row**). Then the existing users/@me + guilds flow continues exactly as before.
+   Two-tab race: if a second concurrent refresh with the same sid uses the old refresh_token,
+   Discord may return 401 → the row is protected with a conditional UPDATE comparing `last_refreshed_at`/value;
+   the losing side re-reads the current row and takes the access token from there
+   (detail in the implementation test).
+4. **Logout:** there is currently no endpoint (the frontend only clears localStorage).
+   New `POST /api/auth/logout`: the row is deleted + the cookie is cleared with `Max-Age=0`.
+5. **CSRF:** a cookie POST is blocked by SameSite=Lax for cross-site POSTs, but as a defence-in-depth suggestion for the subdomain
+   scenario: a custom-header requirement on /auth/refresh and /logout (e.g. `X-Kumiho-Refresh: 1`) — it
+   cannot be added to a cross-origin request without preflight.
+   The decision is the human's (see open questions).
+6. **Cleanup:** expired rows are opportunistically deleted on the refresh path; additionally
+   an optional single-row periodic cleanup script keyed on the expires_at index.
 
-## Frontend etki
+## Frontend impact
 
-- `config.js`: `localStorage` refresh okuma/yazma kalkar; axios'a `withCredentials: true`
-  (en az refresh/callback isteklerinde); 401 interceptor'ı cookie'li refresh'i dener,
-  body'deki `refresh_token` artık beklenmez.
-- `CallbackPage.jsx`: refresh_token localStorage yazımı kalkar.
-- Access token akışı değişmez (kısa ömürlü, localStorage'da — kapsam dışı, ayrı iş).
-- Geçiş: eski istemci (localStorage'dan body'li refresh gönderen) bir sürüm daha
-  kabul edilirse kesinti yaşanmaz; öneri: **bir release boyunca** body yolu da açık,
-  sonra kaldır. Legacy **claim** okuması bu tablonun devreye girdiği deploy'da kaldırılır
-  (7 gün üst bound'undan erken — claim'li tokenlar zaten cookie/body yolundan bir kez
-  geçip DB'ye taşınmış olur; taşınamayanlar yeniden giriş yapar, kabul edilebilir).
+- `config.js`: `localStorage` refresh read/write removed; `withCredentials: true` on axios
+  (at least for refresh/callback requests); the 401 interceptor tries the cookie refresh,
+  `refresh_token` in the body is no longer expected.
+- `CallbackPage.jsx`: refresh_token localStorage write removed.
+- Access token flow unchanged (short-lived, in localStorage — out of scope, separate work).
+- Transition: if an old client (sending a body refresh from localStorage) is accepted for one more version,
+  there is no interruption; recommendation: **for one release** keep the body path open as well,
+  then remove it. Legacy **claim** reading is removed in the deploy where this table goes live
+  (earlier than the 7-day upper bound — claim-bearing tokens will already have passed once through the cookie/body path
+  and been carried into the DB; those that cannot be carried will re-login, acceptable).
 
-## Etki analizi özeti
+## Impact analysis summary
 
-- `web/api/main.py`: callback (OAuth cevabından 2 yeni alan), `/auth/refresh`
-  (kasa → DB lookup + gerekirse Discord refresh grant'i), yeni `/auth/logout`,
-  `_discord_token_store` ve legacy fallback kaldırılır. Diğer endpointler etkilenmez
-  (access JWT biçimi aynı; verify_token/guild akışı dokunulmaz).
-- `requirements.txt`: `cryptography` eklenir. `.env`: (onaylanırsa) `TOKEN_ENCRYPTION_KEY`
-  — **bu kartta .env'e dokunulmadı**, insan ekler.
-- Dashboard: `config.js`, `CallbackPage.jsx` (LoginPage scope değişikliği **gerekmez**).
-- Testler: bkz. plan. Mevcut `test_api_endpoints.py` Oracle wallet yokluğunda zaten koşulamıyor (önceden var).
+- `web/api/main.py`: callback (2 new fields from the OAuth response), `/auth/refresh`
+  (vault → DB lookup + Discord refresh grant if needed), new `/auth/logout`,
+  `_discord_token_store` and the legacy fallback are removed. Other endpoints are unaffected
+  (access JWT format the same; verify_token/guild flow untouched).
+- `requirements.txt`: `cryptography` added. `.env`: (if approved) `TOKEN_ENCRYPTION_KEY`
+  — **this card did not touch .env**, a human adds it.
+- Dashboard: `config.js`, `CallbackPage.jsx` (no LoginPage scope change **required**).
+- Tests: see plan. The existing `test_api_endpoints.py` already cannot run without an Oracle wallet (pre-existing).
 
-## Uygulama test planı (onay sonrası)
+## Implementation test plan (after approval)
 
-1. Şifreleme roundtrip + yanlış anahtar/sürüm prefix reddi (birim test).
-2. `_resolve_discord_token` yerine DB repository fonksiyonları — sahte (mock) connection
-   ile: upsert, expiry, koşullu update yarışı, bilinmeyen sid → None.
-3. Endpoint smoke (TestClient, DB katmanı monkeypatch): callback Set-Cookie
-   `HttpOnly; Secure; SameSite=Lax` ve body'de refresh_token yok; refresh cookie-only
-   çalışır; logout satırı siler; süresi dolmuş satır 401.
-4. Wallet'lı ortamda gerçek Oracle entegrasyon testi (CI'da yoksa manuel koşu notu).
-5. py_compile + import smoke; P1-6'nın 6 testi yeni arayüze uyarlanır.
+1. Encryption roundtrip + wrong-key/version-prefix rejection (unit test).
+2. DB repository functions instead of `_resolve_discord_token` — with a fake (mock) connection:
+   upsert, expiry, conditional-update race, unknown sid → None.
+3. Endpoint smoke (TestClient, DB layer monkeypatched): callback Set-Cookie
+   `HttpOnly; Secure; SameSite=Lax` and no refresh_token in the body; refresh works cookie-only;
+   logout deletes the row; expired row → 401.
+4. Real Oracle integration test in a wallet-bearing environment (manual-run note if absent in CI).
+5. py_compile + import smoke; P1-6's 6 tests adapted to the new interface.
 
-## Açık kararlar (insan onayı gerekenler)
+## Open decisions (requiring human approval)
 
-1. Şema yukarıdaki gibi mi? (özellikle `user_id` tipi, kolon adları, index'ler)
-2. Şifreleme anahtarı: (a) yeni `TOKEN_ENCRYPTION_KEY` env'i mi, (b) JWT_SECRET'tan HKDF türetme mi?
-3. Migration scriptini kim, hangi ortamda koşacak? (insan/DBA; bu kart SSH/deploy yapmaz)
-4. CSRF için custom header şartı isteniyor mu, yoksa SameSite=Lax yeterli mi?
-5. Body'deki `refresh_token` bir release boyunca geriye-uyumlu bırakılsın mı, yoksa
-   cookie-only keskin geçiş mi? (keskin geçiş = eski istemciler bir kez yeniden giriş yapar)
-6. Logout endpoint'i bu kartın kapsamında mı? (öneri: evet, aynı PR)
+1. Is the schema as above? (especially the `user_id` type, column names, indexes)
+2. Encryption key: (a) a new `TOKEN_ENCRYPTION_KEY` env var, or (b) HKDF derivation from JWT_SECRET?
+3. Who runs the migration script, in which environment? (human/DBA; this card does no SSH/deploy)
+4. Is a custom-header requirement wanted for CSRF, or is SameSite=Lax sufficient?
+5. Should `refresh_token` in the body be kept backward-compatible for one release, or
+   a sharp cookie-only transition? (sharp transition = old clients re-login once)
+6. Is the logout endpoint in this card's scope? (recommendation: yes, same PR)

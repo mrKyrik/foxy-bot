@@ -1,194 +1,194 @@
-# UX-EVAL-R2 — Tur 2 bulguları doğrulama + R1 regresyon kontrolü + FIXLIST-R2
+# UX-EVAL-R2 — Tour 2 findings verification + R1 regression check + FIXLIST-R2
 
-Görev: 5 persona R2 raporunu (`persona-p1..p5-report-r2.md`) ve R1 FIXLIST'ini
-(`EVALUATION.md` F1–F12) kaynak kodla doğrulamak; **ürün kodu değiştirilmedi**
-(bu dosya + WALKTHROUGH satırı dışında dokunma yok). Önce `git merge main`
-yapıldı (STATE.md çakışması iki taraf korunarak çözüldü).
+Task: verify the 5 persona R2 reports (`persona-p1..p5-report-r2.md`) and the R1 FIXLIST
+(`EVALUATION.md` F1–F12) against the source code; **no product code was changed**
+(nothing touched apart from this file + the WALKTHROUGH line). `git merge main`
+was done first (the STATE.md conflict was resolved preserving both sides).
 
-Sınıflar: **A** = gerçek kusur · **B** = persona yanılgısı (yüzey doğru/dürüst) ·
-**C** = snapshot artefaktı (harness fixture/render eksikliği; ürün kusuru değil).
-Şiddet: **1** bloklar · **2** sürttürür/yanıltır, iş tamamlanamaz ya da yanlış
-anlaşılır · **3** kozmetik.
+Classes: **A** = real defect · **B** = persona misconception (the surface is correct/honest) ·
+**C** = snapshot artifact (harness fixture/render gap; not a product defect).
+Severity: **1** blocks · **2** grates/misleading, the job cannot be completed or is misunderstood ·
+**3** cosmetic.
 
-## ERKEN BİTİŞ KARARI (önce sonuç)
+## EARLY CLOSING DECISION (result first)
 
-**Kriter karşılanmadı.** A-sınıfı: **sev-1 = 0, sev-2 = 2** (E2-1 log/db alt-komut
-açıklamaları, E2-2 üye giriş/çıkış logu etiketi). Kriter "0 sev-1/sev-2 A"
-olduğundan tur erken kapanmaz; R3 fix turu (yalnız FIXLIST-R2 F1+F2 sev-2 kartları
-+ sev-3 toplu kart) ve ardından snapshot v3 ile yalnız etkilenen görevlerin
-kısa tekrar koşusu önerilir. Sev-3 A bulgularının tamamı tek-cümle/tek-anahtar
-düzeltmesidir; toplu kartta toplanabilir.
+**The criterion is not met.** Class A: **sev-1 = 0, sev-2 = 2** (E2-1 log/db sub-command
+descriptions, E2-2 member join/leave log label). Since the criterion is "0 sev-1/sev-2 A",
+the tour does not close early; an R3 fix tour (only the FIXLIST-R2 F1+F2 sev-2 cards
++ the sev-3 bulk card) and then a short re-run of only the affected tasks with snapshot v3
+are recommended. All sev-3 A findings are single-sentence/single-key fixes; they can be
+collected in the bulk card.
 
-## SAYISAL ÖZET
+## NUMERICAL SUMMARY
 
-- `cmd.*.help` anahtarı: TR=EN=DE **143'er** parite tam. Buna rağmen SURFACE-tr'de
-  "**Açıklama yok.**" satırı **78 isabet / 39 benzersiz komut yolu** (her biri
-  kategori sayfası + detay sayfasında iki kez render edilir). Tam listesi E2-1'de.
-- `help.*`: 33 anahtarın TR=EN aynı olanı **0** (R1'deki 21 düzeltildi).
-- Sonuç fixture'ları: SURFACE-tr'de "Örnek sonuç (statik fixture)" **372** satır;
-  genel moderasyon şablonu ("`{cmd}` işlemi uygulandı ve #mod-log kanalına
-  kaydedildi.", `fixtures.py:388`) **106** kez geçiyor — bunların hepsi ürün
-  davranışı değil, harness şablonudur (E2-6, sınıf C).
-- R2 puanları: P1 9/14 (R1 8/14), P2 tekrar koşusunda 0T/5K (P2-4, P2-7
-  Başarısız→Kısmi), P3 5/10→toplam 9/14 (R1 8/14), P4 tekrar 6/10 (R1 4/10),
-  P5 6/14 (aynı sayı, gerekçeler daraldı). Dil/çeviri cephesinde ilerleme gerçek
-  ve kodla doğrulandı; puan tavanının nedeni artık ağırlıkla fixture'ların
-  yanlış komuta ait örnekleri göstermesidir (sınıf C → harness v3).
+- `cmd.*.help` keys: TR=EN=DE parity complete at **143 each**. Despite this, the "**Açıklama yok.**" line
+  appears **78 times / 39 unique command paths** in SURFACE-tr (each is rendered twice, on the
+  category page + the detail page). Full list in E2-1.
+- `help.*`: of 33 keys, those with TR=EN identical: **0** (the 21 from R1 are fixed).
+- Result fixtures: "**Örnek sonuç (statik fixture)**" on **372** lines in SURFACE-tr;
+  the generic moderation template ("`{cmd}` işlemi uygulandı ve #mod-log kanalına
+  kaydedildi.", `fixtures.py:388`) appears **106** times — all of these are not product
+  behaviour but the harness template (E2-6, class C).
+- R2 scores: P1 9/14 (R1 8/14), P2 re-run 0T/5K (P2-4, P2-7
+  Failed→Partial), P3 5/10→total 9/14 (R1 8/14), P4 re-run 6/10 (R1 4/10),
+  P5 6/14 (same number, rationales narrowed). The progress on the language/translation front is real
+  and verified in code; the reason for the score ceiling is now mostly that the fixtures show
+  examples belonging to the wrong command (class C → harness v3).
 
 ---
 
-## 1) R1 REGRESYON KONTROLÜ (F1–F12)
+## 1) R1 REGRESSION CHECK (F1–F12)
 
-| Madde | Durum | Kanıt (dosya:satır) |
+| Item | Status | Evidence (file:line) |
 |---|---|---|
-| F1 Parent'lı cmd özeti + çakışan anahtarlar | **DUZELDI** | `main.py:98-117` `_cmd_parent_name` + `_cmd_help_key_candidates` (`cmd.{parent}.{name}.help` → `cmd.{parent}-{name}.help` → bare); anahtarlar mevcut: `cmd.kayit-liste.help`, `cmd.yetki-liste.help`, `cmd.form-olustur.help`, `cmd.wallet-leaderboard.help` (locales, 143 anahtar). P3-7/P5-3/P5-7 çelişkileri R2'de de persona tarafından doğrulanıyor. |
-| F2 Docstring `.help` bypass'ı | **DUZELDI** | `main.py:459-464` (grup) ve `:501-507` (komut): önce `_localized_cmd_help`, docstring yalnız anahtarsız fallback. İç notlar yorum satırına taşındı: `Commands/economy.py:1391`, `Commands/fun.py:1061` ("# Prefix-only: …100 global slash limit."). Kalan etki: anahtarı olmayan komutta docstring hâlâ tek-dilli fallback — E2-1'in kapsamını büyütür ama bypass kalkmıştır. |
-| F3 `help.*` TR 21 anahtar | **DUZELDI** | Tarama: 33 `help.*` anahtarında TR=EN birebir aynı olan **0**. |
-| F4 Eksik `cmd.*.help` kapsamı | **KISMEN** | level/rank/form/set/reward_add/oneripanel vb. eklendi (`cmd.level.help`, `cmd.rank.help`, `cmd.set.help` mevcut; 110→143 anahtar). Boşluk: log/db alt ağacı — 39 benzersiz yol hâlâ "Açıklama yok." (E2-1). |
-| F5 Modpanel Warn butonu + etiketler | **DUZELDI** | `Commands/administration/moderation.py:2459` `btn_warn.label = _t("mod.panel_btn_warn")`; `:2555-2558` buton → `MemberSelectView("warn")`; 10 butonun etiketi de `mod.panel_btn_*` anahtarından (`:2450-2459`); üye-seçimi `warn`'ı `ReasonModal`'a bağlar (`:2419`). Etiket literal'leri (decorator `label="Kick"` vb.) `__init__`'te üzerine yazılıyor — kullanıcıya çıkmaz. |
-| F6 9 noktada `loc` | **DUZELDI** | 9/9: `tickets.py:896`, `settings.py:82`, `automod.py:320`, `forms.py:1078`, `forums.py:412`, `giveaways.py:341`, `leveling.py:897`, `private_voice.py:635` (`VoiceSetupView(bot, loc=locale)`), `suggestions.py:343` — hepsi `loc=` geçiriyor. |
-| F7 Dil paneli tek-dil | **DUZELDI** | `Commands/administration/language.py:267-288`: başlık/gövde `lang.panel_*` anahtarlarından `self.loc` ile; sabit çift-dilli literal kalmadı. `setup.language.*` ve `setup.main.opt_language_*` EN değerleri tek-dilli (örn. en `setup.language.title` = "🌐 Language"). P4-1 R2'de Tamamlandı. |
-| F8 Log tür EN alias + `cmd.set.help` | **DUZELDI** (alias/`set`; alt-komut açıklamaları E2-1) | `settings.py:43-53` `LOG_TYPE_COLUMNS` message/voice/warning/application/invite/server/role alias'ları aynı kolonlara; `cmd.set.help` + `cmd.log-set.help` mevcut (tür listesi iki dilli sabit — kabul edilebilir, iki yazım da geçerli). |
-| F9 Özelleştirilebilir karşılama | **DUZELDI** | Setup 11. sistem: `setup.py:2509` menü satırı, `:2566` dalı; panel `WelcomeSetupView` (`:2368`), metin modalı (`:2335`), Kaydet embed'i (`:2465-2468`); DB `welcome_settings` (`:2457-2460`, `core/onboarding.py` okur). P2-4 Başarısız→Kısmi (panel var; modal/içeriği snapshot'ta yok → E2-8/C). |
-| F10 Kategori haritası + tur düzeltmeleri | **KISMEN** | Tur düzeltmeleri DÜZELDİ: Sonraki/Turu Bitir butonları `core/onboarding.py:440-455`, kapanış embed'i `build_tour_done_embed` `:270` (tıklanınca `:476-480` gönderilir; snapshot tıklama render etmez → P1-1 kapanış şikâyeti C), XP açıklaması `tour.category_seviye_intro` (tr/en), tur `/leaderboard xp` satırı. **Kategori haritası BOŞLUK**: `_HELP_CATEGORY_KEYS` (`main.py:76-87`) hâlâ 10 kayıt; "Destek ve İletişim" (`Commands/tickets.py:759`) haritada yok ve `help.category_destek` anahtarı **3 dilde de yok** → E2-3. |
-| F11 Küçük metinler | **KISMEN** | Düzeldi: yetki hatası okunur etiket + ipucu (`core/command_errors.py:218` `_perm_labels`, `:288-299` `missing_permissions_hint` ekler; P3-3V Tamamlandı); ticket açıklaması "panelden veya Web Dashboard" (E18); `form olustur` describe'ları `locale_str` + yerelleştirilmiş Choice'lar (`Commands/forms.py:1149-1172`); suggest çıplak-komut ayrımı tek cümle (`cmd.suggest.help`, P5-6 doğruluyor); giveaway `end` zorunlu `<message_id>` + kaynak cümlesi (`Commands/giveaways.py:435-438`). Kalanlar → E2-10 (ticket buton adı uyumsuzluğu), E2-11 (özel-rol hatası ipucusuz), E2-12 (cooldown `****`), E2-5/E2-13. |
-| F12 Setup durum özeti | **DUZELDI** (bir alt-boşlukla) | `setup.py:2007-2010` `_SYSTEM_STATUS_ORDER`, `:2117-2175` `_fetch_system_status`, `:2177+` `_format_system_status`, ana menü embed'ine ekli (`:2194-2200`). Alt-boşluk: 11. sistem Karşılama (`setup.py:2509`) status listesinde yok → E2-4. |
+| F1 Parent-aware cmd summary + colliding keys | **FIXED** | `main.py:98-117` `_cmd_parent_name` + `_cmd_help_key_candidates` (`cmd.{parent}.{name}.help` → `cmd.{parent}-{name}.help` → bare); keys exist: `cmd.kayit-liste.help`, `cmd.yetki-liste.help`, `cmd.form-olustur.help`, `cmd.wallet-leaderboard.help` (locales, 143 keys). The P3-7/P5-3/P5-7 contradictions are also confirmed by the personas in R2. |
+| F2 Docstring `.help` bypass | **FIXED** | `main.py:459-464` (group) and `:501-507` (command): `_localized_cmd_help` first, docstring only as keyless fallback. Internal notes moved to comment lines: `Commands/economy.py:1391`, `Commands/fun.py:1061` ("# Prefix-only: …100 global slash limit."). Remaining effect: on a command without a key the docstring is still the monolingual fallback — this enlarges E2-1's scope but the bypass is removed. |
+| F3 `help.*` TR 21 keys | **FIXED** | Scan: of 33 `help.*` keys, those with TR=EN byte-identical: **0**. |
+| F4 Missing `cmd.*.help` coverage | **PARTIALLY** | level/rank/form/set/reward_add/oneripanel etc. added (`cmd.level.help`, `cmd.rank.help`, `cmd.set.help` exist; 110→143 keys). Gap: the log/db subtree — 39 unique paths still show "Açıklama yok." (E2-1). |
+| F5 Modpanel Warn button + labels | **FIXED** | `Commands/administration/moderation.py:2459` `btn_warn.label = _t("mod.panel_btn_warn")`; `:2555-2558` button → `MemberSelectView("warn")`; the labels of all 10 buttons also come from `mod.panel_btn_*` keys (`:2450-2459`); member selection binds `warn` to `ReasonModal` (`:2419`). Label literals (decorator `label="Kick"` etc.) are overwritten in `__init__` — they never reach the user. |
+| F6 `loc` at 9 points | **FIXED** | 9/9: `tickets.py:896`, `settings.py:82`, `automod.py:320`, `forms.py:1078`, `forums.py:412`, `giveaways.py:341`, `leveling.py:897`, `private_voice.py:635` (`VoiceSetupView(bot, loc=locale)`), `suggestions.py:343` — all pass `loc=`. |
+| F7 Language panel single-language | **FIXED** | `Commands/administration/language.py:267-288`: header/body from `lang.panel_*` keys via `self.loc`; no fixed bilingual literal remains. The EN values of `setup.language.*` and `setup.main.opt_language_*` are monolingual (e.g. en `setup.language.title` = "🌐 Language"). P4-1 Completed in R2. |
+| F8 Log type EN aliases + `cmd.set.help` | **FIXED** (aliases/`set`; sub-command descriptions E2-1) | `settings.py:43-53` `LOG_TYPE_COLUMNS` message/voice/warning/application/invite/server/role aliases map to the same columns; `cmd.set.help` + `cmd.log-set.help` exist (the type list is a fixed bilingual text — acceptable, both spellings are valid). |
+| F9 Customizable welcome | **FIXED** | Setup system 11: `setup.py:2509` menu row, `:2566` branch; panel `WelcomeSetupView` (`:2368`), text modal (`:2335`), Save embed (`:2465-2468`); DB `welcome_settings` (`:2457-2460`, read by `core/onboarding.py`). P2-4 Failed→Partial (panel exists; the modal/content is not in the snapshot → E2-8/C). |
+| F10 Category map + tour fixes | **PARTIALLY** | Tour fixes FIXED: Next/Finish Tour buttons `core/onboarding.py:440-455`, closing embed `build_tour_done_embed` `:270` (sent on click `:476-480`; the snapshot does not render clicks → P1-1 closing complaint is C), XP description `tour.category_seviye_intro` (tr/en), tour `/leaderboard xp` line. **Category map GAP**: `_HELP_CATEGORY_KEYS` (`main.py:76-87`) still has 10 entries; "Destek ve İletişim" (`Commands/tickets.py:759`) is not in the map and the `help.category_destek` key is **absent in all 3 languages** → E2-3. |
+| F11 Small texts | **PARTIALLY** | Fixed: permission error readable label + hint (`core/command_errors.py:218` `_perm_labels`, `:288-299` adds `missing_permissions_hint`; P3-3V Completed); ticket description "panelden veya Web Dashboard" (E18); `form olustur` describes via `locale_str` + localized Choices (`Commands/forms.py:1149-1172`); suggest bare-command distinction in a single sentence (`cmd.suggest.help`, confirmed by P5-6); giveaway `end` mandatory `<message_id>` + source sentence (`Commands/giveaways.py:435-438`). Remaining → E2-10 (ticket button name mismatch), E2-11 (special-role error without hint), E2-12 (cooldown `****`), E2-5/E2-13. |
+| F12 Setup status summary | **FIXED** (with one sub-gap) | `setup.py:2007-2010` `_SYSTEM_STATUS_ORDER`, `:2117-2175` `_fetch_system_status`, `:2177+` `_format_system_status`, attached to the main menu embed (`:2194-2200`). Sub-gap: system 11 Welcome (`setup.py:2509`) is not in the status list → E2-4. |
 
-Özet: **DUZELDI 8 · KISMEN 3 (F4, F10, F11) · BOŞLUK 1 (F10 kategori haritası).**
+Summary: **FIXED 8 · PARTIALLY 3 (F4, F10, F11) · GAP 1 (F10 category map).**
 
 ---
 
-## 2) R2 BULGULARI
+## 2) R2 FINDINGS
 
-| ID | Persona+Görev | Sınıf | Şid. | Kanıt (kod:satır + alıntı) | Minimal fix | Dosyalar |
+| ID | Persona+Task | Class | Sev. | Evidence (code:line + quote) | Minimal fix | Files |
 |---|---|---|---|---|---|---|
-| E2-1 | P2-2, P4-5: `log mod` vb. "Açıklama yok./No description."; ayrıca `log warn` yanlış özet gösteriyor | **A** | **2** | SURFACE-tr/en'de 78 isabet / **39 benzersiz yol**: `log {app,invite,mod,role,server,text,ticket,voice}` (8), `db {app,invite,mod,role,server,text,ticket,voice}` (8), ve seviye-2 altıncılar: `app {accept,create,reject}`, `invite {create,use}`, `mod {channel,msg,role}`, `role {add,remove}`, `server {emoji,perm,role,update}`, `text {delete,edit}`, `ticket {close,create}`, `voice {join,stream,switch}`, `warn {add,remove}` (23). Kök: bu düğümlerin hiçbiri için `cmd.log-*.help`/`cmd.{parent}-{name}.help` anahtarı yok; `_cmd_help_summary` (`main.py:135-140`) `help.no_description`'a düşer. Tanımlar: `settings.py:131-265` (log grubu — docstring'siz `@log.group/@*.command`'lar), `db_settings.py:163+` (db grubu). Ayrıca `log warn` satırı "Bir üyeye uyarı verir…" diyor (SURFACE-tr:725): bare fallback `cmd.warn.help` (`main.py:111-117`) yanlış komutun özetini basıyor. `log set` açıklı çünkü `cmd.log-set.help` var. | Log/db grupları için parent'lı anahtarlar: 8 üst (`cmd.log-app.help` …) + 23 alt (`cmd.log-mod-role.help` kalıbı `cmd.{parent}-{grandparent}-{name}` ya da mevcut iki-seviye aday üretimine grandparent ekle) ×3 dil; `cmd.log-warn.help` ayrı anahtar (bare `cmd.warn.help`'e düşmeyi keser). Alternatif ucuz yol: her toggle komutuna tek-satır TR/EN docstring + summary'nin docstring fallback'ini kullan (ama docstring tek-dilli — anahtar yolu doğru). | `locales/tr.json`, `locales/en.json`, `locales/de.json`, (gerekirse) `main.py:111-117` |
-| E2-2 | P2-2: üye giriş/çıkışını hangi türün tuttuğu etiketsiz | **A** | **2** | Log türleri (`settings.py:43-53`) ve şalter etiketleri (`logsys.label_*`, 22 etiket) arasında üye "katılma/ayrılma" şalteri yok. Gerçekte katılım, davet düşümüyle **davet** kanalına yazılır (`Events/invites.py:84-117` `on_member_join` → invite log kanalı; `events.invites.invite_use_text` "Davetle Katıldı…") ve ayrılışta rol dökümü **rol** kanalına gider (`Events/members.py:104-117`). Hiçbir yüzey etiketi bunu söylemez; "giriş/çıkış" aramasının tek isabeti ses logu. | Etiketlere dürüst cümle: davet kategorisi açıklamasına "Üyenin davetle katılımı buraya düşer", rol kategorisine "Ayrılan üyenin rol dökümü buraya düşer" (ya da yeni `uye` türü+şalteri — özellik kartı). Birincisi minimal fix. | `locales/*.json` (`setup.log.cat_*_desc` / grup açıklamaları), gerekirse `Events/invites.py`, `Events/members.py` (yok) |
-| E2-3 | P4-3: EN yardımda "Destek ve İletişim" TR kaldı | **A** | 3 | F10 boşluğu: `_HELP_CATEGORY_KEYS` (`main.py:76-87`) 10 kayıt; kaza `Tickets.category = "Destek ve İletişim"` (`tickets.py:759`); `help.category_destek` anahtarı 3 dilde de **yok**; `_help_category_name` (`main.py:90-95`) bilinmeyeni ham döndürür. SURFACE-en:23,296-298,508. | Haritaya `"Destek ve İletişim": "help.category_destek"` + 3 dilde anahtar (TR "Destek ve İletişim", EN "Support & Contact", DE "Support & Kontakt"). | `main.py`, `locales/*.json` |
-| E2-4 | P2-1: durum özetinde Karşılama yok (menü 11, özet 10) | **A** | 3 | `_SYSTEM_STATUS_ORDER` 10 anahtar (`setup.py:2007-2010`); menü 11 seçenek (`setup.py:2499-2510`, `value="welcome"` dahil). `_fetch_system_status` welcome okumuyor (`:2117-2175`). | Order'a `welcome` ekle; `_fetch_system_status`'a `welcome_settings` satır varlığı/kurulu predicate'i (satır var ∨ custom metin ∨ kanal). | `Commands/administration/setup.py`, gerekirse `core/onboarding.py` (`fetch_welcome_settings`) |
-| E2-5 | P3-6, P5-4, P5-6, P1-5, P3-2/5/7: süre dili ikiliği + köşeli-parantez zorunluluk belirsizliği | **A** (süre dili + işlevsel-zorunlu alanlar) / **B+C** (snapshot slash satırı) | 3 | İki gerçek sözdizimi: panel `parse_timeout_duration` bileşik w-d-h-m (`moderation.py:1929-1930`, modal etiketi `:2261`, yerelleştirme `mod.modal_timeout_duration_label`) vs komut `minutes: int` (`:649-660`). Bracket cephesi: snapshot slash satırı `required` bayrağından `<x>`/`[x]` üretir (`snapshot.py:619-624`) — Discord'da da aynısı görünür; sorun, **işlevsel olarak zorunlu ama Optional imzalı** alanlarda boş-bırakma davranışının yardımda yazmaması: `reward_add` (`leveling.py:905` `level/role=None`, eksikte hata `:912-917`), `suggest channel` (`suggestions.py:448-461`, eksikte kullanım embed'i), `purge` (`moderation.py:816-834`, eksikte panel), `kayit uyarilar` (`:1159-1182`, eksikte üye seçimi — burada `[user]` doğru ve çözümü var ama yardım sayfası söylemiyor). Tersi doğru olanlar: `giveaway start` eksikte panel açar (`giveaways.py:367-381`) — `[duration]` dürüst. | (a) Komut yardımına tek satır: "Panel: bileşik süre `1d2h30m`; komut: yalnız dakika (`minutes`)" — `cmd.timeout.help`/`mod.usage_timeout_desc`'e. (b) `help.syntax_format` yanına legend satırı ("`<>` zorunlu, `[]` isteğe bağlı; boş bırakılırsa seçim/kullanım paneli açılır") ya da her Optional-ama-gerekli komutun usage'ına tek cümle. (c) Harness v3: slash satırına "(boş → panel/kullanım)" notu (bkz. §4). | `locales/*.json`, `Commands/administration/moderation.py`, `Commands/leveling.py`, `Commands/suggestions.py` (usage metinleri) |
-| E2-6 | P5-1/5/6/7, P1-3/5/7, P3-2/7, P2-2/7: sonuç fixture'ları yanlış komutun örneğini gösteriyor | **C** | — (harness) | `fixtures.result_example()` (`fixtures.py:436-453`): tam ad yoksa **ilk token**'a düşer (`qualified_name.split(" ")[0]`, `:444-448`). Sonuçlar: `giveaway {start,end,list,reroll}`'ün beşi de "**Çekiliş başlatıldı…**" (`fixtures.py:268` "giveaway" girdisi; SURFACE-tr'de 5 kez); `leaderboard {xp,voice}` "**En zengin üyeler listelendi.**" (`:260`); her `wallet *` "**Bakiye: 1.250**" (`:255`); `suggest channel` "Öneriniz … paylaşıldı" (`:266` — gerçek onay `suggestions.py:465-474` kanal ayarını basar); `level reward_add` "Seviye ayarları gösterildi." (`:262` — gerçek `leveling.py:929-933` added embed'i); `kayit liste/uyarilar` "**Üye kaydı oluşturuldu.**" (`:281` — gerçekler `moderation.py:1863` modlogs_empty/liste ve `:1109` warns_empty); `timeout untimeout` "susturuldu" (`:241` ilk-token "timeout"). | Harness v3 spec (§4): fixture eşlemesi tam-nitelikli-ad zorunlu; ilk-token fallback kaldırılır, alt-komut için cog şablonu da yoksa satır **atılır** (yanlış örnek > örnek yok). | yalnız `docs/night-shift/ux-sim/fixtures.py` (harness kartı) |
-| E2-7 | P2-2/7, P4-5: "`yetki liste` işlemi uygulandı ve #mod-log'a kaydedildi" onay kalıbı | **C** | — (harness) | Satır ürün kodu değil: moderasyon cog şablonu `fixtures.py:388`, eşleme `:449-453` (`_COG_TEMPLATE_HINTS` "settings/permissions" → moderation). Gerçek `yetki liste` liste embed'i gönderir (`permissions.py:465-471` ve panel-liste `:614-632`); `log set` gerçeği `settings.py:101` `logsys.log_set_ok` (tür+kanal adlandırır). Yüzeydeki 106 şablon satırının tamamı bu kaynaktan. | E2-6 ile aynı harness fix'i; şablon cümlesi "kaydedildi" iddiasını komut tipinden bağımsız kuramaz — v3'te şablonlar yalnız EMİN-olunan mutasyon komutlarında (denylist: `*liste*`, `*list`, `uyarilar`, `history`…) kullanılsın. | yalnız harness |
-| E2-8 | P2-3V/P3-1 (warn formu), P5-1V (giveawaypanel formu), P2-4 (karşılama modalı), P3-5 (purge onayı) | **C** | — (harness; kodda var) | Dördü de kodda mevcut: warn — buton `moderation.py:2555-2558` → `MemberSelectView("warn")` → `ReasonModal` (`:2419`); snapshot `_modpanel_subviews` yalnız kick/ban/softban/timeout listeler (`snapshot.py:716,729-730`) — warn atlanmış. Giveaway paneli — `GiveawayStartModal` (`giveaways.py:693-714`, süre+ödül alanları yerelleştirilmiş) + `GiveawayStartPanelView`; snapshot yalnız setup-dropdown alt görünümlerini render eder (`snapshot.py:758+`), komut panelini değil. Karşılama modalı — `setup.py:2335-2362` `WelcomeTextModal`, kaydetme geri bildirimi `:2465-2468`. Purge onayı — `PurgeModal` → `mod.summary_purge` (`moderation.py:2328`) → `_show_confirm` (`:2330`); snapshot `ModConfirmView`'i bağlamsız genel render eder (`snapshot.py:745-752`) — persona onay çiftini yavaş-modu akışının altında görüp purge'a bağlayamıyor. | Harness v3 (§4): `_modpanel_subviews`'a warn; giveawaypanel komut view/modal render'ı; welcome modal render'ı; confirm embed'inin summary metniyle birlikte akış-akış render'ı. | yalnız harness |
-| E2-9 | P1-3 (banka), P1-7 (ürün listesi), P3-2 ("kayıt yok"), P1-1 (tur kapanışı), P2-1/P4-2 (kurulum kapanışı), P5-5 (liste çıktısı/kazanan) | **C** (çoğu) / **B** (global kapanış) | — | Hepsinin gerçek metni kodda var: wallet cüzdan+banka+toplam alanları (`economy.py:891-893`); market ürün+fiyat listesi (`economy.py:1367-1380`); `mod.warns_empty` (`moderation.py:1109`); tur kapanış embed'i (`core/onboarding.py:270,476`); her setup sisteminin saved/quick_done embed'leri (`setup.ticket.saved_*` vb.); giveaway liste girdisi `message_id` basıyor (`giveaways.py:616` `list_entry_body`) ve bitiş `end_done_*` embed'i kazananı duyurur (`:465-473`). Snapshot tıklama/sonuç render etmediği için görünmezler. **B kısmı**: global "kurulum tamamlandı" ekranı ürün tasarımında yok (sistemler bağımsız; durum özeti F12 ile cevabı verir) — persona beklentisi karşılanamaz değil, tanımsız. | Harness v3: örnek sonuçlar gerçek render'dan (ya da el-fixture'da doğru komuta eşlenmiş gerçek metinden). Ürün fix'i yok. | yalnız harness |
-| E2-10 | P4-2V: gövde "**Send Ticket Menu**" diyor, buton "**Send Support Panel**" | **A** | 3 | Gövde `ticket.setup_description` (en: "Click the **Send Ticket Menu** button…", tr: "**Ticket Menüsü Gönder** butonuna…") vs buton `setup.ticket.send_panel_btn` = "📩 Send Support Panel" / "📩 Destek Paneli Gönder" (`locales/en.json:1421`; basan yer `setup.py:575`). TR'de de uyumsuz. | Gövde metnindeki buton adını güncel etikete çek (iki dizeyi de) ya da ikisini aynı anahtardan besle. | `locales/tr.json`, `locales/en.json`, `locales/de.json` |
-| E2-11 | P3 kalan-7: özel-rol hatası ipucusuz/eski metin | **A** | 3 | Ana yetki yolu düzeldi (`_perm_labels` + `missing_permissions_hint`, `core/command_errors.py:218,288-299`) ama özel-rol yolu ayrı: `errors.special_role_required` = "Web Panel üzerinden atanan özel role sahip değilsiniz." (`locales/tr.json:28`) — rol adı da "yöneticinden iste" ipucu da yok; `CommandNotAllowed` dalı (`core/command_errors.py:254-258`) ipucu satırını ana yoldaki gibi eklemiyor. (Not: `errors.permission_denied_body`'e ipucu eklenmiş — `locales/tr.json:22` — ama o anahtar bu yolda kullanılmıyor.) | `special_role_required` metnine ipucu cümlesi ekle (ana yoldakiyle aynı kalıp) ya da `_keyed_body` dalında aynı hint'i ekle. | `locales/*.json`, `core/command_errors.py` |
-| E2-12 | P1-V1: cooldown'da ham `****37 saniye****` | **A** | 3 | Çifte kalınlık: `errors.cooldown_body` = "**{wait}**" (`locales/tr.json:102`, EN/DE aynı kalıp) ve süre biçimleri zaten kalın: `errors.duration_seconds` = "**{count} saniye**" (`:128`) → `****37 saniye****` (SURFACE-tr:5062). | Bir tarafı tek kalınlığa indir: biçim anahtarlarından `**` kaldır ya da cooldown_body'deki sarmalayı kaldır (3 dil, duration_* anahtar ailesinin tamamı taranmalı). | `locales/*.json` |
-| E2-13 | P4-7V temiz ama genel desen: `[member]`/`[uye]`/`[kullanici]`/`[user]` karışıklığı; TR'de `[@üye]` artığı | **A** (artık) + **B/C** (sınırlama) | 3 | Rank düzeldi (docstring `leveling.py:830` `[@member]`, slash satırı `[member]`) ama hata yolu metni TR'de hâlâ `[@üye]`: `leveling.rank.usage_line` TR = "{prefix}rank [@üye]" (kullanan yer `leveling.py:838-843`). Genel desen sınırlamadır: slash parametre **adı** yerelleştirilemez (Discord), kod adları `uye` (`Commands/fun.py:1469` vb., EN yüzeyde `[uye]` ×24), `kullanici` (`economy.py:868`) olarak kalır; açıklamalar (`describe`) yerelleştirilidir. Persona için kabul edilebilir sınır R1 E31'de de böyleydi. | `rank.usage_line` TR değerini `[@member]` yap (docstring ile aynı). Parametre adı deseni: dokunma (Discord sınırı) — istenirse `uye`→`member` toplu rename ayrı kozmetik kart. | `locales/tr.json` |
-| E2-14 | P1-4: "kalan XP" ekranda yazmıyor | **A** | 3 | Rank fallback embed'i yalnız `{xp} / {needed} XP` basar (`leveling.rank.xp_value`; basan yer `leveling.py:853`). Ana yol görsel karttır (`:845-860`); progress bar görsel olarak doluluk gösterir ama kalan sayı metni hiçbir yüzeyde yok. | `xp_value`'a kalan ekle: "`{xp} / {needed} XP — {remaining} kaldı`" (remaining = needed−xp kodda hesaplanır). | `Commands/leveling.py`, `locales/*.json` |
-| E2-15 | P5-2/V2: setup üzerinden girişte Hızlı-Kurulum açıklaması yok | **A** (+C) | 3 | Doğrudan `/oda-kurulum` paneli iki yolu da anlatır (`private_voice.py:631-632` alanları; değerler: "Kategori ve hub kanalı otomatik oluşturulur" / "Hazır bir ses kanalını hub olarak seçebilirsiniz"). Ama `/setup` menüsünden açılan embed yalnız `setup.voice.setup_desc` basar (`setup.py` voice dalı `_embed(...)`) — alanlar yok. Snapshot setup render'ı da alanları göstermez (C tarafı). | Setup voice dalının embed'ine aynı iki alan cümlesini ekle (anahtarlar mevcut). | `Commands/administration/setup.py` |
-| E2-16 | P1-5 (pay onayı), P3-2/7 (panelde geçmiş butonu, "bu hafta" filtresi), P2-5 (hazır "sorumlu yap"), P5-4 (rol hiyerarşi uyarısı), P4-1 (çift-dilli dil kapısı), P2-1/P4-2 (global kapanış) | **B** | 3 | Yüzey vaat etmiyor: `/pay` onay adımı yok, doğrudan başarı embed'i var (`economy.py:2539` `pay_success_*`); ModPanelView'da geçmiş butonu yok (10 buton, `moderation.py:2450-2459`) — geçmiş yalnız `kayit liste` komutu (`:1841-1852`, tarih parametresi yok, `limit` var); `yetki` iki yolu dokümante (`rol-ekle`/`panel-ekle`); `reward_add` hiyerarşi denetimi yapmaz ama yüzeyde uyarı vaadi de yok (kayıt `leveling.py:924-933`); tur-öncesi dil kapısı seçim-öncesi ekran, çift-dilli olması tasarım (R1 B3 sürüyor). | Yok (istenirse özellik kartları: panel Geçmiş butonu, tarih filtresi, hiyerarşi uyarısı). | — |
-| E2-17 | P2-4 küçük: ipucu yalnız `{member}` örneği veriyor | **B** | 3 | İpucu kalıbı söylüyor: "süslü parantezle kullanabilirsin (ör. {member})" (`setup.welcome.placeholder_hint`); üçü de çalışır (`core/onboarding.py:189-196` `{member}/{guild}/{mention}` replace). `{mention}`'ı harfiyen yazan satır modal placeholder'ında da yok ama kalıp örnekten çıkarılabilir. | İstenirse ipucuna üçünü de yaz (tek satır, sev-3 kozmetik — opsiyonel). | `locales/*.json` (opsiyonel) |
-| E2-18 | P5-3: `form_id` biçimi / `form_turu` değerleri yüzeyde yok | **C** (B boyutu) | — | İkisi de gerçek slash yüzeyinde var: describe = "Formun benzersiz ID'si (ör. itiraf, kayit)" (`locales/tr.json:2369`, EN `:2374`) ve Choice listesi yerelleştirilmiş (`forms.py:1149-1153` type_log_only/role/auto_publish). Önek yardım sayfası describe/choice render etmez; snapshot da etmez. Persona slash kullanıcısı olsaydı ikisini de görürdü. | Harness v3: usage satırında Choice değerleri + describe metni render'ı (§4). Ürün değişikliği gerekmez. | yalnız harness |
+| E2-1 | P2-2, P4-5: `log mod` etc. "Açıklama yok./No description."; also `log warn` shows the wrong summary | **A** | **2** | 78 hits / **39 unique paths** in SURFACE-tr/en: `log {app,invite,mod,role,server,text,ticket,voice}` (8), `db {app,invite,mod,role,server,text,ticket,voice}` (8), and level-2 children: `app {accept,create,reject}`, `invite {create,use}`, `mod {channel,msg,role}`, `role {add,remove}`, `server {emoji,perm,role,update}`, `text {delete,edit}`, `ticket {close,create}`, `voice {join,stream,switch}`, `warn {add,remove}` (23). Root: there is no `cmd.log-*.help`/`cmd.{parent}-{name}.help` key for any of these nodes; `_cmd_help_summary` (`main.py:135-140`) falls back to `help.no_description`. Definitions: `settings.py:131-265` (log group — docstring-less `@log.group/@*.command`s), `db_settings.py:163+` (db group). Also the `log warn` line says "Bir üyeye uyarı verir…" (SURFACE-tr:725): the bare fallback `cmd.warn.help` (`main.py:111-117`) prints the wrong command's summary. `log set` is documented because `cmd.log-set.help` exists. | Parent-aware keys for the log/db groups: 8 top (`cmd.log-app.help` …) + 23 children (`cmd.log-mod-role.help` pattern `cmd.{parent}-{grandparent}-{name}` or add the grandparent to the existing two-level candidate generation) ×3 languages; a separate `cmd.log-warn.help` key (cuts the fall-through to bare `cmd.warn.help`). Cheaper alternative: a one-line TR/EN docstring on each toggle command + using the summary's docstring fallback (but the docstring is monolingual — the key path is correct). | `locales/tr.json`, `locales/en.json`, `locales/de.json`, (if needed) `main.py:111-117` |
+| E2-2 | P2-2: which type holds member join/leave is unlabelled | **A** | **2** | Among the log types (`settings.py:43-53`) and switch labels (`logsys.label_*`, 22 labels) there is no member "join/leave" switch. In reality joining is written to the **invite** channel with the invite drop (`Events/invites.py:84-117` `on_member_join` → invite log channel; `events.invites.invite_use_text` "Davetle Katıldı…") and on leaving the role dump goes to the **role** channel (`Events/members.py:104-117`). No surface label says this; the only hit for a "join/leave" search is the voice log. | An honest sentence in the labels: on the invite category description "Üyenin davetle katılımı buraya düşer", on the role category "Ayrılan üyenin rol dökümü buraya düşer" (or a new `uye` type+switch — a feature card). The former is the minimal fix. | `locales/*.json` (`setup.log.cat_*_desc` / group descriptions), if needed `Events/invites.py`, `Events/members.py` (none) |
+| E2-3 | P4-3: "Destek ve İletişim" stayed TR in EN help | **A** | 3 | F10 gap: `_HELP_CATEGORY_KEYS` (`main.py:76-87`) 10 entries; accident `Tickets.category = "Destek ve İletişim"` (`tickets.py:759`); the `help.category_destek` key is **absent** in all 3 languages; `_help_category_name` (`main.py:90-95`) returns the unknown one raw. SURFACE-en:23,296-298,508. | `"Destek ve İletişim": "help.category_destek"` in the map + the key in 3 languages (TR "Destek ve İletişim", EN "Support & Contact", DE "Support & Kontakt"). | `main.py`, `locales/*.json` |
+| E2-4 | P2-1: no Welcome in the status summary (menu 11, summary 10) | **A** | 3 | `_SYSTEM_STATUS_ORDER` 10 keys (`setup.py:2007-2010`); the menu has 11 options (`setup.py:2499-2510`, incl. `value="welcome"`). `_fetch_system_status` does not read welcome (`:2117-2175`). | Add `welcome` to the order; a `welcome_settings` row-exists/installed predicate in `_fetch_system_status` (row exists ∨ custom text ∨ channel). | `Commands/administration/setup.py`, if needed `core/onboarding.py` (`fetch_welcome_settings`) |
+| E2-5 | P3-6, P5-4, P5-6, P1-5, P3-2/5/7: duration-language duality + square-bracket mandate ambiguity | **A** (duration language + functionally-mandatory fields) / **B+C** (snapshot slash line) | 3 | Two real syntaxes: panel `parse_timeout_duration` compound w-d-h-m (`moderation.py:1929-1930`, modal label `:2261`, localization `mod.modal_timeout_duration_label`) vs command `minutes: int` (`:649-660`). Bracket front: the snapshot slash line produces `<x>`/`[x]` from the `required` flag (`snapshot.py:619-624`) — the same is visible on Discord; the problem is that on **functionally mandatory but Optional-signed** fields the help does not state the leave-blank behaviour: `reward_add` (`leveling.py:905` `level/role=None`, error when missing `:912-917`), `suggest channel` (`suggestions.py:448-461`, usage embed when missing), `purge` (`moderation.py:816-834`, panel when missing), `kayit uyarilar` (`:1159-1182`, member selection when missing — here `[user]` is correct and has a solution, but the help page does not say so). The correctly-behaving counterparts: `giveaway start` opens a panel when missing (`giveaways.py:367-381`) — `[duration]` is honest. | (a) One line in command help: "Panel: bileşik süre `1d2h30m`; komut: yalnız dakika (`minutes`)" — in `cmd.timeout.help`/`mod.usage_timeout_desc`. (b) A legend line beside `help.syntax_format` ("`<>` zorunlu, `[]` isteğe bağlı; boş bırakılırsa seçim/kullanım paneli açılır") or one sentence in the usage of each Optional-but-required command. (c) Harness v3: a "(boş → panel/kullanım)" note on the slash line (see §4). | `locales/*.json`, `Commands/administration/moderation.py`, `Commands/leveling.py`, `Commands/suggestions.py` (usage texts) |
+| E2-6 | P5-1/5/6/7, P1-3/5/7, P3-2/7, P2-2/7: result fixtures show the wrong command's example | **C** | — (harness) | `fixtures.result_example()` (`fixtures.py:436-453`): without a full name it falls back to the **first token** (`qualified_name.split(" ")[0]`, `:444-448`). Results: all five of `giveaway {start,end,list,reroll}` show "**Çekiliş başlatıldı…**" (`fixtures.py:268` "giveaway" entry; 5 times in SURFACE-tr); `leaderboard {xp,voice}` "**En zengin üyeler listelendi.**" (`:260`); every `wallet *` "**Bakiye: 1.250**" (`:255`); `suggest channel` "Öneriniz … paylaşıldı" (`:266` — the real confirmation prints the channel setting, `suggestions.py:465-474`); `level reward_add` "Seviye ayarları gösterildi." (`:262` — the real one is the added embed, `leveling.py:929-933`); `kayit liste/uyarilar` "**Üye kaydı oluşturuldu.**" (`:281` — the real ones are `moderation.py:1863` modlogs_empty/liste and `:1109` warns_empty); `timeout untimeout` "susturuldu" (`:241` first-token "timeout"). | Harness v3 spec (§4): fixture mapping requires the fully-qualified name; the first-token fallback is removed, and if there is no cog template for a sub-command either, the line is **dropped** (a wrong example > no example). | only `docs/night-shift/ux-sim/fixtures.py` (harness card) |
+| E2-7 | P2-2/7, P4-5: "`yetki liste` işlemi uygulandı ve #mod-log'a kaydedildi" confirmation pattern | **C** | — (harness) | The line is not product code: the moderation cog template `fixtures.py:388`, mapping `:449-453` (`_COG_TEMPLATE_HINTS` "settings/permissions" → moderation). The real `yetki liste` sends a list embed (`permissions.py:465-471` and panel-list `:614-632`); the real `log set` is `settings.py:101` `logsys.log_set_ok` (names the type+channel). All 106 template lines on the surface come from this source. | The same harness fix as E2-6; the template sentence cannot assert "kaydedildi" independent of the command type — in v3 the templates should only be used on certainly-mutating commands (denylist: `*liste*`, `*list`, `uyarilar`, `history`…). | only harness |
+| E2-8 | P2-3V/P3-1 (warn form), P5-1V (giveawaypanel form), P2-4 (welcome modal), P3-5 (purge confirmation) | **C** | — (harness; present in code) | All four exist in code: warn — button `moderation.py:2555-2558` → `MemberSelectView("warn")` → `ReasonModal` (`:2419`); the snapshot `_modpanel_subviews` lists only kick/ban/softban/timeout (`snapshot.py:716,729-730`) — warn is skipped. Giveaway panel — `GiveawayStartModal` (`giveaways.py:693-714`, duration+prize fields localized) + `GiveawayStartPanelView`; the snapshot renders only the setup-dropdown sub-views (`snapshot.py:758+`), not the command panel. Welcome modal — `setup.py:2335-2362` `WelcomeTextModal`, save feedback `:2465-2468`. Purge confirmation — `PurgeModal` → `mod.summary_purge` (`moderation.py:2328`) → `_show_confirm` (`:2330`); the snapshot renders `ModConfirmView` as a context-free generic (`snapshot.py:745-752`) — the persona sees the confirmation pair under the slow-mode flow and cannot connect it to purge. | Harness v3 (§4): warn in `_modpanel_subviews`; giveawaypanel command view/modal rendering; welcome modal rendering; flow-by-flow rendering of the confirm embed together with its summary text. | only harness |
+| E2-9 | P1-3 (bank), P1-7 (product list), P3-2 ("kayıt yok"), P1-1 (tour closing), P2-1/P4-2 (setup closing), P5-5 (list output/winner) | **C** (mostly) / **B** (global closing) | — | The real text of all of them is in the code: wallet wallet+bank+total fields (`economy.py:891-893`); market product+price list (`economy.py:1367-1380`); `mod.warns_empty` (`moderation.py:1109`); tour closing embed (`core/onboarding.py:270,476`); every setup system's saved/quick_done embeds (`setup.ticket.saved_*` etc.); the giveaway list entry prints `message_id` (`giveaways.py:616` `list_entry_body`) and the finish `end_done_*` embed announces the winner (`:465-473`). They are invisible because the snapshot renders no clicks/results. **B part**: a global "setup completed" screen does not exist in the product design (systems are independent; the status summary answers it via F12) — the persona expectation is not unmeetable, it is undefined. | Harness v3: example results from real rendering (or real text mapped to the right command in a hand fixture). No product fix. | only harness |
+| E2-10 | P4-2V: the body says "**Send Ticket Menu**", the button says "**Send Support Panel**" | **A** | 3 | Body `ticket.setup_description` (en: "Click the **Send Ticket Menu** button…", tr: "**Ticket Menüsü Gönder** butonuna…") vs button `setup.ticket.send_panel_btn` = "📩 Send Support Panel" / "📩 Destek Paneli Gönder" (`locales/en.json:1421`; the printing spot `setup.py:575`). Mismatched in TR too. | Pull the button name in the body text to the current label (both strings) or feed both from the same key. | `locales/tr.json`, `locales/en.json`, `locales/de.json` |
+| E2-11 | P3 remaining-7: special-role error without hint/old text | **A** | 3 | The main permission path is fixed (`_perm_labels` + `missing_permissions_hint`, `core/command_errors.py:218,288-299`) but the special-role path is separate: `errors.special_role_required` = "Web Panel üzerinden atanan özel role sahip değilsiniz." (`locales/tr.json:28`) — neither the role name nor a "yöneticinden iste" hint; the `CommandNotAllowed` branch (`core/command_errors.py:254-258`) does not add the hint line as the main path does. (Note: a hint was added to `errors.permission_denied_body` — `locales/tr.json:22` — but that key is not used on this path.) | Add a hint sentence to the `special_role_required` text (same pattern as the main path) or add the same hint in the `_keyed_body` branch. | `locales/*.json`, `core/command_errors.py` |
+| E2-12 | P1-V1: raw `****37 saniye****` in cooldown | **A** | 3 | Double bold: `errors.cooldown_body` = "**{wait}**" (`locales/tr.json:102`, same pattern in EN/DE) and the duration formats are already bold: `errors.duration_seconds` = "**{count} saniye**" (`:128`) → `****37 saniye****` (SURFACE-tr:5062). | Reduce one side to single bold: remove `**` from the format keys or the wrapper in cooldown_body (3 languages, the whole duration_* key family must be scanned). | `locales/*.json` |
+| E2-13 | P4-7V clean but general pattern: `[member]`/`[uye]`/`[kullanici]`/`[user]` confusion; TR `[@üye]` remnant | **A** (remnant) + **B/C** (limitation) | 3 | Rank is fixed (docstring `leveling.py:830` `[@member]`, slash line `[member]`) but the error-path text is still `[@üye]` in TR: `leveling.rank.usage_line` TR = "{prefix}rank [@üye]" (using spot `leveling.py:838-843`). The general pattern is a limitation: the slash parameter **name** cannot be localized (Discord), code names stay as `uye` (`Commands/fun.py:1469` etc., `[uye]` ×24 on the EN surface), `kullanici` (`economy.py:868`); the descriptions (`describe`) are localized. This was also the acceptable boundary for the persona in R1 E31. | Make the `rank.usage_line` TR value `[@member]` (same as the docstring). Parameter-name pattern: do not touch (Discord limit) — if wanted, a bulk `uye`→`member` rename as a separate cosmetic card. | `locales/tr.json` |
+| E2-14 | P1-4: "kalan XP" is not written on screen | **A** | 3 | The Rank fallback embed prints only `{xp} / {needed} XP` (`leveling.rank.xp_value`; printing spot `leveling.py:853`). The main path is a visual card (`:845-860`); the progress bar shows fill visually but the remaining number text exists on no surface. | Add the remainder to `xp_value`: "`{xp} / {needed} XP — {remaining} kaldı`" (remaining = needed−xp computed in code). | `Commands/leveling.py`, `locales/*.json` |
+| E2-15 | P5-2/V2: no Quick-Setup explanation when arriving via setup | **A** (+C) | 3 | The direct `/oda-kurulum` panel explains both paths (`private_voice.py:631-632` fields; values: "Kategori ve hub kanalı otomatik oluşturulur" / "Hazır bir ses kanalını hub olarak seçebilirsiniz"). But the embed opened from the `/setup` menu prints only `setup.voice.setup_desc` (`setup.py` voice branch `_embed(...)`) — no fields. The snapshot setup rendering does not show the fields either (C side). | Add the same two field sentences to the embed of the setup voice branch (the keys exist). | `Commands/administration/setup.py` |
+| E2-16 | P1-5 (pay confirmation), P3-2/7 (history button on the panel, "this week" filter), P2-5 (ready-made "make responsible"), P5-4 (role hierarchy warning), P4-1 (bilingual language gate), P2-1/P4-2 (global closing) | **B** | 3 | The surface promises nothing: `/pay` has no confirmation step, there is a direct success embed (`economy.py:2539` `pay_success_*`); ModPanelView has no history button (10 buttons, `moderation.py:2450-2459`) — history is only the `kayit liste` command (`:1841-1852`, no date parameter, `limit` exists); `yetki` documents two paths (`rol-ekle`/`panel-ekle`); `reward_add` performs no hierarchy check but the surface promises no warning either (record `leveling.py:924-933`); the pre-tour language gate is a pre-selection screen, being bilingual is by design (R1 B3 continues). | None (if wanted, feature cards: panel History button, date filter, hierarchy warning). | — |
+| E2-17 | P2-4 minor: the hint gives only the `{member}` example | **B** | 3 | The hint pattern says: "süslü parantezle kullanabilirsin (ör. {member})" (`setup.welcome.placeholder_hint`); all three work (`core/onboarding.py:189-196` `{member}/{guild}/{mention}` replace). The line spelling out `{mention}` literally is also absent from the modal placeholder, but the pattern can be inferred from the example. | If wanted, write all three in the hint (one line, sev-3 cosmetic — optional). | `locales/*.json` (optional) |
+| E2-18 | P5-3: `form_id` format / `form_turu` values absent on the surface | **C** (B dimension) | — | Both exist on the real slash surface: describe = "Formun benzersiz ID'si (ör. itiraf, kayit)" (`locales/tr.json:2369`, EN `:2374`) and the Choice list is localized (`forms.py:1149-1153` type_log_only/role/auto_publish). The prefix help page does not render describe/choice; neither does the snapshot. Had the persona been a slash user, they would have seen both. | Harness v3: Choice values + describe text rendering on the usage line (§4). No product change needed. | only harness |
 
-### Tema cevapları (kısaca)
+### Theme answers (briefly)
 
-- **"Açıklama yok." kapsamı:** 39 benzersiz yol (8 log üst + 8 db üst + 23 ikinci
-  seviye toggle) + 1 yanlış-özet (`log warn` → bare `cmd.warn.help`). Kök: log/db
-  ağacının hiçbir düğümüne `cmd.{log|db}-*.help` anahtarı bağlanmamış; grup
-  komutlarının docstring'leri de yok (`settings.py:131-265` — her biri yalnız
-  kullanım embed'i gönderiyor). F4'te bu ağaç atlanmış.
-- **Kategori "Destek ve İletişim":** F10 harita kaydı gerçekten işlenmemiş
-  (E2-3). `main.py:76-87`'de hâlâ yok, anahtar 3 dilde yok.
-- **Fixture eşlemesi:** bozuk ve sistematik (E2-6/E2-7). İlk-token fallback
-  (`fixtures.py:444-448`) + cog-şablon fallback'i (`:449-453`) neredeyse her
-  alt-komuta yanlış-genel bir "sonuç" basıyor. Bu, R2 puan tavanının ana nedeni —
-  ama ürünün değil harness'ın kusuru (sınıf C).
-- **Panel içleri:** dördü de kodda var, snapshot render'ında yok/soyut (E2-8).
-  `kayit/history` panel butonu ise kodda da yok ama yüzey vaat etmiyor (B, E2-16).
-- **Süre dili:** iki gerçek sözdizimi yan yana, ikisi de çalışıyor; çelişki
-  dokümantasyon eksikliği (E2-5a).
-- **Onay kalıbı (`#mod-log`'a kaydedildi`):** gerçek akışta **yok** — satır
-  tamamen harness şablonu (`fixtures.py:388`). Gerçek liste komutları liste
-  embed'i, gerçek mutasyonlar değişkenli onay embed'i basar.
+- **"Açıklama yok." coverage:** 39 unique paths (8 log top + 8 db top + 23 second-level
+  toggles) + 1 wrong-summary (`log warn` → bare `cmd.warn.help`). Root: no
+  `cmd.{log|db}-*.help` key is bound to any node of the log/db
+  tree; the group commands have no docstrings either (`settings.py:131-265` — each only
+  sends a usage embed). This tree was skipped in F4.
+- **Category "Destek ve İletişim":** the F10 map entry was genuinely not processed
+  (E2-3). It is still absent from `main.py:76-87`, the key is absent in 3 languages.
+- **Fixture mapping:** broken and systematic (E2-6/E2-7). The first-token fallback
+  (`fixtures.py:444-448`) + the cog-template fallback (`:449-453`) print a wrong-generic
+  "result" on almost every sub-command. This is the main reason for the R2 score ceiling —
+  but it is the harness's defect, not the product's (class C).
+- **Panel interiors:** all four are in the code, absent/abstract in the snapshot rendering (E2-8).
+  The `kayit/history` panel button, however, is absent in code too, but the surface promises nothing (B, E2-16).
+- **Duration language:** two real syntaxes side by side, both work; the contradiction
+  is a documentation gap (E2-5a).
+- **Confirmation pattern (`#mod-log`'a kaydedildi`):** **absent** in the real flow — the line
+  is entirely a harness template (`fixtures.py:388`). Real list commands print a list
+  embed, real mutations print a variable confirmation embed.
 
-## 3) KÖK NEDENLER
+## 3) ROOT CAUSES
 
-- **K1 — log/db ağacı anahtarlandırılmamış.** F4 üst-düzey komutları kapsadı ama
-  `log`/`db` iç ağacını (31+ düğüm) atladı; üstüne bare-fallback `log warn`'ı
-  yanlış özetle kirletiyor. Anahtar üretimi parent-tabanlı olduktan sonra bu
-  ağaç için anahtar seti hiç çıkarılmamış.
-- **K2 — F10 kısmen uygulanmış.** Tur düzeltmeleri tamam; kategori haritası
-  maddesi (tek satır + 3 anahtar) düşmüş. Doğrulama testi kategori↔harita
-  paritesi bakmadığı için görünmez kalmış.
-- **K3 — Harness fixture'ları "her sayfada bir sonuç" varsayımıyla üretildi.**
-  İlk-token + cog-şablonu fallback'leri doğruluk yerine doluluk seçti; persona
-  puanları buna takıldı. V2'nin asıl kazancı olan "sonuç örnekleri" bu yüzden
-  güvenilmez etiketlendi ve R2'de puanlar yine tavana çarptı.
-- **K4 — Snapshot yalnız giriş görünümlerini render ediyor.** Modal/confirm/
-  done akışları (warn formu, giveaway formu, welcome modalı, tur kapanışı,
-  setup saved embed'leri) kodda var ama yüzeyde yok — persona "panel içi boş"
-  diyor (doğru gözlem, yanlış katman).
-- **K5 — F11 kuyruğu uzun, doğrulama spot-checks'te kalmış.** Ana yetki yolu
-  düzeldi ama özel-rol varyantı, ticket buton adı, cooldown çifte kalınlığı,
-  rank usage_line TR artığı gibi aynı ailenin kardeş satırları atlanmış.
+- **K1 — the log/db tree is unkeyed.** F4 covered top-level commands but
+  skipped the `log`/`db` inner tree (31+ nodes); on top of that the bare-fallback pollutes `log warn` with
+  a wrong summary. After key generation became parent-based, the key set for this
+  tree was never extracted.
+- **K2 — F10 was partially applied.** The tour fixes are complete; the category map
+  item (one line + 3 keys) was dropped. It stayed invisible because the verification test did not check
+  category↔map parity.
+- **K3 — Harness fixtures were produced on the assumption "one result per page".**
+  The first-token + cog-template fallbacks chose fullness over correctness; persona
+  scores got stuck on this. The "result examples", V2's main gain, were therefore
+  labelled unreliable and the scores hit the ceiling again in R2.
+- **K4 — The snapshot renders only entry views.** Modal/confirm/
+  done flows (warn form, giveaway form, welcome modal, tour closing,
+  setup saved embeds) are in the code but not on the surface — the persona says "the panel interior is empty"
+  (correct observation, wrong layer).
+- **K5 — The F11 tail is long, verification stayed at spot-checks.** The main permission path
+  is fixed but sibling lines of the same family were skipped, such as the special-role variant, the ticket button name, the cooldown double bold,
+  the rank usage_line TR remnant.
 
-## 4) FIXLIST-R2 (dosya-gruplu; paralel kartlara bölünebilir)
+## 4) FIXLIST-R2 (grouped by file; can be split into parallel cards)
 
-### F1-R2 [sev2] log/db alt-ağacı açıklamaları — E2-1
-- Dosyalar: `locales/tr.json`, `locales/en.json`, `locales/de.json`; (gerekirse `main.py:111-117` aday listesine grandparent ekleme)
-- İş: 8 `cmd.log-*.help` + 8 `cmd.db-*.help` üst anahtarı; 23 ikinci-seviye toggle için `cmd.log-{grup}-{name}.help` kalıbında anahtarlar (aday üretimi grandparent'ı da denesin) ×3 dil. `cmd.log-warn.help` ayrı (bare `cmd.warn.help` kirlenmesini keser). Metinler `logsys.label_*` etiketlerinden türetilebilir ("X şalterini aç/kapat").
-- Kart boyutu: 1 kart. Kabul: SURFACE'de "Açıklama yok." = 0; `log warn` satırı log uyarı şalterini anlatır.
+### F1-R2 [sev2] log/db subtree descriptions — E2-1
+- Files: `locales/tr.json`, `locales/en.json`, `locales/de.json`; (if needed, adding the grandparent to the candidate list at `main.py:111-117`)
+- Work: 8 `cmd.log-*.help` + 8 `cmd.db-*.help` top keys; keys in the `cmd.log-{grup}-{name}.help` pattern for 23 second-level toggles (candidate generation should also try the grandparent) ×3 languages. A separate `cmd.log-warn.help` (cuts the bare `cmd.warn.help` pollution). The texts can be derived from the `logsys.label_*` labels ("X şalterini aç/kapat").
+- Card size: 1 card. Acceptance: "Açıklama yok." = 0 in SURFACE; the `log warn` line describes the log warn switch.
 
-### F2-R2 [sev2] Üye katılım/ayrılış logu etiketi — E2-2
-- Dosyalar: `locales/*.json` (grup açıklamaları)
-- İş: Davet kategorisi açıklamasına "Üyelerin davetle katılımı buraya yazılır"; Rol kategorisine "Ayrılan üyenin rol dökümü buraya yazılır". (Yeni tür istenirse ayrı özellik kartı — bu kart etiket dürüstlüğü.)
-- Kart boyutu: 1 kart (F1 ile aynı locale dosyaları — aynı karta birleştirilebilir).
+### F2-R2 [sev2] Member join/leave log label — E2-2
+- Files: `locales/*.json` (group descriptions)
+- Work: on the Invite category description "Üyelerin davetle katılımı buraya yazılır"; on the Role category "Ayrılan üyenin rol dökümü buraya yazılır". (If a new type is wanted, a separate feature card — this card is label honesty.)
+- Card size: 1 card (same locale files as F1 — can be merged into the same card).
 
-### F3-R2 [sev3] Kategori haritası — E2-3
-- Dosyalar: `main.py:76-87`, `locales/*.json`
-- İş: `"Destek ve İletişim": "help.category_destek"` + 3 dilde anahtar. İsteğe bağlı: kategori↔harita paritesi testi.
-- Kart boyutu: yarım saat.
+### F3-R2 [sev3] Category map — E2-3
+- Files: `main.py:76-87`, `locales/*.json`
+- Work: `"Destek ve İletişim": "help.category_destek"` + the key in 3 languages. Optional: a category↔map parity test.
+- Card size: half an hour.
 
-### F4-R2 [sev3] Setup durum özetine Karşılama — E2-4
-- Dosyalar: `Commands/administration/setup.py`
-- İş: `_SYSTEM_STATUS_ORDER`'a `welcome`; `_fetch_system_status`'a `welcome_settings` predicate'i.
-- Kart boyutu: ~1 saat.
+### F4-R2 [sev3] Welcome in the setup status summary — E2-4
+- Files: `Commands/administration/setup.py`
+- Work: `welcome` into `_SYSTEM_STATUS_ORDER`; a `welcome_settings` predicate in `_fetch_system_status`.
+- Card size: ~1 hour.
 
-### F5-R2 [sev3] Küçük metin demeti (F11 kuyruğu) — E2-10, E2-11, E2-12, E2-13 (TR artığı), E2-14, E2-15
-- Dosyalar: `locales/*.json`, `Commands/leveling.py:830-860` (kalan XP hesabı), `Commands/administration/setup.py` (voice embed alanları)
-- İş: (a) ticket gövde buton adı = gerçek etiket; (b) `special_role_required`'a ipucu; (c) cooldown çifte `**` tekilleştirme (duration_* ailesi); (d) `leveling.rank.usage_line` TR `[@member]`; (e) xp_value'ya kalan; (f) setup voice embed'ine quick/existing alanları.
-- Kart boyutu: 1 kart, parçalanabilir.
+### F5-R2 [sev3] Small-text bundle (F11 tail) — E2-10, E2-11, E2-12, E2-13 (TR remnant), E2-14, E2-15
+- Files: `locales/*.json`, `Commands/leveling.py:830-860` (the remaining-XP computation), `Commands/administration/setup.py` (voice embed fields)
+- Work: (a) ticket body button name = the real label; (b) a hint on `special_role_required`; (c) cooldown double `**` de-duplication (the duration_* family); (d) `leveling.rank.usage_line` TR `[@member]`; (e) the remainder on xp_value; (f) the quick/existing fields on the setup voice embed.
+- Card size: 1 card, splittable.
 
-### F6-R2 [sev3] Süre-dili + bracket legend — E2-5
-- Dosyalar: `locales/*.json` (`cmd.timeout.help`, `mod.usage_timeout_desc`, `help.syntax_format`), (istenirse) `Commands/suggestions.py`/`Commands/leveling.py` usage docstring'leri
-- İş: Timeout yardım metnine "Panel: `1d2h30m` bileşik · Komut: yalnız dakika" tek cümlesi; syntax legend satırı ("<> zorunlu [] isteğe bağlı; boş bırakınca seçim/kullanım açılır").
-- Kart boyutu: 1 kart (F5 ile birleşebilir).
+### F6-R2 [sev3] Duration language + bracket legend — E2-5
+- Files: `locales/*.json` (`cmd.timeout.help`, `mod.usage_timeout_desc`, `help.syntax_format`), (if wanted) `Commands/suggestions.py`/`Commands/leveling.py` usage docstrings
+- Work: one sentence in the timeout help text "Panel: `1d2h30m` bileşik · Komut: yalnız dakika"; a syntax legend line ("<> zorunlu [] isteğe bağlı; boş bırakınca seçim/kullanım açılır").
+- Card size: 1 card (can merge with F5).
 
-### Harness v3 (ürün kartı DEĞİL — E2-6, E2-7, E2-8, E2-9, E2-18)
-1. **Fixture eşlemesi tam-ad zorunlu olsun.** `result_example`'daki ilk-token
-   fallback kaldırılsın (`fixtures.py:444-448`); alt-komut için ele-yapımı
-   fixture yoksa sonuç satırı **basılmasın**. Öncelikli ele-fixture seti:
-   `giveaway end` (kazanan embed'i), `giveaway list` (id'li liste),
-   `leaderboard xp`/`voice` (tablo örneği: isim/sıra/puan), `wallet` (banka
-   dahil), `suggest channel` (kanal-set onayı), `level reward_add` (added
-   embed'i), `kayit liste`/`kayit uyarilar` (liste + boş durumu),
-   `timeout untimeout`, `yetki liste` (liste embed'i), `log set` (tür+kanal
-   adlandıran gerçek onay).
-2. **Cog şablonu denylist'li olsun:** `*liste*`, `*list*`, `uyarilar`,
-   `history/modlogs`, soru-cevap/sorgu komutlarında "kaydedildi" şablonu asla.
-   Şablon kalacaksa metni nötr olsun ("{cmd} çalıştırıldı; sonuç gösterildi" —
-   "kaydedildi" iddiası yalnız mutasyon fixture'ında).
-3. **Panel içleri akış-akış:** `_modpanel_subviews`'a warn (üye seçimi +
-   ReasonModal) ekle (`snapshot.py:716,729`); `ModConfirmView` her akış için
-   kendi summary metniyle render edilsin (purge özeti görünür olsun).
-4. **Komut panelleri:** `giveawaypanel` view+modalı, setup Welcome modalı
-   render edilsin (setup alt görünümleri yalnız dropdown-view'ları değil,
-   modal'ları da).
-5. **Tıklama-sonrası kapanışlar:** tur done embed'i, setup saved/quick_done
-   embed'leri bölüm sonuna statik örnek olarak eklensin.
-6. **Slash satırında Choice/describe:** `_slash_usage` (`snapshot.py:619-626`)
-   seçimli parametrelerde değerleri göstersin (`<seviye: read|write>`,
-   `<form_turu>` choice adları) ve Optional alanlara "(boş → panel/kullanım)"
-   notu düşülebilsin.
-7. **İç içe sayfa başlıkları:** ikinci-seviye toggle sayfaları tam nitelikli
-   yolla başlasın (`f.log warn add` var; kategori listesinde `warn add` çıplak
-   görünümü F1-R2 anahtarlarıyla düzelince kabul edilebilir).
+### Harness v3 (NOT a product card — E2-6, E2-7, E2-8, E2-9, E2-18)
+1. **Fixture mapping must require the full name.** Remove the first-token
+   fallback in `result_example` (`fixtures.py:444-448`); if there is no hand-made
+   fixture for a sub-command, do not print the result line **at all**. Priority hand-fixture set:
+   `giveaway end` (winner embed), `giveaway list` (list with ids),
+   `leaderboard xp`/`voice` (table example: name/rank/points), `wallet` (incl. bank),
+   `suggest channel` (channel-set confirmation), `level reward_add` (added
+   embed), `kayit liste`/`kayit uyarilar` (list + empty state),
+   `timeout untimeout`, `yetki liste` (list embed), `log set` (the real confirmation
+   naming the type+channel).
+2. **The cog template must have a denylist:** never on `*liste*`, `*list*`, `uyarilar`,
+   `history/modlogs`, question-answer/query commands.
+   If a template stays, its text should be neutral ("{cmd} çalıştırıldı; sonuç gösterildi" —
+   the "kaydedildi" claim only in a mutation fixture).
+3. **Panel interiors flow by flow:** add warn (member selection +
+   ReasonModal) to `_modpanel_subviews` (`snapshot.py:716,729`); render `ModConfirmView` for each flow
+   with its own summary text (so the purge summary is visible).
+4. **Command panels:** render the `giveawaypanel` view+modal and the setup Welcome modal
+   (the setup sub-views should include not only the dropdown views but
+   also the modals).
+5. **Closings after clicks:** add the tour done embed and the setup saved/quick_done
+   embeds statically at the end of the section as examples.
+6. **Choice/describe on the slash line:** `_slash_usage` (`snapshot.py:619-626`)
+   should show the values on choosable parameters (`<seviye: read|write>`,
+   `<form_turu>` choice names) and a "(boş → panel/kullanım)" note should be attachable
+   to Optional fields.
+7. **Nested page titles:** second-level toggle pages should start with the fully-qualified
+   path (`f.log warn add` exists; the bare `warn add` appearance in the category list is
+   acceptable once the F1-R2 keys fix it).
 
-## KAPSAM NOTU
+## SCOPE NOTE
 
-Bu kartta yalnız `docs/night-shift/ux-sim/EVALUATION-R2.md` ve WALKTHROUGH
-satırı yazıldı. Ürün kodu/test/snapshot'a dokunulmadı; commit yereldir, push yok.
-R1 regresyon hükümleri, R2 bulgularının A/B/C ayrımı ve her alıntı kod satırıyla
-çapraz doğrulandı; SURFACE sayımları bu ağaçtaki güncel snapshot'tandır
-(merge sonrası `SURFACE-tr.md`: "Açıklama yok." 78, fixture 372).
+Only `docs/night-shift/ux-sim/EVALUATION-R2.md` and the WALKTHROUGH
+line were written in this card. Product code/tests/snapshots were not touched; the commit is local, no push.
+The R1 regression verdicts, the A/B/C split of the R2 findings and every quote were cross-verified,
+line by line in code; the SURFACE counts are from the current snapshot in this tree
+(after the merge, `SURFACE-tr.md`: "Açıklama yok." 78, fixtures 372).

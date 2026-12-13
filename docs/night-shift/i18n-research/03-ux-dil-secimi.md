@@ -1,49 +1,48 @@
-# I18N-3: Kullanıcı Deneyimi — Dil Seçimi Akışı Araştırması
+# I18N-3: User Experience — Language Selection Flow Research
 
-> Görev: t_21377804 (I18N-3) · Belge: `docs/night-shift/i18n-research/03-ux-dil-secimi.md`
-> Kapsam: Kullanıcıya dil seçtirme yöntemleri ve kafa karışıklığı riskleri.
-> Bu bir **araştırma belgesidir**; ürün kodu değiştirilmedi. Öneriler §7'de toplanmıştır.
-> Tarih: 2026-12-12
+> Task: t_21377804 (I18N-3) · Document: `docs/night-shift/i18n-research/03-ux-dil-secimi.md`
+> Scope: Methods for letting the user choose a language and risks of confusion.
+> This is a **research document**; product code was not changed. Recommendations are collected in §7.
+> Date: 2026-12-12
 
-## 0. Tasarım başkenti ve mevcut durum
+## 0. Design capital and current state
 
-**Tasarım başkenti (tüm I18N kartları için sabit):**
+**Design capital (fixed for all I18N cards):**
 
-- Tüm komut adları (prefix + slash) **İngilizce** kalacak; açıklamalar ve bot
-  yanıtları kullanıcının dilinde olacak. Komut adı yerelleştirilmez
-  (`name_localizations` kullanılmaz); yerelleştirme yalnızca
-  `description_localizations` ve yanıt metinlerinde olur.
-- Dil çözümleme zinciri: **kullanıcı tercihi** (`/language` ile seçer)
-  > **sunucu varsayılan dili** (admin seçer) > **İngilizce**.
-- Slash komutlarında `interaction.locale`, kullanıcının dil tercihine
-  kaydedilebilir.
+- All command names (prefix + slash) stay **English**; descriptions and bot
+  responses will be in the user's language. Command names are not localised
+  (`name_localizations` is not used); localisation happens only in
+  `description_localizations` and response texts.
+- Language resolution chain: **user preference** (chosen via `/language`)
+  > **server default language** (chosen by admin) > **English**.
+- In slash commands, `interaction.locale` can be saved as the user's language preference.
 
-**Bu worktree tabanında (ec321a4) doğrulanmış mevcut durum:**
+**Verified current state on this worktree base (ec321a4):**
 
-- `interaction.locale` / `guild_locale` kodu hiçbir yerde kullanılmıyor;
-  `name_localizations` / `description_localizations` da yok
+- `interaction.locale` / `guild_locale` code is used nowhere;
+  `name_localizations` / `description_localizations` do not exist either
   (`docs/slash-migration/SUPERVISOR.md` P2-8: "Yerelleştirme (locale) yok").
-  Yani dil seçimi akışı tamamen yeni eklenecek; geriye dönük çakışma riski yok.
-- Mevcut slash komut adları hâlen yer yer Türkçe (`/komut-kapat`,
-  `/form_olustur` …). Bunların İngilizceye dönüşümü slash göç kartlarının
-  kapsamındadır; bu belge yalnızca "kullanıcıya dil seçtirme" katmanını çözer.
-  Örneklerdeki İngilizce komut adları (`balance`, `daily`, `leaderboard`,
-  `rank`, `ping`, `userinfo` …) kodda zaten İngilizce olan gerçek adlardır
+  So the language selection flow will be added entirely from scratch; there is no backward-conflict risk.
+- Existing slash command names are still Turkish in places (`/komut-kapat`,
+  `/form_olustur` …). Converting these to English is within the scope of the slash migration cards;
+  this document only solves the "let the user choose a language" layer.
+  The English command names in the examples (`balance`, `daily`, `leaderboard`,
+  `rank`, `ping`, `userinfo` …) are real names that are already English in the code
   (`Commands/economy.py:582,754,2341`, `Commands/leveling.py:753`,
   `Commands/utils.py`).
-- Buton/select UX deseni hazır: `HelpPagesView`
-  (`main.py:70-246`) 120 sn `timeout`, sahiplik kontrolü
-  (`interaction_check`, `main.py:150-157` — başkası tıklayınca ephemeral
-  ret mesajı) ve `on_timeout`'ta mesaj silme kullanıyor. `ModConfirmView`
-  ve setup görünümleri de aynı sahiplik desenini izliyor
+- The button/select UX pattern is ready: `HelpPagesView`
+  (`main.py:70-246`) uses a 120 s `timeout`, an ownership check
+  (`interaction_check`, `main.py:150-157` — ephemeral rejection message when someone else clicks)
+  and message deletion in `on_timeout`. `ModConfirmView`
+  and the setup views follow the same ownership pattern
   (`Commands/administration/moderation.py:1429ff`, `setup.py:22ff`).
-  Dil seçimi görünümleri bu desenin aynısını izlemeli; yeni desen icat edilmez.
-- **`f.tur` bu tabanda yok.** Onboarding turu, GRUP-6G kartında
-  (`Commands/onboarding.py` + `HelpTourView`, `/tur` slash komutu) planlandı.
-  §2'deki öneriler o planın üstüne yazılmıştır; tur kartı uygulanmadan
-  §2'deki akış tur içine işlenemez (bağımlılık notu).
+  Language selection views must follow exactly this pattern; no new pattern is invented.
+- **`f.tur` does not exist on this base.** The onboarding tour is planned in the GRUP-6G card
+  (`Commands/onboarding.py` + `HelpTourView`, `/tur` slash command).
+  The proposals in §2 are written on top of that plan; without the tour card being implemented,
+  the flow in §2 cannot be integrated into the tour (dependency note).
 
-**Çözümleme kuralı (önerilen, tüm bölümlerde ortak):**
+**Resolution rule (proposed, common to all sections):**
 
 ```
 çözümlenen dil =
@@ -54,92 +53,88 @@
   5. İngilizce (varsayılan)
 ```
 
-Not: 3. madde zincire "otomatik kayıt" olarak değil, **öneri** olarak girer
-(§1). Kayıtlı kullanıcı tercihinin üstüne locale asla sessizce yazılmaz.
+Note: item 3 enters the chain not as "automatic registration" but as a **suggestion**
+(§1). Locale is never silently written over a saved user preference.
 
 ---
 
-## 1. (a) İlk slash kullanımında tek tıklı dil önerisi
+## 1. (a) One-click language suggestion on first slash use
 
-### Yöntem
+### Method
 
-Kullanıcının kayıtlı dil tercihi yokken ve `interaction.locale`
-(desteklenen bir dile eşlenip) çözümlenen dilden farklıysa, komutun normal
-yanıtının **yanına** ephemeral, tek seferlik bir öneri eklenir:
+When the user has no saved language preference and `interaction.locale`
+(mapped to a supported language) differs from the resolved language, a one-off ephemeral suggestion is added **next to** the command's normal response:
 
-> **Senaryo A1 — Türkçe istemcili kullanıcı, ilk `/balance` kullanımı**
-> *(sunucu varsayılanı İngilizce, kullanıcı tercihi yok, `interaction.locale = "tr"`)*
+> **Scenario A1 — user with a Turkish client, first `/balance` use**
+> *(server default English, no user preference, `interaction.locale = "tr"`)*
 >
-> Bot `/balance` yanıtını normal verir (mevcut dilde). Altına yalnızca
-> kullanıcıya görünen ephemeral bir satır:
+> The bot gives the `/balance` response normally (in the current language). Below it, an ephemeral line visible only to the user:
 >
 > ```
 > 💬 Bu sunucuda bot İngilizce konuşuyor. Türkçe mi konuşalım?
 > [ Türkçe kullan ]  [ Hayır, böyle kalsın ]
 > ```
 >
-> - `[Türkçe kullan]` → tercih `tr`, source=`locale-prompt` olarak kaydedilir;
->   ephemeral mesaj "Tamam, bundan sonra Türkçe konuşacağım." olarak
->   güncellenir (mesaj yeni dilde + eski dilde tek satır, §4).
-> - `[Hayır, böyle kalsın]` → `locale_prompt_dismissed` işaretlenir; bir daha
->   gösterilmez. Kullanıcı her zaman `/language` ile değiştirebilir.
+> - `[Türkçe kullan]` → preference `tr`, source=`locale-prompt` is saved;
+>   the ephemeral message is updated to "Tamam, bundan sonra Türkçe konuşacağım."
+>   (message in the new language + one line in the old language, §4).
+> - `[Hayır, böyle kalsın]` → `locale_prompt_dismissed` is marked; never
+>   shown again. The user can always change it with `/language`.
 
-### Avantajlar
+### Advantages
 
-- Sıfır kurulum sürtünmesi: kullanıcının hiçbir şey bilmesine gerek yok,
-  istemci dili zaten biliniyor.
-- Komut yanıtı engellenmez; öneri asenkron eklenir. Kullanıcı görmezden
-  gelirse işi aksamaz.
-- Tek tık = düşük hata olasılığı; yazı yazma (modal/input) gerekmez.
+- Zero setup friction: the user needs to know nothing,
+  the client language is already known.
+- The command response is not blocked; the suggestion is added asynchronously. If the user ignores it,
+  their work is not disrupted.
+- One click = low error probability; no typing (modal/input) needed.
 
-### Riskler ve kafa karışıklığı noktaları
+### Risks and points of confusion
 
-| Risk | Açıklama | Önlem |
+| Risk | Description | Prevention |
 |---|---|---|
-| `locale` ≠ dil tercihi | İstemci dili, kullanıcının botla konuşmak istediği dilden farklı olabilir (örn. Discord'u İngilizce kullanan ama Türkçe sunucuda olan kullanıcı; ortak/paylaşılan hesap). | Sessiz kaydetme yerine **tek tıklı onay** istenir. Öneri, kayıtlı tercihe dönüşür. |
-| Tekrarlı rahatsız etme | Her komutta öneri gösterilirse kullanıcı kaçar. | Kullanıcı başına **bir kez**; kabul/red sonrası tekrar yok. Kalıcı "red" bayrağı gerekir (sorgu: kullanıcı tercihi tablosunda `locale_prompt_seen_at`). |
-| Sunucu varsayılanıyla çakışma | Sunucu admin'i Türkçe varsayılan seçmişse ve kullanıcının istemcisi İngilizceyse, bot Türkçe yanıt verirken İngilizce önerisi göstermek anlamsızdır. | Öneri yalnızca `locale != çözümlenen dil` **ve** kullanıcı tercihi yoksa gösterilir; sunucu varsayılanı zaten kullanıcının locale'iyle aynıysa öneri çıkmaz. |
-| Desteklenmeyen locale | Discord locale'leri (`de`, `es-ES`, `pt-BR` …) desteklenen dil kümesi dışındaysa öneri anlamsızlaşır. | Yalnızca desteklenen dillere eşlenen locale'lerde öneri gösterilir; diğerlerinde sessizce İngilizceye düşülür. |
-| Ephemeral + komut çakışması | Komut zaten ephemeral yanıt veriyorsa ikinci ephemeral mesaj teknik olarak ayrıca gönderilmelidir (followup). | Öneri, komutun kendi yanıtı bitirildikten sonra ayrı bir ephemeral followup olarak gönderilir; komut akışı bekletilmez. |
-| Herkese açık kanalda tıklama | Öneri ephemeral olduğu için başkası göremez/tıklayamaz. Yine de `HelpPagesView` deseniyle sahiplik kontrolü eklenir. | `interaction_check`: yalnızca komutu çağıran tıklayabilir. |
+| `locale` ≠ language preference | The client language may differ from the language in which the user wants to talk to the bot (e.g. a user who uses Discord in English but is in a Turkish server; a shared account). | Instead of silently saving, request a **one-click confirmation**. The suggestion turns into a saved preference. |
+| Repeated nagging | If the suggestion is shown on every command, the user will flee. | **Once** per user; no repeat after accept/reject. A persistent "reject" flag is needed (query: `locale_prompt_seen_at` in the user preference table). |
+| Conflict with the server default | If the server admin chose Turkish as default and the user's client is English, showing an English suggestion while the bot answers in Turkish is meaningless. | The suggestion is shown only if `locale != çözümlenen dil` **and** there is no user preference; if the server default already matches the user's locale, no suggestion appears. |
+| Unsupported locale | If Discord locales (`de`, `es-ES`, `pt-BR` …) are outside the supported language set, the suggestion becomes meaningless. | Show the suggestion only for locales mapping to supported languages; otherwise silently fall back to English. |
+| Ephemeral + command conflict | If the command already responds ephemerally, a second ephemeral message must technically be sent separately (followup). | The suggestion is sent as a separate ephemeral followup after the command's own response has finished; the command flow is not held up. |
+| Clicking in a public channel | Since the suggestion is ephemeral, nobody else can see or click it. Still, an ownership check is added following the `HelpPagesView` pattern. | `interaction_check`: only the caller of the command may click. |
 
-### Öneri
+### Recommendation
 
-**Uygula — ama sessiz kaydetme yapma, tek tıklı onayla.** Kart başlığındaki
-"otomatik alınıp kaydedilebilir" ihtimali çalışır, fakat yanlış kayıt
-kullanıcıyı kendi dilinde olmayan bir bota kilitler ve düzeltme yolu
-(`/language`) kullanıcının aklında yokken kaos yaratır (§4). Tek tıklı onay
-aynı kolaylığı verir, riski kaldırır. Ek koşullar:
+**Implement — but do not save silently, use one-click confirmation.** The "can be taken and saved automatically" possibility in the card title works, but a wrong record
+locks the user into a bot in a language that is not theirs and creates chaos when the fix path
+(`/language`) is not in the user's mind (§4). One-click confirmation
+gives the same ease and removes the risk. Additional conditions:
 
-1. Yalnızca ilk slash (veya ilk birkaç) sırasında; kullanıcı başına tek kez.
-2. Komutun asıl yanıtı **önce** ve eksiksiz verilir; öneri onu kesmez,
-   geciktirmez.
-3. Reddedilirse bir daha sorulmaz. Kabul, ret ve gösterim zamanları kullanıcı
-   tercihine kaydedilir (ileride "90 günde bir tekrar sor" kararı istenirse
-   veri hazır olur).
-4. Prefix komutlarında locale yoktur; bu yöntem yalnızca slash için geçerlidir.
-   Prefix-only kullanıcıya dil, tur (§2) veya `/language` (§3) üzerinden ulaşır.
-5. Öneri metni iki dilli olur: ilk satır kullanıcının *önerilen* dilinde
-   (Türkçe kullanıcıya üst satır Türkçe), altında İngilizce karşılığı —
-   böylece yanlış eşlemede bile kullanıcı neye tıkladığını anlar.
+1. Only on the first slash (or first few); once per user.
+2. The command's actual response is given **first** and in full; the suggestion does not cut it off
+   or delay it.
+3. If rejected, never asked again. Accept, reject and display times are saved to the user
+   preference (so the data is ready if a "ask again every 90 days" decision is wanted later).
+4. Prefix commands have no locale; this method is valid only for slash.
+   The prefix-only user is reached via the tour (§2) or `/language` (§3).
+5. The suggestion text is bilingual: first line in the user's *suggested* language
+   (top line in Turkish for a Turkish user), English counterpart below —
+   so the user understands what they are clicking even on a wrong mapping.
 
 ---
 
-## 2. (b) `f.tur` / `/tur` içinde dil seçimi adımı
+## 2. (b) Language selection step inside `f.tur` / `/tur`
 
-### Yöntem
+### Method
 
-Tur, kullanıcının **kendi isteğiyle** açtığı rehber olduğu için dil seçimi
-için en güvenli yüzeydir: kullanıcı yardıma gelmiş, soru sormaya hazırdır.
-Ancak tur sayfaları bir dilde yazılmak zorunda — turu hangi dilde açacağımız
-klasik tavuk-yumurta sorunu.
+Because the tour is a guide the user opens **of their own accord**, it is the safest surface for language selection:
+the user has come for help and is ready to answer questions.
+But tour pages must be written in one language — which language we open the tour in is
+the classic chicken-and-egg problem.
 
-### Önerilen akış (tur deseni, adım önerisi)
+### Proposed flow (tour pattern, step proposal)
 
-Turun ilk ekranı **iki dilli minimal bir kapı** olur; metin çevrilmez,
-endonym etiketli iki büyük buton konur:
+The tour's first screen becomes a **minimal bilingual gate**; the text is not translated,
+two large buttons labelled with endonyms are placed:
 
-> **Senaryo B1 — tercihi olmayan kullanıcı `/tur` açar**
+> **Scenario B1 — user with no preference opens `/tur`**
 >
 > ```
 > 👋 Kumiho'ya hoş geldin! Önce dilini seç / Pick your language:
@@ -150,54 +145,51 @@ endonym etiketli iki büyük buton konur:
 >  Skip for now — you can change it later with /language.)
 > ```
 >
-> - Butona tıklayanın dili kaydedilir (source=`tour`), tur tıklanan dilde
->   devam eder: "Harika! Şimdi sana komutları gezdireyim…"
-> - `[Geç / Skip]` → tur varsayılan (çözümlenen) dilde devam eder; kayıt
->   yapılmaz, bir daha sorulmaz (tara §1'deki bayrakla birleştirilir).
-> - Kayıtlı tercihi olan kullanıcı turu açarsa kapı ekranı gösterilmez;
->   tur doğrudan onun dilinde başlar. İstersen tur sonuna küçük bir
->   "Dili değiştir: [Türkçe] [English]" satırı eklenebilir — zorunlu adım değil.
+> - The language of whoever clicks the button is saved (source=`tour`), the tour continues in the clicked language:
+>   "Harika! Şimdi sana komutları gezdireyim…"
+> - `[Geç / Skip]` → the tour continues in the default (resolved) language; no record
+>   is made, never asked again (merged with the flag in §1).
+> - If a user with a saved preference opens the tour, the gate screen is not shown;
+>   the tour starts directly in their language. Optionally a small
+>   "Dili değiştir: [Türkçe] [English]" line can be added at the end of the tour — not a mandatory step.
 
-### Avantajlar
+### Advantages
 
-- Kullanıcı turu zaten "beni yönlendir" niyetiyle açar; dil sorusu aklına
-  yatkındır, sürpriz değildir.
-- Buton etiketleri endonym (`Türkçe`, `English`) olduğu için **hiçbir dilde
-  çevrilmesi gerekmez** — herkes kendi dil adını tanır.
-- Tur ileride yeni kullanıcı akışının (onboarding) parçası olursa dil seçimi
-  doğal ilk adım olur; ayrıca sorulmuş olur.
+- The user already opens the tour with the intent "guide me"; the language question is
+  congenial to them, not a surprise.
+- Because button labels are endonyms (`Türkçe`, `English`) they **need no translation in any language** — everyone recognises their own language name.
+- If the tour later becomes part of the new-user (onboarding) flow, language selection
+  becomes the natural first step; and it has been asked anyway.
 
-### Riskler
+### Risks
 
-| Risk | Açıklama | Önlem |
+| Risk | Description | Prevention |
 |---|---|---|
-| Tur açılmadan dil sorulamaz | Tura hiç uğramayan kullanıcıya ulaşılmaz. | Tur tek kanal değildir: §1 (slash önerisi) ve §3 (`/language`) paralel çalışır. Tur, üçüncü temas noktasıdır. |
-| Zorunlu adım hissi | Tur başında bloklayan dil sorusu, kısa turu uzatır. | `[Geç]` butonu aynı satırda, aynı büyüklükte; geçince tekrar sorulmaz. |
-| Desteklenen dil sayısı artarsa | 2 dilden fazlası buton satırına sığmaz. | Başlangıçta tr/en varsayılır; dil sayısı 5'i aşarsa §3'teki select desenine geçilir (aynı buton kümesi orada tasarlandı). |
-| İkili metin bakımı | Kapı ekranı metni iki dilli elle yazılır. | Tek ekranlık sabit metin; çeviri JSON'ına geçme aşamasında `welcome.pick_language` anahtarı olarak taşınır. |
+| Language cannot be asked before the tour opens | A user who never visits the tour cannot be reached. | The tour is not the only channel: §1 (slash suggestion) and §3 (`/language`) run in parallel. The tour is the third contact point. |
+| Feeling of a mandatory step | A blocking language question at the start of the tour lengthens a short tour. | The `[Geç]` button is on the same row, same size; once skipped, never asked again. |
+| Supported language count grows | More than 2 languages do not fit on a button row. | tr/en assumed at the start; if the language count exceeds 5, switch to the select pattern in §3 (the same button set was designed there). |
+| Bilingual text maintenance | The gate screen text is written by hand in two languages. | Fixed single-screen text; at the translation-JSON migration stage it is carried over as the `welcome.pick_language` key. |
 
-### Öneri
+### Recommendation
 
-**Uygula — tur kapısı olarak, kayıtlı tercihi olana değil `Skip`'li.**
-Tur kartı (GRUP-6G) bunu bir sonraki adımda işleyebilecek şekilde tasarla:
-tur görünümüne opsiyonel `language_gate=True` parametresi; görünüm, kapı
-ekranını yalnızca `user_pref is None` ise gösterir. Tur kartı henüz
-kullanıma girmeden bu belge §2'yi uygulayacak kod yazılmaz (bağımlılık).
+**Implement — as a tour gate, not for those with a saved preference, with `Skip`.**
+Design the tour card (GRUP-6G) so it can incorporate this in a next step:
+an optional `language_gate=True` parameter on the tour view; the view shows the gate
+screen only if `user_pref is None`. No code implementing §2 of this document is written before the tour card goes into use (dependency).
 
 ---
 
-## 3. (c) `/language` komutu — butonlu tasarım
+## 3. (c) `/language` command — button design
 
-### Yöntem
+### Method
 
-Kalıcı, bulması kolay ve her zaman çalışır tek komut. Slash + prefix çift
-biçimde (`/language`, `f.language`) sunulur; komut adı başkenti gereği
-İngilizcedir (mevcut Türkçe slash adlarının İngilizceye göçüyle uyumlu
-tek kalıcı istisna değil, kuralın ilk örneği olur).
+A single permanent, easy-to-find, always-working command. Presented in slash + prefix double
+form (`/language`, `f.language`); the command name is English as the capital requires
+(not the only permanent exception compatible with the migration of existing Turkish slash names to English, but the first example of the rule).
 
-### Tasarım
+### Design
 
-> **Senaryo C1 — kullanıcı `/language` çağırır** *(ephemeral, yalnızca çağıran görür)*
+> **Scenario C1 — user calls `/language`** *(ephemeral, only the caller sees it)*
 >
 > ```
 > 🌐 Dilin / Your language
@@ -206,28 +198,28 @@ tek kalıcı istisna değil, kuralın ilk örneği olur).
 > [ 🇹🇷 Türkçe ✅ ]  [ 🇬🇧 English ]  [ Sıfırla / Reset ]
 > ```
 >
-> - Mevcut dil butonu `✅` işaretli ve **disabled** (tekrar tıklanmaz).
-> - `[Sıfırla / Reset]` kullanıcı tercihini siler; çözümleme sunucu
->   varsayılanına (yoksa İngilizceye) düşer. Metinde açıkça yazılır:
+> - The current-language button is marked `✅` and **disabled** (not clicked again).
+> - `[Sıfırla / Reset]` deletes the user preference; resolution falls back to the server
+>   default (or English if none). It is stated explicitly in the text:
 >   "Tercihin silindi; artık bu sunucunun varsayılanı geçerli."
-> - Seçim yapılınca ephemeral mesaj yeni dilde güncellenir; ilk satıra
->   eski dilde tek satırlık teyit eklenir (§4 geçiş döneminde iki dillilik).
-> - 120 sn'de `on_timeout` → butonlar disable edilir (desen: `main.py:241-246`,
->   fark: burada mesaj silinmez, yalnızca devre dışı bırakılır; kullanıcı
->   `/language`'ı yeniden çağırabilir).
+> - When a choice is made, the ephemeral message is updated in the new language; a one-line confirmation in the
+>   old language is added to the first line (bilingualism during the §4 transition period).
+> - At 120 s `on_timeout` → buttons are disabled (pattern: `main.py:241-246`,
+>   difference: here the message is not deleted, only disabled; the user
+>   can call `/language` again).
 
-**Buton mu select mi?** Desteklenen dil sayısı ≤ 5 ise **buton satırı**,
-değilse select menü. Başlangıç kümesi tr+en (2 dil) olduğundan butonlar
-her kullanımda görünür ve tıklama sayısı birdir. Select desenine geçiş
-Türkçe placeholder ile ("Dil seç…") yapılabilir; tasarıma şimdiden not düşülür.
+**Button or select?** If the supported language count is ≤ 5, a **button row**,
+otherwise a select menu. Since the starting set is tr+en (2 languages), the buttons are
+visible on every use and the click count is one. The switch to the select pattern
+can be made with a Turkish placeholder ("Dil seç…"); this is noted in the design now.
 
-**Yazı ile seçim yok.** Kullanıcıdan `tr` / `en` yazması istenmez —
-yanlış yazım (`turkce`, `turkish`) ikinci bir hata yüzeyidir. Butonlar
-endonym etiketli olduğundan dili okuyamayan bile kendi dil adını bulur.
+**No selection by typing.** The user is not asked to type `tr` / `en` —
+misspelling (`turkce`, `turkish`) is a second error surface. Because the buttons are
+labelled with endonyms, even someone who cannot read the language finds their own language name.
 
-### Sunucu varsayılanı (admin tarafı)
+### Server default (admin side)
 
-Zincirin 2. halkası admin komutu gerektirir; aynı görünümün yönetici sürümü:
+The 2nd link of the chain requires an admin command; the administrator version of the same view:
 
 ```
 > **Senaryo C2 — admin `/language` çağırır, "sunucu varsayılanı" satırına tıklar**
@@ -235,217 +227,210 @@ Zincirin 2. halkası admin komutu gerektirir; aynı görünümün yönetici sür
 > [Bu sunucunun varsayılanı: 🇬🇧 English]  [değiştir]
 > ```
 >
-- Yalnızca `manage_guild` yetkisiyle görünür; yetkisiz kullanıcıda satır hiç
-  gösterilmez (kullanıcı `/language`'ı herkes kullanabilir — kendi tercihi
-  kendisine özeldir).
-- Değişiklik **onay adımlı** olur: "Bu sunucuda tercihi olmayan herkes
+- Visible only with the `manage_guild` permission; for an unauthorised user the row is never
+  shown (everyone can use `/language` — their own preference
+  is private to them).
+- The change happens **with a confirmation step**: "Bu sunucuda tercihi olmayan herkes
   Türkçe görecek. Emin misin?" `[Evet, Türkçe yap]` `[Vazgeç]`
-  (desen: `ModConfirmView`, `moderation.py:1429`).
-- Kalıcı panel olmaması için komut çağrısıyla açılıp kapanan ephemeral
-  görünüm yeterlidir; sunucu ayarı kalıcı kayıt olur.
+  (pattern: `ModConfirmView`, `moderation.py:1429`).
+- To avoid a permanent panel, an ephemeral view opened and closed by calling the command
+  suffices; the server setting is permanently recorded.
 
-### Riskler
+### Risks
 
-| Risk | Önlem |
+| Risk | Prevention |
 |---|---|
-| Başkası butona tıklayıp başkasının dilini değiştirir | Görünüm ephemeral + `interaction_check` sahipliği (`main.py:150-157` deseni). |
-| `/language` bilinmiyor | Bilinmezlik hata mesajlarından değil, §1 ve §2 temas noktalarından çözülür. Ayrıca yanlış dildeki her bot yanıtının footer'ında `/language — dili değiştir` ipucu (§4). |
-| Komut adı Türkçe aranırsa bulunamaz | Slash autocomplete'te Türkçe *açıklama* görünür (§5); komut adı İngilizce kalır ama açıklama dili öğretir. Prefix tarafında yazım-hatası önerisi ("bunu mu demek istediniz: `f.language`") aynı işi yapar. |
-| Global slash slotu (+1) | `/language` 100 global limitine sayılır. Prefix biçimi (`f.language`) slot harcamaz; slash'ın keşfedilebilirliği için değer. Slot bütçesi diğer I18N/slash kartlarıyla birlikte FINAL-4'te sayılır. |
+| Someone clicks the button and changes someone else's language | Ephemeral view + `interaction_check` ownership (`main.py:150-157` pattern). |
+| `/language` is unknown | Unknownness is solved not from error messages but from the §1 and §2 contact points. Additionally, a `/language — dili değiştir` hint in the footer of every bot response in the wrong language (§4). |
+| Not found if the command name is searched in Turkish | The Turkish *description* is visible in slash autocomplete (§5); the command name stays English but the description teaches the language. On the prefix side, a typo suggestion ("bunu mu demek istediniz: `f.language`") does the same job. |
+| Global slash slot (+1) | `/language` counts towards the 100 global limit. The prefix form (`f.language`) spends no slot; worth it for slash discoverability. The slot budget is counted in FINAL-4 together with the other I18N/slash cards. |
 
-### Öneri
+### Recommendation
 
-**Uygula — tek kanonik dil değiştirme yüzeyi olarak.** Tüm öneri akışları
-(§1, §2) nihai olarak buraya bağlanır; "dili değiştir" ipucu her yerde
-`/language` adını gösterir. Sunucu varsayılanı aynı komutun yetkili
-satırından yönetilir.
+**Implement — as the single canonical language-change surface.** All suggestion flows
+(§1, §2) ultimately connect here; the "change language" hint everywhere
+shows the `/language` name. The server default is managed from the authorised row of the same command.
 
 ---
 
-## 4. (d) Yanlış seçimde kolay değiştirme
+## 4. (d) Easy change on a wrong selection
 
-### Temel ilke
+### Basic principle
 
-Yanlış dil seçimi ölümcül değildir ve kullanıcının kendini kilitlemesi
-**imkânsız** olmalıdır. Bunun üç teknik dayanağı var:
+A wrong language selection is not fatal and the user locking themselves out
+must be **impossible**. There are three technical pillars to this:
 
-1. `/language` komut adı her dilde aynıdır (İngilizce) — kullanıcı yanlış
-   dilde bile komutu ezbere çağırabilir.
-2. Dil butonları endonym etiketlidir — dilini okuyamayan kullanıcı bile
-   kendi dil adını bulur (örn. bot yanlışlıkla Almanca konuşuyorsa
-   `Türkçe` butonu yine "Türkçe" yazar).
-3. Slash autocomplete açıklamaları kullanıcının *Discord istemci* dilinde
-   yerelleştirilebilir (§5) — bot dilinden bağımsız çalışır.
+1. The `/language` command name is the same in every language (English) — the user can call the command by rote even in the wrong
+   language.
+2. Language buttons carry endonym labels — even a user who cannot read their language
+   finds their own language name (e.g. if the bot mistakenly speaks German, the
+   `Türkçe` button still says "Türkçe").
+3. Slash autocomplete descriptions can be localised into the user's *Discord client* language
+   (§5) — they work independently of the bot language.
 
-### Akış
+### Flow
 
-> **Senaryo D1 — kullanıcı yanlışlıkla İngilizce seçer (Türkçe istemeli)**
+> **Scenario D1 — user mistakenly selects English (Turkish client)**
 >
-> 1. `/language` teyidi iki dilli gelir:
+> 1. The `/language` confirmation comes bilingually:
 >    ```
 >    ✅ Language set to English.
 >    ✅ Dil İngilizce olarak ayarlandı. Değiştirmek için /language yaz.
 >    ```
->    Kullanıcı Türkçe satırı okuyup hatayı anında fark eder.
-> 2. Teyit mesajında tek tıklık geri alma butonu durur:
->    `[↩️ Önceki dile dön / Switch back]` — 120 sn içinde geçerli.
-> 3. Kaçırırsa sonraki ilk bot yanıtının footer'ında / ephemeral dipnotta:
->    `— dili değiştirmek için /language` ipucu (kalıcı footer değil,
->    yanlış-seçim sonrası ilk bir-iki yanıtta; sonsuz ipucu gürültü olur).
+>    The user reads the Turkish line and notices the mistake at once.
+> 2. A one-click undo button sits in the confirmation message:
+>    `[↩️ Önceki dile dön / Switch back]` — valid for 120 s.
+> 3. If missed, in the footer of the next first bot response / ephemeral footnote:
+>    `— dili değiştirmek için /language` hint (not a permanent footer,
+>    in the first one or two responses after a wrong selection; an endless hint would be noise).
 
-Ek kurallar:
+Additional rules:
 
-- **Değiştirme komutu her zaman açık, cooldown'suz.** Kullanıcı arka arkaya
-  deneyebilir; bot buna direnmez. (Küçük anti-spam notu: yalnızca ephemeral
-  yanıtlar üretildiğinden kanal kirliliği yoktur.)
-- **Sıfırla seçeneği** (§3) kullanıcıya "tercihi sil, sunucudakine dön"
-  çıkışı verir — yanlış seçimden kurtulmanın en kısa yolu budur.
-- **Sessiz locale kaydı yapılmaz** (§1): yanlış kayıt zaten onay adımıyla
-  engellenir; engellenemeyen tek yanlış-kayıt yolu tur kapısıdır, orada da
-  `[Geç]` ve iki dilli teyit aynı korumayı sağlar.
-- Dilsel geçiş anında bot yanıtları **bir süre iki dilli** kalır:
-  teyit mesajı ve ilk yardım/özet yanıtında eski+yeni dil alt alta.
-  Bu, "bot bozuldu" hissini engeller.
+- **The change command is always open, without cooldown.** The user can try back-to-back;
+  the bot does not resist. (Small anti-spam note: since only ephemeral
+  responses are produced, there is no channel pollution.)
+- **The Reset option** (§3) gives the user an exit "delete the preference, return to the server's"
+  — this is the shortest way out of a wrong selection. The original text: "tercihi sil, sunucudakine dön"
+- **No silent locale recording** (§1): a wrong record is already blocked by the confirmation step;
+  the only wrong-record path that cannot be blocked is the tour gate, where
+  `[Geç]` and the bilingual confirmation provide the same protection.
+- At the moment of the language switch, bot responses stay **bilingual for a while**:
+  in the confirmation message and the first help/summary response, old+new language one below the other.
+  This prevents the feeling that "the bot broke".
 
-### Kafa karışıklığı riskleri
+### Confusion risks
 
-| Risk | Önlem |
+| Risk | Prevention |
 |---|---|
-| Kullanıcı dili değiştirdiğini fark etmez (yanıt dili değişir ama ne olduğunu anlamaz) | Her değişiklik yüksek görünürlüklü ephemeral teyitle duyurulur; teyit iki dillidir. |
-| Yanlış dilde kalan kullanıcı `/language`'ı bilmez | `/help` ve turda dil değiştirme yolu öğretilir (§5); yanlış dilde bile `/language` adı değişmez. |
-| Paylaşılan hesapta başkası dili değiştirir | Tercih kullanıcı hesabına bağlıdır; mağdur `/language` + `[Sıfırla]` ile iki tıkta eski haline döner. |
+| The user does not notice they changed language (response language changes but they do not understand what happened) | Every change is announced with a high-visibility ephemeral confirmation; the confirmation is bilingual. |
+| A user stuck in the wrong language does not know `/language` | The way to change language is taught in `/help` and the tour (§5); even in the wrong language the `/language` name does not change. |
+| Someone else changes the language on a shared account | The preference is bound to the user account; the victim returns to the old state in two clicks with `/language` + `[Sıfırla]`. |
 
 ---
 
-## 5. (e) Türkçe kullanıcıya İngilizce komut adı öğretme
+## 5. (e) Teaching the English command name to the Turkish user
 
-### Sorun
+### Problem
 
-Başkenta göre `/balance` sonsuza dek `/balance` kalacak; Türkçe kullanıcı
-iletişim kutusuna `bakiye` yazma eğilimindedir. Öğretme yükü komut **adında**
-değil, kullanıcının komutu *gördüğü* üç yüzeydedir:
+According to the capital, `/balance` will forever stay `/balance`; a Turkish user tends to
+type `bakiye` into the communication box. The teaching burden is not on the command **name**,
+but on the three surfaces where the user *sees* the command:
 
-1. **Slash autocomplete** (Discord istemcisi): komut adı İngilizce görünür ama
-   `description_localizations` sayesinde açıklaması kullanıcının dilinde
-   görünür. Kullanıcı `/` yazıp `ba` yazdığında `/balance` + "Bakiyeni gösterir"
-   satırını görür — ad akılda kalır.
-2. **Yardım** (`MyHelp` / `/tur`): her komut iki biçimde ve Türkçe açıklamayla
-   listelenir. Mevcut desen buna hazır: örn. `Commands/forums.py` kullanım
-   satırları `{prefix}forum olustur <isim> • /forum olustur isim:<ad>` çiftini
-   zaten gösterir (adlar İngilizceleşince aynı çift İngilizce adlarla sürer).
-3. **Yazım hatası önerisi**: prefix'te `f.bakiye` yazan kullanıcıya
-   "bunu mu demek istediniz: `f.balance`" — mevcut fuzzy öneri deseni
-   (UX-A kapsamı) dil eğitimine de hizmet eder.
+1. **Slash autocomplete** (Discord client): the command name looks English but
+   thanks to `description_localizations` its description looks in the user's language.
+   When the user types `/` then `ba`, they see the `/balance` + "Bakiyeni gösterir"
+   line — the name sticks.
+2. **Help** (`MyHelp` / `/tur`): every command is listed in two forms and with a Turkish description.
+   The existing pattern is ready for this: e.g. the usage
+   lines in `Commands/forums.py` already show the `{prefix}forum olustur <isim> • /forum olustur isim:<ad>` pair
+   (when the names become English, the same pair continues with English names).
+3. **Typo suggestion**: to a user typing `f.bakiye` in prefix,
+   "bunu mu demek istediniz: `f.balance`" — the existing fuzzy suggestion pattern
+   (UX-A scope) also serves language teaching.
 
-### Örnek öğretme tablosu (tur / yardımda kullanılacak biçim)
+### Example teaching table (form to be used in tour / help)
 
-| Türkçe niyet | İngilizce komut | Yardımda görüneceği biçim |
+| Turkish intent | English command | Form as it will appear in help |
 |---|---|---|
-| Bakiyem kaç? | `f.balance` · `/balance` | "`balance` — Bakiyeni ve sıralamanı gösterir" |
-| Günlük ödülü al | `f.daily` · `/daily` | "`daily` — Her gün ücretsiz para al" |
-| Sıralamam ne? | `f.rank` · `/rank` | "`rank` — Seviye ve XP kartın" |
-| En iyiler kim? | `f.leaderboard` · `/leaderboard` | "`leaderboard` — Sunucu sıralaması" |
-| Bot çalışıyor mu? | `f.ping` · `/ping` | "`ping` — Botun yanıt hızını ölçer" |
-| Dilimi değiştir | `f.language` · `/language` | "`language` — Botun dilini seç" |
+| What's my balance? | `f.balance` · `/balance` | "`balance` — Bakiyeni ve sıralamanı gösterir" |
+| Get the daily reward | `f.daily` · `/daily` | "`daily` — Her gün ücretsiz para al" |
+| What's my rank? | `f.rank` · `/rank` | "`rank` — Seviye ve XP kartın" |
+| Who are the best? | `f.leaderboard` · `/leaderboard` | "`leaderboard` — Sunucu sıralaması" |
+| Is the bot working? | `f.ping` · `/ping` | "`ping` — Botun yanıt hızını ölçer" |
+| Change my language | `f.language` · `/language` | "`language` — Botun dilini seç" |
 
-(Adlar kodda mevcut İngilizce komutlardır; tablo öğretme biçiminin örneğidir,
-komut envanteri çıkarmak bu kartın kapsamı değildir.)
+(The names are existing English commands in the code; the table is an example of the teaching form,
+extracting a command inventory is not in this card's scope.)
 
-### Kural önerileri
+### Rule proposals
 
-- **Türkçe alias eklenmez.** `bakiye` → `balance` alias'ı pratik görünür,
-  ancak başkenti ihlal eder (komut adı iki dilli olur), her komutta alias
-  bakımı ve autocomplete kirliliği yaratır. Eğitim, açıklamalardan yapılır;
-  alias ancak kullanıcı testinde autocomplete'ün yetmediği kanıtlanırsa
-  ayrıca tartışılır.
-- **Açıklama yerelleştirmesi zorunlu alan olur:** yeni slash komutu,
-  `description_localizations`'ta en az tr+en içermeden kabul edilmez
-  (P2-8 bulgusu kapanış şartı). Autocomplete'te Türkçe açıklama, İngilizce
-  adı öğretmenin ana aracıdır.
-- **Tur örnekleri eşli gider:** turda her komut "Türkçe gloss + İngilizce ad"
-  çiftiyle tanıtılır (§2'deki B1 akışının devamı). Örnek: "`f.balance` yaz,
+- **No Turkish alias is added.** A `bakiye` → `balance` alias looks practical,
+  but violates the capital (the command name becomes bilingual), and creates alias
+  maintenance and autocomplete pollution on every command. Teaching is done from descriptions;
+  an alias is only discussed separately if user testing proves autocomplete insufficient.
+- **Description localisation becomes a required field:** a new slash command
+  is not accepted without at least tr+en in `description_localizations`
+  (P2-8 finding closure condition). The Turkish description in autocomplete is
+  the main tool for teaching the English name.
+- **Tour examples go paired:** in the tour every command is introduced with a "Türkçe gloss + İngilizce ad" pair
+  (continuation of the B1 flow in §2). Example: "`f.balance` yaz,
   bakiyeni görürsün."
-- **Parametre adları da İngilizce** kalır (`user:` yerine `kullanici:` yok);
-  parametre açıklamaları yerelleştirilir — autocomplete kullanıcıya
-  parametreyi Türkçe anlatır ama adı İngilizce bırakır.
-- Prefix tarafında kullanıcı `f.bakiye` yazarsa fuzzy öneri
-  "`f.balance` mı demek istediniz?" diye karşılık verir — bu mesaj da
-  kullanıcının dilinde olur. Kullanıcı komut adını öğrenerek yanlışından
-  döner; bu bir hata değil, öğretme anıdır.
+- **Parameter names also stay English** (no `kullanici:` instead of `user:`);
+  parameter descriptions are localised — autocomplete explains the parameter to the user in Turkish but leaves the name in English.
+- If the user types `f.bakiye` on the prefix side, the fuzzy suggestion replies
+  "`f.balance` mı demek istediniz?" — this message is also in the user's language.
+  The user returns from their mistake by learning the command name; this is not an error, it is a teaching moment.
 
-### Riskler
+### Risks
 
-| Risk | Önlem |
+| Risk | Prevention |
 |---|---|
-| Kullanıcı İngilizce adı hiç öğrenemez, botu bırakır | Autocomplete + yardım + fuzzy öneri üçlüsü; hiçbirinde isim ezberi gerekmez, hepsi "görerek seçme"dir. |
-| İstemci dili İngilizce ama kullanıcı Türkçe istiyor | `description_localizations` istemci dilini izler; Türkçe isteyen İngilizce-istemcili kullanıcı açıklamaları İngilizce görür — ama yanıt dili `/language` ile Türkçe olur. Küçük tutarsızlık, kabul edilebilir; asıl kanal bot yanıtıdır. |
-| Karışık TR/EN geçmişi (`/komut-kapat` dönemi) | Göç kartları adları İngilizceye çevirirken yardım metinleri aynı anda güncellenir; kullanıcıya "komutlar yenilendi, adlar artık İngilizce ama açıklamalar Türkçe" geçiş notu `/tur` ve yardımda verilir. |
+| The user never learns the English name and leaves the bot | Autocomplete + help + fuzzy suggestion trio; none requires memorising names, all are "choosing by seeing". |
+| Client language English but user wants Turkish | `description_localizations` follows the client language; an English-client user who wants Turkish sees descriptions in English — but the response language becomes Turkish via `/language`. A small inconsistency, acceptable; the main channel is the bot response. |
+| Mixed TR/EN history (`/komut-kapat` era) | While migration cards convert names to English, help texts are updated at the same time; a transition note to the user, "komutlar yenilendi, adlar artık İngilizce ama açıklamalar Türkçe", is given in `/tur` and help. |
 
 ---
 
-## 6. Yöntem karşılaştırma özeti
+## 6. Method comparison summary
 
-| Yöntem | Temas anı | Sürtünme | Yanlış-seçim riski | Riskin panzehiri |
+| Method | Contact moment | Friction | Wrong-selection risk | Antidote to the risk |
 |---|---|---|---|---|
-| (a) Locale önerisi | İlk slash | Çok düşük (tek tık) | Orta (locale ≠ tercih) | Onay adımı; sessiz kayıt yok |
-| (b) Tur kapısı | `/tur` açılışı | Düşük (`Skip` var) | Düşük | İki dilli kapı + geçme hakkı |
-| (c) `/language` butonları | Kullanıcı isteği | Düşük (tek komut) | Düşük | Endonym butonlar + Sıfırla |
-| (d) Geri alma zinciri | Değişiklik anı | Çok düşük | — | İki dilli teyit + geri-al butonu |
-| (e) Ad öğretme | Sürekli (autocomplete/yardım) | Yok | Yok | Açıklama yerelleştirmesi |
+| (a) Locale suggestion | First slash | Very low (one click) | Medium (locale ≠ preference) | Confirmation step; no silent recording |
+| (b) Tour gate | `/tur` opening | Low (`Skip` exists) | Low | Bilingual gate + right to skip |
+| (c) `/language` buttons | User request | Low (single command) | Low | Endonym buttons + Reset |
+| (d) Undo chain | Moment of change | Very low | — | Bilingual confirmation + undo button |
+| (e) Name teaching | Continuous (autocomplete/help) | None | None | Description localisation |
 
-Hiçbiri tek başına yeterli değildir; üç temas noktası (a/b/c) birbirini
-tamamlar, (d) hepsinin emniyet kemeridir, (e) uzun vadede komut adı
-bilinmezliğini çözer.
+None alone is sufficient; the three contact points (a/b/c) complement each other,
+(d) is the safety belt of all of them, (e) solves command-name unknownness in the long term.
 
 ---
 
-## 7. Önerilen akış (sentez)
+## 7. Recommended flow (synthesis)
 
-1. **Çözümleme:** kullanıcı tercihi > sunucu varsayılanı > bilinmiyorsa
-   İngilizce. Slash'ta `interaction.locale` desteklenen dile eşlenirse
-   yalnızca *aday* olarak tutulur.
-2. **İlk slash temasında** (§1): tercihi olmayan kullanıcıya, komut yanıtı
-   verildikten sonra tek tıklı ephemeral dil önerisi. Kabul = kayıt
-   (source=`locale-prompt`), ret = bir daha sorma.
-3. **Turda** (§2): tercihi olmayana iki dilli kapı; seçim veya `Skip`.
-   Tercihi olana kapı gösterilmez.
-4. **Kanonik yol** (§3): `/language` (ve `f.language`) her zaman butonlu,
-   ephemeral, sahiplik korumalı; içinde *kendi dilini değiştir* +
-   *sıfırla* + (yetkiliyse) *sunucu varsayılanını değiştir* seçenekleri.
-5. **Değişiklik güvenliği** (§4): her değişiklik iki dilli teyit +
-   geri-al butonu; `/language` cooldown'suz; yanlış dilde bile komut adı
-   ve buton endonym'leri değişmez.
-6. **Öğretme** (§5): tüm slash açıklamaları `description_localizations`
-   ile tr+en; yardım ve tur her komutu Türkçe gloss + İngilizce ad çiftiyle
-   gösterir; prefix yazım hatası önerisi aynı dili konuşur.
-7. **Kayıt modeli (uygulama kartına not):** kullanıcı tercihi tek satır —
+1. **Resolution:** user preference > server default > if unknown,
+   English. In slash, `interaction.locale` is kept only as a *candidate* if it maps to a supported language.
+2. **At first slash contact** (§1): after the command response is given,
+   a one-click ephemeral language suggestion to the user without a preference. Accept = record
+   (source=`locale-prompt`), reject = never ask again.
+3. **In the tour** (§2): a bilingual gate for those without a preference; choice or `Skip`.
+   No gate is shown to those with a preference.
+4. **Canonical path** (§3): `/language` (and `f.language`) always buttoned,
+   ephemeral, ownership-protected; inside it *change your own language* +
+   *reset* + (if authorised) *change the server default* options.
+5. **Change safety** (§4): every change gets a bilingual confirmation +
+   undo button; `/language` has no cooldown; even in the wrong language the command name
+   and button endonyms do not change.
+6. **Teaching** (§5): all slash descriptions with `description_localizations`
+   tr+en; help and tour show every command with a Turkish gloss + English name pair;
+   the prefix typo suggestion speaks the same language.
+7. **Record model (note to the implementation card):** the user preference is a single row —
    `user_id, lang, source, locale_prompt_seen_at, updated_at`;
-   sunucu varsayılanı guild ayarlarına `default_lang` kolonu. Bu belge
-   şema tasarlamaz; alanlar yalnızca akışların ihtiyaç duyduğu kadarıyla
-   listelenmiştir (bayraklar §1/§2'nin "bir daha sorma" şartındandır).
+   the server default is a `default_lang` column in the guild settings. This document
+   does not design a schema; fields are listed only to the extent the flows need them
+   (the flags come from §1/§2's "never ask again" condition).
 
-### Sahibine açık sorular
+### Open questions for the owner
 
-1. Başlangıç dil kümesi yalnızca **tr+en** mi? (Buton tasarımı §3 buna göre;
-   küme büyürse select desenine geçiş gerekir.)
-2. Locale önerisi kapalıyken bile kendi kendine mi kaydedilsin, yoksa §1'deki
-   **tek tıklı onay** mı? (Öneri: onay.)
-3. Reddedilen locale önerisi hiç tekrar sorulmasın mı, yoksa örn. 90 gün
-   sonra bir kez mi? (Öneri: hiç; `/language` her zaman kapıdadır.)
-4. Sunucu varsayılanı admin ekranı bu kartın mı, setup panel kartının mı
-   kapsamına girsin? (Öneri: `/language` satırı bu kartta, panel entegrasyonu
-   setup kartında.)
+1. Is the starting language set only **tr+en**? (Button design in §3 is based on this;
+   if the set grows, a switch to the select pattern is needed.)
+2. When the locale suggestion is on, should it still save automatically, or the **one-click confirmation** in §1?
+   (Proposal: confirmation.)
+3. Should a rejected locale suggestion never be asked again, or once after e.g. 90 days?
+   (Proposal: never; `/language` is always at the door.)
+4. Should the server-default admin screen fall within this card or the setup panel card?
+   (Proposal: the `/language` row in this card, panel integration in the setup card.)
 
 ---
 
-## 8. Doğrulama notları
+## 8. Verification notes
 
-- Bu belge doc-only bir araştırmadır; ürün kodu, şema ve test çalıştırılmadı.
-- Dayanaklar: `main.py:70-246` (HelpPagesView deseni),
-  `docs/slash-migration/SUPERVISOR.md` P2-8 (locale altyapısı yok),
-  `Commands/administration/moderation.py:1429` (onay görünümü deseni),
-  `Commands/forums.py` kullanım satırları (çift biçim gösterme deseni),
-  mevcut İngilizce komut adları (`Commands/economy.py:582,754,2341`,
-  `Commands/leveling.py:753`, `Commands/utils.py` slash adları).
-- `f.tur` referansı GRUP-6G planına dayanır; bu tabanda `Commands/onboarding.py`
-  henüz yoktur (§0 bağımlılık notu).
+- This document is a doc-only research piece; no product code, schema or tests were run.
+- Sources: `main.py:70-246` (HelpPagesView pattern),
+  `docs/slash-migration/SUPERVISOR.md` P2-8 (no locale infrastructure),
+  `Commands/administration/moderation.py:1429` (confirmation view pattern),
+  `Commands/forums.py` usage lines (dual-form display pattern),
+  existing English command names (`Commands/economy.py:582,754,2341`,
+  `Commands/leveling.py:753`, `Commands/utils.py` slash names).
+- The `f.tur` reference is based on the GRUP-6G plan; `Commands/onboarding.py`
+  does not yet exist on this base (§0 dependency note).
