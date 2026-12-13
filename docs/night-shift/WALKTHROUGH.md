@@ -3998,3 +3998,30 @@ a fresh TR session answers "Gecikme: 42ms".
 Verification: pytest tests/test_ux_emulator.py -q -> all passed
 (2 new pins). Post-change scan: _set_session_locale callers are now
 create_session only (grep); dm/guild message paths unchanged.
+
+## HARNESS-EMU-2 step 4: act types, state bot member, modal field keys
+Pre-change scan: act() knew message/button/select/modal_submit only;
+state had no bot id/mention (EMU-18 unverifiable), modal field keys
+(label only on the message embed) forced personas to guess (EMU-11).
+Change: new act types "slash" (command/content/name + options dict,
+hybrid dispatch through the real check/converter chain, STATE user
+message keeps the /form), "mention" (<@bot_id> prefix, real
+get_context: silent today because the product prefix is plain "f.",
+pinned as faithful behaviour), "edit"/"message_edit" (product
+no-op pin: target user message edited+flagged, never re-dispatched),
+and reply meta (message act "reply_to" -> STATE reply_to +
+InboundMessage.reference). STATE gains "bot": {id, name, mention}
+and "modals": pending modal definitions whose fields carry
+key/custom_id/label/index/placeholder; modal_submit matches values
+against those keys (custom_id, label, index, or "*"). Message
+rendering refactored into _dispatch_and_render shared by
+message/slash/mention. client.py gains act_slash/act_mention/
+act_edit (+ module-level), act_message(reply_to=...), and the human
+formatter shows description/emoji and the bot line. README documents
+the new act types and STATE additions.
+Verification: pytest tests/test_ux_emulator.py -q -> 40 passed
+(8 new pins: bot mention in state, slash ping, slash with options,
+edit no-op, reply meta, mention silence, modal keys roundtrip to
+confirm step, client payloads). Post-change scan: server.py passes
+act bodies through unchanged (verified by reading it); snapshot.py
+unaffected (its own FakeDB instance, locale dict contract kept).

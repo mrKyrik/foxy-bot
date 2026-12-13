@@ -173,7 +173,8 @@ class InboundMessage:
 
     _seq = 0
 
-    def __init__(self, *, content, author, channel, guild, outputs=None):
+    def __init__(self, *, content, author, channel, guild, outputs=None,
+                 reference=None, mentions=None):
         InboundMessage._seq += 1
         self.id = 88000 + InboundMessage._seq
         self.content = content
@@ -181,10 +182,11 @@ class InboundMessage:
         self.channel = channel
         self.guild = guild
         self.outputs = outputs if outputs is not None else []
+        self.reference = reference
         self._state = SimpleNamespace(
             http=SimpleNamespace(), allowed_mentions=None)
         self.clean_content = content
-        self.mentions = []
+        self.mentions = list(mentions or [])
         self.attachments = []
         self.reactions = []
         # Callback/global-check'lerin okudugu standart Message alanlari.

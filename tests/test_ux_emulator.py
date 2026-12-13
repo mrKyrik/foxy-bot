@@ -406,6 +406,112 @@ def test_fakedb_insert_or_ignore_fetchone_roundtrip_and_rowcount():
 
 
 # ---------------------------------------------------------------------------
+# HARNESS-EMU-2/4: act types (slash/edit/reply/mention), state bot member,
+# modal field keys in state (EMU-11/18/19/23).
+# ---------------------------------------------------------------------------
+def test_state_exposes_bot_member_and_mention(emu):
+    s = emu.create_session("uye", "tr")
+    bot = s.state()["bot"]
+    assert bot["mention"] == f"<@{bot['id']}>"
+    assert bot["id"] and bot["name"]
+
+
+def test_slash_act_dispatches_hybrid_command(emu):
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "slash", "command": "ping"})
+    assert "Pong" in _last_bot_embed(s)["title"]
+    user_msgs = [m["content"] for m in s.state()["messages"]
+                 if not m["author"]["bot"]]
+    assert user_msgs[-1] == "/ping"
+    assert "slash" in emu.transcript(s)
+
+
+def test_slash_act_with_options(emu):
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "slash", "command": "userinfo",
+             "options": {"member": "alex"}})
+    text = _all_text(s)
+    assert "alex" in text
+    assert "STUB" not in emu.transcript(s)
+
+
+def test_edit_act_is_product_noop_pin(emu):
+    # EMU-19: the product never re-runs commands on edit
+    # (main.on_message only); the emulator pins exactly that.
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "message", "content": "f.ping"})
+    before = len(_bot_messages(s))
+    user_msg = [m for m in s.state()["messages"] if not m["author"]["bot"]][0]
+    _act(s, {"type": "edit", "message_id": user_msg["id"],
+             "content": "f.ping"})
+    assert len(_bot_messages(s)) == before
+    edited = [m for m in s.state()["messages"] if m["id"] == user_msg["id"]][0]
+    assert edited.get("edited") is True
+    assert "no-op" in emu.transcript(s)
+
+
+def test_reply_meta_carried_on_message_act(emu):
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "message", "content": "f.ping", "reply_to": "m1"})
+    first = s.state()["messages"][0]
+    assert first["reply_to"] == "m1"
+    assert "Pong" in _last_bot_embed(s)["title"]
+
+
+def test_mention_act_product_silence_pinned(emu):
+    # EMU-18: product prefix is plain "f." (no when_mentioned), so
+    # "<@bot> f.help" dispatches to nothing — faithful silence, and
+    # the transcript says so instead of looking like a harness gap.
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "mention", "content": "f.help"})
+    assert _bot_messages(s) == []
+    assert s.state()["messages"][0]["content"].startswith("<@")
+    assert "mention" in emu.transcript(s)
+
+
+def test_modal_field_keys_visible_in_state(emu):
+    s = emu.create_session("kurucu", "tr")
+    _act(s, {"type": "message", "content": "f.modpanel"})
+    _act(s, {"type": "button", "button_id": "modpanel:warn"})
+    _act(s, {"type": "select", "select_id": "modpanel:member_select",
+             "values": ["1003"]})
+    modals = s.state()["modals"]
+    assert "modal:reason" in modals
+    fields = modals["modal:reason"]["fields"]
+    assert fields and fields[0]["key"]
+    assert fields[0]["label"] in fields[0].values() or fields[0]["key"]
+    # Submit by the exposed field key lands on the confirm step.
+    _act(s, {"type": "modal_submit", "modal_id": "modal:reason",
+             "values": {fields[0]["key"]: "test sebebi"}})
+    assert "modconfirm:warn:confirm" in \
+        [b["id"] for b in _last_bot_embed(s)["buttons"]]
+
+
+def test_client_new_act_payloads(emu):
+    import json as _json
+
+    from client import EmuClient
+
+    bodies = []
+
+    def fake_transport(method, url, body, headers):
+        bodies.append(_json.loads(body.decode()) if body else None)
+        return 200, _json.dumps({"ok": True, "state": {"session_id": "x"}}).encode()
+
+    client = EmuClient(base_url="http://emu.test", transport=fake_transport)
+    client.act_slash("emu-1", "ping")
+    assert bodies[-1] == {"type": "slash", "command": "ping"}
+    client.act_slash("emu-1", "pay", {"member": "alex", "amount": 10})
+    assert bodies[-1]["options"]["amount"] == 10
+    client.act_mention("emu-1", "f.help")
+    assert bodies[-1] == {"type": "mention", "content": "f.help"}
+    client.act_edit("emu-1", "f.ping", message_id="m1")
+    assert bodies[-1] == {"type": "edit", "content": "f.ping", "message_id": "m1"}
+    client.act_message("emu-1", "f.ping", reply_to="m2")
+    assert bodies[-1] == {"type": "message", "content": "f.ping", "reply_to": "m2"}
+
+
+# ---------------------------------------------------------------------------
 # HARNESS-EMU-2/3: unknown-command suggestion path + locale persistence
 # (EMU-13/17). The suggestion embed comes from the real dispatch ->
 # main.on_command_error -> _handle_command_error chain (HE-1), pinned
