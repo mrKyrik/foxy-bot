@@ -2577,3 +2577,8 @@ VERIFY PASS
 - `LanguagePanelView.build_embed` artik baslik/govde/kaynak satirini `lang.panel_*` anahtarlariyla `active_locale` dilinde basiyor (271/276/278 sabitleri kalkti); `loc` property'si panel dilini tasir.
 - Paneldeki diger cift-dilli/metinler de ayni desene alindi: Reset/Sunucu butonlari, undo butonu+bildirimi, reset bildirimi, yalniz-sahip mesajlari; `GuildLocaleConfirmView` (baslik/govde/Evet-Vazgec/onay bildirimi) panel dilini kullanir; guild audit embed'i `lang.audit_*` ile (yeni `locale` parametresi, yoksa yeni dil).
 - Secim onayi (CONFIRM_LINES) tasarim geregi yeni+eski dil cift satir olarak korundu (test pinli gecis davranisi); komut aciklamasi/kategori bu kartin kapsami disinda.
+## 2026-12-13 UX-FIX6 adim 3 — setup.py + testler, dogrulama
+- `Commands/administration/setup.py` (yalniz dil satirlari): LanguageSetupView docstring'i guncellendi (cift-dilli panel yorumu kalkti), audit cagrisi cozulen `loc`'u geciriyor. Dil dropdown secenek etiketleri endonym olarak kaldi.
+- Test pinleri yeni tek-dilli davranisa guncellendi (tests/test_language_cog.py): undo etiketi EN panelde `Switch back`, reset bildirimi EN (guild varsayilani EN'ye donunce), setup dropdown TR etiketi `Dil`, setup dil paneli ozeti EN callback'te `Active language`. Yeni test: `test_panel_texts_follow_active_locale_single_language` (EN panelde TR cumle yok + buton etiketleri, TR panelde EN yok).
+- Etki analizi (sonrasi): parite kontrolu — lang.* 22 anahtar uc dilde tam, placeholder uyumsuzlugu 0 (mevcut cogul deseni farklari onceden vardi, dokunulmadi); EN setup.language/opt_language degerleri tek-dilli dogrulandi.
+- Dogrulama: ilgili 141 passed; tam suite `1479 passed, 7 skipped, 0 failed`; compileall OK. Push/deploy yok.
