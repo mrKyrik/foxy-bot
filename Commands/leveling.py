@@ -915,7 +915,7 @@ class Leveling(commands.Cog):
                 .build()
             )
             return await _level_send(ctx, ephemeral=True, embed=embed, view=RankPanelView(self, ctx.author.id, is_admin, loc=loc))
-        from Commands.administration.setup import LevelSetupView
+        from Commands.administration.setup import LevelSetupView, with_save_hint
         embed = (
             EmbedBuilder(
                 title=t("leveling.panel.admin_title", loc),
@@ -926,7 +926,7 @@ class Leveling(commands.Cog):
             .set_timestamp()
             .build()
         )
-        await _level_send(ctx, ephemeral=True, embed=embed, view=LevelSetupView(self.bot, loc=loc))
+        await _level_send(ctx, ephemeral=True, embed=with_save_hint(embed, loc), view=LevelSetupView(self.bot, loc=loc))
 
     # REWARDS
     @level_group.command(name="reward_add", aliases=["add_reward", "reward"], description="Bir seviye için rol ödülü tanımlar.")
