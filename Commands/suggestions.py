@@ -476,6 +476,55 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
             )
         )
 
+    async def _notify_author_of_status_change(
+        self,
+        ctx: commands.Context,
+        author,
+        suggestion_id: int,
+        display_status: str,
+        reason: str,
+        loc: str,
+        color: discord.Color,
+    ) -> None:
+        """Best-effort DM telling the suggestion author the new status.
+
+        Mirrors the other DM fallbacks in the codebase (e.g.
+        ``Events/onboarding.py``): a closed DM channel or any other send
+        failure is swallowed so it can never break the status update,
+        which has already been applied to the database and board card.
+        """
+        if author is None:
+            return
+        send = getattr(author, "send", None)
+        if not callable(send):
+            return
+        fields = [
+            (t("suggestions.field_suggestion_no", loc), f"#{suggestion_id}", True),
+            (t("suggestions.field_status", loc), display_status, True),
+        ]
+        if reason:
+            fields.append((t("suggestions.field_staff_note", loc), reason, False))
+        embed = standard_embed(
+            title=t("suggestions.author_dm_title", loc),
+            description=t("suggestions.author_dm_body", loc, id=suggestion_id, status=display_status),
+            color=color,
+            thumbnail_url=bot_thumbnail(ctx.bot),
+            footer=t("suggestions.footer", loc),
+            fields=fields,
+        )
+        try:
+            await send(embed=embed)
+        except discord.Forbidden:
+            # The author has DMs closed; the status change is already
+            # applied, so this stays silent by design.
+            pass
+        except Exception:
+            log.warning(
+                "Suggestion status DM could not be sent (suggestion_id=%s author_id=%s)",
+                suggestion_id,
+                getattr(author, "id", None),
+            )
+
     async def _update_status(
         self,
         ctx: commands.Context,
@@ -532,6 +581,16 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
 
         author_id = int(sg["author_id"])
         author = ctx.guild.get_member(author_id)
+        if author is None:
+            # The author may simply be uncached; one fetch attempt is worth
+            # it so the status DM below can still reach them. Any failure
+            # just leaves ``author`` as None and the DM is skipped.
+            fetch_member = getattr(ctx.guild, "fetch_member", None)
+            if callable(fetch_member):
+                try:
+                    author = await fetch_member(author_id)
+                except Exception:
+                    author = None
 
         embed = _suggestion_embed(
             suggestion_id,
@@ -544,6 +603,10 @@ setup panel for admins (Manage Server) and shows the usage hint to members.
         )
         embed.set_footer(text=t("suggestions.card_footer", loc))
         await msg.edit(embed=embed)
+
+        await self._notify_author_of_status_change(
+            ctx, author, suggestion_id, display_status, reason, loc, color
+        )
 
         await ctx.send(
             embed=success_embed(

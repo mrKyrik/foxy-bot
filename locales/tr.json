@@ -3414,6 +3414,8 @@
     "setup_title": "💬 Forum Sistemi Kurulumu"
   },
   "suggestions": {
+    "author_dm_body": "Önerin #{id} artık **{status}** olarak işaretlendi.",
+    "author_dm_title": "💡 Öneri Durumun Güncellendi",
     "board_channel_not_found_body": "Öneri panosu kanalı bulunamadı. Lütfen yeniden ayarlayın.",
     "board_channel_not_found_title": "❌ Öneri Kanalı Bulunamadı",
     "button_approve": "✅ Onayla",
