@@ -1,14 +1,14 @@
 """core/onboarding.py
 --------------------
-Yeni üyeyi karşılama + butonlu yardım turu (UX-C).
+New-member welcome + button help tour (UX-C).
 
-Tasarım sınırları:
-- Saf veri/embed kurulumu buradadır; komut ve event kancaları
-  ``Commands/onboarding.py`` ile ``Events/onboarding.py``'dedir.
-- Panel yanıtları tek kullanıcıya görünürdür: kategori/demo yanıtları
-  ephemeral gönderilir, view yalnızca sahibi kullanabilir.
-- "Örnekle Dene" yalnızca güvenli (okuma amaçlı) örneği gösterir;
-  hiçbir komutu kullanıcının yerine çalıştırmaz.
+Design boundaries:
+- Pure data/embed construction lives here; command and event hooks
+  are in ``Commands/onboarding.py`` and ``Events/onboarding.py``.
+- Panel responses are visible to a single user: category/demo
+  responses are ephemeral and the view is owner-only.
+- "Try with an Example" only shows the safe (read-only) example;
+  it never runs a command on the user's behalf.
 - Slash entry `/tur` (FINAL5-G6) and prefix `f.tur` both open this
   tour; new-member welcome flows use the same view.
 """
@@ -53,100 +53,102 @@ INVITE_URL = (
     "&permissions=8&scope=bot%20applications.commands"
 )
 
-# Kategori verisi: her girdi repodaki gerçek komut adlarından doğrulandı.
-# usage: kullanıcıya gösterilen örnek yazım (slash veya prefix).
+# Category data: every entry was verified against real command names in the repo.
+# usage: the example spelling shown to users (slash or prefix).
+# NOTE: the strings below are English fallbacks; display text comes from
+# the tour.* locale keys whenever they exist for the resolved locale.
 CATEGORIES: tuple[dict, ...] = (
     {
         "key": "genel",
-        "label": "Genel",
+        "label": "General",
         "emoji": "🔧",
-        "intro": "Botun durumu ve kendi profilin hakkında güvenli bilgiler.",
+        "intro": "Safe information about the bot's status and your own profile.",
         "entries": (
-            ("/ping", "Botun yanıt gecikmesi — zararsız, hemen dene."),
-            ("/about", "Botun sürümü ve çalışma durumu."),
-            ("/avatar", "Kendi avatarını büyütülmüş gör."),
-            ("/userinfo", "Kendi katılım tarihin ve rollerın."),
+            ("/ping", "The bot's response latency — harmless, try it now."),
+            ("/about", "The bot's version and running status."),
+            ("/avatar", "See your own avatar enlarged."),
+            ("/userinfo", "Your own join date and roles."),
             ("/owners", "Bot sahipleri kimler?"),
         ),
         "demo_usage": "/ping",
         "demo_kind": "ping",
-        "demo_note": "Bu örnek yalnızca sana botun gecikmesini gösterir; kimseye bir şey göndermez.",
+        "demo_note": "This example only shows you the bot's latency; it sends nothing to anyone.",
     },
     {
         "key": "eglence",
-        "label": "Eğlence",
+        "label": "Fun",
         "emoji": "🎮",
-        "intro": "Soru sor, fal baktır, meme gör — hepsi eğlencelik.",
+        "intro": "Ask a question, get a fortune, see a meme — all for fun.",
         "entries": (
-            ("/8ball", "Evet/hayır sorularına fal yanıtı."),
-            ("/trivia", "Bilgi yarışması sorusu."),
-            ("/joke", "Rastgele bir şaka."),
-            ("/meme", "Rastgele meme görseli."),
-            ("/dog", "Rastgele köpek fotoğrafı."),
-            ("/cat", "Rastgele kedi fotoğrafı."),
+            ("/8ball", "Fortune answer to yes/no questions."),
+            ("/trivia", "A trivia question."),
+            ("/joke", "A random joke."),
+            ("/meme", "A random meme image."),
+            ("/dog", "A random dog photo."),
+            ("/cat", "A random cat photo."),
         ),
-        "demo_usage": "/8ball yarın hava güzel mi?",
+        "demo_usage": "/8ball will the weather be nice tomorrow?",
         "demo_kind": "usage",
-        "demo_note": "Kendi sorunu yazarak dene; yanıt botun fal listesinden gelir, sana zararı yok.",
+        "demo_note": "Try it with your own question; the answer comes from the bot's fortune list, harmless to you.",
     },
     {
         "key": "ekonomi",
-        "label": "Ekonomi",
+        "label": "Economy",
         "emoji": "💰",
-        "intro": "Sanal para kazan, bakiyeni gör. Gerçek para değil.",
+        "intro": "Earn virtual money and see your balance. Not real money.",
         "entries": (
-            ("/daily", "Günlük ödülünü al."),
-            ("/wallet", "Kendi bakiyeni gör (başkasınınkine de bakabilirsin)."),
-            ("/work", "Çalışıp sanal para kazan."),
-            ("/profile", "Ekonomi profilin ve istatistiklerin."),
+            ("/daily", "Claim your daily reward."),
+            ("/wallet", "See your own balance (you can look at someone else's too)."),
+            ("/work", "Work to earn virtual money."),
+            ("/profile", "Your economy profile and statistics."),
         ),
         "demo_usage": "/wallet",
         "demo_kind": "usage",
-        "demo_note": "Bakiye sorgusu yalnızca bilgi gösterir; para harcamaz.",
+        "demo_note": "A balance lookup only shows information; it spends no money.",
     },
     {
         "key": "seviye",
-        "label": "Seviye",
+        "label": "Leveling",
         "emoji": "📈",
-        "intro": "Konuşarak XP kazan, liderlik tablosunda yüksel. XP, sohbet ettikçe biriken puandır; seviye atlamak için XP toplarsın.",
+        "intro": "Earn XP by chatting and climb the leaderboard. XP is points that accumulate as you chat; collect XP to level up.",
         "entries": (
-            ("/rank", "Kendi seviye kartın ve XP durumun."),
-            ("/leaderboard xp", "Sunucunun XP liderlik tablosu."),
-            ("/level", "Butonlu rank paneli; kendi kartını düzenle."),
+            ("/rank", "Your own level card and XP status."),
+            ("/leaderboard xp", "The server's XP leaderboard."),
+            ("/level", "Button rank panel; edit your own card."),
         ),
         "demo_usage": "/rank",
         "demo_kind": "usage",
-        "demo_note": "Rank sorgusu yalnızca bilgi gösterir; XP'n değişmez.",
+        "demo_note": "A rank lookup only shows information; your XP does not change.",
     },
     {
         "key": "bilet",
-        "label": "Bilet",
+        "label": "Tickets",
         "emoji": "🎫",
-        "intro": "Yardım almak için destek bileti açabilirsin.",
+        "intro": "Open a support ticket to get help.",
         "entries": (
-            ("/ticket", "Bilet sistemi bilgisi: nasıl bilet açılır, kimler yardımcı olur."),
-            ("/ticket setup", "Yöneticiler için bilet panelini kanala gönderir (yetki gerekir)."),
+            ("/ticket", "Ticket-system info: how to open a ticket and who helps."),
+            ("/ticket setup", "Posts the ticket panel to a channel for admins (permission required)."),
         ),
         "demo_usage": "/ticket",
         "demo_kind": "usage",
-        "demo_note": "Bu komut yalnızca bilgi gösterir. Bilet paneldeki butona basılarak açılır.",
+        "demo_note": "This command only shows information. A ticket is opened via the panel button."
     },
     {
         "key": "moderasyon",
-        "label": "Moderasyon",
+        "label": "Moderation",
         "emoji": "🛡️",
-        "intro": "Yalnızca yetkili üyeler kullanır; yetkin yoksa bot sana 'yetkin yok' der, korkma.",
+        "intro": "Only authorized members use these; if you lack permission the bot just says so — no need to worry.",
         "entries": (
-            ("f.modpanel", "Butonlu moderasyon paneli; Geçmiş butonundan son işlemlere bak (yetki gerekir)."),
-            ("f.kick", "Üyeyi sunucudan atmak (yetki gerekir)."),
-            ("f.ban", "Üyeyi yasaklamak (yetki gerekir)."),
-            ("f.purge", "Mesajları toplu silmek (yetki gerekir)."),
-            ("f.warn", "Üyeyi uyarır; yanlışsa Geri Al ile geri alınır (yetki gerekir)."),
-            ("f.modlogs", "Moderasyon geçmişini gösterir; dönem filtresiyle son 7/30 günü veya tümünü seç (yetki gerekir)."),
+            ("f.modpanel", "Button moderation panel; view recent actions via the History button (permission required)."),
+            ("f.kick", "Kick a member from the server (permission required)."),
+            ("f.ban", "Ban a member (permission required)."),
+            ("f.purge", "Bulk-delete messages (permission required)."),
+            ("f.warn", "Warns a member; undo with Undo when wrong (permission required)."),
+            ("f.modlogs", "Shows moderation history; pick the last 7/30 days or all via the period filter (permission required)."),
         ),
         "demo_usage": "f.modpanel",
         "demo_kind": "usage",
-        "demo_note": "Paneli açmak tek başına kimseyi etkilemez; işlemler ayrı onay adımlarından geçer.",
+        "demo_note": "Opening the panel alone affects nobody; actions go through separate confirmation steps.",
     },
 )
 
@@ -158,7 +160,7 @@ def get_category(key: str) -> dict | None:
 
 
 def next_category(key: str) -> dict | None:
-    """Sabit tur sırasındaki sonraki kategori; son kategoride None."""
+    """Next category in the fixed tour order; None at the last category."""
     for idx, cat in enumerate(CATEGORIES):
         if cat["key"] == key:
             return CATEGORIES[idx + 1] if idx + 1 < len(CATEGORIES) else None
@@ -189,10 +191,10 @@ def build_tour_landing_embed(locale=None) -> discord.Embed:
 
 
 def _format_welcome_text(text: str, member_name: str, guild_name: str, mention=None) -> str:
-    """Guild welcome metnindeki yer tutucuları güvenli replace ile doldurur.
+    """Fill guild-welcome placeholders via safe replace.
 
-    ``str.format`` kullanılmaz: metindeki rastgele süslü parantezler
-    KeyError/IndexError doğurmaz, kullanıcı metni olduğu gibi kalır.
+    ``str.format`` is not used: random braces in the text raise no
+    KeyError/IndexError, and user text stays as-is.
     """
     return (
         text.replace("{mention}", mention or member_name)
@@ -208,11 +210,11 @@ def build_welcome_embed(
     custom_message=None,
     mention=None,
 ) -> discord.Embed:
-    """Karşılama embed'i. ``custom_message`` boşsa eski sabit gövde birebir.
+    """Welcome embed. When ``custom_message`` is empty, the legacy fixed body is used verbatim.
 
-    Özel metin (guild ayarı) varsa gövde o olur; ``{member}``/``{guild}``/
-    ``{mention}`` yer tutucuları doldurulur. Başlık her durumda yerelleştirilmiş
-    varsayılan başlıktır (setup paneli bunu gösterir).
+    With custom text (guild setting) the body is that text; the
+    ``{member}``/``{guild}``/``{mention}`` placeholders are filled.
+    The title is always the localized default (the setup panel shows it).
     """
     loc = _loc(locale)
     custom = str(custom_message).strip() if custom_message is not None else ""
@@ -230,13 +232,13 @@ def build_welcome_embed(
 
 
 async def fetch_welcome_settings(db, guild_id) -> tuple:
-    """Guild karşılama ayarı: ``(welcome_channel_id|None, welcome_message|None)``.
+    """Guild welcome setting: ``(welcome_channel_id|None, welcome_message|None)``.
 
-    Ayar yoksa, DB yoksa ya da sorgu herhangi bir nedenle başarısızsa
-    ``(None, None)`` döner: karşılama akışı eski davranışa (sabit metin +
-    otomatik kanal) birebir düşer. ``db.get_welcome_settings`` accessor'ı
-    varsa o kullanılır (gerçek ``core.database``); yoksa ham SELECT denenir
-    (test fake'leri).
+    Returns ``(None, None)`` when there is no setting, no DB, or the
+    query fails for any reason: the welcome flow then falls back to the
+    legacy behavior (fixed text + auto channel) exactly. The
+    ``db.get_welcome_settings`` accessor is used when present (the real
+    ``core.database``); otherwise a raw SELECT is tried (test fakes).
     """
     if db is None:
         return (None, None)
@@ -250,7 +252,7 @@ async def fetch_welcome_settings(db, guild_id) -> tuple:
                 "FROM welcome_settings WHERE guild_id=?",
                 str(guild_id),
             )
-    except Exception as exc:  # tablo yok / fake DB / await edilemeyen mock
+    except Exception as exc:  # missing table / fake DB / mock that cannot be awaited
         log.warning("welcome settings lookup failed (guild=%s): %s", guild_id, exc)
         return (None, None)
     if row is None:
@@ -261,7 +263,7 @@ async def fetch_welcome_settings(db, guild_id) -> tuple:
     elif isinstance(row, (tuple, list)):
         channel_id = row[0] if len(row) > 0 else None
         message = row[1] if len(row) > 1 else None
-    else:  # accessor (channel, message) tuple'ı zaten normalize eder; tekil nesne
+    else:  # accessor already normalizes the (channel, message) tuple; single object here
         channel_id = getattr(row, "welcome_channel_id", None)
         message = getattr(row, "welcome_message", None)
     channel_text = str(channel_id).strip() if channel_id is not None else ""
@@ -319,10 +321,12 @@ def build_demo_embed(key: str, bot=None, locale=None) -> discord.Embed | None:
         return None
     note_key = f"tour.demo_note_{key}"
     note = _t(note_key, loc) if has_key(note_key, loc) else cat["demo_note"]
+    usage_key = f"tour.demo_usage_{key}"
+    demo_usage = _t(usage_key, loc) if has_key(usage_key, loc) else cat["demo_usage"]
     embed = discord.Embed(
         title=_t("tour.demo_title", loc, emoji=cat["emoji"], label=_cat_label(cat, loc)),
         description=(
-            f"{_t('tour.demo_intro', loc)}\n```\n{cat['demo_usage']}\n```\n"
+            f"{_t('tour.demo_intro', loc)}\n```\n{demo_usage}\n```\n"
             f"{note}"
         ),
         color=discord.Color.green(),
@@ -330,8 +334,8 @@ def build_demo_embed(key: str, bot=None, locale=None) -> discord.Embed | None:
     if cat.get("demo_kind") == "ping" and bot is not None:
         raw = getattr(bot, "latency", float("nan"))
         try:
-            # discord.py heartbeat kurulmadan float('inf') dondurur;
-            # round(inf) OverflowError verir -> non-finite 'olculemiyor'.
+            # discord.py returns float('inf') before the heartbeat is set;
+            # round(inf) raises OverflowError -> treated as 'unmeasurable'.
             latency_text = (
                 _t("tour.demo_latency_unmeasured", loc)
                 if not math.isfinite(raw)
@@ -340,13 +344,13 @@ def build_demo_embed(key: str, bot=None, locale=None) -> discord.Embed | None:
         except (TypeError, ValueError, OverflowError):
             latency_text = _t("tour.demo_latency_unmeasured", loc)
         embed.add_field(name=_t("tour.demo_latency_label", loc), value=f"`{latency_text}`", inline=True)
-        # R4FIX3 F4: gecikme olculemiyorsa durum satiri da "Cevrimici" demesin
-        # (P2-6 V2 celiskisi); olculen yol aynen korundu.
+        # R4FIX3 F4: when latency is unmeasurable the status line must not
+        # say "Online" either (P2-6 V2 contradiction); the measured path is unchanged.
         _unmeasured = latency_text == _t("tour.demo_latency_unmeasured", loc)
         _status_key = "tour.demo_status_unknown" if _unmeasured else "tour.demo_status_online"
         embed.add_field(name=_t("tour.demo_status_label", loc), value=_t(_status_key, loc), inline=True)
-        # E5-B8: olculemeyen durumda "ne yapmaliyim / kime soylemeliyim"
-        # yonlendirmesi; olculen yolda ipucu gosterilmez.
+        # E5-B8: unmeasurable case shows a "what should I do / whom should I tell"
+        # hint; the measured path shows no hint.
         if _unmeasured:
             embed.description = f"{embed.description}\n\n{_t('tour.demo_offline_hint', loc)}"
     embed.set_footer(text=_t("tour.demo_footer", loc))
@@ -369,12 +373,14 @@ def _can_post(channel, guild) -> bool:
 
 
 def pick_welcome_channel(guild, channel_id=None) -> discord.abc.GuildChannel | None:
-    """Karşılamanın gideceği kanal.
+    """The channel the welcome message goes to.
 
-    ``channel_id`` (guild ayarı) verilirse önce o kanal denenir: guild'de
-    bulunup bot yazabiliyorsa o döner. Ayarlı kanal yoksa/bulunamazsa/yazılamazsa
-    eski otomatik seçim birebir sürer (sistem kanalı, yoksa botun yazabildiği
-    ilk metin kanalı). Log kanalları otomatik seçimde bilerek seçilmez.
+    When ``channel_id`` (guild setting) is given, that channel is tried
+    first: found in the guild and writable by the bot, it is returned.
+    Without a configured channel — or when it is missing/unwritable —
+    the legacy auto-selection runs exactly (system channel, else the
+    first writable text channel). Log channels are deliberately never
+    auto-selected.
     """
     if channel_id not in (None, ""):
         wanted = str(channel_id).strip()
@@ -384,7 +390,7 @@ def pick_welcome_channel(guild, channel_id=None) -> discord.abc.GuildChannel | N
             if channel is not None and str(getattr(channel, "id", "")) == wanted:
                 if _can_post(channel, guild):
                     return channel
-                break  # ayarlı kanal yazılamıyor: otomatik seçime düş
+                break  # configured channel not writable: fall back to auto-selection
         else:
             get_channel = getattr(guild, "get_channel", None)
             if callable(get_channel):
@@ -407,7 +413,7 @@ def pick_welcome_channel(guild, channel_id=None) -> discord.abc.GuildChannel | N
 
 
 class _OwnerOnlyView(discord.ui.View):
-    """Yalnızca paneli açan üye etkileşebilir; diğerleri ephemeral ret alır."""
+    """Only the member who opened the panel may interact; others get an ephemeral refusal."""
 
     def __init__(self, owner_id: int, bot=None, timeout: float = 300, locale=None):
         super().__init__(timeout=timeout)
@@ -436,7 +442,7 @@ class _OwnerOnlyView(discord.ui.View):
 
 
 class CategoryActionView(_OwnerOnlyView):
-    """Kategori seçildikten sonra: Örnekle Dene / Kategorilere Dön."""
+    """After a category is picked: Try with an Example / Back to Categories."""
 
     def __init__(self, owner_id: int, category_key: str, bot=None, locale=None):
         super().__init__(owner_id, bot=bot, locale=locale)
@@ -447,7 +453,7 @@ class CategoryActionView(_OwnerOnlyView):
         )
         try_btn.callback = self._try_demo
         self.add_item(try_btn)
-        # Sabit sıra: sonraki kategori / son kategoride turu bitir (E29).
+        # Fixed order: next category / finish the tour at the last one (E29).
         if get_category(category_key) is not None:
             if is_last_category(category_key):
                 advance_btn = discord.ui.Button(
@@ -482,7 +488,7 @@ class CategoryActionView(_OwnerOnlyView):
     async def _advance(self, interaction: discord.Interaction) -> None:
         nxt = next_category(self.category_key)
         if nxt is None:
-            # Son kategori: kapanış varyantı ("tur tamam") + kategorilere dönüş.
+            # Last category: completion variant ("tour complete") + back to categories.
             await interaction.response.send_message(
                 embed=build_tour_done_embed(self.locale),
                 view=HelpTourView(self.owner_id, bot=self.tour_bot, locale=self.locale),
@@ -525,7 +531,7 @@ class CategoryActionView(_OwnerOnlyView):
 
 
 class HelpTourView(_OwnerOnlyView):
-    """Kategori butonları içeren tur giriş paneli."""
+    """Tour landing panel containing the category buttons."""
 
     def __init__(self, owner_id: int, bot=None, locale=None):
         super().__init__(owner_id, bot=bot, locale=locale)
@@ -581,10 +587,11 @@ async def needs_language_gate(db, user_id) -> bool:
 
 
 class LanguageGateView(_OwnerOnlyView):
-    """Tur kapisi: [Türkçe] [English] [Geç/Skip].
+    """Tour gate: [Turkish] [English] [Skip].
 
-    Secim source='tour' ile kaydedilir ve tur o dilde surer. Gec/skip
-    hicbir kayit yapmaz; tur cozumlenmis dilde surer.
+    The choice is saved with source='tour' and the tour continues in
+    that language. Skip saves nothing; the tour continues in the
+    resolved language.
     """
 
     def __init__(self, owner_id: int, bot=None, resolved_locale=None):
@@ -623,7 +630,7 @@ class LanguageGateView(_OwnerOnlyView):
         return _callback
 
     async def _skip(self, interaction: discord.Interaction) -> None:
-        # Gec kayit yapmaz; tur cozumlenmis dilde surer.
+        # Skip saves nothing; the tour continues in the resolved language.
         await interaction.response.send_message(
             embed=build_tour_landing_embed(self.resolved_locale),
             view=HelpTourView(self.owner_id, bot=self.tour_bot, locale=self.resolved_locale),

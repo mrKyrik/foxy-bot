@@ -118,13 +118,13 @@ CASES = [
         f"/api/settings/{GUILD_ID}",
         {"setting_name": "msg_delete_on", "state": "on"},
         "Ayar kaydedilemedi",
-        "Settings yazma hatası",
+        "Settings write error",
     ),
     (
         f"/api/channel-setting/{GUILD_ID}",
         {"column": "msg_channel", "channel_id": CHANNEL_ID},
         "Kanal kaydedilemedi",
-        "Kanal yazma hatası",
+        "Channel write error",
     ),
 ]
 

@@ -300,7 +300,7 @@ class FormAdminSettingsView(discord.ui.View):
                     "forms.admin_settings.select_role_placeholder", self.locale
                 )
 
-    @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="Form Onay Yetkilisi Rolünü Seçin", min_values=1, max_values=1)
+    @discord.ui.select(cls=discord.ui.RoleSelect, placeholder="Select the form approver role", min_values=1, max_values=1)
     async def select_role(self, interaction: discord.Interaction, select: discord.ui.RoleSelect):
         await interaction.response.defer(ephemeral=True)
         loc = await _resolve_loc_for_interaction(
@@ -367,7 +367,7 @@ class AdminReviewView(discord.ui.View):
         modal = ReasonModal("reject", submitter_id, interaction.message, form_data, selected_role_id, self.bot, locale=loc)
         await interaction.response.send_modal(modal)
         
-    @discord.ui.button(label="🎫 Ticket Aç", style=discord.ButtonStyle.secondary, custom_id="form_ticket_adv")
+    @discord.ui.button(label="🎫 Open Ticket", style=discord.ButtonStyle.secondary, custom_id="form_ticket_adv")
     async def ticket_button(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _resolve_loc_for_interaction(
             interaction, db=getattr(self.bot, "db", None)
@@ -740,19 +740,19 @@ class PublishModeView(discord.ui.View):
             },
         )
 
-    @discord.ui.button(label="Hemen Paylaş", style=discord.ButtonStyle.primary, custom_id="pub_now")
+    @discord.ui.button(label="Publish Now", style=discord.ButtonStyle.primary, custom_id="pub_now")
     async def btn_now(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
         modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, publish_mode="now", locale=loc)
         await interaction.response.send_modal(modal)
 
-    @discord.ui.button(label="Çevrimdışı Olunca", style=discord.ButtonStyle.secondary, custom_id="pub_offline")
+    @discord.ui.button(label="When Offline", style=discord.ButtonStyle.secondary, custom_id="pub_offline")
     async def btn_offline(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
         modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, publish_mode="offline", locale=loc)
         await interaction.response.send_modal(modal)
 
-    @discord.ui.button(label="1 Saat İçinde Rastgele", style=discord.ButtonStyle.secondary, custom_id="pub_random")
+    @discord.ui.button(label="Random Within 1 Hour", style=discord.ButtonStyle.secondary, custom_id="pub_random")
     async def btn_random(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))
         modal = DynamicFormModal(self.form_data, self.questions, self.bot.db, self.bot, publish_mode="random", locale=loc)
@@ -910,7 +910,7 @@ class FormDeleteConfirmView(discord.ui.View):
         ), ephemeral=True)
         await self._finish(interaction)
 
-    @discord.ui.button(label="Vazgeç", emoji="↩️", style=discord.ButtonStyle.secondary, row=0, custom_id="form_delete_cancel")
+    @discord.ui.button(label="Cancel", emoji="↩️", style=discord.ButtonStyle.secondary, row=0, custom_id="form_delete_cancel")
     async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.defer(ephemeral=True)
         loc = await _resolve_loc_for_interaction(interaction, db=getattr(self.bot, "db", None))

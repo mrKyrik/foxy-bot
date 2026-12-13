@@ -122,7 +122,7 @@ class Nsfw(commands.Cog):
 
     nsfw_slash = app_commands.Group(
         name="nsfw",
-        description="18+ içerik komutlarını gruplar; hepsi şaka yanıtı verir",
+        description=app_commands.locale_str("cmd.nsfw.help"),
         nsfw=True,
     )
 
@@ -143,7 +143,7 @@ class Nsfw(commands.Cog):
         )
         await interaction.followup.send(embed=embed, ephemeral=True)
 
-    @nsfw_slash.command(name="bdsm", description="BDSM kategorisini ister (şaka yanıtı döner)", nsfw=True)
+    @nsfw_slash.command(name="bdsm", description=app_commands.locale_str("cmd.bdsm.help"), nsfw=True)
     @app_commands.guild_only()
     @kumiho_app_check("public")
     async def slash_nsfw_bdsm(self, interaction: discord.Interaction) -> None:
@@ -151,7 +151,7 @@ class Nsfw(commands.Cog):
         await interaction.response.defer(ephemeral=True)
         await self._slash_troll(interaction, "bdsm")
 
-    @nsfw_slash.command(name="hentai", description="Hentai kategorisini ister (şaka yanıtı döner)", nsfw=True)
+    @nsfw_slash.command(name="hentai", description=app_commands.locale_str("cmd.hentai.help"), nsfw=True)
     @app_commands.guild_only()
     @kumiho_app_check("public")
     async def slash_nsfw_hentai(self, interaction: discord.Interaction) -> None:
@@ -159,7 +159,7 @@ class Nsfw(commands.Cog):
         await interaction.response.defer(ephemeral=True)
         await self._slash_troll(interaction, "hentai")
 
-    @nsfw_slash.command(name="feet", description="Ayak kategorisini ister (şaka yanıtı döner)", nsfw=True)
+    @nsfw_slash.command(name="feet", description=app_commands.locale_str("cmd.feet.help"), nsfw=True)
     @app_commands.guild_only()
     @kumiho_app_check("public")
     async def slash_nsfw_feet(self, interaction: discord.Interaction) -> None:
@@ -167,7 +167,7 @@ class Nsfw(commands.Cog):
         await interaction.response.defer(ephemeral=True)
         await self._slash_troll(interaction, "feet")
 
-    @nsfw_slash.command(name="rule34", description="Rule34 araması yapar (şaka yanıtı döner)", nsfw=True)
+    @nsfw_slash.command(name="rule34", description=app_commands.locale_str("cmd.rule34.help"), nsfw=True)
     @app_commands.guild_only()
     @kumiho_app_check("public")
     async def slash_nsfw_rule34(self, interaction: discord.Interaction) -> None:

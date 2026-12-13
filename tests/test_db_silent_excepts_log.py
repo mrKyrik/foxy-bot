@@ -48,7 +48,7 @@ class TestDbSilentExceptWarning(unittest.IsolatedAsyncioTestCase):
             )
         mock_log.warning.assert_called_once()
         args = mock_log.warning.call_args.args
-        self.assertIn("log_db_event kanal adı snapshot", args[0])
+        self.assertIn("log_db_event channel-name snapshot", args[0])
         self.assertIsInstance(args[1], RuntimeError)
         # Insert denemesi surdu, details degismedi (kanal adi gomme yok).
         db.execute.assert_awaited_once()
@@ -69,7 +69,7 @@ class TestDbSilentExceptWarning(unittest.IsolatedAsyncioTestCase):
         # Her event icin ayri warning; bulk insert yine de denendi.
         self.assertEqual(mock_log.warning.call_count, 2)
         for call in mock_log.warning.call_args_list:
-            self.assertIn("log_db_events_bulk kanal adı snapshot", call.args[0])
+            self.assertIn("log_db_events_bulk channel-name snapshot", call.args[0])
             self.assertIsInstance(call.args[1], RuntimeError)
         db.executemany.assert_awaited_once()
         insert_data = db.executemany.await_args.args[1]

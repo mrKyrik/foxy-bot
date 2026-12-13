@@ -141,8 +141,12 @@ class TestEconomySlashContract(unittest.TestCase):
             self.assertIsNotNone(app_command, f"{command.qualified_name} slash kaydı yok")
 
     def test_turkish_descriptions_are_valid(self):
+        from core.i18n import t as _t
+
         for command in self.commands:
             description = command.description or ""
+            if description.startswith("cmd."):
+                description = _t(description, "en")
             self.assertGreaterEqual(len(description), 10, command.qualified_name)
             self.assertLessEqual(len(description), 100, command.qualified_name)
             self.assertTrue(description.endswith("."), command.qualified_name)

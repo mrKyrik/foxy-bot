@@ -2,12 +2,12 @@ from __future__ import annotations
 """
 core/logger.py
 --------------
-Merkezi logging yapılandırması.
+Central logging configuration.
 
-Kullanım (her modülde):
+Usage (in every module):
     import logging
     log = logging.getLogger(__name__)
-    log.info("Bir mesaj")
+    log.info("A message")
 """
 
 import logging
@@ -19,19 +19,19 @@ _CONFIGURED = False
 
 def setup_logging(log_file: str = "Data/discord.log", level: int = logging.INFO) -> None:
     """
-    Uygulamanın logging altyapısını bir kez kurar.
-    Birden fazla çağrılsa da yalnızca ilk çağrı geçerlidir.
+    Sets up the application's logging infrastructure once.
+    Repeated calls are no-ops: only the first call takes effect.
 
     Args:
-        log_file: Log dosyasının yolu.
-        level:    Kök logger'ın log seviyesi (varsayılan INFO).
+        log_file: Path of the log file.
+        level:    Root logger level (default INFO).
     """
     global _CONFIGURED
     if _CONFIGURED:
         return
     _CONFIGURED = True
 
-    # Data/ klasörü yoksa oluştur (bare filename'de dirname '' olur -> '.')
+    # Create the Data/ directory if missing (bare filename -> dirname '' -> '.')
     os.makedirs(os.path.dirname(log_file) or ".", exist_ok=True)
 
     # -------------------------------------------------------
@@ -43,7 +43,7 @@ def setup_logging(log_file: str = "Data/discord.log", level: int = logging.INFO)
     )
 
     # -------------------------------------------------------
-    # Dosya handler — 5 MB × 3 yedek, UTF-8
+    # File handler — 5 MB x 3 backups, UTF-8
     # -------------------------------------------------------
     file_handler = RotatingFileHandler(
         filename=log_file,
@@ -53,27 +53,27 @@ def setup_logging(log_file: str = "Data/discord.log", level: int = logging.INFO)
         mode="a",
     )
     file_handler.setFormatter(fmt)
-    file_handler.setLevel(logging.DEBUG)  # Dosyaya her şeyi yaz
+    file_handler.setLevel(logging.DEBUG)  # Write everything to the file
 
     # -------------------------------------------------------
-    # Konsol handler — sadece INFO ve üzeri
+    # Console handler — INFO and above only
     # -------------------------------------------------------
     console_handler = logging.StreamHandler()
     console_handler.setFormatter(fmt)
     console_handler.setLevel(logging.INFO)
 
     # -------------------------------------------------------
-    # Kök logger
+    # Root logger
     # -------------------------------------------------------
     root = logging.getLogger()
-    root.setLevel(logging.DEBUG)  # Alt handler'lar filtreler
+    root.setLevel(logging.DEBUG)  # Child handlers filter
     root.addHandler(file_handler)
     root.addHandler(console_handler)
 
-    # discord.py'nin kendi loglarını DEBUG yerine WARNING'de tut
-    # (yoksa log dosyası discord internal mesajlarla dolar)
+    # Keep discord.py's own logs at WARNING instead of DEBUG
+    # (otherwise the log file fills up with discord-internal messages)
     logging.getLogger("discord").setLevel(logging.WARNING)
     logging.getLogger("discord.http").setLevel(logging.WARNING)
     logging.getLogger("discord.gateway").setLevel(logging.WARNING)
 
-    logging.getLogger(__name__).info("Logging sistemi başlatıldı → %s", log_file)
+    logging.getLogger(__name__).info("Logging system started -> %s", log_file)

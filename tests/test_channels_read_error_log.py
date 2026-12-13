@@ -115,12 +115,12 @@ def _assert_single_error(caplog, stdout):
     assert rec.levelno == logging.ERROR
     assert rec.name == api_main.logger.name
     msg = rec.getMessage()
-    assert "Kanallar okunamadı" in msg
+    assert "Channels could not be read" in msg
     assert f"guild_id={GUILD_ID}" in msg
     assert rec.exc_info and rec.exc_info[0] is RuntimeError
     assert SECRET in str(rec.exc_info[1])
     # eski print yola cikmamali
-    assert "Kanallar okunamadı" not in stdout
+    assert "Channels could not be read" not in stdout
     assert SECRET not in stdout
 
 
