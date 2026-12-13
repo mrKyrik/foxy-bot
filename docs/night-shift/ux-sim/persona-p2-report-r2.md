@@ -47,17 +47,17 @@ The first change in round 2 was this: the help opening now starts in Turkish:
   - The status summary lists 10 systems but the menu has 11 choices; the status of the
     "👋 Karşılama — Yeni üye karşılama metni ve kanalı" line in the menu is **not** in the
     summary list (in P2-4 I found the welcome panel there but
-    I could not read from here whether it was "kurulu mu değil mi").
-  - There is still no answer to my question "Hangisi kaçıncı adım, hepsini bitirdim mi?":
+    I could not read from here whether it was "installed or not").
+  - There is still no answer to my question "Which step is this, have I finished everything?":
     step number / progress marker / closing message does not appear in the surface.
-    The status summary gives a "sonradan bakıp anlama" route, but in the flow itself it does not
-    say "bitti".
+    The status summary gives a "look back and understand" route, but in the flow itself it does not
+    say "finished".
 - **Result: Partial** (Round 1: Partial — score the same, rationale changed). Criterion:
   "Kurulumu başlatan yüzeye ulaştı, akıştaki soru/adımları cevapladı ve
   kurulumun bittiğini söyleyen kapanış mesajını gördü." I reached the starting surface and
   the status summary; there is still no text I can quote for a closing message.
 - **With 0 information: Partially** — the status summary and sub-views are in the surface; what is missing
-  is the "akış bitti" information.
+  is the "flow finished" information.
 
 ## P2-2 A log channel to see who joins/leaves and deleted messages (RETRY)
 
@@ -80,8 +80,8 @@ The first change in round 2 was this: the help opening now starts in Turkish:
      and its example result: "`log set` işlemi uygulandı ve #mod-log
      kanalına kaydedildi."
 - **Where I got stuck:**
-  - I got stuck here: half of my task is "kimin girip çıktığı" — in the list
-    I could not see a type called "üye giriş/çıkışı". "🎙️ Ses Log — Odaya giriş,
+  - I got stuck here: half of my task is "who joins and leaves" — in the list
+    I could not see a type called "member join/leave". "🎙️ Ses Log — Odaya giriş,
     çıkış" is voice-channel join/leave; "⚙️ Sunucu Log — Rol, izin ve sunucu
     ayar logları" could also be server-wide but does not describe members'
     joining/leaving the server. The only hit for my search for "giriş/çıkış" in the texts
@@ -98,12 +98,12 @@ The first change in round 2 was this: the help opening now starts in Turkish:
     (statik fixture)" line on the command page, and the same line pattern is the same even in a listing command
     ("`yetki liste` işlemi uygulandı ve #mod-log kanalına
     kaydedildi." — whereas its page says "`yetki liste` - Sunucunun özel komut
-    izinlerini listeler."). So I cannot trust this line as "benim kaydım oldu".
+    izinlerini listeler."). So I cannot trust this line as "my setting was saved".
 - **Result: Partial** (Round 1: Partial — score the same, rationale improved). Criterion:
   "Log/günlük ayarının olduğu yüzeye ulaştı, bir kanal seçti ve ayarın
   kaydedildiğini gösteren onayı gördü." I reached the surface, I could choose the Message Log type
   from the text, the channel-selection syntax and an example confirmation line exist;
-  but the "giriş/çıkış" type and the real in-panel confirmation text do not.
+  but the "join/leave" type and the real in-panel confirmation text do not.
 - **With 0 information: Partially** — missing information: which type tracks members' joining/leaving.
 
 ## P2-4 A welcome message I write myself for someone who newly joins the server (RETRY)
@@ -136,7 +136,7 @@ The first change in round 2 was this: the help opening now starts in Turkish:
   geldin ayarına ulaştı, bir metin yazdı ve kaydettiğini gösteren onayı
   gördü." I reached the settings surface and found the button where I will edit the text;
   I could not verify from the surface the content of the writing area and the saved confirmation,
-  so I am not saying "tamam".
+  so I am not saying "done".
 - **With 0 information: Partially** — the panel exists and is easy to find; missing information: the editing
   field itself and feedback after saving.
 
@@ -152,12 +152,11 @@ The first change in round 2 was this: the help opening now starts in Turkish:
      yetki verir" and the usage "`/yetki rol-ekle <komut_adi> <rol>`";
      also "`yetki panel-ekle` - Belirli bir role veya üyeye web panel
      yetkisi tanımlar" and "`/yetki panel-ekle <hedef> <seviye>`".
-  3. **I proceeded by guessing (same place):** I want to make my friend "sorumlu yapmak"
+  3. **I proceeded by guessing (same place):** I want to make my friend responsible
      but the surface offers two separate routes: per-command role permission
      (`rol-ekle`, a command name + role) and web-panel permission
-     (`panel-ekle`, target + level). The text does not say which of these suits my "yönetimde yardım etsin"
-     job; there is still no ready-made "yardımcı/moderatör
-     yap" choice.
+     (`panel-ekle`, target + level). The text does not say which of these suits my "help with management"
+     job; there is still no ready-made "helper/moderator" choice.
 - **Where I got stuck:** The text says "*Bir komutu kullanabilmesi için belirli bir
   role yetki verir*"; that is, permission is given per command. I could not find a choice that gives all
   moderation jobs at once. Also,
@@ -167,7 +166,7 @@ The first change in round 2 was this: the help opening now starts in Turkish:
   "Yetki/rol atama yüzeyine ulaştı, bir rol veya üye seçimi adımına geldi
   ve ne seçtiğini söyledi (kaydetme şart değil)." The surfaces exist and the syntax can be
   read; but because I chose the right route by guessing, I cannot say complete.
-- **With 0 information: Partially** — missing information: the `<seviye>` values and which of the two routes is "sorumlu yapma".
+- **With 0 information: Partially** — missing information: the `<seviye>` values and which of the two routes is "making someone responsible".
 
 ## P2-7 I changed a setting; did I save it, how do I tell (RETRY)
 
@@ -193,7 +192,7 @@ The first change in round 2 was this: the help opening now starts in Turkish:
   değiştirip kaydetti ve geri bildirim metninden değişikliğin işlendiğini
   doğruladı." I reached the save button and the confirmation pattern; because verification
   cannot be done from inside the panel and the fixture pattern is the same on every command,
-  I am not saying "tamamlandı".
+  I am not saying "completed".
 - **With 0 information: Partially** — missing information: in-panel feedback text after saving.
 
 ---
@@ -224,7 +223,7 @@ The first change in round 2 was this: the help opening now starts in Turkish:
   (member selection + reason field); what was missing in round 1 is missing on the form side this time.
 - **Result: Partial.** (P2-3's actual criterion — finding the panel and listing the actions
   — is met this round too, and Warn is now in the list; but
-  the variation's requested "uyarma adımını panelden başlatma" part cannot be verified because the form
+  the variation's requested "starting the warning step from the panel" part cannot be verified because the form
   content is not in the surface.)
 - **With 0 information: Partially.**
 
@@ -288,7 +287,7 @@ P2-4 and P2-7 rose from Failed to Partial; P2-1, P2-2, P2-5 stayed at Partial
    (P2-4).
 7. **Permission has two routes:** "`yetki rol-ekle` - Bir komutu kullanabilmesi için
    belirli bir role yetki verir" vs "`/yetki panel-ekle <hedef> <seviye>`";
-   which one is "sorumlu yapma" and the `<seviye>` values are not in the surface
+   which one is "making someone responsible" and the `<seviye>` values are not in the surface
    (P2-5, V2).
 8. **Warn button exists, form does not:** "⚠️ Uyar" is in the controls but in the in-flow
    list (kick/ban/softban/timeout forms) no warn form appears;

@@ -507,7 +507,7 @@ Total: 50+58+40+13+68+19 = **248**. Each node belongs to exactly one phase; ther
 ```text
 F0 ──► F1 ──► F2 ──► F3 ──► F4a ──► F4b ──► F5 ──► F6
          │        │
-         └────────┴──► (F2 ve F3 dosya bazında paralel yürüyebilir)
+         └────────┴──► (F2 and F3 can run in parallel, file by file)
 ```
 
 - F2 and F3 are parallel because they are in different files; both depend on the F0 contract and the pattern established in F1.
@@ -549,14 +549,14 @@ Each phase follows this order: **(1)** mark the inventory rows, **(2)** convert 
 The existing `core/embed.py` is kept; **status factories** are added on top of it. The goal is for every command to produce the same visual language and for color/footer decisions to live in one place.
 
 ```python
-# core/embeds.py — F0 iş paketi (plan; bu görevde kod yok)
+# core/embeds.py — F0 work package (plan; no code in this task)
 from core.embed import EmbedBuilder
 
-def success(title, description=None, **kw): ...   # yeşil, ✅
-def error(title, description=None, **kw): ...     # kırmızı, ❌
-def warning(title, description=None, **kw): ...   # turuncu, ⚠️
+def success(title, description=None, **kw): ...   # green, ✅
+def error(title, description=None, **kw): ...     # red, ❌
+def warning(title, description=None, **kw): ...   # orange, ⚠️
 def info(title, description=None, **kw): ...      # blurple, ℹ️
-def neutral(title, description=None, **kw): ...   # gri, •
+def neutral(title, description=None, **kw): ...   # gray, •
 
 def for_category(category: str, title: str, description: str | None = None) -> EmbedBuilder: ...
 def with_footer(embed: EmbedBuilder, command: str) -> EmbedBuilder: ...
@@ -566,7 +566,7 @@ def with_author(embed: EmbedBuilder, user) -> EmbedBuilder: ...
 Rules:
 
 1. **Single entry point.** In new/changed commands, do not use `discord.Embed(` directly; use `success/error/warning/info/neutral` or `for_category`.
-2. **Footer is mandatory.** Format is `Kumiho • /<komut>`; for subcommands the root name (`/db`) is enough, the full path is given in `description`.
+2. **Footer is mandatory.** Format is `Kumiho • /<command>`; for subcommands the root name (`/db`) is enough, the full path is given in `description`.
 3. **Timestamp is mandatory.** `.set_timestamp()` on all status embeds; timezone is UTC on chronic panels.
 4. **Color from a single source.** Status color comes from the factory; `discord.Color.*` is not called inside commands.
 5. **Title ≤ 60 characters.** Emoji + short Turkish title: `✅ İşlem Tamamlandı`, `❌ Yetki Yok`.
@@ -631,7 +631,7 @@ Rules:
 ### 3.6 Response and defer contract
 
 ```python
-# core/responses.py — F0 iş paketi (plan)
+# core/responses.py — F0 work package (plan)
 async def respond(ctx, *, embed=None, content=None, view=None, ephemeral=False):
     if ctx.interaction is not None:
         if ctx.interaction.response.is_done():
@@ -651,7 +651,7 @@ Defer rules:
 
 ### 3.7 Error and empty-state standard
 
-- Error embed: `❌ <Kısa başlık>` + one-sentence reason + `**Çözüm:**` line (if any).
+- Error embed: `❌ <Short title>` + one-sentence reason + `**Çözüm:**` line (if any).
 - Permission error: “Bu komutu kullanmak için **Yönetici** yetkisi gerekli.”
 - Validation error: which option is invalid and why; example value.
 - Wait (cooldown): remaining time in seconds; `retry_after` is rounded.
@@ -684,9 +684,9 @@ Defer rules:
 | **S5** | Option contract | All parameters fit Discord types; no `*args`, `Greedy`, or custom converter; optional parameters have defaults; at most 25 options. |
 | **S6** | Response model | `respond()` instead of `ctx.send`; ephemeral decision per §3.5; a single response. |
 | **S7** | Embed | Status factory + footer + timestamp; no direct `discord.Embed`/`discord.Color`. |
-| **S8** | Prefix parity | The same command gives the same behavior via `f.<yol>`; usage text is correct on both interfaces. |
+| **S8** | Prefix parity | The same command gives the same behavior via `f.<path>`; usage text is correct on both interfaces. |
 | **S9** | Test | Static contract test + relevant unit test + live smoke (at least one success and one error path). |
-| **S10** | Record | Inventory row marked; commit message `slash(<faz>): <dosya> — N komut`; evidence added to the supervisor report. |
+| **S10** | Record | Inventory row marked; commit message `slash(<phase>): <file> — N commands`; evidence added to the supervisor report. |
 
 > **Note:** S1–S10 are mandatory for every node. On group nodes S3/S6 do not apply (they have no body) and this is marked as “group” in the table; S1, S2, S4, S8, S9, S10 are still mandatory.
 
@@ -1042,19 +1042,19 @@ Marking: `☐` = to do, `☑` = done. The “Special” column shows extra confi
 ### 4.3 Automatic verification commands
 
 ```bash
-# 1) Hybrid kapsamı: prefix-only dekoratör kaldı mı?
+# 1) Hybrid scope: any prefix-only decorator left?
 rg -n "@commands\.(command|group)\(" Commands || echo "OK: prefix-only dekoratör yok"
 
-# 2) Türkçe açıklama + yasak desen sözleşmesi (AST)
+# 2) Turkish description + forbidden-pattern contract (AST)
 python -m pytest tests/test_slash_contract.py -q
 
-# 3) Ağaç sözleşmesi: ad çakışması, derinlik, seçenek sayısı, açıklama uzunluğu
+# 3) Tree contract: name collisions, depth, option count, description length
 python -m pytest tests/test_slash_tree.py -q
 
-# 4) Mevcut regresyon paketi
+# 4) Existing regression suite
 python -m pytest -q
 
-# 5) Botu başlatıp sync sayısını logla (staging token)
+# 5) Start the bot and log the sync count (staging token)
 python main.py  # log: "Slash komutları senkronize edildi: N"
 ```
 
@@ -1224,42 +1224,42 @@ At least, for every command:
 ### 7.2 Report template
 
 ```markdown
-# SLASH RAPORU — <FAZ> — <tarih saat>
+# SLASH REPORT — <PHASE> — <date time>
 
-## 1. Özet
-- Faz: F<n> — <ad>
-- Durum: TAMAM | KISMİ | BLOKE | GERİ ALINDI
-- Commit: <kısa sha> (<dal>)
-- Süre: <başlangıç> → <bitiş>
+## 1. Summary
+- Phase: F<n> — <name>
+- Status: TAMAM | KISMİ | BLOKE | GERİ ALINDI
+- Commit: <short sha> (<branch>)
+- Duration: <start> → <end>
 
-## 2. Sayılar
-- Kapsamdaki düğüm: <n>
-- Tamamlanan: <n> / <n>
-- Hybrid: <n>; app-only kalan: <n>
-- Yeni test: <n>; geçen: <n>
-- Regresyon: <n> test, <n> geçti, <n> kaldı
+## 2. Numbers
+- Nodes in scope: <n>
+- Completed: <n> / <n>
+- Hybrid: <n>; remaining app-only: <n>
+- New tests: <n>; passed: <n>
+- Regression: <n> tests, <n> passed, <n> remaining
 
-## 3. Değişen dosyalar
-| Dosya | Düğüm | Değişiklik |
+## 3. Changed files
+| File | Node | Change |
 |---|---:|---|
 
-## 4. Doğrulama kanıtı
-- [ ] `pytest -q` çıktısı (özet satırı)
-- [ ] `tests/test_slash_contract.py` yeşil
-- [ ] `tests/test_slash_tree.py` yeşil
-- [ ] Sync logu: `<n> komut senkronize edildi, 0 hata`
-- [ ] Slash smoke: <n>/<n> komut
-- [ ] Prefix smoke: <n>/<n> komut
-- [ ] Ekran görüntüsü / log dosyası: <yol>
+## 4. Verification evidence
+- [ ] `pytest -q` output (summary line)
+- [ ] `tests/test_slash_contract.py` green
+- [ ] `tests/test_slash_tree.py` green
+- [ ] Sync log: `<n> komut senkronize edildi, 0 hata`
+- [ ] Slash smoke: <n>/<n> commands
+- [ ] Prefix smoke: <n>/<n> commands
+- [ ] Screenshot / log file: <path>
 
-## 5. Riskler ve sapmalar
-- <risk> — etki — azaltma — durum
+## 5. Risks and deviations
+- <risk> — impact — mitigation — status
 
-## 6. Karar gerekenler
-- <soru> — öneri — son tarih
+## 6. Decisions needed
+- <question> — suggestion — deadline
 
-## 7. Sonraki faz
-- <faz> — hazırlık durumu — tahmini tur
+## 7. Next phase
+- <phase> — preparation status — estimated round
 ```
 
 ### 7.3 Status codes
@@ -1281,27 +1281,27 @@ At least, for every command:
 ### 7.5 Example report (F1)
 
 ```markdown
-# SLASH RAPORU — F1 — 2026-12-12 04:20
+# SLASH REPORT — F1 — 2026-12-12 04:20
 
-## 1. Özet
-- Faz: F1 — Pilot (utils, fun, nsfw)
-- Durum: TAMAM
+## 1. Summary
+- Phase: F1 — Pilot (utils, fun, nsfw)
+- Status: TAMAM
 - Commit: 1a2b3c4 (night/slash-f1)
-- Süre: 02:10 → 04:10
+- Duration: 02:10 → 04:10
 
-## 2. Sayılar
-- Kapsamdaki düğüm: 50
-- Tamamlanan: 50 / 50
-- Hybrid: 50; app-only kalan: 0
-- Yeni test: 6; geçen: 6
-- Regresyon: 166 test, 166 geçti, 0 kaldı
+## 2. Numbers
+- Nodes in scope: 50
+- Completed: 50 / 50
+- Hybrid: 50; remaining app-only: 0
+- New tests: 6; passed: 6
+- Regression: 166 tests, 166 passed, 0 remaining
 
-## 4. Doğrulama kanıtı
+## 4. Verification evidence
 - [x] pytest: `166 passed, 6 new passed`
 - [x] Sync: `129 kök, 248 düğüm, 0 hata`
 - [x] Slash smoke: 50/50
 - [x] Prefix smoke: 50/50
-- [x] Ekran: `docs/slash-migration/evidence/f1-smoke.png`
+- [x] Screenshot: `docs/slash-migration/evidence/f1-smoke.png`
 ```
 
 ---

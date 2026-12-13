@@ -4,7 +4,7 @@
 **Scope:** `main.py`, `core/` (6 files), `Events/` (8 files) — including command
 registration/prefix, `EmbedBuilder`, and the logging flow.
 **Method:** This document was written without changing code, by reading the files line by line.
-Line references (`dosya:satır`) refer to the current state in this worktree; they may
+Line references (`file:line`) refer to the current state in this worktree; they may
 shift as the code changes. `.env` values do not appear in this document.
 
 Full list of the files covered (15 files):
@@ -34,14 +34,14 @@ Full list of the files covered (15 files):
 ### 1.1 Layers
 
 ```
-main.py                         süreç, bot örneği, help, hata hattı, cog yükleyici
-  ├─ core/checks.py             komut yetki kapısı (decorator'lar framework'e takılır)
-  ├─ core/database.py           Database: Oracle havuz, SQL çevirisi, log/cache metotları
-  ├─ core/embed.py              EmbedBuilder: discord.Embed için fluent sarmalayıcı
-  ├─ core/logger.py             setup_logging(): kök logger → dosya + konsol
-  ├─ core/utils.py              json_load/json_save, parse_duration (çekirdek dışı yardımcılar)
-Commands/ (bu belgenin kapsamı dışı)  kullanıcı komutları (cog'lar)
-Events/                         gateway olay listener cog'ları (komut içermez)
+main.py                         process, bot instance, help, error pipeline, cog loader
+  ├─ core/checks.py             command permission gate (decorators hook into the framework)
+  ├─ core/database.py           Database: Oracle pool, SQL translation, log/cache methods
+  ├─ core/embed.py              EmbedBuilder: fluent wrapper for discord.Embed
+  ├─ core/logger.py             setup_logging(): root logger → file + console
+  ├─ core/utils.py              json_load/json_save, parse_duration (helpers outside the core)
+Commands/ (outside this document's scope)  user commands (cogs)
+Events/                         gateway event listener cogs (contain no commands)
 ```
 
 ### 1.2 Startup sequence (main)
@@ -92,11 +92,11 @@ Events/                         gateway olay listener cog'ları (komut içermez)
 ### 1.4 Logging flow (summary)
 
 ```
-modül: logging.getLogger(__name__)          (main.py:51, core/checks.py:10, core/utils.py:18, ...)
-  └─ kök logger (seviye DEBUG)              core/logger.py:68-71
-       ├─ RotatingFileHandler  Data/discord.log, 5MB × 3, seviye DEBUG   core/logger.py:48-56
-       └─ StreamHandler (konsol), seviye INFO                            core/logger.py:61-63
-discord / discord.http / discord.gateway logger'ları WARNING'e çekilir  core/logger.py:75-77
+module: logging.getLogger(__name__)          (main.py:51, core/checks.py:10, core/utils.py:18, ...)
+  └─ root logger (level DEBUG)              core/logger.py:68-71
+       ├─ RotatingFileHandler  Data/discord.log, 5MB × 3, level DEBUG   core/logger.py:48-56
+       └─ StreamHandler (console), level INFO                            core/logger.py:61-63
+discord / discord.http / discord.gateway loggers are raised to WARNING  core/logger.py:75-77
 ```
 
 Separately, the in-Discord "log channel" flow is a *separate* concept: the `Events/` cogs
@@ -110,24 +110,24 @@ and write to the DB via `Database.log_admin_event` / `log_db_event` (§5).
 ### 2.1 Prefix command flow
 
 ```
-Kullanıcı mesajı "f.xxx ..."
+User message "f.xxx ..."
   → main.on_message (main.py:769)
-      → bot ise: return (main.py:770-771)
-      → bot_bans SQL kontrolü (main.py:774)  [hata = fail-open, except: pass main.py:782-783]
+      → if bot: return (main.py:770-771)
+      → bot_bans SQL check (main.py:774)  [error = fail-open, except: pass main.py:782-783]
   → bot.process_commands (main.py:785)
-  → cog komutu + @kumiho_check predikatı (core/checks.py:106-109)
+  → cog command + @kumiho_check predicate (core/checks.py:106-109)
       → evaluate_kumiho_permissions (core/checks.py:20-98)
-          DM? → sahip listesi kontrolü (checks.py:36-41)
-          bot sahibi? → True (checks.py:44-46)
-          sunucu sahibi? → True (checks.py:49-50)
-          DB: command_permissions satırı (checks.py:55-84)
+          DM? → owner list check (checks.py:36-41)
+          bot owner? → True (checks.py:44-46)
+          guild owner? → True (checks.py:49-50)
+          DB: command_permissions row (checks.py:55-84)
              is_enabled=0 → CommandDisabled
              allowed_roles ∩ user.roles = ∅ → CommandNotAllowed
-             DB hatası / bozuk JSON → fail-closed CommandNotAllowed
-          fallback: admin → True; "owner" default → reddet; "public" → True (checks.py:89-98)
-  → komut gövdesi (Commands/ altında)
-  → hata olursa: _handle_command_error (main.py:671-733, sıralı isinstance zinciri)
-      → on_command_error (main.py:735-748) Forbidden'da DM fallback dener
+             DB error / corrupt JSON → fail-closed CommandNotAllowed
+          fallback: admin → True; "owner" default → reject; "public" → True (checks.py:89-98)
+  → command body (under Commands/)
+  → on error: _handle_command_error (main.py:671-733, ordered isinstance chain)
+      → on_command_error (main.py:735-748) tries a DM fallback on Forbidden
 ```
 
 The slash counterpart calls the same `evaluate_kumiho_permissions` via `kumiho_app_check`
@@ -142,15 +142,15 @@ commands the `command_name` key in the DB may differ between the two paths.
 ### 2.2 Gateway event → log flow (Events pattern)
 
 ```
-Discord gateway olayı
-  → Events/*.py içindeki @commands.Cog.listener()
-  → (a) helper: log_settings / db_log_settings satırından kanal + şalter oku
-  → (b) bot.db.log_db_event(...)          → DB katmanı şalteri tekrar denetler
+Discord gateway event
+  → @commands.Cog.listener() in Events/*.py
+  → (a) helper: read channel + toggle from the log_settings / db_log_settings row
+  → (b) bot.db.log_db_event(...)          → DB layer re-checks the toggle
                                              (db_log_settings.<setting_key>), fail-open
-        veya bot.db.log_admin_event(...)  → admin_events tablosu (şalter yok, her zaman yazar)
-  → (c) log kanalına discord.Embed gönder (cog içi şalter kontrolüyle;
-        çoğu yerde yalnızca discord.Forbidden yakalanır)
-  → (ç) cache güncelleme (channel_cache / user_cache / roles / saved_roles)
+        or bot.db.log_admin_event(...)    → admin_events table (no toggle, always writes)
+  → (c) send a discord.Embed to the log channel (with the in-cog toggle check;
+        only discord.Forbidden is caught in most places)
+  → (d) cache update (channel_cache / user_cache / roles / saved_roles)
 ```
 
 *Where* the toggle check happens varies by file (§6.3 risk).
@@ -159,19 +159,19 @@ Discord gateway olayı
 
 ```
 python main.py
-  → load_dotenv (main.py:35), TOKEN zorunluluğu (main.py:37-39)
+  → load_dotenv (main.py:35), TOKEN requirement (main.py:37-39)
   → setup_logging (main.py:50)
-  → KumihoBot örneği (main.py:476-481)
+  → KumihoBot instance (main.py:476-481)
   → asyncio.run(main()) (main.py:835-836)
       → loop exception handler (main.py:820)
-      → Database().init() → Oracle havuz (min=2,max=20) + channel_cache DDL denemesi
-      → setup_hook: kalıcı view kayıtları (main.py:446-472)
+      → Database().init() → Oracle pool (min=2,max=20) + channel_cache DDL attempt
+      → setup_hook: persistent view registrations (main.py:446-472)
       → load_cogs: Commands/ + Commands.administration/ + Events/ (main.py:487-528)
       → bot.start(TOKEN)
-  → ilk on_ready: _ready_done guard (main.py:540-543)
-      → bg_sync_cache arka plan görevi (main.py:552-566,569)
-      → presence (main.py:571-578), sahip DM'leri (main.py:582-591)
-      → bot_commands_registry yeniden inşası (main.py:595-622)
+  → first on_ready: _ready_done guard (main.py:540-543)
+      → bg_sync_cache background task (main.py:552-566,569)
+      → presence (main.py:571-578), owner DMs (main.py:582-591)
+      → bot_commands_registry rebuild (main.py:595-622)
 ```
 
 ---
@@ -379,7 +379,7 @@ Caller: only the `rowfactory` lambdas inside `fetchone`/`fetchall` (`:374`, `:38
 
 **SQL translation layer `_translate_query(query) -> str`** — `core/database.py:259-355`, sequential, literal-protected:
 
-1. `LIMIT <sayı>` → `FETCH FIRST <sayı> ROWS ONLY` (`:275-278`); `LIMIT ?` → `FETCH FIRST ? ROWS ONLY` (`:279-282`).
+1. `LIMIT <number>` → `FETCH FIRST <number> ROWS ONLY` (`:275-278`); `LIMIT ?` → `FETCH FIRST ? ROWS ONLY` (`:279-282`).
 2. `INSERT OR REPLACE INTO t (cols) VALUES (vals)` → `MERGE INTO ... USING (SELECT vals AS cols FROM DUAL) s ON (...) WHEN MATCHED THEN UPDATE SET ... WHEN NOT MATCHED THEN INSERT ...` (`:287-309`). If there is no match (no column list, etc.) the query **passes through unchanged**.
 3. `INSERT OR IGNORE INTO ...` → `BEGIN INSERT INTO ...; EXCEPTION WHEN DUP_VAL_ON_INDEX THEN NULL; END;` (`:312-313`).
 4. `INSERT ... ON CONFLICT (cols) DO UPDATE SET ...` → `MERGE INTO` (`:316-339`); the `excluded.` prefix becomes `s.` (`:331`).

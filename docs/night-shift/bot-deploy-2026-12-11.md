@@ -101,7 +101,7 @@ The card's patch is in the server working tree (`M Commands/administration/moder
 After this branch is pushed/merged to `main`, on the server before pulling:
 
 ```bash
-git checkout -- Commands/administration/moderation.py   # içerik main'de zaten var
+git checkout -- Commands/administration/moderation.py   # content already exists in main
 git pull origin main
 ```
 

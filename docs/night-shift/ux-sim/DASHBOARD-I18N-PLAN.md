@@ -197,9 +197,9 @@ is that item.
 ### 3.2 Proposed resolution chain (panel)
 
 ```
-localStorage[kumiho_ui_lang]  (açık kullanıcı tercihi)
-  > navigator.language        (normalize: tr-TR→tr, en-US→en, de-DE→de; desteklenmeyen→alt halka)
-  > "en"                      (bot DEFAULT_LOCALE ile aynı son halka)
+localStorage[kumiho_ui_lang]  (explicit user preference)
+  > navigator.language        (normalize: tr-TR→tr, en-US→en, de-DE→de; unsupported→next link)
+  > "en"                      (same last link as the bot DEFAULT_LOCALE)
 ```
 
 - **The guild default was deliberately not included in the chain.** Reasons:

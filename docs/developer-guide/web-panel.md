@@ -42,35 +42,35 @@
 ## 2. Data flow diagram (text)
 
 ```
-Kimlik doğrulama:
+Authentication:
 LoginPage.handleLogin (P/LoginPage.jsx:43-66)
   -> PKCE verifier/challenge + randomUUID state -> sessionStorage (pkce_verifier, oauth_state)
-  -> discord.com/api/oauth2/authorize (scope=identify guilds, S256) -> tarayıcı yönlendirmesi
+  -> discord.com/api/oauth2/authorize (scope=identify guilds, S256) -> browser redirect
 CallbackPage effect (P/CallbackPage.jsx:13-56)
   -> POST {API_BASE_URL}/auth/discord/callback {code, redirect_uri, code_verifier}
   -> localStorage: kumiho_token (+ kumiho_refresh_token) -> window.location.href='/'
-App.jsx:22 ilk render'da kumiho_token'ı okur -> token varsa GuildProvider + ana route'lar
+App.jsx:22 reads kumiho_token on first render -> if a token exists, GuildProvider + the main routes
 
-Guild bağlamı (GuildContext.jsx):
-  GET /guilds (:18) -> guilds[]; kayıtsızsa ilk guild aktif + localStorage kumiho_active_guild (:21-24)
-  GET /stats/{activeGuildId} (:35) -> guildPermission ('read' varsayılanı, :37, hata da :41)
+Guild context (GuildContext.jsx):
+  GET /guilds (:18) -> guilds[]; if none registered, the first guild is active + localStorage kumiho_active_guild (:21-24)
+  GET /stats/{activeGuildId} (:35) -> guildPermission ('read' default, :37, also the error at :41)
   GET /channels/{id} (:52) -> channelMap {id->name}; GET /roles/{id} (:64) -> roleMap {id->name}
-  changeGuild(id) (:79-82) -> state + storage; tüketiciler effect'leri yeniden çalıştırır
+  changeGuild(id) (:79-82) -> state + storage; consumers re-run their effects
 
-Log akışı (asıl iş):
+Log flow (the main job):
 LogSystemLayout.fetchData (L/LogSystemLayout.jsx:49-118)
   GET /logs/{activeGuildId}?start_time=&end_time= (:61-62)
-  -> imza dedupe (uzunluk+ilk/son id, :65-70) -> setLogs + l.ts mutasyonu (:86)
-  -> availableTags türetimi :85-112 (kullanıcı/admin/rol/kanal/kategori map'leri)
-  -> aynı prop paketi her log sayfasına: {logs, viewWindow, setViewWindow, globalRange,
+  -> signature dedupe (length+first/last id, :65-70) -> setLogs + l.ts mutation (:86)
+  -> availableTags derivation :85-112 (user/admin/role/channel/category maps)
+  -> the same prop package to every log page: {logs, viewWindow, setViewWindow, globalRange,
      selectedTags, onUserClick} (:188-197)
-Her log sayfası:
+Every log page:
   useLogFilter(logs, {typeFilter, eventMatcher, selectedEvents, selectedTags, reducer}) (U/useLogFilter.js:4-10)
-  -> reducer ile rows/segments -> LogGanttChart {rows, config, viewWindow, links?}
-  -> satır label tıklaması -> onLabelClick -> LogSystemLayout.onUserClick
-  -> UserLookPanel modalı (L/LogSystemLayout.jsx:211-217)
+  -> rows/segments with the reducer -> LogGanttChart {rows, config, viewWindow, links?}
+  -> row label click -> onLabelClick -> LogSystemLayout.onUserClick
+  -> UserLookPanel modal (L/LogSystemLayout.jsx:211-217)
 
-Yazma akışları (hepsi axios, header'ı config.js interceptor'ı ekler):
+Write flows (all via axios; the config.js interceptor adds the header):
   CommandManagementPage -> POST /commands/{guild}, /commands/category/{guild}, .../roles
   FormManagementPage    -> POST/PUT/DELETE /forms/{guild}[/{id}], POST .../summon
   SettingsPage          -> POST /settings/{guild}, /channel-setting/{guild},
@@ -80,7 +80,7 @@ Yazma akışları (hepsi axios, header'ı config.js interceptor'ı ekler):
                            POST /actions/{guild}
   RoomAdminPanel (fetch)-> GET/DELETE /voice_rooms/{channelId}, POST .../kick/{userId}
   RoomSettingsModal     -> GET/PATCH /voice_settings/{userId}
-  BannerUpload (fetch)  -> POST /upload-banner (FormData, token'lı, public)
+  BannerUpload (fetch)  -> POST /upload-banner (FormData, with token, public)
 ```
 
 ## 3. Core files
@@ -355,7 +355,7 @@ Rows channel → user fallback (`:43-47`); `onUserClick` (`:67`).
 matcher (`:25-32`): switch_join/leave → `ses_move`, camera_on/off → `ses_camera`,
 stream_on/off → `ses_stream` mapping. Reducer (`:35-90`): channel → user → session;
 join/leave + camera/stream sub-ranges (`:69-87`); `portalList` separately stores switch events
-(`:62,67`). Combined chart (`:96-145`): row `(kanal,kullanıcı)`,
+(`:62,67`). Combined chart (`:96-145`): row `(channel,user)`,
 `group=channelLabel` (`:105`). Switch arrows are `links` (`:147-178`): sessions that close and open back-to-back,
 if the gap is `-5000..30000ms` (`:168`) a link is drawn (`LogGanttChart links=` prop `:199`).
 Portal tooltip (`:227-233`). Open-ended camera/stream segments are closed with `nowTS` (`:94,127,136`).
@@ -485,7 +485,7 @@ Mutations are open to everyone at the UI level; protection is entirely left to t
 - **Render:** top axis + "Today" badge (`:342-352`), body (group `:358-365`, clickable row label
   `:373`, track/bar, `progress<1` white overlay `:400-402`, thin bar `h=8` for camera/stream `kind` `:396-397`),
   bottom axis (`:428-431`), deadline red hatch (`:328-330`), weekend hatch (`:319-321`).
-  hafta sonu hatch (`:319-321`).
+  weekend hatch (`:319-321`).
 - **Tooltip:** `renderTooltip({event, row, segment:{...Date}, date})` (`:438`); otherwise default
   `TooltipHeader` + `fmtDay` range (`:442-452`).
 - **Helper exports:** `configFromOptions(options=[])` → `[{value,label,color}] →
@@ -598,7 +598,7 @@ drag overlay (`:78-91`). Caller: `C/LogPageLayout.jsx:3,45`.
 
 ### `C/DiscordMention.jsx:4-77` — converts mention text to a chip
 **Props:** `{text}`; `!text → null` (`:9`). Regex `<(@!|@&|@|#)(\d+)>` (`:11`); `#` →
-from `channelMap` `#ad` / "silinmiş kanal" (`:30-34`); `@&` → `roleMap` (`:35-39`); `@` →
+from `channelMap` `#name` / "silinmiş kanal" (`:30-34`); `@&` → `roleMap` (`:35-39`); `@` →
 `@kullanıcı-{id[0:4]}` (`:40-42`). Context: `GuildContext.channelMap/roleMap` (`:5-7`).
 Callers: `P/ServerLogPage.jsx:6`, `P/RoleLogPage.jsx:9`.
 

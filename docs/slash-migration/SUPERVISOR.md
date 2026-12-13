@@ -18,11 +18,11 @@ this block.
 Manual run:
 
 ```bash
-# yalnız özet
+# summary only
 python docs/slash-migration/supervisor_check.py --repo .
-# durum dosyasını da güncelle
+# also update the status file
 python docs/slash-migration/supervisor_check.py --repo . --update
-# makine-okunur çıktı
+# machine-readable output
 python docs/slash-migration/supervisor_check.py --repo . --json
 ```
 
@@ -30,8 +30,8 @@ Cron status:
 
 ```bash
 hermes cron list | grep -A4 kumiho-slash-supervisor
-hermes cron runs 9ec01d014edd              # son çalışmalar
-hermes cron run 9ec01d014edd               # hemen çalıştır
+hermes cron runs 9ec01d014edd              # recent runs
+hermes cron run 9ec01d014edd               # run now
 ```
 
 The checker **never modifies production code** and never touches the network; it only writes the

@@ -62,8 +62,7 @@ label also now comes with a Turkish heading.)
 - **Where I got stuck:**
   - I got stuck here: every system has its own closing, but the main menu
     itself still has no overall closing saying "kurulum bitti / hepsi tamam" and
-    no step number/progress marker. To answer my "Kaçıncı adımdayım, geriye ne
-    kaldı?"
+    no step number/progress marker. To answer my "Which step am I on, what is left?"
     question I have to go through the systems one by one and return to the status summary;
     there is no "Sonraki adım" chain in the flow itself.
   - The status summary (the reason I got stuck on P2-1 in R2) is fixed: instead of 10 systems + the missing
@@ -100,8 +99,7 @@ label also now comes with a Turkish heading.)
      #mod-log". On the panel side too there is a post-save closing: "✅ Hızlı
      kurulum tamamlandı!".
 - **Where I got stuck:**
-  - I got stuck here (the half I also got stuck on in R2): for the "kimin girip
-    çıktığı" half of my task there is still no label in the type list describing members joining/leaving
+  - I got stuck here (the half I also got stuck on in R2): for the "who joins and leaves" half of my task there is still no label in the type list describing members joining/leaving
     the server. The hits for a "giriş/çıkış" search are again only the
     voice side: "`voice join` - Sese giriş/çıkış şalterini aç/kapat." The Invite
     Log line gained the sentence "Üyelerin davetle katılımı buraya yazılır" this round
@@ -118,7 +116,7 @@ label also now comes with a Turkish heading.)
   ayarın kaydedildiğini gösteren onayı gördü." I reached the surface, chose the Message Log
   type and the deleted-message switch from the text, and the channel setting
   syntax and the command-specific confirmation ("✅ Mod Log kanalı başarıyla … ayarlandı")
-  are there; but the "giriş/çıkış" half is still unlabelled, so I do not call it complete.
+  are there; but the "join/leave" half is still unlabelled, so I do not call it complete.
 - **With 0 information: Partly** — missing information: which
   type keeps members' joining/leaving.
 
@@ -171,15 +169,14 @@ label also now comes with a Turkish heading.)
      <komut_adi> <rol>`", parameters "`komut_adi`: Yetki verilecek
      komutun adı", "`rol`: Yetki verilecek rol"); "`yetki panel-ekle` -
      Belirli bir role veya üyeye web panel yetkisi tanımlar".
-  3. **I proceeded by guessing (in the same place):** I want to make my friend "sorumlu yapmak"
+  3. **I proceeded by guessing (in the same place):** I want to make my friend responsible
      but the surface still offers two separate paths: role permission per command
      (`rol-ekle`, a command name + role) and web panel permission
-     (`panel-ekle`, target + level). There is no ready-made "yardımcı/moderatör yap"
-     option; the text does not say which of them suits my job.
+     (`panel-ekle`, target + level). There is no ready-made "helper/moderator" option; the text does not say which of them suits my job.
 - **Where I got stuck:** The text says "*Bir komutu kullanabilmesi için belirli bir
   role yetki verir*"; so permission is granted per command. I could not find an option that grants permission
   to all moderation work at once.
-  (The reason I got stuck in the R2 variation — "<seviye> yerine ne yazacağım" —
+  (The reason I got stuck in the R2 variation — "what will I write instead of <seviye>" —
   was resolved this round, I noted it below under the V heading, but the main task's
   core ambiguity persists.)
 - **Result: Partial** (R1: Partial → R2: Partial → R3: Partial; the score is the same, the rationale
@@ -187,8 +184,8 @@ label also now comes with a Turkish heading.)
   seçimi adımına geldi ve ne seçtiğini söyledi (kaydetme şart değil)."
   The surfaces and syntax are there; since I chose the right path by guessing I
   cannot call it complete.
-- **With 0 information: Partly** — missing information: which of the two paths is "sorumlu
-  yapma"
+- **With 0 information: Partly** — missing information: which of the two paths is "making someone
+  responsible"
   (the level values are now on the surface).
 
 ## P2-7 I changed a setting; did I save it, how can I tell (REPEAT)
@@ -217,7 +214,7 @@ label also now comes with a Turkish heading.)
 - **Where I got stuck:** The remaining friction is small: the neutral
   template on the command pages ("`X` çalıştırıldı; sonuç gösterildi.") does not read like a confirmation;
   I make the real verification from the in-panel closing. The save button starting
-  closed also makes it look at first glance as if it "kaydedilemiyor mu?", but
+  closed also makes it look at first glance as if it "cannot be saved?", but
   I understand it is a change-gate.
 - **Result: Completed** (R1: Failed → R2: Partial → R3: Completed).
   Criterion: "Bir ayarı değiştirip kaydetti ve geri bildirim metninden
@@ -246,6 +243,6 @@ label also now comes with a Turkish heading.)
      "**🤖 Kumiho** - Sürüm ve sistem bilgisi gösterildi."
 - **Where I got stuck:** I got stuck here: what ping will show if the bot does not respond
   ("ölçülemiyor" existed in R1, does not exist in v3), the offline mark
-  (🔴?) and "ne yapmalıyım" information never appear on the surface. I can quote the online case
+  (🔴?) and "what should I do" information never appear on the surface. I can quote the online case
   but the second half of my task
 ...[truncated 8180 chars]

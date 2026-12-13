@@ -125,27 +125,27 @@ grouped and stay untouched.
 Proposed tree:
 
 ```
-/ticket            (callback panel — mevcut)
-/ticket setup      (mevcut)
-/ticket add        (mevcut)
-/ticket remove     (mevcut)
+/ticket            (callback panel — existing)
+/ticket setup      (existing)
+/ticket add        (existing)
+/ticket remove     (existing)
 
-/form              (callback panel — mevcut)
-/form olustur      ← /form_olustur taşındı
-/form sil          ← /form_sil taşındı
-/form mesaj        ← /form_mesaji_gonder taşındı (isim kısaltması)
+/form              (callback panel — existing)
+/form olustur      ← /form_olustur moved
+/form sil          ← /form_sil moved
+/form mesaj        ← /form_mesaji_gonder moved (name shortened)
 
-/forum             (callback panel — mevcut)
-/forum olustur     (mevcut)
-/forum mesaj       (mevcut)
-/forum sil         (mevcut)
+/forum             (callback panel — existing)
+/forum olustur     (existing)
+/forum mesaj       (existing)
+/forum sil         (existing)
 
-/suggest           (callback — mevcut)
-/suggest gonder    (mevcut)
-/suggest channel   (mevcut)
-/suggest approve   (mevcut)
-/suggest deny      (mevcut)
-/suggest consider  (mevcut)
+/suggest           (callback — existing)
+/suggest gonder    (existing)
+/suggest channel   (existing)
+/suggest approve   (existing)
+/suggest deny      (existing)
+/suggest consider  (existing)
 ```
 
 For prefix compatibility, the existing pattern in forum is applied as-is: the three moved

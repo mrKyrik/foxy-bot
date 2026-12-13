@@ -4,7 +4,7 @@ This directory is for agents that talk to a server that simulates the bot's
 user surface **without live Discord**. The agent loop:
 
 ```
-state oku -> karar ver -> act -> tekrar (state act yanıtında gelir)
+state read -> decide -> act -> repeat (state comes in the act response)
 ```
 
 All parts follow the **fixed contract** below; the server side
@@ -32,7 +32,7 @@ GET /api/session/{id}/state
 
 ```
 POST /api/session/{id}/act
-Body (birinden biri):
+Body (one of):
   {"type": "message", "content": "f.help"}
   {"type": "message", "content": "f.help", "channel_id": "dm"}
   {"type": "button", "button_id": "help:page:2"}
@@ -45,7 +45,7 @@ Body (birinden biri):
 
 ```
 GET /api/session/{id}/transcript
--> markdown metin (tur tur kayıt)
+-> markdown text (turn-by-turn record)
 ```
 
 ## DM context
@@ -61,7 +61,7 @@ guild channel (behavior unchanged):
 
 ```python
 state = act_message(s, "f.help", channel_id="dm")
-state = s_client.act_message(s, "f.tur", channel_id="dm")  # EmuClient üzerinden de
+state = s_client.act_message(s, "f.tur", channel_id="dm")  # also via EmuClient
 ```
 
 In a DM turn, `ctx.guild is None` and the channel is the fake DM channel; button/select
@@ -69,15 +69,15 @@ turns also preserve the context in which the control was opened (DM/guild). Mess
 DM carry the `"channel_id": "dm"` and `"channel_name": "DM — Kumiho"`
 fields; guild messages do not have these fields.
 
-**DM davranışı gerçek kodun ürünüdür — kusurlar gizlenmez.**
-`f.ping` ve `f.tur` DM'de normal çalışır; FIX-EMU-A2 sonrası
-`f.help` DM'de tek yardım merkezi embed'i açar (yan etkisiz
-cog_check, spam yok), `f.daily` tek "Sunucu Gerekli" embed'iyle
-reddedilir. `@commands.guild_only()` komutlar (örn.
-`f.rank`) callback'e hiç girmeden tek hata embed'iyle reddedilir.
-Bilinmeyen
-`channel_id` oturumu düşürmez: kullanıcı mesajı STATE'e eklenir,
-bot yanıtı yazılmaz ve tur kaydı bunu not eder.
+**DM behavior is a product of the real code — flaws are not hidden.**
+`f.ping` and `f.tur` work normally in DM; after FIX-EMU-A2
+`f.help` opens a single help-center embed in DM (a side-effect-free
+cog_check, no spam), `f.daily` with a single "Sunucu Gerekli" embed
+is rejected. `@commands.guild_only()` commands (e.g.
+`f.rank`) are rejected with a single error embed without ever entering the callback.
+An unknown
+`channel_id` does not drop the session: the user message is added to STATE,
+no bot reply is written, and the turn record notes this.
 **DM behavior is a product of the real code — flaws are not hidden.**
 `f.ping` and `f.tur` work normally in DM; `f.help` in DM prints **12**
 separate "❌ Sunucu Gerekli" errors for economy commands and then opens
@@ -89,44 +89,44 @@ callback; in economy commands such as `f.daily`, the cog check's
 `channel_id` does not drop the session: the user message is added to STATE,
 no bot reply is written, and the turn record notes this.
 
-## Act tipleri: slash / mention / edit / reply (HE-2)
+## Act types: slash / mention / edit / reply (HE-2)
 
 ```python
 state = act_slash(s, "ping")                     # /ping
 state = act_slash(s, "pay", {"member": "alex", "amount": 10})
-state = act_slash(s, "/modpanel")                # content formu da olur
-state = act_mention(s, "f.help")                 # <@bot_id> f.help yazar
-state = act_edit(s, "f.ping", message_id="m1")   # mesaj düzenleme
-state = act_message(s, "f.ping", reply_to="m3")  # reply meta'sıyla mesaj
+state = act_slash(s, "/modpanel")                # content form works too
+state = act_mention(s, "f.help")                 # writes <@bot_id> f.help
+state = act_edit(s, "f.ping", message_id="m1")   # message edit
+state = act_message(s, "f.ping", reply_to="m3")  # message with reply meta
 ```
 
-- **`slash`**: hybrid komut `/` formuyla çalışır; gerçek check/
-  converter zinciri koşulur, STATE kullanıcı mesajı `/komut arg`
-  şeklindedir ve transkript `slash interaction` der. (Emülatörde
-  gateway interaction durumu yoktur; hybrid komutlarda prefix yolu
-  ile aynı ürün davranışı üretilir.)
-- **`mention`**: `<@bot_id> f.help` yazar. Bot id/mention STATE'te
-  `bot: {"id", "name", "mention"}` alanında durur. Ürün prefix'i
-  bugün yalnız `f.` olduğu için mention formu **sessizdir** — bu
-  gerçek ürün davranışıdır; ürün `when_mentioned` eklerse act
-  otomatik olarak çalışır hale gelir.
-- **`edit`**: mesaj düzenlemedir. Üründe edit komutu tekrar
-  çalıştırmaz (no-op); STATE'te hedef kullanıcı mesajı güncellenir
-  ve `edited: true` alır, bot yanıtı **yazılmaz** (pinli davranış).
-- **`reply_to`** (message act): kullanıcı mesajı `reply_to` alanını
-  taşır ve dispatch reply meta'sıyla koşar.
+- **`slash`**: the hybrid command runs in `/` form; the real check/
+  converter chain runs, the STATE user message is in `/komut arg` shape,
+  and the transcript says `slash interaction`. (The emulator has no
+  gateway interaction state; in hybrid commands the same product behavior
+  is produced via the prefix path.)
+- **`mention`**: writes `<@bot_id> f.help`. The bot id/mention lives in the STATE
+  `bot: {"id", "name", "mention"}` field. Because the product prefix today is
+  only `f.`, the mention form is **silent** — this
+  is real product behavior; if the product adds `when_mentioned`, the act
+  starts working automatically.
+- **`edit`**: a message edit. In the product an edit does not rerun the
+  command (no-op); in STATE the target user message is updated
+  and gets `edited: true`; no bot reply is **written** (pinned behavior).
+- **`reply_to`** (message act): the user message carries the `reply_to` field
+  and dispatch runs with the reply meta.
 
-Bekleyen modal tanımları STATE'te `"modals": {modal_id: {"title",
+Pending modal definitions appear in STATE as `"modals": {modal_id: {"title",
 "fields": [{"key", "label", "custom_id", "index", "placeholder"}]}}`
-olarak görünür; `modal_submit`'te `values` anahtarı olarak bu alan
-anahtarlarından biri (ya da `"*"`) kullanılır. Select seçenekleri
-`label`/`value` yanında `description` ve `emoji` de taşır;
-ChannelSelect/RoleSelect seçenekleri fake sunucunun kanal/rolleriyle
-dolar. Buton/select act'leri ayrıca `"message_id"` alabilir:
-kontrol, açıldığı mesajdaki view'a bağlanır; durdurulmuş
-(stopped) ya da devre dışı (disabled) kontrol çağrılamaz.
-Ephemeral yanıtlar ayrı, `ephemeral: true` işaretli mesajlar olarak
-STATE'e düşer; ana panel mesajını ezmez.
+In `modal_submit`, one of these field keys (or `"*"`) is used
+as the `values` key. Select options
+carry `description` and `emoji` alongside `label`/`value`;
+ChannelSelect/RoleSelect options are filled with the fake server's channels/roles.
+Button/select acts can also take `"message_id"`:
+the control binds to the view in the message it was opened from; a stopped
+(stopped) or disabled control cannot be called.
+Ephemeral replies land in STATE as separate messages marked `ephemeral: true`;
+they do not overwrite the main panel message.
 
 ## STATE shape
 
@@ -193,20 +193,20 @@ An invalid `locale` raises `ValueError` in the client (the request is not even s
 
 ```python
 import sys
-sys.path.insert(0, "docs/night-shift/ux-sim/emu")  # repo kökünden
+sys.path.insert(0, "docs/night-shift/ux-sim/emu")  # from the repo root
 from client import (
     create_session, act_message, act_button, act_select,
     print_state_human, transcript, EmuError,
 )
 
 session = create_session("p1", "tr")          # persona + locale
-print_state_human(session.state)              # ilk yüzeyi oku
+print_state_human(session.state)              # read the first surface
 
 try:
-    state = act_message(session, "f.help")    # mesaj turu
+    state = act_message(session, "f.help")    # message turn
     print_state_human(state)
 
-    state = act_button(session, "help:page:2")  # STATE'te gördüğün id
+    state = act_button(session, "help:page:2")  # the id you saw in STATE
     print_state_human(state)
 
     state = act_select(session, "lang:pick", ["de"])
@@ -214,7 +214,7 @@ try:
 except EmuError as e:
     print(f"hata {e.status}: {e.detail}")
 
-# Tur kaydı (markdown) — rapor/artefakt olarak sakla:
+# Turn record (markdown) — save it as a report/artifact:
 open("transcript.md", "w", encoding="utf-8").write(transcript(session))
 ```
 

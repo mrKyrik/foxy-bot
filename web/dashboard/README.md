@@ -22,29 +22,29 @@ A modern, reactive, enterprise management panel developed for Kumiho Bot. This w
 ```
 web/dashboard/src/
 ├── components/
-│   ├── Navbar.jsx          # Sunucu seçici ve kullanıcı profil menüsü
-│   ├── Sidebar.jsx         # 10 log kategorisi ve yönetim sayfaları menüsü
-│   └── UserAvatar.jsx      # Discord CDN ve varsayılan avatar fallback bileşeni
+│   ├── Navbar.jsx          # Server selector and user profile menu
+│   ├── Sidebar.jsx         # 10 log categories and management pages menu
+│   └── UserAvatar.jsx      # Discord CDN and default avatar fallback component
 ├── pages/
-│   ├── LoginPage.jsx               # Discord OAuth2 giriş yönlendirme sayfası
-│   ├── CallbackPage.jsx            # OAuth2 token takas ve oturum başlatma
-│   ├── OverviewPage.jsx            # Canlı sunucu istatistikleri ve olay akışı
-│   ├── SettingsPage.jsx            # Prefix, log kanalları ve sistem şalterleri
-│   ├── CommandManagementPage.jsx   # Komut bazlı rol ve kanal izin matrisi
-│   ├── FormManagementPage.jsx      # Dinamik başvuru/itiraf formu oluşturucu
-│   ├── PanelAuthPage.jsx           # Panel erişim kontrolleri ve yetki seviyeleri
-│   ├── BannerUpload.jsx            # Özel sunucu banner kırpma ve yükleme
+│   ├── LoginPage.jsx               # Discord OAuth2 login redirect page
+│   ├── CallbackPage.jsx            # OAuth2 token exchange and session start
+│   ├── OverviewPage.jsx            # Live server statistics and event feed
+│   ├── SettingsPage.jsx            # Prefix, log channels, and system toggles
+│   ├── CommandManagementPage.jsx   # Command-based role and channel permission matrix
+│   ├── FormManagementPage.jsx      # Dynamic application/confession form builder
+│   ├── PanelAuthPage.jsx           # Panel access controls and permission levels
+│   ├── BannerUpload.jsx            # Custom server banner cropping and upload
 │   └── [Logs]
-│       ├── MessageLogPage.jsx      # Silinen ve düzenlenen mesaj logları
-│       ├── VoiceLogPage.jsx        # Ses kanalına giriş, çıkış, yayın ve kamera logları
-│       ├── ModLogPage.jsx          # Ban, kick, timeout, purge, nuke logları
-│       ├── RoleLogPage.jsx         # Üye rol ekleme, çıkarma ve senkronizasyon
-│       ├── ServerLogPage.jsx       # Sunucu ayar, emoji ve kanal değişiklikleri
-│       ├── InviteLogPage.jsx       # Davet linki oluşturma ve kullanım logları
-│       ├── TicketLogPage.jsx       # Destek biletleri açılış ve kapanış kayıtları
-│       ├── WarnLogPage.jsx         # Resmi kullanıcı uyarı ve ihtar geçmişi
-│       ├── OdaLogPage.jsx          # Geçici özel ses odaları yaşam döngüsü
-│       └── AppLogPage.jsx          # Form ve başvuru onay/red kayıtları
+│       ├── MessageLogPage.jsx      # Deleted and edited message logs
+│       ├── VoiceLogPage.jsx        # Voice channel join, leave, stream, and camera logs
+│       ├── ModLogPage.jsx          # Ban, kick, timeout, purge, and nuke logs
+│       ├── RoleLogPage.jsx         # Member role add, remove, and synchronization
+│       ├── ServerLogPage.jsx       # Server settings, emoji, and channel changes
+│       ├── InviteLogPage.jsx       # Invite link creation and usage logs
+│       ├── TicketLogPage.jsx       # Support ticket open and close records
+│       ├── WarnLogPage.jsx         # Official user warning and strike history
+│       ├── OdaLogPage.jsx          # Temporary private voice room lifecycle
+│       └── AppLogPage.jsx          # Form and application approve/reject records
 ```
 
 ---
