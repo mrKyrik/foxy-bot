@@ -30,8 +30,8 @@ from web.api.main import delete_voice_room_force
 
 CHAN = "chan-1"
 OWNER = "user-1"
-SUCCESS = {"success": True, "message": "Oda başarıyla silindi."}
-NOT_OWNER = {"error": "Bu odayı silme yetkiniz yok."}
+SUCCESS = {"success": True, "message": "Room deleted successfully."}
+NOT_OWNER = {"error": "You do not have permission to delete this room."}
 SELECT_SQL = "SELECT owner_id FROM private_voice_rooms WHERE channel_id = ?"
 DELETE_SQL = "DELETE FROM private_voice_rooms WHERE channel_id = ?"
 
@@ -121,7 +121,7 @@ class TestDeleteVoiceRoomForce(unittest.TestCase):
         conn_check = _FakeConn(row={"owner_id": OWNER})
         result, get_conn, mock_del = self._run([conn_check], token=None)
 
-        self.assertEqual(result, {"error": "DISCORD_TOKEN bulunamadı."})
+        self.assertEqual(result, {"error": "DISCORD_TOKEN not found."})
         mock_del.assert_not_called()
         self.assertEqual(get_conn.await_count, 1)
         conn_check.commit.assert_not_awaited()
@@ -146,7 +146,7 @@ class TestDeleteVoiceRoomForce(unittest.TestCase):
                 delete_voice_room_force(CHAN, payload={})
             )
 
-        self.assertEqual(result, {"error": "Yetkisiz işlem."})
+        self.assertEqual(result, {"error": "Unauthorized request."})
         get_conn.assert_not_awaited()
         mock_del.assert_not_called()
 

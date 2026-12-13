@@ -8,7 +8,7 @@ Pinlenen davranislar:
 - kanal snapshot: channel_name details'ten, channel_cache_missing -> channel_deleted=1,
   her kayitta channel_cache_missing pop + channel_deleted int (main.py:1149-1158)
 - deleted_at kolonu yoksa legacy sorgu fallback'i (main.py:1127-1133, 1191-1197)
-- admin birlestirme: "Hedef: {target} | Sebep: {reason}" + target_name pop (main.py:1201-1205)
+- admin birlestirme: "Target: {target} | Reason: {reason}" + target_name pop (main.py:1201-1205)
 - timestamp DESC sort + logs[:limit] truncate (main.py:1210-1211)
 
 Desen: tests/test_panel_auth_api.py (_FakeDbCtx + patch.object get_db_connection)
