@@ -2783,4 +2783,9 @@ VERIFY PASS
 - Regresyon: F1/F3/F4/F5/F6 DUZELDI, F2 KISMEN (davetsiz katılım etiketi dar). Harness v3: ilk-token fallback kalktı, panel içleri (warn/giveaway/welcome/purge) render ediliyor.
 - Erken bitiş KARARI: **YOK** — A sev1=0, A sev2=3 (E3-1 alt-komut imza kırpılması `main.py` DefaultHelpCommand bayrağı, canlı bot nesnesiyle repro; E3-2 `rage set` bare `cmd.set.help` çakışması; E3-3 ödül rolünde hiyerarşi denetimi yok + sessiz grant hatası). FIXLIST-R3 (F1/F2/F3 sev2 + F4 sev3 demet + Harness v4 C listesi) raporda. Push yok.
 
+## 2026-12-13 UX-R3FIX2 bare-fallback cakismasi + eksik parent anahtarlari (t_6b346f44, F2-R3/E3-2+E3-4)
+- Ilk adim: `git merge main` (STATE.md cakismasi iki taraf korunarak/duplicates atilarak cozuldu, merge commit acbde8e). EVALUATION-R3 F2-R3 dogrulandi: `cmd.rage-set.help` yok, aday uretimi bare `cmd.set.help`'e (log set metni) dusuyor; `cmd.leaderboard-xp.help`/`cmd.leaderboard-voice.help`/`cmd.wallet-profile.help` uc dilde de yok (docstring EN fallback).
+- Etki analizi (oncesi, canli cog yuklemeli probe): toplam 302 komut dugu, 178 parent'li; **81 parent'li komut yalniz bare `cmd.{name}.help` ile yerellesiyor** (earn hunt/fish, wallet deposit/withdraw, level reward_add vb. — bare anahtarlar bu alt komutlar icin yazilmis). Dolayisiyla "bare adayini yalniz parent'siz komutta dene" kosullu kesmesi 81 yardim/slash aciklamasini EN short_doc'a dusurur: UYGULANMADI. Kok onlem yerine parent'li spesifik anahtarlar (aday sirasinda bare'den once) ekleniyor; main.py:127-141'e dokunulmadi (F1-R3 bolgesiyle de cakisma yok). Kapsam: yalniz locales/{tr,en,de}.json (4 yeni anahtar x3, ilgili bolumde alfabetik) + parite testi + bu kayitlar.
+- Adim 1 (rage-set): `cmd.rage-set.help` x3 eklendi (tr "Bir uyenin rage puanini belirtilen degere ayarlar.", en/de karsiliklari; cmd bolumunde rob oncesi alfabetik). Aday sirasinda `cmd.rage-set.help` bare `cmd.set.help`'ten (log set) once cozulur.
+
 

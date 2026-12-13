@@ -770,6 +770,9 @@
     "perk": {
       "help": "Satın alınan ekonomik ayrıcalıkları yönetir."
     },
+    "rage-set": {
+      "help": "Bir üyenin rage puanını belirtilen değere ayarlar."
+    },
     "rob": {
       "help": "Başka bir üyeyi soymaya çalışır."
     },

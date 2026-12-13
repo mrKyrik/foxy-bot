@@ -2941,6 +2941,9 @@
     "perk": {
       "help": "Verwaltet deine gekauften Wirtschafts-Vorteile."
     },
+    "rage-set": {
+      "help": "Setzt die Ragepunkte eines Mitglieds auf den angegebenen Wert."
+    },
     "rob": {
       "help": "Versucht, ein anderes Mitglied auszurauben."
     },
