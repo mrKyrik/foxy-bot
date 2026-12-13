@@ -3773,6 +3773,7 @@ Lütfen aşağıdaki menüden yapılandırmak istediğiniz sistemi seçin.
   - 💬 Forum Sistemleri — Sunucu forumları kurulumu
   - 🎉 Çekiliş Sistemi — Çekiliş yöneticisi ayarları
   - 🌐 Dil / Language — Sunucu varsayılan dili / Server default language
+  - 👋 Karşılama — Yeni üye karşılama metni ve kanalı
 
 ### Ekonomi paneli girişi
 **ℹ️ Ekonomi Paneli**
