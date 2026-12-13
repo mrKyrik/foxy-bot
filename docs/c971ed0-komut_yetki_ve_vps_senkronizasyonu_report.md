@@ -1,63 +1,63 @@
-# Geliştirme Raporu: Komut Yetkilendirme & Canlı Ortam Senkronizasyonu
+# Development Report: Command Authorization & Live Environment Synchronization
 
-**Tarih:** 16 Ekim 2026  
-**Saat:** 23:25  
+**Date:** October 16, 2026  
+**Time:** 23:25  
 **Commit:** `c971ed0`  
-**Kapsam:** Web Dashboard Rol İzinleri, FastAPI Rol Arama Entegrasyonu ve Discord Bot Canlı Süreç Durumu  
+**Scope:** Web Dashboard Role Permissions, FastAPI Role Search Integration and Discord Bot Live Process Status  
 
 ---
 
-## 1. Tespit Edilen Problemler ve Kök Neden Analizi
+## 1. Problems Detected and Root Cause Analysis
 
-### Problem A: Discord Botu Komutları Bulamıyor (`f.slowmode`, `f.softban` ve Eski Mod Panel)
-* **Kullanıcı Bildirimi:** Discord üzerinden `f.slowmode` ve `f.softban` çalıştırıldığında `❌ Komut bulunamadı!` hatası alınması ve `f.modpanel` menüsünün eski 6 butonlu halini göstermesi.
-* **Kök Neden:**
-  - `Commands/administration/moderation.py` ve ilgili dokümantasyon dosyaları önceki aşamada başarıyla güncellenip `e3d4e0a` hash'i ile GitHub reposuna pushlanmıştır.
-  - GitHub Actions üzerindeki deploy pipeline'ı (`deploy-dashboard.yml`), yalnızca React Dashboard projesini derleyip statik `dist` klasörünü VPS'e SCP ile kopyalamaktadır.
-  - Python Discord Botu ve FastAPI Web API'si için otomatik bir `git pull` veya `pm2 restart` tetikleyicisi bulunmamaktadır.
-  - Dolayısıyla VPS (`144.24.243.224`) üzerinde PM2 altında çalışan bot süreci hafızasındaki eski sürümü çalıştırmaya devam etmektedir.
+### Problem A: Discord Bot Cannot Find the Commands (`f.slowmode`, `f.softban` and the Old Mod Panel)
+* **User Report:** When `f.slowmode` and `f.softban` were run over Discord, the `❌ Komut bulunamadı!` error was received and the `f.modpanel` menu showed its old 6-button form.
+* **Root Cause:**
+  - `Commands/administration/moderation.py` and the related documentation files were successfully updated at the previous stage and pushed to the GitHub repo with the hash `e3d4e0a`.
+  - The deploy pipeline on GitHub Actions (`deploy-dashboard.yml`) only builds the React Dashboard project and copies the static `dist` folder to the VPS via SCP.
+  - There is no automatic `git pull` or `pm2 restart` trigger for the Python Discord Bot and the FastAPI Web API.
+  - Therefore, the bot process running under PM2 on the VPS (`144.24.243.224`) keeps running the old version in its memory.
 
-### Problem B: Web Panelde Rol Yetkisi Eklenemiyor ("rollere yetki ekleyemiyorum")
-* **Kullanıcı Bildirimi:** `Komut Yönetimi` sayfasında "🔍 Erişim izni için rol ekle..." alanından rollere yetki atanamaması.
-* **Kök Neden:**
-  1. **Boş Arama Durumu:** `RoleSearch` bileşeni, arama kutucuğu boşken (`query === ""`) sonuç döndürmeyecek şekilde kurgulanmıştı. Kullanıcı kutucuğa odaklandığında veya tıkladığında hiçbir açılır menü (dropdown) gelmiyordu.
-  2. **Veritabanı Uç Noktası & Oracle SQL Hatası:** Backend'deki `/api/roles/{guild_id}` uç noktası yalnızca veritabanındaki `roles` tablosundan sorgulama yapıyordu. Bu tablo, Discord üzerinde `f.sync_roles` komutu manuel çalıştırılmadıkça tamamen boştur. Ayrıca `LIMIT 20` ifadesi nedeniyle Oracle veritabanında sözdizimi hatası (`ORA-00933`) alınıyor ve `except` bloğu nedeniyle daima `{"roles": []}` dönüyordu.
-  3. **Rol Adı Önbelleği (Role Cache) Eksikliği:** Önceden izin tanımlanmış komutlar için `roleCache` boş başladığından, rol etiketlerinde rol adı yerine ham sayısal snowflake ID'leri görünüyordu.
+### Problem B: Role Permission Cannot Be Added in the Web Panel ("rollere yetki ekleyemiyorum")
+* **User Report:** Role permissions could not be assigned from the "🔍 Erişim izni için rol ekle..." field on the `Command Management` page.
+* **Root Cause:**
+  1. **Empty Search State:** The `RoleSearch` component was designed to return no results while the search box was empty (`query === ""`). When the user focused on or clicked the box, no dropdown menu appeared.
+  2. **Database Endpoint & Oracle SQL Error:** The `/api/roles/{guild_id}` endpoint on the backend only queried the `roles` table in the database. This table is completely empty unless the `f.sync_roles` command is run manually on Discord. In addition, due to the `LIMIT 20` clause, an Oracle database syntax error (`ORA-00933`) was received and, because of the `except` block, `{"roles": []}` was always returned.
+  3. **Missing Role Cache:** Since `roleCache` started empty for commands with previously defined permissions, raw numeric snowflake IDs were shown instead of role names in role labels.
 
 ---
 
-## 2. Yapılan İyileştirmeler ve Çözümler
+## 2. Improvements Made and Solutions
 
 ### 1. `web/dashboard/src/pages/CommandManagementPage.jsx`
-* **Canlı Discord Rol Entegrasyonu:** Sayfa açılışında hem komut izinleri hem de sunucunun canlı Discord rolleri (`/api/discord-roles/{guild_id}`) eşzamanlı olarak çekildi.
-* **İnteraktif RoleSearch Bileşeni:**
-  - Kullanıcı kutucuğa tıkladığında tüm mevcut sunucu rollerini anında bir dropdown menüde listeler.
-  - Arama yapıldığında istemci tarafında anlık (0ms gecikmeli) filtreleme sağlar.
-  - Her rolün yanında Discord rol rengini temsil eden renk noktası gösterilir.
-  - Zaten atanmış roller arama listesinden filtrelenerek yinelenen seçimler engellenir.
-* **Zenginleştirilmiş Rol Rozetleri:**
-  - Yetkili roller artık ham sayısal ID yerine gerçek rol ismi ve rol rengiyle etiketlenir.
-  - Yanlarındaki `✕` ikonu ile yetki kolayca kaldırılabilir.
-* **Kategori Bazlı Toplu Rol Atama:** Kategori başlığındaki rol seçici de canlı rollerle uyumlu hale getirildi.
+* **Live Discord Role Integration:** On page load, both command permissions and the server's live Discord roles (`/api/discord-roles/{guild_id}`) were fetched simultaneously.
+* **Interactive RoleSearch Component:**
+  - When the user clicks the box, it instantly lists all existing server roles in a dropdown menu.
+  - When a search is performed, it provides instant client-side filtering (0ms delay).
+  - A color dot representing the Discord role color is shown next to each role.
+  - Already-assigned roles are filtered out of the search list, preventing duplicate selections.
+* **Enriched Role Badges:**
+  - Authorized roles are now labeled with the real role name and role color instead of the raw numeric ID.
+  - Permission can be easily removed with the `✕` icon next to them.
+* **Category-Based Bulk Role Assignment:** The role picker in the category header was also made compatible with live roles.
 
 ### 2. `web/api/main.py`
-* **Hibrit `/api/roles/{guild_id}` Uç Noktası:**
-  - Discord REST API (`DISCORD_TOKEN`) üzerinden sunucunun güncel rollerini anlık çekecek şekilde güncellendi.
-  - Olası bir API kesintisinde Oracle DB tablosuna güvenli şekilde fallback yapıldı.
-  - Sonuçlar hem `{role_id, role_name, role_color}` hem de `{id, name, color}` anahtarlarıyla standartlaştırıldı.
-* **Esnek Payload Desteği (`CommandPermUpdate`):** `allowed_roles` alanı hem JSON dizesi hem de Python listesi formatlarını destekleyecek şekilde güncellendi.
+* **Hybrid `/api/roles/{guild_id}` Endpoint:**
+  - Updated to fetch the server's current roles instantly via the Discord REST API (`DISCORD_TOKEN`).
+  - On a possible API outage, a safe fallback is made to the Oracle DB table.
+  - Results were standardized with both `{role_id, role_name, role_color}` and `{id, name, color}` keys.
+* **Flexible Payload Support (`CommandPermUpdate`):** The `allowed_roles` field was updated to support both JSON string and Python list formats.
 
 ---
 
-## 3. Canlı Ortam (VPS) Senkronizasyon Talimatı
+## 3. Live Environment (VPS) Synchronization Instruction
 
-`.agents/AGENTS.md` kuralı gereğince (`NO UNAUTHORIZED CONNECTIONS`), kullanıcının açık onayı olmadan VPS'e SSH bağlantısı gerçekleştirilmemiştir.
+Per the `.agents/AGENTS.md` rule (`NO UNAUTHORIZED CONNECTIONS`), no SSH connection to the VPS was made without the user's explicit approval.
 
-Sunucuda botun ve backend'in yeni komutları (`f.slowmode`, `f.softban` ve 8 butonlu `f.modpanel`) tanıması için sunucu terminalinde şu komutların çalıştırılması gerekmektedir:
+For the bot and backend on the server to recognize the new commands (`f.slowmode`, `f.softban` and the 8-button `f.modpanel`), the following commands need to be run in the server terminal:
 
 ```bash
 cd /home/ubuntu/prc/foxy
 git pull origin main
 pm2 restart all
 ```
-*(Kullanıcı izin verirse bu işlem tarafımızca otomatik olarak da yürütülebilir.)*
+*(If the user permits, this operation can also be carried out automatically by us.)*
