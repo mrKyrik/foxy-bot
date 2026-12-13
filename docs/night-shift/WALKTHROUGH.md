@@ -4745,3 +4745,8 @@ this log.
 - Step 22: owner `f.help panel-permission remove` — signature `f.panel-permission [remove|sil] <hedef>`.
 - Step 23: owner `f.panel-permission remove Moderatör` — SUCCESS: "Panel Yetkisi Kaldirildi", `<@&4002>` grant deleted.
 - Step 24: owner `f.panel-yetki list` after remove — back to the clean "no special web panel permission" baseline (lifecycle round-trip).
+
+- Step 25: owner re-grant `f.panel-permission add Moderatör read` — success again ("Panel Yetkisi Verildi", Read).
+- Step 26: owner `f.panel-yetki list` — grant row present again ("Yetki: Read = <@4002>").
+- Step 27: owner slash `/yetki panel-liste` — same grant row shown via the slash surface (third endpoint; R6's slash grant attempt failed, the slash list now reads the persisted row).
+- Verdict: FIX-R6-HA unblocked the panel-grant leg (role-name add/list/remove all verified in the owner session with three readings). The moderator purge panel DOES open post-grant in a new moderator session and reaches its confirm step, but it also opened pre-grant (seeded moderator special grants), and H6 per-session DB isolation means the owner's panel-grant row is not visible to any moderator session — so a causal "opened because of this panel grant" claim is NOT provable in emu; on real Discord (single DB) the row would persist. No push.
