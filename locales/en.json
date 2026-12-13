@@ -2676,6 +2676,7 @@
     "modlogs_empty": "No records found.",
     "modlogs_empty_period": "No records in the last {days} days.",
     "modlogs_footer_count": "{count} records",
+    "modlogs_invalid_period": "❌ Invalid period: `{donem}`. Valid values: {valid} (or a day count, e.g. 10).",
     "modlogs_line_reason": "› Reason: {reason}",
     "modlogs_line_target": "› Moderator: {admin} • Target: <@{target_id}>",
     "modlogs_period_suffix": " • Last {days} days",

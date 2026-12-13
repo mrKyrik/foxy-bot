@@ -2676,6 +2676,7 @@
     "modlogs_empty": "Hiçbir kayıt bulunamadı.",
     "modlogs_empty_period": "Son {days} günde kayıt bulunamadı.",
     "modlogs_footer_count": "{count} kayıt",
+    "modlogs_invalid_period": "❌ Geçersiz dönem: `{donem}`. Geçerli değerler: {valid} (veya gün sayısı, ör. 10).",
     "modlogs_line_reason": "› Sebep: {reason}",
     "modlogs_line_target": "› Yetkili: {admin} • Hedef: <@{target_id}>",
     "modlogs_period_suffix": " • Son {days} gün",
