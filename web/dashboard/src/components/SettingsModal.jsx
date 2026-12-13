@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { X, Settings, Shield, Server, Video, Ticket } from 'lucide-react';
 import { API_BASE_URL } from '../config';
+import { getRequestError } from '../utils/apiError';
 
 const SETTINGS_MAP = [
   {
@@ -64,16 +65,19 @@ const SETTINGS_MAP = [
 const SettingsModal = ({ isOpen, onClose, guildId }) => {
   const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     if (isOpen) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- veri cekme effect'i; ilk yukleme setState'i bilincli
       setLoading(true);
+      setLoadError('');
       axios.get(`${API_BASE_URL}/settings/${guildId}`)
         .then(res => {
+          setLoadError('');
           setSettings(res.data.settings || {});
         })
-        .catch(err => console.error("Ayarlar çekilemedi:", err))
+        .catch(err => setLoadError(getRequestError(err, 'Ayarlar yüklenemedi. Lütfen tekrar deneyin.')))
         .finally(() => setLoading(false));
     }
   }, [isOpen, guildId]);
@@ -90,8 +94,9 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
         setting_name: settingName,
         state: newState
       });
+      setLoadError('');
     } catch (err) {
-      console.error("Ayar güncellenemedi:", err);
+      setLoadError(getRequestError(err, 'Ayar güncellenemedi. Lütfen tekrar deneyin.'));
       // Revert on failure
       setSettings(prev => ({ ...prev, [settingName]: currentState }));
     }
@@ -174,6 +179,19 @@ const SettingsModal = ({ isOpen, onClose, guildId }) => {
 
         {/* Content */}
         <div style={{ padding: '32px', overflowY: 'auto', flex: 1 }}>
+          {loadError && (
+            <div style={{
+              padding: '12px 16px',
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.2)',
+              color: 'var(--accent-red)',
+              borderRadius: '8px',
+              fontSize: '0.9rem',
+              marginBottom: '24px'
+            }}>
+              {loadError}
+            </div>
+          )}
           {loading ? (
             <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px' }}>Ayarlar Yükleniyor...</div>
           ) : (
