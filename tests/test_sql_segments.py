@@ -1,8 +1,8 @@
-"""core.database SQL segment helper'larının doğrudan testleri (saf unit, DB yok).
+"""Direct tests for the core.database SQL segment helpers (pure unit, no DB).
 
-Kapsam: _split_sql_segments / _code_only / _apply_outside_literals /
-_split_top_level_commas ve _translate_query'nin blok-yorum entegrasyonu.
-Bilinen ürün bug'ı (MERGE regex'i) burada pinlenmez; xfail olarak işaretli.
+Scope: _split_sql_segments / _code_only / _apply_outside_literals /
+_split_top_level_commas and _translate_query's block-comment integration.
+The known product bug (MERGE regex) is not pinned here; it is marked xfail.
 """
 
 import os
@@ -58,11 +58,11 @@ class TestSplitSqlSegments(unittest.TestCase):
         self.assertEqual(_split_sql_segments("/**/"), [("/**/", True)])
 
     def test_slash_star_slash_is_unterminated(self):
-        # "/*/" içinde kapanış yoktur; blok yorum EOF'a kadar sürer.
+        # There is no closing "*/" in "/*/"; the block comment runs to EOF.
         self.assertEqual(_split_sql_segments("/*/"), [("/*/", True)])
 
     def test_block_comments_do_not_nest(self):
-        # İlk "*/" bloğu kapatır; kalanı kod segmentidir (SQL standardı).
+        # The first "*/" closes the block; the rest is a code segment (SQL standard).
         self.assertEqual(
             _split_sql_segments("/* a /* b */ c */"),
             [("/* a /* b */", True), (" c */", False)],
@@ -101,7 +101,7 @@ class TestSplitSqlSegments(unittest.TestCase):
         )
 
     def test_trailing_escaped_quote_is_unterminated(self):
-        # 'a'' : sondaki '' kaçıştır, literal kapanmadan EOF'a gider.
+        # 'a'' : the trailing '' is an escape, so the literal runs to EOF without closing.
         self.assertEqual(_split_sql_segments("'a''"), [("'a''", True)])
 
     def test_adjacent_literals_are_separate_segments(self):
@@ -114,7 +114,7 @@ class TestSplitSqlSegments(unittest.TestCase):
         self.assertEqual(
             _split_sql_segments("-- tail"), [("-- tail", True)]
         )
-        # Satır yorumu '\n' karakterini içermez; '\n' kod segmentindedir.
+        # A line comment does not include the '\n' character; '\n' is in the code segment.
         self.assertEqual(
             _split_sql_segments("--tail\nx"),
             [("--tail", True), ("\nx", False)],
@@ -126,12 +126,12 @@ class TestSplitSqlSegments(unittest.TestCase):
         )
 
     def test_comment_markers_inside_string_and_vice_versa(self):
-        # String içindeki /* yorum başlatmaz.
+        # /* inside a string does not start a comment.
         self.assertEqual(
             _split_sql_segments("SELECT '/* ?' , ?"),
             [("SELECT ", False), ("'/* ?'", True), (" , ?", False)],
         )
-        # Blok yorum içindeki ' literal başlatmaz.
+        # ' inside a block comment does not start a literal.
         self.assertEqual(
             _split_sql_segments("SELECT /* ' ? */ ?"),
             [("SELECT ", False), ("/* ' ? */", True), (" ?", False)],
@@ -156,7 +156,7 @@ class TestSplitSqlSegments(unittest.TestCase):
             with self.subTest(q=q):
                 segments = _split_sql_segments(q)
                 self.assertEqual("".join(t for t, _ in segments), q)
-                # Boş segment üretilmez.
+                # No empty segment is produced.
                 self.assertTrue(all(t for t, _ in segments))
 
 
@@ -262,11 +262,11 @@ class TestSplitTopLevelCommas(unittest.TestCase):
         )
 
     def test_paren_inside_literal_does_not_change_depth(self):
-        # '(' literal içinde: derinlik artmaz, virgül böler.
+        # '(' inside a literal: depth does not increase, the comma splits.
         self.assertEqual(
             _split_top_level_commas("'(',a"), ["'('", "a"]
         )
-        # ')' literal içinde: derinlik azalmaz, virgül bölmez.
+        # ')' inside a literal: depth does not decrease, the comma does not split.
         self.assertEqual(
             _split_top_level_commas("(')',a"), ["(')',a"]
         )
@@ -275,7 +275,7 @@ class TestSplitTopLevelCommas(unittest.TestCase):
         )
 
     def test_unbalanced_close_paren_clamps_at_zero(self):
-        # depth max(0, ...) ile sabitlenir; fazla ')' sonraki virgülü engellemez.
+        # depth is clamped with max(0, ...); an extra ')' does not block the next comma.
         self.assertEqual(_split_top_level_commas("a),b"), ["a)", "b"])
 
     def test_unbalanced_open_paren_never_splits(self):
@@ -292,7 +292,7 @@ class TestTranslateQueryBlockCommentIntegration(unittest.TestCase):
         self.db = Database()
 
     def test_block_comment_before_placeholder_numbering(self):
-        # Blok yorum içindeki '?' sayaç tüketmez; 'level'/'LIMIT' çevrilmez.
+        # A '?' inside a block comment does not consume a placeholder number; 'level'/'LIMIT' are not translated.
         q = self.db._translate_query(
             "SELECT /* ? level LIMIT 1 INSERT OR REPLACE INTO x (a) "
             "VALUES (1) */ level, ? LIMIT 2"
@@ -337,8 +337,8 @@ class TestTranslateQueryBlockCommentIntegration(unittest.TestCase):
 
 
 class TestTranslateQueryKnownMergeBug(unittest.TestCase):
-    """INSERT OR REPLACE MERGE cevirisi nested-function VALUES ile de calisir
-    (FINAL-4 merge sonrasi dogrulandi; onceki expectedFailure kaldirildi)."""
+    """INSERT OR REPLACE MERGE translation also works with nested-function VALUES
+    (verified after FINAL-4 merge; the previous expectedFailure was removed)."""
 
     def setUp(self):
         self.db = Database()
@@ -353,8 +353,8 @@ class TestTranslateQueryKnownMergeBug(unittest.TestCase):
         self.assertIn("MERGE INTO t t", q)
 
     def test_insert_or_ignore_nested_function_in_values(self):
-        # INSERT OR IGNORE dalı aynı regex'i kullanmaz (re.sub ile sarar);
-        # nested-function VALUES burada sorunsuz korunur.
+        # The INSERT OR IGNORE branch does not use the same regex (it wraps with re.sub);
+        # nested-function VALUES is preserved here without issues.
         q = self.db._translate_query(
             "INSERT OR IGNORE INTO t (a, b) VALUES (f(1, 2), ?)"
         )
@@ -362,9 +362,9 @@ class TestTranslateQueryKnownMergeBug(unittest.TestCase):
         self.assertIn("BEGIN INSERT INTO t", q)
 
     def test_on_conflict_nested_function_in_values(self):
-        # ON CONFLICT dalı (:317) regex'i NON-greedy olsa da \s*ON\s+CONFLICT
-        # çapası backtracking ile doğru kapanışı bulur; nested-function
-        # VALUES şu an çalışıyor — regresyon pin'i olarak tutulur.
+        # Although the ON CONFLICT branch (:317) regex is NON-greedy, the \s*ON\s+CONFLICT
+        # anchor finds the correct closing via backtracking; nested-function
+        # VALUES currently works — kept as a regression pin.
         q = self.db._translate_query(
             "INSERT INTO t (a, b) VALUES (f(1, 2), ?) "
             "ON CONFLICT (a) DO UPDATE SET b = excluded.b"

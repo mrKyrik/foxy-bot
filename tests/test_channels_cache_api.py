@@ -1,24 +1,29 @@
-"""GET /api/channels/{guild_id} (get_channels) cache testleri.
+"""GET /api/channels/{guild_id} (get_channels) cache tests.
 
-Kapsam (web/api/main.py:1219-1247):
-- happy path: satirlar aynen doner (:1242-1247); sorgu deleted_at'li birincil
-  SQL, tek baglanti, finally'de close.
-- deleted_at kolonu eksikse fallback retry (:1236-1241): birincil execute hata
-  firlatir, filtresiz legacy SQL calisir ve satirlar doner.
-- baglanti yoksa bos liste (:1226-1228): get_db_connection None donerse
-  (veya gercek AsyncOracleConnection(None, None) surucusu - uretimdeki
-  baglantisiz yolu) hata/500 yok, {"guild_id": ..., "channels": []}.
-- DB hatasi yutulursa bos liste (:1243-1244): fallback da patlarsa /
-  fetchall patlarsa / cursor() patlarsa dis except yutar, close yine calisir.
+Scope (web/api/main.py:1219-1247):
+- happy path: rows are returned as-is (:1242-1247); the query is the primary
+  SQL with deleted_at, a single connection, close in finally.
+- if the deleted_at column is missing, fallback retry (:1236-1241): the
+  primary execute raises an error, the unfiltered legacy SQL runs and
+  returns the rows.
+- if there is no connection, an empty list (:1226-1228): if
+  get_db_connection returns None (or the real AsyncOracleConnection(None,
+  None) driver - the connectionless path in production) there is no
+  error/500, {"guild_id": ..., "channels": []}.
+- if a DB error is swallowed, an empty list (:1243-1244): if the fallback
+  also blows up / fetchall blows up / cursor() blows up, the outer except
+  swallows it, close still runs.
 
-Desen: tests/test_panel_auth_api.py + tests/test_api_endpoints.py
-(owner JWT ile ASGI) + sahte cursor/fetchall. Fark: handler ``async with``
-KULLANMAZ ve .conn kontrolu yapmaz; bu yuzden fabrika baglantiyi DOGRUDAN
-doner (panel-auth'taki _FakeDbCtx burada kirilirdi). Canli DB'ye dokunulmaz.
+Pattern: tests/test_panel_auth_api.py + tests/test_api_endpoints.py
+(owner JWT via ASGI) + fake cursor/fetchall. Difference: the handler does
+NOT use ``async with`` and does not check .conn; so the factory returns
+the connection DIRECTLY (the _FakeDbCtx in panel-auth would break here).
+The live DB is not touched.
 
-Owner token verify_guild_access'te DB'siz kisa devre yapar (main.py:309-310),
-boylece dogrulanmis HTTP testinde get_db_connection yalniz handler tarafindan
-tüketilir: calls == [1]. Uye token varyanti da ayrica pinlenir (calls == 2).
+The owner token short-circuits without the DB in verify_guild_access
+(main.py:309-310), so in the verified HTTP test get_db_connection is
+consumed only by the handler: calls == [1]. The member-token variant is
+pinned separately too (calls == 2).
 """
 
 import os
@@ -35,7 +40,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+import dbtools  # noqa: E402  (sets the test JWT_SECRET default before the web.api.main import)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import JWT_SECRET, app  # noqa: E402
 
@@ -79,7 +84,7 @@ def _member_headers() -> dict:
 
 
 class _FakeCursor:
-    """channel_cache sorgularini SQL'e gore yanitlar; hata modlari DB'dedir."""
+    """Answers channel_cache queries based on the SQL; error modes live in the DB."""
 
     def __init__(self, db):
         self._db = db
@@ -89,7 +94,7 @@ class _FakeCursor:
         self._db.executed.append((sql, params))
         lowered = " ".join(str(sql).lower().split())
         if "from channel_cache" not in lowered:
-            self._kind = "other"  # verify_guild_access (uye tokeni) sorgulari
+            self._kind = "other"  # verify_guild_access (member token) queries
             return
         self._kind = "channels"
         if "deleted_at is null" in lowered:
@@ -102,7 +107,7 @@ class _FakeCursor:
                 raise RuntimeError("SECRET_DB_DOWN")
 
     async def fetchone(self):
-        return None  # uye tokeninda verify_guild_access kullanir
+        return None  # used by verify_guild_access for the member token
 
     async def fetchall(self):
         self._db.fetchall_calls += 1
@@ -114,11 +119,11 @@ class _FakeCursor:
 
 
 class _FakeDb:
-    """Handler'in istedigi sekil: senkron cursor(), asenkron close().
+    """The shape the handler asks for: synchronous cursor(), asynchronous close().
 
-    __aenter__/__aexit__ + dolu .conn yalniz uye-tokenli varyant icindir
-    (verify_guild_access ``async with await get_db_connection()`` kullanir
-    ve conn.conn'i kontrol eder). Owner yolunda ikisi de tuketilmez.
+    __aenter__/__aexit__ + a populated .conn are only for the member-token
+    variant (verify_guild_access uses ``async with await get_db_connection()``
+    and checks conn.conn). Neither is consumed on the owner path.
     """
 
     def __init__(self, *, rows=(), fail_primary=False, fail_legacy=False,
@@ -153,7 +158,7 @@ class _FakeDb:
 
 
 def _fake_connection_factory(value, calls):
-    """``await get_db_connection()`` -> value'yu dogrudan doner (CM DEGIL)."""
+    """``await get_db_connection()`` -> returns value directly (NOT a CM)."""
 
     async def _get_db_connection(*a, **kw):
         calls.append(1)
@@ -164,7 +169,7 @@ def _fake_connection_factory(value, calls):
 
 class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        # Rate-limit sayaci testler arasi tasinirsa 429 surprizi cikar.
+        # If the rate-limit counter carries over between tests, a 429 surprise pops up.
         api_main.ip_request_counts.clear()
         self.transport = httpx.ASGITransport(app=app)
         self.client = httpx.AsyncClient(
@@ -196,7 +201,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.legacy_calls, 0)
         self.assertEqual(db.fetchall_calls, 1)
         self.assertEqual(db.close_calls, 1)
-        self.assertEqual(calls, [1])  # owner: verify DB'ye gitmez
+        self.assertEqual(calls, [1])  # owner: verify does not go to the DB
 
     async def test_happy_path_empty_result(self):
         db = _FakeDb(rows=())
@@ -209,8 +214,8 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls, [1])
 
     async def test_member_token_also_returns_rows(self):
-        # Uye tokeni: verify_guild_access once DB'ye gider (2. tuketim),
-        # handler sorgusu executed icinde sonradan gelir.
+        # Member token: verify_guild_access goes to the DB first (2nd
+        # consumption), the handler query comes later in executed.
         db = _FakeDb(rows=ROWS)
         res, calls = await self._get(db, headers=_member_headers())
 
@@ -241,7 +246,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls, [1])
 
     async def test_fallback_failure_returns_empty_list(self):
-        # Birincil de legacy de patlarsa: dis except yutar, [] doner (500 yok).
+        # If both primary and legacy blow up: the outer except swallows it, returns [] (no 500).
         db = _FakeDb(rows=ROWS, fail_primary=True, fail_legacy=True)
         res, _calls = await self._get(db)
 
@@ -253,7 +258,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.fetchall_calls, 0)
         self.assertEqual(db.close_calls, 1)
 
-    # --- baglanti yoksa bos liste ---
+    # --- empty list when there is no connection ---
 
     async def test_no_connection_returns_empty_list(self):
         res, calls = await self._get(None)
@@ -263,9 +268,10 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls, [1])
 
     async def test_real_dead_wrapper_returns_empty_list(self):
-        # Uretim yolu: get_db_connection hata durumunda None DEGIL,
-        # AsyncOracleConnection(None, None) doner (truthy); cursor() None
-        # doner, execute AttributeError -> fallback -> dis except -> [].
+        # Production path: on error get_db_connection does NOT return None,
+        # it returns AsyncOracleConnection(None, None) (truthy); cursor()
+        # returns None, execute raises AttributeError -> fallback -> outer
+        # except -> [].
         dead = api_main.AsyncOracleConnection(None, None)
         res, calls = await self._get(dead)
 
@@ -273,7 +279,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.json(), {"guild_id": GUILD_ID, "channels": []})
         self.assertEqual(calls, [1])
 
-    # --- DB hatasi yutulursa bos liste ---
+    # --- empty list if a DB error is swallowed ---
 
     async def test_fetchall_failure_returns_empty_list(self):
         db = _FakeDb(rows=ROWS, fail_fetchall=True)
@@ -295,7 +301,7 @@ class TestGetChannelsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.cursor_calls, 1)
         self.assertEqual(db.close_calls, 1)
 
-    # --- auth (handler oncesi; DB tuketilmez) ---
+    # --- auth (before the handler; the DB is not consumed) ---
 
     async def test_no_token_is_401_and_db_not_used(self):
         db = _FakeDb(rows=ROWS)

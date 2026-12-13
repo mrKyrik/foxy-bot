@@ -1,10 +1,10 @@
-"""pytest yapılandırması.
+"""pytest configuration.
 
-``.env`` bulunmayan bir klonda testlerin toplanması ``JWT_SECRET`` yüzünden
-patlıyordu (web.api.main import anında RuntimeError fırlatıyor). Testler için
-açıkça sahte bir varsayılan burada devreye giriyor; gerçek sırlar asla
-kullanılmıyor/commitlenmiyor. Aynı varsayılan ``tests/dbtools.py`` içinde de
-tanımlıdır, böylece testler pytest olmadan (``python tests/test_x.py``) da çalışır.
+On a clone without ``.env``, test collection used to blow up over
+``JWT_SECRET`` (web.api.main raises RuntimeError at import time). An explicit
+fake default is injected here for the tests; real secrets are never used or
+committed. The same default is also defined in ``tests/dbtools.py`` so the
+tests also run without pytest (``python tests/test_x.py``).
 """
 
 import os

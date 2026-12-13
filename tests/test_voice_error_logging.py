@@ -1,11 +1,11 @@
-"""Voice silme/kick handlerlarindaki print'lerin logger.error/exception oldugunu dogrular.
+"""Verifies that the prints in the voice delete/kick handlers are logger.error/exception.
 
-web/api/main.py uc hata noktasi:
-- delete_voice_room_force sahiplik kontrolu (~1397) -> yetkisiz doner, Discord cagrisi yok
-- delete_voice_room_force DB temizleme (~1420) -> Discord silme basarili sonrasi hata,
-  yine de success doner
-- kick_voice_room_user sahiplik kontrolu (~1443) -> yetkisiz doner, Discord cagrisi yok
-Donus degerleri/response semasi bu testlerle sabitlenir (degisiklik oncesi de ayniydi).
+Three error points in web/api/main.py:
+- delete_voice_room_force ownership check (~1397) -> returns unauthorized, no Discord call
+- delete_voice_room_force DB cleanup (~1420) -> error after the Discord delete succeeds,
+  still returns success
+- kick_voice_room_user ownership check (~1443) -> returns unauthorized, no Discord call
+The return values/response schema are pinned by these tests (they were the same before the change).
 """
 import asyncio
 import os
@@ -27,8 +27,8 @@ class _BrokenCursor:
     async def execute(self, *args, **kwargs):
         raise RuntimeError("simulated broken DB")
 
-    async def fetchone(self):  # pragma: no cover - execute once firlatir
-        raise AssertionError("fetchone cagrilmamali")
+    async def fetchone(self):  # pragma: no cover - execute raises once
+        raise AssertionError("fetchone must not be called")
 
 
 class _OwnerCursor:
@@ -98,7 +98,7 @@ class TestVoiceErrorLogging(unittest.TestCase):
         self.assertIn("user-1", joined)
 
     def test_delete_db_cleanup_error_logged_but_success_returned(self):
-        # 1. cagri: sahiplik kontrolu (owner bulunur); 2. cagri: DB temizleme (kirik)
+        # 1st call: ownership check (owner found); 2nd call: DB cleanup (broken)
         conns = [_Conn(_OwnerCursor()), _Conn(_BrokenCursor())]
 
         async def fake_get_db_connection(*args, **kwargs):

@@ -1,9 +1,9 @@
-"""NEXT-A1 (E5-A1): log/db şalter yaprak yardım metinleri kabul değerlerini yazar.
+"""NEXT-A1 (E5-A1): log/db toggle leaf help texts state the accepted values.
 
-`f.log mod channel <state>` imzasındaki placeholder tek başına hangi
-tokenların kabul edildiğini söylemiyor; `_toggle_log` / `_toggle_db_log`
-yalnız `on`/`off` kabul ediyor. Yaprak yardım sayfası bu notu basmalı
-(3 dil, log + db kökleri). Discord yok; locale JSON düz okunur.
+The placeholder in the `f.log mod channel <state>` signature alone does not
+say which tokens are accepted; `_toggle_log` / `_toggle_db_log` accept only
+`on`/`off`. The leaf help page must print this note
+(3 languages, log + db roots). No Discord; locale JSON is read directly.
 """
 import json
 import os
@@ -11,7 +11,7 @@ import unittest
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
-# settings.py + db_settings.py yaprakları (grup -> yapraklar), 23 yaprak.
+# settings.py + db_settings.py leaves (group -> leaves), 23 leaves.
 LEAVES = [
     "app-accept", "app-create", "app-reject",
     "invite-create", "invite-use",

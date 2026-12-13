@@ -1,4 +1,4 @@
-"""Discord UX düzeltmeleri için statik/import smoke testleri (DB/Discord bağlantısı yok)."""
+"""Static/import smoke tests for Discord UX fixes (no DB/Discord connection)."""
 import ast
 import importlib
 import os
@@ -21,7 +21,7 @@ def _find_func(tree, class_name, func_name):
             for item in node.body:
                 if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name == func_name:
                     return item
-    raise AssertionError(f"{class_name}.{func_name} bulunamadı")
+    raise AssertionError(f"{class_name}.{func_name} not found")
 
 
 def _first_stmt_is_defer(func):
@@ -55,13 +55,13 @@ class TestDiscordUx(unittest.TestCase):
             fn = _find_func(tree, cls, "callback")
             self.assertTrue(_first_stmt_is_defer(fn), cls)
             seg = _segment("Commands/private_voice.py", fn)
-            # defer, channel.edit'ten önce olmalı
+            # defer must come before channel.edit
             self.assertLess(seg.index("defer"), seg.index("channel.edit"), cls)
             self.assertIn("response.defer(ephemeral=True)", seg)
             self.assertIn("log.exception", seg)
             self.assertIn("followup.send", seg)
             self.assertNotIn("response.send_message", seg)
-            # Kullanıcıya ham hata sızıntısı yok
+            # No raw error leak to the user
             self.assertNotIn("{e}", seg)
             self.assertNotIn("str(e)", seg)
 
@@ -72,7 +72,7 @@ class TestDiscordUx(unittest.TestCase):
         self.assertIn("except asyncio.TimeoutError", seg)
         timeout_idx = seg.index("except asyncio.TimeoutError")
         self.assertIn("add_wallet", seg[timeout_idx:])
-        # Mesajlar Türkçeleştirildi (PLAN F2); davranış aynı: bahis iade edilir.
+        # Messages were localized to Turkish (PLAN F2); behaviour unchanged: the bet is refunded.
         self.assertTrue(
             "iade" in seg[timeout_idx:] or "refunded" in seg[timeout_idx:]
         )
@@ -89,7 +89,7 @@ class TestDiscordUx(unittest.TestCase):
             self.assertNotIn(bad, src)
 
     def test_import_smoke(self):
-        # discord.ext.tasks: tickets.py:499 @discord.ext.tasks.loop kullanır; alt modül kaydı şart (saf silme smoke'u bozar)
+        # discord.ext.tasks: tickets.py:499 uses @discord.ext.tasks.loop; registering the submodule is required (a pure deletion smoke would break)
         for mod in ("discord.ext.tasks", "Commands.tickets", "Commands.economy", "Commands.private_voice", "Commands.fun", "Commands.leveling"):
             importlib.import_module(mod)
 

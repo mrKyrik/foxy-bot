@@ -1,12 +1,12 @@
-"""core/embeds.py — _build dalları ve palet yardımcıları testleri.
+"""core/embeds.py — tests for the _build branches and palette helpers.
 
-Kapsam (önceden testsiz dallar):
-  • fields: 2 elemanlı (inline varsayılan False) ve 3 elemanlı (açık inline)
-  • author: display_name / display_avatar ve fallback'leri
+Scope (branches that previously had no tests):
+  • fields: 2-element (inline defaults to False) and 3-element (explicit inline)
+  • author: display_name / display_avatar and their fallbacks
   • thumbnail / image
-  • footer / command varsayılanları
-  • warning / info / neutral / economy (+success/error) emoji + renk paleti
-Ürün kodu değişmez; bu dosya yalnız davranışı kilitler.
+  • footer / command defaults
+  • warning / info / neutral / economy (+success/error) emoji + colour palette
+Production code is unchanged; this file only pins the behaviour.
 """
 
 import os
@@ -44,7 +44,7 @@ def _fields(embed):
 
 
 class FakeUser:
-    """display_name/display_avatar taşımayan kullanıcı (str fallback'i)."""
+    """A user carrying no display_name/display_avatar (str fallback)."""
 
     def __init__(self, text):
         self._text = text

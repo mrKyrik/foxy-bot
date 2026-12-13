@@ -1,6 +1,6 @@
-"""UX-M form silme paneli testleri (t_6b62781c) — unittest, stub interaction/db.
+"""UX-M form deletion panel tests (t_6b62781c) — unittest, stub interaction/db.
 
-Akış: f.formpanel (prefix-only) -> panel butonu -> Select -> onay View -> DELETE.
+Flow: f.formpanel (prefix-only) -> panel button -> Select -> confirmation View -> DELETE.
 Format: python -m unittest tests.test_form_panel_ux -v
 """
 import asyncio
@@ -120,8 +120,8 @@ class TestFormPanelRegistry(unittest.TestCase):
         self.assertIn("formpanel", names)
         cmd = next(c for c in cog.__cog_commands__ if c.name == "formpanel")
         self.assertNotIsInstance(cmd, discord_commands.HybridCommand)
-        # FINAL5-G5: form_sil artik /form sil yapragi (hibrit); form_delete
-        # prefix-only shim'i ayni govdeye delege eder.
+        # FINAL5-G5: form_sil is now the /form sil leaf (hybrid); the
+        # form_delete prefix-only shim delegates to the same body.
         form_group = next(c for c in cog.__cog_commands__ if c.name == "form")
         sil = next(c for c in form_group.commands if c.name == "sil")
         self.assertIsInstance(sil, discord_commands.HybridCommand)
@@ -194,7 +194,7 @@ class TestPanelFlow(unittest.TestCase):
         select = select_view.children[0]
         self.assertEqual([o.value for o in select.options], ["itiraf", "kayit"])
 
-        select._values = ["itiraf"]  # discord.py Select.values salt-okunur; _values kullan
+        select._values = ["itiraf"]  # discord.py Select.values is read-only; use _values
         asyncio.run(select.callback(inter))
         confirm_view = inter.followup.sent[-1]["view"]
         self.assertIsInstance(confirm_view, FormDeleteConfirmView)
@@ -232,9 +232,10 @@ class TestPanelFlow(unittest.TestCase):
 
 class TestConfirmAuthorization(unittest.TestCase):
     def test_unauthorized_user_cannot_delete_at_confirm(self):
-        # Panel sahibi interaction_check'ten geçse bile onay anında owner
-        # yetkisi (form_sil ile aynı kumiho "owner" kontrolü) yeniden
-        # denetlenir: admin olmayan, sunucu sahibi olmayan kullanıcı silemez.
+        # Even if the panel owner passes interaction_check, at confirmation
+        # time the owner permission (the same kumiho "owner" check as
+        # form_sil) is re-checked: a user who is neither admin nor guild
+        # owner cannot delete.
         db = _FakeDB(rows=ROWS, row={"form_id": "itiraf", "title": "İtiraf Formu"})
         bot = _FakeBot(db)
         user = _user(123, administrator=False)

@@ -1,9 +1,9 @@
-"""Events/voice + Events/applications: log-send Forbidden sessizligi.
+"""Events/voice + Events/applications: log-send Forbidden silencing.
 
-Her send noktasinda mock send discord.Forbidden firlatinca:
-- handler tamamlanir (exception yayilmaz, retry yok: send 1 kez),
-- log.warning uretilir (guild/kanal baglami + exc),
-- DB logu gonderimden once yazilir (log_db_event cagrisi aynen kalir).
+When the mock send raises discord.Forbidden at every send point:
+- the handler completes (exception does not propagate, no retry: send once),
+- a log.warning is produced (guild/channel context + exc),
+- the DB log is written before sending (the log_db_event call remains as-is).
 """
 import asyncio
 import logging
@@ -75,11 +75,11 @@ class VoiceForbiddenBase(unittest.IsolatedAsyncioTestCase):
     async def _run(self, before, after):
         with self.assertLogs("Events.voice", level="WARNING") as cm:
             await self.cog.on_voice_state_update(self.member, before, after)
-        self.assertEqual(self.log_channel.send.await_count, 1)  # retry yok
+        self.assertEqual(self.log_channel.send.await_count, 1)  # no retry
         self.assertTrue(any(r.levelno == logging.WARNING for r in cm.records))
         output = "\n".join(cm.output)
-        self.assertIn("999", output)   # guild baglami
-        self.assertIn("555", output)   # log kanali baglami
+        self.assertIn("999", output)   # guild context
+        self.assertIn("555", output)   # log channel context
         self.assertIn("Missing Access", output)  # exc
         self.assertGreaterEqual(self.bot.db.log_db_event.await_count, 1)
 
@@ -127,7 +127,7 @@ class TestApplicationsForbiddenLog(unittest.IsolatedAsyncioTestCase):
         parent.name = "basvuru-forum"
         parent.mention = "<#900>"
         after = MagicMock()
-        after.__class__ = discord.ForumChannel  # parent kontrolu after.parent uzerinden
+        after.__class__ = discord.ForumChannel  # parent check via after.parent
         after.parent = parent
         after.guild = SimpleNamespace(id=999)
         after.owner_id = 333

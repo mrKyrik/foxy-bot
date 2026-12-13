@@ -1,6 +1,6 @@
-"""I18N-S2 yuzey testleri: hata cekirdegi + Translator + /help + /tur
-kapisi + auto-register onerisi + usage_embed. Canli Discord/DB yok;
-sahte DB/interaction kullanilir. Anahtar cozumu her iki dilde dogrulanir.
+"""I18N-S2 surface tests: error core + Translator + /help + /tur
+gate + auto-register suggestion + usage_embed. No live Discord/DB;
+a fake DB/interaction is used. Key resolution is verified in both languages.
 """
 import asyncio
 import os
@@ -49,7 +49,7 @@ def _ctx(command=None):
 
 
 class FakeDB:
-    """i18n_store + main prompt akisinin kullandigi DB yuzeyi."""
+    """DB surface used by i18n_store + the main prompt flow."""
 
     def __init__(self, entry=None, guild_locale=None, prompt_seen=False):
         self.entry = entry
@@ -97,7 +97,7 @@ def _find_button(view, label):
     for child in view.children:
         if getattr(child, "label", None) == label:
             return child
-    raise AssertionError(f"buton bulunamadi: {label!r} ({[getattr(c, 'label', None) for c in view.children]})")
+    raise AssertionError(f"button not found: {label!r} ({[getattr(c, 'label', None) for c in view.children]})")
 
 
 class TestErrorCoreBothLocales(unittest.TestCase):
@@ -128,7 +128,7 @@ class TestErrorCoreBothLocales(unittest.TestCase):
                     self.assertTrue(embed.title)
                     self.assertTrue(embed.description)
                     self.assertNotIn(SECRET, f"{embed.title}\n{embed.description}\n{view.help_text}")
-                    # Cozumlenemeyen anahtar basilmaz.
+                    # The unresolved key is never printed.
                     self.assertFalse(embed.title.startswith("errors."), embed.title)
                     self.assertNotIn("errors.", embed.description.split("\n")[0])
 
@@ -161,7 +161,7 @@ class TestChecksCarryKeys(unittest.TestCase):
         err = CommandDisabled(key="errors.command_disabled")
         self.assertEqual(err.key, "errors.command_disabled")
         self.assertEqual(err.params, {})
-        legacy = CommandDisabled(SECRET)  # pozisyonel geriye uyum
+        legacy = CommandDisabled(SECRET)  # positional backward compatibility
         self.assertIsNone(legacy.key)
 
     def test_owner_dm_raise_carries_key(self):
@@ -174,7 +174,7 @@ class TestChecksCarryKeys(unittest.TestCase):
             run(evaluate_kumiho_permissions(ctx, "ping", "owner"))
         # FIX-R2-A3/R2-06: DM denial names the guild-side mechanism
         # (admin / panel special role), identical meaning to the guild
-        # text — not "bot owner only", which misleads moderators who
+        # text - not "bot owner only", which misleads moderators who
         # may hold a special role in a server.
         self.assertEqual(cm.exception.key, "errors.admin_or_special_role_required_dm")
         for loc in ("tr", "en", "de", "fr"):
@@ -273,7 +273,7 @@ class TestHelpSurfaces(unittest.TestCase):
         self.assertEqual(main._help_category_name("BilinmeyenKategori", "en"), "BilinmeyenKategori")
 
     def test_destek_category_localized(self):
-        # F3-R2/E2-3: cog kategorisi haritada + 3 dilde anahtar.
+        # F3-R2/E2-3: the cog category is in the map + has a key in 3 languages.
         self.assertEqual(
             main._HELP_CATEGORY_KEYS.get("Destek ve İletişim"),
             "help.category_destek",
@@ -283,8 +283,8 @@ class TestHelpSurfaces(unittest.TestCase):
         self.assertEqual(main._help_category_name("Destek ve İletişim", "de"), "Support & Kontakt")
 
     def test_cog_categories_all_in_help_map(self):
-        # Parite: Commands/** cog `category = "..."` literalleri haritada olmali;
-        # haritadaki her anahtar 3 dilde de cozunmeli.
+        # Parity: Commands/** cog `category = "..."` literals must be in the map;
+        # every key in the map must resolve in all 3 languages.
         import glob
         import re
 
@@ -294,12 +294,12 @@ class TestHelpSurfaces(unittest.TestCase):
                 found.update(
                     re.findall(r'^\s*(?:self\.)?category\s*=\s*"([^"]+)"', fh.read(), re.M)
                 )
-        self.assertTrue(found, "cog kategorisi taranamadi")
+        self.assertTrue(found, "could not scan any cog category")
         missing = found - set(main._HELP_CATEGORY_KEYS)
-        self.assertEqual(missing, set(), f"haritada olmayan cog kategorileri: {sorted(missing)}")
+        self.assertEqual(missing, set(), f"cog categories missing from the map: {sorted(missing)}")
         for key in main._HELP_CATEGORY_KEYS.values():
             for loc in ("tr", "en", "de"):
-                self.assertTrue(has_key(key, loc), f"{key} {loc} dilinde yok")
+                self.assertTrue(has_key(key, loc), f"{key} missing in {loc}")
 
     def test_cmd_help_summary_prefers_catalog(self):
         cmd = SimpleNamespace(name="ping", short_doc="eski ozet")
@@ -310,7 +310,7 @@ class TestHelpSurfaces(unittest.TestCase):
 
     def test_cmd_help_summary_parent_first(self):
         # UX-FIX1/F1: cmd.{parent}.{name}.help / cmd.{parent}-{name}.help
-        # bare cmd.{name}.help'ten once cozulur (kayit/yetki liste ayrimi).
+        # is resolved before bare cmd.{name}.help (kayit/yetki list distinction).
         kayit = SimpleNamespace(
             name="liste", short_doc="bare ozet",
             parent=SimpleNamespace(name="kayit"),
@@ -346,8 +346,8 @@ class TestHelpSurfaces(unittest.TestCase):
         )
 
     def test_cmd_help_summary_specific_parent_keys_r3(self):
-        # F2-R3/E3-2+E3-4: spesifik parent anahtari bare'den once cozulur;
-        # rage set log set metnine (cmd.set.help) dusmez.
+        # F2-R3/E3-2+E3-4: the specific parent key is resolved before the bare one;
+        # rage set does not fall to the log set text (cmd.set.help).
         cases = [
             ("rage", "set", "cmd.rage-set.help"),
             ("leaderboard", "xp", "cmd.leaderboard-xp.help"),
@@ -371,8 +371,8 @@ class TestHelpSurfaces(unittest.TestCase):
             main._cmd_help_summary(rage, "tr"), t("cmd.set.help", "tr")
         )
         self.assertIn("rage", main._cmd_help_summary(rage, "tr"))
-        # Bare fallback parent'li komutta korunur (81 komut yalniz bare ile
-        # yerellesiyor; bkz. WALKTHROUGH t_6b346f44 etki analizi).
+        # The bare fallback is kept for commands with a parent (81 commands localize
+        # only with the bare key; see WALKTHROUGH t_6b346f44 impact analysis).
         deposit = SimpleNamespace(
             name="deposit", short_doc="bare ozet",
             parent=SimpleNamespace(name="wallet"),
@@ -382,8 +382,8 @@ class TestHelpSurfaces(unittest.TestCase):
         )
 
     def test_cmd_help_summary_form_parent_and_shortcut_keys_r4(self):
-        # F1/E4-1+E4-3 (UX-R4FIX1): form sil/mesaj parent anahtarlari +
-        # form_create/form_delete/form_send_message kisayol anahtarlari x3 dil.
+        # F1/E4-1+E4-3 (UX-R4FIX1): form sil/mesaj parent keys +
+        # form_create/form_delete/form_send_message shortcut keys x3 languages.
         cases = [
             (SimpleNamespace(name="sil", short_doc="bare ozet",
                              parent=SimpleNamespace(name="form")),
@@ -403,11 +403,11 @@ class TestHelpSurfaces(unittest.TestCase):
                 self.assertTrue(has_key(key, loc), f"{key} {loc}")
                 self.assertEqual(main._cmd_help_summary(cmd, loc), t(key, loc),
                                  f"{key} {loc}")
-        # form sil bare cmd.sil.help (kanal silme) metnine dusmemeli.
+        # form sil must not fall to the bare cmd.sil.help (channel delete) text.
         self.assertNotEqual(
             main._cmd_help_summary(cases[0][0], "tr"), t("cmd.sil.help", "tr"))
-        # Sertlestirmenin SURFACE'te bare'i kesilen diger 3 komut da parent
-        # anahtariyla kendi dogru yerellestirilmis ozetine kavusur.
+        # The other 3 commands whose bare key was cut in SURFACE also get
+        # their correct localized summary via the parent key.
         extra = [
             (SimpleNamespace(name="setup", short_doc="bare ozet",
                              parent=SimpleNamespace(name="ticket")),
@@ -426,10 +426,10 @@ class TestHelpSurfaces(unittest.TestCase):
                                  f"{key} {loc}")
 
     def test_cmd_help_summary_bare_skip_when_ambiguous_leaf_r4(self):
-        # UX-R4FIX1 (4) kok onlem: parent'li komutta bare aday, leaf adi
-        # birden cok nitelikli yolda geciyor VE komutun kendi description'i
-        # bare anahtara isaret etmiyorsa atlanir (kendi short_doc'una dusulur).
-        # Bot kaydi yoksa (sahte nesneler) eski davranis korunur.
+        # UX-R4FIX1 (4) root prevention: for a command with a parent, if the bare candidate
+        # appears in more than one qualified path AND the command's own description
+        # does not point to the bare key, it is skipped (falls back to its own short_doc).
+        # If there is no bot registry (fake objects), the old behavior is kept.
         def fake_bot(cmds):
             bot = SimpleNamespace()
             bot.walk_commands = lambda: list(cmds)
@@ -441,8 +441,8 @@ class TestHelpSurfaces(unittest.TestCase):
                 parent=SimpleNamespace(name=parent_name),
                 cog=SimpleNamespace(bot=bot), description=description)
 
-        # Belirsiz leaf: 'ban' iki farkli parent altinda; bare cmd.ban.help
-        # baska komutun anahtari olabilir -> atlanir, short_doc basilir.
+        # Ambiguous leaf: 'ban' sits under two different parents; bare cmd.ban.help
+        # may be another command's key -> skipped, short_doc is printed.
         bot1 = fake_bot([])
         forum_ban = sub("ban", "forum ban", bot1, "forum")
         form_ban = sub("ban", "form ban", bot1, "form")
@@ -450,20 +450,20 @@ class TestHelpSurfaces(unittest.TestCase):
         self.assertEqual(main._cmd_help_summary(form_ban, "tr"), "kendi bare ozeti")
         self.assertNotEqual(main._cmd_help_summary(form_ban, "tr"),
                             t("cmd.ban.help", "tr"))
-        # Sahibi: description bare anahtara isaret ederse bare korunur
-        # (kanal sil'in cmd.sil.help deseni).
+        # Owner: if description points to the bare key, the bare one is kept
+        # (the cmd.sil.help pattern of channel delete).
         owner = SimpleNamespace(message="cmd.ban.help")
         forum_ban2 = sub("ban", "forum ban", bot1, "forum", description=owner)
         bot1.walk_commands = lambda: [forum_ban2, form_ban]
         self.assertEqual(main._cmd_help_summary(forum_ban2, "tr"),
                          t("cmd.ban.help", "tr"))
-        # Tekil leaf: bot kaydi olsa da bare korunur (wallet deposit deseni).
+        # Unique leaf: the bare one is kept even if a bot registry exists (wallet deposit pattern).
         bot2 = fake_bot([])
         deposit = sub("deposit", "wallet deposit", bot2, "wallet")
         bot2.walk_commands = lambda: [deposit]
         self.assertEqual(main._cmd_help_summary(deposit, "tr"),
                          t("cmd.deposit.help", "tr"))
-        # Aday sirasi: skip_bare parent'li sirada bare'i eler, parent'sizda dokunmaz.
+        # Candidate order: skip_bare eliminates the bare one in the parented order, leaves it untouched in the parentless one.
         self.assertNotIn("cmd.sil.help",
                          list(main._cmd_help_key_candidates("sil", "form", None,
                                                             skip_bare=True)))
@@ -487,7 +487,7 @@ class TestHelpSurfaces(unittest.TestCase):
         self.assertEqual(out, t("cmd.yetki-liste.help", "tr"))
 
     def test_send_command_help_prefers_localized_over_docstring(self):
-        # UX-FIX1/F2: docstring bypass yok; keyless komutta docstring fallback.
+        # UX-FIX1/F2: no docstring bypass; in a keyless command, fall back to the docstring.
         help_cmd = main.MyHelp()
         sent = {}
 
@@ -522,8 +522,8 @@ class TestHelpSurfaces(unittest.TestCase):
         self.assertEqual(desc_keyless, "keyless docstring")
 
     def test_help_signature_fully_qualified(self):
-        # UX-R3FIX1 (F1-R3/E3-1): alt-komut imzasi parent zincirini atmaz
-        # (`f.log mod channel`, `f.channel` degil) ve parametreleri basar.
+        # UX-R3FIX1 (F1-R3/E3-1): the subcommand signature does not drop the parent chain
+        # (not `f.channel`, but `f.log mod channel`) and prints the parameters.
         async def _cb(ctx):
             pass
 
@@ -558,7 +558,7 @@ class TestHelpSurfaces(unittest.TestCase):
         )
         alias_sig = help_cmd.get_command_signature(buy).strip()
         self.assertEqual(alias_sig, "f.market [buy|b]")
-        # Detay basligi + grup sayfasi da tam nitelikli yol basar.
+        # The detail title + group page also print the fully qualified path.
         self.assertEqual(main._qualified_cmd_name(channel), "log mod channel")
         self.assertEqual(main._qualified_cmd_name(mod), "log mod")
         sent = {}
@@ -590,7 +590,7 @@ class TestHelpSurfaces(unittest.TestCase):
         self.assertNotIn("`mod channel`", subcommands_field)
 
     def test_qualified_cmd_name_fallback_walks_parent_chain(self):
-        # Sahte nesnelerde qualified_name yoksa parent zinciri kullanilir.
+        # In fake objects without qualified_name, the parent chain is used.
         fake = SimpleNamespace(
             name="channel",
             parent=SimpleNamespace(
@@ -667,11 +667,11 @@ class TestLocalePrompt(unittest.TestCase):
     def test_candidate_conditions(self):
         db = FakeDB(entry=None)
         self.assertEqual(run(main._locale_prompt_candidate(db, self.UID, "tr-TR", "en")), "tr")
-        # Desteklenmeyen locale: sessiz.
+        # Unsupported locale: silent.
         self.assertIsNone(run(main._locale_prompt_candidate(db, self.UID, "es-ES", "en")))
-        # Cozumlenenle ayni: oneri yok.
+        # Same as the resolved one: no suggestion.
         self.assertIsNone(run(main._locale_prompt_candidate(db, self.UID, "en-US", "en")))
-        # Kayit var: oneri yok.
+        # A record exists: no suggestion.
         db2 = FakeDB(entry=("tr", "explicit"))
         self.assertIsNone(run(main._locale_prompt_candidate(db2, self.UID, "en", "en")))
 
@@ -686,7 +686,7 @@ class TestLocalePrompt(unittest.TestCase):
         run(_find_button(view, t("locale_prompt.decline_tr", "tr") if False else "Hayır, böyle kalsın").callback(interaction))
         self.assertIn(self.UID, main._locale_prompt_dismissed)
         self.assertEqual(db.prompt_seen_calls, [str(self.UID)])
-        # Bir daha sorma: dismissed kosulu adayligi kapatir.
+        # Do not ask again: the dismissed condition closes candidacy.
         self.assertIsNone(run(main._locale_prompt_candidate(FakeDB(entry=None), self.UID, "tr", "en")))
 
     def test_accept_records_prompt_source(self):
@@ -700,7 +700,7 @@ class TestLocalePrompt(unittest.TestCase):
         db = FakeDB(entry=None, guild_locale="en")
         main.bot.db = db
         interaction = _fake_interaction(self.UID + 7, locale="tr-TR")
-        # Unique id: prompt shawn set'ini kirletmemek icin ayri uid kullan.
+        # Unique id: use a separate uid so as not to pollute the prompt-shown set.
         main._locale_prompt_shown.discard(self.UID + 7)
         main._locale_prompt_dismissed.discard(self.UID + 7)
         try:
@@ -709,7 +709,7 @@ class TestLocalePrompt(unittest.TestCase):
             call = interaction.followup.send.call_args
             self.assertTrue(call.kwargs["ephemeral"])
             self.assertIn("Türkçe", call.args[0])
-            # Ikinci tamamlama: gosterildi isaretli, tekrar sormaz.
+            # Second completion: marked as shown, does not ask again.
             run(main.on_app_command_completion(interaction))
             self.assertEqual(interaction.followup.send.await_count, 1)
         finally:

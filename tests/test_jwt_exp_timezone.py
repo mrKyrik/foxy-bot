@@ -29,12 +29,13 @@ class TestJwtExpTimezone(unittest.TestCase):
         self.assertGreaterEqual(source.count("datetime.now(timezone.utc)"), 4)
 
     def test_aware_exp_token_verifies_and_lifetime_is_correct(self):
-        """Access token (prod'un urettigi bicimde) verify_token'dan gecer.
+        """Access token (in the form production produces) passes verify_token.
 
-        Final-merge uyarlamasi: refresh token verify_token'dan GECEMEZ
-        (p0-token-type: Bearer olarak refresh kabul edilmez; refresh akisi
-        kendi tip kontrolunu yapar). Bu nedenle refresh omru decode edilerek
-        dogrulanir, verify_token'a verilmez.
+        Final-merge adaptation: a refresh token must NOT pass verify_token
+        (p0-token-type: a refresh token is not accepted as a Bearer token;
+        the refresh flow performs its own type check). Therefore the
+        refresh lifetime is verified by decoding it, without passing it
+        to verify_token.
         """
         now = datetime.now(timezone.utc)
         payload = {

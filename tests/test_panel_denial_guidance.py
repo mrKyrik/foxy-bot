@@ -1,8 +1,8 @@
-"""FIX-EMU-A4: panel yetki retleri yönlendirme metni pinleri.
+"""FIX-EMU-A4: pins for the guidance text on panel permission denials.
 
-Ortak helper `core.embed.panel_denial_text`: çıplak ret yerine başlık +
-gereken yetki/rol adı + "yöneticiden iste" satırı. Birim + davranış
-(giveaway paneli) + kaynak taraması pinleri.
+Shared helper `core.embed.panel_denial_text`: instead of a bare denial, a
+title + the required permission/role name + an "ask an administrator" line.
+Unit + behaviour (giveaway panel) + source-scan pins.
 """
 import os
 import sys
@@ -66,7 +66,7 @@ class TestPanelDenialText(unittest.TestCase):
     def test_no_label_uses_generic_permissions(self):
         text = panel_denial_text("mod.no_permission_panel", "tr")
         self.assertIn(t("errors.generic_permissions", "tr"), text)
-        # Hâlâ yönlendirme var: üçüncü satır "yöneticiden iste" ipucu.
+        # Guidance is still present: the third line is the "ask an administrator" hint.
         self.assertEqual(
             text.splitlines()[2], t("errors.missing_permissions_hint", "tr")
         )
@@ -86,7 +86,7 @@ class TestGiveawayPanelDenialGuidance(unittest.TestCase):
         run(view.btn_start.callback(inter))
         self.assertNotIn("send_modal", inter.response.kinds())
         desc = inter.response.calls[0][1]["embed"].description
-        # Başlık + gereken yetki + kime sorulacağı (aynı komut-kapısı tonu).
+        # Title + required permission + who to ask (same command-gate tone).
         self.assertIn(t("giveaway.unauthorized_start_body", "tr"), desc)
         self.assertIn("Gereken yetki:", desc)
         self.assertIn(t(ADMIN_ROLE, "tr"), desc)
@@ -125,8 +125,8 @@ class TestPanelSourcesRouteThroughHelper(unittest.TestCase):
                 src = open(os.path.join(PROJECT_ROOT, rel), encoding="utf-8").read()
                 self.assertIn("panel_denial_text", src)
                 for needle in bare:
-                    # Helper çağrısı içindeki headline anahtarı serbest;
-                    # çıplaklık = panel_denial_text olmayan satırda geçmesi.
+                    # The headline key inside the helper call is allowed;
+                    # "bare" means appearing on a line without panel_denial_text.
                     for line in src.splitlines():
                         if needle in line and "panel_denial_text" not in line:
                             self.fail(f"{rel}: bare denial left: {line.strip()}")

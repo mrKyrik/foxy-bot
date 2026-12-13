@@ -1,9 +1,9 @@
-"""UX-F guvenlik testleri: buton/select/modallarinda sahiplik + yetki.
+"""UX-F security tests: ownership + permission on buttons/selects/modals.
 
-Baskasinin butonuna basma, yetkisiz interaksiyon, interaction.user
-dogrulamasi. Canli Discord yok; view/modal callback'leri sahte
-interaction/DB ile dogrudan cagrilir, yikici yan etkiler (kanal silme,
-move_to vb.) AsyncMock uzerinden gozlenir.
+Pressing someone else's button, unauthorized interaction, interaction.user
+verification. No live Discord; view/modal callbacks are called directly with fake
+interaction/DB, and destructive side effects (channel deletion,
+move_to, etc.) are observed via AsyncMock.
 """
 import os
 import sys
@@ -23,7 +23,7 @@ import Commands.tickets as tickets  # noqa: E402
 
 
 class FakeTicketDB:
-    """active_tickets / ticket_settings satirlarini dict olarak donen sahte DB."""
+    """Fake DB returning active_tickets / ticket_settings rows as dicts."""
 
     def __init__(self, active=None, settings=None, broken=False):
         self.active = active
@@ -95,10 +95,10 @@ class TestTicketCloseAuthorization(unittest.IsolatedAsyncioTestCase):
         return await tickets.ticket_close_authorized(ix, db)
 
     async def test_owner_claimed_support_admin_allowed(self):
-        self.assertTrue(await self._authorized(111))           # bilet sahibi
-        self.assertTrue(await self._authorized(222))           # sahiplenen
-        self.assertTrue(await self._authorized(666))           # destek kullanicisi
-        self.assertTrue(await self._authorized(999, roles=(555,)))  # destek rolu
+        self.assertTrue(await self._authorized(111))           # ticket owner
+        self.assertTrue(await self._authorized(222))           # the claimer
+        self.assertTrue(await self._authorized(666))           # support user
+        self.assertTrue(await self._authorized(999, roles=(555,)))  # support role
         self.assertTrue(await self._authorized(999, admin=True))
 
     async def test_stranger_denied(self):
@@ -356,10 +356,10 @@ class TestRankModalAdminRecheck(unittest.IsolatedAsyncioTestCase):
         modal.amount_input = SimpleNamespace(value="100")
         ix = self._interaction(admin=True)
         await modal.on_submit(ix)
-        cog._apply_xp_delta.assert_not_awaited()  # henuz onay adimi
+        cog._apply_xp_delta.assert_not_awaited()  # not yet at the confirm step
         _, kwargs = ix.followup.send.call_args
         self.assertIsInstance(kwargs["view"], leveling.RankConfirmView)
-        # Onay gorunumu baskasinin tiklamasini reddeder
+        # The confirm view rejects another person's click
         other = self._interaction(admin=True)
         other.user.id = 999
         self.assertFalse(await kwargs["view"].interaction_check(other))
@@ -420,7 +420,7 @@ class TestSetupPanelGuard(unittest.IsolatedAsyncioTestCase):
                 isinstance(b, ast.Name) and b.id == "_GuardedSetupView" for b in node.bases
             ):
                 guarded.add(node.name)
-        self.assertTrue(self.EXPECTED_VIEWS <= guarded, f"eksik: {self.EXPECTED_VIEWS - guarded}")
+        self.assertTrue(self.EXPECTED_VIEWS <= guarded, f"missing: {self.EXPECTED_VIEWS - guarded}")
         for name in self.EXPECTED_VIEWS:
             cls = getattr(setup_mod, name)
             self.assertTrue(issubclass(cls, setup_mod._GuardedSetupView), name)
@@ -449,8 +449,8 @@ class TestSetupPanelGuard(unittest.IsolatedAsyncioTestCase):
 
 
 class TestExistingPanelsOwnershipLocks(unittest.IsolatedAsyncioTestCase):
-    """Duzeltme gerektirmeyen ancak taramada 'saglam' bulunan akislarin
-    baskasinin-butonunu reddettigini kilitleyen regresyon testleri."""
+    """Regression tests locking in that flows which need no fix but were found
+    'sound' in the scan reject another person's button."""
 
     def _ix(self, user_id):
         ix = SimpleNamespace(user=SimpleNamespace(id=user_id))

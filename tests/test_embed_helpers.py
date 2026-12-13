@@ -1,8 +1,8 @@
-"""core/embed.py yardımcıları (bot_thumbnail / standard_embed / usage_embed).
+"""core/embed.py helpers (bot_thumbnail / standard_embed / usage_embed).
 
-Gerçek discord.py Embed nesnesi kullanılır (mock yok); mevcut test
-desenine uygun unittest tabanlıdır. EmbedBuilder primitifleri
-tests/test_embed_builder.py'dedir, burada tekrar edilmez.
+A real discord.py Embed object is used (no mock); unittest-based, following
+the existing test pattern. EmbedBuilder primitives live in
+tests/test_embed_builder.py and are not repeated here.
 """
 
 import os
@@ -38,7 +38,7 @@ class TestBotThumbnail(unittest.TestCase):
         self.assertIsNone(bot_thumbnail(None))
 
     def test_user_none_returns_none(self):
-        # Bot henüz giriş yapmadan (client.user is None) çağrılabilir.
+        # Can be called before the bot has logged in (client.user is None).
         self.assertIsNone(bot_thumbnail(_bot(None)))
 
     def test_user_without_display_avatar_returns_none(self):

@@ -1,18 +1,19 @@
-"""POST /api/auth/discord/callback basari yolu testleri (t_d46492d3).
+"""POST /api/auth/discord/callback happy-path tests (t_d46492d3).
 
-web/api/main.py:766-848 pinlenir, ozellikle :806-848 (token exchange
-sonrasi user/guilds cagrilari, resolve_allowed_guilds, access JWT,
-_issue_refresh_token). Mevcut kapsama yalniz hata dallarini icerir
-(tests/test_webapi_error_leak.py:80-104).
+Pins web/api/main.py:766-848, especially :806-848 (the user/guilds
+calls after the token exchange, resolve_allowed_guilds, the access
+JWT, _issue_refresh_token). Existing coverage includes only the error
+branches (tests/test_webapi_error_leak.py:80-104).
 
-Sahte aiohttp.ClientSession: token POST 200+access_token ->
-/users/@me 200 -> /users/@me/guilds 200. resolve_allowed_guilds ve
-_issue_refresh_token mock/sentinel ile pinlenir.
+Fake aiohttp.ClientSession: token POST 200+access_token ->
+/users/@me 200 -> /users/@me/guilds 200. resolve_allowed_guilds and
+_issue_refresh_token are pinned with a mock/sentinel.
 
-Not: _issue_refresh_token mock-sentinel ile pinlenir; ancak donus
-body'sunde refresh_token varligina siki bagimlilik konmaz
-(t_3a3f2d07 sema tasarimi refresh tokeni cookie'ye tasiyabilir).
-Pinlenen sey cagrinin kendisidir (argumanlar + sira), body alani degil.
+Note: _issue_refresh_token is pinned with a mock sentinel; however,
+no strict dependency is placed on refresh_token being present in the
+response body (the t_3a3f2d07 schema design may move the refresh token
+to a cookie). What is pinned is the call itself (arguments + order),
+not a body field.
 """
 import os
 import sys
@@ -74,10 +75,10 @@ class _FakeRespCtx:
 
 
 class _FakeSession:
-    """Kaydedici sahte aiohttp.ClientSession.
+    """Recording fake aiohttp.ClientSession.
 
-    post/get async fonksiyon degil, _FakeRespCtx donduren duz metodlar
-    olmali: handler `async with session.post(...)` kullanir.
+    post/get must be plain methods returning _FakeRespCtx, not async
+    functions: the handler uses `async with session.post(...)`.
     """
 
     calls = []
@@ -102,7 +103,7 @@ class _FakeSession:
             return _FakeRespCtx(_FakeResp(200, GUILDS_DATA))
         if url.endswith("/users/@me"):
             return _FakeRespCtx(_FakeResp(200, USER_INFO))
-        raise AssertionError(f"beklenmeyen GET url: {url}")
+        raise AssertionError(f"unexpected GET url: {url}")
 
 
 class _FakeRequest:
@@ -130,7 +131,7 @@ class TestAuthCallbackHappyPath(unittest.IsolatedAsyncioTestCase):
                 patch.object(api_main, "resolve_allowed_guilds", resolve_mock), \
                 patch.object(api_main, "_issue_refresh_token", refresh_mock):
             result = await api_main.discord_callback(_FakeRequest(request_payload))
-        # FINAL-4: callback JSONResponse doner (refresh yalnizca HttpOnly cookie).
+        # FINAL-4: the callback returns a JSONResponse (refresh only in an HttpOnly cookie).
         self._last_response = result
         if hasattr(result, "body"):
             import json as _json
@@ -144,7 +145,7 @@ class TestAuthCallbackHappyPath(unittest.IsolatedAsyncioTestCase):
             "code_verifier": CODE_VERIFIER,
         })
 
-        # --- cagri sirasi: token POST -> @me -> @me/guilds -----------------
+        # --- call order: token POST -> @me -> @me/guilds -----------------
         self.assertEqual(
             [(method, url) for method, url, _kw in _FakeSession.calls],
             [
@@ -154,7 +155,7 @@ class TestAuthCallbackHappyPath(unittest.IsolatedAsyncioTestCase):
             ],
         )
 
-        # --- token POST data/headers: code_verifier iletimi (:784-785) -----
+        # --- token POST data/headers: code_verifier forwarding (:784-785) -----
         post_kw = _FakeSession.calls[0][2]
         self.assertEqual(post_kw["data"]["code"], CODE)
         self.assertEqual(post_kw["data"]["redirect_uri"], REDIRECT_URI)
@@ -165,12 +166,12 @@ class TestAuthCallbackHappyPath(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(post_kw["headers"]["Content-Type"],
                          "application/x-www-form-urlencoded")
 
-        # --- Bearer header her iki GET'te de ------------------------------
+        # --- Bearer header on both GETs ------------------------------
         for _method, _url, kw in _FakeSession.calls[1:]:
             self.assertEqual(kw["headers"]["Authorization"],
                              f"Bearer {DISCORD_ACCESS_TOKEN}")
 
-        # --- resolve_allowed_guilds argumanlari (:833) ----------------------
+        # --- resolve_allowed_guilds arguments (:833) ----------------------
         resolve_mock.assert_awaited_once()
         args = resolve_mock.await_args.args
         self.assertEqual(len(args), 3)
@@ -180,24 +181,24 @@ class TestAuthCallbackHappyPath(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(args[2], GUILDS_DATA)
         self.assertIs(args[2], GUILDS_DATA)
 
-        # --- _issue_refresh_token sentinel pin (:846) + sira ---------------
-        # resolve, _issue'dan once cagrilir.
+        # --- _issue_refresh_token sentinel pin (:846) + order ---------------
+        # resolve is called before _issue.
         self.assertEqual(
             [c[0] for c in manager.mock_calls],
             ["resolve_allowed_guilds", "_issue_refresh_token"],
         )
-        # FINAL-4: _issue_refresh_token(user_id, sid=..., exp=...) — Discord
-        # access tokeni artik arguman olarak gecmez (web_sessions kasasinda).
+        # FINAL-4: _issue_refresh_token(user_id, sid=..., exp=...) — the Discord
+        # access token is no longer passed as an argument (stored in web_sessions).
         refresh_mock.assert_called_once()
         self.assertEqual(refresh_mock.call_args.args[0], USER_INFO["id"])
         self.assertIn("sid", refresh_mock.call_args.kwargs)
         self.assertIn("exp", refresh_mock.call_args.kwargs)
-        # Refresh token body'de yok; sentinel HttpOnly Set-Cookie'de.
+        # The refresh token is not in the body; the sentinel is in the HttpOnly Set-Cookie.
         self.assertNotIn("refresh_token", result)
         self.assertIn(REFRESH_SENTINEL,
                       self._last_response.headers.get("set-cookie", ""))
 
-        # --- donus sozlesmesi ----------------------------------------------
+        # --- response contract ----------------------------------------------
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["user"], USER_INFO)
         self.assertIn("token", result)
@@ -218,10 +219,10 @@ class TestAuthCallbackHappyPath(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(payload["allowed_guilds"], ALLOWED_GUILDS)
         self.assertEqual(payload["owned_guilds"], OWNED_GUILDS)
         self.assertEqual(payload["guilds_data"], FORMATTED_GUILDS)
-        # ~15 dk exp (:843): pencere disina tasma yok.
+        # ~15 min exp (:843): no overflow beyond the window.
         self.assertGreaterEqual(payload["exp"] - before, 14 * 60)
         self.assertLessEqual(payload["exp"] - after, 15 * 60 + 5)
-        # Discord access tokeni local JWT'ye gomulmemeli.
+        # The Discord access token must not be embedded in the local JWT.
         self.assertNotIn(DISCORD_ACCESS_TOKEN, result["token"])
         self.assertNotIn("discord_access_token", payload)
 
@@ -229,9 +230,9 @@ class TestAuthCallbackHappyPath(unittest.IsolatedAsyncioTestCase):
         await self._run_callback({"code": CODE})
 
         post_kw = _FakeSession.calls[0][2]
-        # code_verifier yoksa token_data'ya anahtar eklenmez (:784).
+        # If code_verifier is absent, no key is added to token_data (:784).
         self.assertNotIn("code_verifier", post_kw["data"])
-        # redirect_uri verilmezse modul sabitine dusulur (:770).
+        # If redirect_uri is not given, fall back to the module constant (:770).
         self.assertEqual(post_kw["data"]["redirect_uri"],
                          api_main.DISCORD_REDIRECT_URI)
 

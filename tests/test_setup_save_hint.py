@@ -1,10 +1,10 @@
-"""NEXT-A2 (E5-A2/B8): Kaydet [disabled] ipucu + cevrimdisi yonlendirme satiri.
+"""NEXT-A2 (E5-A2/B8): Save [disabled] hint + offline guidance line.
 
-- Setup gorunumleri Kaydet butonu disabled basladiginda bunun nedenini
-  ortak `setup.common.save_hint` anahtariyla embed govdesinde soyler.
-- Tur demo embed'i gecikme olculemiyorsa durumun yaninda "ne yapmaliyim /
-  kime soylemeliyim" yonlendirmesini (`tour.demo_offline_hint`) basar;
-  olculen yolda ipucu gorunmez.
+- Setup views state why the Save button starts disabled in the embed body via
+  the shared `setup.common.save_hint` key.
+- The tour demo embed prints the "what should I do / who should I tell"
+  guidance (`tour.demo_offline_hint`) next to the status when latency cannot
+  be measured; no hint is shown on the measured path.
 """
 import unittest
 from types import SimpleNamespace
@@ -56,7 +56,7 @@ class TestSaveHintInSetupEmbeds(unittest.TestCase):
         self.assertNotIn(t("setup.common.save_hint", "tr"), view.build_embed().description)
 
     def test_save_buttons_start_disabled(self):
-        # Ipucunun varlik nedeni: Kaydet gercekten disabled basliyor.
+        # Reason the hint exists: Save really does start disabled.
         for cls in (TicketSetupView, VoiceSetupView, LevelSetupView,
                     SuggestionSetupView, AutoModSetupView, WelcomeSetupView):
             view = cls(_fake_bot(), loc="tr")
@@ -77,7 +77,7 @@ class TestTourOfflineHint(unittest.TestCase):
         text = self._embed_text(embed)
         self.assertIn("ölçülemiyor", text)
         self.assertIn(t("tour.demo_offline_hint", "tr"), text)
-        # "kime soylemeliyim" yonlendirmesi ipucunda olmali
+        # the "who should I tell" guidance must be in the hint
         self.assertIn("sahibine", t("tour.demo_offline_hint", "tr"))
 
     def test_unmeasured_shows_offline_hint_en(self):

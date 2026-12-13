@@ -1,14 +1,14 @@
-"""UX-I guvenlik regresyonlari (Dalga-1 UX akislari).
+"""UX-I security regressions (Wave-1 UX flows).
 
-Kilitlenen bulgular:
-1) Econ/Ticket onay gorunumlerinde _done bayragi yurutmeden sonra set
-   ediliyordu -> eszamanli cift tiklama islemi iki kez calistirabiliyordu.
-2) ModUndoView/ModConfirmView ham exception metnini kullaniciya gonderiyordu.
-3) HelpButtonView'da sahiplik kontrolu yoktu (ucuncu kisi tiklayip stop
-   edebiliyordu).
-4) _can_manage_ticket kanalın bilet kanali oldugunu dogrulamiyordu.
-5) ModUndoView/ModConfirmView owner_id=None iken fail-open idi.
-Gercek Discord/DB yok; AsyncMock/SimpleNamespace fake'leri kullanilir.
+Pinned findings:
+1) In the Econ/Ticket confirmation views the _done flag was set after execution
+   -> a simultaneous double-click could run the operation twice.
+2) ModUndoView/ModConfirmView sent raw exception text to the user.
+3) HelpButtonView had no ownership check (a third party could click and stop it).
+
+4) _can_manage_ticket did not verify that the channel is a ticket channel.
+5) ModUndoView/ModConfirmView failed open when owner_id=None.
+No real Discord/DB; AsyncMock/SimpleNamespace fakes are used.
 """
 import asyncio
 import os
@@ -111,7 +111,7 @@ class TestTicketConfirmRace(unittest.IsolatedAsyncioTestCase):
         interaction.channel.set_permissions = AsyncMock(side_effect=_slow_set)
         first = asyncio.create_task(view.confirm.callback(interaction))
         await asyncio.wait_for(entered.wait(), timeout=5)
-        # Ayni onayin ikinci tiklamasi yurutme surerken gelirse is iki kez olmamali.
+        # If a second click on the same confirmation arrives while executing, the work must not run twice.
         second = asyncio.create_task(view.confirm.callback(interaction))
         await asyncio.sleep(0.05)
         release.set()
@@ -121,8 +121,8 @@ class TestTicketConfirmRace(unittest.IsolatedAsyncioTestCase):
 
 class TestTicketChannelGate(unittest.IsolatedAsyncioTestCase):
     async def test_non_ticket_channel_staff_cannot_manage(self):
-        # DB'de kaydi olmayan, adi ticket-* olmayan kanal: support/admin
-        # uye bile bu kanalda uye ekle/cikar onayi calistiramamali.
+        # A channel with no DB record whose name is not ticket-*: even a support/admin
+        # member must not be able to run the add/remove-member confirmation in this channel.
         bot = SimpleNamespace(db=MagicMock())
         bot.db.fetchone = AsyncMock(return_value=None)
         cog = tickets.Tickets(bot)

@@ -1,4 +1,4 @@
-"""UX-D ticket paneli: uye ekle/cikar buton -> UserSelect -> onay testleri."""
+"""UX-D ticket panel: add/remove member button -> UserSelect -> confirmation tests."""
 import os
 import sys
 import unittest
@@ -79,7 +79,7 @@ class TestTicketMemberPanel(unittest.IsolatedAsyncioTestCase):
         args, kwargs = interaction.channel.set_permissions.call_args
         self.assertEqual(args[0].id, 222)
         self.assertTrue(kwargs["view_channel"])
-        # ikinci tiklama is yapmaz
+        # a second click does nothing
         await view.confirm.callback(make_interaction())
         interaction.channel.set_permissions.assert_awaited_once()
 

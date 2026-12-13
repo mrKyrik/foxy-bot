@@ -1,7 +1,7 @@
-"""UX-O XP çarpanı kaldırma paneli testleri (t_748b9afe) — unittest, stub interaction/db.
+"""UX-O XP multiplier removal panel tests (t_748b9afe) — unittest, stub interaction/db.
 
-Akış: f.carpanpanel (prefix-only) -> panel butonu -> Select -> onay View
--> mevcut DELETE FROM level_multipliers yolu + _load_caches.
+Flow: f.carpanpanel (prefix-only) -> panel button -> Select -> confirmation View
+-> existing DELETE FROM level_multipliers path + _load_caches.
 Format: python -m unittest tests.test_multiplier_remove_panel -v
 """
 import asyncio
@@ -133,11 +133,11 @@ class TestMultiplierPanelRegistry(unittest.TestCase):
         self.assertIn("carpanpanel", names)
         cmd = next(c for c in cog.__cog_commands__ if c.name == "carpanpanel")
         self.assertNotIsInstance(cmd, discord_commands.HybridCommand)
-        # Yeni slash düğümü yok: carpanpanel app komutu olmamalı.
+        # No new slash node: carpanpanel must not be an app command.
         self.assertFalse(getattr(cmd, "app_command", None))
 
     def test_multiplier_remove_still_registered(self):
-        # Mevcut hibrit alt komut kaydı korunmalı (regresyon yok).
+        # The existing hybrid subcommand registration must be preserved (no regression).
         group = Leveling.level_group  # HybridGroup descriptor/command
         sub_names = set()
         for cmd in getattr(group, "commands", group):
@@ -204,7 +204,7 @@ class TestPanelFlow(unittest.TestCase):
         self.assertIsInstance(select_view, MultiplierRemoveSelectView)
         select = select_view.children[0]
         self.assertEqual([o.value for o in select.options], ["777", "888"])
-        # Rol adı label'da görünür; kullanıcı rol metni yazmak zorunda değil.
+        # The role name is visible in the label; the user does not have to type role text.
         self.assertIn("VIP", select.options[0].label)
 
         select._values = ["777"]
@@ -257,9 +257,9 @@ class TestPanelFlow(unittest.TestCase):
 
 class TestConfirmAuthorization(unittest.TestCase):
     def test_unauthorized_user_cannot_delete_at_confirm(self):
-        # Panel sahibi interaction_check'ten geçse bile onay anında owner
-        # yetkisi (mevcut komutla aynı kumiho "owner" kontrolü) yeniden
-        # denetlenir: admin olmayan, sunucu sahibi olmayan kullanıcı silemez.
+        # Even if the panel owner passes interaction_check, owner authority is
+        # re-checked at confirmation time (the same kumiho "owner" check as the
+        # existing command): a user who is neither admin nor guild owner cannot delete.
         db = _FakeDB(rows=ROWS, row={"role_id": "777", "multiplier": 2.0})
         cog = _cog(db)
         user = _user(123, administrator=False)

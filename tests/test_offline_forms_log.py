@@ -1,14 +1,14 @@
-"""Events/offline_forms: sessiz veri kaybi loglama testleri.
+"""Events/offline_forms: silent data-loss logging tests.
 
-_pinler:_
-- guild yok / kanal yok dallarinda DELETE *oncesi* log.warning
-  (guild_id/channel_id/form id ile; embed_json icerigi loglanmaz),
-- send hatasinda DELETE send oncesi (race-fix akisi aynen) + log.error
-  baglam (IDler) ve exc_info,
-- random_publish_loop / on_presence_update hatalarinda exc_info,
-- satir anahtarlari eksikse except blogunun IDlere erisiminde cokmemesi
-  (IDler try oncesi init),
-- basari yolu: DELETE + send + info aynen.
+Pins:
+- in the no-guild / no-channel branches, log.warning *before* DELETE
+  (with guild_id/channel_id/form id; embed_json content is not logged),
+- on send error, DELETE before send (race-fix flow unchanged) + log.error
+  context (IDs) and exc_info,
+- exc_info on random_publish_loop / on_presence_update errors,
+- missing row keys must not crash the except block's access to IDs
+  (IDs initialized before the try),
+- success path: DELETE + send + info unchanged.
 """
 import asyncio
 import json
@@ -81,7 +81,7 @@ class OfflineFormsLogTest(unittest.IsolatedAsyncioTestCase):
         self._logger.removeHandler(self.handler)
 
     def make_cog(self, guild, db=None, channel=None):
-        cog = OfflineForms.__new__(OfflineForms)  # __init__/loop start atlanir
+        cog = OfflineForms.__new__(OfflineForms)  # __init__/loop start skipped
         bot = SimpleNamespace(
             get_guild=MagicMock(return_value=guild),
             db=db or _FakeDB(self.events),
@@ -105,7 +105,7 @@ class OfflineFormsLogTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(warnings), 1, self.handler.messages())
         for token in (str(GUILD_ID), str(CHANNEL_ID), str(FORM_ID)):
             self.assertIn(token, warnings[0])
-        # uyari DELETE'den ONCE (sessiz kayip gorunur olmali)
+        # warning BEFORE DELETE (silent loss must be visible)
         kinds = [e[0] for e in self.events]
         self.assertEqual(kinds, ["log", "execute"])
         delete = self.events[1]
@@ -140,7 +140,7 @@ class OfflineFormsLogTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn(token, msg)
         self.assertIsNotNone(errors[0].exc_info)
         self.assertIs(errors[0].exc_info[0], RuntimeError)
-        # race-fix akisi aynen: DELETE send'den once (send mock hatasi logdan once)
+        # race-fix flow unchanged: DELETE before send (send mock error after log)
         kinds = [e[0] for e in self.events]
         self.assertEqual(kinds, ["execute", "log"])
         self.assert_secret_not_logged()
@@ -150,7 +150,7 @@ class OfflineFormsLogTest(unittest.IsolatedAsyncioTestCase):
         del row["guild_id"]
         cog = self.make_cog(guild=self.guild_with(SimpleNamespace(send=AsyncMock())))
 
-        await cog._publish_form(row)  # NameError/KeyError sizdirmamali
+        await cog._publish_form(row)  # must not leak NameError/KeyError
 
         errors = [r for r in self.handler.records if r.levelno == logging.ERROR]
         self.assertEqual(len(errors), 1, self.handler.messages())

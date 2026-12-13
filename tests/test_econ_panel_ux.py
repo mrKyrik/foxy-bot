@@ -1,6 +1,6 @@
-"""UX-D ekonomi paneli (f.econpanel): Select -> modal -> onay akisi testleri.
+"""UX-D economy panel (f.econpanel): Select -> modal -> confirmation flow tests.
 
-Canli Discord yok; cog helper'lari ve View callback'leri AsyncMock ile dogrulanir.
+No live Discord; cog helpers and View callbacks are verified with AsyncMock.
 """
 import os
 import sys

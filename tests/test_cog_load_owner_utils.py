@@ -1,20 +1,21 @@
-"""Regresyon: Commands.utils 'owner' alias cakismasi (canli bulgu 2026-12-13).
+"""Regression: the Commands.utils 'owner' alias conflict (live finding 2026-12-13).
 
-FINAL5-G6 `/owner` hybrid grubunu (Commands/owner.py, prefix adi da
-`owner`) ekledi; Commands/utils.py'deki prefix `owners` komutu
-`aliases=["owner"]` tasiyordu. Iki cog da ayni bot'ta yuklenince
-CommandRegistrationError firliyordu ve yukleme sirasi ne olursa olsun
-ikinci cog dusuyordu (canlida fallback loader Utils'i alias'i elle
-tirpanlayarak kurtariyordu).
+FINAL5-G6 added the `/owner` hybrid group (Commands/owner.py, whose
+prefix name is also `owner`); the prefix `owners` command in
+Commands/utils.py carried `aliases=["owner"]`. When both cogs were
+loaded into the same bot, a CommandRegistrationError was raised and,
+regardless of load order, the second cog failed (in production the
+fallback loader rescued Utils by manually trimming the alias).
 
-Mevcut tests/test_slash_final5_g6.py bu yuzden geciyordu: Owner'i dogrudan
-import edip (module-level _drop_utils_owner_alias paylasilan Utils
-sinifindaki alias'i siliyor) add_cog ile yukluyordu; gercek extension
-loader yolu (bot.load_extension, modulu taze exec eder) hic denenmiyordu.
+The existing tests/test_slash_final5_g6.py passed for this reason: it
+imported Owner directly (module-level _drop_utils_owner_alias deletes
+the alias on the shared Utils class) and loaded it with add_cog; the
+real extension-loader path (bot.load_extension, which execs the module
+fresh) was never exercised.
 
-Bu test gercek yukleme yolunu kullanir: her senaryoda Commands.owner /
-Commands.utils sys.modules'tan dusurulup (taze surec taklidi)
-bot.load_extension ile, HER IKI SIRADA da yuklenir.
+This test uses the real loading path: in each scenario
+Commands.owner / Commands.utils are dropped from sys.modules (a fresh
+process imitation) and loaded via bot.load_extension, in BOTH ORDERS.
 """
 import asyncio
 import sys
@@ -60,23 +61,23 @@ class TestOwnerUtilsCoLoad(unittest.TestCase):
         bot, ok = asyncio.run(_load_in_order(order))
         try:
             self.assertTrue(
-                ok, f"{order} load_extension ile yuklenemedi (bkz. hata loglari)"
+                ok, f"{order} could not be loaded via load_extension (see error logs)"
             )
             self.assertIn("Owner", bot.cogs)
             self.assertIn("Utils", bot.cogs)
 
             owner_cmd = bot.get_command("owner")
-            self.assertIsNotNone(owner_cmd, "prefix f.owner (hybrid grup) yok")
+            self.assertIsNotNone(owner_cmd, "no prefix f.owner (hybrid group)")
             self.assertEqual(owner_cmd.cog_name, "Owner")
 
             owners_cmd = bot.get_command("owners")
-            self.assertIsNotNone(owners_cmd, "prefix f.owners yok")
+            self.assertIsNotNone(owners_cmd, "no prefix f.owners")
             self.assertEqual(owners_cmd.cog_name, "Utils")
             self.assertNotIn("owner", list(owners_cmd.aliases or []))
 
             slash = _tree_qualified_names(bot)
-            self.assertIn("owner", slash, "/owner slash grubu yok")
-            self.assertIn("bot owners", slash, "/bot owners slash komutu yok")
+            self.assertIn("owner", slash, "no /owner slash group")
+            self.assertIn("bot owners", slash, "no /bot owners slash command")
         finally:
             asyncio.run(bot.close())
             _fresh(("Commands.owner", "Commands.utils"))

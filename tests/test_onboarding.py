@@ -1,9 +1,10 @@
-"""UX-C onboarding + butonlu yardim turu icin regresyon testleri.
+"""UX-C regression tests for onboarding + button help tour.
 
-Canli Discord yok: interaction/member/channel uzerinde mock kullanilir.
-Kapsam: kategori secimi (ephemeral), Ornekle Dene (yalnizca guvenli
-ornek), sahip-disi erisim reddi, DM kapaliysa kanal fallback, bot uyeyi
-atma ve kapatma anahtari.
+No live Discord: mocks are used for interaction/member/channel.
+Scope: category selection (ephemeral), Try Example (safe example only),
+non-owner access denial, channel fallback when DM is closed, skipping bot
+members and the disable switch. Note: the "Try Example" label below is a
+kept Turkish input literal.
 """
 import os
 import re
@@ -38,7 +39,7 @@ def find_button(view, label):
     for child in view.children:
         if getattr(child, "label", None) == label:
             return child
-    raise AssertionError(f"buton bulunamadi: {label!r} ({[c.label for c in view.children]})")
+    raise AssertionError(f"button not found: {label!r} ({[c.label for c in view.children]})")
 
 
 def fake_channel(cid, writable=True):
@@ -85,7 +86,7 @@ class TestCategoryData(unittest.TestCase):
         for cat in ob.CATEGORIES:
             self.assertTrue(cat["entries"], cat["key"])
             self.assertTrue(cat["demo_usage"], cat["key"])
-            # demo, o kategorideki gercek bir komutla baslamali
+            # demo must start with a real command from that category
             self.assertTrue(
                 any(cat["demo_usage"].startswith(u) for u, _ in cat["entries"]),
                 cat["key"],
@@ -246,9 +247,9 @@ class TestTurCommand(unittest.IsolatedAsyncioTestCase):
         ctx.author.id = 777
         sent = MagicMock()
         ctx.send = AsyncMock(return_value=sent)
-        # G6: tur hibrit komut; handler once ctx.defer cagirir, slash yolunda
-        # interaction.followup.send kullanir. Prefix yolu test ediliyor:
-        # defer awaitable + interaction None olmali.
+        # G6: tour is a hybrid command; handler first calls ctx.defer, on the
+        # slash path it uses interaction.followup.send. The prefix path is
+        # tested here: defer must be awaitable + interaction must be None.
         ctx.defer = AsyncMock()
         ctx.interaction = None
         await cmd_ob.Onboarding.tur.callback(cog, ctx)
@@ -258,7 +259,7 @@ class TestTurCommand(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(kwargs["view"].owner_id, 777)
 
     def test_yeni_slash_komutu_yok(self):
-        # 100 global slash limiti: tur yalnizca prefix komutudur.
+        # 100 global slash limit: tour is a prefix-only command.
         app_cmds = getattr(cmd_ob.Onboarding, "__cog_app_commands__", [])
         self.assertEqual(list(app_cmds), [])
 

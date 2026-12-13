@@ -1,9 +1,10 @@
-"""PrivateVoice panel buton spam/cooldown suistimali testleri (UX-G t_b91e1683).
+"""PrivateVoice panel button spam/cooldown abuse tests (UX-G t_b91e1683).
 
-Lock/hide/bitrate butonları kalıcı view'da (timeout=None); cooldownsuz
-çift tıklama toggle'ı iki kez çevirir ve her tıklama bir kanal izin
-düzenleme API çağrısı + DB yazımı üretir. Aynı (kanal, kullanıcı) için
-2 sn'lik koruma: ikinci tıklama ephemeral uyarıyla bloklanır.
+The Lock/hide/bitrate buttons live in a persistent view (timeout=None);
+without a cooldown, a double click flips the toggle twice and every click
+produces a channel permission edit API call + DB write. For the same
+(channel, user) there is a 2 s protection: the second click is blocked
+with an ephemeral warning.
 """
 import os
 import sys
@@ -60,8 +61,8 @@ class TestPvCooldownHelper(unittest.TestCase):
     def test_allowed_after_window(self):
         with patch.object(pv.time, "monotonic", side_effect=[100.0, 100.5, 103.0]):
             self.assertFalse(pv._pv_action_on_cooldown(1, 10))
-            self.assertTrue(pv._pv_action_on_cooldown(1, 10))   # 0.5 sn
-            self.assertFalse(pv._pv_action_on_cooldown(1, 10))  # 3 sn geçti
+            self.assertTrue(pv._pv_action_on_cooldown(1, 10))   # 0.5 s
+            self.assertFalse(pv._pv_action_on_cooldown(1, 10))  # 3 s have passed
 
 
 class TestPvButtonSpam(unittest.IsolatedAsyncioTestCase):

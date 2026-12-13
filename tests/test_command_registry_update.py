@@ -1,8 +1,9 @@
-"""FINAL-4: bot_commands_registry guncelleme sertlestirmesi.
+"""FINAL-4: hardening of the bot_commands_registry update.
 
-CREATE (ORA-00955 yutan ayri try) / ALTER / DELETE / INSERT adimlari
-ayrisik: tablo zaten varken CREATE patlasa bile DELETE+INSERT calisir;
-DELETE patlarsa cift kayit olusmamasi icin INSERT atlanir.
+The CREATE (in its own try, swallowing ORA-00955) / ALTER / DELETE /
+INSERT steps are separate: even if CREATE fails because the table
+already exists, DELETE+INSERT still run; if DELETE fails, INSERT is
+skipped so that no duplicate rows are created.
 """
 import os
 import sys

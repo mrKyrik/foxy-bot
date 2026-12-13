@@ -1,22 +1,22 @@
-"""Discord-live GET endpoint testleri: discord-channels / discord-roles / discord-members / roles arama.
+"""Discord-live GET endpoint tests: discord-channels / discord-roles / discord-members / roles search.
 
-Kapsam (web/api/main.py):
-- GET /api/discord-channels/{guild_id} (:1250-1277): token yok -> 200 {"error": ...},
-  non-200 -> 200 {"error": "Discord API Error: <code>"}, tip 0/5=text, 2=voice,
-  4=kategori ayrımı, diğer tipler düşürülür. Token kaynagi: modül globali
-  DISCORD_TOKEN (:222), handler içi ``import requests``.
-- GET /api/discord-roles/{guild_id} (:1630-1643): token yok/non-200/hata -> {"roles": []},
-  @everyone filtrelenir, id str'e çevrilir. Token kaynagi: istek başına os.getenv.
-- GET /api/discord-members/{guild_id} (:1645-1664): token yok/non-200/hata -> [],
-  ``user`` altından id/username/avatar eşlemesi, URL'de ?limit=1000.
-- GET /api/roles/{guild_id} (:1957-2009): önce Discord (q case-insensitive substring,
-  @everyone hariç, filtered[:50]), hata/non-200/token-yok -> DB fallback
-  (LIMIT 50, q varsa LOWER(...) LIKE ?), DB yok/hata -> {"roles": []}.
+Scope (web/api/main.py):
+- GET /api/discord-channels/{guild_id} (:1250-1277): no token -> 200 {"error": ...},
+  non-200 -> 200 {"error": "Discord API Error: <code>"}, type 0/5=text, 2=voice,
+  4=category separation, other types are dropped. Token source: module global
+  DISCORD_TOKEN (:222), ``import requests`` inside the handler.
+- GET /api/discord-roles/{guild_id} (:1630-1643): no token/non-200/error -> {"roles": []},
+  @everyone is filtered out, id is converted to str. Token source: os.getenv per request.
+- GET /api/discord-members/{guild_id} (:1645-1664): no token/non-200/error -> [],
+  id/username/avatar mapping from under ``user``, ?limit=1000 in the URL.
+- GET /api/roles/{guild_id} (:1957-2009): Discord first (q case-insensitive substring,
+  excluding @everyone, filtered[:50]), error/non-200/no-token -> DB fallback
+  (LIMIT 50, LOWER(...) LIKE ? if q present), no DB/error -> {"roles": []}.
 
-Desen: tests/test_panel_auth_api.py (ASGITransport + gerçek JWT + owner token DB'ye
-gitmeden verify_guild_access'i geçer) + tests/test_webapi_error_leak.py
-(``patch.object(api_main, "requests.get", ...)`` / fake DB / ctx-manager fabrika).
-``requests.get`` mock-only'dir; canlı Discord çağrısı yapılmaz.
+Pattern: tests/test_panel_auth_api.py (ASGITransport + real JWT + owner token passes
+verify_guild_access without going to the DB) + tests/test_webapi_error_leak.py
+(``patch.object(api_main, "requests.get", ...)`` / fake DB / ctx-manager factory).
+``requests.get`` is mock-only; no live Discord call is made.
 """
 
 import os
@@ -33,7 +33,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+import dbtools  # noqa: E402  (sets the test JWT_SECRET default before importing web.api.main)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import JWT_SECRET, app  # noqa: E402
 
@@ -55,13 +55,13 @@ def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
 
 
 def _owner_headers() -> dict:
-    """Owner token: verify_guild_access DB'ye gitmeden guild_permission=owner döner."""
+    """Owner token: verify_guild_access returns guild_permission=owner without going to the DB."""
     token = _make_token(allowed_guilds=[GUILD_ID], owned_guilds=[GUILD_ID])
     return {"Authorization": f"Bearer {token}"}
 
 
 def _outsider_headers() -> dict:
-    """allowed_guilds boş token: verify_guild_access 403 verir, handler çalışmaz."""
+    """Token with empty allowed_guilds: verify_guild_access returns 403, the handler does not run."""
     token = _make_token(allowed_guilds=[], owned_guilds=[])
     return {"Authorization": f"Bearer {token}"}
 
@@ -76,7 +76,7 @@ class _FakeResp:
 
 
 class _FakeCursor:
-    """search_roles DB fallback sorgusunu (FROM roles) yanıtlar, sorguları kaydeder."""
+    """Answers the search_roles DB fallback query (FROM roles) and records queries."""
 
     def __init__(self, db):
         self._db = db
@@ -113,7 +113,7 @@ class _FakeDbCtx:
 
 
 def _fake_connection_factory(db, calls=None):
-    """``await get_db_connection()`` -> async context manager dönen fabrika (panel_auth deseni)."""
+    """Factory returning an async context manager for ``await get_db_connection()`` (panel_auth pattern)."""
 
     async def _get_db_connection(*a, **kw):
         if calls is not None:
@@ -124,7 +124,7 @@ def _fake_connection_factory(db, calls=None):
 
 
 def _env_without_token():
-    """DISCORD_TOKEN env'ini geçici olarak kaldıran patch.dict (roles/members os.getenv okur)."""
+    """patch.dict that temporarily removes the DISCORD_TOKEN env var (roles/members read os.getenv)."""
     env = {k: v for k, v in os.environ.items() if k != "DISCORD_TOKEN"}
     return patch.dict(os.environ, env, clear=True)
 
@@ -173,10 +173,10 @@ class TestDiscordChannelsLive(_DiscordLiveBase):
         payload = [
             {"id": "cat1", "name": "Kategori", "type": 4},
             {"id": "voice1", "name": "Ses", "type": 2, "parent_id": "cat1"},
-            {"id": "voice2", "name": "Ses2", "type": 2},  # parent_id yok -> None
+            {"id": "voice2", "name": "Ses2", "type": 2},  # no parent_id -> None
             {"id": "text1", "name": "genel", "type": 0, "parent_id": "cat1"},
-            {"id": "ann1", "name": "duyuru", "type": 5},  # tip 5 text'e katılır
-            {"id": "dm1", "name": "DM", "type": 1},       # diğer tipler düşürülür
+            {"id": "ann1", "name": "duyuru", "type": 5},  # type 5 joins the text channels
+            {"id": "dm1", "name": "DM", "type": 1},       # other types are dropped
             {"id": "stage1", "name": "Sahne", "type": 13},
         ]
         with patch.object(api_main, "DISCORD_TOKEN", BOT_TOKEN), \
@@ -196,7 +196,7 @@ class TestDiscordChannelsLive(_DiscordLiveBase):
             {"channel_id": "ann1", "channel_name": "duyuru", "parent_id": None},
         ]
         self.assertEqual(body["text_channels"], expected_text)
-        self.assertEqual(body["channels"], expected_text)  # uyumluluk alias'ı
+        self.assertEqual(body["channels"], expected_text)  # compatibility alias
 
     async def test_missing_token_401_and_outsider_guild_403(self):
         with patch.object(api_main, "DISCORD_TOKEN", BOT_TOKEN), \
@@ -223,7 +223,7 @@ class TestDiscordRolesLive(_DiscordLiveBase):
         payload = [
             {"id": "42", "name": "@everyone", "color": 0},
             {"id": 123, "name": "Mod", "color": 16711680},
-            {"id": "124", "name": "Üye"},  # color yok -> 0
+            {"id": "124", "name": "Üye"},  # no color -> 0
         ]
         with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
                 patch.object(api_main.requests, "get",
@@ -271,13 +271,13 @@ class TestDiscordMembersLive(_DiscordLiveBase):
                 patch.object(api_main.requests, "get") as mock_get:
             resp = await self.client.get(self.URL, headers=_owner_headers())
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.json(), [])  # çıplak liste, {"members": ...} değil
+        self.assertEqual(resp.json(), [])  # bare list, not {"members": ...}
         mock_get.assert_not_called()
 
     async def test_member_mapping_and_limit_1000_url(self):
         payload = [
             {"user": {"id": 111, "username": "ali", "avatar": "abc"}},
-            {"user": {"id": "222", "username": "veli"}},  # avatar yok -> None
+            {"user": {"id": "222", "username": "veli"}},  # no avatar -> None
         ]
         with patch.dict(os.environ, {"DISCORD_TOKEN": BOT_TOKEN}), \
                 patch.object(api_main.requests, "get",
@@ -323,7 +323,7 @@ class TestRolesSearch(_DiscordLiveBase):
         payload = [
             {"id": "1", "name": "@everyone", "color": 0},
             {"id": 2, "name": "Admin Ekibi", "color": 255},
-            {"id": "3", "name": "admin-yardımcı"},  # color yok -> 0
+            {"id": "3", "name": "admin-yardımcı"},  # no color -> 0
             {"id": "4", "name": "Üye", "color": 7},
         ]
         db_calls = []
@@ -344,7 +344,7 @@ class TestRolesSearch(_DiscordLiveBase):
         mock_get.assert_called_once_with(
             f"https://discord.com/api/v10/guilds/{GUILD_ID}/roles",
             headers={"Authorization": f"Bot {BOT_TOKEN}"}, timeout=5)
-        self.assertEqual(db_calls, [])  # Discord başarılıysa DB fallback yok
+        self.assertEqual(db_calls, [])  # if Discord succeeded, there is no DB fallback
 
     async def test_discord_path_limited_to_50(self):
         payload = [{"id": str(i), "name": f"Rol-{i:02d}", "color": i}
@@ -419,7 +419,7 @@ class TestRolesSearch(_DiscordLiveBase):
                              _fake_connection_factory(db)):
             resp = await self.client.get(self.URL, headers=_owner_headers())
         self.assertEqual(resp.json(), {"roles": []})
-        self.assertEqual(db.executed, [])  # conn yoksa sorgu hiç atılmaz
+        self.assertEqual(db.executed, [])  # if there is no conn, no query is issued at all
 
     async def test_db_execute_error_returns_empty_roles_without_leak(self):
         db = _FakeDb(raise_on_execute=True)
