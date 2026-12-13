@@ -307,11 +307,11 @@ class TestPanelStructure(unittest.IsolatedAsyncioTestCase):
         en = [c.label for c in mod.ModPanelView(cog, owner_id=111, loc="en").children]
         tr = [c.label for c in mod.ModPanelView(cog, owner_id=111, loc="tr").children]
         de = [c.label for c in mod.ModPanelView(cog, owner_id=111, loc="de").children]
-        self.assertEqual(len(en), 10)
+        self.assertEqual(len(en), 11)
         self.assertEqual(en, ["Kick", "Ban", "Softban", "Mute/Unmute", "Unban",
-                              "Purge", "Nuke", "Lock / Unlock", "Slowmode", "Warn"])
-        self.assertEqual(len(tr), 10)
-        self.assertEqual(len(de), 10)
+                              "Purge", "Nuke", "Lock / Unlock", "Slowmode", "Warn", "History"])
+        self.assertEqual(len(tr), 11)
+        self.assertEqual(len(de), 11)
         self.assertNotEqual(tr, en)
         self.assertNotEqual(de, en)
         self.assertIn("Uyar", tr)

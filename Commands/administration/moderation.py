@@ -1828,6 +1828,46 @@ Legacy prefix `f.nuke` kept via prefix-only shim below."""
     # Mod log history (slash group /kayit, sub-command liste)
     # ==================================================================
 
+    async def _modlogs_embed(self, guild, user=None, loc="tr", limit=10):
+        """Build the moderation-history embed (shared by `/kayit liste` and the panel).
+
+        Single source for the list rendering: the command and the modpanel
+        "History" button both end up here, so neither duplicates the query
+        or formatting logic.
+        """
+        rows = await self.bot.db.fetch_admin_events(
+            guild_id=guild.id,
+            target_id=user.id if user else None,
+            limit=min(limit, 25),
+        )
+
+        if not rows:
+            return standard_embed(
+                _t("mod.modlogs_title", loc),
+                _t("mod.modlogs_empty", loc),
+                COLOR_NEUTRAL,
+                thumbnail_url=bot_thumbnail(self.bot),
+                footer=_footer("kayit liste"),
+            )
+
+        title = f"📜 Mod Log{f' — {user.display_name}' if user else ''}"
+        description = ""
+        for row in rows:
+            admin = guild.get_member(int(row["admin_id"])) or f"<@{row['admin_id']}>"
+            description += (
+                f"**{row['action_type']}** • {row['timestamp'][:16]}\n"
+                f"{_t('mod.modlogs_line_target', loc, admin=admin, target_id=row['target_id'])}\n"
+                f"{_t('mod.modlogs_line_reason', loc, reason=row['reason'])}\n\n"
+            )
+
+        return standard_embed(
+            title,
+            description.strip(),
+            COLOR_INFO,
+            thumbnail_url=bot_thumbnail(self.bot),
+            footer=f"{_footer('kayit liste')} • {_t('mod.modlogs_footer_count', loc, count=len(rows))}",
+        )
+
     @kayit_group.command(
         name="liste",
         aliases=["modlogs", "history", "modlog"],
@@ -1850,40 +1890,7 @@ Legacy prefix `f.nuke` kept via prefix-only shim below."""
 Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below."""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc_for_ctx(ctx)
-        thumb = bot_thumbnail(ctx.bot)
-        rows = await self.bot.db.fetch_admin_events(
-            guild_id=ctx.guild.id,
-            target_id=user.id if user else None,
-            limit=min(limit, 25),
-        )
-
-        if not rows:
-            return await ctx.send(embed=standard_embed(
-                _t("mod.modlogs_title", loc),
-                _t("mod.modlogs_empty", loc),
-                COLOR_NEUTRAL,
-                thumbnail_url=thumb,
-                footer=_footer("kayit liste"),
-            ))
-
-        title = f"📜 Mod Log{f' — {user.display_name}' if user else ''}"
-        description = ""
-        for row in rows:
-            admin = ctx.guild.get_member(int(row["admin_id"])) or f"<@{row['admin_id']}>"
-            description += (
-                f"**{row['action_type']}** • {row['timestamp'][:16]}\n"
-                f"{_t('mod.modlogs_line_target', loc, admin=admin, target_id=row['target_id'])}\n"
-                f"{_t('mod.modlogs_line_reason', loc, reason=row['reason'])}\n\n"
-            )
-
-        embed = standard_embed(
-            title,
-            description.strip(),
-            COLOR_INFO,
-            thumbnail_url=thumb,
-            footer=f"{_footer('kayit liste')} • {_t('mod.modlogs_footer_count', loc, count=len(rows))}",
-        )
-        await ctx.send(embed=embed)
+        await ctx.send(embed=await self._modlogs_embed(ctx.guild, user, loc, limit=limit))
 
 
     @commands.command(name="modlogs", aliases=["history", "modlog"], description="Lists the server's moderation action history (legacy prefix path)")
@@ -1916,7 +1923,7 @@ Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below.
             thumbnail_url=thumb,
             footer=_footer("modpanel"),
             fields=[
-                (_t("mod.field_member_actions", loc), " • ".join(_t(f"mod.panel_btn_{k}", loc) for k in ("kick", "ban", "softban", "mute", "unban", "warn")), False),
+                (_t("mod.field_member_actions", loc), " • ".join(_t(f"mod.panel_btn_{k}", loc) for k in ("kick", "ban", "softban", "mute", "unban", "warn", "history")), False),
                 (_t("mod.field_channel_actions", loc), " • ".join(_t(f"mod.panel_btn_{k}", loc) for k in ("purge", "nuke", "lock", "slowmode")), False),
             ],
         )
@@ -2436,6 +2443,12 @@ class MemberSelect(discord.ui.UserSelect):
             await interaction.response.defer(ephemeral=True)
             embed = await self.moderation_cog._warns_embed(interaction.guild, member, loc)
             await interaction.followup.send(embed=embed, ephemeral=True)
+        elif self.action_type in ("history", "modlogs", "gecmis", "kayit"):
+            # Modpanel "History" button: same list as `/kayit liste` for the
+            # selected member (shared `_modlogs_embed`, no duplicate logic).
+            await interaction.response.defer(ephemeral=True)
+            embed = await self.moderation_cog._modlogs_embed(interaction.guild, member, loc)
+            await interaction.followup.send(embed=embed, ephemeral=True)
         elif self.action_type == "timeout":
             if member.is_timed_out():
                 await interaction.response.defer(ephemeral=True)
@@ -2470,6 +2483,7 @@ class ModPanelView(discord.ui.View):
         self.btn_lock.label = _t("mod.panel_btn_lock", loc)
         self.btn_slowmode.label = _t("mod.panel_btn_slowmode", loc)
         self.btn_warn.label = _t("mod.panel_btn_warn", loc)
+        self.btn_history.label = _t("mod.panel_btn_history", loc)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         # UX-I: a view without owner_id must not fail open; every call
@@ -2569,6 +2583,11 @@ class ModPanelView(discord.ui.View):
     async def btn_warn(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         await self._open_member_select(interaction, "warn", _t("mod.panel_prompt_warn", loc))
+
+    @discord.ui.button(label="History", style=discord.ButtonStyle.primary, emoji="📜", row=2)
+    async def btn_history(self, interaction: discord.Interaction, button: discord.ui.Button):
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_member_select(interaction, "history", _t("mod.panel_prompt_history", loc))
 
 
 async def setup(bot: commands.Bot) -> None:
