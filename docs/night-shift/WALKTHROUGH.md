@@ -2705,3 +2705,9 @@ VERIFY PASS
 
 ## 2026-12-13 UX-P1-R2 (fix sonrası yeniden koşu) (t_4f44876a)
 - Merge main (faa7f9b, STATE/WALKTHROUGH iki taraf korunarak) sonrası yalnız izinli yüzeylerle P1 Tur 2 yeniden koşuldu; erken R2 raporu (fix öncesi) bu koşuyla değiştirildi. Sonuç: tekrar koşulan 6 görevden P1-2 Tamamlandı (work örnek sonucu "+120 coin"), diğer 5 Kısmi (tur kapanış mesajı yok, bakiye örneği tek satır, kalan XP yazmıyor, pay onay adımı yok, ürün listesi yok); V-1 daily-cooldown ve V-2 arkadaş seviyesi varyasyonları Kısmi. Toplam 9/14 (Tur 1: 8/14). Rapor: docs/night-shift/ux-sim/persona-p1-report-r2.md. Kod değişikliği yok.
+## 2026-12-13 UX-P2-R2 persona tur 2 (t_8c7fee76)
+- İlk adım: `git merge main` (STATE.md çakışması iki taraf korunarak çözüldü, merge commit bu dalda). Kaynak kod açılmadı; yalnız güncel SURFACE-tr + PERSONAS P2 bölümü + R1 raporu + RUBRIC kullanıldı.
+- Tekrar koşulan görevler (R1 kısmi/başarısızlar): P2-1 Kısmi (durum özeti geldi, kapanış yok, özet Karşılama'sız), P2-2 Kısmi (log türleri açıklı, üye giriş/çıkış etiketsiz), P2-4 Başarısız→Kısmi (Karşılama paneli var, düzenleme alanı/onay yok), P2-5 Kısmi (iki ayrı yetki yolu + tanımsız <seviye>), P2-7 Başarısız→Kısmi (fixture onay satırları geldi ama her komutta aynı kalıp, panel-içi onay hâlâ yok).
+- Varyasyonlar: V1 (P2-3 panelden uyarma) Kısmi — "⚠️ Uyar" butonu var, iç-akışta uyarma formu yok; V2 (P2-5 yalnız web paneli yetkisi) Kısmi — `<seviye>` değerleri yüzeyde tanımsız.
+- Rapor: docs/night-shift/ux-sim/persona-p2-report-r2.md (karşılaştırma tablosu + alıntılı takılma listesi). Kod değişikliği yok.
+
