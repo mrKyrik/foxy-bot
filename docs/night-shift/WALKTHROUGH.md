@@ -4308,3 +4308,7 @@ this log.
 - Step 6 (DM pins): test_dm_daily_pinned, test_dm_help_works_session_alive_and_spam_free, test_dm_guild_only_rank_pinned exist and assert single-message titles exactly; no extra pin needed.
 - Extra R2 findings classified: suggestion Dene FakeMessage.delete gap (B sev3, R2-07), userinfo/banner FakeMember attributes (B sev3, R2-08), flat group help for kayit leaves (A sev3, R2-09).
 - Output: docs/night-shift/ux-sim/EVALUATION-EMU-R2.md with findings table (R2-01..R2-10), targeted sections 2.1-2.6, R1 closure table, FIXLIST-R2 (product A1-A4, harness B1-B4, parallelizable).
+
+## FIX-R2-A1 (t_e8f44c53) — Tour cooldown localization
+- Step 0: `git merge main` done (local main at 1d9e4bf, EMU-EVAL-R2). Impact analysis: `tour.*` has 78 keys x4 with no cooldown key; the only renderer of the hardcoded TR string is `Commands/onboarding.py` cog_command_error, which sets `ctx.error_already_rendered` so the central handler stands down — that contract must be preserved. Locale parity tests require every key in all 4 locales, so new keys land x4 together.
+- Step 1: Added `tour.cooldown_body` (full sentence, `{seconds}` param) and `tour.cooldown_panel_hint` (the "panel already open" advice as its own sentence, so the DM branch can omit it) to locales/{tr,en,de,fr}.json, alphabetically after `complete_button` inside the tour section.
