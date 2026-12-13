@@ -156,5 +156,129 @@ class TestWarnUndoWiring(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(delete_calls[0].args[1], 42)
 
 
+class TestModlogPeriod(unittest.IsolatedAsyncioTestCase):
+    def test_parse_period_values(self):
+        p = mod.parse_modlog_period
+        self.assertEqual(p("7g"), 7)
+        self.assertEqual(p("30g"), 30)
+        self.assertEqual(p("7"), 7)
+        self.assertEqual(p("7gun"), 7)
+        self.assertEqual(p("7gün"), 7)
+        self.assertEqual(p("14d"), 14)
+        self.assertEqual(p(7), 7)
+        self.assertEqual(p("bu hafta"), 7)
+        self.assertEqual(p("bu ay"), 30)
+        self.assertIsNone(p("hepsi"))
+        self.assertIsNone(p("all"))
+        self.assertIsNone(p(""))
+        self.assertIsNone(p(None))
+        self.assertIsNone(p("bilinmeyen"))
+
+    def test_modlog_since_cutoff(self):
+        from datetime import datetime, timezone
+        now = datetime(2026, 12, 13, 12, 0, 0, tzinfo=timezone.utc)
+        self.assertEqual(mod.modlog_since("7g", now=now), "2026-12-06 12:00:00")
+        self.assertEqual(mod.modlog_since("30g", now=now), "2026-11-13 12:00:00")
+        self.assertIsNone(mod.modlog_since("hepsi", now=now))
+
+    def test_filter_rows_drops_old_keeps_new_and_unknown_ts(self):
+        rows = [
+            {"timestamp": "2026-12-12 10:00:00", "action_type": "NEW"},
+            {"timestamp": "2026-01-01 10:00:00", "action_type": "OLD"},
+            {"action_type": "NOTS"},
+        ]
+        kept = mod.filter_modlog_rows(rows, "2026-12-06 12:00:00")
+        self.assertEqual([r["action_type"] for r in kept], ["NEW", "NOTS"])
+        self.assertEqual(len(mod.filter_modlog_rows(rows, None)), 3)
+
+    async def test_db_fetch_admin_events_since_query(self):
+        from core.database import Database
+        db = Database.__new__(Database)
+        captured = {}
+        async def fake_fetchall(query, *args):
+            captured["q"] = query
+            captured["args"] = args
+            return []
+        db.fetchall = fake_fetchall
+        await db.fetch_admin_events(555, target_id=222, limit=10, since="2026-12-06 12:00:00")
+        self.assertIn("timestamp >= ?", captured["q"])
+        self.assertIn("target_id = ?", captured["q"])
+        self.assertEqual(captured["args"], ("555", "222", "2026-12-06 12:00:00"))
+        # since yoksa eski davranis: timestamp kosulu yok
+        await db.fetch_admin_events(555)
+        self.assertNotIn("timestamp >=", captured["q"])
+        self.assertEqual(captured["args"], ("555",))
+
+    def _handler_ctx(self, cog):
+        ctx = MagicMock()
+        ctx.bot = cog.bot
+        ctx.guild = MagicMock()
+        ctx.guild.id = 555
+        ctx.guild.get_member.return_value = None
+        ctx.author = MagicMock()
+        ctx.author.id = 111
+        ctx.defer = AsyncMock()
+        ctx.send = AsyncMock()
+        return ctx
+
+    async def test_handler_donem_filters_rows_and_passes_since(self):
+        from datetime import datetime, timedelta, timezone
+        now = datetime.now(timezone.utc)
+        recent = (now - timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
+        old = (now - timedelta(days=40)).strftime("%Y-%m-%d %H:%M:%S")
+        db = MagicMock()
+        # since'i yok sayan fake: filtre handler tarafinda uygulanmali
+        db.fetch_admin_events = AsyncMock(return_value=[
+            {"admin_id": "999", "action_type": "RECENT", "target_id": "222",
+             "reason": "r", "timestamp": recent},
+            {"admin_id": "999", "action_type": "OLDONE", "target_id": "222",
+             "reason": "r", "timestamp": old},
+        ])
+        cog, bot = make_cog(db=db)
+        ctx = self._handler_ctx(cog)
+        await cog.modlogs.callback(cog, ctx, None, 10, "7g")
+        _, qkwargs = db.fetch_admin_events.call_args
+        self.assertIsNotNone(qkwargs.get("since"))
+        embed = ctx.send.call_args.kwargs["embed"]
+        self.assertIn("RECENT", embed.description)
+        self.assertNotIn("OLDONE", embed.description)
+        self.assertIn("Son 7 gün", embed.title)
+
+    async def test_handler_donem_fallback_without_since_kwarg(self):
+        # Eski imzali fake (since kabul etmiyor): TypeError fallback + filtre
+        from datetime import datetime, timedelta, timezone
+        now = datetime.now(timezone.utc)
+        recent = (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
+        old = (now - timedelta(days=90)).strftime("%Y-%m-%d %H:%M:%S")
+        class LegacyDB:
+            async def fetch_admin_events(self, guild_id=None, target_id=None, limit=10):
+                return [
+                    {"admin_id": "999", "action_type": "RECENT", "target_id": "222",
+                     "reason": "r", "timestamp": recent},
+                    {"admin_id": "999", "action_type": "OLDONE", "target_id": "222",
+                     "reason": "r", "timestamp": old},
+                ]
+        cog, bot = make_cog(db=LegacyDB())
+        ctx = self._handler_ctx(cog)
+        await cog.modlogs.callback(cog, ctx, None, 10, donem="30g")
+        embed = ctx.send.call_args.kwargs["embed"]
+        self.assertIn("RECENT", embed.description)
+        self.assertNotIn("OLDONE", embed.description)
+
+    async def test_handler_empty_period_text_and_default_unchanged(self):
+        db = MagicMock()
+        db.fetch_admin_events = AsyncMock(return_value=[])
+        cog, bot = make_cog(db=db)
+        ctx = self._handler_ctx(cog)
+        await cog.modlogs.callback(cog, ctx, None, 10, "7g")
+        embed = ctx.send.call_args.kwargs["embed"]
+        self.assertIn("Son 7 günde kayıt bulunamadı", embed.description)
+        # parametresiz eski davranis: genel bos metin
+        ctx2 = self._handler_ctx(cog)
+        await cog.modlogs.callback(cog, ctx2, None, 10)
+        embed2 = ctx2.send.call_args.kwargs["embed"]
+        self.assertIn("Hiçbir kayıt", embed2.description)
+
+
 if __name__ == "__main__":
     unittest.main()
