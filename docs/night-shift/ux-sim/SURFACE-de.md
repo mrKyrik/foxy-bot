@@ -5239,6 +5239,7 @@ Konfiguriere Kategorie, Teamrollen und Log-Kanal über dieses Panel oder das **W
 - Panel einrichten: `/ticket` • `f.ticket`
 - Support-Panel senden: `/ticket setup` • `f.ticket setup`
 - Mitglied hinzufügen / entfernen: `/ticket add|remove`
+- Ticket übernehmen: Das Support-Team kann ein Ticket über die Schaltfläche Übernehmen im Ticket-Panel übernehmen.
 *Kumiho • Support & Kommunikation*
 **Steuerung:**
 - 📁 Wähle die Kategorie, in der Tickets geöffnet werden

@@ -3,7 +3,7 @@ import os
 import sys
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if PROJECT_ROOT not in sys.path:
@@ -110,6 +110,81 @@ class TestTicketMemberPanel(unittest.IsolatedAsyncioTestCase):
         view = tickets.TicketMemberConfirmView(cog, 111, "add", 222)
         interaction = make_interaction(user_id=999)
         self.assertFalse(await view.interaction_check(interaction))
+
+
+class TestTicketCommandGateParity(unittest.IsolatedAsyncioTestCase):
+    """N15: add/remove command leaves share the panel gate (_can_manage_ticket);
+    the group root and setup leaf stay owner-gated."""
+
+    def test_add_remove_leaves_have_no_owner_gate_but_group_and_setup_do(self):
+        cog = make_cog()
+        group = cog.ticket_group
+        self.assertEqual(getattr(group.callback, "__kumiho_default_access__", None), "owner")
+        setup_cmd = group.all_commands["setup"]
+        self.assertEqual(getattr(setup_cmd.callback, "__kumiho_default_access__", None), "owner")
+        for leaf in ("add", "remove"):
+            cmd = group.all_commands[leaf]
+            self.assertNotEqual(
+                getattr(cmd.callback, "__kumiho_default_access__", None), "owner"
+            )
+            self.assertEqual(list(cmd.checks), [])
+
+    def _command_ctx(self, cog):
+        ctx = MagicMock()
+        ctx.interaction = None
+        ctx.prefix = "f."
+        ctx.author = SimpleNamespace(id=555, mention="<@555>")
+        ctx.guild = SimpleNamespace(id=1)
+        ctx.channel = MagicMock()
+        ctx.channel.mention = "<#100>"
+        ctx.channel.set_permissions = AsyncMock()
+        ctx.defer = AsyncMock()
+        ctx.send = AsyncMock()
+        ctx.bot = cog.bot
+        return ctx
+
+    async def _run_leaf(self, can_manage, leaf):
+        cog = make_cog(can_manage=can_manage)
+        cog._ticket_owner = AsyncMock(return_value=(True, 999))
+        ctx = self._command_ctx(cog)
+        member = SimpleNamespace(id=222, mention="<@222>", display_avatar=None)
+        cmd = getattr(cog, f"ticket_{leaf}")
+        with patch.object(tickets, "_resolve_loc", AsyncMock(return_value="en")):
+            await cmd.callback(cog, ctx, member)
+        return ctx
+
+    async def test_staff_add_via_command_sets_permissions(self):
+        ctx = await self._run_leaf(True, "add")
+        ctx.channel.set_permissions.assert_awaited_once()
+
+    async def test_staff_remove_via_command_resets_permissions(self):
+        ctx = await self._run_leaf(True, "remove")
+        ctx.channel.set_permissions.assert_awaited_once()
+        _, kwargs = ctx.channel.set_permissions.call_args
+        self.assertIsNone(kwargs["overwrite"])
+
+    async def test_unprivileged_add_via_command_denied_before_mutation(self):
+        ctx = await self._run_leaf(False, "add")
+        ctx.channel.set_permissions.assert_not_called()
+        embed = ctx.send.await_args.kwargs["embed"]
+        self.assertIn("No Permission", embed.title)
+
+    async def test_group_help_mentions_claim_button(self):
+        cog = make_cog()
+        ctx = MagicMock()
+        ctx.interaction = None
+        ctx.author = SimpleNamespace(id=555)
+        ctx.guild = SimpleNamespace(id=1)
+        ctx.bot = cog.bot
+        ctx.defer = AsyncMock()
+        ctx.send = AsyncMock()
+        with patch.object(tickets, "_resolve_loc", AsyncMock(return_value="en")), patch(
+            "Commands.administration.setup.TicketSetupView",
+            MagicMock(return_value=MagicMock()),
+        ):
+            await cog.ticket_group.callback(cog, ctx)
+        embed = ctx.send.await_args.kwargs["embed"]
+        self.assertIn("Claim Ticket", [field.name for field in embed.fields])
 
 
 if __name__ == "__main__":

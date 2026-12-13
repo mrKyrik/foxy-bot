@@ -3315,6 +3315,8 @@
     "error_not_ticket_channel_title": "❌ Bilet Kanalı Değil",
     "field_add_remove_member": "Bilete Üye Ekle / Çıkar",
     "field_added_by": "Ekleyen",
+    "field_claim_ticket": "Bileti Sahiplen",
+    "field_claim_ticket_body": "Destek ekibi, bilet panelindeki Sahiplen butonuyla bileti üstlenebilir.",
     "field_install": "Kurulum Paneli",
     "field_removed_by": "Çıkaran",
     "field_send_panel": "Destek Paneli Gönder",
