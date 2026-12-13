@@ -251,6 +251,12 @@ def unpin_fake_latency(bot):
 # Harness v4 (E3-12/E3-13): form olustur kapanisi, wallet deposit,
 # market buy, giveawaypanel, room-setup el-fixture'lari; rank kalan-XP
 # metni; warns/modlogs alias'lari kanonik ornegi paylasir.
+# Harness v5 (E4-20/E4-22): `level reward_remove` kapanisi (urun
+# leveling.reward.removed_*), `form sil` kapanisi
+# (forms.delete.deleted_*) + `form mesaj` gonderimi
+# (forms.send.success_*); prefix kisayollari form_create/form_delete/
+# form_send_message ayni govdeleri calistirdigi icin kanonik fixture'i
+# paylasir (jenerik cog sablonu basilmaz).
 # ---------------------------------------------------------------------------
 
 RESULT_EXAMPLES = {
@@ -311,6 +317,7 @@ RESULT_EXAMPLES = {
         "wallet leaderboard": ["**🏆 Sunucu Zenginlik Sıralaması**", "- **#1** mayasem — `12.500` coin", "- **#2** alex — `2.000` coin", "- **#3** deniz — `900` coin"],
         "suggest channel": ["✅ **Öneri Kanalı Ayarlandı**", "- Öneri panosu artık <#2001> kanalı.", "- Kanal: <#2001>"],
         "level reward_add": ["**Rol Ödülü Tanımlandı**", "- Seviye **10** ödülü <@&4003> olarak ayarlandı."],
+        "level reward_remove": ["**Rol Ödülü Kaldırıldı**", "- Seviye **10** için tanımlı rol ödülü silindi."],
         "level reward_list": ["**Seviye Rol Ödülleri**", "- • **Seviye 10** ➡️ <@&4003>", "- • **Seviye 20** ➡️ <@&4002>"],
         "kayit liste": ["**📜 Mod Log — alex**", "- **warn** • 2026-12-01 12:00", "- › Yetkili: deniz • Hedef: <@1003>", "- › Sebep: örnek sebep", "- Boş durum: Hiçbir kayıt bulunamadı."],
         "kayit uyarilar": ["**📋 alex — Uyarılar (1 toplam)**", "- **#7** — örnek sebep", "- › Yetkili: deniz • 2026-12-01", "- Boş durum: Bu kullanıcının uyarısı yok."],
@@ -319,6 +326,8 @@ RESULT_EXAMPLES = {
         "yetki liste": ["**🛡️ Özel Komut Yetkileri**", "- `ban`: <@&4002>", "- Boş durum: Bu sunucu için ayarlanmış özel bir komut yetkisi bulunmuyor."],
         "log set": ["✅ **Mod Log** kanalı başarıyla <#2003> olarak ayarlandı.", "- Tür: mod (Mod) → Kanal: #mod-log"],
         "form olustur": ["**✅ Form Oluşturuldu**", "- **Moderatör Alım Formu** formu başarıyla oluşturuldu. Formu göndermek için `/form mesaj` komutunu kullanın.", "- Form ID: `mod-1`", "- Soru Sayısı: 3", "- Hedef Kanal: <#2003>", "- Yayın Kanalı: <#2002>"],
+        "form sil": ["**🗑️ Form Silindi**", "- `mod-1` ID'li form veritabanından kaldırıldı.", "- Form: `mod-1` — Moderatör Alım Formu"],
+        "form mesaj": ["**✅ Form Mesajı Gönderildi**", "- `mod-1` ID'li formun butonu <#2002> kanalına gönderildi.", "- Form: Moderatör Alım Formu", "- Kanal: <#2002>"],
         "wallet deposit": ["**💰 Para Yatırıldı**", "- **500 coin** bankanıza yatırıldı.", "- 🏦 Banka: `1.250` coin", "- 🪙 Cüzdan: `750` coin"],
         "market buy": ["**🛒 Satın Alma Tamamlandı**", "- **Fishing Rod 🎣** satın alındı.", "- 🪙 Cüzdan: `750` coin"],
         "giveawaypanel": ["**🎉 Çekiliş Başlat**", "- Aşağıdaki butona tıklayın, süre ve ödülü formda yazın, onayın ve çekiliş başlasın. Komut veya süre biçimi yazmanız gerekmez.", "- Kanal: <#2001>"],
@@ -381,6 +390,7 @@ RESULT_EXAMPLES = {
         "wallet leaderboard": ["**🏆 Server Wealth Ranking**", "- **#1** mayasem — `12,500` coins", "- **#2** alex — `2,000` coins", "- **#3** deniz — `900` coins"],
         "suggest channel": ["✅ **Suggestion Channel Set**", "- The suggestion board is now the <#2001> channel.", "- Channel: <#2001>"],
         "level reward_add": ["**Role Reward Set**", "- The reward for level **10** was set to <@&4003>."],
+        "level reward_remove": ["**Role Reward Removed**", "- The role reward defined for level **10** was deleted."],
         "level reward_list": ["**Level Role Rewards**", "- • **Level 10** ➡️ <@&4003>", "- • **Level 20** ➡️ <@&4002>"],
         "kayit liste": ["**📜 Mod Log — alex**", "- **warn** • 2026-12-01 12:00", "- › Moderator: deniz • Target: <@1003>", "- › Reason: example reason", "- Empty state: No records found."],
         "kayit uyarilar": ["**📋 alex — Warnings (1 total)**", "- **#7** — example reason", "- › Moderator: deniz • 2026-12-01", "- Empty state: This user has no warnings."],
@@ -389,6 +399,8 @@ RESULT_EXAMPLES = {
         "yetki liste": ["**🛡️ Custom Command Permissions**", "- `ban`: <@&4002>", "- Empty state: There are no custom command permissions configured for this server."],
         "log set": ["✅ **Mod Log** channel successfully set to <#2003>.", "- Type: mod (Mod) → Channel: #mod-log"],
         "form olustur": ["**✅ Form Created**", "- The form **Moderator Application Form** was created successfully. Use `/form mesaj` to post the form.", "- Form ID: `mod-1`", "- Question Count: 3", "- Target Channel: <#2003>", "- Publish Channel: <#2002>"],
+        "form sil": ["**🗑️ Form Deleted**", "- The form with ID `mod-1` was removed from the database.", "- Form: `mod-1` — Moderator Application Form"],
+        "form mesaj": ["**✅ Form Message Sent**", "- The button for the form with ID `mod-1` was sent to the <#2002> channel.", "- Form: Moderator Application Form", "- Channel: <#2002>"],
         "wallet deposit": ["**💰 Money Deposited**", "- **500 coins** was deposited into your bank.", "- 🏦 Bank: `1,250` coins", "- 🪙 Wallet: `750` coins"],
         "market buy": ["**🛒 Purchase Complete**", "- **Fishing Rod 🎣** purchased.", "- 🪙 Wallet: `750` coins"],
         "giveawaypanel": ["**🎉 Start Giveaway**", "- Click the button below, enter the duration and prize in the form, confirm, and the giveaway starts. You don't need to type a command or duration format.", "- Channel: <#2001>"],
@@ -451,6 +463,7 @@ RESULT_EXAMPLES = {
         "wallet leaderboard": ["**🏆 Server-Reichtumsrangliste**", "- **#1** mayasem — `12.500` Münzen", "- **#2** alex — `2.000` Münzen", "- **#3** deniz — `900` Münzen"],
         "suggest channel": ["✅ **Vorschlags-Kanal festgelegt**", "- Die Vorschlags-Tafel ist jetzt der Kanal <#2001>.", "- Kanal: <#2001>"],
         "level reward_add": ["**Belohnungsrolle gesetzt**", "- Die Belohnung für Level **10** wurde auf <@&4003> gesetzt."],
+        "level reward_remove": ["**Belohnungsrolle entfernt**", "- Die für Level **10** definierte Belohnungsrolle wurde gelöscht."],
         "level reward_list": ["**Level-Belohnungsrollen**", "- • **Level 10** ➡️ <@&4003>", "- • **Level 20** ➡️ <@&4002>"],
         "kayit liste": ["**📜 Mod-Log — alex**", "- **warn** • 2026-12-01 12:00", "- › Moderator: deniz • Ziel: <@1003>", "- › Grund: Beispielgrund", "- Leerzustand: Keine Einträge gefunden."],
         "kayit uyarilar": ["**📋 alex — Verwarnungen (1 gesamt)**", "- **#7** — Beispielgrund", "- › Moderator: deniz • 2026-12-01", "- Leerzustand: Dieser Benutzer hat keine Verwarnungen."],
@@ -459,6 +472,8 @@ RESULT_EXAMPLES = {
         "yetki liste": ["**🛡️ Benutzerdefinierte Befehlsberechtigungen**", "- `ban`: <@&4002>", "- Leerzustand: Für diesen Server sind keine benutzerdefinierten Befehlsberechtigungen konfiguriert."],
         "log set": ["✅ **Mod-Log**-Kanal erfolgreich auf <#2003> eingestellt.", "- Typ: mod (Mod) → Kanal: #mod-log"],
         "form olustur": ["**✅ Formular erstellt**", "- Das Formular **Moderator-Bewerbungsformular** wurde erfolgreich erstellt. Verwende `/form mesaj`, um das Formular zu posten.", "- Formular-ID: `mod-1`", "- Anzahl der Fragen: 3", "- Ziel-Kanal: <#2003>", "- Veröffentlichungs-Kanal: <#2002>"],
+        "form sil": ["**🗑️ Formular gelöscht**", "- Das Formular mit der ID `mod-1` wurde aus der Datenbank entfernt.", "- Formular: `mod-1` — Moderator-Bewerbungsformular"],
+        "form mesaj": ["**✅ Formular-Nachricht gesendet**", "- Die Schaltfläche für das Formular mit der ID `mod-1` wurde an den Kanal <#2002> gesendet.", "- Formular: Moderator-Bewerbungsformular", "- Kanal: <#2002>"],
         "wallet deposit": ["**💰 Geld eingezahlt**", "- **500 Münzen** wurden auf deine Bank eingezahlt.", "- 🏦 Bank: `1.250` Münzen", "- 🪙 Brieftasche: `750` Münzen"],
         "market buy": ["**🛒 Kauf abgeschlossen**", "- **Fishing Rod 🎣** gekauft.", "- 🪙 Brieftasche: `750` Münzen"],
         "giveawaypanel": ["**🎉 Verlosung starten**", "- Klicke auf die Schaltfläche unten, gib Dauer und Gewinn im Formular ein, bestätige, und die Verlosung startet. Du musst keinen Befehl oder ein Dauerformat eingeben.", "- Kanal: <#2001>"],
@@ -471,10 +486,19 @@ RESULT_EXAMPLES = {
 # `modlogs` ayni govdeyi (`kayit liste`) calistirir; iki ayri ornek
 # render etmek yerine kanonik satirlar kopyalanir. `room-setup`'un
 # slash karsiligi `oda-kurulum` da ayni paneli acar.
+# Harness v5 (E4-22): form prefix kisayollari da ayni govdeleri
+# calistirir (`form_create` -> `form_olustur.callback`,
+# `form_delete` -> `form_sil.callback`,
+# `form_send_message` -> `form_mesaji_gonder.callback`,
+# Commands/forms.py:1428-1482); kanonik fixture paylasilir, sayfa
+# jenerik cog sablonuna dusmez.
 for _loc in RESULT_EXAMPLES:
     RESULT_EXAMPLES[_loc]["warns"] = list(RESULT_EXAMPLES[_loc]["kayit uyarilar"])
     RESULT_EXAMPLES[_loc]["modlogs"] = list(RESULT_EXAMPLES[_loc]["kayit liste"])
     RESULT_EXAMPLES[_loc]["oda-kurulum"] = list(RESULT_EXAMPLES[_loc]["room-setup"])
+    RESULT_EXAMPLES[_loc]["form_create"] = list(RESULT_EXAMPLES[_loc]["form olustur"])
+    RESULT_EXAMPLES[_loc]["form_delete"] = list(RESULT_EXAMPLES[_loc]["form sil"])
+    RESULT_EXAMPLES[_loc]["form_send_message"] = list(RESULT_EXAMPLES[_loc]["form mesaj"])
 
 # Cog kategorisine gore yerellesik sonuc sablonlari ({cmd} = nitelikli ad).
 RESULT_TEMPLATES = {
