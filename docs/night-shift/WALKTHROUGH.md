@@ -4159,3 +4159,19 @@ all HE-2 pins intact); full pytest -q -> 1768 passed, 7 skipped,
 0 failed; compileall clean. HE-2 diff vs main is now confined to
 emu engine/fakes/client/README, ux-sim fixtures.py, emu tests and
 this log.
+
+## EMU-R2-P5 (t_00fa2e8a) — live tour-2 verification, session emu-3, persona p5/tr
+- Step 1 f.tur -> tour panel; chose Ekonomi category (G3 entry) because economy is the first-money path named in the tour.
+- Step 2 tur:category:ekonomi -> /daily /wallet /work /profile listed; chose tur:try (safe example) over guessing a command.
+- Step 3 tur:try -> example shows `/wallet` slash form, info-only.
+- Step 4 f.daily -> single generic error embed "Bir şeyler ters gitti" (R1: stub description only; now a crash surfaced as one error, no amount).
+- Step 5 f.wallet -> same single generic error (no balance shown; R1 stub not fixed, failure mode changed).
+- Step 6 f.help daily -> help syntax `f.daily` confirms prefix spelling is valid, so step 4 is not a spelling mistake.
+- Steps 7-8 slash /daily and /wallet -> same single generic error; prefix/slash duality is not the cause.
+- Step 9-10 f.help + select Gelisim ve Ekonomi -> `f.[econpanel|marketpanel|pazar]` listed as the button panel.
+- Step 11 f.pazar -> Ekonomi Paneli opened (Satın Al / Eşya Sat / Bakiye / Envanter).
+- Step 12 econpanel:btn_balance -> no visible reply; transcript records `act hatasi -> KeyError('wallet')` (silent to the user).
+- Step 13 Satın Al -> item select opened; prices now visible in option descriptions (R1 friction fixed here).
+- Step 14 select wheat_seeds -> confirmation "50 coin" shown.
+- Step 15 econconfirm:confirm -> no visible reply; transcript `act hatasi -> KeyError('wallet')` (R1 was rowcount AttributeError; still silent, inventory stays empty).
+- Step 16 f.inv -> "Çanta boş." confirms the purchase did not land.
