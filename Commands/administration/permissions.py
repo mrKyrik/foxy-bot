@@ -525,7 +525,7 @@ class Permissions(commands.Cog):
 
         await _send(ctx, embed=EmbedBuilder(
             title=t("perm.disabled_title", loc),
-            description=t("perm.disabled_body", loc, command=komut_adi),
+            description=t("perm.disabled_body", loc, command=komut_adi, actor=ctx.author.mention),
             color=discord.Color.red(),
         ).build())
 
@@ -557,7 +557,7 @@ class Permissions(commands.Cog):
 
         await _send(ctx, embed=EmbedBuilder(
             title=t("perm.enabled_title", loc),
-            description=t("perm.enabled_body", loc, command=komut_adi),
+            description=t("perm.enabled_body", loc, command=komut_adi, actor=ctx.author.mention),
             color=discord.Color.green(),
         ).build())
 
