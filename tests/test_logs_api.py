@@ -374,7 +374,7 @@ class TestLogsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.status_code, 200)
         (log,) = res.json()["logs"]
         self.assertEqual(log["details"],
-                         "Hedef: Ahmet | Sebep: spam sebebiyle")
+                         "Target: Ahmet | Reason: spam sebebiyle")
         self.assertNotIn("target_name", log)
         self.assertIsNone(log["details_obj"])
         self.assertEqual(log["source"], "admin")

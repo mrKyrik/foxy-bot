@@ -67,7 +67,7 @@ class TestManualVoiceSetupHappy(unittest.IsolatedAsyncioTestCase):
                 _={})
         self.assertEqual(
             result,
-            {"success": True, "message": "Oda sistemi başarıyla yapılandırıldı!"})
+            {"success": True, "message": "Room system configured successfully!"})
         conn = holder["conn"]
         self.assertEqual(len(conn.cursor_obj.calls), 1)
         sql, params = conn.cursor_obj.calls[0]

@@ -192,7 +192,7 @@ class TestLogsErrorLogging(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(data["guild_id"], GUILD_ID)
         self.assertEqual([r["source"] for r in data["logs"]], ["admin"])
         self.assertEqual(
-            data["logs"][0]["details"], "Hedef: Ahmet | Sebep: spam sebebiyle")
+            data["logs"][0]["details"], "Target: Ahmet | Reason: spam sebebiyle")
 
         self.assertEqual(len(logs.records), 1)
         self._assert_error_record(
