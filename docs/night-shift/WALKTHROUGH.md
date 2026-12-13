@@ -4503,3 +4503,5 @@ this log.
 - EMU-R6-P1 N19-step3-f.help: N19: hello got no welcome; the only thing I know exists is f.help, so I try it to learn where anything is -> 2 new message(s), first bot reply id=m3
 
 - EMU-R6-P1 N19-step4-dm-merhaba: N19: I check my DM with the bot (channel listed in state) expecting maybe a welcome/orientation DM on join; I say hello there -> 1 new message(s), first bot reply id=m4
+
+- EMU-R6-P1 N19-step5-f.tur-guild: N19: back in guild, f.tur is the other command I know; I try it hoping it teaches me the server/bot in my first minutes -> 2 new message(s), first bot reply id=m6
