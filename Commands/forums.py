@@ -409,7 +409,7 @@ class Forums(commands.Cog):
                 (t("forums.setup_field_delete", loc), "`/forum delete` • `f.forum delete`", True),
             ],
         )
-        await ctx.send(embed=embed, view=ForumSetupView(self.bot))
+        await ctx.send(embed=embed, view=ForumSetupView(self.bot, loc=loc))
 
     @forum_group.command(name="create", aliases=["olustur"], description="Creates a new forum channel")
     @kumiho_check("owner")
