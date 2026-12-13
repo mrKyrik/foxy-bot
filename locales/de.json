@@ -1341,7 +1341,7 @@
     "entry_ban": "Banne ein Mitglied (Berechtigung erforderlich).",
     "entry_purge": "Nachrichten in Masse löschen (Berechtigung erforderlich).",
     "entry_automod": "Automatische Filter (Anti-Link, Anti-Spam, Profanität und Zalgo) samt Whitelist werden über ein Panel oder Unterbefehle ein- und ausgeschaltet (Berechtigung erforderlich).",
-    "entry_giveaway": "Admins starten Gewinnspiele mit diesem Befehl; alle anderen nehmen teil, indem sie mit 🎉 auf die Gewinnspielnachricht reagieren (das Starten erfordert Berechtigung).",
+    "entry_giveaway": "Administratoren starten Gewinnspiele mit diesem Befehl; alle anderen nehmen teil, indem sie mit 🎉 auf die Gewinnspielnachricht reagieren. Ein Administrator kann einer Event-Rolle das Starten von Gewinnspielen mit `f.permission add giveaway <role>` erlauben (eine Befehlsberechtigung, getrennt von der Webpanel-Berechtigung `panel-permission`).",
     "entry_oda_kurulum": "Admins richten private Sprachräume mit diesem Befehl ein; danach tritt jedes Mitglied dem Sprachkanal zum Erstellen eines Raums bei und erhält einen persönlichen Raum mit einem nur für den Besitzer nutzbaren Bedienfeld."
   },
   "help": {
@@ -2509,6 +2509,7 @@
     "field_winner_singular": "Gewinner",
     "footer": "Kumiho • Verlosungs-System",
     "group_body": "**Erweiterter Verlosungs-Assistent**\nKlicke auf die Schaltfläche **🎉 Verlosung starten** unten, um eine neue Verlosung Schritt für Schritt zu starten — kein Befehl oder Dauerformat nötig; gib einfach Dauer und Gewinn im Formular ein.\n\nSchnellstart: `/giveaway start duration:<10m> prize:<Prize>`",
+    "group_readonly_body": "Sie sehen dieses Gewinnspielmenü schreibgeschützt. Aktive Gewinnspiele können mit `/giveaway list` aufgelistet werden, und ein Administrator kann einer Event-Rolle das Verwalten von Gewinnspielen mit `f.permission add giveaway <role>` erlauben; diese Befehlsberechtigung ist getrennt von der Webpanel-Berechtigung `panel-permission`.",
     "group_title": "🎉 Einrichtung des Verlosungs-Systems",
     "invalid_duration_body": "Ungültiges Dauerformat. Verwende Formate wie `30s`, `15m`, `2h`, `1d`.",
     "invalid_duration_title": "❌ Ungültige Dauer",
