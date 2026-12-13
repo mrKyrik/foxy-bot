@@ -235,3 +235,13 @@ __str__; pins + README snowflake note last. No push.
 - Step 9 (N13d test) `f.daily` immediately after the switch: cooldown HOLDS — "⚠️ Wartezeit — Warte **23h 59m 42s**, um deine Tagesbelohnung erneut abzuholen." (m11), fully German, no second payout. Controls against R6's DE double-claim.
 - Step 10 (N13a test) `f.hepl`: German suggestion "🤔 Meintest du das? Kein Befehl mit dem Namen `hepl`. Meintest du `f.help`?" — retry button `commandsuggestion:try_again` label is now German "**Versuchen**" (R6: Turkish "Dene").
 - Step 11 button `commandsuggestion:try_again`: runs the suggested command — new German help center message (m14, "❓ Interaktives Hilfe-Center ❓"); the suggestion message m13 still shows the button enabled afterwards.
+- Step 12 button `lang_en` on the still-live panel (m9): user preference back to English in place ("✅ Language set to English"). No prefix typed from here on (N14 slash-only leg; buttons/selects are interactions, not prefix messages).
+- Step 13 slash `/help`: user message recorded as `/help`; reply m16 msg-level `ephemeral` absent (None), embed `ephemeral=false`. Panel text still tells a slash-only user to use `f.help [command]`.
+- Step 14 select `help:category=General` on m16: edits in place to "📜 General 📜", embed `ephemeral=false`.
+- Step 15 slash `/daily` (cooldown error): "⚠️ Wait Time — Wait **23h 59m 23s**…" (m18), embed `ephemeral=false`, msg-level absent — the slash error is flagged public, not ephemeral.
+- Step 16 slash `/wallet`: Wallet/Bank/Total = 729/0/729 (m20) — exactly the single EN claim; no phantom second payout survives in the balance. Embed `ephemeral=false`.
+- Step 17 slash `/ping`: normal public reply (m22), embed `ephemeral=false`.
+- Step 18 slash `/hepl`: English suggestion (m24) with retry button label "**Try**" (English), embed `ephemeral=false`.
+- Step 19 slash `/tur`: tour panel (m26) whose text/footer claim "visible only to you (ephemeral)" / "Answers are only visible to you", yet embed `ephemeral=false` and no msg-level marker — claim/flag mismatch on the opening panel.
+- Step 20 button `tur:category:genel` on m26: NEW message m27 "🔧 General Commands🔧" with msg-level `ephemeral=True` AND embed `ephemeral=True`, as a separate message (main panel m26 untouched, still `false`).
+- Step 21 button `tur:try` on m27: new message m28 "▶️ Try Example: 🔧 General", msg-level and embed `ephemeral=True` — second positive ephemeral sighting.
