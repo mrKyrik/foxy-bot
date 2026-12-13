@@ -18,6 +18,11 @@ leveling rol-hiyerarsi hata dali (above_bot_*), modpanel confirm
 bayraklarinin urun gercegi (moderation.py:2269/2312/2344/2383/2443/
 2540), level reward_remove + form sil/mesaj kapanislari ve
 form_create/form_delete/form_send_message kisayol fixture'lari.
+Harness v6 (EVALUATION-R5 E5-C1..C8): daily urun metinleri + gunluk
+olcekli cooldown ornegi, ikinci ornek uye/rol (mert/4004), timeout
+undo render, suggest 4 kapanisi, room-setup kapanisi + EN/DE hub
+literali, econpanel ic akisi, wallet slash prefix fallback, setup
+durum ozeti kayit-sonrasi hali.
 
 TR hizli kontrol: SURFACE-en.md'de Turkce cumle/kelime iceren satirlar
 (BILINEN istisnalar haric) uyari olarak raporlanir — bu bir FAIL degildir;
@@ -233,6 +238,11 @@ PRIORITY_FIXTURES = (
     "leaderboard voice",
     "wallet",
     "suggest channel",
+    "suggest approve",
+    "suggest consider",
+    "suggest deny",
+    "suggest send",
+    "daily",
     "level reward_add",
     "level reward_remove",
     "form sil",
@@ -313,6 +323,41 @@ def test_result_example_exact_name_only():
             assert "çalıştırıldı; sonuç gösterildi" not in blob, (loc, qname)
             assert "ran; the result was shown" not in blob, (loc, qname)
             assert "wurde ausgeführt; das Ergebnis wurde gezeigt" not in blob, (loc, qname)
+
+
+    # Harness v6 (E5-C1/C4/C5): daily urun metni, suggest kapanislari,
+    # room-setup kapanisi + EN/DE hub literali (TR literal EN/DE'de yok).
+    assert "Bir sonraki ödül için yarın tekrar uğrayın" in "\n".join(
+        fx.result_example("tr", "daily")
+    )
+    assert "Yarın tekrar gelin" not in "\n".join(fx.result_example("tr", "daily"))
+    assert "Come back tomorrow for your next reward" in "\n".join(
+        fx.result_example("en", "daily")
+    )
+    assert "Komm morgen für deine nächste Belohnung wieder" in "\n".join(
+        fx.result_example("de", "daily")
+    )
+    for qname, needles in (
+        ("suggest approve", ("Onaylandı", "Approved", "Genehmigt")),
+        ("suggest consider", ("Değerlendiriliyor", "Under Consideration", "Wird erwogen")),
+        ("suggest deny", ("Reddedildi", "Rejected", "Abgelehnt")),
+        ("suggest send", ("Öneriniz Gönderildi", "Your Suggestion Was Sent", "Dein Vorschlag wurde gesendet")),
+    ):
+        for loc, needle in zip(LOCALES, needles):
+            blob = "\n".join(fx.result_example(loc, qname))
+            assert needle in blob, (loc, qname, needle, blob)
+    rs_en = "\n".join(fx.result_example("en", "room-setup"))
+    assert "Create Room" in rs_en and "Oda Oluştur" not in rs_en, rs_en
+    assert "Custom setup complete" in rs_en, rs_en
+    rs_de = "\n".join(fx.result_example("de", "room-setup"))
+    assert "Raum erstellen" in rs_de and "Oda Oluştur" not in rs_de, rs_de
+    assert "Benutzerdefinierte Einrichtung abgeschlossen" in rs_de, rs_de
+    assert "Özel kurulum tamamlandı" in "\n".join(fx.result_example("tr", "room-setup"))
+    # Harness v6 (E5-C2): ikinci ornek uye/rol fixture sunucusunda.
+    srv = fx.make_example_server()
+    assert srv.uye2.name == "mert" and srv.guild.get_member(srv.uye2.id) is srv.uye2
+    assert srv.rol_uye2.id != srv.rol_uye.id
+    assert srv.guild.get_role(srv.rol_uye2.id) is srv.rol_uye2
 
 
 def test_result_templates_denylist_and_neutral():
@@ -633,6 +678,96 @@ def test_finite_latency(generated):
         text = _read(generated[loc])
         assert "`42 ms`" in text, loc
         assert "inf ms" not in text and "Infinity" not in text, loc
+
+
+def test_harness_v6_backlog(generated):
+    """Harness v6 (EVALUATION-R5 E5-C1..C8): daily metni + gunluk olcekli
+    cooldown, ikinci ornek rol hiyerarsi hatasinda, timeout undo render,
+    suggest kapanislari, room-setup kapanisi/hub, econpanel ic akisi,
+    wallet slash [kullanici], setup durum ozeti kayit-sonrasi hali."""
+    snap = _load_snapshot_module()
+    generic_needles = {
+        "tr": "çalıştırıldı; sonuç gösterildi",
+        "en": "ran; the result was shown",
+        "de": "wurde ausgeführt; das Ergebnis wurde gezeigt",
+    }
+    daily_needles = {
+        "tr": "Bir sonraki ödül için yarın tekrar uğrayın",
+        "en": "Come back tomorrow for your next reward",
+        "de": "Komm morgen für deine nächste Belohnung wieder",
+    }
+    suggest_needles = {
+        "suggest approve": {"tr": "Onaylandı", "en": "Approved", "de": "Genehmigt"},
+        "suggest consider": {"tr": "Değerlendiriliyor", "en": "Under Consideration", "de": "Wird erwogen"},
+        "suggest deny": {"tr": "Reddedildi", "en": "Rejected", "de": "Abgelehnt"},
+        "suggest send": {"tr": "Öneriniz Gönderildi", "en": "Your Suggestion Was Sent", "de": "Dein Vorschlag wurde gesendet"},
+    }
+    room_close = {
+        "tr": "Özel kurulum tamamlandı",
+        "en": "Custom setup complete",
+        "de": "Benutzerdefinierte Einrichtung abgeschlossen",
+    }
+    cooldown_bad = {"tr": "37 saniye", "en": "37 seconds", "de": "37 Sekunden"}
+    for loc in LOCALES:
+        text = _read(generated[loc])
+        S = snap.STRINGS[loc]
+        eco = json.loads((REPO_ROOT / "locales" / f"{loc}.json").read_text(encoding="utf-8"))["economy"]
+        mod = json.loads((REPO_ROOT / "locales" / f"{loc}.json").read_text(encoding="utf-8"))["mod"]
+        # (C1) daily bolumu urun metnini basar.
+        daily_sec = "\n".join(_command_sections(text, "daily"))
+        assert daily_needles[loc] in daily_sec, (loc, "daily")
+        # (C1b) cooldown ornegi gunluk olcekli: 37-saniye metni yok.
+        errors_section = text.split(f"## {S['errors']}")[1].split(f"## {S['language']}")[0]
+        cd_parts = errors_section.split(S["err_cooldown"])
+        assert len(cd_parts) > 1, loc
+        cd_chunk = cd_parts[1].split("\n### ")[0]
+        assert cooldown_bad[loc] not in cd_chunk, (loc, cd_chunk[:300])
+        assert "720" in cd_chunk, (loc, cd_chunk[:300])  # 12 saat = 720 dakika
+        # (C2) hiyerarsi hata dali ikinci ornek rolu (4004) basar.
+        assert "<@&4004>" in errors_section, loc
+        # (C4) suggest kapanislari dogru bolumde, jenerik sablon yok.
+        for qname, needles in suggest_needles.items():
+            secs = _command_sections(text, qname)
+            assert secs, (loc, qname)
+            blob = "\n".join(secs)
+            assert needles[loc] in blob, (loc, qname)
+            assert generic_needles[loc] not in blob, (loc, qname)
+        # (C5) room-setup bolumunde kapanis satiri; EN/DE hub TR literali yok.
+        rs_sec = "\n".join(_command_sections(text, "room-setup"))
+        assert room_close[loc] in rs_sec, (loc, "room-setup")
+        if loc == "en":
+            assert "Create Room" in rs_sec and "Oda Oluştur" not in rs_sec
+        if loc == "de":
+            assert "Raum erstellen" in rs_sec and "Oda Oluştur" not in rs_sec
+        # (C3) timeout undo render: kapanis basligi + Geri Al butonu varyantlari.
+        assert "**timeout undo**" in text, loc
+        assert mod["timeout_done_title"] in text, loc
+        # (C6) econpanel ic akisi: Satin Al urun listesi basligi + urun secimi.
+        assert S["panel_econ_sub"] in text, loc
+        assert eco["panel_shop_choose"] in text, loc
+        assert eco["panel_buy_confirm_title"] in text, loc
+        # (C7) wallet slash satirinda [kullanici] parametresi.
+        wallet_sec = "\n".join(_command_sections(text, "wallet"))
+        assert "/wallet [kullanici]" in wallet_sec, (loc, wallet_sec[:400])
+        # (C8) setup durum ozeti kayit-sonrasi hali etiketi basilir.
+        assert S["panel_status_after"] in text, loc
+        assert S["panel_sub_note"] not in text, loc
+
+
+def test_slash_group_fallback_params_unit():
+    """Unit (E5-C7): grup slash parametresi bosken prefix fallback'i basilir."""
+    snap = _load_snapshot_module()
+    from types import SimpleNamespace
+
+    group_cmd = SimpleNamespace(
+        qualified_name="wallet", name="wallet", parameters=[]
+    )
+    fallback = [
+        SimpleNamespace(name="kullanici", required=False, description="", choices=[])
+    ]
+    usage = snap._Snapshot._slash_usage(group_cmd, "tr", fallback_params=fallback)
+    assert "[kullanici]" in usage, usage
+    assert "boş" in usage, usage
 
 
 # ---------------------------------------------------------------------------
