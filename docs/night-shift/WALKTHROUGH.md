@@ -4529,3 +4529,5 @@ this log.
 - EMU-R6-P1 N2-step16-f-dot-space-help: N2: I put a space after the dot (f. help), another natural slip -> 1 new message(s), first bot reply id=m3
 
 - EMU-R6-P1 N2-step17-f.TUR: N2: uppercase variant of the other known command (f.TUR) -> 2 new message(s), first bot reply id=m5
+
+- EMU-R6-P1 N2-step18-double-space-trailing: N2: correct command but sloppy spacing (leading space + double trailing spaces around f.tur) -> 1 new message(s), first bot reply id=m6
