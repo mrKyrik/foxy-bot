@@ -322,7 +322,10 @@ class Suggestions(commands.Cog):
     async def suggest(self, ctx: commands.Context, *, text: str = None) -> None:
         """Submits a suggestion to the server (prefix) or opens the setup panel.
 
-**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`"""
+With text, the suggestion is submitted. Bare `/suggest` (no text) opens the
+setup panel for admins (Manage Server) and shows the usage hint to members.
+
+**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>` • `/suggest` (panel/usage, no text)"""
         await ctx.defer(ephemeral=True)
         thumb = bot_thumbnail(ctx.bot)
         loc = await _loc_for_ctx(ctx)
@@ -337,7 +340,7 @@ class Suggestions(commands.Cog):
                     thumbnail_url=thumb,
                     footer=t("suggestions.footer", loc),
                 )
-                return await ctx.send(embed=embed, view=SuggestionSetupView(self.bot))
+                return await ctx.send(embed=embed, view=SuggestionSetupView(self.bot, loc=loc))
             await ctx.defer(ephemeral=True)
             return await ctx.send(
                 embed=usage_embed(

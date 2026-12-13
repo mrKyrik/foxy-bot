@@ -823,18 +823,20 @@ class Leveling(commands.Cog):
     @commands.guild_only()
     @commands.cooldown(1, 5.0, commands.BucketType.user)
     @kumiho_check("public")
-    @app_commands.describe(member="Seviye kartı gösterilecek üye (boşsa siz)")
+    @app_commands.describe(member=app_commands.locale_str("leveling.rank.param_member"))
     async def rank(self, ctx: commands.Context, member: discord.Member = None) -> None:
         """Shows a member's level card.
 
-**Usage:** `{prefix}rank [@üye]` • `/rank [@üye]`"""
+**Usage:** `{prefix}rank [@member]` • `/rank [@member]`"""
         await ctx.defer(ephemeral=False)
         loc = await self._ctx_loc(ctx)
         member = member or ctx.author
         if member.bot:
+            _usage = t("leveling.rank.usage_line", loc,
+                       prefix="/" if ctx.interaction is not None else (getattr(ctx, "prefix", None) or "f."))
             return await _level_send(ctx, ephemeral=False, embed=_err(
                 t("leveling.rank.bot_title", loc),
-                t("leveling.rank.bot_body", loc),
+                t("leveling.rank.bot_body", loc) + f"\n\n{_usage}",
                 "/rank",
             ))
 
@@ -892,7 +894,7 @@ class Leveling(commands.Cog):
             .set_timestamp()
             .build()
         )
-        await _level_send(ctx, ephemeral=True, embed=embed, view=LevelSetupView(self.bot))
+        await _level_send(ctx, ephemeral=True, embed=embed, view=LevelSetupView(self.bot, loc=loc))
 
     # REWARDS
     @level_group.command(name="reward_add", aliases=["add_reward", "reward"], description="Bir seviye için rol ödülü tanımlar.")

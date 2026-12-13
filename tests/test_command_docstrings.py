@@ -46,7 +46,7 @@ class TestLevelingDocstringUsages(unittest.TestCase):
         "level_channel_set": "{prefix}level channel_set <#kanal>",
         "level_channel_remove": "{prefix}level channel_remove",
         "level_xp_rate_set": "{prefix}level xp_rate_set <min> <max>",
-        "rank": "{prefix}rank [@üye]",
+        "rank": "{prefix}rank [@member]",
         "level_group": "{prefix}level",
         "level_rank_bg": "{prefix}level rank_bg",
         "level_rank_color": "{prefix}level rank_color <hex_kodu>",

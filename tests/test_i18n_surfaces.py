@@ -249,6 +249,92 @@ class TestHelpSurfaces(unittest.TestCase):
         other = SimpleNamespace(name="yokboylecmd", short_doc="kendi ozeti")
         self.assertEqual(main._cmd_help_summary(other, "en"), "kendi ozeti")
 
+    def test_cmd_help_summary_parent_first(self):
+        # UX-FIX1/F1: cmd.{parent}.{name}.help / cmd.{parent}-{name}.help
+        # bare cmd.{name}.help'ten once cozulur (kayit/yetki liste ayrimi).
+        kayit = SimpleNamespace(
+            name="liste", short_doc="bare ozet",
+            parent=SimpleNamespace(name="kayit"),
+        )
+        self.assertEqual(
+            main._cmd_help_summary(kayit, "tr"), t("cmd.kayit-liste.help", "tr")
+        )
+        self.assertEqual(
+            main._cmd_help_summary(kayit, "en"), t("cmd.kayit-liste.help", "en")
+        )
+        yetki = SimpleNamespace(
+            name="liste", short_doc="bare ozet",
+            parent=SimpleNamespace(name="yetki"),
+        )
+        self.assertEqual(
+            main._cmd_help_summary(yetki, "tr"), t("cmd.yetki-liste.help", "tr")
+        )
+        self.assertNotEqual(
+            main._cmd_help_summary(kayit, "tr"),
+            main._cmd_help_summary(yetki, "tr"),
+        )
+        wallet = SimpleNamespace(
+            name="leaderboard", short_doc="bare ozet",
+            parent=SimpleNamespace(name="wallet"),
+        )
+        self.assertEqual(
+            main._cmd_help_summary(wallet, "tr"),
+            t("cmd.wallet-leaderboard.help", "tr"),
+        )
+        top = SimpleNamespace(name="leaderboard", short_doc="bare ozet")
+        self.assertEqual(
+            main._cmd_help_summary(top, "tr"), t("cmd.leaderboard.help", "tr")
+        )
+
+    def test_translator_parent_first(self):
+        translator = main.KumihoTranslator()
+        fake = SimpleNamespace(
+            name="liste", parent=SimpleNamespace(name="yetki")
+        )
+        ctx = SimpleNamespace(
+            location=TranslationContextLocation.command_description,
+            context=fake,
+        )
+        out = run(translator.translate(
+            "List this server's custom command permissions",
+            discord.Locale.turkish, ctx,
+        ))
+        self.assertEqual(out, t("cmd.yetki-liste.help", "tr"))
+
+    def test_send_command_help_prefers_localized_over_docstring(self):
+        # UX-FIX1/F2: docstring bypass yok; keyless komutta docstring fallback.
+        help_cmd = main.MyHelp()
+        sent = {}
+
+        class _Dest:
+            async def send(self, embed=None, **kw):
+                sent["embed"] = embed
+
+        help_cmd._locale = AsyncMock(return_value="tr")
+        help_cmd.context = SimpleNamespace(
+            prefix="f.", clean_prefix="f.", author=SimpleNamespace(id=1)
+        )
+        help_cmd.get_destination = lambda: _Dest()
+
+        async def _run():
+            cmd = SimpleNamespace(
+                name="ping", help="EN docstring bypass metni",
+                short_doc="EN docstring bypass metni", aliases=[],
+                cog=None, parent=None,
+            )
+            await help_cmd.send_command_help(cmd)
+            desc_keyed = sent["embed"].description
+            cmd2 = SimpleNamespace(
+                name="yokboylecmd", help="keyless docstring",
+                short_doc="keyless docstring", aliases=[], cog=None, parent=None,
+            )
+            await help_cmd.send_command_help(cmd2)
+            return desc_keyed, sent["embed"].description
+
+        desc_keyed, desc_keyless = run(_run())
+        self.assertEqual(desc_keyed, t("cmd.ping.help", "tr"))
+        self.assertEqual(desc_keyless, "keyless docstring")
+
     def test_help_pages_view_button_labels_localized(self):
         view = main.HelpPagesView(MagicMock(), {}, locale="en")
         labels = [getattr(c, "label", None) for c in view.children]

@@ -338,7 +338,7 @@ class Giveaways(commands.Cog):
         view = GiveawayStartPanelView(
             self.bot, owner_id=ctx.author.id, channel=ctx.channel, locale=loc
         )
-        for item in GiveawaySetupView(self.bot).children:
+        for item in GiveawaySetupView(self.bot, loc=loc).children:
             view.add_item(item)
         await ctx.send(embed=embed, view=view)
 
@@ -429,9 +429,12 @@ class Giveaways(commands.Cog):
     @kumiho_check("owner")
     @app_commands.describe(message_id=locale_str("giveaway.param_message_id_end"))
     async def giveaway_end(
-        self, ctx: commands.Context, message_id: int = None
+        self, ctx: commands.Context, message_id: int
     ) -> None:
         """Ends an active giveaway early.
+
+The message ID is required — copy it from the start confirmation's
+'Message ID' field or from `/giveaway list`.
 
 **Usage:** `{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`"""
         await ctx.defer(ephemeral=True)
