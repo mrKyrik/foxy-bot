@@ -1344,6 +1344,7 @@
     "title": "{emoji} Interaktives Hilfe-Center {emoji}",
     "welcome_body": "Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Toolsets und Module zu blättern.\n\n**Schnellnavigation:**\nÜberspringe dieses Menü jederzeit vollständig mit: `{prefix}help [command]`",
     "select_placeholder": "Wähle eine Kategorie, um Befehle anzusehen...",
+    "category_not_available": "❌ Du hast keine Berechtigung, die Kategorie **{category}** anzusehen, oder es gibt darin keinen Befehl, den du verwenden kannst.",
     "category_option_description": "{count} Befehle in {category}.",
     "prev": "⬅️ Zurück",
     "next": "➡️ Weiter",
