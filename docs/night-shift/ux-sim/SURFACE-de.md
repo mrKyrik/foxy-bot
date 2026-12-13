@@ -634,7 +634,8 @@ f.gamble ```
 Startet und verwaltet Gewinnspiele.
 - Basissignatur der Gruppe: ```json
 f.[giveaway|gway|cekilis] ```
-- Verfügbare Unterbefehle: `giveaway end` - Beendet ein aktives Gewinnspiel vorzeitig.
+- Verfügbare Unterbefehle: `giveaway edit` - Edits an active giveaway before it ends.
+`giveaway end` - Beendet ein aktives Gewinnspiel vorzeitig.
 `giveaway list` - Listet die aktiven Gewinnspiele auf diesem Server auf.
 `giveaway reroll` - Wählt einen neuen Gewinner für ein beendetes Gewinnspiel.
 `giveaway start` - Startet ein Gewinnspiel im aktuellen Kanal.
@@ -2341,7 +2342,8 @@ f.gamble slots [bahis]```
 Startet und verwaltet Gewinnspiele.
 - Basissignatur der Gruppe: ```json
 f.[giveaway|gway|cekilis] ```
-- Verfügbare Unterbefehle: `giveaway end` - Beendet ein aktives Gewinnspiel vorzeitig.
+- Verfügbare Unterbefehle: `giveaway edit` - Edits an active giveaway before it ends.
+`giveaway end` - Beendet ein aktives Gewinnspiel vorzeitig.
 `giveaway list` - Listet die aktiven Gewinnspiele auf diesem Server auf.
 `giveaway reroll` - Wählt einen neuen Gewinner für ein beendetes Gewinnspiel.
 `giveaway start` - Startet ein Gewinnspiel im aktuellen Kanal.
@@ -2352,6 +2354,30 @@ f.[giveaway|gway|cekilis] ```
 - **Beispielergebnis (statische Fixture):**
   - **🎉 Verlosung**
   - - Verlosung gestartet; reagieren Sie zur Teilnahme.
+
+#### `f.giveaway edit`
+**🎉 giveaway edit 🎉**
+Edits an active giveaway before it ends.
+
+The message ID is required — copy it from the start confirmation's
+'Message ID' field or from `/giveaway list`. At least one of duration,
+winners_count or prize must be given. `duration` is the new TOTAL
+duration measured from when the giveaway was created, not from now;
+if that total has already elapsed the edit is rejected and nothing
+changes. A finished giveaway cannot be edited.
+
+**Usage:** `{prefix}giveaway edit <message_id> [duration] [winners_count] [prize]` • `/giveaway edit message_id:<id> duration:<1h> prize:<Prize>`
+
+🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
+- Syntaxformat: ```
+f.giveaway edit <message_id> [duration] [winners_count] [prize]```
+<> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
+*Parameter-Notation: <required_argument> | [optional_argument]*
+- Slash-Verwendung: `/giveaway edit <message_id> [duration] [winners_count] [prize]` (leer → Panel/Verwendung öffnet sich)
+  - `message_id`: Erforderlich. ID aus der Startbestätigung oder /giveaway list (Vorschläge erscheinen beim Tippen)
+  - `duration`: Dauer der Verlosung (z. B. 30s, 15m, 2h, 1d)
+  - `winners_count`: Wie viele Gewinner ausgewählt werden sollen (Standard 1)
+  - `prize`: Zu verlosender Gewinn
 
 #### `f.giveaway end`
 **🎉 giveaway end 🎉**

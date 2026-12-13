@@ -634,7 +634,8 @@ f.gamble ```
 Çekilişleri başlatır ve yönetir
 - Grup Temel İmzası: ```json
 f.[giveaway|gway|cekilis] ```
-- Kullanılabilir Alt Komutlar: `giveaway end` - Aktif bir çekilişi erken bitirir.
+- Kullanılabilir Alt Komutlar: `giveaway edit` - Edits an active giveaway before it ends.
+`giveaway end` - Aktif bir çekilişi erken bitirir.
 `giveaway list` - Bu sunucudaki aktif çekilişleri listeler.
 `giveaway reroll` - Bitmiş bir çekiliş için yeniden kazanan seçer
 `giveaway start` - Aktif kanalda çekiliş başlatır.
@@ -2341,7 +2342,8 @@ f.gamble slots [bahis]```
 Çekilişleri başlatır ve yönetir
 - Grup Temel İmzası: ```json
 f.[giveaway|gway|cekilis] ```
-- Kullanılabilir Alt Komutlar: `giveaway end` - Aktif bir çekilişi erken bitirir.
+- Kullanılabilir Alt Komutlar: `giveaway edit` - Edits an active giveaway before it ends.
+`giveaway end` - Aktif bir çekilişi erken bitirir.
 `giveaway list` - Bu sunucudaki aktif çekilişleri listeler.
 `giveaway reroll` - Bitmiş bir çekiliş için yeniden kazanan seçer
 `giveaway start` - Aktif kanalda çekiliş başlatır.
@@ -2352,6 +2354,30 @@ f.[giveaway|gway|cekilis] ```
 - **Örnek sonuç (statik fixture):**
   - **🎉 Çekiliş**
   - - Çekiliş başlatıldı; katılım için tepki bırakın.
+
+#### `f.giveaway edit`
+**🎉 giveaway edit 🎉**
+Edits an active giveaway before it ends.
+
+The message ID is required — copy it from the start confirmation's
+'Message ID' field or from `/giveaway list`. At least one of duration,
+winners_count or prize must be given. `duration` is the new TOTAL
+duration measured from when the giveaway was created, not from now;
+if that total has already elapsed the edit is rejected and nothing
+changes. A finished giveaway cannot be edited.
+
+**Usage:** `{prefix}giveaway edit <message_id> [duration] [winners_count] [prize]` • `/giveaway edit message_id:<id> duration:<1h> prize:<Prize>`
+
+🔒 Bu komutu yalnızca sunucu yöneticileri, sunucu sahibi, bot sahibi veya bu komut için özel yetki verilmiş roller kullanabilir.
+- Sözdizimi Biçimi: ```
+f.giveaway edit <message_id> [duration] [winners_count] [prize]```
+<> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
+*Parametre Gösterimi: <required_argument> | [optional_argument]*
+- Eğik çizgili kullanım: `/giveaway edit <message_id> [duration] [winners_count] [prize]` (boş → panel/kullanım açılır)
+  - `message_id`: Zorunlu. Başlatma onayından ya da /giveaway list'ten mesaj ID'si (yazarken öneriler görünür)
+  - `duration`: Çekiliş süresi (örn. 30s, 15m, 2h, 1d)
+  - `winners_count`: Kaç kazanan seçilecek (varsayılan 1)
+  - `prize`: Verilecek ödül
 
 #### `f.giveaway end`
 **🎉 giveaway end 🎉**
