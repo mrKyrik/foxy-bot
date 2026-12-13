@@ -4747,3 +4747,5 @@ this log.
 - [EMU-R7-P1 step 15] Second fresh session B created while A live (emu-11): WHY: R7 isolation leg (H6) + welcome reproducibility — a new join must not wipe the first session. OBSERVED: B's first surface is again exactly one message, the same welcome DM (m1, category buttons); A's state re-read after B's creation still has 21 messages ending m21 — untouched. Join leg reproduces per-session.
 
 - [EMU-R7-P1 step 16] Session B mention act '<@1009> tur': WHY: prove the previously silent typed-form word 'tur' itself dispatches via mention in a fresh guild-default session. OBSERVED: bot replied with the quick-tour panel 'Kumiho'ya Hoş Geldin — Hızlı Tur' (category buttons, ephemeral note). So 'tur' via mention works; step 12 silence is specific to the typed-message act form in emu, not to the command word.
+
+- [EMU-R7-P1 step 17] Back to session A after B's acts: 'f.tur' in #genel (2001): WHY: final isolation check — B's creation and acts must not have broken A's live session. OBSERVED: A answered with the quick-tour panel (m23), A total now 23 messages, Turkish throughout. Both sessions coexisted and stayed functional (H6 leg open).
