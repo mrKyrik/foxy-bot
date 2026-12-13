@@ -4506,3 +4506,6 @@ this log.
 - N8 step 1: f.tur moderation page + f.help guesses — no AutoMod entry anywhere; f.help automod falls back to an empty category embed.
 - N8 step 2: f.automod / slash /automod / status / help — all "Yetki reddedildi" (admin/panel-gated); command exists (typo suggestion confirms) but unreachable for p3, and the denial points at the empty help page.
 - N8 step 3: posted spam-link / caps / fake-gift messages as triggers — nothing deleted, nothing logged. N8 blocked at setup; report section written.
+- N15 step 1: f.tur bilet page + f.help ticket — only info/setup advertised; f.ticket, f.bilet, slash /ticket all permission-denied for p3.
+- N15 step 2: f.help ticket <word> probes (add-user/claim/sahiplen/devral/al/ustlen/assign/unclaim/close/kapat/ekle/cikar/list/panel all not-found; add/remove/setup exist, gated).
+- N15 step 3: f.ticket add / add alex / remove alex — all denied before any ticket-context handling. No claim command under any probed name; no reachable claim button. Report section written.
