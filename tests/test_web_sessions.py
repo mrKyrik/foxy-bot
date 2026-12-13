@@ -1,7 +1,7 @@
-"""P1-6 takip: web_sessions deposu + HttpOnly refresh cookie endpoint testleri.
+"""P1-6 follow-up: web_sessions store + HttpOnly refresh cookie endpoint tests.
 
-DB katmani sahte (in-memory) baglanti ile degistirilir; Discord HTTP'si sahte
-aiohttp session ile. Canli Oracle/Discord'a gidilmez.
+The DB layer is replaced with a fake (in-memory) connection; Discord HTTP is faked
+with a fake aiohttp session. No live Oracle/Discord is contacted.
 """
 import asyncio
 import base64
@@ -64,7 +64,7 @@ class FakeCursor:
         elif q.startswith("DELETE FROM WEB_SESSIONS"):
             self.rowcount = 1 if self.db.rows.pop(params[0], None) else 0
         else:
-            raise AssertionError(f"beklenmeyen SQL: {query}")
+            raise AssertionError(f"unexpected SQL: {query}")
 
     async def close(self):
         pass
@@ -73,7 +73,7 @@ class FakeCursor:
 class FakeConn:
     def __init__(self, db):
         self.db = db
-        self.conn = object()  # truthy: baglanti var gibi
+        self.conn = object()  # truthy: as if a connection exists
 
     def cursor(self):
         return FakeCursor(self.db)
@@ -267,7 +267,7 @@ class TestRefreshEndpoint(WebSessionsBase):
         self.assertEqual(res.status_code, 401)
 
     def test_refresh_body_token_not_accepted(self):
-        # Keskin cookie-only gecis: body'deki refresh_token artik calismaz.
+        # Sharp cookie-only switch: a refresh_token in the body no longer works.
         _, jwt_token = self.seed()
         res = self.client.post("/api/auth/refresh", headers=CSRF,
                                json={"refresh_token": jwt_token})
@@ -310,7 +310,7 @@ class TestLogoutEndpoint(WebSessionsBase):
         self.assertNotIn(sid, self.db.rows)
         self.assertIsNone(asyncio.run(main._load_web_session(sid)))
         self.assertIn("max-age=0", res.headers.get("set-cookie", "").lower())
-        # Revoke sonrasi ayni cookie ile refresh 401.
+        # After revocation, refreshing with the same cookie gives 401.
         self.assertEqual(self.refresh(jwt_token).status_code, 401)
 
     def test_logout_without_cookie_idempotent_200(self):

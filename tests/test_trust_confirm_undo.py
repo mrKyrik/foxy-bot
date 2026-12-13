@@ -1,6 +1,6 @@
-"""UX-E guven akislari: purge onizlemesi + onay/geri-al yardimcilari.
+"""UX-E trust flows: purge preview + confirm/undo helpers.
 
-Canli Discord yok: mesaj/kanal/uye uzerinde sahte nesneler kullanilir.
+No live Discord: fake objects are used over messages/channels/members.
 """
 import os
 import sys
@@ -116,7 +116,7 @@ class TestModUndoView(unittest.IsolatedAsyncioTestCase):
         with allow_panel():
             await view.btn_undo.callback(interaction)
         on_undo.assert_called_once()
-        # Ikinci tik kullanamaz
+        # A second click cannot use it
         on_undo.reset_mock()
         with allow_panel():
             await view.btn_undo.callback(interaction)
@@ -139,7 +139,7 @@ class TestModUndoView(unittest.IsolatedAsyncioTestCase):
             await view.btn_undo.callback(interaction)
         sent = interaction.followup.send.call_args.args[0]
         self.assertIn("manuel", sent)
-        # UX-I: ham hata metni kullaniciya gitmez (detay yalnizca logda)
+        # UX-I: the raw error text does not reach the user (the detail is only in the log)
         self.assertNotIn("api patladı", sent)
 
 
@@ -163,7 +163,7 @@ class TestBanAttachesUndo(unittest.IsolatedAsyncioTestCase):
         ctx = SimpleNamespace(
             bot=bot, guild=guild, author=author, channel=MagicMock(),
             defer=AsyncMock(), send=AsyncMock(), interaction=None,
-            _kumiho_confirmed=True,  # onay kapisini gecmis yurutme yolu
+            _kumiho_confirmed=True,  # execution path that passed the confirmation gate
         )
         await cog.ban.callback(cog, ctx, user, reason="spam")
         user.ban.assert_called_once()
@@ -171,7 +171,7 @@ class TestBanAttachesUndo(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(kwargs.get("view"), mod.ModUndoView)
         self.assertIn("Geri Al", kwargs["embed"].description)
 
-        # Geri Al'a bas: unban cagrilmali
+        # Press Geri Al: unban must be called
         undo_ctx = SimpleNamespace(bot=bot, guild=guild, author=author)
         cog._panel_ctx = AsyncMock(return_value=undo_ctx)
         view = kwargs["view"]
@@ -215,7 +215,7 @@ class TestDirectCommandGate(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(view.cmd_name, "purge")
         self.assertIn("geri alınamaz", kwargs["embed"].description)
 
-        # Onay tiklaninca yurutme cift onaysiz calisir
+        # When confirmed, execution runs without a double confirmation
         ctx2 = SimpleNamespace(
             bot=bot, guild=guild, author=author, channel=channel,
             defer=AsyncMock(), send=AsyncMock(return_value=MagicMock(delete=AsyncMock())),
@@ -223,8 +223,8 @@ class TestDirectCommandGate(unittest.IsolatedAsyncioTestCase):
         )
         cog._panel_ctx = AsyncMock(return_value=ctx2)
         interaction = make_interaction(111)
-        # discord.py Command.__call__ cog bagliysa dogru calisir; test cog'u
-        # bot'a kayitli olmadigi icin baglantiyi gecici taklit edip geri aliyoruz.
+        # discord.py Command.__call__ works correctly if the cog is bound; the test cog is
+        # not registered on the bot, so we temporarily fake the binding and restore it.
         prev_cog = cog.purge.cog
         cog.purge.cog = cog
         try:

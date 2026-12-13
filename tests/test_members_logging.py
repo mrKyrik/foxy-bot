@@ -1,8 +1,8 @@
-"""Events/members sessiz hata noktalarinin loglandigini kanitlayan testler.
+"""Tests proving that the silent error points in Events/members are logged.
 
-t_860509c8: 5 noktada (remove/join/update/ban/unban audit+add_roles)
-hata artik sessiz degil; yetki/durum davranisi birebir ayni kalmali
-(log sonrasi fallthrough korunur, saved_roles DELETE kosulsuz calisir).
+t_860509c8: at 5 points (remove/join/update/ban/unban audit+add_roles) errors
+are no longer silent; permission/state behavior must stay exactly the same
+(the fallthrough after logging is preserved, the saved_roles DELETE runs unconditionally).
 """
 import unittest
 from types import SimpleNamespace
@@ -55,7 +55,7 @@ class MembersSilentLogTest(unittest.IsolatedAsyncioTestCase):
         member = SimpleNamespace(id=MEMBER_ID, guild=guild, roles=[])
         cog = Members(_bot())
         with self.assertLogs("Events.members", level="WARNING") as cm:
-            await cog.on_member_remove(member)  # roles bos -> return, hata sizmaz
+            await cog.on_member_remove(member)  # roles empty -> return, error does not leak
         output = "\n".join(cm.output)
         self.assertIn(str(GUILD_ID), output)
         self.assertIn(str(MEMBER_ID), output)
@@ -85,7 +85,7 @@ class MembersSilentLogTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn(str(GUILD_ID), output)
         self.assertIn(str(MEMBER_ID), output)
         self.assertIn("333", output)
-        # Davranis birebir: add_roles denendi ve saved_roles kosulsuz silindi
+        # Behavior unchanged: add_roles was attempted and saved_roles was deleted unconditionally
         member.add_roles.assert_awaited_once()
         delete_sql = db.execute.await_args.args[0]
         self.assertIn("DELETE FROM saved_roles", delete_sql)
@@ -111,7 +111,7 @@ class MembersSilentLogTest(unittest.IsolatedAsyncioTestCase):
         output = "\n".join(cm.output)
         self.assertIn(str(GUILD_ID), output)
         self.assertIn(str(MEMBER_ID), output)
-        # Fallthrough: audit basarisiz olsa da rol DB logu calisti
+        # Fallthrough: even though audit failed, the role DB log ran
         bot.db.log_db_event.assert_awaited()
 
     async def test_ban_audit_failure_logged(self):

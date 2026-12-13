@@ -1,11 +1,11 @@
-"""core.logger.setup_logging dogrudan testleri (yalniz yeni test dosyasi).
+"""Direct tests for core.logger.setup_logging (new test file only).
 
-setup_logging kok logger'a global yan etki yapar (handler ekler, seviyeleri
-degistirir, _CONFIGURED'i True yapar). Bu yuzden her test setUp'ta mevcut
-durumu snapshot'lar, tearDown/try-finally ile handlers + seviyeler +
-_CONFIGURED'i eski haline getirir ve eklenen dosya handler'ini kapatir.
-Siralamaya bagimli olmamak icin setUp _CONFIGURED'i False'a zorlar
-(onceki test main.py'yi import edip setup_logging'i zaten cagirmis olabilir).
+setup_logging has global side effects on the root logger (adds handlers,
+changes levels, sets _CONFIGURED to True). So each test snapshots the
+current state in setUp, restores handlers + levels + _CONFIGURED via
+tearDown/try-finally, and closes the added file handler. To avoid
+depending on ordering, setUp forces _CONFIGURED to False (a previous test
+may have imported main.py and already called setup_logging).
 """
 
 from __future__ import annotations
@@ -47,8 +47,8 @@ class SetupLoggingTest(unittest.TestCase):
         self._restore()
 
     def _restore(self):
-        # Eklenen handler'lari once kapat (Windows'ta tmp temizligi icin),
-        # sonra kok logger'i snapshot'a cek.
+        # Close added handlers first (for tmp cleanup on Windows),
+        # then restore the root logger from the snapshot.
         for handler in list(self._root.handlers):
             if handler not in self._saved_handlers:
                 try:
@@ -134,14 +134,14 @@ class SetupLoggingTest(unittest.TestCase):
 
             setup_logging(str(second_log))
 
-            # Guard erken doner: yeni handler yok, ikinci yol yaratilmaz.
+            # The guard returns early: no new handler, the second path is not created.
             self.assertEqual(list(self._root.handlers), handlers_after_first)
             self.assertFalse(second_log.parent.exists())
             self.assertFalse(second_log.exists())
             self.assertTrue(core_logger._CONFIGURED)
 
     def test_discord_loggers_set_to_warning(self):
-        # setup_logging oncesi seviyeler farkli olsun ki WARNING atamasi gozlemlensin.
+        # Make the pre-setup_logging levels differ so the WARNING assignment is observable.
         for name in _DISCORD_LOGGERS:
             logging.getLogger(name).setLevel(logging.DEBUG)
         log_file = self.tmpdir / "discord.log"
@@ -151,7 +151,7 @@ class SetupLoggingTest(unittest.TestCase):
                 self.assertEqual(
                     logging.getLogger(name).level,
                     logging.WARNING,
-                    f"{name} WARNING olmali",
+                    f"{name} must be WARNING",
                 )
 
 

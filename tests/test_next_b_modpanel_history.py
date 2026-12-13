@@ -1,4 +1,4 @@
-"""NEXT-B (E5-B2/B3/B6): modpanel gecmis butonu + warn Geri Al + kayit donem filtresi."""
+"""NEXT-B (E5-B2/B3/B6): modpanel history button + warn Undo + log period filter."""
 import os
 import sys
 import unittest
@@ -86,7 +86,7 @@ class TestPanelHistoryButton(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(embed)
         self.assertIn("Mod Log", embed.title)
         self.assertIn("KICK", embed.description)
-        # sorgu uye hedefli olmali (kayit liste ile ayni filtre)
+        # the query must target the member (same filter as the log list)
         _, qkwargs = db.fetch_admin_events.call_args
         self.assertEqual(qkwargs.get("target_id"), 222)
 
@@ -106,7 +106,7 @@ class TestWarnUndoWiring(unittest.IsolatedAsyncioTestCase):
             await modal.on_submit(interaction)
         _, kwargs = interaction.followup.send.call_args
         embed = kwargs.get("embed")
-        # irreversible=False -> "Geri Al sunulacak" metni (confirm_reversible)
+        # irreversible=False -> "Geri Al" (Undo) will be offered (confirm_reversible)
         self.assertIn("Geri Al", embed.description)
         self.assertNotIn("geri alınamaz", embed.description)
 
@@ -142,7 +142,7 @@ class TestWarnUndoWiring(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(view, mod.ModUndoView)
         self.assertEqual(view.cmd_name, "warn")
 
-        # Undo yolu: en son warn_id (42) silinmeli
+        # Undo path: the latest warn_id (42) must be deleted
         undo_ctx = MagicMock()
         undo_ctx.bot = bot
         undo_ctx.guild = guild
@@ -249,7 +249,7 @@ class TestModlogPeriod(unittest.IsolatedAsyncioTestCase):
         self.assertIn("timestamp >= ?", captured["q"])
         self.assertIn("target_id = ?", captured["q"])
         self.assertEqual(captured["args"], ("555", "222", "2026-12-06 12:00:00"))
-        # since yoksa eski davranis: timestamp kosulu yok
+        # Without since, old behavior: no timestamp condition
         await db.fetch_admin_events(555)
         self.assertNotIn("timestamp >=", captured["q"])
         self.assertEqual(captured["args"], ("555",))
@@ -272,7 +272,7 @@ class TestModlogPeriod(unittest.IsolatedAsyncioTestCase):
         recent = (now - timedelta(days=2)).strftime("%Y-%m-%d %H:%M:%S")
         old = (now - timedelta(days=40)).strftime("%Y-%m-%d %H:%M:%S")
         db = MagicMock()
-        # since'i yok sayan fake: filtre handler tarafinda uygulanmali
+        # Fake that ignores since: the filter must be applied handler-side
         db.fetch_admin_events = AsyncMock(return_value=[
             {"admin_id": "999", "action_type": "RECENT", "target_id": "222",
              "reason": "r", "timestamp": recent},
@@ -290,7 +290,7 @@ class TestModlogPeriod(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Son 7 gün", embed.title)
 
     async def test_handler_donem_fallback_without_since_kwarg(self):
-        # Eski imzali fake (since kabul etmiyor): TypeError fallback + filtre
+        # Fake with the old signature (does not accept since): TypeError fallback + filter
         from datetime import datetime, timedelta, timezone
         now = datetime.now(timezone.utc)
         recent = (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
@@ -318,7 +318,7 @@ class TestModlogPeriod(unittest.IsolatedAsyncioTestCase):
         await cog.modlogs.callback(cog, ctx, None, 10, "7g")
         embed = ctx.send.call_args.kwargs["embed"]
         self.assertIn("Son 7 günde kayıt bulunamadı", embed.description)
-        # parametresiz eski davranis: genel bos metin
+        # Old behavior without parameters: generic empty text
         ctx2 = self._handler_ctx(cog)
         await cog.modlogs.callback(cog, ctx2, None, 10)
         embed2 = ctx2.send.call_args.kwargs["embed"]

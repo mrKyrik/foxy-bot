@@ -1,8 +1,9 @@
-"""get_global_stats hata logu + fallback testleri (t_06ced8d3).
+"""get_global_stats error logging + fallback tests (t_06ced8d3).
 
-guilds_in_db / total_users sorgu hatalarinin logger.error(..., exc_info=True)
-ile loglanmasi ve fallback degerlerin (0) / donus semasinin korunmasi pinlenir.
-Handler dogrudan cagrilir; DB baglantisi sahte async-CM ile mock'lanir.
+Pins that guilds_in_db / total_users query errors are logged with
+logger.error(..., exc_info=True) and that the fallback values (0) / return
+schema are preserved. The handler is called directly; the DB connection is
+mocked with a fake async-CM.
 """
 import os
 import sys
@@ -17,7 +18,7 @@ from web.api import main as api_main
 
 
 class _FakeCursor:
-    """get_global_stats'in tukettigi cursor arayuzu: execute/fetchone."""
+    """Cursor interface consumed by get_global_stats: execute/fetchone."""
 
     def __init__(self, rows, fail_on=()):
         self._rows = rows
@@ -75,7 +76,7 @@ class GetGlobalStatsErrorLoggingTests(unittest.IsolatedAsyncioTestCase):
         with self.assertLogs(api_main.logger, level="ERROR") as logs:
             result = await self._call(cursor)
 
-        # Fallback pin: guilds 0, diger sorgu yine calisip gercek degeri doner
+        # Fallback pin: guilds 0, the other query still runs and returns the real value
         self.assertEqual(result, {"total_guilds": 0, "total_users": 42})
         self.assertEqual(len(cursor.executed), 2)
         joined = "\n".join(logs.output)
@@ -112,7 +113,7 @@ class GetGlobalStatsErrorLoggingTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("boom-channel_cache", joined)
         self.assertIn("Error fetching total_users", joined)
         self.assertIn("boom-user_cache", joined)
-        # exc_info=True: her kayit tek basina traceback tasir
+        # exc_info=True: each record alone carries a traceback
         self.assertTrue(any(rec.exc_info for rec in logs.records))
 
     async def test_no_connection_returns_zeros_without_error_log(self):

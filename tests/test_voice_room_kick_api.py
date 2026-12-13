@@ -1,14 +1,14 @@
-"""POST /api/voice_rooms/{channel_id}/kick/{user_id} davranis pinleri.
+"""Behaviour pins for POST /api/voice_rooms/{channel_id}/kick/{user_id}.
 
-kick_voice_room_user (web/api/main.py) dallari: bos payload, sahip-olmayan
-satir, DISCORD_TOKEN yoklugu, kanal GET non-200, guild_id yoklugu,
-PATCH 200/204 basarisi ve PATCH hatasinda jenerik mesaj.
+kick_voice_room_user (web/api/main.py) branches: empty payload, a row whose
+owner does not match, a missing DISCORD_TOKEN, a non-200 channel GET, a missing guild_id,
+a successful PATCH 200/204, and a generic message when the PATCH fails.
 
-Desen test_webapi_error_leak.py ile ayni: handler-ici `import requests`
-sys.modules patchi ile fake'lenir, get_db_connection fake async doner;
-ag/DB cagrisi yoktur. Mevcut pinlerle cakisma yok: fail-closed testi
-yalniz bozuk-DB dalini, error-leak testi yalniz PATCH-hata sizintisizligini
-kapsar (bkz. tests/test_voice_owner_fail_closed.py,
+The pattern is the same as test_webapi_error_leak.py: the in-handler `import requests`
+is faked by patching sys.modules, get_db_connection returns a fake async value;
+there is no network/DB call. There is no conflict with the existing pins: the fail-closed test
+covers only the broken-DB branch, and the error-leak test covers only PATCH-error non-leakage
+(see tests/test_voice_owner_fail_closed.py,
 tests/test_webapi_error_leak.py::TestVoiceKickLeak).
 """
 import os
@@ -103,9 +103,9 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
         patch_status=200,
         patch_text="",
     ):
-        """Handler'i fake DB + fake requests ile cagirir.
+        """Calls the handler with a fake DB + fake requests.
 
-        Donenler: (sonuc, calls, conn, db_calls, get_resp)
+        Returns: (result, calls, conn, db_calls, get_resp)
         """
         if payload is None:
             payload = {"user_id": OWNER_ID}
@@ -130,7 +130,7 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
             )
         return result, calls, conn, db_calls, get_resp
 
-    # ---------------------------------------------------------- yetki dallari
+    # ---------------------------------------------------------- authorization branches
 
     async def test_empty_payload_unauthorized_no_db_no_discord(self):
         for payload in ({}, {"user_id": None}, {"user_id": ""}):
@@ -196,7 +196,7 @@ class TestVoiceRoomKickApi(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(calls["get"], [])
                 self.assertEqual(calls["patch"], [])
 
-    # ------------------------------------------------------- kanal / guild
+    # ------------------------------------------------------- channel / guild
 
     async def test_channel_get_non_200(self):
         for status in (403, 404, 500):

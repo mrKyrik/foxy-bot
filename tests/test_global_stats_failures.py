@@ -1,17 +1,17 @@
-"""GET /api/global_stats hata dallari testleri (web/api/main.py:908-931).
+"""Tests for the error branches of GET /api/global_stats (web/api/main.py:908-931).
 
-Kapsam — ``get_global_stats`` dallari pinlenir:
-1. Iki sorgu da basarili: ayirt edici degerler guilds=7 / users=42 ve SQL
-   sirasi channel_cache -> user_cache (yer degistirme yok).
-2. Baglanti yok (conn None ve conn.conn None) -> ``{0, 0}``; cursor
-   hic olusturulmadan erken donus.
-3. 1. sorgu hata (main.py:919-921) -> ``{0, 42}`` ve 2. sorgu yine calisir
-   (izolasyon); tersi -> ``{7, 0}``.
-4. Iki sorgu da hata -> ``{0, 0}``; exception HTTP katmanina yayilmaz (200).
-5. fetchone None -> ``{0, 0}`` (her dal icin ayrica pinlenmis kismi durumlar).
+Scope - the ``get_global_stats`` branches are pinned:
+1. Both queries succeed: distinct values guilds=7 / users=42 and SQL
+   order channel_cache -> user_cache (no swapping).
+2. No connection (conn None and conn.conn None) -> ``{0, 0}``; early
+   return without ever creating a cursor.
+3. 1st query error (main.py:919-921) -> ``{0, 42}`` and the 2nd query still runs
+   (isolation); the reverse -> ``{7, 0}``.
+4. Both queries error -> ``{0, 0}``; the exception does not propagate to the HTTP layer (200).
+5. fetchone None -> ``{0, 0}`` (partial states pinned separately for each branch).
 
-Desen: tests/test_panel_auth_api.py fake-DB (``patch.object(api_main,
-"get_db_connection", ...)`` + ASGI client). Canli DB'ye dokunulmaz.
+Pattern: tests/test_panel_auth_api.py fake-DB (``patch.object(api_main,
+"get_db_connection", ...)`` + ASGI client). The live DB is never touched.
 """
 
 import os
@@ -26,7 +26,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402,F401  (test JWT_SECRET varsayilanini web.api.main import'undan once kurar; panel_auth ile ayni desen)
+import dbtools  # noqa: E402,F401  (sets the test JWT_SECRET default before importing web.api.main; same pattern as panel_auth)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import app  # noqa: E402
 
@@ -35,7 +35,7 @@ USERS_SQL = "SELECT COUNT(*) as c FROM user_cache"
 
 
 class _FakeCursor:
-    """global_stats'in iki sorgusunu SQL'e gore yanitlar; hata firlatabilir."""
+    """Answers global_stats's two queries based on the SQL; can raise an error."""
 
     def __init__(self, db):
         self._db = db
@@ -45,14 +45,14 @@ class _FakeCursor:
         self._db.executed.append((sql, params))
         lowered = " ".join(str(sql).lower().split())
         if "from channel_cache" in lowered:
-            self._kind = "guilds"  # 1. sorgu (main.py:916)
+            self._kind = "guilds"  # 1st query (main.py:916)
             if self._db.guilds_error:
                 raise RuntimeError("SECRET_DB_DOWN_GUILDS")
         elif "from user_cache" in lowered:
-            self._kind = "users"  # 2. sorgu (main.py:924)
+            self._kind = "users"  # 2nd query (main.py:924)
             if self._db.users_error:
                 raise RuntimeError("SECRET_DB_DOWN_USERS")
-        else:  # pragma: no cover - handler yalnizca bu iki sorguyu calistirir
+        else:  # pragma: no cover - the handler runs only these two queries
             self._kind = "unknown"
 
     async def fetchone(self):
@@ -64,7 +64,7 @@ class _FakeCursor:
 
 
 class _FakeDb:
-    """test_panel_auth_api._FakeDb deseni + global_stats senaryo alanlari."""
+    """test_panel_auth_api._FakeDb pattern + global_stats scenario fields."""
 
     def __init__(self, *, conn=True, guilds_value=7, users_value=42,
                  guilds_error=False, users_error=False,
@@ -102,7 +102,7 @@ class _FakeDbCtx:
 
 
 def _fake_connection_factory(db, calls):
-    """``await get_db_connection()`` -> async context manager donen fabrika."""
+    """Factory returning an async context manager for ``await get_db_connection()``."""
 
     async def _get_db_connection(*a, **kw):
         calls.append(1)
@@ -113,7 +113,7 @@ def _fake_connection_factory(db, calls):
 
 class TestGlobalStatsFailures(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        # Rate-limit sayaci testler arasi tasinirsa 429 surprizi cikar.
+        # If the rate-limit counter carries across tests, a surprise 429 appears.
         api_main.ip_request_counts.clear()
         self.transport = httpx.ASGITransport(app=app)
         self.client = httpx.AsyncClient(
@@ -123,17 +123,17 @@ class TestGlobalStatsFailures(unittest.IsolatedAsyncioTestCase):
         await self.client.aclose()
 
     async def _get_stats(self, db):
-        """Patch'li GET /api/global_stats; (status, body) doner."""
+        """Patched GET /api/global_stats; returns (status, body)."""
         calls = []
         with patch.object(api_main, "get_db_connection",
                           _fake_connection_factory(db, calls)):
             res = await self.client.get("/api/global_stats")
         return res.status_code, res.json()
 
-    # ------------------------------------------------------------- (1) basari
+    # ------------------------------------------------------------- (1) success
 
     async def test_both_queries_succeed_distinct_values_and_sql_order(self):
-        """7/42 ayirt edici degerleri: SQL sirasi/yer degistirme pinlenir."""
+        """Distinct 7/42 values: SQL order / no swapping is pinned."""
         db = _FakeDb(guilds_value=7, users_value=42)
         status, body = await self._get_stats(db)
         self.assertEqual(status, 200)
@@ -142,16 +142,16 @@ class TestGlobalStatsFailures(unittest.IsolatedAsyncioTestCase):
                          [GUILDS_SQL, USERS_SQL])
         self.assertEqual(db.cursor_calls, 1)
 
-    # ------------------------------------------------------- (2) baglanti yok
+    # ------------------------------------------------------- (2) no connection
 
     async def test_conn_is_none_returns_zeros(self):
-        """get_db_connection None donerse (conn None dali, main.py:911): {0,0}."""
+        """If get_db_connection returns None (conn None branch, main.py:911): {0,0}."""
         status, body = await self._get_stats(None)
         self.assertEqual(status, 200)
         self.assertEqual(body, {"total_guilds": 0, "total_users": 0})
 
     async def test_conn_conn_is_none_returns_zeros_without_cursor(self):
-        """conn.conn None ise cursor hic olusturulmaz (main.py:911-914)."""
+        """If conn.conn is None, no cursor is ever created (main.py:911-914)."""
         db = _FakeDb(conn=False)
         status, body = await self._get_stats(db)
         self.assertEqual(status, 200)
@@ -159,10 +159,10 @@ class TestGlobalStatsFailures(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(db.cursor_calls, 0)
         self.assertEqual(db.executed, [])
 
-    # ------------------------------------------------------ (3) tek sorgu hata
+    # ------------------------------------------------------ (3) single query error
 
     async def test_first_query_error_isolated_second_still_runs(self):
-        """1. sorgu hata -> {0,42}; 2. sorgu yine calisir (main.py:919-921)."""
+        """1st query error -> {0,42}; 2nd query still runs (main.py:919-921)."""
         db = _FakeDb(guilds_error=True)
         status, body = await self._get_stats(db)
         self.assertEqual(status, 200)
@@ -171,7 +171,7 @@ class TestGlobalStatsFailures(unittest.IsolatedAsyncioTestCase):
                          [GUILDS_SQL, USERS_SQL])
 
     async def test_second_query_error_isolated_first_value_kept(self):
-        """2. sorgu hata -> {7,0}; 1. sorgunun degeri korunur (main.py:927-929)."""
+        """2nd query error -> {7,0}; the 1st query value is kept (main.py:927-929)."""
         db = _FakeDb(users_error=True)
         status, body = await self._get_stats(db)
         self.assertEqual(status, 200)
@@ -179,10 +179,10 @@ class TestGlobalStatsFailures(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([sql for sql, _ in db.executed],
                          [GUILDS_SQL, USERS_SQL])
 
-    # ------------------------------------------------------ (4) iki sorgu hata
+    # ------------------------------------------------------ (4) both queries error
 
     async def test_both_queries_error_returns_zeros_without_raising(self):
-        """Ikisi hata -> {0,0}, exception yayilmaz (200 pinlenir)."""
+        """Both error -> {0,0}, the exception does not propagate (200 is pinned)."""
         db = _FakeDb(guilds_error=True, users_error=True)
         status, body = await self._get_stats(db)
         self.assertEqual(status, 200)
@@ -192,7 +192,7 @@ class TestGlobalStatsFailures(unittest.IsolatedAsyncioTestCase):
     # ---------------------------------------------------------- (5) fetchone None
 
     async def test_both_fetchone_none_returns_zeros(self):
-        """Iki fetchone da None -> {0,0} (main.py:918/926 ``if row else 0``)."""
+        """Both fetchone None -> {0,0} (main.py:918/926 ``if row else 0``)."""
         db = _FakeDb(guilds_row_none=True, users_row_none=True)
         status, body = await self._get_stats(db)
         self.assertEqual(status, 200)

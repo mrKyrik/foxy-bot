@@ -1,20 +1,20 @@
-"""EMU istemcisi testleri (EMU-PROTOCOL): mock transport ile sozlesme + human format.
+"""EMU client tests (EMU-PROTOCOL): contract with a mock transport + human format.
 
-Kapsam (docs/night-shift/ux-sim/emu/client.py):
-- POST /api/session (persona_id/locale govdesi, session_id+state zarfi)
+Scope (docs/night-shift/ux-sim/emu/client.py):
+- POST /api/session (persona_id/locale body, session_id+state envelope)
 - GET  /api/session/{id}/state
-- POST /api/session/{id}/act: message/button/select/modal_submit govdeleri,
-  {"ok","state"} zarfi acilir, EmuSession.state guncellenir
-- GET  /api/session/{id}/transcript -> markdown metin
-- Hatalar: HTTP 4xx/5xx -> EmuError(status, detail); bozuk JSON -> EmuError;
-  ok=false act yaniti -> EmuError; gecersiz locale isteksiz ValueError
-- session argumani: EmuSession | str | {"session_id": ...}; id URL-quoting
-- format_state_human / print_state_human: kanal/rol/hint, bot isareti,
-  embed baslik+alanlar+altbilgi, buton id+etiket+disabled, select
-  id+placeholder+secenekler, eksik alan toleransi, kanal gruplama
-- Varsayilan transport'un urllib yolu (urlopen monkeypatch, ag yok)
+- POST /api/session/{id}/act: message/button/select/modal_submit bodies,
+  the {"ok","state"} envelope is unwrapped and EmuSession.state is updated
+- GET  /api/session/{id}/transcript -> markdown text
+- Errors: HTTP 4xx/5xx -> EmuError(status, detail); broken JSON -> EmuError;
+  an ok=false act response -> EmuError; an invalid locale -> ValueError without a request
+- session argument: EmuSession | str | {"session_id": ...}; id URL-quoting
+- format_state_human / print_state_human: channel/roles/hint, bot marker,
+  embed title+fields+footer, button id+label+disabled, select
+  id+placeholder+options, tolerance for missing fields, channel grouping
+- The default transport's urllib path (urlopen monkeypatch, no network)
 
-Canli sunucuya baglanilmaz.
+No connection is made to a live server.
 """
 
 from __future__ import annotations
@@ -95,7 +95,7 @@ def _json_bytes(obj) -> bytes:
 
 
 class FakeTransport:
-    """Sozlesmeyi taklit eden mock: (method, path) -> handler; istekleri kaydeder."""
+    """Mock that imitates the contract: (method, path) -> handler; records requests."""
 
     def __init__(self):
         self.calls = []  # [(method, url, body_bytes|None, headers)]
@@ -119,7 +119,7 @@ class FakeTransport:
 
 
 def _client_with_session(state=None):
-    """create_session'i basarili mock'layip EmuSession donen istemci."""
+    """Client that successfully mocks create_session and returns an EmuSession."""
     fake = FakeTransport()
     initial = state if state is not None else _sample_state()
     fake.add("POST", "/api/session", 200,
@@ -183,7 +183,7 @@ class TestStateAndActs(unittest.TestCase):
         client, fake, session, _ = _client_with_session()
         after = _sample_state(session_id="s1", hint="sonra")
         fake.add("POST", "/api/session/s1/act", 200, {"ok": True, "state": after})
-        got = emu.act_message(session, "f.help")  # session.client uzerinden
+        got = emu.act_message(session, "f.help")  # via session.client
         self.assertEqual(fake.last_body(), {"type": "message", "content": "f.help"})
         self.assertEqual(got, after)
         self.assertEqual(session.state, after)

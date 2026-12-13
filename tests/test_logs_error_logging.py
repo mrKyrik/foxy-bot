@@ -1,13 +1,13 @@
-"""GET /api/logs/{guild_id} hata-dali loglama testleri (web/api/main.py:1063-1211).
+"""Error-branch logging tests for GET /api/logs/{guild_id} (web/api/main.py:1063-1211).
 
-Pinlenenler (davranis degismedi, sadece print -> logger.error exc_info):
-- db_event_logs okuma hatasi: ERROR kaydi (exc_info'lu) + admin satirlari yine doner
-- admin_events okuma hatasi: ERROR kaydi (exc_info'lu) + general satirlari yine doner
-- iki blok da cokerse: iki ERROR kaydi + bos logs donusu, HTTP 200
-- hata dallarinda stdout'a print cikmaz; happy path'te ERROR kaydi yok
+Pinned behaviors (behavior unchanged, only print -> logger.error with exc_info):
+- db_event_logs read error: ERROR record (with exc_info) + admin rows still returned
+- admin_events read error: ERROR record (with exc_info) + general rows still returned
+- both blocks crash: two ERROR records + empty logs return, HTTP 200
+- no print to stdout in error branches; no ERROR record on the happy path
 
-Desen: tests/test_logs_api.py (night/logs-api-tests) ile ayni _FakeDbCtx + owner JWT,
-api_main.get_db_connection patch'lenir; canli DB'ye dokunulmaz.
+Pattern: same _FakeDbCtx + owner JWT as tests/test_logs_api.py (night/logs-api-tests);
+api_main.get_db_connection is patched; the live DB is never touched.
 """
 
 import io
@@ -27,7 +27,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayilanini web.api.main import'undan once kurar)
+import dbtools  # noqa: E402  (sets up the test JWT_SECRET default before importing web.api.main)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import JWT_SECRET, app  # noqa: E402
 
@@ -89,10 +89,11 @@ def _admin_row(**over):
 
 
 class _FakeCursor:
-    """db_event_logs / admin_events sorgularini SQL'e gore yanitlar.
+    """Answers db_event_logs / admin_events queries based on the SQL.
 
-    fail_general/fail_admin True ise o blogun tum execute'leri (legacy
-    fallback dahil) hata firlatir -> dis except dalina dusulur.
+    If fail_general/fail_admin is True, all execute calls for that block
+    (including the legacy fallback) raise an error -> the outer except
+    branch is taken.
     """
 
     def __init__(self, db):
@@ -164,7 +165,7 @@ class TestLogsErrorLogging(unittest.IsolatedAsyncioTestCase):
         await self.client.aclose()
 
     async def _get(self, db):
-        """Istegi + yakalanan stdout'u doner (print artik cikmamali)."""
+        """Returns the request result + captured stdout (print should no longer appear)."""
         out = io.StringIO()
         with patch.object(api_main, "get_db_connection",
                           _fake_connection_factory(db)):

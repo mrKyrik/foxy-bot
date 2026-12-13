@@ -1,11 +1,11 @@
-"""Commands/economy.py slash geçişi — sözleşme ve regresyon testleri.
+"""Commands/economy.py slash migration — contract and regression tests.
 
-Kapsam (docs/slash-migration/PLAN.md §4, F2):
-  • 36 düğümün tamamı hybrid (slash + prefix)
-  • Türkçe açıklama ve parametre açıklamaları
-  • İlk satır defer, embed fabrikaları, autocomplete kayıtları
-  • Prefix adları/takma adları korunmuş
-  • core/responses, core/embeds ve checks kök-normalizasyonu
+Scope (docs/slash-migration/PLAN.md §4, F2):
+  • all 36 nodes are hybrid (slash + prefix)
+  • Turkish descriptions and parameter descriptions
+  • first-line defer, embed factories, autocomplete registrations
+  • prefix names/aliases preserved
+  • core/responses, core/embeds and checks root-normalization
 """
 
 import ast
@@ -29,8 +29,8 @@ from core import checks as checks_module  # noqa: E402
 from core.embeds import error, success  # noqa: E402
 from core.responses import defer, respond  # noqa: E402
 
-# FINAL5-G2 sonrasi ekonomi agaci: 11 hibrit kok + econpanel (prefix-only)
-# + 28 yaprak = 40 dugum. Kokler: perk, wallet, earn, market, inventory,
+# FINAL5-G2 onwards the economy tree: 11 hybrid roots + econpanel (prefix-only)
+# + 28 leaves = 40 nodes. Roots: perk, wallet, earn, market, inventory,
 # gamble, social, farm, daily, work, pay.
 TOP_LEVEL_NAMES = {
     "perk", "wallet", "earn", "market", "inventory", "gamble", "social",
@@ -77,7 +77,7 @@ EXPECTED_AUTOCOMPLETE = {
 
 
 def _walk(cog_class):
-    """Kök komutlar + alt komutlar; her düğüm bir kez."""
+    """Root commands + subcommands; each node once."""
     seen = []
     seen_ids = set()
 
@@ -103,7 +103,7 @@ def _first_statement_is_defer(command):
         return False
     index = 0
     if isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant):
-        index = 1  # docstring'den sonraki ilk çalıştırılabilir satır
+        index = 1  # first executable line after the docstring
     if len(body) <= index:
         return False
     first = body[index]
@@ -119,8 +119,8 @@ class TestEconomySlashContract(unittest.TestCase):
         self.by_path = {command.qualified_name: command for command in self.commands}
 
     def test_all_36_nodes_exist_as_hybrid(self):
-        # FINAL5-G2: 40 dugum (11 hibrit kok + econpanel prefix-only + 28 yaprak).
-        # Slash limiti (100 global) nedeniyle panel bilinçli olarak hybrid değil.
+        # FINAL5-G2: 40 nodes (11 hybrid roots + econpanel prefix-only + 28 leaves).
+        # Due to the slash limit (100 global) the panel is deliberately not hybrid.
         self.assertEqual(len(self.commands), 40, sorted(self.by_path))
         expected_paths = set(TOP_LEVEL_NAMES) | {"econpanel"} | {
             f"{root} {leaf}"
@@ -135,10 +135,10 @@ class TestEconomySlashContract(unittest.TestCase):
                 continue
             self.assertIsInstance(
                 command, (commands.HybridCommand, commands.HybridGroup),
-                f"{command.qualified_name} hybrid değil: {type(command).__name__}",
+                f"{command.qualified_name} is not hybrid: {type(command).__name__}",
             )
             app_command = getattr(command, "app_command", None)
-            self.assertIsNotNone(app_command, f"{command.qualified_name} slash kaydı yok")
+            self.assertIsNotNone(app_command, f"{command.qualified_name} has no slash registration")
 
     def test_turkish_descriptions_are_valid(self):
         from core.i18n import t as _t
@@ -152,9 +152,9 @@ class TestEconomySlashContract(unittest.TestCase):
             self.assertTrue(description.endswith("."), command.qualified_name)
             self.assertNotIn("işlemini güvenli", description, command.qualified_name)
             self.assertNotIn("Kullanım:", description, command.qualified_name)
-            # FINAL5-G2: docstring ilk satirlari Ingilizce (kart kurali),
-            # slash description'lari Turkce korundu — esitlik artik gecerli degil;
-            # docstring'in bos olmamasi (prefix help fallback) yeterli.
+            # FINAL5-G2: docstring first lines are in English (card rule),
+            # slash descriptions remain Turkish — equality no longer holds;
+            # a non-empty docstring (prefix help fallback) is sufficient.
             first_doc_line = (command.callback.__doc__ or "").strip().splitlines()
             self.assertTrue(first_doc_line and first_doc_line[0].strip(),
                             command.qualified_name)
@@ -164,7 +164,7 @@ class TestEconomySlashContract(unittest.TestCase):
             app_command = getattr(command, "app_command", None)
             params = getattr(app_command, "_params", None) or {}
             for name, param in params.items():
-                self.assertTrue(param.description, f"{command.qualified_name}.{name} açıklamasız")
+                self.assertTrue(param.description, f"{command.qualified_name}.{name} has no description")
 
     def test_autocomplete_registrations(self):
         for path, expected in EXPECTED_AUTOCOMPLETE.items():
@@ -173,16 +173,16 @@ class TestEconomySlashContract(unittest.TestCase):
             for name in expected:
                 self.assertIsNotNone(
                     params[name].autocomplete,
-                    f"{path}.{name} autocomplete kayıtlı değil",
+                    f"{path}.{name} has no autocomplete registered",
                 )
 
     def test_defer_is_first_statement_everywhere(self):
         for command in self.commands:
             if command.qualified_name == "econpanel":
-                continue  # prefix-only panel; defer deseni View callback'lerinde (bkz. test_econ_panel_ux)
+                continue  # prefix-only panel; defer pattern is in the View callbacks (see test_econ_panel_ux)
             self.assertTrue(
                 _first_statement_is_defer(command),
-                f"{command.qualified_name} ilk satırında defer yok",
+                f"{command.qualified_name} has no defer as its first line",
             )
 
     def test_prefix_parity_names_and_aliases(self):

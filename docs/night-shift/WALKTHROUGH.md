@@ -4848,3 +4848,39 @@ this log.
   keep test semantics unchanged; keep Turkish string literals that are inputs or expected
   production values (locale surfaces, seeded names, regexes over production text) — these
   remain and are classified in the final report.
+
+## LANG-5 step 2: translation waves (132 test files changed)
+
+- Wave 1 (diacritic Turkish): all docstrings/comments in the 109 files with
+  Turkish-character lines translated to English; pure test-authored messages
+  (assert `msg` args, `msg=` kwargs, test-raised `AssertionError`/`fail`/`skipTest`
+  texts, incl. the `dbtools.py` oracle-skip message) translated too.
+- Wave 2 (ASCII-only Turkish, found by a word-pattern heuristic over
+  docstring/comment text): 56 more files whose docstrings/comments were Turkish
+  without diacritics (e.g. test_core_utils, test_guild_stats_api,
+  test_i18n_surfaces, test_web_sessions) translated the same way.
+- No class/function/method was renamed (node-ids unchanged). No production code
+  changed, so no dashboard build/lint/test applies; API `detail` strings that the
+  dashboard displays are pinned by the kept expected-value literals (below).
+- AST proof (impact gate, after): docstring-stripped ASTs are identical to HEAD
+  for 88 of 132 files; the other 44 differ only in 257 string constants — every
+  one a test-authored assert/skip/failure message (spot-verified, incl. one
+  f-string assert message whose interpolation part count changed).
+
+## LANG-5 step 3: final scan + verification
+
+- Turkish-character scan after: 582 lines remain (was 1587), classified:
+  - 565 string-literal lines — kept on purpose: expected production values
+    (API `detail` constants, expected embed/label/description texts, locale
+    strings such as TR `Bilinmeyen aciklama`-style entries, command/group names
+    like `kanal`/`olustur`, banned-string scan lists, source-read needles),
+    seeded/input literals (channel/guild/user names, payload values, visibility
+    inputs like `AÇ`/`aç`, broken-JSON inputs), roughly 221 in assert-expected
+    positions and 132+ in input/payload positions (heuristic counts).
+  - 6 docstring lines — English docstrings quoting a production literal verbatim
+    (e.g. `"Not bulunamadı."`, `"Yetkisiz işlem."`).
+  - 11 comment lines — English comments on code lines whose TR chars sit in the
+    code's input literal, or quoting a production literal.
+- ASCII-Turkish heuristic re-scan over all docstring/comment text: 0 files.
+- Full pytest: 1990 passed, 7 skipped, 636 subtests passed — identical to the
+  baseline (no new failures, no new skips). No push.

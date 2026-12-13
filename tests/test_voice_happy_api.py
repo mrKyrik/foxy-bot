@@ -1,13 +1,13 @@
-"""Voice GET endpointleri happy-path testleri (web/api/main.py).
+"""Voice GET endpoint happy-path tests (web/api/main.py).
 
-Kapsam (uruna dokunmadan karakterizasyon):
-- GET /api/voice_rooms/{channel_id} (get_voice_room_live): live_data JSON
-  parse edilip donulur; satir yok / live_data bos ise not-found mesaji.
-- GET /api/voice_settings/{user_id} (get_user_voice_settings): satir dict'e
-  cevrilir, is_locked/is_hidden bool'a cast edilir; satir yoksa not-found.
+Scope (characterization without touching the product):
+- GET /api/voice_rooms/{channel_id} (get_voice_room_live): live_data is parsed
+  from JSON and returned; if there is no row / live_data is empty, a not-found message.
+- GET /api/voice_settings/{user_id} (get_user_voice_settings): the row is converted
+  to a dict, is_locked/is_hidden are cast to bool; if there is no row, not-found.
 
-Desen: tests/test_webapi_error_leak.py (_FakeRaiseDb / AsyncMock cursor).
-Mismatch (yetkisiz user_id) testleri bu dosyanin disindadir.
+Pattern: tests/test_webapi_error_leak.py (_FakeRaiseDb / AsyncMock cursor).
+The mismatch (unauthorized user_id) tests are in a separate file.
 """
 import json
 import os
@@ -86,7 +86,7 @@ class TestGetVoiceRoomLiveHappy(unittest.IsolatedAsyncioTestCase):
                     "c123", _={"user_id": "u1"})
             self.assertEqual(
                 result, {"error": "Oda aktif değil veya silinmiş."},
-                f"live_data={empty!r} icin not-found beklenir")
+                f"not-found expected for live_data={empty!r}")
 
 
 class TestGetUserVoiceSettingsHappy(unittest.IsolatedAsyncioTestCase):
@@ -108,7 +108,7 @@ class TestGetUserVoiceSettingsHappy(unittest.IsolatedAsyncioTestCase):
             "is_locked": True,
             "is_hidden": False,
         })
-        # bool cast: 1/0 tam olarak True/False olmali (int 1/0 degil)
+        # bool cast: 1/0 must be exactly True/False (not int 1/0)
         self.assertIs(result["is_locked"], True)
         self.assertIs(result["is_hidden"], False)
         self.assertEqual(len(db.cur.executed), 1)

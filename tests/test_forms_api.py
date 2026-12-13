@@ -1,20 +1,20 @@
-"""Forms API testleri: GET/POST/PUT/DELETE/summon ``/api/forms/{guild_id}``.
+"""Forms API tests: GET/POST/PUT/DELETE/summon ``/api/forms/{guild_id}``.
 
-Kapsam (web/api/main.py:1844-1955):
-- tokensiz istek -> 401 (beş endpoint)
-- guild izni olmayan token -> 403; ``read`` üye GET'te geçer, yazmalarda 403
+Scope (web/api/main.py:1844-1955):
+- request without a token -> 401 (five endpoints)
+- token without guild permission -> 403; ``read`` is valid on member GET, 403 on writes
   (``verify_write_access``, main.py:353-356)
-- GET bağlantısız DB'de 200 ``[]`` (main.py:1863-1864); type1 formda ``roles``
-  anahtarı hiç eklenmez, type2'de ``form_roles``'tan doldurulur (main.py:1873-1875)
-- POST başarılı (type1'de roller yok sayılır, type2'de yazılır) + duplicate -> 400
-- PUT olmayan formda 404; başarıda UPDATE + soru/rol çocukları sil-yeniden-yaz
-  (path ``form_id`` esas, gövdedeki ``form_id`` yok sayılır)
-- DELETE yalnız ``custom_forms`` siler, varlık kontrolü yoktur
-- summon ``web_actions``'a ``summon_form`` + JSON payload yazar
-- yazma endpointleri bağlantısız DB'de owner ile 500 (üyede auth önce 403 verir)
+- GET on a disconnected DB returns 200 ``[]`` (main.py:1863-1864); a type1 form never gets a ``roles``
+  key, in type2 it is filled from ``form_roles`` (main.py:1873-1875)
+- POST success (roles ignored in type1, written in type2) + duplicate -> 400
+- PUT on a missing form -> 404; on success UPDATE + delete-and-rewrite of question/role children
+  (the path ``form_id`` wins, the ``form_id`` in the body is ignored)
+- DELETE deletes only ``custom_forms``, there is no existence check
+- summon writes ``summon_form`` + JSON payload to ``web_actions``
+- write endpoints on a disconnected DB return 500 with the owner (a member gets auth-first 403)
 
-Desen: tests/test_panel_auth_api.py (ASGI + gerçek JWT, ``patch.object`` ile
-fake DB). Canlı DB'ye dokunulmaz; ürün kodu değişmez.
+Pattern: tests/test_panel_auth_api.py (ASGI + real JWT, fake DB via ``patch.object``).
+The live DB is not touched; production code is unchanged.
 """
 
 import json
@@ -32,7 +32,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+import dbtools  # noqa: E402  (sets up test JWT_SECRET default before importing web.api.main)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import JWT_SECRET, app  # noqa: E402
 
@@ -64,7 +64,7 @@ def _owner_headers() -> dict:
 
 
 def _member_headers() -> dict:
-    """Owner olmayan, guild'e erişimi olan üye. Seviye fake DB'den çözülür."""
+    """Member with guild access who is not the owner. Level is resolved from the fake DB."""
     return {"Authorization": f"Bearer {_make_token(allowed_guilds=[GUILD_ID])}"}
 
 
@@ -73,7 +73,7 @@ def _other_guild_headers() -> dict:
 
 
 class _FakeCursor:
-    """verify_guild_access + Forms handler sorgularını SQL'e göre yanıtlar."""
+    """Responds to verify_guild_access + Forms handler queries based on the SQL."""
 
     def __init__(self, db):
         self._db = db
@@ -86,19 +86,19 @@ class _FakeCursor:
         self._params = list(params) if params is not None else []
         lowered = " ".join(str(sql).lower().split())
         if "from panel_access_controls" in lowered and "target_type = 'user'" in lowered:
-            self._kind = "user_perm"       # verify_guild_access'in 1. sorgusu
+            self._kind = "user_perm"       # 1st query of verify_guild_access
         elif "from user_current_roles" in lowered:
-            self._kind = "roles"           # verify_guild_access'in 2. sorgusu
+            self._kind = "roles"           # 2nd query of verify_guild_access
         elif "from panel_access_controls" in lowered and "target_type = 'role'" in lowered:
             self._kind = "role_perms"
         elif "select * from custom_forms" in lowered:
-            self._kind = "forms_list"      # GET handler'ı
+            self._kind = "forms_list"      # GET handler
         elif "select form_id from custom_forms" in lowered:
-            self._kind = "form_exists"     # POST duplicate / PUT 404 kontrolü
+            self._kind = "form_exists"     # POST duplicate / PUT 404 check
         elif "select question_text from form_questions" in lowered:
-            self._kind = "questions"       # GET handler'ı çocuk sorgusu
+            self._kind = "questions"       # GET handler child query
         elif "select role_id from form_roles" in lowered:
-            self._kind = "form_roles_list"  # GET handler'ı, yalnız type2
+            self._kind = "form_roles_list"  # GET handler, only type2
         else:
             self._kind = "write"
 
@@ -116,7 +116,7 @@ class _FakeCursor:
         if self._kind == "role_perms":
             return [{"permission_level": p} for p in self._db.role_permissions]
         if self._kind == "forms_list":
-            # Kopya dön: handler satırı questions/roles ile mutate eder.
+            # Return a copy: the handler mutates the row with questions/roles.
             return [dict(row) for row in self._db.forms_rows]
         if self._kind == "questions":
             form_id = self._params[1]
@@ -128,9 +128,9 @@ class _FakeCursor:
 
 
 class _FakeDb:
-    """test_panel_auth_api._FakeDb deseni + Forms fixture'ları ve sorgu kaydı.
+    """test_panel_auth_api._FakeDb pattern + Forms fixtures and query recording.
 
-    ``conn`` None ise bağlantısız DB taklidi yapılır.
+    If ``conn`` is None, a disconnected-DB fake is simulated.
     """
 
     def __init__(self, *, conn=True, user_permission=None, user_roles=(),
@@ -194,7 +194,7 @@ TYPE1_BODY = {
     "channel_id": CHANNEL_ID,
     "form_type": 1,
     "questions": ["Adınız?", "Yaşınız?"],
-    # type1'de roles gövdede olsa bile form_roles'a yazılmamalı (main.py:1897).
+    # In type1, roles must not be written to form_roles even if present in the body (main.py:1897).
     "roles": [ROLE_A],
 }
 
@@ -251,7 +251,7 @@ class TestFormsAPI(unittest.IsolatedAsyncioTestCase):
         for method, res in responses.items():
             with self.subTest(method=method):
                 self.assertEqual(res.status_code, 401)
-        self.assertEqual(calls, [])  # auth, handler gövdesinden ve DB'den önce reddeder
+        self.assertEqual(calls, [])  # auth rejects before the handler body and the DB
 
     async def test_guild_not_allowed_returns_403(self):
         db = _FakeDb()
@@ -282,7 +282,7 @@ class TestFormsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(db.committed)
 
     async def test_write_member_via_role_permission_can_post(self):
-        """Rol üzerinden write alan üye yazabilir (verify_guild_access:323-342)."""
+        """A member with write via a role can write (verify_guild_access:323-342)."""
         db = _FakeDb(user_roles=(ROLE_A,), role_permissions=("write",))
         ctx, _ = self._patch_db(db)
         with ctx:
@@ -319,10 +319,10 @@ class TestFormsAPI(unittest.IsolatedAsyncioTestCase):
         forms = res.json()
         self.assertEqual([f["form_id"] for f in forms], ["basvuru", "rolform"])
         self.assertEqual(forms[0]["questions"], ["Adınız?", "Yaşınız?"])
-        self.assertNotIn("roles", forms[0])  # type1'de anahtar hiç eklenmez
+        self.assertNotIn("roles", forms[0])  # the key is never added in type1
         self.assertEqual(forms[1]["questions"], ["Rol tercihiniz?"])
         self.assertEqual(forms[1]["roles"], [ROLE_A, ROLE_B])
-        # Fixture kirlenmedi: handler kopyaları mutate eder.
+        # Fixture not polluted: the handler mutates copies.
         self.assertNotIn("questions", db.forms_rows[0])
 
     async def test_get_empty_db_with_connection_returns_empty_list(self):
@@ -393,7 +393,7 @@ class TestFormsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(db.committed)
 
     async def test_put_success_replaces_children_using_path_form_id(self):
-        # Gövdedeki form_id ("rolform") yok sayılır; path id'si ("basvuru") esas.
+        # The form_id in the body ("rolform") is ignored; the path id ("basvuru") wins.
         body = {**TYPE2_BODY, "title": "Yeni Başlık"}
         db = _FakeDb(form_exists=True)
         ctx, _ = self._patch_db(db)
@@ -431,7 +431,7 @@ class TestFormsAPI(unittest.IsolatedAsyncioTestCase):
     # ----------------------------------------------------------------- DELETE
 
     async def test_delete_success_deletes_only_custom_form(self):
-        db = _FakeDb(form_exists=True)  # varlık kontrolü yok; yine de aynı sonuç
+        db = _FakeDb(form_exists=True)  # no existence check; same result anyway
         ctx, _ = self._patch_db(db)
         with ctx:
             res = await self.client.delete(
@@ -476,10 +476,10 @@ class TestFormsAPI(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(json.loads(params[2]),
                          {"form_id": "rolform", "target_channel_id": TARGET_CHANNEL_ID})
 
-    # ------------------------------------------------------- bağlantısız DB 500
+    # ------------------------------------------------------- disconnected DB 500
 
     async def test_write_endpoints_without_db_connection_return_500(self):
-        """Owner token'ı auth DB'sini atlar; handler 500'e düşer (main.py:1883 vd.)."""
+        """The owner token skips the auth DB; the handler falls to 500 (main.py:1883 et seq.)."""
         db = _FakeDb(conn=False)
         ctx, _ = self._patch_db(db)
         with ctx:

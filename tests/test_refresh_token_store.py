@@ -1,8 +1,9 @@
-"""P1-6 takip: refresh JWT'sinde Discord tokeni yok; oturum web_sessions'ta.
+"""P1-6 follow-up: no Discord token in the refresh JWT; session is in web_sessions.
 
-DB/ag erimez: sadece _issue_refresh_token + sifreleme + bellek fallback
-helper'lari test edilir. Endpoint/DB testleri tests/test_web_sessions.py'de.
-Legacy claim okumasi KALDIRILDI (keskin cookie-only gecis).
+No DB/network access: only _issue_refresh_token + encryption + in-memory
+fallback helpers are tested. Endpoint/DB tests are in
+tests/test_web_sessions.py. Legacy claim reading REMOVED (sharp cookie-only
+transition).
 """
 import base64
 import os
@@ -91,7 +92,7 @@ class TestTokenEncryption(unittest.TestCase):
             os.environ.pop("TOKEN_ENCRYPTION_KEY", None)
             self.assertIsNone(_encrypt_token(FAKE_DISCORD_TOKEN))
 class TestPruneDiscordTokenStore(unittest.TestCase):
-    """_prune_discord_token_store (web/api/main.py:243-247) dogrudan testleri."""
+    """Direct tests for _prune_discord_token_store (web/api/main.py:243-247)."""
 
     NOW = datetime(2026, 12, 11, 12, 0, 0, tzinfo=timezone.utc)
 
@@ -113,7 +114,7 @@ class TestPruneDiscordTokenStore(unittest.TestCase):
         )
 
     def test_boundary_exp_equal_now_is_removed(self):
-        # Kosul exp <= now: tam sinirdaki kayit da silinir.
+        # condition exp <= now: the record exactly at the boundary is also deleted.
         _discord_token_store["sinir"] = (FAKE_DISCORD_TOKEN, self.NOW)
         _prune_discord_token_store(self.NOW)
         self.assertNotIn("sinir", _discord_token_store)
@@ -133,14 +134,14 @@ class TestPruneDiscordTokenStore(unittest.TestCase):
         self.assertIn("gelecek", _discord_token_store)
 
     def test_store_prunes_old_entries_before_writing(self):
-        # _store_discord_token, yazmadan once expires_at - REFRESH_TOKEN_TTL
-        # anina gore budar; yeni kaydini o andan sonra yazar.
+        # _store_discord_token prunes by the expires_at - REFRESH_TOKEN_TTL
+        # instant before writing; it writes its new record after that instant.
         _discord_token_store["eski"] = (FAKE_DISCORD_TOKEN, self.NOW)
         gelecek_exp = self.NOW + timedelta(days=1)
         _discord_token_store["gelecek"] = (FAKE_DISCORD_TOKEN, gelecek_exp)
         yeni_exp = self.NOW + REFRESH_TOKEN_TTL
         _store_discord_token("yeni", FAKE_DISCORD_TOKEN, yeni_exp)
-        # eski'nin exp'i budama anina (yeni_exp - TTL == NOW) esit: <= ile silinir.
+        # old entry's exp equals the prune instant (yeni_exp - TTL == NOW): deleted via <=
         self.assertNotIn("eski", _discord_token_store)
         self.assertEqual(_discord_token_store["gelecek"], (FAKE_DISCORD_TOKEN, gelecek_exp))
         self.assertEqual(_discord_token_store["yeni"], (FAKE_DISCORD_TOKEN, yeni_exp))

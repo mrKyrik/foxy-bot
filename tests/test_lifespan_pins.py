@@ -1,36 +1,36 @@
-"""Lifespan davranış pinleri: web/api/main.py:42-72 (app bağlantısı :75).
+"""Lifespan behaviour pins: web/api/main.py:42-72 (app wiring :75).
 
-Pinlenen davranış (ürün kodu değiştirilmeden, mevcut hâliyle):
-- ``FastAPI(..., lifespan=lifespan)`` bağlantısı (main.py:72):
-  ``app.router.lifespan_context`` bizzat ``lifespan`` fonksiyonudur veya
-  yeni Starlette'teki gibi onu kapsayan ``merged_lifespan`` sarmalayıcısıdır
-  (FINAL-4 CI düzeltmesi: fastapi>=0.100 pinlenmemiş olduğundan CI 0.168 /
-  starlette 1.10 kurar ve kimlik yerine sarılmış hâli verir; ikisi de
-  aynı bağlantının kanıtıdır).
-- happy path sırası: ``shared_db.init()`` (argümansız, tam bir kez) ->
-  ``get_db_connection()`` -> cursor ile tek ``ALTER TABLE channel_cache
-  ADD (deleted_at TIMESTAMP)`` denemesi -> ``_conn.close()`` -> gövdeye
-  ``yield`` (değeri ``None``) -> çıkışta ``shared_db.close()`` (tam bir kez).
-- ALTER hatası yutulur (main.py:57-58): bağlantı yine ``finally`` ile
-  kapatılır, gövde yine yield eder, hata yukarı çıkmaz.
-- ``get_db_connection()`` hatası / falsy dönüşü yutulur/atlanır
-  (main.py:53, 61-62): ALTER denenmez, gövde ve kapanış yine çalışır.
-- ``_conn.cursor()`` ``None`` dönerse ``_c.execute`` AttributeError'ı da
-  aynı iç blokta yutulur; ``finally`` bağlantıyı yine kapatır.
-- ``shared_db.init()`` hatası yutulur (main.py:63-64) AMA aynı try bloğunda
-  olduğu için ALTER dalına hiç girilmez; gövde yine yield eder ve
-  ``finally`` kapanışı ``shared_db.close()`` yine çağrılır (main.py:65-72).
-- ``shared_db.close()`` hatası yutulur (main.py:71-72): çıkış temiz biter.
-- Gövde exception fırlatırsa ``finally`` yine ``close()`` çağırır ve
-  gövdenin exception'ı yukarı propagate olur (close hatası olsa bile
-  gövde exception'ı korunur).
+Pinned behaviour (production code unchanged, as it currently is):
+- ``FastAPI(..., lifespan=lifespan)`` wiring (main.py:72):
+  ``app.router.lifespan_context`` is the ``lifespan`` function itself or,
+  as in newer Starlette, the ``merged_lifespan`` wrapper containing it
+  (FINAL-4 CI fix: since fastapi>=0.100 is not pinned, CI installs 0.168 /
+  starlette 1.10 and gives the wrapped form instead of identity; both are
+  evidence of the same wiring).
+- happy path order: ``shared_db.init()`` (no args, exactly once) ->
+  ``get_db_connection()`` -> single ``ALTER TABLE channel_cache
+  ADD (deleted_at TIMESTAMP)`` attempt via cursor -> ``_conn.close()`` -> ``yield``
+  to the body (value ``None``) -> on exit ``shared_db.close()`` (exactly once).
+- ALTER error is swallowed (main.py:57-58): the connection is still closed via
+  ``finally``, the body still yields, the error does not propagate up.
+- ``get_db_connection()`` error / falsy return is swallowed/skipped
+  (main.py:53, 61-62): ALTER is not attempted, body and shutdown still run.
+- If ``_conn.cursor()`` returns ``None``, the ``_c.execute`` AttributeError is
+  also swallowed in the same inner block; ``finally`` still closes the connection.
+- ``shared_db.init()`` error is swallowed (main.py:63-64) BUT because it is in the
+  same try block, the ALTER branch is never entered; the body still yields and
+  the ``finally`` shutdown ``shared_db.close()`` is still called (main.py:65-72).
+- ``shared_db.close()`` error is swallowed (main.py:71-72): exit finishes cleanly.
+- If the body raises an exception, ``finally`` still calls ``close()`` and
+  the body exception propagates up (even if close fails,
+  the body exception is preserved).
 
-Desen: tests/test_panel_auth_api.py başlığı (dbtools -> web.api.main import
-sırası) + tests/test_webapi_error_leak.py ``patch.object`` deseni. Burada
-``shared_db`` ve ``get_db_connection`` modül globalleri patch'lenir; lifespan
-gövdesi çağrı anında global'lere baktığı için (main.py:45-46) bu yeterlidir.
-Canlı DB'ye dokunulmaz; TestClient kullanılmaz (doğrudan async context
-manager çağrılır, böylece sıra event listesiyle kanıtlanır).
+Pattern: tests/test_panel_auth_api.py header (dbtools -> web.api.main import
+order) + tests/test_webapi_error_leak.py ``patch.object`` pattern. Here
+``shared_db`` and ``get_db_connection`` module globals are patched; the lifespan
+body looks up globals at call time (main.py:45-46), so this is sufficient.
+Live DB is not touched; TestClient is not used (the async context
+manager is called directly, so ordering is proven with an event list).
 """
 
 import os
@@ -43,7 +43,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402,F401  (test JWT_SECRET varsayılanını web.api.main import'undan önce kurar)
+import dbtools  # noqa: E402,F401  (sets the test JWT_SECRET default before importing web.api.main)
 from web.api import main as api_main  # noqa: E402
 from web.api.main import app  # noqa: E402
 
@@ -51,7 +51,7 @@ ALTER_SQL = "ALTER TABLE channel_cache ADD (deleted_at TIMESTAMP)"
 
 
 class _FakeCursor:
-    """Lifespan'ın kullandığı tek metot: async execute(query)."""
+    """The only method used by lifespan: async execute(query)."""
 
     def __init__(self, events, error=None):
         self.events = events
@@ -66,7 +66,7 @@ class _FakeCursor:
 
 
 class _FakeConn:
-    """cursor() senkron, close() async (AsyncOracleConnection sözleşmesi)."""
+    """cursor() is synchronous, close() is async (AsyncOracleConnection contract)."""
 
     def __init__(self, events, cursor=None, close_error=None):
         self.events = events
@@ -86,13 +86,13 @@ class _FakeConn:
 
 
 class _FakeSharedDb:
-    """shared_db.init/close yerine geçen, çağrıları event listesine yazan sahte."""
+    """Fake standing in for shared_db.init/close, recording calls in the event list."""
 
     def __init__(self, events, init_error=None, close_error=None):
         self.events = events
         self.init_error = init_error
         self.close_error = close_error
-        self.init_calls = []   # her çağrının args demeti
+        self.init_calls = []   # args tuple for each call
         self.close_calls = 0
 
     async def init(self, *args, **kwargs):
@@ -109,7 +109,7 @@ class _FakeSharedDb:
 
 
 def _get_db_connection_factory(events, conn=None, error=None):
-    """api_main.get_db_connection yerine geçecek async fabrika."""
+    """Async factory that stands in for api_main.get_db_connection."""
 
     async def _fake_get_db_connection():
         events.append("get_db_connection")
@@ -122,7 +122,7 @@ def _get_db_connection_factory(events, conn=None, error=None):
 
 class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
     def _patched(self, events, *, shared=None, conn=None, get_error=None):
-        """(shared_fake, patch_cm, patch_cm) üçlüsünü kurar; with içinde kullanılır."""
+        """Sets up the (shared_fake, patch_cm, patch_cm) triple; used inside a with block."""
         if shared is None:
             shared = _FakeSharedDb(events)
         cm_shared = patch.object(api_main, "shared_db", shared)
@@ -133,15 +133,15 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
         return shared, cm_shared, cm_conn
 
     async def test_app_wired_with_lifespan(self):
-        # main.py:72 FastAPI(..., lifespan=lifespan) bağlantısı pinlenir.
-        # Eski Starlette'te lifespan_context bizzat lifespan'dır; yeni
-        # Starlette (1.x, fastapi 0.168) onu merged_lifespan ile sarar ve
-        # orijinal fonksiyon closure hücresinde durur. İkisi de geçer.
+        # main.py:72 FastAPI(..., lifespan=lifespan) wiring is pinned.
+        # In old Starlette lifespan_context is lifespan itself; newer
+        # Starlette (1.x, fastapi 0.168) wraps it with merged_lifespan and
+        # the original function lives in a closure cell. Both are valid.
         ctx = app.router.lifespan_context
         if ctx is not api_main.lifespan:
-            # fastapi 0.168: _merge_lifespan_context, asıl lifespan'ı
-            # original_context olarak kapatır; @asynccontextmanager de
-            # merged_lifespan'ı __wrapped__ arkasında tutar. Zinciri gez.
+            # fastapi 0.168: _merge_lifespan_context closes over the real lifespan
+            # as original_context; @asynccontextmanager also
+            # keeps merged_lifespan behind __wrapped__. Walk the chain.
             found = []
             seen = set()
             queue = [ctx]
@@ -174,9 +174,9 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
                 events.append("body")
                 self.assertIsNone(state)  # bare yield (main.py:66)
 
-        # init argümansız tam bir kez; ALTER tek deneme, birebir SQL;
-        # _conn.close() gövdeden ÖNCE (finally, main.py:59-60),
-        # shared.close() gövdeden SONRA (main.py:67-69).
+        # init with no args exactly once; ALTER single attempt, verbatim SQL;
+        # _conn.close() BEFORE the body (finally, main.py:59-60),
+        # shared.close() AFTER the body (main.py:67-69).
         self.assertEqual(shared.init_calls, [((), {})])
         self.assertEqual(cursor.queries, [ALTER_SQL])
         self.assertEqual(conn.close_calls, 1)
@@ -193,13 +193,13 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
         conn = _FakeConn(events, cursor=cursor)
         shared, cm_shared, cm_conn = self._patched(events, conn=conn)
 
-        # ALTER hatası (kolon zaten var vb.) yukarı çıkmaz (main.py:57-58).
+        # ALTER error (column already exists etc.) does not propagate up (main.py:57-58).
         with cm_shared, cm_conn:
             async with api_main.lifespan(app):
                 events.append("body")
 
-        self.assertEqual(cursor.queries, [ALTER_SQL])  # denendi
-        self.assertEqual(conn.close_calls, 1)          # finally yine kapattı
+        self.assertEqual(cursor.queries, [ALTER_SQL])  # attempted
+        self.assertEqual(conn.close_calls, 1)          # finally still closed it
         self.assertEqual(shared.close_calls, 1)
         self.assertEqual(
             events,
@@ -208,8 +208,8 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_cursor_none_failure_swallowed_conn_closed(self):
-        # Gerçek kopuk bağlantı karşılığı: AsyncOracleConnection(None, None)
-        # truthy'dir ama cursor() None döner -> _c.execute AttributeError.
+        # Equivalent of a real broken connection: AsyncOracleConnection(None, None)
+        # is truthy but cursor() returns None -> _c.execute AttributeError.
         events = []
         conn = _FakeConn(events, cursor=None)
         shared, cm_shared, cm_conn = self._patched(events, conn=conn)
@@ -236,7 +236,7 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
             events, ["shared.init", "get_db_connection", "body", "shared.close"])
 
     async def test_get_db_connection_falsy_skips_alter(self):
-        # main.py:53 ``if _conn:`` dalı: falsy dönüşte ALTER denenmez.
+        # main.py:53 ``if _conn:`` branch: on a falsy return ALTER is not attempted.
         events = []
         shared, cm_shared, cm_conn = self._patched(events, conn=None)
 
@@ -259,9 +259,9 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
             async with api_main.lifespan(app):
                 events.append("body")
 
-        # init hatası yutulur (main.py:63-64); aynı try bloğu olduğu için
-        # get_db_connection/ALTER hiç denenmez; gövde yine yield eder ve
-        # finally'deki close() yine çağrılır (main.py:65-70).
+        # init error is swallowed (main.py:63-64); because it is in the same try block
+        # get_db_connection/ALTER are never attempted; the body still yields and
+        # close() in finally is still called (main.py:65-70).
         self.assertEqual(shared.init_calls, [((), {})])
         self.assertEqual(cursor.queries, [])
         self.assertEqual(conn.close_calls, 0)
@@ -276,7 +276,7 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
         shared, cm_shared, cm_conn = self._patched(events, shared=shared, conn=conn)
 
         with cm_shared, cm_conn:
-            # close hatası (main.py:71-72) çıkışta exception fırlatmaz.
+            # close error (main.py:71-72) does not raise an exception on exit.
             async with api_main.lifespan(app):
                 events.append("body")
 
@@ -296,8 +296,8 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
                     events.append("body")
                     raise ValueError("govde-hatasi")
 
-        # finally (main.py:67-72) gövde hatasında da close'u çağırır;
-        # gövdenin exception'ı aynen yukarı çıkar.
+        # finally (main.py:67-72) also calls close when the body raises;
+        # the body exception propagates up unchanged.
         self.assertEqual(shared.close_calls, 1)
 
     async def test_body_exception_kept_when_close_also_fails(self):
@@ -312,8 +312,8 @@ class TestLifespanPins(unittest.IsolatedAsyncioTestCase):
                 async with api_main.lifespan(app):
                     raise ValueError("govde-hatasi")
 
-        # close hatası yutulduğu için (main.py:71-72) maskeleme yok:
-        # kullanıcıya ulaşan exception gövdeninkidir.
+        # Since the close error is swallowed (main.py:71-72) there is no masking:
+        # the exception reaching the caller is the body's.
         self.assertEqual(shared.close_calls, 1)
 
 

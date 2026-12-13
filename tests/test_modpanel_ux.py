@@ -1,6 +1,6 @@
-"""ModPanel UX (buton + modal + onay) akisi icin regresyon testleri.
+"""Regression tests for the ModPanel UX (button + modal + confirm) flow.
 
-Canli Discord baglantisi yok: interaction/cog uzerinde AsyncMock kullanilir.
+No live Discord connection: AsyncMock is used for interaction/cog.
 """
 import os
 import sys
@@ -83,7 +83,7 @@ class TestPurgeFlow(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(kwargs.get("view"), mod.ModConfirmView)
         self.assertEqual(kwargs["view"].action, "purge")
         self.assertEqual(kwargs["view"].payload.get("amount"), 25)
-        # defer ilk yanit olmali
+        # defer must be the first response
         self.assertEqual(interaction.response.defer.call_count, 1)
 
     async def test_purge_modal_invalid_counts_rejected(self):
@@ -108,7 +108,7 @@ class TestPurgeFlow(unittest.IsolatedAsyncioTestCase):
         with deny_panel():
             await modal.on_submit(interaction)
         cog.purge.assert_not_called()
-        # onay gorunumu gosterilmemeli
+        # the confirm view must not be shown
         for c in interaction.followup.send.call_args_list:
             self.assertNotIsInstance(c.kwargs.get("view"), mod.ModConfirmView)
 
@@ -285,7 +285,7 @@ class TestMemberActionFlow(unittest.IsolatedAsyncioTestCase):
         _, kwargs = interaction.followup.send.call_args
         view = kwargs.get("view")
         self.assertIsInstance(view, mod.ModConfirmView)
-        # onaylaninca unban calisir
+        # unban runs once confirmed
         interaction2 = make_interaction(user_id=111)
         with allow_panel():
             await view.btn_confirm.callback(interaction2)
@@ -316,7 +316,7 @@ class TestWarnPanelFlow(unittest.IsolatedAsyncioTestCase):
         cog, bot, ctx = make_cog()
         member = self.make_member()
         select = mod.MemberSelect("warn", cog, owner_id=111)
-        select._values = [member]  # discord.py Select.values salt-okunur; _values kullan
+        select._values = [member]  # discord.py Select.values is read-only; use _values
         interaction = make_interaction(user_id=111)
         with allow_panel():
             await select.callback(interaction)

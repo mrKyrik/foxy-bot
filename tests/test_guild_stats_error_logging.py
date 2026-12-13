@@ -1,9 +1,9 @@
-"""get_guild_stats hata logu + fallback testleri (t_d14ebe4e).
+"""get_guild_stats error logging + fallback tests (t_d14ebe4e).
 
-Oracle baglantisi yokken logger.warning, sorgu hatasinda
-logger.error(..., exc_info=True) pinlenir; handler hatayi yutup
-200/sifir (kismi toplamlarla) donmeye devam eder, donus semasi ayni.
-Handler dogrudan cagrilir; DB baglantisi sahte async arayuzle mock'lanir.
+Pins that, with no Oracle connection, logger.warning fires, and on a query error
+logger.error(..., exc_info=True) fires; the handler keeps swallowing the error and
+returning 200/zeros (with partial totals), and the return schema is unchanged.
+The handler is called directly; the DB connection is mocked with a fake async interface.
 """
 import json
 import logging
@@ -20,7 +20,7 @@ from web.api import main as api_main
 
 
 class _FakeCursor:
-    """get_guild_stats'in tukettigi cursor arayuzu: execute/fetchone/fetchall."""
+    """Cursor interface consumed by get_guild_stats: execute/fetchone/fetchall."""
 
     def __init__(self, counts=None, rows=(), fail_on=None):
         self._counts = counts or {}
@@ -125,7 +125,7 @@ class GetGuildStatsErrorLoggingTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any(rec.exc_info for rec in logs.records))
 
     async def test_mid_query_failure_keeps_partial_totals(self):
-        # warns sorgusu patlarsa onceki toplamlar korunur, hata loglanir
+        # if the warns query blows up, the previous totals are kept and the error is logged
         cursor = _FakeCursor(
             counts={"event_logs": 3, "admin_events": 4, "warns": 9},
             fail_on=lambda sql: "FROM warns" in sql,

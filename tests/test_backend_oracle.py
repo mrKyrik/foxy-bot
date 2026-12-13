@@ -10,7 +10,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını import'tan önce kurar)
+import dbtools  # noqa: E402  (test sets the JWT_SECRET default before import)
 from core.database import Database, DBRow  # noqa: E402
 from web.api.main import get_db_connection, shared_db  # noqa: E402
 
@@ -21,7 +21,7 @@ class TestBackendOracle(unittest.TestCase):
         # Create a single event loop for all async tests to maintain Oracle Pool binding
         cls.loop = asyncio.new_event_loop()
         asyncio.set_event_loop(cls.loop)
-        # Bu sınıf canlı DB'ye ihtiyaç duyar; DB yoksa tüm sınıf net bir sebeple atlanır.
+        # This class needs a live DB; if there is no DB the whole class is skipped with a clear reason.
         cls.loop.run_until_complete(dbtools.ensure_pool(require=True))
 
     @classmethod
@@ -49,26 +49,26 @@ class TestBackendOracle(unittest.TestCase):
         self.assertTrue("Col_C" in row)
 
     def test_01b_dbrow_iter_dict_contract(self):
-        """__iter__ dict anahtar sözleşmesi: list(row) anahtar verir, değerler
-        values()/indeks/anahtar erişiminde kalır; dict(row)/json bozulmaz."""
+        """__iter__ dict key contract: list(row) yields keys, values
+        remain available via values()/index/key access; dict(row)/json unchanged."""
         import json
 
         row = DBRow(["A", "B"], [1, 2])
-        # Anahtar iterasyonu (kolonlar lowercase normalize edilir)
+        # Key iteration (columns are normalized to lowercase)
         self.assertEqual(list(row), ["a", "b"])
         self.assertEqual([k for k in row], ["a", "b"])
         self.assertEqual(list(row.keys()), ["a", "b"])
         self.assertEqual(list(row.values()), [1, 2])
-        # Unpack artık değer değil anahtar bağlar (dict sözleşmesi)
+        # Unpack now binds keys, not values (dict contract)
         ka, kb = row
         self.assertEqual((ka, kb), ("a", "b"))
 
-        # dict(row) / {**row} / json davranışı değişmez
+        # dict(row) / {**row} / json behavior unchanged
         self.assertEqual(dict(row), {"a": 1, "b": 2})
         self.assertEqual({**row}, {"a": 1, "b": 2})
         self.assertEqual(json.loads(json.dumps(row)), {"a": 1, "b": 2})
 
-        # İndeks / get / in davranışı değişmez
+        # Index / get / in behavior unchanged
         self.assertEqual(row[0], 1)
         self.assertEqual(row[1], 2)
         self.assertEqual(row.get("A"), 1)
@@ -77,7 +77,7 @@ class TestBackendOracle(unittest.TestCase):
         self.assertTrue("b" in row)
         self.assertFalse(1 in row)
 
-        # fetchall benzeri çok satırlı kullanım: anahtar erişimiyle unpack
+        # fetchall-like multi-row use: unpack via key access
         rows = [DBRow(["A", "B"], [1, 2]), DBRow(["A", "B"], [3, 4])]
         pairs = [(r["A"], r["B"]) for r in rows]
         self.assertEqual(pairs, [(1, 2), (3, 4)])
@@ -159,8 +159,8 @@ class TestBackendOracle(unittest.TestCase):
                     ORDER BY timestamp DESC NULLS LAST
                     FETCH FIRST 100 ROWS ONLY
                     """
-                # Isınma turu: ilk sorgu ağ/TLS el sıkışma maliyetini taşımasın,
-                # ölçüm gerçek sorgu süresini göstersin.
+                # Warm-up round: the first query should not carry the network/TLS handshake cost,
+                # the measurement should show the real query time.
                 await cursor.execute(query, (test_guild,))
                 await cursor.fetchall()
 
@@ -169,15 +169,15 @@ class TestBackendOracle(unittest.TestCase):
                 rows = await cursor.fetchall()
                 duration = time.perf_counter() - t0
 
-                # Eşik, uzak (bulut) Oracle gecikmesini de kapsayacak şekilde 2 sn;
-                # indexsiz/tam tarama bu tabloda bunun çok üzerine çıkar.
-                self.assertLess(duration, 2.0, f"logs sorgusu {duration:.2f}s sürdü")
+                # Threshold is 2s to also cover remote (cloud) Oracle latency;
+                # an indexless/full scan on this table far exceeds it.
+                self.assertLess(duration, 2.0, f"logs query took {duration:.2f}s")
                 self.assertIsInstance(rows, list)
 
         self.loop.run_until_complete(_run())
 
 class TestTranslateQueryLiteralProtection(unittest.TestCase):
-    """Saf unit testler: _translate_query string literal'ları korumalı (DB gerektirmez)."""
+    """Pure unit tests: _translate_query must preserve string literals (no DB required)."""
 
     def setUp(self):
         self.db = Database()
@@ -229,7 +229,7 @@ class TestTranslateQueryLiteralProtection(unittest.TestCase):
         self.assertEqual(q, "SELECT * FROM t -- level ? LIMIT 3\nWHERE a = :1")
 
     def test_limit_param_existing_behaviour_preserved(self):
-        # LIMIT ? -> FETCH FIRST ? ROWS ONLY, sonra ? -> :1 (mevcut davranış)
+        # LIMIT ? -> FETCH FIRST ? ROWS ONLY, then ? -> :1 (existing behavior)
         q = self.db._translate_query("SELECT * FROM t WHERE a = ? LIMIT ?")
         self.assertEqual(
             q, "SELECT * FROM t WHERE a = :1 FETCH FIRST :2 ROWS ONLY"
@@ -250,7 +250,7 @@ class TestTranslateQueryLiteralProtection(unittest.TestCase):
             "INSERT OR REPLACE INTO levels (user_id, guild_id, level) "
             "VALUES (?, ?, 'a,b')"
         )
-        # literal bütün kalır; çıplak level sütunu eskisi gibi "LEVEL" olur
+        # literal stays intact; bare level column becomes "LEVEL" as before
         self.assertIn("'a,b' as \"LEVEL\"", q)
         self.assertIn("MERGE INTO levels", q)
 

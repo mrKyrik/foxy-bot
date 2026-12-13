@@ -1,12 +1,12 @@
-"""UX-R3FIX4 (F4-R3, E3-5..E3-8) kucuk metin demeti pinleri.
+"""UX-R3FIX4 (F4-R3, E3-5..E3-8) small text-bundle pins.
 
-(a) hedef_roller sayısal ID örneği + param_buy_item market ID (slug) örneği,
-(b) davet etiketi davetsiz katılımı da kapsar,
-(c) cmd.setup/cmd.sync-roles TR düzgün Türkçe,
-(d) modpanel aksiyon etiketi yerelleşir (modal başlığı + etiket yardımcısı);
-    ham action token'ı dispatch'te aynen kalır.
-(e) syntax legend yumuşatıldı: boş bırakınca panel "açılabilir" ya da kullanım
-    gösterilir (/pay ve market buy boşta panel açmaz, hata verir).
+(a) target_roles numeric ID example + param_buy_item market ID (slug) example,
+(b) invite label also covers joining without an invite,
+(c) cmd.setup/cmd.sync-roles proper Turkish in TR,
+(d) modpanel action label is localized (modal title + label helper);
+    the raw action token stays unchanged in dispatch.
+(e) syntax legend softened: when left empty the panel "can be opened" or usage
+    is shown (/pay and market buy do not open a panel when empty, they error).
 """
 import json
 import os
@@ -29,7 +29,7 @@ def test_param_describes_carry_examples():
     for loc in ("tr", "en", "de"):
         data = _loc_data(loc)
         assert "123456789012345678" in data["forms"]["create"]["param_hedef_roller"], loc
-        # SHOP_ITEMS anahtarları slug'dır (sayısal ID değil): örnek gerçek bir anahtar olmalı.
+        # SHOP_ITEMS keys are slugs (not numeric IDs): the example must be a real key.
         assert "fishing_rod" in data["economy"]["param_buy_item"], loc
 
 
@@ -63,7 +63,7 @@ def test_reason_modal_title_uses_localized_label():
     assert mod.ReasonModal("warn", member, MagicMock(), loc="tr").title == "Uyarı - alex"
     assert mod.ReasonModal("warn", member, MagicMock(), loc="de").title == "Verwarnung - alex"
     assert mod.ReasonModal("warn", member, MagicMock(), loc="en").title == "Warn - alex"
-    # Ham token modalda saklanır (dispatch değişmez); yalnız görünen etiket yereldir.
+    # The raw token is stored in the modal (dispatch unchanged); only the visible label is localized.
     modal = mod.ReasonModal("warn", member, MagicMock(), loc="tr")
     assert modal.action == "warn"
 

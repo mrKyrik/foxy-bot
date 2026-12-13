@@ -1,11 +1,12 @@
-"""FIX t_fd8f72ef: CommandTree.translator setter hatasi (surum uyumu).
+"""FIX t_fd8f72ef: CommandTree.translator setter error (version compatibility).
 
-discord.py 2.7.1'de (yerel + sunucu ayni) ``CommandTree.translator``
-setter'siz property'dir; eski ``tree.translator = ...`` atamasi
-``AttributeError: property 'translator' ... has no setter`` firlatirdi.
-Dogru yol ``await tree.set_translator(...)``. ``main._attach_translator``
-bu yolu + eski yuzey yedeklerini (attribute/private alan) dener.
-Canli Discord/DB yok; sahte tree siniflari setter-siz yolu taklit eder.
+In discord.py 2.7.1 (same locally and on the server)
+``CommandTree.translator`` is a property without a setter; the old
+``tree.translator = ...`` assignment would raise
+``AttributeError: property 'translator' ... has no setter``. The correct
+path is ``await tree.set_translator(...)``. ``main._attach_translator``
+tries this path plus the old surface fallbacks (attribute/private field).
+No live Discord/DB; fake tree classes mimic the setter-less path.
 """
 import asyncio
 import inspect
@@ -35,7 +36,7 @@ class _SetterlessState:
 
 
 class SetterlessTree:
-    """2.7.1 duzeni: translator setter-siz property + async set_translator."""
+    """2.7.1 layout: setter-less translator property + async set_translator."""
 
     def __init__(self):
         self._state = _SetterlessState()
@@ -51,7 +52,7 @@ class SetterlessTree:
 
 
 class SyncSetterTree:
-    """set_translator senkron dondurur (awaitable degil)."""
+    """set_translator returns synchronously (not awaitable)."""
 
     def __init__(self):
         self.translator = None
@@ -61,14 +62,14 @@ class SyncSetterTree:
 
 
 class LegacyAttrTree:
-    """set_translator yok; duz attribute atamasi calisir."""
+    """No set_translator; a plain attribute assignment works."""
 
     def __init__(self):
         self.translator = None
 
 
 class PrivateStateTree:
-    """set_translator yok, property setter-siz; _state._translator fallback."""
+    """No set_translator, setter-less property; _state._translator fallback."""
 
     def __init__(self):
         self._state = _SetterlessState()
@@ -79,7 +80,7 @@ class PrivateStateTree:
 
 
 class PrivateAttrTree:
-    """set_translator yok, property setter-siz; _translator fallback."""
+    """No set_translator, setter-less property; _translator fallback."""
 
     def __init__(self):
         self._translator = None
@@ -90,7 +91,7 @@ class PrivateAttrTree:
 
 
 class AddTranslatorTree:
-    """set_translator yok; add_translator var (senkron)."""
+    """No set_translator; add_translator exists (synchronous)."""
 
     def __init__(self):
         self.translator = None
@@ -100,7 +101,7 @@ class AddTranslatorTree:
 
 
 class HopelessTree:
-    """Hicbir baglama yolu yok."""
+    """No way to attach."""
 
     @property
     def translator(self):
@@ -112,7 +113,7 @@ class TestAttachTranslator(unittest.TestCase):
         self.translator = main.KumihoTranslator()
 
     def test_original_bug_reproduced_on_setterless_property(self):
-        # Eski kodun yaptigi dogrudan atama gercekten patliyordu.
+        # The direct assignment the old code made really did blow up.
         tree = SetterlessTree()
         with self.assertRaises(AttributeError):
             setattr(tree, "translator", self.translator)
@@ -154,8 +155,8 @@ class TestAttachTranslator(unittest.TestCase):
             run(main._attach_translator(HopelessTree(), self.translator))
 
     def test_real_command_tree_271(self):
-        # Gercek discord.py CommandTree (setter-siz property) uzerinde
-        # helper calisiyor ve translator gercekten baglaniyor.
+        # The helper works on a real discord.py CommandTree (setter-less property)
+        # and the translator really gets attached.
         prop = app_commands.CommandTree.__dict__.get("translator")
         if isinstance(prop, property):
             self.assertIsNone(prop.fset)

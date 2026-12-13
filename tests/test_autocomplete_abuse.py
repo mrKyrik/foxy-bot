@@ -1,13 +1,13 @@
-"""Autocomplete (fuzzy öneri) suistimali testleri (UX-G t_b91e1683).
+"""Autocomplete (fuzzy suggestion) abuse tests (UX-G t_b91e1683).
 
-Yüzey: suggestions/giveaways/forms autocomplete fonksiyonları.
-- `current` girdisi (SQL/enjeksiyon/mention metni) sorguya parametre olarak
-  gitmez; yalnızca alt-dize filtresi — enjeksiyon sonucu boş/daraltılmış
-  liste olmalı.
-- Choice `value` her zaman DB'deki gerçek kimlik (int/str); etiket içeriği
-  (kullanıcı öneri metni, çekiliş ödülü) sahte `#999` önekleriyle değeri
-  değiştiremez (prefix confusion koruması).
-- Etiketler tek satır ve <=100 karakter (Discord limiti).
+Surface: suggestions/giveaways/forms autocomplete functions.
+- The `current` input (SQL/injection/mention text) is never sent to the
+  query as a parameter; it is only a substring filter — an injection attempt
+  must result in an empty/narrowed list.
+- A choice `value` is always the real id from the DB (int/str); label content
+  (user suggestion text, giveaway prize) cannot change the value with fake
+  `#999` prefixes (prefix confusion protection).
+- Labels are single-line and <=100 characters (Discord limit).
 """
 import os
 import sys

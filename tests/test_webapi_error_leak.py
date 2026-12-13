@@ -1,8 +1,8 @@
-"""web/api ham hata sizintisi testleri (t_fc1c882e).
+"""web/api raw-error leak tests (t_fc1c882e).
 
-Callback/refresh/banner/voice-kick detail'lerinin exception metni
-icermedigini ve refresh ic HTTPException'larinin korundugunu assert eder.
-DB/Discord ag cagrilari mock'lanir; handler'lar dogrudan cagrilir.
+Asserts that the callback/refresh/banner/voice-kick details contain no exception text
+and that inner refresh HTTPExceptions are preserved.
+DB/Discord network calls are mocked; handlers are called directly.
 """
 import os
 import sys
@@ -105,7 +105,7 @@ def _refresh_token(payload):
 
 
 def _cookie_request(token):
-    """Cookie-only refresh sozlesmesi: kumiho_refresh cookie + CSRF header (FINAL-4)."""
+    """Cookie-only refresh contract: kumiho_refresh cookie + CSRF header (FINAL-4)."""
     from starlette.requests import Request as _Request
     headers = [
         (b"x-kumiho-refresh", b"1"),
@@ -116,8 +116,8 @@ def _cookie_request(token):
 
 class TestRefreshLeak(unittest.IsolatedAsyncioTestCase):
     async def test_wrong_type_http_exception_preserved(self):
-        # Ic HTTPException (401 "Gecersiz token tipi.") dis except tarafindan
-        # yutulmadan, detayiyla korunmali.
+        # The inner HTTPException (401 "Gecersiz token tipi.") must be preserved, with its
+        # detail, by the outer except without being swallowed.
         tok = _refresh_token({"type": "access", "user_id": "1"})
         with self.assertRaises(HTTPException) as cm:
             await api_main.refresh_token_endpoint(_cookie_request(tok))
@@ -125,7 +125,7 @@ class TestRefreshLeak(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cm.exception.detail, "Geçersiz token tipi.")
 
     async def test_missing_discord_token_preserved(self):
-        # FINAL-4 cookie-only: sid'i olmayan/oturumsuz token "Oturum bulunamadı" verir.
+        # FINAL-4 cookie-only: a token without sid / with no session yields "Oturum bulunamadı".
         tok = _refresh_token({"type": "refresh", "user_id": "1"})
         with self.assertRaises(HTTPException) as cm:
             await api_main.refresh_token_endpoint(_cookie_request(tok))
@@ -167,7 +167,7 @@ class _FakeRequestsModule:
 class TestVoiceKickLeak(unittest.IsolatedAsyncioTestCase):
     async def test_kick_error_generic(self):
         fake_requests = _FakeRequestsModule()
-        # handler `import requests` yapar; sys.modules'u gecici degistir
+        # the handler does `import requests`; swap sys.modules temporarily
         import types
         mod = types.ModuleType("requests")
         mod.get = fake_requests.get
@@ -185,7 +185,7 @@ class TestVoiceKickLeak(unittest.IsolatedAsyncioTestCase):
 
 
 async def _closed_owner_conn():
-    # kick handler: owner check DB sorgusu try/except icinde; conn None yolu
+    # kick handler: the owner-check DB query is inside try/except; the conn-None path
     return _FakeDb({"owner_id": "owner1"})
 
 
@@ -263,7 +263,7 @@ class _FakeBannerCtx:
 
 class _FakeUpload:
     async def read(self):
-        # PNG magic byte'larini gecip PIL'de patlayan bozuk icerik
+        # corrupt content that passes the PNG magic bytes and blows up in PIL
         return b"\x89PNG\r\n\x1a\n" + b"SECRET_PIL_GARBAGE" * 64
 
 
@@ -288,7 +288,7 @@ class TestBannerLeak(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("BytesIO", cm.exception.detail)
 
 
-# ----------------------------------------------------- kalan 4 handler (B)
+# ----------------------------------------------------- remaining 4 handlers (B)
 
 class _FakeRaiseCursor:
     async def execute(self, *a, **kw):

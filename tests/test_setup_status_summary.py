@@ -1,8 +1,8 @@
-"""Setup ana menusu sistem-durum ozeti testleri (UX-FIX10 / F12, E7a).
+"""Setup main menu system-status summary tests (UX-FIX10 / F12, E7a).
 
-Yeni dosya; urun koduna dokunmaz. Sahte DB satirlariyla her sistemin
-kurulu/kurulu-degil/bilinmiyor (*None*) durumunu ve bir sistemin DB
-hatasinin digerlerini/menuyu bozmadigini pinler.
+New file; does not touch product code. Pins, with fake DB rows, each
+system's installed/not-installed/unknown (*None*) state and that one
+system's DB error does not break the others/the menu.
 """
 import asyncio
 import json
@@ -22,10 +22,10 @@ GUILD_ID = 424242
 
 
 class FakeDB:
-    """fetchone(sql, guild_id): tablo adina gore satir dondurur.
+    """fetchone(sql, guild_id): returns a row by table name.
 
-    rows: tablo -> dict satir (yoksa None). fail_tables: fetchone'in
-    hata firlattigi tablolar.
+    rows: table -> dict row (None if absent). fail_tables: tables for
+    which fetchone raises an error.
     """
 
     def __init__(self, rows=None, fail_tables=()):
@@ -37,7 +37,7 @@ class FakeDB:
             if table in sql:
                 if table in self.fail_tables:
                     raise RuntimeError(f"db down: {table}")
-                # guild_preferences ayrica locale satiri tasir.
+                # guild_preferences also carries a locale row.
                 return row
         for table in self.fail_tables:
             if table in sql:
@@ -92,7 +92,7 @@ def test_all_systems_installed(monkeypatch):
     assert "System Status" in text
     assert text.count("Installed") == len(setup._SYSTEM_STATUS_ORDER)
     assert "Not installed" not in text
-    # Sistem adlari mevcut opt_*_label anahtarlarindan gelir.
+    # System names come from the existing opt_*_label keys.
     assert "AutoMod: ✅ Installed" in text
 
 
@@ -109,8 +109,8 @@ def test_no_systems_installed(monkeypatch):
 
 
 def test_welcome_row_with_null_fields_counts_as_installed(monkeypatch):
-    # Otomatik kanal + varsayilan metin secimi NULL'lu satir kaydeder;
-    # satir varligi tek basina "kurulu" sayilir (F4-R2).
+    # Automatic channel + default text selection saves a row with NULLs;
+    # the row's existence alone counts as "installed" (F4-R2).
     _patch_json(monkeypatch)
     db = FakeDB(rows={"welcome_settings": {"welcome_channel_id": None, "welcome_message": None}})
     status = asyncio.run(setup._fetch_system_status(_bot(db), GUILD_ID, guild=_guild()))
@@ -124,8 +124,8 @@ def test_no_welcome_row_is_not_installed(monkeypatch):
 
 
 def test_channel_less_log_row_is_not_installed(monkeypatch):
-    # LogDetailedSettingsDropdown kanalsiz satir INSERT OR IGNORE yapar;
-    # satir varligi tek basina "kurulu" sayilmaz.
+    # LogDetailedSettingsDropdown inserts a channel-less row via INSERT OR IGNORE;
+    # the row's existence alone does not count as "installed".
     _patch_json(monkeypatch)
     db = FakeDB(rows={"log_settings": {"guild_id": str(GUILD_ID), "msg_channel": None}})
     status = asyncio.run(setup._fetch_system_status(_bot(db), GUILD_ID, guild=_guild()))
@@ -137,7 +137,7 @@ def test_db_error_is_unknown_and_isolated(monkeypatch):
     db = _installed_db()
     db.fail_tables = ("ticket_settings",)
     status = asyncio.run(setup._fetch_system_status(_bot(db), GUILD_ID, guild=_guild()))
-    assert status["ticket"] is None  # sahte "kurulu degil" degil
+    assert status["ticket"] is None  # not a fake "not installed"
     assert status["log"] is True
     assert status["automod"] is True
 
@@ -147,8 +147,8 @@ def test_db_error_is_unknown_and_isolated(monkeypatch):
 
 
 def test_missing_db_and_guild_is_all_unknown(monkeypatch):
-    # DB yok + guild yok: DB sistemleri ve forum bilinmiyor; automod/
-    # giveaway JSON store'lari okunabildigi icin (bos) "kurulu degil".
+    # No DB + no guild: DB systems and forum are unknown; automod/
+    # giveaway JSON stores are readable, so (empty) "not installed".
     _patch_json(monkeypatch)
     status = asyncio.run(setup._fetch_system_status(_bot(None), GUILD_ID, guild=None))
     assert status == {
@@ -156,13 +156,13 @@ def test_missing_db_and_guild_is_all_unknown(monkeypatch):
         "form": None, "suggestion": None, "automod": False,
         "forum": None, "giveaway": False, "language": None, "welcome": None,
     }
-    # guild_id de yoksa hicbir sorgu yapilmadan tamami bilinmiyor.
+    # With no guild_id either, everything is unknown without any query.
     status = asyncio.run(setup._fetch_system_status(_bot(None), None, guild=None))
     assert status == {key: None for key in setup._SYSTEM_STATUS_ORDER}
 
 
 def test_giveaway_quick_setup_channel_counts(monkeypatch):
-    # GiveawaySetupView.quick_setup DB/JSON yazmaz, yalniz kanal acar.
+    # GiveawaySetupView.quick_setup writes no DB/JSON, it only opens a channel.
     _patch_json(monkeypatch)
     guild = _guild(channels=[SimpleNamespace(name="🎉・çekilişler", type=discord.ChannelType.text)])
     status = asyncio.run(setup._fetch_system_status(_bot(FakeDB()), GUILD_ID, guild=guild))
@@ -180,7 +180,7 @@ def test_main_menu_embed_carries_summary(monkeypatch):
     assert setup.t("setup.common.main_desc", "en") in embed.description
     assert "📊 System Status" in embed.description
     assert "- AutoMod: ✅ Installed" in embed.description
-    # Forum kanali yok -> kurulu degil satiri.
+    # No forum channel -> not-installed row.
     assert "- Forum Systems: ⬜ Not installed" in embed.description
 
 
@@ -191,7 +191,7 @@ def test_status_locale_keys_exist_in_all_locales():
             main = json.load(fh)["setup"]["main"]
         for key in ("status_installed", "status_not_installed", "status_title", "status_unknown"):
             assert main.get(key), (loc, key)
-        # Alfabetik blok sirasi: status_* placeholder sonrasi gelir.
+        # Alphabetical block order: status_* comes after placeholder.
         keys = list(main.keys())
         assert keys.index("placeholder") < keys.index("status_installed")
         assert keys == sorted(keys), loc

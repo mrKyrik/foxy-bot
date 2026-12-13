@@ -1,7 +1,7 @@
-"""Events/server on_guild_channel_delete: soft-delete hatasi loglanmali.
+"""Events/server on_guild_channel_delete: a soft-delete failure must be logged.
 
-mark_channel_deleted raise ederse handler best-effort davranmali (raise etme)
-ve log.warning ile kanal id + hata bilgisini loglamali.
+If mark_channel_deleted raises, the handler must behave best-effort (not raise)
+and log the channel id + error info via log.warning.
 """
 from __future__ import annotations
 
@@ -33,8 +33,8 @@ class TestChannelDeleteSoftDeleteLog(unittest.IsolatedAsyncioTestCase):
             name="genel",
             mention="<#12345>",
         )
-        # Best-effort: raise etmeden handler tamamlanmali (fetchone=None ->
-        # get_log_settings None doner, db_on/discord_on False -> erken donus).
+        # Best-effort: the handler must complete without raising (fetchone=None ->
+        # get_log_settings returns None, db_on/discord_on False -> early return).
         with patch.object(server_module, "log") as mock_log:
             await cog.on_guild_channel_delete(channel)
 

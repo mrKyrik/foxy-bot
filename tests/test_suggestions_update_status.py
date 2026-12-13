@@ -1,13 +1,13 @@
-"""`Suggestions._update_status` fetch_message except dalı testleri.
+"""`Suggestions._update_status` fetch_message except-branch tests.
 
-`chan.fetch_message` başarısız olduğunda (Forbidden / HTTP 5xx / NotFound /
-genel Exception):
-- kullanıcıya ham hata metni içermeyen jenerik güvenli embed gider,
-- hata `log.exception` ile (suggestion_id ile) loglanır,
-- erken return korunur: DB status UPDATE çalışmaz.
+When `chan.fetch_message` fails (Forbidden / HTTP 5xx / NotFound /
+generic Exception):
+- the user gets a generic safe embed containing no raw error text,
+- the error is logged with `log.exception` (with suggestion_id),
+- the early return is preserved: the DB status UPDATE does not run.
 
-Başarı yolu değişmedi: UPDATE + mesaj edit + başarı embed'i, log yok.
-Ağ/DB çağrısı yapılmaz; chan/db/ctx mock'lanır.
+Success path unchanged: UPDATE + message edit + success embed, no log.
+No network/DB calls are made; chan/db/ctx are mocked.
 """
 import asyncio
 import os
@@ -41,7 +41,7 @@ def _response(status, reason):
 
 
 def _make_env(fetch_outcome):
-    """fetch_outcome: exception örneği (raise) veya başarılı mesaj mock'ı."""
+    """fetch_outcome: an exception instance (raised) or a successful message mock."""
     chan = MagicMock()
     chan.mention = "#oneriler"
     chan.fetch_message = AsyncMock(side_effect=fetch_outcome) if isinstance(
@@ -87,16 +87,16 @@ def _run_failure(exc):
 
 def _assert_failure_safely_handled(ctx, db, mock_log, raw_text):
     text = _sent_embed_text(ctx)
-    # Jenerik, güvenli mesaj: ham hata metni ve eski yanıltıcı metin yok.
+    # Generic, safe message: no raw error text and no old misleading text.
     assert GENERIC_HINT in text.lower(), text
     assert raw_text not in text
     assert RAW_MARKER not in text
     assert "Mesaj Bulunamadı" not in text
-    # Hata loglandı, suggestion_id ile.
+    # Error was logged, with suggestion_id.
     mock_log.assert_called_once()
     args, _kwargs = mock_log.call_args
     assert "42" in str(args) or 42 in args
-    # Erken return: status UPDATE çalışmadı.
+    # Early return: the status UPDATE did not run.
     db.execute.assert_not_called()
 
 
@@ -132,7 +132,7 @@ def test_success_path_unchanged():
             ctx, 42, "approved", discord.Color.green(), "✅ Onaylandı", "not"
         ))
 
-    # DB UPDATE çalıştı, kart düzenlendi, başarı embed'i gitti; log yok.
+    # DB UPDATE ran, the card was edited, the success embed was sent; no log.
     mock_log.assert_not_called()
     assert db.execute.await_count == 1
     sql = db.execute.await_args.args[0]

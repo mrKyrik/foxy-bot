@@ -11,7 +11,7 @@ for _p in (PROJECT_ROOT, os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-import dbtools  # noqa: E402  (test JWT_SECRET varsayılanını import'tan önce kurar)
+import dbtools  # noqa: E402  (sets the test JWT_SECRET default before the import)
 from web.api.main import app, JWT_SECRET  # noqa: E402
 
 class TestAPIEndpoints(unittest.TestCase):
@@ -24,8 +24,8 @@ class TestAPIEndpoints(unittest.TestCase):
 
     @classmethod
     async def _init_app(cls):
-        # DB yoksa endpoint'ler 0/boş döner; bu testler şekil ve yetki kontrol eder,
-        # bu yüzden burada DB zorunlu değil (require=False).
+        # If there is no DB the endpoints return 0/empty; these tests check
+        # shape and permissions, so a DB is not required here (require=False).
         cls.db_available = await dbtools.ensure_pool(require=False)
         cls.transport = httpx.ASGITransport(app=app)
         cls.client = httpx.AsyncClient(transport=cls.transport, base_url="http://test")
