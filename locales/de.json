@@ -2736,6 +2736,12 @@
     "buy": {
       "help": "Kauft einen Gegenstand im Shop."
     },
+    "channel_remove": {
+      "help": "Deaktiviert den Kanal für Level-Up-Ankündigungen."
+    },
+    "channel_set": {
+      "help": "Legt den Kanal für Level-Up-Ankündigungen fest."
+    },
     "cooldowns": {
       "help": "Zeigt deine Wirtschaft-Abklingzeiten."
     },
@@ -2772,11 +2778,29 @@
     "hunt": {
       "help": "Jagt und fügt die Beute deinem Inventar hinzu."
     },
+    "ignore_add": {
+      "help": "Nimmt einen Kanal von XP-Gewinn aus."
+    },
+    "ignore_remove": {
+      "help": "Entfernt die XP-Ausnahme eines Kanals."
+    },
     "inventory": {
       "help": "Zeigt dein Inventar."
     },
     "leaderboard": {
       "help": "Listet die reichsten Mitglieder des Servers auf."
+    },
+    "level": {
+      "help": "Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder."
+    },
+    "multiplier_add": {
+      "help": "Fügt einer Rolle einen XP-Multiplikator hinzu."
+    },
+    "multiplier_list": {
+      "help": "Listet die definierten XP-Multiplikatoren auf."
+    },
+    "multiplier_remove": {
+      "help": "Entfernt den XP-Multiplikator einer Rolle."
     },
     "market": {
       "help": "Listet die Gegenstände im Wirtschafts-Shop auf."
@@ -2792,6 +2816,24 @@
     },
     "perk": {
       "help": "Verwaltet deine gekauften Wirtschafts-Vorteile."
+    },
+    "rank": {
+      "help": "Zeigt die Level-Karte eines Mitglieds."
+    },
+    "rank_bg": {
+      "help": "Erstellt einen temporären Link, um den Hintergrund deiner Rang-Karte auf der Website zu ändern."
+    },
+    "rank_color": {
+      "help": "Ändert die Themenfarbe deiner Rang-Karte."
+    },
+    "reward_add": {
+      "help": "Definiert eine Rollen-Belohnung für ein Level."
+    },
+    "reward_list": {
+      "help": "Listet die definierten Rollen-Belohnungen für Level auf."
+    },
+    "reward_remove": {
+      "help": "Entfernt die Rollen-Belohnung eines Levels."
     },
     "rob": {
       "help": "Versucht, ein anderes Mitglied auszurauben."
@@ -2819,6 +2861,9 @@
     },
     "work": {
       "help": "Verdient Geld durch Arbeit."
+    },
+    "xp_rate_set": {
+      "help": "Legt den XP-Bereich pro Nachricht für den Server fest."
     },
     "ban": {
       "help": "Bannt ein Mitglied dauerhaft vom Server"
@@ -2898,6 +2943,9 @@
     "oda-kurulum": {
       "help": "Richtet das System für private Sprachräume ein."
     },
+    "room-setup": {
+      "help": "Richtet das System für private Sprachräume ein."
+    },
     "about": {
       "help": "Zeigt Version, Latenz und Systemauslastungs-Informationen des Bots."
     },
@@ -2907,17 +2955,41 @@
     "banner": {
       "help": "Zeigt das Profilbanner-Bild eines Benutzers."
     },
+    "language": {
+      "help": "Öffnet das Sprach-Panel (nur für dich sichtbar)."
+    },
     "owners": {
       "help": "Listet die Bot-Besitzer auf."
     },
     "userinfo": {
       "help": "Zeigt detaillierte Informationen zu einem Benutzer."
     },
+    "form": {
+      "help": "Öffnet das Einrichtungs-Panel für das Formular-System."
+    },
     "forum": {
       "help": "Erstellt und verwaltet Forumskanäle"
     },
     "suggest": {
       "help": "Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen"
+    },
+    "approve": {
+      "help": "Genehmigt einen Vorschlag."
+    },
+    "consider": {
+      "help": "Nimmt einen Vorschlag zur Prüfung an."
+    },
+    "deny": {
+      "help": "Lehnt einen Vorschlag ab."
+    },
+    "oneripanel": {
+      "help": "Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt."
+    },
+    "send": {
+      "help": "Reicht einen neuen Vorschlag auf dem Server ein."
+    },
+    "suggest-channel": {
+      "help": "Legt den Kanal für Vorschläge des Servers fest."
     },
     "db": {
       "help": "Zeigt die Datenbank- & Dashboard-Log-Schalter."
@@ -2927,6 +2999,9 @@
     },
     "log": {
       "help": "Öffnet das Panel zur Einrichtung des Log-Systems."
+    },
+    "log-set": {
+      "help": "Legt den Kanal für einen Log-Typ fest."
     },
     "category-permissions": {
       "help": "Synchronisiert die Berechtigungs-Überschreibungen einer Kategorie mit ihren Kanälen / legt die Sichtbarkeit einer Rolle fest."
@@ -2985,14 +3060,23 @@
     "whitelist": {
       "help": "Verwaltet die Link-Whitelist."
     },
+    "end": {
+      "help": "Beendet ein aktives Gewinnspiel vorzeitig."
+    },
     "giveaway": {
       "help": "Startet und verwaltet Gewinnspiele."
+    },
+    "giveaway-list": {
+      "help": "Listet die aktiven Gewinnspiele auf diesem Server auf."
     },
     "giveawaypanel": {
       "help": "Öffnet das Panel zum Starten eines Gewinnspiels."
     },
     "reroll": {
       "help": "Wählt einen neuen Gewinner für ein beendetes Gewinnspiel."
+    },
+    "start": {
+      "help": "Startet ein Gewinnspiel im aktuellen Kanal."
     },
     "bdsm": {
       "help": "Fordert die Kategorie BDSM an (gibt eine scherzhafte Antwort zurück)"
