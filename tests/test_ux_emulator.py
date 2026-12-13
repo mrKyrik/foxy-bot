@@ -660,3 +660,104 @@ def test_http_contract(emu):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# ---------------------------------------------------------------------------
+# FIX-R2-B1 pins (R2-01): FakeDB column defaults on first-touch rows.
+# Product inserts only id columns and relies on real-schema DEFAULTs;
+# the lazy table must carry them so ``SELECT *`` subscripts don't
+# KeyError (economy wallet, ticket_counter).
+# ---------------------------------------------------------------------------
+def test_fakedb_first_touch_rows_carry_schema_defaults():
+    import asyncio
+
+    import fixtures as fx
+
+    async def scenario():
+        db = fx.FakeDB(locale="tr")
+        # economy: _ensure_economy inserts (user_id, guild_id) only.
+        await db.execute(
+            "INSERT OR IGNORE INTO economy (user_id, guild_id) VALUES (?, ?)",
+            "1003", "3001")
+        eco = await db.fetchone(
+            "SELECT * FROM economy WHERE user_id = ? AND guild_id = ?",
+            "1003", "3001")
+        assert eco["wallet"] == 0
+        assert eco["bank"] == 0
+        assert eco["padlock_active"] == 0
+        assert eco["daily_cooldown"] is None  # presence-only column
+        # ticket_settings: setup inserts (guild_id) only.
+        await db.execute(
+            "INSERT OR IGNORE INTO ticket_settings (guild_id) VALUES (?)",
+            "3001")
+        settings = await db.fetchone(
+            "SELECT * FROM ticket_settings WHERE guild_id = ?", "3001")
+        assert settings["ticket_counter"] == 0
+        assert settings["category_id"] is None
+        # inventory / command_permissions / levels defaults.
+        await db.execute(
+            "INSERT INTO inventory (user_id, guild_id, item_id) "
+            "VALUES (?, ?, ?)", "1003", "3001", "wheat_seeds")
+        inv = await db.fetchone(
+            "SELECT quantity FROM inventory WHERE item_id = ?",
+            "wheat_seeds")
+        assert inv["quantity"] == 0
+        await db.execute(
+            "INSERT INTO command_permissions (guild_id, command_name) "
+            "VALUES (?, ?)", "3001", "purge")
+        perm = await db.fetchone(
+            "SELECT is_enabled, allowed_roles FROM command_permissions "
+            "WHERE command_name = ?", "purge")
+        assert perm["is_enabled"] == 1
+        assert perm["allowed_roles"] == "[]"
+        await db.execute(
+            "INSERT OR IGNORE INTO levels (user_id, guild_id) VALUES (?, ?)",
+            "1003", "3001")
+        lvl = await db.fetchone(
+            "SELECT xp, level, message_count FROM levels "
+            "WHERE user_id = ?", "1003")
+        assert (lvl["xp"], lvl["level"], lvl["message_count"]) == (0, 0, 0)
+
+    asyncio.run(scenario())
+
+
+def test_p5_pazar_balance_renders_and_buy_lands_in_inventory(emu):
+    # R2-01 pin: btn_balance used to die with KeyError('wallet') and the
+    # buy confirm never reached inventory.
+    s = emu.create_session("p5", "tr")
+    _act(s, {"type": "message", "content": "f.pazar"})
+    _act(s, {"type": "button", "button_id": "econpanel:btn_balance"})
+    embed = _last_bot_embed(s)
+    assert "Bakiye" in embed["title"]
+    assert "0" in embed["description"]  # fresh wallet renders, no crash
+    # Fund via daily (first-touch economy row, cooldown columns), then
+    # buy the cheapest stackable and confirm.
+    _act(s, {"type": "message", "content": "f.daily"})
+    assert "Günlük" in _last_bot_embed(s)["title"]
+    _act(s, {"type": "message", "content": "f.pazar"})
+    _act(s, {"type": "button", "button_id": "econpanel:btn_buy"})
+    _act(s, {"type": "select", "select_id": "econitemselect:_on_select",
+             "values": ["wheat_seeds"]})
+    assert "econconfirm:confirm" in \
+        [b["id"] for b in _last_bot_embed(s)["buttons"]]
+    _act(s, {"type": "button", "button_id": "econconfirm:confirm"})
+    _act(s, {"type": "message", "content": "f.inv"})
+    assert "Wheat Seeds" in _all_text(s)
+    assert "KeyError" not in emu.transcript(s)
+    assert "act hatasi" not in emu.transcript(s)
+
+
+def test_p2_open_ticket_btn_opens_reason_modal(emu):
+    # R2-01 pin: open_ticket_btn used to die with KeyError('ticket_counter')
+    # before send_modal.
+    s = emu.create_session("p2", "tr")
+    _act(s, {"type": "message", "content": "f.ticket"})
+    for select_id, value in (("ticketsetup:0", "2004"),
+                             ("ticketsetup:1", "2003"),
+                             ("ticketsetup:2", "4004")):
+        _act(s, {"type": "select", "select_id": select_id, "values": [value]})
+    _act(s, {"type": "button", "button_id": "ticketsetup:save_setup"})
+    _act(s, {"type": "message", "content": "f.ticket setup"})
+    _act(s, {"type": "button", "button_id": "open_ticket_btn"})
+    assert "modal:ticketreason" in s.state()["modals"]
+    assert "act hatasi" not in emu.transcript(s)
