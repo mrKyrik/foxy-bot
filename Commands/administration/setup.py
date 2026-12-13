@@ -7,7 +7,7 @@ import asyncio
 from core.checks import evaluate_kumiho_permissions, kumiho_check
 from core import i18n_store
 from core.embed import panel_denial_text
-from core.i18n import normalize_locale, t
+from core.i18n import SUPPORTED_LOCALES, normalize_locale, t
 
 log = logging.getLogger(__name__)
 
@@ -424,28 +424,29 @@ class LogSetupView(_GuardedSetupView):
         self.add_item(self.back_main_button)
 
     async def quick_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
         await interaction.response.defer()
         guild = interaction.guild
 
-        # Create the category
-        category = await guild.create_category("Kumiho Loglar", reason="Log quick setup")
+        # Create the category (name follows the guild locale)
+        category = await guild.create_category(t("setup.log.category_name", loc), reason="Log quick setup")
         # Open the category only for admins: first close @everyone, then
         # grant visibility to the bot membership + all administrator roles.
         # (Channels inherit these overwrites from the category.)
         await category.set_permissions(guild.default_role, view_channel=False)
         await _grant_admin_visibility(guild, category)
         
-        # Channel names (with emoji)
+        # Channel names (with emoji) and topics, localized to the guild locale
         channel_data = {
-            "msg_channel": ("📝-mesaj-log", "Mesaj silme/düzenleme"),
-            "ses_channel": ("🎙️-ses-log", "Sese giriş/çıkış"),
-            "mod_channel": ("🛡️-mod-log", "Yetkili işlemleri"),
-            "sunucu_channel": ("⚙️-sunucu-log", "Sunucu ayarları"),
-            "uyari_channel": ("⚠️-uyarı-log", "Uyarı geçmişi"),
-            "ticket_channel": ("🎫-ticket-log", "Destek talepleri"),
-            "basvuru_channel": ("📋-başvuru-log", "Form kayıtları"),
-            "davet_channel": ("💌-davet-log", "Davet takip"),
-            "rol_channel": ("🎭-rol-log", "Rol geçmişi")
+            "msg_channel": (t("setup.log.channel_msg_name", loc), t("setup.log.channel_msg_topic", loc)),
+            "ses_channel": (t("setup.log.channel_ses_name", loc), t("setup.log.channel_ses_topic", loc)),
+            "mod_channel": (t("setup.log.channel_mod_name", loc), t("setup.log.channel_mod_topic", loc)),
+            "sunucu_channel": (t("setup.log.channel_sunucu_name", loc), t("setup.log.channel_sunucu_topic", loc)),
+            "uyari_channel": (t("setup.log.channel_uyari_name", loc), t("setup.log.channel_uyari_topic", loc)),
+            "ticket_channel": (t("setup.log.channel_ticket_name", loc), t("setup.log.channel_ticket_topic", loc)),
+            "basvuru_channel": (t("setup.log.channel_basvuru_name", loc), t("setup.log.channel_basvuru_topic", loc)),
+            "davet_channel": (t("setup.log.channel_davet_name", loc), t("setup.log.channel_davet_topic", loc)),
+            "rol_channel": (t("setup.log.channel_rol_name", loc), t("setup.log.channel_rol_topic", loc)),
         }
         
         created_channels = {}
@@ -479,7 +480,6 @@ class LogSetupView(_GuardedSetupView):
             except Exception as e:
                 log.warning("db_log_settings quick-setup sync failed: %s", e)
             
-        loc = await _resolve_loc(self.bot, interaction)
         embed = discord.Embed(
             title=t("setup.log.quick_done_title", loc),
             description=t("setup.log.quick_done_body", loc),
@@ -620,12 +620,12 @@ class TicketSetupView(_GuardedSetupView):
         await interaction.response.defer()
         guild = interaction.guild
 
-        category = await guild.create_category("🎫 Ticket Sistemi", reason="Ticket quick setup")
+        category = await guild.create_category(t("setup.ticket.category_name", loc), reason="Ticket quick setup")
         # Log-category pattern: close @everyone first, then grant visibility
         # to the bot membership + all administrator roles (channels inherit).
         await category.set_permissions(guild.default_role, view_channel=False)
         await _grant_admin_visibility(guild, category)
-        log_channel = await guild.create_text_channel(name="📁・ticket-log", category=category)
+        log_channel = await guild.create_text_channel(name=t("setup.ticket.log_channel_name", loc), category=category)
 
         await self.bot.db.execute("INSERT OR IGNORE INTO ticket_settings (guild_id) VALUES (?)", str(guild.id))
         await self.bot.db.execute("UPDATE ticket_settings SET category_id=?, log_channel_id=? WHERE guild_id=?",
@@ -1129,7 +1129,7 @@ class LevelSetupView(_GuardedSetupView):
         await interaction.response.defer()
         guild = interaction.guild
 
-        level_channel = await guild.create_text_channel(name="🎉・seviye-atlama", reason="Level quick setup")
+        level_channel = await guild.create_text_channel(name=t("setup.level.channel_name", loc), reason="Level quick setup")
 
         await self.bot.db.execute(
             "INSERT INTO level_settings (guild_id, level_channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET level_channel_id=excluded.level_channel_id",
@@ -1510,13 +1510,13 @@ class FormSetupView(_GuardedSetupView):
         await interaction.response.defer()
         guild = interaction.guild
 
-        category = await guild.create_category("📋 Başvurular", reason="Form quick setup")
-        log_channel = await guild.create_text_channel(name="gizli-başvuru-log", category=category)
+        category = await guild.create_category(t("setup.form.category_name", loc), reason="Form quick setup")
+        log_channel = await guild.create_text_channel(name=t("setup.form.log_channel_name", loc), category=category)
 
         form_id = "yetkili-alim-1"
         await self.bot.db.execute(
             "INSERT OR REPLACE INTO custom_forms (form_id, guild_id, title, channel_id, form_type, auto_approve) VALUES (?, ?, ?, ?, ?, ?)",
-            form_id, str(guild.id), "Yetkili Alım Formu", str(log_channel.id), 1, 1
+            form_id, str(guild.id), t("setup.form.quick_form_title", loc), str(log_channel.id), 1, 1
         )
 
         embed = discord.Embed(
@@ -1641,7 +1641,7 @@ class SuggestionSetupView(_GuardedSetupView):
         await interaction.response.defer()
         guild = interaction.guild
 
-        channel = await guild.create_text_channel(name="💡・öneriler", reason="Suggestion quick setup")
+        channel = await guild.create_text_channel(name=t("setup.suggestion.channel_name", loc), reason="Suggestion quick setup")
 
         await self.bot.db.execute(
             "INSERT INTO suggestion_config (guild_id, channel_id) VALUES (?, ?) ON CONFLICT(guild_id) DO UPDATE SET channel_id=excluded.channel_id",
@@ -1907,7 +1907,7 @@ class ForumSetupView(_GuardedSetupView):
         await interaction.response.defer()
         guild = interaction.guild
 
-        forum_channel = await guild.create_forum_channel(name="💬・sunucu-forumu", reason="Forum quick setup")
+        forum_channel = await guild.create_forum_channel(name=t("setup.forum.channel_name", loc), reason="Forum quick setup")
 
         embed = discord.Embed(
             title=t("setup.forum.quick_done_title", loc),
@@ -1957,7 +1957,7 @@ class GiveawaySetupView(_GuardedSetupView):
         await interaction.response.defer()
         guild = interaction.guild
 
-        channel = await guild.create_text_channel(name="🎉・çekilişler", reason="Giveaway quick setup")
+        channel = await guild.create_text_channel(name=t("setup.giveaway.channel_name", loc), reason="Giveaway quick setup")
 
         embed = discord.Embed(
             title=t("setup.giveaway.quick_done_title", loc),
@@ -2127,7 +2127,10 @@ def _giveaway_status(guild_id, guild):
     if channels is not None:
         checked = True
         try:
-            if any(getattr(c, "name", None) == "🎉・çekilişler" for c in channels):
+            # Quick setup names the channel in the guild locale, so accept
+            # the name in every supported locale (legacy TR included).
+            known_names = {t("setup.giveaway.channel_name", one) for one in SUPPORTED_LOCALES}
+            if any(getattr(c, "name", None) in known_names for c in channels):
                 return True
         except TypeError:
             pass
