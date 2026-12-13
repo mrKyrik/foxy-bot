@@ -2562,3 +2562,8 @@ VERIFY PASS
 - Rapor: `docs/night-shift/ux-sim/persona-p5-report.md` — P5-1..P5-4, P5-6 Kısmi (1), P5-5 Kısmi (1), P5-7 Başarısız (0); toplam 6/14. Ana takılmalar: snapshot'ta çalıştırma/sonuç onayı metni hiç yok (başlatıldı/oluşturuldu/kaydedildi grep'te yok, doğrulandı), `form olustur` çelişkisi ("metin kanalı oluşturur" vs "Creates a new custom form."), `leaderboard` üç anlamı (para/XP/ses), panel iç ekranlarının snapshot'ta olmaması, TR yüzeyde İngilizce detay açıklamaları.
 - Doğrulama: rapordaki 24 alıntı SURFACE-tr.md'de birebir bulundu (python kontrol); kod değişikliği yok, yalnız rapor + bu kayıt. Push yok.
 
+
+## 2026-12-13 UX-EVAL persona bulguları doğrulama (t_e58b88fa)
+- Komut: `git merge main` (yerel, STATE.md çakışması iki taraf korunarak çözüldü), 5 persona raporu kaynak kodla tek tek doğrulandı; ürün kodu değişmedi.
+- Rapor: `docs/night-shift/ux-sim/EVALUATION.md` — E1-E36 bulgu tablosu (A/B/C + şiddet + dosya:satır kanıtı), 6 kök neden (M1-M6; sayısal: description literal 91 TR/51 EN, help.* 21/33 TR=EN, çıplak-isim çakışması 64), akış-akış "kaydedildi" tablosu, F1-F12 FIXLIST + harness v2 notları. Öne çıkan gerçek kusurlar: docstring bypass (main.py:424,461), parentsız cmd.*.help çakışmaları (liste/olustur/leaderboard), modpanelde Warn yok, 9 viewda loc geçilmiyor (tickets.py:896), logset_ok dahil onay embedleri kodda var (snapshot artefaktı), özelleştirilebilir karşılama ayarı yok.
+- Doğrulama: alıntılanan satırlar yeniden okunarak teyit edildi; yalnız EVALUATION.md + bu kayıt, push yok.
