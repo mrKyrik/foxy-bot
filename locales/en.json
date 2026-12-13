@@ -662,7 +662,7 @@
       "help": "Shows your inventory."
     },
     "leaderboard": {
-      "help": "Lists the richest members of the server."
+      "help": "Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice"
     },
     "market": {
       "help": "Lists the items in the economy shop."
@@ -699,6 +699,9 @@
     },
     "wallet": {
       "help": "Shows your wallet and bank balance."
+    },
+    "wallet-leaderboard": {
+      "help": "Lists the richest members of the server."
     },
     "withdraw": {
       "help": "Withdraws money from your bank to your wallet."
@@ -778,6 +781,9 @@
     "kayit": {
       "help": "Manages record commands (list, warnings, delete-warning)"
     },
+    "kayit-liste": {
+      "help": "Lists the server's moderation action history."
+    },
     "ses": {
       "help": "Manages voice channel commands (mute, deafen, move, etc.)"
     },
@@ -798,6 +804,9 @@
     },
     "userinfo": {
       "help": "Shows detailed information about a user."
+    },
+    "form-olustur": {
+      "help": "Creates a new custom form (log, role application, or confession form)."
     },
     "forum": {
       "help": "Creates and manages forum channels"
@@ -852,6 +861,9 @@
     },
     "yetki": {
       "help": "Manages command and panel permissions."
+    },
+    "yetki-liste": {
+      "help": "Lists this server's custom command permissions."
     },
     "automod": {
       "help": "Manages the auto-moderation filters."

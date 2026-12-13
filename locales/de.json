@@ -2776,7 +2776,7 @@
       "help": "Zeigt dein Inventar."
     },
     "leaderboard": {
-      "help": "Listet die reichsten Mitglieder des Servers auf."
+      "help": "Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice"
     },
     "market": {
       "help": "Listet die Gegenstände im Wirtschafts-Shop auf."
@@ -2813,6 +2813,9 @@
     },
     "wallet": {
       "help": "Zeigt dein Brieftaschen- und Bankguthaben."
+    },
+    "wallet-leaderboard": {
+      "help": "Listet die reichsten Mitglieder des Servers auf."
     },
     "withdraw": {
       "help": "Hebt Geld von deinem Bankkonto in deine Brieftasche ab."
@@ -2892,6 +2895,9 @@
     "kayit": {
       "help": "Verwaltet die Eintrags-Befehle (Liste, Verwarnungen, Verwarnung löschen)"
     },
+    "kayit-liste": {
+      "help": "Listet den Verlauf der Moderationsaktionen des Servers."
+    },
     "ses": {
       "help": "Verwaltet die Sprachkanal-Befehle (Stummschalten, Taubstellen, Verschieben usw.)"
     },
@@ -2912,6 +2918,9 @@
     },
     "userinfo": {
       "help": "Zeigt detaillierte Informationen zu einem Benutzer."
+    },
+    "form-olustur": {
+      "help": "Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular)."
     },
     "forum": {
       "help": "Erstellt und verwaltet Forumskanäle"
@@ -2966,6 +2975,9 @@
     },
     "yetki": {
       "help": "Verwaltet Befehls- und Panel-Berechtigungen."
+    },
+    "yetki-liste": {
+      "help": "Listet die benutzerdefinierten Berechtigungen des Servers für Befehle auf."
     },
     "automod": {
       "help": "Verwaltet die Auto-Moderations-Filter."
