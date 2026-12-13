@@ -190,16 +190,7 @@ def _reset_cooldowns(bot) -> None:
             cache.clear()
 
 
-def _set_session_locale(session: Session) -> None:
-    """FakeDB + i18n cache'lerini oturum diline cek (snapshot deseni)."""
-    bot = _HANDLE.bot
-    db = getattr(bot, "db", None)
-    if db is not None:
-        db.locale = session.locale
-        try:
-            db.users[str(session.member.id)] = (session.locale, "explicit")
-        except Exception:
-            pass
+def _clear_locale_caches():
     try:
         import core.i18n_store as store
 
@@ -209,6 +200,53 @@ def _set_session_locale(session: Session) -> None:
                 cache.clear()
     except Exception:
         pass
+
+
+def _set_session_locale(session: Session) -> None:
+    """Seed FakeDB + i18n caches from the session locale (opening only).
+
+    Called once at session creation. Per-act reseeding used to wipe
+    preferences the user changed mid-session (EMU-17: pick English in
+    the language panel, next f.ping still Turkish).
+    """
+    bot = _HANDLE.bot
+    db = getattr(bot, "db", None)
+    if db is not None:
+        db.locale = session.locale
+        try:
+            db.users[str(session.member.id)] = (session.locale, "explicit")
+        except Exception:
+            pass
+    _clear_locale_caches()
+
+
+def _sync_session_locale(session: Session) -> None:
+    """Adopt a preference changed mid-session (never reset to the seed).
+
+    Reads the persisted user (else guild) preference from FakeDB; when
+    it differs from the session locale, updates the session mirror and
+    clears i18n caches so product resolvers see the new language.
+    In-session panel choices therefore survive across acts.
+    """
+    bot = _HANDLE.bot
+    db = getattr(bot, "db", None)
+    if db is None:
+        return
+    pref = None
+    try:
+        entry = db.users.get(str(session.member.id))
+        if entry:
+            pref = entry[0]
+        elif session.server is not None:
+            pref = db.guilds.get(str(session.server.guild.id))
+    except Exception:
+        pref = None
+    if not pref:
+        return
+    pref = _norm_locale(pref)
+    if pref != session.locale:
+        session.locale = pref
+        _clear_locale_caches()
 
 
 def _make_server(persona_id: str):
@@ -1092,6 +1130,7 @@ class Emulator:
         server, member = _make_server(persona_id or "uye")
         session = Session(sid, persona_id or "uye", _norm_locale(locale), server, member)
         self.sessions[sid] = session
+        _set_session_locale(session)  # seed only at opening (EMU-17)
         self._log(session, "session acildi", f"persona={session.persona_id} locale={session.locale}")
         return session
 
@@ -1100,7 +1139,7 @@ class Emulator:
 
     def act(self, session: Session, payload: dict) -> Session:
         _HANDLE.ensure()
-        _set_session_locale(session)
+        _sync_session_locale(session)  # adopt mid-session changes; no reseed
         atype = payload.get("type")
         started = session.tick()
 

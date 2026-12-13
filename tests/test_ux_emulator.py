@@ -406,6 +406,35 @@ def test_fakedb_insert_or_ignore_fetchone_roundtrip_and_rowcount():
 
 
 # ---------------------------------------------------------------------------
+# HARNESS-EMU-2/3: unknown-command suggestion path + locale persistence
+# (EMU-13/17). The suggestion embed comes from the real dispatch ->
+# main.on_command_error -> _handle_command_error chain (HE-1), pinned
+# here so a regression to the generic error embed is caught.
+# ---------------------------------------------------------------------------
+def test_unknown_command_suggestion_embed_via_main_handler(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.hepl"})
+    embed = _last_bot_embed(s)
+    assert "Bunu mu demek istediniz" in embed["title"]
+    assert "f.help" in embed["description"]
+    assert any(b["id"] == "commandsuggestion:try_again" for b in embed["buttons"])
+    assert "STUB" not in emu.transcript(s)
+
+
+def test_language_choice_persists_next_ping_new_language(emu):
+    # EMU-17: picking English in the language panel must stick; the
+    # next f.ping answers in English (Latency), not the session seed.
+    s = emu.create_session("p1", "tr")
+    _act(s, {"type": "message", "content": "f.language"})
+    _act(s, {"type": "button", "button_id": "lang_en"})
+    _act(s, {"type": "message", "content": "f.ping"})
+    embed = _last_bot_embed(s)
+    assert "Pong" in embed["title"]
+    assert "Latency" in embed["description"]
+    assert "Gecikme" not in embed["description"]
+
+
+# ---------------------------------------------------------------------------
 # HARNESS-EMU-2/2: message-bound controls, ephemeral isolation, select
 # option passthrough + native Channel/Role selects (EMU-08/12/25).
 # ---------------------------------------------------------------------------
