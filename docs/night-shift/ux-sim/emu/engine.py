@@ -320,6 +320,10 @@ def _make_server(persona_id: str):
     for _ch in guild.channels:
         _ch.type = _discord.ChannelType.text
     for _m in guild.members:
+        # FIX-R6-HB (H5): discord.py Member.guild is always set; the
+        # lifecycle listeners dispatched at session creation and by
+        # edit/voice/reaction acts read member.guild unguarded.
+        _m.guild = guild
         # FIX-R3-H1: the bot member carries no fixture role, but
         # can_moderate's bot-hierarchy check compares
         # guild.me.top_role.position against the target — an integration
@@ -327,6 +331,14 @@ def _make_server(persona_id: str):
         # old rol_uye fallback failed that check for plain members).
         _m.top_role = _m.roles[0] if _m.roles else server.rol_kurucu
     server.guild = guild
+    # FIX-R6-HB (H5): the invite listener awaits guild.invites() on
+    # member_join; an empty invite list is the faithful stand-in for a
+    # freshly created server (no cached invites to compare against).
+    if not hasattr(guild, "invites"):
+        async def _empty_invites(*_args, **_kwargs):
+            return []
+
+        guild.invites = _empty_invites
 
     key = _PERSONA_MEMBERS.get(str(persona_id or "").lower(), "uye")
     if key in ("yonetici", "etkinlik"):
@@ -353,6 +365,7 @@ def _make_server(persona_id: str):
             member.top_role = rol
         server.guild.roles.append(rol)
         server.guild.members.append(member)
+        member.guild = guild
         setattr(server, key, member)
         setattr(server, f"rol_{key}", rol)
         return server, member
@@ -361,6 +374,8 @@ def _make_server(persona_id: str):
         # Bilinmeyen persona id'si: uye sablonuyla, kendi gorunen adiyla.
         member = fx.FakeMember(member.id, str(persona_id), member.roles,
                                  member.guild_permissions)
+        member.guild = guild
+        member.top_role = member.roles[0] if member.roles else server.rol_kurucu
         server.guild.members = [
             member if m.id == member.id else m for m in server.guild.members
         ]
@@ -879,6 +894,45 @@ async def _drain_dispatched(before):
         await asyncio.wait(pending, timeout=0.5)
 
 
+async def _dispatch_event(session: Session, outputs, event_name: str, *args):
+    """Fire one real bot lifecycle event with sends captured (H5).
+
+    ``bot.dispatch`` schedules every registered listener (cog
+    listeners + the bot's own ``on_*``) as tasks on the handle loop;
+    capture is installed around the dispatch and the spawned tasks
+    are drained into the same outputs list, exactly like a command
+    act. A raising listener is discord.py's own event-runner path
+    (logged there), never an act crash — the remaining listeners
+    still run, as on a real gateway event.
+    """
+    before = set(asyncio.all_tasks())
+    patched_channels, patched_members = _install_capture(session, outputs)
+    try:
+        _HANDLE.bot.dispatch(event_name, *args)
+        await _drain_dispatched(before)
+    finally:
+        _restore_capture(patched_channels, patched_members)
+
+
+def _fake_message(session: Session, outputs, content, *, channel_id=None,
+                  author=None, message_id=None):
+    """InboundMessage copy for lifecycle before/after pairs (H5).
+
+    Stamped with the session virtual clock like a real dispatch
+    message; ``id`` mirrors the STATE message number when known so
+    jump URLs and log footers carry the STATE-visible id.
+    """
+    guild, channel = _interaction_context(session, channel_id)
+    msg = InboundMessage(content=content, author=author or session.member,
+                         channel=channel, guild=guild, outputs=outputs)
+    msg.created_at = session._clock
+    if message_id is not None:
+        digits = "".join(ch for ch in str(message_id) if ch.isdigit())
+        if digits:
+            msg.id = int(digits)
+    return msg
+
+
 async def _run_real_dispatch(session: Session, outputs, content: str,
                                *, reference=None, mentions=None):
     """Gercek yol: main.on_message -> bot.process_commands (get_context+invoke).
@@ -1111,22 +1165,144 @@ async def _handle_mention(session: Session, payload: dict):
 
 
 async def _handle_edit(session: Session, payload: dict):
-    """Message-edit act: product truth is a no-op (no process_commands
-    on edit, main.py on_message) — pinned, never re-dispatched."""
+    """Message-edit act (H5): STATE rewrite + real on_message_edit.
+
+    The no-re-dispatch pin is preserved: editing a command message
+    never re-runs the command (the product has no process_commands
+    on edit, main.py on_message). What changed is the listener leg:
+    before/after message copies are dispatched through the real bot
+    event path, so edit log listeners (Events/messages.py) and the
+    automod edit listener run exactly as on a gateway edit — a
+    configured log listener therefore lands its #mod-log row in
+    STATE, and its DB row in the session FakeDB.
+    """
     content = str(payload.get("content") or "")
     mid = payload.get("message_id")
+    target = None
     if mid is not None:
         target = next((m for m in session.messages
                        if m["id"] == str(mid) and not m["author"]["bot"]), None)
-        if target is not None:
-            target["content"] = content
-            target["edited"] = True
-            target["timestamp"] = session.tick()
-            return (f"mesaj edit (urun=no-op: komut tekrar kosulmadi): {mid}")
-    msg = _user_message(session, content)
-    msg["edited"] = True
-    session.messages.append(msg)
-    return "mesaj edit (urun=no-op: komut tekrar kosulmadi)"
+    old_content = (target or {}).get("content") or ""
+    channel_id = (target or {}).get("channel_id")
+    outputs: list = []
+    before_msg = _fake_message(session, outputs, old_content,
+                               channel_id=channel_id,
+                               message_id=(target or {}).get("id", mid))
+    after_msg = _fake_message(session, outputs, content,
+                              channel_id=channel_id,
+                              message_id=(target or {}).get("id", mid))
+    after_msg.edited_at = session._clock
+    if target is not None:
+        target["content"] = content
+        target["edited"] = True
+        target["timestamp"] = session.tick()
+        state_note = f"mesaj edit: {mid}"
+    else:
+        msg = _user_message(session, content)
+        msg["edited"] = True
+        session.messages.append(msg)
+        state_note = "mesaj edit (yeni mesaj)"
+    session._active_channel_id = channel_id
+    try:
+        await _dispatch_event(session, outputs, "message_edit",
+                              before_msg, after_msg)
+    finally:
+        session._active_channel_id = None
+    summaries = _outputs_to_messages(session, outputs)
+    note = (f"{state_note} (urun=no-op: komut tekrar kosulmadi; "
+            f"on_message_edit listener'lari tetiklendi)")
+    return note + ("; " + "; ".join(summaries) if summaries else "")
+
+
+def _voice_state(channel):
+    """VoiceState stand-in carrying every field listeners read (H5)."""
+    return SimpleNamespace(
+        channel=channel, afk=False, mute=False, deaf=False,
+        self_mute=False, self_deaf=False, self_stream=False,
+        self_video=False, suppress=False, request_to_speak_timestamp=None)
+
+
+async def _handle_voice(session: Session, payload: dict, *, join: bool):
+    """voice_join / voice_leave act: real on_voice_state_update.
+
+    Payload: {"type": "voice_join"|"voice_leave", "channel_id": "..."}.
+    The fixture guild has no voice channels; the named fake channel
+    stands in (its members list is the room occupancy the private
+    voice listener reads). ``member.voice`` is mirrored so product
+    code reading the member's current voice state sees the move.
+    """
+    channel_id = payload.get("channel_id") or payload.get("channel")
+    channel = _guild_channel(session, channel_id) if channel_id else None
+    if channel is None and channel_id is not None:
+        return f"voice act reddedildi: bilinmeyen kanal: {channel_id}"
+    if channel is None:
+        channel = session.server.kanal_genel
+        channel_id = str(channel.id)
+    before = _voice_state(None if join else channel)
+    after = _voice_state(channel if join else None)
+    session.member.voice = after
+    outputs: list = []
+    session._active_channel_id = str(channel_id)
+    try:
+        await _dispatch_event(session, outputs, "voice_state_update",
+                              session.member, before, after)
+    finally:
+        session._active_channel_id = None
+    summaries = _outputs_to_messages(session, outputs)
+    verb = "voice_join" if join else "voice_leave"
+    note = f"{verb} kanal={channel_id} (on_voice_state_update tetiklendi)"
+    return note + ("; " + "; ".join(summaries) if summaries else "")
+
+
+async def _handle_reaction(session: Session, payload: dict):
+    """reaction act: record on the STATE message + real reaction events.
+
+    Payload: {"type": "reaction", "message_id": "mN", "emoji": "..."}.
+    The reaction lands on the target message's ``reactions`` list in
+    STATE and both gateway events fire (raw_reaction_add, then
+    reaction_add) with the session member as the reacting user, so
+    any product reaction listener runs on the real dispatch path.
+    """
+    emoji = str(payload.get("emoji") or payload.get("reaction") or "")
+    mid = payload.get("message_id")
+    target = next((m for m in session.messages if m["id"] == str(mid)), None)
+    if not emoji:
+        return "reaction reddedildi: emoji bos"
+    if target is None:
+        return f"reaction reddedildi: bilinmeyen mesaj: {mid}"
+    reactions = target.setdefault("reactions", [])
+    reactions.append({"emoji": emoji,
+                      "user": session.member.display_name,
+                      "user_id": str(session.member.id)})
+    channel_id = target.get("channel_id")
+    guild, channel = _interaction_context(session, channel_id)
+    author = session.member
+    if target["author"].get("bot"):
+        author = getattr(session.server, "bot_uye", None) or session.server.guild.me
+    msg = _fake_message(session, [], target.get("content") or "",
+                        channel_id=channel_id, author=author,
+                        message_id=target["id"])
+    reaction = SimpleNamespace(emoji=emoji, message=msg, channel=channel,
+                               guild=guild, count=len(reactions),
+                               me=False)
+    raw_payload = SimpleNamespace(
+        emoji=emoji, user_id=session.member.id, message_id=msg.id,
+        channel_id=getattr(channel, "id", None),
+        guild_id=getattr(guild, "id", None) if guild else None,
+        member=session.member)
+    outputs: list = []
+    session._active_channel_id = channel_id
+    try:
+        await _dispatch_event(session, outputs, "raw_reaction_add",
+                              raw_payload)
+        await _dispatch_event(session, outputs, "reaction_add",
+                              reaction, session.member)
+    finally:
+        session._active_channel_id = None
+    summaries = _outputs_to_messages(session, outputs)
+    note = (f"reaction {emoji!r} -> {target['id']} "
+            f"(on_reaction_add tetiklendi)")
+    return note + ("; " + "; ".join(summaries) if summaries else "")
 
 
 def _handle_advance_time(session: Session, payload: dict):
@@ -1409,7 +1585,31 @@ class Emulator:
         session = Session(sid, persona_id or "uye", _norm_locale(locale), server, member)
         self.sessions[sid] = session
         _set_session_locale(session)  # seed only at opening (EMU-17)
-        self._log(session, "session acildi", f"persona={session.persona_id} locale={session.locale}")
+        # FIX-R6-HB (H5): opening a session IS the persona joining the
+        # server, so the real on_member_join listeners fire here: the
+        # welcome leg (DM-first, Events/onboarding.py) lands in STATE
+        # as the session's first bot message, alongside role-restore
+        # and invite listeners on the same dispatch path.
+        async def _join():
+            outputs = []
+            session._active_channel_id = DM_CHANNEL_ID
+            try:
+                await _dispatch_event(session, outputs, "member_join",
+                                      session.member)
+                # Render before the DM context resets so the welcome
+                # message carries its dm channel tag in STATE.
+                return _outputs_to_messages(session, outputs)
+            finally:
+                session._active_channel_id = None
+
+        with _session_clock_time(session):
+            join_summaries = _HANDLE.run(_join())
+        join_note = ("on_member_join dispatched"
+                     + ("; " + "; ".join(join_summaries) if join_summaries
+                        else " (no listener output)"))
+        self._log(session, "session acildi",
+                  f"persona={session.persona_id} locale={session.locale}; "
+                  f"{join_note}")
         return session
 
     def get_session(self, session_id: str) -> Session | None:
@@ -1432,6 +1632,11 @@ class Emulator:
                 return await _handle_mention(session, payload)
             if atype in ("edit", "message_edit"):
                 return await _handle_edit(session, payload)
+            if atype in ("voice_join", "voice_leave"):
+                return await _handle_voice(session, payload,
+                                           join=atype == "voice_join")
+            if atype == "reaction":
+                return await _handle_reaction(session, payload)
             if atype in ("advance_time", "time_advance"):
                 return _handle_advance_time(session, payload)
             if atype == "button":
