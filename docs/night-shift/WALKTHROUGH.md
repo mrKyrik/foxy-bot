@@ -2969,3 +2969,11 @@ overall: PASS
 ```
 - BITIS: `python -c json load` OK + yukaridaki dogrulama PASS (gecerli JSON; kapsam alanlarinda en<->fr anahtar kumesi birebir ayni 283/81/67; placeholder kumesi her anahtarda ayni, uyumsuzluk 0). Commit: night(i18n-fr): mod+automod+perm.
 
+
+## 2026-12-13 I18N-FR leveling+voice+forms (t_649b30bf)
+- `git merge main` yapildi (merge 7a0f365; STATE.md cakismasi iki taraf korunarak cozuldu). Push YOK.
+- `locales/fr.json` olusturuldu: yalniz `leveling` (178 yaprak) + `voice` (109 yaprak) + `forms` (144 yaprak) = 431 yaprak, dogal Fransizca (tu formu tutarli). Anahtar yapisi en.json ile birebir; plural _one/_other ciftleri korundu.
+- Korunanlar: {param} yer tutuculari ve formatlari, emoji, markdown, code-span icerigi, URL/mention desenleri (`<@{user_id}>`), komut adlari (`/leaderboard`, `/level`, `/rank`, `/form mesaj`, `/form olustur`, `/oda-kurulum`) ve code-span'lardaki `level multiplier_list` / `➕ Create Room` literal'leri.
+- Dogrulama (yardimci script): (1) gecerli JSON (python -c json.load OK), (2) leveling en=178 fr=178 keysets_equal=True; voice en=109 fr=109 True; forms en=144 fr=144 True, (3) placeholder kumesi her anahtarda ayni (mismatch [] x3). Ayni kalan degerler yalniz format/komut literal'leri: card.hours, card.minutes_progress, leaderboard.page, multiplier.list_row, rank.usage_line, voice.setup_footer.
+- Kod dosyasina dokunulmadi (core/i18n.py FR-CORE kartinda). Yalniz locales/fr.json + bu walkthrough.
+
