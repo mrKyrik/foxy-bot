@@ -257,14 +257,60 @@ def test_group_subcommand_real_dispatch(emu):
 
 
 def test_moderator_real_check_chain(emu):
-    # p3: purge/modpanel sentetik etikete degil, urunun gercek yetki
-    # reddine takilir (moderator DB ozel rolu yokken urun kapisi owner'dir).
-    s = emu.create_session("p3", "tr")
+    # Ungranted moderator (FIX-R2-H2 negative pin): purge/modpanel hit
+    # the product's real permission denial (no DB special role, product
+    # gate is owner-default) -- exactly one denial embed, no stub.
+    s = emu.create_session("p3", "tr", moderator_grant=False)
     _act(s, {"type": "message", "content": "f.purge 5"})
     embed = _last_bot_embed(s)
     assert "Yetki" in embed["title"]
+    assert _bot_titles(s.state()) == ["❌ Yetki reddedildi"]
     md = emu.transcript(s)
     assert "gercek dispatch" in md and "STUB" not in md
+
+
+def test_moderator_grant_modpanel_and_warn_flow(emu):
+    # FIX-R2-H2 (R2-03): the granted moderator persona (DB special role
+    # 4002, NOT administrator) really opens the panel and runs the
+    # warn flow to its confirmation step.
+    s = emu.create_session("p3", "tr")
+    assert not s.member.guild_permissions.administrator
+    _act(s, {"type": "message", "content": "f.modpanel"})
+    panel = _last_bot_embed(s)
+    assert "Yetki reddedildi" not in panel["title"]
+    assert any(b["id"] == "modpanel:warn" for b in panel["buttons"])
+    _act(s, {"type": "button", "button_id": "modpanel:warn"})
+    sel = _last_bot_embed(s)
+    assert sel["selects"] and sel["selects"][0]["id"] == "modpanel:member_select"
+    _act(s, {"type": "select", "select_id": "modpanel:member_select",
+             "values": ["1003"]})
+    modal_msg = s.state()["messages"][-1]
+    assert "modal" in modal_msg["content"]
+    _act(s, {"type": "modal_submit", "modal_id": "modal:reason",
+             "values": {"*": "test sebebi"}})
+    confirm = _last_bot_embed(s)
+    assert "modconfirm:warn:confirm" in [b["id"] for b in confirm["buttons"]]
+    assert "STUB" not in emu.transcript(s)
+
+
+def test_moderator_grant_purge_reaches_confirm(emu):
+    # FIX-R2-H2: granted p3 runs f.purge through the real check chain
+    # to the confirmation step (no denial, no stub).
+    s = emu.create_session("p3", "tr")
+    _act(s, {"type": "message", "content": "f.purge 5"})
+    embed = _last_bot_embed(s)
+    assert "Yetki reddedildi" not in embed["title"]
+    assert "modconfirm:purge:confirm" in [b["id"] for b in embed["buttons"]]
+    md = emu.transcript(s)
+    assert "gercek dispatch" in md and "STUB" not in md
+
+
+def test_moderator_grant_covers_kayit_and_modlogs(emu):
+    # FIX-R2-H2: the seed covers all five root keys, not just the panel.
+    for content in ("f.kayit", "f.modlogs"):
+        s = emu.create_session("p3", "tr")
+        _act(s, {"type": "message", "content": content})
+        assert "Yetki reddedildi" not in _bot_titles(s.state())
 
 
 def test_dm_channel_in_state(emu):
