@@ -549,6 +549,7 @@
     "title": "{emoji} Interactive Help Center {emoji}",
     "welcome_body": "Welcome! Use the selection box menu below to seamlessly flip through available toolsets and modules.\n\n**Quick Navigation:**\nSkip this menu entirely at any time using explicitly: `{prefix}help [command]`",
     "select_placeholder": "Select a category to view commands...",
+    "category_not_available": "❌ You do not have permission to view the **{category}** category, or there is no command in it that you can use.",
     "category_option_description": "{count} commands in {category}.",
     "prev": "⬅️ Prev",
     "next": "➡️ Next",
