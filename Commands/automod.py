@@ -2,19 +2,21 @@ from __future__ import annotations
 """
 Commands/automod.py
 -------------------
-Sunucu bazlı otomatik moderasyon: antilink, antispam, antiprofanity, antizalgo.
+Server-scoped auto-moderation: antilink, antispam, antiprofanity, antizalgo.
 
-Veri depolama: Data/automod.json (sunucu ayarları JSON'da kalır —
- bu bir yapılandırma dosyasıdır, SQL'e taşınmaz.)
-Spam geçmişi bellekte tutulur (self.spam_history), bot restart'ta sıfırlanır.
+Storage: Data/automod.json (server settings stay in JSON - this is a
+configuration file, not moved to SQL.)
+Spam history is kept in memory (self.spam_history) and resets on bot restart.
 
-Slash göçü: yönetim komutları `hybrid_group`/`hybrid_command` olarak kayıtlıdır;
-aynı gövdeler `f.automod ...` ve `/automod ...` yollarından çalışır. Prefix
-adları ve alias'lar korunmuştur.
+Slash migration: admin commands are registered as `hybrid_group`/
+`hybrid_command`; the same bodies run via `f.automod ...` and `/automod ...`.
+Prefix names and aliases are preserved.
 """
 
-from core.checks import kumiho_check
-from core.embed import bot_thumbnail, standard_embed, usage_embed
+from core.checks import evaluate_kumiho_permissions, kumiho_check
+from core.embed import EmbedBuilder, bot_thumbnail, standard_embed, usage_embed
+from core.i18n import normalize_locale, t
+from discord.app_commands import locale_str
 import datetime
 import logging
 import re
@@ -34,9 +36,43 @@ _DEFAULT = lambda: {"antilink": {}, "antispam": {}, "antiprofanity": {}, "whitel
 
 _AUTOMOD_COLOR = discord.Color.orange()
 _TOGGLE_CHOICES = [
-    app_commands.Choice(name="Aç", value="enable"),
-    app_commands.Choice(name="Kapat", value="disable"),
+    app_commands.Choice(name=locale_str("automod.toggle_enable"), value="enable"),
+    app_commands.Choice(name=locale_str("automod.toggle_disable"), value="disable"),
 ]
+
+
+async def _resolve_loc(bot, user_id=None, guild_id=None, interaction=None) -> str:
+    """Resolve the effective locale; legacy fake DBs keep 'tr' (main rule)."""
+    import inspect as _inspect
+
+    db = getattr(bot, "db", None) if bot is not None else None
+    if db is None:
+        return "tr"
+    getter = getattr(db, "get_user_locale", None)
+    if getter is None or not _inspect.iscoroutinefunction(getter):
+        return "tr"
+    try:
+        from core.i18n_store import resolve_locale
+
+        return await resolve_locale(
+            db, user_id=user_id, guild_id=guild_id, interaction=interaction
+        )
+    except Exception:
+        log.exception("locale resolution failed; falling back to 'tr'")
+        return "tr"
+
+
+async def _ctx_loc(ctx) -> str:
+    interaction = getattr(ctx, "interaction", None)
+    bot = getattr(ctx, "bot", None)
+    if bot is None and interaction is not None:
+        bot = getattr(interaction, "client", None)
+    return await _resolve_loc(
+        bot,
+        user_id=getattr(getattr(ctx, "author", None), "id", None),
+        guild_id=getattr(getattr(ctx, "guild", None), "id", None),
+        interaction=interaction,
+    )
 
 
 def _load() -> dict:
@@ -47,7 +83,7 @@ def _load() -> dict:
 
 
 async def _send(ctx: commands.Context, ephemeral: bool = True, **kwargs):
-    """Defer sonrası yanıt: slash'te followup (görünürlük korunur), prefix'te ctx.send."""
+    """Reply after defer: followup on slash (visibility preserved), ctx.send on prefix."""
     interaction = getattr(ctx, "interaction", None)
     if interaction is not None:
         return await interaction.followup.send(ephemeral=ephemeral, **kwargs)
@@ -110,7 +146,10 @@ class AutoMod(commands.Cog):
                 try:
                     await channel.send(embed=embed)
                 except Exception:
-                    pass
+                    log.exception(
+                        "AutoMod log channel send failed (guild=%s channel=%s)",
+                        guild.id, channel_id,
+                    )
 
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message) -> None:
@@ -120,6 +159,11 @@ class AutoMod(commands.Cog):
         if message.author.guild_permissions.manage_messages:
             return
 
+        loc = await _resolve_loc(
+            self.bot,
+            user_id=getattr(message.author, "id", None),
+            guild_id=getattr(message.guild, "id", None),
+        )
         data = _load()
         g_id = str(message.guild.id)
         u_id = str(message.author.id)
@@ -142,23 +186,26 @@ class AutoMod(commands.Cog):
                 try:
                     await message.delete()
                 except Exception:
-                    pass
+                    log.exception(
+                        "AutoMod spam message could not be deleted (guild=%s user=%s message=%s)",
+                        g_id, u_id, message.id,
+                    )
                 try:
                     await message.author.timeout(
                         datetime.timedelta(minutes=10), reason="AutoMod: Spam"
                     )
                     await message.channel.send(
-                        f"❌ {message.author.mention} has been muted for 10 minutes due to spamming."
+                        t("automod.spam_muted_msg", loc, user=message.author.mention)
                     )
                     embed = discord.Embed(
-                        title="🛡️ AutoMod: Spam Algılandı",
-                        description=f"**Kullanıcı:** {message.author.mention}\n**Eylem:** 10 Dakika Susturma",
+                        title=t("automod.spam_log_title", loc),
+                        description=t("automod.spam_log_body", loc, user=message.author.mention),
                         color=discord.Color.red()
                     )
                     await self._send_log(message.guild, data, embed)
                 except Exception:
                     await message.channel.send(
-                        f"❌ {message.author.mention}, please stop spamming!"
+                        t("automod.spam_stop_msg", loc, user=message.author.mention)
                     )
                 return
 
@@ -186,17 +233,19 @@ class AutoMod(commands.Cog):
                     try:
                         await message.delete()
                         await message.channel.send(
-                            f"❌ {message.author.mention}, links/invites are not allowed!",
+                            t("automod.link_msg", loc, user=message.author.mention),
                             delete_after=5,
                         )
                         embed = discord.Embed(
-                            title="🔗 AutoMod: Link/Reklam Algılandı",
-                            description=f"**Kullanıcı:** {message.author.mention}\n**Kanal:** {message.channel.mention}\n**İçerik:** `{content}`",
+                            title=t("automod.link_log_title", loc),
+                            description=t("automod.link_log_body", loc, user=message.author.mention, channel=message.channel.mention, content=content),
                             color=discord.Color.red()
                         )
                         await self._send_log(message.guild, data, embed)
                     except Exception:
-                        pass
+                        log.exception("AutoMod antilink operation failed (guild=%s user=%s message=%s)",
+                            g_id, u_id, message.id,
+                        )
                     return
 
         # ── 3. ANTIPROFANITY ─────────────────────────────────────────
@@ -208,17 +257,19 @@ class AutoMod(commands.Cog):
                 try:
                     await message.delete()
                     await message.channel.send(
-                        f"❌ {message.author.mention}, please watch your language!",
+                        t("automod.profanity_msg", loc, user=message.author.mention),
                         delete_after=5,
                     )
                     embed = discord.Embed(
-                        title="🤬 AutoMod: Küfür/Kötü Söz Algılandı",
-                        description=f"**Kullanıcı:** {message.author.mention}\n**Kanal:** {message.channel.mention}\n**Kelime:** `{word}`",
+                        title=t("automod.profanity_log_title", loc),
+                        description=t("automod.profanity_log_body", loc, user=message.author.mention, channel=message.channel.mention, word=word),
                         color=discord.Color.red()
                     )
                     await self._send_log(message.guild, data, embed)
                 except Exception:
-                    pass
+                    log.exception("AutoMod antiprofanity operation failed (guild=%s user=%s message=%s)",
+                        g_id, u_id, message.id,
+                    )
                 return
 
         # ── 4. ANTIZALGO ─────────────────────────────────────────────
@@ -227,17 +278,19 @@ class AutoMod(commands.Cog):
                 try:
                     await message.delete()
                     await message.channel.send(
-                        f"❌ {message.author.mention}, zalgo text is not allowed!",
+                        t("automod.zalgo_msg", loc, user=message.author.mention),
                         delete_after=5,
                     )
                     embed = discord.Embed(
-                        title="⚠️ AutoMod: Zalgo Algılandı",
-                        description=f"**Kullanıcı:** {message.author.mention}\n**Kanal:** {message.channel.mention}",
+                        title=t("automod.zalgo_log_title", loc),
+                        description=t("automod.zalgo_log_body", loc, user=message.author.mention, channel=message.channel.mention),
                         color=discord.Color.red()
                     )
                     await self._send_log(message.guild, data, embed)
                 except Exception:
-                    pass
+                    log.exception("AutoMod antizalgo operation failed (guild=%s user=%s message=%s)",
+                        g_id, u_id, message.id,
+                    )
                 return
 
     # ── Admin commands ────────────────────────────────────────────────
@@ -246,133 +299,139 @@ class AutoMod(commands.Cog):
     @commands.guild_only()
     @kumiho_check("owner")
     async def automod_group(self, ctx: commands.Context) -> None:
-        """Oto-moderasyon kurulum panelini açar.
+        """Opens the auto-moderation setup panel.
 
-**Kullanım:** `{prefix}automod` • `/automod <alt komut>`"""
+**Usage:** `{prefix}automod` • `/automod <subcommand>`"""
         await ctx.defer(ephemeral=True)
-        from Commands.administration.setup import AutoModSetupView
+        loc = await _ctx_loc(ctx)
+        from Commands.administration.setup import AutoModSetupView, with_save_hint
         embed = standard_embed(
-            "🤖 Oto-Moderasyon Kurulumu",
-            "**Oto-Moderasyon Sistemleri Ayarları**\n"
-            "Antispam, antilink, küfür ve zalgo korumasını buradan tek panelden açıp kapatabilirsiniz.",
+            t("automod.group_title", loc),
+            t("automod.group_body", loc),
             _AUTOMOD_COLOR,
             thumbnail_url=bot_thumbnail(ctx.bot),
             footer="Kumiho • /automod",
             fields=[
-                ("Alt Komutlar",
+                (t("automod.group_subcommands_field", loc),
                  "`/automod antilink` · `/automod antispam` · `/automod antiprofanity` · "
                  "`/automod antizalgo` · `/automod whitelist`", False),
             ],
         )
-        await _send(ctx, embed=embed, view=AutoModSetupView(self.bot))
+        await _send(ctx, embed=with_save_hint(embed, loc), view=AutoModSetupView(self.bot, loc=loc))
 
-    async def _toggle(self, ctx: commands.Context, key: str, action: str, label: str) -> None:
+    async def _toggle(self, ctx: commands.Context, key: str, action: str, label_key: str) -> None:
+        loc = await _ctx_loc(ctx)
+        label = t(label_key, loc)
         if not action or action.lower() not in ("enable", "disable"):
             return await _send(ctx, embed=usage_embed(
-                f"/automod {key} action:<aç|kapat>",
-                description=f"**{label}** için `action` değeri `enable` (aç) veya `disable` (kapat) olmalıdır.",
+                t("automod.toggle_usage_line", loc, filter_key=key),
+                description=t("automod.toggle_usage_body", loc, label=label),
+                locale=loc,
             ))
         data = _load()
         state = action.lower() == "enable"
         data[key][str(ctx.guild.id)] = state
         json_save(DB_FILE, data)
         await _send(ctx, embed=standard_embed(
-            "🛡️ AutoMod Güncellendi",
-            f"**{label}** filtresi **{'aktif' if state else 'devre dışı'}** bırakıldı.",
+            t("automod.toggle_updated_title", loc),
+            t("automod.toggle_enabled_body" if state else "automod.toggle_disabled_body", loc, label=label),
             discord.Color.green() if state else discord.Color.red(),
             footer=f"Kumiho • /automod {key}",
             fields=[
-                ("Filtre", key, True),
-                ("Durum", "`Aktif`" if state else "`Devre Dışı`", True),
-                ("Sunucu", f"`{ctx.guild.name}`", True),
+                (t("automod.field_filter", loc), key, True),
+                (t("automod.field_status", loc), t("automod.status_active" if state else "automod.status_disabled", loc), True),
+                (t("automod.field_server", loc), f"`{ctx.guild.name}`", True),
             ],
         ))
 
     @automod_group.command(name="antilink", description="Anti-link filtresini açar veya kapatır.")
     @kumiho_check("owner")
     @app_commands.choices(action=_TOGGLE_CHOICES)
-    @app_commands.describe(action="Filtre durumu: Aç veya Kapat")
+    @app_commands.describe(action=locale_str("automod.param_action"))
     async def automod_antilink(self, ctx: commands.Context, action: str = None) -> None:
-        """Anti-link filtresini açar veya kapatır.
+        """Toggles the anti-link filter on or off.
 
-URL ve Discord davetlerini engeller; izin verilen alan adlarını `{prefix}automod whitelist add` ile ekleyin.
+Blocks URLs and Discord invites; add allowed domains with `{prefix}automod whitelist add`.
 
-**Kullanım:** `{prefix}automod antilink <enable|disable>` • `/automod antilink action:<Aç|Kapat>`"""
+**Usage:** `{prefix}automod antilink <enable|disable>` • `/automod antilink action:<Enable|Disable>`"""
         await ctx.defer(ephemeral=True)
-        await self._toggle(ctx, "antilink", action, "Anti-Link")
+        await self._toggle(ctx, "antilink", action, "automod.filter_antilink")
 
     @automod_group.command(name="antispam", description="Anti-spam filtresini açar veya kapatır.")
     @kumiho_check("owner")
     @app_commands.choices(action=_TOGGLE_CHOICES)
-    @app_commands.describe(action="Filtre durumu: Aç veya Kapat")
+    @app_commands.describe(action=locale_str("automod.param_action"))
     async def automod_antispam(self, ctx: commands.Context, action: str = None) -> None:
-        """Anti-spam filtresini açar veya kapatır.
+        """Toggles the anti-spam filter on or off.
 
-Hızlı ardışık mesajları siler ve spam yapan kullanıcıyı geçici olarak susturur.
+Deletes rapid consecutive messages and temporarily times out spammers.
 
-**Kullanım:** `{prefix}automod antispam <enable|disable>` • `/automod antispam action:<Aç|Kapat>`"""
+**Usage:** `{prefix}automod antispam <enable|disable>` • `/automod antispam action:<Enable|Disable>`"""
         await ctx.defer(ephemeral=True)
-        await self._toggle(ctx, "antispam", action, "Anti-Spam")
+        await self._toggle(ctx, "antispam", action, "automod.filter_antispam")
 
     @automod_group.command(name="antiprofanity", description="Küfür filtresini açar veya kapatır.")
     @kumiho_check("owner")
     @app_commands.choices(action=_TOGGLE_CHOICES)
-    @app_commands.describe(action="Filtre durumu: Aç veya Kapat")
+    @app_commands.describe(action=locale_str("automod.param_action"))
     async def automod_antiprofanity(self, ctx: commands.Context, action: str = None) -> None:
-        """Küfür filtresini açar veya kapatır.
+        """Toggles the profanity filter on or off.
 
-Uygunsuz sözcük içeren mesajları siler ve loglar.
+Deletes and logs messages containing inappropriate words.
 
-**Kullanım:** `{prefix}automod antiprofanity <enable|disable>` • `/automod antiprofanity action:<Aç|Kapat>`"""
+**Usage:** `{prefix}automod antiprofanity <enable|disable>` • `/automod antiprofanity action:<Enable|Disable>`"""
         await ctx.defer(ephemeral=True)
-        await self._toggle(ctx, "antiprofanity", action, "Küfür")
+        await self._toggle(ctx, "antiprofanity", action, "automod.filter_profanity")
 
     @automod_group.command(name="antizalgo", description="Zalgo (bozuk karakter) filtresini açar veya kapatır.")
     @kumiho_check("owner")
     @app_commands.choices(action=_TOGGLE_CHOICES)
-    @app_commands.describe(action="Filtre durumu: Aç veya Kapat")
+    @app_commands.describe(action=locale_str("automod.param_action"))
     async def automod_antizalgo(self, ctx: commands.Context, action: str = None) -> None:
-        """Zalgo (bozuk karakter) filtresini açar veya kapatır.
+        """Toggles the zalgo (corrupted-character) filter on or off.
 
-Aşırı birleşik karakter içeren (bozuk görünen) mesajları engeller.
+Blocks messages with excessive combining characters (corrupted-looking text).
 
-**Kullanım:** `{prefix}automod antizalgo <enable|disable>` • `/automod antizalgo action:<Aç|Kapat>`"""
+**Usage:** `{prefix}automod antizalgo <enable|disable>` • `/automod antizalgo action:<Enable|Disable>`"""
         await ctx.defer(ephemeral=True)
-        await self._toggle(ctx, "antizalgo", action, "Zalgo")
+        await self._toggle(ctx, "antizalgo", action, "automod.filter_zalgo")
 
     @automod_group.group(name="whitelist", invoke_without_command=True, description="Bağlantı beyaz listesini yönetir.")
     @kumiho_check("owner")
     async def whitelist_group(self, ctx: commands.Context) -> None:
-        """Bağlantı beyaz listesini yönetir.
+        """Manages the link whitelist.
 
-**Kullanım:** `{prefix}automod whitelist <add|remove> <domain>` • `/automod whitelist add|remove domain:<alan>`"""
+**Usage:** `{prefix}automod whitelist <add|remove> <domain>` • `/automod whitelist add|remove domain:<domain>`"""
         await ctx.defer(ephemeral=True)
+        loc = await _ctx_loc(ctx)
         await _send(ctx, embed=standard_embed(
-            "ℹ️ Bağlantı Beyaz Listesi",
-            "Anti-link filtresinden muaf tutulacak alan adlarını yönetin.",
+            t("automod.whitelist_group_title", loc),
+            t("automod.whitelist_group_body", loc),
             _AUTOMOD_COLOR,
             footer="Kumiho • /automod whitelist",
             fields=[
-                ("Ekle", "`/automod whitelist add domain:<alan>`", False),
-                ("Kaldır", "`/automod whitelist remove domain:<alan>`", False),
-                ("Örnek", "`google.com`", False),
+                (t("automod.whitelist_field_add_label", loc), t("automod.whitelist_field_add_value", loc), False),
+                (t("automod.whitelist_field_remove_label", loc), t("automod.whitelist_field_remove_value", loc), False),
+                (t("automod.whitelist_field_example_label", loc), "`google.com`", False),
             ],
         ))
 
     @whitelist_group.command(name="add", description="Beyaz listeye bir alan adı ekler.")
     @kumiho_check("owner")
-    @app_commands.describe(domain="İzin verilecek alan adı (örn. google.com)")
+    @app_commands.describe(domain=locale_str("automod.param_domain_add"))
     async def whitelist_add(self, ctx: commands.Context, domain: str = None) -> None:
-        """Beyaz listeye bir alan adı ekler.
+        """Adds a domain to the whitelist.
 
-Bu alan adını içeren bağlantılar anti-link filtresi tarafından silinmez.
+Links containing this domain are not deleted by the anti-link filter.
 
-**Kullanım:** `{prefix}automod whitelist add <domain>` • `/automod whitelist add domain:<alan>`"""
+**Usage:** `{prefix}automod whitelist add <domain>` • `/automod whitelist add domain:<domain>`"""
         await ctx.defer(ephemeral=True)
+        loc = await _ctx_loc(ctx)
         if not domain:
             return await _send(ctx, embed=usage_embed(
-                "/automod whitelist add domain:<alan>",
-                description="Beyaz listeye eklenecek alan adını girin. Örnek: `google.com`",
+                t("automod.whitelist_add_usage_line", loc),
+                description=t("automod.whitelist_add_missing_body", loc),
+                locale=loc,
             ))
         data = _load()
         g_id = str(ctx.guild.id)
@@ -382,34 +441,36 @@ Bu alan adını içeren bağlantılar anti-link filtresi tarafından silinmez.
             data["whitelist"][g_id].append(domain)
             json_save(DB_FILE, data)
             await _send(ctx, embed=standard_embed(
-                "✅ Beyaz Listeye Eklendi",
-                f"`{domain}` adresi beyaz listeye eklendi; anti-link filtresi bu alan adını engellemeyecek.",
+                t("automod.whitelist_added_title", loc),
+                t("automod.whitelist_added_body", loc, domain=domain),
                 discord.Color.green(),
                 footer="Kumiho • /automod whitelist add",
-                fields=[("Alan Adı", f"`{domain}`", True), ("Sunucu", f"`{ctx.guild.name}`", True)],
+                fields=[(t("automod.field_domain", loc), f"`{domain}`", True), (t("automod.field_server", loc), f"`{ctx.guild.name}`", True)],
             ))
         else:
             await _send(ctx, embed=standard_embed(
-                "❌ Zaten Mevcut",
-                f"`{domain}` adresi zaten beyaz listede bulunuyor.",
+                t("automod.whitelist_exists_title", loc),
+                t("automod.whitelist_exists_body", loc, domain=domain),
                 discord.Color.red(),
                 footer="Kumiho • /automod whitelist add",
             ))
 
     @whitelist_group.command(name="remove", description="Beyaz listeden bir alan adı kaldırır.")
     @kumiho_check("owner")
-    @app_commands.describe(domain="Kaldırılacak alan adı (örn. google.com)")
+    @app_commands.describe(domain=locale_str("automod.param_domain_remove"))
     async def whitelist_remove(self, ctx: commands.Context, domain: str = None) -> None:
-        """Beyaz listeden bir alan adı kaldırır.
+        """Removes a domain from the whitelist.
 
-Kaldırılan alan adı anti-link filtresi tarafından yeniden engellenir.
+The removed domain is blocked by the anti-link filter again.
 
-**Kullanım:** `{prefix}automod whitelist remove <domain>` • `/automod whitelist remove domain:<alan>`"""
+**Usage:** `{prefix}automod whitelist remove <domain>` • `/automod whitelist remove domain:<domain>`"""
         await ctx.defer(ephemeral=True)
+        loc = await _ctx_loc(ctx)
         if not domain:
             return await _send(ctx, embed=usage_embed(
-                "/automod whitelist remove domain:<alan>",
-                description="Beyaz listeden kaldırılacak alan adını girin. Örnek: `google.com`",
+                t("automod.whitelist_remove_usage_line", loc),
+                description=t("automod.whitelist_remove_missing_body", loc),
+                locale=loc,
             ))
         data = _load()
         g_id = str(ctx.guild.id)
@@ -418,20 +479,330 @@ Kaldırılan alan adı anti-link filtresi tarafından yeniden engellenir.
             data["whitelist"][g_id].remove(domain)
             json_save(DB_FILE, data)
             await _send(ctx, embed=standard_embed(
-                "✅ Beyaz Listeden Kaldırıldı",
-                f"`{domain}` adresi beyaz listeden çıkarıldı; anti-link filtresi bu alan adını yeniden engelleyecek.",
+                t("automod.whitelist_removed_title", loc),
+                t("automod.whitelist_removed_body", loc, domain=domain),
                 discord.Color.green(),
                 footer="Kumiho • /automod whitelist remove",
-                fields=[("Alan Adı", f"`{domain}`", True), ("Sunucu", f"`{ctx.guild.name}`", True)],
+                fields=[(t("automod.field_domain", loc), f"`{domain}`", True), (t("automod.field_server", loc), f"`{ctx.guild.name}`", True)],
             ))
         else:
             await _send(ctx, embed=standard_embed(
-                "❌ Bulunamadı",
-                f"`{domain}` adresi beyaz listede bulunmuyor.",
+                t("automod.whitelist_notfound_title", loc),
+                t("automod.whitelist_notfound_body", loc, domain=domain),
                 discord.Color.red(),
                 footer="Kumiho • /automod whitelist remove",
             ))
 
+    @commands.command(name="whitelistpanel")
+    @commands.guild_only()
+    @kumiho_check("owner")
+    async def whitelist_panel(self, ctx: commands.Context) -> None:
+        """Manages whitelist domains from a panel (button/modal/select).
+
+        Instead of typing a domain, the Add button opens a modal and the
+        Remove button picks from the list. Prefix-only; adds no slash node.
+
+**Usage:** `{prefix}whitelistpanel`"""
+        await ctx.defer(ephemeral=True)
+        loc = await _ctx_loc(ctx)
+        data = _load()
+        domains = list(data.get("whitelist", {}).get(str(ctx.guild.id), []) or [])
+        liste = "\n".join(f"`{d}`" for d in domains[:25]) or t("automod.panel_empty_list", loc)
+        embed = _whitelist_panel_embed(
+            t("automod.panel_title", loc),
+            t("automod.panel_body", loc),
+            _AUTOMOD_COLOR,
+            fields=[(t("automod.panel_field_domains", loc), liste, False)],
+            locale=loc,
+        )
+        await _send(
+            ctx,
+            embed=embed,
+            view=AutoModWhitelistPanelView(self.bot, ctx.author.id, ctx.guild.id, locale=loc),
+        )
+
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(AutoMod(bot))
+
+
+# ── UX-N: AutoMod whitelist domain panel (prefix-only, end of file) ─────────
+# Adds no slash node (+0): the entry is a plain `@commands.command` (not
+# hybrid); button/modal/select views live in this block. The role whitelist
+# of AutoModSetupView is untouched; the write path uses the same
+# `_load()`/`json_save(DB_FILE, data)` route as `whitelist_add`/`whitelist_remove`.
+
+_DOMAIN_RE = re.compile(
+    r"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$"
+)
+_PANEL_TIMEOUT = 180
+
+
+def _whitelist_panel_embed(title, description, color, bot=None, fields=None, locale="tr"):
+    builder = EmbedBuilder(title=title, description=description, color=color)
+    for name, value, inline in fields or []:
+        builder.add_field(name, value, inline=inline)
+    thumb = bot_thumbnail(bot) if bot is not None else None
+    if isinstance(thumb, str) and thumb:
+        builder.set_thumbnail(thumb)
+    return builder.set_footer(t("automod.panel_footer", locale)).set_timestamp().build()
+
+
+def _normalize_whitelist_domain(raw) -> str | None:
+    """Validate and normalize modal input; None when invalid.
+
+    For inputs like `https://www.google.com/page` the scheme/path is
+    dropped, the domain is lowercased and a trailing dot is removed.
+    Spaces, asterisks or lenient forms are rejected.
+    """
+    if raw is None:
+        return None
+    value = str(raw).strip().lower()
+    if not value or any(ch.isspace() for ch in value):
+        return None
+    for scheme in ("https://", "http://"):
+        if value.startswith(scheme):
+            value = value[len(scheme):]
+            break
+    value = value.split("/")[0].split("?")[0].split("#")[0].split(":")[0].rstrip(".")
+    if not value or ".." in value or "*" in value:
+        return None
+    if not _DOMAIN_RE.match(value):
+        return None
+    return value
+
+
+async def _panel_can_manage(interaction, owner_id: int) -> bool:
+    """Panel gate: panel opener first, then the kumiho owner gate."""
+    if getattr(getattr(interaction, "user", None), "id", None) != owner_id:
+        return False
+    try:
+        return bool(await evaluate_kumiho_permissions(interaction, "automod", "owner"))
+    except Exception:
+        return False
+
+
+def _whitelist_domains(guild_id) -> list:
+    data = _load()
+    return list(data.get("whitelist", {}).get(str(guild_id), []) or [])
+
+
+class _WhitelistDomainModal(discord.ui.Modal, title="Add Domain to Whitelist"):
+    domain_input = discord.ui.TextInput(
+        label="Domain",
+        placeholder="e.g. google.com",
+        required=True,
+        max_length=253,
+    )
+
+    def __init__(self, bot, owner_id: int, guild_id, locale="tr") -> None:
+        self.locale = normalize_locale(locale)
+        super().__init__(title=t("automod.modal_title", self.locale), timeout=_PANEL_TIMEOUT)
+        self.bot = bot
+        self.owner_id = owner_id
+        self.guild_id = guild_id
+        self.domain_input.label = t("automod.modal_label_domain", self.locale)
+        self.domain_input.placeholder = t("automod.modal_placeholder_domain", self.locale)
+
+    async def on_submit(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if not await _panel_can_manage(interaction, self.owner_id):
+            return await interaction.followup.send(
+                embed=_whitelist_panel_embed(
+                    t("automod.unauthorized_title", self.locale),
+                    t("automod.unauthorized_body", self.locale),
+                    discord.Color.red(), bot=self.bot, locale=self.locale),
+                ephemeral=True)
+        domain = _normalize_whitelist_domain(self.domain_input.value)
+        if domain is None:
+            return await interaction.followup.send(
+                embed=_whitelist_panel_embed(
+                    t("automod.modal_invalid_title", self.locale),
+                    t("automod.modal_invalid_body", self.locale),
+                    discord.Color.red(), bot=self.bot, locale=self.locale),
+                ephemeral=True)
+        data = _load()
+        g_id = str(self.guild_id)
+        data["whitelist"].setdefault(g_id, [])
+        if domain in data["whitelist"][g_id]:
+            return await interaction.followup.send(
+                embed=_whitelist_panel_embed(
+                    t("automod.whitelist_exists_title", self.locale),
+                    t("automod.whitelist_exists_body", self.locale, domain=domain),
+                    discord.Color.red(), bot=self.bot, locale=self.locale),
+                ephemeral=True)
+        data["whitelist"][g_id].append(domain)
+        json_save(DB_FILE, data)
+        await interaction.followup.send(
+            embed=_whitelist_panel_embed(
+                t("automod.whitelist_added_title", self.locale),
+                t("automod.whitelist_added_body", self.locale, domain=domain),
+                discord.Color.green(), bot=self.bot,
+                fields=[(t("automod.field_domain", self.locale), f"`{domain}`", True)], locale=self.locale),
+            ephemeral=True)
+
+
+class _WhitelistRemoveSelect(discord.ui.Select):
+    def __init__(self, bot, owner_id: int, guild_id, domains: list, locale="tr") -> None:
+        self.bot = bot
+        self.owner_id = owner_id
+        self.guild_id = guild_id
+        self.locale = normalize_locale(locale)
+        options = [
+            discord.SelectOption(label=str(d)[:100], value=str(d)[:100])
+            for d in domains[:25]
+        ]
+        super().__init__(
+            placeholder=t("automod.select_placeholder", self.locale),
+            min_values=1, max_values=1, options=options)
+
+    async def callback(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if not await _panel_can_manage(interaction, self.owner_id):
+            return await interaction.followup.send(
+                embed=_whitelist_panel_embed(
+                    t("automod.unauthorized_title", self.locale),
+                    t("automod.unauthorized_body", self.locale),
+                    discord.Color.red(), bot=self.bot, locale=self.locale),
+                ephemeral=True)
+        domain = self.values[0] if self.values else None
+        if domain is None or domain not in _whitelist_domains(self.guild_id):
+            return await interaction.followup.send(
+                embed=_whitelist_panel_embed(
+                    t("automod.whitelist_notfound_title", self.locale),
+                    t("automod.select_notfound_body", self.locale),
+                    discord.Color.red(), bot=self.bot, locale=self.locale),
+                ephemeral=True)
+        await interaction.followup.send(
+            embed=_whitelist_panel_embed(
+                t("automod.confirm_prompt_title", self.locale),
+                t("automod.confirm_prompt_body", self.locale, domain=domain),
+                discord.Color.orange(), bot=self.bot, locale=self.locale),
+            view=_WhitelistRemoveConfirmView(self.bot, self.owner_id, self.guild_id, domain, locale=self.locale),
+            ephemeral=True)
+        if self.view is not None:
+            self.view.stop()
+
+
+class _WhitelistRemoveConfirmView(discord.ui.View):
+    def __init__(self, bot, owner_id: int, guild_id, domain: str, locale="tr") -> None:
+        super().__init__(timeout=_PANEL_TIMEOUT)
+        self.bot = bot
+        self.owner_id = owner_id
+        self.guild_id = guild_id
+        self.domain = domain
+        self._finished = False
+        self.locale = normalize_locale(locale)
+        self.btn_confirm.label = t("automod.btn_confirm", self.locale)
+        self.btn_cancel.label = t("automod.btn_cancel", self.locale)
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+    def _finish(self) -> None:
+        self._finished = True
+        for child in self.children:
+            child.disabled = True
+        self.stop()
+
+    @discord.ui.button(label="Confirm", style=discord.ButtonStyle.danger, emoji="🗑️")
+    async def btn_confirm(self, interaction: discord.Interaction, button: discord.ui.Button = None) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if self._finished:
+            return
+        if not await _panel_can_manage(interaction, self.owner_id):
+            return await interaction.followup.send(
+                embed=_whitelist_panel_embed(
+                    t("automod.unauthorized_title", self.locale),
+                    t("automod.unauthorized_body", self.locale),
+                    discord.Color.red(), bot=self.bot, locale=self.locale),
+                ephemeral=True)
+        data = _load()
+        g_id = str(self.guild_id)
+        if self.domain not in data.get("whitelist", {}).get(g_id, []):
+            return await interaction.followup.send(
+                embed=_whitelist_panel_embed(
+                    t("automod.whitelist_notfound_title", self.locale),
+                    t("automod.whitelist_notfound_body", self.locale, domain=self.domain),
+                    discord.Color.red(), bot=self.bot, locale=self.locale),
+                ephemeral=True)
+        data["whitelist"][g_id].remove(self.domain)
+        json_save(DB_FILE, data)
+        self._finish()
+        await interaction.followup.send(
+            embed=_whitelist_panel_embed(
+                t("automod.whitelist_removed_title", self.locale),
+                t("automod.whitelist_removed_body", self.locale, domain=self.domain),
+                discord.Color.green(), bot=self.bot,
+                fields=[(t("automod.field_domain", self.locale), f"`{self.domain}`", True)], locale=self.locale),
+            ephemeral=True)
+
+    @discord.ui.button(label="Cancel", style=discord.ButtonStyle.secondary, emoji="↩️")
+    async def btn_cancel(self, interaction: discord.Interaction, button: discord.ui.Button = None) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if self._finished:
+            return
+        self._finish()
+        await interaction.followup.send(
+            embed=_whitelist_panel_embed(
+                t("automod.cancelled_title", self.locale),
+                t("automod.cancelled_body", self.locale, domain=self.domain),
+                discord.Color.orange(), bot=self.bot, locale=self.locale),
+            ephemeral=True)
+
+
+class AutoModWhitelistPanelView(discord.ui.View):
+    """Entry panel carrying the Add (modal) / Remove (select + confirm) buttons."""
+
+    def __init__(self, bot, owner_id: int, guild_id, locale="tr") -> None:
+        super().__init__(timeout=_PANEL_TIMEOUT)
+        self.bot = bot
+        self.owner_id = owner_id
+        self.guild_id = guild_id
+        self.locale = normalize_locale(locale)
+        self.btn_add.label = t("automod.btn_add", self.locale)
+        self.btn_remove.label = t("automod.btn_remove", self.locale)
+
+    async def interaction_check(self, interaction: discord.Interaction) -> bool:
+        return interaction.user.id == self.owner_id
+
+    @discord.ui.button(label="Add", style=discord.ButtonStyle.green, emoji="➕")
+    async def btn_add(self, interaction: discord.Interaction, button: discord.ui.Button = None) -> None:
+        # The first response on a modal-opening button must be send_modal (no defer).
+        if not await _panel_can_manage(interaction, self.owner_id):
+            return await interaction.response.send_message(
+                embed=_whitelist_panel_embed(
+                    t("automod.unauthorized_title", self.locale),
+                    t("automod.unauthorized_body", self.locale),
+                    discord.Color.red(), bot=self.bot, locale=self.locale),
+                ephemeral=True)
+        await interaction.response.send_modal(
+            _WhitelistDomainModal(self.bot, self.owner_id, self.guild_id, locale=self.locale))
+
+    @discord.ui.button(label="Remove", style=discord.ButtonStyle.danger, emoji="🗑️")
+    async def btn_remove(self, interaction: discord.Interaction, button: discord.ui.Button = None) -> None:
+        await interaction.response.defer(ephemeral=True)
+        if not await _panel_can_manage(interaction, self.owner_id):
+            return await interaction.followup.send(
+                embed=_whitelist_panel_embed(
+                    t("automod.unauthorized_title", self.locale),
+                    t("automod.unauthorized_body", self.locale),
+                    discord.Color.red(), bot=self.bot, locale=self.locale),
+                ephemeral=True)
+        domains = _whitelist_domains(self.guild_id)
+        if not domains:
+            return await interaction.followup.send(
+                embed=_whitelist_panel_embed(
+                    t("automod.list_empty_title", self.locale),
+                    t("automod.list_empty_body", self.locale),
+                    discord.Color.orange(), bot=self.bot, locale=self.locale),
+                ephemeral=True)
+        select_view = discord.ui.View(timeout=_PANEL_TIMEOUT)
+        select_view.add_item(_WhitelistRemoveSelect(self.bot, self.owner_id, self.guild_id, domains, locale=self.locale))
+        await interaction.followup.send(
+            embed=_whitelist_panel_embed(
+                t("automod.remove_title", self.locale),
+                t("automod.remove_body", self.locale),
+                discord.Color.orange(), bot=self.bot, locale=self.locale),
+            view=select_view,
+            ephemeral=True)
