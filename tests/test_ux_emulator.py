@@ -929,3 +929,67 @@ def test_suggestion_dene_button_completes_retry(emu):
     embed = _last_bot_embed(s)
     assert "Etkileşimli Yardım Merkezi" in embed["title"]
     assert "act hatasi" not in emu.transcript(s)
+
+
+def _last_bot_text(session):
+    embed = _last_bot_embed(session)
+    if embed is None:
+        return ""
+    return "\n".join(
+        [embed["title"], embed["description"]]
+        + [f["name"] + f["value"] for f in embed["fields"]])
+
+
+def test_r3h2_pay_cooldown_expires_on_virtual_clock(emu):
+    # R3-05/B3 pin: a failed f.pay burns the 1/5s token in prepare
+    # (before parsing); an immediate retry shows the cooldown; after
+    # advance_time +6s the retry passes the cooldown check. The
+    # downstream outcome of the passing retry depends on sibling
+    # cards (member conversion / amount validation), so the
+    # assertion is only "no cooldown embed any more".
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.pay uye -5"})
+    assert "beklemelisiniz" not in _last_bot_text(s)
+    _act(s, {"type": "message", "content": "f.pay uye 10"})
+    assert "beklemelisiniz" in _last_bot_text(s)  # inside the window
+    before = s._clock
+    _act(s, {"type": "advance_time", "seconds": 6})
+    assert (s._clock - before).total_seconds() >= 6
+    assert "advance_time" in emu.transcript(s)
+    _act(s, {"type": "message", "content": "f.pay uye 10"})
+    assert "beklemelisiniz" not in _last_bot_text(s)  # window expired
+
+
+def test_r3h2_advance_time_rejects_invalid_values(emu):
+    s = emu.create_session("uye", "tr")
+    before = s._clock
+    for payload in ({"type": "advance_time", "seconds": 0},
+                    {"type": "advance_time", "seconds": -3},
+                    {"type": "advance_time", "seconds": "abc"},
+                    {"type": "advance_time"}):
+        _act(s, payload)
+    text = emu.transcript(s)
+    assert text.count("advance_time reddedildi") == 4
+    assert "sanal saat ilerletildi" not in text
+    # refused advances never move the clock backwards (only the
+    # per-act STATE ticks advance it)
+    assert s._clock >= before
+
+
+def test_r3h2_time_time_restored_after_act(emu):
+    import time as _time
+
+    real = _time.time
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.ping"})
+    assert _time.time is real  # patch never leaks outside an act
+
+
+def test_r3h2_fresh_session_not_cooldown_blocked(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "f.pay uye -5"})
+    _act(s, {"type": "message", "content": "f.pay uye 10"})
+    assert "beklemelisiniz" in _last_bot_text(s)
+    s2 = emu.create_session("uye", "tr")  # buckets reset per session
+    _act(s2, {"type": "message", "content": "f.pay uye 10"})
+    assert "beklemelisiniz" not in _last_bot_text(s2)
