@@ -460,7 +460,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 - `f.[tur|yardim-panel|rehber|baslangic] `: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 
 **📜 OnboardingEvents 📜**
-**Yeni üye karşılama olayları.**
+**New-member welcome events.**
 
 **⚙️ Verwaltung & Einstellungen ⚙️**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -691,19 +691,19 @@ f.leaderboard ```
 - Basissignatur der Gruppe: ```json
 f.level ```
 - Verfügbare Unterbefehle: `level add` - Fügt einem Mitglied manuell XP hinzu.
-`level channel_remove` - Deaktiviert den Kanal für Level-Up-Ankündigungen.
-`level channel_set` - Legt den Kanal für Level-Up-Ankündigungen fest.
-`level ignore_add` - Nimmt einen Kanal von XP-Gewinn aus.
-`level ignore_remove` - Entfernt die XP-Ausnahme eines Kanals.
+`level channel_remove` - Schaltet Level-up-Ankündigungen ab.
+`level channel_set` - Legt den Kanal für Level-up-Ankündigungen fest.
+`level ignore_add` - Nimmt einen Kanal vom XP-Gewinn aus.
+`level ignore_remove` - Hebt die XP-Ausnahme eines Kanals auf.
 `level multiplier_add` - Fügt einer Rolle einen XP-Multiplikator hinzu.
-`level multiplier_list` - Listet die definierten XP-Multiplikatoren auf.
+`level multiplier_list` - Listet die definierten XP-Multiplikatoren.
 `level multiplier_remove` - Entfernt den XP-Multiplikator einer Rolle.
 `level rank_bg` - Erstellt einen temporären Link, um den Hintergrund deiner Rang-Karte auf der Website zu ändern.
 `level rank_color` - Ändert die Themenfarbe deiner Rang-Karte.
 `level remove` - Entfernt manuell XP von einem Mitglied.
-`level reward_add` - Definiert eine Rollen-Belohnung für ein Level.
-`level reward_list` - Listet die definierten Rollen-Belohnungen für Level auf.
-`level reward_remove` - Entfernt die Rollen-Belohnung eines Levels.
+`level reward_add` - Definiert eine Rollenbelohnung für ein Level.
+`level reward_list` - Listet die definierten Level-Rollenbelohnungen.
+`level reward_remove` - Entfernt die Rollenbelohnung eines Levels.
 `level xp_rate_set` - Legt den XP-Bereich pro Nachricht für den Server fest.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -960,7 +960,7 @@ Stelle Fragen, lass dir die Zukunft sagen, sieh dir Memes an — alles zum Spaß
 **▶️ Beispiel ausprobieren: 🎮 Spaß**
 Du kannst so schreiben:
 ```
-/8ball yarın hava güzel mi?
+/8ball wird das Wetter morgen schön?
 ```
 Probiere es aus, indem du deine eigene Frage schreibst; die Antwort kommt aus der Zukunftsliste des Bots und ist für dich harmlos.
 *Diese Vorschau ist nur für dich sichtbar • Kumiho Tour*
@@ -2153,7 +2153,7 @@ f.forum [create|olustur] <isim>```
 - Kurzform-Aliase: `olustur`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/forum create <isim>`
-  - `isim`: Oluşturulacak forum kanalının adı
+  - `isim`: Name des zu erstellenden Forumskanals
 
 #### `f.forum delete`
 **⚙️ forum delete ⚙️**
@@ -2166,7 +2166,7 @@ f.forum [delete|sil] <forum>```
 - Kurzform-Aliase: `sil`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/forum delete <forum>`
-  - `forum`: Silinecek forum kanalı
+  - `forum`: Zu löschender Forumskanal
 
 #### `f.forum post`
 **⚙️ forum post ⚙️**
@@ -2179,9 +2179,9 @@ f.forum [post|mesaj] <forum> <baslik> <icerik>```
 - Kurzform-Aliase: `mesaj`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/forum post <forum> <baslik> <icerik>`
-  - `forum`: Gönderinin açılacağı forum kanalı
-  - `baslik`: Gönderinin başlığı
-  - `icerik`: Gönderinin ilk mesaj içeriği
+  - `forum`: Forumskanal, in dem der Beitrag eröffnet wird
+  - `baslik`: Titel des Beitrags
+  - `icerik`: Erster Nachrichteninhalt des Beitrags
 
 #### `f.forum_create`
 **⚙️ forum_create ⚙️**
@@ -2288,7 +2288,7 @@ f.gamble [gamble|cfg] [secim] [bahis]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 - Kurzform-Aliase: `cfg`
 *Parameter-Notation: <required_argument> | [optional_argument]*
-- Slash-Verwendung: `/gamble gamble [secim: Yazı (heads)|Tura (tails)] [bahis]` (leer → Panel/Verwendung öffnet sich)
+- Slash-Verwendung: `/gamble gamble [secim: Kopf|Zahl] [bahis]` (leer → Panel/Verwendung öffnet sich)
   - `secim`: Deine Vermutung: heads oder tails
   - `bahis`: Einsatzbetrag: Zahl, all oder half
 
@@ -2456,7 +2456,7 @@ f.[help|h] [command]```
 - Kurzform-Aliase: `h`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/help [command]` (leer → Panel/Verwendung öffnet sich)
-  - `command`: Detayı gösterilecek komut (boş bırakılırsa ana panel açılır)
+  - `command`: Befehl, zu dem Details angezeigt werden (leer lassen für das Hauptpanel)
 - **Beispielergebnis (statische Fixture):**
   - **❓ Hilfe**
   - - Befehlsliste und Kategorieauswahl geöffnet.
@@ -2782,19 +2782,19 @@ f.leaderboard xp ```
 - Basissignatur der Gruppe: ```json
 f.level ```
 - Verfügbare Unterbefehle: `level add` - Fügt einem Mitglied manuell XP hinzu.
-`level channel_remove` - Deaktiviert den Kanal für Level-Up-Ankündigungen.
-`level channel_set` - Legt den Kanal für Level-Up-Ankündigungen fest.
-`level ignore_add` - Nimmt einen Kanal von XP-Gewinn aus.
-`level ignore_remove` - Entfernt die XP-Ausnahme eines Kanals.
+`level channel_remove` - Schaltet Level-up-Ankündigungen ab.
+`level channel_set` - Legt den Kanal für Level-up-Ankündigungen fest.
+`level ignore_add` - Nimmt einen Kanal vom XP-Gewinn aus.
+`level ignore_remove` - Hebt die XP-Ausnahme eines Kanals auf.
 `level multiplier_add` - Fügt einer Rolle einen XP-Multiplikator hinzu.
-`level multiplier_list` - Listet die definierten XP-Multiplikatoren auf.
+`level multiplier_list` - Listet die definierten XP-Multiplikatoren.
 `level multiplier_remove` - Entfernt den XP-Multiplikator einer Rolle.
 `level rank_bg` - Erstellt einen temporären Link, um den Hintergrund deiner Rang-Karte auf der Website zu ändern.
 `level rank_color` - Ändert die Themenfarbe deiner Rang-Karte.
 `level remove` - Entfernt manuell XP von einem Mitglied.
-`level reward_add` - Definiert eine Rollen-Belohnung für ein Level.
-`level reward_list` - Listet die definierten Rollen-Belohnungen für Level auf.
-`level reward_remove` - Entfernt die Rollen-Belohnung eines Levels.
+`level reward_add` - Definiert eine Rollenbelohnung für ein Level.
+`level reward_list` - Listet die definierten Level-Rollenbelohnungen.
+`level reward_remove` - Entfernt die Rollenbelohnung eines Levels.
 `level xp_rate_set` - Legt den XP-Bereich pro Nachricht für den Server fest.
 
 *Tippe f.help <command> [subcommand] für detaillierte Parameter-Anweisungen.*
@@ -2818,7 +2818,7 @@ f.level add <member> <amount>```
 
 #### `f.level channel_remove`
 **⭐ level channel_remove ⭐**
-Deaktiviert den Kanal für Level-Up-Ankündigungen.
+Schaltet Level-up-Ankündigungen ab.
 
 🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
@@ -2829,7 +2829,7 @@ f.level channel_remove ```
 
 #### `f.level channel_set`
 **⭐ level channel_set ⭐**
-Legt den Kanal für Level-Up-Ankündigungen fest.
+Legt den Kanal für Level-up-Ankündigungen fest.
 
 🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
@@ -2841,7 +2841,7 @@ f.level channel_set <channel>```
 
 #### `f.level ignore_add`
 **⭐ level ignore_add ⭐**
-Nimmt einen Kanal von XP-Gewinn aus.
+Nimmt einen Kanal vom XP-Gewinn aus.
 
 🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
@@ -2854,7 +2854,7 @@ f.level [ignore_add|ignore] [channel]```
 
 #### `f.level ignore_remove`
 **⭐ level ignore_remove ⭐**
-Entfernt die XP-Ausnahme eines Kanals.
+Hebt die XP-Ausnahme eines Kanals auf.
 
 🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
@@ -2880,7 +2880,7 @@ f.level multiplier_add <role> <multiplier>```
 
 #### `f.level multiplier_list`
 **⭐ level multiplier_list ⭐**
-Listet die definierten XP-Multiplikatoren auf.
+Listet die definierten XP-Multiplikatoren.
 
 🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
@@ -2935,7 +2935,7 @@ f.level remove <member> <amount>```
 
 #### `f.level reward_add`
 **⭐ level reward_add ⭐**
-Definiert eine Rollen-Belohnung für ein Level.
+Definiert eine Rollenbelohnung für ein Level.
 
 🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
@@ -2952,7 +2952,7 @@ f.level [reward_add|add_reward|reward] [level] [role]```
 
 #### `f.level reward_list`
 **⭐ level reward_list ⭐**
-Listet die definierten Rollen-Belohnungen für Level auf.
+Listet die definierten Level-Rollenbelohnungen.
 
 🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
@@ -2968,7 +2968,7 @@ f.level [reward_list|rewards] ```
 
 #### `f.level reward_remove`
 **⭐ level reward_remove ⭐**
-Entfernt die Rollen-Belohnung eines Levels.
+Entfernt die Rollenbelohnung eines Levels.
 
 🔒 Nur Server-Administratoren, der Server-Besitzer, der Bot-Besitzer oder Rollen, denen diese Berechtigung speziell erteilt wurde, können diesen Befehl verwenden.
 - Syntaxformat: ```
@@ -3829,7 +3829,7 @@ Spielt Schere-Stein-Papier.
 f.rps [choice]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
-- Slash-Verwendung: `/rps <secim: Taş 🪨|Kağıt 📄|Makas ✂️>`
+- Slash-Verwendung: `/rps <secim: Stein 🪨|Papier 📄|Schere ✂️>`
   - `secim`: Deine Wahl
 - **Beispielergebnis (statische Fixture):**
   - **✂️ Schere Stein Papier**
@@ -4089,8 +4089,8 @@ f.suggest approve [suggestion_id] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest approve [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
-  - `suggestion_id`: Onaylanacak önerinin numarası (yazarken öneriler gelir)
-  - `reason`: Öneri sahibine gösterilecek yetkili notu (opsiyonel)
+  - `suggestion_id`: Nummer des zu genehmigenden Vorschlags (Vorschläge erscheinen beim Tippen)
+  - `reason`: Den Vorschlaggebern gezeigte Moderatorennotiz (optional)
 - **Beispielergebnis (statische Fixture):**
   - ✅ **Vorschlagsstatus aktualisiert**
   - - Vorschlag #1 ist jetzt als **✅ Genehmigt** markiert.
@@ -4105,7 +4105,7 @@ f.suggest channel [channel]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest channel [channel]` (leer → Panel/Verwendung öffnet sich)
-  - `channel`: Öneri panosu olarak kullanılacak metin kanalı
+  - `channel`: Textkanal als Vorschlagsboard
 - **Beispielergebnis (statische Fixture):**
   - ✅ **Vorschlags-Kanal festgelegt**
   - - Die Vorschlags-Tafel ist jetzt der Kanal <#2001>.
@@ -4121,8 +4121,8 @@ f.suggest consider [suggestion_id] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest consider [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
-  - `suggestion_id`: Değerlendirmeye alınacak önerinin numarası
-  - `reason`: Öneri sahibine gösterilecek not (opsiyonel)
+  - `suggestion_id`: Nummer des zu berücksichtigenden Vorschlags
+  - `reason`: Dem Vorschlaggeber gezeigte Notiz (optional)
 - **Beispielergebnis (statische Fixture):**
   - ✅ **Vorschlagsstatus aktualisiert**
   - - Vorschlag #1 ist jetzt als **🔵 Wird erwogen** markiert.
@@ -4137,8 +4137,8 @@ f.suggest deny [suggestion_id] [reason]```
 <> erforderlich, [] optional; bei manchen Befehlen sind Felder in eckigen Klammern praktisch erforderlich, und leer lassen zeigt die Nutzung
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest deny [suggestion_id] [reason]` (leer → Panel/Verwendung öffnet sich)
-  - `suggestion_id`: Reddedilecek önerinin numarası (yazarken öneriler gelir)
-  - `reason`: Öneri sahibine gösterilecek ret sebebi (opsiyonel)
+  - `suggestion_id`: Nummer des abzulehnenden Vorschlags (Vorschläge erscheinen beim Tippen)
+  - `reason`: Dem Vorschlaggeber gezeigter Ablehnungsgrund (optional)
 - **Beispielergebnis (statische Fixture):**
   - ✅ **Vorschlagsstatus aktualisiert**
   - - Vorschlag #1 ist jetzt als **❌ Abgelehnt** markiert.
@@ -4152,7 +4152,7 @@ f.suggest [send|gonder] <metin>```
 - Kurzform-Aliase: `gonder`
 *Parameter-Notation: <required_argument> | [optional_argument]*
 - Slash-Verwendung: `/suggest send <metin>`
-  - `metin`: Öneri metni
+  - `metin`: Vorschlagstext
 - **Beispielergebnis (statische Fixture):**
   - **✅ Dein Vorschlag wurde gesendet**
   - - Vorschlag #1 wurde im Kanal <#2001> veröffentlicht. Du kannst mit 👍 / 👎 abstimmen.
@@ -4779,7 +4779,7 @@ f.yetki [rol-kaldir|remove|kaldir] <komut_adi> <rol>```
   - `uye`: Mitglied, dem zugewinkt wird
 - `/etkilesim yeet [uye]` (leer → Panel/Verwendung öffnet sich) — Wirft scherzhaft ein Mitglied in den Weltraum
   - `uye`: Mitglied, das weggeworfen wird
-- `/oda-kurulum` — Özel ses odası sistemini kurar.
+- `/oda-kurulum` — Richtet das System für private Sprachräume ein.
   - **Beispielergebnis (statische Fixture):** **🎙️ Einrichtung privater Voice-Räume**
   - **Beispielergebnis (statische Fixture):** - Verwende **Schnelleinrichtung**, um die erforderliche Kategorie und den Kanal sofort zu erstellen.
   - **Beispielergebnis (statische Fixture):** - Um einen vorhandenen Voice-Kanal zu konfigurieren, verwende die Schaltfläche **Vorhandenen Kanal setzen**.

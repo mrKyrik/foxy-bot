@@ -460,7 +460,7 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 - `f.[tur|yardim-panel|rehber|baslangic] `: Yeni üyeler için butonlu hızlı yardım turunu açar.
 
 **📜 OnboardingEvents 📜**
-**Yeni üye karşılama olayları.**
+**New-member welcome events.**
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
 *Kategori açıklaması belirtilmemiş.*
@@ -2288,7 +2288,7 @@ f.gamble [gamble|cfg] [secim] [bahis]```
 <> zorunlu, [] isteğe bağlı; bazı komutlarda köşeli parantezli alanlar da fiilen zorunludur, boş bırakılırsa komut kullanım bilgisini gösterir
 - Kısayol Takma Adları: `cfg`
 *Parametre Gösterimi: <required_argument> | [optional_argument]*
-- Eğik çizgili kullanım: `/gamble gamble [secim: Yazı (heads)|Tura (tails)] [bahis]` (boş → panel/kullanım açılır)
+- Eğik çizgili kullanım: `/gamble gamble [secim: Yazı|Tura] [bahis]` (boş → panel/kullanım açılır)
   - `secim`: Tahmininiz: heads (yazı) veya tails (tura)
   - `bahis`: Bahis miktarı: sayı, all veya half
 
