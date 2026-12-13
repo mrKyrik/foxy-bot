@@ -2841,3 +2841,5 @@ VERIFY PASS
 
 - UX-P4-R4 (t_8437e43e): English Admin persona tur 4 raporu (persona-p4-report-r4.md) — P4-2 Retry Partial (AutoMod kapanisi duzeldi, global bitis/status flip yok, `Oda Olustur` TR literal), P4-5/P4-6 fix-dogrulama Completed (imza parent'li + rage set duzeldi; warn panel-ici sonuc henuz yok), yeni varyasyonlar P4-1V completed / P4-7R Partial (level reward parametreleri TR + hiyerarsi-reddi yuzeyde yok). Kod degisikligi yok.
 
+- UX-P5-R4 (t_5f189e6f): yalniz rapor `docs/night-shift/ux-sim/persona-p5-report-r4.md` + bu satir; kod degisikligi yok. R3 Kismi'leri yeniden: P5-3 form kapanisi geldi ("✅ Form Oluşturuldu ... /form mesaj") ve R3-V2 rol formu (hedef_roller sayı örneği) Kısmi→Tamamlandı. Imza tam nitelikli (f.giveaway end, f.form [...]); leaderboard alt ozetleri TR. Yeni varyasyonlar: P5-2 hizli kurulum Tamamlandi, P5-4 odul kaldirma (reward_remove kapanis yok) Kismi. Ana gorevler R4 14/14 %100 (R1 %43 → R2 %43 → R3 %93). Kalan: form sil yanlis ozeti, f.form_create kucuk sayfa jenerik, room-setup detayinda kapanis yok, hiyerarsi uyarisi yuzeyde yok, form mesaj ozeti EN.
+
