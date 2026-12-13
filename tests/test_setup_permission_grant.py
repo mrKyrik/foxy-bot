@@ -182,6 +182,10 @@ class TestPanelGrantPins(unittest.TestCase):
             description = interaction.edits[-1]["embed"].description or ""
             self.assertIn("`/purge`", description)
             self.assertIn("<@&4002>", description)
+            # Single-layer only: the saved line and the grant list each
+            # wrap the raw role id exactly once (no <@&<@&4002>> nesting).
+            self.assertNotIn("<@&<@&", description)
+            self.assertEqual(description.count("<@&4002>"), 2)
 
             # Fresh moderator session holding the role now passes the gate.
             self.assertTrue(
@@ -189,6 +193,25 @@ class TestPanelGrantPins(unittest.TestCase):
                     _moderator_ctx(db), "purge", "owner"
                 )
             )
+
+        asyncio.run(_run())
+
+    def test_saved_confirmation_renders_single_layer_role_mention(self):
+        """FIX-R9-COSMETIC pin: the Save confirmation must not nest the
+        role mention. The locale template already wraps the raw role id
+        in ``<@&...>``; the caller passes the raw id (see the ticket /
+        automod / level saved lines, which all feed raw ids into their
+        mention-wrapping templates)."""
+        db = SqliteDB()
+
+        async def _run():
+            view, interaction = await _panel_grant(db, "purge", MODERATOR_ROLE_ID)
+            self.assertEqual(
+                view._saved_line,
+                "Kaydedildi: <@&4002> rolü artık `/purge` komutunu kullanabilir.",
+            )
+            description = interaction.edits[-1]["embed"].description or ""
+            self.assertNotIn("<@&<@&4002>>", description)
 
         asyncio.run(_run())
 
