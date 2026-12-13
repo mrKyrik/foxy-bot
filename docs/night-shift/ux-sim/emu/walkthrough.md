@@ -83,3 +83,17 @@ contain Turkish characters. The mock server was shut down after verification; no
 - N17 step: empty-bag use gave a clear `Not in Inventory`; earned via daily+work, bought `scratch_card` (200), `inventory use scratch_card` consumed it (blank result) and the bag emptied — use flow works end-to-end.
 - N18 step: as p5, `f.suggest <text>` failed with Suggestion Channel Not Set; bare `f.suggest` opened the admin setup panel to a non-admin, but select/save were rejected (permission) — panel visibility leaks past the role gate.
 - N18 step: owner panel Save set #genel, but `suggest send` then produced `Suggestion #None` + "could not be sent"; approve #1 = Not Found. Voting is reaction-only (no buttons in STATE, no reaction act in protocol), so vote + status-change notice are unreachable in emu.
+
+## FIX-R6-HA (emu-fix) — 2026-12-13
+
+Impact pre-scan (before changes): searched consumers of FakeGuild/FakeChannel/
+FakeMember/FakeDB across emu engine, snapshot, and tests; read the installed
+discord.py 2.7.1 converter sources (RoleConverter reads guild._roles.values();
+GuildChannelConverter._resolve_channel reads guild.<attr> by name and then
+requires isinstance(result, discord.<Channel>) — a plain fake channel can never
+pass that check) and the real-DB locale contract (core/database.py
+get_user_locale returns None when unset; core/i18n_store.py:223-228 deletes via
+SQL DELETE FROM user_preferences). Plan: H1 guild/channel surface (with discord
+subclass instances so converter isinstance checks pass), H2 sent-message
+object, H3 suggestions first-touch column, H4 locale coherence, H9 member
+__str__; pins + README snowflake note last. No push.
