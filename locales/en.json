@@ -691,6 +691,9 @@
     "sell": {
       "help": "Sells an item from your inventory."
     },
+    "set": {
+      "help": "Sets the channel for the specified log type (types: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+    },
     "slots": {
       "help": "Plays the slot machine with a bet."
     },

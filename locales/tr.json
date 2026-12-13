@@ -691,6 +691,9 @@
     "sell": {
       "help": "Envanterdeki bir eşyayı satar."
     },
+    "set": {
+      "help": "Belirtilen log türünün kanalını ayarlar (türler: mesaj/message, ses/voice, uyari/warning, ticket, mod, basvuru/application, davet/invite, sunucu/server, rol/role)."
+    },
     "slots": {
       "help": "Slot makinesinde bahis oynar."
     },
