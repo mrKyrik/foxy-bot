@@ -1,33 +1,33 @@
 ---
-title: Kumiho'yu Kurmak ve Çalıştırmak
+title: Installing and Running Kumiho
 sidebar_position: 1
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🚀 Kumiho Bot Kurulum ve Geliştirici Ortamı Rehberi
+# 🚀 Kumiho Bot Installation and Developer Environment Guide
 
-Kumiho Bot'u kendi yerel geliştirici ortamınızda çalıştırmak veya mevcut sunucunuzda kullanıma almak için gerekli tüm adımlar aşağıda ayrıntılı olarak açıklanmıştır.
+All the steps required to run Kumiho Bot in your own local development environment or to put it into use on your existing server are explained in detail below.
 
 ---
 
-## 1. Discord Developer Portal Yapılandırması
+## 1. Discord Developer Portal Configuration
 
-Botun Discord API'ye bağlanıp mesajları, ses durumlarını ve üyeleri dinleyebilmesi için **Privileged Gateway Intents** gereklidir:
+**Privileged Gateway Intents** are required for the bot to connect to the Discord API and listen to messages, voice states and members:
 
-1. [Discord Developer Portal](https://discord.com/developers/applications) adresine gidin.
-2. Yeni bir uygulama (New Application) oluşturun ve **Bot** sekmesine geçin.
-3. **Privileged Gateway Intents** başlığı altındaki şu 3 şalteri açın:
+1. Go to the [Discord Developer Portal](https://discord.com/developers/applications).
+2. Create a new application (New Application) and switch to the **Bot** tab.
+3. Turn on the following 3 toggles under the **Privileged Gateway Intents** heading:
    - **Presence Intent**
    - **Server Members Intent**
-   - **Message Content Intent** (Komutların okunabilmesi için zorunludur)
-4. Bot Token'ınızı kopyalayın.
+   - **Message Content Intent** (Required for commands to be readable)
+4. Copy your Bot Token.
 
 ---
 
-## 2. Ortam Değişkenleri (`.env`)
+## 2. Environment Variables (`.env`)
 
-Proje kök dizininde bir `.env` dosyası oluşturun ve aşağıdaki anahtarları tanımlayın:
+Create a `.env` file in the project root directory and define the following keys:
 
 ```env
 # Discord Yapılandırması
@@ -46,14 +46,14 @@ REDIRECT_URI=https://kyrik.duckdns.org/auth/callback
 JWT_SECRET=super_secret_jwt_key
 ```
 
-Kaynak Kodu İncele: [core/database.py#L43-L52](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L43-L52)
+View source code: [core/database.py#L43-L52](https://github.com/mrKyrik/foxy-bot/blob/main/core/database.py#L43-L52)
 
 ---
 
-## 3. Bağımlılıkların Kurulumu ve Çalıştırma
+## 3. Installing Dependencies and Running
 
-### Yerel Ortam (WSL / Linux Önerilir)
-Proje Linux çekirdeği ve WSL üzerinde optimize edilmiştir:
+### Local Environment (WSL / Linux Recommended)
+The project is optimized on the Linux kernel and WSL:
 
 ```bash
 # 1. Sanal ortamı oluşturun ve aktifleştirin
@@ -67,8 +67,8 @@ pip install -r requirements.txt
 python3 main.py
 ```
 
-### PM2 Process Manager ile Arka Planda Çalıştırma
-Canlı ortamda botun çökme durumlarında otomatik yeniden başlaması için PM2 kullanılmalıdır:
+### Running in the Background with the PM2 Process Manager
+In the live environment, PM2 should be used so that the bot automatically restarts in case of a crash:
 
 ```bash
 # PM2 ile botu daemon olarak başlatma
@@ -79,11 +79,11 @@ pm2 logs kumiho-bot
 
 ---
 
-## 4. İnteraktif Sunucu Kurulumu (`f.setup`)
+## 4. Interactive Server Setup (`f.setup`)
 
-Botu sunucunuza ekledikten sonra tek tek kanalları ve rolleri ayarlamak yerine `f.setup` komutuyla açılan arayüzü kullanabilirsiniz.
+After adding the bot to your server, instead of setting up channels and roles one by one, you can use the interface opened with the `f.setup` command.
 
-Kaynak Kodu İncele: [Commands/administration/setup.py#L1489-L1518](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L1489-L1518)
+View source code: [Commands/administration/setup.py#L1489-L1518](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L1489-L1518)
 
 <DiscordEmbed 
   color="#5865F2" 
@@ -96,16 +96,16 @@ Kaynak Kodu İncele: [Commands/administration/setup.py#L1489-L1518](https://gith
   *Seçim Menüsü: [Modül Seçiniz...]*
 </DiscordEmbed>
 
-### `setup` Komutunun Çalışma Mantığı:
-1. `f.setup` komutu çalıştırıldığında [`SetupMainView`](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L1489) yüklenir.
-2. Açılır menüden bir kategori (Örn: "Log Sistemi") seçildiğinde ilgili alt görünüm (`LogSetupView`) dinamik olarak `interaction.response.edit_message` ile güncellenir.
-3. Kullanıcı "Hızlı Kurulum" butonuna tıklarsa, bot sunucuda otomatik kategori ve kanalları açar, izinleri yapılandırır ve veritabanına kaydeder.
+### How the `setup` Command Works:
+1. When the `f.setup` command is run, [`SetupMainView`](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/setup.py#L1489) is loaded.
+2. When a category (e.g. "Log Sistemi") is selected from the dropdown menu, the relevant sub-view (`LogSetupView`) is dynamically updated with `interaction.response.edit_message`.
+3. If the user clicks the "Hızlı Kurulum" button, the bot automatically opens categories and channels on the server, configures permissions and saves it to the database.
 
 ---
 
-## 5. Kopyala-Yapıştır: Kendi Botunuza `setup` Buton Paneli Ekleyin
+## 5. Copy-Paste: Add a `setup` Button Panel to Your Own Bot
 
-Yeni başlayan yazılımcılar için `discord.ui.View` ve buton tabanlı basit bir kurulum paneli şablonu:
+A simple button-based setup panel template using `discord.ui.View` for beginner developers:
 
 ```python
 """

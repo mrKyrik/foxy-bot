@@ -1,24 +1,24 @@
 ---
-title: Moderasyon Komutları
+title: Moderation Commands
 sidebar_position: 3
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🛡️ Moderasyon Komutları (`ban`, `kick`, `timeout`, `warn`, `purge`, `modpanel`, Ses ve Kanal)
+# 🛡️ Moderation Commands (`ban`, `kick`, `timeout`, `warn`, `purge`, `modpanel`, Voice and Channel)
 
-Kumiho Bot, sunucu düzenini sağlamak için gelişmiş ceza, ses moderasyonu, interaktif paneller ve temizlik komutları barındırır. Tüm eylemler `can_moderate` hiyerarşi algoritması ile denetlenir ve Oracle Autonomous Database ile Discord log kanallarına eşzamanlı kaydedilir.
+Kumiho Bot includes advanced punishment, voice moderation, interactive panels, and cleanup commands to maintain server order. All actions are checked with the `can_moderate` hierarchy algorithm and simultaneously recorded to Oracle Autonomous Database and Discord log channels.
 
 ---
 
-## 🎛️ İnteraktif Moderatör Paneli (`f.modpanel`)
+## 🎛️ Interactive Moderator Panel (`f.modpanel`)
 
-Yöneticilerin komut yazmadan kullanıcı seçimi, butonlar ve açılır pencereler (modal) aracılığıyla ceza vermesini sağlar.
+Allows administrators to issue punishments through user selection, buttons, and pop-up windows (modals) without typing commands.
 
-### 📌 Kullanım
-`f.modpanel` (veya `f.mod_panel`)
+### 📌 Usage
+`f.modpanel` (or `f.mod_panel`)
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L674-L730](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L674-L730)
+View Source Code: [Commands/administration/moderation.py#L674-L730](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L674-L730)
 
 ```python
 # Commands/administration/moderation.py içerisinden modpanel ve ReasonModal
@@ -33,7 +33,7 @@ async def modpanel(self, ctx: commands.Context) -> None:
     await ctx.send(embed=embed, view=ModPanelView(self))
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#5865F2" 
   title="🛡️ Moderatör Kontrol Paneli" 
@@ -47,13 +47,13 @@ async def modpanel(self, ctx: commands.Context) -> None:
 
 ## 🔨 Ban & Unban (`f.ban`, `f.unban`)
 
-Bir kullanıcıyı sunucudan kalıcı olarak uzaklaştırır veya yasaklamayı kaldırır.
+Permanently removes a user from the server or lifts a ban.
 
-### 📌 Kullanım
+### 📌 Usage
 - `f.ban <@kullanıcı> [sebep]`
 - `f.unban <kullanıcı_id> [sebep]`
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L136-L167](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L136-L167)
+View Source Code: [Commands/administration/moderation.py#L136-L167](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L136-L167)
 
 ```python
 @commands.command()
@@ -74,7 +74,7 @@ async def ban(self, ctx: commands.Context, user: typing.Optional[discord.Member]
     await ctx.send(embed=embed)
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#ED4245" 
   title="🔨 Kullanıcı Banlandı" 
@@ -85,21 +85,21 @@ async def ban(self, ctx: commands.Context, user: typing.Optional[discord.Member]
 
 ---
 
-## 🧹 Mesaj Temizleyerek Atma (`f.softban`)
+## 🧹 Kick by Cleaning Up Messages (`f.softban`)
 
-Kullanıcıyı sunucudan yasaklar, son X günlük (varsayılan 7) tüm mesajlarını Discord Gateway üzerinden tek seferde siler ve anında yasağını (unban) kaldırır. Sunucuda kirlilik yaratan trolleri veya reklamcıları temizleyip sunucudan atmak için en etkili moderasyon yöntemidir.
+Bans the user from the server, deletes all of their messages from the last X days (default 7) at once via the Discord Gateway, and immediately lifts the ban (unban). It is the most effective moderation method for cleaning up trolls or advertisers causing clutter in the server and kicking them from the server.
 
-### 📌 Kullanım
+### 📌 Usage
 - `f.softban <@kullanıcı> [gün: 1-7] [sebep]`
-- `f.modpanel` -> Butonlar arasından **🧹 Softban** seçeneği ve kullanıcı arama menüsü.
+- `f.modpanel` -> **🧹 Softban** option among the buttons and the user search menu.
 
-### ⚙️ Arka Plan Algoritması:
-1. `can_moderate` hiyerarşi ve rol üstünlüğü denetimi yapılır.
-2. `ctx.guild.ban(user, delete_message_days=delete_days)` ile kullanıcı yasaklanır ve mesajları purge edilir.
-3. `ctx.guild.unban(discord.Object(id=user_id))` ile kullanıcının kalıcı yasağı derhal kaldırılır.
-4. `self._log(ctx, "SOFTBAN", user_id, reason)` ile işlem atomik olarak Oracle DB `admin_events` tablosuna ve Web Dashboard'a iletilir.
+### ⚙️ Background Algorithm:
+1. The `can_moderate` hierarchy and role superiority check is performed.
+2. The user is banned and their messages are purged with `ctx.guild.ban(user, delete_message_days=delete_days)`.
+3. The user's permanent ban is immediately lifted with `ctx.guild.unban(discord.Object(id=user_id))`.
+4. With `self._log(ctx, "SOFTBAN", user_id, reason)`, the action is atomically written to the Oracle DB `admin_events` table and the Web Dashboard.
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L193-L248](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L193-L248)
+View Source Code: [Commands/administration/moderation.py#L193-L248](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L193-L248)
 
 ```python
 # Commands/administration/moderation.py içerisinden softban algoritması
@@ -115,7 +115,7 @@ async def softban(self, ctx: commands.Context, user: typing.Optional[discord.Mem
     await self._log(ctx, "SOFTBAN", user.id, f"{delete_days} günlük mesaj temizliği | {reason}")
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#E67E22" 
   title="🧹 Softban Uygulandı" 
@@ -127,14 +127,14 @@ async def softban(self, ctx: commands.Context, user: typing.Optional[discord.Mem
 
 ---
 
-## 👢 Sunucudan Atma (`f.kick`)
+## 👢 Kick From the Server (`f.kick`)
 
-Bir kullanıcıyı sunucudan çıkartır (kullanıcı tekrar davet linkiyle katılabilir).
+Removes a user from the server (the user can rejoin via an invite link).
 
-### 📌 Kullanım
+### 📌 Usage
 `f.kick <@kullanıcı> [sebep]`
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L104-L132](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L104-L132)
+View Source Code: [Commands/administration/moderation.py#L104-L132](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L104-L132)
 
 ```python
 @commands.command()
@@ -155,7 +155,7 @@ async def kick(self, ctx: commands.Context, user: typing.Optional[discord.Member
     await ctx.send(embed=embed)
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#57F287" 
   title="👢 Kullanıcı Atıldı" 
@@ -166,45 +166,45 @@ async def kick(self, ctx: commands.Context, user: typing.Optional[discord.Member
 
 ---
 
-## ⏱️ Zamanaşımı / Susturma (`f.timeout`, `f.untimeout`)
+## ⏱️ Timeout / Muting (`f.timeout`, `f.untimeout`)
 
-Discord'un dahili Timeout API'sini kullanarak üyenin mesaj atmasını ve ses kanallarına katılmasını geçici süreyle engeller.
+Blocks the member from sending messages and joining voice channels temporarily using Discord's built-in Timeout API.
 
-### 📌 Kullanım
+### 📌 Usage
 - `f.timeout <@kullanıcı> <süre (10m, 1h, 1d)> [sebep]`
 - `f.untimeout <@kullanıcı>`
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L196-L238](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L196-L238)
+View Source Code: [Commands/administration/moderation.py#L196-L238](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L196-L238)
 
 ---
 
-## ⚠️ Uyarı Sistemi (`f.warn`, `f.warns`, `f.clearwarn`)
+## ⚠️ Warning System (`f.warn`, `f.warns`, `f.clearwarn`)
 
-Üyelere kayıtlı resmi ihtar verir. Tüm uyarılar Oracle DB üzerinde kalıcı saklanır.
+Gives members a recorded official warning. All warnings are permanently stored in the Oracle DB.
 
-### 📌 Kullanım
-- `f.warn <@kullanıcı> <sebep>` -> Kullanıcıya resmi ihtar ekler.
-- `f.warns <@kullanıcı>` -> Kullanıcının geçmiş tüm ihtarlarını ve uyarı ID'lerini listeler.
-- `f.clearwarn <warn_id>` -> Belirtilen uyarı kaydını siler.
+### 📌 Usage
+- `f.warn <@kullanıcı> <sebep>` -> Adds an official warning to the user.
+- `f.warns <@kullanıcı>` -> Lists all of the user's past warnings and warning IDs.
+- `f.clearwarn <warn_id>` -> Deletes the specified warning record.
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L302-L340](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L302-L340)
+View Source Code: [Commands/administration/moderation.py#L302-L340](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L302-L340)
 
 ---
 
-## 🎙️ Ses Moderasyonu Komutları
+## 🎙️ Voice Moderation Commands
 
-Ses kanallarındaki kullanıcıları yönetmek için 6 gelişmiş komut sunulur:
+6 advanced commands are provided to manage users in voice channels:
 
-| Komut | Kullanım | Açıklama |
+| Command | Usage | Description |
 |:---|:---|:---|
-| `f.vmute` | `f.vmute @üye [sebep]` | Üyeyi ses kanalında sunucu genelinde susturur (Server Mute). |
-| `f.vunmute` | `f.vunmute @üye [sebep]` | Üyenin ses susturmasını kaldırır. |
-| `f.vdeafen` | `f.vdeafen @üye [sebep]` | Üyenin ses duymasını engeller (Server Deafen). |
-| `f.vundeafen` | `f.vundeafen @üye [sebep]` | Sağırlaştırma cezasını kaldırır. |
-| `f.vdisconnect` | `f.vdisconnect @üye [sebep]` | Üyeyi bulunduğu ses kanalından anında atar. |
-| `f.vmove` | `f.vmove @üye #hedef-kanal [sebep]` | Üyeyi belirtilen başka bir ses kanalına taşır. |
+| `f.vmute` | `f.vmute @üye [sebep]` | Mutes the member server-wide in the voice channel (Server Mute). |
+| `f.vunmute` | `f.vunmute @üye [sebep]` | Removes the member's voice mute. |
+| `f.vdeafen` | `f.vdeafen @üye [sebep]` | Prevents the member from hearing audio (Server Deafen). |
+| `f.vundeafen` | `f.vundeafen @üye [sebep]` | Removes the deafening punishment. |
+| `f.vdisconnect` | `f.vdisconnect @üye [sebep]` | Immediately disconnects the member from their current voice channel. |
+| `f.vmove` | `f.vmove @üye #hedef-kanal [sebep]` | Moves the member to another specified voice channel. |
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L409-L563](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L409-L563)
+View Source Code: [Commands/administration/moderation.py#L409-L563](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L409-L563)
 
 ```python
 # Commands/administration/moderation.py içerisinden ses susturma örneği
@@ -223,7 +223,7 @@ async def vmute(self, ctx: commands.Context, user: discord.Member, *, reason: st
     ).set_timestamp().build())
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#E67E22" 
   title="🔇 Ses Susturuldu" 
@@ -234,17 +234,17 @@ async def vmute(self, ctx: commands.Context, user: discord.Member, *, reason: st
 
 ---
 
-## 📜 Moderasyon Geçmişi (`f.modlogs`)
+## 📜 Moderation History (`f.modlogs`)
 
-Sunucuda gerçekleştirilen ceza ve moderasyon eylemlerini veritabanından sorgulayarak listeler.
+Lists punishment and moderation actions performed in the server by querying them from the database.
 
-### 📌 Kullanım
-- `f.modlogs [limit]` -> Sunucudaki son moderasyon eylemlerini listeler.
-- `f.modlogs @üye [limit]` -> Sadece belirtilen üyenin aldığı cezaları listeler.
+### 📌 Usage
+- `f.modlogs [limit]` -> Lists the latest moderation actions in the server.
+- `f.modlogs @üye [limit]` -> Lists only the punishments received by the specified member.
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L628-L667](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L628-L667)
+View Source Code: [Commands/administration/moderation.py#L628-L667](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L628-L667)
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#5865F2" 
   title="📜 Mod Log — Kullanıcı" 
@@ -260,14 +260,14 @@ Kaynak Kodu İncele: [Commands/administration/moderation.py#L628-L667](https://g
 
 ---
 
-## ☢️ Kanal Sıfırlama (`f.nuke`)
+## ☢️ Channel Reset (`f.nuke`)
 
-Tüm mesaj geçmişini ve spam kirliliğini anında temizlemek için kanalı klonlar, eski kanalı siler ve aynı izinlerle yeni kanalı aynı sıraya yerleştirir.
+Clones the channel to instantly clean up all message history and spam clutter, deletes the old channel, and places the new channel in the same position with the same permissions.
 
-### 📌 Kullanım
+### 📌 Usage
 `f.nuke [#kanal]`
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L603-L621](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L603-L621)
+View Source Code: [Commands/administration/moderation.py#L603-L621](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L603-L621)
 
 ```python
 # Commands/administration/moderation.py nuke algoritması
@@ -291,7 +291,7 @@ async def nuke(self, ctx: commands.Context, channel: discord.TextChannel = None)
     await self._log(ctx, "NUKE", new_channel.id, f"Kanal sıfırlandı: {new_channel.name}")
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#ED4245" 
   title="☢️ Kanal Sıfırlandı" 
@@ -301,36 +301,36 @@ async def nuke(self, ctx: commands.Context, channel: discord.TextChannel = None)
 
 ---
 
-## 🧹 Gelişmiş Mesaj Temizleme (`f.purge`)
+## 🧹 Advanced Message Cleanup (`f.purge`)
 
-Kanal kirliliğini önlemek için filtreli toplu mesaj silme motorudur.
+A filtered bulk message deletion engine to prevent channel clutter.
 
-### 📌 Kullanım
-- `f.purge 50` -> Son 50 mesajı siler.
-- `f.purge bot 30` -> Son mesajlar içinden sadece botlara ait olanları filtreleyip siler.
-- `f.purge user @üye 30` -> Sadece belirtilen üyenin mesajlarını siler.
-- `f.purge contains <kelime> 50` -> Belirtilen kelimeyi içeren mesajları siler.
+### 📌 Usage
+- `f.purge 50` -> Deletes the last 50 messages.
+- `f.purge bot 30` -> Filters and deletes only bot messages from recent messages.
+- `f.purge user @üye 30` -> Deletes only the specified member's messages.
+- `f.purge contains <kelime> 50` -> Deletes messages containing the specified word.
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L271-L301](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L271-L301)
+View Source Code: [Commands/administration/moderation.py#L271-L301](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L271-L301)
 
 ---
 
-## ⏳ Kanal Yavaş Modu (`f.slowmode`)
+## ⏳ Channel Slowmode (`f.slowmode`)
 
-Metin kanallarında üyelerin arka arkaya hızlı mesaj atmasını sınırlandırarak sohbet akışını kontrol altına alır.
+Controls the chat flow by limiting members from sending rapid consecutive messages in text channels.
 
-### 📌 Kullanım
-- `f.slowmode 5` -> Bulunulan kanalda 5 saniye yavaş mod ayarlar.
-- `f.slowmode 30 #sohbet` -> Belirtilen kanalda 30 saniye yavaş mod ayarlar.
-- `f.slowmode off` veya `f.slowmode 0` -> Yavaş modu kapatır.
-- `f.modpanel` -> Butonlar arasından **⏳ Slowmode** seçeneği ve açılan modal pencere.
+### 📌 Usage
+- `f.slowmode 5` -> Sets slowmode to 5 seconds in the current channel.
+- `f.slowmode 30 #sohbet` -> Sets slowmode to 30 seconds in the specified channel.
+- `f.slowmode off` or `f.slowmode 0` -> Turns slowmode off.
+- `f.modpanel` -> **⏳ Slowmode** option among the buttons and the modal window that opens.
 
-### ⚙️ Arka Plan Algoritması:
-1. Gecikme süresi 0 ile 21600 saniye (6 saat) arasında sınırlandırılır.
-2. `channel.edit(slowmode_delay=delay)` çağrısıyla Discord Gateway üzerinde kanal parametresi güncellenir.
-3. `self._log(ctx, "SLOWMODE", channel.id, ...)` ile işlem Oracle DB `admin_events` tablosuna işlenir.
+### ⚙️ Background Algorithm:
+1. The delay is limited between 0 and 21600 seconds (6 hours).
+2. The channel parameter is updated on the Discord Gateway with the `channel.edit(slowmode_delay=delay)` call.
+3. With `self._log(ctx, "SLOWMODE", channel.id, ...)`, the action is recorded in the Oracle DB `admin_events` table.
 
-Kaynak Kodu İncele: [Commands/administration/moderation.py#L354-L403](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L354-L403)
+View Source Code: [Commands/administration/moderation.py#L354-L403](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/administration/moderation.py#L354-L403)
 
 ```python
 # Commands/administration/moderation.py içerisinden yavaş mod algoritması
@@ -344,7 +344,7 @@ async def slowmode(self, ctx: commands.Context, seconds: str = "0", channel: typ
     await self._log(ctx, "SLOWMODE", target_channel.id, f"{delay} saniye gecikme ayarlandı")
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#5865F2" 
   title="⏳ Yavaş Mod Ayarlandı" 
@@ -354,7 +354,7 @@ async def slowmode(self, ctx: commands.Context, seconds: str = "0", channel: typ
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Filtreli Purge Komutu Ekleyin
+## 💻 Copy-Paste: Add a Filtered Purge Command to Your Own Bot
 
 ```python
 """

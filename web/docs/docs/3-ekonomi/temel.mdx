@@ -1,31 +1,31 @@
 ---
-title: Temel Ekonomi (Bakiye & Banka)
+title: Basic Economy (Balance & Bank)
 sidebar_position: 1
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 import BotSimulator from '@site/src/components/BotSimulator';
 
-# 💰 Temel Ekonomi Sistemi (Bakiye, Cüzdan ve Banka)
+# 💰 Basic Economy System (Balance, Wallet and Bank)
 
-Kumiho Bot, kullanıcıların oyun içi bakiye (wallet) ve banka (bank) hesaplarını yönettiği geniş kapsamlı, kurumsal seviye Oracle Autonomous Database tabanlı bir ekonomi motoruna sahiptir.
+Kumiho Bot has a comprehensive, enterprise-level Oracle Autonomous Database-based economy engine that manages users' in-game wallet and bank accounts.
 
-Tüm işlemler **çift taraflı bakiye tutarlılığı** (Atomicity) gözetilerek yürütülür ve yarış durumu (race condition) hatalarına karşı korunur.
+All transactions are carried out with **two-sided balance consistency** (Atomicity) in mind and are protected against race condition errors.
 
 ---
 
-## 💳 Bakiye Sorgulama (`f.balance` / `f.bal` / `f.wallet`)
+## 💳 Balance Query (`f.balance` / `f.bal` / `f.wallet`)
 
-Kendi bakiyenizi veya başka bir üyenin bakiyesini görüntüler. Bot, cüzdanınızdaki (Wallet) ve bankanızdaki (Bank) parayı ayrı ayrı gösterir. Eğer "Custom Title" perk'ine sahipseniz başlığınız embed üzerinde dinamik olarak belirir.
+Displays your own balance or another member's balance. The bot shows the money in your wallet (Wallet) and in your bank (Bank) separately. If you have the "Custom Title" perk, your title appears dynamically on the embed.
 
-### 📌 Kullanım
+### 📌 Usage
 `f.balance [@kullanıcı]`
 
-### 🛡️ Yetkiler ve Bekleme Süresi
-- **Erişim:** Herkese açık (`public`).
-- **Cooldown:** Yok.
+### 🛡️ Permissions and Cooldown
+- **Access:** Public to everyone (`public`).
+- **Cooldown:** None.
 
-Kaynak Kodu İncele: [Commands/economy.py#L318-L337](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L318-L337)
+View Source Code: [Commands/economy.py#L318-L337](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L318-L337)
 
 ```python
 # Commands/economy.py içerisindeki balance komutu
@@ -51,7 +51,7 @@ async def balance(self, ctx: commands.Context, member: discord.Member = None) ->
     await ctx.send(embed=embed)
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#F1C40F" 
   title="👑 [Kumiho Lordu] Kullanıcı's Balance" 
@@ -63,15 +63,15 @@ async def balance(self, ctx: commands.Context, member: discord.Member = None) ->
 
 ---
 
-## 🏦 Bankaya Para Yatırma (`f.deposit` / `f.dep`)
+## 🏦 Depositing Money to the Bank (`f.deposit` / `f.dep`)
 
-Cüzdanınızdaki parayı soygunlardan (`f.rob`) korumak için güvenli banka kasasına aktarır.
+Transfers the money in your wallet to the secure bank vault to protect it from robberies (`f.rob`).
 
-### 📌 Kullanım
-- `f.deposit <miktar>` -> Belirtilen miktar kadar yatırır.
-- `f.deposit all` -> Cüzdandaki tüm nakit parayı bankaya yatırır.
+### 📌 Usage
+- `f.deposit <miktar>` -> Deposits the specified amount.
+- `f.deposit all` -> Deposits all cash in the wallet to the bank.
 
-Kaynak Kodu İncele: [Commands/economy.py#L338-L362](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L338-L362)
+View Source Code: [Commands/economy.py#L338-L362](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L338-L362)
 
 ```python
 # Commands/economy.py deposit doğrulama ve transfer algoritması
@@ -94,7 +94,7 @@ await self.db.execute(
 )
 ```
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#2ECC71" 
   title="🏦 Para Yatırıldı" 
@@ -105,17 +105,17 @@ await self.db.execute(
 
 ---
 
-## 🏧 Bankadan Para Çekme (`f.withdraw` / `f.with`)
+## 🏧 Withdrawing Money from the Bank (`f.withdraw` / `f.with`)
 
-Marketten alışveriş yapabilmek veya kumar oynayabilmek için paranın cüzdanınızda (Wallet) bulunması gerekir.
+You need the money in your wallet (Wallet) in order to shop at the market or to gamble.
 
-### 📌 Kullanım
+### 📌 Usage
 - `f.withdraw <miktar>`
 - `f.withdraw all`
 
-Kaynak Kodu İncele: [Commands/economy.py#L363-L388](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L363-L388)
+View Source Code: [Commands/economy.py#L363-L388](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/economy.py#L363-L388)
 
-### 👁️ Discord Embed Önizlemesi:
+### 👁️ Discord Embed Preview:
 <DiscordEmbed 
   color="#3498DB" 
   title="🏧 Para Çekildi" 
@@ -124,9 +124,9 @@ Kaynak Kodu İncele: [Commands/economy.py#L363-L388](https://github.com/mrKyrik/
 
 ---
 
-## 🎮 İnteraktif Bot Simülatörü
+## 🎮 Interactive Bot Simulator
 
-Aşağıdaki komut kutusuna `f.balance` veya `f.deposit 500` yazarak botun canlı yanıtını test edebilirsiniz:
+You can test the bot's live response by typing `f.balance` or `f.deposit 500` into the command box below:
 
 <BotSimulator scenarios={[
   {
@@ -156,9 +156,9 @@ Aşağıdaki komut kutusuna `f.balance` veya `f.deposit 500` yazarak botun canl�
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Atomik Bakiye Sistemi Ekleyin
+## 💻 Copy-Paste: Add an Atomic Balance System to Your Own Bot
 
-Yeni başlayan geliştiricilerin yarış durumu (Race Condition) hatası yaşamadan kopyalayıp kullanabileceği bağımsız Bakiye/Banka Cog örneği:
+A standalone Balance/Bank Cog example that beginner developers can copy and use without hitting race condition errors:
 
 ```python
 """

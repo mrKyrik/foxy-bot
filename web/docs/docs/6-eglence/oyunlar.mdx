@@ -1,48 +1,48 @@
 ---
-title: Oyunlar & Eğlence Komutları
+title: Games & Fun Commands
 sidebar_position: 2
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 import BotSimulator from '@site/src/components/BotSimulator';
 
-# 🎮 Mini Oyunlar ve Eğlence Komutları
+# 🎮 Mini Games and Fun Commands
 
-Kumiho Bot, sunucu sohbetini canlandırmak ve üyelerin keyifli vakit geçirmesini sağlamak amacıyla tasarlanmış mini oyunlar, trivia testleri, eğlence araçları ve sosyal simülasyon algoritmaları barındırır.
+Kumiho Bot hosts mini games, trivia tests, fun tools, and social simulation algorithms designed to liven up server chat and ensure members have an enjoyable time.
 
 ---
 
-## 📋 15 Eğlence & Araç Komutları Referansı
+## 📋 15 Fun & Tool Commands Reference
 
-| Komut | Kullanım | Açıklama |
+| Command | Usage | Description |
 |:---|:---|:---|
-| `f.say` | `f.say [mesaj]` veya `f.say @üye [mesaj]` | Bota mesaj yazdırır. Yetkililer webhook ile üye adına mesaj gönderebilir. |
-| `f.joke` | `f.joke` | JokeAPI üzerinden güvenli ve komik rastgele fıkra/şaka getirir. |
-| `f.mock` | `f.mock <metin>` veya mesaja yanıt | Metni bir büyük bir küçük alaycı harflere dönüştürür (`mOcKiNg CaSe`). |
-| `f.love` | `f.love @üye` veya `f.love @üye1 @üye2` | İki kullanıcı arasındaki aşk uyumunu yüzde ve kalp barıyla hesaplar. |
-| `f.rage` | `f.rage @üye [puan]` / `f.rage list` | Üyelere öfke (rage) puanı ekler ve sunucu öfke sıralamasını gösterir. |
-| `f.howgay` | `f.howgay [@üye]` | Kullanıcının geylik oranını gökkuşağı çubuğuyla ölçer. |
-| `f.howaustic` | `f.howaustic [@üye]` | Kullanıcının otizm oranını ölçer (parodi). |
-| `f.iq` | `f.iq [@üye]` | Kullanıcının rastgele simüle edilmiş IQ puanını hesaplar. |
-| `f.meme` | `f.meme` | Popüler Reddit topluluklarından filtrelenmiş komik meme görselleri çeker. |
-| `f.cat` | `f.cat` (Kısayol: `f.meow`) | Rastgele sevimli kedi fotoğrafı getirir. |
-| `f.dog` | `f.dog` (Kısayol: `f.woof`) | Rastgele sevimli köpek fotoğrafı getirir. |
-| `f.coinflip` | `f.coinflip` (Kısayol: `f.cf`) | Madeni para atarak Yazı veya Tura sonucunu belirler. |
-| `f.roll` | `f.roll [maksimum_değer]` | Zar atar (varsayılan 1-6 arası veya belirtilen sayıya kadar). |
-| `f.choose` | `f.choose <seçim1>, <seçim2>, ...` | Kararsız kaldığınız seçenekler arasından rastgele birini seçer. |
-| `f.fact` | `f.fact` | Rastgele şaşırtıcı ve ilginç bir genel kültür bilgisi sunar. |
+| `f.say` | `f.say [mesaj]` or `f.say @üye [mesaj]` | Makes the bot write a message. Staff can send messages on behalf of a member via webhook. |
+| `f.joke` | `f.joke` | Fetches a safe and funny random joke via JokeAPI. |
+| `f.mock` | `f.mock <metin>` or in reply to a message | Converts the text into alternating uppercase and lowercase mocking letters (`mOcKiNg CaSe`). |
+| `f.love` | `f.love @üye` or `f.love @üye1 @üye2` | Calculates the love compatibility between two users with a percentage and a heart bar. |
+| `f.rage` | `f.rage @üye [puan]` / `f.rage list` | Adds rage points to members and shows the server rage ranking. |
+| `f.howgay` | `f.howgay [@üye]` | Measures the user's gay rate with a rainbow bar. |
+| `f.howaustic` | `f.howaustic [@üye]` | Measures the user's autism rate (parody). |
+| `f.iq` | `f.iq [@üye]` | Calculates the user's randomly simulated IQ score. |
+| `f.meme` | `f.meme` | Fetches funny meme images filtered from popular Reddit communities. |
+| `f.cat` | `f.cat` (Shortcut: `f.meow`) | Fetches a random cute cat photo. |
+| `f.dog` | `f.dog` (Shortcut: `f.woof`) | Fetches a random cute dog photo. |
+| `f.coinflip` | `f.coinflip` (Shortcut: `f.cf`) | Determines the Heads or Tails result by flipping a coin. |
+| `f.roll` | `f.roll [maksimum_değer]` | Rolls a die (by default between 1-6, or up to the specified number). |
+| `f.choose` | `f.choose <seçim1>, <seçim2>, ...` | Randomly selects one of the options you cannot decide between. |
+| `f.fact` | `f.fact` | Presents a random surprising and interesting piece of general knowledge. |
 
-Kaynak Kodu İncele: [Commands/fun.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py)
+View source code: [Commands/fun.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py)
 
 ---
 
-## 💖 Aşk Ölçer Algoritması (`f.love`)
+## 💖 Love Meter Algorithm (`f.love`)
 
-İki kullanıcının ID'lerini deterministik veya rastgele ağırlıklarla harmanlayarak aşk yüzdesi üretir:
+Generates a love percentage by blending the IDs of two users with deterministic or random weights:
 
-Kaynak Kodu İncele: [Commands/fun.py#L251-L325](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L251-L325)
+View source code: [Commands/fun.py#L251-L325](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L251-L325)
 
-### 👁️ Discord Embed Önizlemesi (Aşk Ölçer):
+### 👁️ Discord Embed Preview (Love Meter):
 <DiscordEmbed 
   color="#E91E63" 
   title="💖 Aşk Ölçer Sonucu" 
@@ -54,25 +54,25 @@ Kaynak Kodu İncele: [Commands/fun.py#L251-L325](https://github.com/mrKyrik/foxy
 
 ---
 
-## 🤬 Öfke Puanı Sistemi (`f.rage`)
+## 🤬 Rage Points System (`f.rage`)
 
-Oyunlarda veya sohbette çıldıran arkadaşlarınıza öfke puanı ekleyin ve liderlik tablosunda kimin daha çok sinirlendiğini görün:
-- `f.rage @üye 5` -> Üyeye 5 öfke puanı ekler.
-- `f.rage list` -> Sunucudaki en öfkeli üyeleri sıralar.
-- `f.rage remove @üye 3` -> Puan eksiltir.
+Add rage points to your friends who lose their temper in games or chat, and see on the leaderboard who got angrier:
+- `f.rage @üye 5` -> Adds 5 rage points to the member.
+- `f.rage list` -> Lists the angriest members on the server.
+- `f.rage remove @üye 3` -> Decreases points.
 
-Kaynak Kodu İncele: [Commands/fun.py#L327-L415](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L327-L415)
+View source code: [Commands/fun.py#L327-L415](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L327-L415)
 
 ---
 
-## 🎱 Sihirli 8-Top (`f.8ball`)
+## 🎱 Magic 8-Ball (`f.8ball`)
 
-Bota sorduğunuz sorulara gizemli kürenin yanıt havuzundan rastgele bir cevap verir.
+Gives a random answer from the mysterious sphere's answer pool to the questions you ask the bot.
 
-### 📌 Kullanım
+### 📌 Usage
 `f.8ball <soru>`
 
-### 👁️ Discord Embed Önizlemesi (8Ball):
+### 👁️ Discord Embed Preview (8Ball):
 <DiscordEmbed 
   color="#9B59B6" 
   title="🎱 Sihirli 8Ball Küresi" 
@@ -82,15 +82,15 @@ Bota sorduğunuz sorulara gizemli kürenin yanıt havuzundan rastgele bir cevap 
 
 ---
 
-## ✂️ Taş, Kağıt, Makas (`f.rps`)
+## ✂️ Rock, Paper, Scissors (`f.rps`)
 
-Bot ile kullanıcı arasında oynanan klasik oyunun mantıksal sonuç matrisidir.
+It is the logical outcome matrix of the classic game played between the bot and the user.
 
 ---
 
-## 🎮 İnteraktif Bot Simülatörü
+## 🎮 Interactive Bot Simulator
 
-Aşağıdaki komut kutusuna `f.8ball Gelecek parlak mı?` veya `f.rps tas` yazarak canlı simülasyonu test edebilirsiniz:
+You can test the live simulation by typing `f.8ball Gelecek parlak mı?` or `f.rps tas` into the command box below:
 
 <BotSimulator scenarios={[
   {
@@ -117,8 +117,8 @@ Aşağıdaki komut kutusuna `f.8ball Gelecek parlak mı?` veya `f.rps tas` yazar
 
 ---
 
-## 🧠 Trivia ve Bilgi Yarışması (`f.trivia`)
+## 🧠 Trivia and Quiz Competition (`f.trivia`)
 
-Farklı kategorilerde çoktan seçmeli sorular sorar. Kullanıcı doğru cevabı verdiğinde tebrik edilir ve istatistiklerine puan eklenir.
+Asks multiple-choice questions in different categories. When the user gives the correct answer, they are congratulated and points are added to their statistics.
 
-Kaynak Kodu İncele: [Commands/fun.py#L670-L720](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L670-L720)
+View source code: [Commands/fun.py#L670-L720](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/fun.py#L670-L720)

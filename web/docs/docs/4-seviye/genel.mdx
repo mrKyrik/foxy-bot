@@ -1,25 +1,25 @@
 ---
-title: 📈 Seviye Sistemi ve Algoritmaları Genel Bakış
+title: 📈 Level System and Algorithms Overview
 sidebar_position: 1
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 📈 Seviye ve Deneyim (XP) Sistem Mimarisi
+# 📈 Level and Experience (XP) System Architecture
 
-Kumiho Bot, sunucu üyelerinin yazılı sohbet ve sesli kanal aktifliklerini analiz ederek onlara **XP (Deneyim Puanı)** kazandıran, seviye atlama tebrikleri gönderen ve rol ödülleri dağıtan gelişmiş bir seviye motoruna sahiptir.
+Kumiho Bot has an advanced leveling engine that analyzes server members' written chat and voice channel activity, awarding them **XP (Experience Points)**, sending level-up congratulations, and distributing role rewards.
 
 ---
 
-## 🧮 Matematiksel Seviye Eğrisi ve XP Formülü (`_get_xp_needed`)
+## 🧮 Mathematical Level Curve and XP Formula (`_get_xp_needed`)
 
-Bir seviyeden bir sonraki seviyeye geçmek için gereken XP miktarı kuadratik (ikinci dereceden) bir eğri izler:
+The amount of XP required to go from one level to the next follows a quadratic curve:
 
 ```
 Gereken XP = 100 × (Seviye)² + 100
 ```
 
-Kaynak Kodu İncele: [Commands/leveling.py#L39-L41](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L39-L41)
+View Source Code: [Commands/leveling.py#L39-L41](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L39-L41)
 
 ```python
 # Commands/leveling.py dosyasından XP formülü
@@ -29,25 +29,25 @@ def _get_xp_needed(level: int) -> int:
     return 100 * (level ** 2) + 100
 ```
 
-### Seviye Hedefleri (Level Goals):
-- **Seviye 0 -> 1:** `100 × (0²) + 100 = 100 XP`
-- **Seviye 1 -> 2:** `100 × (1²) + 100 = 200 XP`
-- **Seviye 5 -> 6:** `100 × (5²) + 100 = 2,600 XP`
-- **Seviye 10 -> 11:** `100 × (10²) + 100 = 10,100 XP`
-- **Seviye 25 -> 26:** `100 × (25²) + 100 = 62,600 XP`
-- **Seviye 50 -> 51:** `100 × (50²) + 100 = 250,100 XP`
+### Level Goals:
+- **Level 0 -> 1:** `100 × (0²) + 100 = 100 XP`
+- **Level 1 -> 2:** `100 × (1²) + 100 = 200 XP`
+- **Level 5 -> 6:** `100 × (5²) + 100 = 2,600 XP`
+- **Level 10 -> 11:** `100 × (10²) + 100 = 10,100 XP`
+- **Level 25 -> 26:** `100 × (25²) + 100 = 62,600 XP`
+- **Level 50 -> 51:** `100 × (50²) + 100 = 250,100 XP`
 
 ---
 
-## 🚀 Rol Çarpanları ve XP Boost Algoritması
+## 🚀 Role Multipliers and XP Boost Algorithm
 
-Sunucu yöneticileri VIP, Booster veya özel rollere sahip üyelere XP çarpanı tanımlayabilir. Kumiho Bot, kullanıcının sahip olduğu tüm çarpanları **kümülatif (stacking) olarak çarparak** tek bir nihai çarpan elde eder:
+Server administrators can define XP multipliers for members with VIP, Booster or special roles. Kumiho Bot **multiplies all multipliers the user has cumulatively (stacking)** to obtain a single final multiplier:
 
 ```
 Toplam Çarpan = Çarpan(Rol 1) × Çarpan(Rol 2) × ...
 ```
 
-Kaynak Kodu İncele: [Commands/leveling.py#L291-L299](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L291-L299)
+View Source Code: [Commands/leveling.py#L291-L299](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L291-L299)
 
 ```python
 # Commands/leveling.py içerisindeki rol çarpanı (XP Boost) algoritması
@@ -62,20 +62,20 @@ if guild_id_str in self.level_multipliers and hasattr(member, "roles"):
 xp_gain = int(xp_gain * total_multiplier)
 ```
 
-*Örnek:* Bir kullanıcının sunucu Booster rolü (1.5x) ve VIP rolü (2.0x) varsa, toplam XP çarpanı `1.5 × 2.0 = 3.0x` olur!
+*Example:* If a user has the server Booster role (1.5x) and the VIP role (2.0x), the total XP multiplier becomes `1.5 × 2.0 = 3.0x`!
 
 ---
 
-## ⏱️ Yazılı Sohbet XP ve Anti-Spam Cooldown Mekanizması
+## ⏱️ Written Chat XP and Anti-Spam Cooldown Mechanism
 
-Kullanıcıların kanala art arda spam yaparak seviye kasmalarını engellemek için **60 saniyelik kullanıcı bazlı bekleme süresi** uygulanır:
+To prevent users from farming levels by spamming the channel in quick succession, a **60-second user-based cooldown** is applied:
 
-1. Mesaj geldiğinde bot `self._cd[user_id]` değerini kontrol eder.
-2. Son mesajdan bu yana 60 saniye geçmemişse mesaj yoksayılır ve XP verilmez.
-3. 60 saniye geçmişse, sunucu için ayarlanmış `min_xp` ve `max_xp` (varsayılan: 15-25 XP) aralığında rastgele bir değer seçilir.
-4. Rol çarpanları uygulanarak veritabanına eklenir.
+1. When a message arrives, the bot checks the `self._cd[user_id]` value.
+2. If 60 seconds have not passed since the last message, the message is ignored and no XP is awarded.
+3. If 60 seconds have passed, a random value is chosen within the `min_xp` and `max_xp` range set for the server (default: 15-25 XP).
+4. Role multipliers are applied and it is added to the database.
 
-Kaynak Kodu İncele: [Commands/leveling.py#L388-L411](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L388-L411)
+View Source Code: [Commands/leveling.py#L388-L411](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L388-L411)
 
 ```python
 # Commands/leveling.py on_message XP dinleyicisi
@@ -92,7 +92,7 @@ gain = random.randint(min_xp, max_xp)
 await self.add_xp(message.author, gain, fallback_channel=message.channel)
 ```
 
-### 👁️ Discord Embed Önizlemesi (Seviye Atlama Tebriği):
+### 👁️ Discord Embed Preview (Level-Up Congratulations):
 <DiscordEmbed 
   color="#2ECC71" 
   title="🎉 Tebrikler! Seviye Atladın!" 
@@ -103,26 +103,26 @@ Toplam XP eşiğini aşarak **Seviye 5** rütbesine ulaştın!">
 
 ---
 
-## 🎙️ Sesli Sohbet XP (Voice Activity Tracking) Algoritması
+## 🎙️ Voice Chat XP (Voice Activity Tracking) Algorithm
 
-Kullanıcılar sadece yazarak değil, ses kanallarında arkadaşlarıyla vakit geçirerek de XP kazanırlar. Ancak suistimalleri önlemek için katı kurallar geçerlidir:
+Users earn XP not only by writing, but also by spending time with friends in voice channels. However, strict rules apply to prevent abuse:
 
-### Uygunluk Denetimi (`is_eligible`):
-- Kullanıcı AFK kanalında olmamalıdır.
-- Kullanıcı kendi kendini sağırlaştırmış (`self_deaf`) olmamalıdır.
-- Kullanıcı kendi kendini susturmuş (`self_mute`) olmamalıdır.
-- Kanalda en az 2 gerçek üye bulunmalıdır (Kullanıcı odada tek başınaysa veya sadece botlarla duruyorsa XP kazanamaz).
+### Eligibility Check (`is_eligible`):
+- The user must not be in the AFK channel.
+- The user must not have muted themselves (`self_deaf`).
+- The user must not have muted their microphone themselves (`self_mute`).
+- There must be at least 2 real members in the channel (if the user is alone in the room or only with bots, they cannot earn XP).
 
-### Arka Plan Senkronizasyon Görevi (`sync_voice_times`):
-Bot, her 60 saniyede bir çalışan arka plan döngüsüyle tüm ses kanallarını tarar ve uygun olan üyelere dakika bazında ses XP'si işler (`Commands/leveling.py#L443-L463`).
+### Background Synchronization Task (`sync_voice_times`):
+The bot scans all voice channels with a background loop that runs every 60 seconds and credits voice XP per minute to eligible members (`Commands/leveling.py#L443-L463`).
 
-Kaynak Kodu İncele: [Commands/leveling.py#L418-L463](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L418-L463)
+View Source Code: [Commands/leveling.py#L418-L463](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/leveling.py#L418-L463)
 
 ---
 
-## 💻 Kopyala-Yapıştır: Kendi Botunuza Sesli ve Yazılı XP Altyapısı Ekleyin
+## 💻 Copy-Paste: Add Voice and Written XP Infrastructure to Your Own Bot
 
-Yeni başlayan yazılımcılar için tam fonksiyonel seviye ve cooldown takip Cog örneği:
+A fully functional leveling and cooldown tracking Cog example for beginner developers:
 
 ```python
 """

@@ -1,31 +1,31 @@
 ---
-title: Form Yönetimi & Başvuru Motoru
+title: Form Management & Application Engine
 sidebar_position: 4
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 📝 Form Yönetimi & Başvuru Motoru
+# 📝 Form Management & Application Engine
 
-Kumiho Bot, web dashboard üzerinden kod yazmadan veya karmaşık komutlar girmeden dinamik Discord modal formları tasarlamanızı sağlar. Yetkili alım başvuruları, şikayet/öneri formları veya anonim itiraf sistemleri bu modül üzerinden yönetilir.
-
----
-
-## 🏛️ Form Tipleri ve Çalışma Modeli
-
-Web Dashboard üç farklı form tipini destekler:
-
-1. **Normal / Sadece Log Formu (Tip 1):** Kullanıcı soruları yanıtlar, yanıtlar Discord Log kanalına yetkililerin incelemesi için embed olarak düşer. Yetkililer butonlarla Onay/Red kararı verebilir.
-2. **Rol Seçimli Başvuru Formu (Tip 2):** Başvuru onaylandığında kullanıcıya otomatik olarak atanacak rolü belirler (örn: "Moderatör", "DJ", "Turnuva Katılımcısı").
-3. **Otomatik Yayın / İtiraf Formu (Tip 4):** Kullanıcı formu doldurduktan ve yetkili onayladıktan sonra (veya doğrudan) içerik belirlenen halka açık kanalda otomatik olarak yayınlanır.
-
-Kaynak Kodu İncele: [web/dashboard/src/pages/FormManagementPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/FormManagementPage.jsx) ve [Commands/forms.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py)
+Kumiho Bot lets you design dynamic Discord modal forms via the web dashboard without writing code or entering complex commands. Staff application forms, complaint/suggestion forms, or anonymous confession systems are managed through this module.
 
 ---
 
-## ⚡ Web-to-Discord Tetikleyici Mekanizması (`web_actions`)
+## 🏛️ Form Types and Operating Model
 
-Web panelinden **"Form Gönder (Summon Form)"** butonuna tıklandığında, web arayüzü doğrudan Discord API'sine bağlanmak yerine Oracle DB'deki `web_actions` tablosuna bir istek kuyruğa ekler. Botun arka planındaki `web_actions_loop` görevi bu isteği 5 saniye içinde algılar ve formu hedef kanala gönderir:
+The Web Dashboard supports three different form types:
+
+1. **Normal / Log-Only Form (Type 1):** The user answers the questions, and the answers land in the Discord log channel as an embed for staff review. Staff can Approve/Reject with buttons.
+2. **Role-Selection Application Form (Type 2):** Determines the role automatically assigned to the user when the application is approved (e.g. "Moderatör", "DJ", "Turnuva Katılımcısı").
+3. **Auto-Publish / Confession Form (Type 4):** After the user fills out the form and a moderator approves it (or directly), the content is automatically published in the designated public channel.
+
+View Source Code: [web/dashboard/src/pages/FormManagementPage.jsx](https://github.com/mrKyrik/foxy-bot/blob/main/web/dashboard/src/pages/FormManagementPage.jsx) and [Commands/forms.py](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/forms.py)
+
+---
+
+## ⚡ Web-to-Discord Trigger Mechanism (`web_actions`)
+
+When the **"Form Gönder (Summon Form)"** button is clicked in the web panel, instead of connecting directly to the Discord API, the web interface queues a request in the `web_actions` table in the Oracle DB. The bot's background `web_actions_loop` task detects this request within 5 seconds and sends the form to the target channel:
 
 ```python
 # Commands/forms.py içerisinden web_actions_loop döngüsü
@@ -51,9 +51,9 @@ async def web_actions_loop(self):
 
 ---
 
-## 👁️ Discord Embed Önizlemesi: Başvuru Değerlendirme
+## 👁️ Discord Embed Preview: Application Review
 
-Bir kullanıcı formu doldurduğunda yetkili log kanalına gelen başvuru kartı:
+The application card that arrives in the staff log channel when a user fills out a form:
 
 <DiscordEmbed 
   color="#3498DB" 
@@ -74,9 +74,9 @@ Evet, dokümantasyonu inceledim ve kurallara hakimim.">
 
 ---
 
-## 💻 Geliştirici Kılavuzu: Form Oluşturma API Çağrısı
+## 💻 Developer Guide: Form Creation API Call
 
-Web arayüzünüzden yeni bir form kaydetmek için örnek payload ve Axios isteği:
+Example payload and Axios request to save a new form from your web interface:
 
 ```javascript
 import axios from 'axios';

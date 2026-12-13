@@ -1,27 +1,27 @@
 ---
-title: Çekiliş ve Öneri Sistemleri
+title: Giveaway and Suggestion Systems
 sidebar_position: 4
 ---
 
 import DiscordEmbed from '@site/src/components/DiscordEmbed';
 
-# 🎉 Otomatik Çekiliş ve Öneri Sistemleri
+# 🎉 Automatic Giveaway and Suggestion Systems
 
-Kumiho Bot, sunucu içi etkileşimi artırmak amacıyla arka planda asenkron görev döngüleri (Task Loops) ile çalışan **Çekiliş (Giveaway)** ve veritabanı entegreli **Öneri (Suggestion)** sistemlerine sahiptir.
+Kumiho Bot has **Giveaway** and database-integrated **Suggestion** systems that run in the background with asynchronous task loops (Task Loops) to increase in-server interaction.
 
 ---
 
-## 🎁 Otomatik Çekiliş Motoru (`f.giveaway`)
+## 🎁 Automatic Giveaway Engine (`f.giveaway`)
 
-Çekiliş sistemi, bot yeniden başlatılsa bile süresi biten çekilişleri kaçırmayan 10 saniyelik bir arka plan kontrol döngüsüyle (`@tasks.loop(seconds=10.0)`) çalışır.
+The giveaway system runs on a 10-second background check loop (`@tasks.loop(seconds=10.0)`) that does not miss giveaways whose time expires even if the bot is restarted.
 
-### 📌 Komutlar ve Kullanım
-- `f.giveaway start <süre> <kazanan_sayısı> <ödül>`: Yeni bir çekiliş başlatır (Örn: `f.giveaway start 2h 1 Discord Nitro`).
-- `f.giveaway end <mesaj_id>`: Sürenin dolmasını beklemeden çekilişi anında sonlandırır ve kazananları belirler.
-- `f.giveaway reroll <mesaj_id>`: Mevcut katılımcılar arasından yeni bir kazanan (veya kazananlar) tekrar çeker.
-- `f.giveaway list`: Sunucuda şu an devam eden tüm aktif çekilişleri, kalan süreleri ve ödülleriyle listeler.
+### 📌 Commands and Usage
+- `f.giveaway start <süre> <kazanan_sayısı> <ödül>`: Starts a new giveaway (e.g.: `f.giveaway start 2h 1 Discord Nitro`).
+- `f.giveaway end <mesaj_id>`: Ends the giveaway instantly without waiting for its time to expire and determines the winners.
+- `f.giveaway reroll <mesaj_id>`: Draws a new winner (or winners) again from among the current participants.
+- `f.giveaway list`: Lists all currently active giveaways on the server, with their remaining times and prizes.
 
-Kaynak Kodu İncele: [Commands/giveaways.py#L141-L280](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/giveaways.py#L141-L280)
+View source code: [Commands/giveaways.py#L141-L280](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/giveaways.py#L141-L280)
 
 ```python
 # Commands/giveaways.py reroll algoritması
@@ -39,7 +39,7 @@ async def giveaway_reroll(self, ctx: commands.Context, message_id: int) -> None:
     await ctx.send(f"🎉 **YENİ KAZANAN:** Tebrikler {winner.mention}! Çekilişi kazandınız!")
 ```
 
-### 👁️ Discord Embed Önizlemesi (Aktif Çekiliş):
+### 👁️ Discord Embed Preview (Active Giveaway):
 <DiscordEmbed 
   color="#5865F2" 
   title="🎉 BÜYÜK ÇEKİLİŞ BAŞLADI 🎉" 
@@ -52,18 +52,18 @@ async def giveaway_reroll(self, ctx: commands.Context, message_id: int) -> None:
 
 ---
 
-## 💡 Öneri Sistemi (`f.suggest`)
+## 💡 Suggestion System (`f.suggest`)
 
-Kullanıcıların sunucuyu geliştirmek için fikirlerini sunduğu, topluluğun oylayabildiği ve yöneticilerin karara bağlayabildiği sistemdir.
+The system where users present their ideas to improve the server, the community can vote on them, and administrators can reach a decision.
 
-### 📌 Komutlar ve Kullanım
-- `f.suggest channel #kanal`: Öneri kartlarının gönderileceği metin kanalını ayarlar.
-- `f.suggest <fikir metni>`: Ayarlanmış öneri kanalına oylama kartı gönderir ve otomatik 👍 / 👎 reaksiyonları ekler.
-- `f.suggest approve <öneri_id> [yorum]`: Öneriyi onaylar ve kartın rengini yeşil yapar.
-- `f.suggest deny <öneri_id> [yorum]`: Öneriyi reddeder ve kartın rengini kırmızı yapar.
-- `f.suggest consider <öneri_id> [yorum]`: Öneriyi değerlendirmeye alır (sarı renk).
+### 📌 Commands and Usage
+- `f.suggest channel #kanal`: Sets the text channel where suggestion cards will be sent.
+- `f.suggest <fikir metni>`: Sends a voting card to the configured suggestion channel and automatically adds 👍 / 👎 reactions.
+- `f.suggest approve <öneri_id> [yorum]`: Approves the suggestion and turns the card's color green.
+- `f.suggest deny <öneri_id> [yorum]`: Rejects the suggestion and turns the card's color red.
+- `f.suggest consider <öneri_id> [yorum]`: Takes the suggestion under consideration (yellow color).
 
-Kaynak Kodu İncele: [Commands/suggestions.py#L33-L205](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/suggestions.py#L33-L205)
+View source code: [Commands/suggestions.py#L33-L205](https://github.com/mrKyrik/foxy-bot/blob/main/Commands/suggestions.py#L33-L205)
 
 ```python
 # Commands/suggestions.py kanal ayarlama komutu
@@ -79,7 +79,7 @@ async def suggest_channel(self, ctx: commands.Context, channel: discord.TextChan
     await ctx.send(f"✅ Öneri kanalı başarıyla {channel.mention} olarak ayarlandı.")
 ```
 
-### 👁️ Discord Embed Önizlemesi (Öneri Kartı):
+### 👁️ Discord Embed Preview (Suggestion Card):
 <DiscordEmbed 
   color="#2ECC71" 
   title="💡 Öneri #42 [ONAYLANDI]" 
