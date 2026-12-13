@@ -17,6 +17,46 @@ async def _resolve_loc(db, user_id=None, guild_id=None) -> str:
         log.warning("locale resolution failed (user=%s, guild=%s); falling back to en", user_id, guild_id, exc_info=True)
         return "en"
 
+
+# Caps mirroring the PURGE mod-log samples in
+# Commands/administration/moderation.py (purge_deleted_samples).
+BULK_DELETE_SAMPLE_LIMIT = 5
+BULK_DELETE_CONTENT_CAP = 120
+
+
+def _bulk_delete_samples(messages, limit: int = BULK_DELETE_SAMPLE_LIMIT,
+                         content_cap: int = BULK_DELETE_CONTENT_CAP) -> list:
+    """Return up to `limit` ``author: content`` samples from deleted messages.
+
+    Content is whitespace-collapsed and truncated to `content_cap`;
+    contentless messages without attachments are skipped, while an
+    attachment-only message is represented by its first filename.
+    """
+    samples = []
+    for message in messages or []:
+        if len(samples) >= limit:
+            break
+        author = getattr(message, "author", None)
+        author_name = getattr(author, "display_name", None)
+        if not isinstance(author_name, str) or not author_name.strip():
+            author_name = getattr(author, "name", None)
+        if not isinstance(author_name, str) or not author_name.strip():
+            author_name = str(author) if author is not None else "unknown"
+        author_name = " ".join(author_name.split()) or "unknown"
+
+        content = " ".join(str(getattr(message, "content", "") or "").split())
+        if not content:
+            attachments = getattr(message, "attachments", None)
+            first = attachments[0] if isinstance(attachments, (list, tuple)) and attachments else None
+            filename = getattr(first, "filename", None) if first is not None else None
+            if not isinstance(filename, str) or not filename.strip():
+                continue
+            content = f"[{filename.strip()}]"
+        if len(content) > content_cap:
+            content = content[: max(content_cap - 3, 0)].rstrip() + "..."
+        samples.append(f"{author_name}: {content}")
+    return samples
+
 class Messages(commands.Cog):
     """Captures and logs message deletion and edit events."""
 
@@ -182,7 +222,7 @@ class Messages(commands.Cog):
         if not messages: return
         guild = messages[0].guild
         if not guild: return
-        
+
         settings = await self.get_log_settings(guild)
         discord_on = bool(settings and settings.get("msg_delete_on") == 1 and settings.get("msg_channel"))
 
@@ -196,6 +236,17 @@ class Messages(commands.Cog):
                     color=discord.Color.brand_red(),
                     timestamp=discord.utils.utcnow()
                 )
+                # Mirror the PURGE mod-log samples: capped author +
+                # truncated content lines, so a bulk delete is not
+                # visible as a bare count here either.
+                samples = _bulk_delete_samples(messages)
+                if samples:
+                    value = "\n".join(f"- {sample}" for sample in samples)[:1024]
+                    embed.add_field(
+                        name=t("events.messages.bulk_samples_field", loc),
+                        value=value,
+                        inline=False,
+                    )
                 try:
                     await log_channel.send(embed=embed)
                 except discord.Forbidden:
