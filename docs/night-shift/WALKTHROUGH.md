@@ -2778,4 +2778,9 @@ VERIFY PASS
 - `git merge main` (yerel; STATE.md çakışması iki taraf korunarak çözüldü, merge commit 91db02f) sonrası yalnız izinli yüzeyden (SURFACE-tr v3, PERSONAS P5, R2 raporu, RUBRIC; kaynak kod açılmadı) R2'nin 7 görevi yeniden koşuldu + 2 yeni varyasyon (P5-5 reroll, P5-3 rol seçim formu). Kod değişikliği yok; yalnız rapor + bu satır.
 - Sonuç: ana görevler 13/14 (R1 %43 → R2 %43 → R3 %93); P5-3 Kısmi (form olustur fixture/kapanış yok), diğer 6 Tamamlandı (v3 fixture eşlemesi + panel içleri + lejant düzeldi); varyasyonlar 3/4. Rapor: docs/night-shift/ux-sim/persona-p5-report-r3.md. Push yok.
 
+## 2026-12-13 UX-EVAL-R3 (t_e0174c5b)
+- `git merge main` (STATE.md union) sonrası R3 persona raporları + F1-R2..F6-R2 kaynak kodla doğrulandı; ürün kodu/test/snapshot'a dokunulmadı. Rapor: `docs/night-shift/ux-sim/EVALUATION-R3.md`.
+- Regresyon: F1/F3/F4/F5/F6 DUZELDI, F2 KISMEN (davetsiz katılım etiketi dar). Harness v3: ilk-token fallback kalktı, panel içleri (warn/giveaway/welcome/purge) render ediliyor.
+- Erken bitiş KARARI: **YOK** — A sev1=0, A sev2=3 (E3-1 alt-komut imza kırpılması `main.py` DefaultHelpCommand bayrağı, canlı bot nesnesiyle repro; E3-2 `rage set` bare `cmd.set.help` çakışması; E3-3 ödül rolünde hiyerarşi denetimi yok + sessiz grant hatası). FIXLIST-R3 (F1/F2/F3 sev2 + F4 sev3 demet + Harness v4 C listesi) raporda. Push yok.
+
 
