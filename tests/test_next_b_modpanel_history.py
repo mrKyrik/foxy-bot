@@ -1,0 +1,95 @@
+"""NEXT-B (E5-B2/B3/B6): modpanel gecmis butonu + warn Geri Al + kayit donem filtresi."""
+import os
+import sys
+import unittest
+from unittest.mock import AsyncMock, MagicMock, patch
+
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
+
+import discord  # noqa: E402
+from types import SimpleNamespace  # noqa: E402
+
+import Commands.administration.moderation as mod  # noqa: E402
+
+
+def make_interaction(user_id=111):
+    interaction = MagicMock()
+    interaction.user = MagicMock()
+    interaction.user.id = user_id
+    interaction.response = MagicMock()
+    interaction.response.defer = AsyncMock()
+    interaction.response.send_message = AsyncMock()
+    interaction.response.send_modal = AsyncMock()
+    interaction.followup = MagicMock()
+    interaction.followup.send = AsyncMock()
+    interaction.channel = MagicMock()
+    interaction.guild = MagicMock()
+    interaction.message = MagicMock()
+    return interaction
+
+
+def allow_panel():
+    return patch.object(mod, "evaluate_kumiho_permissions", new=AsyncMock(return_value=True))
+
+
+def make_cog(db=None):
+    bot = MagicMock()
+    bot.db = db
+    cog = mod.Moderation(bot)
+    cog.bot = bot
+    return cog, bot
+
+
+def make_member():
+    member = MagicMock(spec=discord.Member)
+    member.id = 222
+    member.display_name = "Hedef"
+    member.mention = "<@222>"
+    member.is_timed_out.return_value = False
+    return member
+
+
+class TestPanelHistoryButton(unittest.IsolatedAsyncioTestCase):
+    async def test_history_button_opens_member_select(self):
+        cog, bot = make_cog()
+        view = mod.ModPanelView(cog, owner_id=111, loc="tr")
+        self.assertIn("Geçmiş", [c.label for c in view.children])
+        interaction = make_interaction(user_id=111)
+        with allow_panel():
+            await view.btn_history.callback(interaction)
+        _, kwargs = interaction.followup.send.call_args
+        select_view = kwargs.get("view")
+        self.assertIsInstance(select_view, mod.MemberSelectView)
+        self.assertEqual(select_view.children[0].action_type, "history")
+
+    async def test_member_select_history_sends_modlogs_embed(self):
+        # Fake DB: fetch_admin_events returns one row; panel path must reuse
+        # the shared _modlogs_embed (target = selected member).
+        db = MagicMock()
+        db.fetch_admin_events = AsyncMock(return_value=[{
+            "admin_id": "999", "action_type": "KICK", "target_id": "222",
+            "reason": "spam", "timestamp": "2026-12-13 10:00:00",
+        }])
+        cog, bot = make_cog(db=db)
+        member = make_member()
+        select = mod.MemberSelect("history", cog, owner_id=111)
+        select._values = [member]
+        interaction = make_interaction(user_id=111)
+        interaction.guild.get_member.return_value = None
+        with allow_panel():
+            await select.callback(interaction)
+        interaction.response.defer.assert_called()
+        _, kwargs = interaction.followup.send.call_args
+        embed = kwargs.get("embed")
+        self.assertIsNotNone(embed)
+        self.assertIn("Mod Log", embed.title)
+        self.assertIn("KICK", embed.description)
+        # sorgu uye hedefli olmali (kayit liste ile ayni filtre)
+        _, qkwargs = db.fetch_admin_events.call_args
+        self.assertEqual(qkwargs.get("target_id"), 222)
+
+
+if __name__ == "__main__":
+    unittest.main()

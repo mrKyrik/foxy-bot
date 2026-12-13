@@ -337,7 +337,10 @@ class TestEmbedStandard(unittest.TestCase):
         self.assertTrue(allowed & imported, f"core.embed yardımcıları import edilmiyor: {imported}")
 
     def test_02_target_handlers_use_standard_embeds(self):
-        allowed = {"standard_embed", "success_embed", "error_embed", "usage_embed"}
+        # NEXT-B: `modlogs` govdesi `_modlogs_embed` yardimcisina tasindi
+        # (panel + komut paylasimi); delegasyon da gecerli sayilir.
+        allowed = {"standard_embed", "success_embed", "error_embed", "usage_embed",
+                   "_modlogs_embed", "_warns_embed"}
         for class_name, func_name in EMBED_TARGETS:
             with self.subTest(func=f"{class_name}.{func_name}"):
                 func = _find_func(self.tree, class_name, func_name)
@@ -346,6 +349,10 @@ class TestEmbedStandard(unittest.TestCase):
                     node.func.id
                     for node in ast.walk(func)
                     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                } | {
+                    node.func.attr
+                    for node in ast.walk(func)
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                 }
                 self.assertTrue(
                     allowed & used,
