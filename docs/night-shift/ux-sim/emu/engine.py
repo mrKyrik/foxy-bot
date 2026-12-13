@@ -1199,10 +1199,10 @@ async def _handle_slash(session: Session, payload: dict):
 async def _handle_mention(session: Session, payload: dict):
     """Bot-mention act: ``<@bot_id> f.help`` as a real Discord user types it.
 
-    Goes through the real get_context: while the product prefix is
-    plain ``"f."`` (no when_mentioned), the mention form dispatches to
-    nothing and the silence is the faithful product behaviour. If the
-    product ever adds when_mentioned_or, this act picks it up for free.
+    Goes through the real get_context: the product prefix is
+    `when_mentioned_or("f.")` (DEC-D1), so the mention form dispatches
+    like a real Discord mention. A bare mention with no command word
+    matches no prefix and dispatches to nothing.
     """
     text = str(payload.get("content") or payload.get("text") or "").strip()
     if text.startswith("<@"):
@@ -1213,8 +1213,8 @@ async def _handle_mention(session: Session, payload: dict):
     session.messages.append(_user_message(session, full))
     summary = await _dispatch_and_render(
         session, [], full, mentions=[bot_member] if bot_member else None,
-        silent_note=("bot mention: urun prefix'i yalniz 'f.' "
-                     "(when_mentioned yok); sessizlik gercek davranis"))
+        silent_note=("bot mention with no command word: "
+                     "no prefix matched, nothing dispatched"))
     return f"mention act ({full}): {summary}"
 
 

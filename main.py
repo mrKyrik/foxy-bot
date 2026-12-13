@@ -1071,7 +1071,10 @@ class KumihoBot(commands.Bot):
 bot_owner_ids = {int(x.strip()) for x in OWNER_IDS_RAW.split(",") if x.strip().isdigit()}
 
 bot = KumihoBot(
-    command_prefix="f.",
+    # DEC-D1: the bot also answers when mentioned ("@Kumiho ping");
+    # the "f." prefix stays exactly as before. Unknown mention
+    # commands fall through the existing CommandNotFound error path.
+    command_prefix=commands.when_mentioned_or("f."),
     intents=intents,
     help_command=MyHelp(),
     owner_ids=bot_owner_ids if bot_owner_ids else None,
