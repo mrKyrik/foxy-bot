@@ -2930,3 +2930,9 @@ VERIFY PASS
 - Ilk dikey dilim spec'i plan §5: GET /api/settings/{guild} additive "language" + POST /api/settings/language/{guild_id} (verify_write_access, whitelist en|tr, INSERT OR REPLACE guild_preferences); UI SettingsPage "Sunucu Dili" blogu, panel dilinden ayri kontrol. Bot guild cache TTL 1800sn gecikmesi belgeli kabul.
 - Faz plani plan §6: DASH-I18N-0..14 dosya-disjoint dalgalar + D1-D8 acik kararlar. Push/deploy yok.
 
+## 2026-12-13 I18N-FR economy cevirisi (t_94bb0fc4)
+- Adim 1: `git merge main` calistirildi; STATE.md cakismasi iki taraf korunarak cozuldu (merge commit 1d375eb). Push yok.
+- Adim 2: locales/en.json `economy` alani (396 anahtar, tumu duz string; _one/_other cifti yok) dogal Fransizca'ya cevrildi, locales/fr.json olusturuldu (yalniz `economy` top-level alani). {param} placeholder'lari/format spec'leri, emoji, markdown, komut adlari (/market, /gamble...) ve code-span icindeki deger token'lari (heads/tails, padlock/scratch_card, higher/lower, yes/no, wheat/carrot/melon, bahis:/miktar: kullanim satirlari) aynen korundu; `Ready!` DE/TR ornegindeki gibi gosterim metni oldugu icin `Prêt !` olarak cevrildi.
+- Adim 3 (dogrulama, yardimci script): (1) gecerli JSON OK; (2) en<->fr anahtar kumesi birebir ayni ve sira ayni (396=396, identical order True); (3) placeholder kumesi her anahtarda ayni (mismatches []). Ek kontrol: emoji dizileri birebir ayni; EN ile birebir ayni kalan degerler yalniz bilesik ozel adlar (Melon, Blackjack, Roulette, Total, Crime, Divorce).
+- BITIS: `python -c json.load` + yukaridaki dogrulama gecti. Kod dosyasina dokunulmadi (core/i18n.py FR-CORE kartinda); yalniz locales/fr.json + bu kayit. Push yok. Commit: night(i18n-fr): economy.
+
