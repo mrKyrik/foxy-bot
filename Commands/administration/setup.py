@@ -2027,8 +2027,8 @@ class LanguageSetupView(_GuardedSetupView):
     "setup"/"owner" or administrator) — a single-click write from a public
     panel message cannot happen through an unauthorized click.
 
-    The panel copy is intentionally bilingual in both locales (admins pick
-    the language here), so the keys hold the same bilingual text in en/tr.
+    The panel copy follows the view's locale (``self.loc``) like the other
+    setup panels; only option labels stay endonyms in both locales.
     """
 
     def __init__(self, bot: commands.Bot, active_locale: str | None = None, loc=None):
@@ -2090,7 +2090,7 @@ class LanguageSetupView(_GuardedSetupView):
             from Commands.administration.language import send_guild_locale_audit
 
             await send_guild_locale_audit(
-                self.bot, interaction.guild, interaction.user, old_locale, code
+                self.bot, interaction.guild, interaction.user, old_locale, code, locale=loc
             )
         except Exception:
             log.warning("setup language-change audit log could not be sent", exc_info=True)
