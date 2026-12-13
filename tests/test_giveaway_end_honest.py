@@ -226,5 +226,98 @@ class TestEndCommandHonestConfirmation(Base):
             self.assertTrue(giveaway["end_announcement_missing_body"].endswith("."), loc)
 
 
+class TestReadonlyGroupView(Base):
+    """P-R7-4: bare `f.giveaway` is a read-only view for non-managers."""
+
+    def _group_ctx(self, *, is_admin=False, user_id=43):
+        class _DB:
+            async def fetchone(self, sql, *args):
+                return None
+
+        self.bot.db = _DB()
+        author = SimpleNamespace(
+            id=user_id,
+            mention=f"<@{user_id}>",
+            bot=False,
+            roles=[],
+            guild_permissions=SimpleNamespace(administrator=is_admin),
+        )
+        return FakeCtx(self.bot, author, self.channel, self.guild)
+
+    def test_non_manager_gets_readonly_body_without_view(self):
+        ctx = self._group_ctx()
+        run(self.cog.giveaway_group.callback(self.cog, ctx))
+        kw = ctx.sent[-1]
+        embed = kw["embed"]
+        self.assertEqual(embed.description, t("giveaway.group_readonly_body", "tr"))
+        self.assertIn("f.permission add giveaway", embed.description)
+        self.assertIn("panel-permission", embed.description)
+        self.assertNotIn("view", kw)
+
+    def test_manager_gets_panel_body_with_view(self):
+        ctx = self._group_ctx(is_admin=True)
+        run(self.cog.giveaway_group.callback(self.cog, ctx))
+        kw = ctx.sent[-1]
+        self.assertEqual(kw["embed"].description, t("giveaway.group_body", "tr"))
+        self.assertIsNotNone(kw.get("view"))
+
+    def test_mutating_leaves_keep_owner_checks_group_does_not(self):
+        async def _build():
+            from discord.ext import commands as _commands
+
+            bot = _commands.Bot(command_prefix="f.", intents=discord.Intents.all())
+            try:
+                await bot.add_cog(gw.Giveaways(bot))
+                return {
+                    name: bot.get_command(name)
+                    for name in (
+                        "giveaway",
+                        "giveaway start",
+                        "giveaway end",
+                        "giveaway edit",
+                        "giveaway reroll",
+                        "giveawaypanel",
+                    )
+                }
+            finally:
+                await bot.close()
+
+        cmds = run(_build())
+        for name in ("giveaway start", "giveaway end", "giveaway edit", "giveaway reroll", "giveawaypanel"):
+            self.assertTrue(cmds[name].checks, name)
+        self.assertFalse(cmds["giveaway"].checks)
+
+    def test_help_docstrings_name_the_grant_path(self):
+        for callback in (
+            self.cog.giveaway_group.callback,
+            self.cog.giveaway_start.callback,
+            self.cog.giveaway_end.callback,
+            self.cog.giveaway_edit.callback,
+            self.cog.giveaway_reroll.callback,
+            self.cog.giveaway_panel.callback,
+        ):
+            doc = callback.__doc__ or ""
+            self.assertIn("permission add giveaway", doc, callback)
+            self.assertIn("panel-permission", doc, callback)
+
+
+class TestTourNamesGrantPath(unittest.TestCase):
+    """P9 continuation: the tour giveaway entry names the grant path."""
+
+    def test_tour_entry_names_grant_path_in_all_locales(self):
+        import core.onboarding as ob
+
+        fallback = dict(ob.get_category("eglence")["entries"])["/giveaway"]
+        self.assertIn("f.permission add giveaway", fallback)
+        self.assertIn("panel-permission", fallback)
+        for loc in ("tr", "en", "de", "fr"):
+            embed = ob.build_category_embed("eglence", locale=loc)
+            fields = {f.name: f.value for f in embed.fields}
+            value = fields["`/giveaway`"]
+            self.assertIn("permission add giveaway", value, loc)
+            self.assertIn("panel-permission", value, loc)
+            self.assertTrue(value.endswith("."), loc)
+
+
 if __name__ == "__main__":
     unittest.main()

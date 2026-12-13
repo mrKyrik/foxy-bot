@@ -1341,7 +1341,7 @@
     "entry_ban": "Bannir un membre (permission requise).",
     "entry_purge": "Supprimer des messages en masse (permission requise).",
     "entry_automod": "Les filtres automatiques (anti-liens, anti-spam, profanités et zalgo) et la liste d'autorisations s'activent depuis un panneau ou des sous-commandes (autorisation requise).",
-    "entry_giveaway": "Les administrateurs lancent les tirages au sort avec cette commande ; les autres participants réagissent avec 🎉 au message du tirage pour entrer (le lancement requiert une autorisation).",
+    "entry_giveaway": "Les administrateurs lancent les tirages au sort avec cette commande ; les autres participants réagissent avec 🎉 au message du tirage pour entrer. Un administrateur peut autoriser un rôle d'événement à lancer des tirages avec `f.permission add giveaway <role>` (une permission de commande, distincte de l'autorisation du panneau web `panel-permission`).",
     "entry_oda_kurulum": "Les administrateurs configurent les salons vocaux privés avec cette commande ; chaque membre rejoint ensuite le canal vocal de création pour obtenir un salon personnel doté d'un panneau de contrôle réservé à son propriétaire."
   },
   "help": {
@@ -2630,6 +2630,7 @@
     "field_winner_singular": "Gagnants",
     "footer": "Kumiho • Système de tirages au sort",
     "group_body": "**Assistant de tirage au sort avancé**\nCliquez sur le bouton **🎉 Lancer un tirage au sort** ci-dessous pour lancer un nouveau tirage au sort étape par étape — aucun besoin de saisir une commande ou un format de durée ; saisissez simplement la durée et le lot dans le formulaire.\n\nDémarrage rapide : `/giveaway start duration:<10m> prize:<Prize>`",
+    "group_readonly_body": "Vous affichez ce menu de tirages au sort en lecture seule. Les tirages actifs peuvent être listés avec `/giveaway list`, et un administrateur peut autoriser un rôle d'événement à gérer les tirages en lui accordant `f.permission add giveaway <role>` ; cette permission de commande est distincte de l'autorisation du panneau web `panel-permission`.",
     "group_title": "🎉 Configuration du système de tirages au sort",
     "invalid_duration_body": "Format de durée invalide. Utilisez des formats comme `30s`, `15m`, `2h`, `1d`.",
     "invalid_duration_title": "❌ Durée invalide",

@@ -679,7 +679,7 @@
     "entry_ban": "Üyeyi yasaklamak (yetki gerekir).",
     "entry_purge": "Mesajları toplu silmek (yetki gerekir).",
     "entry_automod": "Otomatik filtreler (bağlantı engelleme, spam engelleme, küfür ve zalgo) ile izin listesi tek panelden veya alt komutlarla açılır kapatılır (yetki gerekir).",
-    "entry_giveaway": "Yöneticiler çekilişi bu komutla başlatır; diğer herkes çekiliş mesajına 🎉 tepkisi vererek katılır (başlatmak için yetki gerekir).",
+    "entry_giveaway": "Yöneticiler çekilişi bu komutla başlatır; diğer herkes çekiliş mesajına 🎉 tepkisi vererek katılır. Bir yönetici, etkinlik rolüne `f.permission add giveaway <rol>` yetkisini vererek çekiliş başlatmasını sağlayabilir (bu komut yetkisi web paneli `panel-permission` yetkisinden ayrıdır).",
     "entry_oda_kurulum": "Yöneticiler özel ses odalarını bu komutla kurar; her üye sonrasında oda oluşturma ses kanalına girerek yalnızca sahibinin kullanabildiği bir kontrol paneline sahip kişisel bir oda alır."
   },
   "lang": {
@@ -3651,6 +3651,7 @@
     "field_winner_singular": "Kazanan",
     "footer": "Kumiho • Çekiliş Sistemi",
     "group_body": "**Gelişmiş Çekiliş Sihirbazı**\nAşağıdaki **🎉 Çekiliş Başlat** butonuna tıklayarak adım adım yeni bir çekiliş başlatabilirsiniz — komut veya süre biçimi yazmanıza gerek yok; formda süre ve ödülü yazmanız yeterli.\n\nHızlı başlatmak için: `/giveaway start sure:<10m> odul:<Ödül>`",
+    "group_readonly_body": "Bu çekiliş menüsünü salt görüntüleme kipinde açtınız. Aktif çekilişler `/giveaway list` ile listelenebilir; bir yönetici, etkinlik rolüne `f.permission add giveaway <rol>` yetkisini vererek çekilişleri yönetmesini sağlayabilir; bu komut yetkisi web paneli `panel-permission` yetkisinden ayrıdır.",
     "group_title": "🎉 Çekiliş Sistemi Kurulumu",
     "invalid_duration_body": "Süre biçimi geçersiz. `30s`, `15m`, `2h`, `1d` gibi biçimler kullanın.",
     "invalid_duration_title": "❌ Geçersiz Süre",
