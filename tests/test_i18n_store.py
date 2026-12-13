@@ -117,9 +117,9 @@ def test_defaults_to_en_when_nothing_stored():
 
 def test_stored_unsupported_locale_normalizes_to_en():
     db = FakeDB()
-    db.users["1"] = ("fr", "explicit")
+    db.users["1"] = ("es", "explicit")
     db.guilds["9"] = "tr"
-    # The stored row heads the chain; normalize_locale maps fr -> en.
+    # The stored row heads the chain; normalize_locale maps es -> en.
     assert run(resolve_locale(db, user_id="1", guild_id="9")) == "en"
 
 
@@ -180,7 +180,7 @@ def test_unsupported_interaction_locale_is_not_saved():
     assert db.set_user_calls == []
 
     db2 = FakeDB()
-    assert run(resolve_locale(db2, user_id="1", interaction=_interaction("fr-FR"))) == "en"
+    assert run(resolve_locale(db2, user_id="1", interaction=_interaction("pt-BR"))) == "en"
     assert db2.set_user_calls == []
 
 
@@ -281,7 +281,7 @@ def test_invalidate_guild_locale_forces_refetch():
 def test_set_user_locale_unsupported_is_not_saved():
     db = FakeDB()
     db.users["1"] = ("tr", "explicit")
-    assert run(set_user_locale(db, "1", "fr", "explicit")) == "en"
+    assert run(set_user_locale(db, "1", "es", "explicit")) == "en"
     assert db.users["1"] == ("tr", "explicit")
     assert db.set_user_calls == []
 

@@ -638,7 +638,7 @@ class TestLocalePrompt(unittest.TestCase):
         db = FakeDB(entry=None)
         self.assertEqual(run(main._locale_prompt_candidate(db, self.UID, "tr-TR", "en")), "tr")
         # Desteklenmeyen locale: sessiz.
-        self.assertIsNone(run(main._locale_prompt_candidate(db, self.UID, "fr-FR", "en")))
+        self.assertIsNone(run(main._locale_prompt_candidate(db, self.UID, "es-ES", "en")))
         # Cozumlenenle ayni: oneri yok.
         self.assertIsNone(run(main._locale_prompt_candidate(db, self.UID, "en-US", "en")))
         # Kayit var: oneri yok.
@@ -691,7 +691,7 @@ class TestLocalePrompt(unittest.TestCase):
         uid = self.UID + 9
         main._locale_prompt_shown.discard(uid)
         main._locale_prompt_dismissed.discard(uid)
-        interaction = _fake_interaction(uid, locale="fr-FR")
+        interaction = _fake_interaction(uid, locale="es-ES")
         run(main.on_app_command_completion(interaction))
         interaction.followup.send.assert_not_awaited()
 

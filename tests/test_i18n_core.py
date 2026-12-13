@@ -57,7 +57,7 @@ def _base_key(key):
 
 
 def test_supported_locales_and_defaults():
-    assert SUPPORTED_LOCALES == ("en", "tr", "de")
+    assert SUPPORTED_LOCALES == ("en", "tr", "de", "fr")
     assert DEFAULT_LOCALE == "en"
     assert PLACEHOLDER.pattern == r"\{(\w+)\}"
 
@@ -76,7 +76,11 @@ def test_supported_locales_and_defaults():
         ("de-DE", "de"),
         ("de_DE", "de"),
         ("DE-DE", "de"),
-        ("fr-FR", "en"),
+        ("fr", "fr"),
+        ("fr-FR", "fr"),
+        ("fr_FR", "fr"),
+        ("FR-FR", "fr"),
+        ("es-ES", "en"),
         (None, "en"),
         ("", "en"),
     ],
@@ -90,7 +94,7 @@ def test_normalize_locale_from_discord_locale():
     assert normalize_locale(discord.Locale.turkish) == "tr"
     assert normalize_locale(discord.Locale.german) == "de"
     assert normalize_locale(discord.Locale.british_english) == "en"
-    assert normalize_locale(discord.Locale.french) == "en"
+    assert normalize_locale(discord.Locale.french) == "fr"
 
 
 # ---------------------------------------------------------------------------
@@ -180,6 +184,10 @@ def test_t_never_raises_on_bad_input():
     assert t("common.yes", "xx-YY") == "Yes"
     # de is supported but its catalog is still empty: falls back to en.
     assert "{perms}" in t("errors.missing_permissions", "de")
+    # fr is a supported locale with an empty skeleton catalog (transition
+    # period): every key falls back to en until translations land.
+    assert t("common.yes", "fr") == "Yes"
+    assert t("common.yes", "fr-FR") == "Yes"
 
 
 # ---------------------------------------------------------------------------
@@ -247,6 +255,72 @@ def test_de_plural_prefers_german_then_falls_back_to_english(monkeypatch):
     )
     assert plural("test.points", 1, "de", amount=1) == "Du hast 1 Punkt erhalten!"
     assert plural("test.points", 5, "de", amount=5) == "Du hast 5 Punkte erhalten!"
+
+
+# ---------------------------------------------------------------------------
+# French (fr): supported locale, empty skeleton catalog (transition period)
+# Parity is NOT required yet; fr keys must only ever be a subset of en.
+# ---------------------------------------------------------------------------
+
+
+def test_fr_missing_key_falls_back_to_english(monkeypatch):
+    # fr catalog starts empty; a missing fr key uses the fr -> en chain.
+    monkeypatch.delitem(i18n._LOCALES["fr"], "errors.command_not_found", raising=False)
+    assert t("errors.command_not_found", "fr") == "❌ Command not found!"
+    assert t("errors.command_not_found", "fr-FR") == "❌ Command not found!"
+    monkeypatch.delitem(i18n._LOCALES["fr"], "common.yes", raising=False)
+    assert t("common.yes", "fr") == t("common.yes", "en")
+
+
+def test_fr_fallback_to_english_does_not_warn(caplog, monkeypatch):
+    monkeypatch.delitem(i18n._LOCALES["fr"], "errors.command_not_found", raising=False)
+    with caplog.at_level(logging.WARNING, logger=LOGGER_NAME):
+        assert t("errors.command_not_found", "fr") == "❌ Command not found!"
+    assert not [r for r in caplog.records if r.levelno == logging.WARNING]
+
+
+def test_fr_missing_key_everywhere_returns_key_itself():
+    assert t("errors.no_such_key", "fr") == "errors.no_such_key"
+
+
+def test_fr_value_present_returns_french_text(monkeypatch):
+    monkeypatch.setitem(
+        i18n._LOCALES["fr"], "errors.command_not_found", "❌ Commande introuvable !"
+    )
+    assert t("errors.command_not_found", "fr") == "❌ Commande introuvable !"
+    assert t("errors.command_not_found", "fr-FR") == "❌ Commande introuvable !"
+    # Other locales are unaffected by the injected fr entry.
+    assert t("errors.command_not_found", "en") == "❌ Command not found!"
+    assert t("errors.command_not_found", "tr") == "❌ Komut bulunamadı!"
+
+
+def test_fr_value_interpolates_placeholders(monkeypatch):
+    monkeypatch.setitem(
+        i18n._LOCALES["fr"], "errors.missing_argument", "❌ Argument manquant : `{param}`"
+    )
+    assert t("errors.missing_argument", "fr", param="amount") == "❌ Argument manquant : `amount`"
+
+
+def test_fr_has_key_checks_exact_locale(monkeypatch):
+    monkeypatch.delitem(i18n._LOCALES["fr"], "errors.command_not_found", raising=False)
+    assert has_key("errors.command_not_found", "fr") is False
+    monkeypatch.setitem(i18n._LOCALES["fr"], "errors.command_not_found", "❌ Commande introuvable !")
+    assert has_key("errors.command_not_found", "fr") is True
+    assert has_key("errors.command_not_found", "fr-FR") is True
+
+
+def test_fr_plural_prefers_french_then_falls_back_to_english(monkeypatch):
+    monkeypatch.setitem(i18n._LOCALES["en"], "test.points_one", "You gained {amount} point!")
+    monkeypatch.setitem(i18n._LOCALES["en"], "test.points_other", "You gained {amount} points!")
+    # No fr entry yet: fr uses the en one/other forms (fr -> en chain).
+    assert plural("test.points", 1, "fr", amount=1) == "You gained 1 point!"
+    assert plural("test.points", 5, "fr", amount=5) == "You gained 5 points!"
+    monkeypatch.setitem(i18n._LOCALES["fr"], "test.points_one", "Vous avez gagné {amount} point !")
+    monkeypatch.setitem(
+        i18n._LOCALES["fr"], "test.points_other", "Vous avez gagné {amount} points !"
+    )
+    assert plural("test.points", 1, "fr", amount=1) == "Vous avez gagné 1 point !"
+    assert plural("test.points", 5, "fr", amount=5) == "Vous avez gagné 5 points !"
 
 
 # ---------------------------------------------------------------------------
@@ -323,11 +397,15 @@ def test_reload_locales_rereads_files(tmp_path, monkeypatch):
     (tmp_path / "de.json").write_text(
         json.dumps({"common": {"yes": "Ja"}}), encoding="utf-8"
     )
+    (tmp_path / "fr.json").write_text(
+        json.dumps({"common": {"yes": "Oui"}}), encoding="utf-8"
+    )
     monkeypatch.setattr(i18n, "_LOCALES_DIR", tmp_path)
     reload_locales()
     assert t("common.yes", "en") == "Affirmative"
     assert t("common.yes", "tr") == "Olumlu"
     assert t("common.yes", "de") == "Ja"
+    assert t("common.yes", "fr") == "Oui"
 
 
 def test_reload_locales_clears_missing_key_warnings(caplog):
@@ -355,6 +433,20 @@ def test_en_tr_key_parity():
     en_base = {_base_key(k) for k in _raw_catalog("en")}
     tr_keys = set(_raw_catalog("tr"))
     assert en_base == tr_keys
+
+
+def test_fr_is_subset_of_en():
+    # Transition period: fr parity is not required (empty skeleton, filled
+    # by parallel translation cards), but every fr key that does exist must
+    # be a real en key — never a key en does not have.
+    en_keys = set(_raw_catalog("en"))
+    fr_keys = set(_raw_catalog("fr"))
+    assert fr_keys <= en_keys
+    # Any fr value present must carry the same placeholders as its en source.
+    en_catalog = _raw_catalog("en")
+    fr_catalog = _raw_catalog("fr")
+    for key, fr_text in fr_catalog.items():
+        assert set(PLACEHOLDER.findall(fr_text)) == set(PLACEHOLDER.findall(en_catalog[key])), key
 
 
 def test_turkish_file_has_no_english_plural_suffixes():
