@@ -4724,3 +4724,10 @@ this log.
 - Step 4: `f.help panel-permission add` — signature `f.panel-permission [add|ekle] <hedef> [seviye=read]`, admins/owner only.
 - Step 5: bare `f.panel-yetki` — the live panel exemplifies `f.panel-permission add @rol read`.
 - Step 6: `f.panel-yetki list` baseline — no special web-panel permission configured (clean before-state).
+
+- Step 7: owner `f.help purge` — purge documented as `f.purge [amount]`, admin/special-grant gated.
+- Step 8: owner `f.help modpanel` — button panel documented; its purge button is the scenario's "purge panel" leg.
+- Step 9: created moderator proxy session p3 (emu-3, BEFORE any grant) and ran `f.help purge` as deniz.
+- Step 10: moderator-before bare `f.purge` — usage embed returned (panel already reachable pre-grant).
+- Step 11: moderator-before `f.modpanel` — Moderator Control Panel opened pre-grant (seeded moderator special grants).
+- Step 12: moderator-before clicked `modpanel:purge` — "Mesajları Temizle" modal opened pre-grant; baseline recorded so the post-grant opening cannot be misattributed to the panel grant.
