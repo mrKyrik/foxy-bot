@@ -8,11 +8,13 @@ const RoomAdminPanel = ({ channelId }) => {
   const [liveData, setLiveData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
   const token = localStorage.getItem('kumiho_token');
 
   const fetchLiveData = async () => {
     setLoading(true);
     setError(null);
+    setSuccess(null);
     try {
       const res = await fetch(`${API_BASE_URL}/voice_rooms/${channelId}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -47,7 +49,8 @@ const RoomAdminPanel = ({ channelId }) => {
       });
       const data = await res.json();
       if (data.success) {
-        setError("Oda başarıyla silindi.");
+        setSuccess("Oda başarıyla silindi.");
+        setError(null);
         setLiveData(null);
       } else {
         alert("Hata: " + getApiError(data, "Bilinmeyen hata"));
@@ -89,6 +92,14 @@ const RoomAdminPanel = ({ channelId }) => {
     return (
       <div style={{ padding: '16px', color: 'var(--accent-red)', background: 'rgba(239, 68, 68, 0.1)', borderRadius: '8px', border: '1px solid rgba(239, 68, 68, 0.2)', marginTop: '16px' }}>
         ⚠️ {error}
+      </div>
+    );
+  }
+
+  if (success) {
+    return (
+      <div style={{ padding: '16px', color: 'var(--accent-green)', background: 'rgba(77, 124, 15, 0.1)', borderRadius: '8px', border: '1px solid rgba(77, 124, 15, 0.2)', marginTop: '16px' }}>
+        ✅ {success}
       </div>
     );
   }
