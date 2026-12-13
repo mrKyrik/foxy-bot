@@ -4495,3 +4495,6 @@ this log.
 - Step 5 (tests + commit): full `C:/Python314/python.exe -m pytest -q` -> 1820 passed, 7 skipped, 627 subtests passed, 0 failed (identical to the EN-CLEAN-1 merged-main baseline; docs-only change, no SURFACE snapshot churn). Commit: night(docs-en): live log TR residue cleanup (WALKTHROUGH framing + STATE). No push.
 
 - [2026-12-13 19:30] SHIP: push origin/main (gh credential helper), CI/deploy success, server ff-pull + pm2 restart, wallet/db preserved; slash sync 50035 on >100-char localized descriptions fixed via translator cap + redeploy (57 commands synced).
+
+## EMU-R6-P2 (t_11e1f147) — Server Owner, new-scenario round (N6/N9/N10/N12)
+- Step 1 (N6 entry, f.help): opened help as the new server owner because help is the only surface I am allowed to start from; it lists management/authorization/moderation/private-voice categories and the initial state hint suggests f.modpanel. Next I will browse the authorization-and-permissions category to find the panel grant flow without guessing command names.
