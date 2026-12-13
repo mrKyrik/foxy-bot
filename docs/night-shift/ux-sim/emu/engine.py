@@ -13,6 +13,7 @@ import asyncio
 import inspect
 import math
 import os
+import re
 import sys
 import threading
 import time
@@ -39,6 +40,9 @@ SUPPORTED_LOCALES = ("tr", "en", "de", "fr")
 BOT_NAME = "Kumiho"
 BOT_MEMBER_ID = fx.BOT_MEMBER_ID
 BOT_MENTION = f"<@{BOT_MEMBER_ID}>"
+# FIX-R7-HE (H-R7-4): typed bot mention at message start, both the
+# plain (<@id>) and nickname (<@!id>) forms a real Discord client sends.
+_TYPED_BOT_MENTION_RE = re.compile(r"^<@!?(\d+)>")
 DM_CHANNEL_ID = "dm"
 DM_CHANNEL_NAME = "DM — Kumiho"
 
@@ -1152,7 +1156,24 @@ async def _handle_message_inner(session: Session, content: str, *,
                                 reply_to=None, mentions=None,
                                 dispatch_anyway=False, silent_note=None):
     outputs: list = []
-    if not content.startswith("f.") and not dispatch_anyway:
+    # FIX-R7-HE (H-R7-4): a typed bot mention at the start of the
+    # message (`<@BOT_ID>` / `<@!BOT_ID>`) is the same message on real
+    # Discord as the mention act — the product prefix is
+    # `when_mentioned_or("f.")`, so discord.py builds the mention list
+    # from the content itself. Route it through the identical
+    # `_dispatch_and_render` path with `mentions=[bot_member]` instead
+    # of the plain-message short-circuit below; a mention of any other
+    # user (or a mention mid-text) stays a plain message.
+    typed_bot_mention = False
+    if mentions is None and not content.startswith("f."):
+        match = _TYPED_BOT_MENTION_RE.match(content)
+        if match and int(match.group(1)) == int(BOT_MEMBER_ID):
+            typed_bot_mention = True
+            bot_member = (getattr(session.server, "bot_uye", None)
+                          or session.server.guild.me)
+            mentions = [bot_member] if bot_member else None
+    if not content.startswith("f.") and not dispatch_anyway \
+            and not typed_bot_mention:
         msg = _user_message(session, content)
         if reply_to is not None:
             msg["reply_to"] = str(reply_to)
@@ -1165,6 +1186,10 @@ async def _handle_message_inner(session: Session, content: str, *,
     session.messages.append(msg)
     if content.startswith("f.") and not content[2:].strip().split():
         return "bos prefix"
+    if typed_bot_mention and not silent_note:
+        # Bare typed mention: same note the mention act carries.
+        silent_note = ("bot mention with no command word: "
+                       "no prefix matched, nothing dispatched")
     return await _dispatch_and_render(
         session, outputs, content,
         reference=_reply_reference(reply_to), mentions=mentions,

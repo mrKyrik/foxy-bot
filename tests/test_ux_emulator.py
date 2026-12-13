@@ -1401,3 +1401,34 @@ def test_dec_d1_slash_regression(emu):
     s = emu.create_session("uye", "tr")
     _act(s, {"type": "slash", "content": "ping"})
     assert "Pong" in _all_text(s)
+
+
+# FIX-R7-HE (H-R7-4): a typed bot mention in a plain message act must
+# take the same dispatch path as the mention act (product prefix is
+# when_mentioned_or("f.")); other-user mentions and plain text stay
+# plain messages with no bot reply.
+def test_he_typed_mention_ping_dispatches(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "<@1009> ping"})
+    assert "Pong" in _all_text(s)
+
+
+def test_he_typed_nick_mention_ping_dispatches(emu):
+    s = emu.create_session("uye", "tr")
+    _act(s, {"type": "message", "content": "<@!1009> ping"})
+    assert "Pong" in _all_text(s)
+
+
+def test_he_typed_mention_other_user_stays_plain(emu):
+    s = emu.create_session("uye", "tr")
+    bots_before = len(_bot_messages(s))
+    _act(s, {"type": "message", "content": "<@1003> ping"})
+    assert len(_bot_messages(s)) == bots_before
+    assert "Pong" not in _all_text(s)
+
+
+def test_he_plain_text_still_not_dispatched(emu):
+    s = emu.create_session("uye", "tr")
+    bots_before = len(_bot_messages(s))
+    _act(s, {"type": "message", "content": "merhaba ping"})
+    assert len(_bot_messages(s)) == bots_before
