@@ -315,6 +315,42 @@ class TestHelpSurfaces(unittest.TestCase):
             main._cmd_help_summary(top, "tr"), t("cmd.leaderboard.help", "tr")
         )
 
+    def test_cmd_help_summary_specific_parent_keys_r3(self):
+        # F2-R3/E3-2+E3-4: spesifik parent anahtari bare'den once cozulur;
+        # rage set log set metnine (cmd.set.help) dusmez.
+        cases = [
+            ("rage", "set", "cmd.rage-set.help"),
+            ("leaderboard", "xp", "cmd.leaderboard-xp.help"),
+            ("leaderboard", "voice", "cmd.leaderboard-voice.help"),
+            ("wallet", "profile", "cmd.wallet-profile.help"),
+        ]
+        for parent_name, name, key in cases:
+            cmd = SimpleNamespace(
+                name=name, short_doc="bare ozet",
+                parent=SimpleNamespace(name=parent_name),
+            )
+            for loc in ("tr", "en", "de"):
+                out = main._cmd_help_summary(cmd, loc)
+                self.assertEqual(out, t(key, loc), f"{parent_name} {name} {loc}")
+                self.assertNotEqual(out, "bare ozet")
+        rage = SimpleNamespace(
+            name="set", short_doc="bare ozet",
+            parent=SimpleNamespace(name="rage"),
+        )
+        self.assertNotEqual(
+            main._cmd_help_summary(rage, "tr"), t("cmd.set.help", "tr")
+        )
+        self.assertIn("rage", main._cmd_help_summary(rage, "tr"))
+        # Bare fallback parent'li komutta korunur (81 komut yalniz bare ile
+        # yerellesiyor; bkz. WALKTHROUGH t_6b346f44 etki analizi).
+        deposit = SimpleNamespace(
+            name="deposit", short_doc="bare ozet",
+            parent=SimpleNamespace(name="wallet"),
+        )
+        self.assertEqual(
+            main._cmd_help_summary(deposit, "tr"), t("cmd.deposit.help", "tr")
+        )
+
     def test_translator_parent_first(self):
         translator = main.KumihoTranslator()
         fake = SimpleNamespace(
