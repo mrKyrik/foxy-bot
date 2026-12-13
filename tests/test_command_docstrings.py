@@ -33,23 +33,23 @@ def _docstrings(rel_path):
 
 class TestLevelingDocstringUsages(unittest.TestCase):
     EXPECTED = {
-        "level_reward_add": "{prefix}level reward_add <seviye> <@rol>",
-        "level_reward_remove": "{prefix}level reward_remove <seviye>",
+        "level_reward_add": "{prefix}level reward_add <level> <@role>",
+        "level_reward_remove": "{prefix}level reward_remove <level>",
         "level_reward_list": "{prefix}level reward_list",
-        "level_multiplier_add": "{prefix}level multiplier_add <@rol> <çarpan>",
-        "level_multiplier_remove": "{prefix}level multiplier_remove <@rol>",
+        "level_multiplier_add": "{prefix}level multiplier_add <@role> <multiplier>",
+        "level_multiplier_remove": "{prefix}level multiplier_remove <@role>",
         "level_multiplier_list": "{prefix}level multiplier_list",
-        "level_ignore_add": "{prefix}level ignore_add [<#kanal>]",
-        "level_ignore_remove": "{prefix}level ignore_remove [<#kanal>]",
+        "level_ignore_add": "{prefix}level ignore_add [<#channel>]",
+        "level_ignore_remove": "{prefix}level ignore_remove [<#channel>]",
         # FINAL5-G3: level channel/xp_rate alt-gruplari duz yapraklara indi
         # (level channel_set/channel_remove/xp_rate_set); grup fonksiyonlari yok.
-        "level_channel_set": "{prefix}level channel_set <#kanal>",
+        "level_channel_set": "{prefix}level channel_set <#channel>",
         "level_channel_remove": "{prefix}level channel_remove",
         "level_xp_rate_set": "{prefix}level xp_rate_set <min> <max>",
         "rank": "{prefix}rank [@member]",
         "level_group": "{prefix}level",
         "level_rank_bg": "{prefix}level rank_bg",
-        "level_rank_color": "{prefix}level rank_color <hex_kodu>",
+        "level_rank_color": "{prefix}level rank_color <hex_code>",
     }
     BAD = [
         "{prefix}level_reward_add",

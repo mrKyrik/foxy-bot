@@ -81,7 +81,7 @@ def test_discord_error_logs_and_falls_back_to_db(caplog):
 
     errors = _error_records(caplog)
     assert len(errors) == 1
-    assert "Discord API roller alınamadı" in errors[0].getMessage()
+    assert "Discord API roles could not be fetched" in errors[0].getMessage()
     assert errors[0].exc_info is not None
     assert errors[0].exc_info[0] is ConnectionError
 
