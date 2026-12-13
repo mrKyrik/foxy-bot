@@ -734,6 +734,70 @@ Quick setup creates the category and hub channel; an existing voice channel can 
         # Referencing the oda_update_on setting
         await self.bot.db.log_db_event(guild_id, "oda_participant", "oda_update_on", str(user.id), db_details, channel_id=str(channel_id))
 
+    async def _transfer_ownership_on_owner_leave(self, departing, channel, remaining_members, loc) -> bool:
+        """Transfer room ownership to the longest-present remaining member.
+
+        Called when the room owner leaves and members remain. The panel
+        check and ``_pv_is_room_owner`` trust the DB row, so reassigning
+        ``owner_id`` lets the new owner operate the panel immediately.
+        Candidates keep channel order (join order in discord.py); bots are
+        skipped because they cannot operate the panel. Permission
+        overwrites mirror the manual transfer: the departed owner is
+        downgraded to a regular member and the new owner can always enter.
+        """
+        candidates = [m for m in remaining_members if not getattr(m, "bot", False)]
+        if not candidates:
+            return False
+        new_owner = candidates[0]
+        try:
+            await self.bot.db.execute(
+                "UPDATE private_voice_rooms SET owner_id=? WHERE channel_id=? AND owner_id=?",
+                str(new_owner.id), str(channel.id), str(departing.id),
+            )
+        except Exception:
+            log.warning(  # English log text
+                "private_voice: ownership transfer for channel %s failed; "
+                "room stays with the departed owner",
+                getattr(channel, "id", None), exc_info=True,
+            )
+            return False
+        try:
+            old_overwrite = channel.overwrites_for(departing)
+            old_overwrite.connect = None
+            old_overwrite.view_channel = None
+            is_empty = getattr(old_overwrite, "is_empty", lambda: False)
+            await channel.set_permissions(
+                departing, overwrite=None if is_empty() else old_overwrite
+            )
+        except Exception:
+            log.warning(  # English log text
+                "private_voice: could not downgrade departed owner overwrite "
+                "in channel %s", getattr(channel, "id", None), exc_info=True,
+            )
+        try:
+            await channel.set_permissions(new_owner, connect=True, view_channel=True)
+        except Exception:
+            log.warning(  # English log text
+                "private_voice: could not grant new owner permissions in "
+                "channel %s", getattr(channel, "id", None), exc_info=True,
+            )
+        await self.append_master_embed_timeline(
+            channel.id, "participants",
+            t("voice.tl_owner_transferred_timeline", loc, mention=new_owner.mention),
+        )
+        await self.log_participant_event(
+            channel.guild.id, new_owner, channel.id,
+            t("voice.tl_owner_transferred_action", loc),
+        )
+        try:
+            await channel.send(t("voice.owner_transferred_notice", loc, mention=new_owner.mention))
+        except Exception:
+            log.warning(  # English log text
+                "private_voice: ownership-transfer notice could not be sent "
+                "in channel %s", getattr(channel, "id", None), exc_info=True,
+            )
+        return True
+
     @commands.Cog.listener()
     async def on_voice_state_update(self, member, before, after):
         loc = await _pv_loc(
@@ -788,6 +852,18 @@ Quick setup creates the category and hub channel; an existing voice channel can 
                         await self.bot.db.execute("DELETE FROM private_voice_rooms WHERE channel_id=?", str(before.channel.id))
                     except discord.HTTPException as e:
                         log.warning(f"Room could not be deleted (Discord error): {e}")
+                else:
+                    # Owner left while members remain: hand ownership to the
+                    # longest-present remaining member so the room is never
+                    # left with a departed owner and a dead panel (N12).
+                    try:
+                        current_owner_id = row["owner_id"] if isinstance(row, dict) else row[0]
+                    except (KeyError, IndexError, TypeError):
+                        current_owner_id = None
+                    if current_owner_id is not None and str(current_owner_id) == str(member.id):
+                        await self._transfer_ownership_on_owner_leave(
+                            member, before.channel, members_in_channel, loc
+                        )
 
         # 2. Joining a room (timeline entry and room creation)
         if after.channel:
