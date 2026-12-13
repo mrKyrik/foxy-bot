@@ -1,47 +1,47 @@
-# Geliştirme Raporu: Standart Komut Ekleme Protokolü ve Örnek Entegrasyon (Softban & Slowmode)
+# Development Report: Standard Command Addition Protocol and Example Integration (Softban & Slowmode)
 
-**Tarih ve Saat:** 16 Ekim 2026, 22:50 (UTC+3)  
-**Commit Referansı:** `2f946ef`  
-**Kapsam:** 5 Aşamalı Standart Komut Geliştirme Protokolü, `f.softban` ve `f.slowmode` Çekirdek Algoritmaları, `f.modpanel` Buton/Modal Entegrasyonu, Web Dashboard Log Desteği ve Docusaurus Dokümantasyonu
-
----
-
-## 1. Amaç ve Kapsam
-
-Kumiho Bot projesinde geliştirilecek her yeni komutun (özellikle yönetim/admin araçlarının) rastgele değil, katı bir kalite standardı ve 5 aşamalı uçtan uca mimari yaşam döngüsüyle sisteme dahil edilmesi hedeflenmiştir:
-1. **Algoritma & Çekirdek Kodlama:** Hiyerarşi (`can_moderate`), yetkilendirme, rate-limiting ve Oracle DB atomik loglama.
-2. **Zengin Embed Tasarımı:** `core.embed.EmbedBuilder` ile standart renk paleti ve kullanıcı/işlem detayları.
-3. **İnteraktif Modpanel Entegrasyonu:** `f.modpanel` (`ModPanelView`) arayüzüne buton ve modal eklenmesi, 3 saniyelik defer kuralı (`await interaction.response.defer(ephemeral=True)`).
-4. **Web Dashboard & REST API:** `CommandManagementPage` ve `ModLogPage` üzerinden olay filtreleme ve yönetim.
-5. **Dokümantasyon Portalı:** `web/docs/docs/` altında gerçek kod, algoritma, `<DiscordEmbed>` bileşeni ve GitHub linki ile dokümante edilmesi.
-
-Bu protokolün ilk somut uygulaması olarak moderasyon eksiklerinden **`f.softban`** ve **`f.slowmode`** modülleri bu 5 aşamalı standartla uçtan uca inşa edilmiştir.
+**Date and Time:** October 16, 2026, 22:50 (UTC+3)  
+**Commit Reference:** `2f946ef`  
+**Scope:** 5-Stage Standard Command Development Protocol, `f.softban` and `f.slowmode` Core Algorithms, `f.modpanel` Button/Modal Integration, Web Dashboard Log Support and Docusaurus Documentation
 
 ---
 
-## 2. Gerçekleştirilen Değişiklikler
+## 1. Purpose and Scope
 
-### 2.1. Çekirdek Kodlama & Modpanel (`Commands/administration/moderation.py`)
-- `f.softban <@üye> [gün] [sebep]`: Üyeyi banlar, son X günlük mesajlarını siler (`delete_message_days`) ve hemen banını kaldırır. `can_moderate` kontrolü ve Oracle DB `admin_events` ("SOFTBAN") logu eklendi.
-- `f.slowmode <saniye/off> [#kanal]`: Kanal yavaş mod bekleme süresini 0 ile 21600 saniye arasında günceller ve Oracle DB'ye ("SLOWMODE") loglar.
-- `ReasonModal`: `"softban"` aksiyonu işleme alındı.
-- `SlowmodeModal`: Yavaş mod bekleme süresini alan modal pencere tanımlandı.
+In the Kumiho Bot project, every new command to be developed (especially management/admin tools) is aimed to be included in the system not randomly, but with a strict quality standard and a 5-stage end-to-end architectural lifecycle:
+1. **Algorithm & Core Coding:** Hierarchy (`can_moderate`), authorization, rate-limiting and Oracle DB atomic logging.
+2. **Rich Embed Design:** Standard color palette and user/action details with `core.embed.EmbedBuilder`.
+3. **Interactive Modpanel Integration:** Adding a button and modal to the `f.modpanel` (`ModPanelView`) interface, 3-second defer rule (`await interaction.response.defer(ephemeral=True)`).
+4. **Web Dashboard & REST API:** Event filtering and management via `CommandManagementPage` and `ModLogPage`.
+5. **Documentation Portal:** Documenting under `web/docs/docs/` with real code, algorithm, `<DiscordEmbed>` component and GitHub link.
+
+As the first concrete application of this protocol, the **`f.softban`** and **`f.slowmode`** modules were built end-to-end with this 5-stage standard to fill moderation gaps.
+
+---
+
+## 2. Changes Made
+
+### 2.1. Core Coding & Modpanel (`Commands/administration/moderation.py`)
+- `f.softban <@üye> [gün] [sebep]`: Bans the member, deletes their last X days of messages (`delete_message_days`) and immediately unbans them. `can_moderate` check and Oracle DB `admin_events` ("SOFTBAN") log added.
+- `f.slowmode <saniye/off> [#kanal]`: Updates the channel slowmode delay between 0 and 21600 seconds and logs it to Oracle DB ("SLOWMODE").
+- `ReasonModal`: `"softban"` action handled.
+- `SlowmodeModal`: Modal window that takes the slowmode delay defined.
 - `ModPanelView`: 
-  - Row 0'a **🧹 Softban** butonu eklendi.
-  - Row 1'e **⏳ Slowmode** butonu eklendi.
+  - **🧹 Softban** button added to Row 0.
+  - **⏳ Slowmode** button added to Row 1.
 
-### 2.2. Web Dashboard Entegrasyonu (`web/dashboard/src/pages/ModLogPage.jsx`)
-- `EVENT_OPTIONS` ve `selectedEvents` içerisine `mod_softban` (#f59e0b) ve `mod_slowmode` (#3b82f6) filtreleri eklendi.
+### 2.2. Web Dashboard Integration (`web/dashboard/src/pages/ModLogPage.jsx`)
+- `mod_softban` (#f59e0b) and `mod_slowmode` (#3b82f6) filters added into `EVENT_OPTIONS` and `selectedEvents`.
 
-### 2.3. Dokümantasyon Portalı (`web/docs/docs/2-yonetim/moderasyon.mdx`)
-- `## 🧹 Mesaj Temizleyerek Atma (f.softban)` ve `## ⏳ Kanal Yavaş Modu (f.slowmode)` bölümleri eklendi.
-- Her iki özellik için gerçek kod kesitleri, arka plan algoritmaları ve `<DiscordEmbed>` önizleme kartları yerleştirildi.
+### 2.3. Documentation Portal (`web/docs/docs/2-yonetim/moderasyon.mdx`)
+- `## 🧹 Mesaj Temizleyerek Atma (f.softban)` and `## ⏳ Kanal Yavaş Modu (f.slowmode)` sections added.
+- Real code excerpts, background algorithms and `<DiscordEmbed>` preview cards placed for both features.
 
-### 2.4. Geliştirici Kılavuzu (`docs/DEVELOPER_GUIDE.md`)
-- `## 🛠️ 4. Uçtan Uca 5 Aşamalı Standart Komut Ekleme Protokolü` ve güncellenmiş geliştirici kontrol listesi eklendi.
+### 2.4. Developer Guide (`docs/DEVELOPER_GUIDE.md`)
+- `## 🛠️ 4. Uçtan Uca 5 Aşamalı Standart Komut Ekleme Protokolü` and the updated developer checklist added.
 
 ---
 
-## 3. Test ve Doğrulama Kaydı
-- **Python Derleme Testi:** `Commands/administration/moderation.py` hatasız derlendi (`ZERO errors`).
-- **MDX Etiket Bütünlüğü:** `moderasyon.mdx` içerisindeki tüm `<DiscordEmbed>` etiketlerinin açık/kapalı dengesi teyit edildi (`100% balanced and valid`).
+## 3. Test and Verification Record
+- **Python Compilation Test:** `Commands/administration/moderation.py` compiled without errors (`ZERO errors`).
+- **MDX Tag Integrity:** The open/close balance of all `<DiscordEmbed>` tags in `moderasyon.mdx` was confirmed (`100% balanced and valid`).
