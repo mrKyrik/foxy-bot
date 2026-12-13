@@ -160,6 +160,14 @@ _FAKE_FIRST_TOUCH_DEFS = {
         "warn_id": '"warn_id" INTEGER PRIMARY KEY AUTOINCREMENT',
         "timestamp": '"timestamp" DEFAULT CURRENT_TIMESTAMP',
     },
+    # FIX-R6-HA (H3): suggestions.py inserts (guild_id, author_id, text,
+    # status, reason) and reads suggestion_id back (suggestions.py:
+    # 397-404) to print "Suggestion #<id>"; without a generated column
+    # the lazy schema ALTER-adds a plain nullable suggestion_id and the
+    # card renders "#None". Same first-touch-only treatment as warns.
+    "suggestions": {
+        "suggestion_id": '"suggestion_id" INTEGER PRIMARY KEY AUTOINCREMENT',
+    },
 }
 # Columns the retry path must never ALTER in (generated at creation).
 _FAKE_FIRST_TOUCH_ONLY = {
@@ -227,12 +235,15 @@ class FakeDB:
     - ``INSERT OR REPLACE`` / ``ON CONFLICT`` upserts work via the
       id-column uniqueness heuristic below.
 
-    Locale dicts (``users``/``guilds``) stay separate: ``get_user_locale``
-    etc. keep their snapshot-era behaviour, and ``reset()`` clears only
-    SQL tables (engine calls it per session so sessions stay isolated
-    universes). Unrecoverable SQL errors are recorded in ``errors``
-    instead of raising, preserving the old silent surface without
-    hiding the failure from state inspection.
+    Locale dicts (``users``/``guilds``) stay separate storage, but the
+    user dict is kept coherent with the SQL surface (FIX-R6-HA H4):
+    ``get_user_locale`` returns ``None`` when unset (the real-DB
+    contract) and a SQL ``DELETE FROM user_preferences`` drops the
+    dict entry too, so the i18n reset path sticks in emu. ``reset()``
+    clears only SQL tables (engine calls it per session so sessions
+    stay isolated universes). Unrecoverable SQL errors are recorded in
+    ``errors`` instead of raising, preserving the old silent surface
+    without hiding the failure from state inspection.
     """
 
     def __init__(self, locale="tr"):
@@ -243,11 +254,18 @@ class FakeDB:
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(":memory:", check_same_thread=False)
 
-    # -- locale surface (unchanged snapshot-era behaviour) ----------------
+    # -- locale surface -----------------------------------------------------
     async def get_user_locale(self, user_id):
-        if str(user_id) in self.users:
-            return self.users[str(user_id)]
-        return (self.locale, "explicit")
+        # FIX-R6-HA (H4): mirror core.database.Database.get_user_locale —
+        # None when unset, never a synthesized (self.locale, "explicit")
+        # fallback (that fallback resurrected deleted preferences).
+        return self.users.get(str(user_id))
+
+    async def delete_user_locale(self, user_id):
+        """Drop a user preference from both the dict and the SQL table."""
+        self.users.pop(str(user_id), None)
+        await self.execute(
+            "DELETE FROM user_preferences WHERE user_id = ?", str(user_id))
 
     async def get_guild_locale(self, guild_id):
         if str(guild_id) in self.guilds:
@@ -421,6 +439,15 @@ class FakeDB:
         cur = self._run(query, args)
         if cur is None:
             return ExecuteResult(0)
+        # FIX-R6-HA (H4): keep the locale dict coherent with SQL deletes
+        # (i18n_store.delete_user_locale reaches the DB only through
+        # this DELETE). Numbered binds are reordered by _fake_translate.
+        if re.search(r"DELETE\s+FROM\s+\"?user_preferences\"?\b", query, re.I):
+            _sql, params = _fake_translate(query, args)
+            if params:
+                self.users.pop(str(params[0]), None)
+            else:
+                self.users.clear()
         rowcount = cur.rowcount
         with self._lock:
             self._conn.commit()
@@ -539,6 +566,245 @@ class _FakeBannerAsset:
         )
 
 
+class _FakeDiscordChannelMixin:
+    """Property overrides for the discord channel subclasses below.
+
+    discord.py channel classes expose read-only properties (mention,
+    type, category, channels, overwrites, members, ...) backed by
+    gateway state the fake never has, so plain attribute assignment
+    raises AttributeError. These overrides store the fake values in
+    private attributes instead; everything else (name/id/guild/topic
+    slots) keeps the discord storage.
+    """
+
+    @property
+    def mention(self):
+        return getattr(self, "_fake_mention", f"<#{self.id}>")
+
+    @mention.setter
+    def mention(self, value):
+        self._fake_mention = value
+
+    @property
+    def type(self):
+        return getattr(self, "_fake_type", None)
+
+    @type.setter
+    def type(self, value):
+        self._fake_type = value
+
+    @property
+    def category(self):
+        return getattr(self, "_fake_category", None)
+
+    @category.setter
+    def category(self, value):
+        self._fake_category = value
+
+    @property
+    def overwrites(self):
+        if "_fake_overwrites" not in self.__dict__:
+            self._fake_overwrites = []
+        return self._fake_overwrites
+
+    @overwrites.setter
+    def overwrites(self, value):
+        self._fake_overwrites = value
+
+    @property
+    def channels(self):
+        # CategoryChannel.channels: explicit assignment wins, else the
+        # guild channels whose category is this channel.
+        if "_fake_channels" in self.__dict__:
+            return self._fake_channels
+        guild = getattr(self, "guild", None)
+        if guild is None:
+            return []
+        return [c for c in guild.channels
+                if getattr(c, "_fake_category", None) is self
+                or getattr(c, "category", None) is self]
+
+    @channels.setter
+    def channels(self, value):
+        self._fake_channels = value
+
+    @property
+    def members(self):
+        return getattr(self, "_fake_members", [])
+
+    @members.setter
+    def members(self, value):
+        self._fake_members = value
+
+    @property
+    def threads(self):
+        return getattr(self, "_fake_threads", [])
+
+    @threads.setter
+    def threads(self, value):
+        self._fake_threads = value
+
+    @property
+    def last_message(self):
+        return getattr(self, "_fake_last_message", None)
+
+    @last_message.setter
+    def last_message(self, value):
+        self._fake_last_message = value
+
+
+_FAKE_CHANNEL_KINDS = {
+    "text": "TextChannel",
+    "voice": "VoiceChannel",
+    "category": "CategoryChannel",
+}
+_FAKE_CHANNEL_CLASSES = {}
+
+
+class FakeReaction:
+    """Stand-in for ``discord.Reaction`` on a sent fake message."""
+
+    def __init__(self, emoji, count=1, me=True):
+        self.emoji = emoji
+        self.count = count
+        self.me = me
+
+    def __repr__(self):  # pragma: no cover - debug yardimi
+        return f"<FakeReaction {self.emoji!r} x{self.count}>"
+
+
+class FakeSentMessage:
+    """Message returned by ``FakeChannel.send`` (FIX-R6-HA H2).
+
+    The old SimpleNamespace had no add_reaction/edit/delete, so
+    giveaway start died before its record append and suggest send
+    reported "could not be sent". Reactions accrue as FakeReaction
+    rows (giveaway end/reroll read them via discord.utils.get with
+    ``emoji=...``); edits/deletes are recorded, never raised.
+    """
+
+    def __init__(self, channel, message_id, args=(), kwargs=None):
+        kwargs = kwargs or {}
+        self.id = message_id
+        self.channel = channel
+        self.content = kwargs.get("content") or (
+            args[0] if args and isinstance(args[0], str) else "")
+        self.embed = kwargs.get("embed")
+        self.author = getattr(getattr(channel, "guild", None), "me", None)
+        self.reactions = []
+        self.edits = []
+        self.deleted = False
+        self.pinned = False
+        self.created_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    @property
+    def guild(self):
+        return getattr(self.channel, "guild", None)
+
+    @property
+    def jump_url(self):
+        guild = self.guild
+        guild_id = guild.id if guild is not None else "@me"
+        return (f"https://discord.com/channels/{guild_id}/"
+                f"{self.channel.id}/{self.id}")
+
+    async def add_reaction(self, emoji, **kwargs):
+        for reaction in self.reactions:
+            if reaction.emoji == emoji:
+                reaction.count += 1
+                return reaction
+        reaction = FakeReaction(emoji)
+        self.reactions.append(reaction)
+        return reaction
+
+    async def remove_reaction(self, emoji, member=None, **kwargs):
+        self.reactions = [r for r in self.reactions if r.emoji != emoji]
+        return None
+
+    async def clear_reactions(self, **kwargs):
+        self.reactions = []
+        return None
+
+    async def clear_reaction(self, emoji, **kwargs):
+        return await self.remove_reaction(emoji)
+
+    async def edit(self, *args, **kwargs):
+        self.edits.append((args, kwargs))
+        if "content" in kwargs and kwargs["content"] is not None:
+            self.content = kwargs["content"]
+        elif args and isinstance(args[0], str):
+            self.content = args[0]
+        if "embed" in kwargs:
+            self.embed = kwargs["embed"]
+        return self
+
+    async def delete(self, *args, **kwargs):
+        self.deleted = True
+        return None
+
+    async def pin(self, *args, **kwargs):
+        self.pinned = True
+        return None
+
+    async def unpin(self, *args, **kwargs):
+        self.pinned = False
+        return None
+
+    async def reply(self, *args, **kwargs):
+        return await self.channel.send(*args, **kwargs)
+
+    async def fetch_message(self, message_id):
+        return await self.channel.fetch_message(message_id)
+
+    async def fetch_reaction(self, emoji, user_id, **kwargs):
+        for reaction in self.reactions:
+            if reaction.emoji == emoji:
+                return reaction
+        raise LookupError(f"no fake reaction {emoji!r}")
+
+    def __repr__(self):  # pragma: no cover - debug yardimi
+        return f"<FakeSentMessage {self.id}>"
+
+
+def _fake_channel_kind(channel_type):
+    """Normalize a channel_type argument to text/voice/category/None."""
+    if channel_type is None:
+        return "text"
+    name = getattr(channel_type, "name", None)
+    if isinstance(name, str) and name in _FAKE_CHANNEL_KINDS:
+        return name
+    if isinstance(channel_type, str):
+        label = channel_type.rsplit(".", 1)[-1].lower()
+        return label if label in _FAKE_CHANNEL_KINDS else None
+    return {0: "text", 2: "voice", 4: "category"}.get(channel_type)
+
+
+def _fake_channel_class(kind):
+    """Discord-subclass stand-in for a fake channel kind (cached).
+
+    GuildChannelConverter requires isinstance(result, discord.TextChannel
+    & friends), so a plain FakeChannel fails every channel conversion
+    even by name. The subclass keeps FakeChannel storage/behaviour and
+    only changes the type identity the converter checks.
+    """
+    if kind in _FAKE_CHANNEL_CLASSES:
+        return _FAKE_CHANNEL_CLASSES[kind]
+    target = FakeChannel
+    try:
+        import discord
+
+        base = getattr(discord, _FAKE_CHANNEL_KINDS[kind])
+        target = type(
+            f"Fake{base.__name__}",
+            (_FakeDiscordChannelMixin, FakeChannel, base),
+            {"__module__": __name__},
+        )
+    except Exception:  # pragma: no cover - discord.py yoksa
+        target = FakeChannel
+    _FAKE_CHANNEL_CLASSES[kind] = target
+    return target
+
+
 class FakeMember:
     def __init__(self, user_id, name, roles, guild_permissions, bot=False):
         self.id = user_id
@@ -576,8 +842,30 @@ class FakeMember:
         self.nick = None
         self.discriminator = "0"
 
+    def __str__(self):
+        # FIX-R6-HA (H9): real discord.Member.__str__ is the username;
+        # without it f-string log rows render "<FakeMember object at ...>".
+        return str(self.name)
+
+    def __repr__(self):  # pragma: no cover - debug yardimi
+        return f"<FakeMember {self.name!r}>"
+
 
 class FakeChannel:
+    def __new__(cls, channel_id=None, name=None, guild=None, topic="",
+                category=None, channel_type=None, **kwargs):
+        # FIX-R6-HA (H1): allocate the discord-subclass stand-in for the
+        # requested kind so converter isinstance checks pass; plain
+        # FakeChannel stays the fallback (discord.py missing / other
+        # kinds). __init__ still runs FakeChannel's own on the subclass.
+        if cls is FakeChannel:
+            kind = _fake_channel_kind(channel_type)
+            if kind is not None:
+                target = _fake_channel_class(kind)
+                if target is not FakeChannel:
+                    return object.__new__(target)
+        return object.__new__(cls)
+
     def __init__(self, channel_id, name, guild=None, topic="",
                  category=None, channel_type=None):
         self.id = channel_id
@@ -587,6 +875,8 @@ class FakeChannel:
         self.topic = topic or ""
         self.category = category
         self.sent = []  # (args, kwargs) kaydi
+        self._sent_messages = []  # FakeSentMessage kaydi (fetch_message)
+        self._next_message_id = 7700 + channel_id
         self.overwrites = []  # (target, kwargs) set_permissions kaydi
         if channel_type is None:
             try:
@@ -596,10 +886,59 @@ class FakeChannel:
             except Exception:  # pragma: no cover - discord.py yoksa
                 channel_type = "text"
         self.type = channel_type
+        # FIX-R6-HA (H1): discord channel slots (position/category_id)
+        # stay unset without gateway state and raise on read; seed them
+        # where the subclass has those slots (plain fake: __dict__).
+        for _attr, _value in (
+            ("position", 0),
+            ("category_id", getattr(category, "id", None) if category else None),
+            ("nsfw", False),
+        ):
+            try:
+                setattr(self, _attr, _value)
+            except (AttributeError, TypeError):
+                pass
+
+    def __repr__(self):  # pragma: no cover - debug yardimi
+        return f"<FakeChannel {self.name!r}>"
+
+    def __str__(self):
+        # Real discord GuildChannel.__str__ is the channel name.
+        return str(self.name)
 
     async def send(self, *args, **kwargs):
+        # FIX-R6-HA (H2): return a FakeSentMessage (reactions/edit/
+        # delete) instead of a bare SimpleNamespace id; ids stay unique
+        # per channel via the counter seeded at 7700 + channel_id.
         self.sent.append((args, kwargs))
-        return SimpleNamespace(id=7700 + self.id)
+        message = FakeSentMessage(self, self._next_message_id, args, kwargs)
+        self._next_message_id += 1
+        self._sent_messages.append(message)
+        self.last_message = message
+        return message
+
+    async def fetch_message(self, message_id, **kwargs):
+        """Return a previously sent fake message (FIX-R6-HA H2).
+
+        Giveaway end/reroll and suggest status read the board message
+        back through channel.fetch_message; unknown/deleted ids raise
+        discord.NotFound like the real API (404 stand-in).
+        """
+        try:
+            wanted = int(message_id)
+        except (TypeError, ValueError):
+            wanted = message_id
+        for message in getattr(self, "_sent_messages", []):
+            if message.id == wanted and not message.deleted:
+                return message
+        try:
+            import discord
+
+            raise discord.NotFound(
+                SimpleNamespace(status=404, reason="Not Found"),
+                "Unknown Message")
+        except ImportError:  # pragma: no cover - discord.py yoksa
+            raise LookupError(f"unknown message {message_id}") from None
 
     async def purge(self, limit=100, **kwargs):
         # FIX-R3-H1 (R3-01 fallout): confirmed purge executes
@@ -661,6 +1000,40 @@ class FakeGuild:
         # fake cache is always joined (members list IS the cache).
         self._state = SimpleNamespace(
             member_cache_flags=SimpleNamespace(joined=True))
+
+    # FIX-R6-HA (H1): discord.py converter internals read guild._roles
+    # (RoleConverter name branch) and guild.text_channels /
+    # voice_channels / categories (GuildChannelConverter by-name
+    # branch). _roles is a live view over ``roles`` (+ @everyone, as on
+    # a real guild) so direct list appends (engine persona roles) stay
+    # visible; the filtered channel views key off each channel's type.
+    @property
+    def _roles(self):
+        merged = {role.id: role for role in self.roles}
+        default_role = self.__dict__.get("default_role")
+        if default_role is not None:
+            merged.setdefault(default_role.id, default_role)
+        return merged
+
+    @_roles.setter
+    def _roles(self, value):
+        self.roles = list(value.values()) if isinstance(value, dict) else list(value)
+
+    def _channels_of_kind(self, kind):
+        return [c for c in self.channels
+                if _fake_channel_kind(getattr(c, "type", None)) == kind]
+
+    @property
+    def text_channels(self):
+        return self._channels_of_kind("text")
+
+    @property
+    def voice_channels(self):
+        return self._channels_of_kind("voice")
+
+    @property
+    def categories(self):
+        return self._channels_of_kind("category")
 
     def get_member(self, user_id):
         return next((m for m in self.members if m.id == user_id), None)
@@ -1411,6 +1784,8 @@ __all__ = [
     "FakeMember",
     "FakeRole",
     "FakeRow",
+    "FakeReaction",
+    "FakeSentMessage",
     "UYE2_ID",
     "capture_send",
     "make_example_server",
