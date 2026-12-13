@@ -2774,4 +2774,8 @@ VERIFY PASS
 
 
 - (04:4x) UX-P4-R3 (t_1f5460b3): English Admin persona tur 3 raporu docs/night-shift/ux-sim/persona-p4-report-r3.md (yalniz rapor). R2 retry: P4-2 Partial (sistem-basina kapanislar var, global tamamlanma + AutoMod after-save + durum flipi yok), P4-3/P4-5/P4-6 Completed + P4-2V Completed; yeni varyasyonlar P4-4V (missing-arg hatasi) + P4-7LB (leaderboard xp) Completed. Retry seti R1 3/8 -> R2 4/8 -> R3 7/8. Kalanlar raporda alintili (dil kapisi iki dilli, TR ticket paneli giveaway basligi altinda, rage set celiskisi, kesik imzalar).
+## 2026-12-13 UX-P5-R3 persona tur 3 (t_afd1c2dd)
+- `git merge main` (yerel; STATE.md çakışması iki taraf korunarak çözüldü, merge commit 91db02f) sonrası yalnız izinli yüzeyden (SURFACE-tr v3, PERSONAS P5, R2 raporu, RUBRIC; kaynak kod açılmadı) R2'nin 7 görevi yeniden koşuldu + 2 yeni varyasyon (P5-5 reroll, P5-3 rol seçim formu). Kod değişikliği yok; yalnız rapor + bu satır.
+- Sonuç: ana görevler 13/14 (R1 %43 → R2 %43 → R3 %93); P5-3 Kısmi (form olustur fixture/kapanış yok), diğer 6 Tamamlandı (v3 fixture eşlemesi + panel içleri + lejant düzeldi); varyasyonlar 3/4. Rapor: docs/night-shift/ux-sim/persona-p5-report-r3.md. Push yok.
+
 

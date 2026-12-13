@@ -479,6 +479,7 @@
 
 
 
+
 - (18:19) t_2bc138d9: `resolve_allowed_guilds` (web/api/main.py:703-763) için yalnızca yeni `tests/test_resolve_allowed_guilds.py` eklendi (30 test); production/mevcut test diff'i 0. Etki: çağrılar main.py:833+882, string dispatch yok. pytest (yeni+panel_auth) 42 passed/17 subtest, unittest 30 OK, py_compile+import smoke OK. Push/deploy yok; dal `night/resolve-guilds-tests`.
 - (18:20) t_fa220482 TAMAM (branch night/dashboard-silent-load-errors, push/deploy yok): SettingsPage/UserLookPanel/FormManagementPage yukleme yollari tek loadError state + gorunur kirmizi banner (getRequestError) ile sessiz catch'ten cikarildi; basarili yuklemede temizlenir. Etki: SettingsPage LogSystemLayout :198, UserLookPanel LogSystemLayout :212, FormManagementPage App :42 render; import/API sozlesmesi degismedi. Dogrulama: npm run build OK, lint 0 error (10 on-hazir warning), grep: yukleme catch'lerinin tamami setLoadError, kalan console.error'lar alert/geri-alma esli (kapsam disi).
 - (18:20) t_9d13ece6 db_settings: `_toggle_db_log` legacy senkronunda sessiz `except: pass` kaldirildi — `log.exception` + basarisizda ⚠️ uyari, basarili yol aynen (yalniz Commands/administration/db_settings.py). Iki kat etki analizi temiz (23 prefix cagri ayni dosya; getattr/slash yok). Test: ilgili 8 passed, tum suite 159 passed/7 skipped, py_compile+import+mock probe OK. Push/deploy yok, dal: night/db-settings-sync-log.
@@ -542,6 +543,7 @@
 - (2026-12-13 00:34) FINAL t_7f8f942f: night/final5-i18n-integration main'e FF merge (b52c7c3); tum kapilar yesil (pytest 1460 passed, compileall/build/lint OK). Push + sunucu deploy suruyor; DB sema DBA'da.
 - (2026-12-13 00:44) FINAL t_7f8f942f TAMAM: main f05bd25 push + CI 49029177263 success; HTTP 3/3 200; sunucu ff pull + pm2 restart (Bot 57 sync, registry 302, i18n tables _ensure CREATE, 3 guild backfill). Tek bulgu: CommandTree.translator setter hatasi (loglaniyor, bot calisiyor) -> takip karti. Kalan insan isi: scripts/i18n_schema.sql DBA kosumu + canli Discord testi (kullanici).
 - (2026-12-13 00:46) t_fd8f72ef FIX translator: yerel==sunucu discord.py 2.7.1 ikisi de setter'siz property; dogru API await tree.set_translator. main._attach_translator helper'i (set_translator -> add_translator -> attr -> private) + setup_hook basari/hata logu duzeltildi; yeni tests/test_translator_attach.py 10 test (gercek 2.7.1 CommandTree dahil). Tam suite 1470 passed/7 skipped. Push/deploy YOK, canli dogrulama ayri FINAL'da. Detay: WALKTHROUGH t_fd8f72ef kaydi.
+
 
 
 
