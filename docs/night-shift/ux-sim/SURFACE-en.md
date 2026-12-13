@@ -178,9 +178,9 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 
 **Command List:**
 - `f.[form|basvuru|app] `: Opens the form system setup panel.
-- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut).
-- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut).
-- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut).
+- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut)
+- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut)
+- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut)
 - `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
 *Use f.help [command] for precise argument rules.*
 #### Fun & Tools — Page 1
@@ -339,9 +339,9 @@ Skip this menu entirely at any time using explicitly: `f.help [command]`
 **📝 Applications & Forms 📝**
 *No category description specified.*
 - `f.[form|basvuru|app] `: Opens the form system setup panel.
-- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut).
-- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut).
-- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut).
+- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut)
+- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut)
+- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut)
 - `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
 
 **⚙️ Management & Settings ⚙️**
@@ -545,7 +545,7 @@ Syncs a category's permission overwrites to its channels / sets a role's visibil
 - Base Group Signature: ```json
 f.[category-permissions|kategori-izinleri] ```
 - Available Subcommands: `category-permissions set-role` - Applies a role's visibility overwrite to the category and all channels under it.
-`category-permissions sync` - Syncs slash commands to this server.
+`category-permissions sync` - Copy a category's permission overwrites to all channels under it.
 
 - Shortcut Aliases: `kategori-izinleri`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -597,9 +597,9 @@ f.farm ```
 Opens the form system setup panel.
 - Base Group Signature: ```json
 f.[form|basvuru|app] ```
-- Available Subcommands: `form mesaj` - Posts the form trigger message to the channel.
+- Available Subcommands: `form mesaj` - Posts the form button/menu in this channel so users can fill it out
 `form olustur` - Creates a new custom form (log, role application, or confession form).
-`form sil` - Permanently deletes the given text channel
+`form sil` - Deletes a form and its questions from the database
 
 - Shortcut Aliases: `basvuru` `app`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -847,7 +847,7 @@ Opens the support ticket setup panel.
 f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
-`ticket setup` - Opens the server setup and management panel.
+`ticket setup` - Sends the support panel (the message with the Open Ticket button) to this channel
 
 - Shortcut Aliases: `bilet`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -1325,7 +1325,7 @@ Syncs a category's permission overwrites to its channels / sets a role's visibil
 - Base Group Signature: ```json
 f.[category-permissions|kategori-izinleri] ```
 - Available Subcommands: `category-permissions set-role` - Applies a role's visibility overwrite to the category and all channels under it.
-`category-permissions sync` - Syncs slash commands to this server.
+`category-permissions sync` - Copy a category's permission overwrites to all channels under it.
 
 - Shortcut Aliases: `kategori-izinleri`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -1349,7 +1349,7 @@ f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>
 
 #### `f.category-permissions sync`
 **🛡️ category-permissions sync 🛡️**
-Syncs slash commands to this server.
+Copy a category's permission overwrites to all channels under it.
 - Syntax Format: ```
 f.category-permissions [sync|senkronize|senkron] <kategori>```
 <> required, [] optional; leaving it empty may open a picker/usage panel or show usage
@@ -1999,9 +1999,9 @@ f.farm water ```
 Opens the form system setup panel.
 - Base Group Signature: ```json
 f.[form|basvuru|app] ```
-- Available Subcommands: `form mesaj` - Posts the form trigger message to the channel.
+- Available Subcommands: `form mesaj` - Posts the form button/menu in this channel so users can fill it out
 `form olustur` - Creates a new custom form (log, role application, or confession form).
-`form sil` - Permanently deletes the given text channel
+`form sil` - Deletes a form and its questions from the database
 
 - Shortcut Aliases: `basvuru` `app`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -2012,9 +2012,7 @@ f.[form|basvuru|app] ```
 
 #### `f.form mesaj`
 **📝 form mesaj 📝**
-Posts the form trigger message to the channel.
-
-**Usage:** `/form mesaj form_id:<id>` • `{prefix}form mesaj <id>` • `{prefix}form_send_message <id>`
+Posts the form button/menu in this channel so users can fill it out
 - Syntax Format: ```
 f.form [mesaj|send_message] <form_id>```
 <> required, [] optional; leaving it empty may open a picker/usage panel or show usage
@@ -2053,7 +2051,7 @@ f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [s
 
 #### `f.form sil`
 **📝 form sil 📝**
-Permanently deletes the given text channel
+Deletes a form and its questions from the database
 - Syntax Format: ```
 f.form [sil|delete] <form_id>```
 <> required, [] optional; leaving it empty may open a picker/usage panel or show usage
@@ -2064,9 +2062,7 @@ f.form [sil|delete] <form_id>```
 
 #### `f.form_create`
 **📝 form_create 📝**
-Creates a new custom form (prefix shortcut).
-
-**Usage:** `{prefix}form_create <form_id> <title> <type> <question_1>` • `/form olustur ...`
+Creates a new custom form (prefix shortcut)
 - Syntax Format: ```
 f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
 <> required, [] optional; leaving it empty may open a picker/usage panel or show usage
@@ -2078,9 +2074,7 @@ f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kana
 
 #### `f.form_delete`
 **📝 form_delete 📝**
-Deletes a form from the database (prefix shortcut).
-
-**Usage:** `{prefix}form_delete <id>` • `/form sil form_id:<id>`
+Deletes a form from the database (prefix shortcut)
 - Syntax Format: ```
 f.[form_delete|form_sil] <form_id>```
 <> required, [] optional; leaving it empty may open a picker/usage panel or show usage
@@ -2092,9 +2086,7 @@ f.[form_delete|form_sil] <form_id>```
 
 #### `f.form_send_message`
 **📝 form_send_message 📝**
-Posts the form trigger message to the channel (prefix shortcut).
-
-**Usage:** `{prefix}form_send_message <id>` • `/form mesaj form_id:<id>`
+Posts the form trigger message to the channel (prefix shortcut)
 - Syntax Format: ```
 f.[form_send_message|form_mesaji_gonder] <form_id>```
 <> required, [] optional; leaving it empty may open a picker/usage panel or show usage
@@ -4133,7 +4125,7 @@ Opens the support ticket setup panel.
 f.[ticket|bilet] ```
 - Available Subcommands: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
-`ticket setup` - Opens the server setup and management panel.
+`ticket setup` - Sends the support panel (the message with the Open Ticket button) to this channel
 
 - Shortcut Aliases: `bilet`
 *Type f.help <command> [subcommand] for detailed parameter instructions.*
@@ -4168,7 +4160,7 @@ f.ticket remove [member]```
 
 #### `f.ticket setup`
 **🎫 ticket setup 🎫**
-Opens the server setup and management panel.
+Sends the support panel (the message with the Open Ticket button) to this channel
 - Syntax Format: ```
 f.ticket setup ```
 <> required, [] optional; leaving it empty may open a picker/usage panel or show usage

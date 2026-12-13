@@ -1429,7 +1429,7 @@ class FormsCog(commands.Cog):
         name="form_create",
         aliases=["form_olustur"],
         with_app_command=False,
-        description="Creates a new custom form (prefix shortcut)",
+        description=app_commands.locale_str("cmd.form_create.help"),
     )
     @kumiho_check("owner")
     async def form_create(
@@ -1459,7 +1459,7 @@ class FormsCog(commands.Cog):
         name="form_delete",
         aliases=["form_sil"],
         with_app_command=False,
-        description="Deletes a form from the database (prefix shortcut)",
+        description=app_commands.locale_str("cmd.form_delete.help"),
     )
     @kumiho_check("owner")
     async def form_delete(self, ctx: commands.Context, form_id: str):
@@ -1472,7 +1472,7 @@ class FormsCog(commands.Cog):
         name="form_send_message",
         aliases=["form_mesaji_gonder"],
         with_app_command=False,
-        description="Posts the form trigger message to the channel (prefix shortcut)",
+        description=app_commands.locale_str("cmd.form_send_message.help"),
     )
     @kumiho_check("owner")
     async def form_send_message(self, ctx: commands.Context, form_id: str):

@@ -178,9 +178,9 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 
 **Komut Listesi:**
 - `f.[form|basvuru|app] `: Form sisteminin kurulum panelini açar.
-- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut).
-- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut).
-- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut).
+- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Yeni bir özel form oluşturur (metin kısayolu)
+- `f.[form_delete|form_sil] <form_id>`: Bir formu ve sorularını veritabanından siler (metin kısayolu)
+- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Form tetik mesajını bu kanala gönderir (metin kısayolu)
 - `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
 *Kesin argüman kuralları için f.help [command] kullan.*
 #### Eğlence ve Araçlar — Sayfa 1
@@ -339,9 +339,9 @@ Bu menüyü istediğin zaman tamamen atlayabilirsin: `f.help [command]`
 **📝 Başvuru ve Formlar 📝**
 *Kategori açıklaması belirtilmemiş.*
 - `f.[form|basvuru|app] `: Form sisteminin kurulum panelini açar.
-- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Creates a new custom form (prefix shortcut).
-- `f.[form_delete|form_sil] <form_id>`: Deletes a form from the database (prefix shortcut).
-- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Posts the form trigger message to the channel (prefix shortcut).
+- `f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]`: Yeni bir özel form oluşturur (metin kısayolu)
+- `f.[form_delete|form_sil] <form_id>`: Bir formu ve sorularını veritabanından siler (metin kısayolu)
+- `f.[form_send_message|form_mesaji_gonder] <form_id>`: Form tetik mesajını bu kanala gönderir (metin kısayolu)
 - `f.[formpanel|form_panel] `: Opens the form deletion panel (pick via Select, no ID typing).
 
 **⚙️ Yönetim ve Ayarlar ⚙️**
@@ -545,7 +545,7 @@ Kategorinin izin overwrite'larını kanallarına kopyalar / rolün görünürlü
 - Grup Temel İmzası: ```json
 f.[category-permissions|kategori-izinleri] ```
 - Kullanılabilir Alt Komutlar: `category-permissions set-role` - Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular
-`category-permissions sync` - Slash komutlarını bu sunucuya senkronize eder.
+`category-permissions sync` - Kategorinin izin overwrite'larını kategoriye ve altındaki tüm kanallara kopyalar.
 
 - Kısayol Takma Adları: `kategori-izinleri`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -597,9 +597,9 @@ f.farm ```
 Form sisteminin kurulum panelini açar.
 - Grup Temel İmzası: ```json
 f.[form|basvuru|app] ```
-- Kullanılabilir Alt Komutlar: `form mesaj` - Posts the form trigger message to the channel.
+- Kullanılabilir Alt Komutlar: `form mesaj` - Form tetik mesajını bu kanala gönderir
 `form olustur` - Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu).
-`form sil` - Belirtilen metin kanalını kalıcı olarak siler
+`form sil` - Bir formu ve sorularını veritabanından siler
 
 - Kısayol Takma Adları: `basvuru` `app`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -847,7 +847,7 @@ Opens the support ticket setup panel.
 f.[ticket|bilet] ```
 - Kullanılabilir Alt Komutlar: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
-`ticket setup` - Sunucu kurulum ve yönetim panelini açar.
+`ticket setup` - Destek panelini (Ticket Aç butonlu mesajı) bu kanala gönderir
 
 - Kısayol Takma Adları: `bilet`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -1325,7 +1325,7 @@ Kategorinin izin overwrite'larını kanallarına kopyalar / rolün görünürlü
 - Grup Temel İmzası: ```json
 f.[category-permissions|kategori-izinleri] ```
 - Kullanılabilir Alt Komutlar: `category-permissions set-role` - Rolün görünürlük overwrite'ını kategoriye ve altındaki tüm kanallara uygular
-`category-permissions sync` - Slash komutlarını bu sunucuya senkronize eder.
+`category-permissions sync` - Kategorinin izin overwrite'larını kategoriye ve altındaki tüm kanallara kopyalar.
 
 - Kısayol Takma Adları: `kategori-izinleri`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -1349,7 +1349,7 @@ f.category-permissions [set-role|rol-ayarla|set_role] <kategori> <rol> <gorunum>
 
 #### `f.category-permissions sync`
 **🛡️ category-permissions sync 🛡️**
-Slash komutlarını bu sunucuya senkronize eder.
+Kategorinin izin overwrite'larını kategoriye ve altındaki tüm kanallara kopyalar.
 - Sözdizimi Biçimi: ```
 f.category-permissions [sync|senkronize|senkron] <kategori>```
 <> zorunlu, [] isteğe bağlı; boş bırakılırsa seçim/kullanım paneli açılabilir ya da kullanım gösterilir
@@ -1999,9 +1999,9 @@ f.farm water ```
 Form sisteminin kurulum panelini açar.
 - Grup Temel İmzası: ```json
 f.[form|basvuru|app] ```
-- Kullanılabilir Alt Komutlar: `form mesaj` - Posts the form trigger message to the channel.
+- Kullanılabilir Alt Komutlar: `form mesaj` - Form tetik mesajını bu kanala gönderir
 `form olustur` - Yeni bir özel form oluşturur (kayıt, rol başvurusu veya itiraf formu).
-`form sil` - Belirtilen metin kanalını kalıcı olarak siler
+`form sil` - Bir formu ve sorularını veritabanından siler
 
 - Kısayol Takma Adları: `basvuru` `app`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -2012,9 +2012,7 @@ f.[form|basvuru|app] ```
 
 #### `f.form mesaj`
 **📝 form mesaj 📝**
-Posts the form trigger message to the channel.
-
-**Usage:** `/form mesaj form_id:<id>` • `{prefix}form mesaj <id>` • `{prefix}form_send_message <id>`
+Form tetik mesajını bu kanala gönderir
 - Sözdizimi Biçimi: ```
 f.form [mesaj|send_message] <form_id>```
 <> zorunlu, [] isteğe bağlı; boş bırakılırsa seçim/kullanım paneli açılabilir ya da kullanım gösterilir
@@ -2053,7 +2051,7 @@ f.form [olustur|create] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [s
 
 #### `f.form sil`
 **📝 form sil 📝**
-Belirtilen metin kanalını kalıcı olarak siler
+Bir formu ve sorularını veritabanından siler
 - Sözdizimi Biçimi: ```
 f.form [sil|delete] <form_id>```
 <> zorunlu, [] isteğe bağlı; boş bırakılırsa seçim/kullanım paneli açılabilir ya da kullanım gösterilir
@@ -2064,9 +2062,7 @@ f.form [sil|delete] <form_id>```
 
 #### `f.form_create`
 **📝 form_create 📝**
-Creates a new custom form (prefix shortcut).
-
-**Usage:** `{prefix}form_create <form_id> <title> <type> <question_1>` • `/form olustur ...`
+Yeni bir özel form oluşturur (metin kısayolu)
 - Sözdizimi Biçimi: ```
 f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kanal] [soru_2] [soru_3] [soru_4] [soru_5] [hedef_roller] [yayin_kanali]```
 <> zorunlu, [] isteğe bağlı; boş bırakılırsa seçim/kullanım paneli açılabilir ya da kullanım gösterilir
@@ -2078,9 +2074,7 @@ f.[form_create|form_olustur] <form_id> <baslik> <form_turu> <soru_1> [hedef_kana
 
 #### `f.form_delete`
 **📝 form_delete 📝**
-Deletes a form from the database (prefix shortcut).
-
-**Usage:** `{prefix}form_delete <id>` • `/form sil form_id:<id>`
+Bir formu ve sorularını veritabanından siler (metin kısayolu)
 - Sözdizimi Biçimi: ```
 f.[form_delete|form_sil] <form_id>```
 <> zorunlu, [] isteğe bağlı; boş bırakılırsa seçim/kullanım paneli açılabilir ya da kullanım gösterilir
@@ -2092,9 +2086,7 @@ f.[form_delete|form_sil] <form_id>```
 
 #### `f.form_send_message`
 **📝 form_send_message 📝**
-Posts the form trigger message to the channel (prefix shortcut).
-
-**Usage:** `{prefix}form_send_message <id>` • `/form mesaj form_id:<id>`
+Form tetik mesajını bu kanala gönderir (metin kısayolu)
 - Sözdizimi Biçimi: ```
 f.[form_send_message|form_mesaji_gonder] <form_id>```
 <> zorunlu, [] isteğe bağlı; boş bırakılırsa seçim/kullanım paneli açılabilir ya da kullanım gösterilir
@@ -4133,7 +4125,7 @@ Opens the support ticket setup panel.
 f.[ticket|bilet] ```
 - Kullanılabilir Alt Komutlar: `ticket add` - Adds a member to the ticket.
 `ticket remove` - Removes a member from the ticket.
-`ticket setup` - Sunucu kurulum ve yönetim panelini açar.
+`ticket setup` - Destek panelini (Ticket Aç butonlu mesajı) bu kanala gönderir
 
 - Kısayol Takma Adları: `bilet`
 *Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.*
@@ -4168,7 +4160,7 @@ f.ticket remove [member]```
 
 #### `f.ticket setup`
 **🎫 ticket setup 🎫**
-Sunucu kurulum ve yönetim panelini açar.
+Destek panelini (Ticket Aç butonlu mesajı) bu kanala gönderir
 - Sözdizimi Biçimi: ```
 f.ticket setup ```
 <> zorunlu, [] isteğe bağlı; boş bırakılırsa seçim/kullanım paneli açılabilir ya da kullanım gösterilir

@@ -351,6 +351,96 @@ class TestHelpSurfaces(unittest.TestCase):
             main._cmd_help_summary(deposit, "tr"), t("cmd.deposit.help", "tr")
         )
 
+    def test_cmd_help_summary_form_parent_and_shortcut_keys_r4(self):
+        # F1/E4-1+E4-3 (UX-R4FIX1): form sil/mesaj parent anahtarlari +
+        # form_create/form_delete/form_send_message kisayol anahtarlari x3 dil.
+        cases = [
+            (SimpleNamespace(name="sil", short_doc="bare ozet",
+                             parent=SimpleNamespace(name="form")),
+             "cmd.form-sil.help"),
+            (SimpleNamespace(name="mesaj", short_doc="bare ozet",
+                             parent=SimpleNamespace(name="form")),
+             "cmd.form-mesaj.help"),
+            (SimpleNamespace(name="form_create", short_doc="bare ozet"),
+             "cmd.form_create.help"),
+            (SimpleNamespace(name="form_delete", short_doc="bare ozet"),
+             "cmd.form_delete.help"),
+            (SimpleNamespace(name="form_send_message", short_doc="bare ozet"),
+             "cmd.form_send_message.help"),
+        ]
+        for cmd, key in cases:
+            for loc in ("tr", "en", "de"):
+                self.assertTrue(has_key(key, loc), f"{key} {loc}")
+                self.assertEqual(main._cmd_help_summary(cmd, loc), t(key, loc),
+                                 f"{key} {loc}")
+        # form sil bare cmd.sil.help (kanal silme) metnine dusmemeli.
+        self.assertNotEqual(
+            main._cmd_help_summary(cases[0][0], "tr"), t("cmd.sil.help", "tr"))
+        # Sertlestirmenin SURFACE'te bare'i kesilen diger 3 komut da parent
+        # anahtariyla kendi dogru yerellestirilmis ozetine kavusur.
+        extra = [
+            (SimpleNamespace(name="setup", short_doc="bare ozet",
+                             parent=SimpleNamespace(name="ticket")),
+             "cmd.ticket-setup.help"),
+            (SimpleNamespace(name="sync", short_doc="bare ozet",
+                             parent=SimpleNamespace(name="category-permissions")),
+             "cmd.category-permissions-sync.help"),
+            (SimpleNamespace(name="gamble", short_doc="bare ozet",
+                             parent=SimpleNamespace(name="gamble")),
+             "cmd.gamble-gamble.help"),
+        ]
+        for cmd, key in extra:
+            for loc in ("tr", "en", "de"):
+                self.assertTrue(has_key(key, loc), f"{key} {loc}")
+                self.assertEqual(main._cmd_help_summary(cmd, loc), t(key, loc),
+                                 f"{key} {loc}")
+
+    def test_cmd_help_summary_bare_skip_when_ambiguous_leaf_r4(self):
+        # UX-R4FIX1 (4) kok onlem: parent'li komutta bare aday, leaf adi
+        # birden cok nitelikli yolda geciyor VE komutun kendi description'i
+        # bare anahtara isaret etmiyorsa atlanir (kendi short_doc'una dusulur).
+        # Bot kaydi yoksa (sahte nesneler) eski davranis korunur.
+        def fake_bot(cmds):
+            bot = SimpleNamespace()
+            bot.walk_commands = lambda: list(cmds)
+            return bot
+
+        def sub(name, qualified, bot, parent_name, description="sahibinin metni"):
+            return SimpleNamespace(
+                name=name, qualified_name=qualified, short_doc="kendi bare ozeti",
+                parent=SimpleNamespace(name=parent_name),
+                cog=SimpleNamespace(bot=bot), description=description)
+
+        # Belirsiz leaf: 'ban' iki farkli parent altinda; bare cmd.ban.help
+        # baska komutun anahtari olabilir -> atlanir, short_doc basilir.
+        bot1 = fake_bot([])
+        forum_ban = sub("ban", "forum ban", bot1, "forum")
+        form_ban = sub("ban", "form ban", bot1, "form")
+        bot1.walk_commands = lambda: [forum_ban, form_ban]
+        self.assertEqual(main._cmd_help_summary(form_ban, "tr"), "kendi bare ozeti")
+        self.assertNotEqual(main._cmd_help_summary(form_ban, "tr"),
+                            t("cmd.ban.help", "tr"))
+        # Sahibi: description bare anahtara isaret ederse bare korunur
+        # (kanal sil'in cmd.sil.help deseni).
+        owner = SimpleNamespace(message="cmd.ban.help")
+        forum_ban2 = sub("ban", "forum ban", bot1, "forum", description=owner)
+        bot1.walk_commands = lambda: [forum_ban2, form_ban]
+        self.assertEqual(main._cmd_help_summary(forum_ban2, "tr"),
+                         t("cmd.ban.help", "tr"))
+        # Tekil leaf: bot kaydi olsa da bare korunur (wallet deposit deseni).
+        bot2 = fake_bot([])
+        deposit = sub("deposit", "wallet deposit", bot2, "wallet")
+        bot2.walk_commands = lambda: [deposit]
+        self.assertEqual(main._cmd_help_summary(deposit, "tr"),
+                         t("cmd.deposit.help", "tr"))
+        # Aday sirasi: skip_bare parent'li sirada bare'i eler, parent'sizda dokunmaz.
+        self.assertNotIn("cmd.sil.help",
+                         list(main._cmd_help_key_candidates("sil", "form", None,
+                                                            skip_bare=True)))
+        self.assertIn("cmd.sil.help",
+                      list(main._cmd_help_key_candidates("sil", None, None,
+                                                         skip_bare=True)))
+
     def test_translator_parent_first(self):
         translator = main.KumihoTranslator()
         fake = SimpleNamespace(

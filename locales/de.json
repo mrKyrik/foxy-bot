@@ -3093,6 +3093,30 @@
     "form-olustur": {
       "help": "Erstellt ein neues benutzerdefiniertes Formular (Protokoll-, Rollenbewerbungs- oder Beichtformular)."
     },
+    "ticket-setup": {
+      "help": "Sendet das Support-Panel (die Nachricht mit der Schaltfläche „Ticket öffnen“) in diesen Kanal"
+    },
+    "category-permissions-sync": {
+      "help": "Kopiert die Berechtigungsüberschreibungen einer Kategorie in die Kategorie und alle Kanäle darunter."
+    },
+    "gamble-gamble": {
+      "help": "Spielt Kopf oder Zahl mit einem Einsatz."
+    },
+    "form-sil": {
+      "help": "Löscht ein Formular und seine Fragen aus der Datenbank"
+    },
+    "form-mesaj": {
+      "help": "Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können"
+    },
+    "form_create": {
+      "help": "Erstellt ein neues benutzerdefiniertes Formular (Textkürzel)"
+    },
+    "form_delete": {
+      "help": "Löscht ein Formular und seine Fragen aus der Datenbank (Textkürzel)"
+    },
+    "form_send_message": {
+      "help": "Veröffentlicht das Formular in diesem Kanal, damit Nutzer es ausfüllen können (Textkürzel)"
+    },
     "forum": {
       "help": "Erstellt und verwaltet Forumskanäle"
     },
