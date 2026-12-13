@@ -5240,6 +5240,7 @@ Configure the category, staff roles, and log channel from this panel or via the 
 - Setup Panel: `/ticket` • `f.ticket`
 - Send Support Panel: `/ticket setup` • `f.ticket setup`
 - Add / Remove Member: `/ticket add|remove`
+- Claim Ticket: Support staff can claim a ticket with the Claim button on the ticket panel.
 *Kumiho • Support & Communication*
 **Controls:**
 - 📁 Select the category tickets will open in
