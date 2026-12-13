@@ -4159,3 +4159,20 @@ all HE-2 pins intact); full pytest -q -> 1768 passed, 7 skipped,
 0 failed; compileall clean. HE-2 diff vs main is now confined to
 emu engine/fakes/client/README, ux-sim fixtures.py, emu tests and
 this log.
+
+
+## [2026-12-13] EMU-R2-P3 (t_635eb391) — Moderator live round-2 validation (Y1/Y2/Y5/S5)
+
+- Step 0 (gate + merge): git merge main (fast-forward to f98baa5, emulator HE-2 current, server 127.0.0.1:8799 healthy); empty baseline commit ec5075f. Zero-knowledge kept: only f.help/f.tur known; no product source read; driver = emu client only.
+- A1-A2 f.help + Yönetim category: moderation commands still absent from the help list (4 commands: db/dblog/language/log) - R1 blind spot not fixed.
+- A3-A4 f.help modpanel + f.modpanel: still permission-denied for moderator persona; R2 text is a single embed ("Bu komut sadece yöneticiler veya panelden atanmış özel yetkili roller...") - double-error friction fixed, permission stub NOT fixed.
+- Y1 (A5-A7): f.help purge syntax is amount-only (f.purge [amount], no from-message path); f.purge 20 and slash /purge 20 both denied with the same single embed. Slash dispatch now real (HE-2) but identical wall.
+- A8-A9 f.help warn + f.warn alex spam: denied identically - Y2 cannot start.
+- A10-A12 f.tur + tour Moderasyon + Örnekle Dene: tour copy now promises Geri Al / Geçmiş / modlogs period filter; HE-2 message-bound controls verified - try-example did not overwrite the category panel (R1 loop fixed).
+- A13-A14 f.help modlogs + f.modlogs: syntax f.[modlogs|history|modlog] [user] [limit=10] [donem=hepsi] is exactly Y5 shape (period param new vs R1 dblog) but denied - syntax verified, flow unreachable.
+- A15 DM f.help: exactly 1 bot message - DM spam fixed; economy category filtered out of DM list.
+- A16 DM f.modpanel: single denial but text flips to "sadece bot sahibi tarafından kullanılabilir" - inconsistent with guild wording, no steering.
+- A21 denial Örnek kullanım button: loops back to same usage text (f.modpanel), no permission-request path.
+- S5 (A17-A20, A22-A23): f.hepl now yields suggestion embed ("Bunu mu demek istediniz?") + Dene button, but Dene clicks produced no message/turn (dead end; client cannot pass message_id binding - cause flagged ambiguous). act_edit f.hepl->f.help: no re-run, no bot reply, edited=true (no double-processing). reply f.ping (reply_to=m29): runs normally (Pong 42ms).
+- Y2/Y5 fallback (A24-A34): f.dblog warn_add empty as R1; f.help unwarn/warnings now single TR not-found embed (localized, FIX-EMU-A3 verified) with no suggestion; f.help kayit found the Turkish kayit group (liste/uyarilar/uyari-sil) by guessing the name, but f.kayit / liste / uyarilar all denied and f.help kayit liste|uyari-sil return the same flat group page (subcommand syntax invisible).
+- Report: docs/night-shift/ux-sim/emu-runs/persona-p3-report-r2.md + persona-p3-transcript-r2.md (client export appended). 34 acts, session emu-5.
