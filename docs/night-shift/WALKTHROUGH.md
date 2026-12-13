@@ -4168,3 +4168,6 @@ this log.
 - Action 6 select logsetup:0=text (Mesaj Log): detail panel opened, "Aktif Kanal: Ayarlanmamış", channel select populated (genel/duyurular/mod-log/ticketler).
 - Action 7 select logtoggle:channel_callback=2003 (mod-log): panel updated to "Aktif Kanal: <#2003>" (in-place confirmation, no separate saved message).
 - Action 8 button msg_delete_on: label flipped to "Silinen Mesaj (AÇIK)" — toggle state visible in panel.
+- Action 9 `f.modpanel` (Y4): R1's denial for p2 is gone — "Moderatör Kontrol Paneli" opened directly for the server-owner persona (HE-1 owner seed fixed; Y4 unauthorized denial can no longer be reproduced with p2 in-guild, which is correct owner behaviour). All member/channel buttons enabled.
+- Action 10 `f.modpanel` in DM (channel_id=dm): single "❌ Yetki reddedildi" embed in DM, no spam, no double error (R1 DM-spam friction not reproduced here).
+- Action 11 button helpbutton:_help_button: ephemeral "**Örnek kullanım:** f.modpanel" reply (ephemeral:true in STATE) — HE-2 ephemeral does not overwrite the main panel message.
