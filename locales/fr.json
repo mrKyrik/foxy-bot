@@ -372,6 +372,7 @@
     "title_perk_required": "Avantage requis",
     "title_timeout": "Temps écoulé",
     "title_won": "Vous avez gagné !",
+    "unit_coin": "pièces",
     "use_missing_usage": "Utilisation : `/inventory use esya:<padlock | scratch_card>`",
     "use_not_owned_body": "`{item}` n’est pas dans votre inventaire.",
     "use_padlock_active_body": "Vous avez déjà un cadenas bouclier actif.",
