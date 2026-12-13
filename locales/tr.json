@@ -1722,6 +1722,7 @@
       "reward_level_invalid": "❌ Seviye, 0 veya daha büyük bir sayı olmalı.",
       "reward_level_label": "Seviye",
       "reward_level_placeholder": "Örn: 10",
+      "reward_role_above_bot_msg": "❌ {role} rolü botun en üst rolünün üstünde (veya aynı seviyede); bot bu rolü veremediği için ödül kaydedilmedi. Daha alçak bir rol seç.",
       "reward_role_label": "Rol (mention, ID veya rol adı)",
       "reward_role_not_found": "❌ Rol bulunamadı. Rol mention'ı, ID'si veya tam adını yaz.",
       "reward_role_placeholder": "@rol veya 123456789012345678",
@@ -1832,8 +1833,11 @@
       "unauthorized_title": "Yetkisiz"
     },
     "reward": {
+      "above_bot_body": "{role} rolü botun en üst rolünün üstünde (veya aynı seviyede); bot bu rolü veremediği için ödül kaydedilmedi. Daha alçak bir rol seç.",
+      "above_bot_title": "Rol Botun Üstünde",
       "added_body": "Seviye **{level}** ödülü {role} olarak ayarlandı.",
       "added_title": "Rol Ödülü Tanımlandı",
+      "grant_failed_msg": "⚠️ {member}, seviye ödülü rolünü ({role}) veremedim (rol hiyerarşisi/izin). Bir yöneticinin bot rolünü bu rolün üstüne taşıması gerek.",
       "id_text": "ID: {role_id}",
       "invalid_level_body": "Seviye 0 veya daha büyük bir sayı olmalı.",
       "invalid_level_title": "Geçersiz Seviye",
