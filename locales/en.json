@@ -550,7 +550,7 @@
     "category_genel_intro": "Safe information about the bot's status and your own profile.",
     "category_eglence_intro": "Ask questions, get fortunes, see memes — all for fun.",
     "category_ekonomi_intro": "Earn virtual money, see your balance. Not real money.",
-    "category_seviye_intro": "Earn XP by talking, climb the leaderboard.",
+    "category_seviye_intro": "Earn XP by talking and climb the leaderboard. XP is points you collect as you chat; gather XP to level up.",
     "category_bilet_intro": "You can open a support ticket to get help.",
     "category_moderasyon_intro": "Only authorized members use this; if you don't have permission the bot will say so, don't worry.",
     "demo_note_genel": "This example only shows you the bot's latency; it sends nothing to anyone.",
