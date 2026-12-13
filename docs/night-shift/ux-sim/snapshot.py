@@ -61,6 +61,7 @@ STRINGS = {
         "tour_landing": "Tur açılış paneli",
         "tour_category": "Kategori adımı",
         "tour_demo": "Örnekle dene adımı",
+        "tour_done": "Tur kapanışı",
         "commands": "3. Tüm komutlar (önek + eğik çizgi)",
         "commands_note": (
             "Her komut için yardım sayfasında gösterilen metnin aynısı "
@@ -70,7 +71,10 @@ STRINGS = {
         ),
         "slash_only": "Eğik çizgi grupları (önek karşılığı başka adla olabilir)",
         "panels": "4. Panel girişleri",
+        "panel_giveaway": "Çekiliş paneli girişi",
+        "panel_giveaway_sub": "Çekiliş paneli iç akışları (başlatma formu, onay)",
         "panel_mod": "Moderasyon paneli girişi",
+        "panel_saved_example": "Kayıt sonrası örnek",
         "panel_setup": "Sunucu kurulum ana menüsü",
         "panel_econ": "Ekonomi paneli girişi",
         "panel_ticket": "Destek bileti paneli girişi",
@@ -88,6 +92,7 @@ STRINGS = {
         "lang_after": "Seçimden sonra tur, seçilen dilde açılır (bkz. bölüm 2).",
         "page": "Sayfa",
         "controls": "Kontroller:",
+        "slash_empty_note": "(boş → panel/kullanım açılır)",
         "slash_usage": "Eğik çizgili kullanım",
         "unavailable": "(Bu bölüm bu çalıştırmada render edilemedi.)",
         "result_example": "Örnek sonuç (statik fixture)",
@@ -118,6 +123,7 @@ STRINGS = {
         "tour_landing": "Tour landing panel",
         "tour_category": "Category step",
         "tour_demo": "Try-it demo step",
+        "tour_done": "Tour completion",
         "commands": "3. All commands (prefix + slash)",
         "commands_note": (
             "Each command is shown exactly as on its help page: name, "
@@ -127,7 +133,10 @@ STRINGS = {
         ),
         "slash_only": "Slash groups (prefix counterpart may use another name)",
         "panels": "4. Panel entries",
+        "panel_giveaway": "Giveaway panel entry",
+        "panel_giveaway_sub": "Giveaway panel inner flow (start form, confirmation)",
         "panel_mod": "Moderation panel entry",
+        "panel_saved_example": "After-save example",
         "panel_setup": "Server setup main menu",
         "panel_econ": "Economy panel entry",
         "panel_ticket": "Support ticket panel entry",
@@ -145,6 +154,7 @@ STRINGS = {
         "lang_after": "After the choice, the tour opens in the selected language (see section 2).",
         "page": "Page",
         "controls": "Controls:",
+        "slash_empty_note": "(empty → panel/usage opens)",
         "slash_usage": "Slash usage",
         "unavailable": "(This section could not be rendered in this run.)",
         "result_example": "Example result (static fixture)",
@@ -176,6 +186,7 @@ STRINGS = {
         "tour_landing": "Startpanel der Tour",
         "tour_category": "Kategorieschritt",
         "tour_demo": "Demo-Schritt zum Ausprobieren",
+        "tour_done": "Tour-Abschluss",
         "commands": "3. Alle Befehle (Präfix + Slash)",
         "commands_note": (
             "Jeder Befehl wird genau so gezeigt wie auf seiner "
@@ -185,7 +196,10 @@ STRINGS = {
         ),
         "slash_only": "Slash-Gruppen (Präfix-Gegenstück kann anders heißen)",
         "panels": "4. Panel-Einstiege",
+        "panel_giveaway": "Einstieg zum Verlosungspanel",
+        "panel_giveaway_sub": "Innere Abläufe des Verlosungspanels (Startformular, Bestätigung)",
         "panel_mod": "Einstieg zum Moderationspanel",
+        "panel_saved_example": "Beispiel nach dem Speichern",
         "panel_setup": "Hauptmenü der Server-Einrichtung",
         "panel_econ": "Einstieg zum Wirtschaftspanel",
         "panel_ticket": "Einstieg zum Support-Ticket-Panel",
@@ -203,6 +217,7 @@ STRINGS = {
         "lang_after": "Nach der Auswahl öffnet sich die Tour in der gewählten Sprache (siehe Abschnitt 2).",
         "page": "Seite",
         "controls": "Steuerung:",
+        "slash_empty_note": "(leer → Panel/Verwendung öffnet sich)",
         "slash_usage": "Slash-Verwendung",
         "unavailable": "(Dieser Abschnitt konnte in diesem Lauf nicht gerendert werden.)",
         "result_example": "Beispielergebnis (statische Fixture)",
@@ -599,6 +614,9 @@ class _Snapshot:
                 lines += controls
             lines.append(f"### {S['tour_demo']}: {cat['emoji']}")
             lines += fmt_embed(ob.build_demo_embed(cat["key"], bot=self.bot, locale=loc))
+        # Harness v3 (E2-9): tur kapanis embed'i statik ornek olarak.
+        lines.append(f"### {S['tour_done']}")
+        lines += fmt_embed(ob.build_tour_done_embed(locale=loc))
         return lines
 
     def _slash_map(self):
@@ -616,14 +634,66 @@ class _Snapshot:
         return mapping
 
     @staticmethod
-    def _slash_usage(app_cmd) -> str:
+    def _param_text(value, loc):
+        """Slash parametre describe/Choice adini locale'e coz (E2-18)."""
+        if value is None:
+            return ""
+        msg = getattr(value, "message", value)
+        if isinstance(msg, dict):
+            return str(msg.get(loc) or msg.get("en") or next(iter(msg.values()), ""))
+        if not isinstance(msg, str):
+            msg = str(msg)
+        try:
+            from core.i18n import has_key, t as _t
+
+            if loc and (has_key(msg, loc) or has_key(msg, "en")):
+                return _t(msg, loc)
+        except Exception:  # pragma: no cover - savunma
+            pass
+        return msg
+
+    @classmethod
+    def _slash_usage(cls, app_cmd, loc=None) -> str:
         parts = []
+        has_optional = False
         for param in getattr(app_cmd, "parameters", []) or []:
             pname = getattr(param, "name", "arg")
             required = bool(getattr(param, "required", True))
-            parts.append(f"<{pname}>" if required else f"[{pname}]")
+            if not required:
+                has_optional = True
+            choices = getattr(param, "choices", None) or []
+            if choices:
+                names = []
+                for ch in choices:
+                    cname = cls._param_text(getattr(ch, "name", None), loc) or str(
+                        getattr(ch, "value", "")
+                    )
+                    names.append(cname)
+                inner = f"{pname}: {'|'.join(names)}"
+            else:
+                inner = pname
+            parts.append(f"<{inner}>" if required else f"[{inner}]")
         suffix = (" " + " ".join(parts)) if parts else ""
-        return f"`/{app_cmd.qualified_name if hasattr(app_cmd, 'qualified_name') else app_cmd.name}{suffix}`"
+        qname = (
+            app_cmd.qualified_name
+            if hasattr(app_cmd, "qualified_name")
+            else app_cmd.name
+        )
+        note = ""
+        if has_optional and loc in STRINGS:
+            note = f" {STRINGS[loc]['slash_empty_note']}"
+        return f"`/{qname}{suffix}`{note}"
+
+    @classmethod
+    def _slash_param_details(cls, app_cmd, loc) -> list[str]:
+        """Parametre describe metinleri (E2-18): form_id bicimi vb."""
+        out: list[str] = []
+        for param in getattr(app_cmd, "parameters", []) or []:
+            desc = cls._param_text(getattr(param, "description", None), loc)
+            if desc:
+                pname = getattr(param, "name", "arg")
+                out.append(f"  - `{pname}`: {desc}")
+        return out
 
     async def commands_section(self, loc, S):
         lines: list[str] = [S["commands_note"], ""]
@@ -650,7 +720,8 @@ class _Snapshot:
             app_cmd = slash.get(cmd.qualified_name)
             if app_cmd is not None:
                 seen_slash_qnames.add(cmd.qualified_name)
-                lines.append(f"- {S['slash_usage']}: {self._slash_usage(app_cmd)}")
+                lines.append(f"- {S['slash_usage']}: {self._slash_usage(app_cmd, loc)}")
+                lines += self._slash_param_details(app_cmd, loc)
             # Harness v2 notu 3: her komut icin 1 statik sonuc embed
             # fixture'i (fixtures.result_example) sayfaya eklenir.
             import fixtures as fx
@@ -677,7 +748,8 @@ class _Snapshot:
                     desc_text = _t(msg, loc)
                 else:
                     desc_text = str(msg)
-                lines.append(f"- {self._slash_usage(app_cmd)} — {desc_text}")
+                lines.append(f"- {self._slash_usage(app_cmd, loc)} — {desc_text}")
+                lines += self._slash_param_details(app_cmd, loc)
                 # Slash-only komutlar da ayni sonuc fixture'ini alir.
                 import fixtures as fx
 
@@ -713,7 +785,8 @@ class _Snapshot:
             lines.append(S["panel_sub_note"])
             lines.append("")
             return lines
-        for action in ("kick", "ban", "softban", "timeout"):
+        # Harness v3 (E2-8): warn akisi da (uye secimi -> ReasonModal).
+        for action in ("kick", "ban", "softban", "timeout", "untimeout", "warn"):
             try:
                 rows = fmt_view(
                     MemberSelectView(action, cog, owner_id=owner_id, loc=loc)
@@ -728,6 +801,8 @@ class _Snapshot:
         modal_factories = [
             lambda: ReasonModal("kick", uye, cog, loc=loc),
             lambda: ReasonModal("ban", uye, cog, loc=loc),
+            lambda: ReasonModal("softban", uye, cog, loc=loc),
+            lambda: ReasonModal("warn", uye, cog, loc=loc),
             lambda: TimeoutModal(uye, cog, loc=loc),
             lambda: UnbanModal(cog, loc=loc),
             lambda: PurgeModal(cog, loc=loc),
@@ -742,18 +817,90 @@ class _Snapshot:
             if rows:
                 lines += rows
                 rendered += 1
+        # Harness v3 (E2-8): ModConfirmView her akis icin kendi summary
+        # metniyle render edilir (purge ozeti gorunur), baglamsiz tek
+        # genel onay yerine. Metinler urun anahtarlarindan uretilir.
         try:
-            rows = fmt_view(ModConfirmView(cog, owner_id=owner_id, loc=loc))
+            import discord as _discord
+
+            from Commands.administration.moderation import _confirm_embed_text
+            from core.i18n import t as _loc_t
+
+            _reason_ex = {"tr": "örnek sebep", "en": "example reason", "de": "Beispielgrund"}.get(
+                loc, "örnek sebep"
+            )
+            _mention = uye.mention
+            _chan = self.server.kanal_genel.mention
+            _flows = [
+                ("kick", _loc_t("mod.kick_confirm_summary", loc, mention=_mention, reason=_reason_ex), False),
+                ("ban", _loc_t("mod.ban_confirm_summary", loc, mention=_mention, reason=_reason_ex), True),
+                ("softban", _loc_t("mod.softban_confirm_summary", loc, mention=_mention, reason=_reason_ex), False),
+                ("warn", _loc_t("mod.summary_action_reason", loc, mention=_mention, action="warn", reason=_reason_ex), False),
+                ("timeout", _loc_t("mod.summary_timeout", loc, mention=_mention, minutes=10, reason=_reason_ex), False),
+                ("untimeout", _loc_t("mod.summary_untimeout_panel", loc, mention=_mention), False),
+                ("purge", _loc_t("mod.summary_purge", loc, channel=_chan, amount=25), True),
+                ("unban", _loc_t("mod.summary_unban", loc, user_id=uye.id, reason=_reason_ex), False),
+                ("nuke", _loc_t("mod.summary_nuke_panel", loc, channel=_chan), True),
+            ]
+            for _action, _summary, _irrev in _flows:
+                try:
+                    _emb = _discord.Embed(
+                        title=_loc_t("mod.confirm_title", loc),
+                        description=_confirm_embed_text(_summary, None, _irrev, loc),
+                    )
+                    _rows = fmt_embed(_emb)
+                    _rows += fmt_view(
+                        ModConfirmView(cog, owner_id=owner_id, action=_action, summary=_summary, loc=loc)
+                    )
+                except Exception as exc:  # pragma: no cover - savunma
+                    print(f"[snapshot] modpanel confirm {_action} failed: {exc!r}", file=sys.stderr)
+                    continue
+                if _rows:
+                    lines.append(f"**{_action}**")
+                    lines += _rows
+                    rendered += 1
         except Exception as exc:  # pragma: no cover - savunma
-            print(f"[snapshot] modpanel confirm failed: {exc!r}", file=sys.stderr)
-            rows = []
-        if rows:
-            lines += rows
-            rendered += 1
+            print(f"[snapshot] modpanel confirm flows failed: {exc!r}", file=sys.stderr)
         if not rendered:
             lines.append(S["panel_sub_note"])
         lines.append("")
         return lines
+
+    def _setup_saved_example_rows(self, sys_type, loc):
+        """Setup sistemi icin saved/quick_done kapanis embed ornegi (§4-5).
+
+        Anahtar yoksa (language gibi) bos doner. Parametreli metinler
+        fixture kanal/rol id'leriyle doldurulur.
+        """
+        try:
+            import discord as _discord
+
+            from core.i18n import has_key, t as _loc_t
+
+            _dummy = {
+                "channel": 2001,
+                "category": 2002,
+                "log_channel": 2003,
+                "role": 4002,
+                "hub": 2001,
+                "mention": "<#2001>",
+                "count": 0,
+            }
+            for kind in ("saved", "quick_done"):
+                title_key = f"setup.{sys_type}.{kind}_title"
+                body_key = f"setup.{sys_type}.{kind}_body"
+                if has_key(title_key, loc) and has_key(body_key, loc):
+                    try:
+                        emb = _discord.Embed(
+                            title=_loc_t(title_key, loc),
+                            description=_loc_t(body_key, loc, **_dummy),
+                        )
+                    except Exception:  # pragma: no cover - parametre uyumsuzlugu
+                        continue
+                    return fmt_embed(emb)
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] setup saved example {sys_type} failed: {exc!r}", file=sys.stderr)
+        return []
 
     async def _setup_subviews(self, loc, S):
         """Setup alt gorunumleri gercek dropdown callback'iyle (not 4)."""
@@ -814,6 +961,82 @@ class _Snapshot:
             if controls:
                 lines.append(f"**{S['controls']}**")
                 lines += controls
+            # Harness v3 (E2-8): Welcome modalı (yalnız dropdown view değil).
+            if getattr(opt, "value", None) == "welcome":
+                try:
+                    from Commands.administration.setup import (
+                        WelcomeMessageModal,
+                        WelcomeSetupView,
+                    )
+
+                    _parent = WelcomeSetupView(self.bot, loc=loc)
+                    lines += fmt_modal(WelcomeMessageModal(_parent, loc=loc))
+                except Exception as exc:  # pragma: no cover - savunma
+                    print(f"[snapshot] welcome modal failed: {exc!r}", file=sys.stderr)
+            # Harness v3 (§4-5): kayit sonrasi kapanis ornegi.
+            _saved_rows = self._setup_saved_example_rows(getattr(opt, "value", ""), loc)
+            if _saved_rows:
+                lines.append(f"**{S['panel_saved_example']}**")
+                lines += _saved_rows
+            rendered += 1
+        if not rendered:
+            lines.append(S["panel_sub_note"])
+        lines.append("")
+        return lines
+
+    async def _giveawaypanel_subviews(self, loc, S):
+        """Giveaway paneli ic akisi: buton -> baslatma formu -> onay (E2-8).
+
+        Gercek view/modal siniflari loc ile kurulur; yalniz gorunen
+        etiketler basilir. Hicbiri kurulamazsa bolum notu dusulur.
+        """
+        lines: list[str] = [f"#### {S['panel_giveaway_sub']}"]
+        rendered = 0
+        try:
+            from Commands.giveaways import (
+                GiveawayConfirmView,
+                GiveawayStartModal,
+                GiveawayStartPanelView,
+            )
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] giveawaypanel subviews unavailable: {exc!r}", file=sys.stderr)
+            lines.append(S["panel_sub_note"])
+            lines.append("")
+            return lines
+        owner_id = self.server.kurucu.id
+        channel = self.server.kanal_duyurular
+        try:
+            rows = fmt_view(
+                GiveawayStartPanelView(self.bot, owner_id=owner_id, channel=channel, locale=loc)
+            )
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] giveawaypanel view failed: {exc!r}", file=sys.stderr)
+            rows = []
+        if rows:
+            lines += rows
+            rendered += 1
+        try:
+            rows = fmt_modal(
+                GiveawayStartModal(self.bot, owner_id=owner_id, channel=channel, locale=loc)
+            )
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] giveaway modal failed: {exc!r}", file=sys.stderr)
+            rows = []
+        if rows:
+            lines += rows
+            rendered += 1
+        try:
+            rows = fmt_view(
+                GiveawayConfirmView(
+                    self.bot, owner_id, channel, secs=600, prize="Nitro",
+                    winners_count=1, locale=loc,
+                )
+            )
+        except Exception as exc:  # pragma: no cover - savunma
+            print(f"[snapshot] giveaway confirm failed: {exc!r}", file=sys.stderr)
+            rows = []
+        if rows:
+            lines += rows
             rendered += 1
         if not rendered:
             lines.append(S["panel_sub_note"])
@@ -886,6 +1109,17 @@ class _Snapshot:
                 lambda ctx, cog=cog: cog.econpanel.callback(cog, ctx),
                 self.server.uye,
             )
+        # Çekiliş paneli: giriş + iç akış (buton -> form -> onay)
+        give_cmd = self.bot.get_command("giveawaypanel")
+        if give_cmd is not None and give_cmd.cog is not None:
+            cog = give_cmd.cog
+            await render_callback(
+                S["panel_giveaway"],
+                lambda ctx, cog=cog: cog.giveaway_panel.callback(cog, ctx),
+                self.server.kurucu,
+                channel_store=self.server.kanal_duyurular,
+            )
+            lines += await self._giveawaypanel_subviews(loc, S)
         # Bilet: bilgi paneli + kanala gonderilen destep paneli
         ticket_cmd = self.bot.get_command("ticket")
         if ticket_cmd is not None and ticket_cmd.cog is not None:

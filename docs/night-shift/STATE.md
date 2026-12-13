@@ -539,3 +539,4 @@
 - (2026-12-13 00:44) FINAL t_7f8f942f TAMAM: main f05bd25 push + CI 49029177263 success; HTTP 3/3 200; sunucu ff pull + pm2 restart (Bot 57 sync, registry 302, i18n tables _ensure CREATE, 3 guild backfill). Tek bulgu: CommandTree.translator setter hatasi (loglaniyor, bot calisiyor) -> takip karti. Kalan insan isi: scripts/i18n_schema.sql DBA kosumu + canli Discord testi (kullanici).
 - (2026-12-13 00:46) t_fd8f72ef FIX translator: yerel==sunucu discord.py 2.7.1 ikisi de setter'siz property; dogru API await tree.set_translator. main._attach_translator helper'i (set_translator -> add_translator -> attr -> private) + setup_hook basari/hata logu duzeltildi; yeni tests/test_translator_attach.py 10 test (gercek 2.7.1 CommandTree dahil). Tam suite 1470 passed/7 skipped. Push/deploy YOK, canli dogrulama ayri FINAL'da. Detay: WALKTHROUGH t_fd8f72ef kaydi.
 
+
