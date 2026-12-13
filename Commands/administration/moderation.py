@@ -28,7 +28,7 @@ import inspect
 import logging
 import typing
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import discord
 from discord import app_commands
@@ -1077,6 +1077,43 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
         )
         total = len(rows)
 
+        # Undo needs the just-inserted warn_id (execute() returns None);
+        # take the largest id among this user's rows. Fake/legacy DBs may
+        # not surface ids -- the undo closure re-resolves then.
+        warn_id = None
+        for _r in rows or []:
+            try:
+                _v = _r["warn_id"]
+            except Exception:
+                continue
+            if _v is not None and (warn_id is None or int(_v) > int(warn_id)):
+                warn_id = int(_v)
+
+        async def _undo_warn(interaction):
+            undo_ctx = await self._panel_ctx(interaction)
+            target_warn_id = warn_id
+            if target_warn_id is None:
+                _rows = await undo_ctx.bot.db.fetchall(
+                    "SELECT warn_id FROM warns WHERE guild_id=? AND user_id=? AND mod_id=?",
+                    str(ctx.guild.id), str(user.id), str(ctx.author.id),
+                )
+                for _r in _rows or []:
+                    try:
+                        _v = _r["warn_id"]
+                    except Exception:
+                        continue
+                    if _v is not None and (target_warn_id is None or int(_v) > int(target_warn_id)):
+                        target_warn_id = int(_v)
+            if target_warn_id is None:
+                raise ValueError("warn undo: warn_id bulunamadi")
+            await undo_ctx.bot.db.execute(
+                "DELETE FROM warns WHERE warn_id=?", target_warn_id
+            )
+            undo_loc = await _cog_interaction_loc(self, interaction)
+            await self._log(undo_ctx, "WARN-UNDO", user.id,
+                            _t("mod.warn_undo_log", undo_loc, warn_id=target_warn_id))
+            return _t("mod.warn_undo_result", undo_loc, mention=user.mention, warn_id=target_warn_id)
+
         embed = standard_embed(
             _t("mod.warn_done_title", loc),
             _t("mod.warn_done_body", loc, mention=user.mention, reason=reason, total=total),
@@ -1089,7 +1126,9 @@ Legacy prefix `f.slowmode` kept via prefix-only shim below."""
                 (_t("mod.field_actor", loc), ctx.author.mention, True),
             ],
         )
-        await ctx.send(embed=embed)
+        await ctx.send(embed=embed, view=ModUndoView(
+            self, owner_id=ctx.author.id, on_undo=_undo_warn, cmd_name="warn",
+            summary=_t("mod.warn_undo_summary", loc, mention=user.mention), loc=loc))
 
     async def _warns_embed(self, guild, user, loc="tr"):
         """Build a user's warnings-list embed (shared command + panel path)."""
@@ -1828,6 +1867,64 @@ Legacy prefix `f.nuke` kept via prefix-only shim below."""
     # Mod log history (slash group /kayit, sub-command liste)
     # ==================================================================
 
+    async def _modlogs_embed(self, guild, user=None, loc="tr", limit=10, donem="hepsi"):
+        """Build the moderation-history embed (shared by `/kayit liste` and the panel).
+
+        Single source for the list rendering: the command and the modpanel
+        "History" button both end up here, so neither duplicates the query
+        or formatting logic. `donem` (`7g`/`30g`/`hepsi`/day count) filters
+        by timestamp at the DB layer (`since`) and again here, so DB fakes
+        that ignore `since` still get correct period results here.
+        """
+        cap = min(limit, 25)
+        days = parse_modlog_period(donem)
+        since = modlog_since(donem)
+        kwargs = {
+            "guild_id": guild.id,
+            "target_id": user.id if user else None,
+            "limit": cap,
+        }
+        try:
+            rows = await self.bot.db.fetch_admin_events(since=since, **kwargs)
+        except TypeError:
+            # Older DB facades/fakes without the `since` kwarg: retry plain,
+            # the Python-side filter below still enforces the period.
+            rows = await self.bot.db.fetch_admin_events(**kwargs)
+        rows = filter_modlog_rows(rows, since)[:cap]
+
+        if not rows:
+            if days is not None:
+                body = _t("mod.modlogs_empty_period", loc, days=days)
+            else:
+                body = _t("mod.modlogs_empty", loc)
+            return standard_embed(
+                _t("mod.modlogs_title", loc),
+                body,
+                COLOR_NEUTRAL,
+                thumbnail_url=bot_thumbnail(self.bot),
+                footer=_footer("kayit liste"),
+            )
+
+        title = f"📜 Mod Log{f' — {user.display_name}' if user else ''}"
+        if days is not None:
+            title += _t("mod.modlogs_period_suffix", loc, days=days)
+        description = ""
+        for row in rows:
+            admin = guild.get_member(int(row["admin_id"])) or f"<@{row['admin_id']}>"
+            description += (
+                f"**{row['action_type']}** • {row['timestamp'][:16]}\n"
+                f"{_t('mod.modlogs_line_target', loc, admin=admin, target_id=row['target_id'])}\n"
+                f"{_t('mod.modlogs_line_reason', loc, reason=row['reason'])}\n\n"
+            )
+
+        return standard_embed(
+            title,
+            description.strip(),
+            COLOR_INFO,
+            thumbnail_url=bot_thumbnail(self.bot),
+            footer=f"{_footer('kayit liste')} • {_t('mod.modlogs_footer_count', loc, count=len(rows))}",
+        )
+
     @kayit_group.command(
         name="liste",
         aliases=["modlogs", "history", "modlog"],
@@ -1837,60 +1934,36 @@ Legacy prefix `f.nuke` kept via prefix-only shim below."""
     @app_commands.describe(
         user=app_commands.locale_str("mod.param_modlogs_user"),
         limit=app_commands.locale_str("mod.param_modlogs_limit"),
+        donem=app_commands.locale_str("mod.param_modlogs_donem"),
+    )
+    @app_commands.choices(
+        donem=[
+            app_commands.Choice(name="7g", value="7g"),
+            app_commands.Choice(name="30g", value="30g"),
+            app_commands.Choice(name="hepsi", value="hepsi"),
+        ]
     )
     async def modlogs(
         self,
         ctx: commands.Context,
         user: typing.Optional[discord.Member] = None,
         limit: int = 10,
+        donem: str = "hepsi",
     ) -> None:
         """Show the server's moderation action history.
 
-**Usage:** `{prefix}kayit liste [@member] [limit]` • `/kayit liste user:@member limit:10`
+**Usage:** `{prefix}kayit liste [@member] [limit] [donem:7g|30g|hepsi]` • `/kayit liste user:@member limit:10 donem:7g`
 Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below."""
         await ctx.defer(ephemeral=True)
         loc = await _resolve_loc_for_ctx(ctx)
-        thumb = bot_thumbnail(ctx.bot)
-        rows = await self.bot.db.fetch_admin_events(
-            guild_id=ctx.guild.id,
-            target_id=user.id if user else None,
-            limit=min(limit, 25),
-        )
-
-        if not rows:
-            return await ctx.send(embed=standard_embed(
-                _t("mod.modlogs_title", loc),
-                _t("mod.modlogs_empty", loc),
-                COLOR_NEUTRAL,
-                thumbnail_url=thumb,
-                footer=_footer("kayit liste"),
-            ))
-
-        title = f"📜 Mod Log{f' — {user.display_name}' if user else ''}"
-        description = ""
-        for row in rows:
-            admin = ctx.guild.get_member(int(row["admin_id"])) or f"<@{row['admin_id']}>"
-            description += (
-                f"**{row['action_type']}** • {row['timestamp'][:16]}\n"
-                f"{_t('mod.modlogs_line_target', loc, admin=admin, target_id=row['target_id'])}\n"
-                f"{_t('mod.modlogs_line_reason', loc, reason=row['reason'])}\n\n"
-            )
-
-        embed = standard_embed(
-            title,
-            description.strip(),
-            COLOR_INFO,
-            thumbnail_url=thumb,
-            footer=f"{_footer('kayit liste')} • {_t('mod.modlogs_footer_count', loc, count=len(rows))}",
-        )
-        await ctx.send(embed=embed)
+        await ctx.send(embed=await self._modlogs_embed(ctx.guild, user, loc, limit=limit, donem=donem))
 
 
     @commands.command(name="modlogs", aliases=["history", "modlog"], description="Lists the server's moderation action history (legacy prefix path)")
     @kumiho_check("owner")
-    async def modlogs_prefix(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, limit: int = 10) -> None:
+    async def modlogs_prefix(self, ctx: commands.Context, user: typing.Optional[discord.Member] = None, limit: int = 10, donem: str = "hepsi") -> None:
         """Legacy prefix alias for `/kayit liste` (same leaf body)."""
-        await self.modlogs(ctx, user, limit)
+        await self.modlogs(ctx, user, limit, donem)
 
     # ==================================================================
     # Panel
@@ -1916,7 +1989,7 @@ Legacy prefix `f.modlogs` (aliases `f.modlog`, `f.history`) kept via shim below.
             thumbnail_url=thumb,
             footer=_footer("modpanel"),
             fields=[
-                (_t("mod.field_member_actions", loc), " • ".join(_t(f"mod.panel_btn_{k}", loc) for k in ("kick", "ban", "softban", "mute", "unban", "warn")), False),
+                (_t("mod.field_member_actions", loc), " • ".join(_t(f"mod.panel_btn_{k}", loc) for k in ("kick", "ban", "softban", "mute", "unban", "warn", "history")), False),
                 (_t("mod.field_channel_actions", loc), " • ".join(_t(f"mod.panel_btn_{k}", loc) for k in ("purge", "nuke", "lock", "slowmode")), False),
             ],
         )
@@ -1942,6 +2015,77 @@ def parse_timeout_duration(time_str: str) -> int:
     if h: total_minutes += int(h) * 60
     if m: total_minutes += int(m)
     return total_minutes
+
+def parse_modlog_period(donem) -> typing.Optional[int]:
+    """Parse a `/kayit liste` period value into a day count.
+
+    Accepts slash choices (`7g`/`30g`/`hepsi`), plain day numbers (`7`,
+    `7gun`, `7d`) and TR words (`bu hafta`->7, `bu ay`->30). `hepsi`/`all`
+    (and empty/unknown values) return None = no period filter, which keeps
+    the parameterless legacy behaviour intact.
+    """
+    if donem is None:
+        return None
+    if isinstance(donem, bool):
+        return None
+    if isinstance(donem, int):
+        return donem if donem > 0 else None
+    text = str(donem).strip().lower()
+    for src, dst in (("ı", "i"), ("ş", "s"), ("ğ", "g"), ("ü", "u"),
+                     ("ö", "o"), ("ç", "c"), ("â", "a"), ("î", "i"), ("û", "u")):
+        text = text.replace(src, dst)
+    text = re.sub(r"\s+", " ", text).strip()
+    if text in ("", "hepsi", "all", "tum", "tumu", "never", "sonsuz"):
+        return None
+    if text in ("bu hafta", "hafta", "haftalik", "week", "this week"):
+        return 7
+    if text in ("bu ay", "ay", "aylik", "month", "this month"):
+        return 30
+    if text in ("bugun", "today"):
+        return 1
+    m = re.fullmatch(r"(\d+)\s*(g|gun|d|day|days)?", text)
+    if m:
+        days = int(m.group(1))
+        return days if days > 0 else None
+    return None
+
+
+def modlog_since(donem, now=None) -> typing.Optional[str]:
+    """Cutoff timestamp (`YYYY-MM-DD HH:MM:SS`, UTC) for a period value.
+
+    None when no period filter applies (`hepsi`). String comparison works
+    because admin_events timestamps are stored in this format.
+    """
+    days = parse_modlog_period(donem)
+    if days is None:
+        return None
+    now = now or datetime.now(timezone.utc)
+    return (now - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _modlog_row_ts(row) -> str:
+    try:
+        ts = row["timestamp"]
+    except Exception:
+        return ""
+    return str(ts) if ts is not None else ""
+
+
+def filter_modlog_rows(rows, since) -> list:
+    """Drop rows older than `since` (defense-in-depth over the DB filter).
+
+    Rows without a readable timestamp are kept (legacy/fake rows); the
+    comparison is lexicographic on the stored `YYYY-MM-DD HH:MM:SS` text.
+    """
+    if not since:
+        return list(rows or [])
+    kept = []
+    for row in rows or []:
+        ts = _modlog_row_ts(row)
+        if not ts or ts[:19] >= since:
+            kept.append(row)
+    return kept
+
 
 def parse_purge_amount(value: str) -> typing.Optional[int]:
     """'25' -> 25; invalid/out-of-range (1-500) -> None."""
@@ -2266,7 +2410,7 @@ class ReasonModal(discord.ui.Modal, title='Reason'):
         summary = _t("mod.summary_action_reason", loc, mention=self.member.mention, action=_mod_action_label(self.action, loc), reason=reason_val)
         await _show_confirm(interaction, self.moderation_cog, self.action,
                             {"member": self.member, "reason": reason_val}, summary,
-                            irreversible=(self.action != "ban"))
+                            irreversible=(self.action not in ("ban", "warn")))
 
 
 class TimeoutModal(discord.ui.Modal, title='Timeout'):
@@ -2436,6 +2580,12 @@ class MemberSelect(discord.ui.UserSelect):
             await interaction.response.defer(ephemeral=True)
             embed = await self.moderation_cog._warns_embed(interaction.guild, member, loc)
             await interaction.followup.send(embed=embed, ephemeral=True)
+        elif self.action_type in ("history", "modlogs", "gecmis", "kayit"):
+            # Modpanel "History" button: same list as `/kayit liste` for the
+            # selected member (shared `_modlogs_embed`, no duplicate logic).
+            await interaction.response.defer(ephemeral=True)
+            embed = await self.moderation_cog._modlogs_embed(interaction.guild, member, loc)
+            await interaction.followup.send(embed=embed, ephemeral=True)
         elif self.action_type == "timeout":
             if member.is_timed_out():
                 await interaction.response.defer(ephemeral=True)
@@ -2470,6 +2620,7 @@ class ModPanelView(discord.ui.View):
         self.btn_lock.label = _t("mod.panel_btn_lock", loc)
         self.btn_slowmode.label = _t("mod.panel_btn_slowmode", loc)
         self.btn_warn.label = _t("mod.panel_btn_warn", loc)
+        self.btn_history.label = _t("mod.panel_btn_history", loc)
 
     async def interaction_check(self, interaction: discord.Interaction) -> bool:
         # UX-I: a view without owner_id must not fail open; every call
@@ -2569,6 +2720,11 @@ class ModPanelView(discord.ui.View):
     async def btn_warn(self, interaction: discord.Interaction, button: discord.ui.Button):
         loc = await _cog_interaction_loc(self.moderation_cog, interaction)
         await self._open_member_select(interaction, "warn", _t("mod.panel_prompt_warn", loc))
+
+    @discord.ui.button(label="History", style=discord.ButtonStyle.primary, emoji="📜", row=2)
+    async def btn_history(self, interaction: discord.Interaction, button: discord.ui.Button):
+        loc = await _cog_interaction_loc(self.moderation_cog, interaction)
+        await self._open_member_select(interaction, "history", _t("mod.panel_prompt_history", loc))
 
 
 async def setup(bot: commands.Bot) -> None:
