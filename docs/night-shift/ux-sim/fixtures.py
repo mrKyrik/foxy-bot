@@ -634,6 +634,111 @@ _FAKE_CHANNEL_KINDS = {
 _FAKE_CHANNEL_CLASSES = {}
 
 
+class FakeReaction:
+    """Stand-in for ``discord.Reaction`` on a sent fake message."""
+
+    def __init__(self, emoji, count=1, me=True):
+        self.emoji = emoji
+        self.count = count
+        self.me = me
+
+    def __repr__(self):  # pragma: no cover - debug yardimi
+        return f"<FakeReaction {self.emoji!r} x{self.count}>"
+
+
+class FakeSentMessage:
+    """Message returned by ``FakeChannel.send`` (FIX-R6-HA H2).
+
+    The old SimpleNamespace had no add_reaction/edit/delete, so
+    giveaway start died before its record append and suggest send
+    reported "could not be sent". Reactions accrue as FakeReaction
+    rows (giveaway end/reroll read them via discord.utils.get with
+    ``emoji=...``); edits/deletes are recorded, never raised.
+    """
+
+    def __init__(self, channel, message_id, args=(), kwargs=None):
+        kwargs = kwargs or {}
+        self.id = message_id
+        self.channel = channel
+        self.content = kwargs.get("content") or (
+            args[0] if args and isinstance(args[0], str) else "")
+        self.embed = kwargs.get("embed")
+        self.author = getattr(getattr(channel, "guild", None), "me", None)
+        self.reactions = []
+        self.edits = []
+        self.deleted = False
+        self.pinned = False
+        self.created_at = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    @property
+    def guild(self):
+        return getattr(self.channel, "guild", None)
+
+    @property
+    def jump_url(self):
+        guild = self.guild
+        guild_id = guild.id if guild is not None else "@me"
+        return (f"https://discord.com/channels/{guild_id}/"
+                f"{self.channel.id}/{self.id}")
+
+    async def add_reaction(self, emoji, **kwargs):
+        for reaction in self.reactions:
+            if reaction.emoji == emoji:
+                reaction.count += 1
+                return reaction
+        reaction = FakeReaction(emoji)
+        self.reactions.append(reaction)
+        return reaction
+
+    async def remove_reaction(self, emoji, member=None, **kwargs):
+        self.reactions = [r for r in self.reactions if r.emoji != emoji]
+        return None
+
+    async def clear_reactions(self, **kwargs):
+        self.reactions = []
+        return None
+
+    async def clear_reaction(self, emoji, **kwargs):
+        return await self.remove_reaction(emoji)
+
+    async def edit(self, *args, **kwargs):
+        self.edits.append((args, kwargs))
+        if "content" in kwargs and kwargs["content"] is not None:
+            self.content = kwargs["content"]
+        elif args and isinstance(args[0], str):
+            self.content = args[0]
+        if "embed" in kwargs:
+            self.embed = kwargs["embed"]
+        return self
+
+    async def delete(self, *args, **kwargs):
+        self.deleted = True
+        return None
+
+    async def pin(self, *args, **kwargs):
+        self.pinned = True
+        return None
+
+    async def unpin(self, *args, **kwargs):
+        self.pinned = False
+        return None
+
+    async def reply(self, *args, **kwargs):
+        return await self.channel.send(*args, **kwargs)
+
+    async def fetch_message(self, message_id):
+        return await self.channel.fetch_message(message_id)
+
+    async def fetch_reaction(self, emoji, user_id, **kwargs):
+        for reaction in self.reactions:
+            if reaction.emoji == emoji:
+                return reaction
+        raise LookupError(f"no fake reaction {emoji!r}")
+
+    def __repr__(self):  # pragma: no cover - debug yardimi
+        return f"<FakeSentMessage {self.id}>"
+
+
 def _fake_channel_kind(channel_type):
     """Normalize a channel_type argument to text/voice/category/None."""
     if channel_type is None:
@@ -743,6 +848,8 @@ class FakeChannel:
         self.topic = topic or ""
         self.category = category
         self.sent = []  # (args, kwargs) kaydi
+        self._sent_messages = []  # FakeSentMessage kaydi (fetch_message)
+        self._next_message_id = 7700 + channel_id
         self.overwrites = []  # (target, kwargs) set_permissions kaydi
         if channel_type is None:
             try:
@@ -773,8 +880,38 @@ class FakeChannel:
         return str(self.name)
 
     async def send(self, *args, **kwargs):
+        # FIX-R6-HA (H2): return a FakeSentMessage (reactions/edit/
+        # delete) instead of a bare SimpleNamespace id; ids stay unique
+        # per channel via the counter seeded at 7700 + channel_id.
         self.sent.append((args, kwargs))
-        return SimpleNamespace(id=7700 + self.id)
+        message = FakeSentMessage(self, self._next_message_id, args, kwargs)
+        self._next_message_id += 1
+        self._sent_messages.append(message)
+        self.last_message = message
+        return message
+
+    async def fetch_message(self, message_id, **kwargs):
+        """Return a previously sent fake message (FIX-R6-HA H2).
+
+        Giveaway end/reroll and suggest status read the board message
+        back through channel.fetch_message; unknown/deleted ids raise
+        discord.NotFound like the real API (404 stand-in).
+        """
+        try:
+            wanted = int(message_id)
+        except (TypeError, ValueError):
+            wanted = message_id
+        for message in getattr(self, "_sent_messages", []):
+            if message.id == wanted and not message.deleted:
+                return message
+        try:
+            import discord
+
+            raise discord.NotFound(
+                SimpleNamespace(status=404, reason="Not Found"),
+                "Unknown Message")
+        except ImportError:  # pragma: no cover - discord.py yoksa
+            raise LookupError(f"unknown message {message_id}") from None
 
     async def purge(self, limit=100, **kwargs):
         # FIX-R3-H1 (R3-01 fallout): confirmed purge executes
@@ -1620,6 +1757,8 @@ __all__ = [
     "FakeMember",
     "FakeRole",
     "FakeRow",
+    "FakeReaction",
+    "FakeSentMessage",
     "UYE2_ID",
     "capture_send",
     "make_example_server",
