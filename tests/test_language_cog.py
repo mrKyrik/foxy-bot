@@ -218,6 +218,28 @@ def test_active_language_button_disabled_with_check():
     assert "Sunucu varsayılanı" in desc and "English" in desc
 
 
+def test_panel_texts_follow_active_locale_single_language():
+    db = FakeDB()
+    user = _fake_user()
+    guild = _fake_guild()
+    en_view = _panel(db, user, guild, active_locale="en", user_locale="en", guild_locale="tr", can_manage=True)
+    en_embed = en_view.build_embed()
+    assert en_embed.title == "🌐 Your language"
+    assert "Currently: **English** (your preference)" in en_embed.description
+    assert "Server default: **Türkçe**" in en_embed.description
+    assert "Pick a language or reset yours." in en_embed.description
+    assert "Şu an" not in en_embed.description and "Bir dil seç" not in en_embed.description
+    assert _button(en_view, "lang_reset").label == "Reset"
+    assert _button(en_view, "guild_tr").label == "Server: Türkçe ✅"  # guncel guild varsayilani
+    tr_view = _panel(db, user, guild, active_locale="tr", user_locale="tr", guild_locale="en", can_manage=True)
+    tr_embed = tr_view.build_embed()
+    assert tr_embed.title == "🌐 Dilin"
+    assert "Şu an: **Türkçe** (tercihin)" in tr_embed.description
+    assert "Currently" not in tr_embed.description
+    assert _button(tr_view, "lang_reset").label == "Sıfırla"
+    assert _button(tr_view, "guild_en").label == "Sunucu: English ✅"  # guncel guild varsayilani
+
+
 def test_select_language_writes_explicit_and_confirms_bilingual():
     db = FakeDB()
     db.users["1"] = ("tr", "explicit")
@@ -238,7 +260,7 @@ def test_select_language_writes_explicit_and_confirms_bilingual():
     # English button now the disabled/active one; undo appears.
     assert _button(view, "lang_en").disabled is True
     undo = _button(view, "lang_undo")
-    assert "Önceki dile dön" in undo.label
+    assert "Switch back" in undo.label  # panel dili EN oldu
     # Cache was refreshed by the store write: resolve sees English.
     assert run(i18n_store.resolve_locale(db, user_id="1", guild_id="9")) == "en"
 
@@ -269,7 +291,7 @@ def test_reset_deletes_preference_and_names_guild_default():
     run(_button(view, "lang_reset").callback(ix))
     assert db.users == {}
     desc = ix.last_embed().description
-    assert "Tercihin silindi; artık sunucu varsayılanı geçerli" in desc
+    assert "Your preference was deleted; the server default now applies" in desc
     assert "English" in desc
     # Active language fell back to the guild default; reset now disabled.
     assert _button(view, "lang_en").disabled is True
@@ -485,7 +507,7 @@ def test_setup_dropdown_has_language_option_and_routes():
     bot = SimpleNamespace(db=db)
     dropdown = SetupDropdown(bot)
     option = next(o for o in dropdown.options if o.value == "language")
-    assert "Dil / Language" in option.label
+    assert option.label == "Dil"  # varsayilan loc TR, tek-dilli
     dropdown._values = ["language"]
     user = _fake_user(admin=True)
     guild = _fake_guild()
@@ -496,9 +518,11 @@ def test_setup_dropdown_has_language_option_and_routes():
     assert isinstance(kwargs["view"], LanguageSetupView)
     assert kwargs["view"].timeout is None  # kalici panel (LogToggleView deseni)
     desc = kwargs["embed"].description
-    assert "Aktif dil" in desc and "English" in desc
+    # callback loc'u EN cozuyor: panel metni tek-dilli EN olmali.
+    assert "Active language" in desc and "English" in desc
+    assert "Aktif dil" not in desc
     # Fabrika resetinin dili silmedigi panel metninde yazar.
-    assert "silmez" in desc and "guild_preferences" in desc
+    assert "does not delete" in desc and "guild_preferences" in desc
 
 
 def test_language_setup_select_has_two_options():

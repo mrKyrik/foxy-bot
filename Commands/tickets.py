@@ -893,7 +893,7 @@ class Tickets(commands.Cog):
                 (t("ticket.field_add_remove_member", loc), "`/ticket add|remove`", True),
             ],
         )
-        await ctx.send(embed=embed, view=TicketSetupView(self.bot))
+        await ctx.send(embed=embed, view=TicketSetupView(self.bot, loc=loc))
 
     @ticket_group.command(
         name="setup",

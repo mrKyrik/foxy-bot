@@ -438,7 +438,7 @@ class TestHelpSlashRegistration(unittest.TestCase):
             followup.send.assert_awaited_once()
             kwargs = followup.send.await_args.kwargs
             self.assertTrue(kwargs["ephemeral"])
-            self.assertIn("Interactive Help Center", kwargs["embed"].title)
+            self.assertIn("Etkileşimli Yardım Merkezi", kwargs["embed"].title)
         finally:
             asyncio.run(bot.close())
 

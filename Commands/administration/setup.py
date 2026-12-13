@@ -488,10 +488,8 @@ class LogSetupView(_GuardedSetupView):
             "setup.log.reset_confirm_body")
     async def back_button(self, interaction: discord.Interaction):
         loc = await _resolve_loc(self.bot, interaction)
-        embed = discord.Embed(
-            title=t("setup.common.main_title", loc),
-            description=t("setup.common.main_desc", loc),
-            color=discord.Color.blurple()
+        embed = await _build_main_menu_embed(
+            self.bot, loc, getattr(interaction.guild, "id", None), guild=interaction.guild
         )
         await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
 
@@ -1997,6 +1995,214 @@ async def _fetch_guild_locale(db, guild_id):
             return None
 
 
+# --- Setup main-menu system status summary (F12/E7a) ------------------------
+# Each system is judged from its own stored evidence: a filled settings
+# row/channel in the DB (see the matching *SetupView save/quick paths),
+# the JSON stores automod/giveaway already use, a forum channel in the
+# guild (forum setup stores nothing), or the guild locale row. A check
+# that cannot be answered (DB/JSON error) reports None ("unknown")
+# instead of a false "not installed"; one failing system never breaks
+# the others or the menu itself.
+
+_SYSTEM_STATUS_ORDER = (
+    "log", "ticket", "voice", "level", "form",
+    "suggestion", "automod", "forum", "giveaway", "language",
+)
+
+
+def _row_value(row, key):
+    if row is None:
+        return None
+    try:
+        return row[key]
+    except (KeyError, IndexError, TypeError):
+        pass
+    return getattr(row, key, None)
+
+
+def _row_items(row):
+    if row is None:
+        return {}
+    try:
+        return {k: row[k] for k in row.keys()}
+    except Exception:
+        pass
+    try:
+        return dict(row)
+    except Exception:
+        return {}
+
+
+async def _system_status_from_row(db, sql, guild_id, predicate):
+    """True/False from one guild settings row; None when unanswerable."""
+    try:
+        fetchone = getattr(db, "fetchone", None)
+        if fetchone is None:
+            return None
+        row = await fetchone(sql, str(guild_id))
+    except Exception:
+        log.warning("setup status check failed for query: %s", sql, exc_info=True)
+        return None
+    if row is None:
+        return False
+    try:
+        return bool(predicate(row))
+    except Exception:
+        log.warning("setup status check could not read row for query: %s", sql, exc_info=True)
+        return None
+
+
+def _automod_status(guild_id):
+    """AutoMod evidence lives in Data/automod.json, not the DB."""
+    try:
+        from core.utils import json_load
+        from pathlib import Path
+
+        data = json_load(Path("Data/automod.json"))
+    except Exception:
+        log.warning("setup automod status check failed", exc_info=True)
+        return None
+    if not isinstance(data, dict):
+        return None
+    return any(
+        isinstance(data.get(key), dict) and bool(data[key].get(str(guild_id)))
+        for key in ("antilink", "antispam", "antiprofanity", "log_channels", "ignored_roles")
+    )
+
+
+def _forum_status(guild):
+    """Forum setup stores nothing; its evidence is a forum channel."""
+    channels = getattr(guild, "channels", None)
+    if channels is None:
+        return None
+    try:
+        for channel in channels:
+            if isinstance(channel, discord.ForumChannel) or (
+                getattr(channel, "type", None) == discord.ChannelType.forum
+            ):
+                return True
+    except TypeError:
+        return None
+    return False
+
+
+def _giveaway_status(guild_id, guild):
+    """Giveaway evidence: a stored giveaway for the guild, or the
+    channel quick-setup creates (it writes no DB/JSON row)."""
+    checked = False
+    try:
+        from core.utils import json_load
+        from pathlib import Path
+
+        data = json_load(Path("Data/giveaways.json"))
+        if isinstance(data, dict):
+            checked = True
+            for key in ("active", "history"):
+                for entry in data.get(key) or []:
+                    if isinstance(entry, dict) and str(entry.get("guild_id")) == str(guild_id):
+                        return True
+    except Exception:
+        log.warning("setup giveaway status check failed", exc_info=True)
+    channels = getattr(guild, "channels", None)
+    if channels is not None:
+        checked = True
+        try:
+            if any(getattr(c, "name", None) == "🎉・çekilişler" for c in channels):
+                return True
+        except TypeError:
+            pass
+    return False if checked else None
+
+
+async def _fetch_system_status(bot, guild_id, guild=None):
+    """Map of system key -> True (installed) / False / None (unknown)."""
+    if guild_id is None:
+        guild_id = getattr(guild, "id", None)
+    if guild_id is None:
+        return {key: None for key in _SYSTEM_STATUS_ORDER}
+    guild_id = str(guild_id)
+    db = getattr(bot, "db", None) if bot is not None else None
+
+    status = {}
+    status["log"] = await _system_status_from_row(
+        db,
+        "SELECT * FROM log_settings WHERE guild_id=?",
+        guild_id,
+        lambda r: any(
+            value for col, value in _row_items(r).items() if str(col).endswith("_channel")
+        ),
+    )
+    status["ticket"] = await _system_status_from_row(
+        db,
+        "SELECT category_id, log_channel_id, support_role_id FROM ticket_settings WHERE guild_id=?",
+        guild_id,
+        lambda r: any(_row_value(r, c) for c in ("category_id", "log_channel_id", "support_role_id")),
+    )
+    status["voice"] = await _system_status_from_row(
+        db,
+        "SELECT hub_id, category_id FROM private_voice_hubs WHERE guild_id=?",
+        guild_id,
+        lambda r: bool(_row_value(r, "hub_id") or _row_value(r, "category_id")),
+    )
+    status["level"] = await _system_status_from_row(
+        db,
+        "SELECT level_channel_id FROM level_settings WHERE guild_id=?",
+        guild_id,
+        lambda r: bool(_row_value(r, "level_channel_id")),
+    )
+    status["form"] = await _system_status_from_row(
+        db,
+        "SELECT form_id FROM custom_forms WHERE guild_id=?",
+        guild_id,
+        lambda r: True,
+    )
+    status["suggestion"] = await _system_status_from_row(
+        db,
+        "SELECT channel_id FROM suggestion_config WHERE guild_id=?",
+        guild_id,
+        lambda r: bool(_row_value(r, "channel_id")),
+    )
+    if db is None or (
+        getattr(db, "fetchone", None) is None and getattr(db, "get_guild_locale", None) is None
+    ):
+        status["language"] = None
+    else:
+        status["language"] = bool(await _fetch_guild_locale(db, guild_id))
+    status["automod"] = _automod_status(guild_id)
+    status["forum"] = _forum_status(guild)
+    status["giveaway"] = _giveaway_status(guild_id, guild)
+    return status
+
+
+def _format_system_status(status, loc):
+    lines = [t("setup.main.status_title", loc), ""]
+    for key in _SYSTEM_STATUS_ORDER:
+        label = t(f"setup.main.opt_{key}_label", loc)
+        state = status.get(key)
+        if state is True:
+            word = t("setup.main.status_installed", loc)
+        elif state is False:
+            word = t("setup.main.status_not_installed", loc)
+        else:
+            word = t("setup.main.status_unknown", loc)
+        lines.append(f"- {label}: {word}")
+    return "\n".join(lines)
+
+
+async def _build_main_menu_embed(bot, loc, guild_id, guild=None):
+    """Main setup embed with the per-system installed summary (F12)."""
+    status = await _fetch_system_status(bot, guild_id, guild=guild)
+    return discord.Embed(
+        title=t("setup.common.main_title", loc),
+        description=(
+            t("setup.common.main_desc", loc)
+            + "\n\n"
+            + _format_system_status(status, loc)
+        ),
+        color=discord.Color.blurple(),
+    )
+
+
 
 LANGUAGE_ENDONYMS = {"tr": "Türkçe", "en": "English"}
 
@@ -2027,8 +2233,8 @@ class LanguageSetupView(_GuardedSetupView):
     "setup"/"owner" or administrator) — a single-click write from a public
     panel message cannot happen through an unauthorized click.
 
-    The panel copy is intentionally bilingual in both locales (admins pick
-    the language here), so the keys hold the same bilingual text in en/tr.
+    The panel copy follows the view's locale (``self.loc``) like the other
+    setup panels; only option labels stay endonyms in both locales.
     """
 
     def __init__(self, bot: commands.Bot, active_locale: str | None = None, loc=None):
@@ -2090,7 +2296,7 @@ class LanguageSetupView(_GuardedSetupView):
             from Commands.administration.language import send_guild_locale_audit
 
             await send_guild_locale_audit(
-                self.bot, interaction.guild, interaction.user, old_locale, code
+                self.bot, interaction.guild, interaction.user, old_locale, code, locale=loc
             )
         except Exception:
             log.warning("setup language-change audit log could not be sent", exc_info=True)
@@ -2102,12 +2308,188 @@ class LanguageSetupView(_GuardedSetupView):
 
     async def back_callback(self, interaction: discord.Interaction):
         loc = await _resolve_loc(self.bot, interaction)
-        embed = discord.Embed(
-            title=t("setup.common.main_title", loc),
-            description=t("setup.common.main_desc", loc),
-            color=discord.Color.blurple()
+        embed = await _build_main_menu_embed(
+            self.bot, loc, getattr(interaction.guild, "id", None), guild=interaction.guild
         )
         await interaction.response.edit_message(embed=embed, view=SetupMainView(self.bot, loc=loc))
+
+
+class WelcomeChannelSelect(discord.ui.ChannelSelect):
+    def __init__(self, parent_view: "WelcomeSetupView"):
+        loc = _initial_loc(getattr(parent_view, "loc", None))
+        super().__init__(
+            placeholder=t("setup.welcome.channel_placeholder", loc),
+            channel_types=[discord.ChannelType.text],
+            min_values=1, max_values=1, row=0,
+        )
+        self.parent_view = parent_view
+
+    async def callback(self, interaction: discord.Interaction):
+        self.parent_view.channel_id = str(self.values[0].id)
+        self.parent_view.dirty = True
+        await self.parent_view.refresh_panel(interaction)
+
+
+class WelcomeMessageModal(discord.ui.Modal):
+    """Özel karşılama metni girişi. Boş gönderilirse özel metin temizlenir
+    (varsayılan sabit metin). Yalnızca panel durumunu günceller; kalıcı
+    kayıt paneldeki Kaydet butonuyla olur (diğer setup görünümleri deseni)."""
+
+    def __init__(self, parent_view: "WelcomeSetupView", loc=None):
+        loc = _initial_loc(loc)
+        super().__init__(title=t("setup.welcome.modal_title", loc))
+        self.parent_view = parent_view
+        self.loc = loc
+        self.message_input = discord.ui.TextInput(
+            label=t("setup.welcome.modal_label", loc),
+            style=discord.TextStyle.paragraph,
+            placeholder=t("setup.welcome.modal_placeholder", loc),
+            required=False,
+            max_length=1000,
+            default=(parent_view.custom_message or "")[:1000],
+        )
+        self.add_item(self.message_input)
+
+    async def on_submit(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(getattr(self.parent_view, "bot", None), interaction)
+        self.parent_view.custom_message = self.message_input.value.strip() or None
+        self.parent_view.dirty = True
+        self.parent_view.update_save_button_state()
+        await interaction.response.send_message(
+            t("setup.welcome.text_ready", loc), ephemeral=True
+        )
+
+
+class WelcomeSetupView(_GuardedSetupView):
+    """11. sistem: Karşılama — kanal seçimi + özel metin (F9/E15).
+
+    Başlangıç durumu guild ayarından gelir (SetupDropdown'da okunur).
+    Kaydet, paneldeki mevcut seçimi yazar; Sıfırla satırı siler ve akış
+    varsayılan (sabit metin / otomatik kanal) davranışa döner.
+    """
+
+    def __init__(self, bot: commands.Bot, loc=None, channel_id=None, custom_message=None):
+        super().__init__(timeout=None)
+        self.bot = bot
+        self.loc = _initial_loc(loc)
+        self.channel_id = str(channel_id) if channel_id not in (None, "") else None
+        self.custom_message = (
+            str(custom_message).strip() if custom_message and str(custom_message).strip() else None
+        )
+        self.dirty = False
+
+        self.add_item(WelcomeChannelSelect(self))
+
+        self._edit_button = discord.ui.Button(
+            label=t("setup.welcome.edit_text_btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="✏️", row=1,
+        )
+        self._edit_button.callback = self.edit_text
+        self.add_item(self._edit_button)
+
+        self._auto_button = discord.ui.Button(
+            label=t("setup.welcome.auto_btn", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="🤖", row=1,
+        )
+        self._auto_button.callback = self.use_automatic_channel
+        self.add_item(self._auto_button)
+
+        self._save_button = discord.ui.Button(
+            label=t("setup.common.save", self.loc),
+            style=discord.ButtonStyle.secondary, emoji="💾", row=2, disabled=True,
+        )
+        self._save_button.callback = self.save_setup
+        self.add_item(self._save_button)
+
+        self.reset_setup = discord.ui.Button(
+            label="🗑️", style=discord.ButtonStyle.danger, emoji="🗑️", row=2,
+        )
+        self.reset_setup.callback = self._reset_setup_impl
+        self.add_item(self.reset_setup)
+
+    def build_embed(self) -> discord.Embed:
+        loc = self.loc
+        if self.channel_id:
+            channel_line = t("setup.welcome.channel_line", loc, channel=f"<#{self.channel_id}>")
+        else:
+            channel_line = t("setup.welcome.channel_auto", loc)
+        if self.custom_message:
+            message_line = t("setup.welcome.message_line", loc, message=self.custom_message[:500])
+        else:
+            message_line = t("setup.welcome.message_default", loc)
+        return discord.Embed(
+            title=t("setup.welcome.panel_title", loc),
+            description=(
+                f"{t('setup.welcome.panel_desc', loc)}\n\n"
+                f"{channel_line}\n{message_line}\n\n"
+                f"{t('setup.welcome.placeholder_hint', loc, member='{member}')}"
+            ),
+            color=discord.Color.blurple(),
+        )
+
+    def update_save_button_state(self) -> None:
+        if self.dirty:
+            self._save_button.disabled = False
+            self._save_button.style = discord.ButtonStyle.success
+
+    async def refresh_panel(self, interaction: discord.Interaction):
+        self.update_save_button_state()
+        await interaction.response.edit_message(embed=self.build_embed(), view=self)
+
+    async def edit_text(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        await interaction.response.send_modal(WelcomeMessageModal(self, loc=loc))
+
+    async def use_automatic_channel(self, interaction: discord.Interaction):
+        self.channel_id = None
+        self.dirty = True
+        await self.refresh_panel(interaction)
+
+    async def save_setup(self, interaction: discord.Interaction):
+        loc = await _resolve_loc(self.bot, interaction)
+        await interaction.response.defer()
+        guild_id = str(interaction.guild.id)
+        setter = getattr(self.bot.db, "set_welcome_settings", None)
+        if callable(setter):
+            await setter(guild_id, self.channel_id, self.custom_message)
+        else:  # accessor'sız (eski/test) DB: diğer setup görünümleri deseni
+            await self.bot.db.execute(
+                "INSERT OR IGNORE INTO welcome_settings (guild_id) VALUES (?)", guild_id
+            )
+            await self.bot.db.execute(
+                "UPDATE welcome_settings SET welcome_channel_id=?, welcome_message=? WHERE guild_id=?",
+                self.channel_id, self.custom_message, guild_id,
+            )
+        self.dirty = False
+        embed = discord.Embed(
+            title=t("setup.welcome.saved_title", loc),
+            description=t("setup.welcome.saved_body", loc) + (
+                f"\n\n{t('setup.welcome.channel_line', loc, channel=f'<#{self.channel_id}>')}"
+                if self.channel_id else f"\n\n{t('setup.welcome.channel_auto', loc)}"
+            ),
+            color=discord.Color.green(),
+        )
+        await interaction.edit_original_response(embed=embed, view=None)
+
+    async def _reset_setup_impl(self, interaction: discord.Interaction):
+        guild_id = str(interaction.guild.id)
+
+        async def _do_reset(it):
+            loc = await _resolve_loc(self.bot, it)
+            await self.bot.db.execute(
+                "DELETE FROM welcome_settings WHERE guild_id=?", guild_id
+            )
+            embed = discord.Embed(
+                title=t("setup.welcome.reset_done_title", loc),
+                description=t("setup.welcome.reset_done_body", loc),
+                color=discord.Color.red(),
+            )
+            await it.edit_original_response(embed=embed, view=None)
+
+        await _ask_reset_confirm(
+            interaction, self, _do_reset,
+            "setup.welcome.reset_confirm_title",
+            "setup.welcome.reset_confirm_body")
 
 
 class SetupDropdown(discord.ui.Select):
@@ -2124,6 +2506,7 @@ class SetupDropdown(discord.ui.Select):
             discord.SelectOption(label=t("setup.main.opt_forum_label", loc), description=t("setup.main.opt_forum_desc", loc), emoji="💬", value="forum"),
             discord.SelectOption(label=t("setup.main.opt_giveaway_label", loc), description=t("setup.main.opt_giveaway_desc", loc), emoji="🎉", value="giveaway"),
             discord.SelectOption(label=t("setup.main.opt_language_label", loc), description=t("setup.main.opt_language_desc", loc), emoji="🌐", value="language"),
+            discord.SelectOption(label=t("setup.main.opt_welcome_label", loc), description=t("setup.main.opt_welcome_desc", loc), emoji="👋", value="welcome"),
         ]
         super().__init__(placeholder=t("setup.main.placeholder", loc), min_values=1, max_values=1, options=options)
         self.bot = bot
@@ -2180,6 +2563,17 @@ class SetupDropdown(discord.ui.Select):
             active_locale = await _fetch_guild_locale(self.bot.db, str(interaction.guild.id))
             view = LanguageSetupView(self.bot, active_locale=active_locale, loc=loc)
             await interaction.response.edit_message(embed=view.build_embed(), view=view)
+        elif sys_type == "welcome":
+            from core.onboarding import fetch_welcome_settings
+
+            existing_channel, existing_message = await fetch_welcome_settings(
+                self.bot.db, str(interaction.guild.id)
+            )
+            view = WelcomeSetupView(
+                self.bot, loc=loc,
+                channel_id=existing_channel, custom_message=existing_message,
+            )
+            await interaction.response.edit_message(embed=view.build_embed(), view=view)
         else:
             await interaction.response.send_message(t("setup.common.module_not_loaded", loc, module=sys_type), ephemeral=True)
 
@@ -2216,10 +2610,9 @@ class SetupSystem(commands.Cog):
         await ctx.defer(ephemeral=True)
         interaction = getattr(ctx, "interaction", None)
         loc = await _resolve_loc(self.bot, interaction if interaction is not None else ctx)
-        embed = discord.Embed(
-            title=t("setup.common.main_title", loc),
-            description=t("setup.common.main_desc", loc),
-            color=discord.Color.blurple()
+        guild = getattr(ctx, "guild", None) or getattr(interaction, "guild", None)
+        embed = await _build_main_menu_embed(
+            self.bot, loc, getattr(guild, "id", None), guild=guild
         )
         view = SetupMainView(self.bot, loc=loc)
         if interaction is not None:
