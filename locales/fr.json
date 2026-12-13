@@ -2751,6 +2751,9 @@
     "admin_or_special_role_required": "Cette commande ne peut être utilisée que par les administrateurs ou les rôles spécialement autorisés attribués depuis le panneau.",
     "permission_read_failed": "Une erreur s'est produite lors de la lecture des autorisations de la commande.",
     "permission_verify_failed": "Une erreur s'est produite lors de la vérification des autorisations ; cette commande est temporairement indisponible.",
+    "panel_required": "Permission requise : {permission}.",
+    "panel_required_admin_role": "Permission Administrateur ou rôle autorisé attribué dans le panneau",
+    "panel_required_form_admin_role": "Permission Administrateur ou rôle administrateur des formulaires",
     "permissions": {
       "add_reactions": "Ajouter des réactions",
       "administrator": "Administrateur",
