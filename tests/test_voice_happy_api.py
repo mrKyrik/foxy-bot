@@ -75,7 +75,7 @@ class TestGetVoiceRoomLiveHappy(unittest.IsolatedAsyncioTestCase):
         with patch.object(api_main, "get_db_connection", _fake_conn(db)):
             result = await api_main.get_voice_room_live(
                 "yok123", _={"user_id": "u1"})
-        self.assertEqual(result, {"error": "Oda aktif değil veya silinmiş."})
+        self.assertEqual(result, {"error": "The room is not active or has been deleted."})
         self.assertTrue(db.closed)
 
     async def test_row_with_empty_live_data_returns_not_found(self):
@@ -85,7 +85,7 @@ class TestGetVoiceRoomLiveHappy(unittest.IsolatedAsyncioTestCase):
                 result = await api_main.get_voice_room_live(
                     "c123", _={"user_id": "u1"})
             self.assertEqual(
-                result, {"error": "Oda aktif değil veya silinmiş."},
+                result, {"error": "The room is not active or has been deleted."},
                 f"live_data={empty!r} icin not-found beklenir")
 
 
@@ -139,7 +139,7 @@ class TestGetUserVoiceSettingsHappy(unittest.IsolatedAsyncioTestCase):
         with patch.object(api_main, "get_db_connection", _fake_conn(db)):
             result = await api_main.get_user_voice_settings(
                 "u1", payload={"user_id": "u1"})
-        self.assertEqual(result, {"error": "Ayarlar bulunamadı."})
+        self.assertEqual(result, {"error": "Settings not found."})
         self.assertTrue(db.closed)
 
 

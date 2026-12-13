@@ -43,8 +43,8 @@ TARGET_CHANNEL_ID = "444555666777888999"
 ROLE_A = "555666777888999000"
 ROLE_B = "666777888999000111"
 
-WRITE_FORBIDDEN_DETAIL = "Bu işlemi yapmak için düzenleme (yazma) yetkiniz yok."
-GUILD_FORBIDDEN_DETAIL = "Bu sunucuyu yönetme yetkiniz yok."
+WRITE_FORBIDDEN_DETAIL = "You do not have write permission to perform this action."
+GUILD_FORBIDDEN_DETAIL = "You do not have permission to manage this server."
 DB_FAILED_DETAIL = "Database connection failed"
 
 
@@ -375,7 +375,7 @@ class TestFormsAPI(unittest.IsolatedAsyncioTestCase):
             res = await self.client.post(
                 f"/api/forms/{GUILD_ID}", json=TYPE1_BODY, headers=_owner_headers())
         self.assertEqual(res.status_code, 400)
-        self.assertEqual(res.json().get("detail"), "Bu Form ID zaten kullanımda.")
+        self.assertEqual(res.json().get("detail"), "This Form ID is already in use.")
         self.assertEqual(_writes(db, "insert"), [])
         self.assertFalse(db.committed)
 
@@ -388,7 +388,7 @@ class TestFormsAPI(unittest.IsolatedAsyncioTestCase):
             res = await self.client.put(
                 f"/api/forms/{GUILD_ID}/yok", json=TYPE1_BODY, headers=_owner_headers())
         self.assertEqual(res.status_code, 404)
-        self.assertEqual(res.json().get("detail"), "Form bulunamadı.")
+        self.assertEqual(res.json().get("detail"), "Form not found.")
         self.assertEqual(_writes(db, "insert", "update", "delete"), [])
         self.assertFalse(db.committed)
 
@@ -465,7 +465,7 @@ class TestFormsAPI(unittest.IsolatedAsyncioTestCase):
                 json={"target_channel_id": TARGET_CHANNEL_ID},
                 headers=_owner_headers())
         self.assertEqual(res.status_code, 200)
-        self.assertEqual(res.json(), {"status": "success", "message": "Form tetiklendi"})
+        self.assertEqual(res.json(), {"status": "success", "message": "Form triggered."})
         self.assertTrue(db.committed)
         inserts = _writes(db, "insert into web_actions")
         self.assertEqual(len(inserts), 1)

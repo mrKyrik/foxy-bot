@@ -18,6 +18,7 @@ from pydantic import BaseModel
 import time
 import uuid
 import io
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 try:
@@ -202,7 +203,7 @@ async def rate_limit_middleware(request: Request, call_next):
     ip_request_counts.setdefault(client_ip, [])
 
     if len(ip_request_counts[client_ip]) >= RATE_LIMIT:
-        return JSONResponse(status_code=429, content={"detail": "Çok fazla istek attınız (Rate Limit). Lütfen kısa bir süre bekleyin."})
+        return JSONResponse(status_code=429, content={"detail": "Too many requests (rate limit). Please wait a short while and try again."})
 
     ip_request_counts[client_ip].append(now)
 
@@ -505,19 +506,19 @@ def _clear_refresh_cookie(response):
 
 def _require_refresh_csrf_header(request: Request):
     if request.headers.get(REFRESH_CSRF_HEADER) != "1":
-        raise HTTPException(status_code=403, detail="CSRF basligi eksik.")
+        raise HTTPException(status_code=403, detail="CSRF header missing.")
 
 
 def _decode_refresh_cookie(request: Request):
     token = request.cookies.get(REFRESH_COOKIE_NAME)
     if not token:
-        raise HTTPException(status_code=401, detail="Oturum bulunamadı.")
+        raise HTTPException(status_code=401, detail="Session not found.")
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
     except Exception:
-        raise HTTPException(status_code=401, detail="Refresh token geçersiz veya süresi dolmuş.")
+        raise HTTPException(status_code=401, detail="Refresh token is invalid or expired.")
     if payload.get("type") != "refresh":
-        raise HTTPException(status_code=401, detail="Geçersiz token tipi.")
+        raise HTTPException(status_code=401, detail="Invalid token type.")
     return payload
 
 
@@ -528,16 +529,16 @@ async def verify_token(creds: HTTPAuthorizationCredentials = Depends(security)):
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
     except Exception:
-        raise HTTPException(status_code=401, detail="Giriş oturumu geçersiz veya süresi dolmuş.")
+        raise HTTPException(status_code=401, detail="Login session is invalid or expired.")
     if payload.get("type") != "access":
-        raise HTTPException(status_code=401, detail="Geçersiz token tipi.")
+        raise HTTPException(status_code=401, detail="Invalid token type.")
     return payload
 
 async def verify_guild_access(guild_id: str, payload: dict = Depends(verify_token)):
     allowed_guilds = payload.get("allowed_guilds", [])
     if guild_id not in allowed_guilds:
         logger.warning("403 ERROR PREVENTED: requested_guild=%s, allowed_guilds=%s", guild_id, allowed_guilds)
-        raise HTTPException(status_code=403, detail="Bu sunucuyu yönetme yetkiniz yok.")
+        raise HTTPException(status_code=403, detail="You do not have permission to manage this server.")
     
     owned_guilds = payload.get("owned_guilds", [])
     user_id = payload.get("user_id")
@@ -588,12 +589,12 @@ async def verify_guild_access(guild_id: str, payload: dict = Depends(verify_toke
 
 async def verify_write_access(payload: dict = Depends(verify_guild_access)):
     if payload.get("guild_permission") not in ["write", "owner"]:
-        raise HTTPException(status_code=403, detail="Bu işlemi yapmak için düzenleme (yazma) yetkiniz yok.")
+        raise HTTPException(status_code=403, detail="You do not have write permission to perform this action.")
     return payload
 
 async def verify_owner_access(payload: dict = Depends(verify_guild_access)):
     if payload.get("guild_permission") != "owner":
-        raise HTTPException(status_code=403, detail="Bu işlem için Sunucu Sahibi (Owner) yetkisi gereklidir.")
+        raise HTTPException(status_code=403, detail="Server Owner permission is required for this action.")
     return payload
 
 # Channel-column whitelist — fixed list for security
@@ -825,6 +826,56 @@ async def get_db_connection():
         print(f"Oracle Connection Acquire Error: {e}")
         return AsyncOracleConnection(None, None)
 
+# Voice-room setup channel names, resolved from the guild's stored locale.
+# The names live in locales/<locale>.json under setup.voice (the same keys the
+# bot's quick setup uses) so this module holds no per-language copies; English
+# is the fallback whenever the locale row or the locale file cannot be read.
+VOICE_SETUP_NAMES_CACHE: Dict[str, Dict[str, str]] = {}
+_VOICE_SETUP_NAMES_FALLBACK = {
+    "category_name": "\U0001F399\uFE0F Private Rooms",
+    "hub_channel_name": "\u2795 Create Room",
+}
+
+
+def _voice_setup_names_for_locale(locale: str) -> Dict[str, str]:
+    """Load setup.voice channel names for a locale from locales/<locale>.json (cached)."""
+    if locale in VOICE_SETUP_NAMES_CACHE:
+        return VOICE_SETUP_NAMES_CACHE[locale]
+    names = dict(_VOICE_SETUP_NAMES_FALLBACK)
+    try:
+        path = Path(__file__).resolve().parents[2] / "locales" / f"{locale}.json"
+        voice = json.loads(path.read_text(encoding="utf-8"))["setup"]["voice"]
+        names = {
+            "category_name": voice["category_name"],
+            "hub_channel_name": voice["hub_channel_name"],
+        }
+    except Exception:
+        names = dict(_VOICE_SETUP_NAMES_FALLBACK)
+    VOICE_SETUP_NAMES_CACHE[locale] = names
+    return names
+
+
+async def _resolve_voice_setup_names(guild_id: str) -> Dict[str, str]:
+    """Resolve created channel names from the guild's stored locale; English on any failure."""
+    locale = None
+    conn = None
+    try:
+        conn = await get_db_connection()
+        if conn:
+            locale = await _read_guild_language(conn.cursor(), guild_id)
+    except Exception:
+        locale = None
+    finally:
+        if conn:
+            try:
+                await conn.close()
+            except Exception:
+                pass
+    if locale not in SUPPORTED_GUILD_LANGUAGES:
+        locale = "en"
+    return _voice_setup_names_for_locale(locale)
+
+
 @app.post("/api/settings/oda-kurulum/{guild_id}")
 async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_access)):
     headers = {
@@ -832,15 +883,17 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
         "Content-Type": "application/json"
     }
     
+    voice_names = await _resolve_voice_setup_names(guild_id)
+
     # 1. Create the category
     res_cat = requests.post(
         f"https://discord.com/api/v10/guilds/{guild_id}/channels",
         headers=headers,
-        json={"name": "🎙️ Özel Odalar", "type": 4}, # 4 is category
+        json={"name": voice_names["category_name"], "type": 4}, # 4 is category
         timeout=5
     )
     if res_cat.status_code != 201:
-        raise HTTPException(status_code=400, detail="Kategori oluşturulamadı. Bot yetkilerini kontrol edin.")
+        raise HTTPException(status_code=400, detail="The category could not be created. Check the bot's permissions.")
     cat_data = res_cat.json()
     category_id = cat_data["id"]
     
@@ -848,11 +901,11 @@ async def setup_private_voice(guild_id: str, _: dict = Depends(verify_write_acce
     res_vc = requests.post(
         f"https://discord.com/api/v10/guilds/{guild_id}/channels",
         headers=headers,
-        json={"name": "➕ Oda Oluştur", "type": 2, "parent_id": category_id},
+        json={"name": voice_names["hub_channel_name"], "type": 2, "parent_id": category_id},
         timeout=5
     )
     if res_vc.status_code != 201:
-        raise HTTPException(status_code=400, detail="Ses kanalı oluşturulamadı.")
+        raise HTTPException(status_code=400, detail="The voice channel could not be created.")
     vc_data = res_vc.json()
     hub_id = vc_data["id"]
     
@@ -1007,7 +1060,7 @@ async def discord_callback(request: Request):
     code_verifier = data.get("code_verifier")
     
     if not code:
-        raise HTTPException(status_code=400, detail="Code eksik")
+        raise HTTPException(status_code=400, detail="Code is missing.")
         
     token_url = "https://discord.com/api/oauth2/token"
     token_data = {
@@ -1031,17 +1084,17 @@ async def discord_callback(request: Request):
                 if res.status != 200:
                     err_text = await res.text()
                     logger.error("Discord token hatasi status=%s body=%s", res.status, err_text)
-                    raise HTTPException(status_code=400, detail="Discord yetkilendirme hatası. Lütfen tekrar deneyin.")
+                    raise HTTPException(status_code=400, detail="Discord authorization error. Please try again.")
                 auth_response = await res.json()
         except HTTPException:
             raise
         except Exception:
             logger.exception("Discord yetkilendirme hatasi (Baglanti)")
-            raise HTTPException(status_code=400, detail="Discord yetkilendirme hatası. Lütfen tekrar deneyin.")
+            raise HTTPException(status_code=400, detail="Discord authorization error. Please try again.")
             
         access_token = auth_response.get("access_token")
         if not access_token:
-            raise HTTPException(status_code=400, detail="Access token alınamadı")
+            raise HTTPException(status_code=400, detail="Access token could not be obtained.")
             
         headers_auth = {
             "Authorization": f"Bearer {access_token}",
@@ -1052,19 +1105,19 @@ async def discord_callback(request: Request):
         try:
             async with session.get("https://discord.com/api/v10/users/@me", headers=headers_auth, timeout=10) as res_user:
                 if res_user.status != 200:
-                    raise HTTPException(status_code=400, detail="Kullanıcı bilgileri alınamadı")
+                    raise HTTPException(status_code=400, detail="User information could not be obtained.")
                 user_info = await res_user.json()
         except Exception:
-            raise HTTPException(status_code=400, detail="Kullanıcı bilgileri alınamadı (Bağlantı)")
+            raise HTTPException(status_code=400, detail="User information could not be obtained (connection error).")
             
         # Get User Guilds
         try:
             async with session.get("https://discord.com/api/v10/users/@me/guilds", headers=headers_auth, timeout=10) as res_guilds:
                 if res_guilds.status != 200:
-                    raise HTTPException(status_code=400, detail="Sunucu bilgileri alınamadı")
+                    raise HTTPException(status_code=400, detail="Server information could not be obtained.")
                 guilds_data = await res_guilds.json()
         except Exception:
-            raise HTTPException(status_code=400, detail="Sunucu bilgileri alınamadı")
+            raise HTTPException(status_code=400, detail="Server information could not be obtained.")
             
         allowed_guilds, owned_guilds, formatted_guilds = await resolve_allowed_guilds(session, user_info, guilds_data)
         
@@ -1125,17 +1178,17 @@ async def refresh_token_endpoint(request: Request):
     try:
         sess = await _load_web_session(sid)
         if not sess or str(sess.get("user_id")) != str(payload.get("user_id")):
-            raise HTTPException(status_code=401, detail="Oturum bulunamadı.")
+            raise HTTPException(status_code=401, detail="Session not found.")
         discord_token = sess.get("access_token")
         now = datetime.now(timezone.utc)
         access_exp = sess.get("access_expires_at")
         if access_exp is None or access_exp <= now + timedelta(seconds=60):
             # Access token doldu/yaklasiyor: sakli Discord refresh_token ile yenile.
             if not sess.get("discord_refresh_token"):
-                raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+                raise HTTPException(status_code=401, detail="Discord session has expired.")
             granted = await _discord_refresh_grant(sess["discord_refresh_token"])
             if not granted:
-                raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+                raise HTTPException(status_code=401, detail="Discord session has expired.")
             new_access, new_refresh, expires_in = granted
             new_access_exp = now + timedelta(seconds=expires_in)
             updated = await _update_web_session_tokens(
@@ -1146,17 +1199,17 @@ async def refresh_token_endpoint(request: Request):
                 # Rotation yarisini baska istek kazandi: guncel satiri yeniden oku.
                 sess = await _load_web_session(sid)
                 if not sess or not sess.get("access_token"):
-                    raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+                    raise HTTPException(status_code=401, detail="Discord session has expired.")
                 discord_token = sess["access_token"]
                 if sess.get("access_expires_at") and sess["access_expires_at"] <= now + timedelta(seconds=60):
-                    raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+                    raise HTTPException(status_code=401, detail="Discord session has expired.")
             else:
                 discord_token = new_access
                 sess = {**sess, "access_token": new_access,
                         "discord_refresh_token": new_refresh or sess["discord_refresh_token"],
                         "access_expires_at": new_access_exp}
         if not discord_token:
-            raise HTTPException(status_code=401, detail="Discord token eksik.")
+            raise HTTPException(status_code=401, detail="Discord token missing.")
 
         headers_auth = {
             "Authorization": f"Bearer {discord_token}",
@@ -1167,13 +1220,13 @@ async def refresh_token_endpoint(request: Request):
             # User info
             async with session.get("https://discord.com/api/v10/users/@me", headers=headers_auth, timeout=10) as res_user:
                 if res_user.status != 200:
-                    raise HTTPException(status_code=401, detail="Discord oturumu düşmüş.")
+                    raise HTTPException(status_code=401, detail="Discord session has expired.")
                 user_info = await res_user.json()
 
             # Sunucu Bilgisi
             async with session.get("https://discord.com/api/v10/users/@me/guilds", headers=headers_auth, timeout=10) as res_guilds:
                 if res_guilds.status != 200:
-                    raise HTTPException(status_code=401, detail="Discord sunucuları alınamadı.")
+                    raise HTTPException(status_code=401, detail="Discord servers could not be obtained.")
                 guilds_data = await res_guilds.json()
 
             allowed_guilds, owned_guilds, formatted_guilds = await resolve_allowed_guilds(session, user_info, guilds_data)
@@ -1203,7 +1256,7 @@ async def refresh_token_endpoint(request: Request):
         raise
     except Exception:
         logger.exception("Refresh token dogrulama hatasi")
-        raise HTTPException(status_code=401, detail="Refresh token geçersiz veya süresi dolmuş.")
+        raise HTTPException(status_code=401, detail="Refresh token is invalid or expired.")
 
 
 @app.post("/api/auth/logout")
@@ -1514,7 +1567,7 @@ async def get_guild_logs(guild_id: str, limit: int = 2000, start_time: int = Non
                 al_dict = dict(al)
                 target = al_dict.pop('target_name')
                 reason = al_dict['details']
-                al_dict["details"] = f"Hedef: {target} | Sebep: {reason}"
+                al_dict["details"] = f"Target: {target} | Reason: {reason}"
                 al_dict["details_obj"] = None
                 al_dict["channel_deleted"] = int(al_dict.get("channel_deleted") or 0)
                 logs.append(al_dict)
@@ -1567,7 +1620,7 @@ def get_discord_channels_live(guild_id: str, _: dict = Depends(verify_guild_acce
     Fetches all live channels and categories via the Discord REST API.
     """
     if not DISCORD_TOKEN:
-        return {"error": "DISCORD_TOKEN bulunamadı."}
+        return {"error": "DISCORD_TOKEN not found."}
     
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
     import requests
@@ -1584,7 +1637,7 @@ def get_discord_channels_live(guild_id: str, _: dict = Depends(verify_guild_acce
         text_channels = [{"channel_id": c["id"], "channel_name": c["name"], "parent_id": c.get("parent_id")} for c in channels if c["type"] == 0 or c["type"] == 5]
     except Exception:
         logger.exception("Discord kanallari alinamadi guild_id=%s", guild_id)
-        return {"error": "Kanallar alınamadı. Lütfen daha sonra tekrar deneyin."}
+        return {"error": "Channels could not be obtained. Please try again later."}
 
     return {
         "guild_id": guild_id,
@@ -1605,10 +1658,10 @@ async def get_voice_room_live(channel_id: str, _: dict = Depends(verify_token)):
             if row and row["live_data"]:
                 return json.loads(row["live_data"])
             else:
-                return {"error": "Oda aktif değil veya silinmiş."}
+                return {"error": "The room is not active or has been deleted."}
         except Exception:
             logger.exception("Voice room bilgisi alinamadi channel_id=%s", channel_id)
-            return {"error": "Oda bilgisi alınamadı. Lütfen daha sonra tekrar deneyin."}
+            return {"error": "Room information could not be obtained. Please try again later."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
@@ -1616,7 +1669,7 @@ async def get_voice_room_live(channel_id: str, _: dict = Depends(verify_token)):
 @app.get("/api/voice_settings/{user_id}")
 async def get_user_voice_settings(user_id: str, payload: dict = Depends(verify_token)):
     if payload.get("user_id") != user_id:
-        return {"error": "Yetkisiz işlem."}
+        return {"error": "Unauthorized request."}
         
     user_conn = await get_db_connection()
     if user_conn:
@@ -1633,10 +1686,10 @@ async def get_user_voice_settings(user_id: str, payload: dict = Depends(verify_t
                     "is_hidden": bool(row["is_hidden"])
                 }
             else:
-                return {"error": "Ayarlar bulunamadı."}
+                return {"error": "Settings not found."}
         except Exception:
             logger.exception("Kullanici voice ayarlari alinamadi user_id=%s", user_id)
-            return {"error": "Ses ayarları alınamadı. Lütfen daha sonra tekrar deneyin."}
+            return {"error": "Voice settings could not be obtained. Please try again later."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
@@ -1644,7 +1697,7 @@ async def get_user_voice_settings(user_id: str, payload: dict = Depends(verify_t
 @app.patch("/api/voice_settings/{user_id}")
 async def update_user_voice_settings(user_id: str, settings: PrivateVoiceSettingsUpdate, guild_id: Optional[str] = None, payload: dict = Depends(verify_token)):
     if payload.get("user_id") != user_id:
-        return {"error": "Yetkisiz işlem."}
+        return {"error": "Unauthorized request."}
         
     user_conn = await get_db_connection()
     if user_conn:
@@ -1691,7 +1744,7 @@ async def update_user_voice_settings(user_id: str, settings: PrivateVoiceSetting
             return {"success": True}
         except Exception:
             logger.exception("Kullanici voice ayarlari guncellenemedi user_id=%s", user_id)
-            return {"error": "Ses ayarları güncellenemedi. Lütfen daha sonra tekrar deneyin."}
+            return {"error": "Voice settings could not be updated. Please try again later."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
@@ -1700,7 +1753,7 @@ async def update_user_voice_settings(user_id: str, settings: PrivateVoiceSetting
 async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verify_token)):
     req_user_id = payload.get("user_id")
     if not req_user_id:
-        return {"error": "Yetkisiz işlem."}
+        return {"error": "Unauthorized request."}
         
     user_conn = await get_db_connection()
     is_owner = False
@@ -1717,10 +1770,10 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
             await user_conn.close()
             
     if not is_owner:
-        return {"error": "Bu odayı silme yetkiniz yok."}
+        return {"error": "You do not have permission to delete this room."}
 
     if not DISCORD_TOKEN:
-        return {"error": "DISCORD_TOKEN bulunamadı."}
+        return {"error": "DISCORD_TOKEN not found."}
     
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}"}
     import requests
@@ -1738,7 +1791,7 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
                 logger.exception("Voice room DB temizleme hatasi channel_id=%s", channel_id)
             finally:
                 await user_conn.close()
-        return {"success": True, "message": "Oda başarıyla silindi."}
+        return {"success": True, "message": "Room deleted successfully."}
     else:
         return {"error": f"Discord API Error: {res.status_code}"}
 
@@ -1746,7 +1799,7 @@ async def delete_voice_room_force(channel_id: str, payload: dict = Depends(verif
 async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = Depends(verify_token)):
     req_user_id = payload.get("user_id")
     if not req_user_id:
-        return {"error": "Yetkisiz işlem."}
+        return {"error": "Unauthorized request."}
         
     user_conn = await get_db_connection()
     is_owner = False
@@ -1763,10 +1816,10 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
             await user_conn.close()
             
     if not is_owner:
-        return {"error": "Bu odadan kullanıcı atma yetkiniz yok."}
+        return {"error": "You do not have permission to kick users from this room."}
 
     if not DISCORD_TOKEN:
-        return {"error": "DISCORD_TOKEN bulunamadı."}
+        return {"error": "DISCORD_TOKEN not found."}
     
     # Disconnecting a user from voice needs the guild, but in Discord we can
     # PATCH the user's voice state with channel_id = null; the endpoint is
@@ -1777,23 +1830,23 @@ async def kick_voice_room_user(channel_id: str, user_id: str, payload: dict = De
     headers = {"Authorization": f"Bot {DISCORD_TOKEN}", "Content-Type": "application/json"}
     res = requests.get(f"https://discord.com/api/v10/channels/{channel_id}", headers=headers, timeout=5)
     if res.status_code != 200:
-        return {"error": "Kanal bulunamadı."}
+        return {"error": "Channel not found."}
     
     guild_id = res.json().get("guild_id")
     if not guild_id:
-        return {"error": "Guild id bulunamadı."}
+        return {"error": "Guild id not found."}
         
     kick_res = requests.patch(f"https://discord.com/api/v10/guilds/{guild_id}/members/{user_id}", 
                               json={"channel_id": None}, headers=headers, timeout=5)
     
     if kick_res.status_code == 200 or kick_res.status_code == 204:
-        return {"success": True, "message": "Kullanıcı başarıyla odadan atıldı."}
+        return {"success": True, "message": "User kicked from the room successfully."}
     else:
         logger.error(
             "Voice kick hatasi status=%s body=%s guild_id=%s user_id=%s",
             kick_res.status_code, kick_res.text, guild_id, user_id,
         )
-        return {"error": "Kullanıcı odadan atılamadı. Lütfen daha sonra tekrar deneyin."}
+        return {"error": "The user could not be kicked from the room. Please try again later."}
 
 class ManualVoiceSetup(BaseModel):
     category_id: str
@@ -1814,10 +1867,10 @@ async def setup_manual_private_voice(guild_id: str, data: ManualVoiceSetup, _: d
                 (guild_id, data.hub_id, data.category_id)
             )
             await user_conn.commit()
-            return {"success": True, "message": "Oda sistemi başarıyla yapılandırıldı!"}
+            return {"success": True, "message": "Room system configured successfully!"}
         except Exception:
             logger.exception("Oda sistemi manuel kurulumu basarisiz guild_id=%s", guild_id)
-            return {"error": "Oda sistemi yapılandırılamadı. Lütfen daha sonra tekrar deneyin."}
+            return {"error": "The room system could not be configured. Please try again later."}
         finally:
             await user_conn.close()
     return {"error": "DB_CONNECTION_FAILED"}
@@ -1953,7 +2006,7 @@ class TicketSettingsUpdate(BaseModel):
 async def update_ticket_settings(guild_id: str, update: TicketSettingsUpdate, _: dict = Depends(verify_write_access)):
     user_conn = await get_db_connection()
     if not user_conn:
-        raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
+        raise HTTPException(status_code=500, detail="Could not connect to the database.")
     try:
         c = user_conn.cursor()
 
@@ -1987,7 +2040,7 @@ async def update_ticket_settings(guild_id: str, update: TicketSettingsUpdate, _:
         await user_conn.commit()
     except Exception as e:
         logger.error("Ticket settings update error: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail="Ticket ayarları güncellenemedi")
+        raise HTTPException(status_code=500, detail="Ticket settings could not be updated.")
     finally:
         await user_conn.close()
     return {"status": "ok"}
@@ -2026,7 +2079,7 @@ async def update_guild_language(guild_id: str, update: LanguageUpdate, payload: 
 
     user_conn = await get_db_connection()
     if not user_conn:
-        raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
+        raise HTTPException(status_code=500, detail="Could not connect to the database.")
     try:
         c = user_conn.cursor()
         try:
@@ -2045,7 +2098,7 @@ async def update_guild_language(guild_id: str, update: LanguageUpdate, payload: 
         return {"status": "ok", "guild_id": guild_id, "language": code}
     except Exception as e:
         logger.error("Sunucu dili yazma hatasi: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail="Sunucu dili kaydedilemedi")
+        raise HTTPException(status_code=500, detail="Server language could not be saved.")
     finally:
         await user_conn.close()
 
@@ -2091,11 +2144,11 @@ def get_discord_members(guild_id: str, _: dict = Depends(verify_guild_access)):
 async def update_log_setting(guild_id: str, update: LogSettingsUpdate, _: dict = Depends(verify_write_access)):
     """Update an ON/OFF toggle — writes to the db_log_settings table."""
     if update.setting_name not in TOGGLE_COLUMNS:
-        raise HTTPException(status_code=400, detail="Geçersiz ayar sütunu")
+        raise HTTPException(status_code=400, detail="Invalid settings column.")
 
     user_conn = await get_db_connection()
     if not user_conn:
-        raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
+        raise HTTPException(status_code=500, detail="Could not connect to the database.")
 
     try:
         c = user_conn.cursor()
@@ -2119,7 +2172,7 @@ async def update_log_setting(guild_id: str, update: LogSettingsUpdate, _: dict =
         return {"status": "success", "setting": update.setting_name, "state": update.state}
     except Exception as e:
         logger.error("Settings write error: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail="Ayar kaydedilemedi")
+        raise HTTPException(status_code=500, detail="Settings could not be saved.")
     finally:
         await user_conn.close()
 
@@ -2131,11 +2184,11 @@ async def update_channel_setting(guild_id: str, update: ChannelSettingUpdate, _:
     channel_id = None clears the channel selection.
     """
     if update.column not in CHANNEL_COLUMNS:
-        raise HTTPException(status_code=400, detail="Geçersiz kanal kolonu")
+        raise HTTPException(status_code=400, detail="Invalid channel column.")
 
     user_conn = await get_db_connection()
     if not user_conn:
-        raise HTTPException(status_code=500, detail="Veritabanına bağlanılamadı")
+        raise HTTPException(status_code=500, detail="Could not connect to the database.")
 
     try:
         c = user_conn.cursor()
@@ -2149,7 +2202,7 @@ async def update_channel_setting(guild_id: str, update: ChannelSettingUpdate, _:
         return {"status": "success", "column": update.column, "channel_id": update.channel_id}
     except Exception as e:
         logger.error("Channel write error: %s", e, exc_info=True)
-        raise HTTPException(status_code=500, detail="Kanal kaydedilemedi")
+        raise HTTPException(status_code=500, detail="Channel could not be saved.")
     finally:
         await user_conn.close()
 
@@ -2197,11 +2250,11 @@ async def delete_admin_note(guild_id: str, note_id: int, payload: dict = Depends
             await c.execute("SELECT admin_id FROM admin_notes WHERE id = ? AND guild_id = ?", (note_id, guild_id))
             row = await c.fetchone()
             if not row:
-                return {"error": "Not bulunamadı."}
+                return {"error": "Note not found."}
                 
             is_owner = guild_id in payload.get("owned_guilds", [])
             if row["admin_id"] != admin_id and not is_owner:
-                return {"error": "Bu notu sadece ekleyen veya sunucu sahibi silebilir."}
+                return {"error": "Only the author of this note or the server owner can delete it."}
             
             await c.execute("DELETE FROM admin_notes WHERE id = ? AND guild_id = ?", (note_id, guild_id))
             await user_conn.commit()
@@ -2307,7 +2360,7 @@ async def create_form(guild_id: str, form_data: CustomFormCreate, _: dict = Depe
         
         await c.execute("SELECT form_id FROM custom_forms WHERE guild_id = ? AND form_id = ?", (guild_id, form_data.form_id))
         if await c.fetchone():
-            raise HTTPException(status_code=400, detail="Bu Form ID zaten kullanımda.")
+            raise HTTPException(status_code=400, detail="This Form ID is already in use.")
             
         await c.execute('''INSERT INTO custom_forms (form_id, guild_id, title, channel_id, form_type, action_target, auto_approve)
                      VALUES (?, ?, ?, ?, ?, ?, ?)''', 
@@ -2332,7 +2385,7 @@ async def update_form(guild_id: str, form_id: str, form_data: CustomFormCreate, 
         
         await c.execute("SELECT form_id FROM custom_forms WHERE guild_id = ? AND form_id = ?", (guild_id, form_id))
         if not await c.fetchone():
-            raise HTTPException(status_code=404, detail="Form bulunamadı.")
+            raise HTTPException(status_code=404, detail="Form not found.")
             
         await c.execute('''UPDATE custom_forms SET title = ?, channel_id = ?, form_type = ?, action_target = ?, auto_approve = ?
                      WHERE guild_id = ? AND form_id = ?''', 
@@ -2374,7 +2427,7 @@ async def summon_form(guild_id: str, form_id: str, req: SummonFormReq, _: dict =
                   (guild_id, "summon_form", payload))
                   
         await conn.commit()
-        return {"status": "success", "message": "Form tetiklendi"}
+        return {"status": "success", "message": "Form triggered."}
 
 @app.get("/api/roles/{guild_id}")
 async def search_roles(guild_id: str, q: Optional[str] = "", _: dict = Depends(verify_guild_access)):
@@ -2602,7 +2655,7 @@ async def upload_banner(
     _hex_re = _re.compile(r'^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$')
     for col in (bar_color, border_color, name_color):
         if not _hex_re.match(col):
-            raise HTTPException(status_code=422, detail=f"Geçersiz renk kodu: {col}")
+            raise HTTPException(status_code=422, detail=f"Invalid color code: {col}")
 
     async with await get_db_connection() as db:
         if not db or not db.conn:
@@ -2620,7 +2673,7 @@ async def upload_banner(
         row = await cursor.fetchone()
 
         if not row:
-            raise HTTPException(status_code=401, detail="Geçersiz veya kullanılmış token.")
+            raise HTTPException(status_code=401, detail="Invalid or already-used token.")
 
         user_id = row['user_id']
         expires_at = row['expires_at']
@@ -2628,18 +2681,18 @@ async def upload_banner(
         if time.time() > expires_at:
             await cursor.execute("DELETE FROM upload_tokens WHERE token = :1", (token,))
             await db.commit()
-            raise HTTPException(status_code=401, detail="Token süresi dolmuş.")
+            raise HTTPException(status_code=401, detail="Token has expired.")
 
         # Atomic delete
         await cursor.execute("DELETE FROM upload_tokens WHERE token = :1", (token,))
         if cursor.rowcount == 0:
-            raise HTTPException(status_code=401, detail="Geçersiz veya kullanılmış token.")
+            raise HTTPException(status_code=401, detail="Invalid or already-used token.")
         await db.commit()
 
         # Process image
         content = await file.read()
         if len(content) > 5 * 1024 * 1024:
-            raise HTTPException(status_code=413, detail="Dosya çok büyük (Maks 5MB)")
+            raise HTTPException(status_code=413, detail="File is too large (max 5MB).")
 
         # Magic byte validation (PNG, JPEG, WEBP, GIF)
         is_valid_image = False
@@ -2653,7 +2706,7 @@ async def upload_banner(
             is_valid_image = True
 
         if not is_valid_image:
-            raise HTTPException(status_code=400, detail="Geçersiz dosya formatı. Sadece PNG, JPG, WEBP ve GIF kabul edilir.")
+            raise HTTPException(status_code=400, detail="Invalid file format. Only PNG, JPG, WEBP and GIF are accepted.")
 
         try:
             # Prevent Decompression Bombs (Limit to 10 Megapixels)
@@ -2661,7 +2714,7 @@ async def upload_banner(
             
             img = Image.open(io.BytesIO(content))
             if img.width > 4000 or img.height > 4000:
-                raise HTTPException(status_code=400, detail="Resim çözünürlüğü çok yüksek. Maksimum 4000x4000 piksel yükleyebilirsiniz.")
+                raise HTTPException(status_code=400, detail="Image resolution is too high. You can upload at most 4000x4000 pixels.")
                 
             img = img.convert("RGBA")
             img = ImageOps.fit(img, (900, 250), method=Image.Resampling.LANCZOS)
@@ -2679,7 +2732,7 @@ async def upload_banner(
             raise
         except Exception:
             logger.exception("Banner resmi islenemedi user_id=%s", user_id)
-            raise HTTPException(status_code=400, detail="Resim işlenemedi. Lütfen geçerli bir PNG, JPG, WEBP veya GIF dosyası yükleyin.")
+            raise HTTPException(status_code=400, detail="The image could not be processed. Please upload a valid PNG, JPG, WEBP or GIF file.")
 
         # Save customization to global_profiles in Oracle
         await cursor.execute(
@@ -2700,7 +2753,7 @@ async def upload_banner(
             (user_id, bar_color, border_color, border_width, overlay_opacity, name_color, blur_amount)
         )
         await db.commit()
-        return {"status": "success", "message": "Rank kartı başarıyla güncellendi."}
+        return {"status": "success", "message": "Rank card updated successfully."}
 
 
 if __name__ == "__main__":

@@ -246,7 +246,7 @@ class TestPatchVoiceSettings(unittest.IsolatedAsyncioTestCase):
             result = await api_main.update_user_voice_settings(
                 USER_ID, _settings(room_name="Oda"), guild_id=GUILD_ID,
                 payload={"user_id": "u2"})
-        self.assertEqual(result, {"error": "Yetkisiz işlem."})
+        self.assertEqual(result, {"error": "Unauthorized request."})
         mock_conn.assert_not_awaited()
 
     async def test_execute_failure_generic_error_no_commit_but_close(self):
@@ -256,7 +256,7 @@ class TestPatchVoiceSettings(unittest.IsolatedAsyncioTestCase):
         with self.assertLogs(api_main.logger, level="ERROR"):
             result = await self._call(db, _settings(room_name="Oda"))
         self.assertEqual(
-            result, {"error": "Ses ayarları güncellenemedi. Lütfen daha sonra tekrar deneyin."})
+            result, {"error": "Voice settings could not be updated. Please try again later."})
         self.assertNotIn("SECRET_ORACLE", result["error"])
         self.assertEqual(db.commit_calls, 0)
         self.assertEqual(db.close_calls, 1)

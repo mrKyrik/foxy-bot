@@ -33,8 +33,8 @@ from web.api.main import JWT_SECRET, SUPPORTED_GUILD_LANGUAGES, app  # noqa: E40
 GUILD_ID = "999888777666555444"
 USER_ID = "111222333444555666"
 
-WRITE_REQUIRED_DETAIL = "Bu işlemi yapmak için düzenleme (yazma) yetkiniz yok."
-NO_DB_DETAIL = "Veritabanına bağlanılamadı"
+WRITE_REQUIRED_DETAIL = "You do not have write permission to perform this action."
+NO_DB_DETAIL = "Could not connect to the database."
 
 
 def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:
@@ -407,7 +407,7 @@ class TestSettingsLanguageAPI(unittest.IsolatedAsyncioTestCase):
                 f"/api/settings/language/{GUILD_ID}", json={"language": "tr"},
                 headers=_owner_headers())
         self.assertEqual(res.status_code, 500)
-        self.assertEqual(res.json().get("detail"), "Sunucu dili kaydedilemedi")
+        self.assertEqual(res.json().get("detail"), "Server language could not be saved.")
         self.assertFalse(db.committed)
         self.assertTrue(db.closed)
 

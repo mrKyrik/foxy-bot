@@ -39,8 +39,8 @@ GUILD_ID = "999888777666555444"
 USER_ID = "111222333444555666"
 TARGET_USER_ID = "222333444555666777"
 
-WRITE_REQUIRED_DETAIL = "Bu işlemi yapmak için düzenleme (yazma) yetkiniz yok."
-GUILD_FORBIDDEN_DETAIL = "Bu sunucuyu yönetme yetkiniz yok."
+WRITE_REQUIRED_DETAIL = "You do not have write permission to perform this action."
+GUILD_FORBIDDEN_DETAIL = "You do not have permission to manage this server."
 
 
 def _make_token(*, allowed_guilds=(), owned_guilds=()) -> str:

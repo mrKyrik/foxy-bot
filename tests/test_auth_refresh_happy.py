@@ -203,7 +203,7 @@ class TestRefreshHappyPath(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(HTTPException) as cm:
                 await api_main.refresh_token_endpoint(_fake_request(incoming))
         self.assertEqual(cm.exception.status_code, 401)
-        self.assertEqual(cm.exception.detail, "Discord oturumu düşmüş.")
+        self.assertEqual(cm.exception.detail, "Discord session has expired.")
         # @me dusunce guilds'a hic gidilmez, resolve cagrilmaz (:872-73)
         self.assertEqual(len(self.calls), 1)
         resolve_mock.assert_not_awaited()
@@ -217,7 +217,7 @@ class TestRefreshHappyPath(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(HTTPException) as cm:
                 await api_main.refresh_token_endpoint(_fake_request(incoming))
         self.assertEqual(cm.exception.status_code, 401)
-        self.assertEqual(cm.exception.detail, "Discord sunucuları alınamadı.")
+        self.assertEqual(cm.exception.detail, "Discord servers could not be obtained.")
         # @me basarili, guilds dusuk -> resolve cagrilmaz (:878-79)
         self.assertEqual(len(self.calls), 2)
         resolve_mock.assert_not_awaited()
