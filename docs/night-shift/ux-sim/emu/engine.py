@@ -76,6 +76,11 @@ class Session:
         # _activate_session), so concurrent sessions never wipe or
         # leak into each other's tables/locale dicts.
         self.db = db
+        # FIX-R6-HC (H8): explicit seed opt-ins requested for this
+        # session (defaults off; create_session overwrites them).
+        self.automod_grant = False
+        self.hidden_channel = False
+        self.forum_channel = False
         self.messages = []          # STATE mesajlari (dict)
         # control_id -> [entry dicts]: a control id (tur:next) can live on
         # several messages/views at once; entries are message-bound so a
@@ -110,12 +115,21 @@ class Session:
         return {
             "name": g.name,
             "channels": [
+                # FIX-R6-HC (H8): report each channel's real seeded type
+                # (text/category/forum/...) plus its parent category and
+                # hidden flag, instead of labelling everything "text".
                 {"id": str(c.id), "name": c.name, "topic": getattr(c, "topic", "") or "",
-                 "type": "text", "guild_id": str(g.id)}
+                 "type": (_style_name(c.type) if getattr(c, "type", None) is not None
+                          else "text"),
+                 "guild_id": str(g.id),
+                 "category_id": (str(c.category.id)
+                                 if getattr(c, "category", None) else None),
+                 "hidden": bool(getattr(c, "hidden", False))}
                 for c in g.channels
             ] + [{
                 "id": DM_CHANNEL_ID, "name": DM_CHANNEL_NAME, "topic": "",
                 "type": "dm", "guild_id": None,
+                "category_id": None, "hidden": False,
             }],
             "roles": [{"id": str(r.id), "name": r.name} for r in g.roles],
         }
@@ -338,24 +352,27 @@ def _sync_session_locale(session: Session) -> None:
         _clear_locale_caches()
 
 
-def _make_server(persona_id: str):
-    server = fx.make_example_server()
-    # Emulator evreni: fixtures'in 3 kanalina #ticketler eklenir.
-    ticketler = fx.FakeChannel(2004, "ticketler", guild=server.guild)
-    server.guild.channels.append(ticketler)
-    server.kanal_ticketler = ticketler
-    server.kanallar.append(ticketler)
+def _make_server(persona_id: str, *, include_hidden: bool = False,
+                 include_forum: bool = False):
+    # FIX-R6-HC (H8): the fixture seed now carries the category and the
+    # ticket channel itself; hidden/forum channels are added only when
+    # the session explicitly opts in.
+    server = fx.make_example_server(include_hidden=include_hidden,
+                                    include_forum=include_forum)
 
     guild = server.guild
     # FIX-R3-H1 (R3-02): get_member_named now lives on FakeGuild itself
     # (fixtures.py) and also resolves <@id> / bare-id tokens; the former
     # engine-side name-only shim is gone — persona members appended
     # below are found dynamically through guild.members.
-    # Context.bot_permissions kanal.type okur; FakeChannel'da yok.
+    # Context.bot_permissions reads channel.type; seeded channels carry
+    # their real type from FakeChannel.__init__, so only fill a missing
+    # one — never overwrite category/forum types with text (H8).
     import discord as _discord
 
     for _ch in guild.channels:
-        _ch.type = _discord.ChannelType.text
+        if getattr(_ch, "type", None) is None:
+            _ch.type = _discord.ChannelType.text
     for _m in guild.members:
         # FIX-R6-HB (H5): discord.py Member.guild is always set; the
         # lifecycle listeners dispatched at session creation and by
@@ -1597,7 +1614,11 @@ class Emulator:
         self._seq = 0
         self._lock = threading.Lock()
 
-    def create_session(self, persona_id: str, locale: str, *, moderator_grant: bool = True) -> Session:
+    def create_session(self, persona_id: str, locale: str, *,
+                       moderator_grant: bool = True,
+                       automod_grant: bool = False,
+                       hidden_channel: bool = False,
+                       forum_channel: bool = False) -> Session:
         _HANDLE.ensure()
         _reset_cooldowns(_HANDLE.bot)
         # FIX-R6-HB (H6): every session owns a fresh FakeDB instead of
@@ -1613,9 +1634,17 @@ class Emulator:
         with self._lock:
             self._seq += 1
             sid = f"emu-{self._seq}"
-        server, member = _make_server(persona_id or "uye")
+        server, member = _make_server(persona_id or "uye",
+                                      include_hidden=hidden_channel,
+                                      include_forum=forum_channel)
         session = Session(sid, persona_id or "uye", locale_norm, server,
                           member, db=db)
+        # FIX-R6-HC (H8): record the explicit seed opt-ins on the
+        # session so scenarios/tests can assert which universe was
+        # requested (defaults stay off for automod/hidden/forum).
+        session.automod_grant = bool(automod_grant)
+        session.hidden_channel = bool(hidden_channel)
+        session.forum_channel = bool(forum_channel)
         self.sessions[sid] = session
         _activate_session(session)
         # FIX-R2-B2 (R2-03): the fixture guild already granted the
@@ -1624,8 +1653,16 @@ class Emulator:
         # administrator (which would open every owner gate, checks.py
         # :181-182, and break the persona). moderator_grant=False
         # opens an ungranted-moderator session for the negative pin.
+        # FIX-R6-HC (H8): automod_grant=True is the only way the
+        # automod root joins the seed — an explicit scenario request,
+        # never the default; the seeded example ticket row is part of
+        # every session's fixture universe.
         if moderator_grant:
-            _HANDLE.run(fx.seed_moderator_special_role_grants(session.db))
+            _HANDLE.run(fx.seed_moderator_special_role_grants(
+                session.db, automod_grant=automod_grant))
+        elif automod_grant:
+            _HANDLE.run(fx.seed_moderator_automod_grant(session.db))
+        _HANDLE.run(fx.seed_example_ticket(session.db))
         _set_session_locale(session)  # seed only at opening (EMU-17)
         # FIX-R6-HB (H5): opening a session IS the persona joining the
         # server, so the real on_member_join listeners fire here: the
