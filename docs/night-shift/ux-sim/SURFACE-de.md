@@ -282,7 +282,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **Befehlsliste:**
 - `f.owners`: Listet die Bot-Besitzer auf.
 - `f.ping`: Misst die Antwortlatenz des Bots.
-- `f.[suggest|oneri]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen
+- `f.[suggest|oneri]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
 - `f.[tur|yardim-panel|rehber|baslangic]`: Öffnet die geführte Hilfe-Tour mit Schaltflächen für neue Mitglieder.
 - `f.[userinfo|ui|whois]`: Zeigt detaillierte Informationen zu einem Benutzer.
 *Nutze f.help [command] für genaue Argumentregeln.*
@@ -503,7 +503,7 @@ Willkommen! Nutze das Auswahlmenü unten, um nahtlos durch die verfügbaren Tool
 **💡 Allgemeine Tools 💡**
 *Keine Kategorie-Beschreibung angegeben.*
 - `f.[oneripanel|suggestpanel]`: Bekleyen önerileri Select ile listeleyip onaylama/reddetme/değerlendirme paneli açar
-- `f.[suggest|oneri]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen
+- `f.[suggest|oneri]`: Vorschlags-System: Panel, Kanal-Einrichtung und Befehle zur Prüfung von Vorschlägen. Mit Text sendet es deinen Vorschlag ab; `/suggest` ohne Text öffnet für Admins das Einrichtungs-Panel und für Mitglieder den Nutzungshinweis.
 
 **🎫 Destek ve İletişim 🎫**
 *Keine Kategorie-Beschreibung angegeben.*
@@ -834,7 +834,10 @@ f.social```
 **💡 SUGGEST 💡**
 Submits a suggestion to the server (prefix) or opens the setup panel.
 
-**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`
+With text, the suggestion is submitted. Bare `/suggest` (no text) opens the
+setup panel for admins (Manage Server) and shows the usage hint to members.
+
+**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>` • `/suggest` (panel/usage, no text)
 - Basissignatur der Gruppe: ```json
 f.[suggest|oneri]```
 - Verfügbare Unterbefehle: `suggest approve` - Approves a suggestion.
@@ -2010,11 +2013,14 @@ f.[giveaway|gway|cekilis]```
 **🎉 end 🎉**
 Ends an active giveaway early.
 
+The message ID is required — copy it from the start confirmation's
+'Message ID' field or from `/giveaway list`.
+
 **Usage:** `{prefix}giveaway end <message_id>` • `/giveaway end message_id:<id>`
 - Syntaxformat: ```
 f.end```
 *Parameter-Notation: <required_argument> | [optional_argument]*
-- Slash-Verwendung: `/giveaway end [message_id]`
+- Slash-Verwendung: `/giveaway end <message_id>`
 
 **🎉 list 🎉**
 Lists the active giveaways on this server.
@@ -3038,7 +3044,7 @@ f.set```
 **⭐ rank ⭐**
 Shows a member's level card.
 
-**Usage:** `{prefix}rank [@üye]` • `/rank [@üye]`
+**Usage:** `{prefix}rank [@member]` • `/rank [@member]`
 - Syntaxformat: ```
 f.rank```
 *Parameter-Notation: <required_argument> | [optional_argument]*
@@ -3244,7 +3250,10 @@ f.softban```
 **💡 SUGGEST 💡**
 Submits a suggestion to the server (prefix) or opens the setup panel.
 
-**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>`
+With text, the suggestion is submitted. Bare `/suggest` (no text) opens the
+setup panel for admins (Manage Server) and shows the usage hint to members.
+
+**Usage:** `{prefix}suggest <suggestion text>` • `/suggest send metin:<suggestion text>` • `/suggest` (panel/usage, no text)
 - Basissignatur der Gruppe: ```json
 f.[suggest|oneri]```
 - Verfügbare Unterbefehle: `suggest approve` - Approves a suggestion.
@@ -3788,7 +3797,7 @@ Drücke auf **Kaufen**, um einen Gegenstand zu kaufen, und auf **Gegenstand verk
 **🎫 Einrichtung des Ticket-Systems**
 Klicke auf die Schaltfläche **Ticket-Menü senden**, um das Panel, über das Nutzer Support-Anfragen öffnen können, in diesen Kanal zu senden.
 
-Konfiguriere Kategorie, Teamrollen und Log-Kanal über das **Web-Dashboard**.
+Konfiguriere Kategorie, Teamrollen und Log-Kanal über dieses Panel oder das **Web-Dashboard**.
 - Panel einrichten: `/ticket` • `f.ticket`
 - Support-Panel senden: `/ticket setup` • `f.ticket setup`
 - Mitglied hinzufügen / entfernen: `/ticket add|remove`
@@ -3831,7 +3840,8 @@ Gib `f.help` für die richtige Verwendung ein.
 
 ### Wenn die Berechtigung fehlt
 **❌ Zugriff verweigert**
-Du benötigst folgende Berechtigung(en), um diesen Befehl zu verwenden: `kick_members`.
+Du benötigst folgende Berechtigung(en), um diesen Befehl zu verwenden: `Mitglieder kicken`.
+Diese Berechtigung gehört meist zu einer Rolle — bitte einen Server-Administrator, wenn du sie haben solltest.
 Gib `f.help kick` für die richtige Verwendung ein.
 **Steuerung:**
 - ❓ Hilfe
