@@ -564,7 +564,7 @@
     "group_no_description": "No comprehensive description provided.",
     "group_footer": "Type f.help <command> [subcommand] for detailed parameter instructions.",
     "syntax_format": "Syntax Format",
-    "syntax_legend": "<> required, [] optional; leaving it empty opens a picker/usage panel",
+    "syntax_legend": "<> required, [] optional; leaving it empty may open a picker/usage panel or show usage",
     "command_footer": "Parameters Notation: <required_argument> | [optional_argument]",
     "category_general": "General",
     "category_genel_araclar": "General Tools",

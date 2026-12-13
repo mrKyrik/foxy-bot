@@ -564,7 +564,7 @@
     "group_no_description": "Kapsamlı bir açıklama belirtilmemiş.",
     "group_footer": "Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.",
     "syntax_format": "Sözdizimi Biçimi",
-    "syntax_legend": "<> zorunlu, [] isteğe bağlı; boş bırakınca seçim/kullanım paneli açılır",
+    "syntax_legend": "<> zorunlu, [] isteğe bağlı; boş bırakılırsa seçim/kullanım paneli açılabilir ya da kullanım gösterilir",
     "command_footer": "Parametre Gösterimi: <required_argument> | [optional_argument]",
     "category_general": "Genel",
     "category_genel_araclar": "Genel Araçlar",
