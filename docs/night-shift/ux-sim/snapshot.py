@@ -1052,6 +1052,10 @@ class _Snapshot:
             ctx = self.make_ctx(member, store)
             if channel_store is not None:
                 ctx.channel = channel_store
+                # Harness v4 (E3-17): her render basinda kanal gonderim
+                # kaydi temizlensin; aksi halde onceki panelin (orn. TR
+                # ticket paneli) gonderimi sonraki baslik altinda basilir.
+                channel_store.sent.clear()
             try:
                 await coro_factory(ctx)
             except Exception as exc:
@@ -1130,7 +1134,6 @@ class _Snapshot:
                 self.server.kurucu,
             )
             kanal = self.server.kanal_duyurular
-            kanal.sent.clear()
             await render_callback(
                 S["panel_ticket"],
                 lambda ctx, cog=cog: cog.ticket_setup.callback(cog, ctx),
