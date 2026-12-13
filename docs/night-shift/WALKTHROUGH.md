@@ -2586,3 +2586,9 @@ VERIFY PASS
 - Locales: `cmd.set.help` tr/en/de'ye `cmd` bolumunde alfabetik olarak sell ile slots arasina eklendi (ucunde de tur listesi var; placeholder yok). JSON gecerliligi dogrulandi; parite testleri asagidaki ilgili kosuda yesil.
 - Test once RED: ayni test dosyasina TestLogTypeAliases (sozluk eslemesi, gercek callback ile 7 EN alias'in UPDATE'i, gecersiz turde EN/TR mesaj + iki dil listesi + UPDATE yok, cmd.set.help 3 dilde) — 5 failed / 2 passed (F6). Sonra GREEN: dosya 7 passed. Ilgili kosu: test_ux_fix5_view_loc + test_i18n_surfaces/core/store + test_settings_write_api/error_logging = 151 passed.
 - Etki (sonrasi): log_set davranisi TR tokenlarda birebir ayni; EN alias yeni kabul yuzeyi ama ayni kolon/ayni INSERT+UPDATE yolu, yeni yetki/sem ölçusu yok. PUSH YOK.
+
+## 2026-12-13 UX-FIX5 final kapilar (t_c528e371)
+- Tam suite: `pytest -q` 1485 passed / 0 failed / 7 skipped (yeni fail yok; baseline 0 fail korundu). `compileall` Commands+core+main.py+test OK. Push/deploy YOK.
+- Snapshot yenilemesi: tam kosudaki test_ux_surface_snapshot uretecinin SURFACE-tr/en/de.md'yi yeniden yazmasiyla F6 etkisi gorunur oldu — EN yuzeyde ticket setup butonlari artik "Save / Quick Setup / Send Support Panel" (onceden TR). Snapshot'lar bu commit'e dahil edildi.
+- GOZLENEN YAN ETKI (kapsam disi, F1 konusu): `cmd.set.help` cıplak-isim anahtari oldugu icin parentsiz ozet cozumunde `rage set` alt-komut ozetine de ayni metin yapisiyor (SURFACE diff'inde goruldu). Kart talimati cmd.set.help anahtarini istedigi icin anahtar eklendi; dogru kalici cozum F1'deki parent'li cozum (cmd.log.set.help onceligi) + rage-set'e ayri anahtardir. Bu dalda yapilmadi.
+- Etki analizi (sonrasi): 9 loc noktasi setup.py'deki mevcut loc'li cagri deseninin aynisi; LOG_TYPE_COLUMNS TR tokenlarda birebir ayni kolonlar, EN aliaslar ayni UPDATE yolundan geciyor (callback testiyle kanitli); cmd.set.help yalniz yardim ozetini etkiliyor, komut kaydi/sem degismedi.
