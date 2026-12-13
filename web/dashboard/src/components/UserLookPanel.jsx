@@ -18,6 +18,7 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
   const [loadingNotes, setLoadingNotes] = useState(false);
   const [loadingRoles, setLoadingRoles] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   // Sadece bu kullanıcıya ait (user_id veya admin_id) logları filtrele
   const userLogs = useMemo(() => {
@@ -53,8 +54,9 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
         headers: { Authorization: `Bearer ${token}` }
       });
       setCurrentRoles(res.data.roles || []);
+      setLoadError("");
     } catch (err) {
-      console.error("Roller çekilemedi:", err);
+      setLoadError(getRequestError(err, 'Kullanıcı rolleri yüklenemedi. Lütfen tekrar deneyin.'));
     } finally {
       setLoadingRoles(false);
     }
@@ -66,10 +68,11 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
       if (!activeGuildId) return;
       const res = await axios.get(`${API_BASE_URL}/notes/${activeGuildId}/${user.id}`);
       setNotes(res.data.notes || []);
+      setLoadError("");
       if (res.data.current_admin_id) setCurrentAdminId(res.data.current_admin_id);
       if (res.data.is_owner !== undefined) setIsOwner(res.data.is_owner);
     } catch (err) {
-      console.error("Notlar çekilemedi:", err);
+      setLoadError(getRequestError(err, 'Notlar yüklenemedi. Lütfen tekrar deneyin.'));
     } finally {
       setLoadingNotes(false);
     }
@@ -221,6 +224,12 @@ const UserLookPanel = ({ user, allLogs, onClose }) => {
           )}
         </div>
       </div>
+
+      {loadError && (
+        <div style={{ margin: '12px 24px 0', padding: '12px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem' }}>
+          {loadError}
+        </div>
+      )}
 
       {/* Aksiyon Butonları (Moderasyon) */}
       <div style={{ padding: '16px 24px', display: 'flex', gap: '8px', borderBottom: '1px solid var(--panel-border)', background: 'rgba(17,21,8,0.02)' }}>
