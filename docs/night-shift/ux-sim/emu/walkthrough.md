@@ -84,6 +84,8 @@ contain Turkish characters. The mock server was shut down after verification; no
 - N18 step: as p5, `f.suggest <text>` failed with Suggestion Channel Not Set; bare `f.suggest` opened the admin setup panel to a non-admin, but select/save were rejected (permission) — panel visibility leaks past the role gate.
 - N18 step: owner panel Save set #genel, but `suggest send` then produced `Suggestion #None` + "could not be sent"; approve #1 = Not Found. Voting is reaction-only (no buttons in STATE, no reaction act in protocol), so vote + status-change notice are unreachable in emu.
 
+
+
 ## FIX-R6-HA (emu-fix) — 2026-12-13
 
 Impact pre-scan (before changes): searched consumers of FakeGuild/FakeChannel/
@@ -167,6 +169,8 @@ __str__; pins + README snowflake note last. No push.
   the pins file. Full suite: 1833 passed, 7 skipped, 0 failed
   (baseline at the merge point: 1821 passed, 7 skipped — delta is the
   12 pins, no new failures). No push.
+
+
 ## FIX-R6-HB step 1 (H7, surface honesty) — 2026-12-13
 - Impact scan (pre-change): `_embed_dict` has exactly two callers, both in `_outputs_to_messages` (engine.py); no exact-equality asserts on embed dicts exist in tests; the Turkish `[dosya eklentisi: ...]` placeholder appears only in historical persona reports/transcripts (not live code) plus one rank assert in `tests/test_ux_emulator.py` (updated to the new placeholder).
 - `_embed_dict` gained an `ephemeral` parameter; both call sites pass the output-level flag, and every STATE embed now carries `ephemeral: true/false` (modal placeholder embeds carry `false`). The message-level `ephemeral: true` marker is unchanged.
@@ -191,4 +195,31 @@ __str__; pins + README snowflake note last. No push.
 ## FIX-R6-HB step 4 (full-suite verification + test placement fix) — 2026-12-13
 - Full `pytest -q` initially showed 59 order-dependent failures (baseline at `feac1b6` is fully green: 1821 passed). Root cause was NOT the engine changes: the new pin tests lived in `tests/test_emu_r6_hb.py`, which sorts ~100 files before `test_ux_emulator.py`; executing it loaded cogs onto the shared `main.bot` mid-suite and polluted module/cog state for later suites (first symptom: `RankConfirmView` class-identity failure in test_level_reward_hierarchy). The HB pins now live at the end of `tests/test_ux_emulator.py` (same late slot the emulator bot always loaded at), with a comment recording why. No engine behaviour changed in this step.
 - Result: full `pytest -q` = **1829 passed** (baseline 1821 + 8 new HB pins), 7 skipped, 0 failed. `tests/test_ux_emulator.py` alone = 73 passed. Post-change scans: no `[dosya eklentisi:` left in engine code; `_embed_dict` ephemeral key and per-session FakeDB wiring present at all call sites. `compileall` clean (below).
+
+## FIX-R6-HC step 1 (opening + impact pre-scan, H8) — 2026-12-13
+- Precondition note: `git merge main` brought this branch to `cc577be`, but FIX-R6-HA/HB were not yet on main (only on their task branches), so both parent branches were merged locally (HA clean; HB walkthrough conflict resolved by keeping both appends). H8 depends on HA's category/subclass surface, so building on bare main would have re-created a known converter gap.
+- Impact pre-scan (before changes): `make_example_server` consumers are engine `_make_server`, snapshot.py:1618, HA pins and two emulator tests. Existing asserts pin the first four STATE channel names (`genel/duyurular/mod-log/ticketler`), so the seeded category is appended after `ticketler` to keep those asserts meaningful. Engine `_make_server` currently force-sets every channel type to text (would erase category/forum types) and appends `#ticketler` itself — both move into the fixtures seed. `guild_dict` hardcodes `"type": "text"` for every channel; ticket product code keys `active_tickets` by (ticket_id, guild_id, channel_id, owner_id, reason, status) (`Commands/tickets.py:264-267`), which fixes the seed row shape. `MODERATOR_SPECIAL_ROLE_COMMANDS` (fixtures.py:34) is consumed only by `seed_moderator_special_role_grants`; the automod extension must stay opt-in so the default moderator persona keeps its denial behaviour (negative pin). Plan: fixtures seed (category + ticket channel + one open `active_tickets` row, opt-in hidden/forum), engine session flags (`automod_grant`, `hidden_channel`, `forum_channel`), real channel types in STATE, pins last. No push.
+
+## FIX-R6-HC step 2 (fixtures seed) — 2026-12-13
+- `make_example_server(include_hidden=False, include_forum=False)`: seeds category `topluluk` (2101, ChannelType.category) with #genel/#duyurular under it, the ticket channel #ticketler (2004, topic=owner id per product convention), and — only on explicit opt-in — hidden #gizli-salon (2005, `hidden=True`) and #forum (2006, ChannelType.forum). Namespace gains `kanal_ticketler`, `kanal_kategori`/`kategori`, `kanal_gizli`, `kanal_forum` (None when not opted in).
+- `seed_example_ticket(db, ...)`: inserts the one open active_tickets row ('001-alex', guild 3001, channel 2004, owner alex 1003) in the product insert shape. `seed_moderator_special_role_grants(..., automod_grant=False)`: default unchanged; True appends only the `automod` root row for role 4002 — MODERATOR_SPECIAL_ROLE_COMMANDS itself is untouched.
+- Forum kind added to the HA subclass map (incl. int value 15) plus `FakeGuild.forum_channels`; `FakeChannel(hidden=...)` with `permissions_for` denying plain members view/send/history while bot/admin/owner keep access.
+- Probe: category/forum isinstance pass, category.channels == [genel, duyurular], hidden perms deny uye but not the bot, default server has 5 channels and no hidden/forum, ticket + automod seed rows read back correctly.
+
+## FIX-R6-HC step 3 (engine seed points) — 2026-12-13
+- `create_session(..., automod_grant=False, hidden_channel=False, forum_channel=False)`: flags stored on the session, passed to `_make_server(include_hidden/include_forum)`; `seed_example_ticket` runs for every session DB; automod root joins the moderator seed only when `automod_grant=True` (and as a single row when `moderator_grant=False`).
+- `_make_server` no longer appends #ticketler itself (fixtures seed it) and no longer force-sets every channel type to text — only a missing type is filled, so category/forum types survive into the session.
+- `guild_dict` reports each channel's real type plus `category_id` and `hidden` (DM entry carries the same keys for a uniform shape).
+- Engine probe: `f.kategori-izinleri senkronize topluluk` resolves the seeded category (confirm prompt names #topluluk + its 2 channels, no AttributeError); p3 `f.automod` denied by default ("Yetki reddedildi") and opens the AutoMod setup panel with `automod_grant=True`; STATE shows category/forum/hidden types only under opt-in, ticket channel always present.
+
+## FIX-R6-HC step 4 (pins + existing-assert updates) — 2026-12-13
+- Two existing asserts updated for the intentional shape change: the DM channel dict in `test_dm_channel_in_state` gains `category_id`/`hidden` keys (uniform channel shape), and `test_native_channel_role_selects_filled_from_fake_guild` now locates the channel/role selects by their options because the seeded category adds a category select to the ticket setup panel (asserted via the 2101 option).
+- New pins in `tests/test_ux_r6_hc_pins.py` (7 tests, sorts after the emulator tests like the HA pins): seeded category resolves via CategoryChannelConverter and through `f.kategori-izinleri senkronize topluluk` with no runtime-created category; ticket channel visible in STATE with its single open active_tickets row and a bot reply landing in it; hidden/forum absent by default and present (typed/hidden-flagged) only under opt-in, with hidden permission effects at unit level; automod negative pin (default p3 denied + no automod row), positive pin (flag seeds the row and opens the panel), and automod-only-row pin when moderator_grant=False.
+- Emu suites: tests/test_ux_emulator.py + HA pins + HC pins = 92 passed.
+
+## FIX-R6-HC step 5 (final verification) — 2026-12-13
+- Post-change impact scan: `automod_grant` wired fixtures seed -> engine `create_session` only (default False at every site); `MODERATOR_SPECIAL_ROLE_COMMANDS` unchanged at fixtures.py:34; `seed_example_ticket` called once per session creation; hidden/forum opt-ins reach the guild only via `include_hidden`/`include_forum`. HTTP layer (server.py/client.py) intentionally untouched — out of HC scope; flags are engine-level until a scenario runner wires them through.
+- `compileall` clean on fixtures.py, emu/engine.py and both test files.
+- Full `pytest -q` = **1848 passed, 7 skipped, 0 failed** (merged HA+HB+main baseline 1841 = 1848 - 7 new HC pins; no new failures).
+- No push. No locale keys added (no product text changed).
 
