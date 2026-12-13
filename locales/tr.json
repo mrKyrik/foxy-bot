@@ -481,29 +481,29 @@
     }
   },
   "help": {
-    "title": "{emoji} Etkileşimli Yardım Merkezi {emoji}",
-    "welcome_body": "Hoş geldin! Kullanılabilir araç setlerini ve modülleri aşağıdaki seçim menüsünden rahatça gezebilirsin.\n\n**Hızlı Gezinme:**\nBu menüyü istediğin zaman tamamen atlayabilirsin: `{prefix}help [command]`",
-    "select_placeholder": "Komutları görmek için bir kategori seç...",
-    "category_option_description": "{category} kategorisinde {count} komut.",
-    "prev": "⬅️ Önceki",
-    "next": "➡️ Sonraki",
-    "page": "Sayfa {current}/{total}",
+    "title": "{emoji} Interactive Help Center {emoji}",
+    "welcome_body": "Welcome! Use the selection box menu below to seamlessly flip through available toolsets and modules.\n\n**Quick Navigation:**\nSkip this menu entirely at any time using explicitly: `{prefix}help [command]`",
+    "select_placeholder": "Select a category to view commands...",
+    "category_option_description": "{count} commands in {category}.",
+    "prev": "⬅️ Prev",
+    "next": "➡️ Next",
+    "page": "Page {current}/{total}",
     "invite_button": "Sunucuna Ekle",
-    "only_owner_can_interact": "Bu yardım menüsüyle yalnızca {mention} etkileşime geçebilir.",
-    "category_commands_description": "**{category} komutları.**\n\n**Komut Listesi:**",
+    "only_owner_can_interact": "Only {mention} can interact with this help menu.",
+    "category_commands_description": "**{category} commands.**\n\n**Command List:**",
     "no_commands_in_category": "Bu kategoride komut bulunmuyor.",
-    "footer_hint": "Kesin argüman kuralları için f.help [command] kullan.",
-    "no_summary": "Özet açıklama belirtilmemiş.",
-    "no_description": "Açıklama yok.",
-    "no_category_description": "*Kategori açıklaması belirtilmemiş.*",
-    "owner_only_category": "❌ Bu kategoriyi yalnızca yetkili yöneticiler/sahipler görüntüleyebilir.",
-    "group_signature": "Grup Temel İmzası",
-    "available_subcommands": "Kullanılabilir Alt Komutlar",
-    "shortcut_aliases": "Kısayol Takma Adları",
-    "group_no_description": "Kapsamlı bir açıklama belirtilmemiş.",
-    "group_footer": "Ayrıntılı parametre yönergeleri için f.help <command> [subcommand] yaz.",
-    "syntax_format": "Sözdizimi Biçimi",
-    "command_footer": "Parametre Gösterimi: <required_argument> | [optional_argument]",
+    "footer_hint": "Use f.help [command] for precise argument rules.",
+    "no_summary": "No summary description provided.",
+    "no_description": "No description.",
+    "no_category_description": "*No category description specified.*",
+    "owner_only_category": "❌ Only authorized administrators/owners can view this category.",
+    "group_signature": "Base Group Signature",
+    "available_subcommands": "Available Subcommands",
+    "shortcut_aliases": "Shortcut Aliases",
+    "group_no_description": "No comprehensive description provided.",
+    "group_footer": "Type f.help <command> [subcommand] for detailed parameter instructions.",
+    "syntax_format": "Syntax Format",
+    "command_footer": "Parameters Notation: <required_argument> | [optional_argument]",
     "category_general": "Genel",
     "category_genel_araclar": "Genel Araçlar",
     "category_yonetim_ayarlar": "Yönetim ve Ayarlar",
@@ -662,7 +662,7 @@
       "help": "Envanterinizi gösterir."
     },
     "leaderboard": {
-      "help": "XP ve ses süresi liderlik tablolarını gösterir: /leaderboard xp veya /leaderboard voice"
+      "help": "Sunucunun en zengin üyelerini listeler."
     },
     "market": {
       "help": "Ekonomi mağazasındaki eşyaları listeler."
@@ -939,6 +939,90 @@
     },
     "takemoney": {
       "help": "Bir kullanıcıdan ekonomi bakiyesi düşer (eski prefix yolu)."
+    },
+    "channel_remove": {
+      "help": "Seviye atlama duyurularını kapatır."
+    },
+    "channel_set": {
+      "help": "Seviye atlama duyuruları için kanal ayarlar."
+    },
+    "ignore_add": {
+      "help": "Bir kanalı XP kazanımından muaf tutar."
+    },
+    "ignore_remove": {
+      "help": "Bir kanalın XP muafiyetini kaldırır."
+    },
+    "level": {
+      "help": "Yöneticiler için kurulum panelini, üyeler için seviye kartı panelini açar."
+    },
+    "multiplier_add": {
+      "help": "Bir role XP çarpanı ekler."
+    },
+    "multiplier_list": {
+      "help": "Tanımlı XP çarpanlarını listeler."
+    },
+    "multiplier_remove": {
+      "help": "Bir rolün XP çarpanını kaldırır."
+    },
+    "rank": {
+      "help": "Bir üyenin seviye kartını gösterir."
+    },
+    "rank_bg": {
+      "help": "Rank kartı arka planını web üzerinden değiştirmek için geçici bağlantı oluşturur."
+    },
+    "rank_color": {
+      "help": "Rank kartı tema rengini değiştirir."
+    },
+    "reward_add": {
+      "help": "Bir seviye için rol ödülü tanımlar."
+    },
+    "reward_list": {
+      "help": "Tanımlı seviye rol ödüllerini listeler."
+    },
+    "reward_remove": {
+      "help": "Bir seviyenin rol ödülünü kaldırır."
+    },
+    "xp_rate_set": {
+      "help": "Sunucunun mesaj başına XP aralığını ayarlar."
+    },
+    "room-setup": {
+      "help": "Özel ses odası sistemini kurar."
+    },
+    "language": {
+      "help": "Dil panelini açar (yalnızca size görünür)."
+    },
+    "form": {
+      "help": "Form sisteminin kurulum panelini açar."
+    },
+    "approve": {
+      "help": "Bir öneriyi onaylar."
+    },
+    "consider": {
+      "help": "Bir öneriyi değerlendirmeye alır."
+    },
+    "deny": {
+      "help": "Bir öneriyi reddeder."
+    },
+    "oneripanel": {
+      "help": "Bekleyen önerileri seçim menüsünden listeleyip onaylama, reddetme veya değerlendirme paneli açar."
+    },
+    "send": {
+      "help": "Sunucuya yeni bir öneri gönderir."
+    },
+    "suggest-channel": {
+      "help": "Önerilerin gönderileceği kanalı ayarlar."
+    },
+    "log-set": {
+      "help": "Bir log türü için kanal ayarlar."
+    },
+    "end": {
+      "help": "Aktif bir çekilişi erken bitirir."
+    },
+    "giveaway-list": {
+      "help": "Bu sunucudaki aktif çekilişleri listeler."
+    },
+    "start": {
+      "help": "Aktif kanalda çekiliş başlatır."
     }
   },
   "setup": {
@@ -3073,81 +3157,6 @@
     "logs_off_title": "Rol Logları Kapalı",
     "progress_body": "Üye rolleri taranıyor, lütfen bekleyin... (Bu işlem sunucu büyüklüğüne göre sürebilir.)",
     "progress_title": "Roller Senkronize Ediliyor"
-  },
-  "events": {
-    "common": {
-      "unknown_actor": "Bilinmiyor"
-    },
-    "members": {
-      "manual_action_reason": "Sebep belirtilmedi (Discord UI Manuel İşlem)",
-      "restore_reason": "Kaydedilmiş roller geri yüklendi",
-      "role_added_admin_text": "{role} rolü eklendi.",
-      "role_added_db_text": "Rol Eklendi: {role}",
-      "role_added_field": "Eklenen Rol",
-      "role_added_title": "➕ Rol Eklendi",
-      "role_actor_field": "Yetkili",
-      "role_member_field": "Üye",
-      "role_removed_admin_text": "{role} rolü alındı.",
-      "role_removed_db_text": "Rol Alındı: {role}",
-      "role_removed_field": "Alınan Rol",
-      "role_removed_title": "➖ Rol Alındı",
-      "roles_restored_body": "**Kullanıcı:** {user} ({user_id}) sunucuya geri döndü. Rol hafızası durumu:\n\n✅ **Geri Yüklenen Roller**\n{roles}",
-      "roles_restored_title": "💾 Roller Hafızadan Geri Yüklendi",
-      "roles_saved_body": "**Kullanıcı:** {user} ({user_id})\n**Ayrılma Sebebi:** Sunucudan ayrıldı.",
-      "roles_saved_count_field": "Kaydedilen Rol Sayısı",
-      "roles_saved_field": "Kaydedilen Roller",
-      "roles_saved_title": "💾 Roller Hafızaya Kaydedildi",
-      "unknown_or_self_actor": "Bilinmiyor / Kendi Seçimi"
-    },
-    "messages": {
-      "bulk_deleted": "{channel} kanalında {count} mesaj silindi.",
-      "bulk_deleted_title": "🗑️ Toplu Mesaj Silindi",
-      "content_field": "İçerik",
-      "deleted_desc": "{author} kullanıcısının mesajı {channel} kanalında silindi.",
-      "deleted_title": "🗑️ Mesaj Silindi",
-      "edited_desc": "{author} kullanıcısı {channel} kanalındaki mesajını düzenledi. [Mesaja Git]({url})",
-      "edited_title": "✏️ Mesaj Düzenlendi",
-      "footer_ids": "Kullanıcı ID: {user_id} | Mesaj ID: {message_id}",
-      "mod_deleted_desc": "{actor} adlı yetkili, {author} adlı kullanıcının {channel} kanalındaki mesajını sildi.",
-      "mod_deleted_title": "🗑️ Üyenin Mesajı Silindi",
-      "new_message_field": "Yeni Mesaj",
-      "no_content": "*(İçerik Yok)*",
-      "old_message_field": "Eski Mesaj"
-    },
-    "server": {
-      "channel_created_body": "**Kanal:** {channel}\n**Kanal Tipi:** {type}\n**Oluşturan Yetkili:** {actor}",
-      "channel_created_db_text": "Kanal Oluşturuldu: <#{channel_id}>\nYetkili: {actor}",
-      "channel_created_title": "➕ Kanal Oluşturuldu",
-      "channel_deleted_body": "**Kanal Adı:** {name}\n**Kanal Tipi:** {type}\n**Silen Yetkili:** {actor}",
-      "channel_deleted_db_text": "Kanal Silindi: {name}\nYetkili: {actor}",
-      "channel_deleted_title": "➖ Kanal Silindi",
-      "channel_id_footer": "Kanal ID: {id}",
-      "channel_name_updated_body": "**Kanal:** {channel}\n**Eski İsim:** {old}\n**Yeni İsim:** {new}\n**Düzenleyen Yetkili:** {actor}",
-      "channel_name_updated_db_text": "Kanal İsmi Güncellendi: <#{channel_id}>\nEski: {old}\nYeni: {new}\nYetkili: {actor}",
-      "channel_name_updated_title": "✏️ Kanal İsmi Güncellendi",
-      "channel_perms_updated_body": "**Kanal:** {channel}\n**Düzenleyen Yetkili:** {actor}",
-      "channel_perms_updated_db_text": "Kanal İzinleri Güncellendi: <#{channel_id}>\nYetkili: {actor}",
-      "channel_perms_updated_title": "🔐 Kanal İzinleri Güncellendi",
-      "emoji_added_body": "**Emoji:** {emoji} (`{name}`)\n**Ekleyen Yetkili:** {actor}",
-      "emoji_added_db_text": "Emoji Eklendi: {name}\nYetkili: {actor}",
-      "emoji_added_title": "😀 Emoji Eklendi",
-      "emoji_deleted_body": "**Emoji Adı:** `{name}`\n**Silen Yetkili:** {actor}",
-      "emoji_deleted_db_text": "Emoji Silindi: {name}\nYetkili: {actor}",
-      "emoji_deleted_title": "😢 Emoji Silindi",
-      "guild_icon_updated_body": "**Düzenleyen Yetkili:** {actor}",
-      "guild_icon_updated_db_text": "Sunucu İkonu Güncellendi\nYetkili: {actor}",
-      "guild_icon_updated_title": "🖼️ Sunucu İkonu Güncellendi",
-      "guild_name_updated_body": "**Eski İsim:** {old}\n**Yeni İsim:** {new}\n**Düzenleyen Yetkili:** {actor}",
-      "guild_name_updated_db_text": "Sunucu İsmi Güncellendi\nEski: {old}\nYeni: {new}\nYetkili: {actor}",
-      "guild_name_updated_title": "⚙️ Sunucu İsmi Güncellendi",
-      "role_created_body": "**Rol:** {role}\n**Rol Rengi:** {color}\n**Oluşturan Yetkili:** {actor}",
-      "role_created_db_text": "Rol Oluşturuldu: {name}\nYetkili: {actor}",
-      "role_created_title": "➕ Yeni Rol Oluşturuldu",
-      "role_deleted_body": "**Rol Adı:** {name}\n**Silen Yetkili:** {actor}",
-      "role_deleted_db_text": "Rol Silindi: {name}\nYetkili: {actor}",
-      "role_deleted_title": "➖ Rol Silindi",
-      "role_id_footer": "Rol ID: {id}"
-    }
   },
   "events": {
     "applications": {

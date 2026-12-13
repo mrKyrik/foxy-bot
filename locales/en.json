@@ -662,7 +662,7 @@
       "help": "Shows your inventory."
     },
     "leaderboard": {
-      "help": "Shows the XP and voice-time leaderboards: /leaderboard xp or /leaderboard voice"
+      "help": "Lists the richest members of the server."
     },
     "market": {
       "help": "Lists the items in the economy shop."
@@ -939,6 +939,90 @@
     },
     "takemoney": {
       "help": "Removes economy balance from a user (legacy prefix path)."
+    },
+    "channel_remove": {
+      "help": "Disable the level-up announcement channel."
+    },
+    "channel_set": {
+      "help": "Set the level-up announcement channel."
+    },
+    "ignore_add": {
+      "help": "Exempts a channel from XP gain."
+    },
+    "ignore_remove": {
+      "help": "Removes a channel's XP exemption."
+    },
+    "level": {
+      "help": "Open the setup panel for admins; the member rank panel for regular members."
+    },
+    "multiplier_add": {
+      "help": "Adds an XP multiplier to a role."
+    },
+    "multiplier_list": {
+      "help": "Lists the defined XP multipliers."
+    },
+    "multiplier_remove": {
+      "help": "Removes a role's XP multiplier."
+    },
+    "rank": {
+      "help": "Shows a member's level card."
+    },
+    "rank_bg": {
+      "help": "Creates a temporary link to change your rank background on the web."
+    },
+    "rank_color": {
+      "help": "Changes your rank theme color."
+    },
+    "reward_add": {
+      "help": "Defines a role reward for a level."
+    },
+    "reward_list": {
+      "help": "Lists the defined level role rewards."
+    },
+    "reward_remove": {
+      "help": "Removes a level's role reward."
+    },
+    "xp_rate_set": {
+      "help": "Set the per-message XP range for the server."
+    },
+    "room-setup": {
+      "help": "Set up the private voice room system."
+    },
+    "language": {
+      "help": "Open the language panel (ephemeral)."
+    },
+    "form": {
+      "help": "Opens the form system setup panel."
+    },
+    "approve": {
+      "help": "Approves a suggestion."
+    },
+    "consider": {
+      "help": "Takes a suggestion under consideration."
+    },
+    "deny": {
+      "help": "Rejects a suggestion."
+    },
+    "oneripanel": {
+      "help": "Opens a panel to list pending suggestions in a select menu and approve, reject or consider them."
+    },
+    "send": {
+      "help": "Submits a new suggestion to the server."
+    },
+    "suggest-channel": {
+      "help": "Sets the server's suggestion channel."
+    },
+    "log-set": {
+      "help": "Sets the channel for a log type."
+    },
+    "end": {
+      "help": "Ends an active giveaway early."
+    },
+    "giveaway-list": {
+      "help": "Lists the active giveaways on this server."
+    },
+    "start": {
+      "help": "Starts a giveaway in the current channel."
     }
   },
   "setup": {
@@ -3084,82 +3168,6 @@
     "logs_off_title": "Role Logs Disabled",
     "progress_body": "Scanning member roles, please wait... (This may take a while depending on server size.)",
     "progress_title": "Syncing Roles"
-  },
-  "events": {
-    "common": {
-      "unknown_actor": "Unknown"
-    },
-    "members": {
-      "manual_action_reason": "No reason provided (manual Discord UI action)",
-      "restore_reason": "Saved roles restored",
-      "role_added_admin_text": "{role} role added.",
-      "role_added_db_text": "Role added: {role}",
-      "role_added_field": "Added role",
-      "role_added_title": "➕ Role Added",
-      "role_actor_field": "Actor",
-      "role_member_field": "Member",
-      "role_removed_admin_text": "{role} role removed.",
-      "role_removed_db_text": "Role removed: {role}",
-      "role_removed_field": "Removed role",
-      "role_removed_title": "➖ Role Removed",
-      "roles_restored_body": "**User:** {user} ({user_id}) returned to the server. Role memory status:\n\n✅ **Restored roles**\n{roles}",
-      "roles_restored_title": "💾 Roles Restored from Memory",
-      "roles_saved_body": "**User:** {user} ({user_id})\n**Leave reason:** Left the server.",
-      "roles_saved_count_field": "Saved role count",
-      "roles_saved_field": "Saved roles",
-      "roles_saved_title": "💾 Roles Saved to Memory",
-      "unknown_or_self_actor": "Unknown / self"
-    },
-    "messages": {
-      "bulk_deleted_one": "1 message was deleted in {channel}.",
-      "bulk_deleted_other": "{count} messages were deleted in {channel}.",
-      "bulk_deleted_title": "🗑️ Bulk Messages Deleted",
-      "content_field": "Content",
-      "deleted_desc": "{author}'s message was deleted in {channel}.",
-      "deleted_title": "🗑️ Message Deleted",
-      "edited_desc": "{author} edited their message in {channel}. [Go to message]({url})",
-      "edited_title": "✏️ Message Edited",
-      "footer_ids": "User ID: {user_id} | Message ID: {message_id}",
-      "mod_deleted_desc": "{actor} (staff) deleted a message by {author} in {channel}.",
-      "mod_deleted_title": "🗑️ Member Message Deleted by Staff",
-      "new_message_field": "New message",
-      "no_content": "*(No content)*",
-      "old_message_field": "Old message"
-    },
-    "server": {
-      "channel_created_body": "**Channel:** {channel}\n**Channel type:** {type}\n**Created by:** {actor}",
-      "channel_created_db_text": "Channel created: <#{channel_id}>\nActor: {actor}",
-      "channel_created_title": "➕ Channel Created",
-      "channel_deleted_body": "**Channel name:** {name}\n**Channel type:** {type}\n**Deleted by:** {actor}",
-      "channel_deleted_db_text": "Channel deleted: {name}\nActor: {actor}",
-      "channel_deleted_title": "➖ Channel Deleted",
-      "channel_id_footer": "Channel ID: {id}",
-      "channel_name_updated_body": "**Channel:** {channel}\n**Old name:** {old}\n**New name:** {new}\n**Edited by:** {actor}",
-      "channel_name_updated_db_text": "Channel name updated: <#{channel_id}>\nOld: {old}\nNew: {new}\nActor: {actor}",
-      "channel_name_updated_title": "✏️ Channel Name Updated",
-      "channel_perms_updated_body": "**Channel:** {channel}\n**Edited by:** {actor}",
-      "channel_perms_updated_db_text": "Channel permissions updated: <#{channel_id}>\nActor: {actor}",
-      "channel_perms_updated_title": "🔐 Channel Permissions Updated",
-      "emoji_added_body": "**Emoji:** {emoji} (`{name}`)\n**Added by:** {actor}",
-      "emoji_added_db_text": "Emoji added: {name}\nActor: {actor}",
-      "emoji_added_title": "😀 Emoji Added",
-      "emoji_deleted_body": "**Emoji name:** `{name}`\n**Deleted by:** {actor}",
-      "emoji_deleted_db_text": "Emoji deleted: {name}\nActor: {actor}",
-      "emoji_deleted_title": "😢 Emoji Deleted",
-      "guild_icon_updated_body": "**Edited by:** {actor}",
-      "guild_icon_updated_db_text": "Server icon updated\nActor: {actor}",
-      "guild_icon_updated_title": "🖼️ Server Icon Updated",
-      "guild_name_updated_body": "**Old name:** {old}\n**New name:** {new}\n**Edited by:** {actor}",
-      "guild_name_updated_db_text": "Server name updated\nOld: {old}\nNew: {new}\nActor: {actor}",
-      "guild_name_updated_title": "⚙️ Server Name Updated",
-      "role_created_body": "**Role:** {role}\n**Role color:** {color}\n**Created by:** {actor}",
-      "role_created_db_text": "Role created: {name}\nActor: {actor}",
-      "role_created_title": "➕ New Role Created",
-      "role_deleted_body": "**Role name:** {name}\n**Deleted by:** {actor}",
-      "role_deleted_db_text": "Role deleted: {name}\nActor: {actor}",
-      "role_deleted_title": "➖ Role Deleted",
-      "role_id_footer": "Role ID: {id}"
-    }
   },
   "events": {
     "applications": {

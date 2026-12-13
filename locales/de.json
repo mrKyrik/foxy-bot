@@ -2776,7 +2776,7 @@
       "help": "Zeigt dein Inventar."
     },
     "leaderboard": {
-      "help": "Zeigt die XP- und Sprachzeit-Bestenlisten: /leaderboard xp oder /leaderboard voice"
+      "help": "Listet die reichsten Mitglieder des Servers auf."
     },
     "market": {
       "help": "Listet die Gegenstände im Wirtschafts-Shop auf."
@@ -3053,6 +3053,90 @@
     },
     "takemoney": {
       "help": "Entfernt Wirtschafts-Guthaben von einem Benutzer (Legacy-Prefix-Weg)."
+    },
+    "channel_remove": {
+      "help": "Deaktiviert den Kanal für Level-Up-Ankündigungen."
+    },
+    "channel_set": {
+      "help": "Legt den Kanal für Level-Up-Ankündigungen fest."
+    },
+    "ignore_add": {
+      "help": "Nimmt einen Kanal von XP-Gewinn aus."
+    },
+    "ignore_remove": {
+      "help": "Entfernt die XP-Ausnahme eines Kanals."
+    },
+    "level": {
+      "help": "Öffnet das Einrichtungs-Panel für Admins; das Rang-Panel für Mitglieder."
+    },
+    "multiplier_add": {
+      "help": "Fügt einer Rolle einen XP-Multiplikator hinzu."
+    },
+    "multiplier_list": {
+      "help": "Listet die definierten XP-Multiplikatoren auf."
+    },
+    "multiplier_remove": {
+      "help": "Entfernt den XP-Multiplikator einer Rolle."
+    },
+    "rank": {
+      "help": "Zeigt die Level-Karte eines Mitglieds."
+    },
+    "rank_bg": {
+      "help": "Erstellt einen temporären Link, um den Hintergrund deiner Rang-Karte auf der Website zu ändern."
+    },
+    "rank_color": {
+      "help": "Ändert die Themenfarbe deiner Rang-Karte."
+    },
+    "reward_add": {
+      "help": "Definiert eine Rollen-Belohnung für ein Level."
+    },
+    "reward_list": {
+      "help": "Listet die definierten Rollen-Belohnungen für Level auf."
+    },
+    "reward_remove": {
+      "help": "Entfernt die Rollen-Belohnung eines Levels."
+    },
+    "xp_rate_set": {
+      "help": "Legt den XP-Bereich pro Nachricht für den Server fest."
+    },
+    "room-setup": {
+      "help": "Richtet das System für private Sprachräume ein."
+    },
+    "language": {
+      "help": "Öffnet das Sprach-Panel (nur für dich sichtbar)."
+    },
+    "form": {
+      "help": "Öffnet das Einrichtungs-Panel für das Formular-System."
+    },
+    "approve": {
+      "help": "Genehmigt einen Vorschlag."
+    },
+    "consider": {
+      "help": "Nimmt einen Vorschlag zur Prüfung an."
+    },
+    "deny": {
+      "help": "Lehnt einen Vorschlag ab."
+    },
+    "oneripanel": {
+      "help": "Öffnet ein Panel, das ausstehende Vorschläge in einem Auswahlmenü auflistet und sie genehmigen, ablehnen oder prüfen lässt."
+    },
+    "send": {
+      "help": "Reicht einen neuen Vorschlag auf dem Server ein."
+    },
+    "suggest-channel": {
+      "help": "Legt den Kanal für Vorschläge des Servers fest."
+    },
+    "log-set": {
+      "help": "Legt den Kanal für einen Log-Typ fest."
+    },
+    "end": {
+      "help": "Beendet ein aktives Gewinnspiel vorzeitig."
+    },
+    "giveaway-list": {
+      "help": "Listet die aktiven Gewinnspiele auf diesem Server auf."
+    },
+    "start": {
+      "help": "Startet ein Gewinnspiel im aktuellen Kanal."
     }
   },
   "logsys": {
