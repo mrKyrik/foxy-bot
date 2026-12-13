@@ -1,45 +1,45 @@
-# Geliştirme Raporu: Kumiho Dual WireGuard & Sing-box Mobil VPN Mimarisi
+# Development Report: Kumiho Dual WireGuard & Sing-box Mobile VPN Architecture
 
-**Tarih ve Saat:** 30 Eylül 2026, 08:33:00 (+03:00)  
-**Commit Referansı:** `913c579`  
-**Kapsam:** Okul Ağı Kısıtlamalarını Aşma (PC WSTunnel + Android Sing-box VLESS WebSocket)
-
----
-
-## 1. Genel Bakış ve Problem Tanımı
-Kullanıcının Abdullah Gül Üniversitesi (AGÜ) ve benzeri kısıtlayıcı kurumsal ağlarda karşılaştığı UDP engelleme (51820, 1194 vb.) ve giden trafik filtreleri nedeniyle, doğrudan WireGuard ve OpenVPN bağlantıları kurulamamaktaydı. Amaç, evde yüksek hızlı saf UDP WireGuard performansını korurken, okulda trafiği standart HTTPS/WebSocket (Port 443) arkasına gizleyerek hem PC hem Android cihazlarda tek tıkla çalışan modern bir mimari kurmaktı.
+**Date and Time:** September 30, 2026, 08:33:00 (+03:00)  
+**Commit Reference:** `913c579`  
+**Scope:** Bypassing School Network Restrictions (PC WSTunnel + Android Sing-box VLESS WebSocket)
 
 ---
 
-## 2. PC Tarafında Çözülen Sorunlar ve Nihai Mimari
-1. **Kill-Switch Engeli (Windows Filtering Platform):**
-   * WireGuard Windows arayüzündeki *"Tünellenmemiş trafiği engelle (kill-switch)"* kutucuğu işaretli olduğunda, WFP köprü aracı olan `wstunnel`'in fiziksel Wi-Fi üzerinden sunucuya (`144.24.243.224:443`) paket göndermesini engelliyordu.
-   * Bu seçenek devre dışı bırakılarak `wstunnel`'in fiziksel internet çıkışı açıldı.
-2. **Yönlendirme Döngüsü (Routing Loop) Koruması:**
-   * `Kumiho-Okul.conf` içerisinde `AllowedIPs` listesi `144.24.243.224/32` (sunucu IP'si) hariç tutulacak şekilde CIDR parçalamasına tabi tutuldu.
-   * Bu sayede WebSocket tünelinin sunucuyla olan TCP iletişimi tünel içine girmeyerek döngü engellendi.
-3. **Masaüstü Araçları:**
-   * `Baslat-Okul-Tuneli.bat` (otomatik zombi wstunnel temizliği ve kesintisiz bağlantı için `timeout_sec=0` parametresi).
-   * `Arka-Planda-Baslat.bat` (arka planda çalıştırma).
-   * `Durdur-Okul-Tuneli.bat` (tek tıkla köprüyü sonlandırma).
+## 1. Overview and Problem Definition
+Due to UDP blocking (51820, 1194, etc.) and outbound traffic filtering encountered by the user on restrictive corporate networks such as Abdullah Gül University (AGÜ) and similar, direct WireGuard and OpenVPN connections could not be established. The goal was to build a modern architecture that runs with a single click on both PC and Android devices by hiding traffic behind standard HTTPS/WebSocket (Port 443) at school, while preserving high-speed pure UDP WireGuard performance at home.
 
 ---
 
-## 3. Android / Mobil Mimari (Sing-box VLESS-over-WebSocket)
-Android ekosisteminde arka planda komut satırı araçları çalıştırma zorluğunu ortadan kaldırmak için doğrudan **Sing-box** uyumlu sunucu-istemci mimarisi kuruldu:
-
-1. **Sunucu Bileşenleri:**
-   * **sing-box v1.14.2 (linux-amd64):** `/usr/local/bin/sing-box` konumuna yüklendi, systemd servisi olarak etkinleştirildi (`sing-box.service`).
-   * **Inbound:** VLESS protokolü, `127.0.0.1:10086` üzerinde WebSocket (`/kumiho-mobile`) ile dinliyor.
-   * **Nginx Reverse Proxy:** `kyrik.duckdns.org` 443 SSL bloğuna `/kumiho-mobile` konumu eklendi. Gelen WebSocket trafiğini yerel sing-box servisine aktarıyor.
-2. **İstemci Bileşenleri:**
-   * Masaüstüne `Kumiho-Mobile-QR.png` oluşturuldu.
-   * `Kumiho-Mobile-Singbox.json` ve `Kumiho-Mobile-Link.txt` profil dosyaları hazırlandı.
-   * Kullanıcı tek bir QR kod taramasıyla profili Sing-box'a aktarıp "Connect" diyerek hem TCP hem UDP trafiğini tam tünel (TUN) olarak yönlendirebilir.
+## 2. Problems Solved on the PC Side and Final Architecture
+1. **Kill-Switch Obstacle (Windows Filtering Platform):**
+   * When the *"Block untunneled traffic (kill-switch)"* box in the WireGuard Windows interface was checked, the WFP bridge tool `wstunnel` was prevented from sending packets to the server (`144.24.243.224:443`) over the physical Wi-Fi.
+   * By disabling this option, `wstunnel`'s physical internet egress was opened.
+2. **Routing Loop Protection:**
+   * In `Kumiho-Okul.conf`, the `AllowedIPs` list was subjected to CIDR splitting so as to exclude `144.24.243.224/32` (the server IP).
+   * In this way, the WebSocket tunnel's TCP communication with the server was prevented from entering the tunnel, blocking the loop.
+3. **Desktop Tools:**
+   * `Baslat-Okul-Tuneli.bat` (automatic zombie wstunnel cleanup and the `timeout_sec=0` parameter for uninterrupted connection).
+   * `Arka-Planda-Baslat.bat` (run in the background).
+   * `Durdur-Okul-Tuneli.bat` (terminate the bridge with a single click).
 
 ---
 
-## 4. Doğrulama ve Test Sonuçları
-* Nginx sözdizimi ve canlı WebSocket yükseltmesi (`HTTP 101 Switching Protocols`) yerel/uzak testlerle doğrulandı.
-* sing-box v1.14 çekirdeği ile istemci konfigürasyonunun sözdizimi ve yönlendirme doğrulaması başarıyla geçti.
-* PC Windows istemcisi üzerinde kill-switch kaldırıldıktan sonra tünel üzerinden kesintisiz veri aktarımı sağlandı.
+## 3. Android / Mobile Architecture (Sing-box VLESS-over-WebSocket)
+To eliminate the difficulty of running command-line tools in the background in the Android ecosystem, a direct **Sing-box**-compatible server-client architecture was built:
+
+1. **Server Components:**
+   * **sing-box v1.14.2 (linux-amd64):** Installed to `/usr/local/bin/sing-box`, enabled as a systemd service (`sing-box.service`).
+   * **Inbound:** VLESS protocol, listening over WebSocket (`/kumiho-mobile`) on `127.0.0.1:10086`.
+   * **Nginx Reverse Proxy:** The `/kumiho-mobile` location was added to the `kyrik.duckdns.org` 443 SSL block. It forwards incoming WebSocket traffic to the local sing-box service.
+2. **Client Components:**
+   * `Kumiho-Mobile-QR.png` created on the desktop.
+   * `Kumiho-Mobile-Singbox.json` and `Kumiho-Mobile-Link.txt` profile files prepared.
+   * The user can scan a single QR code to transfer the profile to Sing-box and, by tapping "Connect", route both TCP and UDP traffic as a full tunnel (TUN).
+
+---
+
+## 4. Verification and Test Results
+* Nginx syntax and live WebSocket upgrade (`HTTP 101 Switching Protocols`) verified with local/remote tests.
+* Syntax and routing verification of the client configuration with the sing-box v1.14 core passed successfully.
+* After removing the kill-switch on the PC Windows client, uninterrupted data transfer over the tunnel was achieved.
