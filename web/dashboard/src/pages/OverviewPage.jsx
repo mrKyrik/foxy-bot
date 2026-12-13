@@ -6,6 +6,7 @@ import { GuildContext } from '../GuildContext';
 import UserAvatar from '../components/UserAvatar';
 import { API_BASE_URL } from '../config';
 import DitherFox from '../components/DitherFox';
+import { getRequestError } from '../utils/apiError';
 
 const EVENT_TYPE_MAP = {
   ses_join: { label: 'Kanala Katıldı', color: 'var(--accent-green, #556B2F)', icon: Volume2 },
@@ -45,14 +46,16 @@ const OverviewPage = () => {
   const { activeGuildId, guilds } = useContext(GuildContext);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const fetchStats = async () => {
     if (!activeGuildId) { setLoading(false); return; }
     try {
       const res = await axios.get(`${API_BASE_URL}/stats/${activeGuildId}`);
       setStats(res.data);
+      setLoadError('');
     } catch (e) {
-      console.error("Stats fetch error:", e);
+      setLoadError(getRequestError(e, 'İstatistikler yüklenemedi. Lütfen tekrar deneyin.'));
     } finally {
       setLoading(false);
     }
@@ -128,6 +131,12 @@ const OverviewPage = () => {
           Yenile
         </button>
       </header>
+
+      {loadError && (
+        <div style={{ padding: '12px 16px', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.2)', color: 'var(--accent-red)', borderRadius: '8px', fontSize: '0.9rem', marginBottom: '24px' }}>
+          {loadError}
+        </div>
+      )}
 
       {stats ? (
         <>
@@ -226,8 +235,8 @@ const OverviewPage = () => {
       ) : (
         <div className="glass-panel" style={{ padding: '52px 32px', textAlign: 'center' }}>
           <DitherFox width={150} style={{ marginBottom: '10px' }} />
-          <h3 style={{ fontSize: '1.4rem', marginBottom: '8px' }}>Defter açılıyor…</h3>
-          <p style={{ color: 'var(--text-secondary)' }}>Sunucu istatistikleri alınıyor, lütfen bekleyin.</p>
+          <h3 style={{ fontSize: '1.4rem', marginBottom: '8px' }}>{loadError ? 'İstatistikler yüklenemedi' : 'Defter açılıyor…'}</h3>
+          <p style={{ color: 'var(--text-secondary)' }}>{loadError ? 'Sunucu istatistikleri alınamadı. Yukarıdaki Yenile düğmesiyle tekrar deneyin.' : 'Sunucu istatistikleri alınıyor, lütfen bekleyin.'}</p>
         </div>
       )}
     </div>
